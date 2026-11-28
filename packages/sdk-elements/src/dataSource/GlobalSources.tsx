@@ -7,6 +7,7 @@ import { flagValues, undeclaredFlagOverrides } from '@plitzi/sdk-shared/flags';
 import { useFlagResolution } from '@plitzi/sdk-shared/flags/react';
 import { getPathsFromObject } from '@plitzi/sdk-shared/helpers';
 import { useStableValue } from '@plitzi/sdk-shared/hooks';
+import { NetworkContext } from '@plitzi/sdk-shared/network/react';
 import { useCommonStore, useCommonStoreSync } from '@plitzi/sdk-shared/store';
 import { useTheme, SPACE_THEME_AREA } from '@plitzi/sdk-shared/theme/react';
 
@@ -247,6 +248,21 @@ const GlobalSources = ({ children }: GlobalSourcesProps) => {
   useCommonStoreSync('runtime.sources.theme', themeValue);
 
   /**
+   * --- tenant
+   *
+   * The business this page was asked for, in a space that serves many: what the server that drew the page resolved
+   * from where the request arrived, never anything the page holds. Empty everywhere else.
+   */
+  const { server } = use(NetworkContext);
+  const tenantValue = useMemo<Record<string, unknown>>(() => server.tenant ?? {}, [server.tenant]);
+  const tenantFields = useCallback(
+    () => getPathsFromObject(tenantValue).map(path => ({ path, name: `tenant.${path}` })),
+    [tenantValue]
+  );
+  useRegisterSource({ id: 'global', source: 'tenant', name: 'Tenant', fields: tenantFields });
+  useCommonStoreSync('runtime.sources.tenant', tenantValue);
+
+  /**
    * --- computed
    *
    * The values a space declares once and reads by name (`{{ computed.xp }}`) instead of repeating one expression in
@@ -268,11 +284,23 @@ const GlobalSources = ({ children }: GlobalSourcesProps) => {
           host: host ?? {},
           theme: themeValue,
           flags: flagsValue,
-          experiments: experimentsValue
+          experiments: experimentsValue,
+          tenant: tenantValue
         },
         previousComputed.current
       ),
-    [definitions, variablesValue, navigationValue, authValue, state, host, themeValue, flagsValue, experimentsValue]
+    [
+      definitions,
+      variablesValue,
+      navigationValue,
+      authValue,
+      state,
+      host,
+      themeValue,
+      flagsValue,
+      experimentsValue,
+      tenantValue
+    ]
   );
   previousComputed.current = computedValue;
   const computedFields = useCallback(

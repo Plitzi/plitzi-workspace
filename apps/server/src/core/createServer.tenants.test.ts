@@ -1,0 +1,165 @@
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+
+import { unusedPort } from '@plitzi/sdk-kernel/http';
+import { EMPTY_SCHEMA } from '@plitzi/sdk-shared/schema';
+import { EMPTY_STYLE_SCHEMA } from '@plitzi/sdk-shared/style';
+
+import { createServer } from './createServer';
+import { createJsonAdapters } from '../adapters/jsonAdapters';
+import { createSpaceAdapters } from '../adapters/space';
+
+import type { TenantDirectory, TenantRecord } from '../adapters/space';
+import type { SSRServer } from '../types';
+import type { Element, Schema } from '@plitzi/sdk-shared';
+
+/**
+ * One space, many businesses (RFC 0035): each business's pages are the space's pages drawn with its brand — its tokens
+ * over the space's, its icon and name in the head — at its own address, and the page knows where it was asked for.
+ */
+
+const PORT = await unusedPort();
+const BASE = `http://127.0.0.1:${PORT}`;
+
+const node = (id: string, type: string, rootId: string, items: string[] = [], parentId?: string): Element => ({
+  id,
+  attributes: {},
+  definition: { type, label: id, rootId, items, styleSelectors: { base: '' }, ...(parentId ? { parentId } : {}) }
+});
+
+const schema: Schema = {
+  ...EMPTY_SCHEMA.schema,
+  settings: {
+    ...EMPTY_SCHEMA.schema.settings,
+    siteName: 'The product',
+    favicon: '/favicon.svg',
+    tenants: {
+      brand: {
+        name: { type: 'text', label: 'Business name', default: 'Your business', head: 'title' },
+        logo: { type: 'image', label: 'Logo', default: '/assets/logo.svg', head: 'icon' },
+        primary: { type: 'color', label: 'Main colour', default: '#7c3aed', token: 'primary', scale: true }
+      }
+    }
+  },
+  flat: {
+    home: {
+      ...node('home', 'page', 'home', ['hello']),
+      attributes: { name: 'Home', slug: '', folder: '', default: true }
+    },
+    hello: { ...node('hello', 'text', 'home', [], 'home'), attributes: { content: 'The product' } },
+    orders: { ...node('orders', 'page', 'orders'), attributes: { name: 'Orders', slug: 'orders', folder: '' } }
+  },
+  pages: ['home', 'orders']
+};
+
+const tenants: TenantRecord[] = [
+  {
+    id: '1',
+    slug: 'acme',
+    name: 'Acme',
+    status: 'active',
+    brand: { name: 'Acme Store', logo: '/t/acme.png', primary: '#0f766e' },
+    version: '3'
+  },
+  { id: '2', slug: 'globex', name: 'Globex', status: 'active', brand: {}, version: '1' }
+];
+
+const directory: TenantDirectory = {
+  tenancyOf: () => Promise.resolve({ addressing: ['path'] }),
+  find: (_spaceId, slug) => Promise.resolve(tenants.find(tenant => tenant.slug === slug))
+};
+
+let server: SSRServer;
+let publicDir: string;
+
+beforeAll(async () => {
+  publicDir = mkdtempSync(path.join(tmpdir(), 'plitzi-tenants-'));
+  writeFileSync(path.join(publicDir, 'hours.json'), JSON.stringify({ opens: '09:00' }));
+  const spaces = createSpaceAdapters({ resolvers: [() => Promise.resolve({ spaceId: 1 })], tenants: directory });
+  server = createServer({
+    port: PORT,
+    adapters: { ...createJsonAdapters({ offlineData: { schema, style: EMPTY_STYLE_SCHEMA } }), ...spaces.adapters },
+    publicDir
+  });
+  await server.listen(PORT, '127.0.0.1');
+  await vi.waitFor(async () => {
+    expect((await fetch(`${BASE}/`)).status).toBe(200);
+  });
+});
+
+afterAll(async () => {
+  await server.close();
+  rmSync(publicDir, { recursive: true, force: true });
+});
+
+/** The server's payload the page hydrates with, as the document carries it. */
+const serverOf = (html: string): Record<string, unknown> => {
+  const tenant = /"tenant":(\{"id":"[^"]*","slug":"[^"]*","name":"[^"]*","brand":\{[^}]*\}\})/.exec(html)?.[1];
+  const basePath = /"basePath":"([^"]*)"/.exec(html)?.[1];
+
+  return { tenant: tenant ? (JSON.parse(tenant) as unknown) : undefined, basePath };
+};
+
+describe("a tenant's pages", () => {
+  it('carry its tokens over the space’s, and its icon and name in the head', async () => {
+    const html = await (await fetch(`${BASE}/acme/orders`)).text();
+
+    expect(html).toMatch(/<style data-plitzi-tenant>[^<]*--primary: #0f766e;/);
+    expect(html).toContain('--primary-foreground: #ffffff;');
+    expect(html).toContain('<link rel="icon" href="/t/acme.png"');
+    expect(html).toContain('<meta property="og:site_name" content="Acme Store" />');
+    expect(html).toContain(`<link rel="canonical" href="${BASE}/acme/orders" />`);
+  });
+
+  it('know which tenant they were asked for, and the path their router is under', async () => {
+    const html = await (await fetch(`${BASE}/acme`)).text();
+
+    expect(serverOf(html)).toEqual({
+      tenant: {
+        id: '1',
+        slug: 'acme',
+        name: 'Acme',
+        brand: expect.objectContaining({ name: 'Acme Store' }) as unknown
+      },
+      basePath: '/acme'
+    });
+  });
+
+  it("are drawn with the contract's defaults where a tenant has set nothing", async () => {
+    const html = await (await fetch(`${BASE}/globex`)).text();
+
+    expect(html).toContain('--primary: #7c3aed;');
+    expect(html).toContain('<meta property="og:site_name" content="Your business" />');
+  });
+
+  it("leave the space's own pages as they are", async () => {
+    const html = await (await fetch(`${BASE}/orders`)).text();
+
+    expect(html).not.toContain('data-plitzi-tenant');
+    expect(html).toContain('<meta property="og:site_name" content="The product" />');
+    expect(serverOf(html)).toEqual({ tenant: undefined, basePath: '/' });
+  });
+
+  it('are kept apart in the cache: one path, two tenants, two pages', async () => {
+    const first = await (await fetch(`${BASE}/acme/orders`)).text();
+    const second = await (await fetch(`${BASE}/globex/orders`)).text();
+
+    expect(first).toContain('--primary: #0f766e;');
+    expect(second).toContain('--primary: #7c3aed;');
+  });
+
+  // What the page asks its host for goes under its tenant's path, and a file of the space is that file.
+  it("serve the space's files under the tenant's path", async () => {
+    const file = await fetch(`${BASE}/acme/hours.json`);
+
+    expect(file.status).toBe(200);
+    expect(await file.json()).toEqual({ opens: '09:00' });
+  });
+
+  it('are a 404 for a tenant that does not exist only where its slug names no page', async () => {
+    expect((await fetch(`${BASE}/nobody/orders`)).status).toBe(404);
+  });
+});

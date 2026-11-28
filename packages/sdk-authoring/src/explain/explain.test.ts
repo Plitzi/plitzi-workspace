@@ -200,6 +200,7 @@ describe('explain, of what a template reads and calls', () => {
     expect(explainText('theme')).toContain('Fields: mode, resolved — no other');
     expect(explainText('host')).toContain('an application embedding the space');
     expect(explainText('time')).toContain('Fields: now, today — no other');
+    expect(explainText('tenant')).toContain('Fields: id, slug, name, brand — no other');
     expect(explainList('source').map(entry => entry.name)).toEqual([
       'auth',
       'computed',
@@ -208,6 +209,7 @@ describe('explain, of what a template reads and calls', () => {
       'host',
       'navigation',
       'state',
+      'tenant',
       'theme',
       'time',
       'variables'

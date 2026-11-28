@@ -82,6 +82,9 @@
     <% if (locals.styleSheetPath) { %>
     <link id="plitzi-style" href="<%= locals.styleSheetPath %>" rel="stylesheet" />
     <% } %>
+    <% if (locals.tenantCss) { %>
+    <style data-plitzi-tenant><%- locals.tenantCss %></style>
+    <% } %>
     <% if (locals.builderCssPath) { %>
     <link href="<%= locals.builderCssPath %>" rel="stylesheet" />
     <% } %>

@@ -51,6 +51,11 @@ export const SOURCE_DOCS: Record<GlobalSource, SourceDoc> = {
       "The variant (`a`, `b`…) each of the space's Variants elements chosen by chance show this visitor, by the experiment's name",
     example: "{{ experiments.heroTest == 'b' }}"
   },
+  tenant: {
+    summary:
+      'In a space that serves many businesses, the one this page was asked for: its id, its slug, its name and its brand (`settings.tenants.brand`)',
+    example: '{{ tenant.brand.logo }} · {{ tenant.name }}'
+  },
   computed: {
     summary: 'Values the space computes once over the others and every binding reads by name',
     example: '{{ computed.cartTotal }}'

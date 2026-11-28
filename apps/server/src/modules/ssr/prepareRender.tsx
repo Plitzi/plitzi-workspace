@@ -19,6 +19,7 @@ import {
   withholdPages
 } from '@plitzi/sdk-shared/schema';
 import { fontsToHead, fontUrlResolver } from '@plitzi/sdk-shared/style';
+import { brandOf, tenantCss, tenantIdentity } from '@plitzi/sdk-shared/tenants';
 import { themeFromCookies } from '@plitzi/sdk-shared/theme/cookie';
 
 import { csrfHintFor } from './csrfHint';
@@ -57,7 +58,15 @@ import type { SSRPageServerConfig } from '../../types';
 import type { SSRPlugin } from '../../types';
 import type { PageEngine } from '@plitzi/sdk-kernel/engine';
 import type { SSRRequest, SSRTemplateProps } from '@plitzi/sdk-kernel/types';
-import type { Environment, OfflineDataRaw, PluginDeclaration, PluginEntry, Style, Theme } from '@plitzi/sdk-shared';
+import type {
+  Environment,
+  OfflineDataRaw,
+  PluginDeclaration,
+  PluginEntry,
+  ServerTenant,
+  Style,
+  Theme
+} from '@plitzi/sdk-shared';
 import type { PageWithheld } from '@plitzi/sdk-shared/schema';
 import type { FC } from 'react';
 
@@ -174,6 +183,20 @@ export const prepareRender = async (
   // Which page this URL addresses is now needed whatever the RSC settings say — the document's own title and
   // description come from it — so the match runs first and the RSC gates below read its answer.
   const pageMatch = schema !== undefined ? matchRscPage(schema, req.path, req.ctx.user) : undefined;
+  // The business this page was asked for, in a space that serves many: its brand read against the space's contract,
+  // which only the document holds — every field, the tenant's value or its default.
+  const deployedTenant = req.ctx.spaceDeployment?.tenant;
+  const tenantContract = schema?.settings.tenants;
+  const serverTenant: ServerTenant | undefined = deployedTenant && {
+    id: deployedTenant.id,
+    slug: deployedTenant.slug,
+    name: deployedTenant.name,
+    brand: tenantContract ? brandOf(tenantContract, deployedTenant.brand) : {}
+  };
+  const tenantBase = deployedTenant?.basePath ?? '';
+  // What the page asks this host for goes under the tenant's path, so the request names the tenant as the page did.
+  const underTenant = (path: string | undefined): string | undefined =>
+    path !== undefined && tenantBase !== '' && path.startsWith('/') ? `${tenantBase}${path}` : path;
   const refused = pageMatch ? pageWithheldOf(schema?.flat[pageMatch.pageId]?.attributes) : undefined;
   // Only the explicit `false` is treated as an opt-out here. Whether an ABSENT flag means on or off is the adapter's
   // to decide and the two shipped ones disagree — `resolveRscData` reads it as on, `connectorRscData` as off — so
@@ -288,14 +311,19 @@ export const prepareRender = async (
         pageNotFound(schema?.flat[pageMatch.pageId]?.attributes.notFound, pageContext)
       : false;
 
-  const server = buildServerInfo(req, config, {
-    rscPath,
-    rscData,
-    actionPath: published.actionPath,
-    realtimePath: published.realtimePath,
-    realtimeTransport: published.realtimeTransport,
-    imagePath: imagesPathOf(config)
-  });
+  const server = buildServerInfo(
+    req,
+    config,
+    {
+      rscPath: underTenant(rscPath),
+      rscData,
+      actionPath: underTenant(published.actionPath),
+      realtimePath: published.realtimePath,
+      realtimeTransport: published.realtimeTransport,
+      imagePath: imagesPathOf(config)
+    },
+    serverTenant
+  );
 
   if (offlineDataOverride === undefined && !cachedOfflineData && offlineCacheKey && rawOfflineData !== undefined) {
     offlineDataCache?.set(offlineCacheKey, rawOfflineData);
@@ -581,9 +609,10 @@ export const prepareRender = async (
       ...(pageSeo.imageAlt ? { imageAlt: pageSeo.imageAlt } : {}),
       ...(pageSeo.type ? { type: pageSeo.type } : {})
     },
-    spaceIdentity(schema?.settings),
-    origin === '' ? '' : `${origin}${req.path}`
+    tenantIdentity(spaceIdentity(schema?.settings), tenantContract, serverTenant),
+    origin === '' ? '' : `${origin}${tenantBase}${req.path === '/' && tenantBase !== '' ? '' : req.path}`
   );
+  const tenantStyle = serverTenant && tenantContract ? tenantCss(tenantContract, serverTenant.brand) : '';
 
   return {
     componentProps: {
@@ -618,6 +647,8 @@ export const prepareRender = async (
       cssPath: assets.cssPath,
       iconsCssPath: sdkIconsStylePath,
       ...(spaceIcons ? { iconFaces: iconFacesCss(spaceIcons) } : {}),
+      // The tenant's tokens over the space's, after its stylesheet: one stylesheet for every tenant, a few lines each.
+      ...(tenantStyle === '' ? {} : { tenantCss: tenantStyle }),
       ...(csrfHint ? { csrfHint } : {}),
       spaceDocumentPath,
       styleSheetPath: document?.data.style.cacheHref,

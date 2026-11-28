@@ -6,7 +6,7 @@ import { scriptPolicyMode } from '../modules/ssr/scriptPolicy';
 
 import type { SSRServerConfig } from '../types';
 import type { SSRRequest } from '@plitzi/sdk-kernel/types';
-import type { Server, ServerSSR } from '@plitzi/sdk-shared';
+import type { Server, ServerSSR, ServerTenant } from '@plitzi/sdk-shared';
 
 const getEnvironment = (env: string = 'production', server?: Record<string, unknown>): Server => {
   switch (env) {
@@ -64,7 +64,15 @@ const getEnvironment = (env: string = 'production', server?: Record<string, unkn
  * Synchronous, and takes the RSC bootstrap already resolved rather than resolving it: the only async thing here was
  * ever the `getRscData` call, so the caller starting that read is also what decides whether it happens at all.
  */
-export const buildServerInfo = (req: SSRRequest, config: SSRServerConfig, ssr: ServerSSR): Partial<Server> => {
+export const buildServerInfo = (
+  req: SSRRequest,
+  config: SSRServerConfig,
+  ssr: ServerSSR,
+  tenant?: ServerTenant
+): Partial<Server> => {
+  // A tenant named by its path (`/acme`): the page's router is under it, and its address is the whole of it — the
+  // request's path had it taken off before any route read it (`tenantPathStage`), the browser's never did.
+  const basePath = req.ctx.spaceDeployment?.tenant?.basePath;
   const accessToken = req.query['access-token'];
   // The port included, as the browser's own `location.origin` has it: without it a page served on :4016 named itself
   // `http://127.0.0.1` on the server and `http://127.0.0.1:4016` once hydrated — a link built from it pointed nowhere
@@ -78,7 +86,7 @@ export const buildServerInfo = (req: SSRRequest, config: SSRServerConfig, ssr: S
   const scriptPolicy = scriptPolicyMode(config, req.ctx.spaceDeployment);
 
   return getEnvironment(config.environment, {
-    basePath: '/',
+    basePath: basePath ?? '/',
     requestUrl: req.url || '/',
     origin,
     /**
@@ -93,7 +101,7 @@ export const buildServerInfo = (req: SSRRequest, config: SSRServerConfig, ssr: S
       protocol: `${req.protocol}:`,
       host,
       hostname: req.hostname,
-      pathname: req.path || '/',
+      pathname: basePath === undefined ? req.path || '/' : `${basePath}${req.path === '/' ? '' : req.path}`,
       search: req.search
     },
     authenticated: !!user,
@@ -127,6 +135,7 @@ export const buildServerInfo = (req: SSRRequest, config: SSRServerConfig, ssr: S
     ...(config.fonts?.baseUrl ? { fontsBaseUrl: config.fonts.baseUrl } : {}),
     ...(googleFontsUrl === undefined ? {} : { googleFontsUrl }),
     ...(scriptPolicy === undefined ? {} : { scriptPolicy }),
+    ...(tenant ? { tenant } : {}),
     ssr
   });
 };

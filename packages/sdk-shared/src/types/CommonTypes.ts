@@ -3,6 +3,7 @@ import type { RealtimeTransport } from './RealtimeTypes';
 import type { Schema } from './SchemaTypes';
 import type { SSRRscData } from './ServerAdapterTypes';
 import type { SSRRenderResult } from './ServerTypes';
+import type { TenantBrand } from '../tenants/brand';
 
 export type Environment = 'production' | 'staging' | 'development' | 'main';
 
@@ -55,7 +56,21 @@ export type Server<T extends Record<string, unknown> = Record<string, unknown>> 
    */
   auth?: ServerAuth;
   ssr?: ServerSSR;
+  /**
+   * The business this page was asked for, in a space that serves many (RFC 0035) — named by where the request arrived,
+   * never by the page. `brand` is every field of the space's contract, the tenant's value or its default: the brand is
+   * what the tenant's visitors are shown, all of it. Absent everywhere else.
+   */
+  tenant?: ServerTenant;
 } & T;
+
+/** A tenant as its pages read it (`{{ tenant.name }}`, `{{ tenant.brand.logo }}`). */
+export type ServerTenant = {
+  id: string;
+  slug: string;
+  name: string;
+  brand: TenantBrand;
+};
 
 /**
  * The sign-in a page server serves, in the terms of the space settings it stands in for: a space that declares no

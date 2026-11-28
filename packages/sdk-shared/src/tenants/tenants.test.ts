@@ -1,6 +1,15 @@
 import { describe, expect, it } from 'vitest';
 
-import { brandOf, checkTenantBrand, checkTenantSlug, checkTenantsContract, headFieldOf, tenantTokens } from '.';
+import {
+  brandOf,
+  checkTenantBrand,
+  checkTenantSlug,
+  checkTenantsContract,
+  headFieldOf,
+  tenantCss,
+  tenantIdentity,
+  tenantTokens
+} from '.';
 
 import type { TenantsContract } from '.';
 
@@ -103,8 +112,39 @@ describe("a tenant's brand", () => {
     expect(tokens.custom).toEqual({ 'font-sans': '"Inter", sans-serif' });
   });
 
+  it('writes its tokens over the space’s, and nothing can close the style it is written into', () => {
+    const css = tenantCss(contract, brandOf(contract, { primary: '#0f766e' }));
+
+    expect(css).toContain(':root {');
+    expect(css).toContain('--primary: #0f766e;');
+    expect(
+      tenantCss(
+        { brand: { font: { type: 'font', label: 'F', options: ['</style><b>'], token: 'f' } } },
+        { font: '</style><b>' }
+      )
+    ).not.toContain('</style>');
+    expect(tenantCss({ brand: {} }, {})).toBe('');
+  });
+
   it('names the field the head takes', () => {
     expect(headFieldOf(contract, 'title')).toBe('name');
     expect(headFieldOf(contract, 'image')).toBeUndefined();
+  });
+});
+
+describe("a tenant's head", () => {
+  it("puts the tenant's brand over the space's identity, as the contract says", () => {
+    const identity = { siteName: 'The product', favicon: '/favicon.svg', shareImage: '/share.png', language: 'en' };
+
+    expect(
+      tenantIdentity(identity, contract, { name: 'Acme', brand: { name: 'Acme Store', logo: '/t/acme.png' } })
+    ).toEqual({
+      siteName: 'Acme Store',
+      favicon: '/t/acme.png',
+      shareImage: '/share.png',
+      language: 'en'
+    });
+    expect(tenantIdentity(identity, contract, undefined)).toBe(identity);
+    expect(tenantIdentity(identity, { brand: {} }, { name: 'Acme', brand: {} }).siteName).toBe('Acme');
   });
 });

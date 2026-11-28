@@ -39,6 +39,10 @@ export const buildPagePipeline = (
   const stages: Stage<SSRContext>[] = [
     healthStage,
     statsStage,
+    // A tenant named by its path is taken off the request before anything reads it: whatever its page asks this host
+    // for under `/acme` — a file, its sign-in, an action — is what the space answers at the root, for that tenant. The
+    // platform's own paths (`/_plitzi`, `/_action`) begin with `_`, which no tenant's slug does.
+    tenantPathStage,
     publicDirStage,
     defaultFaviconStage,
     cspReportStage,
@@ -49,9 +53,6 @@ export const buildPagePipeline = (
     fontAssetsStage,
     googleFontsStage,
     imagesStage,
-    // A tenant named by its path is taken off the request here: the files above are the host's, everything below is
-    // the tenant's — its sign-in, its actions, its pages.
-    tenantPathStage,
     ...authRoutesStages,
     configStaticStage,
     sdkAssetsStage

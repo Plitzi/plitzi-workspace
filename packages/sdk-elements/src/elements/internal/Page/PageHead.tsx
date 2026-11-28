@@ -12,6 +12,7 @@ import {
   spaceIdentity
 } from '@plitzi/sdk-shared/schema';
 import { useCommonStore } from '@plitzi/sdk-shared/store';
+import { tenantIdentity, tenantOfSource } from '@plitzi/sdk-shared/tenants';
 
 import type { OgType } from '@plitzi/sdk-shared/schema';
 
@@ -37,12 +38,14 @@ const pageUrl = (): string =>
  * fetches before it lands — so the tab says the record a detail page shows, on arrival and after every move.
  */
 const PageHead = ({ pageId, title, description, robots, structuredData, image, imageAlt, type }: PageHeadProps) => {
-  const [[flat, serverData, routeParams, queryParams, settings]] = useCommonStore([
+  const [[flat, serverData, routeParams, queryParams, settings, tenantContract, tenant]] = useCommonStore([
     'schema.flat',
     'rsc.data',
     'navigation.routeParams',
     'navigation.queryParams',
-    'schema.settings'
+    'schema.settings',
+    'schema.settings.tenants',
+    'runtime.sources.tenant'
   ]);
   // A render with no schema in its store (a widget, a test) has no providers to read.
   const elements = useMemo(() => (isRecord(flat) ? collectServerElements({ flat }, pageId) : []), [flat, pageId]);
@@ -64,7 +67,8 @@ const PageHead = ({ pageId, title, description, robots, structuredData, image, i
       ...(shownImage && shownAlt ? { imageAlt: shownAlt } : {}),
       ...(type ? { type } : {})
     },
-    spaceIdentity(settings),
+    // A tenant's brand over the space's identity: the head the page server wrote, kept as the visitor moves.
+    tenantIdentity(spaceIdentity(settings), tenantContract, tenantOfSource(tenant)),
     pageUrl()
   );
 

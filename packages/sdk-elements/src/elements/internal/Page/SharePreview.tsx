@@ -1,5 +1,6 @@
 import { isHeadAddress, spaceIdentity } from '@plitzi/sdk-shared/schema';
 import { useCommonStore } from '@plitzi/sdk-shared/store';
+import { tenantIdentity, tenantOfSource } from '@plitzi/sdk-shared/tenants';
 
 type SharePreviewProps = {
   title: string;
@@ -17,8 +18,12 @@ const TEMPLATE = /\{\{[\s\S]*\}\}/;
  * reads exists only once the page server answers for an address.
  */
 const SharePreview = ({ title, description, image, imageAlt }: SharePreviewProps) => {
-  const [[settings]] = useCommonStore(['schema.settings']);
-  const { siteName, shareImage } = spaceIdentity(settings);
+  const [[settings, tenantContract, tenant]] = useCommonStore([
+    'schema.settings',
+    'schema.settings.tenants',
+    'runtime.sources.tenant'
+  ]);
+  const { siteName, shareImage } = tenantIdentity(spaceIdentity(settings), tenantContract, tenantOfSource(tenant));
   const picture = image ?? shareImage;
   const templated = picture !== undefined && TEMPLATE.test(picture);
   const shown = picture !== undefined && !templated && isHeadAddress(picture) ? picture : undefined;

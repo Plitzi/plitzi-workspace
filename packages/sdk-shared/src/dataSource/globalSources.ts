@@ -16,6 +16,7 @@ export const GLOBAL_SOURCES = [
   'flags',
   'experiments',
   'time',
+  'tenant',
   'computed'
 ] as const;
 
@@ -48,7 +49,9 @@ export const GLOBAL_SOURCE_FIELDS = {
   },
   auth: { isAuthenticated: 'value', status: 'value', accessToken: 'value', details: 'open' },
   theme: { mode: 'value', resolved: 'value' },
-  time: { now: 'value', today: 'value' }
+  time: { now: 'value', today: 'value' },
+  // The business the page was asked for; `brand` holds the space's own fields (`settings.tenants.brand`).
+  tenant: { id: 'value', slug: 'value', name: 'value', brand: 'open' }
 } as const satisfies Partial<Record<GlobalSource, Record<string, 'value' | 'open'>>>;
 
 export type ShapedGlobalSource = keyof typeof GLOBAL_SOURCE_FIELDS;

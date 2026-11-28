@@ -9,8 +9,8 @@ import type { Stage } from '../http/types';
  * the actions without the tenant they were made in.
  *
  * Resolves the deployment here, early, once: the middleware behind reuses it, since the path it would resolve from is
- * no longer the one that named the tenant. Placed after the stages that serve files at the host's root, which belong
- * to no tenant.
+ * no longer the one that named the tenant. First in the pipeline after health and stats, so a file the page asks for
+ * under its tenant's path is the space's file.
  */
 export const tenantPathStage: Stage = async ctx => {
   await knowHostDeployment(ctx);

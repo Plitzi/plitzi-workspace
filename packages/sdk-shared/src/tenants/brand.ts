@@ -1,5 +1,6 @@
 import { textLengthOf } from './contract';
 import { AA_TEXT, colorScale, parseColor, readableOn, SCALE_STEPS, toHex } from '../color';
+import { styleVariablesToCss } from '../style/variablesCss';
 import { StyleVariableCategory } from '../types/StyleTypes';
 
 import type { TenantBrandField, TenantsContract } from './contract';
@@ -178,6 +179,17 @@ export const tenantTokens = (contract: TenantsContract, brand: TenantBrand): Par
     ...(Object.keys(colors).length > 0 ? { [StyleVariableCategory.COLOR]: colors } : {}),
     ...(Object.keys(custom).length > 0 ? { [StyleVariableCategory.CUSTOM]: custom } : {})
   };
+};
+
+/**
+ * The rules a tenant's page carries after the space's stylesheet: its tokens on `:root`, over the space's own. Its
+ * values are checked already — colours as hex, typefaces out of the contract's list — and a `<` is escaped anyway, so
+ * nothing in a brand can ever close the `<style>` it is written into. Empty for a brand that drives no token.
+ */
+export const tenantCss = (contract: TenantsContract, brand: TenantBrand): string => {
+  const tokens = tenantTokens(contract, brand);
+
+  return Object.keys(tokens).length === 0 ? '' : styleVariablesToCss(tokens).replaceAll('<', '\\3c ');
 };
 
 /** The brand field the head takes as its icon, image or title, if the contract names one. */
