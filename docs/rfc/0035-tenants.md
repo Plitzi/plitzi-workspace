@@ -180,6 +180,20 @@ A store that does not answer is said, never guessed around: a request whose tena
 "temporarily unavailable" page (503, `Retry-After`), not another tenant and not the product's landing; the cache
 holds a resolved tenant for its version, so a short outage of the customer's database is not an outage of every page.
 
+The customer's database, as built (step 5):
+
+- **One engine this round: MySQL and MariaDB**, the credential a space already declares for `db.query` (`engine: 'mysql'`,
+  a DSN). Another engine is refused when it is chosen, naming the one there is.
+- **The platform makes its tables there** (`plitzi_tenant`, `plitzi_tenant_member`, `plitzi_tenant_invite`, and the
+  kernel's account tables under a prefix of the space's), the first time the store is chosen, and says what it made. A
+  credential that cannot create a table is refused then, with the database's own words — never on a visitor's request.
+- **What routes a request stays on the platform**: a tenant's domains (`space_tenant_domain`, keyed by the space and the
+  tenant's slug) and the space's tenancy. A host is looked up before any space is known; it cannot fan out to every
+  customer's database, and a domain is no person's data.
+- **Every read and write goes through one repository** with two implementations — the platform's tables and the
+  customer's — so the directory, the `tenant.*` tasks, the builder's admin and the members read one interface.
+
+
 ### 7.3 Personal data is sealed
 
 Whichever store keeps them, the fields that are a person's — an account's address, name and phone; a brand field
@@ -257,8 +271,8 @@ Taken by the maintainer (2026-11-28):
 Still open, proposed here:
 
 - **Which plans hold what** (`services/pricing`, the one place): tenants on the plans that run server work; the
-  managed store on all of them, bounded by `maxTenants` and `maxAccounts`; the customer's database from Business and
-  Scale. Page views are counted per space, as today.
+  managed store on all of them, bounded by `maxTenants` and `maxAccounts`; the customer's database from the Growth
+  site plan (2026-11-28: a capability is a site plan's — a workspace plan gives its spaces none). Page views are counted per space, as today.
 - **The product's own wildcard at the edge**: the cluster's work, agreed with its owner; `<tenant>--<space>` on the
   platform's domain needs none.
 
