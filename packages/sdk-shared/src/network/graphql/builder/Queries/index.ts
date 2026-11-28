@@ -25,6 +25,8 @@ import SpaceTargetsQuery from './Space/SpaceTargetsQuery';
 import SpaceTestsQuery from './Space/SpaceTestsQuery';
 import SpaceVersionChangesQuery from './Space/SpaceVersionChangesQuery';
 import SpaceVersionContentsQuery from './Space/SpaceVersionContentsQuery';
+import SpaceTenancyQuery from './Space/SpaceTenancyQuery';
+import SpaceTenantsQuery from './Space/SpaceTenantsQuery';
 import SpaceVisitorsQuery from './Space/SpaceVisitorsQuery';
 
 import type { TInitQuery } from './InitQuery';
@@ -54,6 +56,8 @@ import type { TSpaceTargetsQuery } from './Space/SpaceTargetsQuery';
 import type { TSpaceTestsQuery } from './Space/SpaceTestsQuery';
 import type { TSpaceVersionChangesQuery } from './Space/SpaceVersionChangesQuery';
 import type { TSpaceVersionContentsQuery } from './Space/SpaceVersionContentsQuery';
+import type { TSpaceTenancyQuery } from './Space/SpaceTenancyQuery';
+import type { TSpaceTenantsQuery } from './Space/SpaceTenantsQuery';
 import type { TSpaceVisitorsQuery } from './Space/SpaceVisitorsQuery';
 
 // The quota shape is read by whatever renders it (the builder's own meter today), so it travels with the query.
@@ -90,6 +94,8 @@ export type BuilderQueriesMap = {
   SpacePublishCheck: TSpacePublishCheckQuery;
   SpaceDeployDetail: TSpaceDeployDetailQuery;
   SpaceVisitors: TSpaceVisitorsQuery;
+  SpaceTenancy: TSpaceTenancyQuery;
+  SpaceTenants: TSpaceTenantsQuery;
   SpaceRuntime: TSpaceRuntimeQuery;
 };
 
@@ -121,6 +127,8 @@ const BuilderQueries: Record<keyof BuilderQueriesMap, string> = {
   SpacePublishCheck: SpacePublishCheckQuery,
   SpaceDeployDetail: SpaceDeployDetailQuery,
   SpaceVisitors: SpaceVisitorsQuery,
+  SpaceTenancy: SpaceTenancyQuery,
+  SpaceTenants: SpaceTenantsQuery,
   SpaceRuntime: SpaceRuntimeQuery
 };
 

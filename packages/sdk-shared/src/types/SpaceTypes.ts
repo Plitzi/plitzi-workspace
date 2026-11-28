@@ -63,6 +63,46 @@ export type SpaceVisitor = {
   updatedAt: number;
 };
 
+/** The space's own accounts, as Settings → Accounts reads them (RFC 0035). */
+export type SpaceAccountsSettings = {
+  enabled: boolean;
+  store: 'platform' | 'database';
+  /** The SMTP credential its accounts' emails go out through; none, and none is sent. */
+  mailCredential: string | null;
+};
+
+/** How the space serves its tenants, as Settings → Tenants reads it (RFC 0035). */
+export type SpaceTenancy = {
+  enabled: boolean;
+  addressing: ('domain' | 'subdomain' | 'path')[];
+  required: boolean;
+  servesEnvironment: string | null;
+  servesRevision: number | null;
+  store: 'platform' | 'database';
+  /** The space's own address on the platform, which its tenants' addresses hang off. */
+  spaceHost: string;
+  accounts: SpaceAccountsSettings;
+};
+
+/** A business the space serves, as its managers see it: its own brand values, its addresses and its domains. */
+export type SpaceTenant = {
+  id: string;
+  slug: string;
+  name: string;
+  status: 'active' | 'suspended';
+  /** The values it set; the fields it did not read their defaults. */
+  brand: Record<string, unknown>;
+  addresses: string[];
+  domains: { domain: string; verified: boolean; records: { type: string; name: string; value: string }[] }[];
+};
+
+/** What the domain's records said, looked for now. */
+export type SpaceTenantDomainCheck = {
+  verified: boolean;
+  ownership: { ok: boolean; expected: string; found: string[] };
+  routing: { ok: boolean; expected: string; found: string[] };
+};
+
 /** One environment's runtime — the space's own server code run beside the platform — and how it last was. */
 export type SpaceRuntimeEnvironment = {
   environment: string;

@@ -73,6 +73,15 @@ import SpaceUpdateSettingsMutation from './Space/SpaceUpdateSettingsMutation';
 import SpaceAddVariableMutation from './Space/variables/SpaceAddVariableMutation';
 import SpaceRemoveVariableMutation from './Space/variables/SpaceRemoveVariableMutation';
 import SpaceUpdateVariableMutation from './Space/variables/SpaceUpdateVariableMutation';
+import SpaceSetTenancyMutation from './Space/tenants/SpaceSetTenancyMutation';
+import SpaceSetAccountsMutation from './Space/tenants/SpaceSetAccountsMutation';
+import SpaceCreateTenantMutation from './Space/tenants/SpaceCreateTenantMutation';
+import SpaceUpdateTenantMutation from './Space/tenants/SpaceUpdateTenantMutation';
+import SpaceDeleteTenantMutation from './Space/tenants/SpaceDeleteTenantMutation';
+import SpaceAddTenantDomainMutation from './Space/tenants/SpaceAddTenantDomainMutation';
+import SpaceVerifyTenantDomainMutation from './Space/tenants/SpaceVerifyTenantDomainMutation';
+import SpaceRemoveTenantDomainMutation from './Space/tenants/SpaceRemoveTenantDomainMutation';
+import SpaceInviteTenantMemberMutation from './Space/tenants/SpaceInviteTenantMemberMutation';
 import SpaceAddVisitorMutation from './Space/visitors/SpaceAddVisitorMutation';
 import SpaceRemoveVisitorMutation from './Space/visitors/SpaceRemoveVisitorMutation';
 import StyleAddFontMutation from './Style/fonts/StyleAddFontMutation';
@@ -141,6 +150,15 @@ import type { TSpaceSetTargetMutation } from './Space/SpaceSetTargetMutation';
 import type { TSpaceSetTestsMutation } from './Space/SpaceSetTestsMutation';
 import type { TSpaceTargetAutomationMutation } from './Space/SpaceTargetAutomationMutation';
 import type { TSpaceUpdatePluginMutation } from './Space/SpaceUpdatePluginMutation';
+import type { TSpaceSetTenancyMutation } from './Space/tenants/SpaceSetTenancyMutation';
+import type { TSpaceSetAccountsMutation } from './Space/tenants/SpaceSetAccountsMutation';
+import type { TSpaceCreateTenantMutation } from './Space/tenants/SpaceCreateTenantMutation';
+import type { TSpaceUpdateTenantMutation } from './Space/tenants/SpaceUpdateTenantMutation';
+import type { TSpaceDeleteTenantMutation } from './Space/tenants/SpaceDeleteTenantMutation';
+import type { TSpaceAddTenantDomainMutation } from './Space/tenants/SpaceAddTenantDomainMutation';
+import type { TSpaceVerifyTenantDomainMutation } from './Space/tenants/SpaceVerifyTenantDomainMutation';
+import type { TSpaceRemoveTenantDomainMutation } from './Space/tenants/SpaceRemoveTenantDomainMutation';
+import type { TSpaceInviteTenantMemberMutation } from './Space/tenants/SpaceInviteTenantMemberMutation';
 
 export type BuilderMutationsMap = {
   SpaceUpdate: unknown;
@@ -200,6 +218,15 @@ export type BuilderMutationsMap = {
   SpaceRemoveCredential: unknown;
   SpaceAddVisitor: unknown;
   SpaceRemoveVisitor: unknown;
+  SpaceSetTenancy: TSpaceSetTenancyMutation;
+  SpaceSetAccounts: TSpaceSetAccountsMutation;
+  SpaceCreateTenant: TSpaceCreateTenantMutation;
+  SpaceUpdateTenant: TSpaceUpdateTenantMutation;
+  SpaceDeleteTenant: TSpaceDeleteTenantMutation;
+  SpaceAddTenantDomain: TSpaceAddTenantDomainMutation;
+  SpaceVerifyTenantDomain: TSpaceVerifyTenantDomainMutation;
+  SpaceRemoveTenantDomain: TSpaceRemoveTenantDomainMutation;
+  SpaceInviteTenantMember: TSpaceInviteTenantMemberMutation;
   SpaceSetRuntimeVariable: string[];
   SpaceSetRuntimeSize: boolean;
   SpaceStartRuntime: boolean;
@@ -296,6 +323,15 @@ const BuilderMutations: Record<keyof BuilderMutationsMap, string> = {
   SpaceRemoveCredential: SpaceRemoveCredentialMutation,
   SpaceAddVisitor: SpaceAddVisitorMutation,
   SpaceRemoveVisitor: SpaceRemoveVisitorMutation,
+  SpaceSetTenancy: SpaceSetTenancyMutation,
+  SpaceSetAccounts: SpaceSetAccountsMutation,
+  SpaceCreateTenant: SpaceCreateTenantMutation,
+  SpaceUpdateTenant: SpaceUpdateTenantMutation,
+  SpaceDeleteTenant: SpaceDeleteTenantMutation,
+  SpaceAddTenantDomain: SpaceAddTenantDomainMutation,
+  SpaceVerifyTenantDomain: SpaceVerifyTenantDomainMutation,
+  SpaceRemoveTenantDomain: SpaceRemoveTenantDomainMutation,
+  SpaceInviteTenantMember: SpaceInviteTenantMemberMutation,
   SpaceSetRuntimeVariable: SpaceSetRuntimeVariableMutation,
   SpaceSetRuntimeSize: SpaceSetRuntimeSizeMutation,
   SpaceStartRuntime: SpaceStartRuntimeMutation,

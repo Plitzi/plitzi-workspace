@@ -1,5 +1,5 @@
 const SpaceUpdateMutation = /* GraphQL */ `
-  mutation SpaceUpdateMutation($environment: String!, $schema: Json!, $styleId: String!, $style: Json!) {
+  mutation SpaceUpdateMutation($environment: String!, $schema: Json!, $style: Json!) {
     SpaceUpdateSchema(environment: $environment, schema: $schema) {
       schema {
         settings
@@ -21,7 +21,7 @@ const SpaceUpdateMutation = /* GraphQL */ `
         pages
       }
     }
-    StyleUpdate(id: $styleId, environment: $environment, style: $style) {
+    StyleUpdate(environment: $environment, style: $style) {
       id
       platform
       cache
