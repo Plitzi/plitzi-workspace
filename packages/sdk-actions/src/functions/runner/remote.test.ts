@@ -7,21 +7,11 @@ import { FUNCTIONS_PROTOCOL, FunctionFailure } from '@plitzi/sdk-shared/function
 import { createRemoteRunner } from './remote';
 import { createActionsModule } from '../../engine/module';
 import { functionsInHand } from '../space';
+import { invocation, LIMITS, SECRET } from '../tests/runnerFixtures';
 
 import type { FunctionsRunnerService } from '@plitzi/sdk-runtime/runner';
 import type { ActionEntry, ElementInteraction } from '@plitzi/sdk-shared';
-import type { FunctionInvocation, FunctionLimits, FunctionRunner, SpaceFunctions } from '@plitzi/sdk-shared/functions';
-
-const SECRET = 'a-runner-secret-of-at-least-32-characters';
-
-const LIMITS: FunctionLimits = { cpuMs: 1000, wallMs: 5000, memoryMb: 64, outputBytes: 100_000, calls: 20 };
-
-const invocation: FunctionInvocation = {
-  kind: 'task',
-  name: 'probe.run',
-  params: {},
-  context: { spaceId: 3, environment: 'main', runId: 'run-1', trigger: 'call', callerId: 'ip:1' }
-};
+import type { FunctionRunner, SpaceFunctions } from '@plitzi/sdk-shared/functions';
 
 const node = (id: string, overrides: Partial<ElementInteraction> = {}): ElementInteraction => ({
   id,
@@ -69,6 +59,18 @@ beforeAll(async () => {
 });
 
 afterAll(() => service.close());
+
+/** A moment the test says has come — never a timer a crowded machine outruns. */
+const signal = () => {
+  let resolve = (): void => undefined;
+  const promise = new Promise<undefined>(done => {
+    resolve = () => {
+      done(undefined);
+    };
+  });
+
+  return { promise, resolve };
+};
 
 describe('the runner service, through the remote runner', () => {
   it('runs a space’s task with its calls answered by the platform that asked', async () => {
@@ -550,9 +552,16 @@ describe('the runner service, through the remote runner', () => {
   });
 
   it('finishes what it runs when it stops, and hands a new invocation to another runner meanwhile', async () => {
+    // Held until its health was asked from outside: on a 400 ms timer, a crowded machine finished it and closed first.
+    const held = signal();
+    const running = signal();
     const slow: FunctionRunner = {
       describe: () => Promise.resolve({}),
-      invoke: () => new Promise(resolve => setTimeout(() => resolve('finished'), 400))
+      invoke: () => {
+        running.resolve();
+
+        return held.promise.then(() => 'finished');
+      }
     };
     const stopping = await startFunctionsRunnerService({
       secret: SECRET,
@@ -572,8 +581,8 @@ describe('the runner service, through the remote runner', () => {
         signal: new AbortController().signal
       });
 
-    const running = ask(createRemoteRunner({ url: stoppingUrl, secret: SECRET }));
-    await new Promise(resolve => setTimeout(resolve, 100));
+    const finishing = ask(createRemoteRunner({ url: stoppingUrl, secret: SECRET }));
+    await running.promise;
     const closed = stopping.close();
     // Asked first of the one stopping — as its name, then its first try: it turns the new invocation away, and the
     // other runs it.
@@ -583,8 +592,9 @@ describe('the runner service, through the remote runner', () => {
       createRemoteRunner({ url: () => order[Math.min(asked++, order.length - 1)] ?? '', secret: SECRET })
     );
     const health = await fetch(stoppingUrl.replace('ws:', 'http:') + '/health').catch(() => undefined);
+    held.resolve();
 
-    expect(await running).toBe('finished');
+    expect(await finishing).toBe('finished');
     expect(elsewhere).toBe('ran');
     expect(health?.status).toBe(503);
     await closed;
@@ -612,59 +622,6 @@ describe('the runner service, through the remote runner', () => {
 
     // Asked again as it is placed, always for the same space.
     expect(new Set(asked)).toEqual(new Set([3]));
-  });
-
-  // A runner runs what it may at once and turns the rest away: a full one costs an invocation nothing but a hop.
-  describe('placing an invocation on a runner with room', () => {
-    const SLEEPY =
-      'export default { tasks: [{ namespace: "probe", action: "run", run: (params) => new Promise(resolve => setTimeout(() => resolve(params.ms), params.ms)) }] };';
-    const sleepFor = (ms: number) => ({ ...invocation, params: { ms } });
-    const one = () => startFunctionsRunnerService({ secret: SECRET, port: 0, host: '127.0.0.1', concurrency: 1 });
-    const urlOf = (runner: FunctionsRunnerService) => `ws://127.0.0.1:${String(runner.address().port)}`;
-    const ask = (remote: FunctionRunner, ms: number, wallMs = 5000) =>
-      remote.invoke({
-        bundle: { id: 'sleepy', load: () => Promise.resolve(SLEEPY) },
-        invocation: sleepFor(ms),
-        limits: { ...LIMITS, wallMs },
-        answer: () => Promise.resolve(null),
-        signal: new AbortController().signal
-      });
-
-    it('takes an invocation a full runner turns away to one with room, at once', async () => {
-      const [first, second] = await Promise.all([one(), one()]);
-      const urls = [urlOf(first), urlOf(second)];
-      let turn = 0;
-      const remote = createRemoteRunner({ url: () => urls[turn++ % 2] ?? '', secret: SECRET });
-      try {
-        // Both warm, so a bundle's first compile is not what is timed.
-        await Promise.all([ask(remote, 1), ask(remote, 1)]);
-        const holding = ask(remote, 600);
-        await new Promise(resolve => setTimeout(resolve, 50));
-        const started = Date.now();
-
-        expect(await ask(remote, 50)).toBe(50);
-        expect(Date.now() - started).toBeLessThan(400);
-        expect(await holding).toBe(600);
-      } finally {
-        await Promise.all([first.close(), second.close()]);
-      }
-    });
-
-    it('waits while every runner is full, and its time starts once one takes it', async () => {
-      const only = await one();
-      const remote = createRemoteRunner({ url: urlOf(only), secret: SECRET, graceMs: 0 });
-      try {
-        await ask(remote, 1);
-        const holding = ask(remote, 500);
-        await new Promise(resolve => setTimeout(resolve, 50));
-
-        // 300 ms of its own, after ~450 waiting for the runner: placed, not queued on it, it is not out of time.
-        expect(await ask(remote, 100, 300)).toBe(100);
-        expect(await holding).toBe(500);
-      } finally {
-        await only.close();
-      }
-    });
   });
 
   // A runner compiles a bundle it never ran — the first invocation after it starts, mid-burst — and that is the
