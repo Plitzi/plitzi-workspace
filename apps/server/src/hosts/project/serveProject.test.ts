@@ -338,6 +338,19 @@ describe('serveProject — a space held in the project', { timeout: PROJECT_TEST
     });
   });
 
+  /** A business as `state/tenants.json` keeps it. */
+  const kept = (id: string, slug: string, status: string, brand = {}) => ({
+    id,
+    slug,
+    name: slug,
+    status,
+    brand,
+    version: 1,
+    domains: [],
+    members: [],
+    invites: []
+  });
+
   // A project's space that serves businesses (RFC 0035): reached by their path on this machine, kept in `state/`.
   it('serves the businesses its space declares, by path, each with its brand — and a suspended one is the 404', async () => {
     const space = titled('tenants');
@@ -347,30 +360,9 @@ describe('serveProject — a space held in the project', { timeout: PROJECT_TEST
         next: 3,
         spaces: {
           '1': {
-            tenants: [
-              {
-                id: '1',
-                slug: 'acme',
-                name: 'Acme',
-                status: 'active',
-                brand: { primary: '#0f766e' },
-                version: 1,
-                domains: [],
-                members: [],
-                invites: []
-              },
-              {
-                id: '2',
-                slug: 'gone',
-                name: 'Gone',
-                status: 'suspended',
-                brand: {},
-                version: 1,
-                domains: [],
-                members: [],
-                invites: []
-              }
-            ]
+            environments: {
+              main: [kept('1', 'acme', 'active', { primary: '#0f766e' }), kept('2', 'gone', 'suspended')]
+            }
           }
         }
       })
