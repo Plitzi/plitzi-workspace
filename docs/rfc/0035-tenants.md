@@ -184,8 +184,8 @@ The customer's database, as built (step 5):
 
 - **One engine this round: MySQL and MariaDB**, the credential a space already declares for `db.query` (`engine: 'mysql'`,
   a DSN). Another engine is refused when it is chosen, naming the one there is.
-- **The platform makes its tables there** (`plitzi_tenant`, `plitzi_tenant_member`, `plitzi_tenant_invite`, and the
-  kernel's account tables under a prefix of the space's), the first time the store is chosen, and says what it made. A
+- **The platform makes its tables there**, prefixed by the space — two spaces may share a database —
+  (`plitzi_s<id>_tenant`, `_tenant_member`, `_tenant_invite`, and the kernel's account tables under `s<id>_`), the first time the store is chosen, and says what it made. A
   credential that cannot create a table is refused then, with the database's own words — never on a visitor's request.
 - **What routes a request stays on the platform**: a tenant's domains (`space_tenant_domain`, keyed by the space and the
   tenant's slug) and the space's tenancy. A host is looked up before any space is known; it cannot fan out to every

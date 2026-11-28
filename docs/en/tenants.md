@@ -121,7 +121,7 @@ linter says when it does not (`db-query-without-tenant`).
 
 | Deployment            | Tenants                                                     | Accounts                                     |
 | --------------------- | ----------------------------------------------------------- | -------------------------------------------- |
-| Plitzi                | the platform's tables (`space_tenant…`), by plan            | the kernel's MySQL store, sealed             |
+| Plitzi                | the platform's tables (`space_tenant…`), or — from the Growth site plan — the space's own MySQL or MariaDB database, through a credential of it | the kernel's MySQL store, sealed, in either |
 | Self-hosted           | its own `TenantDirectory` + `ActionTenantStore`, or `createFileTenants` | its own account adapters          |
 | A project (`plitzi serve`) | `state/tenants.json` (`createFileTenants`)             | the project's `auth`                         |
 
