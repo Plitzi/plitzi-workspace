@@ -164,6 +164,26 @@ describe('a space that serves tenants', () => {
     expect((await adapters.getSpaceDeployment(request('app.example.com', '/acme'))).tenant?.version).toBe('v2');
   });
 
+  // A store that seals a person's data keeps it sealed in what the cache holds, and opens it for each request.
+  it("opens a tenant's brand on every request, never in what the cache keeps", async () => {
+    const cache = createMemoryCache();
+    const sealed: TenantRecord = { ...acme, brand: { phone: 'sealed:555' } };
+    const directory: TenantDirectory = {
+      tenancyOf: () => Promise.resolve({ addressing: ['path'] }),
+      find: () => Promise.resolve(sealed),
+      open: (_spaceId, brand) => Promise.resolve({ ...brand, phone: String(brand.phone).replace('sealed:', '') })
+    };
+    const { getSpaceDeployment } = createSpaceAdapters({
+      resolvers: [() => Promise.resolve({ spaceId: 7 })],
+      cache,
+      tenants: directory
+    });
+
+    expect((await getSpaceDeployment(request('app.example.com', '/acme'))).tenant?.brand).toEqual({ phone: '555' });
+    expect(await cache.get('space:tenant:v1:7:acme')).toContain('sealed:555');
+    expect(await cache.get('space:tenant:v1:7:acme')).not.toContain('"555"');
+  });
+
   it('serves none for a space that serves no tenants, without asking for one', async () => {
     const directory = directoryOf(undefined);
     const { getSpaceDeployment } = createSpaceAdapters({

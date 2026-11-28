@@ -33,9 +33,12 @@ export const seal = (key: Buffer, value: string): string => {
   const cipher = createCipheriv(ALGORITHM, checked(key), iv);
   const ciphertext = Buffer.concat([cipher.update(value, 'utf8'), cipher.final()]);
 
-  return [PREFIX, iv.toString('base64url'), cipher.getAuthTag().toString('base64url'), ciphertext.toString('base64url')].join(
-    ':'
-  );
+  return [
+    PREFIX,
+    iv.toString('base64url'),
+    cipher.getAuthTag().toString('base64url'),
+    ciphertext.toString('base64url')
+  ].join(':');
 };
 
 /** Opens what `seal` sealed under the same key. A value tampered with, or sealed under another key, throws. */

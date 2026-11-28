@@ -39,6 +39,12 @@ export interface TenantDirectory {
   tenancyOf: (spaceId: number) => Promise<Tenancy | undefined>;
   /** The space's tenant of that slug, whatever its status. */
   find: (spaceId: number, slug: string) => Promise<TenantRecord | undefined>;
+  /**
+   * A tenant's brand as its pages read it, from the brand `find` kept — run on every request, after the cache: a store
+   * that seals a person's data keeps it sealed in `find`'s answer, so the cache never holds it in the clear, and opens
+   * it here. Absent, the brand is used as `find` gave it.
+   */
+  open?: (spaceId: number, brand: Record<string, unknown>) => Promise<Record<string, unknown>>;
 }
 
 /** What a resolver that read the tenant off the host says of it; the tenant itself is read after, the same way for all. */
@@ -119,12 +125,17 @@ export const createTenantStep = ({
   const find = (spaceId: number, slug: string) =>
     kept(`${TENANT_PREFIX}${String(spaceId)}:${slug}`, () => directory.find(spaceId, slug));
 
-  const asTenant = (record: TenantRecord, addressedBy: TenantAddressing, basePath?: string): SSRTenant => ({
+  const asTenant = async (
+    spaceId: number,
+    record: TenantRecord,
+    addressedBy: TenantAddressing,
+    basePath?: string
+  ): Promise<SSRTenant> => ({
     id: record.id,
     slug: record.slug,
     name: record.name,
     version: record.version,
-    brand: record.brand,
+    brand: directory.open ? await directory.open(spaceId, record.brand) : record.brand,
     addressedBy,
     ...(basePath === undefined ? {} : { basePath })
   });
@@ -140,7 +151,10 @@ export const createTenantStep = ({
       const record = await find(resolution.spaceId, hint.slug);
 
       return record?.status === 'active'
-        ? { tenant: asTenant(record, hint.addressedBy), ...(tenancy.serves ? { serves: tenancy.serves } : {}) }
+        ? {
+            tenant: await asTenant(resolution.spaceId, record, hint.addressedBy),
+            ...(tenancy.serves ? { serves: tenancy.serves } : {})
+          }
         : NOT_FOUND;
     }
 
@@ -155,7 +169,7 @@ export const createTenantStep = ({
     }
 
     if (record) {
-      return { tenant: asTenant(record, 'path', `/${record.slug}`) };
+      return { tenant: await asTenant(resolution.spaceId, record, 'path', `/${record.slug}`) };
     }
 
     return tenancy.required ? NOT_FOUND : {};
