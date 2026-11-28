@@ -1,7 +1,15 @@
 export { brandOf, checkTenantBrand, headFieldOf, personalFieldsOf, tenantCss, tenantTokens } from './brand';
 export { tenantIdentity, tenantOfSource } from './identity';
 export { readTenantBase, TENANT_BASE_META, underTenantBase } from './pagePath';
-export { BRAND_KEY, checkTenantSlug, checkTenantsContract, TENANT_SLUG, textLengthOf, TOKEN_NAME } from './contract';
+export {
+  BRAND_KEY,
+  checkTenantSlug,
+  checkTenantsContract,
+  TENANT_PERMISSIONS,
+  TENANT_SLUG,
+  textLengthOf,
+  TOKEN_NAME
+} from './contract';
 
 export type { TenantBrand } from './brand';
 export type {
@@ -14,4 +22,4 @@ export type {
   TenantsContract,
   TenantTextField
 } from './contract';
-export type { ResolvedTenant, TenantAddressing } from './types';
+export type { ResolvedTenant, TenantAddressing, TenantDomainView, TenantStatus, TenantView } from './types';

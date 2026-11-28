@@ -15,3 +15,27 @@ export type ResolvedTenant = {
   version: string;
   brand: TenantBrand;
 };
+
+/** Whether a tenant's pages are served: a suspended one answers the space's 404. */
+export type TenantStatus = 'active' | 'suspended';
+
+/** A domain of a tenant's own, and the record that proves it. */
+export type TenantDomainView = {
+  domain: string;
+  verified: boolean;
+  /** What to publish on the domain's zone: the proof, and where it points. Absent once it is proven. */
+  records?: { type: 'TXT' | 'CNAME' | 'A'; name: string; value: string }[];
+};
+
+/**
+ * A tenant as the tasks answer it and a console shows it: its brand as its pages read it, and — for whoever manages
+ * it — its personal fields and its domains.
+ */
+export type TenantView = {
+  id: string;
+  slug: string;
+  name: string;
+  status: TenantStatus;
+  brand: TenantBrand;
+  domains?: TenantDomainView[];
+};

@@ -59,6 +59,9 @@ export type {
   ActionTaskContext,
   ActionTaskOrigin,
   ActionTaskRegistry,
+  ActionTenantRecord,
+  ActionTenants,
+  ActionTenantStore,
   RegisteredTask,
   ResolvedConnector
 } from './engine/types';

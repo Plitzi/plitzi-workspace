@@ -31,6 +31,7 @@ import type { ActionKvStore } from '@plitzi/sdk-shared/functions';
 import type { LaterAnswer, LaterRequest } from '@plitzi/sdk-shared/functions';
 import type { FunctionJobs, FunctionPresence, FunctionVisitor } from '@plitzi/sdk-shared/functions';
 import type { SpaceFunctions } from '@plitzi/sdk-shared/functions';
+import type { TenantDomainView, TenantsContract, TenantStatus } from '@plitzi/sdk-shared/tenants';
 
 /** How a deployment runs what a clock starts: the one in `@plitzi/sdk-actions/types`. */
 export type { ActionJobsConfig };
@@ -100,6 +101,70 @@ export type ActionKvAdapter = {
 /** Re-exported so the module's files import one place. One type for actions and connectors: it is one concept. */
 export type { SpaceRevision } from '@plitzi/sdk-shared';
 
+/** A tenant as its store keeps it: the brand's values as saved, its personal ones already opened. */
+export type ActionTenantRecord = {
+  id: string;
+  slug: string;
+  name: string;
+  status: TenantStatus;
+  brand: Readonly<Record<string, unknown>>;
+  domains: TenantDomainView[];
+};
+
+/**
+ * Where a deployment keeps a space's tenants, for the `tenant.*` tasks (RFC 0035 §8.2). Who may do what, and what a
+ * value must be, is the tasks' — a store keeps what it is handed, seals the brand's `personal` fields, and renews the
+ * tenant's version on every change, so the pages kept under the old one are never served again.
+ */
+export type ActionTenantStore = {
+  /** The space's `settings.tenants` as of that revision — none, and the space serves no tenants. */
+  contract: (spaceId: number, at?: SpaceRevision) => Promise<TenantsContract | undefined>;
+  /**
+   * A new tenant, its first account given `role` in it — or `'taken'` when the slug is another tenant's or a route
+   * of the space's own (`/orders` cannot be a tenant's path).
+   */
+  create: (
+    spaceId: number,
+    tenant: { slug: string; name: string },
+    owner: { accountId: string | number; role: string }
+  ) => Promise<ActionTenantRecord | 'taken'>;
+  get: (spaceId: number, tenantId: string) => Promise<ActionTenantRecord | undefined>;
+  /** A page of the space's tenants, by slug; `next` is where the following page starts. */
+  list: (
+    spaceId: number,
+    page: { after?: string; limit: number }
+  ) => Promise<{ tenants: ActionTenantRecord[]; next?: string }>;
+  /** Writes the checked change — `null` drops a value back to the field's default — sealing the `personal` fields. */
+  setBrand: (
+    spaceId: number,
+    tenantId: string,
+    change: Readonly<Record<string, string | null>>,
+    personal: readonly string[]
+  ) => Promise<ActionTenantRecord>;
+  /** A role in the tenant waiting for the address, claimed by the first verified account with it. */
+  invite: (spaceId: number, tenantId: string, email: string, role: string) => Promise<void>;
+  /** A domain for the tenant and the records that prove and route it — or `'taken'` when it is anybody else's. */
+  addDomain: (spaceId: number, tenantId: string, domain: string) => Promise<TenantDomainView | 'taken'>;
+};
+
+/** The tenant store as a task holds it: the run's space and revision already bound. */
+export type ActionTenants = {
+  contract: () => Promise<TenantsContract | undefined>;
+  create: (
+    tenant: { slug: string; name: string },
+    owner: { accountId: string | number; role: string }
+  ) => Promise<ActionTenantRecord | 'taken'>;
+  get: (tenantId: string) => Promise<ActionTenantRecord | undefined>;
+  list: (page: { after?: string; limit: number }) => Promise<{ tenants: ActionTenantRecord[]; next?: string }>;
+  setBrand: (
+    tenantId: string,
+    change: Readonly<Record<string, string | null>>,
+    personal: readonly string[]
+  ) => Promise<ActionTenantRecord>;
+  invite: (tenantId: string, email: string, role: string) => Promise<void>;
+  addDomain: (tenantId: string, domain: string) => Promise<TenantDomainView | 'taken'>;
+};
+
 /**
  * How the server reaches a space's actions. Structurally identical in spirit to `ConnectorLookups`: the module
  * never learns where a deployment stores anything.
@@ -149,6 +214,8 @@ export type ActionLookups = {
    * for a run whose document names `flags` at all. Absent, such a flow sees no flags — and the server says so.
    */
   getFlags?: (spaceId: number, at?: SpaceRevision) => Promise<Schema['flags']>;
+  /** Where the space's tenants are kept, for the `tenant.*` tasks — absent, they are not offered. */
+  tenants?: ActionTenantStore;
 };
 
 /**
@@ -167,6 +234,8 @@ export type ActionTaskContext = {
   user?: RunUser;
   /** The tenant the run is for (`ActionRunRequest.tenant`): what `kv` and the realtime topics are already scoped to. */
   tenant?: RunTenant;
+  /** The space's tenants, for the `tenant.*` tasks — absent where the deployment keeps none. */
+  tenants?: ActionTenants;
   /**
    * Who is asking, as the transport identified them: `user:<id>` for a session, `ip:<address>` for everyone else,
    * and `render` or `schedule` for the runs no visitor started.

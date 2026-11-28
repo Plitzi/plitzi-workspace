@@ -10,7 +10,15 @@ import type { createRedactor } from './scope';
 import type { createSigning } from './signing';
 import type { FunctionJobsService } from '../../functions/jobs';
 import type { LaterDeps } from '../jobs/later';
-import type { ActionRunRequest, ActionsConfig, ActionTaskContext, ResolvedActionLimits } from '../types';
+import type {
+  ActionRunRequest,
+  ActionsConfig,
+  ActionTaskContext,
+  ActionTenants,
+  ActionTenantStore,
+  ResolvedActionLimits,
+  SpaceRevision
+} from '../types';
 import type { RunUser } from '@plitzi/sdk-shared';
 import type { ActionKvStore } from '@plitzi/sdk-shared/functions';
 
@@ -84,6 +92,22 @@ export const createRunFetch = (
   };
 };
 
+/** The deployment's tenant store, bound to the run's space and revision. */
+const tenantsFor = (
+  store: ActionTenantStore | undefined,
+  spaceId: number,
+  at: SpaceRevision | undefined
+): ActionTenants | undefined =>
+  store && {
+    contract: () => store.contract(spaceId, at),
+    create: (tenant, owner) => store.create(spaceId, tenant, owner),
+    get: tenantId => store.get(spaceId, tenantId),
+    list: page => store.list(spaceId, page),
+    setBrand: (tenantId, change, personal) => store.setBrand(spaceId, tenantId, change, personal),
+    invite: (tenantId, email, role) => store.invite(spaceId, tenantId, email, role),
+    addDomain: (tenantId, domain) => store.addDomain(spaceId, tenantId, domain)
+  };
+
 /** What a task's context is made of that outlives one run: the server's stores and the run's redactor. */
 export type TaskContextDeps = {
   kv: ActionKvStore;
@@ -125,6 +149,7 @@ export const taskContextFor = (
   // Made once for the run, not per step: every read of one run sees one version of the data, looked up once.
   const readData = projectDataReader(config.lookups.getData, request.spaceId, request.at);
   const { getVisitor } = config.lookups;
+  const tenants = tenantsFor(config.lookups.tenants, request.spaceId, request.at);
   // The run's realtime topics are its tenant's, where it has one: a page of another tenant never hears them.
   const realtimeSpace = {
     spaceId: request.spaceId,
@@ -180,6 +205,7 @@ export const taskContextFor = (
     fetch: runFetch,
     ...(config.outbound ? { outbound: config.outbound } : {}),
     kv: namespaceKv(kv, request.spaceId, request.tenant?.id),
+    ...(tenants ? { tenants } : {}),
     ...(request.tenant ? { tenant: request.tenant } : {}),
     dbDrivers: config.dbDrivers ?? [],
     email,

@@ -54,6 +54,17 @@ export type TenantsContract = {
   signup?: boolean;
 };
 
+/**
+ * The permissions the platform's tenant tasks ask for (RFC 0035 §8.2), held through a role of `roles` in the request's
+ * tenant — or through a role of `visitorRoles`, across the space. A space names its roles; these names are fixed.
+ */
+export const TENANT_PERMISSIONS = {
+  /** Invite people into the tenant, add its domains, read who and what it holds. */
+  manage: 'tenantManage',
+  /** Change the tenant's brand. */
+  brand: 'tenantBrand'
+} as const;
+
 /** A brand field's key: a name a binding reads, `{{ tenant.brand.primary }}`. */
 export const BRAND_KEY = /^[a-z][A-Za-z0-9]{0,39}$/;
 

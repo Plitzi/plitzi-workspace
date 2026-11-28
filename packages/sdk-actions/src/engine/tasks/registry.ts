@@ -1,6 +1,7 @@
 import { builtinTasks } from './builtins';
 import { dbTasks } from './db';
 import { taskName, taskNameProblem } from './names';
+import { tenantTasks } from './tenant';
 import { nativeTasks } from '../../functions/native';
 import { pluginTaskProblem } from '../../functions/scope';
 
@@ -11,6 +12,8 @@ import type { FunctionsDefinition } from '@plitzi/sdk-shared/functions';
 export type TaskRegistryOptions = {
   /** At least one database driver is registered, so `db.query` has an engine to run against. */
   db?: boolean;
+  /** The deployment keeps tenants (`lookups.tenants`), so the `tenant.*` tasks have somewhere to act. */
+  tenants?: boolean;
   /** The server halves of the plugins this server ships, by plugin type: their tasks are `<type>.<action>`. */
   plugins?: Readonly<Record<string, FunctionsDefinition>>;
   /** Measure the native functions' invocations against a sandbox's limits, and say one past them (`nativeTasks`). */
@@ -26,13 +29,14 @@ export type TaskRegistryOptions = {
  */
 export const createTaskRegistry = (
   functions: readonly FunctionsDefinition[] = [],
-  { db = false, plugins = {}, measureNative = false }: TaskRegistryOptions = {}
+  { db = false, tenants = false, plugins = {}, measureNative = false }: TaskRegistryOptions = {}
 ): ActionTaskRegistry => {
   const tasks = new Map<string, RegisteredTask>();
 
   // `db.query` is only real when this deployment registered an engine to run it against. Offering it otherwise would
   // put a step in the editor whose only possible outcome is "this server has no driver".
-  const shipped = db ? [...builtinTasks, ...dbTasks] : builtinTasks;
+  // Likewise the tenant tasks, where the deployment keeps no tenants.
+  const shipped = [...builtinTasks, ...(db ? dbTasks : []), ...(tenants ? tenantTasks : [])];
   shipped.forEach(task => tasks.set(taskName(task), { ...task, name: taskName(task), origin: 'deployment' }));
 
   nativeTasks(functions, { measure: measureNative }).forEach(task => {
