@@ -47,6 +47,7 @@ export {
 } from './core/auth/totp';
 
 export type { Auth, AuthConfig } from './core/auth/createAuth';
+export type { SpaceAccountsConfig } from './core/auth/spaceAccounts';
 export type {
   AuthApi,
   AuthApiConfig,

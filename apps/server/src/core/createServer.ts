@@ -1,6 +1,7 @@
 import { dataDirLookup } from '@plitzi/sdk-kernel/data';
 import { privateOriginsOf } from '@plitzi/sdk-kernel/outbound';
 
+import { createSpaceAccountsStage, withSpaceAccounts } from './auth/spaceAccounts';
 import { connectorRscData } from '../modules/rsc/connectorRscData';
 import { createAuthApiStage } from './http/stages/authApi';
 import { createRenewalEndpointStage, createSessionRenewalStage } from './http/stages/sessionRenewal';
@@ -10,6 +11,7 @@ import { resolveServices } from './services/resolve';
 import type { SSRPageServerConfig, SSRServerConfig } from '../types';
 import type { SSRServer } from '../types';
 import type { Auth } from './auth/createAuth';
+import type { SpaceAccountsConfig } from './auth/spaceAccounts';
 import type { PipelineExtensions } from './http/pageContext';
 import type { PageEngine } from '@plitzi/sdk-kernel/engine';
 import type { SSRPageAdapters } from '@plitzi/sdk-kernel/types';
@@ -41,6 +43,11 @@ export type ServerConfig = Omit<SSRServerConfig, 'adapters' | (typeof ENGINE_KEY
    * `adapters` or `authCookie` still wins, so a deployment can override one piece without giving up the rest.
    */
   auth?: Auth;
+  /**
+   * Spaces that sign their own people in, each with an auth of its own (RFC 0035 §7): on such a space's host its auth
+   * answers `/auth/*` and says who the visitor is, in front of `auth`'s.
+   */
+  spaceAccounts?: SpaceAccountsConfig;
   /**
    * Where a page request whose access cookie has died, while its refresh cookie lives on, is sent to renew before
    * the page is rendered — so the server renders the visitor the browser is about to become, rather than a guest
@@ -120,12 +127,19 @@ const withRenewal = (extensions: PipelineExtensions | undefined, url: string | u
 });
 
 export const createServer = (
-  { auth, sessionRenewal, engine, ...config }: ServerConfig,
-  extensions?: PipelineExtensions
+  { auth, sessionRenewal, engine, spaceAccounts, ...config }: ServerConfig,
+  given?: PipelineExtensions
 ): SSRServer => {
   refuseEngineConfig(config);
+  // A space's own sign-in in front of every other: on its host, `/auth/*` is its own.
+  const extensions: PipelineExtensions | undefined = spaceAccounts
+    ? { ...given, preAuth: [createSpaceAccountsStage(spaceAccounts), ...(given?.preAuth ?? [])] }
+    : given;
   if (!auth) {
-    const resolvedConfig = withRsc(config, engine);
+    const resolvedConfig = withRsc(
+      spaceAccounts ? { ...config, adapters: withSpaceAccounts(config.adapters, spaceAccounts) } : config,
+      engine
+    );
 
     return createPageServer(
       resolvedConfig,
@@ -161,7 +175,9 @@ export const createServer = (
         origins: [...(config.crossSiteWrites?.origins ?? []), ...auth.platformOrigins]
       },
       pageAuth: config.pageAuth ?? auth.pageAuth,
-      adapters: { ...auth.ssrAdapters, ...supplied }
+      adapters: spaceAccounts
+        ? withSpaceAccounts({ ...auth.ssrAdapters, ...supplied }, spaceAccounts)
+        : { ...auth.ssrAdapters, ...supplied }
     },
     engine
   );
