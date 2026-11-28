@@ -15,8 +15,9 @@ const loadDriver = async (): Promise<Driver> => {
     return driver;
   }
 
+  let loaded: unknown;
   try {
-    driver = await import('mysql2/promise');
+    loaded = await import('mysql2/promise');
   } catch {
     throw new Error(
       '@plitzi/sdk-kernel/mysql needs the `mysql2` driver, which is not installed. Add it with `yarn add mysql2` ' +
@@ -25,8 +26,23 @@ const loadDriver = async (): Promise<Driver> => {
     );
   }
 
+  // A bundled server hands the CommonJS driver back as its default export alone: `createPool` is on that, then.
+  const found = isDriver(loaded) ? loaded : isRecord(loaded) && isDriver(loaded.default) ? loaded.default : undefined;
+  if (!found) {
+    throw new Error(
+      '@plitzi/sdk-kernel/mysql: `mysql2/promise` loaded, and it is not the driver — no createPool in it'
+    );
+  }
+
+  driver = found;
+
   return driver;
 };
+
+const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null;
+
+const isDriver = (value: unknown): value is Driver =>
+  isRecord(value) && typeof value.createPool === 'function' && typeof value.createConnection === 'function';
 
 /**
  * The configured connection string, as the driver wants it.
