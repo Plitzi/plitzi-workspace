@@ -26,6 +26,7 @@ export const SCHEMA_SETTINGS = [
   'withheldPage',
   'wholeDocument',
   'visitorRoles',
+  'tenants',
   'userProvider',
   'tokenStorage',
   'loginUrl',

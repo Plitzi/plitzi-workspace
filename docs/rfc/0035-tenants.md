@@ -257,22 +257,28 @@ Still open, proposed here:
 - **The product's own wildcard at the edge**: the cluster's work, agreed with its owner; `<tenant>--<space>` on the
   platform's domain needs none.
 
-## 10. The demo: "Turnero"
+## 10. The demo: a sandbox of every case
 
-A booking product for small salons, seeded like the other demos (`prisma/seeds/spaces/demo/turnero`):
+**Everything the platform gains here is generic** — tenants, a brand contract, roles in a tenant, a space's own
+accounts, scoped data, the brand editor — for any product that serves many businesses. The salon booking product is
+the demo's alone, chosen because it is the easiest to picture; no name, type or rule of it reaches a package, a test of
+a package or the platform's code.
 
-- **The product's pages** (no tenant): what Turnero is, and "Create your salon" (`tenant.create`).
-- **A salon's pages**, at `/<slug>`, at `<slug>--turnero.plitzi.local` and on a salon's own domain locally: its
-  services and prices, its people, its hours, and booking — a service, a day, a free slot, a name and a phone (sealed)
-  — confirmed on the page.
-- **A salon's console**, signed in with the space's own accounts: today's agenda, services and hours, the brand
-  editor, inviting staff.
-- **Three salons seeded**, each branded apart — "Lola Nails Studio", "Barbería del Puerto", "Brisa Spa" — so one look
-  at three addresses says what a tenant is.
-- **The data**: services, hours and bookings in the space's kv and lists, scoped per tenant — a demo's scale; the
-  guide says a product at scale binds `{{ tenant.id }}` in its own database.
-- **The visual suite** holds it: three salons, three looks; a booking on one is invisible on another; an owner of one
-  refused on another's console; a brand change seen on the next load.
+The demo (`prisma/seeds/spaces/demo/<product>`) is company A's product with **two clients, A and B**, built to be the
+sandbox every use case and edge case is tried in:
+
+- **Client A** is reached by path (`/client-a`) and by the platform's sub-domain (`client-a--<product>.plitzi.local`);
+  **client B** by a domain of its own and by the product's own wildcard. Every addressing, from one seed.
+- **Each has an owner and a member of staff**, signing in with the space's own accounts.
+- **The product's own pages** (no tenant): what it is, and sign-up of a new business (`tenant.create`).
+- **A client's pages**: its services, its people, its hours, and booking — a service, a day, a free slot, a name and a
+  phone (sealed) — confirmed on the page; its console: the agenda, services and hours, the brand editor, inviting
+  staff.
+- **The visual suite holds the edge cases** against it: two clients, two looks; a booking at A invisible at B; A's
+  owner refused on B's console and B's staff refused A's brand; a brand change refused whole when one value fails
+  (contrast, a picture off the site), and seen on the next load when it passes; a suspended client answering 404 at
+  every address; a slug that names no client, and one that collides with a page; the space's own pages with no
+  client; a session of A's never valid at B's host.
 
 ## 11. Order of work
 

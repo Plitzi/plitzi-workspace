@@ -3,7 +3,12 @@
  * between two of them (WCAG 2).
  */
 
-export type Rgba = [number, number, number, number];
+import { contrastRatio, over, parseColor, toHex as hexOf } from '@plitzi/sdk-shared/color';
+
+import type { Rgba } from '@plitzi/sdk-shared/color';
+
+export type { Rgba };
+export { contrastRatio, over };
 
 let painter: CanvasRenderingContext2D | null | undefined;
 
@@ -22,35 +27,6 @@ const canvasContext = (): CanvasRenderingContext2D | null => {
   return painter;
 };
 
-const CHANNELS = /^rgba?\(\s*([\d.]+)[\s,]+([\d.]+)[\s,]+([\d.]+)(?:[\s,/]+([\d.]+%?))?\s*\)$/i;
-
-const opacityOf = (alpha: string | undefined): number => {
-  if (alpha === undefined) {
-    return 1;
-  }
-
-  return alpha.endsWith('%') ? parseFloat(alpha) / 100 : parseFloat(alpha);
-};
-
-/** `rgb()`, `rgba()` and hex — what a computed colour is where nothing can paint one. */
-const parse = (css: string): Rgba | undefined => {
-  const value = css.trim();
-  const channels = CHANNELS.exec(value);
-  if (channels) {
-    return [Number(channels[1]), Number(channels[2]), Number(channels[3]), opacityOf(channels.at(4))];
-  }
-
-  const hex = /^#([\da-f]{3}|[\da-f]{6})$/i.exec(value)?.[1];
-  if (!hex) {
-    return value === 'transparent' ? [0, 0, 0, 0] : undefined;
-  }
-
-  const full = hex.length === 3 ? hex.replace(/./g, digit => digit + digit) : hex;
-  const [red, green, blue] = [0, 2, 4].map(index => parseInt(full.slice(index, index + 2), 16));
-
-  return [red, green, blue, 1];
-};
-
 /**
  * Any colour the browser accepts — `oklch()`, `color-mix()`, a keyword — as RGBA, by painting one pixel with it: a
  * computed colour is not always `rgb()` any more.
@@ -58,7 +34,7 @@ const parse = (css: string): Rgba | undefined => {
 export const toRgba = (css: string): Rgba | undefined => {
   const context = canvasContext();
   if (!context) {
-    return parse(css);
+    return parseColor(css);
   }
 
   context.clearRect(0, 0, 1, 1);
@@ -70,40 +46,9 @@ export const toRgba = (css: string): Rgba | undefined => {
   return [red, green, blue, alpha / 255];
 };
 
-/** One colour laid over another. */
-export const over = (top: Rgba, bottom: Rgba): Rgba => {
-  const alpha = top[3] + bottom[3] * (1 - top[3]);
-  if (alpha === 0) {
-    return [0, 0, 0, 0];
-  }
-
-  const mix = (channel: number): number => (top[channel] * top[3] + bottom[channel] * bottom[3] * (1 - top[3])) / alpha;
-
-  return [mix(0), mix(1), mix(2), alpha];
-};
-
-const luminance = ([red, green, blue]: Rgba): number => {
-  const [r, g, b] = [red, green, blue].map(channel => {
-    const value = channel / 255;
-
-    return value <= 0.03928 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
-  });
-
-  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
-};
-
-/** WCAG 2's contrast ratio, from 1 to 21. */
-export const contrastRatio = (first: Rgba, second: Rgba): number => {
-  const [light, dark] = [luminance(first), luminance(second)].sort((a, b) => b - a);
-
-  return (light + 0.05) / (dark + 0.05);
-};
-
-export const toHex = ([red, green, blue, alpha]: Rgba): string => {
-  const hex = `#${[red, green, blue].map(channel => Math.round(channel).toString(16).padStart(2, '0')).join('')}`;
-
-  return alpha < 1 ? `${hex} · ${String(Math.round(alpha * 100))}%` : hex;
-};
+/** `#rrggbb`, and its opacity when it has one — how the panel names a colour. */
+export const toHex = (rgba: Rgba): string =>
+  rgba[3] < 1 ? `${hexOf(rgba)} · ${String(Math.round(rgba[3] * 100))}%` : hexOf(rgba);
 
 export interface ColourReader {
   /** A CSS colour as RGBA — each value painted once. */

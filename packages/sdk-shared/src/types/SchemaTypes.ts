@@ -6,6 +6,7 @@ import type { BuiltinParam } from '../authoring/paramSpec';
 import type { RuleGroup } from '../conditions/types';
 import type { AiCrawlerKind } from '../schema/aiCrawlers';
 import type { ElementMotion } from '../schema/motion';
+import type { TenantsContract } from '../tenants/contract';
 
 /** The `when` guard a binding, a flag rule and a sub-value are written with: part of the document, so exported with it. */
 export type { RuleGroup };
@@ -348,6 +349,11 @@ export type Schema = {
      * list of people, kept by the platform the space runs on, and never part of a document anybody can read.
      */
     visitorRoles?: Record<string, string[]>;
+    /**
+     * A space that serves many businesses: what each may brand and the roles their people hold in it (RFC 0035).
+     * Which businesses exist, where each is reached and where they are kept is the deployment's, never the document's.
+     */
+    tenants?: TenantsContract;
     /** `basic` covers any HTTP+JSON backend by configuration; anything else is a name someone registered. */
     userProvider?: 'basic' | 'custom' | '' | (string & {});
     tokenStorage?: 'localStorage' | 'sessionStorage' | '';

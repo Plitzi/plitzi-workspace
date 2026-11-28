@@ -11,6 +11,7 @@ import { describe, expect, it } from 'vitest';
 const SERVER_SAFE = [
   'actions',
   'activity',
+  'color',
   'conditions',
   'connectors',
   'credentials',
@@ -26,6 +27,7 @@ const SERVER_SAFE = [
   'schema',
   'source',
   'state',
+  'tenants',
   'theme',
   'types'
 ];

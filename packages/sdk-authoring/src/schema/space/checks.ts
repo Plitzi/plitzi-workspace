@@ -3,6 +3,7 @@ import { checkVisitorRoles } from '@plitzi/sdk-shared/auth';
 import { BUILTIN_PARAM_TYPES } from '@plitzi/sdk-shared/authoring';
 import { channelProblems } from '@plitzi/sdk-shared/realtime';
 import { spaceIdentity, spaceIdentityProblems } from '@plitzi/sdk-shared/schema';
+import { checkTenantsContract } from '@plitzi/sdk-shared/tenants';
 
 import { GLOBAL_SOURCES } from '../bindings';
 import { AuthoringError, AUTHORING_CODES, isSuggestionCode } from '../codes';
@@ -403,6 +404,23 @@ export const assertVisitorRoles = (author: SpaceAuthor): void => {
   const checked = checkVisitorRoles(roles);
   if (!checked.ok) {
     throw new AuthoringError('visitor-roles', checked.problem);
+  }
+};
+
+/**
+ * A space serving many businesses declares what each may brand and the roles their people hold (`settings.tenants`).
+ * Written wrong, a brand field reads as its default for every business and a role gives nothing — refused here rather
+ * than found by a business whose colour never changed.
+ */
+export const assertTenants = (author: SpaceAuthor): void => {
+  const tenants: unknown = author.spec.settings?.tenants;
+  if (tenants === undefined) {
+    return;
+  }
+
+  const checked = checkTenantsContract(tenants);
+  if (!checked.ok) {
+    throw new AuthoringError('tenants', checked.problem);
   }
 };
 

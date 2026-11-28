@@ -1,4 +1,5 @@
 import { openPage } from '@plitzi/sdk-authoring';
+import { contrastRatio, over, parseColor } from '@plitzi/sdk-shared/color';
 
 import { openProjectPage, projectSettling, VIEW_HEIGHT } from '../../../browser';
 import { awaitHydration } from '../hydration';
@@ -6,6 +7,7 @@ import { standInPictures } from '../visit';
 
 import type { CheckIssue } from './types';
 import type { Browser } from '../../../browser';
+import type { Rgba } from '@plitzi/sdk-shared/color';
 
 /**
  * A ground that does not follow the theme under a text that does, read where it costs the text: in one scheme the two
@@ -98,53 +100,20 @@ export const textGrounds = (): TextGround[] => {
   });
 };
 
-/** A colour as a browser computes it — `rgb()`, `rgba()`, `color(srgb …)` — in channels 0–255 and its alpha. */
-const colourOf = (text: string): [number, number, number, number] | undefined => {
-  const rgb = /rgba?\(\s*([\d.]+),\s*([\d.]+),\s*([\d.]+)(?:,\s*([\d.]+))?\s*\)/.exec(text);
-  if (rgb) {
-    return [Number(rgb[1]), Number(rgb[2]), Number(rgb[3]), rgb[4] ? Number(rgb[4]) : 1];
-  }
+const COLOUR_TOKEN = /rgba?\([^)]*\)|color\(srgb [^)]*\)/;
 
-  const srgb = /color\(srgb ([\d.]+) ([\d.]+) ([\d.]+)(?: \/ ([\d.]+))?\)/.exec(text);
+/** The first colour a computed value holds — the whole of `rgb(…)`, or a gradient's first stop. */
+const colourOf = (text: string): Rgba | undefined => {
+  const token = COLOUR_TOKEN.exec(text)?.[0];
 
-  return srgb
-    ? [Number(srgb[1]) * 255, Number(srgb[2]) * 255, Number(srgb[3]) * 255, srgb[4] ? Number(srgb[4]) : 1]
-    : undefined;
-};
-
-/** One colour over another, as the eye sees a transparent one. */
-const over = (
-  top: [number, number, number, number],
-  base: [number, number, number, number]
-): [number, number, number, number] => [
-  top[0] * top[3] + base[0] * (1 - top[3]),
-  top[1] * top[3] + base[1] * (1 - top[3]),
-  top[2] * top[3] + base[2] * (1 - top[3]),
-  1
-];
-
-const luminance = ([r, g, b]: [number, number, number, number]): number => {
-  const linear = (channel: number): number => {
-    const value = channel / 255;
-
-    return value <= 0.03928 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
-  };
-
-  return 0.2126 * linear(r) + 0.7152 * linear(g) + 0.0722 * linear(b);
-};
-
-/** WCAG's contrast of two colours, 1 to 21. */
-const contrast = (a: [number, number, number, number], b: [number, number, number, number]): number => {
-  const [light, dark] = [luminance(a), luminance(b)].sort((x, y) => y - x);
-
-  return (light + 0.05) / (dark + 0.05);
+  return token === undefined ? undefined : parseColor(token);
 };
 
 /**
  * The colour a ground paints: its own, or its gradient's first stop over it — none for a picture, which is not judged.
  * Seen over the page's background where it lets that through.
  */
-const groundColour = (reading: TextGround): [number, number, number, number] | undefined => {
+const groundColour = (reading: TextGround): Rgba | undefined => {
   const page = colourOf(reading.page) ?? [255, 255, 255, 1];
   const [colour, ...image] = reading.background.split(/ (?=none|url|linear|radial|conic|repeating)/);
   const own = colourOf(colour);
@@ -189,8 +158,8 @@ export const fixedGrounds = (
     }
 
     const readings = [
-      { scheme: 'light', ratio: contrast(over(textLight, groundLight), groundLight) },
-      { scheme: 'dark', ratio: contrast(over(textDark, groundDark), groundDark) }
+      { scheme: 'light', ratio: contrastRatio(over(textLight, groundLight), groundLight) },
+      { scheme: 'dark', ratio: contrastRatio(over(textDark, groundDark), groundDark) }
     ];
     const faint = readings.find(reading => reading.ratio < FAINT);
     if (!faint) {
@@ -231,7 +200,7 @@ export const faintTexts = (readings: readonly TextGround[]): Omit<CheckIssue, 'w
       continue;
     }
 
-    const ratio = contrast(over(text, ground), ground);
+    const ratio = contrastRatio(over(text, ground), ground);
     if (ratio >= FAINT) {
       continue;
     }

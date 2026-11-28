@@ -24,6 +24,7 @@ import {
   assertPaintedState,
   assertBrowserState,
   assertSpaceShape,
+  assertTenants,
   assertTransientState,
   assertVisitorRoles,
   collectSources
@@ -349,6 +350,7 @@ export class SpaceAuthor {
     assertPaintedState(this);
     assertBrowserState(this);
     assertVisitorRoles(this);
+    assertTenants(this);
     const pageFolders = buildPageFolders(this);
     const declared = collecting(this, () => components.map(component => addComponent(this, component)));
     collecting(this, () => layouts.forEach(layout => addLayout(this, layout)));

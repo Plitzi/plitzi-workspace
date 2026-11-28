@@ -67,6 +67,11 @@ export const SPACE_CODES = {
     means: '`settings.visitorRoles` written in a shape the runtime does not read',
     fix: 'the shape the message gives'
   },
+  tenants: {
+    kind: 'refused',
+    means: '`settings.tenants` written in a shape the runtime does not read — a brand field, a token, a role',
+    fix: 'the field the message names'
+  },
   'font-invalid': {
     kind: 'refused',
     means: 'a font the space cannot load as declared',
