@@ -148,7 +148,7 @@ describe('who may see a page', () => {
   };
 
   const match = (pathName: string, authenticated: boolean, previewMode = true) =>
-    matchRoutePath(getPaths(access, folders, authenticated, '', previewMode), pathName, authenticated);
+    matchRoutePath(getPaths(access, folders, authenticated, previewMode), pathName, authenticated);
 
   it('sends a signed-in visitor away from a guest page, to the full path of the page it names', () => {
     expect(match('/sign-in', true).action).toEqual({ type: 'redirect', path: '/analytics/dashboard' });

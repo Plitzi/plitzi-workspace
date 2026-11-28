@@ -38,8 +38,8 @@ const NavigationProvider = ({ children }: NavigationProviderProps) => {
   // The canvas leaves every page open for editing; a journey on it is held to their access, as on the server.
   const guarded = !previewMode || journeyOnCanvas === true;
   const paths = useMemo(
-    () => getPaths(pageDefinitions, pageFolders, guarded ? authenticated : undefined, server.basePath, previewMode),
-    [pageDefinitions, pageFolders, guarded, authenticated, server.basePath, previewMode]
+    () => getPaths(pageDefinitions, pageFolders, guarded ? authenticated : undefined, previewMode),
+    [pageDefinitions, pageFolders, guarded, authenticated, previewMode]
   );
 
   const matchResult = useMemo(

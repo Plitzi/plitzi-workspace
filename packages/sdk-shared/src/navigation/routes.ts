@@ -207,11 +207,15 @@ const isPageAuthored = (accessLevel?: NavigationAccessLevel, authenticated?: boo
   return !accessLevel;
 };
 
+/**
+ * The space's routes, as its router reads them: relative to where the router is mounted. A space served under a path
+ * — a business's, `/acme` (RFC 0035) — is the router's `basename`, never part of a route: `useLocation` answers inside
+ * it, and a route carrying it too matched nothing (its home was the router's 404).
+ */
 const getPaths = (
   pages: Record<string, Element> = {},
   pageFolders: PageFolder[] = [],
   authenticated?: boolean,
-  basePath: string = '',
   previewMode: boolean = true
 ) => {
   const paths = Object.keys(pages)
@@ -246,7 +250,7 @@ const getPaths = (
       const subPathsParsed = Object.keys(subPaths).map(subPath => {
         return {
           pageId,
-          path: `${basePath}${subPath}`.replaceAll('//', '/'),
+          path: subPath.replaceAll('//', '/'),
           accessLevel,
           enabled,
           isRaw: `/${pageId}` === subPath,

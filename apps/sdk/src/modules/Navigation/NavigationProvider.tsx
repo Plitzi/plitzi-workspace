@@ -95,19 +95,18 @@ const routesOf = (
   pages: Record<string, Element>,
   pageFolders: PageFolder[] | undefined,
   authenticated: boolean | undefined,
-  basePath: string | undefined,
   previewMode: boolean
 ): RoutePaths => {
   const kept =
     routesByPages.get(pages) ?? new Map<string, { pageFolders: PageFolder[] | undefined; paths: RoutePaths }>();
   routesByPages.set(pages, kept);
-  const read = `${String(authenticated)}|${String(previewMode)}|${basePath ?? ''}`;
+  const read = `${String(authenticated)}|${String(previewMode)}`;
   const known = kept.get(read);
   if (known && known.pageFolders === pageFolders) {
     return known.paths;
   }
 
-  const paths = getPaths(pages, pageFolders, authenticated, basePath, previewMode);
+  const paths = getPaths(pages, pageFolders, authenticated, previewMode);
   kept.set(read, { pageFolders, paths });
 
   return paths;
@@ -188,8 +187,8 @@ const NavigationCore = ({
   }, [routerNavigate]);
 
   const paths = useMemo(
-    () => routesOf(pageDefinitions, pageFolders, authenticated, server.basePath, previewMode),
-    [pageDefinitions, pageFolders, authenticated, server.basePath, previewMode]
+    () => routesOf(pageDefinitions, pageFolders, authenticated, previewMode),
+    [pageDefinitions, pageFolders, authenticated, previewMode]
   );
   const spaceParts = use(SpacePartsContext);
   /** The page a target opens, for what it needs before it is drawn — read when it is asked, not when it was made. */

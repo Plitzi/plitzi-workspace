@@ -115,7 +115,11 @@ describe("a tenant's pages", () => {
   });
 
   it('know which tenant they were asked for, and the path their router is under', async () => {
-    const html = await (await fetch(`${BASE}/acme`)).text();
+    const answer = await fetch(`${BASE}/acme`);
+    // The page at the tenant's own root: its home, found — not the 404 of a router reading the whole path.
+    expect(answer.status).toBe(200);
+    expect((await fetch(`${BASE}/acme/orders`)).status).toBe(200);
+    const html = await answer.text();
 
     expect(html).toContain('<meta name="plitzi-tenant-base" content="/acme" />');
     expect(serverOf(html)).toEqual({

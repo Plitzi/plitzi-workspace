@@ -17,7 +17,7 @@ const page = (id: string, accessLevel?: string): Element => ({
 });
 
 const pick = (pages: Record<string, Element>, authenticated: boolean) =>
-  matchRoutePath(getPaths(pages, [], authenticated, '', true), '/', authenticated).pageId;
+  matchRoutePath(getPaths(pages, [], authenticated, true), '/', authenticated).pageId;
 
 describe('two pages sharing a path', () => {
   const pages = { guest: page('guest', 'public'), member: page('member', 'authenticated') };
@@ -44,8 +44,8 @@ describe('an unrestricted page on the same path', () => {
   };
 
   it('is a candidate in both states, which is what makes the choice ambiguous', () => {
-    const forGuest = getPaths(pages, [], false, '', true).filter(path => path.hasAccess);
-    const forMember = getPaths(pages, [], true, '', true).filter(path => path.hasAccess);
+    const forGuest = getPaths(pages, [], false, true).filter(path => path.hasAccess);
+    const forMember = getPaths(pages, [], true, true).filter(path => path.hasAccess);
 
     expect(forGuest.map(path => path.pageId)).toContain('anyone');
     expect(forMember.map(path => path.pageId)).toContain('anyone');

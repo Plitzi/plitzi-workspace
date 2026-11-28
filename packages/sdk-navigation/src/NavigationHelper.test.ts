@@ -7,10 +7,9 @@ import { pageFolders, pages, schemaFlat } from './tests/NavigationHelper';
 describe('Testing NavigationHelper', () => {
   it('NavigationHelper getPaths', () => {
     const authenticated = true;
-    const basePath = '/';
     const previewMode = false;
 
-    expect(getPaths(pick(schemaFlat, pages), pageFolders, authenticated, basePath, previewMode)).toEqual([
+    expect(getPaths(pick(schemaFlat, pages), pageFolders, authenticated, previewMode)).toEqual([
       {
         pageId: '64669d67e07288d4094abbf2',
         path: '/spaces/:spaceId/update/*',
@@ -214,7 +213,7 @@ describe('Testing NavigationHelper', () => {
       }
     ]);
 
-    expect(getPaths(pick(schemaFlat, pages), pageFolders, authenticated, basePath, !previewMode)).toEqual([
+    expect(getPaths(pick(schemaFlat, pages), pageFolders, authenticated, !previewMode)).toEqual([
       {
         pageId: '64669d67e07288d4094abbf2',
         path: '/spaces/:spaceId/update/*',
