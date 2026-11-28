@@ -157,7 +157,8 @@ describe("an invocation's limits", () => {
     expect(told).toBeGreaterThan(800);
   });
 
-  // The runner derives outside the isolate's clock: what it took is the run's all the same.
+  // The runner derives outside the isolate's clock: what it took is the run's all the same. Its clock is wide, so the
+  // CPU decides: on a crowded machine one derivation outlasted the default 3 s, and the clock stopped it first.
   it('stops a run whose PBKDF2 derivations take more CPU than it may', async () => {
     const outcome = await invoke(
       runner,
@@ -168,7 +169,7 @@ describe("an invocation's limits", () => {
         await crypto.subtle.deriveBits(pbkdf2, password, 512);
         await crypto.subtle.deriveBits(pbkdf2, password, 512);
         return 'derived';`),
-      { cpuMs: 20 }
+      { cpuMs: 20, wallMs: 60_000 }
     );
 
     expect(messageOf(outcome)).toBe('Stopped after 20 ms of CPU');
