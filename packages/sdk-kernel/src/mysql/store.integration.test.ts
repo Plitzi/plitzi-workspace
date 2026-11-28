@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
+import { createSealingKey, personalSealing } from '../sealing';
 import { resolveTables, tableNames } from './config';
 import { execute, selectRows } from './query';
 import { dropSchema, migrate } from './schema';
@@ -323,6 +324,30 @@ describe.skipIf(!available)('the MySQL store, against a real database', { timeou
       // `%` is escaped, so it matches the one account whose name contains it — not every account.
       expect(wildcard?.accounts.map(account => account.username)).toEqual(['per%cent']);
       expect(literal?.accounts).toHaveLength(1);
+    });
+  });
+  /** RFC 0035 §7.3: a store that seals a person's data keeps none of it in the clear, and is never read half-sealed. */
+  describe('sealing', () => {
+    it('keeps no address in the clear, finds an account by it, and refuses a store whose sealing changed', async () => {
+      const sealing = personalSealing(createSealingKey());
+      const sealed = await createMysqlStore({ ...CONFIG, database: DATABASE, tablePrefix: `${BARE}sealed_`, sealing });
+      await sealed.authAdapters.createAccount?.({ username: 'Ada', email: 'ada@example.com', passwordHash: 'h' });
+
+      expect(await sealed.authAdapters.findByEmail?.('ADA@example.com')).toMatchObject({ email: 'ada@example.com' });
+      const [rows] = await sealed.pool.query(`SELECT * FROM \`${BARE}sealed_account\``);
+      expect(JSON.stringify(rows)).not.toContain('example.com');
+      await sealed.close();
+
+      await expect(createMysqlStore({ ...CONFIG, database: DATABASE, tablePrefix: `${BARE}sealed_` })).rejects.toThrow(
+        'are sealed, and `sealing` is not set'
+      );
+
+      const clear = await createMysqlStore({ ...CONFIG, database: DATABASE, tablePrefix: `${BARE}clear_` });
+      await clear.authAdapters.createAccount?.({ username: 'grace', email: 'grace@example.com', passwordHash: 'h' });
+      await clear.close();
+      await expect(
+        createMysqlStore({ ...CONFIG, database: DATABASE, tablePrefix: `${BARE}clear_`, sealing })
+      ).rejects.toThrow('kept in the clear');
     });
   });
 });

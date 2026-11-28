@@ -15,12 +15,15 @@ import type {
 } from '../identity';
 import type { Actor, IdentityAdapters, SpaceMembership, StoredSpaceToken } from '../identity';
 import type { SpaceScope } from '../identity';
+import type { PersonalSealing } from '../sealing';
 import type { SSRSession } from '../types';
 
 interface AccountRow {
   id: number;
   username: string;
   email: string;
+  username_sealed?: string | null;
+  email_sealed?: string | null;
   password_hash: string | null;
   status: string;
   verified: number;
@@ -32,12 +35,21 @@ interface AccountRow {
   session_started_at?: number | null;
 }
 
-const ACCOUNT_COLUMNS = 'a.id, a.username, a.email, a.password_hash, a.status, a.verified';
+const ACCOUNT_COLUMNS =
+  'a.id, a.username, a.email, a.username_sealed, a.email_sealed, a.password_hash, a.status, a.verified';
 
-const toRecord = (row: AccountRow): AccountRecord => ({
+/**
+ * A person's address and username as the row keeps them: in the clear, or — a store that seals them — an index in the
+ * column a lookup reads and the sealed value beside it, opened here.
+ */
+const identityOf = (row: AccountRow, sealing?: PersonalSealing): { username: string; email: string } =>
+  sealing && row.email_sealed && row.username_sealed
+    ? { username: sealing.open(row.username_sealed), email: sealing.open(row.email_sealed) }
+    : { username: row.username, email: row.email };
+
+const toRecord = (row: AccountRow, sealing?: PersonalSealing): AccountRecord => ({
   id: row.id,
-  username: row.username,
-  email: row.email,
+  ...identityOf(row, sealing),
   active: row.status === 'active',
   verified: row.verified === 1,
   ...(row.password_hash ? { passwordHash: row.password_hash } : {}),
@@ -72,8 +84,15 @@ const accessRows = (rows: { role: string; permission: string | null }[]): Accoun
   return { roles: [...roles], permissions: [...permissions] };
 };
 
-export const createAccountStore = (db: Queryable, t: Tables): IdentityAdapters & AccountAdapters => {
+export const createAccountStore = (
+  db: Queryable,
+  t: Tables,
+  sealing?: PersonalSealing
+): IdentityAdapters & AccountAdapters => {
   const sessions = createSessionStore(db, t);
+  // What a lookup finds a person's value by: itself, or its index where the store seals it.
+  const lookupOf = (value: string): string => (sealing ? sealing.index(value) : value);
+  const record = (row: AccountRow): AccountRecord => toRecord(row, sealing);
 
   const findBy = (column: string, value: unknown): Promise<AccountRow | undefined> =>
     selectOne<AccountRow>(db, `SELECT ${ACCOUNT_COLUMNS} FROM ${t.account} a WHERE a.${column} = ? LIMIT 1`, [value]);
@@ -128,8 +147,7 @@ export const createAccountStore = (db: Queryable, t: Tables): IdentityAdapters &
 
       return {
         id: row.id,
-        username: row.username,
-        email: row.email,
+        ...identityOf(row, sealing),
         verified: row.verified === 1,
         roles,
         permissions,
@@ -282,15 +300,15 @@ export const createAccountStore = (db: Queryable, t: Tables): IdentityAdapters &
     },
 
     findByUsername: async (username: string): Promise<AccountRecord | undefined> => {
-      const row = await findBy('username', username);
+      const row = await findBy('username', lookupOf(username));
 
-      return row ? toRecord(row) : undefined;
+      return row ? record(row) : undefined;
     },
 
     findByEmail: async (email: string): Promise<AccountRecord | undefined> => {
-      const row = await findBy('email', email);
+      const row = await findBy('email', lookupOf(email));
 
-      return row ? toRecord(row) : undefined;
+      return row ? record(row) : undefined;
     },
 
     /** `refreshExpiresAt` comes off the ROW: it is the deadline renewal honours, over the token's own expiry. */
@@ -305,7 +323,7 @@ export const createAccountStore = (db: Queryable, t: Tables): IdentityAdapters &
         [token]
       );
 
-      return row ? toRecord(row) : undefined;
+      return row ? record(row) : undefined;
     },
 
     createAccount: async (account: {
@@ -316,10 +334,13 @@ export const createAccountStore = (db: Queryable, t: Tables): IdentityAdapters &
     }): Promise<AccountRecord> => {
       const result = await execute(
         db,
-        `INSERT INTO ${t.account} (username, email, password_hash, terms_version, terms_accepted_at) VALUES (?, ?, ?, ?, ?)`,
+        `INSERT INTO ${t.account} (username, email, username_sealed, email_sealed, password_hash, terms_version, terms_accepted_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?)`,
         [
-          account.username,
-          account.email,
+          lookupOf(account.username),
+          lookupOf(account.email),
+          sealing ? sealing.seal(account.username) : null,
+          sealing ? sealing.seal(account.email) : null,
           account.passwordHash,
           account.termsAccepted?.version ?? null,
           account.termsAccepted?.at ?? null
@@ -352,7 +373,7 @@ export const createAccountStore = (db: Queryable, t: Tables): IdentityAdapters &
 
       const row = await findBy('reset_token', lookup);
 
-      return row ? toRecord(row) : undefined;
+      return row ? record(row) : undefined;
     },
 
     setValidationToken: async (userId: number, token: string): Promise<void> => {
@@ -367,7 +388,7 @@ export const createAccountStore = (db: Queryable, t: Tables): IdentityAdapters &
 
       const row = await findBy('validation_token', lookup);
 
-      return row ? toRecord(row) : undefined;
+      return row ? record(row) : undefined;
     },
 
     /**
@@ -376,11 +397,11 @@ export const createAccountStore = (db: Queryable, t: Tables): IdentityAdapters &
      * take over a sign-in identifier.
      */
     setPendingEmail: async (userId: number, email: string, token: string): Promise<void> => {
-      await execute(db, `UPDATE ${t.account} SET pending_email = ?, pending_email_token = ? WHERE id = ?`, [
-        email,
-        asLookup(token) ?? null,
-        userId
-      ]);
+      await execute(
+        db,
+        `UPDATE ${t.account} SET pending_email = ?, pending_email_sealed = ?, pending_email_token = ? WHERE id = ?`,
+        [lookupOf(email), sealing ? sealing.seal(email) : null, asLookup(token) ?? null, userId]
+      );
     },
 
     findByPendingEmail: async (token: string): Promise<{ account: AccountRecord; email: string } | undefined> => {
@@ -389,20 +410,25 @@ export const createAccountStore = (db: Queryable, t: Tables): IdentityAdapters &
         return undefined;
       }
 
-      const row = await selectOne<AccountRow & { pending_email: string | null }>(
+      const row = await selectOne<AccountRow & { pending_email: string | null; pending_email_sealed: string | null }>(
         db,
-        `SELECT ${ACCOUNT_COLUMNS}, a.pending_email FROM ${t.account} a WHERE a.pending_email_token = ? LIMIT 1`,
+        `SELECT ${ACCOUNT_COLUMNS}, a.pending_email, a.pending_email_sealed FROM ${t.account} a
+          WHERE a.pending_email_token = ? LIMIT 1`,
         [lookup]
       );
+      const pending =
+        sealing && row?.pending_email_sealed ? sealing.open(row.pending_email_sealed) : row?.pending_email;
 
       // A token with no address beside it is a half-written row, not a confirmation anybody can act on.
-      return row?.pending_email ? { account: toRecord(row), email: row.pending_email } : undefined;
+      return row && pending ? { account: record(row), email: pending } : undefined;
     },
 
     clearPendingEmail: async (userId: number): Promise<void> => {
-      await execute(db, `UPDATE ${t.account} SET pending_email = NULL, pending_email_token = NULL WHERE id = ?`, [
-        userId
-      ]);
+      await execute(
+        db,
+        `UPDATE ${t.account} SET pending_email = NULL, pending_email_sealed = NULL, pending_email_token = NULL WHERE id = ?`,
+        [userId]
+      );
     },
 
     setVerified: async (userId: number, verified: boolean): Promise<void> => {
@@ -415,7 +441,7 @@ export const createAccountStore = (db: Queryable, t: Tables): IdentityAdapters &
     findById: async (userId: number): Promise<AccountRecord | undefined> => {
       const row = await findBy('id', userId);
 
-      return row ? toRecord(row) : undefined;
+      return row ? record(row) : undefined;
     },
 
     /**
@@ -427,13 +453,13 @@ export const createAccountStore = (db: Queryable, t: Tables): IdentityAdapters &
       const params: unknown[] = [];
 
       if (changes.username !== undefined) {
-        columns.push('username = ?');
-        params.push(changes.username);
+        columns.push('username = ?', 'username_sealed = ?');
+        params.push(lookupOf(changes.username), sealing ? sealing.seal(changes.username) : null);
       }
 
       if (changes.email !== undefined) {
-        columns.push('email = ?');
-        params.push(changes.email);
+        columns.push('email = ?', 'email_sealed = ?');
+        params.push(lookupOf(changes.email), sealing ? sealing.seal(changes.email) : null);
       }
 
       if (columns.length > 0) {
@@ -445,7 +471,7 @@ export const createAccountStore = (db: Queryable, t: Tables): IdentityAdapters &
         throw new Error(`@plitzi/sdk-kernel/mysql: account ${userId} disappeared while being updated.`);
       }
 
-      return toRecord(row);
+      return record(row);
     },
 
     setStatus: async (userId: number, status: AccountStatus): Promise<void> => {
@@ -465,7 +491,11 @@ export const createAccountStore = (db: Queryable, t: Tables): IdentityAdapters &
       const conditions: string[] = [];
       const params: unknown[] = [];
 
-      if (query.search) {
+      if (query.search && sealing) {
+        // A sealed address is found whole or not at all: nothing of it can be matched in part without reading it.
+        conditions.push('(a.username = ? OR a.email = ?)');
+        params.push(lookupOf(query.search), lookupOf(query.search));
+      } else if (query.search) {
         conditions.push('(a.username LIKE ? OR a.email LIKE ?)');
         // Escaped, or a search for `100%` matches every account and one for `_` matches all of them too.
         const like = `%${query.search.replace(/[%_\\]/g, character => `\\${character}`)}%`;
@@ -493,7 +523,7 @@ export const createAccountStore = (db: Queryable, t: Tables): IdentityAdapters &
         [...params, limit, offset]
       );
 
-      return { accounts: rows.map(toRecord), total: counted?.total ?? 0 };
+      return { accounts: rows.map(record), total: counted?.total ?? 0 };
     },
 
     /** Exactly these roles, which means the ones not named are taken away. Unknown names are ignored, not created. */
@@ -522,11 +552,13 @@ export const createAccountStore = (db: Queryable, t: Tables): IdentityAdapters &
     }): Promise<void> => {
       // The previous code for the same purpose and address stops working the moment a new one is asked for: two
       // live codes means the older one is a second, quieter way in.
-      await execute(db, `DELETE FROM ${t.otp} WHERE purpose = ? AND identifier = ?`, [code.purpose, code.identifier]);
+      // An identifier is an address or a username: its index, where the store seals them.
+      const identifier = lookupOf(code.identifier);
+      await execute(db, `DELETE FROM ${t.otp} WHERE purpose = ? AND identifier = ?`, [code.purpose, identifier]);
       await execute(
         db,
         `INSERT INTO ${t.otp} (account_id, purpose, identifier, code_hash, expires_at) VALUES (?, ?, ?, ?, ?)`,
-        [code.userId ?? null, code.purpose, code.identifier, code.codeHash, code.expiresAt]
+        [code.userId ?? null, code.purpose, identifier, code.codeHash, code.expiresAt]
       );
     },
 
@@ -535,7 +567,7 @@ export const createAccountStore = (db: Queryable, t: Tables): IdentityAdapters &
         db,
         `SELECT id, code_hash, expires_at, account_id FROM ${t.otp}
           WHERE purpose = ? AND identifier = ? ORDER BY id DESC LIMIT 1`,
-        [purpose, identifier]
+        [purpose, lookupOf(identifier)]
       );
 
       if (!row) {

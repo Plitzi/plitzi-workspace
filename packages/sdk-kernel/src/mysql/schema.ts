@@ -314,6 +314,20 @@ const step7 = (t: Tables): string[] => {
   ];
 };
 
+/**
+ * A person's address and username sealed at rest, where the deployment asks (`MysqlConfig.sealing`): the columns a
+ * lookup reads keep an index, and these the sealed value. Empty in a store that does not seal.
+ */
+const step8 = (t: Tables): string[] => {
+  const account = unquote(t.account);
+
+  return [
+    ...addColumn(account, 'username_sealed', 'TEXT NULL AFTER email'),
+    ...addColumn(account, 'email_sealed', 'TEXT NULL AFTER username_sealed'),
+    ...addColumn(account, 'pending_email_sealed', 'TEXT NULL AFTER pending_email')
+  ];
+};
+
 interface Step {
   version: number;
   statements: (tables: Tables) => string[];
@@ -327,7 +341,8 @@ const STEPS: Step[] = [
   { version: 4, statements: step4 },
   { version: 5, statements: step5 },
   { version: 6, statements: step6 },
-  { version: 7, statements: step7 }
+  { version: 7, statements: step7 },
+  { version: 8, statements: step8 }
 ];
 
 export const SCHEMA_VERSION = STEPS[STEPS.length - 1].version;

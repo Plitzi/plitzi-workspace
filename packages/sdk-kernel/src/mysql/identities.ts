@@ -22,7 +22,7 @@ export interface LinkedIdentity {
  * The unique key is `(provider, subject)`, never the email. A provider that does not verify addresses lets anybody
  * claim any account by signing up with one — which is the single most common way social linking is got wrong.
  */
-export const createIdentityStore = (db: Queryable, t: Tables) => ({
+export const createIdentityStore = (db: Queryable, t: Tables, sealing = false) => ({
   find: async (provider: string, subject: string): Promise<{ accountId: number } | undefined> => {
     const row = await selectOne<{ account_id: number }>(
       db,
@@ -39,7 +39,8 @@ export const createIdentityStore = (db: Queryable, t: Tables) => ({
       db,
       `INSERT INTO ${t.identity} (account_id, provider, subject, email) VALUES (?, ?, ?, ?)
        ON DUPLICATE KEY UPDATE account_id = VALUES(account_id), email = VALUES(email)`,
-      [accountId, identity.provider, identity.subject, identity.email ?? null]
+      // A store that seals a person's data keeps no address in the clear here: the link is the provider's subject.
+      [accountId, identity.provider, identity.subject, sealing ? null : (identity.email ?? null)]
     );
   },
 

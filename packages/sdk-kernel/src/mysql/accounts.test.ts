@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { createAccountStore } from './accounts';
 import { resolveTables } from './config';
 import { hashPassword, verifyPassword } from '../identity/passwords';
+import { createSealingKey, personalSealing } from '../sealing';
 
 import type { Queryable } from './query';
 
@@ -38,8 +39,55 @@ describe('createAccount', () => {
     await store.createAccount?.({ username: 'grace', email: 'grace@example.com', passwordHash: 'h' });
 
     expect(calls[0].sql).toContain('terms_version, terms_accepted_at');
-    expect(calls[0].params.slice(3)).toEqual(['2026-10-31', at]);
-    expect(calls[1].params.slice(3)).toEqual([null, null]);
+    expect(calls[0].params.slice(5)).toEqual(['2026-10-31', at]);
+    expect(calls[1].params.slice(5)).toEqual([null, null]);
+  });
+});
+
+/** A store that seals a person's data keeps an index where a lookup reads, and the sealed value beside it. */
+describe("a person's data, sealed", () => {
+  const sealing = personalSealing(createSealingKey());
+
+  it('is written as an index and a sealed value, never in the clear', async () => {
+    const { db, calls } = fakeDb();
+    await createAccountStore(db, tables, sealing).createAccount?.({
+      username: 'Ada',
+      email: 'Ada@Example.com',
+      passwordHash: 'h'
+    });
+
+    const [username, email, usernameSealed, emailSealed] = calls[0].params as string[];
+    expect(username).toBe(sealing.index('ada'));
+    expect(email).toBe(sealing.index('ada@example.com'));
+    expect(sealing.open(usernameSealed)).toBe('Ada');
+    expect(sealing.open(emailSealed)).toBe('Ada@Example.com');
+    expect(JSON.stringify(calls[0].params)).not.toContain('example.com');
+  });
+
+  it('is found by its index, whatever its case, and read back whole', async () => {
+    const row = {
+      id: 7,
+      username: sealing.index('ada'),
+      email: sealing.index('ada@example.com'),
+      username_sealed: sealing.seal('Ada'),
+      email_sealed: sealing.seal('ada@example.com'),
+      password_hash: 'h',
+      status: 'active',
+      verified: 1
+    };
+    const { db, calls } = fakeDb([[row]]);
+    const found = await createAccountStore(db, tables, sealing).findByEmail?.('ADA@example.com');
+
+    expect(calls[0].params).toEqual([sealing.index('ada@example.com')]);
+    expect(found).toMatchObject({ id: 7, username: 'Ada', email: 'ada@example.com' });
+  });
+
+  it('is searched for whole, never in part', async () => {
+    const { db, calls } = fakeDb([[{ total: 0 }], []]);
+    await createAccountStore(db, tables, sealing).listAccounts?.({ search: 'ada@example.com' });
+
+    expect(calls[0].sql).toContain('a.email = ?');
+    expect(calls[0].params).toEqual([sealing.index('ada@example.com'), sealing.index('ada@example.com')]);
   });
 });
 

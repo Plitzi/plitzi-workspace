@@ -1,3 +1,4 @@
+import type { PersonalSealing } from '../sealing';
 import type { Pool, PoolOptions } from 'mysql2/promise';
 
 /**
@@ -30,6 +31,13 @@ export interface MysqlConfig {
    * a table name.
    */
   tablePrefix: string;
+  /**
+   * Seal a person's address and username at rest (`personalSealing`, `@plitzi/sdk-kernel/sealing`): what a lookup reads
+   * is an index of them, and what is kept of them is sealed under the key — a dump of the tables, a backup, says nothing
+   * of who the accounts are. Chosen with the store and kept: a store that holds accounts in the clear is refused it, and
+   * one that sealed them is unreadable without it. A linked identity's address is not kept where it is on.
+   */
+  sealing?: PersonalSealing;
   /**
    * Create and update the tables at startup. On by default, which is what makes a fresh database work with no step
    * before it. A deployment whose database user cannot run DDL — the usual arrangement in production — turns it off

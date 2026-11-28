@@ -64,3 +64,21 @@ export const blindIndex = (key: Buffer, value: string): string => {
 
   return createHmac('sha256', indexKey).update(value, 'utf8').digest('hex');
 };
+
+/**
+ * How a store keeps a person's identifying data (an address, a username): `index` is what it finds a value by — unique,
+ * searchable, saying nothing — `seal` and `open` what it keeps of it. Normalised before indexing (trimmed, lower-cased),
+ * so `Ana@Example.com` and `ana@example.com` are one address, as a store's case-insensitive column made them.
+ */
+export type PersonalSealing = {
+  seal: (value: string) => string;
+  open: (sealed: string) => string;
+  index: (value: string) => string;
+};
+
+/** The sealing a store keeps a person's data with, under `key` (`createSealingKey`). */
+export const personalSealing = (key: Buffer): PersonalSealing => ({
+  seal: value => seal(key, value),
+  open: sealed => unseal(key, sealed),
+  index: value => blindIndex(key, value.trim().toLowerCase())
+});

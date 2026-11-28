@@ -3,13 +3,15 @@ import { createAdmin } from './admin';
 import { resolveTables, tableNames } from './config';
 import { createIdentityStore } from './identities';
 import { createPool } from './pool';
+import { selectOne } from './query';
 import { SCHEMA_VERSION, dropSchema, migrate, schemaStatements } from './schema';
 import { createSessionStore } from './sessions';
 import { createSpaceTokenStore } from './spaceTokens';
 
 import type { MysqlAdmin } from './admin';
-import type { MysqlConfig } from './config';
+import type { MysqlConfig, Tables } from './config';
 import type { IdentityStore } from './identities';
+import type { Queryable } from './query';
 import type { SessionStore } from './sessions';
 import type { AccountAdapters } from '../identity';
 import type { IdentityAdapters } from '../identity';
@@ -64,6 +66,59 @@ export interface MysqlStore {
  * this cannot make well — a container in development, a managed instance in production, and neither of them
  * something a library should be launching behind your back.
  */
+/**
+ * A store either seals a person's data from its first account or never: turned on over accounts kept in the clear, a
+ * lookup by index finds none of them; turned off over sealed ones, an index is read as an address. Refused at start,
+ * saying which, rather than found by somebody who cannot sign in.
+ */
+const assertSealingKept = async (db: Queryable, t: Tables, sealing: boolean): Promise<void> => {
+  let counted: { clear: string | number | null; sealed: string | number | null } | undefined;
+  try {
+    // `SUM` comes back as a DECIMAL — a string — and as NULL over an empty table.
+    counted = await selectOne<{ clear: string | number | null; sealed: string | number | null }>(
+      db,
+      `SELECT SUM(email_sealed IS NULL) AS clear, SUM(email_sealed IS NOT NULL) AS sealed FROM ${t.account}`
+    );
+  } catch (error: unknown) {
+    const code = typeof error === 'object' && error !== null && 'code' in error ? error.code : undefined;
+    // No table yet — a store migrated by the deployment, not here — holds no account to protect.
+    if (code === 'ER_NO_SUCH_TABLE') {
+      return;
+    }
+
+    // Tables of a schema before sealing: fine where nothing is sealed, and said where sealing is asked of them.
+    if (code === 'ER_BAD_FIELD_ERROR') {
+      if (sealing) {
+        throw new Error(
+          `@plitzi/sdk-kernel/mysql: \`sealing\` is set, and ${t.account} has no column to keep a sealed address in: ` +
+            `apply schema ${String(SCHEMA_VERSION)} first (\`schemaStatements()\`).`,
+          { cause: error }
+        );
+      }
+
+      return;
+    }
+
+    throw error;
+  }
+
+  const clear = Number(counted?.clear ?? 0);
+  const sealed = Number(counted?.sealed ?? 0);
+  if (sealing && clear > 0) {
+    throw new Error(
+      `@plitzi/sdk-kernel/mysql: \`sealing\` is set, and ${String(clear)} account(s) in ${t.account} are kept in the clear. ` +
+        'A store seals from its first account: copy the accounts into a store made with it, or leave it off here.'
+    );
+  }
+
+  if (!sealing && sealed > 0) {
+    throw new Error(
+      `@plitzi/sdk-kernel/mysql: ${String(sealed)} account(s) in ${t.account} are sealed, and \`sealing\` is not set: ` +
+        'their addresses cannot be read. Give the store the key they were sealed with.'
+    );
+  }
+};
+
 export const createMysqlStore = async (config: MysqlConfig): Promise<MysqlStore> => {
   const { tablePrefix, autoMigrate = true, log } = config;
   const tables = resolveTables(tablePrefix);
@@ -74,14 +129,16 @@ export const createMysqlStore = async (config: MysqlConfig): Promise<MysqlStore>
     await migrate(pool, tables, { prefix: tablePrefix, adoptExisting: config.adoptExisting, log });
   }
 
+  await assertSealingKept(pool, tables, config.sealing !== undefined);
+
   return {
     pool,
     tables: tableNames(tablePrefix),
     schemaVersion: SCHEMA_VERSION,
-    authAdapters: createAccountStore(pool, tables),
+    authAdapters: createAccountStore(pool, tables, config.sealing),
     spaceTokenAdapters: createSpaceTokenStore(pool, tables),
     sessions: createSessionStore(pool, tables),
-    identities: createIdentityStore(pool, tables),
+    identities: createIdentityStore(pool, tables, config.sealing !== undefined),
     admin: createAdmin(pool, tables),
     uninstall: (options = {}) => dropSchema(pool, tables, { prefix: tablePrefix, force: options.force, log }),
     // A pool that was handed in is not ours to end: the deployment that opened it has other things using it.
