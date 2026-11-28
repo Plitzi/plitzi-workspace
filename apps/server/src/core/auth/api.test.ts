@@ -425,6 +425,29 @@ describe('the terms an account is opened under', () => {
   });
 });
 
+/** A deployment that holds a limit — a plan's accounts, a sign-up it closed — refuses before any account is made. */
+describe('a sign-up the deployment has closed', () => {
+  it('is a 403 that says why, and makes no account', async () => {
+    const made = vi.fn(() => Promise.resolve({ ...ada, id: 5 }));
+    const outcome = await build(
+      {
+        findByUsername: () => Promise.resolve(undefined),
+        findByEmail: () => Promise.resolve(undefined),
+        createAccount: made,
+        signupRefused: () => Promise.resolve('This site takes no new accounts for now.')
+      },
+      { hashPassword: (p: string) => Promise.resolve(`${p}-hashed`), verifyOnSignup: true }
+    ).signup({ username: 'grace', email: 'grace@example.com', password: 'correct horse battery' });
+
+    expect(outcome).toMatchObject({
+      ok: false,
+      status: 403,
+      body: { error: 'This site takes no new accounts for now.', reason: 'signup-closed' }
+    });
+    expect(made).not.toHaveBeenCalled();
+  });
+});
+
 /**
  * Two sign-ups with one name at once — a double submit, two tabs — both pass the check, and the store takes one. The
  * other was answered a 500: it is the same "already taken" the check says, since that is what happened.

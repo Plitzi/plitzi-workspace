@@ -49,6 +49,11 @@ export const accountsFlows = ({
       return limited;
     }
 
+    const closed = await adapters.signupRefused?.();
+    if (closed) {
+      return { ok: false, status: 403, body: { error: closed, reason: 'signup-closed' } };
+    }
+
     // Which one is taken, for the form to mark its field (a run's sign-up said it under the form): no more than "a user
     // exists" already told, as that answered the same for an email tried with any username.
     const takenBy = async (): Promise<AuthOutcome | undefined> => {
