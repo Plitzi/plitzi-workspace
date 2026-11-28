@@ -8,17 +8,16 @@ import type { ActionKvAdapter } from '@plitzi/sdk-actions';
  * reaches the replica running the flow, and a redelivery runs the work twice. Nothing errors. The symptom is a
  * customer charged twice on a Tuesday.
  *
- * Six operations over strings, and no rule to obey — everything that decides how a counter behaves lives above
- * this. Against Redis they are one command each — `swap` a short script, since it reads and writes as one — which is
- * the whole reason the seam is this shape:
+ * Five operations over strings, and no rule to obey — everything that decides how a counter behaves lives above
+ * this. Against Redis they are one command each — `increment` and `swap` a short script, since each writes two
+ * things as one — which is the whole reason the seam is this shape:
  *
  * | here        | Redis                 |
  * |-------------|-----------------------|
  * | `get`       | `GET key`             |
  * | `set`       | `SET key value EX s`  |
  * | `delete`    | `DEL key`             |
- * | `increment` | `INCRBY key amount`   |
- * | `expire`    | `EXPIRE key s`        |
+ * | `increment` | `INCRBY` + `EXPIRE … NX` in one `EVAL` |
  * | `swap`      | `GET` + `SET` in one `EVAL` |
  *
  * This one is a Map with real expiry so the example runs with nothing installed. Yours is the client you already
@@ -54,21 +53,15 @@ export const exampleKv: ActionKvAdapter = {
 
     return Promise.resolve();
   },
-  increment: (key, amount) => {
-    const current = Number(live(key)?.value ?? '0');
-    const next = current + amount;
-    // The expiry is NOT reset here: a rate-limit window that renewed itself on every hit would never close.
-    entries.set(key, { value: String(next), ...(live(key)?.expiresAt ? { expiresAt: live(key)?.expiresAt } : {}) });
+  increment: (key, amount, ttlSeconds) => {
+    const held = live(key);
+    const next = Number(held?.value ?? '0') + amount;
+    // A live counter keeps its own lifetime — a rate-limit window that renewed itself on every hit would never close —
+    // and one created here (or holding none) takes `ttlSeconds`, in this same step: never an expiry set after.
+    const expiresAt = held?.expiresAt ?? (ttlSeconds === undefined ? undefined : Date.now() + ttlSeconds * 1000);
+    entries.set(key, { value: String(next), ...(expiresAt === undefined ? {} : { expiresAt }) });
 
     return Promise.resolve(next);
-  },
-  expire: (key, ttlSeconds) => {
-    const entry = live(key);
-    if (entry) {
-      entries.set(key, { ...entry, expiresAt: Date.now() + ttlSeconds * 1000 });
-    }
-
-    return Promise.resolve();
   },
   // Atomic here for free — nothing else runs between the read and the write in one process. A shared store has to
   // make it so: Redis with a script, SQL with `UPDATE … WHERE v = ?` and `INSERT IGNORE`.

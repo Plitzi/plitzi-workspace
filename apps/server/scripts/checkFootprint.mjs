@@ -41,7 +41,8 @@ const BUDGET = {
   // 20: `/_stats` and its recorder (`stats`), mounted by every server beside `/health` (docs/en/server-packages.md).
   // 21: each process's last lines at every level (`log/tail`), what `/_stats/logs` answers.
   // 22: `isRecord`, written once for the fleet channel, the pools' stats and a site password's check (`data/isRecord`).
-  '@plitzi/sdk-kernel': 22,
+  // 23: a tenant's personal data sealed in the file the server keeps its tenants in (`sealing`, `createFileTenants`).
+  '@plitzi/sdk-kernel': 23,
   // 147: a provider's `when`, read by the page server as the browser reads it (`providerWhen`, `providerAnswer`, and the
   // global sources' names it tells apart) — and its `input`, resolved with the browser's own bindings and transformers
   // (`serverInputOf`, `getBindingsDetails`, `dataSource/utility`): a date formatted in an input is the same on both.
@@ -72,7 +73,10 @@ const BUDGET = {
   // 159: the Variants element's own (`variants`): the experiments and the audiences are read off its variants.
   // 160: the countdown's (`timeWindows/countdown`), whose type makes a space read the clock as a time window does.
   // 161: whether a space reads the page's clock (`timeWindows/clock`), its templates' `time.*` and `ago` among it.
-  '@plitzi/sdk-shared': 161,
+  // 171: a space serving many businesses (`tenants`: its contract, the brand a page wears and its identity, the path a
+  // page is under) — the brand's colour scale (`color`), its tokens as CSS (`style/variablesCss`), the roles a tenant
+  // gives (`auth/visitorRoles`); measured on the commit that raised it.
+  '@plitzi/sdk-shared': 171,
   '@plitzi/nexus': 0,
   '@plitzi/plitzi-ui': 0,
   '@plitzi/plitzi-sdk': 1,

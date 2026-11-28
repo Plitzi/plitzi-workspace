@@ -18,6 +18,8 @@ const { createPool } = await import('./pool');
 
 describe('createPool', () => {
   it('finds the driver when a bundler handed it back as its default export alone', async () => {
-    expect(await createPool({ host: 'db', database: 'accounts', ensureDatabase: true })).toBe(fakePool);
+    expect(await createPool({ host: 'db', database: 'accounts', tablePrefix: 'plitzi_', ensureDatabase: true })).toBe(
+      fakePool
+    );
   });
 });
