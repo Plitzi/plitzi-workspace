@@ -1,4 +1,5 @@
 import { FAILURE_HANDLER_TASK } from '@plitzi/sdk-shared/actions';
+import { hasTemplateSyntax, inspectTemplate } from '@plitzi/sdk-shared/helpers/twigWrapper';
 
 import { AuthoringError } from './codes';
 import { authorFlow } from './flows';
@@ -282,6 +283,29 @@ export type ActionCallInput<Spec extends ActionSpec> =
  * the page's own 5 s a section (the deployment's `rsc.elementTimeoutMs`), which wins: past it the section arrives empty.
  * A render that waits on a slow source answers from what it kept, and refreshes it after.
  */
+/**
+ * Every template a step's params or the answer carry, read as the runtime reads them: what the interpreter cannot read
+ * — a construct it has not (`matches`), a typo — is refused here, naming the step. At run time it renders a value
+ * nobody wrote, with nothing said: a check that read `matches` was false on every run.
+ */
+const assertReadableTemplates = (actionId: string, steps: readonly StepSpec[]): void => {
+  for (const step of steps) {
+    for (const [key, value] of Object.entries(step.params ?? {})) {
+      if (typeof value !== 'string' || !hasTemplateSyntax(value)) {
+        continue;
+      }
+
+      const { issues } = inspectTemplate(value);
+      if (issues.length > 0) {
+        throw new AuthoringError(
+          'template-unreadable',
+          `Action "${actionId}", step "${step.id}", ${key}: the template cannot be read as written — ${issues.join('; ')}.`
+        );
+      }
+    }
+  }
+};
+
 export const defineAction = <const Spec extends ActionSpec>(spec: Spec): TypedActionEntry<ActionCallInput<Spec>> => {
   const triggers = Array.isArray(spec.trigger) ? spec.trigger : [spec.trigger];
   if (triggers.length === 0) {
@@ -330,6 +354,8 @@ export const defineAction = <const Spec extends ActionSpec>(spec: Spec): TypedAc
       ? [{ id: 'onFailure', type: 'task' as const, action: FAILURE_HANDLER_TASK, params: {} }, ...undo.map(taskStep)]
       : [])
   ];
+
+  assertReadableTemplates(spec.id, steps);
 
   return {
     id: spec.id,

@@ -333,3 +333,23 @@ describe('the types of an action a page calls', () => {
     expectTypeOf<CallOutputOf<ActionEntry>>().toEqualTypeOf<unknown>();
   });
 });
+
+// A check written with `matches` read false on every run, and nothing said so: the template is refused where it is written.
+describe('defineAction — its templates', () => {
+  it('refuses a template the interpreter cannot read, naming the step', () => {
+    expect(() =>
+      defineAction({
+        id: 'check-day',
+        name: 'Check a day',
+        trigger: { type: 'call', access: 'public', input: { day: { type: 'text' } } },
+        steps: [
+          {
+            id: 'checked',
+            task: 'transform.template',
+            params: { template: '{{ input.day matches "/^[0-9]{4}$/" ? "ok" : "no" }}' }
+          }
+        ]
+      })
+    ).toThrow(/Action "check-day", step "checked", template: the template cannot be read as written — `matches`/);
+  });
+});
