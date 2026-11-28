@@ -1,6 +1,7 @@
 import { dataDirLookup } from '@plitzi/sdk-kernel/data';
 import { privateOriginsOf } from '@plitzi/sdk-kernel/outbound';
 
+import { withAccess } from './auth/access';
 import { createSpaceAccountsStage, withSpaceAccounts } from './auth/spaceAccounts';
 import { connectorRscData } from '../modules/rsc/connectorRscData';
 import { createAuthApiStage } from './http/stages/authApi';
@@ -10,6 +11,7 @@ import { resolveServices } from './services/resolve';
 
 import type { SSRPageServerConfig, SSRServerConfig } from '../types';
 import type { SSRServer } from '../types';
+import type { UserAccess } from './auth/access';
 import type { Auth } from './auth/createAuth';
 import type { SpaceAccountsConfig } from './auth/spaceAccounts';
 import type { PipelineExtensions } from './http/pageContext';
@@ -48,6 +50,12 @@ export type ServerConfig = Omit<SSRServerConfig, 'adapters' | (typeof ENGINE_KEY
    * answers `/auth/*` and says who the visitor is, in front of `auth`'s.
    */
   spaceAccounts?: SpaceAccountsConfig;
+  /**
+   * What a signed-in person may do here beyond their account's own roles — the roles they hold in the business whose
+   * page asked (`createFileTenants(…).access`, RFC 0035), or any the deployment keeps apart. Asked after the session is
+   * read; never for a space's own accounts, whose `spaceAccounts.access` says it.
+   */
+  access?: UserAccess;
   /**
    * Where a page request whose access cookie has died, while its refresh cookie lives on, is sent to renew before
    * the page is rendered — so the server renders the visitor the browser is about to become, rather than a guest
@@ -120,6 +128,17 @@ const refuseEngineConfig = (config: object): void => {
   }
 };
 
+/** Who a request is: the deployment's `access` over its accounts, and a space's own people in front of both. */
+const withSpaceAccountsAndAccess = (
+  adapters: SSRPageAdapters,
+  spaceAccounts: SpaceAccountsConfig | undefined,
+  access: UserAccess | undefined
+): SSRPageAdapters => {
+  const accessed = access ? withAccess(adapters, access) : adapters;
+
+  return spaceAccounts ? withSpaceAccounts(accessed, spaceAccounts) : accessed;
+};
+
 /** The renewal stage in front of whatever else gates itself, when there is anywhere to renew. */
 const withRenewal = (extensions: PipelineExtensions | undefined, url: string | undefined): PipelineExtensions => ({
   ...extensions,
@@ -127,7 +146,7 @@ const withRenewal = (extensions: PipelineExtensions | undefined, url: string | u
 });
 
 export const createServer = (
-  { auth, sessionRenewal, engine, spaceAccounts, ...config }: ServerConfig,
+  { auth, sessionRenewal, engine, spaceAccounts, access, ...config }: ServerConfig,
   given?: PipelineExtensions
 ): SSRServer => {
   refuseEngineConfig(config);
@@ -137,7 +156,7 @@ export const createServer = (
     : given;
   if (!auth) {
     const resolvedConfig = withRsc(
-      spaceAccounts ? { ...config, adapters: withSpaceAccounts(config.adapters, spaceAccounts) } : config,
+      { ...config, adapters: withSpaceAccountsAndAccess(config.adapters, spaceAccounts, access) },
       engine
     );
 
@@ -175,9 +194,7 @@ export const createServer = (
         origins: [...(config.crossSiteWrites?.origins ?? []), ...auth.platformOrigins]
       },
       pageAuth: config.pageAuth ?? auth.pageAuth,
-      adapters: spaceAccounts
-        ? withSpaceAccounts({ ...auth.ssrAdapters, ...supplied }, spaceAccounts)
-        : { ...auth.ssrAdapters, ...supplied }
+      adapters: withSpaceAccountsAndAccess({ ...auth.ssrAdapters, ...supplied }, spaceAccounts, access)
     },
     engine
   );

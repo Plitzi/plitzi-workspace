@@ -6,6 +6,7 @@
  */
 export {
   authoringPreview,
+  createFileTenants,
   createMemoryCache,
   createSpaceAdapters,
   fixedSpace,
@@ -24,6 +25,8 @@ export {
 export type {
   AuthoringPreviewOptions,
   DeploymentRow,
+  FileTenants,
+  FileTenantsConfig,
   PreviewAddress,
   RenderGrantOptions,
   SnapshotPreviewOptions,

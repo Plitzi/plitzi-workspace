@@ -1,0 +1,316 @@
+import { mkdirSync, readFileSync, renameSync, statSync, writeFileSync } from 'node:fs';
+import path from 'node:path';
+
+import { isSealed } from '@plitzi/sdk-kernel/sealing';
+import { visitorAccess } from '@plitzi/sdk-shared/auth';
+import { isRecord } from '@plitzi/sdk-shared/helpers';
+
+import type { Tenancy, TenantDirectory, TenantRecord } from './tenants';
+import type { ActionTenantRecord, ActionTenantStore } from '@plitzi/sdk-actions';
+import type { PersonalSealing } from '@plitzi/sdk-kernel/sealing';
+import type { SSRRequest } from '@plitzi/sdk-kernel/types';
+import type { SpaceRevision, SSRUser } from '@plitzi/sdk-shared';
+import type { TenantDomainView, TenantsContract } from '@plitzi/sdk-shared/tenants';
+
+/**
+ * A deployment's tenants in one JSON file (RFC 0035) — what a project served by `plitzi serve` keeps them in, and a
+ * small self-hosted deployment may too: the directory the page server resolves a request's tenant through, the store
+ * the `tenant.*` tasks write to, and who of a tenant's people holds what (`access`). One process writes it; a
+ * deployment with several, or with many writes, keeps its tenants in its database behind the same two interfaces.
+ *
+ * A brand field the contract marks personal is sealed when `sealing` is given; without it the file holds it as it is —
+ * the deployment's choice, said once when such a value is written.
+ */
+
+type StoredTenant = {
+  id: string;
+  slug: string;
+  name: string;
+  status: 'active' | 'suspended';
+  brand: Record<string, unknown>;
+  version: number;
+  domains: { domain: string; verified: boolean }[];
+  members: { accountId: string; role: string }[];
+  invites: { email: string; role: string }[];
+};
+
+type StoredSpace = { tenancy?: Tenancy; tenants: StoredTenant[] };
+
+type Stored = { next: number; spaces: Partial<Record<string, StoredSpace>> };
+
+export type FileTenantsConfig = {
+  /** The JSON file: made on the first write. */
+  file: string;
+  /** The space's `settings.tenants` as of a revision — what a run reads the roles and the brand's fields from. */
+  contract: (spaceId: number, at?: SpaceRevision) => Promise<TenantsContract | undefined>;
+  /** How a space serves its tenants when the file says nothing of it; none, the space serves none. */
+  tenancy?: (spaceId: number) => Tenancy | undefined;
+  /** Seals the brand's personal fields and the invitations' addresses (`personalSealing` of `@plitzi/sdk-kernel`). */
+  sealing?: PersonalSealing;
+  /** Where what it would rather say is said: a personal value kept unsealed. */
+  log?: (message: string) => void;
+};
+
+export type FileTenants = {
+  directory: TenantDirectory;
+  store: ActionTenantStore;
+  /** A person as a tenant's page knows them: the roles they hold in it, and what those give (`createServer({ access })`). */
+  access: (user: SSRUser, req: Pick<SSRRequest, 'ctx'>) => Promise<SSRUser>;
+};
+
+const EMPTY: Stored = { next: 1, spaces: {} };
+
+const asStored = (value: unknown): Stored =>
+  isRecord(value) && typeof value.next === 'number' && isRecord(value.spaces) ? (value as Stored) : EMPTY; // A file this store wrote: its own shape.
+
+export const createFileTenants = ({ file, contract, tenancy, sealing, log }: FileTenantsConfig): FileTenants => {
+  let held: { mtimeMs: number; size: number; value: Stored } | undefined;
+  let saidUnsealed = false;
+
+  const read = (): Stored => {
+    try {
+      const { mtimeMs, size } = statSync(file);
+      if (held?.mtimeMs === mtimeMs && held.size === size) {
+        return held.value;
+      }
+
+      const value = asStored(JSON.parse(readFileSync(file, 'utf-8')) as unknown);
+      held = { mtimeMs, size, value };
+
+      return value;
+    } catch (error: unknown) {
+      if (isRecord(error) && error.code === 'ENOENT') {
+        return EMPTY;
+      }
+
+      throw error;
+    }
+  };
+
+  /** Read, changed and written whole — renamed into place, so a reader never sees half of it. */
+  const write = <T>(change: (stored: Stored) => T): T => {
+    const stored = structuredClone(read());
+    const answer = change(stored);
+    mkdirSync(path.dirname(file), { recursive: true });
+    const temporary = `${file}.${String(process.pid)}.tmp`;
+    writeFileSync(temporary, `${JSON.stringify(stored, null, 2)}\n`);
+    renameSync(temporary, file);
+    held = undefined;
+
+    return answer;
+  };
+
+  const spaceOf = (stored: Stored, spaceId: number): StoredSpace => {
+    const key = String(spaceId);
+    const space = stored.spaces[key] ?? { tenants: [] };
+    stored.spaces[key] = space;
+
+    return space;
+  };
+
+  const tenantsOf = (spaceId: number): StoredTenant[] => read().spaces[String(spaceId)]?.tenants ?? [];
+
+  const sealed = (value: string): string => {
+    if (sealing) {
+      return sealing.seal(value);
+    }
+
+    if (!saidUnsealed) {
+      saidUnsealed = true;
+      log?.(`[tenants] ${file} keeps personal data unsealed: give createFileTenants a sealing to seal it`);
+    }
+
+    return value;
+  };
+
+  const opened = (brand: Record<string, unknown>): Record<string, unknown> =>
+    Object.fromEntries(
+      Object.entries(brand).map(([key, value]) => [key, sealing && isSealed(value) ? sealing.open(value) : value])
+    );
+
+  const recordOf = (tenant: StoredTenant): ActionTenantRecord => ({
+    id: tenant.id,
+    slug: tenant.slug,
+    name: tenant.name,
+    status: tenant.status,
+    brand: opened(tenant.brand),
+    // Proven by whoever runs the deployment, who points the domain at it and marks it `verified` here: a domain the
+    // deployment already answers on — its own — is not a tenant's to claim by naming it.
+    domains: tenant.domains.map((domain): TenantDomainView => ({ domain: domain.domain, verified: domain.verified }))
+  });
+
+  const tenantIn = (stored: Stored, spaceId: number, tenantId: string): StoredTenant => {
+    const tenant = spaceOf(stored, spaceId).tenants.find(entry => entry.id === tenantId);
+    if (!tenant) {
+      throw new Error('The tenant is gone');
+    }
+
+    return tenant;
+  };
+
+  const directory: TenantDirectory = {
+    tenancyOf: spaceId => Promise.resolve(read().spaces[String(spaceId)]?.tenancy ?? tenancy?.(spaceId)),
+    find: (spaceId, slug) => {
+      const tenant = tenantsOf(spaceId).find(entry => entry.slug === slug);
+
+      return Promise.resolve(
+        tenant
+          ? ({
+              id: tenant.id,
+              slug: tenant.slug,
+              name: tenant.name,
+              status: tenant.status,
+              brand: tenant.brand,
+              version: String(tenant.version)
+            } satisfies TenantRecord)
+          : undefined
+      );
+    },
+    open: (_spaceId, brand) => Promise.resolve(opened(brand))
+  };
+
+  const store: ActionTenantStore = {
+    contract,
+    create: (spaceId, { slug, name }, owner) =>
+      Promise.resolve(
+        write(stored => {
+          const space = spaceOf(stored, spaceId);
+          if (space.tenants.some(entry => entry.slug === slug)) {
+            return 'taken' as const;
+          }
+
+          const tenant: StoredTenant = {
+            id: String(stored.next),
+            slug,
+            name,
+            status: 'active',
+            brand: {},
+            version: 1,
+            domains: [],
+            members: [{ accountId: String(owner.accountId), role: owner.role }],
+            invites: []
+          };
+          stored.next += 1;
+          space.tenants.push(tenant);
+
+          return recordOf(tenant);
+        })
+      ),
+    get: (spaceId, tenantId) => {
+      const tenant = tenantsOf(spaceId).find(entry => entry.id === tenantId);
+
+      return Promise.resolve(tenant ? recordOf(tenant) : undefined);
+    },
+    list: (spaceId, { after, limit }) => {
+      const sorted = [...tenantsOf(spaceId)]
+        .sort((a, b) => a.slug.localeCompare(b.slug))
+        .filter(tenant => after === undefined || tenant.slug > after);
+      const page = sorted.slice(0, limit);
+      const last = page.at(-1);
+
+      return Promise.resolve({
+        tenants: page.map(recordOf),
+        ...(sorted.length > limit && last ? { next: last.slug } : {})
+      });
+    },
+    setBrand: (spaceId, tenantId, change, personal) =>
+      Promise.resolve(
+        write(stored => {
+          const tenant = tenantIn(stored, spaceId, tenantId);
+          const kept = new Set(personal);
+          const brand = { ...tenant.brand };
+          for (const [key, value] of Object.entries(change)) {
+            if (value === null) {
+              Reflect.deleteProperty(brand, key);
+            } else {
+              brand[key] = kept.has(key) ? sealed(value) : value;
+            }
+          }
+
+          tenant.brand = brand;
+          tenant.version += 1;
+
+          return recordOf(tenant);
+        })
+      ),
+    invite: (spaceId, tenantId, email, role) => {
+      write(stored => {
+        const tenant = tenantIn(stored, spaceId, tenantId);
+        tenant.invites.push({ email: sealing ? sealing.index(email) : email.trim().toLowerCase(), role });
+      });
+
+      return Promise.resolve();
+    },
+    addDomain: (spaceId, tenantId, domain) =>
+      Promise.resolve(
+        write(stored => {
+          const owner = Object.values(stored.spaces)
+            .flatMap(space => space?.tenants ?? [])
+            .find(tenant => tenant.domains.some(entry => entry.domain === domain));
+          if (owner && owner.id !== tenantId) {
+            return 'taken' as const;
+          }
+
+          const tenant = tenantIn(stored, spaceId, tenantId);
+          if (!owner) {
+            tenant.domains.push({ domain, verified: false });
+          }
+
+          const added = recordOf(tenant).domains.find(entry => entry.domain === domain);
+          if (!added) {
+            throw new Error('The domain was not kept');
+          }
+
+          return added;
+        })
+      )
+  };
+
+  const access = async (user: SSRUser, req: Pick<SSRRequest, 'ctx'>): Promise<SSRUser> => {
+    const deployment = req.ctx.spaceDeployment;
+    const tenantId = deployment?.tenant?.id;
+    const spaceId = deployment?.spaceId;
+    if (tenantId === undefined || typeof spaceId !== 'number') {
+      return user;
+    }
+
+    const email = typeof user.email === 'string' ? user.email : '';
+    const invited = email && user.verified ? (sealing ? sealing.index(email) : email.trim().toLowerCase()) : undefined;
+    const tenant = tenantsOf(spaceId).find(entry => entry.id === tenantId);
+    if (!tenant) {
+      return user;
+    }
+
+    // An invitation is claimed by the first verified account with its address.
+    if (invited && tenant.invites.some(invite => invite.email === invited)) {
+      write(stored => {
+        const kept = tenantIn(stored, spaceId, tenantId);
+        const claimed = kept.invites.filter(invite => invite.email === invited);
+        kept.invites = kept.invites.filter(invite => invite.email !== invited);
+        for (const { role } of claimed) {
+          if (!kept.members.some(member => member.accountId === String(user.id) && member.role === role)) {
+            kept.members.push({ accountId: String(user.id), role });
+          }
+        }
+      });
+    }
+
+    const roles = tenantsOf(spaceId)
+      .find(entry => entry.id === tenantId)
+      ?.members.filter(member => member.accountId === String(user.id))
+      .map(member => member.role);
+    const declared = await contract(spaceId, {
+      environment: deployment?.environment ?? 'main',
+      revision: deployment?.revision ?? 0
+    });
+    const held = visitorAccess(declared?.roles, roles ?? []);
+
+    return {
+      ...user,
+      roles: [...new Set([...user.roles, ...held.roles])],
+      permissions: [...new Set([...user.permissions, ...held.permissions])]
+    };
+  };
+
+  return { directory, store, access };
+};

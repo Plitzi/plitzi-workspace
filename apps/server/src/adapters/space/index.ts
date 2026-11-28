@@ -270,4 +270,6 @@ export { parsePreviewLabel, PREVIEW_KEY_LENGTH, previewLabel, snapshotPreview } 
 export type { AuthoringPreviewOptions, DeploymentRow, RenderGrantOptions, WildcardSubdomainOptions } from './resolvers';
 export type { SpaceCache, SpaceRefusal, SpaceResolution, SpaceResolver } from './types';
 export type { Tenancy, TenantDirectory, TenantHint, TenantRecord } from './tenants';
+export { createFileTenants } from './fileTenants';
+export type { FileTenants, FileTenantsConfig } from './fileTenants';
 export type { PreviewAddress, SnapshotPreviewOptions } from './snapshotPreview';

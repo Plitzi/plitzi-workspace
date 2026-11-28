@@ -338,6 +338,66 @@ describe('serveProject — a space held in the project', { timeout: PROJECT_TEST
     });
   });
 
+  // A project's space that serves businesses (RFC 0035): reached by their path on this machine, kept in `state/`.
+  it('serves the businesses its space declares, by path, each with its brand — and a suspended one is the 404', async () => {
+    const space = titled('tenants');
+    await write(
+      'state/tenants.json',
+      JSON.stringify({
+        next: 3,
+        spaces: {
+          '1': {
+            tenants: [
+              {
+                id: '1',
+                slug: 'acme',
+                name: 'Acme',
+                status: 'active',
+                brand: { primary: '#0f766e' },
+                version: 1,
+                domains: [],
+                members: [],
+                invites: []
+              },
+              {
+                id: '2',
+                slug: 'gone',
+                name: 'Gone',
+                status: 'suspended',
+                brand: {},
+                version: 1,
+                domains: [],
+                members: [],
+                invites: []
+              }
+            ]
+          }
+        }
+      })
+    );
+    const running = await serve({
+      serverOptions: { workers: false },
+      space: () => ({
+        ...space,
+        schema: {
+          ...space.schema,
+          settings: {
+            ...space.schema.settings,
+            tenants: {
+              brand: { primary: { type: 'color', label: 'Main colour', default: '#7c3aed', token: 'primary' } }
+            }
+          }
+        }
+      })
+    });
+
+    const acme = await fetch(`${running.url}/acme`);
+    expect(acme.status).toBe(200);
+    expect(await acme.text()).toMatch(/<style data-plitzi-tenant>[^<]*--primary: #0f766e;/);
+    expect((await fetch(`${running.url}/gone`)).status).toBe(404);
+    expect(await pageOf(running.url)).not.toContain('data-plitzi-tenant');
+  });
+
   // The visual suite's server beside the one the CLI kept of a copy was refused — "createFileKv … is in use" — and a
   // run read PLITZI_KV_FILE as dead beside a sqlite kv: its suite ran the person's jobs out of state/jobs.json.
   it('keeps its kv and its jobs where PLITZI_STATE_DIR says, leaving the project’s own state for a person’s server', async () => {

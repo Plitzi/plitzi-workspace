@@ -19,6 +19,7 @@
  *  every adapter below already implemented. */
 
 export { createAuth } from './core/auth/createAuth';
+export { withAccess } from './core/auth/access';
 export { withSpaceAccounts } from './core/auth/spaceAccounts';
 export { createAuthApi } from './core/auth/api';
 export {
@@ -48,6 +49,7 @@ export {
 } from './core/auth/totp';
 
 export type { Auth, AuthConfig } from './core/auth/createAuth';
+export type { UserAccess } from './core/auth/access';
 export type { SpaceAccountsConfig } from './core/auth/spaceAccounts';
 export type {
   AuthApi,

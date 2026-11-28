@@ -17,6 +17,7 @@ import { closeOnSignals } from '@plitzi/sdk-kernel/http';
 import { isFleetWorker } from '@plitzi/sdk-kernel/http';
 import { consoleLogger } from '@plitzi/sdk-kernel/log';
 import { reachOwnServer } from '@plitzi/sdk-kernel/outbound';
+import { personalSealing } from '@plitzi/sdk-kernel/sealing';
 import { isRecord } from '@plitzi/sdk-shared/helpers';
 import {
   assertProjectLayout,
@@ -42,6 +43,7 @@ import {
 import { RUN_REPORTS_ENV, RUN_STATUS_ENV } from '@plitzi/sdk-shared/runs';
 import { EMPTY_SCHEMA } from '@plitzi/sdk-shared/schema';
 import { EMPTY_STYLE_SCHEMA } from '@plitzi/sdk-shared/style';
+import { checkTenantsContract, TENANT_SLUG } from '@plitzi/sdk-shared/tenants';
 
 import { runReportStage, runStatusStage, watchAgentRuns } from './agentRuns';
 import { watchLaterAsks } from './laterAsks';
@@ -50,9 +52,12 @@ import { createSpaceFailure } from './spaceFailure';
 import { watchSpace } from './watchSpace';
 import { createCloudAdapters } from '../../adapters/cloudAdapters';
 import { createJsonAdapters } from '../../adapters/jsonAdapters';
+import { createFileTenants, createSpaceAdapters } from '../../adapters/space';
 import { createPlatform } from '../../core/platform';
 
 import type { AuthoredDocuments } from './watchSpace';
+import type { SpaceResolution } from '../../adapters/space';
+import type { UserAccess } from '../../core/auth/access';
 import type { PlatformConfig } from '../../core/platform';
 import type { SSRServer } from '../../types';
 import type { FileJobQueue } from '@plitzi/sdk-actions';
@@ -62,6 +67,7 @@ import type { FunctionsConfig } from '@plitzi/sdk-actions/functions';
 import type { SSRPageAdapters } from '@plitzi/sdk-kernel/types';
 import type { ConnectorManifest } from '@plitzi/sdk-shared';
 import type { ActionEntry, Environment } from '@plitzi/sdk-shared';
+import type { TenantsContract } from '@plitzi/sdk-shared/tenants';
 
 /** What `serveProject` sets itself, from the project's layout — so never the project's options'. */
 type SetByProject = 'port' | 'health' | 'adapters' | 'plugins' | 'publicDir' | 'dataDir' | 'functions' | 'action';
@@ -295,6 +301,54 @@ const reachedBy = (addresses: string[], tls: ProjectTls | undefined): { names: s
   };
 };
 
+/** Where a project keeps the businesses its space serves, beside its `kv` (`state/`). */
+const TENANTS_FILE = 'tenants.json';
+
+/**
+ * The project's space, and on a sub-domain of `localhost` — which every browser sends to this machine — the business it
+ * names: `acme.localhost:3000` is Acme's, as `acme--<space>.plitzi.app` is on the platform.
+ */
+const localResolution = (hostname: string, pluginNames: string[]): SpaceResolution => {
+  const [first, ...rest] = hostname.toLowerCase().split('.');
+  const slug = rest.join('.') === 'localhost' && TENANT_SLUG.test(first) ? first : undefined;
+
+  return {
+    spaceId: SPACE_ID,
+    pluginNames,
+    ...(slug ? { tenantHint: { slug, addressedBy: 'subdomain' as const } } : {})
+  };
+};
+
+/** The space's contract, as the project's space declares it now: authored again on a save. */
+const contractOf = (documents: AuthoredDocuments | undefined): TenantsContract | undefined => {
+  const declared = documents?.schema.settings.tenants;
+  const checked = declared === undefined ? undefined : checkTenantsContract(declared);
+
+  return checked?.ok ? checked.contract : undefined;
+};
+
+const projectTenants = (file: string, documents: () => AuthoredDocuments | undefined) =>
+  createFileTenants({
+    file,
+    contract: () => Promise.resolve(contractOf(documents())),
+    // Served the moment the space declares them, by the addressings this machine answers.
+    tenancy: () => (contractOf(documents()) ? { addressing: ['path', 'subdomain'] } : undefined),
+    // `PLITZI_SEALING_KEY` (32 bytes, base64) seals the brand's personal fields; without it, the file says so once.
+    ...(process.env.PLITZI_SEALING_KEY
+      ? { sealing: personalSealing(Buffer.from(process.env.PLITZI_SEALING_KEY, 'base64')) }
+      : {}),
+    log: message => console.warn(message)
+  });
+
+/** The business's people's roles, then whatever the project's own `access` adds. */
+const chainedAccess =
+  (first: UserAccess, then: UserAccess | undefined): UserAccess =>
+  async (user, req) => {
+    const held = await first(user, req);
+
+    return then ? then(held, req) : held;
+  };
+
 const actionLookups = (
   actions: readonly ActionEntry[],
   connectors: ReadonlyMap<string, ConnectorManifest>,
@@ -402,11 +456,26 @@ const startProject = async (options: ServeProjectOptions): Promise<ServedProject
     console.warn(`[author] ${warning.message}`);
   }
 
-  const adapters = held
+  const stateDir = path.resolve(root, process.env[STATE_DIR_ENV] || PROJECT_STATE);
+  // The businesses a space held in the project serves (RFC 0035), kept beside what its actions keep — reached by path
+  // (`/acme`) and by sub-domain on this machine (`acme.localhost`), once the space declares `settings.tenants`.
+  const tenants = held ? projectTenants(path.join(stateDir, TENANTS_FILE), () => held.documents) : undefined;
+  const jsonAdapters = held
     ? createJsonAdapters({
         offlineData: () => held.documents ?? NOTHING_AUTHORED,
         deployment: { spaceId: SPACE_ID, environment: 'main', revision: 0, pluginNames: plugins.names }
       })
+    : undefined;
+  const adapters = jsonAdapters
+    ? tenants
+      ? {
+          ...jsonAdapters,
+          ...createSpaceAdapters({
+            resolvers: [req => Promise.resolve(localResolution(req.hostname, plugins.names))],
+            tenants: tenants.directory
+          }).adapters
+        }
+      : jsonAdapters
     : cloudAdapters(plugins.names);
   const functionsDir = path.join(root, FUNCTIONS_DIR);
   const functions = existsSync(functionsDir) ? await loadFunctions(functionsDir) : [];
@@ -430,7 +499,6 @@ const startProject = async (options: ServeProjectOptions): Promise<ServedProject
   // Only what the project names no store for: a project with a sqlite `kv` still held `state/kv.json`, and a second
   // server in its folder was refused for a file neither used.
   let keptKv: FileKv | undefined;
-  const stateDir = path.resolve(root, process.env[STATE_DIR_ENV] || PROJECT_STATE);
   const kv =
     serverOptions.action?.kv ??
     fleetKv(() => {
@@ -475,6 +543,8 @@ const startProject = async (options: ServeProjectOptions): Promise<ServedProject
       livePages: serverOptions.livePages ?? serverOptions.devMode ?? developing,
       health: { name, instance: projectMark(root), check: spaceFailure.health },
       adapters,
+      // Who a business's people are on its pages, before what the project's own `access` adds.
+      ...(tenants ? { access: chainedAccess(tenants.access, serverOptions.access) } : {}),
       plugins: plugins.sources,
       publicDir: path.join(root, PUBLIC_DIR),
       dataDir: path.join(root, DATA_DIR),
@@ -492,7 +562,14 @@ const startProject = async (options: ServeProjectOptions): Promise<ServedProject
         kv,
         ...serverOptions.action,
         jobs,
-        ...(actions ? { lookups: actionLookups(actions, connectors, credentialsFromEnv()) } : {})
+        ...(actions
+          ? {
+              lookups: {
+                ...actionLookups(actions, connectors, credentialsFromEnv()),
+                ...(tenants ? { tenants: tenants.store } : {})
+              }
+            }
+          : {})
       }
     },
     // The runtime's endpoints where the platform forwards a space's: after the auth chain and the cross-site guard.
