@@ -259,6 +259,34 @@ describe('createActionResolver', () => {
     expect(second).not.toBe(first);
   });
 
+  /** One product serving many businesses: the same page of two of them is two questions, each answered with its own. */
+  it('does not share between renders of two tenants of the space', async () => {
+    const perTenant: ActionEntry = {
+      ...entry,
+      document: {
+        ...entry.document,
+        nodes: {
+          ...entry.document.nodes,
+          out: { ...entry.document.nodes.out, params: { values: '{"salon": "{{ tenant.slug }}"}' } }
+        }
+      }
+    };
+    const resolver = resolverFor(perTenant);
+    const tenantReq = (id: number, slug: string): SSRRequest =>
+      ({
+        ctx: { spaceDeployment: { environment: 'production', revision: 4, tenant: { id, slug, basePath: `/${slug}` } } }
+      }) as unknown as SSRRequest;
+    const signal = new AbortController().signal;
+
+    const [lola, north] = await Promise.all([
+      render(resolver, { action: 'post-page' }, signal, tenantReq(1, 'lola')),
+      render(resolver, { action: 'post-page' }, signal, tenantReq(2, 'north'))
+    ]);
+
+    expect(lola).toEqual({ salon: 'lola' });
+    expect(north, 'one business was drawn with another’s data').toEqual({ salon: 'north' });
+  });
+
   /** The page's error state is reached by the slice being ABSENT — that is how `resolveRscData` reports a
    *  provider that did not resolve. A failed run answers an empty output, and publishing that would tell the
    *  element it resolved to nothing: an empty section where the truth is a failed fetch. */

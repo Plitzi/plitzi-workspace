@@ -30,9 +30,10 @@ type ActionElementAttributes = {
  * What makes two renders the same question.
  *
  * Everything that can change the answer, and nothing else: the space and the version being served, the action,
- * the visitor, and the input the flow will actually see. The USER is in there because an action may read
- * `{{ user.* }}` — sharing across visitors would hand one person another's page — while anonymous visitors, who
- * are most of them, share the one key that matters.
+ * the tenant, the visitor, and the input the flow will actually see. The TENANT is in there because a space serving
+ * many businesses draws each one's page with its own data (`{{ tenant.* }}`, its `kv` and lists) — shared, one salon
+ * was drawn with another's menu. The USER because an action may read `{{ user.* }}` — sharing across visitors would
+ * hand one person another's page — while anonymous visitors, who are most of them, share the one key that matters.
  */
 const shareKey = (parts: unknown[]): string =>
   createHash('sha256').update(JSON.stringify(parts)).digest('hex').slice(0, 32);
@@ -89,7 +90,15 @@ export const createActionResolver = (lookups: ActionLookups, module: ActionsModu
     }
 
     const ttlMs = triggerCacheMs(triggerParams(trigger));
-    const key = shareKey([spaceId, at.environment, at.revision, entry.id, user?.id ?? null, values]);
+    const key = shareKey([
+      spaceId,
+      at.environment,
+      at.revision,
+      entry.id,
+      tenant?.id ?? null,
+      user?.id ?? null,
+      values
+    ]);
 
     const callerId = user ? `user:${user.id}` : 'render';
     // The run this render started, when it was the one that started it rather than joining another.
