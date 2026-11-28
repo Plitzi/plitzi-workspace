@@ -11,6 +11,7 @@ export { DEFAULT_MAX_ATTEMPTS, scheduleFor, scheduleJobId, schedulesFor } from '
 export { createJobWorker } from './engine/jobs/worker';
 export { createActionsModule } from './engine/module';
 export { checkAction } from './engine/runtime/check';
+export { createEmailSender } from './engine/runtime/email';
 export { ActionRunError } from './engine/runtime/errors';
 export { createFileKv } from './engine/runtime/fileKv';
 export { MAX_LIST_BYTES, MAX_LIST_ENTRIES } from './engine/runtime/kvList';

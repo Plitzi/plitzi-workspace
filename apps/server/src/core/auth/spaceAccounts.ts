@@ -7,6 +7,7 @@ import type { Auth } from './createAuth';
 import type { SSRContext } from '../http/pageContext';
 import type { Stage } from '@plitzi/sdk-kernel/http';
 import type { SSRPageAdapters, SSRRequest } from '@plitzi/sdk-kernel/types';
+import type { SSRUser } from '@plitzi/sdk-shared';
 
 /**
  * Spaces that sign their own people in (`userProvider: 'space'`, RFC 0035 §7): each with an auth of its own — its
@@ -19,6 +20,12 @@ export type SpaceAccountsConfig = {
    * nothing for one that does not. Asked on every request of a space's host.
    */
   authOf: (spaceId: number) => Promise<Auth | undefined>;
+  /**
+   * The roles and permissions one of a space's own accounts holds on the page asked for — in the tenant it was asked
+   * for, across the space — which the account's store does not know: where the deployment keeps who holds what. Absent,
+   * the account's own store answers.
+   */
+  access?: (user: SSRUser, req: SSRRequest) => Promise<SSRUser>;
 };
 
 /** The auth of the space the request resolved to, when it signs its own people in. */
@@ -67,6 +74,12 @@ export const withSpaceAccounts = (adapters: SSRPageAdapters, config: SpaceAccoun
   getUser: async (req, res) => {
     const auth = await spaceAuthOf(config, req);
 
-    return auth ? auth.ssrAdapters.getUser(req, res) : adapters.getUser?.(req, res);
+    if (!auth) {
+      return adapters.getUser?.(req, res);
+    }
+
+    const user = await auth.ssrAdapters.getUser(req, res);
+
+    return user && config.access ? config.access(user, req) : user;
   }
 });
