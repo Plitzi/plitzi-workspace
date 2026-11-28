@@ -6,10 +6,12 @@ import { useCallback, useState } from 'react';
 import Notice from '@pmodules/App/components/Notice';
 import useBuilderNetwork from '@pmodules/Network/hooks/useBuilderNetwork';
 
-import type { SpaceTenant } from '@plitzi/sdk-shared';
+import type { Environment, SpaceTenant } from '@plitzi/sdk-shared';
 
 export type TenantDomainsProps = {
   tenant: SpaceTenant;
+  /** The environment it is a business of. */
+  environment: Environment;
   /** Called after any change, to read the tenant again. */
   onChanged: () => Promise<unknown>;
 };
@@ -21,13 +23,13 @@ const messageOf = (error: string | Error | undefined, fallback: string): string 
  * A business's own domains: added with the records to publish on its zone, checked when they are published, and served
  * from the next request once proven.
  */
-const TenantDomains = ({ tenant, onChanged }: TenantDomainsProps) => {
+const TenantDomains = ({ tenant, environment, onChanged }: TenantDomainsProps) => {
   const { mutate } = useBuilderNetwork();
   const [domain, setDomain] = useState('');
   const [said, setSaid] = useState<{ tone: 'success' | 'danger' | 'caution'; text: string } | undefined>();
 
   const handleAdd = useCallback(async () => {
-    const response = await mutate('SpaceAddTenantDomain', { id: tenant.id, domain: domain.trim() });
+    const response = await mutate('SpaceAddTenantDomain', { environment, id: tenant.id, domain: domain.trim() });
     if (!response.success) {
       setSaid({ tone: 'danger', text: messageOf(response.error, 'The domain was not added.') });
 
@@ -37,11 +39,11 @@ const TenantDomains = ({ tenant, onChanged }: TenantDomainsProps) => {
     setDomain('');
     setSaid({ tone: 'success', text: 'Added. Publish its records, then check it.' });
     await onChanged();
-  }, [domain, mutate, onChanged, tenant.id]);
+  }, [domain, environment, mutate, onChanged, tenant.id]);
 
   const handleCheck = useCallback(
     (name: string) => async () => {
-      const response = await mutate('SpaceVerifyTenantDomain', { id: tenant.id, domain: name });
+      const response = await mutate('SpaceVerifyTenantDomain', { environment, id: tenant.id, domain: name });
       if (!response.success || !response.result) {
         setSaid({ tone: 'danger', text: messageOf(response.error, 'The domain could not be checked.') });
 
@@ -59,12 +61,12 @@ const TenantDomains = ({ tenant, onChanged }: TenantDomainsProps) => {
       );
       await onChanged();
     },
-    [mutate, onChanged, tenant.id, tenant.name]
+    [environment, mutate, onChanged, tenant.id, tenant.name]
   );
 
   const handleRemove = useCallback(
     (name: string) => async () => {
-      const response = await mutate('SpaceRemoveTenantDomain', { id: tenant.id, domain: name });
+      const response = await mutate('SpaceRemoveTenantDomain', { environment, id: tenant.id, domain: name });
       setSaid(
         response.success
           ? { tone: 'success', text: `${name} is removed: it serves nothing from the next request.` }
@@ -72,7 +74,7 @@ const TenantDomains = ({ tenant, onChanged }: TenantDomainsProps) => {
       );
       await onChanged();
     },
-    [mutate, onChanged, tenant.id]
+    [environment, mutate, onChanged, tenant.id]
   );
 
   return (

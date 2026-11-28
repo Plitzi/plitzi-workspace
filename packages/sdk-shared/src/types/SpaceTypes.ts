@@ -1,3 +1,4 @@
+import type { TenantStatus } from '../tenants/types';
 import type { ActionDocument } from './ActionTypes';
 import type { Environment } from './CommonTypes';
 import type { ConnectorManifestDraft } from './ConnectorTypes';
@@ -103,7 +104,7 @@ export type SpaceTenant = {
   id: string;
   slug: string;
   name: string;
-  status: 'active' | 'suspended';
+  status: TenantStatus;
   /** The values it set; the fields it did not read their defaults. */
   brand: Record<string, unknown>;
   addresses: string[];

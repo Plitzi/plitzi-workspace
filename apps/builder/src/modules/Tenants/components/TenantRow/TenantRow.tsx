@@ -11,12 +11,14 @@ import useBuilderNetwork from '@pmodules/Network/hooks/useBuilderNetwork';
 import BrandForm from '../BrandForm';
 import TenantDomains from '../TenantDomains';
 
-import type { SpaceTenant } from '@plitzi/sdk-shared';
-import type { TenantsContract } from '@plitzi/sdk-shared/tenants';
+import type { Environment, SpaceTenant } from '@plitzi/sdk-shared';
+import type { TenantsContract, TenantStatus } from '@plitzi/sdk-shared/tenants';
 
 export type TenantRowProps = {
   tenant: SpaceTenant;
   contract: TenantsContract;
+  /** The environment it is a business of: every change is made there. */
+  environment: Environment;
   /** Called after any change, to read the tenants again. */
   onChanged: () => Promise<unknown>;
 };
@@ -30,7 +32,22 @@ const messageOf = (error: string | Error | undefined, fallback: string): string 
  * One business the space serves: where it is reached — each address opens its pages, as its visitors see them — and
  * what its managers change here: its brand, its domains, its people, whether it is served at all.
  */
-const TenantRow = ({ tenant, contract, onChanged }: TenantRowProps) => {
+/** Where a business stands, as its badge says it; an active one has none. */
+const STANDING: Partial<Record<TenantStatus, { label: string; intent: 'info' | 'warning' | 'error' }>> = {
+  pending: { label: 'Waiting for you', intent: 'info' },
+  suspended: { label: 'Suspended', intent: 'warning' },
+  rejected: { label: 'Turned down', intent: 'error' }
+};
+
+/** What changing its status says, in words of what its visitors now see. */
+const saidOf = (name: string, status: TenantStatus): string =>
+  status === 'active'
+    ? `${name} is served: its addresses open its pages from the next request.`
+    : status === 'rejected'
+      ? `${name} was turned down: its addresses answer the 404. Nothing of it is lost; serve it again whenever you like.`
+      : `${name} is suspended: its addresses answer the 404 until you serve it again. Nothing of it is lost.`;
+
+const TenantRow = ({ tenant, contract, environment, onChanged }: TenantRowProps) => {
   const { mutate } = useBuilderNetwork();
   const { showDialog } = useModal();
   const [open, setOpen] = useState<Panel | undefined>();
@@ -38,13 +55,12 @@ const TenantRow = ({ tenant, contract, onChanged }: TenantRowProps) => {
   const roles = Object.keys(contract.roles ?? {});
   const [role, setRole] = useState(roles[0] ?? '');
   const [said, setSaid] = useState<{ tone: 'success' | 'danger'; text: string } | undefined>();
-  const suspended = tenant.status === 'suspended';
 
   const toggle = useCallback((panel: Panel) => () => setOpen(current => (current === panel ? undefined : panel)), []);
 
   const handleBrand = useCallback(
     async (change: Record<string, string | null>) => {
-      const response = await mutate('SpaceUpdateTenant', { id: tenant.id, brand: change });
+      const response = await mutate('SpaceUpdateTenant', { environment, id: tenant.id, brand: change });
       if (!response.success) {
         return messageOf(response.error, 'The brand was not saved.');
       }
@@ -53,26 +69,24 @@ const TenantRow = ({ tenant, contract, onChanged }: TenantRowProps) => {
 
       return undefined;
     },
-    [mutate, onChanged, tenant.id]
+    [environment, mutate, onChanged, tenant.id]
   );
 
-  const handleStatus = useCallback(async () => {
-    const response = await mutate('SpaceUpdateTenant', { id: tenant.id, status: suspended ? 'active' : 'suspended' });
-    setSaid(
-      response.success
-        ? {
-            tone: 'success',
-            text: suspended
-              ? `${tenant.name} is served again.`
-              : `${tenant.name} is suspended: its addresses answer the 404 until you activate it. Nothing of it is lost.`
-          }
-        : { tone: 'danger', text: messageOf(response.error, 'Its status was not changed.') }
-    );
-    await onChanged();
-  }, [mutate, onChanged, suspended, tenant.id, tenant.name]);
+  const handleStatus = useCallback(
+    (status: TenantStatus) => async () => {
+      const response = await mutate('SpaceUpdateTenant', { environment, id: tenant.id, status });
+      setSaid(
+        response.success
+          ? { tone: 'success', text: saidOf(tenant.name, status) }
+          : { tone: 'danger', text: messageOf(response.error, 'Its status was not changed.') }
+      );
+      await onChanged();
+    },
+    [environment, mutate, onChanged, tenant.id, tenant.name]
+  );
 
   const handleInvite = useCallback(async () => {
-    const response = await mutate('SpaceInviteTenantMember', { id: tenant.id, email: email.trim(), role });
+    const response = await mutate('SpaceInviteTenantMember', { environment, id: tenant.id, email: email.trim(), role });
     setSaid(
       response.success
         ? {
@@ -84,7 +98,7 @@ const TenantRow = ({ tenant, contract, onChanged }: TenantRowProps) => {
     if (response.success) {
       setEmail('');
     }
-  }, [email, mutate, role, tenant.id, tenant.name]);
+  }, [email, environment, mutate, role, tenant.id, tenant.name]);
 
   const handleRemove = useCallback(async () => {
     const confirmed = await showDialog(
@@ -108,7 +122,7 @@ const TenantRow = ({ tenant, contract, onChanged }: TenantRowProps) => {
       return;
     }
 
-    const response = await mutate('SpaceDeleteTenant', { id: tenant.id });
+    const response = await mutate('SpaceDeleteTenant', { environment, id: tenant.id });
     if (!response.success) {
       setSaid({ tone: 'danger', text: messageOf(response.error, 'It was not removed.') });
 
@@ -116,7 +130,7 @@ const TenantRow = ({ tenant, contract, onChanged }: TenantRowProps) => {
     }
 
     await onChanged();
-  }, [mutate, onChanged, showDialog, tenant.id, tenant.name]);
+  }, [environment, mutate, onChanged, showDialog, tenant.id, tenant.name]);
 
   return (
     <div className="border-ui-line flex flex-col gap-2 rounded-sm border px-3 py-2">
@@ -138,10 +152,20 @@ const TenantRow = ({ tenant, contract, onChanged }: TenantRowProps) => {
           ))}
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          {suspended && (
-            <Badge intent="warning" size="xs" solid={false}>
-              Suspended
+          {STANDING[tenant.status] && (
+            <Badge intent={STANDING[tenant.status]?.intent} size="xs" solid={false}>
+              {STANDING[tenant.status]?.label}
             </Badge>
+          )}
+          {tenant.status === 'pending' && (
+            <>
+              <Button size="xs" onClick={handleStatus('active')}>
+                Take it
+              </Button>
+              <Button size="xs" intent="secondary" onClick={handleStatus('rejected')}>
+                Turn down
+              </Button>
+            </>
           )}
           <Button size="xs" intent="secondary" onClick={toggle('brand')}>
             Brand
@@ -153,16 +177,23 @@ const TenantRow = ({ tenant, contract, onChanged }: TenantRowProps) => {
           <Button size="xs" intent="secondary" onClick={toggle('people')}>
             Invite
           </Button>
-          <Button size="xs" intent="secondary" onClick={handleStatus}>
-            {suspended ? 'Activate' : 'Suspend'}
-          </Button>
+          {tenant.status === 'active' && (
+            <Button size="xs" intent="secondary" onClick={handleStatus('suspended')}>
+              Suspend
+            </Button>
+          )}
+          {(tenant.status === 'suspended' || tenant.status === 'rejected') && (
+            <Button size="xs" intent="secondary" onClick={handleStatus('active')}>
+              Serve again
+            </Button>
+          )}
           <Button size="xs" intent="danger" onClick={handleRemove}>
             Remove
           </Button>
         </div>
       </div>
       {open === 'brand' && <BrandForm contract={contract} values={tenant.brand} onSave={handleBrand} />}
-      {open === 'domains' && <TenantDomains tenant={tenant} onChanged={onChanged} />}
+      {open === 'domains' && <TenantDomains tenant={tenant} environment={environment} onChanged={onChanged} />}
       {open === 'people' && (
         <div className="flex flex-wrap items-end gap-2">
           <Input

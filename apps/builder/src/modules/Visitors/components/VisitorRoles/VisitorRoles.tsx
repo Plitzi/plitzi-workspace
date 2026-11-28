@@ -1,6 +1,7 @@
 import { use, useCallback } from 'react';
 
 import { EventBridgeContext } from '@plitzi/sdk-event-bridge';
+import { useBuilderStore } from '@plitzi/sdk-shared/store';
 import ViewSection from '@pmodules/App/components/ViewSection';
 
 import RolesEditor from '../RolesEditor';
@@ -15,6 +16,7 @@ export type VisitorRolesProps = {
 /** The space's visitor roles and what each gives — the permissions an action's `access: 'role'` names. */
 const VisitorRoles = ({ roles }: VisitorRolesProps) => {
   const { eventBridge } = use(EventBridgeContext);
+  const [[tenants]] = useBuilderStore(['schema.settings.tenants']);
   const handleSave = useCallback(
     (checked: TVisitorRoles) => void eventBridge.emit('main', 'schemaUpdateSettings', checked, 'visitorRoles'),
     [eventBridge]
@@ -27,7 +29,12 @@ const VisitorRoles = ({ roles }: VisitorRolesProps) => {
         permissions it gives. Visitors hold only the permissions of the roles you give them below — never those of their
         Plitzi account.
       </span>
-      <RolesEditor roles={roles} onSave={handleSave} />
+      <RolesEditor
+        roles={roles}
+        onSave={handleSave}
+        example={{ role: 'author', permission: 'postPublish' }}
+        givenElsewhere={Object.values(tenants?.roles ?? {}).flat()}
+      />
     </ViewSection>
   );
 };

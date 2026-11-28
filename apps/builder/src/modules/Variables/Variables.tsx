@@ -6,25 +6,33 @@ import { use, useCallback, useMemo, useState } from 'react';
 import { isStyleVariableCategory } from '@plitzi/sdk-shared';
 import { BuilderContext } from '@plitzi/sdk-shared/builder/contexts';
 import { useBuilderStore } from '@plitzi/sdk-shared/store';
+import { checkTenantsContract } from '@plitzi/sdk-shared/tenants';
 import { SchemaVariables, StyleVariables } from '@plitzi/sdk-variables/builder';
 import EmptyState from '@pmodules/App/components/EmptyState';
 import PanelSearch from '@pmodules/App/components/PanelSearch';
 import PanelToolbar from '@pmodules/App/components/PanelToolbar';
 import ViewTabs from '@pmodules/App/components/ViewTabs';
 import useBuilderNetwork from '@pmodules/Network/hooks/useBuilderNetwork';
+import BrandFields from '@pmodules/Tenants/components/BrandFields';
 
 import UrlParams from './components/UrlParams';
 
 import type { SchemaVariable, StyleVariableCategory, StyleVariableGroup, StyleVariableValue } from '@plitzi/sdk-shared';
 
-/** The kinds of variables, each a tab: the space's own, the style's tokens, and the address the page reads. */
+/**
+ * The kinds of variables, each a tab: the space's own, the style's tokens, what each business it serves sets for its
+ * own pages — only where it serves businesses — and the address the page reads.
+ */
 const VARIABLES_TABS = [
   { id: 'space', label: 'Space' },
   { id: 'style', label: 'Style' },
+  { id: 'business', label: 'Business' },
   { id: 'url', label: 'URL' }
 ] as const;
 
 type VariablesTab = (typeof VARIABLES_TABS)[number]['id'];
+
+const WITHOUT_BUSINESSES = VARIABLES_TABS.filter(each => each.id !== 'business');
 
 const isVariablesTab = (value: string): value is VariablesTab => VARIABLES_TABS.some(each => each.id === value);
 
@@ -37,13 +45,20 @@ const Variables = () => {
   const { environment } = useBuilderNetwork();
   const { builderHandler } = use(BuilderContext);
   const [filter, setFilter] = useState('');
-  const [[schemaVariables, styleVariables, routeParams = {}, queryParams = {}, hostname = '']] = useBuilderStore([
-    'schema.variables',
-    'style.variables',
-    'navigation.routeParams',
-    'navigation.queryParams',
-    'navigation.hostname'
-  ]);
+  const [[schemaVariables, styleVariables, routeParams = {}, queryParams = {}, hostname = '', tenants]] =
+    useBuilderStore([
+      'schema.variables',
+      'style.variables',
+      'navigation.routeParams',
+      'navigation.queryParams',
+      'navigation.hostname',
+      'schema.settings.tenants'
+    ]);
+  const contract = useMemo(() => {
+    const checked = tenants === undefined ? undefined : checkTenantsContract(tenants);
+
+    return checked?.ok ? checked.contract : undefined;
+  }, [tenants]);
   const whenData = useMemo(
     () => ({ routeParams, queryParams, hostname, environment }),
     [routeParams, queryParams, hostname, environment]
@@ -166,7 +181,8 @@ const Variables = () => {
     [builderHandler, showDialog]
   );
 
-  const tab: VariablesTab = isVariablesTab(storedTab) ? storedTab : 'space';
+  const tab: VariablesTab =
+    isVariablesTab(storedTab) && (storedTab !== 'business' || contract !== undefined) ? storedTab : 'space';
   const handleTab = useCallback(
     (next: VariablesTab) => {
       setTab(next);
@@ -182,7 +198,7 @@ const Variables = () => {
       <PanelToolbar action={tab === 'url' || adding ? undefined : { label: 'New variable', onClick: handleAdd }}>
         <PanelSearch placeholder="Search variables" value={filter} onChange={setFilter} />
       </PanelToolbar>
-      <ViewTabs tabs={VARIABLES_TABS} selected={tab} onSelect={handleTab} />
+      <ViewTabs tabs={contract ? VARIABLES_TABS : WITHOUT_BUSINESSES} selected={tab} onSelect={handleTab} />
       <div className="flex min-h-0 grow basis-0 flex-col">
         {tab === 'space' && (
           <SchemaVariables
@@ -222,6 +238,9 @@ const Variables = () => {
             onUpdate={handleUpdateStyleVariable}
             onRemove={handleRemoveStyleVariable}
           />
+        )}
+        {tab === 'business' && contract && (
+          <BrandFields contract={contract} filter={filter} adding={adding} onAddingEnd={handleAddingEnd} />
         )}
         {/* Beside the variables on purpose: the URL is what most `when` rules switch on, so the inputs and what
             they decide are read in one place. */}

@@ -3,8 +3,20 @@ import type { SpaceTenant } from '../../../../../../types';
 export type TSpaceCreateTenantMutation = SpaceTenant;
 
 const SpaceCreateTenantMutation = /* GraphQL */ `
-  mutation SpaceCreateTenantMutation($slug: String!, $name: String!, $ownerEmail: String, $ownerRole: String) {
-    SpaceCreateTenant(slug: $slug, name: $name, ownerEmail: $ownerEmail, ownerRole: $ownerRole) {
+  mutation SpaceCreateTenantMutation(
+    $environment: String
+    $slug: String!
+    $name: String!
+    $ownerEmail: String
+    $ownerRole: String
+  ) {
+    SpaceCreateTenant(
+      environment: $environment
+      slug: $slug
+      name: $name
+      ownerEmail: $ownerEmail
+      ownerRole: $ownerRole
+    ) {
       id
       slug
       name

@@ -3,8 +3,8 @@ import type { SpaceTenantDomainCheck } from '../../../../../../types';
 export type TSpaceVerifyTenantDomainMutation = SpaceTenantDomainCheck;
 
 const SpaceVerifyTenantDomainMutation = /* GraphQL */ `
-  mutation SpaceVerifyTenantDomainMutation($id: String!, $domain: String!) {
-    SpaceVerifyTenantDomain(id: $id, domain: $domain) {
+  mutation SpaceVerifyTenantDomainMutation($environment: String, $id: String!, $domain: String!) {
+    SpaceVerifyTenantDomain(environment: $environment, id: $id, domain: $domain) {
       verified
       ownership {
         ok

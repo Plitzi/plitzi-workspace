@@ -1,6 +1,6 @@
 import { get } from '@plitzi/plitzi-ui/helpers';
 import { useMemo, use, useCallback, useRef } from 'react';
-import { Navigate, useNavigate } from 'react-router-dom';
+import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 
 import { AuthContext } from '@plitzi/sdk-auth';
 import { useNavigation, getPaths, matchRoutePath, getRouteParams } from '@plitzi/sdk-navigation';
@@ -9,6 +9,8 @@ import { processTwig } from '@plitzi/sdk-shared/helpers/twigWrapper';
 import { isAbsoluteUrl, navigationTarget } from '@plitzi/sdk-shared/navigation';
 import { useBuilderStore, useRenderSettings, useBuilderStoreSync } from '@plitzi/sdk-shared/store';
 import useBuilderNetwork from '@pmodules/Network/hooks/useBuilderNetwork';
+
+import { pathWithinBase } from './pathWithinBase';
 
 import type { NavigateHow, RouteParams } from '@plitzi/sdk-shared';
 import type { ReactNode } from 'react';
@@ -28,7 +30,10 @@ const NavigationProvider = ({ children }: NavigationProviderProps) => {
   const { previewMode, environment } = useRenderSettings();
   const { server } = useBuilderNetwork();
   const { authenticated } = use(AuthContext);
-  const { queryParams, hostname, origin, location } = useNavigation({ server });
+  // Where the router is — the host's, or the builder's own, mounted at its base — never the window: a router in memory
+  // never moves it.
+  const routerLocation = useLocation();
+  const { queryParams, hostname, origin, location } = useNavigation({ server, routerLocation });
   const navigate = useNavigate();
   const pageDefinitionsRef = useRef(pageDefinitions);
   pageDefinitionsRef.current = pageDefinitions;
@@ -42,10 +47,8 @@ const NavigationProvider = ({ children }: NavigationProviderProps) => {
     [pageDefinitions, pageFolders, guarded, authenticated, previewMode]
   );
 
-  const matchResult = useMemo(
-    () => matchRoutePath(paths, location.pathname, authenticated),
-    [paths, location.pathname, authenticated]
-  );
+  const pagePath = pathWithinBase(location.pathname, server.basePath);
+  const matchResult = useMemo(() => matchRoutePath(paths, pagePath, authenticated), [paths, pagePath, authenticated]);
 
   const { action, pageId: currentPageId, pathMatch } = matchResult;
 

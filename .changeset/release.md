@@ -70,6 +70,15 @@ keeps today's behaviour: the socket stays closed until the page is loaded again.
   SDK asks them under the business's path and keeps the session it learnt per business — told from the account
   alone, an owner's page hid itself as it hydrated. The space a page fetches after it (`/_plitzi/space/…`, its parts)
   is asked under the business's path too: it is split for the visitor, and what they may see is that business's.
+- **The builder keeps each environment's businesses apart**: Settings → Tenants lists the businesses of one
+  environment at a time, the draft's by default, and those waiting to be taken among them (Take it, Turn down,
+  Suspend, Serve again). How a business comes in is one choice — only you add them, they sign up and wait, or they
+  sign up and are served at once (`signup: 'review'`). What each business brands moved to Variables, a Business tab of
+  its own. Roles — a space's visitors' and a business's people's — are a card each, a line per permission with what it
+  opens, offered from what the pages ask for, and the editor says when a page asks for a permission no role gives.
+- **The builder opens every page again**: inside the dashboard, whose router mounts no base path, the canvas matched
+  its own address (`/spaces/<space>/update/<page>`) against routes that no longer carried it, and every page opened
+  as the space's 404. It now reads the router's location, within where it is mounted.
 - **A render is shared within its business only**: renders of the same page asked at once share one run, and that run
   was shared across a space's tenants — two businesses opened together were both drawn with one's data.
 - **A flag set from the builder** declared a GraphQL type the server never had, and was refused; every builder document
