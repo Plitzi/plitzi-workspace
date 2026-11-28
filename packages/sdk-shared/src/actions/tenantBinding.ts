@@ -12,8 +12,12 @@ const TENANT_ID = /\{\{[^}]*\btenant\.id\b[^}]*\}\}/u;
  */
 export const tenantBindingWarnings = (actionName: string, document: ActionDocument): TenantBindingWarning[] =>
   Object.values(document.nodes)
-    .filter(node => node.enabled !== false && node.action === 'db.query')
-    .filter(node => !TENANT_ID.test(String((node.params as Record<string, unknown>).params ?? '')))
+    .filter(node => node.enabled && node.action === 'db.query')
+    .filter(node => {
+      const bound = node.params.params;
+
+      return !TENANT_ID.test(typeof bound === 'string' ? bound : JSON.stringify(bound ?? ''));
+    })
     .map(node => ({
       code: 'db-query-without-tenant' as const,
       nodeId: node.id,
