@@ -57,7 +57,8 @@ keeps today's behaviour: the socket stays closed until the page is loaded again.
 - **A business's people are told what they hold there**: signing in, renewing and `/auth/session` answer with the
   roles `access` gives the person on the page asking (`createServer({ access })`, `spaceAccounts.access`), and the
   SDK asks them under the business's path and keeps the session it learnt per business — told from the account
-  alone, an owner's page hid itself as it hydrated.
+  alone, an owner's page hid itself as it hydrated. The space a page fetches after it (`/_plitzi/space/…`, its parts)
+  is asked under the business's path too: it is split for the visitor, and what they may see is that business's.
 - **A render is shared within its business only**: renders of the same page asked at once share one run, and that run
   was shared across a space's tenants — two businesses opened together were both drawn with one's data.
 - **A flag set from the builder** declared a GraphQL type the server never had, and was refused; every builder document

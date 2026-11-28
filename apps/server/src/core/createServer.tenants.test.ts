@@ -133,6 +133,15 @@ describe("a tenant's pages", () => {
     });
   });
 
+  it('fetch the space under the tenant’s path, so what the visitor may see of it is the tenant’s to say', async () => {
+    const html = await (await fetch(`${BASE}/acme/orders`)).text();
+    const asked = /__plitziSpaceUrl = "([^"]+)"/.exec(html)?.[1];
+
+    // From the host's root, the document was split for nobody's tenant: a business's owner was withheld their page.
+    expect(asked).toMatch(/^\/acme\/_plitzi\/space\//);
+    expect((await fetch(`${BASE}${String(asked)}`)).status).toBe(200);
+  });
+
   it("are drawn with the contract's defaults where a tenant has set nothing", async () => {
     const html = await (await fetch(`${BASE}/globex`)).text();
 

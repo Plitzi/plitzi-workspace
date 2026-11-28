@@ -490,10 +490,12 @@ export const prepareRender = async (
           inParts ? pageMatch.pageId : undefined
         )
       : undefined;
-  const spaceDocumentPath =
+  // Under the tenant's path: what the document holds is this visitor's, and what they hold is the tenant's to say.
+  const spaceDocumentPath = underTenant(
     publishedDocument && spaceToken
       ? `${publishedDocument}${publishedDocument.includes('?') ? '&' : '?'}${SPACE_TOKEN_PARAM}=${encodeURIComponent(spaceToken)}`
-      : publishedDocument;
+      : publishedDocument
+  );
 
   const offlineDataStr = hydrationPayload(
     offlineData,

@@ -1,6 +1,7 @@
 import { createContext } from 'react';
 
 import { isRecord } from '@plitzi/sdk-shared/helpers';
+import { underTenantBase } from '@plitzi/sdk-shared/tenants';
 
 import type { DocumentPart } from '@plitzi/sdk-shared/schema';
 
@@ -39,7 +40,10 @@ export const fetchPart = (name: string): Promise<DocumentPart> => {
     return known;
   }
 
-  const request = fetch(`${PART_PATH}${encodeURIComponent(name)}.json`, { credentials: 'same-origin' })
+  // Under the tenant's path on a page drawn under one: a part is this visitor's split, and what they may see of the
+  // space is said by the tenant the request names — asked from the host's root, a business's owner was withheld its
+  // dashboard.
+  const request = fetch(underTenantBase(`${PART_PATH}${encodeURIComponent(name)}.json`), { credentials: 'same-origin' })
     .then(async response => {
       if (!response.ok) {
         throw new Error(`the part "${name}" answered ${String(response.status)}`);
