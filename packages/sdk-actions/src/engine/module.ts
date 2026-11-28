@@ -7,7 +7,7 @@ import { DEFAULT_GUARDS, createRunGuards } from './runtime/guards';
 import { createKvStore } from './runtime/kvStore';
 import { resolveLimits } from './runtime/limits';
 import { createMemoryKv, KV_METHODS } from './runtime/memoryKv';
-import { namespaceKv } from './runtime/namespaceKv';
+import { namespaceKv, spaceKv } from './runtime/namespaceKv';
 import { createActionRunner } from './runtime/runAction';
 import { createTaskRegistry } from './tasks/registry';
 import { functionCeilings } from '../functions/config';
@@ -33,7 +33,7 @@ import type { RouteHandler, RouteVisit } from '../functions/routes';
 import type { FunctionScope } from '../functions/scope';
 import type { PreparedFunctions } from '../functions/space';
 import type { JobQueue } from '../types';
-import type { ActionDocument } from '@plitzi/sdk-shared';
+import type { ActionDocument, Environment } from '@plitzi/sdk-shared';
 import type { FunctionsDefinition } from '@plitzi/sdk-shared/functions';
 import type { ActionKvStore } from '@plitzi/sdk-shared/functions';
 
@@ -74,9 +74,12 @@ export type ActionsModule = ActionRunner & {
    */
   routeFor: (visit: RouteVisit, method: string, path: string) => Promise<RouteHandler | undefined>;
   guards: RunGuards;
-  /** The key/value store, namespaced to one space — the same one the `kv` tasks write through, so a rate limit the
-   *  transport keeps and a counter a flow keeps cannot end up in different places. */
-  kv: (spaceId: number) => ActionKvStore;
+  /**
+   * The key/value store, namespaced to one space — the same one the `kv` tasks write through, so a rate limit the
+   * transport keeps and a counter a flow keeps cannot end up in different places: what the space's code keeps in one
+   * environment, given one — each keeps its own — or, given none, what the platform counts for the space.
+   */
+  kv: (spaceId: number, environment?: Environment) => ActionKvStore;
   /**
    * What this server will allow one run of that space's document to spend — the deployment's ceilings, tightened by the
    * space's plan (`ActionsConfig.limitsFor`) and by the document.
@@ -227,7 +230,8 @@ export const createActionsModule = (given: ActionsConfig): ActionsModule => {
     },
     readManifest: declared => readManifest(declared, reserved(), functionCeilings(config.functions?.limits)),
     guards,
-    kv: spaceId => namespaceKv(kv, spaceId),
+    kv: (spaceId, environment) =>
+      environment === undefined ? spaceKv(kv, spaceId) : namespaceKv(kv, spaceId, environment),
     limitsFor,
     setPluginFunctions: (plugin, definition) => {
       const next = new Map(plugins);

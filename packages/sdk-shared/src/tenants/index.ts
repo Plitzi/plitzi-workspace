@@ -22,4 +22,5 @@ export type {
   TenantsContract,
   TenantTextField
 } from './contract';
+export { TENANT_STATUSES } from './types';
 export type { ResolvedTenant, TenantAddressing, TenantDomainView, TenantStatus, TenantView } from './types';

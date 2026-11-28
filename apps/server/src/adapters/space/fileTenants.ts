@@ -6,11 +6,11 @@ import { visitorAccess } from '@plitzi/sdk-shared/auth';
 import { isRecord } from '@plitzi/sdk-shared/helpers';
 
 import type { Tenancy, TenantDirectory, TenantRecord } from './tenants';
-import type { ActionTenantRecord, ActionTenantStore } from '@plitzi/sdk-actions';
+import type { ActionTenantRecord, ActionTenantStore, TenantScope } from '@plitzi/sdk-actions';
 import type { PersonalSealing } from '@plitzi/sdk-kernel/sealing';
 import type { SSRRequest } from '@plitzi/sdk-kernel/types';
-import type { SpaceRevision, SSRUser } from '@plitzi/sdk-shared';
-import type { TenantDomainView, TenantsContract } from '@plitzi/sdk-shared/tenants';
+import type { Environment, SpaceRevision, SSRUser } from '@plitzi/sdk-shared';
+import type { TenantDomainView, TenantsContract, TenantStatus } from '@plitzi/sdk-shared/tenants';
 
 /**
  * A deployment's tenants in one JSON file (RFC 0035) — what a project served by `plitzi serve` keeps them in, and a
@@ -19,14 +19,15 @@ import type { TenantDomainView, TenantsContract } from '@plitzi/sdk-shared/tenan
  * deployment with several, or with many writes, keeps its tenants in its database behind the same two interfaces.
  *
  * A brand field the contract marks personal is sealed when `sealing` is given; without it the file holds it as it is —
- * the deployment's choice, said once when such a value is written.
+ * the deployment's choice, said once when such a value is written. Each environment of a space keeps its own tenants:
+ * a business made in staging is never production's.
  */
 
 type StoredTenant = {
   id: string;
   slug: string;
   name: string;
-  status: 'active' | 'suspended';
+  status: TenantStatus;
   brand: Record<string, unknown>;
   version: number;
   domains: { domain: string; verified: boolean }[];
@@ -34,7 +35,7 @@ type StoredTenant = {
   invites: { email: string; role: string }[];
 };
 
-type StoredSpace = { tenancy?: Tenancy; tenants: StoredTenant[] };
+type StoredSpace = { tenancy?: Tenancy; environments: Partial<Record<Environment, StoredTenant[]>> };
 
 type Stored = { next: number; spaces: Partial<Record<string, StoredSpace>> };
 
@@ -100,15 +101,19 @@ export const createFileTenants = ({ file, contract, tenancy, sealing, log }: Fil
     return answer;
   };
 
-  const spaceOf = (stored: Stored, spaceId: number): StoredSpace => {
+  /** One environment's tenants of a space, made where the file has none yet. */
+  const tenantsIn = (stored: Stored, { spaceId, environment }: TenantScope): StoredTenant[] => {
     const key = String(spaceId);
-    const space = stored.spaces[key] ?? { tenants: [] };
+    const space = stored.spaces[key] ?? { environments: {} };
     stored.spaces[key] = space;
+    const tenants = space.environments[environment] ?? [];
+    space.environments[environment] = tenants;
 
-    return space;
+    return tenants;
   };
 
-  const tenantsOf = (spaceId: number): StoredTenant[] => read().spaces[String(spaceId)]?.tenants ?? [];
+  const tenantsOf = ({ spaceId, environment }: TenantScope): StoredTenant[] =>
+    read().spaces[String(spaceId)]?.environments[environment] ?? [];
 
   const sealed = (value: string): string => {
     if (sealing) {
@@ -139,8 +144,8 @@ export const createFileTenants = ({ file, contract, tenancy, sealing, log }: Fil
     domains: tenant.domains.map((domain): TenantDomainView => ({ domain: domain.domain, verified: domain.verified }))
   });
 
-  const tenantIn = (stored: Stored, spaceId: number, tenantId: string): StoredTenant => {
-    const tenant = spaceOf(stored, spaceId).tenants.find(entry => entry.id === tenantId);
+  const tenantIn = (stored: Stored, scope: TenantScope, tenantId: string): StoredTenant => {
+    const tenant = tenantsIn(stored, scope).find(entry => entry.id === tenantId);
     if (!tenant) {
       throw new Error('The tenant is gone');
     }
@@ -150,8 +155,8 @@ export const createFileTenants = ({ file, contract, tenancy, sealing, log }: Fil
 
   const directory: TenantDirectory = {
     tenancyOf: spaceId => Promise.resolve(read().spaces[String(spaceId)]?.tenancy ?? tenancy?.(spaceId)),
-    find: (spaceId, slug) => {
-      const tenant = tenantsOf(spaceId).find(entry => entry.slug === slug);
+    find: (spaceId, slug, environment) => {
+      const tenant = tenantsOf({ spaceId, environment }).find(entry => entry.slug === slug);
 
       return Promise.resolve(
         tenant
@@ -171,11 +176,11 @@ export const createFileTenants = ({ file, contract, tenancy, sealing, log }: Fil
 
   const store: ActionTenantStore = {
     contract,
-    create: (spaceId, { slug, name }, owner) =>
+    create: (scope, { slug, name, status }, owner) =>
       Promise.resolve(
         write(stored => {
-          const space = spaceOf(stored, spaceId);
-          if (space.tenants.some(entry => entry.slug === slug)) {
+          const tenants = tenantsIn(stored, scope);
+          if (tenants.some(entry => entry.slug === slug)) {
             return 'taken' as const;
           }
 
@@ -183,7 +188,7 @@ export const createFileTenants = ({ file, contract, tenancy, sealing, log }: Fil
             id: String(stored.next),
             slug,
             name,
-            status: 'active',
+            status,
             brand: {},
             version: 1,
             domains: [],
@@ -191,20 +196,22 @@ export const createFileTenants = ({ file, contract, tenancy, sealing, log }: Fil
             invites: []
           };
           stored.next += 1;
-          space.tenants.push(tenant);
+          tenants.push(tenant);
 
           return recordOf(tenant);
         })
       ),
-    get: (spaceId, tenantId) => {
-      const tenant = tenantsOf(spaceId).find(entry => entry.id === tenantId);
+    get: (scope, tenantId) => {
+      const tenant = tenantsOf(scope).find(entry => entry.id === tenantId);
 
       return Promise.resolve(tenant ? recordOf(tenant) : undefined);
     },
-    list: (spaceId, { after, limit }) => {
-      const sorted = [...tenantsOf(spaceId)]
+    list: (scope, { after, limit, status }) => {
+      const sorted = [...tenantsOf(scope)]
         .sort((a, b) => a.slug.localeCompare(b.slug))
-        .filter(tenant => after === undefined || tenant.slug > after);
+        .filter(
+          tenant => (after === undefined || tenant.slug > after) && (status === undefined || tenant.status === status)
+        );
       const page = sorted.slice(0, limit);
       const last = page.at(-1);
 
@@ -213,10 +220,10 @@ export const createFileTenants = ({ file, contract, tenancy, sealing, log }: Fil
         ...(sorted.length > limit && last ? { next: last.slug } : {})
       });
     },
-    setBrand: (spaceId, tenantId, change, personal) =>
+    setBrand: (scope, tenantId, change, personal) =>
       Promise.resolve(
         write(stored => {
-          const tenant = tenantIn(stored, spaceId, tenantId);
+          const tenant = tenantIn(stored, scope, tenantId);
           const kept = new Set(personal);
           const brand = { ...tenant.brand };
           for (const [key, value] of Object.entries(change)) {
@@ -233,25 +240,39 @@ export const createFileTenants = ({ file, contract, tenancy, sealing, log }: Fil
           return recordOf(tenant);
         })
       ),
-    invite: (spaceId, tenantId, email, role) => {
+    setStatus: (scope, slug, status) =>
+      Promise.resolve(
+        write(stored => {
+          const tenant = tenantsIn(stored, scope).find(entry => entry.slug === slug);
+          if (!tenant) {
+            return undefined;
+          }
+
+          tenant.status = status;
+          tenant.version += 1;
+
+          return recordOf(tenant);
+        })
+      ),
+    invite: (scope, tenantId, email, role) => {
       write(stored => {
-        const tenant = tenantIn(stored, spaceId, tenantId);
+        const tenant = tenantIn(stored, scope, tenantId);
         tenant.invites.push({ email: sealing ? sealing.index(email) : email.trim().toLowerCase(), role });
       });
 
       return Promise.resolve();
     },
-    addDomain: (spaceId, tenantId, domain) =>
+    addDomain: (scope, tenantId, domain) =>
       Promise.resolve(
         write(stored => {
           const owner = Object.values(stored.spaces)
-            .flatMap(space => space?.tenants ?? [])
+            .flatMap(space => Object.values(space?.environments ?? {}).flat())
             .find(tenant => tenant.domains.some(entry => entry.domain === domain));
           if (owner && owner.id !== tenantId) {
             return 'taken' as const;
           }
 
-          const tenant = tenantIn(stored, spaceId, tenantId);
+          const tenant = tenantIn(stored, scope, tenantId);
           if (!owner) {
             tenant.domains.push({ domain, verified: false });
           }
@@ -274,9 +295,11 @@ export const createFileTenants = ({ file, contract, tenancy, sealing, log }: Fil
       return user;
     }
 
+    const scope: TenantScope = { spaceId, environment: deployment?.environment ?? 'main' };
+
     const email = typeof user.email === 'string' ? user.email : '';
     const invited = email && user.verified ? (sealing ? sealing.index(email) : email.trim().toLowerCase()) : undefined;
-    const tenant = tenantsOf(spaceId).find(entry => entry.id === tenantId);
+    const tenant = tenantsOf(scope).find(entry => entry.id === tenantId);
     if (!tenant) {
       return user;
     }
@@ -284,7 +307,7 @@ export const createFileTenants = ({ file, contract, tenancy, sealing, log }: Fil
     // An invitation is claimed by the first verified account with its address.
     if (invited && tenant.invites.some(invite => invite.email === invited)) {
       write(stored => {
-        const kept = tenantIn(stored, spaceId, tenantId);
+        const kept = tenantIn(stored, scope, tenantId);
         const claimed = kept.invites.filter(invite => invite.email === invited);
         kept.invites = kept.invites.filter(invite => invite.email !== invited);
         for (const { role } of claimed) {
@@ -295,14 +318,11 @@ export const createFileTenants = ({ file, contract, tenancy, sealing, log }: Fil
       });
     }
 
-    const roles = tenantsOf(spaceId)
+    const roles = tenantsOf(scope)
       .find(entry => entry.id === tenantId)
       ?.members.filter(member => member.accountId === String(user.id))
       .map(member => member.role);
-    const declared = await contract(spaceId, {
-      environment: deployment?.environment ?? 'main',
-      revision: deployment?.revision ?? 0
-    });
+    const declared = await contract(spaceId, { environment: scope.environment, revision: deployment?.revision ?? 0 });
     const held = visitorAccess(declared?.roles, roles ?? []);
 
     return {

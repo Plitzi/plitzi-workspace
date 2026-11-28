@@ -29,6 +29,14 @@ describe('the contract', () => {
     expect(checkTenantsContract(contract)).toEqual({ ok: true, contract: contract });
   });
 
+  it('takes a sign-up that waits to be reviewed, and refuses any other word for it', () => {
+    expect(checkTenantsContract({ ...contract, signup: 'review' })).toMatchObject({ ok: true });
+    expect(checkTenantsContract({ ...contract, signup: 'open' })).toMatchObject({
+      ok: false,
+      problem: expect.stringContaining("true, false or 'review'") as unknown
+    });
+  });
+
   it('says what is wrong, field by field, so it can be fixed from the message', () => {
     const problem = (value: unknown) => {
       const checked = checkTenantsContract(value);

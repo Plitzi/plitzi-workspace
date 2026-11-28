@@ -7,6 +7,7 @@ import { isRefusal } from './types';
 import type { TenantDirectory } from './tenants';
 import type { SpaceCache, SpaceRefusal, SpaceResolution, SpaceResolver } from './types';
 import type { SSRPageAdapters, SSRRequest, SSRSpaceDeployment } from '@plitzi/sdk-kernel/types';
+import type { Environment } from '@plitzi/sdk-shared';
 
 export interface FrameAncestorsConfig {
   /** The domains this space declared. Usually the origins on its public credential. */
@@ -244,9 +245,12 @@ export const createSpaceAdapters = (config: SpaceAdaptersConfig) => {
       tenancy: async (spaceId: number): Promise<void> => {
         await tenantStep?.invalidate.tenancy(spaceId);
       },
-      /** A tenant changed — its name, its brand, its status — or a slug came to name one or stopped naming one. */
-      tenant: async (spaceId: number, slug: string): Promise<void> => {
-        await tenantStep?.invalidate.tenant(spaceId, slug);
+      /**
+       * A tenant of an environment changed — its name, its brand, its status — or a slug came to name one or stopped
+       * naming one there.
+       */
+      tenant: async (spaceId: number, slug: string, environment: Environment): Promise<void> => {
+        await tenantStep?.invalidate.tenant(spaceId, slug, environment);
       }
     }
   };

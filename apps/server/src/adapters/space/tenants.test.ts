@@ -42,6 +42,24 @@ const adaptersFor = (directory: TenantDirectory) =>
     tenants: directory
   });
 
+describe('a tenant of an environment', () => {
+  it('is read in the environment its address serves, and is nobody’s page while it waits or was turned down', async () => {
+    const pending: TenantRecord = { ...acme, slug: 'cleo', status: 'pending' };
+    const rejected: TenantRecord = { ...acme, slug: 'dora', status: 'rejected' };
+    const directory = directoryOf({ addressing: ['path'] }, [acme, pending, rejected]);
+    const adapters = adaptersFor(directory);
+
+    expect((await adapters.getSpaceDeployment(request('app.example.com', '/acme'))).tenant?.slug).toBe('acme');
+    expect(directory.find).toHaveBeenLastCalledWith(7, 'acme', 'production');
+    expect(await adapters.getSpaceDeployment(request('app.example.com', '/cleo'))).toMatchObject({
+      error: { code: 404 }
+    });
+    expect(await adapters.getSpaceDeployment(request('app.example.com', '/dora'))).toMatchObject({
+      error: { code: 404 }
+    });
+  });
+});
+
 describe('a tenant named by its path', () => {
   const directory = directoryOf({ addressing: ['path'] });
   const { getSpaceDeployment } = adaptersFor(directory);
@@ -160,7 +178,7 @@ describe('a space that serves tenants', () => {
     records[0] = { ...acme, version: 'v2' };
 
     expect((await adapters.getSpaceDeployment(request('app.example.com', '/acme'))).tenant?.version).toBe('v1');
-    await adapters.invalidate.tenant(7, 'acme');
+    await adapters.invalidate.tenant(7, 'acme', 'production');
     expect((await adapters.getSpaceDeployment(request('app.example.com', '/acme'))).tenant?.version).toBe('v2');
   });
 
@@ -180,8 +198,8 @@ describe('a space that serves tenants', () => {
     });
 
     expect((await getSpaceDeployment(request('app.example.com', '/acme'))).tenant?.brand).toEqual({ phone: '555' });
-    expect(await cache.get('space:tenant:v1:7:acme')).toContain('sealed:555');
-    expect(await cache.get('space:tenant:v1:7:acme')).not.toContain('"555"');
+    expect(await cache.get('space:tenant:v1:7:main:acme')).toContain('sealed:555');
+    expect(await cache.get('space:tenant:v1:7:main:acme')).not.toContain('"555"');
   });
 
   it('serves none for a space that serves no tenants, without asking for one', async () => {

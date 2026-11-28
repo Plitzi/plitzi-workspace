@@ -147,7 +147,7 @@ describe('ctx.oauth', () => {
     upstream = provider();
     run = {
       fetch: upstream.fetch,
-      kv: namespaceKv(createKvStore(createMemoryKv()), 7),
+      kv: namespaceKv(createKvStore(createMemoryKv()), 7, 'production'),
       credential: id =>
         Promise.resolve(id === 'calendar-app' ? { clientId: 'app-id', clientSecret: 'shh' } : undefined),
       seal: signing.seal,

@@ -1,5 +1,6 @@
 import { DEFAULT_KV_PREFIX, LIST_SEGMENT } from './kvStore';
 
+import type { Environment } from '@plitzi/sdk-shared';
 import type { ActionKvStore } from '@plitzi/sdk-shared/functions';
 
 /**
@@ -31,11 +32,34 @@ export const prefixKv = (store: ActionKvStore, prefix: string): ActionKvStore =>
 };
 
 /**
- * A space's store — and, in a space that serves many businesses, a tenant's inside it (RFC 0035): a run for a tenant
- * reads and writes that tenant's keys and no other's, a task or a function inheriting it without asking.
+ * An environment's keys inside its space's: each keeps its own, so a run in staging never reads or writes what
+ * production keeps. Production's are the space's own keys, unqualified — where every key lived before environments
+ * kept theirs apart — and the others are under their name.
  */
-export const namespaceKv = (store: ActionKvStore, spaceId: number, tenantId?: string): ActionKvStore =>
-  prefixKv(store, `${spaceScope(spaceId)}${tenantId === undefined ? '' : `t~${tenantId}:`}`);
+const environmentScope = (environment: Environment): string =>
+  environment === 'production' ? '' : `e~${environment}:`;
+
+/**
+ * A space's store as a run of one of its environments reads it — and, in a space that serves many businesses, a
+ * tenant's inside it (RFC 0035): a run for a tenant reads and writes that tenant's keys and no other's, a task or a
+ * function inheriting it without asking.
+ */
+export const namespaceKv = (
+  store: ActionKvStore,
+  spaceId: number,
+  environment: Environment,
+  tenantId?: string
+): ActionKvStore =>
+  prefixKv(
+    store,
+    `${spaceScope(spaceId)}${environmentScope(environment)}${tenantId === undefined ? '' : `t~${tenantId}:`}`
+  );
+
+/**
+ * The space's own store, under no environment: what the platform counts for it — a webhook's deliveries — rather than
+ * what its code keeps.
+ */
+export const spaceKv = (store: ActionKvStore, spaceId: number): ActionKvStore => prefixKv(store, spaceScope(spaceId));
 
 /**
  * Every key a space's store holds, as patterns over the adapter's keys (`createKvStore`'s `prefix`, `kv:` unless it was

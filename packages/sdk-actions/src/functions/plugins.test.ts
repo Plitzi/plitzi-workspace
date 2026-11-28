@@ -87,12 +87,12 @@ describe('a plugin’s server half, shipped by the server', () => {
     const module = moduleWith({
       functions: { plugins: { board: boardWith(ctx => ctx.kv.set('layout', { columns: 2 })) } }
     });
-    await module.kv(SPACE).set('layout', 'the space’s');
+    await module.kv(SPACE, 'main').set('layout', 'the space’s');
 
     await run(module, 'board.probe');
 
-    expect(await module.kv(SPACE).get('layout')).toBe('the space’s');
-    expect(await module.kv(SPACE).get('plugin:board:layout')).toEqual({ columns: 2 });
+    expect(await module.kv(SPACE, 'main').get('layout')).toBe('the space’s');
+    expect(await module.kv(SPACE, 'main').get('plugin:board:layout')).toEqual({ columns: 2 });
   });
 
   it('signs as itself: what it signs the space does not verify, and the other way round', async () => {
@@ -189,7 +189,7 @@ describe('a plugin’s server half, shipped by the server', () => {
 
   it('answers its routes under /plugins/<type>/, with the same corner of kv', async () => {
     const module = moduleWith({ functions: { plugins: { board: boardWith(() => undefined) } } });
-    await module.kv(SPACE).set('plugin:board:layout', { columns: 3 });
+    await module.kv(SPACE, 'main').set('plugin:board:layout', { columns: 3 });
     const visit = {
       spaceId: SPACE,
       environment: 'main' as const,
@@ -269,8 +269,8 @@ describe('a plugin’s server half, brought by a plugin the space uses', () => {
 
     expect((await module.registryFor(SPACE)).get('board.save')?.origin).toBe('plugin');
     expect((await run(module, 'board.save')).output.value).toBe('ran');
-    expect(await module.kv(SPACE).get('plugin:board:seen')).toBe('task');
-    expect(await module.kv(SPACE).get('seen')).toBeUndefined();
+    expect(await module.kv(SPACE, 'main').get('plugin:board:seen')).toBe('task');
+    expect(await module.kv(SPACE, 'main').get('seen')).toBeUndefined();
 
     const visit = {
       spaceId: SPACE,

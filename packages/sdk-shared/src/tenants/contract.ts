@@ -50,8 +50,11 @@ export type TenantBrandField =
 export type TenantsContract = {
   brand: Record<string, TenantBrandField>;
   roles?: VisitorRoles;
-  /** Any signed-in account may create a tenant and become its first `owner` — a business that signs itself up. */
-  signup?: boolean;
+  /**
+   * Any signed-in account may create a tenant and become its first `owner` — a business that signs itself up: served at
+   * once (`true`), or `pending` until a role across the space holding `tenantManage` takes it (`'review'`).
+   */
+  signup?: boolean | 'review';
 };
 
 /**
@@ -188,10 +191,10 @@ export const checkTenantsContract = (
     }
   }
 
-  if (value.signup !== undefined && typeof value.signup !== 'boolean') {
+  if (value.signup !== undefined && typeof value.signup !== 'boolean' && value.signup !== 'review') {
     return {
       ok: false,
-      problem: `\`settings.tenants.signup\` is ${JSON.stringify(value.signup)}; it is true or false.`
+      problem: `\`settings.tenants.signup\` is ${JSON.stringify(value.signup)}; it is true, false or 'review' (a new business waits to be taken).`
     };
   }
 

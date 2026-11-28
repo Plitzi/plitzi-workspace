@@ -30,7 +30,10 @@ settings: {
 - `pii: true` marks personal data: sealed where it is kept, never logged, hidden from visitors.
 - `roles` are held in one tenant only. `tenantManage` (people, domains) and `tenantBrand` (the brand) are the names the
   platform's tenant tasks ask for; the rest are your actions' own.
-- `signup: true` lets a signed-in account create a tenant and own it.
+- `signup: true` lets a signed-in account create a tenant and own it; `signup: 'review'` creates it `pending`, served
+  once a role across the space holding `tenantManage` takes it (`tenant.setStatus`). Only an `active` tenant is
+  served: `pending`, `rejected` and `suspended` answer the 404.
+- Each environment keeps its own tenants, people and data: a business made in staging is never production's.
 
 ## One page, two audiences
 
@@ -54,7 +57,7 @@ path (`/acme/book`) carries its prefix itself.
 ## Server actions
 
 A run on a tenant's page is that tenant's: its `kv` keys, lists and realtime topics are the tenant's alone, with
-nothing to write. `{{ tenant.id }}` and `{{ tenant.slug }}` are in every flow's scope. A `db.query` must bind
+nothing to write — and every run's `kv` and lists are its environment's, so staging never reads production's. `{{ tenant.id }}` and `{{ tenant.slug }}` are in every flow's scope. A `db.query` must bind
 `{{ tenant.id }}` (`db-query-without-tenant` says when it does not).
 
 The tenant's own work goes through the platform's tasks, each acting on the request's tenant and asking for its
@@ -64,7 +67,8 @@ permission:
 | --- | --- | --- |
 | `tenant.create` | `slug`, `name`, `role` (`owner`) | `signup`, a session, no tenant in the address |
 | `tenant.get` | — | a tenant in the address |
-| `tenant.list` | `after`, `limit` | `tenantManage` across the space, or a schedule |
+| `tenant.list` | `after`, `limit`, `status` (`pending`…) | `tenantManage` across the space, or a schedule |
+| `tenant.setStatus` | `slug`, `status` (`active`, `rejected`, `suspended`) | `tenantManage` across the space, on its own pages |
 | `tenant.setBrand` | `brand` — JSON of fields; `null` resets one | `tenantBrand` |
 | `tenant.invite` | `email`, `role` | `tenantManage` |
 | `tenant.addDomain` | `domain` | `tenantManage` |

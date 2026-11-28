@@ -3,14 +3,15 @@ import { TENANT_SLUG } from '@plitzi/sdk-shared/tenants';
 import type { SpaceCache, SpaceRefusal, SpaceResolution } from './types';
 import type { SSRRequest, SSRTenant } from '@plitzi/sdk-kernel/types';
 import type { Environment } from '@plitzi/sdk-shared';
-import type { TenantAddressing } from '@plitzi/sdk-shared/tenants';
+import type { TenantAddressing, TenantStatus } from '@plitzi/sdk-shared/tenants';
 
 /** A tenant as the deployment keeps it. `brand` is as stored: the page reads it against the space's contract. */
 export interface TenantRecord {
   id: string;
   slug: string;
   name: string;
-  status: 'active' | 'suspended';
+  /** Only an `active` one is served: any other answers the space's 404 at every address it has. */
+  status: TenantStatus;
   brand: Record<string, unknown>;
   /** Changes whenever the tenant does — its name, its brand, its status. */
   version: string;
@@ -37,8 +38,11 @@ export interface Tenancy {
 export interface TenantDirectory {
   /** How the space serves tenants, or nothing for a space that serves none. */
   tenancyOf: (spaceId: number) => Promise<Tenancy | undefined>;
-  /** The space's tenant of that slug, whatever its status. */
-  find: (spaceId: number, slug: string) => Promise<TenantRecord | undefined>;
+  /**
+   * The space's tenant of that slug in that environment, whatever its status — each environment keeps its own: a
+   * business made in staging is never production's.
+   */
+  find: (spaceId: number, slug: string, environment: Environment) => Promise<TenantRecord | undefined>;
   /**
    * A tenant's brand as its pages read it, from the brand `find` kept — run on every request, after the cache: a store
    * that seals a person's data keeps it sealed in `find`'s answer, so the cache never holds it in the clear, and opens
@@ -122,8 +126,8 @@ export const createTenantStep = ({
   const tenancyOf = (spaceId: number) =>
     kept(`${TENANCY_PREFIX}${String(spaceId)}`, () => directory.tenancyOf(spaceId));
 
-  const find = (spaceId: number, slug: string) =>
-    kept(`${TENANT_PREFIX}${String(spaceId)}:${slug}`, () => directory.find(spaceId, slug));
+  const find = (spaceId: number, slug: string, environment: Environment) =>
+    kept(`${TENANT_PREFIX}${String(spaceId)}:${environment}:${slug}`, () => directory.find(spaceId, slug, environment));
 
   const asTenant = async (
     spaceId: number,
@@ -148,7 +152,12 @@ export const createTenantStep = ({
         return NOT_FOUND;
       }
 
-      const record = await find(resolution.spaceId, hint.slug);
+      // A tenant's own address serves what the tenancy says, and reads that environment's tenants.
+      const record = await find(
+        resolution.spaceId,
+        hint.slug,
+        tenancy.serves?.environment ?? resolution.environment ?? 'main'
+      );
 
       return record?.status === 'active'
         ? {
@@ -163,8 +172,10 @@ export const createTenantStep = ({
     }
 
     const segment = tenancy.addressing.includes('path') ? firstSegment(req.path) : undefined;
-    const record = segment === undefined ? undefined : await find(resolution.spaceId, segment);
-    if (record?.status === 'suspended') {
+    const record =
+      segment === undefined ? undefined : await find(resolution.spaceId, segment, resolution.environment ?? 'main');
+    // Waiting, turned down or stopped: its addresses are nobody's page — never the space's own under its path.
+    if (record && record.status !== 'active') {
       return NOT_FOUND;
     }
 
@@ -189,8 +200,8 @@ export const createTenantStep = ({
       tenancy: async (spaceId: number): Promise<void> => {
         await cache?.delete(`${TENANCY_PREFIX}${String(spaceId)}`);
       },
-      tenant: async (spaceId: number, slug: string): Promise<void> => {
-        await cache?.delete(`${TENANT_PREFIX}${String(spaceId)}:${slug}`);
+      tenant: async (spaceId: number, slug: string, environment: Environment): Promise<void> => {
+        await cache?.delete(`${TENANT_PREFIX}${String(spaceId)}:${environment}:${slug}`);
       }
     }
   };

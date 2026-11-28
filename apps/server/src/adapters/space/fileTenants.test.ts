@@ -52,17 +52,25 @@ const onTenant = (tenantId: string) =>
     'ctx'
   >; // A request as `access` reads it: its resolved deployment.
 
+const MAIN = { spaceId: 1, environment: 'main' } as const;
+
 describe('tenants kept in a file', () => {
   it('serves what the store writes: a tenant created is found by its slug, its first owner holding its role', async () => {
     const { store, directory, access } = fileTenants();
-    const created = await store.create(1, { slug: 'acme', name: 'Acme' }, { accountId: 7, role: 'owner' });
+    const created = await store.create(
+      MAIN,
+      { slug: 'acme', name: 'Acme', status: 'active' },
+      { accountId: 7, role: 'owner' }
+    );
     if (created === 'taken') {
       throw new Error('taken');
     }
 
     expect(await directory.tenancyOf(1)).toEqual({ addressing: ['path'] });
-    expect(await directory.find(1, 'acme')).toMatchObject({ id: created.id, status: 'active', version: '1' });
-    expect(await store.create(1, { slug: 'acme', name: 'Again' }, { accountId: 8, role: 'owner' })).toBe('taken');
+    expect(await directory.find(1, 'acme', 'main')).toMatchObject({ id: created.id, status: 'active', version: '1' });
+    expect(
+      await store.create(MAIN, { slug: 'acme', name: 'Again', status: 'active' }, { accountId: 8, role: 'owner' })
+    ).toBe('taken');
 
     const owner = await access(person(7, 'owner@example.com'), onTenant(created.id));
     expect(owner.permissions.sort()).toEqual(['tenantBrand', 'tenantManage']);
@@ -72,15 +80,19 @@ describe('tenants kept in a file', () => {
 
   it('seals a personal field in the file, reads it in the clear, and renews the version', async () => {
     const { store, directory, file } = fileTenants();
-    const created = await store.create(1, { slug: 'acme', name: 'Acme' }, { accountId: 7, role: 'owner' });
+    const created = await store.create(
+      MAIN,
+      { slug: 'acme', name: 'Acme', status: 'active' },
+      { accountId: 7, role: 'owner' }
+    );
     if (created === 'taken') {
       throw new Error('taken');
     }
 
-    const saved = await store.setBrand(1, created.id, { primary: '#0f766e', phone: '+34 600 000 000' }, ['phone']);
+    const saved = await store.setBrand(MAIN, created.id, { primary: '#0f766e', phone: '+34 600 000 000' }, ['phone']);
     expect(saved.brand).toEqual({ primary: '#0f766e', phone: '+34 600 000 000' });
     expect(readFileSync(file, 'utf-8')).not.toContain('600 000 000');
-    const found = await directory.find(1, 'acme');
+    const found = await directory.find(1, 'acme', 'main');
     expect(isSealed(found?.brand.phone)).toBe(true);
     expect(found?.version).toBe('2');
     expect(await directory.open?.(1, found?.brand ?? {})).toMatchObject({ phone: '+34 600 000 000' });
@@ -89,25 +101,33 @@ describe('tenants kept in a file', () => {
   it('says once, where it keeps a personal value unsealed', async () => {
     const log = vi.fn();
     const { store } = fileTenants(false, log);
-    const created = await store.create(1, { slug: 'acme', name: 'Acme' }, { accountId: 7, role: 'owner' });
+    const created = await store.create(
+      MAIN,
+      { slug: 'acme', name: 'Acme', status: 'active' },
+      { accountId: 7, role: 'owner' }
+    );
     if (created === 'taken') {
       throw new Error('taken');
     }
 
-    await store.setBrand(1, created.id, { phone: '+34 600 000 000' }, ['phone']);
-    await store.setBrand(1, created.id, { phone: '+34 600 000 001' }, ['phone']);
+    await store.setBrand(MAIN, created.id, { phone: '+34 600 000 000' }, ['phone']);
+    await store.setBrand(MAIN, created.id, { phone: '+34 600 000 001' }, ['phone']);
     expect(log).toHaveBeenCalledTimes(1);
     expect(log.mock.calls[0]?.[0]).toContain('unsealed');
   });
 
   it('gives an invited role to the first verified account with the address, once', async () => {
     const { store, access } = fileTenants();
-    const created = await store.create(1, { slug: 'acme', name: 'Acme' }, { accountId: 7, role: 'owner' });
+    const created = await store.create(
+      MAIN,
+      { slug: 'acme', name: 'Acme', status: 'active' },
+      { accountId: 7, role: 'owner' }
+    );
     if (created === 'taken') {
       throw new Error('taken');
     }
 
-    await store.invite(1, created.id, 'Staff@Example.com', 'staff');
+    await store.invite(MAIN, created.id, 'Staff@Example.com', 'staff');
     expect((await access(person(11, 'staff@example.com', false), onTenant(created.id))).roles).toEqual([]);
     expect((await access(person(11, 'staff@example.com'), onTenant(created.id))).roles).toEqual(['staff']);
     expect((await access(person(12, 'staff@example.com'), onTenant(created.id))).roles).toEqual([]);
@@ -115,20 +135,41 @@ describe('tenants kept in a file', () => {
 
   it('lists a page at a time, and keeps a domain to one tenant', async () => {
     const { store } = fileTenants();
-    const acme = await store.create(1, { slug: 'acme', name: 'Acme' }, { accountId: 7, role: 'owner' });
-    const bolt = await store.create(1, { slug: 'bolt', name: 'Bolt' }, { accountId: 8, role: 'owner' });
+    const acme = await store.create(
+      MAIN,
+      { slug: 'acme', name: 'Acme', status: 'active' },
+      { accountId: 7, role: 'owner' }
+    );
+    const bolt = await store.create(
+      MAIN,
+      { slug: 'bolt', name: 'Bolt', status: 'active' },
+      { accountId: 8, role: 'owner' }
+    );
     if (acme === 'taken' || bolt === 'taken') {
       throw new Error('taken');
     }
 
-    const first = await store.list(1, { limit: 1 });
+    const first = await store.list(MAIN, { limit: 1 });
     expect(first).toMatchObject({ tenants: [{ slug: 'acme' }], next: 'acme' });
-    expect(await store.list(1, { limit: 1, after: 'acme' })).toMatchObject({ tenants: [{ slug: 'bolt' }] });
+    expect(await store.list(MAIN, { limit: 1, after: 'acme' })).toMatchObject({ tenants: [{ slug: 'bolt' }] });
 
-    expect(await store.addDomain(1, acme.id, 'acme.example.com')).toEqual({
+    expect(await store.addDomain(MAIN, acme.id, 'acme.example.com')).toEqual({
       domain: 'acme.example.com',
       verified: false
     });
-    expect(await store.addDomain(1, bolt.id, 'acme.example.com')).toBe('taken');
+    expect(await store.addDomain(MAIN, bolt.id, 'acme.example.com')).toBe('taken');
+  });
+
+  it('keeps each environment’s tenants apart, and takes one that waits by its slug', async () => {
+    const { store, directory } = fileTenants();
+    await store.create(MAIN, { slug: 'acme', name: 'Acme', status: 'pending' }, { accountId: 7, role: 'owner' });
+
+    expect(await directory.find(1, 'acme', 'production')).toBeUndefined();
+    expect(await store.list({ spaceId: 1, environment: 'production' }, { limit: 10 })).toEqual({ tenants: [] });
+    expect(await store.list(MAIN, { limit: 10, status: 'pending' })).toMatchObject({ tenants: [{ slug: 'acme' }] });
+
+    expect(await store.setStatus(MAIN, 'acme', 'active')).toMatchObject({ slug: 'acme', status: 'active' });
+    expect(await directory.find(1, 'acme', 'main')).toMatchObject({ status: 'active', version: '2' });
+    expect(await store.setStatus(MAIN, 'nobody', 'active')).toBeUndefined();
   });
 });

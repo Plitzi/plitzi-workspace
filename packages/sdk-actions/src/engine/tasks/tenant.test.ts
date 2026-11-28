@@ -26,13 +26,20 @@ const record = (overrides: Partial<ActionTenantRecord> = {}): ActionTenantRecord
   ...overrides
 });
 
-type Calls = { created: unknown[]; branded: unknown[]; invited: unknown[]; domains: unknown[] };
+type Calls = {
+  created: unknown[];
+  branded: unknown[];
+  invited: unknown[];
+  domains: unknown[];
+  statuses: unknown[];
+  listed: unknown[];
+};
 
 const fakeStore = (
   contract: TenantsContract | null = CONTRACT,
   answers: { taken?: boolean; domainTaken?: boolean } = {}
 ) => {
-  const calls: Calls = { created: [], branded: [], invited: [], domains: [] };
+  const calls: Calls = { created: [], branded: [], invited: [], domains: [], statuses: [], listed: [] };
   const store: ActionTenants = {
     contract: () => Promise.resolve(contract ?? undefined),
     create: (tenant, owner) => {
@@ -41,7 +48,16 @@ const fakeStore = (
       return Promise.resolve(answers.taken ? 'taken' : record({ slug: tenant.slug, name: tenant.name }));
     },
     get: tenantId => Promise.resolve(tenantId === '1' ? record() : undefined),
-    list: page => Promise.resolve({ tenants: [record()], ...(page.after ? {} : { next: 'acme' }) }),
+    list: page => {
+      calls.listed.push(page);
+
+      return Promise.resolve({ tenants: [record()], ...(page.after ? {} : { next: 'acme' }) });
+    },
+    setStatus: (slug, status) => {
+      calls.statuses.push({ slug, status });
+
+      return Promise.resolve(slug === 'acme' ? record({ status }) : undefined);
+    },
     setBrand: (tenantId, change, personal) => {
       calls.branded.push({ tenantId, change, personal });
 
@@ -107,10 +123,23 @@ describe('tenant.create', () => {
     const answer = await task('create').run({ slug: ' Acme ', name: 'Acme', role: 'owner' }, ctx);
 
     expect(calls.created).toEqual([
-      { tenant: { slug: 'acme', name: 'Acme' }, owner: { accountId: 42, role: 'owner' } }
+      { tenant: { slug: 'acme', name: 'Acme', status: 'active' }, owner: { accountId: 42, role: 'owner' } }
     ]);
     expect(answer).toMatchObject({ tenant: { slug: 'acme', brand: { phone: '+34 600 000 000' } } });
     expect(logs).toEqual(['Created the tenant "acme", its first owner the caller']);
+  });
+
+  it('keeps a business that signs itself up waiting where the space reviews them, and says so', async () => {
+    const { store, calls } = fakeStore({ ...CONTRACT, signup: 'review' });
+    const { ctx, logs } = context({ user: user(), tenants: store });
+    await task('create').run({ slug: 'acme', name: 'Acme', role: 'owner' }, ctx);
+
+    expect(calls.created).toEqual([
+      { tenant: { slug: 'acme', name: 'Acme', status: 'pending' }, owner: { accountId: 42, role: 'owner' } }
+    ]);
+    expect(logs).toEqual([
+      'Created the tenant "acme", its first owner the caller — pending, until the space’s people take it'
+    ]);
   });
 
   it('refuses where the space does not let a business sign itself up', async () => {
@@ -118,7 +147,7 @@ describe('tenant.create', () => {
     const { ctx } = context({ user: user(), tenants: store });
 
     await expect(task('create').run({ slug: 'acme', name: 'Acme', role: 'owner' }, ctx)).rejects.toThrow(
-      '`settings.tenants.signup` is not true'
+      "`settings.tenants.signup` is neither true nor 'review'"
     );
   });
 
@@ -182,27 +211,83 @@ describe('tenant.get', () => {
 
 describe('tenant.list', () => {
   it('lists for a role across the space, a page at a time', async () => {
-    const answer = await task('list').run({ after: '', limit: '10' }, context({ user: user(['tenantManage']) }).ctx);
+    const answer = await task('list').run(
+      { after: '', limit: '10', status: '' },
+      context({ user: user(['tenantManage']) }).ctx
+    );
 
     expect(answer).toMatchObject({ tenants: [{ slug: 'acme' }], next: 'acme' });
   });
 
   it('lists for a schedule, with nobody signed in', async () => {
-    const answer = await task('list').run({ after: 'acme', limit: '' }, context({ trigger: 'schedule' }).ctx);
+    const answer = await task('list').run(
+      { after: 'acme', limit: '', status: '' },
+      context({ trigger: 'schedule' }).ctx
+    );
 
     expect(answer).toMatchObject({ next: null });
   });
 
-  it("refuses a visitor, a tenant's page and a limit out of range", async () => {
-    await expect(task('list').run({ after: '', limit: '10' }, context({ user: user() }).ctx)).rejects.toThrow(
-      'Missing permissions: tenantManage'
+  it('lists those that wait to be taken, and refuses a status that is none', async () => {
+    const { ctx, calls } = context({ user: user(['tenantManage']) });
+    await task('list').run({ after: '', limit: '10', status: 'pending' }, ctx);
+
+    expect(calls.listed).toEqual([{ limit: 10, status: 'pending' }]);
+    await expect(task('list').run({ after: '', limit: '10', status: 'waiting' }, ctx)).rejects.toThrow(
+      "is not a tenant's status"
     );
+  });
+
+  it("refuses a visitor, a tenant's page and a limit out of range", async () => {
     await expect(
-      task('list').run({ after: '', limit: '10' }, context({ user: user(['tenantManage']), ...ON_ACME }).ctx)
+      task('list').run({ after: '', limit: '10', status: '' }, context({ user: user() }).ctx)
+    ).rejects.toThrow('Missing permissions: tenantManage');
+    await expect(
+      task('list').run(
+        { after: '', limit: '10', status: '' },
+        context({ user: user(['tenantManage']), ...ON_ACME }).ctx
+      )
     ).rejects.toThrow('use tenant.get');
     await expect(
-      task('list').run({ after: '', limit: '500' }, context({ user: user(['tenantManage']) }).ctx)
+      task('list').run({ after: '', limit: '500', status: '' }, context({ user: user(['tenantManage']) }).ctx)
     ).rejects.toThrow('from 1 to 100');
+  });
+});
+
+describe('tenant.setStatus', () => {
+  it('takes, turns down or stops a tenant by its slug, for a role across the space that manages tenants', async () => {
+    const { ctx, calls, logs } = context({ user: user(['tenantManage']) });
+    const answer = await task('setStatus').run({ slug: ' acme ', status: 'active' }, ctx);
+
+    expect(calls.statuses).toEqual([{ slug: 'acme', status: 'active' }]);
+    expect(answer).toMatchObject({ tenant: { slug: 'acme', status: 'active' } });
+    expect(logs).toEqual(['The tenant "acme" is active now']);
+  });
+
+  it('refuses a tenant’s own page — its people cannot take themselves — and whoever does not manage tenants', async () => {
+    await expect(
+      task('setStatus').run(
+        { slug: 'acme', status: 'active' },
+        context({ user: user(['tenantManage']), ...ON_ACME }).ctx
+      )
+    ).rejects.toThrow("a tenant's page cannot take a tenant");
+    await expect(
+      task('setStatus').run({ slug: 'acme', status: 'active' }, context({ user: user() }).ctx)
+    ).rejects.toThrow('Missing permissions: tenantManage');
+  });
+
+  it('refuses a status that is none, sending one back to waiting, and a tenant the space does not have', async () => {
+    const { ctx } = context({ user: user(['tenantManage']) });
+
+    await expect(task('setStatus').run({ slug: 'acme', status: 'gone' }, ctx)).rejects.toThrow(
+      '"gone" is not a tenant\'s status: pending, active, suspended, rejected'
+    );
+    await expect(task('setStatus').run({ slug: 'acme', status: 'pending' }, ctx)).rejects.toThrow(
+      'A tenant waits only once'
+    );
+    await expect(task('setStatus').run({ slug: 'nobody', status: 'active' }, ctx)).rejects.toThrow(
+      'The space has no tenant "nobody"'
+    );
   });
 });
 

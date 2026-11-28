@@ -29,7 +29,12 @@ settings.tenants = {
   to a visitor through `tenant.get`). A colour with a token must keep text readable on it (`AA`), checked when the
   contract is saved and when a tenant sets one.
 - **`roles`**: the roles a tenant's people hold — in their tenant, never across the space.
-- **`signup`**: a signed-in account may create a tenant (`tenant.create`) and becomes its first owner.
+- **`signup`**: a signed-in account may create a tenant (`tenant.create`) and becomes its first owner — served at once
+  (`true`) or `pending` until the space's own people take it (`'review'`, `tenant.setStatus`).
+
+**Each environment keeps its own tenants** — their people, roles, invitations and data: a business made in staging is
+never production's. A request reads the tenants of the environment it is served from (a tenant's own address, the one
+its tenancy `serves`); the builder and the stores take the environment beside the space (`TenantScope`).
 
 **Which tenants exist, how a request names one and where they are kept is the deployment's** (`TenantDirectory`,
 `apps/server/src/adapters/space/tenants.ts`), as a space's domains are: the resolution reads it before the document is
@@ -53,8 +58,8 @@ worker): `/acme/auth/login`, `/acme/_action` and `/acme/orders` reach the sign-i
 `/orders`. The page's router is mounted under the tenant's base (`server.basePath`, its `basename`); every request the
 page makes carries it back (`underTenantBase`, `plitzi-tenant-base` meta).
 
-- A **suspended** tenant, and one that does not exist, answer the space's 404 at every address — never a message that
-  says which.
+- Only an **active** tenant is served: a `pending`, `rejected` or `suspended` one, and one that does not exist, answer
+  the space's 404 at every address — never a message that says which.
 - A store that cannot be read is a **503**, never a guess.
 - `required: true` makes an address that names no tenant the 404; without it, the space's own pages answer there (the
   product's landing, its sign-up).
@@ -100,20 +105,24 @@ it.
 
 | Task               | Needs                                                  | Does                                                            |
 | ------------------ | ------------------------------------------------------ | --------------------------------------------------------------- |
-| `tenant.create`    | `signup: true`, a signed-in caller, no tenant in the address | creates it; the caller holds `role` (`owner`) in it       |
+| `tenant.create`    | `signup`, a signed-in caller, no tenant in the address | creates it (`pending` under `'review'`); the caller holds `role` in it |
 | `tenant.get`       | a tenant in the address                                | the tenant; its personal fields and domains for whoever manages it |
-| `tenant.list`      | `tenantManage` across the space, or a schedule         | every tenant, a page at a time                                  |
+| `tenant.list`      | `tenantManage` across the space, or a schedule         | every tenant, a page at a time — those in `status` alone        |
+| `tenant.setStatus` | `tenantManage` across the space, on its own pages      | takes (`active`), turns down (`rejected`) or stops (`suspended`) the tenant of a `slug` |
 | `tenant.setBrand`  | `tenantBrand`                                          | the fields given, checked against the contract — refused whole  |
 | `tenant.invite`    | `tenantManage`                                         | a role of the contract, waiting for the address                 |
 | `tenant.addDomain` | `tenantManage`                                         | the domain and the records that prove and route it              |
 
-Every task acts on the request's tenant; none takes a tenant's id (`packages/sdk-actions/src/engine/tasks/tenant.ts`).
+Every task but `tenant.setStatus` acts on the request's tenant; none takes a tenant's id, and `tenant.setStatus` — the
+space's people's, never a tenant's own — names one by its slug (`packages/sdk-actions/src/engine/tasks/tenant.ts`).
 They are offered where the deployment keeps tenants (`lookups.tenants`, an `ActionTenantStore`).
 
 ## A tenant's data
 
 A run for a tenant carries `ctx.tenant` (`{ id, slug }`), and what the platform scopes per space is scoped one level
-down: `kv`, lists, realtime topics and jobs started from a tenant's request (`namespaceKv`, `realtimeScope`). A flow
+down: `kv`, lists, realtime topics and jobs started from a tenant's request (`namespaceKv`, `realtimeScope`). Every
+run's `kv` and lists are its environment's too: production's are the space's unqualified keys, another environment's
+under `e~<environment>:`. A flow
 reads `{{ tenant.id }}`; a function `ctx.tenant`. A `db.query` on a tenant's page should bind the tenant's id — the
 linter says when it does not (`db-query-without-tenant`).
 

@@ -116,51 +116,64 @@ export type ActionTenantRecord = {
  * value must be, is the tasks' — a store keeps what it is handed, seals the brand's `personal` fields, and renews the
  * tenant's version on every change, so the pages kept under the old one are never served again.
  */
+/**
+ * The tenants of one environment of a space: each environment keeps its own — a business made in staging is never
+ * production's, nor are its people or its data.
+ */
+export type TenantScope = { spaceId: number; environment: Environment };
+
 export type ActionTenantStore = {
   /** The space's `settings.tenants` as of that revision — none, and the space serves no tenants. */
   contract: (spaceId: number, at?: SpaceRevision) => Promise<TenantsContract | undefined>;
   /**
-   * A new tenant, its first account given `role` in it — or `'taken'` when the slug is another tenant's or a route
-   * of the space's own (`/orders` cannot be a tenant's path).
+   * A new tenant in `status`, its first account given `role` in it — or `'taken'` when the slug is another tenant's or
+   * a route of the space's own (`/orders` cannot be a tenant's path).
    */
   create: (
-    spaceId: number,
-    tenant: { slug: string; name: string },
+    scope: TenantScope,
+    tenant: { slug: string; name: string; status: TenantStatus },
     owner: { accountId: string | number; role: string }
   ) => Promise<ActionTenantRecord | 'taken'>;
-  get: (spaceId: number, tenantId: string) => Promise<ActionTenantRecord | undefined>;
-  /** A page of the space's tenants, by slug; `next` is where the following page starts. */
+  get: (scope: TenantScope, tenantId: string) => Promise<ActionTenantRecord | undefined>;
+  /** A page of the tenants, by slug — those in `status` alone when it is given; `next` is where the following starts. */
   list: (
-    spaceId: number,
-    page: { after?: string; limit: number }
+    scope: TenantScope,
+    page: { after?: string; limit: number; status?: TenantStatus }
   ) => Promise<{ tenants: ActionTenantRecord[]; next?: string }>;
   /** Writes the checked change — `null` drops a value back to the field's default — sealing the `personal` fields. */
   setBrand: (
-    spaceId: number,
+    scope: TenantScope,
     tenantId: string,
     change: Readonly<Record<string, string | null>>,
     personal: readonly string[]
   ) => Promise<ActionTenantRecord>;
+  /** A tenant, named by its slug, in another status: taken, rejected, suspended or served again. Nothing when it is gone. */
+  setStatus: (scope: TenantScope, slug: string, status: TenantStatus) => Promise<ActionTenantRecord | undefined>;
   /** A role in the tenant waiting for the address, claimed by the first verified account with it. */
-  invite: (spaceId: number, tenantId: string, email: string, role: string) => Promise<void>;
+  invite: (scope: TenantScope, tenantId: string, email: string, role: string) => Promise<void>;
   /** A domain for the tenant and the records that prove and route it — or `'taken'` when it is anybody else's. */
-  addDomain: (spaceId: number, tenantId: string, domain: string) => Promise<TenantDomainView | 'taken'>;
+  addDomain: (scope: TenantScope, tenantId: string, domain: string) => Promise<TenantDomainView | 'taken'>;
 };
 
 /** The tenant store as a task holds it: the run's space and revision already bound. */
 export type ActionTenants = {
   contract: () => Promise<TenantsContract | undefined>;
   create: (
-    tenant: { slug: string; name: string },
+    tenant: { slug: string; name: string; status: TenantStatus },
     owner: { accountId: string | number; role: string }
   ) => Promise<ActionTenantRecord | 'taken'>;
   get: (tenantId: string) => Promise<ActionTenantRecord | undefined>;
-  list: (page: { after?: string; limit: number }) => Promise<{ tenants: ActionTenantRecord[]; next?: string }>;
+  list: (page: {
+    after?: string;
+    limit: number;
+    status?: TenantStatus;
+  }) => Promise<{ tenants: ActionTenantRecord[]; next?: string }>;
   setBrand: (
     tenantId: string,
     change: Readonly<Record<string, string | null>>,
     personal: readonly string[]
   ) => Promise<ActionTenantRecord>;
+  setStatus: (slug: string, status: TenantStatus) => Promise<ActionTenantRecord | undefined>;
   invite: (tenantId: string, email: string, role: string) => Promise<void>;
   addDomain: (tenantId: string, domain: string) => Promise<TenantDomainView | 'taken'>;
 };

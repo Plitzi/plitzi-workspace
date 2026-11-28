@@ -47,6 +47,13 @@ keeps today's behaviour: the socket stays closed until the page is loaded again.
   linter says when a `db.query` binds no tenant.
 - **A space's own accounts**: its people sign up and in with accounts of the site's own, a realm apart from Plitzi's,
   their data sealed (`@plitzi/sdk-kernel/sealing`); `signupRefused` closes a sign-up with a 403 that says why.
+- **Each environment keeps its own businesses and data**: a space's tenants, its own accounts, their roles and every
+  run's `kv` and lists are the environment's — a business made in staging is never production's. The tenant stores
+  take a `TenantScope` (`{ spaceId, environment }`), `TenantDirectory.find` and `spaceAccounts.authOf` the
+  environment; production's keys are the space's unqualified ones, as they were.
+- **A business that signs itself up may wait to be taken**: `settings.tenants.signup: 'review'` creates it `pending`,
+  and `tenant.setStatus` — the space's own people's, on its own pages — takes, turns down or stops one by its slug;
+  `tenant.list` filters by `status`. Only an `active` tenant is served.
 - **The space's own database**: Settings → Tenants and Accounts pick where a space keeps its businesses and its
   accounts — Plitzi, or a MySQL or MariaDB database of its own, named by one of its database credentials (which the
   credentials list now says, `database`); choosing another moves them, as they are. Who may delete a space may export

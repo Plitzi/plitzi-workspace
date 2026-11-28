@@ -80,7 +80,7 @@ describe('a space’s task, run in an isolate', () => {
     await space.run();
 
     expect((await space.run()).value).toBe(2);
-    expect(await space.module.kv(3).get('visits')).toBe(2);
+    expect(await space.module.kv(3, 'main').get('visits')).toBe(2);
   });
 
   it('fetches a declared host with a credential written in, and never holds its value', async () => {

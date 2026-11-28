@@ -4,12 +4,13 @@ import {
   checkTenantBrand,
   checkTenantSlug,
   personalFieldsOf,
-  TENANT_PERMISSIONS
+  TENANT_PERMISSIONS,
+  TENANT_STATUSES
 } from '@plitzi/sdk-shared/tenants';
 
 import type { ActionTask, ActionTaskContext, ActionTenantRecord, ActionTenants } from '../types';
 import type { RunTenant } from '@plitzi/sdk-shared';
-import type { TenantsContract, TenantView } from '@plitzi/sdk-shared/tenants';
+import type { TenantsContract, TenantStatus, TenantView } from '@plitzi/sdk-shared/tenants';
 
 /**
  * What a space serving many businesses does with them (RFC 0035 §8.2): a business signs itself up, brands itself,
@@ -100,7 +101,7 @@ const create: ActionTask<{ slug: string; name: string; role: string }> = {
   action: 'create',
   title: 'Create Tenant',
   description:
-    'A business signs itself up: creates the tenant and gives the caller `role` in it (`owner` unless said). Needs `settings.tenants.signup`; answers the `tenant`.',
+    "A business signs itself up: creates the tenant and gives the caller `role` in it (`owner` unless said). Needs `settings.tenants.signup` — served at once when it is true, `pending` until the space's people take it when it is 'review'; answers the `tenant`.",
   params: {
     slug: { type: 'text', canBind: true, defaultValue: '', label: 'Address (slug)' },
     name: { type: 'text', canBind: true, defaultValue: '', label: 'Name' },
@@ -113,8 +114,10 @@ const create: ActionTask<{ slug: string; name: string; role: string }> = {
     }
 
     const contract = await contractOf(tenants);
-    if (contract.signup !== true) {
-      throw new Error('This space does not let a business sign itself up: `settings.tenants.signup` is not true');
+    if (contract.signup !== true && contract.signup !== 'review') {
+      throw new Error(
+        "This space does not let a business sign itself up: `settings.tenants.signup` is neither true nor 'review'"
+      );
     }
 
     if (!ctx.user) {
@@ -132,15 +135,18 @@ const create: ActionTask<{ slug: string; name: string; role: string }> = {
     }
 
     const ownerRole = declaredRole(contract, role);
+    const status: TenantStatus = contract.signup === 'review' ? 'pending' : 'active';
     const created = await tenants.create(
-      { slug: checked.slug, name: title },
+      { slug: checked.slug, name: title, status },
       { accountId: ctx.user.id, role: ownerRole }
     );
     if (created === 'taken') {
       throw new Error(`The address "${checked.slug}" is taken: pick another`);
     }
 
-    ctx.log(`Created the tenant "${checked.slug}", its first ${ownerRole} the caller`);
+    ctx.log(
+      `Created the tenant "${checked.slug}", its first ${ownerRole} the caller${status === 'pending' ? ' — pending, until the space’s people take it' : ''}`
+    );
 
     return { tenant: viewOf(contract, created, true) };
   }
@@ -165,17 +171,28 @@ const get: ActionTask<Record<string, never>> = {
   }
 };
 
-const list: ActionTask<{ after: string; limit: string }> = {
+/** A status a step names, or why it is none. */
+const statusOf = (value: string): TenantStatus => {
+  const status = TENANT_STATUSES.find(each => each === value.trim());
+  if (!status) {
+    throw new Error(`${JSON.stringify(value.trim())} is not a tenant's status: ${TENANT_STATUSES.join(', ')}`);
+  }
+
+  return status;
+};
+
+const list: ActionTask<{ after: string; limit: string; status: string }> = {
   namespace: 'tenant',
   action: 'list',
   title: 'List Tenants',
   description:
-    "Every tenant of the space, a page at a time (`next` starts the following one) — for a role across the space holding `tenantManage`, or a schedule. Not on a tenant's page.",
+    "Every tenant of the space, a page at a time (`next` starts the following one) — those in `status` alone when it is given (`pending` is who waits to be taken) — for a role across the space holding `tenantManage`, or a schedule. Not on a tenant's page.",
   params: {
     after: { type: 'text', canBind: true, defaultValue: '', label: 'After (the `next` of the page before)' },
-    limit: { type: 'text', canBind: true, defaultValue: '50', label: 'Limit' }
+    limit: { type: 'text', canBind: true, defaultValue: '50', label: 'Limit' },
+    status: { type: 'text', canBind: true, defaultValue: '', label: 'Status (none, every one)' }
   },
-  run: async ({ after, limit }, ctx) => {
+  run: async ({ after, limit, status }, ctx) => {
     const tenants = storeOf(ctx);
     if (ctx.tenant) {
       throw new Error("tenant.list reads every tenant, and a tenant's page reads its own: use tenant.get");
@@ -192,13 +209,52 @@ const list: ActionTask<{ after: string; limit: string }> = {
 
     const [contract, page] = await Promise.all([
       contractOf(tenants),
-      tenants.list({ limit: count, ...(after.trim() ? { after: after.trim() } : {}) })
+      tenants.list({
+        limit: count,
+        ...(after.trim() ? { after: after.trim() } : {}),
+        ...(status.trim() ? { status: statusOf(status) } : {})
+      })
     ]);
 
     return {
       tenants: page.tenants.map(record => viewOf(contract, record, true)),
       next: page.next ?? null
     };
+  }
+};
+
+const setStatus: ActionTask<{ slug: string; status: string }> = {
+  namespace: 'tenant',
+  action: 'setStatus',
+  title: 'Set Tenant Status',
+  description:
+    "Takes a tenant that waits (`active`), turns it down (`rejected`), stops it (`suspended`) or serves it again — named by its `slug`, from the space's own pages, for a role across the space holding `tenantManage`: never a tenant's own people, who cannot take themselves. Answers the `tenant`.",
+  params: {
+    slug: { type: 'text', canBind: true, defaultValue: '', label: 'The tenant (its slug)' },
+    status: { type: 'text', canBind: true, defaultValue: 'active', label: 'Status: active, rejected, suspended' }
+  },
+  run: async ({ slug, status }, ctx) => {
+    const tenants = storeOf(ctx);
+    if (ctx.tenant) {
+      throw new Error(
+        "tenant.setStatus is the space's people's, on its own pages: a tenant's page cannot take a tenant"
+      );
+    }
+
+    requirePermission(ctx, TENANT_PERMISSIONS.manage);
+    const next = statusOf(status);
+    if (next === 'pending') {
+      throw new Error('A tenant waits only once, when it signs itself up: take it (active) or turn it down (rejected)');
+    }
+
+    const [contract, changed] = await Promise.all([contractOf(tenants), tenants.setStatus(slug.trim(), next)]);
+    if (!changed) {
+      throw new Error(`The space has no tenant "${slug.trim()}"`);
+    }
+
+    ctx.log(`The tenant "${changed.slug}" is ${next} now`);
+
+    return { tenant: viewOf(contract, changed, true) };
   }
 };
 
@@ -319,4 +375,6 @@ const addDomain: ActionTask<{ domain: string }> = {
   }
 };
 
-export const tenantTasks = [create, get, list, setBrand, invite, addDomain] as ActionTask<Record<string, unknown>>[];
+export const tenantTasks = [create, get, list, setStatus, setBrand, invite, addDomain] as ActionTask<
+  Record<string, unknown>
+>[];

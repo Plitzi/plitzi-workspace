@@ -19,7 +19,7 @@ import type {
   ResolvedActionLimits,
   SpaceRevision
 } from '../types';
-import type { RunUser } from '@plitzi/sdk-shared';
+import type { Environment, RunUser } from '@plitzi/sdk-shared';
 import type { ActionKvStore } from '@plitzi/sdk-shared/functions';
 
 /**
@@ -92,21 +92,33 @@ export const createRunFetch = (
   };
 };
 
-/** The deployment's tenant store, bound to the run's space and revision. */
+/**
+ * The deployment's tenant store, bound to the run's space, revision and environment: a run reads and writes the tenants
+ * of the environment it was asked from, never another's.
+ */
 const tenantsFor = (
   store: ActionTenantStore | undefined,
   spaceId: number,
+  environment: Environment,
   at: SpaceRevision | undefined
-): ActionTenants | undefined =>
-  store && {
+): ActionTenants | undefined => {
+  if (!store) {
+    return undefined;
+  }
+
+  const scope = { spaceId, environment };
+
+  return {
     contract: () => store.contract(spaceId, at),
-    create: (tenant, owner) => store.create(spaceId, tenant, owner),
-    get: tenantId => store.get(spaceId, tenantId),
-    list: page => store.list(spaceId, page),
-    setBrand: (tenantId, change, personal) => store.setBrand(spaceId, tenantId, change, personal),
-    invite: (tenantId, email, role) => store.invite(spaceId, tenantId, email, role),
-    addDomain: (tenantId, domain) => store.addDomain(spaceId, tenantId, domain)
+    create: (tenant, owner) => store.create(scope, tenant, owner),
+    get: tenantId => store.get(scope, tenantId),
+    list: page => store.list(scope, page),
+    setBrand: (tenantId, change, personal) => store.setBrand(scope, tenantId, change, personal),
+    setStatus: (slug, status) => store.setStatus(scope, slug, status),
+    invite: (tenantId, email, role) => store.invite(scope, tenantId, email, role),
+    addDomain: (tenantId, domain) => store.addDomain(scope, tenantId, domain)
   };
+};
 
 /** What a task's context is made of that outlives one run: the server's stores and the run's redactor. */
 export type TaskContextDeps = {
@@ -149,7 +161,7 @@ export const taskContextFor = (
   // Made once for the run, not per step: every read of one run sees one version of the data, looked up once.
   const readData = projectDataReader(config.lookups.getData, request.spaceId, request.at);
   const { getVisitor } = config.lookups;
-  const tenants = tenantsFor(config.lookups.tenants, request.spaceId, request.at);
+  const tenants = tenantsFor(config.lookups.tenants, request.spaceId, request.environment, request.at);
   // The run's realtime topics are its tenant's, where it has one: a page of another tenant never hears them.
   const realtimeSpace = {
     spaceId: request.spaceId,
@@ -204,7 +216,7 @@ export const taskContextFor = (
     },
     fetch: runFetch,
     ...(config.outbound ? { outbound: config.outbound } : {}),
-    kv: namespaceKv(kv, request.spaceId, request.tenant?.id),
+    kv: namespaceKv(kv, request.spaceId, request.environment, request.tenant?.id),
     ...(tenants ? { tenants } : {}),
     ...(request.tenant ? { tenant: request.tenant } : {}),
     dbDrivers: config.dbDrivers ?? [],

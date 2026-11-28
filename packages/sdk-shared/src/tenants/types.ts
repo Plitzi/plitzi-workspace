@@ -16,8 +16,15 @@ export type ResolvedTenant = {
   brand: TenantBrand;
 };
 
-/** Whether a tenant's pages are served: a suspended one answers the space's 404. */
-export type TenantStatus = 'active' | 'suspended';
+/**
+ * Where a tenant stands — only an `active` one's pages are served; any other answers the space's 404 at every address:
+ * `pending` signed itself up and waits for the space's people to review it (`signup: 'review'`), `rejected` was not
+ * taken, `suspended` was stopped.
+ */
+export type TenantStatus = 'pending' | 'active' | 'suspended' | 'rejected';
+
+/** Every status, as a refusal lists them. */
+export const TENANT_STATUSES: readonly TenantStatus[] = ['pending', 'active', 'suspended', 'rejected'];
 
 /** A domain of a tenant's own, and the record that proves it. */
 export type TenantDomainView = {

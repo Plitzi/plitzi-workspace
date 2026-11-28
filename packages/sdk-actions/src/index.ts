@@ -62,6 +62,7 @@ export type {
   ActionTenantRecord,
   ActionTenants,
   ActionTenantStore,
+  TenantScope,
   RegisteredTask,
   ResolvedConnector
 } from './engine/types';
