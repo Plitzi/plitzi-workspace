@@ -19,6 +19,7 @@
  *  every adapter below already implemented. */
 
 export { createAuth } from './core/auth/createAuth';
+export { withSpaceAccounts } from './core/auth/spaceAccounts';
 export { createAuthApi } from './core/auth/api';
 export {
   BUILT_IN_PROVIDERS,
