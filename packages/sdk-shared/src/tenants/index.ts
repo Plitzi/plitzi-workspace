@@ -1,5 +1,6 @@
 export { brandOf, checkTenantBrand, headFieldOf, personalFieldsOf, tenantCss, tenantTokens } from './brand';
 export { tenantIdentity, tenantOfSource } from './identity';
+export { readTenantBase, TENANT_BASE_META, underTenantBase } from './pagePath';
 export { BRAND_KEY, checkTenantSlug, checkTenantsContract, TENANT_SLUG, textLengthOf, TOKEN_NAME } from './contract';
 
 export type { TenantBrand } from './brand';

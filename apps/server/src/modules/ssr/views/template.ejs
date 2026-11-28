@@ -3,6 +3,9 @@
   <head>
     <meta charset="utf-8" />
     <title><%= locals.title || '' %></title>
+    <% if (locals.tenantBase) { %>
+    <meta name="plitzi-tenant-base" content="<%= locals.tenantBase %>" />
+    <% } %>
     <% if (locals.csrfHint) { %>
     <meta name="plitzi-csrf" content="<%= locals.csrfHint %>" />
     <% } %>

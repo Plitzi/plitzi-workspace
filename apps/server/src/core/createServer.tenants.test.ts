@@ -117,6 +117,7 @@ describe("a tenant's pages", () => {
   it('know which tenant they were asked for, and the path their router is under', async () => {
     const html = await (await fetch(`${BASE}/acme`)).text();
 
+    expect(html).toContain('<meta name="plitzi-tenant-base" content="/acme" />');
     expect(serverOf(html)).toEqual({
       tenant: {
         id: '1',

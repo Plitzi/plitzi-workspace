@@ -7,6 +7,7 @@
  * every copy of this module reads the same one — the SDK's, the builder's bundle, a plugin's. Sent to those APIs alone:
  * the token is bound to the session, and a request to anywhere else never carries it.
  */
+import { underTenantBase } from '../tenants/pagePath';
 
 /** The header the token is echoed in. */
 export const CSRF_HEADER_NAME = 'x-csrf-token';
@@ -148,10 +149,12 @@ const renewable = async (response: Response): Promise<boolean> => {
  * request is sent as it is.
  */
 export const csrfFetch = async (
-  input: string | URL,
+  asked: string | URL,
   init: RequestInit = {},
   fetchImpl: typeof fetch = globalThis.fetch
 ): Promise<Response> => {
+  // A page drawn for a tenant named by its path asks its own host under that path, so the request names its tenant.
+  const input = underTenantBase(asked);
   const hint = readCsrfHint();
   const api = askingApi(hint, input, init);
   if (!hint || !api) {

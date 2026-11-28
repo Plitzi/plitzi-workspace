@@ -649,6 +649,8 @@ export const prepareRender = async (
       ...(spaceIcons ? { iconFaces: iconFacesCss(spaceIcons) } : {}),
       // The tenant's tokens over the space's, after its stylesheet: one stylesheet for every tenant, a few lines each.
       ...(tenantStyle === '' ? {} : { tenantCss: tenantStyle }),
+      // The path a tenant named by its path is under: what the page asks its host for goes under it (`underTenantBase`).
+      ...(tenantBase === '' ? {} : { tenantBase }),
       ...(csrfHint ? { csrfHint } : {}),
       spaceDocumentPath,
       styleSheetPath: document?.data.style.cacheHref,
