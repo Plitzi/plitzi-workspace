@@ -169,6 +169,8 @@ describe('lintSpace', () => {
         ).errors.filter(issue => issue.code === 'page-template');
 
       expect(seo('{{ navigation.routeParams.slug }} — Blog')).toEqual([]);
+      // The business the page was asked for is known before the head is written: a salon's page is titled by it.
+      expect(seo('{{ tenant.slug ? tenant.name : "Shop" }}')).toEqual([]);
       expect(seo('{{ state.title }} — Blog')[0].message).toContain('`seoTitle` reads `state`');
 
       const structured = (name: string) =>

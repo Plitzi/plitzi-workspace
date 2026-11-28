@@ -169,21 +169,24 @@ export const notFoundProvider = (
 
 /**
  * What a page's own templates read — its title, its description, its `notFound`: every server provider of the page and
- * of the shells around it, by the name its descendants read it by (`apiContainer_capsule`), with its answer — and
- * `navigation`. The server has both before it writes the head, and the browser has the same answer in `rsc.data`, so
- * the two write one title.
+ * of the shells around it, by the name its descendants read it by (`apiContainer_capsule`), with its answer —
+ * `navigation`, and the business the page was asked for in a space that serves many (`tenant`, empty where there is
+ * none: a salon's page is titled by the salon). The server has them all before it writes the head, and the browser has
+ * the same answers, so the two write one title.
  */
 export const pageServerContext = (
   elements: Element[],
   serverData: Record<string, unknown>,
-  navigation: ServerNavigation
+  navigation: ServerNavigation,
+  tenant: unknown = {}
 ): Record<string, unknown> => ({
   ...Object.fromEntries(
     elements
       .filter(element => Object.hasOwn(serverData, element.id))
       .map(element => [getSourceName(element.definition.type, element.id), serverData[element.id]])
   ),
-  navigation
+  navigation,
+  tenant
 });
 
 const TEMPLATE = /\{[{%]/;

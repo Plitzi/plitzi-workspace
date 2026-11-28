@@ -144,7 +144,8 @@ const checkPageTemplates = (ctx: LintContext, pageId: string, where: string): vo
   const providers = collectServerElements({ flat: ctx.flat }, pageId).map(element =>
     getSourceName(element.definition.type, element.id)
   );
-  const readable = new Set(['navigation', ...providers]);
+  // `tenant` is the business the page was asked for, which the server knows before it writes the head.
+  const readable = new Set(['navigation', 'tenant', ...providers]);
   const templates: { attribute: string; field: string; template: unknown }[] = [
     ...PAGE_TEMPLATES.map(([attribute, field]) => ({ attribute, field, template: page?.attributes[attribute] })),
     ...textsIn(page?.attributes.seoStructuredData).map(text => ({
@@ -183,7 +184,7 @@ const checkPageTemplates = (ctx: LintContext, pageId: string, where: string): vo
         : 'none: no provider on it runs on the server';
     ctx.error(
       'page-template',
-      `${where}: \`${field}\` ${why}. A page's own templates are evaluated by the server before the page reaches the browser, from its server providers — ${can} — and \`navigation\`. Read the record from a provider with \`runtime: 'server'\` on the page (or its layout), or write words of its own.`,
+      `${where}: \`${field}\` ${why}. A page's own templates are evaluated by the server before the page reaches the browser, from its server providers — ${can} — \`navigation\` and \`tenant\`. Read the record from a provider with \`runtime: 'server'\` on the page (or its layout), or write words of its own.`,
       pageId
     );
   }

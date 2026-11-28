@@ -191,6 +191,20 @@ describe('pageSeoText', () => {
     }
   );
 
+  it('reads the business the page was asked for, and nothing where there is none', () => {
+    const forSalon = pageServerContext(
+      [],
+      {},
+      { routeParams: {}, queryParams: {} },
+      { slug: 'lola', name: 'Lola Nails' }
+    );
+    const forProduct = pageServerContext([], {}, { routeParams: {}, queryParams: {} });
+    const title = '{{ tenant.slug ? tenant.name ~ " — book" : "Turnero" }}';
+
+    expect(pageSeoText(title, forSalon)).toBe('Lola Nails — book');
+    expect(pageSeoText(title, forProduct)).toBe('Turnero');
+  });
+
   it('reads each server provider by the name its descendants read it by, and the address', () => {
     expect(pageSeoText('{{ apiContainer_capsule.title }} — Shop', context)).toBe('Montaña nº 37 — Shop');
     expect(pageSeoText('Capsule {{ navigation.routeParams.slug }}', context)).toBe('Capsule montana-numero-37');

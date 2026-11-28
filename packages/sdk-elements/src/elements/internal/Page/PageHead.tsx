@@ -50,8 +50,8 @@ const PageHead = ({ pageId, title, description, robots, structuredData, image, i
   // A render with no schema in its store (a widget, a test) has no providers to read.
   const elements = useMemo(() => (isRecord(flat) ? collectServerElements({ flat }, pageId) : []), [flat, pageId]);
   const context = useMemo(
-    () => pageServerContext(elements, serverData ?? {}, { routeParams, queryParams }),
-    [elements, serverData, routeParams, queryParams]
+    () => pageServerContext(elements, serverData ?? {}, { routeParams, queryParams }, tenant ?? {}),
+    [elements, serverData, routeParams, queryParams, tenant]
   );
   const shownTitle = pageSeoText(title, context);
   const shownDescription = pageSeoText(description, context);

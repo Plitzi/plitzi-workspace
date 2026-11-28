@@ -300,7 +300,7 @@ export const prepareRender = async (
     ...(origin === '' ? {} : { origin })
   };
   // What the page's own templates read: its server providers have answered by now.
-  const pageContext = pageServerContext(serverElements, rscData?.serverData ?? {}, navigation);
+  const pageContext = pageServerContext(serverElements, rscData?.serverData ?? {}, navigation, serverTenant ?? {});
   // A title written as a template says the record the page shows.
   const pageSeo = resolvePageSeo(schema, pageMatch?.pageId, pageContext);
   // A provider — or the page itself, over a provider its layout shares — saying this address shows nothing: the page
