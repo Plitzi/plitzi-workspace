@@ -1,0 +1,45 @@
+import { useCallback } from 'react';
+
+import { useBuilderStore } from '@plitzi/sdk-shared/store';
+import { checkTenantsContract } from '@plitzi/sdk-shared/tenants';
+import Notice from '@pmodules/App/components/Notice';
+import ViewPage from '@pmodules/App/components/ViewPage';
+import useGraphQL from '@pmodules/Network/hooks/useGraphQL';
+import PlanNotice from '@pmodules/Space/components/PlanNotice';
+
+import TenancyForm from './components/TenancyForm';
+import TenantContract from './components/TenantContract';
+import TenantList from './components/TenantList';
+
+import type { SpaceTenancy } from '@plitzi/sdk-shared';
+
+/**
+ * One app, many businesses (RFC 0035): what each may brand and the roles their people hold — the space's, in its
+ * settings — how they are reached, and the businesses themselves, kept by the platform like the space's domains.
+ */
+const Tenants = () => {
+  const [[declared]] = useBuilderStore(['schema.settings.tenants']);
+  const checked = declared === undefined ? undefined : checkTenantsContract(declared);
+  const contract = checked?.ok ? checked.contract : undefined;
+  const { data: tenancy, mutate } = useGraphQL('SpaceTenancy', result => result?.SpaceTenancy);
+
+  const handleSaved = useCallback(
+    (next: SpaceTenancy) => mutate({ SpaceTenancy: next }, { revalidate: false }),
+    [mutate]
+  );
+
+  return (
+    <ViewPage
+      className="gap-8"
+      description="Serve many businesses from this space: each with its brand, its own people and its own address, every one on the pages you build here."
+    >
+      <PlanNotice capability="tenants" meanwhile="Businesses keep being served; a new one is refused until then." />
+      {checked && !checked.ok && <Notice tone="danger">{checked.problem}</Notice>}
+      <TenantContract key={contract ? 'declared' : 'none'} contract={contract} />
+      {contract && tenancy && <TenancyForm key={String(tenancy.enabled)} tenancy={tenancy} onSaved={handleSaved} />}
+      {contract && tenancy?.enabled && <TenantList contract={contract} />}
+    </ViewPage>
+  );
+};
+
+export default Tenants;
