@@ -37,6 +37,7 @@ import type {
 } from '@plitzi/sdk-shared';
 import type { ParamSpec } from '@plitzi/sdk-shared/authoring';
 import type { ElementMotion, OgType } from '@plitzi/sdk-shared/schema';
+import type { PageTenant } from '@plitzi/sdk-shared/tenants';
 
 /**
  * What an author declares, as opposed to what a document stores.
@@ -342,6 +343,13 @@ export interface PageSpec {
    * refusal would tell whoever probes the path that something is there. The builder's "Unauthorized Behaviour".
    */
   whenRefused?: 'refusal' | 'notFound';
+  /**
+   * Where this page is served, in a space that serves businesses (`settings.tenants`): `'required'`, only under a
+   * business's address — what a business works in (its dashboard); `'none'`, only at the space's own address — what
+   * the product says of itself (its sign-up, its own people's back-office). Left out, at both: a page that reads
+   * `tenant.*` and says something for each. Asked for where it is not served, it answers the space's 404.
+   */
+  tenant?: PageTenant;
   /**
    * Where a visitor this page is not for is sent — a page's id or slug (`login`; `''` is the home page), its path, or a
    * full URL for somewhere off this space. Resolved to the page's id, and refused when it names no page.

@@ -64,6 +64,10 @@ page makes carries it back (`underTenantBase`, `plitzi-tenant-base` meta).
 - `required: true` makes an address that names no tenant the 404; without it, the space's own pages answer there (the
   product's landing, its sign-up).
 - **The tenant is never read from input**: not a query, a header or a body.
+- A page may say which of the two it is for (its `tenant` attribute, `pageServedFor` in
+  `packages/sdk-shared/src/tenants/pageTenant.ts`): `required`, only under a tenant — its dashboard; `none`, only at the
+  space's own address — its sign-up, its people's back-office; absent, at both. Asked for at the other, the page
+  answers as one switched off by a flag does: the space's 404 page, with status 404 (the SDK's `NavigationProvider`).
 - `serves` says what a tenant's own addresses serve (an environment and a revision): the platform's free sub-domain
   serves the draft, which is not where a business's address goes.
 

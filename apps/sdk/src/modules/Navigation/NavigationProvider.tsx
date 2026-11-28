@@ -16,6 +16,7 @@ import { NetworkContext } from '@plitzi/sdk-shared/network/react';
 import { pageWithheldOf } from '@plitzi/sdk-shared/schema';
 import { refreshRsc } from '@plitzi/sdk-shared/server';
 import { useSdkStore, useSdkStoreSync, useRenderSettings } from '@plitzi/sdk-shared/store';
+import { pageServedFor } from '@plitzi/sdk-shared/tenants';
 
 import { currentUrl, offSiteTarget, returnTo, withRedirect } from './redirects';
 import useScrollOnNavigation from './useScrollOnNavigation';
@@ -447,8 +448,14 @@ const NavigationCore = ({
       )
     );
 
+  // A page of a business asked at the space's own address — or the product's asked under a business — is not served.
+  const pageOffTenant =
+    Object.hasOwn(pageDefinitions, currentPageId) &&
+    !pageServedFor(pageDefinitions[currentPageId].attributes, server.tenant !== undefined);
+  const pageOff = pageGatedOff || pageOffTenant;
+
   // What is shown for a page gated off is the space's "not found" page for its address, as for one nothing matches.
-  const shownPageId = pageGatedOff ? (notFoundPageFor(paths, location.pathname) ?? '') : currentPageId;
+  const shownPageId = pageOff ? (notFoundPageFor(paths, location.pathname) ?? '') : currentPageId;
 
   /**
    * A page this document kept from the visitor it was sent for redirects to signing in — and the visitor has signed in
@@ -546,7 +553,7 @@ const NavigationCore = ({
     return null;
   }
 
-  if (action.type === 'notFound' || pageGatedOff) {
+  if (action.type === 'notFound' || pageOff) {
     if (ssrResult) {
       ssrResult.status = 404;
     }

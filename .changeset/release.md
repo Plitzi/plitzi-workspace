@@ -76,6 +76,11 @@ keeps today's behaviour: the socket stays closed until the page is loaded again.
   sign up and are served at once (`signup: 'review'`). What each business brands moved to Variables, a Business tab of
   its own. Roles — a space's visitors' and a business's people's — are a card each, a line per permission with what it
   opens, offered from what the pages ask for, and the editor says when a page asks for a permission no role gives.
+- **A page says which audience it is for**: in a space that serves businesses, a page's `tenant` is `'required'`
+  (served only under a business — its dashboard) or `'none'` (only at the space's own address — its sign-up, its
+  back-office); left out, at both. Asked for at the other it answers the space's 404 page with status 404, as a page
+  switched off by a flag does. Written with `page({ tenant })`, `upsertPage`'s `tenant`, or the page's Businesses
+  settings; refused in a space with no `settings.tenants`; marked in the builder's Pages panel.
 - **The builder opens every page again**: inside the dashboard, whose router mounts no base path, the canvas matched
   its own address (`/spaces/<space>/update/<page>`) against routes that no longer carried it, and every page opened
   as the space's 404. It now reads the router's location, within where it is mounted.

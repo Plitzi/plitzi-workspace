@@ -1,5 +1,6 @@
 import { getSlugParams } from '@plitzi/sdk-shared/navigation';
 import { NOT_FOUND_WHEN_REFUSED, pageAccessOf } from '@plitzi/sdk-shared/schema';
+import { PAGE_TENANTS } from '@plitzi/sdk-shared/tenants';
 
 import { groupBindings, withVisibility } from '../bindings';
 import { AuthoringError } from '../codes';
@@ -18,6 +19,7 @@ import type { SpaceAuthor } from './author';
 import type { PageHandle } from '../handles';
 import type { ComponentSpec, LayoutRef, LayoutSpec, PageSpec } from '../types';
 import type { Element, PageFolder, SpaceComponent } from '@plitzi/sdk-shared';
+import type { PageTenant } from '@plitzi/sdk-shared/tenants';
 /**
  * Where a page's ids are derived from — its slug, unless another page already claimed it.
  *
@@ -129,6 +131,33 @@ const writeNotFoundWhenRefused = (author: SpaceAuthor, page: PageSpec, id: strin
     ...element,
     attributes: { ...element.attributes, unauthorizedBehaviour: NOT_FOUND_WHEN_REFUSED }
   });
+};
+
+/**
+ * Where a page is served, in a space that serves businesses. Refused where the space serves none — a business's page
+ * there would never be served, and a product's is every page — and in any other word.
+ */
+const tenantAttribute = (author: SpaceAuthor, page: PageSpec): { tenant?: PageTenant } => {
+  if (page.tenant === undefined) {
+    return {};
+  }
+
+  const where = `Page "${page.name}"`;
+  if (!PAGE_TENANTS.includes(page.tenant)) {
+    throw new AuthoringError(
+      'tenants',
+      `${where} says \`tenant: ${JSON.stringify(page.tenant)}\`; it is 'required' (only under a business) or 'none' (only at the space's own address), or left out for both.`
+    );
+  }
+
+  if (author.spec.settings?.tenants === undefined) {
+    throw new AuthoringError(
+      'tenants',
+      `${where} says \`tenant: '${page.tenant}'\`, but this space serves no businesses (\`settings.tenants\`): declare them, or leave \`tenant\` out.`
+    );
+  }
+
+  return { tenant: page.tenant };
 };
 
 /** The page a redirect or a setting names — by its id, or its slug (`''` is the home page) — and every name it could have. */
@@ -271,6 +300,7 @@ export const addPage = (author: SpaceAuthor, page: PageSpec, index: number, home
       ...layoutAttributes(page.layout),
       ...(page.accessLevel ? { accessLevel: page.accessLevel } : {}),
       ...(page.access ? { access: { permissions: [...page.access.permissions] } } : {}),
+      ...tenantAttribute(author, page),
       seoEnabled: Boolean(
         page.seoTitle ?? page.seoDescription ?? page.robots ?? page.structuredData ?? page.seoImage ?? page.seoType
       ),

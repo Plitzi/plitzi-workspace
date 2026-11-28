@@ -572,3 +572,31 @@ describe('MCP page.folder is always "" (root) or a valid id', () => {
     expect(summary?.folder).toBeUndefined();
   });
 });
+
+describe('MCP page tenant', () => {
+  const serving = (): Space => {
+    const space = buildSpace();
+    space.schema.settings.tenants = { brand: {} };
+
+    return space;
+  };
+  const skeleton = (space: Space, ref: string) =>
+    readResource(space, 'main', `plitzi://schema/main/pages/${ref}`)?.data as AIPageSkeleton;
+
+  it('says where a page is served, reads it back, and serves it at both again with null', async () => {
+    const cap = capturing(serving());
+    await apply({ operations: [{ type: 'upsertPage', ref: 'manage', tenant: 'required' }] }, serving(), cap.persisters);
+    expect(skeleton(cap.saved(), 'manage').tenant).toBe('required');
+
+    await apply({ operations: [{ type: 'upsertPage', ref: 'manage', tenant: null }] }, cap.saved(), cap.persisters);
+    expect(skeleton(cap.saved(), 'manage').tenant).toBeUndefined();
+    expect(cap.saved().schema.flat.manage.attributes).not.toHaveProperty('tenant');
+  });
+
+  it('refuses one in a space that serves no businesses, saying what to declare', async () => {
+    const res = await apply({ operations: [{ type: 'upsertPage', ref: 'manage', tenant: 'required' }] }, buildSpace());
+
+    expect(res.applied).toBe(false);
+    expect(JSON.stringify(res)).toContain('serves no businesses');
+  });
+});

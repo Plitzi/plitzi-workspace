@@ -36,6 +36,7 @@ export const PAGE_ATTRIBUTES = new Set([
   'access',
   'unauthorizedBehaviour',
   'unauthorizedPageRedirect',
+  'tenant',
   'seoEnabled',
   'seoPageTitle',
   'seoPageDescription',

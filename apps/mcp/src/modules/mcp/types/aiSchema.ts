@@ -1,6 +1,7 @@
 import type { DocumentScroll, NotificationsSpec, CssProps } from '@plitzi/sdk-authoring';
 import type { ElementRuntime, Environment, WhileRunning } from '@plitzi/sdk-shared';
 import type { RefusalCode } from '@plitzi/sdk-shared/refusals';
+import type { PageTenant } from '@plitzi/sdk-shared/tenants';
 
 export type Env = Environment;
 
@@ -112,6 +113,8 @@ export interface AIPageSkeleton {
   enabled: boolean;
   /** How the document moves while the page is on it (`upsertPage`'s `documentScroll`). Absent, it scrolls as any page. */
   documentScroll?: DocumentScroll;
+  /** Where the page is served in a space that serves businesses (`upsertPage`'s `tenant`). Absent, at both. */
+  tenant?: PageTenant;
   /** Route params bound by the slug (e.g. ":spaceId" → ["spaceId"]). Valid as {{name}} references on this page,
    *  alongside the space-level plitzi://schema-variables. */
   routeParams: string[];

@@ -50,9 +50,14 @@ const schema: Schema = {
       attributes: { name: 'Home', slug: '', folder: '', default: true }
     },
     hello: { ...node('hello', 'text', 'home', [], 'home'), attributes: { content: 'The product' } },
-    orders: { ...node('orders', 'page', 'orders'), attributes: { name: 'Orders', slug: 'orders', folder: '' } }
+    orders: { ...node('orders', 'page', 'orders'), attributes: { name: 'Orders', slug: 'orders', folder: '' } },
+    manage: {
+      ...node('manage', 'page', 'manage'),
+      attributes: { name: 'Manage', slug: 'manage', folder: '', tenant: 'required' }
+    },
+    join: { ...node('join', 'page', 'join'), attributes: { name: 'Join', slug: 'join', folder: '', tenant: 'none' } }
   },
-  pages: ['home', 'orders']
+  pages: ['home', 'orders', 'manage', 'join']
 };
 
 const tenants: TenantRecord[] = [
@@ -102,6 +107,18 @@ const serverOf = (html: string): Record<string, unknown> => {
 
   return { tenant: tenant ? (JSON.parse(tenant) as unknown) : undefined, basePath };
 };
+
+describe('a page that says where it is served', () => {
+  it("is a business's only under one, and the product's only at the space's own address — a 404 elsewhere", async () => {
+    expect((await fetch(`${BASE}/acme/manage`)).status).toBe(200);
+    expect((await fetch(`${BASE}/manage`)).status).toBe(404);
+    expect((await fetch(`${BASE}/join`)).status).toBe(200);
+    expect((await fetch(`${BASE}/acme/join`)).status).toBe(404);
+    // One that says nothing is served at both.
+    expect((await fetch(`${BASE}/orders`)).status).toBe(200);
+    expect((await fetch(`${BASE}/acme/orders`)).status).toBe(200);
+  });
+});
 
 describe("a tenant's pages", () => {
   it('carry its tokens over the space’s, and its icon and name in the head', async () => {

@@ -23,11 +23,13 @@ describe('PAGE_SPEC_FIELDS', () => {
       seoType: 'profile',
       notFound: '{{ navigation.routeParams.slug == "gone" }}',
       documentScroll: 'locked',
+      tenant: 'required',
       body: []
     };
     const { schema } = authorSpace({
       name: 'Fields',
       permanentUrl: 'fields',
+      settings: { tenants: { brand: {} } },
       pageFolders: [{ id: 'company', name: 'Company', slug: 'company' }],
       pages: [page]
     });
@@ -36,6 +38,32 @@ describe('PAGE_SPEC_FIELDS', () => {
     for (const [attribute, field] of Object.entries(PAGE_SPEC_FIELDS)) {
       expect([attribute, attributes[attribute]]).toEqual([attribute, page[field]]);
     }
+  });
+});
+
+describe('a page’s tenant', () => {
+  const write = (tenant: PageSpec['tenant'], tenants = true) =>
+    authorSpace({
+      name: 'Businesses',
+      permanentUrl: 'businesses',
+      ...(tenants ? { settings: { tenants: { brand: {} } } } : {}),
+      pages: [
+        { id: 'home', name: 'Home', slug: '', body: [] },
+        { id: 'manage', name: 'Manage', slug: 'manage', tenant, body: [] }
+      ]
+    });
+
+  it('says where it is served, and is read back the same', () => {
+    const { schema, style } = write('required');
+
+    expect(schema.flat.manage.attributes.tenant).toBe('required');
+    expect(specFromSpace({ schema, style }).spec.pages.find(page => page.id === 'manage')?.tenant).toBe('required');
+  });
+
+  it('is refused in a space that serves no businesses, and in any word but its two', () => {
+    expect(() => write('none', false)).toThrow(/serves no businesses/);
+    // A word from outside the type, as a hand-written document or an agent's patch could carry.
+    expect(() => write('always' as PageSpec['tenant'])).toThrow(/'required' \(only under a business\)/);
   });
 });
 

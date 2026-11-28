@@ -150,7 +150,8 @@ export const PAGE_SPEC_FIELDS: Readonly<Record<string, keyof PageSpec>> = {
   seoImageAlt: 'seoImageAlt',
   seoType: 'seoType',
   notFound: 'notFound',
-  documentScroll: 'documentScroll'
+  documentScroll: 'documentScroll',
+  tenant: 'tenant'
 };
 
 export const layoutAttributes = (layout: LayoutRef | undefined): Record<string, string> =>

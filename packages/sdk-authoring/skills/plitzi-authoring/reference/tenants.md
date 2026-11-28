@@ -54,6 +54,16 @@ bind: [{ to: 'content', source: 'tenant.brand', transformers: [{ action: 'twigTe
 Style with the token, `backgroundColor: 'var(--brand)'`. Links stay space-relative (`/book`): a page under a tenant's
 path (`/acme/book`) carries its prefix itself.
 
+A page that is only one audience's says so, and is the 404 page for the other — never drawn empty:
+
+```ts
+page({ id: 'manage', name: 'Manage', slug: 'manage', tenant: 'required', body: [/* a business's dashboard */] }),
+page({ id: 'join', name: 'Join', slug: 'join', tenant: 'none', body: [/* the product's sign-up */] })
+```
+
+`'required'` is served only under a tenant (`/acme/manage`), `'none'` only at the space's own address; left out, at
+both. Authoring refuses `tenant` in a space without `settings.tenants`. The builder marks each in the Pages panel.
+
 ## Server actions
 
 A run on a tenant's page is that tenant's: its `kv` keys, lists and realtime topics are the tenant's alone, with

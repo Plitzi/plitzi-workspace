@@ -1,4 +1,5 @@
 import type { DocumentScroll } from './declaration';
+import type { PageTenant } from '@plitzi/sdk-shared/tenants';
 
 /**
  * What each section of a page's settings says on its header, and the one line of help under its fields — of the state
@@ -91,3 +92,20 @@ export const scrollOf = (documentScroll: DocumentScroll | ''): { label: string; 
 
 /** What the search and sharing section holds: off, or the title a search result shows. */
 export const seoSummary = (seoEnabled: boolean, title: string): string => (seoEnabled ? title || 'On' : 'Off');
+
+/** Where a page of a space that serves businesses is served, on its section's header. */
+export const tenantSummary = (tenant: PageTenant | undefined): string =>
+  tenant === 'required' ? 'Under a business' : tenant === 'none' ? "The space's own address" : 'Everywhere';
+
+/** The one line under where a page is served. */
+export const tenantHelp = (tenant: PageTenant | undefined): string => {
+  if (tenant === 'required') {
+    return "What a business works in — /acme/manage. At the space's own address it answers the 404 page.";
+  }
+
+  if (tenant === 'none') {
+    return 'What the product says of itself — its sign-up, its back-office. Under a business it answers the 404 page.';
+  }
+
+  return "At the space's own address and under every business: read tenant.slug to say something for each.";
+};

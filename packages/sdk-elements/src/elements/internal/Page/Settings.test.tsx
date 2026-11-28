@@ -131,3 +131,28 @@ describe('a page’s settings and the 404 page', () => {
     expect(screen.getByText(/The 404 page of the space: every address no other page answers lands here/)).toBeTruthy();
   });
 });
+
+describe('a page’s settings in a space that serves businesses', () => {
+  const drawnWith = (settings: Record<string, unknown>, props: Parameters<typeof Settings>[0]) =>
+    render(
+      <StoreProvider value={{ schema: { ...schema, settings } }}>
+        <Settings {...props} />
+      </StoreProvider>
+    );
+
+  it('say where the page is served, and write it', () => {
+    const onUpdate = vi.fn();
+    drawnWith({ tenants: { brand: {} } }, { id: 'billing', tenant: 'required', onUpdate });
+
+    expect(screen.getByText('Under a business')).toBeTruthy();
+    fireEvent.click(header('Businesses'));
+    fireEvent.change(screen.getByDisplayValue('Only under a business'), { target: { value: 'none' } });
+    expect(onUpdate).toHaveBeenCalledWith('tenant', 'none');
+  });
+
+  it('have no such section where the space serves none', () => {
+    drawnWith({}, { id: 'billing' });
+
+    expect(screen.queryByText('Businesses')).toBeNull();
+  });
+});

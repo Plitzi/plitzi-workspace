@@ -81,6 +81,7 @@ export const PAGE_SPEC_KEYS = [
   'access',
   'unauthorizedRedirect',
   'whenRefused',
+  'tenant',
   'folder',
   'layout',
   'css',

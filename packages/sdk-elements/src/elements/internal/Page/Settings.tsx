@@ -11,16 +11,26 @@ import { getPageFullPath } from '@plitzi/sdk-navigation';
 import { NOT_FOUND_SLUG, notFoundPageIn } from '@plitzi/sdk-shared/navigation';
 import { OG_TYPES, pageAccessOf } from '@plitzi/sdk-shared/schema';
 import { useCommonStore } from '@plitzi/sdk-shared/store';
+import { pageTenantOf } from '@plitzi/sdk-shared/tenants';
 
 import SettingsSection from '../../../components/SettingsSection';
 import useSettingsUpdate from '../../useSettingsUpdate';
 import LayoutPicker from '../LayoutPicker';
-import { accessHelp, accessSummary, isRestricted, scrollOf, seoSummary } from './settingsSummary';
+import {
+  accessHelp,
+  accessSummary,
+  isRestricted,
+  scrollOf,
+  seoSummary,
+  tenantHelp,
+  tenantSummary
+} from './settingsSummary';
 import SharePreview from './SharePreview';
 
 import type { DocumentScroll } from './declaration';
 import type { Option, OptionGroup } from '@plitzi/plitzi-ui/Select2';
 import type { PageAccess } from '@plitzi/sdk-shared/schema';
+import type { PageTenant } from '@plitzi/sdk-shared/tenants';
 import type { ChangeEvent } from 'react';
 
 type SettingsProps = {
@@ -43,6 +53,7 @@ type SettingsProps = {
   unauthorizedPageRedirect?: string;
   documentScroll?: DocumentScroll | '';
   access?: PageAccess | '';
+  tenant?: PageTenant | '';
   onUpdate?: (key: string, value: string | boolean | number | PageAccess) => void;
 };
 
@@ -66,13 +77,19 @@ const Settings = ({
   unauthorizedPageRedirect = '',
   documentScroll = '',
   access = '',
+  tenant = '',
   onUpdate
 }: SettingsProps) => {
   const permissions = pageAccessOf({ access })?.permissions.join(', ') ?? '';
   // What is being typed: kept here until the field is left, so a comma typed before the next name is not tidied away.
   const [permissionsDraft, setPermissionsDraft] = useState(permissions);
   useEffect(() => setPermissionsDraft(permissions), [permissions]);
-  const [[flat, pages, pageFolders]] = useCommonStore(['schema.flat', 'schema.pages', 'schema.pageFolders']);
+  const [[flat, pages, pageFolders, tenants]] = useCommonStore([
+    'schema.flat',
+    'schema.pages',
+    'schema.pageFolders',
+    'schema.settings.tenants'
+  ]);
 
   const pagesParsed = useMemo(
     () =>
@@ -311,6 +328,21 @@ const Settings = ({
         )}
         <span className="text-ui-fg-subtle text-xs">{accessHelp(accessState)}</span>
       </SettingsSection>
+      {/* Only where the space serves businesses: anywhere else every page is the space's own. */}
+      {(tenants !== undefined || tenant !== '') && (
+        <SettingsSection
+          id="page-tenant"
+          title="Businesses"
+          summary={tenantSummary(pageTenantOf({ tenant }))}
+          highlight={tenant !== ''}
+        >
+          <Select value={tenant} label="Served" onChange={update.text('tenant')} placeholder="Everywhere" size="xs">
+            <option value="required">Only under a business</option>
+            <option value="none">Only at the space's own address</option>
+          </Select>
+          <span className="text-ui-fg-subtle text-xs">{tenantHelp(pageTenantOf({ tenant }))}</span>
+        </SettingsSection>
+      )}
       <SettingsSection id="page-scroll" title="Scroll" summary={scroll.label}>
         <Select
           value={documentScroll}

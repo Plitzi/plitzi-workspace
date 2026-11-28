@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 import { DOCUMENT_SCROLLS, flagGateOf } from '@plitzi/sdk-authoring';
+import { PAGE_TENANTS } from '@plitzi/sdk-shared/tenants';
 
 import {
   empty,
@@ -67,6 +68,15 @@ export const upsertPageOp = z
       .nullable()
       .optional()
       .describe('"locked": the document never moves, only overflow:auto panels scroll; "noBounce": no rubber band'),
+    tenant: z
+      .enum(PAGE_TENANTS)
+      .nullable()
+      .optional()
+      .describe(
+        'Where the page is served in a space that serves businesses (settings.tenants): "required" only under a ' +
+          'business (its dashboard), "none" only at the space\'s own address (its sign-up); null for both. ' +
+          'Elsewhere it answers the 404 page'
+      ),
     flag: elementFlag.nullable().optional(),
     style: styleRefs
       .optional()
@@ -165,6 +175,15 @@ export const upsertPage = (space: Space, env: Env, op: UpsertPage): OpResult => 
     }
   }
 
+  if (op.tenant && space.schema.settings.tenants === undefined) {
+    return fail(
+      'wrong-options',
+      'tenant',
+      `This space serves no businesses: a page that says "tenant: ${op.tenant}" would ${op.tenant === 'required' ? 'never be served' : 'be every page'}`,
+      'Declare settings.tenants first (patchSettings), or leave tenant out'
+    );
+  }
+
   const existing = findPageByRef(space.schema, op.ref);
   if (existing) {
     // A page is addressed by its id, which none of these attributes feeds — so an update touches no index key.
@@ -178,6 +197,12 @@ export const upsertPage = (space: Space, env: Env, op: UpsertPage): OpResult => 
       ...(layoutValue !== undefined ? { layout: layoutValue } : {}),
       ...(slotValue !== undefined ? { layoutContainer: slotValue } : {})
     };
+    if (op.tenant === null) {
+      Reflect.deleteProperty(existing.attributes, 'tenant');
+    } else if (op.tenant !== undefined) {
+      existing.attributes.tenant = op.tenant;
+    }
+
     if (op.documentScroll === null) {
       Reflect.deleteProperty(existing.attributes, 'documentScroll');
     } else if (op.documentScroll !== undefined) {
@@ -216,7 +241,8 @@ export const upsertPage = (space: Space, env: Env, op: UpsertPage): OpResult => 
     folder: folderValue ?? '',
     layout: layoutValue ?? '',
     layoutContainer: slotValue ?? '',
-    ...(op.documentScroll ? { documentScroll: op.documentScroll } : {})
+    ...(op.documentScroll ? { documentScroll: op.documentScroll } : {}),
+    ...(op.tenant ? { tenant: op.tenant } : {})
   };
   const page: Element = {
     id,

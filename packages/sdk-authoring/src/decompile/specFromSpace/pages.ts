@@ -1,6 +1,7 @@
 import { isDocumentScroll } from '@plitzi/sdk-elements/elements/declarations';
 import { isRecord } from '@plitzi/sdk-shared/helpers';
 import { isOgType, notFoundWhenRefused, pageAccessOf } from '@plitzi/sdk-shared/schema';
+import { pageTenantOf } from '@plitzi/sdk-shared/tenants';
 
 import { readBindings, readFlows } from './bindings';
 import { baseStyle, pageStyle } from './classes';
@@ -221,6 +222,7 @@ export const readPage = (reader: SpecReader, page: Element, index: number): Page
   // The permissions a page is kept for, read as the server reads them: written back, or the export would publish it
   // open.
   const access = pageAccessOf(attributes);
+  const tenant = pageTenantOf(attributes);
   const redirect =
     attributes.unauthorizedBehaviour === 'redirect' && typeof attributes.unauthorizedPageRedirect === 'string'
       ? attributes.unauthorizedPageRedirect
@@ -269,6 +271,7 @@ export const readPage = (reader: SpecReader, page: Element, index: number): Page
     ...(layout ? { layout } : {}),
     ...(accessLevel ? { accessLevel } : {}),
     ...(access ? { access } : {}),
+    ...(tenant ? { tenant } : {}),
     ...(redirect ? { unauthorizedRedirect: redirect } : {}),
     ...(notFoundWhenRefused(attributes) ? { whenRefused: 'notFound' as const } : {}),
     ...pageStyle(reader, page.definition.styleSelectors.base),

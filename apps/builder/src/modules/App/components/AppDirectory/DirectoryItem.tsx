@@ -7,6 +7,7 @@ import { Link } from 'react-router-dom';
 
 import { EventBridgeContext } from '@plitzi/sdk-event-bridge';
 import { isNotFoundPage, pageFolderOf } from '@plitzi/sdk-shared/navigation';
+import { pageTenantOf } from '@plitzi/sdk-shared/tenants';
 import BuilderAreaPreview from '@pmodules/Builder/components/BuilderAreaPreview/BuilderAreaPreview';
 
 import ItemActions from './ItemActions';
@@ -14,6 +15,12 @@ import { pageProtection } from './protection';
 
 import type { Element } from '@plitzi/sdk-shared';
 import type { MouseEvent } from 'react';
+
+/** Where a page of a space that serves businesses is served, as its mark beside its name says it. */
+const TENANT_MARKS = {
+  required: { icon: 'fa-solid fa-store', says: "A business's page: served only under a business's address" },
+  none: { icon: 'fa-solid fa-store-slash', says: "The product's page: served only at the space's own address" }
+} as const;
 
 export type DirectoryItemProps = {
   element: Element;
@@ -48,6 +55,9 @@ const DirectoryItem = ({ element, active = false, nestedLevel = 0 }: DirectoryIt
     () => (type === 'layoutContainer' ? undefined : pageProtection(element.attributes)),
     [type, element.attributes]
   );
+
+  const tenant = type === 'layoutContainer' ? undefined : pageTenantOf(element.attributes);
+  const tenantMark = tenant ? TENANT_MARKS[tenant] : undefined;
 
   const handleClick = useCallback(
     (e: MouseEvent) => {
@@ -87,6 +97,19 @@ const DirectoryItem = ({ element, active = false, nestedLevel = 0 }: DirectoryIt
             <Text size="sm" isTruncated active={active}>
               {name ? name : label ? label : type}
             </Text>
+            {tenantMark && (
+              <Icon
+                size="xs"
+                intent="custom"
+                icon={tenantMark.icon}
+                title={tenantMark.says}
+                role="img"
+                aria-label={tenantMark.says}
+                className={
+                  tenantMark === TENANT_MARKS.required ? 'text-primary-500 shrink-0' : 'text-ui-fg-subtle shrink-0'
+                }
+              />
+            )}
             {protection && (
               <Icon
                 size="xs"

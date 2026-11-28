@@ -1,7 +1,7 @@
-import type { TenantStatus } from '../tenants/types';
 import type { ActionDocument } from './ActionTypes';
 import type { Environment } from './CommonTypes';
 import type { ConnectorManifestDraft } from './ConnectorTypes';
+import type { TenantStatus } from '../tenants/types';
 
 export type SpaceCredentialProvider =
   's3' | 'r2' | 'ssr' | 'custom' | 'smtp' | 'github' | 'cloudflare' | 'netlify' | 'vercel' | 'ftp';

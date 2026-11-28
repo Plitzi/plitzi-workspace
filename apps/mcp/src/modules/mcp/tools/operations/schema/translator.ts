@@ -1,5 +1,6 @@
 import { flagSpecOf, isDocumentScroll, splitNotificationsCss } from '@plitzi/sdk-authoring';
 import { descendants } from '@plitzi/sdk-schema';
+import { pageTenantOf } from '@plitzi/sdk-shared/tenants';
 
 import {
   bindingsToAI,
@@ -147,6 +148,7 @@ const skeletonNode = (schema: Schema, el: Element, style?: Style): AISkeletonNod
 
 export const pageSkeletonToAI = (schema: Schema, pageEl: Element, style?: Style): AIPageSkeleton => {
   const slug = strOr(pageEl.attributes.slug) ?? '';
+  const tenant = pageTenantOf(pageEl.attributes);
 
   return {
     ref: pageEl.id,
@@ -155,6 +157,7 @@ export const pageSkeletonToAI = (schema: Schema, pageEl: Element, style?: Style)
     default: pageEl.attributes.default === true,
     enabled: pageEl.attributes.enabled !== false,
     ...(isDocumentScroll(pageEl.attributes.documentScroll) ? { documentScroll: pageEl.attributes.documentScroll } : {}),
+    ...(tenant ? { tenant } : {}),
     routeParams: slugRouteParams(slug),
     tree: orderedChildren(schema, pageEl).map(child => skeletonNode(schema, child, style))
   };
