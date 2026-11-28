@@ -1,6 +1,6 @@
 # RFC 0035 — Tenants: one space, many businesses
 
-- **Status:** Proposal — the maintainer asked for it whole; decisions in §9 before work starts
+- **Status:** Accepted — the maintainer asked for it whole; decisions in §9
 - **Author:** Plitzi
 - **Date:** 2026-11-28
 - **Scope:** `packages/sdk-shared` (the tenant contract, the brand helpers), `apps/server` (resolution, cache key, head,
@@ -60,22 +60,18 @@ a space rather than to Plitzi, and stores scoped below the space.
 
 ## 4. The tenant
 
-A tenant is a row the platform keeps for a space — like its domains and its visitors, it is **who the space serves**,
-not content:
-
-```
-space_tenant          id, space_id, slug (unique per space), name, status (active | suspended),
-                      brand (JSON, checked against the contract), brand_version, created_at, updated_at
-space_tenant_domain   id, tenant_id, domain (unique), is_verified, verification_token, verified_at, …
-```
+A tenant is **who the space serves**: a slug, a name, a status, its addresses and its brand. What a tenant *is* is the
+mechanism's (`@plitzi/sdk-shared`'s types, `apps/server`'s rules); **where tenants are kept is a store**, chosen per
+deployment and, on Plitzi, per space (§7).
 
 A space turns tenants on by declaring them, published and exported with it like `visitorRoles`:
 
 ```ts
 settings.tenants = {
-  // Where a request names its tenant, in order. `path` reads the route's first segment (`/lola/book`);
-  // `domain` a tenant's own verified domain (`lolanails.com`).
-  addressing: ['domain', 'path'],
+  // Where a request names its tenant, in order: a tenant's own verified domain (`lolanails.com`), a sub-domain
+  // (`lola--turnero.plitzi.app`, or `lola.turnero.example` under the product's own wildcard), the route's first
+  // segment (`/lola/book`).
+  addressing: ['domain', 'subdomain', 'path'],
   // What a request that names no tenant gets: the product's own pages (its landing, its sign-up), or a 404.
   required: false,
   // What a tenant may brand. Each field has a type, a default, and what it drives.
@@ -85,7 +81,8 @@ settings.tenants = {
     primary: { type: 'color', label: 'Main colour', default: '#7c3aed', token: 'primary', scale: true },
     accent:  { type: 'color', label: 'Accent', default: '#f59e0b', token: 'accent' },
     font:    { type: 'font',  label: 'Typeface', options: ['Inter', 'Fraunces', 'DM Sans'], token: 'font-sans' },
-    phone:   { type: 'text',  label: 'Phone' }
+    // Personal data is declared so: sealed at rest, never in a log, never in a cache key (§7.3).
+    phone:   { type: 'phone', label: 'Phone', pii: true }
   },
   // The roles a tenant's people hold — in their tenant, never across the space.
   roles: { owner: ['tenantManage', 'tenantBrand', 'bookingsManage'], staff: ['bookingsManage'] }
@@ -102,9 +99,19 @@ breaks a business — which was the whole problem with copies.
 step runs over an adapter every deployment supplies (`tenants.resolve`), self-hosters included:
 
 1. `domain`: the host is a tenant's verified domain → that tenant. Proven the way a space's domain is.
-2. `path`: the route's first segment is a tenant's `slug` → that tenant; the page is matched on the rest
+2. `subdomain`: the host's first label names a tenant, in one of two shapes:
+   - **on the platform's spaces domain**, `<tenant>--<space>.plitzi.app`: one label, so the spaces' wildcard — its
+     certificate and its ingress — already covers it, and nothing has to be provisioned for a new tenant;
+   - **under the product's own wildcard**, `<tenant>.turnero.example`: the space proves `*.turnero.example` once (a
+     record on the zone, as a domain is proven), and the edge must terminate TLS for that wildcard. That last part is
+     the cluster's (`plitzi-platform`: TLS ends at Cloudflare's edge) and is agreed with it; the resolution here does
+     not depend on how.
+3. `path`: the route's first segment is a tenant's `slug` → that tenant; the page is matched on the rest
    (`/lola/book` renders `/book`), and every link the page draws keeps the prefix.
-3. Neither: `required` decides — the space's own pages, or its 404.
+4. None: `required` decides — the space's own pages, or its 404.
+
+A slug is one DNS label (`[a-z0-9-]`, no `--`, not a route the space already has), so the same slug works in every
+shape and a tenant moves between them without a new name.
 
 The resolved deployment gains `tenant: { id, slug, version }`. Then:
 
@@ -131,7 +138,9 @@ What the contract declares reaches a page three ways, all from the one resolutio
 Light and dark: a colour field may take both (`{ light, dark }`), as tokens already do; given one, the other is
 derived from it.
 
-## 7. The space's own accounts
+## 7. The space's own accounts, and where everything is kept
+
+### 7.1 Accounts
 
 A tenant's people sign in on the product, with the product's look, and are nobody's Plitzi account.
 
@@ -141,7 +150,53 @@ A tenant's people sign in on the product, with the product's look, and are nobod
 - The screens are the space's own pages, drawn by the space and talking to `/auth/*`; emails go out through the space's
   SMTP credential when it has one, in its name.
 - "Sign in with Plitzi" stays, for spaces whose visitors are Plitzi's people; a space picks one.
-- Where those accounts are kept is **decision D1** (§9).
+- Where those accounts are kept is a store, as tenants are (§7.2).
+
+### 7.2 Stores
+
+The mechanism asks two contracts and assumes no schema:
+
+- **`TenantStore`** — find a tenant by slug or domain (what a request resolves through, so it is read through a cache
+  keyed by the tenant's version), create, update its brand, list, suspend; its domains and their proof.
+- **The space's account store** — the kernel's `AccountAdapters`, scoped to one space.
+
+Who supplies them:
+
+| Where | Tenants and accounts kept in | Who runs it |
+| --- | --- | --- |
+| **Self-hosted** | the deployment's own adapters, or `@plitzi/sdk-kernel/mysql`'s tables with the tenant tables beside them | the customer, as everything else there |
+| **Plitzi, managed** | the platform's tables (`space_tenant`, `space_tenant_domain`, `space_account` and its sessions and second factors), each row carrying its `space_id` | Plitzi |
+| **Plitzi, the customer's database** | the same tables, created by the platform in a database the space declares as a credential (an engine the server has a driver for, as `db.query`'s), reached by the api and the page servers only | the customer: their database, their backups, their residency |
+
+On Plitzi a space picks one in Settings → Tenants, and **its plan decides which it may pick** (§9). Moving between
+them is a copy the platform does with the space read-only for its length, then a switch — never two stores answering
+at once.
+
+A store that does not answer is said, never guessed around: a request whose tenant cannot be read answers the space's
+"temporarily unavailable" page (503, `Retry-After`), not another tenant and not the product's landing; the cache
+holds a resolved tenant for its version, so a short outage of the customer's database is not an outage of every page.
+
+### 7.3 Personal data is sealed
+
+Whichever store keeps them, the fields that are a person's — an account's address, name and phone; a brand field
+declared `pii: true` — are **sealed at rest**:
+
+- **Envelope encryption with a key per space.** Each space has its own data key (AES-256-GCM), itself sealed by the
+  platform's key (`CREDENTIALS_ENCRYPTION_KEY`, the one `SpaceCredential` is sealed with today). Deleting a space
+  destroys its data key: its people's data is unreadable everywhere it was copied — backups included.
+- **Looked up without being read.** Signing in finds an account by its address: the store keeps an HMAC of the
+  normalised address under a key derived per space (a blind index), unique per space, beside the sealed value. Nothing
+  else is looked up by a personal field.
+- **The customer's database holds only envelopes.** Its owner may export the space's data key from Settings, to read
+  their own data without the platform; the export is recorded in the workspace's audit log.
+- **Mandatory, unlike today's credentials.** Credentials are stored in the clear when no key is set (and the process
+  warns); personal data is not: a deployment with tenants or a space's own accounts and no key refuses to start, and
+  says which setting is missing.
+- **Never in a log, a cache key, an analytics event or a search index.** The run's log and the activity feed name an
+  account by its id.
+
+What a product keeps of its own — a booking's name and phone in kv — is sealed the same way when the write asks for it
+(`kv.set { …, sealed: true }`), with the same space key.
 
 ## 8. Roles, data and what a tenant's people do
 
@@ -185,28 +240,31 @@ A `brandEditor` element (`sdk-elements`) draws the contract as a form — colour
 logo's upload into the space's own bucket under `tenants/<id>/`, the typefaces offered — with a live preview, and
 saves through `tenant.brand.set`. A product may draw its own form instead; the task is the one way in.
 
-## 9. Decisions for the maintainer
+## 9. Decisions
 
-- **D1 — where a space's own accounts are kept.**
-  (a) **The platform's tables** (`space_account`, its sessions and second factors), managed like Plitzi's own; the
-  product does nothing to have them. (b) **The space's database**, through a credential and `@plitzi/sdk-kernel/mysql`'s
-  tables: consistent with RFC 0008's "the store is the customer's", but every product must run a database before its
-  first sign-in. *Recommended: (a).* Accounts are identity, not content — the platform already keeps Plitzi's and who
-  holds a space's roles — and a product whose first screen needs a database is one nobody tries.
-- **D2 — the tenant registry and its brand are the platform's.** Configuration of who a space serves, like its
-  domains, visitors and flags; small, typed, and bounded by the contract. *Recommended: yes.*
-- **D3 — addressing in this round: `path` and a tenant's own `domain`.** A sub-domain per tenant under the product's
-  own domain (`lola.agenda.example`) needs a wildcard domain and a wildcard certificate per space; it is left for
-  later, and `path` covers it meanwhile. *Recommended: yes.*
-- **D4 — how many tenants a plan holds.** An entitlement (`maxTenants`), page views counted per space as today.
+Taken by the maintainer (2026-11-28):
+
+- **Where tenants and accounts are kept**: both — managed by Plitzi, or the customer's own database — on Plitzi by
+  plan; self-hosted, the customer's adapters (§7.2).
+- **Personal data is encrypted** at rest in either (§7.3).
+- **Addressing**: a tenant's domain, sub-domains, and path, in this round (§5).
+
+Still open, proposed here:
+
+- **Which plans hold what** (`services/pricing`, the one place): tenants on the plans that run server work; the
+  managed store on all of them, bounded by `maxTenants` and `maxAccounts`; the customer's database from Business and
+  Scale. Page views are counted per space, as today.
+- **The product's own wildcard at the edge**: the cluster's work, agreed with its owner; `<tenant>--<space>` on the
+  platform's domain needs none.
 
 ## 10. The demo: "Turnero"
 
 A booking product for small salons, seeded like the other demos (`prisma/seeds/spaces/demo/turnero`):
 
 - **The product's pages** (no tenant): what Turnero is, and "Create your salon" (`tenant.create`).
-- **A salon's pages**, at `/<slug>` and on a salon's own domain locally: its services and prices, its people, its
-  hours, and booking — a service, a day, a free slot, a name and a phone — confirmed on the page.
+- **A salon's pages**, at `/<slug>`, at `<slug>--turnero.plitzi.local` and on a salon's own domain locally: its
+  services and prices, its people, its hours, and booking — a service, a day, a free slot, a name and a phone (sealed)
+  — confirmed on the page.
 - **A salon's console**, signed in with the space's own accounts: today's agenda, services and hours, the brand
   editor, inviting staff.
 - **Three salons seeded**, each branded apart — "Lola Nails Studio", "Barbería del Puerto", "Brisa Spa" — so one look
@@ -220,14 +278,16 @@ A booking product for small salons, seeded like the other demos (`prisma/seeds/s
 
 Each step lands whole — tests, docs, the lint — before the next starts:
 
-1. **The contract and resolution**: `settings.tenants` (types, authoring, lint), the tables, `tenants.resolve`, the cache
-   key, 404 for suspended.
+1. **The contract, the stores and resolution**: `settings.tenants` (types, authoring, lint); `TenantStore` and the
+   space's account store as contracts; the managed tables and the space data keys with sealed fields and blind
+   indexes; resolution by domain, sub-domain and path; the cache key; 404 for suspended, 503 for an unreadable store.
 2. **Branding**: the `tenant` source, the token block, the head, the colour scale and the contrast check.
 3. **Data**: `ctx.tenant`, the scoped stores, `{{ tenant.id }}` and its lint.
-4. **Accounts and roles**: `userProvider: 'space'` (per D1), `space_visitor.tenant_id`, the `tenant.*` tasks.
-5. **Surfaces**: the brand editor element, Settings → Tenants and preview-as-tenant in the builder, the MCP's reads,
+4. **Accounts and roles**: `userProvider: 'space'`, `space_visitor.tenant_id`, the `tenant.*` tasks.
+5. **The customer's database** as a store, the copy between stores, the data key's export, and the plans.
+6. **Surfaces**: the brand editor element, Settings → Tenants and preview-as-tenant in the builder, the MCP's reads,
    the guide (`docs/en/tenants.md`) and the skills.
-6. **The demo** and its visual tests.
+7. **The demo** and its visual tests.
 
 ## 12. Risks
 
@@ -235,7 +295,10 @@ Each step lands whole — tests, docs, the lint — before the next starts:
   and a test holds that no task, function or page takes one from a request.
 - **Cache size**: pages × tenants. The key already splits by host; a tenant addressed by path adds its id, and pages
   nobody visits are never rendered. The store's own bound decides, as now.
-- **Personal data**: a space's own accounts make the platform the processor of A's customers' identities (D1 a): an
-  account's export and deletion have to be offered for them from the first round, through `createAuth`'s own flows.
+- **Personal data**: with the managed store, the platform is the processor of A's customers' identities: an account's
+  export and deletion are offered from the first round, through `createAuth`'s own flows, and a space's deletion
+  destroys its data key.
+- **The customer's database** is a dependency the page servers now have: a slow one is a slow product. Its reads are
+  cached by version and bounded by a deadline, and the space's panel shows its latency and failures.
 - **A noisy tenant**: work is metered per space today; per-tenant metering is left open, the run already carries the
   tenant.
