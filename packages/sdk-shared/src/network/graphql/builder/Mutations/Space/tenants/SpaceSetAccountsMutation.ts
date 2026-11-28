@@ -1,6 +1,6 @@
 import type { SpaceTenancy } from '../../../../../../types';
 
-export type TSpaceSetAccountsMutation = { SpaceSetAccounts: SpaceTenancy };
+export type TSpaceSetAccountsMutation = SpaceTenancy;
 
 const SpaceSetAccountsMutation = /* GraphQL */ `
   mutation SpaceSetAccountsMutation($enabled: Boolean!, $mailCredential: String) {

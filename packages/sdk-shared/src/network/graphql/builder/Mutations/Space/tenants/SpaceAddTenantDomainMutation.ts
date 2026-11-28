@@ -1,6 +1,6 @@
 import type { SpaceTenant } from '../../../../../../types';
 
-export type TSpaceAddTenantDomainMutation = { SpaceAddTenantDomain: SpaceTenant };
+export type TSpaceAddTenantDomainMutation = SpaceTenant;
 
 const SpaceAddTenantDomainMutation = /* GraphQL */ `
   mutation SpaceAddTenantDomainMutation($id: String!, $domain: String!) {

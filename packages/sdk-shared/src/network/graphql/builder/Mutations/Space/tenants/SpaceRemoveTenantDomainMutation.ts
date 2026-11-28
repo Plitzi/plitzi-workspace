@@ -1,4 +1,4 @@
-export type TSpaceRemoveTenantDomainMutation = { SpaceRemoveTenantDomain: boolean };
+export type TSpaceRemoveTenantDomainMutation = boolean;
 
 const SpaceRemoveTenantDomainMutation = /* GraphQL */ `
   mutation SpaceRemoveTenantDomainMutation($id: String!, $domain: String!) {

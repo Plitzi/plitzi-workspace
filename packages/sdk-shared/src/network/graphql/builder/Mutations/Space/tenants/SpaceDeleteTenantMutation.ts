@@ -1,4 +1,4 @@
-export type TSpaceDeleteTenantMutation = { SpaceDeleteTenant: boolean };
+export type TSpaceDeleteTenantMutation = boolean;
 
 const SpaceDeleteTenantMutation = /* GraphQL */ `
   mutation SpaceDeleteTenantMutation($id: String!) {

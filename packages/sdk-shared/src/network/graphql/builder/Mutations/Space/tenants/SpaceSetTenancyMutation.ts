@@ -1,6 +1,6 @@
 import type { SpaceTenancy } from '../../../../../../types';
 
-export type TSpaceSetTenancyMutation = { SpaceSetTenancy: SpaceTenancy };
+export type TSpaceSetTenancyMutation = SpaceTenancy;
 
 const SpaceSetTenancyMutation = /* GraphQL */ `
   mutation SpaceSetTenancyMutation(
