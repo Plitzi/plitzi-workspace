@@ -11,6 +11,7 @@ const SpaceCredentialsQuery = /* GraphQL */ `
         identifier
         name
         provider
+        database
         inUse
         usedIn {
           usedFrom

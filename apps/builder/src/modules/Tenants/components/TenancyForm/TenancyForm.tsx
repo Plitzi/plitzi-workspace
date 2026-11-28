@@ -9,6 +9,9 @@ import Notice from '@pmodules/App/components/Notice';
 import ViewSection from '@pmodules/App/components/ViewSection';
 import useBuilderNetwork from '@pmodules/Network/hooks/useBuilderNetwork';
 
+import StoreChoice from '../StoreChoice';
+
+import type { StoreValue } from '../StoreChoice';
 import type { SpaceTenancy } from '@plitzi/sdk-shared';
 import type { ChangeEvent } from 'react';
 
@@ -49,6 +52,7 @@ const TenancyForm = ({ tenancy, onSaved }: TenancyFormProps) => {
   const [required, setRequired] = useState(tenancy.required);
   const [environment, setEnvironment] = useState(tenancy.servesEnvironment ?? '');
   const [revision, setRevision] = useState(tenancy.servesRevision === null ? '' : String(tenancy.servesRevision));
+  const [where, setWhere] = useState<StoreValue>({ store: tenancy.store, credential: tenancy.credential });
   const [said, setSaid] = useState<{ tone: 'success' | 'danger'; text: string } | undefined>();
 
   const save = useCallback(
@@ -58,7 +62,9 @@ const TenancyForm = ({ tenancy, onSaved }: TenancyFormProps) => {
         addressing,
         required,
         servesEnvironment: environment || null,
-        servesRevision: environment && revision ? Number(revision) : null
+        servesRevision: environment && revision ? Number(revision) : null,
+        store: where.store,
+        credential: where.credential
       });
       if (!response.success || !response.result) {
         setSaid({ tone: 'danger', text: messageOf(response.error, 'Nothing was saved.') });
@@ -74,7 +80,7 @@ const TenancyForm = ({ tenancy, onSaved }: TenancyFormProps) => {
       });
       onSaved(response.result);
     },
-    [addressing, environment, mutate, onSaved, required, revision]
+    [addressing, environment, mutate, onSaved, required, revision, where]
   );
 
   const handleSave = useCallback(() => save(true), [save]);
@@ -144,6 +150,12 @@ const TenancyForm = ({ tenancy, onSaved }: TenancyFormProps) => {
           />
         )}
       </div>
+      <StoreChoice
+        what="businesses"
+        kept={{ store: tenancy.store, credential: tenancy.credential }}
+        value={where}
+        onChange={setWhere}
+      />
       <div className="flex gap-2">
         <Button size="sm" onClick={handleSave}>
           {tenancy.enabled ? 'Save' : 'Turn on'}

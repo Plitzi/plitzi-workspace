@@ -11,10 +11,12 @@ const SpaceTenancyQuery = /* GraphQL */ `
       servesEnvironment
       servesRevision
       store
+      credential
       spaceHost
       accounts {
         enabled
         store
+        credential
         mailCredential
       }
     }

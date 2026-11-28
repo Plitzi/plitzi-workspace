@@ -8,6 +8,10 @@ import ViewSection from '@pmodules/App/components/ViewSection';
 import useBuilderNetwork from '@pmodules/Network/hooks/useBuilderNetwork';
 import useGraphQL from '@pmodules/Network/hooks/useGraphQL';
 import PlanNotice from '@pmodules/Space/components/PlanNotice';
+import DataKeyExport from '@pmodules/Tenants/components/DataKeyExport';
+import StoreChoice from '@pmodules/Tenants/components/StoreChoice';
+
+import type { StoreValue } from '@pmodules/Tenants/components/StoreChoice';
 
 const messageOf = (error: string | Error | undefined, fallback: string): string =>
   (error instanceof Error ? error.message : error) || fallback;
@@ -25,12 +29,20 @@ const Accounts = () => {
   );
   const [mailCredential, setMailCredential] = useState<string | undefined>();
   const [said, setSaid] = useState<{ tone: 'success' | 'danger'; text: string } | undefined>();
+  const [where, setWhere] = useState<StoreValue | undefined>();
   const accounts = tenancy?.accounts;
   const chosen = mailCredential ?? accounts?.mailCredential ?? '';
+  const kept: StoreValue = { store: accounts?.store ?? 'platform', credential: accounts?.credential ?? null };
+  const keptIn = where ?? kept;
 
   const save = useCallback(
     async (enabled: boolean) => {
-      const response = await mutateNetwork('SpaceSetAccounts', { enabled, mailCredential: chosen || null });
+      const response = await mutateNetwork('SpaceSetAccounts', {
+        enabled,
+        mailCredential: chosen || null,
+        store: keptIn.store,
+        credential: keptIn.credential
+      });
       if (!response.success || !response.result) {
         setSaid({ tone: 'danger', text: messageOf(response.error, 'Nothing was saved.') });
 
@@ -43,9 +55,10 @@ const Accounts = () => {
           ? 'Saved: the site signs its people in with its own accounts from the next request.'
           : 'The site signs in with Plitzi accounts again. Its own accounts are kept, for when you turn this on again.'
       });
+      setWhere(undefined);
       await mutate({ SpaceTenancy: response.result }, { revalidate: false });
     },
-    [chosen, mutate, mutateNetwork]
+    [chosen, keptIn, mutate, mutateNetwork]
   );
 
   const handleSave = useCallback(() => save(true), [save]);
@@ -84,6 +97,7 @@ const Accounts = () => {
               holds no role. Add one in Credentials.
             </Notice>
           )}
+          <StoreChoice what="accounts" kept={kept} value={keptIn} onChange={setWhere} />
           <div className="flex gap-2">
             <Button size="sm" onClick={handleSave}>
               {accounts.enabled ? 'Save' : 'Turn on'}
@@ -97,6 +111,7 @@ const Accounts = () => {
           {said && <Notice tone={said.tone}>{said.text}</Notice>}
         </ViewSection>
       )}
+      {tenancy && (tenancy.store === 'database' || tenancy.accounts.store === 'database') && <DataKeyExport />}
     </ViewPage>
   );
 };

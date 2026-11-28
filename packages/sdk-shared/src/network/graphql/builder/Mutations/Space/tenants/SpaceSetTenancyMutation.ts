@@ -9,6 +9,8 @@ const SpaceSetTenancyMutation = /* GraphQL */ `
     $required: Boolean!
     $servesEnvironment: String
     $servesRevision: Int
+    $store: String
+    $credential: String
   ) {
     SpaceSetTenancy(
       enabled: $enabled
@@ -16,6 +18,8 @@ const SpaceSetTenancyMutation = /* GraphQL */ `
       required: $required
       servesEnvironment: $servesEnvironment
       servesRevision: $servesRevision
+      store: $store
+      credential: $credential
     ) {
       enabled
       addressing
@@ -23,10 +27,12 @@ const SpaceSetTenancyMutation = /* GraphQL */ `
       servesEnvironment
       servesRevision
       store
+      credential
       spaceHost
       accounts {
         enabled
         store
+        credential
         mailCredential
       }
     }

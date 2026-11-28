@@ -7,6 +7,7 @@ import ViewPage from '@pmodules/App/components/ViewPage';
 import useGraphQL from '@pmodules/Network/hooks/useGraphQL';
 import PlanNotice from '@pmodules/Space/components/PlanNotice';
 
+import DataKeyExport from './components/DataKeyExport';
 import TenancyForm from './components/TenancyForm';
 import TenantContract from './components/TenantContract';
 import TenantList from './components/TenantList';
@@ -38,6 +39,7 @@ const Tenants = () => {
       <TenantContract key={contract ? 'declared' : 'none'} contract={contract} />
       {contract && tenancy && <TenancyForm key={String(tenancy.enabled)} tenancy={tenancy} onSaved={handleSaved} />}
       {contract && tenancy?.enabled && <TenantList contract={contract} />}
+      {tenancy && (tenancy.store === 'database' || tenancy.accounts.store === 'database') && <DataKeyExport />}
     </ViewPage>
   );
 };

@@ -73,6 +73,7 @@ import SpaceUpdateSettingsMutation from './Space/SpaceUpdateSettingsMutation';
 import SpaceAddTenantDomainMutation from './Space/tenants/SpaceAddTenantDomainMutation';
 import SpaceCreateTenantMutation from './Space/tenants/SpaceCreateTenantMutation';
 import SpaceDeleteTenantMutation from './Space/tenants/SpaceDeleteTenantMutation';
+import SpaceExportDataKeyMutation from './Space/tenants/SpaceExportDataKeyMutation';
 import SpaceInviteTenantMemberMutation from './Space/tenants/SpaceInviteTenantMemberMutation';
 import SpaceRemoveTenantDomainMutation from './Space/tenants/SpaceRemoveTenantDomainMutation';
 import SpaceSetAccountsMutation from './Space/tenants/SpaceSetAccountsMutation';
@@ -153,6 +154,7 @@ import type { TSpaceUpdatePluginMutation } from './Space/SpaceUpdatePluginMutati
 import type { TSpaceAddTenantDomainMutation } from './Space/tenants/SpaceAddTenantDomainMutation';
 import type { TSpaceCreateTenantMutation } from './Space/tenants/SpaceCreateTenantMutation';
 import type { TSpaceDeleteTenantMutation } from './Space/tenants/SpaceDeleteTenantMutation';
+import type { TSpaceExportDataKeyMutation } from './Space/tenants/SpaceExportDataKeyMutation';
 import type { TSpaceInviteTenantMemberMutation } from './Space/tenants/SpaceInviteTenantMemberMutation';
 import type { TSpaceRemoveTenantDomainMutation } from './Space/tenants/SpaceRemoveTenantDomainMutation';
 import type { TSpaceSetAccountsMutation } from './Space/tenants/SpaceSetAccountsMutation';
@@ -220,6 +222,7 @@ export type BuilderMutationsMap = {
   SpaceRemoveVisitor: unknown;
   SpaceSetTenancy: TSpaceSetTenancyMutation;
   SpaceSetAccounts: TSpaceSetAccountsMutation;
+  SpaceExportDataKey: TSpaceExportDataKeyMutation;
   SpaceCreateTenant: TSpaceCreateTenantMutation;
   SpaceUpdateTenant: TSpaceUpdateTenantMutation;
   SpaceDeleteTenant: TSpaceDeleteTenantMutation;
@@ -325,6 +328,7 @@ const BuilderMutations: Record<keyof BuilderMutationsMap, string> = {
   SpaceRemoveVisitor: SpaceRemoveVisitorMutation,
   SpaceSetTenancy: SpaceSetTenancyMutation,
   SpaceSetAccounts: SpaceSetAccountsMutation,
+  SpaceExportDataKey: SpaceExportDataKeyMutation,
   SpaceCreateTenant: SpaceCreateTenantMutation,
   SpaceUpdateTenant: SpaceUpdateTenantMutation,
   SpaceDeleteTenant: SpaceDeleteTenantMutation,

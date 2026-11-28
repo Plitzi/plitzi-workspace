@@ -41,6 +41,8 @@ export type SpaceCredential = {
   identifier: string;
   name: string;
   provider: SpaceCredentialProvider;
+  /** The engine of the database it names, when it names one (`mysql`…); never its address. Read by the list. */
+  database?: string | null;
   inUse: boolean;
   usedIn: {
     usedFrom: string;
@@ -67,6 +69,8 @@ export type SpaceVisitor = {
 export type SpaceAccountsSettings = {
   enabled: boolean;
   store: 'platform' | 'database';
+  /** The database credential its accounts are kept in, when `store` is `database`. */
+  credential: string | null;
   /** The SMTP credential its accounts' emails go out through; none, and none is sent. */
   mailCredential: string | null;
 };
@@ -79,9 +83,19 @@ export type SpaceTenancy = {
   servesEnvironment: string | null;
   servesRevision: number | null;
   store: 'platform' | 'database';
+  /** The database credential its tenants are kept in, when `store` is `database`. */
+  credential: string | null;
   /** The space's own address on the platform, which its tenants' addresses hang off. */
   spaceHost: string;
   accounts: SpaceAccountsSettings;
+};
+
+/** The space's data key as its owner exports it (RFC 0035 §7.3): base64, and how it opens what was sealed. */
+export type SpaceDataKeyExport = {
+  key: string;
+  algorithm: string;
+  opensWith: string;
+  sealedIn: string[];
 };
 
 /** A business the space serves, as its managers see it: its own brand values, its addresses and its domains. */

@@ -47,6 +47,10 @@ keeps today's behaviour: the socket stays closed until the page is loaded again.
   linter says when a `db.query` binds no tenant.
 - **A space's own accounts**: its people sign up and in with accounts of the site's own, a realm apart from Plitzi's,
   their data sealed (`@plitzi/sdk-kernel/sealing`); `signupRefused` closes a sign-up with a 403 that says why.
+- **The space's own database**: Settings → Tenants and Accounts pick where a space keeps its businesses and its
+  accounts — Plitzi, or a MySQL or MariaDB database of its own, named by one of its database credentials (which the
+  credentials list now says, `database`); choosing another moves them, as they are. Who may delete a space may export
+  its data key there (`SpaceExportDataKey`), to read its people's data without Plitzi.
 - **Self-hosted**: `createFileTenants` (`@plitzi/sdk-server/spaces`) keeps tenants in a file, `createServer({ access })`
   gives a tenant's people their roles; `plitzi serve` serves a project's businesses by path and on `acme.localhost`
   (`state/tenants.json`, `PLITZI_SEALING_KEY`).
