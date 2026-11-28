@@ -222,6 +222,23 @@ read of its own and no copy in \`state\`. \`data: null\` forgets a type; a topic
 \`expected\` = only if nothing is there yet), ordered lists with \`list.put\` / \`list.range\`, and put
 \`flow.rateLimit\` first in any public action that writes.
 
+## Tenants: one space, many businesses
+A space may serve many businesses — salons on a booking product — each on the same pages with its own look, address,
+people and data. What each may change is the space's contract: \`patchSettings { tenants: { brand, roles, signup } }\`.
+A \`brand\` field is \`{ type: "color"|"image"|"text"|"font"|"phone"|"email"|"url", label, default?, token?, scale?,
+head?, pii? }\` — \`token: "brand"\` makes it \`--brand\` on the tenant's pages (declare the space's own \`brand\`
+variable too); \`pii: true\` keeps it sealed and hidden from visitors. \`roles\` are held in one tenant only.
+Which tenants exist and how they are reached is the deployment's (Settings → Tenants), never a document's.
+
+- **Read** \`{{ tenant.slug }}\` (empty on the space's own pages: one page shows the product or the business —
+  \`visible: "tenant.slug"\` / \`"!tenant.slug"\`), \`{{ tenant.name }}\`, \`{{ tenant.brand.<field> }}\`.
+- **Act** through the tasks, each on the request's tenant and asking for its permission: \`tenant.create { slug, name }\`
+  (\`signup\`), \`tenant.get\`, \`tenant.list\` (\`tenantManage\` across the space, or a schedule),
+  \`tenant.setBrand { brand }\` (\`tenantBrand\`), \`tenant.invite { email, role }\` and \`tenant.addDomain { domain }\`
+  (\`tenantManage\`).
+- A run on a tenant's page keeps its \`kv\`, lists and topics apart from every other tenant's; a \`db.query\` binds
+  \`{{ tenant.id }}\` (\`db-query-without-tenant\`).
+
 ## Feature flags
 A flag turns a part of the space on or off without anyone editing it: a feature still being built, a version for
 beta users, the old checkout kept until the new one ships. **Not a visibility** — visibility hides an element that is

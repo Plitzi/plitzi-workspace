@@ -1,9 +1,11 @@
 import { z } from 'zod';
 
 import { NOTIFICATIONS_FIELDS, splitNotificationsCss, withNotificationsCss } from '@plitzi/sdk-authoring';
+import { checkVisitorRoles } from '@plitzi/sdk-shared/auth';
 import { channelProblems } from '@plitzi/sdk-shared/realtime';
 import { AI_CRAWLER_KINDS } from '@plitzi/sdk-shared/schema';
 import { spaceIdentity, spaceIdentityProblems, withheldPageOf } from '@plitzi/sdk-shared/schema';
+import { checkTenantsContract } from '@plitzi/sdk-shared/tenants';
 
 import { empty, fail } from '../../../../helpers';
 import { settingsUri } from '../write';
@@ -112,7 +114,18 @@ export const patchSettingsOp = z
     channels: z
       .record(z.string(), channel.nullable())
       .optional()
-      .describe('Realtime channels by topic pattern (`board:{id}`); null removes one. See the guide')
+      .describe('Realtime channels by topic pattern (`board:{id}`); null removes one. See the guide'),
+    visitorRoles: z
+      .record(z.string(), z.array(z.string()))
+      .optional()
+      .describe('What each visitor role gives: { "author": ["postPublish"] } — replaces the roles whole'),
+    tenants: z
+      .record(z.string(), z.unknown())
+      .nullable()
+      .optional()
+      .describe(
+        'A space serving many businesses: { brand, roles, signup } — replaced whole; null removes it. See the guide'
+      )
   })
   .describe(
     "Merge space-level settings — global CSS, notifications, kept state, auth, realtime channels, the site's identity " +
@@ -159,7 +172,18 @@ const patchCustomCss = (
 };
 
 export const patchSettings = (space: Space, env: Env, op: PatchSettings): OpResult => {
-  const { type, channels, customCss, notifications: notificationsPatch, ...patch } = op;
+  const { type, channels, customCss, notifications: notificationsPatch, visitorRoles, tenants, ...patch } = op;
+  // The same checks authoring makes: roles or a contract the server could not read would give nothing, silently.
+  const roles = visitorRoles === undefined ? undefined : checkVisitorRoles(visitorRoles);
+  if (roles && !roles.ok) {
+    return fail('bad-value', 'visitorRoles', roles.problem, 'Fix the roles and send them again');
+  }
+
+  const contract = tenants === undefined || tenants === null ? undefined : checkTenantsContract(tenants);
+  if (contract && !contract.ok) {
+    return fail('bad-value', 'tenants', contract.problem, 'Fix the contract and send it again');
+  }
+
   // The same check authoring and the linter make: a pattern the server could not read opens nothing, silently.
   for (const [pattern, declaration] of Object.entries(channels ?? {})) {
     const [problem] = declaration === null ? [] : channelProblems(pattern, declaration);
@@ -187,6 +211,16 @@ export const patchSettings = (space: Space, env: Env, op: PatchSettings): OpResu
 
   if (channels) {
     next.channels = mergeChannels(space.schema.settings.channels, channels);
+  }
+
+  if (roles?.ok) {
+    next.visitorRoles = roles.roles;
+  }
+
+  if (tenants === null) {
+    delete next.tenants;
+  } else if (contract?.ok) {
+    next.tenants = contract.contract;
   }
 
   if (customCss !== undefined || notificationsPatch) {

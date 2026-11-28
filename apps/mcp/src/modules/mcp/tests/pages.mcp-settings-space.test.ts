@@ -116,6 +116,37 @@ describe('MCP settings (space-level customCss + auth config)', () => {
     expect(both.errors.some(e => e.message.includes('both paintedState and transientState'))).toBe(true);
   });
 
+  it('declares the visitor roles and the tenants contract, checked as authoring checks them', async () => {
+    const cap = capturing(buildSpace());
+    const contract = {
+      brand: { brand: { type: 'color', label: 'Main colour', default: '#7c3aed', token: 'brand' } },
+      roles: { owner: ['tenantManage', 'tenantBrand'] },
+      signup: true
+    };
+    await apply(
+      { operations: [{ type: 'patchSettings', visitorRoles: { support: ['tenantManage'] }, tenants: contract }] },
+      buildSpace(),
+      cap.persisters
+    );
+    const settings = readResource(cap.saved(), 'main', 'plitzi://settings/main')?.data as {
+      visitorRoles?: object;
+      tenants?: object;
+    };
+    expect(settings.visitorRoles).toEqual({ support: ['tenantManage'] });
+    expect(settings.tenants).toEqual(contract);
+
+    const refused = await apply(
+      { operations: [{ type: 'patchSettings', tenants: { brand: { brand: { type: 'color', label: 'X' } } } }] },
+      cap.saved(),
+      cap.persisters
+    );
+    expect(JSON.stringify(refused)).toContain('tenants');
+
+    await apply({ operations: [{ type: 'patchSettings', tenants: null }] }, cap.saved(), cap.persisters);
+    const removed = readResource(cap.saved(), 'main', 'plitzi://settings/main')?.data as { tenants?: object };
+    expect(removed.tenants).toBeUndefined();
+  });
+
   it('declares realtime channels pattern by pattern, and takes one out with null', async () => {
     const cap = capturing(buildSpace());
     await apply(

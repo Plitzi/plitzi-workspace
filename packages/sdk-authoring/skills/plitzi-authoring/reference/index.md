@@ -23,6 +23,7 @@ Read one only when the task names its subject.
 | [templates.md](templates.md) | Any `{{ … }}` or `{% … %}`: where it runs, naming sources, filters, tests, dates |
 | [flows.md](flows.md) | Clicks, submits, page loads, every few seconds, server actions, modals, state |
 | [realtime.md](realtime.md) | Pages that see each other: channels, presence, cursors, a shared board, state every screen shares, who may hear a topic |
+| [tenants.md](tenants.md) | One space serving many businesses: the contract, a page with and without a tenant, branding tokens, the `tenant.*` tasks, a tenant's people signing in |
 | [plugins.md](plugins.md) | A component of your own: props, binding them, writing state, registering, behaving in the builder |
 | [plugin-reach.md](plugin-reach.md) | What a plugin says and to whom: a notification, another element, a server action, shared state, other pages |
 | [drawing.md](drawing.md) | A plugin that draws or animates: a canvas sized to the device, WebGL, a loop that stops when unseen |

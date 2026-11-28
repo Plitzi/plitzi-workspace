@@ -1,0 +1,91 @@
+# Tenants: one space, many businesses
+
+A space may serve many businesses — salons on a booking product, stores on a shop builder — each with its own look,
+address, people and data, all on the same pages. Each one is a **tenant**. Which tenants exist and how each is reached
+is the deployment's (Settings → Tenants); what a tenant may change is the space's, in `settings.tenants`.
+
+## The contract
+
+```ts
+settings: {
+  tenants: {
+    brand: {
+      name: { type: 'text', label: 'Salon name', default: 'Your salon', head: 'title', maxLength: 60 },
+      logo: { type: 'image', label: 'Logo', head: 'icon' },
+      brand: { type: 'color', label: 'Main colour', default: '#7c3aed', token: 'brand', scale: true },
+      phone: { type: 'phone', label: 'Phone', pii: true }
+    },
+    roles: { owner: ['tenantManage', 'tenantBrand', 'bookingsManage'], staff: ['bookingsManage'] },
+    signup: true
+  }
+}
+```
+
+- Field types: `color`, `image`, `text`, `font` (`options`), `phone`, `email`, `url`. Each has a `label`; a `color` needs
+  a `default`.
+- `token: 'brand'` makes the colour the CSS variable `--brand` on the tenant's pages, over the space's own `brand`
+  variable — declare that variable too, so the space's own pages have it. `scale: true` adds `--brand-50` … `--brand-950`.
+  A colour with a token must keep text readable on it; the contract is refused otherwise.
+- `head: 'title' | 'icon' | 'image'` puts the field in the page's head.
+- `pii: true` marks personal data: sealed where it is kept, never logged, hidden from visitors.
+- `roles` are held in one tenant only. `tenantManage` (people, domains) and `tenantBrand` (the brand) are the names the
+  platform's tenant tasks ask for; the rest are your actions' own.
+- `signup: true` lets a signed-in account create a tenant and own it.
+
+## One page, two audiences
+
+The same page answers with or without a tenant in the address. `tenant.slug` is empty on the space's own pages:
+
+```ts
+container({ visible: '!tenant.slug', children: [heading({ content: 'Bookings for small salons' })] }),
+container({ visible: 'tenant.slug', children: [heading({ content: '', bind: { content: 'tenant.brand.name' } })] })
+```
+
+Read the brand as `tenant.brand.<field>` (the tenant's value, else the default), and `tenant.name`, `tenant.slug`. A
+template over several fields is a binding with a transformer over `tenant.brand`:
+
+```ts
+bind: [{ to: 'content', source: 'tenant.brand', transformers: [{ action: 'twigTemplate', params: { template: '{{ source.phone }} · {{ source.email }}' } }] }]
+```
+
+Style with the token, `backgroundColor: 'var(--brand)'`. Links stay space-relative (`/book`): a page under a tenant's
+path (`/acme/book`) carries its prefix itself.
+
+## Server actions
+
+A run on a tenant's page is that tenant's: its `kv` keys, lists and realtime topics are the tenant's alone, with
+nothing to write. `{{ tenant.id }}` and `{{ tenant.slug }}` are in every flow's scope. A `db.query` must bind
+`{{ tenant.id }}` (`db-query-without-tenant` says when it does not).
+
+The tenant's own work goes through the platform's tasks, each acting on the request's tenant and asking for its
+permission:
+
+| Task | Params | Needs |
+| --- | --- | --- |
+| `tenant.create` | `slug`, `name`, `role` (`owner`) | `signup`, a session, no tenant in the address |
+| `tenant.get` | — | a tenant in the address |
+| `tenant.list` | `after`, `limit` | `tenantManage` across the space, or a schedule |
+| `tenant.setBrand` | `brand` — JSON of fields; `null` resets one | `tenantBrand` |
+| `tenant.invite` | `email`, `role` | `tenantManage` |
+| `tenant.addDomain` | `domain` | `tenantManage` |
+
+```ts
+defineAction({
+  id: 'save-brand',
+  trigger: { type: 'call', access: { mode: 'role', permissions: ['tenantBrand'] }, input: { name: { type: 'text' }, brand: { type: 'text' } } },
+  steps: [{ id: 'saved', task: 'tenant.setBrand', params: { brand: '{"name": {{ input.name|json_encode }}, "brand": {{ input.brand|json_encode }}}' } }],
+  output: '{"ok": true}'
+});
+```
+
+A brand editor is a `form` of `formControl`s (`color`, `tel`, `email`, `select` for a `font`) whose defaults are bound
+to `tenant.brand.<field>`, submitting to such an action — not an element of its own.
+
+## Signing a tenant's people in
+
+A space whose people have accounts of its own signs them in on its host: `settings.userProvider: 'basic'` with
+`loginUrl: '/auth/login'`, `userUrl: '/auth/session'`, `refreshUrl: '/auth/refresh'`, `logoutUrl: '/auth/logout'`, and
+the `signInForm` element. A sign-up posts `{ username, email, password }` to `/auth/signup` with a `webHook` step.
+
+A page for a tenant's people is gated with `access: { permissions: ['bookingsManage'] }` and `unauthorizedRedirect`; a
+part of it for one permission is a binding on `auth.details.permissions` that starts hidden (`visible: false`).

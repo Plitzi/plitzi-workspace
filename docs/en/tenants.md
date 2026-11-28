@@ -1,0 +1,135 @@
+# Tenants
+
+One space can serve many businesses: a booking product for salons, a shop builder for small stores, a portal each client
+of an agency opens at its own address. Each business — a **tenant** — runs the same pages, with its own name and look,
+its own address, its own people and its own data. Nothing is copied: a change to the space reaches every tenant at once,
+and no tenant's customisation can drift from the product. This page is how that works across the stack.
+
+## The contract and the deployment
+
+What a tenant *is* and what it may change is the space's, in its document — the **contract**, `settings.tenants`
+(`packages/sdk-shared/src/tenants/contract.ts`), published and exported with the space:
+
+```ts
+settings.tenants = {
+  brand: {
+    name: { type: 'text', label: 'Salon name', default: 'Your salon', head: 'title' },
+    logo: { type: 'image', label: 'Logo', head: 'icon' },
+    brand: { type: 'color', label: 'Main colour', default: '#7c3aed', token: 'brand', scale: true },
+    phone: { type: 'phone', label: 'Phone', pii: true }
+  },
+  roles: { owner: ['tenantManage', 'tenantBrand', 'bookingsManage'], staff: ['bookingsManage'] },
+  signup: true
+};
+```
+
+- **`brand`**: each field a tenant may set — `color`, `image`, `text`, `font`, `phone`, `email`, `url` — with a label, a
+  default and what it drives: `token` (a CSS custom property on the tenant's pages; `scale` adds its shades 50–950),
+  `head` (the page's `title`, `icon` or share `image`), `pii` (personal data: sealed at rest, never logged, never shown
+  to a visitor through `tenant.get`). A colour with a token must keep text readable on it (`AA`), checked when the
+  contract is saved and when a tenant sets one.
+- **`roles`**: the roles a tenant's people hold — in their tenant, never across the space.
+- **`signup`**: a signed-in account may create a tenant (`tenant.create`) and becomes its first owner.
+
+**Which tenants exist, how a request names one and where they are kept is the deployment's** (`TenantDirectory`,
+`apps/server/src/adapters/space/tenants.ts`), as a space's domains are: the resolution reads it before the document is
+ever loaded. A field added to the contract takes its default for every tenant; a field dropped is ignored where a tenant
+still has it.
+
+## Resolving a request's tenant
+
+After a request resolves to its space, a tenant step runs over the deployment's directory (`createTenantStep`, inside
+`createSpaceAdapters({ tenants })`). How a tenant may be named is the space's tenancy, `addressing`:
+
+| Addressing  | Address                                                      | Named by                                                     |
+| ----------- | ------------------------------------------------------------ | ------------------------------------------------------------ |
+| `domain`    | `acme.com`                                                   | a verified domain of the tenant's (`tenantDomain` resolver)  |
+| `subdomain` | `acme--<space>.plitzi.app`, or `acme.<product wildcard>`     | the host's first label (`wildcardSubdomain`, `tenantWildcard`) |
+| `path`      | `<space host>/acme/orders`                                   | the route's first segment                                    |
+
+A slug is one DNS label (`TENANT_SLUG`), so the same slug works in every shape. A path's tenant is taken off the request
+before any route reads it (`tenantPathStage` of `@plitzi/sdk-kernel/deployment`, first in the page pipeline and in the
+worker): `/acme/auth/login`, `/acme/_action` and `/acme/orders` reach the sign-in routes, the actions and the page
+`/orders`. The page's router is mounted under the tenant's base (`server.basePath`, its `basename`); every request the
+page makes carries it back (`underTenantBase`, `plitzi-tenant-base` meta).
+
+- A **suspended** tenant, and one that does not exist, answer the space's 404 at every address — never a message that
+  says which.
+- A store that cannot be read is a **503**, never a guess.
+- `required: true` makes an address that names no tenant the 404; without it, the space's own pages answer there (the
+  product's landing, its sign-up).
+- **The tenant is never read from input**: not a query, a header or a body.
+- `serves` says what a tenant's own addresses serve (an environment and a revision): the platform's free sub-domain
+  serves the draft, which is not where a business's address goes.
+
+The resolved deployment carries `tenant: { id, slug, name, version, brand, addressedBy, basePath? }`. The page cache key
+holds the tenant's id and `version`, which changes with every change of the tenant: a business that changes its colour
+is a new key, and the next visitor sees it with nothing invalidated.
+
+## Branding
+
+On a tenant's page:
+
+- **Bindings** read the `tenant` source: `{{ tenant.name }}`, `{{ tenant.slug }}`, `{{ tenant.brand.<field> }}` — every
+  field of the contract, the tenant's value or the default. `tenant.slug` is empty on the space's own pages, which is
+  how one page shows the product or the business (`visible: 'tenant.slug'` / `'!tenant.slug'`).
+- **Tokens** are written into the page's head (`<style data-plitzi-tenant>`, `tenantCss`): a colour field with
+  `token: 'brand'` is `--brand`, laid over the space's own variable of that name.
+- **The head** takes the fields marked `head`: the title, the icon, the share image (`tenantIdentity`).
+
+## The space's own accounts
+
+A space may sign its people in with **accounts of its own** — nobody's Plitzi account: Settings → Accounts, or
+`createServer({ spaceAccounts: { authOf, access } })` (`apps/server/src/core/auth/spaceAccounts.ts`). On its host,
+`/auth/*` is its own auth, under an issuer of its own (`<issuer>/spaces/<id>`): a session of one realm is nothing in
+the other. The page signs in with `settings.userProvider: 'basic'` and the `/auth` paths; the `signInForm` element
+draws it. A deployment may refuse new accounts past a limit (`signupRefused`: a 403, `signup-closed`).
+
+On Plitzi the accounts are the kernel's MySQL account store, one table prefix per space, in the accounts database, the
+address and the username **sealed** under the space's own data key (`@plitzi/sdk-kernel/sealing`, `personalSealing`);
+their emails go out through the SMTP credential the space names, in its name.
+
+## Roles in a tenant
+
+On a tenant's page a person's permissions are those of the roles they hold **in that tenant** (`settings.tenants.roles`)
+plus the ones they hold across the space (`settings.visitorRoles`): the product company's support may act on every
+tenant; an owner of one is nobody at another. A role is given by address and claimed by the first verified account with
+it.
+
+## The tenant tasks
+
+| Task               | Needs                                                  | Does                                                            |
+| ------------------ | ------------------------------------------------------ | --------------------------------------------------------------- |
+| `tenant.create`    | `signup: true`, a signed-in caller, no tenant in the address | creates it; the caller holds `role` (`owner`) in it       |
+| `tenant.get`       | a tenant in the address                                | the tenant; its personal fields and domains for whoever manages it |
+| `tenant.list`      | `tenantManage` across the space, or a schedule         | every tenant, a page at a time                                  |
+| `tenant.setBrand`  | `tenantBrand`                                          | the fields given, checked against the contract — refused whole  |
+| `tenant.invite`    | `tenantManage`                                         | a role of the contract, waiting for the address                 |
+| `tenant.addDomain` | `tenantManage`                                         | the domain and the records that prove and route it              |
+
+Every task acts on the request's tenant; none takes a tenant's id (`packages/sdk-actions/src/engine/tasks/tenant.ts`).
+They are offered where the deployment keeps tenants (`lookups.tenants`, an `ActionTenantStore`).
+
+## A tenant's data
+
+A run for a tenant carries `ctx.tenant` (`{ id, slug }`), and what the platform scopes per space is scoped one level
+down: `kv`, lists, realtime topics and jobs started from a tenant's request (`namespaceKv`, `realtimeScope`). A flow
+reads `{{ tenant.id }}`; a function `ctx.tenant`. A `db.query` on a tenant's page should bind the tenant's id — the
+linter says when it does not (`db-query-without-tenant`).
+
+## Where they are kept
+
+| Deployment            | Tenants                                                     | Accounts                                     |
+| --------------------- | ----------------------------------------------------------- | -------------------------------------------- |
+| Plitzi                | the platform's tables (`space_tenant…`), by plan            | the kernel's MySQL store, sealed             |
+| Self-hosted           | its own `TenantDirectory` + `ActionTenantStore`, or `createFileTenants` | its own account adapters          |
+| A project (`plitzi serve`) | `state/tenants.json` (`createFileTenants`)             | the project's `auth`                         |
+
+**`createFileTenants({ file, contract, tenancy?, sealing?, log? })`** (`@plitzi/sdk-server/spaces`) keeps a
+deployment's tenants in one JSON file: `directory` for `createSpaceAdapters({ tenants })`, `store` for
+`lookups.tenants`, and `access` for `createServer({ access })` — who of a tenant's people holds what. A brand's
+personal fields are sealed when it is given `sealing`; without it, it says once that it keeps them unsealed. One
+process writes it; a deployment with several keeps its tenants in its database behind the same two interfaces.
+
+A project served by the CLI serves the tenants its space declares by path (`/acme`) and on `acme.localhost`, kept in
+`state/tenants.json`; `PLITZI_SEALING_KEY` (32 bytes, base64) seals their personal fields.
