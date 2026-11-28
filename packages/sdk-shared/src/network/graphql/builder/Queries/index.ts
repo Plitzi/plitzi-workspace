@@ -22,11 +22,11 @@ import SpaceRuntimeQuery from './Space/SpaceRuntimeQuery';
 import SpaceScheduledPublishesQuery from './Space/SpaceScheduledPublishesQuery';
 import SpaceSnapshotsQuery from './Space/SpaceSnapshotsQuery';
 import SpaceTargetsQuery from './Space/SpaceTargetsQuery';
+import SpaceTenancyQuery from './Space/SpaceTenancyQuery';
+import SpaceTenantsQuery from './Space/SpaceTenantsQuery';
 import SpaceTestsQuery from './Space/SpaceTestsQuery';
 import SpaceVersionChangesQuery from './Space/SpaceVersionChangesQuery';
 import SpaceVersionContentsQuery from './Space/SpaceVersionContentsQuery';
-import SpaceTenancyQuery from './Space/SpaceTenancyQuery';
-import SpaceTenantsQuery from './Space/SpaceTenantsQuery';
 import SpaceVisitorsQuery from './Space/SpaceVisitorsQuery';
 
 import type { TInitQuery } from './InitQuery';
@@ -53,11 +53,11 @@ import type { TSpaceRuntimeQuery } from './Space/SpaceRuntimeQuery';
 import type { TSpaceScheduledPublishesQuery } from './Space/SpaceScheduledPublishesQuery';
 import type { TSpaceSnapshotsQuery } from './Space/SpaceSnapshotsQuery';
 import type { TSpaceTargetsQuery } from './Space/SpaceTargetsQuery';
+import type { TSpaceTenancyQuery } from './Space/SpaceTenancyQuery';
+import type { TSpaceTenantsQuery } from './Space/SpaceTenantsQuery';
 import type { TSpaceTestsQuery } from './Space/SpaceTestsQuery';
 import type { TSpaceVersionChangesQuery } from './Space/SpaceVersionChangesQuery';
 import type { TSpaceVersionContentsQuery } from './Space/SpaceVersionContentsQuery';
-import type { TSpaceTenancyQuery } from './Space/SpaceTenancyQuery';
-import type { TSpaceTenantsQuery } from './Space/SpaceTenantsQuery';
 import type { TSpaceVisitorsQuery } from './Space/SpaceVisitorsQuery';
 
 // The quota shape is read by whatever renders it (the builder's own meter today), so it travels with the query.
