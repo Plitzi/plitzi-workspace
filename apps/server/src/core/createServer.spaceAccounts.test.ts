@@ -109,7 +109,11 @@ describe.skipIf(!spaceStore)('a space that signs its own people in', { timeout: 
         ...spaces.adapters
       },
       auth: platform,
-      spaceAccounts: { authOf: spaceId => Promise.resolve(spaceId === 7 ? space : undefined) }
+      spaceAccounts: {
+        authOf: spaceId => Promise.resolve(spaceId === 7 ? space : undefined),
+        // What the deployment keeps of who holds what — a business's owner, say — beyond the account's own store.
+        access: user => Promise.resolve({ ...user, roles: ['owner'], permissions: ['tenantManage'] })
+      }
     });
     await server.listen(PORT, '127.0.0.1');
     // The schema holds no page: the server is up once its sign-in answers.
@@ -136,6 +140,19 @@ describe.skipIf(!spaceStore)('a space that signs its own people in', { timeout: 
     const session = await fetch(`${BASE_URL}/auth/session`, { headers: { authorization: `Bearer ${token}` } });
     expect(session.status).toBe(200);
     expect(JSON.stringify(await session.json())).toContain('bob@example.com');
+  });
+
+  it('tells a person what they hold here, as the page they are on was drawn with', async () => {
+    // Told from the account alone, an owner signed in on their business's page held nothing there, and it hid itself.
+    const answer = await login('bob');
+    const granted = (await answer.json()) as { access_token?: unknown; details?: { permissions?: unknown } };
+    expect(granted.details?.permissions).toEqual(['tenantManage']);
+
+    const session = await fetch(`${BASE_URL}/auth/session`, {
+      headers: { authorization: `Bearer ${String(granted.access_token)}` }
+    });
+    const told = (await session.json()) as { details?: { roles?: unknown; permissions?: unknown } };
+    expect(told.details).toMatchObject({ roles: ['owner'], permissions: ['tenantManage'] });
   });
 
   it("is nobody's for an account of the platform", async () => {

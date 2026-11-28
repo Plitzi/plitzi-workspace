@@ -54,7 +54,7 @@ export const createSpaceAccountsStage = (config: SpaceAccountsConfig): Stage<SSR
 
     let held = stages.get(auth);
     if (!held) {
-      held = [createAuthApiStage(auth), createRenewalEndpointStage(auth)];
+      held = [createAuthApiStage(auth, auth.basePath, config.access), createRenewalEndpointStage(auth)];
       stages.set(auth, held);
     }
 

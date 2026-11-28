@@ -1,4 +1,5 @@
 import { onAuthFailure, sameRegistrableDomain } from '@plitzi/sdk-shared/auth';
+import { readTenantBase } from '@plitzi/sdk-shared/tenants';
 
 import { readSessionHint } from './helpers/sessionHint';
 import SessionStore from './helpers/SessionStore';
@@ -120,7 +121,9 @@ abstract class AuthProvider<U = Record<string, unknown>> {
     sessionHintCookie,
     sessionGate = 'optimistic',
     sessionRevalidateSeconds = DEFAULT_REVALIDATE_SECONDS,
-    storageKey = 'plitzi_auth_session'
+    // Per business on a page drawn under its path: who the visitor is there — the roles they hold in it — is that
+    // business's, and the next one's under the same host is another answer.
+    storageKey = `plitzi_auth_session${readTenantBase() ?? ''}`
   }: AuthProviderProps = {}) {
     this.spaceKey = spaceKey;
     this.store = new SessionStore<U>(tokenStorage, storageKey);

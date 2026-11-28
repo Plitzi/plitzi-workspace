@@ -204,7 +204,11 @@ export const createServer = (
   // resolves a guest out of a session that is only half-lapsed.
   const withAuthRoutes: PipelineExtensions = {
     ...extensions,
-    preAuth: [...(extensions?.preAuth ?? []), createAuthApiStage(auth, auth.basePath), createRenewalEndpointStage(auth)]
+    preAuth: [
+      ...(extensions?.preAuth ?? []),
+      createAuthApiStage(auth, auth.basePath, access),
+      createRenewalEndpointStage(auth)
+    ]
   };
   const renewalUrl = sessionRenewal === false ? undefined : (sessionRenewal?.url ?? `${auth.basePath}/refresh`);
 

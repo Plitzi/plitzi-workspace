@@ -1,6 +1,7 @@
 import { get } from '@plitzi/plitzi-ui/helpers';
 
 import { authFailureFromResponse } from '@plitzi/sdk-shared/auth';
+import { underTenantBase } from '@plitzi/sdk-shared/tenants';
 
 import AuthProvider from '../AuthProvider';
 
@@ -285,7 +286,9 @@ class BasicAuthProvider<U = Record<string, unknown>> extends AuthProvider<U> {
     let res: globalThis.Response;
 
     try {
-      res = await fetch(input, {
+      // A page drawn for a business named by its path asks under that path: who the caller is there — the roles they
+      // hold in that business — is answered for the business the request names.
+      res = await fetch(underTenantBase(input), {
         credentials: 'include',
         headers: { 'Content-Type': 'application/json' },
         ...init
