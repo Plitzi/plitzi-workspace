@@ -217,7 +217,7 @@ const TenantContract = ({ contract }: TenantContractProps) => {
               <span className="text-sm font-medium">
                 {key} <span className="text-ui-fg-subtle text-xs">· {field.type}</span>
               </span>
-              <Button size="xs" intent="danger" onClick={handleRemove(key)}>
+              <Button size="xs" intent="secondary" onClick={handleRemove(key)}>
                 Remove
               </Button>
             </div>

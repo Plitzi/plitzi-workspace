@@ -147,7 +147,8 @@ const TenantRow = ({ tenant, contract, onChanged }: TenantRowProps) => {
             Brand
           </Button>
           <Button size="xs" intent="secondary" onClick={toggle('domains')}>
-            Domains{tenant.domains.length > 0 ? ` (${String(tenant.domains.length)})` : ''}
+            {/* One string: the button draws a single text child. */}
+            {tenant.domains.length > 0 ? `Domains (${String(tenant.domains.length)})` : 'Domains'}
           </Button>
           <Button size="xs" intent="secondary" onClick={toggle('people')}>
             Invite
