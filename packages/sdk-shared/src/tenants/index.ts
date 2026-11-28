@@ -1,6 +1,6 @@
 export { brandOf, checkTenantBrand, headFieldOf, personalFieldsOf, tenantCss, tenantTokens } from './brand';
 export { tenantIdentity, tenantOfSource } from './identity';
-export { readTenantBase, TENANT_BASE_META, underTenantBase } from './pagePath';
+export { readTenantBase, TENANT_BASE_META, underTenantBase, withoutTenantBase } from './pagePath';
 export {
   BRAND_KEY,
   checkTenantSlug,

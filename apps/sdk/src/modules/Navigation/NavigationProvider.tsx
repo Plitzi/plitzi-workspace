@@ -190,6 +190,8 @@ const NavigationCore = ({
     () => routesOf(pageDefinitions, pageFolders, authenticated, previewMode),
     [pageDefinitions, pageFolders, authenticated, previewMode]
   );
+  // Where the router is mounted (`server.basePath`: a business's `/acme`), for an address a route is turned into.
+  const routerBase = (server.basePath ?? '/').replace(/\/+$/, '');
   const spaceParts = use(SpacePartsContext);
   /** The page a target opens, for what it needs before it is drawn — read when it is asked, not when it was made. */
   const pageAt = useRef<(target: string) => string | undefined>(() => undefined);
@@ -601,7 +603,7 @@ const NavigationCore = ({
         return children;
       }
 
-      const target = offSiteTarget(resolved, location, redirectedAs);
+      const target = offSiteTarget(resolved, location, redirectedAs, routerBase);
       if (ssrResult) {
         ssrResult.redirect = target;
 
@@ -619,10 +621,11 @@ const NavigationCore = ({
     // out on the page is told nowhere, as off the site.
     const onSite =
       action.path && redirectedAs === 'signedOut'
-        ? withRedirect(action.path, currentUrl(location))
-        : ((authenticated ? returnTo(location) : undefined) ?? action.path ?? '');
+        ? withRedirect(action.path, currentUrl(location, routerBase))
+        : ((authenticated ? returnTo(location, routerBase) : undefined) ?? action.path ?? '');
     if (ssrResult) {
-      ssrResult.redirect = onSite;
+      // The server answers with an address, not a route: the base the router is mounted under goes in front.
+      ssrResult.redirect = onSite.startsWith('/') ? `${routerBase}${onSite}` : onSite;
 
       return null;
     }

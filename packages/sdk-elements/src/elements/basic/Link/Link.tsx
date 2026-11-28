@@ -1,9 +1,10 @@
 import clsx from 'clsx';
-import { useMemo } from 'react';
+import { use, useMemo } from 'react';
 
 import { getPageFullPath } from '@plitzi/sdk-navigation';
 import { processTwig } from '@plitzi/sdk-shared/helpers/twigWrapper';
 import { usePlitzi } from '@plitzi/sdk-shared/hooks';
+import { NetworkContext } from '@plitzi/sdk-shared/network/react';
 import { useSdkStore } from '@plitzi/sdk-shared/store';
 
 import { ariaCurrent } from './ariaCurrent';
@@ -81,6 +82,8 @@ const Link = ({
   const {
     settings: { previewMode }
   } = usePlitzi();
+  // Where the site's router is mounted (a business's `/acme`): a page's address carries it, its route does not.
+  const base = (use(NetworkContext).server.basePath ?? '/').replace(/\/+$/, '');
   const [[pageDefinitions, pageFolders, routeParams, queryParams, navigate, location, prefetch]] = useSdkStore([
     'pageDefinitions',
     'schema.pageFolders',
@@ -155,12 +158,14 @@ const Link = ({
       'aria-current': currentAs,
       className: clsx('plitzi-component__link', className)
     };
+    // What a browser opens on its own (a new tab, a copied link) is an address: the base in front of a page's path.
+    const address = !external && !sameDocument && url.startsWith('/') ? `${base}${url}` : url;
     if (!previewMode) {
-      return { ...propsToReturn, 'href-disabled': url };
+      return { ...propsToReturn, 'href-disabled': address };
     }
 
-    return { ...propsToReturn, href: url };
-  }, [ref, style, target, label, currentAs, className, previewMode, url]);
+    return { ...propsToReturn, href: address };
+  }, [ref, style, target, label, currentAs, className, previewMode, url, external, sameDocument, base]);
 
   return (
     <RootElement tag="a" {...propsMemo} onClick={handleClick}>

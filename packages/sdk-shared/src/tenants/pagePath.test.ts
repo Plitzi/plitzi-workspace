@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { readTenantBase, underTenantBase } from './pagePath';
+import { readTenantBase, underTenantBase, withoutTenantBase } from './pagePath';
 
 const pageWith = (content?: string): Pick<Document, 'querySelector'> => ({
   querySelector: () => (content === undefined ? null : ({ getAttribute: () => content } as unknown as Element))
@@ -25,5 +25,15 @@ describe("what a tenant's page asks its host for", () => {
     expect(readTenantBase(pageWith('/evil.example'))).toBeUndefined();
     expect(readTenantBase(pageWith('//evil.example'))).toBeUndefined();
     expect(readTenantBase(pageWith())).toBeUndefined();
+  });
+});
+
+describe('withoutTenantBase', () => {
+  it('reads the address as the routes do: the page without the tenant it was drawn for', () => {
+    expect(withoutTenantBase('/acme/book', '/acme')).toBe('/book');
+    expect(withoutTenantBase('/acme', '/acme')).toBe('/');
+    expect(withoutTenantBase('/acme?x=1', '/acme')).toBe('/?x=1');
+    expect(withoutTenantBase('/acmeish/book', '/acme')).toBe('/acmeish/book');
+    expect(withoutTenantBase('/book', undefined)).toBe('/book');
   });
 });

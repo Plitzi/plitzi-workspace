@@ -24,3 +24,18 @@ export const underTenantBase = (input: string | URL, base: string | undefined = 
 
   return input === base || input.startsWith(`${base}/`) || input.startsWith(`${base}?`) ? input : `${base}${input}`;
 };
+
+/**
+ * Where the page is as the space's routes read it: the address without the tenant's path it was drawn under —
+ * `/acme/orders` is the page `/orders`. What a page reports back to its server (`_rsc?location=`) is a route, and a
+ * route carrying the tenant's path matched none: the page's server data came back empty.
+ */
+export const withoutTenantBase = (path: string, base: string | undefined = readTenantBase()): string => {
+  if (base === undefined || !(path === base || path.startsWith(`${base}/`) || path.startsWith(`${base}?`))) {
+    return path;
+  }
+
+  const rest = path.slice(base.length);
+
+  return rest.startsWith('/') ? rest : `/${rest}`;
+};

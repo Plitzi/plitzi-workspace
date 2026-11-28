@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { offSiteTarget, returnTo, withRedirect } from './redirects';
+import { currentUrl, offSiteTarget, returnTo, withRedirect } from './redirects';
 
 const at = (href: string): Location => {
   const url = new URL(href);
@@ -59,5 +59,24 @@ describe('an off-site redirect', () => {
     expect(
       offSiteTarget('https://auth.plitzi.com/?redirect=%2Fhome', at('https://encore.plitzi.app/rooms'), 'signedOutHere')
     ).toBe('https://auth.plitzi.com/?redirect=%2Fhome');
+  });
+});
+
+// A business's page under its path (`/lola`, RFC 0035): sent to sign in at `/account` and back to `/manage`, it lost the
+// path and landed on the product's own pages. The router reads inside its base; an address carries it.
+describe('a space served under a path', () => {
+  const routed = (pathname: string, search = ''): Location =>
+    ({ protocol: 'https:', host: 'turnero.example', hostname: 'turnero.example', pathname, search }) as Location; // A router's location: no href, its path inside the base.
+
+  it('says the whole address it was asked at, base and all', () => {
+    expect(withRedirect('/account', currentUrl(routed('/manage'), '/lola'))).toBe(
+      '/account?redirect=https%3A%2F%2Fturnero.example%2Flola%2Fmanage'
+    );
+  });
+
+  it('goes back inside the base, never through it twice', () => {
+    const back = routed('/account', '?redirect=https%3A%2F%2Fturnero.example%2Flola%2Fmanage');
+    expect(returnTo(back, '/lola')).toBe('/manage');
+    expect(returnTo(routed('/account', '?redirect=%2Flola'), '/lola')).toBe('/');
   });
 });

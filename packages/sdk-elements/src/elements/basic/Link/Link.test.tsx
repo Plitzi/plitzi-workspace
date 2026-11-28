@@ -2,10 +2,13 @@ import { fireEvent, render } from '@testing-library/react';
 import { describe, it, expect, vi } from 'vitest';
 
 import { StoreProvider } from '@plitzi/nexus/react';
+import { NetworkContext } from '@plitzi/sdk-shared/network/react';
 
 import { Link } from './Link';
 import ElementContext from '../../../Element/ElementContext';
 import { skipHocEntry } from '../../../tests/elementTestUtils';
+
+import type { NetworkContextValue } from '@plitzi/sdk-shared/network/react';
 
 vi.mock('../../../Element/hocs/withElement', () => ({
   default: (element: unknown) => element
@@ -40,6 +43,26 @@ describe('Link Tests', () => {
     );
 
     expect(baseElement).toBeTruthy();
+  });
+
+  // A business's pages under its path (`/acme`, RFC 0035): a link opened in another tab went to the product's own page.
+  it('gives an address the base the site is mounted under, and navigates by the page’s own path', () => {
+    const navigate = vi.fn();
+    const { getByText } = render(
+      // The one field a link reads of the network: where the site is mounted.
+      <NetworkContext value={{ server: { basePath: '/acme' } } as NetworkContextValue}>
+        <StoreProvider value={{ ...storeValue, navigation: { ...navigation, navigate } }}>
+          <ElementContext value={skipHocEntry()}>
+            <Link mode="internal" href="/book" content="Book" />
+          </ElementContext>
+        </StoreProvider>
+      </NetworkContext>
+    );
+
+    const link = getByText('Book');
+    expect(link.getAttribute('href')).toBe('/acme/book');
+    fireEvent.click(link);
+    expect(navigate).toHaveBeenCalledWith('/book');
   });
 
   it('draws its own words, before or after what it holds', () => {

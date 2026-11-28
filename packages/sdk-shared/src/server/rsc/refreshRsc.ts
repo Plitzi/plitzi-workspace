@@ -3,6 +3,7 @@ import { getPaths, matchRoutePath } from '../../navigation';
 import { collectServerElements, hasServerElements, rscFailureOf } from '../../schema/serverElements';
 // The recorder itself rather than the barrel, which also exports a React hook this module has no business loading.
 import { recordRenderActionRuns } from '../../store/actionRuns/actionRunsRecorder';
+import { withoutTenantBase } from '../../tenants/pagePath';
 
 import type { ActionRunSummary, CommonState, Schema } from '../../types';
 import type { PathOf, StoreApi } from '@plitzi/nexus';
@@ -51,7 +52,7 @@ export const rscDataPath = (id: string) => `rsc.data.${id}` as PathOf<CommonStat
 
 /** Where the visitor is, spelled the way the server reads it back. */
 export const currentRscLocation = (): string =>
-  typeof window === 'undefined' ? '' : `${window.location.pathname}${window.location.search}`;
+  typeof window === 'undefined' ? '' : withoutTenantBase(`${window.location.pathname}${window.location.search}`);
 
 /** The key a whole-payload request is asked for under, among the element ids a partial one names. */
 const WHOLE = '*';
