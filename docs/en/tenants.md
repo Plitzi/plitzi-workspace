@@ -125,6 +125,10 @@ linter says when it does not (`db-query-without-tenant`).
 | Self-hosted           | its own `TenantDirectory` + `ActionTenantStore`, or `createFileTenants` | its own account adapters          |
 | A project (`plitzi serve`) | `state/tenants.json` (`createFileTenants`)             | the project's `auth`                         |
 
+On Plitzi a space moves between the two from Settings: its writes wait while every tenant, role, invitation and
+account is copied as it is — a tenant's id (a UUID the platform makes, which its runs keep their data under), its
+version, its people's sessions, every sealed value — then it reads the new store, and the old one is emptied.
+
 **`createFileTenants({ file, contract, tenancy?, sealing?, log? })`** (`@plitzi/sdk-server/spaces`) keeps a
 deployment's tenants in one JSON file: `directory` for `createSpaceAdapters({ tenants })`, `store` for
 `lookups.tenants`, and `access` for `createServer({ access })` — who of a tenant's people holds what. A brand's
