@@ -1,3 +1,4 @@
+import { tenantPathStage } from '@plitzi/sdk-kernel/deployment';
 import { crossSiteWritesStage } from '@plitzi/sdk-kernel/http';
 import { healthStage } from '@plitzi/sdk-kernel/http';
 import { createMiddlewaresStage } from '@plitzi/sdk-kernel/http';
@@ -48,6 +49,9 @@ export const buildPagePipeline = (
     fontAssetsStage,
     googleFontsStage,
     imagesStage,
+    // A tenant named by its path is taken off the request here: the files above are the host's, everything below is
+    // the tenant's — its sign-in, its actions, its pages.
+    tenantPathStage,
     ...authRoutesStages,
     configStaticStage,
     sdkAssetsStage

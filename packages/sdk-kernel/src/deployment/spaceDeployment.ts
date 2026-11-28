@@ -16,7 +16,9 @@ export const spaceDeploymentMiddleware = (
   config: Pick<ServerBaseConfig, 'frameOptions' | 'hsts'>
 ): SSRMiddleware => {
   return async (req, res, next) => {
-    const deployment = await adapters.getSpaceDeployment(req);
+    // Resolved already when a stage needed it first — `tenantPathStage`, which then took the tenant's path off the
+    // request, so resolving again from what is left would lose the tenant.
+    const deployment = req.ctx.spaceDeployment ?? (await adapters.getSpaceDeployment(req));
     req.ctx.spaceDeployment = deployment;
 
     const { spaceId, error, frameAncestors, security } = deployment;

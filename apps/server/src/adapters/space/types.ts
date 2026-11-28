@@ -1,3 +1,4 @@
+import type { TenantHint } from './tenants';
 import type { SSRCredential, SSRDeploymentSecurity, SSRRequest, SSRTemplateProps } from '@plitzi/sdk-kernel/types';
 import type { Environment, PluginSource } from '@plitzi/sdk-shared';
 
@@ -37,6 +38,11 @@ export interface SpaceResolution {
   /** What the space's flags are at, when they change apart from its revisions — see `SSRSpaceDeployment.flagsVersion`.
    *  Usually set by `decorate`, which runs on every request: a cached resolution would hold a stale one. */
   flagsVersion?: string;
+  /**
+   * The tenant the HOST named — its own domain, a sub-domain — for a space that serves many (RFC 0035). Only a hint:
+   * the tenant is read after, through the deployment's directory, the same way however it was named.
+   */
+  tenantHint?: TenantHint;
 }
 
 /** A resolver that has decided this request gets nothing, and that no later resolver should be asked. */

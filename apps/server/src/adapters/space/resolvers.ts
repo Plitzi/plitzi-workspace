@@ -1,6 +1,8 @@
-import { refuse } from './types';
+import { TENANT_SLUG } from '@plitzi/sdk-shared/tenants';
 
-import type { SpaceResolution, SpaceResolver } from './types';
+import { isRefusal, refuse } from './types';
+
+import type { SpaceRefusal, SpaceResolution, SpaceResolver } from './types';
 import type { Grant, GrantOptions, GrantResult } from '@plitzi/sdk-kernel/identity';
 import type { SSRCredential, SSRDeploymentSecurity, SSRRequest } from '@plitzi/sdk-kernel/types';
 import type { Environment } from '@plitzi/sdk-shared';
@@ -29,6 +31,25 @@ export interface DeploymentRow {
   security?: SSRDeploymentSecurity;
 }
 
+/** A row a resolver found, as the resolution it makes: refused when its domain is not proven. */
+const resolutionOf = (row: DeploymentRow): SpaceResolution | SpaceRefusal => {
+  if (row.verified === false) {
+    return refuse(404, 'Domain not verified');
+  }
+
+  const { spaceId, environment, credential, security } = row;
+
+  return {
+    spaceId,
+    ...(environment ? { environment } : {}),
+    // A null revision means "the live one", which is what 0 says here. They arrive as different values from a
+    // nullable column and mean the same thing.
+    revision: row.revision ?? 0,
+    ...(credential ? { credentials: [credential] } : {}),
+    ...(security ? { security } : {})
+  };
+};
+
 /**
  * The ordinary case: a custom domain someone pointed at this server, resolved through a row that says it was
  * verified. Returns nothing when the domain is unknown, so a later resolver still gets a turn.
@@ -36,25 +57,55 @@ export interface DeploymentRow {
 export const verifiedDomain = (find: (domain: string) => Promise<DeploymentRow | undefined>): SpaceResolver => {
   return async (req: SSRRequest) => {
     const row = await find(req.hostname);
+
+    return row ? resolutionOf(row) : undefined;
+  };
+};
+
+/**
+ * A tenant's own domain (`acme.example`), in a space that serves many businesses: the row says which space and which
+ * tenant, and whether the domain is proven. The tenant is read after, as for any address.
+ */
+export const tenantDomain = (
+  find: (domain: string) => Promise<(DeploymentRow & { tenantSlug: string }) | undefined>
+): SpaceResolver => {
+  return async (req: SSRRequest) => {
+    const row = await find(req.hostname);
     if (!row) {
       return undefined;
     }
 
-    if (row.verified === false) {
-      return refuse(404, 'Domain not verified');
+    const resolution = resolutionOf(row);
+
+    return isRefusal(resolution)
+      ? resolution
+      : { ...resolution, tenantHint: { slug: row.tenantSlug, addressedBy: 'domain' } };
+  };
+};
+
+/**
+ * A product's own wildcard (`*.app.example`): `acme.app.example` is the tenant `acme` of the space that proved the
+ * wildcard. One label below it, never more — `a.b.app.example` names nothing, or anybody could mint an address.
+ */
+export const tenantWildcard = (find: (wildcard: string) => Promise<DeploymentRow | undefined>): SpaceResolver => {
+  return async (req: SSRRequest) => {
+    const dot = req.hostname.indexOf('.');
+    const label = dot > 0 ? req.hostname.slice(0, dot) : '';
+    const parent = req.hostname.slice(dot + 1);
+    if (!TENANT_SLUG.test(label) || !parent.includes('.')) {
+      return undefined;
     }
 
-    const { spaceId, environment, credential, security } = row;
+    const row = await find(`*.${parent}`);
+    if (!row) {
+      return undefined;
+    }
 
-    return {
-      spaceId,
-      ...(environment ? { environment } : {}),
-      // A null revision means "the live one", which is what 0 says here. They arrive as different values from a
-      // nullable column and mean the same thing.
-      revision: row.revision ?? 0,
-      ...(credential ? { credentials: [credential] } : {}),
-      ...(security ? { security } : {})
-    };
+    const resolution = resolutionOf(row);
+
+    return isRefusal(resolution)
+      ? resolution
+      : { ...resolution, tenantHint: { slug: label, addressedBy: 'subdomain' } };
   };
 };
 
@@ -100,14 +151,25 @@ export const wildcardSubdomain = ({ suffix, find }: WildcardSubdomainOptions): S
       return undefined;
     }
 
-    const space = await find(slug);
+    // `<tenant>--<space>`: a tenant of a space that serves many, one label, so the wildcard's certificate covers it. A
+    // slug never holds `--`; a space whose own slug does is still found by the whole label.
+    const separator = slug.indexOf('--');
+    const tenantSlug = separator > 0 ? slug.slice(0, separator) : undefined;
+    const tenantSpace =
+      tenantSlug !== undefined && TENANT_SLUG.test(tenantSlug) ? await find(slug.slice(separator + 2)) : undefined;
+    const space = tenantSpace ?? (await find(slug));
     if (!space) {
       return undefined;
     }
 
     const { credential, ...found } = space;
 
-    return { ...found, revision: 0, ...(credential ? { credentials: [credential] } : {}) };
+    return {
+      ...found,
+      revision: 0,
+      ...(credential ? { credentials: [credential] } : {}),
+      ...(tenantSpace && tenantSlug !== undefined ? { tenantHint: { slug: tenantSlug, addressedBy: 'subdomain' } } : {})
+    };
   };
 };
 

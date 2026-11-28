@@ -1,5 +1,6 @@
 /**
- * Which space a request is for — its domain, a free sub-domain, a credential, an authoring preview — and the cache that
+ * Which space a request is for — its domain, a free sub-domain, a credential, an authoring preview — and, in a space
+ * that serves many businesses, which of them (`tenants`, RFC 0035); and the cache that
  * keeps the answer: the resolution a page server renders with, apart from the renderer. A process that serves no pages
  * (a worker, an API) resolves spaces through this and loads nothing of React or the SDK.
  */
@@ -15,6 +16,8 @@ export {
   refuse,
   renderGrant,
   snapshotPreview,
+  tenantDomain,
+  tenantWildcard,
   verifiedDomain,
   wildcardSubdomain
 } from './adapters/space';
@@ -30,5 +33,9 @@ export type {
   SpaceRefusal,
   SpaceResolution,
   SpaceResolver,
+  Tenancy,
+  TenantDirectory,
+  TenantHint,
+  TenantRecord,
   WildcardSubdomainOptions
 } from './adapters/space';

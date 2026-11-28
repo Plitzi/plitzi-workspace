@@ -35,6 +35,7 @@ import type {
 import type { ActivityReader, SpaceActivityPage, SpaceActivityQuery } from '@plitzi/sdk-shared/activity';
 import type { FlagOverrides } from '@plitzi/sdk-shared/flags';
 import type { TSpaceEntitlements } from '@plitzi/sdk-shared/network';
+import type { TenantAddressing } from '@plitzi/sdk-shared/tenants';
 
 /**
  * A domain's own security, where its owner chose it.
@@ -53,7 +54,29 @@ export type SSRDeploymentSecurity = {
   frameAncestors?: string[];
 };
 
+/**
+ * The tenant a request resolved to, in a space that serves many businesses (RFC 0035): named by where the request
+ * arrived — a domain, a sub-domain, a path — and never by anything it carries. `brand` is as stored; the page reads it
+ * against the space's contract (`brandOf`), which only the document holds.
+ */
+export type SSRTenant = {
+  id: string;
+  slug: string;
+  name: string;
+  /** Changes whenever the tenant does: part of every cache key a render is kept under, as `flagsVersion` is. */
+  version: string;
+  brand: Record<string, unknown>;
+  addressedBy: TenantAddressing;
+  /**
+   * The path the tenant was named by (`/acme`), when it was a path: taken off the request before any route reads it,
+   * and put back in front of every link and every request the page makes.
+   */
+  basePath?: string;
+};
+
 export type SSRSpaceDeployment = {
+  /** The tenant the request named, in a space that serves many — absent everywhere else. */
+  tenant?: SSRTenant;
   /** Who may put this space in an iframe, as CSP `frame-ancestors` sources (e.g. `'self'`, `https://acme.com`,
    *  or `*`). Resolved per space by the consumer, because only it knows the domains that space declares — a
    *  published space must not be framable from a site its owner never allowed. Omitted → the server's own

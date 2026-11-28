@@ -9,7 +9,8 @@ export type {
   SSRPageAdapters,
   SSRRscContext,
   SSRScriptPolicyReport,
-  SSRSpaceDeployment
+  SSRSpaceDeployment,
+  SSRTenant
 } from './adapters';
 export type { SSRCompressionConfig, SSRHealthConfig, SSROutboundConfig, ServerBaseConfig } from './config';
 export type {

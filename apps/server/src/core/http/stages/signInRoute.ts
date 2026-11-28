@@ -133,7 +133,9 @@ export const signInStage: Stage<SSRContext> = async ctx => {
   const redirectUri = `${origin}${callbackPath}`;
 
   if (req.path === path) {
-    const deployment = await getSpaceDeployment(req);
+    // Resolved already when the tenant's path was taken off the request (`tenantPathStage`): resolved again from what
+    // is left, a tenant named by its path would be lost.
+    const deployment = req.ctx.spaceDeployment ?? (await getSpaceDeployment(req));
     if (typeof deployment.spaceId !== 'number') {
       res.setStatus(404);
       res.end();

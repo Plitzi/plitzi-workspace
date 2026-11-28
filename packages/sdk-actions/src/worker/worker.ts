@@ -1,3 +1,4 @@
+import { tenantPathStage } from '@plitzi/sdk-kernel/deployment';
 import {
   createHttpServer,
   createMiddlewaresStage,
@@ -103,6 +104,8 @@ export const createWorker = ({ identity, render, forward, ...config }: WorkerCon
   const stages: Stage<DeployedContext>[] = [
     healthStage,
     statsStage,
+    // A tenant named by its path (`/acme/_action`) is taken off the request before any route of the engine reads it.
+    tenantPathStage,
     // A page server's server elements: the space and the visitor are said in the ask, so before the deployment's stage.
     ...(render && engine.resolveElement ? [createRenderStage(engine.resolveElement, render.secret)] : []),
     // The pages that call the actions from another origin (`action.origin`), answered with their own and credentials.

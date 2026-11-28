@@ -32,7 +32,7 @@ what the resolution put there.
 | Who | Example | What they are to the platform |
 | --- | --- | --- |
 | A's team | builds the product | Plitzi users: they edit the space in the builder |
-| A tenant's people | the owner of "Lola Nails" | **The space's own accounts**, holding a role in that tenant: they sign in on the product and manage their business from its pages |
+| A tenant's people | the owner of client A | **The space's own accounts**, holding a role in that tenant: they sign in on the product and manage their business from its pages |
 | A tenant's customers | someone booking a manicure | Visitors, signed in or not, on that tenant's pages |
 
 A tenant's people never open the builder. Their console is pages of A's product.
@@ -52,7 +52,7 @@ Every row was read in the code for this RFC.
 | A whole account system | `apps/server` `createAuth`; kernel `AccountAdapters`; `@plitzi/sdk-kernel/mysql` | Passwords, verification, reset, second factor, sessions and their renewal over an adapter — and tables with every adapter already implemented |
 | Per-space isolation of a run's stores | `sdk-actions` `engine/runtime/namespaceKv.ts` | Every kv and list key prefixed `action:<spaceId>:` at the runner, "so a deployment's own tasks inherit it too" |
 | A space's database | `sdk-actions` `tasks/db.ts` (`db.query`) | Statements against a database the space declared as a credential, values bound, templates refused in SQL |
-| Route parameters | `sdk-navigation` (`/:lang/blog/:slug`) | A tenant addressed by path (`/lola`) needs no DNS |
+| Route parameters | `sdk-navigation` (`/:lang/blog/:slug`) | A tenant addressed by path (`/acme`) needs no DNS |
 | What the platform keeps | RFC 0008 (collections removed); customer-owned storage | Plitzi keeps a space's configuration and operational state, not its content: content comes through connectors, files live in the customer's buckets |
 
 What does not exist: a tenant, a way to brand per request, roles held in one part of a space, accounts that belong to
@@ -64,30 +64,32 @@ A tenant is **who the space serves**: a slug, a name, a status, its addresses an
 mechanism's (`@plitzi/sdk-shared`'s types, `apps/server`'s rules); **where tenants are kept is a store**, chosen per
 deployment and, on Plitzi, per space (§7).
 
-A space turns tenants on by declaring them, published and exported with it like `visitorRoles`:
+A space declares **the contract** — what a tenant may brand and the roles its people hold — published and exported
+with it like `visitorRoles`:
 
 ```ts
 settings.tenants = {
-  // Where a request names its tenant, in order: a tenant's own verified domain (`lolanails.com`), a sub-domain
-  // (`lola--turnero.plitzi.app`, or `lola.turnero.example` under the product's own wildcard), the route's first
-  // segment (`/lola/book`).
-  addressing: ['domain', 'subdomain', 'path'],
-  // What a request that names no tenant gets: the product's own pages (its landing, its sign-up), or a 404.
-  required: false,
   // What a tenant may brand. Each field has a type, a default, and what it drives.
   brand: {
     logo:    { type: 'image', label: 'Logo', default: '/assets/logo.svg', head: 'icon' },
-    name:    { type: 'text',  label: 'Business name', default: 'Your salon', head: 'title' },
+    name:    { type: 'text',  label: 'Business name', default: 'Your business', head: 'title' },
     primary: { type: 'color', label: 'Main colour', default: '#7c3aed', token: 'primary', scale: true },
-    accent:  { type: 'color', label: 'Accent', default: '#f59e0b', token: 'accent' },
     font:    { type: 'font',  label: 'Typeface', options: ['Inter', 'Fraunces', 'DM Sans'], token: 'font-sans' },
     // Personal data is declared so: sealed at rest, never in a log, never in a cache key (§7.3).
     phone:   { type: 'phone', label: 'Phone', pii: true }
   },
   // The roles a tenant's people hold — in their tenant, never across the space.
-  roles: { owner: ['tenantManage', 'tenantBrand', 'bookingsManage'], staff: ['bookingsManage'] }
+  roles: { owner: ['tenantManage', 'tenantBrand'], staff: ['ordersManage'] },
+  // Any signed-in account may create a tenant and become its first owner.
+  signup: true
 };
 ```
+
+**How the space serves its tenants** is the deployment's, kept beside its domains (`Tenancy`, Settings → Tenants):
+how a request may name one (`addressing`: `domain`, `subdomain`, `path`), whether a request that names none is a 404
+(`required`), and what a tenant's own addresses serve (`serves`: an environment and a revision — the platform's free
+sub-domain serves the draft, which is not where a business's address goes). In the document they would be a second
+source of truth for something the resolution reads before the document is ever loaded.
 
 The contract is the space's; the values are each tenant's. A new field takes its default for every tenant; a field
 the space drops is ignored where a tenant still has it, and said in the tenant panel. A version of the product never
@@ -106,8 +108,10 @@ step runs over an adapter every deployment supplies (`tenants.resolve`), self-ho
      record on the zone, as a domain is proven), and the edge must terminate TLS for that wildcard. That last part is
      the cluster's (`plitzi-platform`: TLS ends at Cloudflare's edge) and is agreed with it; the resolution here does
      not depend on how.
-3. `path`: the route's first segment is a tenant's `slug` → that tenant; the page is matched on the rest
-   (`/lola/book` renders `/book`), and every link the page draws keeps the prefix.
+3. `path`: the route's first segment is a tenant's `slug` → that tenant. It is taken off the request before any route
+   reads it (`tenantPathStage`, in the page server and in the worker): `/acme/auth/login`, `/acme/_action` and
+   `/acme/orders` reach the sign-in routes, the actions and the page `/orders`; every link and request the page makes
+   carries the prefix back.
 4. None: `required` decides — the space's own pages, or its 404.
 
 A slug is one DNS label (`[a-z0-9-]`, no `--`, not a route the space already has), so the same slug works in every
@@ -135,8 +139,8 @@ What the contract declares reaches a page three ways, all from the one resolutio
   still fails AA is refused when it is saved, naming the contrast, not drawn illegible.
 - **The head:** a field with `head` is the page's icon, title or social image unless the page sets its own.
 
-Light and dark: a colour field may take both (`{ light, dark }`), as tokens already do; given one, the other is
-derived from it.
+Light and dark: a brand colour is one value for both schemes in this round; a field taking `{ light, dark }` is left
+open.
 
 ## 7. The space's own accounts, and where everything is kept
 
@@ -204,8 +208,8 @@ What a product keeps of its own — a booking's name and phone in kv — is seal
 
 `space_visitor` gains `tenant_id` (nullable: a space-wide grant). On a tenant's pages, a person's permissions are those
 of the roles they hold **in that tenant** plus their space-wide ones — the roles of `settings.tenants.roles` and of
-`visitorRoles`. A's own staff, given a space-wide role, may act on every tenant; an owner of Lola Nails is nobody at
-Barbería del Puerto.
+`visitorRoles`. A's own staff, given a space-wide role, may act on every tenant; an owner of client A is nobody at
+client B.
 
 ### 8.2 Tasks
 

@@ -1,8 +1,10 @@
 import { frameAncestors as mergeFrameAncestors } from '@plitzi/sdk-kernel/identity';
 
 import { presentsCredential } from './resolvers';
+import { createTenantStep } from './tenants';
 import { isRefusal } from './types';
 
+import type { TenantDirectory } from './tenants';
 import type { SpaceCache, SpaceRefusal, SpaceResolution, SpaceResolver } from './types';
 import type { SSRPageAdapters, SSRRequest, SSRSpaceDeployment } from '@plitzi/sdk-kernel/types';
 
@@ -47,6 +49,11 @@ export interface SpaceAdaptersConfig {
    * per-tenant theme. Runs on every resolution, after everything above.
    */
   decorate?: (resolution: SpaceResolution, req: SSRRequest) => Promise<Partial<SpaceResolution>>;
+  /**
+   * Where the deployment's tenants are, for spaces that serve many businesses (RFC 0035): a request's tenant is read
+   * after its space, on every request — by the hint a resolver read off the host, else by the route's first segment.
+   */
+  tenants?: TenantDirectory;
   /** What an unresolved request gets. Default `404 Space not found`. */
   notFound?: { code: number; message: string };
   /** Reported, never thrown: a resolution that fails is one bad request, not a dead server. */
@@ -89,8 +96,11 @@ export const createSpaceAdapters = (config: SpaceAdaptersConfig) => {
     frameAncestors,
     decorate,
     notFound = { code: 404, message: 'Space not found' },
-    onError
+    onError,
+    tenants
   } = config;
+
+  const tenantStep = tenants ? createTenantStep({ directory: tenants, cache, ttlSeconds, onError }) : undefined;
 
   const readCache = async <T>(key: string): Promise<T | undefined> => {
     if (!cache) {
@@ -147,12 +157,21 @@ export const createSpaceAdapters = (config: SpaceAdaptersConfig) => {
 
   /** Everything that is true of a resolution regardless of which resolver produced it. */
   const complete = async (resolution: SpaceResolution, req: SSRRequest): Promise<SSRSpaceDeployment> => {
-    const decorated = decorate ? { ...resolution, ...(await decorate(resolution, req)) } : resolution;
+    const tenancy = tenantStep ? await tenantStep.step(resolution, req) : {};
+    if ('refuse' in tenancy) {
+      return { error: tenancy.refuse };
+    }
+
+    const { tenantHint: _hint, ...resolved } = resolution;
+    // A tenant's own address serves what the space says its tenants are served from, not what the address would.
+    const served = { ...resolved, ...(tenancy.serves ?? {}) };
+    const decorated = decorate ? { ...served, ...(await decorate(served, req)) } : served;
 
     return {
       environment: 'main',
       revision: 0,
       ...decorated,
+      ...(tenancy.tenant ? { tenant: tenancy.tenant } : {}),
       ...(frameAncestors
         ? { frameAncestors: mergeFrameAncestors(await domainsOf(decorated.spaceId), frameAncestors.floor ?? []) }
         : {})
@@ -220,6 +239,14 @@ export const createSpaceAdapters = (config: SpaceAdaptersConfig) => {
       },
       domains: async (spaceId: number): Promise<void> => {
         await cache?.delete(`${DOMAINS_PREFIX}${spaceId}`);
+      },
+      /** How the space serves tenants changed — its addressing, whether one is required, what its addresses serve. */
+      tenancy: async (spaceId: number): Promise<void> => {
+        await tenantStep?.invalidate.tenancy(spaceId);
+      },
+      /** A tenant changed — its name, its brand, its status — or a slug came to name one or stopped naming one. */
+      tenant: async (spaceId: number, slug: string): Promise<void> => {
+        await tenantStep?.invalidate.tenant(spaceId, slug);
       }
     }
   };
@@ -232,6 +259,8 @@ export {
   fixedSpace,
   presentsCredential,
   renderGrant,
+  tenantDomain,
+  tenantWildcard,
   verifiedDomain,
   wildcardSubdomain
 } from './resolvers';
@@ -240,4 +269,5 @@ export { parsePreviewLabel, PREVIEW_KEY_LENGTH, previewLabel, snapshotPreview } 
 
 export type { AuthoringPreviewOptions, DeploymentRow, RenderGrantOptions, WildcardSubdomainOptions } from './resolvers';
 export type { SpaceCache, SpaceRefusal, SpaceResolution, SpaceResolver } from './types';
+export type { Tenancy, TenantDirectory, TenantHint, TenantRecord } from './tenants';
 export type { PreviewAddress, SnapshotPreviewOptions } from './snapshotPreview';

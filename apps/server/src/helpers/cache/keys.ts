@@ -14,12 +14,25 @@ type CacheKeyRequest = {
   hostname: string;
   path: string;
   search: string;
-  ctx?: { spaceDeployment?: { flagsVersion?: string; draftVersion?: string }; audienceKey?: string };
+  ctx?: {
+    spaceDeployment?: { flagsVersion?: string; draftVersion?: string; tenant?: { id: string; version: string } };
+    audienceKey?: string;
+  };
 };
 
 const flagsVersionOf = (req: CacheKeyRequest): string => req.ctx?.spaceDeployment?.flagsVersion ?? '';
 
 const draftVersionOf = (req: CacheKeyRequest): string => req.ctx?.spaceDeployment?.draftVersion ?? '';
+
+/**
+ * The tenant a request resolved to, and what it is at: two tenants' pages are two pages on one path (`/acme/` is `/`
+ * once its path is taken off), and a tenant that changed its brand is a new key — nothing to invalidate.
+ */
+const tenantOf = (req: CacheKeyRequest): string => {
+  const tenant = req.ctx?.spaceDeployment?.tenant;
+
+  return tenant ? `${tenant.id}@${tenant.version}` : '';
+};
 
 /** The fields of an HTML key, in the order they are joined. */
 const HTML_KEY_FIELDS = [
@@ -29,6 +42,7 @@ const HTML_KEY_FIELDS = [
   'revision',
   'flags',
   'draft',
+  'tenant',
   'theme',
   'scheme',
   'painted',
@@ -102,6 +116,7 @@ export const buildHtmlCacheKey = (
     revision: String(revision),
     flags: flagsVersionOf(req),
     draft: draftVersionOf(req),
+    tenant: tenantOf(req),
     theme: themeFromCookies(req.headers.cookie) ?? '',
     // What a `system` theme was drawn as (`theme.resolved`): only a visitor who chose a theme is drawn the same whatever
     // their machine says.
@@ -205,6 +220,7 @@ const RSC_KEY_FIELDS = [
   'environment',
   'revision',
   'flags',
+  'tenant',
   'rollout',
   'user',
   'ids',
@@ -233,6 +249,7 @@ export const buildRscCacheKey = (
     environment,
     revision: String(revision),
     flags: flagsVersionOf(req),
+    tenant: tenantOf(req),
     rollout: readCookie(req.headers.cookie, rolloutCookieName(requestAuthority(req))) ?? '',
     user: userId === undefined ? 'anon' : String(userId),
     ids: idsParam ?? '',
