@@ -94,6 +94,7 @@
         "id": "logo",
         "attributes": {
           "src": "https://cdn.plitzi.com/resources/img/favicon.svg",
+          "fallbackSrc": "",
           "alt": "Plitzi",
           "decorative": false,
           "fetchPriority": "auto",
@@ -2297,7 +2298,7 @@
         "link-5"
       ],
       "saves": 15,
-      "message": "5 links of 5 elements share one structure (\"link-1\", \"link-2\", \"link-3\" and 2 more) and differ only in what they say. Make it a component — `components: [{ id, props, root }]` — and place it with `component(id, { props })`: one tree to read and edit, and every copy changes with it. What a copy says or does differently is a prop: an attribute reads `{{ props.title }}`, and so does a flow's step; what it reads from the page is a prop the instance binds (`component(id, { bind: [{ to: prop, source }] })`). Counted from 3 copies of 4 elements or more (2 of 8 or more); a helper called once a copy still writes each into the document. Alike on purpose: `quiet: ['repeated-shape']` on them, with a comment saying why.",
+      "message": "5 links of 5 elements share one structure (\"link-1\", \"link-2\", \"link-3\" and 2 more) and differ only in what they say. Make it a component — `components: [{ id, props, root }]` — and place it with `component(id, { props })`: one tree to read and edit, and every copy changes with it. What a copy says or does differently is a prop: an attribute reads `{{ props.title }}`, and so does a flow's step; what it reads from the page is a prop the instance binds (`component(id, { bind: [{ to: prop, source }] })`). Counted from 3 copies of 4 elements or more (2 of 8 or more); a helper called once a copy still writes each into the document. Alike on purpose: `quiet: ['repeated-shape']` on them — or once, on the row copies side by side sit in — with a comment saying why.",
       "at": "space.ts:36"
     }
   ]

@@ -132,7 +132,11 @@ const widgetOperations = [
 //
 // Raised to 84.2k for plitzi_releases, plitzi_publish and plitzi_rollback: what each domain serves, a
 // publish and a rollback, which an agent could not do over the MCP before. Measured at 83.7k.
-const TOOLS_BUDGET_BYTES = 84_200;
+//
+// Raised to 85.1k for a space's visitor roles and its tenants (`patchSettings`' `visitorRoles` and `tenants`, RFC
+// 0035): what a space serving many businesses declares, which an agent could not write over the MCP before.
+// Measured at 84.6k.
+const TOOLS_BUDGET_BYTES = 85_100;
 
 // Close to the real size (~1.67 MB) on purpose: the page travels inline on every read, so growth must be
 // deliberate. What is left is mostly the SDK runtime and its stylesheet.
