@@ -197,6 +197,11 @@ export type FunctionContext = {
   callerId: string;
   user?: FunctionUser;
   /**
+   * In a space that serves many businesses, the one this run is for — named by where the request arrived (RFC 0035).
+   * `kv` and the realtime topics are already that tenant's; a statement to the space's own database binds `tenant.id`.
+   */
+  tenant?: { id: string; slug: string };
+  /**
    * The space's own key/value store: `get`, `set`, `swap`, `increment`, lists — and `change`, to read, change and write
    * a value back without undoing a writer that got there first.
    */

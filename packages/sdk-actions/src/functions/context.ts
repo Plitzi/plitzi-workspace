@@ -149,6 +149,8 @@ export const functionContextFor = (
     trigger: ctx.trigger,
     callerId: ctx.callerId,
     ...(ctx.user ? { user: userOf(ctx.user) } : {}),
+    // The tenant the run is for: `ctx.kv` and the realtime topics are its already; this is for the code's own reads.
+    ...(ctx.tenant ? { tenant: ctx.tenant } : {}),
     fetch: functionFetch(ctx, hosts, scope),
     log: (...values: unknown[]) => ctx.log(lineOf(values)),
     emit: ctx.emit,

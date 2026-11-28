@@ -22,6 +22,7 @@ import type {
   InteractionCallbackParam,
   InteractionNode,
   InteractionNodeStatus,
+  RunTenant,
   RunUser,
   Schema,
   SpaceRevision
@@ -164,6 +165,8 @@ export type ActionTaskContext = {
   trigger: ActionTriggerType;
   /** Who is asking, as the session named them — or, for a job's slice, who started it. Never the session itself. */
   user?: RunUser;
+  /** The tenant the run is for (`ActionRunRequest.tenant`): what `kv` and the realtime topics are already scoped to. */
+  tenant?: RunTenant;
   /**
    * Who is asking, as the transport identified them: `user:<id>` for a session, `ip:<address>` for everyone else,
    * and `render` or `schedule` for the runs no visitor started.
@@ -421,6 +424,11 @@ export type ActionRunRequest = {
   trigger: ActionTriggerType;
   /** Who asks: the session's person — or, for a call kept in the queue, who made it, as the session said then. */
   user?: RunUser;
+  /**
+   * The tenant the run is for, in a space that serves many: its kv, lists, realtime topics and jobs are that tenant's.
+   * Set by what started the run, from where the request arrived (`req.ctx.spaceDeployment.tenant`) — never from input.
+   */
+  tenant?: RunTenant;
   /** Who is asking. Stated by whatever started the run — see {@link ActionTaskContext.callerId}. */
   callerId: string;
   /** The public origin of the request that started it — see {@link ActionTaskContext.origin}. */

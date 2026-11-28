@@ -458,6 +458,8 @@ export const createJobWorker = ({
         ...(call?.user ? { user: call.user } : {}),
         ...(call?.origin ? { origin: call.origin } : {}),
         ...(call?.at ? { at: call.at } : {}),
+        // In the tenant it was kept or set from, as the run that started it was.
+        ...(target.tenant ? { tenant: target.tenant } : {}),
         runId: run.runId,
         signal: run.controller.signal
       });

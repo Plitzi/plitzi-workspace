@@ -163,6 +163,12 @@ export const ELEMENT_CODES = {
     means: 'an `apiContainer` that asks nothing',
     fix: 'a `query` (or `action`, `connector`, `resource`)'
   },
+  'db-query-without-tenant': {
+    kind: 'warned',
+    means:
+      'a `db.query` step, in a space that serves many businesses, whose parameters bind no tenant — it reads and writes every tenant’s rows',
+    fix: 'bind `{{ tenant.id }}` in its parameters and filter the statement on it'
+  },
   'action-output-path': {
     kind: 'warned',
     means:

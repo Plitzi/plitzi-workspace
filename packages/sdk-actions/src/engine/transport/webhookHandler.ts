@@ -6,6 +6,7 @@ import { verifySignature } from './verifySignature';
 import { ActionRunError } from '../runtime/errors';
 import { precheckRun } from '../runtime/precheck';
 import { reportReject } from '../runtime/report';
+import { runTenantOf } from '../runtime/tenant';
 import { findTriggerNode, triggerParams } from '../runtime/triggers';
 
 import type { EngineServerConfig } from '../../types';
@@ -67,6 +68,7 @@ const resolveSecret = async (
 export const handleActionWebhook = async (deps: ActionWebhookDeps): Promise<void> => {
   const { req, res, config, module, signal, actionId, callerId, lineage } = deps;
   const { environment = 'main', spaceId, revision = 0 } = req.ctx.spaceDeployment ?? {};
+  const tenantOf = runTenantOf(req);
   if (typeof spaceId !== 'number') {
     // Not reported: with no space there is nobody whose feed this belongs in, and a request that named no
     // deployment never addressed an action in the first place.
@@ -239,6 +241,8 @@ export const handleActionWebhook = async (deps: ActionWebhookDeps): Promise<void
       spaceId,
       environment,
       trigger: 'webhook',
+      // A webhook to a tenant's address runs in that tenant.
+      ...(tenantOf ? { tenant: tenantOf } : {}),
       callerId,
       runId: run.runId,
       lineage,

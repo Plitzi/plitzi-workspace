@@ -230,6 +230,7 @@ The space renders, and renders something you probably did not mean. Fix every on
 | `controls-no-anchor` | a button's `controls` naming no anchor — `aria-controls` points at nothing | an `anchor` on the element it shows and hides, and `controls` naming it |
 | `countdown-units` | a `countdown` whose `smallest` unit is larger than its `largest` — it says the `largest` alone | `largest` the larger: `largest: 'days', smallest: 'minutes'` |
 | `countdown-without-end` | a `countdown` with no `to` and no `timeWindow` around it with an `endsAt` — it shows zeros | `to: '2026-12-01T09:00:00Z'`, or the countdown inside the `timeWindow` whose end it counts to |
+| `db-query-without-tenant` | a `db.query` step, in a space that serves many businesses, whose parameters bind no tenant — it reads and writes every tenant’s rows | bind `{{ tenant.id }}` in its parameters and filter the statement on it |
 | `default-content-beside-children` | a button printing its default "Button" beside its children | `content: ''` |
 | `disclosure-summary-unnamed` | a `disclosureSummary` with nothing in it — a screen reader announces a control with no name | a text or a heading inside it: what opening it shows |
 | `dropdown-without-control` | a dropdown opened from a box or an icon — no keyboard opens it | a `button` as what opens it (`title` if it is only an icon) |

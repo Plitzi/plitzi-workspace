@@ -103,7 +103,7 @@ export const admit = async (
   jobs?: JobLookup,
   admitSpace?: (spaceId: number) => Promise<string | undefined>
 ): Promise<Admission> => {
-  const { environment = 'main', spaceId, revision } = req.ctx.spaceDeployment ?? {};
+  const { environment = 'main', spaceId, revision, tenant } = req.ctx.spaceDeployment ?? {};
   if (typeof spaceId !== 'number') {
     return { ok: false, answer: { status: 404, error: 'No space is served here', reason: 'not_found' } };
   }
@@ -122,7 +122,8 @@ export const admit = async (
   const accepted = new Map<string, ChannelDeclaration>();
   const granted = new Map<string, string>();
   const refused: RealtimeRefusal[] = [];
-  const space: RealtimeSpace = { spaceId, environment };
+  // The tenant the page was asked for, as its address named it: its topics are that tenant's.
+  const space: RealtimeSpace = { spaceId, environment, ...(tenant ? { tenant: tenant.id } : {}) };
   for (const topic of requested) {
     // A job's topic is the platform's, opened by the job itself: who started it, and who its `watch` lets in.
     const jobId = jobOfTopic(topic);

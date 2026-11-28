@@ -1,6 +1,8 @@
 import { isRecord } from '@plitzi/sdk-shared/helpers';
 
-import type { RealtimeSpace } from './hub';
+import { realtimeScope } from './scope';
+
+import type { RealtimeSpace } from './scope';
 import type { ActionKvAdapter } from '../engine/types';
 import type { RealtimeSender } from '@plitzi/sdk-shared';
 
@@ -66,8 +68,7 @@ const fresh = (kept: Kept, now: number): Kept =>
  * down without a word stops counting within {@link PRESENCE_STALE_MS}, and is dropped at the next write.
  */
 export const createRealtimePresence = (store: ActionKvAdapter, now: () => number = Date.now): RealtimePresence => {
-  const key = ({ spaceId, environment }: RealtimeSpace, topic: string): string =>
-    `realtime-presence:${String(spaceId)}:${environment}:${topic}`;
+  const key = (space: RealtimeSpace, topic: string): string => `realtime-presence:${realtimeScope(space)}:${topic}`;
   const change = async (space: RealtimeSpace, topic: string, next: (kept: Kept) => Kept): Promise<void> => {
     const at = key(space, topic);
     for (let attempt = 0; attempt < ATTEMPTS; attempt += 1) {

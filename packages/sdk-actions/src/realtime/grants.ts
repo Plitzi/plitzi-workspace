@@ -1,6 +1,8 @@
 import { randomBytes } from 'node:crypto';
 
-import type { RealtimeSpace } from './hub';
+import { realtimeScope } from './scope';
+
+import type { RealtimeSpace } from './scope';
 import type { ActionKvAdapter } from '../engine/types';
 
 /** How long a grant opens its topic when the flow does not say: a day, which outlives any one visit. */
@@ -54,14 +56,13 @@ const grantSeconds = (ttlSeconds: number | undefined): number =>
  * Keyed under `realtime-grant:`, a prefix no key a flow writes can reach (theirs are `kv:action:<space>:…`).
  */
 export const createRealtimeGrants = (store: ActionKvAdapter): RealtimeGrants => {
-  const key = ({ spaceId, environment }: RealtimeSpace, grant: string): string =>
-    `realtime-grant:${String(spaceId)}:${environment}:${grant}`;
+  const key = (space: RealtimeSpace, grant: string): string => `realtime-grant:${realtimeScope(space)}:${grant}`;
   /**
    * How many times every grant of a topic was revoked at once. A grant carries the number it was issued under, so
    * raising it voids them all — the ones in use and the ones not used yet — without a list of them to walk.
    */
-  const generationKey = ({ spaceId, environment }: RealtimeSpace, topic: string): string =>
-    `realtime-grant-generation:${String(spaceId)}:${environment}:${topic}`;
+  const generationKey = (space: RealtimeSpace, topic: string): string =>
+    `realtime-grant-generation:${realtimeScope(space)}:${topic}`;
   const generationOf = async (space: RealtimeSpace, topic: string): Promise<number> =>
     Number(await store.get(generationKey(space, topic))) || 0;
 

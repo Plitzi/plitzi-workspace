@@ -13,7 +13,7 @@ import { createMemoryKv, KV_METHODS } from '../engine/runtime/memoryKv';
 
 import type { ChannelResolver } from './declarations';
 import type { RealtimeGrants } from './grants';
-import type { RealtimeHub } from './hub';
+import type { RealtimeHub, RealtimeSpace } from './hub';
 import type { JobLookup } from './jobs';
 import type { RealtimePresenceMember } from './presence';
 import type { ActionKvAdapter, ActionRealtime } from '../engine/types';
@@ -48,34 +48,26 @@ export type RealtimeModule = {
    * Publishes from the server — what a flow's `realtime.publish` does. Checked against the space's channels like a
    * page's publish, and sent `from: 'server'`: the one sender a page cannot be.
    */
-  publish: (
-    space: { spaceId: number; environment: string },
-    topic: string,
-    type: string,
-    data: unknown
-  ) => Promise<void>;
+  publish: (space: RealtimeSpace, topic: string, type: string, data: unknown) => Promise<void>;
   /**
    * A grant for one topic of a channel declared `grant: true` — what a flow's `realtime.grant` hands a page, once it
    * has decided the visitor may be there. Refused for a topic of any other channel: a grant it would never ask for
    * is a mistake in the flow, not a key to hand out.
    */
-  grant: (space: { spaceId: number; environment: string }, topic: string, ttlSeconds?: number) => Promise<string>;
+  grant: (space: RealtimeSpace, topic: string, ttlSeconds?: number) => Promise<string>;
   /**
    * `grant` no longer opens `topic` — or, naming none, no grant issued for it until now does: nobody who holds one gets
    * in again, and whoever is on the topic with one, on any replica, is let go of it (`$revoked`). A page kept out asks
    * the action that lets it in for a new grant, if it still may.
    */
-  revoke: (space: { spaceId: number; environment: string }, topic: string, grant?: string) => Promise<void>;
+  revoke: (space: RealtimeSpace, topic: string, grant?: string) => Promise<void>;
   /**
    * Who is on a topic of a `presence: true` channel now, on every replica — what a function's `ctx.presence` reads. A
    * topic of any other channel is refused: nobody is counted there, and an empty answer would read as an empty room.
    */
-  presence: (
-    space: { spaceId: number; environment: string },
-    topic: string
-  ) => Promise<{ count: number; members: RealtimePresenceMember[] }>;
+  presence: (space: RealtimeSpace, topic: string) => Promise<{ count: number; members: RealtimePresenceMember[] }>;
   /** Says a job of the space's functions as it is now on its topic (`$job:<id>`), kept for a page that joins later. */
-  publishJob: (space: { spaceId: number; environment: string }, jobId: string, view: FunctionJobView) => Promise<void>;
+  publishJob: (space: RealtimeSpace, jobId: string, view: FunctionJobView) => Promise<void>;
   /** Hands the realtime the way to a job, which the actions module holds: what the door of `$job:<id>` reads. */
   watchJobs: (lookup: JobLookup) => void;
   /** The way to a job, once the actions module handed it — what a subscription to `$job:<id>` is decided by. */

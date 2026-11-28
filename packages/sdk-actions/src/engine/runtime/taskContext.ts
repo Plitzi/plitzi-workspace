@@ -105,7 +105,7 @@ export type TaskContextDeps = {
  */
 export type TaskContextRequest = Pick<
   ActionRunRequest,
-  'runId' | 'spaceId' | 'environment' | 'trigger' | 'callerId' | 'at' | 'emit' | 'origin'
+  'runId' | 'spaceId' | 'environment' | 'trigger' | 'callerId' | 'at' | 'emit' | 'origin' | 'tenant'
 > & { user?: RunUser };
 
 /**
@@ -125,6 +125,12 @@ export const taskContextFor = (
   // Made once for the run, not per step: every read of one run sees one version of the data, looked up once.
   const readData = projectDataReader(config.lookups.getData, request.spaceId, request.at);
   const { getVisitor } = config.lookups;
+  // The run's realtime topics are its tenant's, where it has one: a page of another tenant never hears them.
+  const realtimeSpace = {
+    spaceId: request.spaceId,
+    environment: request.environment,
+    ...(request.tenant ? { tenant: request.tenant.id } : {})
+  };
 
   return scope => ({
     runId: request.runId,
@@ -173,7 +179,8 @@ export const taskContextFor = (
     },
     fetch: runFetch,
     ...(config.outbound ? { outbound: config.outbound } : {}),
-    kv: namespaceKv(kv, request.spaceId),
+    kv: namespaceKv(kv, request.spaceId, request.tenant?.id),
+    ...(request.tenant ? { tenant: request.tenant } : {}),
     dbDrivers: config.dbDrivers ?? [],
     email,
     emit: chunk => request.emit?.(redactor.redact(chunk)),
@@ -184,7 +191,8 @@ export const taskContextFor = (
       ? laterFor(later, {
           spaceId: request.spaceId,
           environment: request.environment,
-          ...(request.at ? { at: request.at } : {})
+          ...(request.at ? { at: request.at } : {}),
+          ...(request.tenant ? { tenant: request.tenant } : {})
         })
       : {}),
     ...(jobs
@@ -195,7 +203,8 @@ export const taskContextFor = (
                 spaceId: request.spaceId,
                 environment: request.environment,
                 ...(request.at ? { at: request.at } : {}),
-                ...(request.user ? { user: request.user } : {})
+                ...(request.user ? { user: request.user } : {}),
+                ...(request.tenant ? { tenant: request.tenant } : {})
               },
               declared
             )
@@ -203,16 +212,13 @@ export const taskContextFor = (
       : {}),
     ...(realtime
       ? {
-          publish: (topic: string, type: string, data: unknown) =>
-            realtime.publish({ spaceId: request.spaceId, environment: request.environment }, topic, type, data),
-          grant: (topic: string, ttlSeconds?: number) =>
-            realtime.grant({ spaceId: request.spaceId, environment: request.environment }, topic, ttlSeconds),
-          revoke: (topic: string, grant?: string) =>
-            realtime.revoke({ spaceId: request.spaceId, environment: request.environment }, topic, grant),
+          publish: (topic: string, type: string, data: unknown) => realtime.publish(realtimeSpace, topic, type, data),
+          grant: (topic: string, ttlSeconds?: number) => realtime.grant(realtimeSpace, topic, ttlSeconds),
+          revoke: (topic: string, grant?: string) => realtime.revoke(realtimeSpace, topic, grant),
           ...(realtime.presence
             ? {
                 presence: (topic: string) =>
-                  realtime.presence?.({ spaceId: request.spaceId, environment: request.environment }, topic) ??
+                  realtime.presence?.(realtimeSpace, topic) ??
                   Promise.reject(new Error('This server counts nobody on its channels'))
               }
             : {})

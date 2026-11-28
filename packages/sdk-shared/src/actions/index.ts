@@ -20,6 +20,8 @@ export {
 export { triggerAccess, triggerCacheMs, triggerHasStaleVerify, triggerInput, triggerVerify } from './triggerParams';
 export { actionName, actionTriggers, isActionEnabled } from './triggers';
 export { isActionDocument, validateActionDocument } from './validateDocument';
+export { tenantBindingWarnings } from './tenantBinding';
+export type { TenantBindingWarning } from './tenantBinding';
 export { isSingleEmailAddress, readSmtpCredential, SMTP_CREDENTIAL_KEYS } from './smtp';
 
 export type { AccessCaller } from './access';

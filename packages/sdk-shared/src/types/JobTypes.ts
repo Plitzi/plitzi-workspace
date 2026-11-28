@@ -46,6 +46,8 @@ export type ActionJobTarget = {
   at?: SpaceRevision;
   /** The secret the caller reads the call's answer with (`QueuedCallStatus`): the job's id alone is not enough. */
   ticket?: string;
+  /** The tenant it was started in: it runs in that tenant, as the run that started it did. */
+  tenant?: RunTenant;
 };
 
 /** A call kept in the queue, as its caller reads it: where it is, and once it ran, what it answered. */
@@ -75,7 +77,15 @@ export type FunctionJobTarget = {
   watch?: ActionAccess;
   /** The version of the space's code it was started from: every slice runs that code, whatever is published after. */
   at?: SpaceRevision;
+  /** The tenant it was started in: every slice runs in it. */
+  tenant?: RunTenant;
 };
+
+/**
+ * The tenant a run is for, in a space that serves many businesses (RFC 0035): what its stores, its realtime topics and
+ * its jobs are kept under — named by where the request that started it arrived, never by anything it carried.
+ */
+export type RunTenant = { id: string; slug: string };
 
 /** What a job runs: one of the space's actions, or one of its functions' jobs. */
 export type JobTarget = ActionJobTarget | FunctionJobTarget;

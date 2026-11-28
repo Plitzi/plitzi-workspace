@@ -8,6 +8,7 @@ import { serverInputOf } from '@plitzi/sdk-shared/schema';
 import { ActionRunError } from './errors';
 import { RenderRunFailure } from './renderFailure';
 import { createRenderShare } from './renderShare';
+import { runTenantOf } from './tenant';
 import { findTriggerNode, triggerParams } from './triggers';
 
 import type { ActionsModule } from '../module';
@@ -60,6 +61,7 @@ export const createActionResolver = (lookups: ActionLookups, module: ActionsModu
      * combination "this environment, that revision" names a snapshot nobody published.
      */
     const deployment = req.ctx.spaceDeployment;
+    const tenant = runTenantOf(req);
     const at = { environment: deployment?.environment ?? environment, revision: deployment?.revision ?? 0 };
     const { action: actionId } = element.attributes as ActionElementAttributes;
     // What it was saved with, and its bound input the page server reads — the address, the providers before it
@@ -142,6 +144,8 @@ export const createActionResolver = (lookups: ActionLookups, module: ActionsModu
           environment,
           trigger: 'render',
           user,
+          // The data a tenant's page is drawn with is that tenant's.
+          ...(tenant ? { tenant } : {}),
           callerId,
           runId: run.runId,
           at,

@@ -10,6 +10,7 @@ import { keepCall } from '../jobs/calls';
 import { ActionRunError } from '../runtime/errors';
 import { precheckRun } from '../runtime/precheck';
 import { reportReject } from '../runtime/report';
+import { runTenantOf } from '../runtime/tenant';
 import { triggerParams } from '../runtime/triggers';
 
 import type { EngineServerConfig } from '../../types';
@@ -124,6 +125,8 @@ export const handleActionCall = async (deps: ActionCallDeps): Promise<void> => {
     return;
   }
 
+  const tenant = runTenantOf(req);
+
   const body = parseBody(req.body);
   if (!body?.actionId) {
     fail(res, 'invalid_input', 'Expected { actionId, input }');
@@ -218,6 +221,7 @@ export const handleActionCall = async (deps: ActionCallDeps): Promise<void> => {
       callerId,
       ...(body.idempotencyKey ? { idempotencyKey: body.idempotencyKey } : {}),
       ...(origin ? { origin } : {}),
+      ...(tenant ? { tenant } : {}),
       at
     });
     if ('refused' in kept) {
@@ -336,6 +340,7 @@ export const handleActionCall = async (deps: ActionCallDeps): Promise<void> => {
       environment,
       trigger,
       user: req.ctx.user,
+      ...(tenant ? { tenant } : {}),
       callerId,
       ...(origin ? { origin } : {}),
       runId: run.runId,

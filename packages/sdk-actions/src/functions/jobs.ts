@@ -19,6 +19,7 @@ import type {
   Environment,
   FunctionJobManifest,
   FunctionJobView,
+  RunTenant,
   RunUser,
   SpaceRevision
 } from '@plitzi/sdk-shared';
@@ -110,7 +111,13 @@ export type JobSliceOutcome =
   | { kind: 'setAside'; why: string };
 
 /** Who and where a run of a space's code is, as `ctx.jobs` starts a job from it. */
-export type JobRunScope = { spaceId: number; environment: Environment; at?: SpaceRevision; user?: RunUser };
+export type JobRunScope = {
+  spaceId: number;
+  environment: Environment;
+  at?: SpaceRevision;
+  user?: RunUser;
+  tenant?: RunTenant;
+};
 
 export type FunctionJobsService = {
   /** `ctx.jobs` for one run of a space's code, over the jobs that code declares. */
@@ -281,7 +288,8 @@ export const createFunctionJobs = ({
             name,
             ...(run.user ? { user: run.user } : {}),
             ...(declaration.watch ? { watch: declaration.watch } : {}),
-            ...(run.at ? { at: run.at } : {})
+            ...(run.at ? { at: run.at } : {}),
+            ...(run.tenant ? { tenant: run.tenant } : {})
           },
           input,
           dueAt: (await jobs.now()).getTime(),
@@ -490,7 +498,9 @@ export const createFunctionJobs = ({
         trigger: 'call',
         callerId: user ? `user:${String(user.id)}` : 'job',
         ...(user ? { user } : {}),
-        ...(target.at ? { at: target.at } : {})
+        ...(target.at ? { at: target.at } : {}),
+        // Every slice in the tenant it was started in: its kv, its topics.
+        ...(target.tenant ? { tenant: target.tenant } : {})
       },
       stopper.signal,
       [`job:${target.name}`]

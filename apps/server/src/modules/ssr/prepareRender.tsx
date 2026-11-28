@@ -318,7 +318,7 @@ export const prepareRender = async (
       rscPath: underTenant(rscPath),
       rscData,
       actionPath: underTenant(published.actionPath),
-      realtimePath: published.realtimePath,
+      realtimePath: underTenant(published.realtimePath),
       realtimeTransport: published.realtimeTransport,
       imagePath: imagesPathOf(config)
     },

@@ -73,6 +73,38 @@ describe('kv tasks', () => {
     expect(other.output).toEqual({ value: 1 });
   });
 
+  // One space serving many businesses (RFC 0035): a run for one tenant counts its own, never another's or the space's.
+  it('keeps one tenant out of another tenant’s keys, and the flow reads which tenant it is for', async () => {
+    const module = createActionsModule({ lookups: { getAction: () => Promise.resolve(undefined) } });
+    const counted = counterAction(
+      {
+        start: node('start', { type: 'trigger', action: 'call', params: { access: 'public' }, afterNode: 'inc' }),
+        inc: node('inc', { action: 'kv.increment', afterNode: 'ret', params: { key: 'hits', amount: '1' } }),
+        ret: node('ret', {
+          action: 'flow.output',
+          params: { values: '{"value": "{{ tenant.slug }}:{{ inc.value }}"}' }
+        })
+      },
+      'text'
+    );
+    const callFor = (runId: string, tenant?: { id: string; slug: string }) =>
+      module.runAction({
+        entry: counted,
+        input: {},
+        callerId: 'ip:198.51.100.7',
+        spaceId: 1,
+        environment: 'main',
+        trigger: 'call',
+        runId,
+        ...(tenant ? { tenant } : {})
+      });
+
+    await callFor('a-1', { id: '1', slug: 'acme' });
+    expect((await callFor('a-2', { id: '1', slug: 'acme' })).output).toEqual({ value: 'acme:2' });
+    expect((await callFor('b-1', { id: '2', slug: 'globex' })).output).toEqual({ value: 'globex:1' });
+    expect((await callFor('s-1')).output).toEqual({ value: ':1' });
+  });
+
   it('reads back what it stored', async () => {
     const { call } = run(
       counterAction(

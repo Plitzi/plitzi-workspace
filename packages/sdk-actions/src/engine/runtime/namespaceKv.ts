@@ -30,8 +30,12 @@ export const prefixKv = (store: ActionKvStore, prefix: string): ActionKvStore =>
   };
 };
 
-export const namespaceKv = (store: ActionKvStore, spaceId: number): ActionKvStore =>
-  prefixKv(store, spaceScope(spaceId));
+/**
+ * A space's store — and, in a space that serves many businesses, a tenant's inside it (RFC 0035): a run for a tenant
+ * reads and writes that tenant's keys and no other's, a task or a function inheriting it without asking.
+ */
+export const namespaceKv = (store: ActionKvStore, spaceId: number, tenantId?: string): ActionKvStore =>
+  prefixKv(store, `${spaceScope(spaceId)}${tenantId === undefined ? '' : `t~${tenantId}:`}`);
 
 /**
  * Every key a space's store holds, as patterns over the adapter's keys (`createKvStore`'s `prefix`, `kv:` unless it was

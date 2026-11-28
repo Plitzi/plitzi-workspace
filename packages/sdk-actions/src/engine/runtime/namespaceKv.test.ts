@@ -51,3 +51,25 @@ describe('spaceKvPatterns', () => {
     expect(covered.sort()).toEqual(['kv:action:19:post:fox', 'kv:list:action:19:posts']);
   });
 });
+
+/** One space serving many businesses (RFC 0035): a run for one tenant never reads what a run for another wrote. */
+describe('a tenant’s store', () => {
+  it('is its own inside its space, values and lists, and one the space’s patterns still let go of', async () => {
+    const { keys, store } = memory();
+    const a = namespaceKv(store, 7, 'a');
+    const b = namespaceKv(store, 7, 'b');
+    const space = namespaceKv(store, 7);
+
+    await a.set('orders', '3');
+    await b.set('orders', '9');
+    await a.listPut('booked', { id: 'x', score: 1, value: {} });
+
+    expect(await a.get('orders')).toBe('3');
+    expect(await b.get('orders')).toBe('9');
+    expect(await space.get('orders')).toBeUndefined();
+    expect((await b.listRange('booked')).length).toBe(0);
+    for (const key of keys.keys()) {
+      expect(spaceKvPatterns(7).some(pattern => matches(pattern, key))).toBe(true);
+    }
+  });
+});

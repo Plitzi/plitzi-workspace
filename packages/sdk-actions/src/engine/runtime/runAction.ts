@@ -476,6 +476,8 @@ export const createActionRunner = (
     const scope: Record<string, unknown> = {
       input: values,
       user: projectUser(request.user),
+      // The tenant the run is for — `{{ tenant.id }}` binds a statement to it (`db.query`) — or nothing.
+      ...(request.tenant ? { tenant: request.tenant } : {}),
       // The space's feature flags as this run resolves them — read only by a flow that names them (see `flagsForRun`).
       flags: await flagsForRun(config, request),
       spaceId: request.spaceId,

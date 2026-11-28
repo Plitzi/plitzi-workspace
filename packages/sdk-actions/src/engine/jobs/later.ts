@@ -6,7 +6,7 @@ import { findTriggerNode } from '../runtime/triggers';
 
 import type { JobQueue } from '../../types';
 import type { ActionLookups } from '../types';
-import type { Environment, SpaceRevision } from '@plitzi/sdk-shared';
+import type { Environment, RunTenant, SpaceRevision } from '@plitzi/sdk-shared';
 import type { LaterAnswer, LaterRequest } from '@plitzi/sdk-shared/functions';
 
 /** A month: past it, a run set for later is a schedule, and a cron says it better. */
@@ -22,14 +22,17 @@ export type LaterDeps = {
   maxAttempts: number;
 };
 
-export type LaterScope = { spaceId: number; environment: Environment; at?: SpaceRevision };
+export type LaterScope = { spaceId: number; environment: Environment; at?: SpaceRevision; tenant?: RunTenant };
 
 /**
  * Runs of a space's actions that start in a while — a turn that runs out, a bot's move, a hold that lapses — held by the
  * same queue as its schedules: they outlive a restart where the queue does, run once across replicas, retry, and show
  * in the queue an operator reads. Every refusal says why, before anything is queued.
  */
-export const laterFor = ({ queue, lookups, maxAttempts }: LaterDeps, { spaceId, environment, at }: LaterScope) => {
+export const laterFor = (
+  { queue, lookups, maxAttempts }: LaterDeps,
+  { spaceId, environment, at, tenant }: LaterScope
+) => {
   const queueOrThrow = (): JobQueue => {
     const found = queue();
     if (!found) {
@@ -86,7 +89,8 @@ export const laterFor = ({ queue, lookups, maxAttempts }: LaterDeps, { spaceId, 
         id,
         spaceId,
         environment,
-        target: { kind: 'action', name: entry.id, trigger: 'later' },
+        // Run in the tenant it was set from, as the run that set it was.
+        target: { kind: 'action', name: entry.id, trigger: 'later', ...(tenant ? { tenant } : {}) },
         input,
         dueAt,
         maxAttempts,

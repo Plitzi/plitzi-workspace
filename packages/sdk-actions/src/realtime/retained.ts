@@ -1,6 +1,7 @@
 import { isMessage } from './message';
+import { realtimeScope } from './scope';
 
-import type { RealtimeSpace } from './hub';
+import type { RealtimeSpace } from './scope';
 import type { ActionKvAdapter } from '../engine/types';
 import type { RealtimeMessage } from '@plitzi/sdk-shared';
 
@@ -48,8 +49,7 @@ const parseKept = (raw: string | undefined): Record<string, RealtimeMessage> => 
  * written over the other. Keyed under `realtime-retained:`, which no key a flow writes can reach.
  */
 export const createRealtimeRetained = (store: ActionKvAdapter): RealtimeRetained => {
-  const key = ({ spaceId, environment }: RealtimeSpace, topic: string): string =>
-    `realtime-retained:${String(spaceId)}:${environment}:${topic}`;
+  const key = (space: RealtimeSpace, topic: string): string => `realtime-retained:${realtimeScope(space)}:${topic}`;
 
   return {
     keep: async (space, message, ttlSeconds) => {

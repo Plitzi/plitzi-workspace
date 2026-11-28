@@ -1,5 +1,6 @@
 import { runsFleetJobs } from '@plitzi/sdk-kernel/http';
 import { privateOriginsOf } from '@plitzi/sdk-kernel/outbound';
+import { TENANT_SLUG } from '@plitzi/sdk-shared/tenants';
 
 import { ACTIONS_FLEET_STORES } from '../engine/fleet';
 import { actionsModuleFor } from '../engine/moduleFor';
@@ -25,6 +26,14 @@ import type { PageEngine, RscElementResolver } from '@plitzi/sdk-kernel/engine';
  * Its stages close over what it built, so they read nothing of the server they are mounted in: the same ones answer in
  * a page server and in a worker.
  */
+
+/** `/<slug><path>`: a path the page of a tenant named by its path asks its host for. */
+const underTenantPath = (asked: string, path: string): boolean => {
+  const slug = asked.endsWith(path) ? asked.slice(1, asked.length - path.length) : '';
+
+  return slug !== '' && TENANT_SLUG.test(slug);
+};
+
 export const createPageEngine = (config: EngineServerConfig): PageEngine | undefined => {
   const problem = actionOriginProblem(config.action, 'pages');
   if (problem) {
@@ -63,7 +72,8 @@ export const createPageEngine = (config: EngineServerConfig): PageEngine | undef
       ...(realtime ? [createRealtimeStage(realtime)] : [])
     ],
     routes: actions ? [createFunctionRoutesStage(actions)] : [],
-    ...(realtime ? { upgrades: (path: string) => path === realtime.path } : {}),
+    // Its own path, or under a tenant's (`/acme/_realtime`): the tenant's path is taken off before the stage reads it.
+    ...(realtime ? { upgrades: (path: string) => path === realtime.path || underTenantPath(path, realtime.path) } : {}),
     resolveElement,
     ...(lookups?.getData ? { data: lookups.getData } : {}),
     published: {

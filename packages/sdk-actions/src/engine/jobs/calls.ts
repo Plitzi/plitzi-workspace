@@ -1,7 +1,7 @@
 import { createHash, randomUUID, timingSafeEqual } from 'node:crypto';
 
 import type { JobQueue } from '../../types/jobs';
-import type { Environment, Job, QueuedCallStatus, RunUser, SpaceRevision } from '@plitzi/sdk-shared';
+import type { Environment, Job, QueuedCallStatus, RunTenant, RunUser, SpaceRevision } from '@plitzi/sdk-shared';
 
 /**
  * A visitor's call kept in the queue because nothing could run it then — no worker answered the page, or no runner its
@@ -19,6 +19,8 @@ export type CallToKeep = {
   idempotencyKey?: string;
   origin?: string;
   at?: SpaceRevision;
+  /** The tenant it was made in: it runs there when it runs. */
+  tenant?: RunTenant;
 };
 
 /** How many calls one space may have waiting: past it, a call is refused, saying so, rather than piled up. */
@@ -109,7 +111,8 @@ export const keepCall = async (
       ...(user ? { user } : {}),
       ...(call.idempotencyKey ? { idempotencyKey: call.idempotencyKey } : {}),
       ...(call.origin ? { origin: call.origin } : {}),
-      ...(call.at ? { at: call.at } : {})
+      ...(call.at ? { at: call.at } : {}),
+      ...(call.tenant ? { tenant: call.tenant } : {})
     },
     input: call.input,
     dueAt: Date.now(),

@@ -5,13 +5,14 @@ import { JOIN_TYPE, LEAVE_TYPE, REVOKED_TYPE } from '@plitzi/sdk-shared/realtime
 import { warnRealtime } from './failure';
 import { isMessage } from './message';
 import { PRESENCE_HEARTBEAT_MS } from './presence';
+import { realtimeScope } from './scope';
 
 import type { RealtimePresence } from './presence';
 import type { RealtimeRetained } from './retained';
+import type { RealtimeSpace } from './scope';
 import type { ChannelDeclaration, PubSubAdapter, RealtimeMessage, RealtimeSender } from '@plitzi/sdk-shared';
 
-/** The space a connection belongs to: its topics are that space's and no other's. */
-export type RealtimeSpace = { spaceId: number; environment: string };
+export type { RealtimeSpace } from './scope';
 
 /** One page, connected. */
 export type RealtimeConnection = {
@@ -37,8 +38,7 @@ export type RealtimeConnection = {
 };
 
 /** A space's topic, as the adapter knows it: namespaced, so two spaces never hear each other. */
-export const adapterTopic = ({ spaceId, environment }: RealtimeSpace, topic: string): string =>
-  `${spaceId}/${environment}/${topic}`;
+export const adapterTopic = (space: RealtimeSpace, topic: string): string => `${realtimeScope(space, '/')}/${topic}`;
 
 /**
  * Said between the servers, never to a page: every connection opened with the grant it names — or, naming none, with
