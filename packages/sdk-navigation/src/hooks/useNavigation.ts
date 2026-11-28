@@ -38,6 +38,8 @@ const useNavigation = ({ server, routerLocation }: UseNavigationProps) => {
 
     const { origin, host, hostname, protocol, href } = windowLocation;
     const { pathname, search } = routerLocation;
+    // The router's path is inside its `basename` (a business's `/acme`): the page's address is the base and it.
+    const base = (server.basePath ?? '/').replace(/\/+$/, '');
 
     return {
       origin,
@@ -54,9 +56,9 @@ const useNavigation = ({ server, routerLocation }: UseNavigationProps) => {
        * `href` and nothing else. Building one from an absent origin produced `undefined/analytics`, which is what
        * an off-origin sign-in then handed over as the page to come back to.
        */
-      href: origin ? `${origin}${pathname}${search}` : href
+      href: origin ? `${origin}${base}${pathname}${search}` : href
     } as Location;
-  }, [windowLocation, routerLocation]);
+  }, [windowLocation, routerLocation, server.basePath]);
 
   const queryParams = useMemo<QueryParams>(() => ParamsFromURL(location.search), [location.search]);
   const hostname = useMemo(() => (location.hostname ? location.hostname : 'localhost'), [location.hostname]);

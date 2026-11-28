@@ -51,6 +51,8 @@ keeps today's behaviour: the socket stays closed until the page is loaded again.
   gives a tenant's people their roles; `plitzi serve` serves a project's businesses by path and on `acme.localhost`
   (`state/tenants.json`, `PLITZI_SEALING_KEY`).
 - **A space served under a path finds its pages**: the route table no longer carries the router's base path, which
-  made a business's home its router's 404 (`getPaths` takes no base path).
+  made a business's home its router's 404 (`getPaths` takes no base path). Every address its pages make keeps the
+  path: a link's `href`, a redirect to the sign-in and the `redirect` it carries back (`navigation.location.href`),
+  and the page a client-side visit asks the server for.
 - **A flag set from the builder** declared a GraphQL type the server never had, and was refused; every builder document
   is now checked against the server's schema.
