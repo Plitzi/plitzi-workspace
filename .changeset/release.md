@@ -31,3 +31,26 @@ The builder's sockets come back after a renewal, and a renewal is asked for once
 Upgrading: a deployment that serves the builder's sockets closes a socket whose session it refuses with these codes —
 `RTEventCloseCode.SESSION_REFUSED` for presence, graphql-ws `CloseCode.Forbidden` for subscriptions — or the builder
 keeps today's behaviour: the socket stays closed until the page is loaded again.
+
+## Tenants: one space, many businesses (RFC 0035)
+
+- **A space serves many businesses** — each on the same pages with its own name and look, its own address (its domain,
+  `acme--<space>.plitzi.app`, `/acme`), its own people and its own data. What each may change is the space's contract,
+  `settings.tenants` (brand fields with tokens, head and personal data; roles; sign-up), checked by authoring, the
+  builder and the MCP's `patchSettings`. Which businesses exist is the deployment's: Settings → Tenants, or a
+  `TenantDirectory`. Docs: `docs/en/tenants.md`; the authoring skill's `tenants.md`.
+- **Pages read `tenant`** (`{{ tenant.brand.<field> }}`, `tenant.slug`), get its tokens in the head, its title and icon;
+  the page cache keeps each tenant's pages apart. A suspended business, and one that never was, is the 404.
+- **`tenant.create`, `tenant.get`, `tenant.list`, `tenant.setBrand`, `tenant.invite`, `tenant.addDomain`**: a business
+  signs itself up, brands itself, brings its people and its domain — each task on the request's tenant, asking for
+  `tenantManage` or `tenantBrand`. A run keeps a tenant's `kv`, lists, topics and jobs apart from every other's; the
+  linter says when a `db.query` binds no tenant.
+- **A space's own accounts**: its people sign up and in with accounts of the site's own, a realm apart from Plitzi's,
+  their data sealed (`@plitzi/sdk-kernel/sealing`); `signupRefused` closes a sign-up with a 403 that says why.
+- **Self-hosted**: `createFileTenants` (`@plitzi/sdk-server/spaces`) keeps tenants in a file, `createServer({ access })`
+  gives a tenant's people their roles; `plitzi serve` serves a project's businesses by path and on `acme.localhost`
+  (`state/tenants.json`, `PLITZI_SEALING_KEY`).
+- **A space served under a path finds its pages**: the route table no longer carries the router's base path, which
+  made a business's home its router's 404 (`getPaths` takes no base path).
+- **A flag set from the builder** declared a GraphQL type the server never had, and was refused; every builder document
+  is now checked against the server's schema.

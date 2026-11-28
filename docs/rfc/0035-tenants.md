@@ -217,8 +217,8 @@ client B.
 | --- | --- | --- |
 | `tenant.create { slug, name }` | a signed-in account, where the space allows sign-up of tenants | Creates the tenant and makes the caller its `owner` — a business signs itself up |
 | `tenant.invite { email, role }` | `tenantManage` in the request's tenant | A grant in that tenant, waiting for the address like `space_visitor` does today |
-| `tenant.brand.set { … }` | `tenantBrand` in the request's tenant | Checked against the contract, fields at once, `brand_version` renewed |
-| `tenant.domain.add { domain }` | `tenantManage` | The record to publish, and the proof |
+| `tenant.setBrand { brand }` | `tenantBrand` in the request's tenant | Checked against the contract, fields at once, the tenant's version renewed |
+| `tenant.addDomain { domain }` | `tenantManage` | The records to publish: the proof, and where it points |
 | `tenant.get` / `tenant.list` | the tenant's people / a space-wide role | What a console shows |
 
 Every task acts on the request's tenant; none takes a tenant id as input.
@@ -240,9 +240,10 @@ own database, as RFC 0008 says of every space.
 
 ### 8.4 The brand editor
 
-A `brandEditor` element (`sdk-elements`) draws the contract as a form — colour pickers with the contrast check, the
-logo's upload into the space's own bucket under `tenants/<id>/`, the typefaces offered — with a live preview, and
-saves through `tenant.brand.set`. A product may draw its own form instead; the task is the one way in.
+**Not an element of its own** (decided while building it): a brand editor is a `form` of `formControl`s — `color`,
+`tel`, `email`, `select` for a `font` — whose defaults are bound to `tenant.brand.<field>`, submitting to an action
+whose step is `tenant.setBrand`. Every primitive it needs exists, and a widget for one use case is what the elements are
+kept free of. The builder draws the contract as a form of its own (Settings → Tenants → Brand).
 
 ## 9. Decisions
 
