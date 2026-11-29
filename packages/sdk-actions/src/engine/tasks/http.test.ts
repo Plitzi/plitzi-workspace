@@ -74,6 +74,27 @@ describe('http.request', () => {
     expect(result.output).toEqual({ status: 200 });
   });
 
+  // Stripe's API and every OAuth token endpoint read a form, never JSON.
+  it('sends a form for a form Content-Type — an object field by field, a string as it is — and JSON otherwise', async () => {
+    const fetchMock = vi.fn(ok);
+    const sent = (headers: string, body: string) =>
+      run(entry({ url: 'https://api.example.com/token', method: 'POST', headers, body }), fetchMock);
+
+    await sent(
+      '{"Content-Type": "application/x-www-form-urlencoded"}',
+      '{"grant_type": "client_credentials", "line_items[0][quantity]": 1, "metadata[slot]": "{{ input.id }}"}'
+    );
+    expect(callsOf(fetchMock)[0][1].body).toBe(
+      'grant_type=client_credentials&line_items%5B0%5D%5Bquantity%5D=1&metadata%5Bslot%5D=42'
+    );
+
+    await sent('{"content-type": "application/x-www-form-urlencoded; charset=utf-8"}', '"a=1&b=2"');
+    expect(callsOf(fetchMock)[1][1].body).toBe('a=1&b=2');
+
+    await sent('{}', '{"a": 1}');
+    expect(callsOf(fetchMock)[2][1].body).toBe('{"a":1}');
+  });
+
   it('resolves the credential it names, and only inside this step', async () => {
     const fetchMock = vi.fn(ok);
 

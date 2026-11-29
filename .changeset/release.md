@@ -147,3 +147,10 @@ business on its own plan.
 
 Upgrading: a deployment's tenant store (`ActionTenantStore`) implements `setPlan`, `setSecrets` and `secrets`, and
 keeps a tenant's `plan` and `secrets` (`ActionTenantRecord`); a `TenantRecord` its directory answers may carry `plan`.
+
+## `http.request` sends a form
+
+With `Content-Type: application/x-www-form-urlencoded` an `http.request` sends its body as a form — an object field by
+field (`{"grant_type": "client_credentials", "line_items[0][quantity]": 1}`), a string as it is — which is what Stripe's
+API and every OAuth token endpoint read; it sent JSON whatever the header said, and they refused it. JSON stays the
+default.

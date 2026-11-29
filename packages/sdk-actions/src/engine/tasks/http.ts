@@ -4,6 +4,42 @@ import { renderTaskParams } from './helpers';
 
 import type { ActionTask } from '../types';
 
+/**
+ * The body as its `Content-Type` says it travels: a form (`application/x-www-form-urlencoded`) — what Stripe's API and
+ * every OAuth token endpoint take — from the fields of an object, each value as text, or a string sent as it is; JSON
+ * otherwise.
+ */
+const bodyOf = (raw: string, headers: Readonly<Record<string, string>>): string => {
+  const type = Object.entries(headers).find(([name]) => name.toLowerCase() === 'content-type')?.[1] ?? '';
+  if (!type.toLowerCase().startsWith('application/x-www-form-urlencoded')) {
+    return JSON.stringify(parseJsonParam(raw, 'Body'));
+  }
+
+  const parsed: unknown = (() => {
+    try {
+      return JSON.parse(raw) as unknown;
+    } catch {
+      return raw;
+    }
+  })();
+  if (typeof parsed === 'string') {
+    return parsed;
+  }
+
+  if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) {
+    throw new Error(
+      'A form body is its fields as an object — {"grant_type": "client_credentials"} — or the encoded text'
+    );
+  }
+
+  return new URLSearchParams(
+    Object.entries(parsed).map(([key, value]): [string, string] => [
+      key,
+      typeof value === 'string' ? value : JSON.stringify(value)
+    ])
+  ).toString();
+};
+
 const BODYLESS = ['GET', 'HEAD'];
 
 const parseJsonParam = (value: unknown, label: string): Record<string, unknown> => {
@@ -51,7 +87,7 @@ const request: ActionTask<HttpRequestParams> = {
   action: 'request',
   title: 'HTTP Request',
   description:
-    "Calls a URL — with one of the space's credentials when named, never written in the step — and answers `status`, `ok` and `data` (the body, read as JSON when it is).",
+    "Calls a URL — with one of the space's credentials when named, never written in the step (`tenant`: the page's tenant's own) — and answers `status`, `ok` and `data` (the body, read as JSON when it is). The body is JSON, or a form with `Content-Type: application/x-www-form-urlencoded`.",
   // The params carry `{{credential.*}}` tokens that only this task can resolve, so it renders them itself.
   rawParams: true,
   params: {
@@ -111,12 +147,7 @@ const request: ActionTask<HttpRequestParams> = {
     const response = await fetchOutbound(
       ctx.fetch,
       url,
-      {
-        method,
-        headers,
-        body: hasBody ? JSON.stringify(parseJsonParam(params.body, 'Body')) : undefined,
-        signal: ctx.signal
-      },
+      { method, headers, body: hasBody ? bodyOf(params.body, headers) : undefined, signal: ctx.signal },
       ctx.outbound
     );
 

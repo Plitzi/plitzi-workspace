@@ -422,7 +422,12 @@ Headers:    { "Authorization": "Bearer {{ credential.secretKey }}" }
 ```
 
 Written anywhere else, `{{ credential.… }}` resolves to nothing — the editor warns — because an ambient secret is
-interpolable by every step, including the one that answers the browser.
+interpolable by every step, including the one that answers the browser. On a tenant's page, `credential: 'tenant'` is
+that tenant's own secrets (`settings.tenants.secrets`, those its plan includes — `docs/en/tenants.md`).
+
+The body travels as its `Content-Type` says: JSON by default; with `application/x-www-form-urlencoded` — what Stripe's
+API and an OAuth token endpoint read — an object's fields are sent as a form (`{"grant_type": "client_credentials",
+"line_items[0][quantity]": 1}`), and a string as it is.
 
 A task written in code sees one thing the templates do not: `ctx.callerId`, who the server decided is asking —
 `user:<id>` for a session, `ip:<address>` for everyone else, and `render` or `schedule` for the runs no visitor
