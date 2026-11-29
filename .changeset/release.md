@@ -76,6 +76,10 @@ keeps today's behaviour: the socket stays closed until the page is loaded again.
   sign up and are served at once (`signup: 'review'`). What each business brands moved to Variables, a Business tab of
   its own. Roles — a space's visitors' and a business's people's — are a card each, a line per permission with what it
   opens, offered from what the pages ask for, and the editor says when a page asks for a permission no role gives.
+- **The `tenant.*` tasks run on a real server**: the engine's config seam (`actionLookupsOf`) dropped
+  `action.lookups.tenants`, and `ActionLookupsConfig` did not declare it, so a server given its tenants — Plitzi's and
+  `plitzi serve`'s — offered none of the tasks: a product's sign-up (`tenant.create`) and its people's review
+  (`tenant.list`, `tenant.setStatus`) answered "No server task is registered". Carried through now, and declared.
 - **A page says which audience it is for**: in a space that serves businesses, a page's `tenant` is `'required'`
   (served only under a business — its dashboard) or `'none'` (only at the space's own address — its sign-up, its
   back-office); left out, at both. Asked for at the other it answers the space's 404 page with status 404, as a page

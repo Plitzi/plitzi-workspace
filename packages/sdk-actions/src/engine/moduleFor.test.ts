@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { actionsModuleFor } from './moduleFor';
 
+import type { ActionTenantStore } from './types';
 import type { EngineServerConfig } from '../types';
 
 const lookups = { getAction: () => Promise.resolve(undefined) };
@@ -38,6 +39,18 @@ const begin = {
 describe('actionsModuleFor', () => {
   it('is inert without lookups: nothing to read means nothing to run', () => {
     expect(actionsModuleFor({} as EngineServerConfig)).toBeUndefined();
+  });
+
+  // Regression: the seam dropped `lookups.tenants`, and a server given its tenants offered no `tenant.*` task — a
+  // product's support page and its sign-up answered "No server task is registered as tenant.list".
+  it('offers the tenant tasks where the deployment keeps tenants, and only there', () => {
+    // Only its presence turns them on; no task runs here.
+    const tenants = {} as ActionTenantStore;
+    const serving = actionsModuleFor(configWith({ lookups: { ...lookups, tenants } }));
+
+    expect(serving?.registry.get('tenant.list')).toBeDefined();
+    expect(serving?.registry.get('tenant.setStatus')).toBeDefined();
+    expect(moduleFrom({}).registry.get('tenant.list')).toBeUndefined();
   });
 
   it('hands the same module to everyone that asks for one config', () => {

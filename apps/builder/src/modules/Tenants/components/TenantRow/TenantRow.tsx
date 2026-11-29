@@ -28,10 +28,6 @@ type Panel = 'brand' | 'domains' | 'people';
 const messageOf = (error: string | Error | undefined, fallback: string): string =>
   (error instanceof Error ? error.message : error) || fallback;
 
-/**
- * One business the space serves: where it is reached — each address opens its pages, as its visitors see them — and
- * what its managers change here: its brand, its domains, its people, whether it is served at all.
- */
 /** Where a business stands, as its badge says it; an active one has none. */
 const STANDING: Partial<Record<TenantStatus, { label: string; intent: 'info' | 'warning' | 'error' }>> = {
   pending: { label: 'Waiting for you', intent: 'info' },
@@ -47,6 +43,10 @@ const saidOf = (name: string, status: TenantStatus): string =>
       ? `${name} was turned down: its addresses answer the 404. Nothing of it is lost; serve it again whenever you like.`
       : `${name} is suspended: its addresses answer the 404 until you serve it again. Nothing of it is lost.`;
 
+/**
+ * One business the space serves: where it is reached — each address opens its pages, as its visitors see them — and
+ * what its managers change here: its brand, its domains, its people, whether it is served at all.
+ */
 const TenantRow = ({ tenant, contract, environment, onChanged }: TenantRowProps) => {
   const { mutate } = useBuilderNetwork();
   const { showDialog } = useModal();

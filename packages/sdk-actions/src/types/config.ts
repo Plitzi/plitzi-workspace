@@ -1,4 +1,5 @@
 import type { JobClaimMemory, JobQueue, JobSpaces, JobWake } from './jobs';
+import type { ActionTenantStore } from '../engine/types';
 import type { SSRPageAdapters, ServerBaseConfig } from '@plitzi/sdk-kernel/types';
 import type {
   ActionEmailConfig,
@@ -77,6 +78,11 @@ export type ActionLookupsConfig = {
    * answered is dropped before code sees it. Given none, a server with an `auth` answers its own accounts.
    */
   getVisitor?: (spaceId: number, environment: string, who: string | number) => Promise<unknown>;
+  /**
+   * Where the deployment keeps a space's tenants (RFC 0035): what turns the `tenant.*` tasks on. Absent, a flow that
+   * names one is refused as naming a task this server does not have.
+   */
+  tenants?: ActionTenantStore;
 };
 
 export type SSRActionConfig = {

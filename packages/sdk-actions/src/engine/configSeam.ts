@@ -235,7 +235,9 @@ export const actionLookupsOf = (config: ActionLookupsConfig): ActionLookups => {
           }
         }
       : {}),
-    ...(config.getFlags ? { getFlags: config.getFlags } : {})
+    ...(config.getFlags ? { getFlags: config.getFlags } : {}),
+    // Carried as it is: dropped here, a server given its tenants offered no `tenant.*` task at all.
+    ...(config.tenants ? { tenants: config.tenants } : {})
   };
 };
 
