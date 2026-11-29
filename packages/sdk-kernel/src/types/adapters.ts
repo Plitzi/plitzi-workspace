@@ -55,7 +55,7 @@ export type SSRDeploymentSecurity = {
 };
 
 /**
- * The tenant a request resolved to, in a space that serves many businesses (RFC 0035): named by where the request
+ * The tenant a request resolved to, in a space that serves many businesses: named by where the request
  * arrived — a domain, a sub-domain, a path — and never by anything it carries. `brand` is as stored; the page reads it
  * against the space's contract (`brandOf`), which only the document holds.
  */

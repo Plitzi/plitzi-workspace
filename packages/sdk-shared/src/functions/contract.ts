@@ -197,7 +197,7 @@ export type FunctionContext = {
   callerId: string;
   user?: FunctionUser;
   /**
-   * In a space that serves many businesses, the one this run is for — named by where the request arrived (RFC 0035).
+   * In a space that serves many businesses, the one this run is for — named by where the request arrived.
    * `kv` and the realtime topics are already that tenant's; a statement to the space's own database binds `tenant.id`.
    */
   tenant?: { id: string; slug: string };

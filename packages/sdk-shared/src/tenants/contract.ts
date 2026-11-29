@@ -45,7 +45,7 @@ export type TenantBrandField =
  * their people hold — in their own tenant, never across the space. Published and exported with the space.
  *
  * Which tenants exist, how a request names one, whether a request that names none is served, and where they are kept
- * is not here: that is the deployment's, as a space's domains and its visitors are (RFC 0035).
+ * is not here: that is the deployment's, as a space's domains and its visitors are.
  */
 export type TenantsContract = {
   brand: Record<string, TenantBrandField>;
@@ -58,7 +58,7 @@ export type TenantsContract = {
 };
 
 /**
- * The permissions the platform's tenant tasks ask for (RFC 0035 §8.2), held through a role of `roles` in the request's
+ * The permissions the platform's tenant tasks ask for, held through a role of `roles` in the request's
  * tenant — or through a role of `visitorRoles`, across the space. A space names its roles; these names are fixed.
  */
 export const TENANT_PERMISSIONS = {

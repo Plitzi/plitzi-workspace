@@ -15,6 +15,18 @@ import type { FlagOverrides, FlagResolution } from '../flags/resolveFlags';
 import type { RolloutBuckets } from '../flags/rollout';
 
 /** Where a site's badge leads: who made it, and where to report one that abuses its address — the deployment's own. */
+/**
+ * The address the builder tries a page on (`urlTest`): its route and query params, its host, and — in a space that
+ * serves businesses — the business it is drawn for, as one of its addresses would name it.
+ */
+export type UrlTest = {
+  routeParams: RouteParams;
+  queryParams: QueryParams;
+  hostname: string;
+  /** A business of the draft's, its brand as stored: the canvas reads it as `tenant.*`, its tokens over the space's. */
+  tenant?: { id: string; slug: string; name: string; brand: Record<string, unknown> };
+};
+
 export type BadgeLinks = { madeWith: string; report: string };
 
 // Real VALUES of the global data sources, published at runtime and read by element bindings. Grouped under
@@ -374,7 +386,7 @@ export type BuilderState = CommonState & {
    *
    * Editor-only and never published: `navigation` still holds the resolved values, which is what the page reads.
    */
-  urlTest?: { routeParams: RouteParams; queryParams: QueryParams; hostname: string };
+  urlTest?: UrlTest;
   /**
    * A journey is on the canvas — opened or played — and the page shows its visitor, as the server plays it: never the
    * editor's session, but the journey's test account (`as`, `runtime.testAccount`), a session it signs in to, or a guest

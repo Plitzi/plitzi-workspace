@@ -17,7 +17,7 @@ import type { SSRServer } from '../types';
 import type { Element, Schema } from '@plitzi/sdk-shared';
 
 /**
- * One space, many businesses (RFC 0035): each business's pages are the space's pages drawn with its brand — its tokens
+ * One space, many businesses: each business's pages are the space's pages drawn with its brand — its tokens
  * over the space's, its icon and name in the head — at its own address, and the page knows where it was asked for.
  */
 

@@ -12,7 +12,7 @@ const messageOf = (error: string | Error | undefined, fallback: string): string 
   (error instanceof Error ? error.message : error) || fallback;
 
 /**
- * The space's data key, for its owner (RFC 0035 §7.3): what its people's data in its own database is sealed with, so
+ * The space's data key, for its owner: what its people's data in its own database is sealed with, so
  * they can read it without Plitzi. Shown once, when asked for — never kept on the page — and every export is written in
  * the workspace's audit log.
  */

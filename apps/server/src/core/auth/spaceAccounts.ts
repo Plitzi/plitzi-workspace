@@ -10,7 +10,7 @@ import type { SSRPageAdapters, SSRRequest } from '@plitzi/sdk-kernel/types';
 import type { Environment, SSRUser } from '@plitzi/sdk-shared';
 
 /**
- * Spaces that sign their own people in (`userProvider: 'space'`, RFC 0035 §7): each with an auth of its own — its
+ * Spaces that sign their own people in (`userProvider: 'space'`): each with an auth of its own — its
  * accounts, and its credentials under an issuer of its own, so a session of one space is nothing in another, nor on
  * the platform, nor the platform's in it. Where those accounts are kept is the deployment's.
  */

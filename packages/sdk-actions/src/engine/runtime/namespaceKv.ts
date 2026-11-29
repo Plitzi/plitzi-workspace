@@ -41,7 +41,7 @@ const environmentScope = (environment: Environment): string =>
 
 /**
  * A space's store as a run of one of its environments reads it — and, in a space that serves many businesses, a
- * tenant's inside it (RFC 0035): a run for a tenant reads and writes that tenant's keys and no other's, a task or a
+ * tenant's inside it: a run for a tenant reads and writes that tenant's keys and no other's, a task or a
  * function inheriting it without asking.
  */
 export const namespaceKv = (

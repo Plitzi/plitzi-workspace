@@ -24,6 +24,7 @@ import { fontsBaseUrl } from '@pmodules/Fonts/fontsBaseUrl';
 import BuilderSubscriptionsContext from '@pmodules/Network/contexts/BuilderSubscriptionsContext';
 import useBuilderNetwork from '@pmodules/Network/hooks/useBuilderNetwork';
 import SpaceContainer from '@pmodules/Space/SpaceContainer';
+import { TenantPreviewStyle } from '@pmodules/Tenants/components/TenantPreview';
 import { useCanvasStudio } from '@pmodules/Tests';
 
 import BuilderAreaHeader from './BuilderAreaHeader';
@@ -295,6 +296,7 @@ const BuilderArea = ({
                   {/* Keyed by the preview's reloads: a reload draws the space anew, as a browser's F5 loads the page
                       again — its loads, its providers and its first flows run once more. */}
                   <SpaceContainer key={pageLoads}>
+                    <TenantPreviewStyle />
                     {/* The canvas is a space drawn by the editor: one drawn inside it leaves the editor's document be. */}
                     <EnclosingSpaceContext value>
                       <PlitziProvider value={plitziContextValue}>

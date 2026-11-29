@@ -52,7 +52,7 @@ describe('spaceKvPatterns', () => {
   });
 });
 
-/** One space serving many businesses (RFC 0035): a run for one tenant never reads what a run for another wrote. */
+/** One space serving many businesses: a run for one tenant never reads what a run for another wrote. */
 describe('a tenant’s store', () => {
   it('is its own inside its space, values and lists, and one the space’s patterns still let go of', async () => {
     const { keys, store } = memory();

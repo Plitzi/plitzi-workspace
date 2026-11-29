@@ -326,7 +326,7 @@ describe.skipIf(!available)('the MySQL store, against a real database', { timeou
       expect(literal?.accounts).toHaveLength(1);
     });
   });
-  /** RFC 0035 §7.3: a store that seals a person's data keeps none of it in the clear, and is never read half-sealed. */
+  /** a store that seals a person's data keeps none of it in the clear, and is never read half-sealed. */
   describe('sealing', () => {
     it('keeps no address in the clear, finds an account by it, and refuses a store whose sealing changed', async () => {
       const sealing = personalSealing(createSealingKey());

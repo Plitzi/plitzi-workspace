@@ -209,7 +209,7 @@ const isPageAuthored = (accessLevel?: NavigationAccessLevel, authenticated?: boo
 
 /**
  * The space's routes, as its router reads them: relative to where the router is mounted. A space served under a path
- * — a business's, `/acme` (RFC 0035) — is the router's `basename`, never part of a route: `useLocation` answers inside
+ * — a business's, `/acme` — is the router's `basename`, never part of a route: `useLocation` answers inside
  * it, and a route carrying it too matched nothing (its home was the router's 404).
  */
 const getPaths = (

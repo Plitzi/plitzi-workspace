@@ -8,7 +8,7 @@ import { useBuilderStore } from '@plitzi/sdk-shared/store';
 import useCanvasVisitor from '../../hooks/useCanvasVisitor';
 
 import type { CanvasVisitor } from '../../hooks/useCanvasVisitor';
-import type { QueryParams, RouteParams } from '@plitzi/sdk-shared';
+import type { UrlTest } from '@plitzi/sdk-shared';
 import type { ChangeEvent, KeyboardEvent } from 'react';
 
 /** A case of the page kept to come back to: its state, its visitor and the address it is tried on. */
@@ -16,7 +16,7 @@ type Scenario = {
   name: string;
   state: Record<string, unknown>;
   visitor: CanvasVisitor;
-  urlTest?: { routeParams: RouteParams; queryParams: QueryParams; hostname: string };
+  urlTest?: UrlTest;
 };
 
 const NONE: Scenario[] = [];

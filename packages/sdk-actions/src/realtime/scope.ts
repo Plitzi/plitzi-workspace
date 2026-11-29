@@ -1,5 +1,5 @@
 /**
- * The space a connection belongs to — and, in a space that serves many businesses, the tenant (RFC 0035): its topics are
+ * The space a connection belongs to — and, in a space that serves many businesses, the tenant: its topics are
  * that space's, and that tenant's, and no other's.
  */
 export type RealtimeSpace = { spaceId: number; environment: string; tenant?: string };

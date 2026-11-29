@@ -150,3 +150,25 @@ process writes it; a deployment with several keeps its tenants in its database b
 
 A project served by the CLI serves the tenants its space declares by path (`/acme`) and on `acme.localhost`, kept in
 `state/tenants.json`; `PLITZI_SEALING_KEY` (32 bytes, base64) seals their personal fields.
+
+## Trying a business in the builder
+
+The builder's Variables → URL lists the draft's businesses (`TenantPicker`): the one picked is the canvas's
+`server.tenant` (`TenantPreview`, its brand filled with the contract's defaults), so every binding, the head and the
+`tenant` source read it, and its tokens are written over the space's in the canvas's document
+(`TenantPreviewStyle`, the server's `tenantCss`). It is kept in the URL being tried (`urlTest.tenant`), so a scenario
+remembers it, and it is never published.
+
+What a page asks its server for — a render action, `/_action`, `/fn` — is answered for the space's own address: a run's
+tenant is the one its request's address named, never one a request carries, the builder's included. To see a
+business's server data, open its address.
+
+## Left open, on purpose
+
+- **Metering per tenant.** Server work is metered per space; a run already carries its tenant, so a business that
+  spends most of a space's allowance can be told apart once a product needs it.
+- **A customer database's health on the space's panel.** Its reads are bounded by a deadline and a store that does not
+  answer is the space's 503, said in the log; the builder does not yet show its latency or its failures.
+- **The platform as a processor of a product's people.** A space's own accounts export and delete themselves through
+  `createAuth`'s flows, and deleting a space destroys its data key; anything beyond that (a product's own retention) is
+  the product's.

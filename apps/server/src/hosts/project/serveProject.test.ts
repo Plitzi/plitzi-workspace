@@ -351,7 +351,7 @@ describe('serveProject — a space held in the project', { timeout: PROJECT_TEST
     invites: []
   });
 
-  // A project's space that serves businesses (RFC 0035): reached by their path on this machine, kept in `state/`.
+  // A project's space that serves businesses: reached by their path on this machine, kept in `state/`.
   it('serves the businesses its space declares, by path, each with its brand — and a suspended one is the 404', async () => {
     const space = titled('tenants');
     await write(

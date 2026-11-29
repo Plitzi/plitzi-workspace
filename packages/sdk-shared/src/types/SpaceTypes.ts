@@ -66,7 +66,7 @@ export type SpaceVisitor = {
   updatedAt: number;
 };
 
-/** The space's own accounts, as Settings → Accounts reads them (RFC 0035). */
+/** The space's own accounts, as Settings → Accounts reads them. */
 export type SpaceAccountsSettings = {
   enabled: boolean;
   store: 'platform' | 'database';
@@ -76,7 +76,7 @@ export type SpaceAccountsSettings = {
   mailCredential: string | null;
 };
 
-/** How the space serves its tenants, as Settings → Tenants reads it (RFC 0035). */
+/** How the space serves its tenants, as Settings → Tenants reads it. */
 export type SpaceTenancy = {
   enabled: boolean;
   addressing: ('domain' | 'subdomain' | 'path')[];
@@ -91,7 +91,7 @@ export type SpaceTenancy = {
   accounts: SpaceAccountsSettings;
 };
 
-/** The space's data key as its owner exports it (RFC 0035 §7.3): base64, and how it opens what was sealed. */
+/** The space's data key as its owner exports it: base64, and how it opens what was sealed. */
 export type SpaceDataKeyExport = {
   key: string;
   algorithm: string;

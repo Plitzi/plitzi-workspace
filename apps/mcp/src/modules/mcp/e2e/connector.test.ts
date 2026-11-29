@@ -133,8 +133,8 @@ const widgetOperations = [
 // Raised to 84.2k for plitzi_releases, plitzi_publish and plitzi_rollback: what each domain serves, a
 // publish and a rollback, which an agent could not do over the MCP before. Measured at 83.7k.
 //
-// Raised to 85.1k for a space's visitor roles and its tenants (`patchSettings`' `visitorRoles` and `tenants`, RFC
-// 0035): what a space serving many businesses declares, which an agent could not write over the MCP before.
+// Raised to 85.1k for a space's visitor roles and its tenants (`patchSettings`' `visitorRoles` and `tenants`): what a
+// space serving many businesses declares, which an agent could not write over the MCP before.
 // Measured at 84.6k.
 const TOOLS_BUDGET_BYTES = 85_100;
 

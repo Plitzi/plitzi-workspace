@@ -57,7 +57,7 @@ export type Server<T extends Record<string, unknown> = Record<string, unknown>> 
   auth?: ServerAuth;
   ssr?: ServerSSR;
   /**
-   * The business this page was asked for, in a space that serves many (RFC 0035) — named by where the request arrived,
+   * The business this page was asked for, in a space that serves many — named by where the request arrived,
    * never by the page. `brand` is every field of the space's contract, the tenant's value or its default: the brand is
    * what the tenant's visitors are shown, all of it. Absent everywhere else.
    */

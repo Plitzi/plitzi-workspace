@@ -11,7 +11,7 @@ export const currentUrl = (location: Location, base = ''): string => {
 
   const protocol = location.protocol || 'https:';
 
-  // A router's location is inside its `basename` (a business's `/acme`, RFC 0035): the address is the base and it.
+  // A router's location is inside its `basename` (a business's `/acme`): the address is the base and it.
   return `${protocol}//${location.host || location.hostname}${base}${location.pathname}${location.search}`;
 };
 

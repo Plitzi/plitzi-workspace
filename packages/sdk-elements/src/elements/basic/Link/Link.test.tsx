@@ -45,7 +45,7 @@ describe('Link Tests', () => {
     expect(baseElement).toBeTruthy();
   });
 
-  // A business's pages under its path (`/acme`, RFC 0035): a link opened in another tab went to the product's own page.
+  // A business's pages under its path (`/acme`): a link opened in another tab went to the product's own page.
   it('gives an address the base the site is mounted under, and navigates by the page’s own path', () => {
     const navigate = vi.fn();
     const { getByText } = render(

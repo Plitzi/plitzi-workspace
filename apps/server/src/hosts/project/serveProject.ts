@@ -457,7 +457,7 @@ const startProject = async (options: ServeProjectOptions): Promise<ServedProject
   }
 
   const stateDir = path.resolve(root, process.env[STATE_DIR_ENV] || PROJECT_STATE);
-  // The businesses a space held in the project serves (RFC 0035), kept beside what its actions keep — reached by path
+  // The businesses a space held in the project serves, kept beside what its actions keep — reached by path
   // (`/acme`) and by sub-domain on this machine (`acme.localhost`), once the space declares `settings.tenants`.
   const tenants = held ? projectTenants(path.join(stateDir, TENANTS_FILE), () => held.documents) : undefined;
   const jsonAdapters = held

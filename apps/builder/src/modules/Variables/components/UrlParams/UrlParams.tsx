@@ -4,6 +4,7 @@ import Input from '@plitzi/plitzi-ui/Input';
 import { useCallback, useMemo, useState } from 'react';
 
 import { useBuilderStore } from '@plitzi/sdk-shared/store';
+import TenantPicker from '@pmodules/Tenants/components/TenantPicker';
 
 import type { QueryParams, RouteParams } from '@plitzi/sdk-shared';
 
@@ -144,6 +145,8 @@ const UrlParams = ({ className = '' }: UrlParamsProps) => {
           onChange={handleChangeHostname}
         />
       </Flex>
+
+      <TenantPicker />
 
       <Button size="xs" intent="secondary" onClick={handleReset}>
         Back to the editor&apos;s own URL

@@ -112,7 +112,7 @@ export type ActionTenantRecord = {
 };
 
 /**
- * Where a deployment keeps a space's tenants, for the `tenant.*` tasks (RFC 0035 §8.2). Who may do what, and what a
+ * Where a deployment keeps a space's tenants, for the `tenant.*` tasks. Who may do what, and what a
  * value must be, is the tasks' — a store keeps what it is handed, seals the brand's `personal` fields, and renews the
  * tenant's version on every change, so the pages kept under the old one are never served again.
  */

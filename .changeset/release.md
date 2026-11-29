@@ -32,7 +32,7 @@ Upgrading: a deployment that serves the builder's sockets closes a socket whose 
 `RTEventCloseCode.SESSION_REFUSED` for presence, graphql-ws `CloseCode.Forbidden` for subscriptions — or the builder
 keeps today's behaviour: the socket stays closed until the page is loaded again.
 
-## Tenants: one space, many businesses (RFC 0035)
+## Tenants: one space, many businesses
 
 - **A space serves many businesses** — each on the same pages with its own name and look, its own address (its domain,
   `acme--<space>.plitzi.app`, `/acme`), its own people and its own data. What each may change is the space's contract,
@@ -76,6 +76,10 @@ keeps today's behaviour: the socket stays closed until the page is loaded again.
   sign up and are served at once (`signup: 'review'`). What each business brands moved to Variables, a Business tab of
   its own. Roles — a space's visitors' and a business's people's — are a card each, a line per permission with what it
   opens, offered from what the pages ask for, and the editor says when a page asks for a permission no role gives.
+- **The builder tries a page as one business**: Variables → URL picks one of the draft's businesses, and the canvas
+  reads it as `tenant.*` and wears its tokens over the space's, as a page at its address does; a scenario remembers
+  it. What a page asks its server for stays the space's own address's: a run's tenant is only ever the one its
+  address named.
 - **The `tenant.*` tasks run on a real server**: the engine's config seam (`actionLookupsOf`) dropped
   `action.lookups.tenants`, and `ActionLookupsConfig` did not declare it, so a server given its tenants — Plitzi's and
   `plitzi serve`'s — offered none of the tasks: a product's sign-up (`tenant.create`) and its people's review

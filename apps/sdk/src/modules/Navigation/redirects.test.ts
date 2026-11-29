@@ -62,7 +62,7 @@ describe('an off-site redirect', () => {
   });
 });
 
-// A business's page under its path (`/lola`, RFC 0035): sent to sign in at `/account` and back to `/manage`, it lost the
+// A business's page under its path (`/lola`): sent to sign in at `/account` and back to `/manage`, it lost the
 // path and landed on the product's own pages. The router reads inside its base; an address carries it.
 describe('a space served under a path', () => {
   const routed = (pathname: string, search = ''): Location =>

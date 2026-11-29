@@ -46,13 +46,13 @@ export type ServerConfig = Omit<SSRServerConfig, 'adapters' | (typeof ENGINE_KEY
    */
   auth?: Auth;
   /**
-   * Spaces that sign their own people in, each with an auth of its own (RFC 0035 §7): on such a space's host its auth
+   * Spaces that sign their own people in, each with an auth of its own: on such a space's host its auth
    * answers `/auth/*` and says who the visitor is, in front of `auth`'s.
    */
   spaceAccounts?: SpaceAccountsConfig;
   /**
    * What a signed-in person may do here beyond their account's own roles — the roles they hold in the business whose
-   * page asked (`createFileTenants(…).access`, RFC 0035), or any the deployment keeps apart. Asked after the session is
+   * page asked (`createFileTenants(…).access`), or any the deployment keeps apart. Asked after the session is
    * read; never for a space's own accounts, whose `spaceAccounts.access` says it.
    */
   access?: UserAccess;

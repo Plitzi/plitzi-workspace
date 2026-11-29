@@ -79,7 +79,7 @@ export type ActionLookupsConfig = {
    */
   getVisitor?: (spaceId: number, environment: string, who: string | number) => Promise<unknown>;
   /**
-   * Where the deployment keeps a space's tenants (RFC 0035): what turns the `tenant.*` tasks on. Absent, a flow that
+   * Where the deployment keeps a space's tenants: what turns the `tenant.*` tasks on. Absent, a flow that
    * names one is refused as naming a task this server does not have.
    */
   tenants?: ActionTenantStore;

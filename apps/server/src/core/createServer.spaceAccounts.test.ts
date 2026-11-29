@@ -18,7 +18,7 @@ import type { SSRServer } from '../types';
 import type { MysqlStore } from '@plitzi/sdk-kernel/mysql';
 
 /**
- * A space that signs its own people in (RFC 0035 §7): on its host, its own accounts sign in and the platform's are
+ * A space that signs its own people in: on its host, its own accounts sign in and the platform's are
  * nobody — and a credential of one realm is refused by the other. Against a real MySQL, with the space's accounts
  * sealed as the platform keeps them; skipped, saying so, where there is none.
  */

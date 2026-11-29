@@ -17,7 +17,7 @@ const messageOf = (error: string | Error | undefined, fallback: string): string 
   (error instanceof Error ? error.message : error) || fallback;
 
 /**
- * The space's own accounts (RFC 0035 §7): on its host, people sign up and in with accounts of the space's own — nobody's
+ * The space's own accounts: on its host, people sign up and in with accounts of the space's own — nobody's
  * Plitzi account — their addresses sealed under the space's key, their emails sent in its name. Off, the host signs in
  * with Plitzi accounts again, and the accounts it made are kept.
  */

@@ -350,7 +350,7 @@ export type Schema = {
      */
     visitorRoles?: Record<string, string[]>;
     /**
-     * A space that serves many businesses: what each may brand and the roles their people hold in it (RFC 0035).
+     * A space that serves many businesses: what each may brand and the roles their people hold in it.
      * Which businesses exist, where each is reached and where they are kept is the deployment's, never the document's.
      */
     tenants?: TenantsContract;

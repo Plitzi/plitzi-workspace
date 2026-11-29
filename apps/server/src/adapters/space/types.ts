@@ -39,7 +39,7 @@ export interface SpaceResolution {
    *  Usually set by `decorate`, which runs on every request: a cached resolution would hold a stale one. */
   flagsVersion?: string;
   /**
-   * The tenant the HOST named — its own domain, a sub-domain — for a space that serves many (RFC 0035). Only a hint:
+   * The tenant the HOST named — its own domain, a sub-domain — for a space that serves many. Only a hint:
    * the tenant is read after, through the deployment's directory, the same way however it was named.
    */
   tenantHint?: TenantHint;

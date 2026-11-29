@@ -11,6 +11,7 @@ import PluginsContextProvider from '@pmodules/Plugins/PluginsContextProvider';
 import QueueContextProvider from '@pmodules/Queue/QueueContextProvider';
 import SchemaContextProvider from '@pmodules/Schema/SchemaContextProvider';
 import StyleContextProvider from '@pmodules/Style/StyleContextProvider';
+import TenantPreview from '@pmodules/Tenants/components/TenantPreview';
 import JourneyVisitor from '@pmodules/Tests/studio/JourneyVisitor';
 import UndoableContextProducer from '@pmodules/Undoable/UndoableContextProducer';
 
@@ -65,9 +66,12 @@ const AppProvider = ({
                       <SchemaContextProvider includeSubscriptions={includeSubscriptions}>
                         <StyleContextProvider includeSubscriptions={includeSubscriptions}>
                           <AuthContextProvider server={server}>
-                            <JourneyVisitor>
-                              <NavigationProvider>{children}</NavigationProvider>
-                            </JourneyVisitor>
+                            {/* The business the canvas is tried as: everything below reads it as the server's. */}
+                            <TenantPreview>
+                              <JourneyVisitor>
+                                <NavigationProvider>{children}</NavigationProvider>
+                              </JourneyVisitor>
+                            </TenantPreview>
                           </AuthContextProvider>
                         </StyleContextProvider>
                       </SchemaContextProvider>

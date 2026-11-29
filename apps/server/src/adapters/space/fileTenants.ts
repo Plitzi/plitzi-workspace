@@ -13,7 +13,7 @@ import type { Environment, SpaceRevision, SSRUser } from '@plitzi/sdk-shared';
 import type { TenantDomainView, TenantsContract, TenantStatus } from '@plitzi/sdk-shared/tenants';
 
 /**
- * A deployment's tenants in one JSON file (RFC 0035) — what a project served by `plitzi serve` keeps them in, and a
+ * A deployment's tenants in one JSON file — what a project served by `plitzi serve` keeps them in, and a
  * small self-hosted deployment may too: the directory the page server resolves a request's tenant through, the store
  * the `tenant.*` tasks write to, and who of a tenant's people holds what (`access`). One process writes it; a
  * deployment with several, or with many writes, keeps its tenants in its database behind the same two interfaces.

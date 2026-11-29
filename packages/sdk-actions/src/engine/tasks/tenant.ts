@@ -13,7 +13,7 @@ import type { RunTenant } from '@plitzi/sdk-shared';
 import type { TenantsContract, TenantStatus, TenantView } from '@plitzi/sdk-shared/tenants';
 
 /**
- * What a space serving many businesses does with them (RFC 0035 §8.2): a business signs itself up, brands itself,
+ * What a space serving many businesses does with them: a business signs itself up, brands itself,
  * brings its people and its domain. Every task acts on the tenant the request resolved to — none takes a tenant's id,
  * since what a request carries is never who it is for — and asks for the permission it needs, held through a role in
  * that tenant or across the space. Where the tenants are kept is the deployment's (`lookups.tenants`).

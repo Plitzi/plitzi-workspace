@@ -15,7 +15,7 @@ import TenantList from './components/TenantList';
 import type { SpaceTenancy } from '@plitzi/sdk-shared';
 
 /**
- * One app, many businesses (RFC 0035): what each may brand and the roles their people hold — the space's, in its
+ * One app, many businesses: what each may brand and the roles their people hold — the space's, in its
  * settings — how they are reached, and the businesses themselves, kept by the platform like the space's domains.
  */
 const Tenants = () => {

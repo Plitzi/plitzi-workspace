@@ -31,7 +31,7 @@ const texts = (value: unknown): string[] =>
  * A body naming who the caller is (`details`: the session, a sign-in, a renewal), with the roles and permissions
  * `access` gives them on the page that asked — what the page itself was drawn with. Answered from the account alone, a
  * business's owner signed in (or renewed) on its page and was told they held nothing there: the page they were on hid
- * itself as it hydrated (RFC 0035).
+ * itself as it hydrated.
  */
 const detailsThroughAccess = async (body: object, req: SSRRequest, access: UserAccess): Promise<object> => {
   const details = 'details' in body ? body.details : undefined;

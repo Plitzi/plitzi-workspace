@@ -3,7 +3,7 @@ import type { SSRUser } from '@plitzi/sdk-shared';
 
 /**
  * What a person may do on this deployment beyond their account's own roles — the roles they hold in the business whose
- * page asked (a tenant's people, RFC 0035), or any the deployment keeps apart from its accounts. Asked for every
+ * page asked (a tenant's people), or any the deployment keeps apart from its accounts. Asked for every
  * signed-in request, after the session is read; what it answers is who the page, the actions and the functions see.
  */
 export type UserAccess = (user: SSRUser, req: SSRRequest) => Promise<SSRUser>;
