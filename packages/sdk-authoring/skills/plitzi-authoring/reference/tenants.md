@@ -37,7 +37,7 @@ settings: {
 - `secrets` are a tenant's own keys — `{ stripeKey: { label: 'Stripe secret key', feature: 'payments' } }` — saved with
   `tenant.setSecrets`, never shown again, and read only by a step whose credential is the tenant:
   `{ task: 'http.request', credential: 'tenant', params: { headers: '{"Authorization": "Bearer {{ credential.stripeKey }}"}' } }`
-  — the credential on the STEP, beside `task`: among its `params` it is just a param, and `credential.*` renders empty.
+  — `credential.*` exists only in the step that names it, never in another step or the answer.
 - `roles` are held in one tenant only. `tenantManage` (people, domains) and `tenantBrand` (the brand) are the names the
   platform's tenant tasks ask for; the rest are your actions' own.
 - `signup: true` lets a signed-in account create a tenant and own it; `signup: 'review'` creates it `pending`, served
