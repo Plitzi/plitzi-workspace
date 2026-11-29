@@ -76,7 +76,9 @@ const BUDGET = {
   // 171: a space serving many businesses (`tenants`: its contract, the brand a page wears and its identity, the path a
   // page is under) — the brand's colour scale (`color`), its tokens as CSS (`style/variablesCss`), the roles a tenant
   // gives (`auth/visitorRoles`); measured on the commit that raised it.
-  '@plitzi/sdk-shared': 171,
+  // 173: who a page is for (`tenants/pageTenant`: a business's, or none) and the statuses a tenant moves through, now a
+  // value the engine's `tenant.setStatus` checks (`tenants/types`) — both pure, read through the `tenants` barrel.
+  '@plitzi/sdk-shared': 173,
   '@plitzi/nexus': 0,
   '@plitzi/plitzi-ui': 0,
   '@plitzi/plitzi-sdk': 1,
