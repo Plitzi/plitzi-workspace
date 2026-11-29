@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { billingGatewayOf } from './index';
+import { billingGatewayOf } from './gateway';
 import { decimalAmount, minorUnits } from './money';
 import { fakeProvider } from './tests/fakeProvider';
 

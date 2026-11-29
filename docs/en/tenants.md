@@ -107,7 +107,7 @@ page makes carries it back (`underTenantBase`, `plitzi-tenant-base` meta).
   no page at all: another answers, or the space's 404 page with status 404. The server's page match
   (`matchRscPage`), the browser's prefetch, `/sitemap.xml` and `/llms.txt` read the same — a tenant's sitemap lists
   its site's pages, under its path.
-- Each site has its own **home** (`homeReplacedBy`, `packages/sdk-shared/src/navigation/home.ts`): making a tenant's
+- Each site has its own **home** (`homeReplacedBy`, `packages/sdk-shared/src/navigation/routes.ts`): making a tenant's
   page the home leaves the product's where it is.
 - `serves` says what a tenant's own addresses serve (an environment and a revision): the platform's free sub-domain
   serves the draft, which is not where a tenant's address goes.

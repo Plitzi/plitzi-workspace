@@ -3,9 +3,9 @@ import { isRecord } from '@plitzi/sdk-shared/helpers';
 import { TENANT_PERMISSIONS } from '@plitzi/sdk-shared/tenants';
 
 import { contractOf, requirePermission, storeOf, tenantOf, viewOf } from './tenant';
-import { billingGatewayOf } from '../billing';
+import { billingGatewayOf } from '../billing/gateway';
 
-import type { BillingGateway, SeenSubscription } from '../billing';
+import type { BillingGateway, SeenSubscription } from '../billing/gateway';
 import type { ActionTask, ActionTaskContext, ActionTenantRecord, ActionTenants } from '../types';
 import type { TenantBilling, TenantPlan, TenantsContract, TenantView } from '@plitzi/sdk-shared/tenants';
 

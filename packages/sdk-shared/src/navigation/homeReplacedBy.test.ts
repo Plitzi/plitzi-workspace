@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { homeReplacedBy } from './home';
+import { homeReplacedBy } from './routes';
 
 import type { Element } from '../types';
 
