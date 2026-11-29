@@ -33,7 +33,9 @@ export const space: SpaceSpec = {
   permanentUrl: 'empty-space',
   // What search engines may crawl, served at /robots.txt: everything. A page kept out of search says it on the page
   // (`robots: 'noindex'`), where a crawler reads it.
-  settings: { robotsTxt: 'User-agent: *\nAllow: /\n' },
+  // What a tab and a shared link call the site, and the language its pages are read in. Its icon is Plitzi's and the
+  // picture a link shows the server's until you choose your own: `favicon`, `shareImage`.
+  settings: { siteName: 'Empty space', language: 'en', robotsTxt: 'User-agent: *\nAllow: /\n' },
   theme: { default: 'system', schemes: ['light', 'dark'] },
   // Every colour, per scheme: elements say `var(--name)`, so the palette changes here and nowhere else. Add one when a
   // look needs it — a colour declared and read by nothing is one authoring points out (`unused-token`).

@@ -9,6 +9,7 @@ import type { SpaceSpec } from '@plitzi/sdk-authoring';
 export const recipe: SpaceSpec = {
   name: 'Contact',
   permanentUrl: 'contact',
+  settings: { siteName: 'Contact', language: 'en', shareImage: '/og.png' },
   pages: [
     {
       id: 'home',

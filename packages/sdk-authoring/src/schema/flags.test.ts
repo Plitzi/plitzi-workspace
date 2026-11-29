@@ -4,11 +4,13 @@ import { flagGateOf, flagSpecOf } from './flags';
 import { compareSpaces } from '../decompile/compareSpaces';
 import { specFromSpace } from '../decompile/specFromSpace';
 import { authorSpace, container, lintSpace, text } from '../index';
+import { IDENTITY } from './tests/space';
 
 import type { SpaceSpec } from './types';
 
 const space: SpaceSpec = {
   name: 'Flags',
+  settings: IDENTITY,
   permanentUrl: 'flags',
   flags: {
     newCheckout: {

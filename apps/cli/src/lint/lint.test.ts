@@ -59,7 +59,10 @@ import { home } from './pages/home.ts';
 // The page for an address nothing answers, written — its content its \`main\`: authoring has none to add and suggest.
 const notFound = { name: 'Not found', slug: '*', body: [container({ subType: 'main' })] };
 
-export const space = { name: 'Lint', permanentUrl: 'lint', pages: [home, notFound] };
+// Its name, language and share picture said: what a published space says before any page, so nothing is warned of it.
+const settings = { siteName: 'Lint', language: 'en', shareImage: '/og.png' };
+
+export const space = { name: 'Lint', permanentUrl: 'lint', settings, pages: [home, notFound] };
 `;
 
 const page = (body: string, imports = "import { container, heading, text } from '@plitzi/sdk-authoring';"): string =>

@@ -11,6 +11,7 @@ import {
   text
 } from '../../index';
 import { addElement, addForm, errorsOf, homeId, warningsOf, withChange } from './tests/lintFixture';
+import { IDENTITY } from '../tests/space';
 
 /**
  * Every rule of the linter, pinned by its code.
@@ -42,6 +43,7 @@ describe('lintSpace', () => {
       // The factory writes the part, so what it authors is whole.
       const written = authorSpace({
         name: 'Parts',
+        settings: IDENTITY,
         permanentUrl: 'parts',
         pages: [
           {
@@ -67,6 +69,7 @@ describe('lintSpace', () => {
       const written = (to: string, category?: 'style') =>
         authorSpace({
           name: 'Who',
+          settings: IDENTITY,
           permanentUrl: 'who',
           pages: [
             {
@@ -85,6 +88,7 @@ describe('lintSpace', () => {
     it('unknown-attribute says a drawing without a label is already decorative', () => {
       const { schema, style } = authorSpace({
         name: 'Mark',
+        settings: IDENTITY,
         permanentUrl: 'mark',
         pages: [{ name: 'Home', slug: '', body: [svg('<svg viewBox="0 0 8 8"></svg>', { id: 'mark' })] }]
       });

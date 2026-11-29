@@ -9,6 +9,7 @@ import type { SpaceSpec } from '@plitzi/sdk-authoring';
 export const recipe: SpaceSpec = {
   name: 'Flags',
   permanentUrl: 'flags',
+  settings: { siteName: 'Flags', language: 'en', shareImage: '/og.png' },
   flags: { newCheckout: { description: 'The one-step checkout', value: false, rules: [] } },
   pages: [
     {

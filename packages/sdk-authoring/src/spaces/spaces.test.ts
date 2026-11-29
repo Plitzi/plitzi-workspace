@@ -241,6 +241,7 @@ describe('the copy handed to a project', () => {
     const source = blankEntry({ name: 'My Site' });
 
     expect(source).toContain("name: 'My Site'");
+    expect(source).toContain("siteName: 'My Site'");
     // A DNS label at the platform, and what every element id and selector is derived from.
     expect(source).toContain("permanentUrl: 'my-site'");
     expect(Object.values(blankTemplateFiles({ name: 'My Site' })).join('\n')).not.toContain(
@@ -467,10 +468,11 @@ describe('a new project’s space', () => {
   it.each([
     ['welcome', blankSpaceSpec],
     ['blank', emptySpaceSpec]
-  ])('%s authors, as a project authors it, with nothing to suggest', (_template, spec) => {
+  ])('%s authors, as a project authors it, with nothing to suggest but its own share picture', (_template, spec) => {
     const { suggestions } = authoring.authorSpace(spec);
 
-    expect(suggestions.map(suggestion => `${suggestion.code}: ${suggestion.message}`)).toEqual([]);
+    // A new space has no picture of its own for a shared link: the one thing it is offered — choose yours.
+    expect(suggestions.map(suggestion => suggestion.code)).toEqual(['share-image-missing']);
   });
 
   it('is handed out as files under the project’s name, importing only what the package exports', () => {
@@ -478,6 +480,7 @@ describe('a new project’s space', () => {
 
     expect(Object.keys(files)).toEqual(['src/space/index.ts', 'src/space/notFound.ts']);
     expect(files['src/space/index.ts']).toContain("name: 'My Shop'");
+    expect(files['src/space/index.ts']).toContain("siteName: 'My Shop'");
     expect(files['src/space/index.ts']).toContain("permanentUrl: 'my-shop'");
     for (const source of Object.values(files)) {
       const match = /^import \{([^}]*)\} from '@plitzi\/sdk-authoring';$/m.exec(source);

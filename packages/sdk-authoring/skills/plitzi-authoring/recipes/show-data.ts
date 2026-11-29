@@ -28,6 +28,7 @@ const skeleton = styles('product-skeleton', {
 export const recipe: SpaceSpec = {
   name: 'Catalogue',
   permanentUrl: 'catalogue',
+  settings: { siteName: 'Catalogue', language: 'en', shareImage: '/og.png' },
   variables: { color: { card: { light: '#ffffff', dark: '#16161d', default: '#ffffff' } } },
   // Read anywhere as `computed.cartCount`, declared once.
   computed: { cartCount: '{{ (state.cart ?? [])|length }}' },

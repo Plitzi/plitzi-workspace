@@ -28,7 +28,7 @@ export type ViewNavProps = {
   /** The view's name, at the top of its menu. */
   title: string;
   groups: ViewNavGroup[];
-  /** Kept apart at the foot of the menu: what few need, and nobody needs first. */
+  /** Kept apart after the groups, under a line: what few need, and nobody needs first. */
   footer?: ViewNavSection[];
   /** Said once above whichever section is open — what holds for all of them. */
   notice?: ReactNode;
@@ -51,7 +51,7 @@ const ViewNav = ({ name, title, groups, footer = [], notice }: ViewNavProps) => 
       <div className="flex min-h-0 w-full grow basis-0 flex-col md:flex-row">
         <nav
           aria-label={title}
-          className="border-ui-line bg-ui-panel flex shrink-0 gap-1 overflow-x-auto border-b px-3 py-2 md:w-56 md:flex-col md:gap-5 md:overflow-y-auto md:border-r md:border-b-0 md:pt-6 md:pb-14"
+          className="border-ui-line bg-ui-panel flex shrink-0 gap-1 overflow-x-auto border-b px-3 py-2 md:w-56 md:flex-col md:gap-5 md:overflow-y-auto md:border-r md:border-b-0 md:py-6"
         >
           <span className="text-ui-fg hidden px-2.5 text-[15px] font-semibold md:block">{title}</span>
           {groups.map((group, index) => (
@@ -75,7 +75,8 @@ const ViewNav = ({ name, title, groups, footer = [], notice }: ViewNavProps) => 
             </div>
           ))}
           {footer.length > 0 && (
-            <div className="flex gap-1 md:mt-auto md:flex-col md:gap-0.5">
+            // After the groups, a line apart: kept with the menu it belongs to, never stranded at the foot of a tall one.
+            <div className="border-ui-line flex gap-1 border-l pl-1 md:flex-col md:gap-0.5 md:border-t md:border-l-0 md:pt-4 md:pl-0">
               {footer.map(section => (
                 <NavItem
                   key={section.id}

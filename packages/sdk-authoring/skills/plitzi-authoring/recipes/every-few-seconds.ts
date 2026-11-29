@@ -53,6 +53,7 @@ const dot = styles('dot', {
 export const recipe: SpaceSpec = {
   name: 'Carousel',
   permanentUrl: 'carousel',
+  settings: { siteName: 'Carousel', language: 'en', shareImage: '/og.png' },
   variables: {
     color: {
       muted: { light: '#c4c4cc', dark: '#3a3a44', default: '#c4c4cc' },

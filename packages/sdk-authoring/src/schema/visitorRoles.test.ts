@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { authorSpace } from './index';
 import { specFromSpace } from '../decompile/specFromSpace';
+import { IDENTITY } from './tests/space';
 
 import type { SpaceSpec } from './index';
 
@@ -14,7 +15,7 @@ const space = (visitorRoles: unknown): SpaceSpec => ({
   name: 'Fieldnotes',
   permanentUrl: 'fieldnotes',
   // Some of these are written wrong on purpose, which the type would not allow.
-  settings: { visitorRoles } as SpaceSpec['settings'],
+  settings: { ...IDENTITY, visitorRoles } as SpaceSpec['settings'],
   pages: [{ id: 'home', name: 'Home', slug: '', body: [] }]
 });
 

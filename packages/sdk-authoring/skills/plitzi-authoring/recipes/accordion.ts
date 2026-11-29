@@ -54,5 +54,6 @@ const faq: ElementSpec = list({
 export const recipe: SpaceSpec = {
   name: 'Questions',
   permanentUrl: 'questions',
+  settings: { siteName: 'Questions', language: 'en', shareImage: '/og.png' },
   pages: [{ id: 'home', name: 'Home', slug: '', body: [container({ subType: 'main', children: [faq] })] }]
 };

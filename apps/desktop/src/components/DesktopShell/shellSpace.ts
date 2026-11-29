@@ -328,6 +328,8 @@ const spaceRowFor = (listId: string): ElementSpec =>
 export const desktopShell: SpaceSpec = {
   name: 'Desktop Shell',
   permanentUrl: 'desktop-shell',
+  // The window's name and language, as any space says them. Its icon is Plitzi's, the default, which this window is.
+  settings: { siteName: 'Plitzi', language: 'en' },
   variables: {
     color: {
       rail: { light: '#18181b', dark: '#18181b', default: '#18181b' },

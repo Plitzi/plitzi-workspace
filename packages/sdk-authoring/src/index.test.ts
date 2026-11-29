@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import * as authoring from './index';
+import { IDENTITY } from './schema/tests/space';
 
 import type { ElementSpec, StepSpec } from './index';
 
@@ -26,6 +27,7 @@ describe('the authoring surface', () => {
   it('authors a space end to end, in Node, with no browser anywhere', () => {
     const { schema, style, warnings } = authoring.authorSpace({
       name: 'Smoke',
+      settings: IDENTITY,
       permanentUrl: 'smoke',
       classes: { card: { padding: '24px 16px', 'border-radius': '8px' } },
       pages: [
@@ -74,6 +76,7 @@ describe('the authoring surface', () => {
 describe('the step vocabulary', () => {
   const spaceWith = (flow: StepSpec[]) => ({
     name: 'Flows',
+    settings: IDENTITY,
     permanentUrl: 'flows',
     pages: [
       {
@@ -177,6 +180,7 @@ describe('the step vocabulary', () => {
   it('accepts the triggers a type declares on top of the shared ones', () => {
     const authored = authoring.authorSpace({
       name: 'Triggers',
+      settings: IDENTITY,
       permanentUrl: 'triggers',
       pages: [
         {
@@ -202,6 +206,7 @@ describe('the step vocabulary', () => {
   it('authors a flow on a form refusing a submit, and a binding to whether one was tried', () => {
     const authored = authoring.authorSpace({
       name: 'Refused',
+      settings: IDENTITY,
       permanentUrl: 'refused',
       pages: [
         {
@@ -233,6 +238,7 @@ describe('the step vocabulary', () => {
   it('warns about a submit flow on a form the browser submits natively', () => {
     const authored = authoring.authorSpace({
       name: 'Triggers',
+      settings: IDENTITY,
       permanentUrl: 'triggers',
       pages: [
         {
@@ -250,6 +256,7 @@ describe('the step vocabulary', () => {
   it('opens a modal that starts hidden from a button elsewhere on the page', () => {
     const authored = authoring.authorSpace({
       name: 'Modal',
+      settings: IDENTITY,
       permanentUrl: 'modal',
       pages: [
         {
@@ -280,6 +287,7 @@ describe('the step vocabulary', () => {
     expect(() =>
       authoring.authorSpace({
         name: 'Modal',
+        settings: IDENTITY,
         permanentUrl: 'modal',
         pages: [
           {
@@ -305,6 +313,7 @@ describe('the step vocabulary', () => {
     const authored = authoring.authorSpace(
       {
         name: 'Callbacks',
+        settings: IDENTITY,
         permanentUrl: 'callbacks',
         pages: [
           {
@@ -338,6 +347,7 @@ describe('the step vocabulary', () => {
     const authored = authoring.authorSpace(
       {
         name: 'Triggers',
+        settings: IDENTITY,
         permanentUrl: 'triggers',
         pages: [
           {
@@ -361,6 +371,7 @@ describe('sources read inside a flow', () => {
   /** A list of jobs, each row with a button that acts on its own job — the shape where the short name bites. */
   const listWith = (flow: StepSpec[]) => ({
     name: 'Rows',
+    settings: IDENTITY,
     permanentUrl: 'rows',
     // The board is resolved on the server, which the space has to turn on.
     rsc: { enabled: true },
@@ -426,6 +437,7 @@ describe('sources read inside a binding template', () => {
   /** A card that joins its row to the stats around it — the lookup where the short name looked right and was not. */
   const cardReading = (template: string) => ({
     name: 'Cards',
+    settings: IDENTITY,
     permanentUrl: 'cards',
     pages: [
       {
@@ -474,6 +486,7 @@ describe('sources read inside a binding template', () => {
 describe('a condition written as a binding', () => {
   const spaceWith = (element: ElementSpec) => ({
     name: 'Cond',
+    settings: IDENTITY,
     permanentUrl: 'cond',
     pages: [{ name: 'Home', slug: '', body: [authoring.apiContainer({ id: 'stats', children: [element] })] }]
   });
@@ -515,6 +528,7 @@ describe('a condition written as a binding', () => {
 describe('a template the runtime never resolves', () => {
   const pageWith = (element: ElementSpec) => ({
     name: 'Tpl',
+    settings: IDENTITY,
     permanentUrl: 'tpl',
     pages: [{ name: 'Home', slug: '', body: [element] }]
   });
@@ -542,6 +556,7 @@ describe('a name used twice', () => {
     expect(() =>
       authoring.authorSpace({
         name: 'Twice',
+        settings: IDENTITY,
         permanentUrl: 'twice',
         pages: [
           { name: 'One', slug: '', body: [pool()] },
@@ -557,6 +572,7 @@ describe('a name used twice', () => {
     expect(() =>
       authoring.authorSpace({
         name: 'Twice',
+        settings: IDENTITY,
         permanentUrl: 'twice',
         pages: [
           { name: 'One', slug: '', body: [foot()] },
@@ -571,6 +587,7 @@ describe('a name used twice', () => {
     expect(() =>
       authoring.authorSpace({
         name: 'Clash',
+        settings: IDENTITY,
         permanentUrl: 'clash',
         pages: [
           { id: 'home', name: 'Home', slug: '', body: [authoring.apiContainer({ id: 'home', query: '/x.json' })] }
@@ -583,6 +600,7 @@ describe('a name used twice', () => {
 describe('the element catalogs', () => {
   const page = (body: ReturnType<typeof authoring.container>[]) => ({
     name: 'Menu',
+    settings: IDENTITY,
     permanentUrl: 'menu',
     pages: [{ name: 'Home', slug: '', body }]
   });

@@ -31,6 +31,7 @@ const card = styles('plan-card', { padding: '16px', 'border-radius': '12px', 'ba
 export const recipe: SpaceSpec = {
   name: 'Pricing',
   permanentUrl: 'pricing',
+  settings: { siteName: 'Pricing', language: 'en', shareImage: '/og.png' },
   variables: { color: { card: { light: '#ffffff', dark: '#16161d', default: '#ffffff' } } },
   components: [
     {

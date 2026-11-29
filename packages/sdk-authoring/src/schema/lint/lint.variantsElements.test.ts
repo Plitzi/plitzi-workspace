@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { authorSpace, lintSpace, text, variantItem, variants } from '../../index';
+import { IDENTITY } from '../tests/space';
 
 import type { ElementSpec } from '../types';
 
@@ -8,7 +9,12 @@ type Documents = ReturnType<typeof authorSpace>;
 
 /** A space whose home page holds these, written by the authoring surface. */
 const spaceWith = (...body: ElementSpec[]): Documents =>
-  authorSpace({ name: 'Variants', permanentUrl: 'variants', pages: [{ name: 'Home', slug: '', body }] });
+  authorSpace({
+    name: 'Variants',
+    settings: IDENTITY,
+    permanentUrl: 'variants',
+    pages: [{ name: 'Home', slug: '', body }]
+  });
 
 /** A test by chance whose variants weigh what is given, each holding a line of its own. */
 const hero = (id: string, weights: number[] = [70, 30], attributes: Parameters<typeof variants>[0] = {}) =>

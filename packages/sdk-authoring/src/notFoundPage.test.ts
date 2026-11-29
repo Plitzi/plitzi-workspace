@@ -1,11 +1,13 @@
 import { describe, expect, it } from 'vitest';
 
 import { apiContainer, authorSpace, container, heading } from './index';
+import { IDENTITY } from './schema/tests/space';
 
 import type { PageSpec, SpaceSpec } from './index';
 
 const space = (pages: PageSpec[]): SpaceSpec => ({
   name: 'Not found',
+  settings: IDENTITY,
   permanentUrl: 'not-found',
   layouts: [
     { id: 'site', body: [heading('Site', { id: 'site-title' }), container({ id: 'site-main', subType: 'main' })] }
@@ -30,6 +32,7 @@ describe('the page for an address no page answers', () => {
   it('draws its own main when the home page has no layout', () => {
     const { schema, suggestions } = authorSpace({
       name: 'Bare',
+      settings: IDENTITY,
       permanentUrl: 'bare',
       pages: [{ id: 'home', name: 'Home', slug: '', body: [container({ subType: 'main' })] }]
     });

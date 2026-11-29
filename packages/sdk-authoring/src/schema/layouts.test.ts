@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { styles } from '../style';
 import { authorSpace } from './index';
+import { IDENTITY } from './tests/space';
 
 import type { ElementSpec, SpaceSpec } from './index';
 
@@ -23,6 +24,7 @@ const shell: NonNullable<SpaceSpec['layouts']>[number] = {
 
 const withLayouts = (overrides: Partial<SpaceSpec> = {}): SpaceSpec => ({
   name: 'Shelled',
+  settings: IDENTITY,
   permanentUrl: 'shelled',
   layouts: [shell],
   pages: [
@@ -115,7 +117,7 @@ describe('authorSpace / kept state', () => {
   const space = (settings: SpaceSpec['settings'], page: Record<string, unknown> = {}): SpaceSpec => ({
     name: 'Stateful',
     permanentUrl: 'stateful',
-    settings,
+    settings: { ...IDENTITY, ...settings },
     pages: [{ id: 'home', name: 'Home', slug: '', body: [], ...page }]
   });
 
@@ -220,6 +222,7 @@ describe('authorSpace / kept state', () => {
 describe('authorSpace / states, variants and element defaults', () => {
   const spaceWith = (body: ElementSpec[], extra: Partial<SpaceSpec> = {}): SpaceSpec => ({
     name: 'Stated',
+    settings: IDENTITY,
     permanentUrl: 'stated',
     pages: [{ name: 'Home', slug: '', body }],
     ...extra

@@ -1,13 +1,19 @@
 import { describe, expect, it } from 'vitest';
 
 import { authorSpace, countdown, lintSpace, timeWindow } from '../../index';
+import { IDENTITY } from '../tests/space';
 
 import type { ElementSpec } from '../types';
 
 type Documents = ReturnType<typeof authorSpace>;
 
 const spaceWith = (...body: ElementSpec[]): Documents =>
-  authorSpace({ name: 'Launch', permanentUrl: 'launch', pages: [{ name: 'Home', slug: '', body }] });
+  authorSpace({
+    name: 'Launch',
+    settings: IDENTITY,
+    permanentUrl: 'launch',
+    pages: [{ name: 'Home', slug: '', body }]
+  });
 
 const codes = (documents: Documents) => {
   const { errors, warnings } = lintSpace(documents);

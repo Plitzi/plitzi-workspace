@@ -2,6 +2,7 @@ import { button, container, text } from '../../../elements';
 import { onClick } from '../../../elements/steps';
 import { setState } from '../../../interactions';
 import { authorSpace } from '../../space';
+import { IDENTITY } from '../../tests/space';
 
 import type { ElementSpec, PageSpec, SpaceSpec } from '../../types';
 
@@ -15,6 +16,7 @@ export const page = (id: string, body: ElementSpec[]): PageSpec => ({
 export const space = (pages: PageSpec[], extra: Partial<SpaceSpec> = {}): SpaceSpec => ({
   name: 'Advice',
   permanentUrl: 'advice',
+  settings: IDENTITY,
   classes: {
     top: { display: 'flex' },
     brand: {},

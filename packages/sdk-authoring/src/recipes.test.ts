@@ -20,6 +20,7 @@ import {
   when,
   whileRunning
 } from './index';
+import { IDENTITY } from './schema/tests/space';
 import { STYLE_STATES } from './style/css';
 
 import type { PluginDeclarationData, SpaceSpec } from './index';
@@ -78,6 +79,7 @@ describe('the skill’s recipes', () => {
   it('a keyboard shortcut authors with no warning, and one that cannot fire is refused where it is written', () => {
     const { warnings } = authorSpace({
       name: 'Keys',
+      settings: IDENTITY,
       permanentUrl: 'keys',
       pages: [
         {
@@ -110,6 +112,7 @@ describe('the skill’s recipes', () => {
   it('a trigger that queues its firings authors with no warning, and only a trigger takes it', () => {
     const { schema, warnings } = authorSpace({
       name: 'Queue',
+      settings: IDENTITY,
       permanentUrl: 'queue',
       pages: [
         {
@@ -139,6 +142,7 @@ describe('the skill’s recipes', () => {
   it('keeps a skip that was said, and reads a trigger that says nothing as skipping', () => {
     const { schema, warnings } = authorSpace({
       name: 'Skip',
+      settings: IDENTITY,
       permanentUrl: 'skip',
       channels: { room: { access: { mode: 'public' }, publish: 'clients' } },
       pages: [
@@ -166,6 +170,7 @@ describe('the skill’s recipes', () => {
   it('writes an element bound to nothing as one with no bindings: an empty list is no bindings, said one way', () => {
     const { schema } = authorSpace({
       name: 'Unbound',
+      settings: IDENTITY,
       permanentUrl: 'unbound',
       pages: [
         { id: 'home', name: 'Home', slug: '', isDefault: true, body: [button({ id: 'go', content: 'Go', bind: [] })] }
@@ -178,6 +183,7 @@ describe('the skill’s recipes', () => {
   it('a realtime channel authors with no warning, and a channel nobody can use is refused where it is written', () => {
     const { schema, warnings } = authorSpace({
       name: 'Board',
+      settings: IDENTITY,
       permanentUrl: 'board',
       channels: { 'board:{id}': { access: { mode: 'public' }, presence: true } },
       pages: [
@@ -212,6 +218,7 @@ describe('the skill’s recipes', () => {
     expect(() =>
       authorSpace({
         name: 'X',
+        settings: IDENTITY,
         permanentUrl: 'x',
         channels: { 'board {id}': { access: { mode: 'public' } } },
         pages: []
@@ -222,6 +229,7 @@ describe('the skill’s recipes', () => {
   it('the undo window in the docs authors with no warning', () => {
     const { warnings } = authorSpace({
       name: 'Undo',
+      settings: IDENTITY,
       permanentUrl: 'undo',
       pages: [
         {

@@ -23,6 +23,7 @@ import type { SpaceSpec } from '@plitzi/sdk-authoring';
 export const recipe: SpaceSpec = {
   name: 'Flows',
   permanentUrl: 'flows',
+  settings: { siteName: 'Flows', language: 'en', shareImage: '/og.png' },
   pages: [
     {
       id: 'home',

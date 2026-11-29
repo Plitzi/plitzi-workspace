@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import * as authoring from './index';
+import { IDENTITY } from './schema/tests/space';
 
 import type { ElementSpec, SpaceSpec } from './index';
 
@@ -15,6 +16,7 @@ import type { ElementSpec, SpaceSpec } from './index';
 
 const space = (body: ElementSpec[], extra: Partial<SpaceSpec> = {}): SpaceSpec => ({
   name: 'Silent',
+  settings: IDENTITY,
   permanentUrl: 'silent',
   ...extra,
   pages: [
@@ -113,6 +115,7 @@ describe('names a template reads', () => {
     expect(() =>
       authoring.authorSpace({
         name: 'Params',
+        settings: IDENTITY,
         permanentUrl: 'params',
         schemaVariables: [{ name: 'apiUrl', category: 'api', type: 'text', value: 'https://x', subValues: [] }],
         pages: [

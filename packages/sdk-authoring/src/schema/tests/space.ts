@@ -19,9 +19,21 @@ export const container = (children: ElementSpec[], css?: ElementSpec['css']): El
   ...(css ? { css } : {})
 });
 
+/**
+ * What a visitor meets of a space before any page, whole — so a test of another rule reads none of the identity's
+ * warnings (`site-name-missing` and the rest), as a space a person publishes would say it.
+ */
+export const IDENTITY = {
+  siteName: 'Test Space',
+  language: 'en',
+  favicon: '/assets/favicon.svg',
+  shareImage: '/og.png'
+} satisfies SpaceSpec['settings'];
+
 export const minimal = (overrides: Partial<SpaceSpec> = {}): SpaceSpec => ({
   name: 'Test Space',
   permanentUrl: 'test-space',
+  settings: IDENTITY,
   pages: [
     {
       name: 'Home',

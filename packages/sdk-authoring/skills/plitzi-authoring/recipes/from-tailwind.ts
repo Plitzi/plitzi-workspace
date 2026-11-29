@@ -32,6 +32,7 @@ const cta = styles(
 export const recipe: SpaceSpec = {
   name: 'Features',
   permanentUrl: 'features',
+  settings: { siteName: 'Features', language: 'en', shareImage: '/og.png' },
   variables,
   pages: [
     {

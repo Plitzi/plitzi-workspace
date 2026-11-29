@@ -17,6 +17,7 @@ import {
   styles,
   text
 } from '../index';
+import { IDENTITY } from '../schema/tests/space';
 
 import type { ComponentSpec, ElementSpec, SpaceSpec } from '../schema';
 
@@ -28,6 +29,7 @@ const card: ComponentSpec = {
 
 const page = (body: ElementSpec[]): SpaceSpec => ({
   name: 'Carousels',
+  settings: IDENTITY,
   permanentUrl: 'carousels',
   components: [card],
   pages: [

@@ -10,6 +10,7 @@ import {
   openModal,
   text
 } from '../../../index';
+import { IDENTITY } from '../../tests/space';
 
 import type { Element, ElementInteraction, Schema, Style } from '@plitzi/sdk-shared';
 
@@ -23,6 +24,7 @@ export type Documents = { schema: Schema; style: Style };
 export const authored = (): Documents => {
   const { schema, style } = authorSpace({
     name: 'Lint',
+    settings: IDENTITY,
     permanentUrl: 'lint',
     pages: [
       {

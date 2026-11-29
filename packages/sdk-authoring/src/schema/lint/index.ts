@@ -10,6 +10,7 @@ import { lintDisclosures } from './disclosures';
 import { lintElements } from './elements';
 import { lintFlags } from './flags';
 import { lintFlows } from './flows';
+import { lintSpaceIdentity } from './identity';
 import { lintKeptState } from './keptState';
 import { lintLinks } from './links';
 import { lintMotion } from './motion';
@@ -56,6 +57,7 @@ export const lintSpace = (
   lintPages(ctx);
   lintComputed(ctx);
   lintKeptState(ctx);
+  lintSpaceIdentity(ctx);
   lintFlags(ctx);
   lintVariantsElements(ctx);
   lintTimeWindows(ctx);

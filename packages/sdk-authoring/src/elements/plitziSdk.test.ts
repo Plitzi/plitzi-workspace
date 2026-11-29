@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { apiContainer, authorSpace, plitziSdk, singlePageSpace } from '../index';
+import { IDENTITY } from '../schema/tests/space';
 
 /** A space drawn inside another: authored like any element, its documents bound from what a source answers. */
 
@@ -8,6 +9,7 @@ const author = (sdk: ReturnType<typeof plitziSdk>) =>
   authorSpace(
     singlePageSpace([apiContainer({ id: 'view', query: '/fn/view', children: [sdk] })], {
       name: 'host',
+      settings: IDENTITY,
       permanentUrl: 'host'
     })
   );

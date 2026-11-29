@@ -10,10 +10,11 @@ describe('templates/catalog', () => {
   const { schema, style, warnings, suggestions } = authorSpace(space);
 
   // Nor anything to suggest: the first `npm run author` of a new project is what it learns the space's idiom from.
-  it('authors a valid space with nothing to warn about or suggest', () => {
+  it('authors a valid space with nothing to warn about, and nothing to suggest but its own share picture', () => {
     expect(validateSpace({ schema, style }).valid).toBe(true);
     expect(warnings).toEqual([]);
-    expect(suggestions.map(suggestion => `${suggestion.code}: ${suggestion.message}`)).toEqual([]);
+    // A shop copied from the template has no picture of its own for a shared link: the one thing it is offered.
+    expect(suggestions.map(suggestion => suggestion.code)).toEqual(['share-image-missing']);
   });
 
   it('is a home, a catalog, a page per product and one for an unknown address, in one layout', () => {
@@ -27,6 +28,7 @@ describe('templates/catalog', () => {
     expect(space).toMatchObject(CATALOG_TEMPLATE_IDENTITY);
     expect(Object.keys(files)).toContain('src/data/products.json');
     expect(files['src/space/index.ts']).toContain("name: 'Paper Shop',");
+    expect(files['src/space/index.ts']).toContain("siteName: 'Paper Shop'");
     expect(files['src/space/index.ts']).toContain("permanentUrl: 'paper-shop',");
     expect(files['src/space/data.ts']).toContain("from '@plitzi/sdk-authoring'");
     expect(Object.values(files).filter(source => source.includes('eslint-disable'))).toEqual([]);

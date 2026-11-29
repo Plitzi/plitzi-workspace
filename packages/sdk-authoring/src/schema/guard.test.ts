@@ -1,6 +1,7 @@
 import { describe, expect, expectTypeOf, it } from 'vitest';
 
 import * as authoring from '../index';
+import { IDENTITY } from './tests/space';
 
 import type {
   BINDING_SPEC_KEYS,
@@ -45,6 +46,7 @@ describe('a declaration TypeScript never saw', () => {
   const space = (body: unknown[], page: Record<string, unknown> = {}, extra: Record<string, unknown> = {}) =>
     ({
       name: 'Guard',
+      settings: IDENTITY,
       permanentUrl: 'guard',
       ...extra,
       pages: [{ id: 'home', name: 'Home', slug: '', isDefault: true, body, ...page }]
@@ -70,6 +72,7 @@ describe('a declaration TypeScript never saw', () => {
       () =>
         authoring.authorSpace({
           name: 'Guard',
+          settings: IDENTITY,
           permanentUrl: 'guard',
           pages: [
             { id: 'a', name: 'A', slug: 'x', body: [] },

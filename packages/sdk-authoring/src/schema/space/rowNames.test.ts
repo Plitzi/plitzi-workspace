@@ -1,11 +1,13 @@
 import { describe, expect, it } from 'vitest';
 
 import { authorSpace, button, carousel, list, listItem, onClick, setState, text } from '../../index';
+import { IDENTITY } from '../tests/space';
 
 import type { ElementSpec, SpaceSpec } from '../types';
 
 const space = (body: ElementSpec[]): SpaceSpec => ({
   name: 'Rows',
+  settings: IDENTITY,
   permanentUrl: 'rows',
   pages: [{ id: 'home', name: 'Home', slug: '', body }]
 });

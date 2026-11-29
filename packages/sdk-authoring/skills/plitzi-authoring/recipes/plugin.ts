@@ -33,6 +33,7 @@ export const plugins: PluginDeclarationData[] = [declaration];
 export const recipe: SpaceSpec = {
   name: 'Seats',
   permanentUrl: 'seats',
+  settings: { siteName: 'Seats', language: 'en', shareImage: '/og.png' },
   pages: [
     {
       id: 'home',

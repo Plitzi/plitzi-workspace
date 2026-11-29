@@ -14,6 +14,7 @@ import { styles } from '../style';
 import { compareSpaces } from './compareSpaces';
 import { specFromSpace } from './specFromSpace';
 import { specToSource } from './specToSource';
+import { IDENTITY } from '../schema/tests/space';
 
 import type { SpaceDocuments, SpaceSpec } from '../schema';
 import type { StyleItem } from '@plitzi/sdk-shared';
@@ -33,7 +34,7 @@ const rich: SpaceSpec = {
     modalContainer: { slots: { rootContainer: { 'background-color': 'white' } } }
   },
   classes: { unused: { color: 'red' } },
-  settings: { keepState: true, stateStorage: 'localStorage', transientState: ['tourStep'] },
+  settings: { ...IDENTITY, keepState: true, stateStorage: 'localStorage', transientState: ['tourStep'] },
   customCss: '.card .title { outline: 1px solid; }',
   pageFolders: [{ id: 'docs', name: 'Docs' }],
   layouts: [
@@ -609,6 +610,7 @@ const legacy = (): SpaceDocuments => {
   const documents = authorSpace({
     name: 'Legacy',
     permanentUrl: 'legacy',
+    settings: IDENTITY,
     classes: { box: { color: 'black' } },
     pages: [
       {

@@ -19,6 +19,7 @@ const card = styles('card', {
 export const recipe: SpaceSpec = {
   name: 'Styled',
   permanentUrl: 'styled',
+  settings: { siteName: 'Styled', language: 'en', shareImage: '/og.png' },
   variables: {
     color: {
       foreground: { light: '#0c0c14', dark: '#ededf3', default: '#0c0c14' },

@@ -50,6 +50,7 @@ const arrow = styles('picks-arrow', {
 export const recipe: SpaceSpec = {
   name: 'Carousels',
   permanentUrl: 'carousels',
+  settings: { siteName: 'Carousels', language: 'en', shareImage: '/og.png' },
   variables: {
     color: {
       card: { light: '#f4f4f8', dark: '#1c1c22', default: '#f4f4f8' },

@@ -17,6 +17,9 @@ import type { SpaceSpec } from '@plitzi/sdk-authoring';
 export const space: SpaceSpec = {
   name: 'Catalog',
   permanentUrl: 'catalog',
+  // What a tab and a shared link call the shop, and its language. Its icon is Plitzi's and the picture a link shows the
+  // server's until you choose your own: `favicon`, `shareImage`.
+  settings: { siteName: 'Catalog', language: 'en' },
   theme: { default: 'system', schemes: ['light', 'dark'] },
   variables,
   // How a price is shown, said once: `text({ from: …, as: 'price' })` anywhere.

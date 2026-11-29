@@ -14,6 +14,7 @@ import {
   twig,
   variantFrom
 } from '../index';
+import { IDENTITY } from '../schema/tests/space';
 
 import type { ElementSpec, SpaceSpec } from '../schema';
 
@@ -28,6 +29,7 @@ const home = {
 
 const page = (body: ElementSpec[]): SpaceSpec => ({
   name: 'Typed',
+  settings: IDENTITY,
   permanentUrl: 'typed',
   pages: [{ id: 'home', name: 'Home', slug: '', body }]
 });

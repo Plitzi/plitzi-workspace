@@ -56,5 +56,6 @@ const showSeats = button('Show seats', { id: 'show-seats', flows: [[onClick(), t
 export const recipe: SpaceSpec = {
   name: 'Plans',
   permanentUrl: 'plans',
+  settings: { siteName: 'Plans', language: 'en', shareImage: '/og.png' },
   pages: [{ id: 'home', name: 'Home', slug: '', body: [container({ subType: 'main', children: [showSeats, plans] })] }]
 };

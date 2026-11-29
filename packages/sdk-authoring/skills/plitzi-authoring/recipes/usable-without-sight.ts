@@ -17,6 +17,7 @@ const card = styles('plan-card', {
 export const recipe: SpaceSpec = {
   name: 'Accessible',
   permanentUrl: 'accessible',
+  settings: { siteName: 'Accessible', language: 'en', shareImage: '/og.png' },
   pages: [
     {
       id: 'home',

@@ -1,13 +1,19 @@
 import { describe, expect, it } from 'vitest';
 
 import { authorSpace, button, disclosure, disclosureSummary, lintSpace, paragraph, text } from '../../index';
+import { IDENTITY } from '../tests/space';
 
 import type { ElementSpec } from '../types';
 
 type Documents = ReturnType<typeof authorSpace>;
 
 const spaceWith = (...body: ElementSpec[]): Documents =>
-  authorSpace({ name: 'Questions', permanentUrl: 'questions', pages: [{ name: 'Home', slug: '', body }] });
+  authorSpace({
+    name: 'Questions',
+    settings: IDENTITY,
+    permanentUrl: 'questions',
+    pages: [{ name: 'Home', slug: '', body }]
+  });
 
 const question = (summary: ElementSpec[] = [text({ content: 'Can I cancel?' })]) =>
   disclosure({

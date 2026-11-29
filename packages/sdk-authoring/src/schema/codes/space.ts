@@ -42,6 +42,22 @@ export const SPACE_CODES = {
     means: 'a `browserState` key the space does not keep — transient, or not in `keptState`',
     fix: 'keep it, or leave it out of `browserState`'
   },
+  'site-name-missing': {
+    kind: 'warned',
+    means: 'no `settings.siteName` — a tab and a shared link call the site by a page title alone',
+    fix: "`settings.siteName: 'My site'`"
+  },
+  'site-language-missing': {
+    kind: 'warned',
+    means: 'no `settings.language` — its pages carry no `lang`, and a screen reader guesses',
+    fix: "`settings.language: 'en'` (`es`, `es-MX`)"
+  },
+  'share-image-missing': {
+    kind: 'suggested',
+    means:
+      'no `settings.shareImage`, and a page anyone may open names no picture of its own — a link to it shows the one the server makes, if it makes one',
+    fix: "`settings.shareImage: '/og.png'` (about 1200×630), or each page's `seoImage`"
+  },
   'kept-state-without-keep-state': {
     kind: 'warned',
     means: '`keptState` without `keepState` — nothing is kept in the first place',

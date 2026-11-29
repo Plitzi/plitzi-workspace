@@ -2,6 +2,7 @@ import { EMPTY_SCHEMA } from '@plitzi/sdk-shared/schema';
 
 import { GLOBAL_SOURCES } from './bindings';
 import { slugify } from './ids';
+import { SPACE_IDENTITY_WARNINGS } from './lint/identity';
 import { authorSpace } from './space';
 import { validateSpace } from './validate';
 
@@ -293,5 +294,8 @@ export const authorSnippet = (spec: SnippetSpec, options: AuthorSpaceOptions = {
     sourceTypes: options.sourceTypes
   });
 
-  return { snippet, warnings: dedupe([...warnings, ...snippetWarnings]) };
+  // The space it was authored in is scaffolding: its name, icon and share picture are nobody's, and never said.
+  const own = warnings.filter(warning => !SPACE_IDENTITY_WARNINGS.includes(warning.code));
+
+  return { snippet, warnings: dedupe([...own, ...snippetWarnings]) };
 };

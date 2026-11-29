@@ -6,6 +6,7 @@ import { describe, expect, it } from 'vitest';
 
 import { apiContainer, authorSpace, component, container, lintSpace, text } from '../../index';
 import { errorsOf } from './tests/lintFixture';
+import { IDENTITY } from '../tests/space';
 
 /**
  * Every rule of the linter, pinned by its code.
@@ -21,6 +22,7 @@ describe('lintSpace', () => {
     const pricing = (from: string) =>
       authorSpace({
         name: 'Pricing',
+        settings: IDENTITY,
         permanentUrl: 'pricing',
         pages: [
           {
@@ -56,6 +58,7 @@ describe('lintSpace', () => {
     it('action-output-path', () => {
       const { schema, style } = authorSpace({
         name: 'Feed',
+        settings: IDENTITY,
         permanentUrl: 'feed',
         pages: [
           {
@@ -89,6 +92,7 @@ describe('lintSpace', () => {
     const story = () =>
       authorSpace({
         name: 'Story',
+        settings: IDENTITY,
         permanentUrl: 'story',
         pages: [
           {
@@ -290,6 +294,7 @@ describe('lintSpace', () => {
     const placed = () => {
       const { schema, style } = authorSpace({
         name: 'Cards',
+        settings: IDENTITY,
         permanentUrl: 'cards',
         components: [
           {

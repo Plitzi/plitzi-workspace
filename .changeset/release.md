@@ -284,3 +284,15 @@ Server's overview the same ones.
 
 An element's tools — Style, Settings, Bindings, Motion, Interactions — are the segmented tabs of every other panel and
 view (`ViewTabs`, its `dense` row for a narrow panel), not a row of their own.
+
+## Authoring says what a visitor meets first
+
+A space that names no `siteName` or no `language` is warned of (`site-name-missing`, `site-language-missing`): a tab
+and a shared link call it by a page's title alone, and its pages carry no `lang`. Its icon is Plitzi's until it names
+one, never warned of; the picture a shared link shows, left out where a page anyone may open names none of its own, is
+a suggestion (`share-image-missing`). The blank, empty and catalog starters say their name and language — a copy under
+another name carries that name as its `siteName` — and every recipe says its name, language and share picture. A
+snippet, authored inside a scaffolding space, says none of them.
+
+Settings' and Server's menus keep their last entry (Advanced, Runtime) after the groups under a line, never at the foot
+of a tall menu.

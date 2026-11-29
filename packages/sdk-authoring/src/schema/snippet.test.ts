@@ -5,6 +5,7 @@ import { mergeSnippetStyle } from '@plitzi/sdk-shared/style';
 
 import { elementSourceTypes } from '../elements';
 import { authorSpace, authorSnippet, validateSpace, validateSnippet } from './index';
+import { IDENTITY } from './tests/space';
 
 import type { ElementSpec, SnippetSpec } from './index';
 import type { Element, Schema, Snippet, Style } from '@plitzi/sdk-shared';
@@ -87,6 +88,7 @@ describe('validateSnippet', () => {
   it('reads a snippet the builder cut out of a space as it reads an authored one', () => {
     const { schema, style } = authorSpace({
       name: 'Shop',
+      settings: IDENTITY,
       permanentUrl: 'shop',
       classes: { card: { desktop: { padding: '8px' } } },
       pages: [{ name: 'Home', slug: '', body: [container([text('Hi')], { id: 'card', class: 'card' })] }]
@@ -258,6 +260,7 @@ describe('a snippet, dropped into a space', () => {
   const host = () =>
     authorSpace({
       name: 'Host',
+      settings: IDENTITY,
       permanentUrl: 'host',
       pages: [{ name: 'Home', slug: '', body: [container([text('Existing')])] }]
     });

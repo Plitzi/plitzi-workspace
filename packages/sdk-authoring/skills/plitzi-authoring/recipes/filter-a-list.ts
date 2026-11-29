@@ -13,6 +13,7 @@ const shown =
 export const recipe: SpaceSpec = {
   name: 'Filtered',
   permanentUrl: 'filtered',
+  settings: { siteName: 'Filtered', language: 'en', shareImage: '/og.png' },
   pages: [
     {
       id: 'home',

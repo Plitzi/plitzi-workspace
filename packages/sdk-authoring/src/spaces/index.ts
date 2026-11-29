@@ -342,11 +342,13 @@ const replaceLiteral = (source: string, field: string, from: string, to: string)
 const renameSpace = (
   source: string,
   name: string,
-  spec: Pick<SpaceSpec, 'name' | 'permanentUrl'> = blankSpaceSpec
+  spec: Pick<SpaceSpec, 'name' | 'permanentUrl'> & { settings?: { siteName?: string } } = blankSpaceSpec
 ): string => {
   const renamed = replaceLiteral(source, 'name', spec.name, name);
+  // The name a tab and a shared link call the site is the receiver's too, never the template's.
+  const named = replaceLiteral(renamed, 'siteName', spec.settings?.siteName ?? spec.name, name);
 
-  return replaceLiteral(renamed, 'permanentUrl', spec.permanentUrl, slugify(name, 'space'));
+  return replaceLiteral(named, 'permanentUrl', spec.permanentUrl, slugify(name, 'space'));
 };
 
 /** Matches an import of this package's own modules — the only kind the copy has to be freed of. */
@@ -491,7 +493,11 @@ export const toPortableSource = (source: string): string => {
 };
 
 /** The name and address the catalog template is written under — what a copy under another name replaces. */
-export const CATALOG_TEMPLATE_IDENTITY = { name: 'Catalog', permanentUrl: 'catalog' } as const;
+export const CATALOG_TEMPLATE_IDENTITY = {
+  name: 'Catalog',
+  permanentUrl: 'catalog',
+  settings: { siteName: 'Catalog' }
+} as const;
 
 /**
  * What a project with no server makes of the template's data: the file in `public/`, where the browser fetches it —

@@ -36,6 +36,7 @@ const CATEGORIES = ['Processors', 'Graphics cards', 'Memory', 'Storage', 'Monito
 export const recipe: SpaceSpec = {
   name: 'Row',
   permanentUrl: 'row',
+  settings: { siteName: 'Row', language: 'en', shareImage: '/og.png' },
   pages: [
     {
       id: 'home',

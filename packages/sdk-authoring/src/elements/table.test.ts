@@ -1,11 +1,13 @@
 import { describe, expect, it } from 'vitest';
 
 import { apiContainer, authorSpace, table, tableColumn, text } from '../index';
+import { IDENTITY } from '../schema/tests/space';
 
 import type { ElementSpec, SpaceSpec } from '../schema';
 
 const page = (body: ElementSpec[]): SpaceSpec => ({
   name: 'Tables',
+  settings: IDENTITY,
   permanentUrl: 'tables',
   pages: [
     {

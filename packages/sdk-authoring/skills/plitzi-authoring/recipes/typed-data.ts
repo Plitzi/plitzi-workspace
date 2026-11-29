@@ -28,6 +28,7 @@ const grid = styles('typed-grid', {
 export const recipe: SpaceSpec = {
   name: 'Typed data',
   permanentUrl: 'typed-data',
+  settings: { siteName: 'Typed data', language: 'en', shareImage: '/og.png' },
   formats: { price: "{{ source|currency('USD', 'en') }}" },
   pages: [
     {

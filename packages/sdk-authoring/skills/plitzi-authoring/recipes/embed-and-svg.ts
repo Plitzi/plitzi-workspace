@@ -23,6 +23,7 @@ const CHECK =
 export const recipe: SpaceSpec = {
   name: 'Embeds',
   permanentUrl: 'embeds',
+  settings: { siteName: 'Embeds', language: 'en', shareImage: '/og.png' },
   variables: { color: { primary: { light: '#4f46e5', dark: '#818cf8', default: '#4f46e5' } } },
   pages: [
     {

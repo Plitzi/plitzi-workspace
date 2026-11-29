@@ -12,6 +12,7 @@ import {
   warningsOf,
   withChange
 } from './tests/lintFixture';
+import { IDENTITY } from '../tests/space';
 
 import type { Schema } from '@plitzi/sdk-shared';
 
@@ -57,7 +58,7 @@ describe('lintSpace', () => {
         authorSpace({
           name: 'Sites',
           permanentUrl: 'sites',
-          settings: { tenants: { brand: {} } },
+          settings: { ...IDENTITY, tenants: { brand: {} } },
           layouts: [{ id: 'frame', tenant: layoutTenant, body: [container({ id: 'frame-slot' })] }],
           pages: [
             {
@@ -390,6 +391,7 @@ describe('lintSpace', () => {
       // A component draws its tree once per instance: two cards would put the same id in the page twice.
       const documents = authorSpace({
         name: 'Cards',
+        settings: IDENTITY,
         permanentUrl: 'cards',
         components: [{ id: 'card', root: container({ id: 'card-root', children: [text('Lamp')] }) }],
         pages: [{ name: 'Home', slug: '', body: [component('card', { id: 'card-1' })] }]
@@ -403,6 +405,7 @@ describe('lintSpace', () => {
       // In a list's rows an anchor is each row's own (`answer-<row>`): a link naming it would land at the top.
       const documents = authorSpace({
         name: 'Questions',
+        settings: IDENTITY,
         permanentUrl: 'questions',
         pages: [
           {
@@ -555,6 +558,7 @@ describe('lintSpace', () => {
       const written = (content: string) =>
         authorSpace({
           name: 'Plans',
+          settings: IDENTITY,
           permanentUrl: 'plans',
           pages: [
             {

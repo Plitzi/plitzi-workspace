@@ -248,7 +248,9 @@ export const space: SpaceSpec = {
   permanentUrl: 'new-space',
   // What search engines may crawl, served at /robots.txt: everything. A page kept out of search says it on the page
   // (`robots: 'noindex'`), where a crawler reads it.
-  settings: { robotsTxt: 'User-agent: *\nAllow: /\n' },
+  // What a tab and a shared link call the site, and the language its pages are read in. Its icon is Plitzi's and the
+  // picture a link shows the server's until you choose your own: `favicon`, `shareImage`.
+  settings: { siteName: 'New space', language: 'en', robotsTxt: 'User-agent: *\nAllow: /\n' },
   mode: 'desktop-first',
   theme: { default: 'system', schemes: ['light', 'dark'] },
   variables,
