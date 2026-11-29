@@ -7,17 +7,19 @@ import { useToast } from '@plitzi/plitzi-ui/Toast';
 import { useCallback, use, useMemo } from 'react';
 
 import { EventBridgeContext } from '@plitzi/sdk-event-bridge';
+import { folderTenantOf } from '@plitzi/sdk-shared/tenants';
 import PageFolderForm, { pageFolderOf } from '@pmodules/App/models/PageFolderForm';
 
 import DirectoryItem from './DirectoryItem';
 import { folderProtection } from './protection';
-import { isShared } from './sites';
+import SiteMark from './SiteMark';
+import { SECTION_ICONS, sectionOfTenant, siteMarkOf } from './sites';
 
-import type { PagesSite } from './sites';
+import type { PagesSection } from './sites';
 import type { PageFolder, Element } from '@plitzi/sdk-shared';
 import type { PageTenant } from '@plitzi/sdk-shared/tenants';
 import type { PageFolderFormValues } from '@pmodules/App/models/PageFolderForm';
-import type { MouseEvent } from 'react';
+import type { MouseEvent, ReactNode } from 'react';
 
 export type DirectoryProps = {
   id?: string;
@@ -30,8 +32,17 @@ export type DirectoryProps = {
   allFolders?: PageFolder[];
   tenant?: PageTenant;
   elements?: Element[];
-  /** The site shown, in a space that serves businesses: a page served at both is marked as shared. */
-  site?: PagesSite;
+  /**
+   * The section of the Pages panel it is in, in a space that serves businesses: what is listed here apart from its own
+   * site — a page of one site in a folder both share — says its site.
+   */
+  section?: PagesSection;
+  /** What its open or closed state is kept under: a section's root is `''` like the others, and kept apart. */
+  collapseId?: string;
+  /** A root's own action: a new page in its section. */
+  onAdd?: () => void;
+  /** Shown at the top of what it holds: a section's own controls. */
+  prepend?: ReactNode;
   isRootFolder?: boolean;
   currentPageId?: string;
   nestedLevel?: number;
@@ -51,7 +62,10 @@ const Directory = ({
   allFolders = pageFolders,
   tenant,
   elements,
-  site,
+  section,
+  collapseId = id,
+  onAdd,
+  prepend,
   isCollapsed,
   onCollapse
 }: DirectoryProps) => {
@@ -69,12 +83,22 @@ const Directory = ({
         .sort((folderA, folderB) => (folderA.name > folderB.name ? 1 : -1)),
     [id, pageFolders]
   );
-  const collapsed = isCollapsed?.(id) ?? true;
+  const collapsed = isCollapsed?.(collapseId) ?? true;
   const protection = useMemo(
     () => (isRootFolder ? undefined : folderProtection(id, pageFolders ?? [], elements ?? [])),
     [isRootFolder, id, pageFolders, elements]
   );
-  const handleCollapse = useCallback((value: boolean) => onCollapse?.(id, value), [onCollapse, id]);
+  const handleCollapse = useCallback((value: boolean) => onCollapse?.(collapseId, value), [onCollapse, collapseId]);
+  // A folder of one site in a section of another — inside a folder both share — says which.
+  const folderMark = useMemo(() => {
+    if (!section || isRootFolder) {
+      return undefined;
+    }
+
+    const own = sectionOfTenant(folderTenantOf(id, allFolders ?? []));
+
+    return own === section || own === 'shared' ? undefined : own;
+  }, [section, isRootFolder, id, allFolders]);
 
   const handleClickSettings = useCallback(
     async (e: MouseEvent) => {
@@ -94,7 +118,7 @@ const Directory = ({
               slug={slug}
               parentId={parentId}
               {...(tenant ? { tenant } : {})}
-              servesBusinesses={site !== undefined}
+              servesBusinesses={section !== undefined}
             />
           </Modal.Body>
         )
@@ -104,18 +128,24 @@ const Directory = ({
         void eventBridge.emit('main', 'schemaUpdatePageFolder', pageFolderOf(id, response));
       }
     },
-    [pageFolders, id, name, slug, parentId, tenant, site, showModal, eventBridge]
+    [pageFolders, id, name, slug, parentId, tenant, section, showModal, eventBridge]
   );
 
   const titleMemo = useMemo(
     () => (
       <Flex justify="between" grow style={{ paddingLeft: nestedLevel * 12 }}>
         <Flex items="center" gap={2}>
-          {collapsed && <Icon size="xs" intent="custom" icon="fa-solid fa-folder" />}
-          {!collapsed && <Icon size="xs" intent="custom" icon="fa-regular fa-folder-open" />}
-          <Text size="sm" weight="bold" className="capitalize">
+          {isRootFolder && section ? (
+            <Icon size="xs" intent="custom" icon={SECTION_ICONS[section]} />
+          ) : collapsed ? (
+            <Icon size="xs" intent="custom" icon="fa-solid fa-folder" />
+          ) : (
+            <Icon size="xs" intent="custom" icon="fa-regular fa-folder-open" />
+          )}
+          <Text size="sm" weight="bold" className={isRootFolder && section ? undefined : 'capitalize'}>
             {name}
           </Text>
+          {folderMark && <SiteMark section={folderMark} />}
           {protection && (
             <Icon
               size="xs"
@@ -131,7 +161,7 @@ const Directory = ({
         </Flex>
       </Flex>
     ),
-    [name, nestedLevel, collapsed, protection]
+    [name, nestedLevel, collapsed, protection, isRootFolder, section, folderMark]
   );
 
   const handleClickRemoveFolder = useCallback(
@@ -180,6 +210,19 @@ const Directory = ({
         className={{ header: 'group py-0' }}
         title={titleMemo}
       >
+        {isRootFolder && onAdd && (
+          <Icon
+            size="xs"
+            icon="fa-solid fa-plus"
+            cursor="pointer"
+            title={`New page in ${name}`}
+            onClick={(e: MouseEvent) => {
+              e.stopPropagation();
+              e.preventDefault();
+              onAdd();
+            }}
+          />
+        )}
         {!isRootFolder && (
           // Under the pointer only, as a page's are: six folders' red bins at rest were the loudest thing in the tree.
           <Flex gap={2} items="center" className="hidden group-hover:flex">
@@ -196,13 +239,14 @@ const Directory = ({
         )}
       </ContainerCollapsable.Header>
       <ContainerCollapsable.Content gap={1}>
+        {prepend}
         {items.map(item => (
           <DirectoryItem
             key={item.id}
             element={item}
             active={item.id === currentPageId}
             nestedLevel={nestedLevel + 1}
-            shared={site !== undefined && isShared(item, allFolders ?? [])}
+            {...(section ? { siteMark: siteMarkOf(item, allFolders ?? [], section) } : {})}
           />
         ))}
         {directories.length > 0 &&
@@ -217,7 +261,7 @@ const Directory = ({
               allFolders={allFolders}
               elements={elements}
               nestedLevel={nestedLevel + 1}
-              {...(site ? { site } : {})}
+              {...(section ? { section } : {})}
               isCollapsed={isCollapsed}
               onCollapse={onCollapse}
             />

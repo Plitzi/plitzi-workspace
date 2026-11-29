@@ -87,13 +87,15 @@ export const pageSummariesToAI = (schema: Schema): AIPageSummary[] =>
 export const layoutSummariesToAI = (schema: Schema): AILayoutSummary[] =>
   getLayoutElements(schema).map(layout => {
     const pages = pagesUsingLayout(schema, layout.id);
+    const tenant = pageAudienceOf(layout.attributes, schema.pageFolders);
 
     return {
       ref: layout.id,
       label: nameOf(layout),
       usedBy: pages.map(page => page.id),
       slots: [...new Set(pages.map(page => strOr(page.attributes.layoutContainer)).filter(Boolean))] as string[],
-      elementCount: descendantCount(schema, layout.id)
+      elementCount: descendantCount(schema, layout.id),
+      ...(tenant ? { tenant } : {})
     };
   });
 

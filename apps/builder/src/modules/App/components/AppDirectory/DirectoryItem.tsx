@@ -11,22 +11,21 @@ import BuilderAreaPreview from '@pmodules/Builder/components/BuilderAreaPreview/
 
 import ItemActions from './ItemActions';
 import { pageProtection } from './protection';
+import SiteMark from './SiteMark';
 
+import type { PagesSection } from './sites';
 import type { Element } from '@plitzi/sdk-shared';
 import type { MouseEvent } from 'react';
-
-/** A page of a space that serves businesses served at both its sites, as its mark beside its name says it. */
-const SHARED_SAYS = "Shared: served at the space's own address and under every business";
 
 export type DirectoryItemProps = {
   element: Element;
   active?: boolean;
   nestedLevel?: number;
-  /** Served at both sites of a space that serves businesses: in each site's list, marked so. */
-  shared?: boolean;
+  /** Its site, where it is listed apart from it — a page of one site in a folder both share. */
+  siteMark?: PagesSection | undefined;
 };
 
-const DirectoryItem = ({ element, active = false, nestedLevel = 0, shared = false }: DirectoryItemProps) => {
+const DirectoryItem = ({ element, active = false, nestedLevel = 0, siteMark }: DirectoryItemProps) => {
   const [zoom, setZoom] = useState(false);
   const { eventBridge } = use(EventBridgeContext);
   const styleMemo = useMemo(() => ({ paddingLeft: nestedLevel * 16 }), [nestedLevel]);
@@ -92,17 +91,7 @@ const DirectoryItem = ({ element, active = false, nestedLevel = 0, shared = fals
             <Text size="sm" isTruncated active={active}>
               {name ? name : label ? label : type}
             </Text>
-            {shared && (
-              <Icon
-                size="xs"
-                intent="custom"
-                icon="fa-solid fa-link"
-                title={SHARED_SAYS}
-                role="img"
-                aria-label={SHARED_SAYS}
-                className="text-ui-fg-subtle shrink-0"
-              />
-            )}
+            {siteMark && <SiteMark section={siteMark} />}
             {protection && (
               <Icon
                 size="xs"

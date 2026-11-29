@@ -278,7 +278,12 @@ const Settings = ({
           onChange={handleChangeFolder}
           size="xs"
         />
-        <LayoutPicker layout={layout} layoutContainer={layoutContainer} onUpdate={onUpdate} />
+        <LayoutPicker
+          layout={layout}
+          layoutContainer={layoutContainer}
+          onUpdate={onUpdate}
+          {...(tenants === undefined ? {} : { site: { tenant: servedTo } })}
+        />
       </SettingsSection>
       <SettingsSection
         id="page-access"

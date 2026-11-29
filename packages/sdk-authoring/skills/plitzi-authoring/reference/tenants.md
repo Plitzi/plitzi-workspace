@@ -88,8 +88,10 @@ pages: [
 ```
 
 A folder's `tenant` is said of every page in it; a page saying the other site there is refused, as `tenant` in a
-space without `settings.tenants` is. At one address a page of the site wins over one both share. The builder's Pages
-panel shows the two sites as tabs.
+space without `settings.tenants` is. At one address a page of the site wins over one both share. Layouts take a
+`tenant` too: a page renders in a layout of its site or of both, and a page both share only in one both share
+(`page-layout-other-site`) — so each site has its own frame, and only the shared one reads `tenant.slug`. The builder's
+Pages panel lists the sites one under the other.
 
 ## Server actions
 

@@ -63,6 +63,8 @@ export interface AILayoutSummary {
   /** Where each of those pages puts its own body — the container inside this shell. */
   slots: string[];
   elementCount: number;
+  /** The site it is the shell of, as a page's `tenant`: a page renders only in a layout of its site, or of both. */
+  tenant?: PageTenant;
 }
 
 /** A component of the space: a reusable subtree, placed on a page as an instance and edited as a root of its own. */

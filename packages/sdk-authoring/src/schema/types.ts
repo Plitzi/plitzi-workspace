@@ -421,6 +421,12 @@ export interface LayoutSpec {
   label?: string;
   /** The page folder the builder files it under. It does not route anything: a layout has no URL of its own. */
   folder?: string;
+  /**
+   * Which site of a space that serves businesses it is the shell of: `'none'` the space's own, `'required'` a
+   * business's — its folder's word when its folder says one. Left out, both: what a page both sites share renders in.
+   * A page of one site renders only in a layout of that site or of both (`page-layout-other-site`).
+   */
+  tenant?: PageTenant;
   /** The layout this one renders inside, for a shell within a shell. */
   layout?: LayoutRef;
   attributes?: Record<string, unknown>;

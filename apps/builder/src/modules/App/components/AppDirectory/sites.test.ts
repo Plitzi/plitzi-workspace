@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { foldersOfSite, homeOfSite, inSite, isShared } from './sites';
+import { elementSection, folderSection, homeOfSite, siteMarkOf } from './sites';
 
 import type { Element, PageFolder } from '@plitzi/sdk-shared';
 
@@ -12,54 +12,40 @@ const page = (id: string, attributes: Record<string, unknown>, type = 'page'): E
 
 const folders: PageFolder[] = [
   { id: 'dashboard', name: 'Dashboard', slug: 'manage', tenant: 'required' },
-  { id: 'settings', name: 'Settings', slug: 'settings', parentId: 'dashboard' },
-  { id: 'account', name: 'Account', slug: '' },
-  { id: 'legal', name: 'Legal', slug: 'legal' },
-  { id: 'fresh', name: 'Fresh', slug: 'fresh' }
+  { id: 'settings', name: 'Settings', slug: 'settings', parentId: 'dashboard', tenant: 'none' },
+  { id: 'account', name: 'Account', slug: '' }
 ];
 
-const pages = [
-  page('product', { tenant: 'none' }),
-  page('salon', { tenant: 'required' }),
-  page('today', { folder: 'dashboard', tenant: 'none' }),
-  page('plan', { folder: 'settings' }),
-  page('signIn', { folder: 'account' }),
-  page('terms', { folder: 'legal', tenant: 'none' }),
-  page('frame', {}, 'layoutContainer')
-];
-
-describe('the sites of the Pages panel', () => {
-  it("puts each page in its site — its folder's word first — and a shared one in both", () => {
-    const of = (site: 'space' | 'businesses') => pages.filter(each => inSite(each, folders, site)).map(each => each.id);
-
-    expect(of('space')).toEqual(['product', 'signIn', 'terms', 'frame']);
-    expect(of('businesses')).toEqual(['salon', 'today', 'plan', 'signIn', 'frame']);
-    expect(isShared(pages[4], folders)).toBe(true);
-    expect(isShared(pages[2], folders)).toBe(false);
-    expect(isShared(pages[6], folders)).toBe(false);
+describe('the sections of the Pages panel', () => {
+  it('lists a page or a layout under its site — its folder’s when it is in one — and what says none under both', () => {
+    expect(elementSection(page('product', { tenant: 'none' }), folders)).toBe('space');
+    expect(elementSection(page('salon', { tenant: 'required' }), folders)).toBe('businesses');
+    expect(elementSection(page('today', { folder: 'dashboard' }), folders)).toBe('businesses');
+    expect(elementSection(page('signIn', { folder: 'account' }), folders)).toBe('shared');
+    expect(elementSection(page('frame', { tenant: 'required' }, 'layoutContainer'), folders)).toBe('businesses');
+    expect(elementSection(page('plain', {}, 'layoutContainer'), folders)).toBe('shared');
   });
 
-  it('shows a folder for both only where it holds something of the site, or nothing yet', () => {
-    expect(foldersOfSite(folders, pages, 'space').map(each => each.id)).toEqual(['account', 'legal', 'fresh']);
-    expect(foldersOfSite(folders, pages, 'businesses').map(each => each.id)).toEqual([
-      'dashboard',
-      'settings',
-      'account',
-      'fresh'
-    ]);
+  it('keeps a folder’s tree whole: a folder inside another is listed where the top one is', () => {
+    expect(folderSection('settings', folders)).toBe('businesses');
+    expect(folderSection('account', folders)).toBe('shared');
   });
 
-  it('opens each site on its own home, a page of both only where the site has none', () => {
-    const flat = Object.fromEntries(
-      [
-        ...pages,
-        page('home', { tenant: 'none', default: true }),
-        page('salonHome', { tenant: 'required', default: true })
-      ].map(each => [each.id, each])
-    );
+  it('marks what is listed apart from its own site, and nothing else', () => {
+    expect(siteMarkOf(page('terms', { folder: 'account', tenant: 'none' }), folders, 'shared')).toBe('space');
+    expect(siteMarkOf(page('signIn', { folder: 'account' }), folders, 'shared')).toBeUndefined();
+    expect(siteMarkOf(page('today', { folder: 'dashboard' }), folders, 'businesses')).toBeUndefined();
+  });
 
-    expect(homeOfSite(flat, folders, 'space')).toBe('home');
-    expect(homeOfSite(flat, folders, 'businesses')).toBe('salonHome');
-    expect(homeOfSite({ signIn: pages[4] }, folders, 'businesses')).toBe('signIn');
+  it('opens each site on its own home', () => {
+    const flat = {
+      home: page('home', { tenant: 'none', default: true }),
+      salon: page('salon', { tenant: 'required', default: true }),
+      book: page('book', { tenant: 'required' })
+    };
+
+    expect(homeOfSite(flat, folders, 'none')).toBe('home');
+    expect(homeOfSite(flat, folders, 'required')).toBe('salon');
+    expect(homeOfSite({ book: flat.book }, folders, 'required')).toBe('book');
   });
 });

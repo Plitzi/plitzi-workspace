@@ -98,6 +98,7 @@ export const LAYOUT_SPEC_KEYS = [
   'id',
   'label',
   'folder',
+  'tenant',
   'layout',
   'attributes',
   'css',

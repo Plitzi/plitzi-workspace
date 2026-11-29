@@ -229,11 +229,16 @@ A project served by the CLI serves the tenants its space declares by path (`/acm
 
 ## Trying a business in the builder
 
-The Pages panel shows the two sites apart, as tabs — **Your space** and **Businesses** — each with its own pages and
-folders, a page or folder both share in both and marked so; a page or folder made in a tab is made for its site. Looking
-at the businesses' site, the canvas is tried as one of the draft's businesses (the first, until another is picked);
-back on the space's own, as none. Previewed, an address draws the page of the site tried, as the server does; edited,
-every page opens by its id.
+The Pages panel lists the two sites one under the other — **Your space**, then **Businesses**, then **Shared by
+both** — each with its own pages, folders and layouts; a folder's tree is listed whole where its top folder is, and
+what is of another site than where it is listed says so. A page, layout or folder made from a section is made for its
+site. The map of pages has the same groups at its top, and a page or folder dropped on one becomes of that site. Opening
+a business's page tries the canvas as one of the draft's businesses (the last picked, else the first —
+`TenantFollowsPage`); opening one of the space's own, as none. Previewed, an address draws the page of the site tried,
+as the server does; edited, every page opens by its id.
+
+A **layout** is of a site too (its `tenant`, or its folder's): a page renders only in a layout of its own site or of both,
+and a page both share only in one both share (`page-layout-other-site`); the builder offers a page only those.
 
 The builder's Variables → URL lists the draft's businesses (`TenantPicker`): the one picked is the canvas's
 `server.tenant` (`TenantPreview`, its brand filled with the contract's defaults), so every binding, the head and the

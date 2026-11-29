@@ -7,6 +7,12 @@ export const PAGE_CODES = {
     means: 'a page with no `slug`',
     fix: "`slug: ''` for the home page, its path for any other: `'about'`, `'blog/:slug'`"
   },
+  'page-layout-other-site': {
+    kind: 'refused',
+    means:
+      'a page — or a layout — of one site of a space that serves businesses, rendered in a layout of the other site, or a page both share in a layout of one',
+    fix: "a layout of the page's own site, or one both share (no `tenant`)"
+  },
   'page-route-taken': {
     kind: 'refused',
     means: 'two pages at one address for the same visitors, of the same site',

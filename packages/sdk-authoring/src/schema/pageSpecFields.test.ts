@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { apiContainer, authorSpace, PAGE_SPEC_FIELDS, specFromSpace } from '../index';
+import { apiContainer, authorSpace, container, PAGE_SPEC_FIELDS, specFromSpace } from '../index';
 
 import type { PageSpec, SpaceSpec } from '../index';
 
@@ -121,6 +121,32 @@ describe('the sites of a space that serves businesses', () => {
         pages: [{ id: 'home', name: 'Home', slug: '', body: [] }]
       })
     ).toThrow(/a folder of one site holds only that site's/);
+  });
+
+  it('keeps each site in its own layouts, a layout both share for what both share', () => {
+    const layouts = (pageLayout: string, pageTenant?: 'none' | 'required') =>
+      sites({
+        layouts: [
+          { id: 'product-frame', tenant: 'none', body: [container({ id: 'product-frame-slot' })] },
+          { id: 'salon-frame', tenant: 'required', body: [container({ id: 'salon-frame-slot' })] },
+          { id: 'plain-frame', body: [container({ id: 'plain-frame-slot' })] }
+        ],
+        pages: [
+          {
+            id: 'page',
+            name: 'Page',
+            slug: '',
+            ...(pageTenant ? { tenant: pageTenant } : {}),
+            layout: { id: pageLayout, slot: `${pageLayout}-slot` },
+            body: []
+          }
+        ]
+      });
+
+    expect(() => layouts('salon-frame', 'required')).not.toThrow(/page-layout-other-site/);
+    expect(() => layouts('plain-frame', 'required')).not.toThrow(/page-layout-other-site/);
+    expect(() => layouts('product-frame', 'required')).toThrow(/page-layout-other-site/);
+    expect(() => layouts('salon-frame')).toThrow(/page-layout-other-site/);
   });
 
   it('lets each site have its own 404 page in one place', () => {

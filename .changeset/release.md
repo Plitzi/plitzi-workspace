@@ -187,14 +187,18 @@ two pages could not share an address, and a product's home and a business's home
   empty slug only groups its pages.
 - **Each site has its home**: making a business's page the home leaves the product's (`homeReplacedBy`); authoring gives
   each site's page at `''` its home.
-- **The builder's Pages panel** shows the sites as tabs — *Your space* and *Businesses* — each with its pages and
-  folders, a shared page in both and marked so; a page or folder made in a tab is made for its site. On *Businesses* the
-  canvas is tried as one of the draft's businesses. A page's settings say when its folder decides its site.
+- **Layouts are of a site too** (`tenant` on a layout, `LayoutSpec.tenant`, `upsertLayout { tenant }`): a page renders
+  in a layout of its own site or of both, and a page both share only in one both share (`page-layout-other-site`).
+- **The builder's Pages panel** lists the sites one under the other — *Your space*, *Businesses*, *Shared by both* — each
+  with its pages, folders and layouts, and a "+" that makes a page for it; what is listed apart from its site says it.
+  The map of pages has the same groups, and dropping a page or folder on one moves it to that site. Opening a business's
+  page tries the canvas as one of the draft's businesses; a page's settings, and a layout's, say when a folder decides
+  its site, and offer only the layouts of its site. Addresses on the map no longer show a slash twice.
 - `page-route-taken` holds two pages at one address only within one site.
 
 Upgrading: `getPaths` takes where the request is as its fifth argument; `matchRscPage` takes it as its fourth, and
 `sitemapPaths`/`sitemapPages` as their second. `SpaceAddPage` and `SpaceAddPageFolder` take a `tenant`, and a page
-folder carries one.
+folder and a layout carry one.
 
 ## `http.request` sends a form
 

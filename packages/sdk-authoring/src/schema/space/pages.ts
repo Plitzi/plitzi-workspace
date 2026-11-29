@@ -201,39 +201,43 @@ const writeNotFoundWhenRefused = (author: SpaceAuthor, page: PageSpec, id: strin
 };
 
 /**
- * Where a page is served, in a space that serves businesses. Refused where the space serves none — a business's page
- * there would never be served, and a product's is every page — and in any other word.
+ * Which site of a space that serves businesses a page or a layout is of. Refused where the space serves none — a
+ * business's page there would never be served, and a product's is every page — in any other word, and against its
+ * folder's: a folder that says one says it for everything in it.
  */
-const tenantAttribute = (author: SpaceAuthor, page: PageSpec): { tenant?: PageTenant } => {
-  if (page.tenant === undefined) {
+const tenantAttribute = (
+  author: SpaceAuthor,
+  where: string,
+  spec: { tenant?: PageTenant; folder?: string }
+): { tenant?: PageTenant } => {
+  if (spec.tenant === undefined) {
     return {};
   }
 
-  const where = `Page "${page.name}"`;
-  if (!PAGE_TENANTS.includes(page.tenant)) {
+  if (!PAGE_TENANTS.includes(spec.tenant)) {
     throw new AuthoringError(
       'tenants',
-      `${where} says \`tenant: ${JSON.stringify(page.tenant)}\`; it is 'required' (only under a business) or 'none' (only at the space's own address), or left out for both.`
+      `${where} says \`tenant: ${JSON.stringify(spec.tenant)}\`; it is 'required' (only under a business) or 'none' (only at the space's own address), or left out for both.`
     );
   }
 
   if (author.spec.settings?.tenants === undefined) {
     throw new AuthoringError(
       'tenants',
-      `${where} says \`tenant: '${page.tenant}'\`, but this space serves no businesses (\`settings.tenants\`): declare them, or leave \`tenant\` out.`
+      `${where} says \`tenant: '${spec.tenant}'\`, but this space serves no businesses (\`settings.tenants\`): declare them, or leave \`tenant\` out.`
     );
   }
 
   const folders = author.spec.pageFolders ?? [];
-  const around = folderAudience(page.folder, new Map(folders.map(folder => [folder.id, folder])));
-  if (around !== undefined && around.tenant !== page.tenant) {
+  const around = folderAudience(spec.folder, new Map(folders.map(folder => [folder.id, folder])));
+  if (around !== undefined && around.tenant !== spec.tenant) {
     throw new AuthoringError(
       'tenants',
-      `${where} says \`tenant: '${page.tenant}'\` in folder "${around.folder}", whose pages are served ${around.tenant === 'required' ? 'under a business' : "at the space's own address"}: its folder says it for every page in it. Leave \`tenant\` out, or move the page.`
+      `${where} says \`tenant: '${spec.tenant}'\` in folder "${around.folder}", whose pages are served ${around.tenant === 'required' ? 'under a business' : "at the space's own address"}: its folder says it for every page in it. Leave \`tenant\` out, or move it.`
     );
   }
 
-  return { tenant: page.tenant };
+  return { tenant: spec.tenant };
 };
 
 /** The page a redirect or a setting names — by its id, or its slug (`''` is the home page) — and every name it could have. */
@@ -413,7 +417,7 @@ export const addPage = (author: SpaceAuthor, page: PageSpec, index: number, home
       ...layoutAttributes(page.layout),
       ...(page.accessLevel ? { accessLevel: page.accessLevel } : {}),
       ...(page.access ? { access: { permissions: [...page.access.permissions] } } : {}),
-      ...tenantAttribute(author, page),
+      ...tenantAttribute(author, `Page "${page.name}"`, page),
       seoEnabled: Boolean(
         page.seoTitle ?? page.seoDescription ?? page.robots ?? page.structuredData ?? page.seoImage ?? page.seoType
       ),
@@ -536,6 +540,7 @@ export const addLayout = (author: SpaceAuthor, layout: LayoutSpec): void => {
       subType: 'div',
       ...layout.attributes,
       ...(layout.folder ? { folder: layout.folder } : {}),
+      ...tenantAttribute(author, where, layout),
       ...layoutAttributes(layout.layout)
     },
     definition: {

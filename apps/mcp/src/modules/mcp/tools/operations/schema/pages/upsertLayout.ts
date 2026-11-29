@@ -1,6 +1,8 @@
 import { z } from 'zod';
 
-import { empty, findLayoutByRef, indexAddLayout } from '../../../../helpers';
+import { PAGE_TENANTS } from '@plitzi/sdk-shared/tenants';
+
+import { empty, fail, findLayoutByRef, indexAddLayout } from '../../../../helpers';
 import { guardNewRef, layoutsUri, pageUri } from '../write';
 
 import type { OpResult, Space } from '../../../../helpers';
@@ -14,7 +16,8 @@ export const upsertLayoutOp = z
     label: z.string().optional(),
     subType: z
       .enum(['div', 'header', 'footer', 'nav', 'main', 'section', 'article', 'aside', 'address', 'figure'])
-      .optional()
+      .optional(),
+    tenant: z.enum(PAGE_TENANTS).nullable().optional().describe("Its site, as upsertPage tenant; null: both's")
   })
   .describe(
     'Create/update a shared layout shell: the chrome (header, sidebar, footer) several pages render INSIDE. It is ' +
@@ -25,10 +28,26 @@ export const upsertLayoutOp = z
 export type UpsertLayout = z.infer<typeof upsertLayoutOp>;
 
 export const upsertLayout = (space: Space, env: Env, op: UpsertLayout): OpResult => {
+  if (op.tenant && space.schema.settings.tenants === undefined) {
+    return fail(
+      'wrong-options',
+      'tenant',
+      `This space serves no businesses: a layout that says "tenant: ${op.tenant}" is of a site it does not have`,
+      'Declare settings.tenants first (patchSettings), or leave tenant out'
+    );
+  }
+
   const existing = findLayoutByRef(space.schema, op.ref);
   if (existing) {
     if (op.label !== undefined) {
       existing.definition.label = op.label;
+    }
+
+    if (op.tenant === null) {
+      const { tenant: _left, ...rest } = existing.attributes;
+      existing.attributes = rest;
+    } else if (op.tenant !== undefined) {
+      existing.attributes = { ...existing.attributes, tenant: op.tenant };
     }
 
     if (op.subType !== undefined) {
@@ -46,7 +65,7 @@ export const upsertLayout = (space: Space, env: Env, op: UpsertLayout): OpResult
   const id = op.ref;
   const layout: Element = {
     id,
-    attributes: { subType: op.subType ?? 'div' },
+    attributes: { subType: op.subType ?? 'div', ...(op.tenant ? { tenant: op.tenant } : {}) },
     definition: {
       // Its own root, and no parent: that is what makes it a shell a page can name rather than an element a page
       // contains. A layoutContainer WITH a parent is an ordinary element of whatever tree owns it.

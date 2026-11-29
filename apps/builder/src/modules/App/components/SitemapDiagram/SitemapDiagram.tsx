@@ -17,6 +17,8 @@ import type { Element, PageFolder } from '@plitzi/sdk-shared';
 export type SitemapDiagramProps = {
   pages: Element[];
   pageFolders: PageFolder[];
+  /** A space that serves businesses: its sites at the top of the map, each over what is of it. */
+  bySite?: boolean;
   /** Each layout's name, by id — what a page's card says it renders inside. */
   layouts?: Record<string, string>;
   /** The page open in the canvas. */
@@ -52,6 +54,7 @@ const NO_FOLDS: string[] = [];
 const SitemapDiagram = ({
   pages,
   pageFolders,
+  bySite = false,
   layouts,
   currentPageId,
   onAddNode,
@@ -66,7 +69,10 @@ const SitemapDiagram = ({
   const [query, setQuery] = useState('');
   const [matchIndex, setMatchIndex] = useState(0);
   const [folded = NO_FOLDS, setFolded] = useStorage<string[]>('builder-state.sitemap.folded', NO_FOLDS);
-  const entries = useMemo(() => schemaToSitemap(pages, pageFolders, layouts), [layouts, pages, pageFolders]);
+  const entries = useMemo(
+    () => schemaToSitemap(pages, pageFolders, layouts, bySite),
+    [layouts, pages, pageFolders, bySite]
+  );
   const byId = useMemo(() => new Map(flatten(entries).map(entry => [entry.id, entry])), [entries]);
   const items = useMemo(() => toItems(entries), [entries]);
   const search = useMemo(() => searchSitemap(entries, query), [entries, query]);
@@ -81,7 +87,7 @@ const SitemapDiagram = ({
 
     return {
       pages: all.filter(entry => entry.type === 'page').length,
-      folders: all.filter(e => e.type === 'folder').length
+      folders: all.filter(e => e.type === 'folder' && !e.site).length
     };
   }, [byId]);
 
@@ -128,6 +134,11 @@ const SitemapDiagram = ({
 
   const handleRemove = useCallback(
     async (entry: SitemapEntry) => {
+      // A site is no folder anybody made: what is of it is moved to another, never removed with it.
+      if (entry.type === 'folder' && entry.site) {
+        return;
+      }
+
       if (entry.type === 'folder' && entry.children.length > 0) {
         addToast('Move or remove what is inside this folder first.', {
           appeareance: 'warning',

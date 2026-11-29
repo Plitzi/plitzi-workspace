@@ -10,6 +10,7 @@ import type { UrlTest } from '@plitzi/sdk-shared';
 
 vi.mock('@plitzi/sdk-shared/store', () => ({ useBuilderStore: vi.fn() }));
 vi.mock('@pmodules/Network/hooks/useGraphQL', () => ({ default: vi.fn() }));
+vi.mock('@pmodules/Network/hooks/useBuilderNetwork', () => ({ default: () => ({ webId: 7 }) }));
 
 const setUrlTest = vi.fn();
 const LOLA = { id: 't1', slug: 'lola', name: 'Lola Nails', status: 'active', brand: { primary: '#be185d' } };
@@ -55,5 +56,13 @@ describe('TenantPicker — which business the canvas is tried as', () => {
 
     expect(container.innerHTML).toBe('');
     expect(vi.mocked(useGraphQL).mock.lastCall?.[0]).toBeNull();
+  });
+
+  it('says, where a business’s pages are listed, the business they are drawn as — never none', () => {
+    serving([LOLA]);
+    render(<TenantPicker compact />);
+
+    expect(screen.getByRole('combobox')).toHaveProperty('value', 't1');
+    expect(screen.queryByRole('option', { name: /None/ })).toBeNull();
   });
 });

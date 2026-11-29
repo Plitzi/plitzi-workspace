@@ -16,23 +16,21 @@ const page = (attributes: Record<string, unknown>): Element => ({
   definition: { type: 'page', label: 'Page', rootId: 'manage', items: [], styleSelectors: { base: '' } }
 });
 
-const drawn = (element: Element, shared = false) =>
+const drawn = (element: Element, siteMark?: 'space' | 'businesses' | 'shared') =>
   render(
     <MemoryRouter>
-      <DirectoryItem element={element} shared={shared} />
+      <DirectoryItem element={element} siteMark={siteMark} />
     </MemoryRouter>
   );
 
 describe('a page in the Pages panel of a space that serves businesses', () => {
-  it('says it is shared by both sites when it is', () => {
-    drawn(page({}), true);
-    expect(
-      screen.getByRole('img', { name: /Shared: served at the space's own address and under every business/ })
-    ).toBeTruthy();
+  it('says its site where it is listed apart from it', () => {
+    drawn(page({ tenant: 'required' }), 'businesses');
+    expect(screen.getByRole('img', { name: /A business's: served only under a business's address/ })).toBeTruthy();
   });
 
-  it("says nothing more of a page of one site, which is in that site's list alone", () => {
+  it('says nothing more where its section already says its site', () => {
     drawn(page({ tenant: 'required' }));
-    expect(screen.queryByRole('img', { name: /Shared/ })).toBeNull();
+    expect(screen.queryByRole('img', { name: /served only|Shared/ })).toBeNull();
   });
 });

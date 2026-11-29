@@ -11,6 +11,7 @@ import { didYouMean } from '../suggest';
 import { textOf } from './context';
 
 import type { LintContext } from './context';
+import type { PageTenant } from '@plitzi/sdk-shared/tenants';
 
 /**
  * Where a link in `page` mode, or a `navigate` to a page, goes: a page named by its id, or a path read as the path it
@@ -202,7 +203,38 @@ const permissionsOf = (access: unknown): unknown[] | undefined =>
  * other can never be reached. Two pages on one path is a supported shape only when they differ by `accessLevel`: a
  * sign-in page and the page behind it.
  */
+/** Where a site's name is said in a message: the words a builder reads in its Pages panel. */
+const siteWords = (tenant: PageTenant | undefined): string =>
+  tenant === 'required' ? "a business's site" : tenant === 'none' ? "the space's own site" : 'both sites';
+
+/**
+ * A page — or a layout — renders in a layout of its own site, or of both: a business's page in the space's own frame, or
+ * a page both share in a frame only one site has, wears the other site's shell at its address.
+ */
+const checkLayoutSite = (ctx: LintContext, rootId: string, where: string): void => {
+  const root = ctx.element(rootId);
+  const layoutId = root?.attributes.layout;
+  const layout = typeof layoutId === 'string' && layoutId ? ctx.element(layoutId) : undefined;
+  if (!root || !layout) {
+    return;
+  }
+
+  const shell = pageAudienceOf(layout.attributes, ctx.schema.pageFolders);
+  const own = pageAudienceOf(root.attributes, ctx.schema.pageFolders);
+  if (shell !== undefined && shell !== own) {
+    ctx.error(
+      'page-layout-other-site',
+      `${where} is of ${siteWords(own)}, and renders in layout "${layout.id}", which is of ${siteWords(shell)}: at its address it would wear the other site's shell. Give it a layout of ${siteWords(own)}, or one both share.`,
+      rootId
+    );
+  }
+};
+
 export const lintPages = (ctx: LintContext): void => {
+  for (const layoutId of ctx.layoutIds) {
+    checkLayoutSite(ctx, layoutId, ctx.describe(layoutId));
+  }
+
   const routes = new Map<string, string>();
   for (const pageId of ctx.pageIds) {
     const page = ctx.element(pageId);
@@ -212,6 +244,7 @@ export const lintPages = (ctx: LintContext): void => {
 
     const where = ctx.describe(pageId);
     checkPageTemplates(ctx, pageId, where);
+    checkLayoutSite(ctx, pageId, where);
     const { accessLevel, documentScroll } = page.attributes;
     if (accessLevel !== undefined && accessLevel !== '' && !ACCESS_LEVELS.includes(accessLevel as 'public')) {
       ctx.error(

@@ -5,14 +5,18 @@ import { z } from 'zod';
 
 import { isValidElementId } from '@plitzi/sdk-schema';
 
+import SiteField, { siteFieldSchema } from './SiteField';
+
 import type { PageFolder } from '@plitzi/sdk-shared';
+import type { PageTenant } from '@plitzi/sdk-shared/tenants';
 import type { MouseEvent } from 'react';
 
 const pageFormSchema = z.object({
   name: z.string().min(3, { message: 'Too Short' }).max(20, { message: 'Too Long' }),
   slug: z.string().regex(/^[a-z0-9-]+$/i),
   id: z.string().refine(isValidElementId, { message: 'Start with a letter, then letters, numbers and hyphens' }),
-  pageFolder: z.string().optional()
+  pageFolder: z.string().optional(),
+  tenant: siteFieldSchema
 });
 
 export type PageFormValues = z.infer<typeof pageFormSchema>;
@@ -23,6 +27,9 @@ export type PageFormProps = {
   id?: string;
   pageFolder?: string;
   pageFolders?: PageFolder[];
+  /** The site it is made for, in a space that serves businesses: the section it is made from. */
+  tenant?: PageTenant;
+  servesBusinesses?: boolean;
   onClose?: (e: MouseEvent) => void;
   onSubmit?: (e: MouseEvent | undefined, values: PageFormValues) => void;
 };
@@ -33,10 +40,15 @@ const PageForm = ({
   id = 'new-page',
   pageFolder = '',
   pageFolders,
+  tenant,
+  servesBusinesses = false,
   onClose,
   onSubmit
 }: PageFormProps) => {
-  const form = useForm({ defaultValues: { name, slug, id, pageFolder }, config: { schema: pageFormSchema } });
+  const form = useForm({
+    defaultValues: { name, slug, id, pageFolder, tenant: tenant ?? '' },
+    config: { schema: pageFormSchema }
+  });
 
   const handleChangeName = useCallback(
     (value: string) => {
@@ -66,6 +78,7 @@ const PageForm = ({
               </option>
             ))}
         </Form.Select>
+        {servesBusinesses && <SiteField />}
       </Form.Body>
       <Form.Footer justify="end">
         <Button onClick={onClose} size="sm">

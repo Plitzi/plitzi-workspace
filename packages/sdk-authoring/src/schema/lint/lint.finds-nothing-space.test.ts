@@ -52,6 +52,33 @@ describe('lintSpace', () => {
       expect(errorsOf(documents)).toContain('page-route-taken');
     });
 
+    it('page-layout-other-site', () => {
+      const sites = (layoutTenant: 'none' | 'required') =>
+        authorSpace({
+          name: 'Sites',
+          permanentUrl: 'sites',
+          settings: { tenants: { brand: {} } },
+          layouts: [{ id: 'frame', tenant: layoutTenant, body: [container({ id: 'frame-slot' })] }],
+          pages: [
+            {
+              id: 'salon',
+              name: 'Salon',
+              slug: '',
+              tenant: 'required',
+              layout: { id: 'frame', slot: 'frame-slot' },
+              body: []
+            },
+            { id: 'missing', name: 'Missing', slug: '*', body: [] }
+          ]
+        });
+      const documents = sites('required');
+      // The same space, its frame said to be the space's own: a business's page would wear it.
+      documents.schema.flat.frame.attributes.tenant = 'none';
+
+      expect(lintSpace(sites('required'))).toEqual({ errors: [], warnings: [] });
+      expect(errorsOf(documents)).toContain('page-layout-other-site');
+    });
+
     it('page-route-reserved', () => {
       const documents = withChange(({ schema }) => {
         schema.flat[schema.pages[1]].attributes.slug = 'fn';

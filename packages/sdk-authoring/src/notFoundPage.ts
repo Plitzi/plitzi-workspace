@@ -1,4 +1,5 @@
 import { container, heading, link, paragraph } from './elements';
+import { pageAudience } from './schema/space/pages';
 
 import type { Suggestion } from './schema/advice';
 import type { PageSpec, SpaceSpec } from './schema/types';
@@ -53,7 +54,13 @@ export const withNotFoundPage = (spec: SpaceSpec): { spec: SpaceSpec; added?: Su
     return { spec };
   }
 
-  const home = spec.pages.find(page => page.slug === '' && !page.folder);
+  const found = spec.pages.find(page => page.slug === '' && !page.folder);
+  // Served at both sites of a space that serves businesses, it renders in the home's layout only when both share it.
+  const shell = spec.layouts?.find(layout => layout.id === found?.layout?.id);
+  const home =
+    found && shell && pageAudience(shell, spec.pageFolders ?? []) !== undefined
+      ? { ...found, layout: undefined }
+      : found;
   const page = defaultNotFoundPage(home);
 
   return {

@@ -50,7 +50,7 @@ export const PAGE_ATTRIBUTES = new Set([
   'enabled'
 ]);
 
-export const LAYOUT_ATTRIBUTES = new Set(['folder', 'layout', 'layoutContainer']);
+export const LAYOUT_ATTRIBUTES = new Set(['folder', 'layout', 'layoutContainer', 'tenant']);
 
 /** Every setting a space can carry (`SCHEMA_SETTINGS`): a key outside it is one nothing reads any more. */
 export const SETTING_NAMES = new Set<string>(SCHEMA_SETTINGS);

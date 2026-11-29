@@ -3,29 +3,46 @@ import Form, { useForm } from '@plitzi/plitzi-ui/Form';
 import { useCallback } from 'react';
 import { z } from 'zod';
 
+import SiteField, { siteFieldSchema } from './SiteField';
+
 import type { PageFolder } from '@plitzi/sdk-shared';
+import type { PageTenant } from '@plitzi/sdk-shared/tenants';
 import type { MouseEvent } from 'react';
 
 const layoutFormSchema = z.object({
   name: z.string().min(3, { message: 'Too Short' }).max(20, { message: 'Too Long' }),
-  pageFolder: z.string().optional()
+  pageFolder: z.string().optional(),
+  tenant: siteFieldSchema
 });
+
+export type LayoutFormValues = z.infer<typeof layoutFormSchema>;
 
 export type LayoutFormProps = {
   name?: string;
   pageFolder?: string;
   pageFolders?: PageFolder[];
+  /** The site it is the shell of, in a space that serves businesses: the section it is made from. */
+  tenant?: PageTenant;
+  servesBusinesses?: boolean;
   onClose?: (e?: MouseEvent) => void;
-  onSubmit?: (e: MouseEvent | undefined, values: z.infer<typeof layoutFormSchema>) => void;
+  onSubmit?: (e: MouseEvent | undefined, values: LayoutFormValues) => void;
 };
 
-const LayoutForm = ({ name = 'New Layout', pageFolder = '', pageFolders, onClose, onSubmit }: LayoutFormProps) => {
-  const form = useForm({ defaultValues: { name, pageFolder }, config: { schema: layoutFormSchema } });
+const LayoutForm = ({
+  name = 'New Layout',
+  pageFolder = '',
+  pageFolders,
+  tenant,
+  servesBusinesses = false,
+  onClose,
+  onSubmit
+}: LayoutFormProps) => {
+  const form = useForm({
+    defaultValues: { name, pageFolder, tenant: tenant ?? '' },
+    config: { schema: layoutFormSchema }
+  });
 
-  const handleSubmitInternal = useCallback(
-    (values: z.infer<typeof layoutFormSchema>) => onSubmit?.(undefined, values),
-    [onSubmit]
-  );
+  const handleSubmitInternal = useCallback((values: LayoutFormValues) => onSubmit?.(undefined, values), [onSubmit]);
 
   return (
     <Form form={form} onSubmit={handleSubmitInternal} className="gap-4">
@@ -39,6 +56,7 @@ const LayoutForm = ({ name = 'New Layout', pageFolder = '', pageFolders, onClose
               </option>
             ))}
         </Form.Select>
+        {servesBusinesses && <SiteField />}
       </Form.Body>
       <Form.Footer justify="end">
         <Button onClick={onClose} size="sm">

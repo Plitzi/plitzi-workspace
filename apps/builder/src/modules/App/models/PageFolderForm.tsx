@@ -3,7 +3,7 @@ import Form, { useForm } from '@plitzi/plitzi-ui/Form';
 import { useCallback } from 'react';
 import { z } from 'zod';
 
-import { isPageTenant } from '@plitzi/sdk-shared/tenants';
+import SiteField, { siteFieldSchema, siteOf } from './SiteField';
 
 import type { PageFolder } from '@plitzi/sdk-shared';
 import type { PageTenant } from '@plitzi/sdk-shared/tenants';
@@ -16,7 +16,7 @@ const pageFolderFormSchema = z.object({
     message: 'Letters, numbers, _ and -, starting with a letter — or leave it empty'
   }),
   parentId: z.string().optional(),
-  tenant: z.union([z.custom<PageTenant>(isPageTenant), z.literal('')]).optional()
+  tenant: siteFieldSchema
 });
 
 export type PageFolderFormValues = z.infer<typeof pageFolderFormSchema>;
@@ -27,7 +27,7 @@ export const pageFolderOf = (id: string, { name, slug, parentId, tenant }: PageF
   name,
   slug,
   ...(parentId ? { parentId } : {}),
-  ...(tenant ? { tenant } : {})
+  ...siteOf(tenant)
 });
 
 export type PageFolderFormProps = {
@@ -85,12 +85,7 @@ const PageFolderForm = ({
               </option>
             ))}
         </Form.Select>
-        {servesBusinesses && (
-          <Form.Select name="tenant" label="Its pages are served" placeholder="At both" size="sm">
-            <option value="required">Under a business — a business&apos;s site</option>
-            <option value="none">At the space&apos;s own address — your space&apos;s site</option>
-          </Form.Select>
-        )}
+        {servesBusinesses && <SiteField />}
       </Form.Body>
       <Form.Footer justify="end">
         <Button onClick={onClose} size="sm">

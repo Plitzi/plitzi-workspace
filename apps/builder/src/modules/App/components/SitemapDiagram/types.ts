@@ -1,3 +1,4 @@
+import type { PagesSection } from '../AppDirectory/sites';
 import type { ElementFlagGate } from '@plitzi/sdk-shared';
 import type { SitemapExclusion } from '@plitzi/sdk-shared/navigation';
 
@@ -30,6 +31,11 @@ export type SitemapFolder = {
   title: string;
   path: string;
   children: SitemapEntry[];
+  /**
+   * A site of a space that serves businesses, drawn as a folder over what is of it — what is dropped on it becomes of
+   * that site. No folder of the space: it is neither renamed nor removed.
+   */
+  site?: PagesSection;
 };
 
 /** A page or a folder of the site, as the sitemap draws it. */

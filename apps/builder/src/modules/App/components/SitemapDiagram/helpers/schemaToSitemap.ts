@@ -1,5 +1,7 @@
 import { sitemapExclusion } from '@plitzi/sdk-shared/navigation';
 
+import { elementSection, folderSection, PAGES_SECTIONS } from '../../AppDirectory/sites';
+
 import type { AccessLevel, SitemapEntry } from '../types';
 import type { Element, PageFolder } from '@plitzi/sdk-shared';
 
@@ -20,15 +22,30 @@ const accessOf = (attributes: Record<string, unknown>): AccessLevel => {
   }
 };
 
-const joinPath = (folderPath: string, slug: string) => `${folderPath}/${slug.replace(/^\//, '')}`;
+/**
+ * Where something answers: its folder's address, then its own slug — a folder with no slug adds nothing, and a page
+ * with none answers at its folder's address, as the router has them (`/support`, never `//account` nor `/support/`).
+ */
+export const joinPath = (folderPath: string, slug: string): string =>
+  `/${[...folderPath.split('/'), ...slug.split('/')].filter(Boolean).join('/')}`;
+
+/** The id of a site's group on the map: no folder's. */
+export const siteEntryId = (section: string): string => `site:${section}`;
 
 /**
  * The site's pages and folders as a tree: each folder holding what names it as its parent, folders and pages alike
  * sorted by name, and every page with what its card shows — where it answers, who may open it, what wraps it.
  *
- * `layouts` names each layout by id: a page refers to its layout by id, and the map shows the name.
+ * `layouts` names each layout by id: a page refers to its layout by id, and the map shows the name. In a space that
+ * serves businesses (`bySite`), the top of the tree is its sites — its own, a business's, what both share — as in the
+ * Pages panel, each over what is of it.
  */
-const schemaToSitemap = (pages: Element[], folders: PageFolder[], layouts: Record<string, string> = {}) => {
+const schemaToSitemap = (
+  pages: Element[],
+  folders: PageFolder[],
+  layouts: Record<string, string> = {},
+  bySite = false
+) => {
   type Child = { type: 'folder'; data: PageFolder; name: string } | { type: 'page'; data: Element; name: string };
   const children = new Map<string, Child[]>();
   const push = (parent: string, child: Child) => children.set(parent, [...(children.get(parent) ?? []), child]);
@@ -75,7 +92,29 @@ const schemaToSitemap = (pages: Element[], folders: PageFolder[], layouts: Recor
         };
       });
 
-  return walk('', '');
+  const top = walk('', '');
+  if (!bySite) {
+    return top;
+  }
+
+  const sectionOf = (entry: SitemapEntry) => {
+    if (entry.type === 'folder') {
+      return folderSection(entry.id, folders);
+    }
+
+    const page = pages.find(candidate => candidate.id === entry.id);
+
+    return page ? elementSection(page, folders) : 'shared';
+  };
+
+  return PAGES_SECTIONS.map((section): SitemapEntry => ({
+    type: 'folder',
+    id: siteEntryId(section.id),
+    title: section.label,
+    path: '/',
+    site: section.id,
+    children: top.filter(entry => sectionOf(entry) === section.id)
+  })).filter(entry => entry.type === 'folder' && (entry.site !== 'shared' || entry.children.length > 0));
 };
 
 export default schemaToSitemap;

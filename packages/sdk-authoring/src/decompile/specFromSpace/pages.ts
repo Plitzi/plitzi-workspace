@@ -178,6 +178,11 @@ export const readLayout = (reader: SpecReader, layout: Element): LayoutSpec => {
   const folder = folderOf(reader, layout.attributes.folder, where);
   const shell = layoutRefOf(reader, layout.attributes, where);
   const bind = readBindings(reader, layout);
+  // As a page's: a folder that says whom its pages are served to says it of the layout, and its own word is not kept.
+  const tenant =
+    folderTenantOf(folder, reader.documents.schema.pageFolders) === undefined
+      ? pageTenantOf(layout.attributes)
+      : undefined;
 
   return {
     id: layout.id,
@@ -185,6 +190,7 @@ export const readLayout = (reader: SpecReader, layout: Element): LayoutSpec => {
       ? { label: layout.definition.label }
       : {}),
     ...(folder ? { folder } : {}),
+    ...(tenant ? { tenant } : {}),
     ...(shell ? { layout: shell } : {}),
     ...(isEmpty(attributes) ? {} : { attributes }),
     ...baseStyle(reader, layout.definition.styleSelectors.base, 'css-and-states'),

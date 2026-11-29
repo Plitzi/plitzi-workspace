@@ -1,4 +1,3 @@
-import Modal, { useModal } from '@plitzi/plitzi-ui/Modal';
 import { useToast } from '@plitzi/plitzi-ui/Toast';
 import { use, useCallback, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -7,37 +6,41 @@ import { EventBridgeContext } from '@plitzi/sdk-event-bridge';
 import { isNotFoundPage, notFoundPageIn } from '@plitzi/sdk-shared/navigation';
 import { useBuilderStore } from '@plitzi/sdk-shared/store';
 import SitemapDiagram from '@pmodules/App/components/SitemapDiagram';
-import PageFolderForm, { pageFolderOf } from '@pmodules/App/models/PageFolderForm';
-import PageForm from '@pmodules/App/models/PageForm';
 
-import { foldersOfSite, inSite, SITE_TENANT } from '../../components/AppDirectory/sites';
-import usePagesSite from '../../hooks/usePagesSite';
+import { PAGES_SECTIONS, SECTION_TENANT } from '../../components/AppDirectory/sites';
+import useCreatePages from '../../hooks/useCreatePages';
 import useSitemapOpen from '../../hooks/useSitemapOpen';
 
+import type { PagesSection } from '../../components/AppDirectory/sites';
+import type { PageTenant } from '@plitzi/sdk-shared/tenants';
 import type { SitemapEntry } from '@pmodules/App/components/SitemapDiagram';
-import type { PageFolderFormValues } from '@pmodules/App/models/PageFolderForm';
-import type { PageFormValues } from '@pmodules/App/models/PageForm';
+
+/** The site a map's group stands for, by its id (`site:<section>`): none for a folder of the space. */
+const siteOfEntry = (id: string | null): PagesSection | undefined => {
+  const section = id?.startsWith('site:') ? id.slice('site:'.length) : undefined;
+
+  return PAGES_SECTIONS.find(candidate => candidate.id === section)?.id;
+};
+
+/** Attributes with their site said — or none, for what both share. */
+const withTenant = <T extends Record<string, unknown>>(attributes: T, tenant: PageTenant | undefined) => {
+  const { tenant: _left, ...rest } = attributes;
+
+  return tenant ? { ...rest, tenant } : rest;
+};
 
 const ContainerSitemap = () => {
-  const { showModal } = useModal();
   const { addToast } = useToast();
   const { eventBridge } = use(EventBridgeContext);
-  const [[allFolders, pageDefinitions, flat, currentPageId]] = useBuilderStore([
+  const [[pageFolders, pageDefinitions, flat, currentPageId, tenants]] = useBuilderStore([
     'schema.pageFolders',
     'pageDefinitions',
     'schema.flat',
-    'navigation.currentPageId'
+    'navigation.currentPageId',
+    'schema.settings.tenants'
   ]);
-  // The site the Pages panel looks at, in a space that serves businesses: its pages and folders, the map's too.
-  const [site] = usePagesSite();
-  const pages = useMemo(
-    () => Object.values(pageDefinitions).filter(page => !site || inSite(page, allFolders, site)),
-    [pageDefinitions, allFolders, site]
-  );
-  const pageFolders = useMemo(
-    () => (site ? foldersOfSite(allFolders, Object.values(pageDefinitions), site) : allFolders),
-    [allFolders, pageDefinitions, site]
-  );
+  const { addPage, addFolder } = useCreatePages();
+  const pages = useMemo(() => Object.values(pageDefinitions), [pageDefinitions]);
   const layouts = useMemo(
     () =>
       Object.fromEntries(
@@ -61,57 +64,27 @@ const ContainerSitemap = () => {
     [navigate, setSitemapOpen]
   );
 
+  // Made in a site's group, it is of that site; in a folder, of the folder's; from the toolbar, of the space's own.
   const handleAddNode = useCallback(
-    async (nodeType: 'page' | 'folder', folderId = '') => {
-      if (nodeType === 'page') {
-        const response = await showModal<PageFormValues>(
-          <Modal.Header>
-            <h4>New page</h4>
-          </Modal.Header>,
-          ({ onSubmit, onClose }) => (
-            <Modal.Body>
-              <PageForm pageFolder={folderId} pageFolders={pageFolders} onSubmit={onSubmit} onClose={onClose} />
-            </Modal.Body>
-          )
-        );
-
-        if (response) {
-          void eventBridge.emit('main', 'schemaAddPage', {
-            ...response,
-            ...(site ? { tenant: SITE_TENANT[site] } : {})
-          });
-        }
-      } else {
-        const response = await showModal<PageFolderFormValues>(
-          <Modal.Header>
-            <h4>New folder</h4>
-          </Modal.Header>,
-          ({ onSubmit, onClose }) => (
-            <Modal.Body>
-              <PageFolderForm
-                pageFolders={pageFolders}
-                onSubmit={onSubmit}
-                onClose={onClose}
-                servesBusinesses={site !== undefined}
-                {...(site ? { tenant: SITE_TENANT[site] } : {})}
-              />
-            </Modal.Body>
-          )
-        );
-
-        if (response) {
-          const { id: _none, ...folder } = pageFolderOf('', response);
-          void eventBridge.emit('main', 'schemaAddPageFolder', folder);
-        }
-      }
+    (nodeType: 'page' | 'folder', folderId = '') => {
+      const site = siteOfEntry(folderId);
+      const madeIn =
+        site !== undefined
+          ? { tenant: SECTION_TENANT[site] }
+          : { folder: folderId, ...(tenants !== undefined && !folderId ? { tenant: 'none' as const } : {}) };
+      void (nodeType === 'page' ? addPage(madeIn) : addFolder(madeIn));
     },
-    [eventBridge, pageFolders, showModal, site]
+    [addPage, addFolder, tenants]
   );
 
-  // A page lives in a folder by its `folder` attribute, a folder in another by its `parentId`; the top level is ''.
+  /**
+   * A page lives in a folder by its `folder` attribute, a folder in another by its `parentId`; the top level is ''.
+   * Dropped on a site's group, it goes to the top level and is of that site from then on.
+   */
   const handleMove = useCallback(
     (entry: SitemapEntry, folderId: string | null) => {
-      const into = folderId ?? '';
+      const site = siteOfEntry(folderId);
+      const into = site !== undefined ? '' : (folderId ?? '');
       if (entry.type === 'page') {
         const page = Object.hasOwn(pageDefinitions, entry.id) ? pageDefinitions[entry.id] : undefined;
         // A 404 page into a folder that has its own: two in one place, and the router would pick one.
@@ -130,21 +103,28 @@ const ContainerSitemap = () => {
         }
 
         if (page) {
+          const attributes = { ...page.attributes, folder: into };
           void eventBridge.emit('main', 'schemaUpdateElement', {
             ...page,
-            attributes: { ...page.attributes, folder: into }
+            attributes: site !== undefined ? withTenant(attributes, SECTION_TENANT[site]) : attributes
           });
         }
 
         return;
       }
 
-      const folder = allFolders.find(candidate => candidate.id === entry.id);
+      const folder = pageFolders.find(candidate => candidate.id === entry.id);
       if (folder) {
-        void eventBridge.emit('main', 'schemaUpdatePageFolder', { ...folder, parentId: into });
+        const { parentId: _left, ...rest } = folder;
+        const moved = into ? { ...rest, parentId: into } : rest;
+        void eventBridge.emit(
+          'main',
+          'schemaUpdatePageFolder',
+          site !== undefined ? withTenant(moved, SECTION_TENANT[site]) : moved
+        );
       }
     },
-    [eventBridge, pageDefinitions, allFolders, flat, addToast]
+    [eventBridge, pageDefinitions, pageFolders, flat, addToast]
   );
 
   const handleRemove = useCallback(
@@ -163,6 +143,7 @@ const ContainerSitemap = () => {
       <SitemapDiagram
         pages={pages}
         pageFolders={pageFolders}
+        bySite={tenants !== undefined}
         layouts={layouts}
         currentPageId={currentPageId}
         onOpen={handleOpen}

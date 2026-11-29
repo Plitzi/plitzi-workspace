@@ -1,62 +1,25 @@
 import Select from '@plitzi/plitzi-ui/Select';
-import { useCallback, useEffect } from 'react';
+import { useCallback } from 'react';
 
-import { useBuilderStore } from '@plitzi/sdk-shared/store';
-import useGraphQL from '@pmodules/Network/hooks/useGraphQL';
-
-import type { UrlTest } from '@plitzi/sdk-shared';
-
-/** As many businesses as a picker lists: past them, the canvas is tried as one of the first. */
-const LISTED = 100;
+import useTriedBusiness from '../../hooks/useTriedBusiness';
 
 export type TenantPickerProps = {
   /**
-   * A business is always tried: none tried, the first of the draft's is — what the Pages panel's businesses' site does,
-   * whose pages are drawn for one. Without one, the space's own address is a choice too.
+   * Where a business's pages are listed — the Pages panel's Businesses: the business they are drawn as, with no "none"
+   * and no help line; a page of the space's own is drawn as none whatever is picked here.
    */
-  required?: boolean;
+  compact?: boolean;
 };
 
 /**
- * The business the canvas is tried as, in a space that serves businesses: one of the draft's — the businesses the
- * builder tries the space with, never production's customers — or none, the space's own address. Kept in the URL
- * being tried (`urlTest.tenant`), so a scenario remembers it with the rest.
+ * The business the canvas is tried as, in a space that serves businesses (`useTriedBusiness`): one of the draft's, or
+ * none, the space's own address.
  */
-const TenantPicker = ({ required = false }: TenantPickerProps) => {
-  const [[urlTest, declared]] = useBuilderStore(['urlTest', 'schema.settings.tenants']);
-  const [, setUrlTest] = useBuilderStore('urlTest');
-  const { data, isLoading } = useGraphQL(
-    declared === undefined ? null : 'SpaceTenants',
-    result => result?.SpaceTenants.tenants,
-    { environment: 'main', status: 'active', limit: LISTED }
-  );
+const TenantPicker = ({ compact = false }: TenantPickerProps) => {
+  const { declared, businesses, isLoading, tried, preferred, tryAs } = useTriedBusiness();
+  const handleChange = useCallback((id: string) => tryAs(id || undefined), [tryAs]);
 
-  const handleChange = useCallback(
-    (id: string) => {
-      const picked = data?.find(tenant => tenant.id === id);
-      setUrlTest(current => {
-        const { tenant: _previous, ...rest }: UrlTest = current ?? { routeParams: {}, queryParams: {}, hostname: '' };
-
-        return picked
-          ? {
-              ...rest,
-              tenant: { id: picked.id, slug: picked.slug, name: picked.name, brand: picked.brand, plan: picked.plan }
-            }
-          : rest;
-      });
-    },
-    [data, setUrlTest]
-  );
-
-  const first = data?.[0]?.id;
-  const tried = urlTest?.tenant?.id;
-  useEffect(() => {
-    if (required && tried === undefined && first !== undefined) {
-      handleChange(first);
-    }
-  }, [required, tried, first, handleChange]);
-
-  if (declared === undefined) {
+  if (!declared) {
     return null;
   }
 
@@ -65,25 +28,25 @@ const TenantPicker = ({ required = false }: TenantPickerProps) => {
       <Select
         size="xs"
         name="previewTenant"
-        label="Business"
-        value={urlTest?.tenant?.id ?? ''}
+        label={compact ? 'Drawn as' : 'Business'}
+        value={(compact ? (tried ?? preferred) : tried) ?? ''}
         onChange={handleChange}
         disabled={isLoading}
       >
-        {!required && <option value="">None — the space&apos;s own address</option>}
-        {data?.map(tenant => (
+        {!compact && <option value="">None — the space&apos;s own address</option>}
+        {businesses.map(tenant => (
           <option key={tenant.id} value={tenant.id}>
             {tenant.name} · {tenant.slug}
           </option>
         ))}
       </Select>
-      <span className="text-ui-fg-subtle text-xs">
-        {data?.length === 0
-          ? 'No business is served in the draft yet: add one in Settings → Tenants to try the pages as it.'
-          : required
-            ? 'Its pages are drawn as this business’s: one of the draft’s, never your customers’.'
+      {(!compact || businesses.length === 0) && (
+        <span className="text-ui-fg-subtle text-xs">
+          {businesses.length === 0
+            ? 'No business is served in the draft yet: add one in Settings → Tenants to try the pages as it.'
             : 'The canvas reads it as tenant.* and wears its colours, as a page at its address does. One of the draft’s businesses, never your customers’.'}
-      </span>
+        </span>
+      )}
     </div>
   );
 };
