@@ -50,6 +50,20 @@ export const refuse = (status: number, error: string, reason?: AuthFailure): Aut
 export const NOT_OFFERED = refuse(404, 'Not found');
 
 /**
+ * A secret a signed-in account got wrong — its current password, a second factor's code: a `403` that names which
+ * (`code`), so a page tells it from a refused CSRF check, a 403 too. Never a `401`: the session is good and stays, and
+ * every client renews on a 401 (`authFailureFromResponse`).
+ */
+export const wrongSecret = (secret: 'password' | 'code'): AuthOutcome => ({
+  ok: false,
+  status: 403,
+  body: {
+    error: secret === 'password' ? 'Invalid credentials' : 'Invalid code',
+    code: secret === 'password' ? 'wrong-password' : 'wrong-code'
+  }
+});
+
+/**
  * A field from a request body, as a string. Numbers count: JSON carries an all-digits password as a number, and a
  * client that sends one has supplied a password — refusing it as "credentials are required" is a lie about what
  * arrived. Objects and arrays do not, since `[object Object]` is not a value anybody sent.

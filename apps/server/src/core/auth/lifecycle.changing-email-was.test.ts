@@ -388,7 +388,7 @@ describe('a second factor', () => {
     const { api, current } = withMfa();
     await api.mfa.begin(actorFor(ada));
 
-    expect(await api.mfa.confirm(actorFor(ada), '000000')).toMatchObject({ status: 401 });
+    expect(await api.mfa.confirm(actorFor(ada), '000000')).toMatchObject({ status: 403, body: { code: 'wrong-code' } });
     expect(current()?.confirmedAt).toBeUndefined();
   });
 
@@ -507,7 +507,7 @@ describe('a second factor', () => {
   it('asks for the password before removing the factor', async () => {
     const { api, current } = await enrol();
 
-    expect(await api.mfa.disable(actorFor(ada), 'wrong')).toMatchObject({ status: 401 });
+    expect(await api.mfa.disable(actorFor(ada), 'wrong')).toMatchObject({ status: 403 });
     expect(current()?.confirmedAt).toEqual(expect.any(Number));
 
     expect(await api.mfa.disable(actorFor(ada), 'pw')).toMatchObject({ ok: true });

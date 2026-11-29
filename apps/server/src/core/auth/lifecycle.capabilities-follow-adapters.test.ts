@@ -4,6 +4,7 @@ import { createCarriers, presentedOrigin } from '@plitzi/sdk-kernel/identity';
 import { createIdentity } from '@plitzi/sdk-kernel/identity';
 import { TEST_KEYS } from '@plitzi/sdk-kernel/testing';
 import { createTokens } from '@plitzi/sdk-kernel/tokens';
+import { authFailureFromResponse } from '@plitzi/sdk-shared/auth';
 
 import { createAuthApi } from './api';
 import { actorFor, ada, body, build } from './tests/lifecycle';
@@ -102,8 +103,18 @@ describe('changing a password', () => {
   it('refuses without the current one', async () => {
     const api = build(adapters);
 
-    expect(await api.changePassword(actorFor(ada), 'wrong', 'n3wPassw0rd')).toMatchObject({ ok: false, status: 401 });
+    expect(await api.changePassword(actorFor(ada), 'wrong', 'n3wPassw0rd')).toMatchObject({ ok: false, status: 403 });
     expect(adapters.setPassword).not.toHaveBeenCalled();
+  });
+
+  // A 401 tells every client its session is refused, and it renews: a wrong password from someone signed in sent the
+  // account page through a renewal it never needed. Held to the rule the clients read refusals by.
+  it('refuses a wrong password as no refusal of the session', async () => {
+    const api = build(adapters);
+    const refused = await api.changePassword(actorFor(ada), 'wrong', 'n3wPassw0rd');
+
+    expect(refused).toMatchObject({ ok: false, status: 403, body: { code: 'wrong-password' } });
+    expect(authFailureFromResponse(refused.ok ? 200 : refused.status, refused.body)).toBeUndefined();
   });
 
   /**
@@ -128,8 +139,8 @@ describe('closing an account', () => {
     const deleteAccount = vi.fn(() => Promise.resolve());
     const api = build({ findById: () => Promise.resolve(ada), deleteAccount });
 
-    expect(await api.deleteSelf(actorFor(ada), 'wrong')).toMatchObject({ ok: false, status: 401 });
-    expect(await api.deleteSelf(actorFor(ada))).toMatchObject({ ok: false, status: 401 });
+    expect(await api.deleteSelf(actorFor(ada), 'wrong')).toMatchObject({ ok: false, status: 403 });
+    expect(await api.deleteSelf(actorFor(ada))).toMatchObject({ ok: false, status: 403 });
     expect(deleteAccount).not.toHaveBeenCalled();
   });
 
@@ -165,7 +176,7 @@ describe('closing an account', () => {
       deletionBlockers
     });
 
-    expect(await api.deleteSelf(actorFor(ada), 'wrong')).toMatchObject({ ok: false, status: 401 });
+    expect(await api.deleteSelf(actorFor(ada), 'wrong')).toMatchObject({ ok: false, status: 403 });
     expect(deletionBlockers).not.toHaveBeenCalled();
   });
 

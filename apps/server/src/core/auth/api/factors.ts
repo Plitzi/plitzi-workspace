@@ -1,7 +1,7 @@
 import { authFailureMessage } from '@plitzi/sdk-kernel/identity';
 
 import { generateRecoveryCodes, generateTotpSecret, randomCode, totpStep, totpUri } from '../totp';
-import { refuse, NOT_OFFERED, asString, now, LIFETIME, deniedReason, clientOf } from './values';
+import { refuse, NOT_OFFERED, asString, now, LIFETIME, deniedReason, clientOf, wrongSecret } from './values';
 
 import type { AuthContext } from './context';
 import type { AuthOutcome } from './types';
@@ -205,7 +205,7 @@ export const factorsFlows = ({
       if (step === undefined) {
         record({ type: 'mfa.failed', userId: actor.id });
 
-        return refuse(401, 'Invalid code');
+        return wrongSecret('code');
       }
 
       // Shown once and stored hashed, which is what makes them worth having: a deployment that could print them
@@ -236,7 +236,7 @@ export const factorsFlows = ({
       const account = await adapters.findById?.(actor.id);
       if (account?.passwordHash) {
         if (!password || !(await verifyPassword(password, account.passwordHash))) {
-          return refuse(401, 'Invalid credentials');
+          return wrongSecret('password');
         }
       }
 

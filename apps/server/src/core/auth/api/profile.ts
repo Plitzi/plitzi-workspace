@@ -1,4 +1,4 @@
-import { refuse, NOT_OFFERED, asString, LIFETIME, profileOf } from './values';
+import { refuse, NOT_OFFERED, asString, LIFETIME, profileOf, wrongSecret } from './values';
 
 import type { AuthContext } from './context';
 import type { AuthOutcome } from './types';
@@ -199,7 +199,7 @@ export const profileFlows = ({
 
     const account = await adapters.findById(actor.id);
     if (!account?.passwordHash || !(await verifyPassword(currentPassword, account.passwordHash))) {
-      return refuse(401, 'Invalid credentials');
+      return wrongSecret('password');
     }
 
     await adapters.setPassword?.(actor.id, await hashPassword(newPassword));
@@ -229,7 +229,7 @@ export const profileFlows = ({
     const account = await adapters.findById?.(actor.id);
     if (account?.passwordHash) {
       if (!password || !(await verifyPassword(password, account.passwordHash))) {
-        return refuse(401, 'Invalid credentials');
+        return wrongSecret('password');
       }
     }
 

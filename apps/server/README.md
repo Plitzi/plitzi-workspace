@@ -1496,7 +1496,10 @@ signing out of that space on their phone too.
 A write a page makes with the session cookie — `/auth/sessions/revoke`, `/auth/profile`,
 `/auth/password` — carries the CSRF token in the header `GET /auth/csrf` names (`{ token, headerName }`); one sent with
 `Authorization: Bearer` needs none. A sign-up refused because the account exists says which field to change:
-`400 { error, field: 'username' | 'email' }`.
+`400 { error, field: 'username' | 'email' }`. A secret a signed-in account gets wrong — its current password to change
+it or to close the account, a code to confirm or remove a second factor — is a `403` that names it (`code:
+'wrong-password'` or `'wrong-code'`, apart from a refused CSRF check): the session is good and stays.
+Only a `401` refuses the session, and every client renews on one (`authFailureFromResponse`).
 
 **Changing an email is a confirmation, not a write.** Supply `setPendingEmail` / `findByPendingEmail` /
 `clearPendingEmail` (the MySQL store has them) and `POST /auth/profile` parks the new address instead of applying

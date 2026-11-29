@@ -116,3 +116,13 @@ The page's settings asked for a "Kind of page" with no word on what it changed, 
 empty choice and as an entry. It is **Shared as**: what a social network or a chat shows a link to the page as (Open
 Graph's `og:type`), each type in words ("An article — a post, a story"), the website the default the empty choice
 stands for, and a line under it saying when to change it.
+
+## A wrong password from someone signed in is a 403
+
+Changing the password or closing the account with the wrong current password, and confirming or removing a second
+factor with the wrong code, answered `401` — which every client reads as its session refused, and renews: the account
+page went through a renewal it never needed. They answer `403` now, naming the secret (`code: 'wrong-password'` or
+`'wrong-code'`, apart from a refused CSRF check, a 403 too); the session is good and stays. Only a `401` refuses the
+session.
+
+Upgrading: a page that tells these refusals apart reads `403` with that `code` for them now.
