@@ -109,3 +109,10 @@ return. Every toast of the builder and of a space's pages, whoever says it.
 
 `SpaceUpdate` is no longer a builder mutation (`BuilderMutationsMap`): nothing sent it, its answer was typed `unknown`,
 and it only repeated `SpaceUpdateSchema` and `StyleUpdate` — send those.
+
+## A page's "Shared as", said in words
+
+The page's settings asked for a "Kind of page" with no word on what it changed, and offered "website" twice — as the
+empty choice and as an entry. It is **Shared as**: what a social network or a chat shows a link to the page as (Open
+Graph's `og:type`), each type in words ("An article — a post, a story"), the website the default the empty choice
+stands for, and a line under it saying when to change it.

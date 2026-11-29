@@ -1,4 +1,5 @@
 import type { DocumentScroll } from './declaration';
+import type { OgType } from '@plitzi/sdk-shared/schema';
 import type { PageTenant } from '@plitzi/sdk-shared/tenants';
 
 /**
@@ -108,4 +109,20 @@ export const tenantHelp = (tenant: PageTenant | undefined): string => {
   }
 
   return "At the space's own address and under every business: read tenant.slug to say something for each.";
+};
+
+/** How each kind of page a link is shared as reads in the settings: words, not the protocol's `video.tv_show`. */
+export const OG_TYPE_LABELS: Readonly<Record<OgType, string>> = {
+  website: 'A website',
+  article: 'An article — a post, a story',
+  profile: 'A profile — a person',
+  book: 'A book',
+  'music.song': 'A song',
+  'music.album': 'An album',
+  'music.playlist': 'A playlist',
+  'music.radio_station': 'A radio station',
+  'video.movie': 'A movie',
+  'video.episode': 'An episode',
+  'video.tv_show': 'A TV show',
+  'video.other': 'A video'
 };

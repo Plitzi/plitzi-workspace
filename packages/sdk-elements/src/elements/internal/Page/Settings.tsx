@@ -17,6 +17,7 @@ import SettingsSection from '../../../components/SettingsSection';
 import useSettingsUpdate from '../../useSettingsUpdate';
 import LayoutPicker from '../LayoutPicker';
 import {
+  OG_TYPE_LABELS,
   accessHelp,
   accessSummary,
   isRestricted,
@@ -382,17 +383,22 @@ const Settings = ({
             />
             <Select
               value={seoType}
-              label="Kind of page"
+              label="Shared as"
               onChange={update.text('seoType')}
               size="xs"
-              placeholder="website"
+              placeholder="A website — the default"
             >
-              {OG_TYPES.map(type => (
+              {/* The default is the placeholder: listed too, "website" was offered twice. */}
+              {OG_TYPES.filter(type => type !== 'website').map(type => (
                 <option key={type} value={type}>
-                  {type}
+                  {OG_TYPE_LABELS[type]}
                 </option>
               ))}
             </Select>
+            <span className="text-ui-fg-subtle text-xs">
+              What a social network or a chat shows a link to this page as (Open Graph). Leave it a website unless the
+              page is one article, a profile or a piece of music or video.
+            </span>
             <Input
               value={seoImage}
               label="Share image"

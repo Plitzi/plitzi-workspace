@@ -77,7 +77,7 @@ describe('a page’s settings', () => {
       'SEO Title',
       'SEO Description',
       'Robots',
-      'Kind of page',
+      'Shared as',
       'Share image',
       'Share image description'
     ]) {
