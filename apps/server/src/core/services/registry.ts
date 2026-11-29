@@ -10,6 +10,7 @@ import { llmsTxtStage } from './llmsTxt';
 import { robotsTxtStage } from './robotsTxt';
 import { rscStage } from './rsc';
 import { securityTxtStage } from './securityTxt';
+import { shareImageStage } from './shareImage';
 import { sitemapXmlStage } from './sitemapXml';
 import { spaceDocumentStage } from './spaceDocument';
 import { notFoundStage, ssrStage } from './ssr';
@@ -84,6 +85,7 @@ export const buildPagePipeline = (
     stages.push(styleSheetStage);
     stages.push(iconFacesStage);
     stages.push(robotsTxtStage);
+    stages.push(shareImageStage);
     stages.push(sitemapXmlStage);
     stages.push(llmsTxtStage);
   }

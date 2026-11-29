@@ -10,6 +10,7 @@ import { pluginDeclarationOf, pluginTypesOf } from '@plitzi/sdk-shared/plugins';
 import {
   pageElementTypes,
   collectServerElements,
+  DEFAULT_SHARE_IMAGE,
   notFoundProvider,
   pageHeadTags,
   pageNotFound,
@@ -617,7 +618,9 @@ export const prepareRender = async (
       ...(pageSeo.type ? { type: pageSeo.type } : {})
     },
     tenantIdentity(spaceIdentity(schema?.settings), tenantContract, serverTenant),
-    origin === '' ? '' : `${origin}${tenantBase}${req.path === '/' && tenantBase !== '' ? '' : req.path}`
+    origin === '' ? '' : `${origin}${tenantBase}${req.path === '/' && tenantBase !== '' ? '' : req.path}`,
+    // The picture the deployment makes of the space, for a page and a space that name none — where it makes one.
+    config.adapters.getShareImage ? DEFAULT_SHARE_IMAGE : undefined
   );
   const tenantStyle = serverTenant && tenantContract ? tenantCss(tenantContract, serverTenant.brand) : '';
 

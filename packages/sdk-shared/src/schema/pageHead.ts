@@ -149,14 +149,27 @@ const iconType = (href: string): string | undefined => {
 export const DEFAULT_FAVICON = '/_plitzi/favicon.svg';
 
 /**
+ * The picture a deployment makes of a space for its shared links, on the page's own origin (sdk-server's
+ * `shareImageStage`, answered by its `getShareImage` adapter): what a page names when neither it nor the space names
+ * one — and only where the deployment makes one, which says so to `pageHeadTags`.
+ */
+export const DEFAULT_SHARE_IMAGE = '/_plitzi/share-image';
+
+/**
  * Every tag a page's head carries besides its title and its JSON-LD: its description, its robots, its Open Graph and
  * card — the title, the description, the picture and its words, the kind, the site, the language, the page's own
  * address — the tab's icon and the browser's colour. `url` is the page's whole address, without its query: what a
  * preview names as the link, and the canonical one. A picture of the site is made whole against its origin.
  */
-export const pageHeadTags = (page: PageHeadFacts, space: SpaceIdentity, url: string): PageHeadTags => {
+export const pageHeadTags = (
+  page: PageHeadFacts,
+  space: SpaceIdentity,
+  url: string,
+  /** The picture the deployment makes of the space (`DEFAULT_SHARE_IMAGE`), for a page and a space that name none. */
+  madeImage?: string
+): PageHeadTags => {
   const origin = /^https?:\/\/[^/]+/.exec(url)?.[0] ?? '';
-  const image = page.image ?? space.shareImage;
+  const image = page.image ?? space.shareImage ?? madeImage;
   const imageUrl = image && isHeadAddress(image) ? absoluteAddress(image, origin) : undefined;
   const meta: HeadMeta[] = [];
   const add = (attribute: HeadMeta['attribute'], key: string, content: string | undefined, media?: string) => {

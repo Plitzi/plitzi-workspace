@@ -10,7 +10,9 @@ import ViewPage from '@pmodules/App/components/ViewPage';
 import ViewSection from '@pmodules/App/components/ViewSection';
 
 import ColourField from './components/ColourField';
+import MadeSharePicture from './components/MadeSharePicture';
 import SharePreview from './components/SharePreview';
+import useMadeSharePicture from './useMadeSharePicture';
 import { drawable, themeColourOf } from '../../helpers';
 
 import type { SpaceIdentity } from '@plitzi/sdk-shared/schema';
@@ -30,6 +32,9 @@ const SiteSettings = () => {
   const [identity, setIdentity] = useState<SpaceIdentity>(() => spaceIdentity(settings));
   const { light, dark } = themeColourOf(identity.themeColor);
   const problems = spaceIdentityProblems(identity);
+  const made = useMadeSharePicture();
+  const { make } = made;
+  const handleMake = useCallback(() => void make(), [make]);
 
   const save = useCallback(
     (name: string, value: unknown) => void eventBridge.emit('main', 'schemaUpdateSettings', value, name),
@@ -157,10 +162,13 @@ const SiteSettings = () => {
                 value={identity.shareImage ?? ''}
                 onChange={handleText('shareImage')}
               />
+              {identity.shareImage === undefined && made.available && (
+                <MadeSharePicture made={made} onMake={handleMake} />
+              )}
             </div>
             <SharePreview
               siteName={identity.siteName}
-              image={drawable(identity.shareImage)}
+              image={identity.shareImage === undefined ? made.image : drawable(identity.shareImage)}
               icon={identity.favicon === undefined ? DEFAULT_FAVICON : drawable(identity.favicon)}
             />
           </div>

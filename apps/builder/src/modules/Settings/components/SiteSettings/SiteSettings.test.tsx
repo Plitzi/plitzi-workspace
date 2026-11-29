@@ -5,10 +5,27 @@ import { EventBridge, EventBridgeContext } from '@plitzi/sdk-event-bridge';
 import { useBuilderStore } from '@plitzi/sdk-shared/store';
 
 import SiteSettings from './SiteSettings';
+import useMadeSharePicture from './useMadeSharePicture';
 
 import type { Schema } from '@plitzi/sdk-shared';
 
 vi.mock('@plitzi/sdk-shared/store', () => ({ useBuilderStore: vi.fn() }));
+vi.mock('./useMadeSharePicture', () => ({ default: vi.fn() }));
+
+const make = vi.fn(() => Promise.resolve());
+
+/** The picture the deployment made, as the hook answers it: none made yet unless one is given. */
+const madeWith = (made: Partial<ReturnType<typeof useMadeSharePicture>> = {}) => {
+  vi.mocked(useMadeSharePicture).mockReturnValue({
+    available: true,
+    image: undefined,
+    madeAt: undefined,
+    making: false,
+    said: undefined,
+    make,
+    ...made
+  });
+};
 
 const eventBridge = new EventBridge();
 const emit = vi.spyOn(eventBridge, 'emit').mockResolvedValue([]);
@@ -37,6 +54,8 @@ const renderWith = (settings: Partial<Schema['settings']>) => {
 
 beforeEach(() => {
   emit.mockClear();
+  make.mockClear();
+  madeWith();
 });
 
 // A link to a space pasted in a chat showed no picture and Plitzi's icon: the builder had no place to say otherwise.
@@ -68,5 +87,23 @@ describe('SiteSettings', () => {
 
     fireEvent.change(fieldOf(container, 'language'), { target: { value: 'English' } });
     expect(getByText('language "English" is no language tag: `en`, `es`, `es-MX`.')).toBeTruthy();
+  });
+
+  it('offers the picture Plitzi makes where the site names none, and makes it again on demand', () => {
+    madeWith({ image: 'data:image/png;base64,AAAA', madeAt: Math.floor(Date.now() / 1000) - 120 });
+    const { getByRole, getByText } = renderWith({});
+
+    expect(getByText(/Left empty, links show a picture Plitzi makes of your home page/)).toBeTruthy();
+    fireEvent.click(getByRole('button', { name: /Make it again/ }));
+    expect(make).toHaveBeenCalledTimes(1);
+  });
+
+  it('offers none where the site names its own picture, or where the deployment makes none', () => {
+    const named = renderWith({ shareImage: '/og.png' });
+    expect(named.queryByText(/Left empty/)).toBeNull();
+    named.unmount();
+
+    madeWith({ available: false });
+    expect(renderWith({}).queryByText(/Left empty/)).toBeNull();
   });
 });

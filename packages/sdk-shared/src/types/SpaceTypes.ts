@@ -89,6 +89,13 @@ export type SpaceAccountsSettings = {
 };
 
 /** How the space serves its tenants, as Settings → Tenants reads it. */
+/**
+ * The picture the deployment made of the space for its shared links — what a page and a space that name none show:
+ * whether this deployment makes one at all, and the one it made, as a data URI the builder draws, with when (seconds,
+ * UTC) — null while none is made.
+ */
+export type SpaceShareImage = { available: boolean; image: string | null; madeAt: number | null };
+
 export type SpaceTenancy = {
   enabled: boolean;
   addressing: ('domain' | 'subdomain' | 'path')[];

@@ -312,3 +312,17 @@ holds what asks for a look:
   under it hold — a closed folder never hides one.
 
 One piece says it everywhere (`AttentionMark`).
+
+## A shared link shows a picture even where the site names none
+
+- **`adapters.getShareImage`** (`@plitzi/sdk-server`, optional): the picture of a space's address — its space,
+  environment and revision — for the pages that name none of their own (`seoImage`) under a site that names none
+  (`settings.shareImage`). Given it, every page's head says `og:image`/`twitter:image` at
+  `/_plitzi/share-image` (`DEFAULT_SHARE_IMAGE`), which the server answers with that picture, its `version` as the
+  `ETag` (a `304` when it matches), cached an hour; a 404 while it has none. Without it, nothing changes: a page that
+  names no picture says none.
+- **Plitzi draws the home page** for it: each revision's the first time a link to it is asked for, kept until the
+  site is made again. **Settings → Site** shows it in the link's preview, with how old it is, and **Make it again**
+  draws the draft's once the page changed and has each published version's drawn again when next shared
+  (`SpaceShareImage`, `SpaceMakeShareImage`).
+- `share-image-missing` says so: a link shows the one the server makes, if it makes one.

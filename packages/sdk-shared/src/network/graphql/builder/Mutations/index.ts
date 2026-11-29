@@ -44,6 +44,7 @@ import SpaceSetRuntimeSizeMutation from './Space/runtime/SpaceSetRuntimeSizeMuta
 import SpaceSetRuntimeVariableMutation from './Space/runtime/SpaceSetRuntimeVariableMutation';
 import SpaceStartRuntimeMutation from './Space/runtime/SpaceStartRuntimeMutation';
 import SpaceStopRuntimeMutation from './Space/runtime/SpaceStopRuntimeMutation';
+import SpaceMakeShareImageMutation from './Space/shareImage/SpaceMakeShareImageMutation';
 import SpaceAddElementMutation from './Space/SpaceAddElementMutation';
 import SpaceAddPluginMutation from './Space/SpaceAddPluginMutation';
 import SpaceAddSnippetMutation from './Space/SpaceAddSnippetMutation';
@@ -135,6 +136,7 @@ import type { TSpaceUpdatePageMutation } from './Space/pages/SpaceUpdatePageMuta
 import type { TSpaceAddResourceMutation } from './Space/resources/SpaceAddResourceMutation';
 import type { TSpaceMoveResourceMutation } from './Space/resources/SpaceMoveResourceMutation';
 import type { TSpaceRemoveResourceMutation } from './Space/resources/SpaceRemoveResourceMutation';
+import type { TSpaceMakeShareImageMutation } from './Space/shareImage/SpaceMakeShareImageMutation';
 import type { TSpaceAddPluginMutation } from './Space/SpaceAddPluginMutation';
 import type { TSpaceCancelDeployMutation } from './Space/SpaceCancelDeployMutation';
 import type { TSpaceCancelScheduledPublishMutation } from './Space/SpaceCancelScheduledPublishMutation';
@@ -219,6 +221,7 @@ export type BuilderMutationsMap = {
   SpaceAddVisitor: unknown;
   SpaceRemoveVisitor: unknown;
   SpaceSetTenancy: TSpaceSetTenancyMutation;
+  SpaceMakeShareImage: TSpaceMakeShareImageMutation;
   SpaceSetAccounts: TSpaceSetAccountsMutation;
   SpaceExportDataKey: TSpaceExportDataKeyMutation;
   SpaceCreateTenant: TSpaceCreateTenantMutation;
@@ -324,6 +327,7 @@ const BuilderMutations: Record<keyof BuilderMutationsMap, string> = {
   SpaceAddVisitor: SpaceAddVisitorMutation,
   SpaceRemoveVisitor: SpaceRemoveVisitorMutation,
   SpaceSetTenancy: SpaceSetTenancyMutation,
+  SpaceMakeShareImage: SpaceMakeShareImageMutation,
   SpaceSetAccounts: SpaceSetAccountsMutation,
   SpaceExportDataKey: SpaceExportDataKeyMutation,
   SpaceCreateTenant: SpaceCreateTenantMutation,

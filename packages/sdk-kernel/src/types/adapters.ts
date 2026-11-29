@@ -174,6 +174,15 @@ export type ComponentCatalogEntry = {
  *  space, so the MCP can validate types/attributes dynamically per space instead of against a hand-mirror. */
 export type ComponentCatalog = Record<string, ComponentCatalogEntry>;
 
+/** A picture a deployment made of a space for its shared links (`getShareImage`), and what tells one apart from the next. */
+export type SSRShareImage = {
+  data: Uint8Array;
+  /** `image/jpeg`, `image/png`. */
+  mimeType: string;
+  /** Changes when the picture does: its ETag. */
+  version: string;
+};
+
 export type SSRAdapters = {
   /** The space's render payload. Optional HERE and required by a page server (see {@link SSRPageAdapters}): a
    *  dedicated MCP server renders nothing, reads schema and style through its own adapters, and had to hand this
@@ -189,6 +198,18 @@ export type SSRAdapters = {
    * credential (`authoringPreview`): one chosen by the page's path or query is lost on the requests that follow it.
    */
   getSpaceDeployment?: (req: SSRRequest) => Promise<SSRSpaceDeployment>;
+  /**
+   * The picture this deployment makes of a space for a shared link — what a page shows when neither it nor the space
+   * names one (`settings.shareImage`). Given, a page with none names `DEFAULT_SHARE_IMAGE` on its own host, and this
+   * answers it; undefined there is a 404. Left out, such a page names no picture, and a link to it is a bare card.
+   * The deployment decides how it is made — Plitzi draws the space's home page — and when it is made again: asked for
+   * the revision the address serves, so a version published anew has a picture of its own.
+   */
+  getShareImage?: (space: {
+    spaceId: number;
+    environment: string;
+    revision: number;
+  }) => Promise<SSRShareImage | undefined>;
   /** Resolve the grant the MCP request operates under, from the verified `Authorization` bearer. The consumer
    *  owns the JWT secret and the authorization model, so it decides here; the MCP service stays stateless.
    *  Returns undefined when the token is missing or invalid. Required for the `mcp` service to serve any
