@@ -87,14 +87,9 @@ const SitemapNode = ({ entry, selected, dropTarget, current, onOpen, onAddPage, 
 
     return (
       <div
-        // The heading of its group's frame (`TreeCanvas`' `groups`): words on the frame, no card of its own — but where
-        // something dragged over it lands, said as any drop target is.
-        className={clsx(
-          'group relative flex h-full flex-col gap-1.5 overflow-hidden rounded-xl border py-2 pr-1 pl-1 transition-colors',
-          dropTarget
-            ? 'border-primary-300 bg-primary-50/60 dark:border-primary-400/50 dark:bg-primary-400/10'
-            : 'border-transparent'
-        )}
+        // The heading of its group's frame (`TreeCanvas`' `groups`): words on the frame, no card of its own — the frame
+        // says where something dragged would land.
+        className="group relative flex h-full flex-col gap-1.5 overflow-hidden rounded-xl border border-transparent py-2 pr-1 pl-1"
         title={SITE_SAYS[site]}
       >
         {/* Room on the right for the canvas' fold button, which sits at a group heading's top right. */}

@@ -17,7 +17,9 @@ const searchSitemap = (entries: SitemapEntry[], query: string): SitemapSearch =>
 
   const walk = (list: SitemapEntry[], parents: string[]) => {
     for (const entry of list) {
-      if (`${entry.title} ${entry.path}`.toLowerCase().includes(needle)) {
+      // A site's group is the map's heading, never a find: what it holds is.
+      const site = entry.type === 'folder' && entry.site !== undefined;
+      if (!site && `${entry.title} ${entry.path}`.toLowerCase().includes(needle)) {
         matches.push(entry.id);
         parents.forEach(parent => ancestors.add(parent));
       }
