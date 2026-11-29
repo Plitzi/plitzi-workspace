@@ -115,7 +115,7 @@ const Credentials = () => {
 
   return (
     <>
-      {isLoading && <ViewPage description="Loading credentials…" />}
+      {isLoading && <ViewPage title="Credentials" description="Loading credentials…" />}
       {!isLoading && creating && (
         <ViewPage onBack={handleCloseForm} backLabel="Credentials" title="New credential" description={DESCRIPTION}>
           <SpaceCredentialForm onSubmit={handleSubmitForm} onClose={handleCloseForm} />
@@ -134,7 +134,11 @@ const Credentials = () => {
         </ViewPage>
       )}
       {!isLoading && !creating && !editing && (
-        <ViewPage description={data.length > 0 ? DESCRIPTION : undefined} actions={data.length > 0 && createButton}>
+        <ViewPage
+          title="Credentials"
+          description={data.length > 0 ? DESCRIPTION : undefined}
+          actions={data.length > 0 && createButton}
+        >
           {data.length === 0 && (
             <EmptyState
               icon="fa-solid fa-key"

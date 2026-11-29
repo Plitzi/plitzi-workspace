@@ -45,7 +45,7 @@ const CanvasPane = ({ externalStyle }: CanvasPaneProps) => {
   return (
     <div className="flex min-h-0 min-w-0 grow justify-center overflow-hidden">
       <div
-        className={clsx('border-ui-line-strong flex min-h-0 min-w-0 flex-col overflow-hidden rounded-lg border', {
+        className={clsx('border-ui-line bg-ui-panel flex min-h-0 min-w-0 flex-col overflow-hidden rounded-xl border', {
           'w-full': displayMode === 'desktop',
           'w-full max-w-3xl': displayMode === 'tablet',
           'w-97.5': displayMode === 'mobile',

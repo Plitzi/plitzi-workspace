@@ -73,10 +73,10 @@ const TestAccounts = () => {
   return (
     <section
       aria-label="Test accounts"
-      className="border-ui-line-strong flex shrink-0 flex-col gap-1.5 rounded-lg border px-3 py-2.5"
+      className="border-ui-line bg-ui-panel flex shrink-0 flex-col gap-1.5 rounded-xl border px-4 py-3"
     >
       <div className="flex items-center gap-2">
-        <span className="text-ui-fg-subtle text-[11px] font-semibold tracking-wider uppercase" title={ABOUT}>
+        <span className="text-ui-fg text-[13px] font-semibold" title={ABOUT}>
           Test accounts
         </span>
         {!locked && editing === undefined && (

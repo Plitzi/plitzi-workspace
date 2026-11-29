@@ -193,7 +193,7 @@ const FlowPanel = ({ problems, view, onView, onSaved }: FlowPanelProps) => {
     <section
       aria-label="The journey chosen"
       className={clsx(
-        'border-ui-line-strong flex shrink-0 flex-col overflow-hidden rounded-lg border',
+        'border-ui-line bg-ui-panel flex shrink-0 flex-col overflow-hidden rounded-xl border',
         // As tall as what it holds, up to a share of the room — the page above keeps the rest; the log of every flow a
         // fixed height, as it grows while it is read.
         view === 'run' ? 'h-[42%] min-h-64' : 'max-h-[46%] min-h-44'

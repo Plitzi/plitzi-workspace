@@ -69,9 +69,9 @@ const Connectors = () => {
   return (
     <>
       <PlanNotice capability="connectors" meanwhile="The connectors the space has stay editable." />
-      {isLoading && <ViewPage description="Loading connectors…" />}
+      {isLoading && <ViewPage title="Connectors" description="Loading connectors…" />}
       {!isLoading && error && (
-        <ViewPage>
+        <ViewPage title="Connectors">
           <Notice tone="danger">{error}</Notice>
         </ViewPage>
       )}

@@ -84,7 +84,7 @@ const FlowList = ({
   return (
     <section className="flex min-h-56 grow flex-col gap-2" aria-label="Journeys">
       <div className="flex items-center gap-2">
-        <h3 className="text-ui-fg-subtle text-[11px] font-semibold tracking-wider uppercase">Journeys</h3>
+        <h3 className="text-ui-fg text-[13px] font-semibold">Journeys</h3>
         <span className="bg-ui-raised text-ui-fg-muted rounded-full px-1.5 text-[11px] font-semibold tabular-nums">
           {narrowed ? `${String(shown.length)} of ${String(all.length)}` : all.length}
           {!narrowed && limit !== null && ` / ${String(limit)}`}
@@ -127,7 +127,7 @@ const FlowList = ({
         />
       ) : (
         <ol
-          className={clsx('border-ui-line-strong flex min-h-0 grow flex-col overflow-y-auto rounded-lg border', {
+          className={clsx('border-ui-line bg-ui-panel flex min-h-0 grow flex-col overflow-y-auto rounded-xl border', {
             'justify-center': shown.length === 0
           })}
         >

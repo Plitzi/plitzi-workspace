@@ -6,11 +6,11 @@ import { use, useCallback, useMemo, useState } from 'react';
 
 import { useBuilderStore } from '@plitzi/sdk-shared/store';
 import Notice from '@pmodules/App/components/Notice';
+import StatTiles from '@pmodules/App/components/StatTiles';
 
 import { journeyMatches, problemsOfKind, tagsOf, testsNeedingLook } from '../../helpers';
 import useMayTest from '../../hooks/useMayTest';
 import TestStudioContext from '../../studio/TestStudioContext';
-import AreaStats from '../AreaStats';
 import CanvasPane from '../CanvasPane';
 import FlowList from '../FlowList';
 import FlowPanel from '../FlowPanel';
@@ -208,16 +208,17 @@ const TestsArea = ({
           </Button>
         )}
       </div>
-      <AreaStats
-        stats={[
+      <StatTiles
+        className="shrink-0"
+        tiles={[
           {
             value: String(passing),
             of: `/${String(flows.length)}`,
             label: 'Journeys pass',
             ...(flows.some(each => states[each.id]?.state === 'failed')
-              ? { tone: 'bad' as const }
+              ? { tone: 'danger' as const }
               : passing > 0 && passing === flows.length
-                ? { tone: 'good' as const }
+                ? { tone: 'success' as const }
                 : {})
           },
           { value: String(log.length), label: 'Steps played' },
@@ -225,7 +226,7 @@ const TestsArea = ({
             value: String(answer?.unitPassed ?? 0),
             of: `/${String(unitTotal)}`,
             label: 'Element checks pass',
-            ...(answer && answer.unitFailed > 0 ? { tone: 'bad' as const } : {})
+            ...(answer && answer.unitFailed > 0 ? { tone: 'danger' as const } : {})
           },
           {
             value: playedMs === undefined ? '—' : (playedMs / 1000).toFixed(1),

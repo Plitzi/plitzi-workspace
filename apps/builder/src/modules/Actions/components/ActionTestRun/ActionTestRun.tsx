@@ -8,6 +8,7 @@ import { useCallback, useMemo, useState } from 'react';
 
 import { actionTriggers, triggerInput } from '@plitzi/sdk-shared/actions';
 import Notice from '@pmodules/App/components/Notice';
+import ViewSection from '@pmodules/App/components/ViewSection';
 
 import type { ActionDocument, ActionRunReport, ActionTriggerType } from '@plitzi/sdk-shared';
 import type { ChangeEvent } from 'react';
@@ -102,13 +103,16 @@ const ActionTestRun = ({ document, disabled, disabledReason, onRun }: ActionTest
   const fields = Object.entries(input);
 
   return (
-    <div className="border-ui-line flex flex-col gap-3 rounded-lg border p-4">
-      <div className="flex items-center justify-between">
-        <span className="text-sm font-medium">Test run</span>
-        <Button size="xs" disabled={disabled || isRunning || !selected} onClick={handleRun}>
+    <ViewSection
+      title="Test run"
+      description="Runs the saved action as its trigger would, and shows every step."
+      actions={
+        <Button size="xs" iconPlacement="before" disabled={disabled || isRunning || !selected} onClick={handleRun}>
+          <Button.Icon icon="fa-solid fa-play" />
           {isRunning ? 'Running…' : 'Run'}
         </Button>
-      </div>
+      }
+    >
       {disabled && disabledReason && <span className="text-ui-fg-subtle text-xs">{disabledReason}</span>}
       {triggers.length === 0 && (
         <span className="text-ui-fg-subtle text-xs">
@@ -130,8 +134,8 @@ const ActionTestRun = ({ document, disabled, disabledReason, onRun }: ActionTest
           <Label size="xs">Delivery body (JSON)</Label>
           <TextArea className="w-full font-mono" size="xs" value={body} placeholder="{ }" onChange={setBody} />
           <span className="text-ui-fg-subtle text-xs">
-            The signature is not checked here — there is no sender to sign with. Whether it WOULD verify is what the
-            check above answers.
+            The signature is not checked here — there is no sender to sign with. Whether it WOULD verify is what Check
+            against this server answers.
           </span>
         </div>
       )}
@@ -200,7 +204,7 @@ const ActionTestRun = ({ document, disabled, disabledReason, onRun }: ActionTest
           </div>
         </div>
       )}
-    </div>
+    </ViewSection>
   );
 };
 

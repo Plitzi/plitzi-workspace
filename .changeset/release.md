@@ -232,3 +232,19 @@ the list narrowed by chips and the list first once the space serves tenants.
 The builder's views share these pieces: `ViewNav` (the side menu), `ViewSection` (a card, with its description and
 footer), `SettingRow`, `SettingGroup`, `Disclosure`, `SaveBar`, `ChoiceCards`, `FilterChips`, `StatusBadge` and
 `StatTiles`.
+
+## Server opens on an overview, and an action is edited beside its runs
+
+**Server** is the same side menu as Settings: an **Overview**, then Build (Actions, Functions), Data (Data,
+Connectors), Keys (Credentials) and Runtime at the foot. The overview shows each part with how many there are and how
+they stand, a **Start here** of three steps ticked by what the space holds (an action, a run of it, a credential) —
+hidden by its owner or once done — and the newest runs of every action.
+
+**Actions** is a table a person scans: what starts each, where it stands — *Needs a fix* (it would not save), *Last run
+failed*, *On* or *Off* — and when it last ran, found by a word or narrowed by chips (needs a look, each kind of trigger,
+off). An action opens in two columns: what to look at (each issue named by its step's title, never its id) and the flow
+on the left; **Test run**, **Check against this server**, where webhook deliveries go and **Recent runs** beside it. A
+step never titled says what kind it is, as its picker names it, not the task's id.
+
+Tests' numbers and side cards are the same cards as the rest of the builder (`StatTiles`, which now takes what a count
+is out of).

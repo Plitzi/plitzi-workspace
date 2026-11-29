@@ -16,7 +16,7 @@ const ServerPlayCard = ({ play, titleOf }: ServerPlayCardProps) => {
   return (
     <section
       aria-label="Playing on the server"
-      className="border-ui-line-strong flex flex-col gap-2 rounded-lg border p-3"
+      className="border-ui-line bg-ui-panel flex flex-col gap-2 rounded-xl border px-4 py-3"
     >
       <span className="text-primary-700 dark:text-primary-200 flex items-center gap-1.5 text-xs font-semibold tracking-wide uppercase">
         <span className="size-1.5 animate-pulse rounded-full bg-current" />

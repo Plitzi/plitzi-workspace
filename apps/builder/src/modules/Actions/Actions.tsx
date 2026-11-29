@@ -77,9 +77,9 @@ const Actions = () => {
 
   return (
     <>
-      {isLoading && <ViewPage description="Loading actions…" />}
+      {isLoading && <ViewPage title="Actions" description="Loading actions…" />}
       {!isLoading && error && (
-        <ViewPage>
+        <ViewPage title="Actions">
           <Notice tone="danger">{error}</Notice>
         </ViewPage>
       )}

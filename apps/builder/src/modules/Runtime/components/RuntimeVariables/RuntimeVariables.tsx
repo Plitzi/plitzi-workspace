@@ -48,10 +48,10 @@ const RuntimeVariables = ({ names, onChange }: RuntimeVariablesProps) => {
   );
 
   return (
-    <ViewSection title="Variables">
-      <p className="text-ui-fg-muted text-sm">
-        What the runtime starts with, read as environment variables. A value is written and never read back.
-      </p>
+    <ViewSection
+      title="Variables"
+      description="What the runtime starts with, read as environment variables. A value is written and never read back."
+    >
       <div className="flex items-end gap-2">
         <Input
           size="sm"

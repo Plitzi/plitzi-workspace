@@ -26,6 +26,7 @@ const ConnectorList = ({ connectors, onSelect, onRemove, onCreate }: ConnectorLi
 
   return (
     <ViewPage
+      title="Connectors"
       description={connectors.length > 0 ? DESCRIPTION : undefined}
       actions={connectors.length > 0 && createButton}
     >

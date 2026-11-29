@@ -209,7 +209,7 @@ back by a step after it. Put those last, so nothing that follows them can fail.
 
 ### Checking and testing it
 
-Three panels, answering three different questions:
+Three cards beside the flow, answering three different questions:
 
 - **Check against this server** — what is wrong before anything runs: a task this deployment does not register, a
   credential the space has not got, a key missing from the one it has, a connector that was deleted, a database
@@ -220,7 +220,7 @@ Three panels, answering three different questions:
   visitor's call goes through — same access rule, same limits, same single-flight — because a test path that
   skipped them would be rehearsing something other than what ships. The signature is not checked, because there
   is no sender to sign with; whether it WOULD verify is what the check answers.
-- **Recent activity** — what happened when nobody was watching: runs started by a webhook, a schedule or a page,
+- **Recent runs** — what happened when nobody was watching: runs started by a webhook, a schedule or a page,
   and the deliveries that were refused before anything ran.
 
 The trace comes back step by step, with credential values redacted and the message of whatever step stopped the
@@ -731,13 +731,13 @@ not spent.
 | A section showing data from before | The last refresh could not reach the server. The provider publishes `isStale` alongside its records — bind it and the page can say so instead of looking current |
 | A section that is always missing on a slow provider | The page's own ceiling for one section — `rsc.elementTimeoutMs`, 5 s by default — is tighter than what the action is allowed. Whichever is tighter wins, and being cut there now ends the run rather than leaving it to finish for nobody |
 | A section reporting it could not be reached | A `render` action did not complete; the reason is in the server log, and one slice failing never takes the page down. The element publishes `hasError` and `errorMessage` — bind them and the page says what a visitor can act on: an action's refusal (`refuse(code, words)`) arrives as its words alone, in production too; any other failure's message only while developing |
-| A webhook that appears to do nothing at all | Open the action and read **Recent activity**. A delivery refused for a signature that does not match is recorded there with the reason — it is the most common cause, and it never reaches a run |
+| A webhook that appears to do nothing at all | Open the action and read **Recent runs**. A delivery refused for a signature that does not match is recorded there with the reason — it is the most common cause, and it never reaches a run |
 | Sources past the twentieth answering like network errors | The run's outbound budget (`limits.maxRequests`, 20) refused them. A task that catches a failed fetch hides it, so the step that ran into the budget says so in its log, and the server logs it once, with `createPlatform({ action: { limits: { maxRequests } } })` |
 | `invalid_input` (422) naming `text, got a list` | A step param that is only `{{ rows\|json_encode }}` is the value it encodes, not its text: declare the input field `json` |
 | A run that ends at exactly 10 s (or 120 s streaming) with `timeout` | It hit its wall clock. Either the flow is doing more than it can in that budget — raise it for that action, or for the deployment — or a step is not coming back at all. The history says which step it stopped at |
 | A step that reports `failed` with no server answer behind it | The server was unreachable — down, restarting, or the connection dropped. A run that never left the browser is reported like a refusal, so the flow still gets a status to bind |
 
-Three panels answer three different questions:
+Three cards beside the flow answer three different questions:
 
 - **Check against this server** — what is wrong before anything runs: a task this deployment does not register, a
   credential the space has not got, a key missing from the one it has, a connector that was deleted, a database
@@ -746,9 +746,9 @@ Three panels answer three different questions:
 - **Test run** — rehearses the action through whichever way in you pick. A page call is the one you can already
   try by clicking the page; a **webhook** (paste a delivery body) and a **schedule** (run it now) are the ones
   nobody is watching. It runs the SAVED document, through the same runner, subject to that trigger's own access
-  rule and every limit. The signature is not checked — there is no sender to sign with, which is what the check
-  above answers instead.
-- **Recent activity** — what happened when nobody was watching: the runs a webhook, a schedule or a page started,
+  rule and every limit. The signature is not checked — there is no sender to sign with, which is what
+  **Check against this server** answers instead.
+- **Recent runs** — what happened when nobody was watching: the runs a webhook, a schedule or a page started,
   and the deliveries that were refused before anything ran.
 
 The trace comes back step by step with credential values redacted and the message of whatever step stopped the run.

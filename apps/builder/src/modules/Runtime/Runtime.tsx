@@ -62,6 +62,7 @@ const Runtime = () => {
 
   return (
     <ViewPage
+      title="Runtime"
       description={environments.length > 0 ? DESCRIPTION : undefined}
       actions={
         <Button size="sm" intent="secondary" onClick={handleRefresh} iconPlacement="before">

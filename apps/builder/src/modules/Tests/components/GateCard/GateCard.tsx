@@ -16,11 +16,9 @@ export type GateCardProps = {
 const GateCard = ({ ready, total, flowsNeedLook, checksNeedLook, onChecks, onShowFlow }: GateCardProps) => (
   <section
     aria-label="Before a snapshot or a publish"
-    className="border-ui-line-strong flex shrink-0 flex-col gap-1 rounded-lg border px-3 py-2.5"
+    className="border-ui-line bg-ui-panel flex shrink-0 flex-col gap-1 rounded-xl border px-4 py-3"
   >
-    <span className="text-ui-fg-subtle text-[11px] font-semibold tracking-wider uppercase">
-      Before a snapshot or a publish
-    </span>
+    <span className="text-ui-fg text-[13px] font-semibold">Before a snapshot or a publish</span>
     <span className="text-ui-fg text-sm font-medium">Every journey and every element check must pass.</span>
     <div className="flex items-baseline gap-2">
       <span className="text-ui-fg text-2xl leading-none font-semibold tabular-nums">{ready}</span>

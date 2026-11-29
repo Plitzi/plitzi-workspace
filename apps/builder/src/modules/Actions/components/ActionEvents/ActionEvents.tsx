@@ -2,6 +2,7 @@ import Button from '@plitzi/plitzi-ui/Button';
 import clsx from 'clsx';
 import { useCallback } from 'react';
 
+import ViewSection from '@pmodules/App/components/ViewSection';
 import useGraphQL from '@pmodules/Network/hooks/useGraphQL';
 
 import type { ActionEvent } from '@plitzi/sdk-shared';
@@ -37,13 +38,14 @@ const ActionEvents = ({ actionId = '' }: ActionEventsProps) => {
   }
 
   return (
-    <div className="border-ui-line flex flex-col gap-3 rounded-lg border p-4">
-      <div className="flex items-center justify-between">
-        <span className="text-sm font-medium">Recent activity</span>
-        <Button size="xs" disabled={isLoading} onClick={handleRefresh}>
+    <ViewSection
+      title="Recent runs"
+      actions={
+        <Button size="xs" intent="secondary" disabled={isLoading} onClick={handleRefresh}>
           {isLoading ? 'Loading…' : 'Refresh'}
         </Button>
-      </div>
+      }
+    >
       {data.length === 0 && (
         <span className="text-ui-fg-subtle text-xs">
           Nothing yet. A run started by a page, a webhook or a schedule shows up here — including the deliveries that
@@ -64,7 +66,7 @@ const ActionEvents = ({ actionId = '' }: ActionEventsProps) => {
           {event.detail && <span className="text-ui-fg-muted mt-1 wrap-break-word">{event.detail}</span>}
         </div>
       ))}
-    </div>
+    </ViewSection>
   );
 };
 

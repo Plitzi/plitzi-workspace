@@ -157,6 +157,9 @@ const NodeHeader = ({
     [action, elementId, groups, triggerOptions, type]
   );
 
+  // A step never titled says what kind it is, as its picker names it — not the task's id (`transform.template`).
+  const shownTitle = title.trim() === '' || title === action ? (optionValue?.label ?? title) : title;
+
   return (
     <div className={clsx('flex gap-2 p-2', className)}>
       <div className="flex flex-col items-center justify-center">
@@ -190,7 +193,7 @@ const NodeHeader = ({
         <div className="flex grow items-center">
           {!isOpened && (
             <div className="flex h-7 w-full items-center text-xs">
-              <div className="truncate">{title}</div>
+              <div className="truncate">{shownTitle}</div>
             </div>
           )}
           {isOpened && <Input size="xs" className="w-full" value={title} onChange={handleChangeTitle} />}

@@ -2,11 +2,11 @@ import Button from '@plitzi/plitzi-ui/Button';
 import { useCallback, useMemo, useState } from 'react';
 
 import { actionName, validateActionDocument } from '@plitzi/sdk-shared/actions';
-import Notice from '@pmodules/App/components/Notice';
 import ViewPage from '@pmodules/App/components/ViewPage';
 import ViewSection from '@pmodules/App/components/ViewSection';
 
 import Workflow from '../../../Interactions/components/Workflow';
+import { issueWhere, TRIGGER_TITLES } from '../../helpers';
 import ActionCheck from '../ActionCheck';
 import ActionEvents from '../ActionEvents';
 import ActionTestRun from '../ActionTestRun';
@@ -40,14 +40,6 @@ export type ActionFormProps = {
 };
 
 const emptyDocument = (): ActionDocument => ({ name: '', nodes: {} });
-
-const TRIGGER_TITLES: Record<string, string> = {
-  call: 'When a page calls it',
-  webhook: 'When a webhook arrives',
-  schedule: 'On a schedule',
-  later: 'When another run set it for later',
-  render: 'While a page renders'
-};
 
 const ACCESS_OPTIONS = [
   { label: 'Signed-in visitors', value: 'session' },
@@ -288,6 +280,8 @@ const ActionForm = ({ action, tasks, credentials, deployments, onRun, onSubmit, 
   // A flow not started yet is not wrong yet: "no way in" on a blank canvas only repeats what the canvas already says.
   const started = Object.keys(document.nodes).length > 0;
 
+  const problems = started ? report.errors.length + report.warnings.length : 0;
+
   return (
     <ViewPage
       onBack={onCancel}
@@ -305,63 +299,86 @@ const ActionForm = ({ action, tasks, credentials, deployments, onRun, onSubmit, 
         </>
       }
     >
-      <ViewSection title="Flow">
-        <div className="border-ui-line flex min-h-72 flex-col overflow-hidden rounded-lg border">
-          <Workflow
-            nodes={document.nodes}
-            nodeDefinitions={nodeDefinitions}
-            stepType="task"
-            defaultTrigger="call"
-            triggerTitle="When this happens..."
-            callbackTitle="The server does this..."
-            onChange={handleChangeNodes}
-          />
+      <div className="@container">
+        <div className="grid items-start gap-6 @4xl:grid-cols-[minmax(0,1fr)_22rem]">
+          <div className="flex min-w-0 flex-col gap-6">
+            {problems > 0 && (
+              <ViewSection
+                title={problems === 1 ? '1 thing to look at' : `${String(problems)} things to look at`}
+                description={
+                  report.errors.length > 0 ? 'It cannot be saved until the first ones are fixed.' : undefined
+                }
+                rows
+              >
+                {report.errors.map(issue => (
+                  <div key={`${issue.path}-${issue.message}`} className="flex gap-3 px-5 py-3 text-xs">
+                    <i className="fa-solid fa-circle-xmark mt-0.5 text-red-600 dark:text-red-400" />
+                    <span className="text-ui-fg-muted">
+                      {issueWhere(issue.path, document.nodes) && (
+                        <b className="text-ui-fg font-medium">{issueWhere(issue.path, document.nodes)}: </b>
+                      )}
+                      {issue.message}
+                    </span>
+                  </div>
+                ))}
+                {report.warnings.map(issue => (
+                  <div key={`${issue.path}-${issue.message}`} className="flex gap-3 px-5 py-3 text-xs">
+                    <i className="fa-solid fa-triangle-exclamation mt-0.5 text-amber-600 dark:text-amber-400" />
+                    <span className="text-ui-fg-muted">
+                      {issueWhere(issue.path, document.nodes) && (
+                        <b className="text-ui-fg font-medium">{issueWhere(issue.path, document.nodes)}: </b>
+                      )}
+                      {issue.message}
+                      {issue.hint ? ` — ${issue.hint}` : ''}
+                    </span>
+                  </div>
+                ))}
+              </ViewSection>
+            )}
+            <ViewSection
+              title="Flow"
+              description={
+                <>
+                  What starts it, then each step the server takes. End with an <b>Output</b> step naming what the caller
+                  gets back: only the last one that runs is answered.
+                </>
+              }
+            >
+              <div className="border-ui-line flex min-h-72 flex-col overflow-hidden rounded-lg border">
+                <Workflow
+                  nodes={document.nodes}
+                  nodeDefinitions={nodeDefinitions}
+                  stepType="task"
+                  defaultTrigger="call"
+                  triggerTitle="When this happens..."
+                  callbackTitle="The server does this..."
+                  onChange={handleChangeNodes}
+                />
+              </div>
+            </ViewSection>
+          </div>
+          <aside className="flex min-w-0 flex-col gap-6 @4xl:sticky @4xl:top-0">
+            {!action && (
+              <ViewSection title="Test run">
+                <span className="text-ui-fg-subtle text-xs">
+                  Create it first: a test run runs the saved action, the way its trigger would.
+                </span>
+              </ViewSection>
+            )}
+            {action && (
+              <ActionTestRun
+                document={action.document}
+                disabled={false}
+                disabledReason="Runs the saved version, not unsaved edits."
+                onRun={handleRun}
+              />
+            )}
+            {action && <ActionCheck actionId={action.identifier} nodes={document.nodes} />}
+            {action && hasWebhook && <ActionWebhookUrl identifier={action.identifier} deployments={deployments} />}
+            {action && <ActionEvents actionId={action.identifier} />}
+          </aside>
         </div>
-        <span className="text-ui-fg-subtle text-xs">
-          End with an <b>Output</b> step naming what the caller gets back: that step is the contract, and only the last
-          one that runs is answered.
-        </span>
-      </ViewSection>
-
-      {started && report.errors.length > 0 && (
-        <Notice tone="danger">
-          <ul className="list-inside list-disc text-xs">
-            {report.errors.map(issue => (
-              <li key={`${issue.path}-${issue.message}`}>
-                {issue.path ? `${issue.path}: ` : ''}
-                {issue.message}
-              </li>
-            ))}
-          </ul>
-        </Notice>
-      )}
-      {started && report.warnings.length > 0 && (
-        <Notice tone="caution">
-          <ul className="list-inside list-disc text-xs">
-            {report.warnings.map(issue => (
-              <li key={`${issue.path}-${issue.message}`}>
-                {issue.message}
-                {issue.hint ? ` — ${issue.hint}` : ''}
-              </li>
-            ))}
-          </ul>
-        </Notice>
-      )}
-
-      {action && hasWebhook && <ActionWebhookUrl identifier={action.identifier} deployments={deployments} />}
-
-      {action && <ActionCheck actionId={action.identifier} />}
-
-      {action && (
-        <ActionTestRun
-          document={action.document}
-          disabled={false}
-          disabledReason="Runs the saved version, not the edits above."
-          onRun={handleRun}
-        />
-      )}
-
-      {action && <ActionEvents actionId={action.identifier} />}
+      </div>
     </ViewPage>
   );
 };

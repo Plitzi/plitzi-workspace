@@ -2,16 +2,20 @@ import Button from '@plitzi/plitzi-ui/Button';
 import { useCallback } from 'react';
 
 import Notice from '@pmodules/App/components/Notice';
+import ViewSection from '@pmodules/App/components/ViewSection';
 import useGraphQL from '@pmodules/Network/hooks/useGraphQL';
+
+import { issueWhere } from '../../helpers';
+
+import type { ElementInteraction } from '@plitzi/sdk-shared';
 
 export type ActionCheckProps = {
   actionId?: string;
+  /** Its steps, to name the one an issue is in by its title. */
+  nodes?: Readonly<Record<string, ElementInteraction>>;
 };
 
-/** The step id out of a `nodes.<id>.params.<field>` path. */
-const stepOf = (path: string) => path.split('.')[1] ?? '';
-
-const ActionCheck = ({ actionId = '' }: ActionCheckProps) => {
+const ActionCheck = ({ actionId = '', nodes = {} }: ActionCheckProps) => {
   const { data, isLoading, mutate } = useGraphQL(actionId ? 'SpaceCheckAction' : null, data => data?.SpaceCheckAction, {
     identifier: actionId
   });
@@ -26,13 +30,15 @@ const ActionCheck = ({ actionId = '' }: ActionCheckProps) => {
   const errors = issues.filter(issue => issue.level === 'error');
 
   return (
-    <div className="border-ui-line flex flex-col gap-3 rounded-lg border p-4">
-      <div className="flex items-center justify-between">
-        <span className="text-sm font-medium">Check against this server</span>
-        <Button size="xs" disabled={isLoading} onClick={handleRecheck}>
+    <ViewSection
+      title="Check against this server"
+      description="Whether every task, credential, connector and schedule it names is here."
+      actions={
+        <Button size="xs" intent="secondary" disabled={isLoading} onClick={handleRecheck}>
           {isLoading ? 'Checking…' : 'Re-check'}
         </Button>
-      </div>
+      }
+    >
       {!data && !isLoading && (
         <span className="text-ui-fg-subtle text-xs">
           Nothing checked yet — the answer arrives with the saved action.
@@ -51,7 +57,7 @@ const ActionCheck = ({ actionId = '' }: ActionCheckProps) => {
         <Notice key={`${issue.path}-${issue.message}`} tone={issue.level === 'error' ? 'danger' : 'caution'}>
           <div className="flex flex-col text-xs">
             <span>
-              {stepOf(issue.path) && <b>{stepOf(issue.path)}: </b>}
+              {issueWhere(issue.path, nodes) && <b>{issueWhere(issue.path, nodes)}: </b>}
               {issue.message}
             </span>
             {issue.hint && <span className="opacity-80">{issue.hint}</span>}
@@ -63,7 +69,7 @@ const ActionCheck = ({ actionId = '' }: ActionCheckProps) => {
           A run started by a page, a webhook or a schedule will fail on these until they are fixed.
         </span>
       )}
-    </div>
+    </ViewSection>
   );
 };
 

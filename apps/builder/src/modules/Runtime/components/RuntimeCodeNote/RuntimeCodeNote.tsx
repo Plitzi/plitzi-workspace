@@ -18,7 +18,7 @@ const STEP =
 
 /** How a runtime gets here: it is written in a project of the author's and pushed, never edited in the builder. */
 const RuntimeCodeNote = ({ pushed, idleMinutes }: RuntimeCodeNoteProps) => (
-  <div className="border-ui-line text-ui-fg-muted flex flex-col gap-4 rounded-lg border p-4 text-sm leading-relaxed">
+  <div className="text-ui-fg-muted flex flex-col gap-4 text-sm leading-relaxed">
     <p>
       {pushed ? 'Its code' : 'The code'} lives in a project of yours — a folder, usually a repository — as{' '}
       <code className={CODE}>src/runtime.ts</code>, whose default export is{' '}

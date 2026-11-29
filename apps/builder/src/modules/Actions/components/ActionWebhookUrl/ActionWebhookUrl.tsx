@@ -1,6 +1,8 @@
 import Button from '@plitzi/plitzi-ui/Button';
 import { useCallback, useState } from 'react';
 
+import ViewSection from '@pmodules/App/components/ViewSection';
+
 export type ActionWebhookUrlProps = {
   identifier: string;
   deployments: { environment: string; domain: string; isDefault: boolean }[];
@@ -19,8 +21,7 @@ const ActionWebhookUrl = ({ identifier, deployments }: ActionWebhookUrlProps) =>
   );
 
   return (
-    <div className="border-ui-line flex flex-col gap-3 rounded-lg border p-4">
-      <span className="text-sm font-medium">Where deliveries go</span>
+    <ViewSection title="Where deliveries go">
       {deployments.length === 0 && (
         <span className="text-ui-fg-subtle text-xs">
           This space is not published anywhere yet, so it has no address for a sender to deliver to. Publish it and the
@@ -49,9 +50,9 @@ const ActionWebhookUrl = ({ identifier, deployments }: ActionWebhookUrlProps) =>
       })}
       <span className="text-ui-fg-subtle text-xs">
         POST, with the raw body the signature is computed over. Deliveries that do not verify are refused and show up in
-        Recent activity below.
+        Recent runs.
       </span>
-    </div>
+    </ViewSection>
   );
 };
 

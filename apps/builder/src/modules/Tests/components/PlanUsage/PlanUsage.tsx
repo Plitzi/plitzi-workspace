@@ -45,10 +45,10 @@ const PlanUsage = ({ journeys, plays }: PlanUsageProps) => {
   return (
     <section
       aria-label="What the plan allows"
-      className="border-ui-line-strong flex shrink-0 flex-col gap-2 rounded-lg border px-3 py-2.5"
+      className="border-ui-line bg-ui-panel flex shrink-0 flex-col gap-2 rounded-xl border px-4 py-3"
     >
       <span
-        className="text-ui-fg-subtle flex items-center justify-between text-[11px] font-semibold tracking-wider uppercase"
+        className="text-ui-fg flex items-center justify-between text-[13px] font-semibold"
         title="Element checks, and journeys played here in the builder, count against nothing."
       >
         {entitlements.tierLabel} plan
