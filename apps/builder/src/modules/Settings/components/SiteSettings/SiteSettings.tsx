@@ -149,8 +149,8 @@ const SiteSettings = () => {
       </ViewSection>
       <ViewSection
         id="sharing"
-        title="When a link is shared"
-        description="A page with a picture of its own shows that one, under Search & sharing in its settings; the rest show this."
+        title="How it shows"
+        description="In a browser tab, and as a link someone shares. A page with a picture of its own shows that one — under Search & sharing in its settings; the rest show this."
       >
         <div className="@container">
           <div className="grid gap-6 @xl:grid-cols-2">

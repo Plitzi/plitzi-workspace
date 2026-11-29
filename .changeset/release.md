@@ -242,9 +242,15 @@ hidden by its owner or once done — and the newest runs of every action.
 
 **Actions** is a table a person scans: what starts each, where it stands — *Needs a fix* (it would not save), *Last run
 failed*, *On* or *Off* — and when it last ran, found by a word or narrowed by chips (needs a look, each kind of trigger,
-off). An action opens in two columns: what to look at (each issue named by its step's title, never its id) and the flow
-on the left; **Test run**, **Check against this server**, where webhook deliveries go and **Recent runs** beside it. A
-step never titled says what kind it is, as its picker names it, not the task's id.
+off). An action's flow is a list of its steps beside the one being edited: the list reads the whole flow — what starts it,
+each step by its place and name, *Off* and anything that asks for a look marked on its row, a step added between any
+two or after the last — and the inspector beside it holds every field of the step chosen (a step just added opens
+itself). What to look at sits above, each issue named by its step's title, never its id; **Test run**, **Check against
+this server**, where webhook deliveries go and **Recent runs** under it. A step never titled says what kind it is, as
+its picker names it, not the task's id. Element interactions keep their cards opened in place (`Workflow`'s `layout`).
+
+Settings → Site shows how the site shows: a small browser with its tab — the icon and the name — on top, and the link
+someone shares, each named.
 
 Tests' numbers and side cards are the same cards as the rest of the builder (`StatTiles`, which now takes what a count
 is out of).

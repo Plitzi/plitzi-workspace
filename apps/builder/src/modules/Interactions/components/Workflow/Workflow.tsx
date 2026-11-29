@@ -7,6 +7,7 @@ import { summarizeFlow } from './helpers/nodeWarnings';
 import WorkflowContextProvider from './WorkflowContextProvider';
 import WorkflowFlow from './WorkflowFlow';
 import WorkflowHeader from './WorkflowHeader';
+import WorkflowSplit from './WorkflowSplit';
 
 import type { WarningLevel } from './helpers/nodeWarnings';
 import type { WorkflowElement } from './WorkflowContext';
@@ -25,6 +26,13 @@ export type WorkflowProps = {
   dataSource?: Record<string, Source['meta']>;
   /** The space's elements, for a step param that picks some of them. */
   elements?: WorkflowElement[];
+  /**
+   * `stack` draws the flow as cards opened in place — a narrow panel's way; `split` lists the steps beside the one
+   * being edited, for a view with the width (a server action).
+   */
+  layout?: 'stack' | 'split';
+  /** What a check outside the editor found in each step, by its id: marked on its row in `split`. */
+  issues?: Readonly<Record<string, WarningLevel>>;
   onChange?: (nodes: Record<string, ElementInteraction>) => void;
 };
 
@@ -38,6 +46,8 @@ const Workflow = ({
   elements,
   stepType = 'callback',
   defaultTrigger,
+  layout = 'stack',
+  issues,
   onChange
 }: WorkflowProps) => {
   const [nodes, setNodes] = useState(() => {
@@ -107,6 +117,35 @@ const Workflow = ({
     [onChange, onChangeDebounced]
   );
 
+  const header = <WorkflowHeader flows={flows} flowId={flowId} setFlowId={setFlowId} flowSummaries={flowSummaries} />;
+
+  if (layout === 'split') {
+    return (
+      <div className="@container flex h-full flex-col">
+        <WorkflowContextProvider
+          nodes={nodes}
+          direction={direction}
+          nodeDefinitions={nodeDefinitions}
+          dataSource={dataSource}
+          elements={elements}
+          defaultTrigger={defaultTrigger}
+          setFlowId={setFlowId}
+          onChange={handleChange}
+        >
+          <WorkflowSplit
+            key={flow?.id ?? 'none'}
+            header={header}
+            flow={flow}
+            triggerTitle={triggerTitle}
+            callbackTitle={callbackTitle}
+            stepType={stepType}
+            issues={issues}
+          />
+        </WorkflowContextProvider>
+      </div>
+    );
+  }
+
   return (
     <div
       className={clsx(
@@ -125,7 +164,7 @@ const Workflow = ({
         setFlowId={setFlowId}
         onChange={handleChange}
       >
-        <WorkflowHeader flows={flows} flowId={flowId} setFlowId={setFlowId} flowSummaries={flowSummaries} />
+        {header}
         {flow && (
           <WorkflowFlow
             stepType={stepType}

@@ -6,7 +6,7 @@ import ViewPage from '@pmodules/App/components/ViewPage';
 import ViewSection from '@pmodules/App/components/ViewSection';
 
 import Workflow from '../../../Interactions/components/Workflow';
-import { issueWhere, TRIGGER_TITLES } from '../../helpers';
+import { issuesByStep, issueWhere, TRIGGER_TITLES } from '../../helpers';
 import ActionCheck from '../ActionCheck';
 import ActionEvents from '../ActionEvents';
 import ActionTestRun from '../ActionTestRun';
@@ -281,6 +281,7 @@ const ActionForm = ({ action, tasks, credentials, deployments, onRun, onSubmit, 
   const started = Object.keys(document.nodes).length > 0;
 
   const problems = started ? report.errors.length + report.warnings.length : 0;
+  const issues = useMemo(() => (started ? issuesByStep(report.errors, report.warnings) : {}), [started, report]);
 
   return (
     <ViewPage
@@ -299,86 +300,87 @@ const ActionForm = ({ action, tasks, credentials, deployments, onRun, onSubmit, 
         </>
       }
     >
-      <div className="@container">
-        <div className="grid items-start gap-6 @4xl:grid-cols-[minmax(0,1fr)_22rem]">
-          <div className="flex min-w-0 flex-col gap-6">
-            {problems > 0 && (
-              <ViewSection
-                title={problems === 1 ? '1 thing to look at' : `${String(problems)} things to look at`}
-                description={
-                  report.errors.length > 0 ? 'It cannot be saved until the first ones are fixed.' : undefined
-                }
-                rows
-              >
-                {report.errors.map(issue => (
-                  <div key={`${issue.path}-${issue.message}`} className="flex gap-3 px-5 py-3 text-xs">
-                    <i className="fa-solid fa-circle-xmark mt-0.5 text-red-600 dark:text-red-400" />
-                    <span className="text-ui-fg-muted">
-                      {issueWhere(issue.path, document.nodes) && (
-                        <b className="text-ui-fg font-medium">{issueWhere(issue.path, document.nodes)}: </b>
-                      )}
-                      {issue.message}
-                    </span>
-                  </div>
-                ))}
-                {report.warnings.map(issue => (
-                  <div key={`${issue.path}-${issue.message}`} className="flex gap-3 px-5 py-3 text-xs">
-                    <i className="fa-solid fa-triangle-exclamation mt-0.5 text-amber-600 dark:text-amber-400" />
-                    <span className="text-ui-fg-muted">
-                      {issueWhere(issue.path, document.nodes) && (
-                        <b className="text-ui-fg font-medium">{issueWhere(issue.path, document.nodes)}: </b>
-                      )}
-                      {issue.message}
-                      {issue.hint ? ` — ${issue.hint}` : ''}
-                    </span>
-                  </div>
-                ))}
-              </ViewSection>
-            )}
-            <ViewSection
-              title="Flow"
-              description={
-                <>
-                  What starts it, then each step the server takes. End with an <b>Output</b> step naming what the caller
-                  gets back: only the last one that runs is answered.
-                </>
-              }
-            >
-              <div className="border-ui-line flex min-h-72 flex-col overflow-hidden rounded-lg border">
-                <Workflow
-                  nodes={document.nodes}
-                  nodeDefinitions={nodeDefinitions}
-                  stepType="task"
-                  defaultTrigger="call"
-                  triggerTitle="When this happens..."
-                  callbackTitle="The server does this..."
-                  onChange={handleChangeNodes}
-                />
-              </div>
-            </ViewSection>
+      {problems > 0 && (
+        <ViewSection
+          title={problems === 1 ? '1 thing to look at' : `${String(problems)} things to look at`}
+          description={
+            report.errors.length > 0
+              ? 'It cannot be saved until the first ones are fixed. Each step marked in the list is one of them.'
+              : 'Each step marked in the list is one of them.'
+          }
+          rows
+        >
+          {report.errors.map(issue => (
+            <div key={`${issue.path}-${issue.message}`} className="flex gap-3 px-5 py-3 text-xs">
+              <i className="fa-solid fa-circle-xmark mt-0.5 text-red-600 dark:text-red-400" />
+              <span className="text-ui-fg-muted">
+                {issueWhere(issue.path, document.nodes) && (
+                  <b className="text-ui-fg font-medium">{issueWhere(issue.path, document.nodes)}: </b>
+                )}
+                {issue.message}
+              </span>
+            </div>
+          ))}
+          {report.warnings.map(issue => (
+            <div key={`${issue.path}-${issue.message}`} className="flex gap-3 px-5 py-3 text-xs">
+              <i className="fa-solid fa-triangle-exclamation mt-0.5 text-amber-600 dark:text-amber-400" />
+              <span className="text-ui-fg-muted">
+                {issueWhere(issue.path, document.nodes) && (
+                  <b className="text-ui-fg font-medium">{issueWhere(issue.path, document.nodes)}: </b>
+                )}
+                {issue.message}
+                {issue.hint ? ` — ${issue.hint}` : ''}
+              </span>
+            </div>
+          ))}
+        </ViewSection>
+      )}
+      <ViewSection
+        title="Flow"
+        description={
+          <>
+            What starts it, then each step the server takes — choose one to edit it. End with an <b>Output</b> step
+            naming what the caller gets back: only the last one that runs is answered.
+          </>
+        }
+        rows
+      >
+        <Workflow
+          layout="split"
+          nodes={document.nodes}
+          nodeDefinitions={nodeDefinitions}
+          stepType="task"
+          defaultTrigger="call"
+          triggerTitle="When this happens"
+          callbackTitle="The server does this"
+          issues={issues}
+          onChange={handleChangeNodes}
+        />
+      </ViewSection>
+      {!action && (
+        <ViewSection title="Test run">
+          <span className="text-ui-fg-subtle text-xs">
+            Create it first: a test run runs the saved action, the way its trigger would.
+          </span>
+        </ViewSection>
+      )}
+      {action && (
+        <div className="@container">
+          <div className="grid items-start gap-6 @3xl:grid-cols-2">
+            <ActionTestRun
+              document={action.document}
+              disabled={false}
+              disabledReason="Runs the saved version, not unsaved edits."
+              onRun={handleRun}
+            />
+            <div className="flex min-w-0 flex-col gap-6">
+              <ActionCheck actionId={action.identifier} nodes={document.nodes} />
+              {hasWebhook && <ActionWebhookUrl identifier={action.identifier} deployments={deployments} />}
+              <ActionEvents actionId={action.identifier} />
+            </div>
           </div>
-          <aside className="flex min-w-0 flex-col gap-6 @4xl:sticky @4xl:top-0">
-            {!action && (
-              <ViewSection title="Test run">
-                <span className="text-ui-fg-subtle text-xs">
-                  Create it first: a test run runs the saved action, the way its trigger would.
-                </span>
-              </ViewSection>
-            )}
-            {action && (
-              <ActionTestRun
-                document={action.document}
-                disabled={false}
-                disabledReason="Runs the saved version, not unsaved edits."
-                onRun={handleRun}
-              />
-            )}
-            {action && <ActionCheck actionId={action.identifier} nodes={document.nodes} />}
-            {action && hasWebhook && <ActionWebhookUrl identifier={action.identifier} deployments={deployments} />}
-            {action && <ActionEvents actionId={action.identifier} />}
-          </aside>
         </div>
-      </div>
+      )}
     </ViewPage>
   );
 };

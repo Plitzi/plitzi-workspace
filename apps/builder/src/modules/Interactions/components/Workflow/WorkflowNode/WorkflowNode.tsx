@@ -1,11 +1,12 @@
 import clsx from 'clsx';
-import { useCallback, use, useEffect, useMemo, memo } from 'react';
+import { useCallback, use, useMemo, memo } from 'react';
 
 import { getPathsFromObject } from '@plitzi/sdk-shared/helpers';
 
 import NodeBody from './NodeBody';
 import NodeFooter from './NodeFooter';
 import NodeHeader from './NodeHeader';
+import useNodePreview from '../useNodePreview';
 import WorkflowContext from '../WorkflowContext';
 import NodePreview from './NodePreview';
 import NodeWhen from './NodeWhen';
@@ -37,6 +38,11 @@ export type WorkflowNodeProps = {
   whileRunning?: WhileRunning;
   preview?: Record<string, unknown>;
   isOpened?: boolean;
+  /**
+   * `card` is a step in the flow, opened in place; `inspector` is the one step a split editor shows beside its list —
+   * always open, with no frame of its own and no Close, and its answer kept by its row instead.
+   */
+  variant?: 'card' | 'inspector';
   onOpened?: (id: string, isOpened: boolean) => void;
   onRemove?: (id: string) => void;
 };
@@ -56,11 +62,14 @@ const WorkflowNode = ({
   when,
   whileRunning,
   preview,
-  isOpened = false,
+  isOpened: isOpenedProp = false,
+  variant = 'card',
   onOpened,
   onRemove
 }: WorkflowNodeProps) => {
-  const { previewData, getNode, updateNode, setPreviewNode, nodeDefinitions, dataSourceContent } = use(WorkflowContext);
+  const { previewData, getNode, updateNode, nodeDefinitions, dataSourceContent } = use(WorkflowContext);
+  const inspector = variant === 'inspector';
+  const isOpened = inspector || isOpenedProp;
 
   const handleClickOpen = useCallback(() => onOpened?.(id, !isOpened), [id, isOpened, onOpened]);
 
@@ -71,24 +80,10 @@ const WorkflowNode = ({
     [id, updateNode]
   );
 
-  const nodeDefinition = useMemo(
-    () =>
-      nodeDefinitions?.find(n => n.type === type && (!n.elementId || n.elementId === elementId) && n.action === action),
-    [nodeDefinitions, type, elementId, action]
+  const { nodeDefinition, defaultPreview } = useNodePreview(
+    { id, type, action, elementId, params: params ?? {}, preview: preview ?? {} },
+    !inspector
   );
-
-  const defaultPreview = useMemo(() => {
-    if (!nodeDefinition) {
-      return undefined;
-    }
-
-    const { preview: nodePreview } = nodeDefinition;
-    if (typeof nodePreview === 'function') {
-      return nodePreview(params ?? {});
-    }
-
-    return nodePreview;
-  }, [nodeDefinition, params]);
 
   const nodeParams = useMemo<Record<string, InteractionCallbackParam>>(() => {
     if (typeof nodeDefinition?.params === 'function') {
@@ -97,18 +92,6 @@ const WorkflowNode = ({
 
     return nodeDefinition?.params ?? {};
   }, [nodeDefinition, params]);
-
-  useEffect(() => {
-    if (typeof preview === 'object' && Object.keys(preview).length > 0) {
-      setPreviewNode(id, { ...preview });
-    } else if (defaultPreview && typeof defaultPreview === 'object') {
-      setPreviewNode(id, { ...defaultPreview });
-    }
-
-    return () => {
-      setPreviewNode(id, undefined);
-    };
-  }, [setPreviewNode, defaultPreview, preview, id]);
 
   const fields = useMemo<Record<string, { name: string; label: string; placeholder: string; group: string }>>(() => {
     const dataSource = Object.keys(dataSourceContent).reduce(
@@ -170,10 +153,12 @@ const WorkflowNode = ({
 
   return (
     <div
-      className={clsx('bg-ui-raised w-full rounded-xl border-2', {
-        'border-ui-line-strong': !isOpened,
-        'border-blue-500': isOpened
-      })}
+      className={clsx(
+        'w-full',
+        inspector && 'flex flex-col',
+        !inspector && 'bg-ui-raised rounded-xl border-2',
+        !inspector && (isOpened ? 'border-blue-500' : 'border-ui-line-strong')
+      )}
     >
       <NodeHeader
         className={clsx({ 'border-ui-line-strong border-b-2 border-dotted': isOpened })}
@@ -201,7 +186,7 @@ const WorkflowNode = ({
       {isOpened && nodeDefinition && (
         <NodePreview preview={preview} defaultPreview={defaultPreview} onChange={handleChange} />
       )}
-      {isOpened && <NodeFooter onClickOpen={handleClickOpen} />}
+      {isOpened && !inspector && <NodeFooter onClickOpen={handleClickOpen} />}
     </div>
   );
 };

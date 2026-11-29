@@ -209,7 +209,7 @@ back by a step after it. Put those last, so nothing that follows them can fail.
 
 ### Checking and testing it
 
-Three cards beside the flow, answering three different questions:
+Three cards under the flow, answering three different questions:
 
 - **Check against this server** — what is wrong before anything runs: a task this deployment does not register, a
   credential the space has not got, a key missing from the one it has, a connector that was deleted, a database
@@ -737,7 +737,7 @@ not spent.
 | A run that ends at exactly 10 s (or 120 s streaming) with `timeout` | It hit its wall clock. Either the flow is doing more than it can in that budget — raise it for that action, or for the deployment — or a step is not coming back at all. The history says which step it stopped at |
 | A step that reports `failed` with no server answer behind it | The server was unreachable — down, restarting, or the connection dropped. A run that never left the browser is reported like a refusal, so the flow still gets a status to bind |
 
-Three cards beside the flow answer three different questions:
+Three cards under the flow answer three different questions:
 
 - **Check against this server** — what is wrong before anything runs: a task this deployment does not register, a
   credential the space has not got, a key missing from the one it has, a connector that was deleted, a database

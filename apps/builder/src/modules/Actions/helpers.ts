@@ -91,3 +91,21 @@ export const issueWhere = (path: string, nodes: Readonly<Record<string, ElementI
 
   return path;
 };
+
+/** Each step's worst issue, by its id, off the paths a report names (`nodes.<id>.…`) — for its row in the flow's list. */
+export const issuesByStep = (
+  errors: readonly { path: string }[],
+  warnings: readonly { path: string }[]
+): Record<string, 'danger' | 'warning'> => {
+  const byStep: Record<string, 'danger' | 'warning'> = {};
+  const mark = (path: string, level: 'danger' | 'warning') => {
+    const [root, id] = path.split('.');
+    if (root === 'nodes' && id && byStep[id] !== 'danger') {
+      byStep[id] = level;
+    }
+  };
+  warnings.forEach(issue => mark(issue.path, 'warning'));
+  errors.forEach(issue => mark(issue.path, 'danger'));
+
+  return byStep;
+};

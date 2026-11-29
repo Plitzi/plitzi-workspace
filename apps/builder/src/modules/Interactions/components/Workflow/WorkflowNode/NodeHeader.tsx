@@ -8,6 +8,7 @@ import { useCallback, useMemo, use } from 'react';
 
 import { nodeOptionGroups, nodeOptionValue, selectedNodeOption } from '../helpers/nodeOptions';
 import { WARNING_ICON, getNodeWarnings, worstLevel } from '../helpers/nodeWarnings';
+import { stepTitle } from '../helpers/stepTitle';
 import WorkflowContext from '../WorkflowContext';
 
 import type { NodeOption } from '../helpers/nodeOptions';
@@ -157,8 +158,7 @@ const NodeHeader = ({
     [action, elementId, groups, triggerOptions, type]
   );
 
-  // A step never titled says what kind it is, as its picker names it — not the task's id (`transform.template`).
-  const shownTitle = title.trim() === '' || title === action ? (optionValue?.label ?? title) : title;
+  const shownTitle = stepTitle(title, action, nodeDefinition?.title);
 
   return (
     <div className={clsx('flex gap-2 p-2', className)}>
