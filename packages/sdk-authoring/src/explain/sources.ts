@@ -53,7 +53,7 @@ export const SOURCE_DOCS: Record<GlobalSource, SourceDoc> = {
   },
   tenant: {
     summary:
-      'In a space that serves many businesses, the one this page was asked for: its id, its slug, its name and its brand (`settings.tenants.brand`)',
+      'In a space that serves many businesses, the one this page was asked for: its id, its slug, its name, its brand (`settings.tenants.brand`), its plan and the features that plan includes (`settings.tenants.plans`)',
     example: '{{ tenant.brand.logo }} · {{ tenant.name }}'
   },
   computed: {

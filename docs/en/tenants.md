@@ -52,7 +52,8 @@ settings.tenants = {
   Pages read `{{ tenant.plan }}` and `{{ tenant.features }}`. A `feature` no plan sells is refused with the contract.
 - **`secrets`**: what a tenant keeps sealed for the space's actions — the key of its own payment account (`tenant.setSecrets`):
   never answered back, never sent to a page, and read only by a step whose credential is `tenant`
-  (`http.request { credential: 'tenant' }`, `{{ credential.stripeKey }}`) — those its plan includes, on a tenant's request.
+  (`{ task: 'http.request', credential: 'tenant', params: { … } }` — on the step, not among its params —
+  `{{ credential.stripeKey }}`) — those its plan includes, on a tenant's request.
 - **`roles`**: the roles a tenant's people hold — in their tenant, never across the space.
 - **`signup`**: a signed-in account may create a tenant (`tenant.create`) and becomes its first owner — served at once
   (`true`) or `pending` until the space's own people take it (`'review'`, `tenant.setStatus`).
