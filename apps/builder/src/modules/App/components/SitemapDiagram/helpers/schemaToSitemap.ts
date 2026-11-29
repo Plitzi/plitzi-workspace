@@ -33,8 +33,8 @@ export const joinPath = (folderPath: string, slug: string): string =>
 export const siteEntryId = (section: string): string => `site:${section}`;
 
 /**
- * The site's pages and folders as a tree: each folder holding what names it as its parent, folders and pages alike
- * sorted by name, and every page with what its card shows — where it answers, who may open it, what wraps it.
+ * The site's pages and folders as a tree: each folder holding what names it as its parent, its pages before its
+ * folders and each sorted by name, and every page with what its card shows — where it answers, who may open it, what wraps it.
  *
  * `layouts` names each layout by id: a page refers to its layout by id, and the map shows the name. In a space that
  * serves businesses (`bySite`), the top of the tree is its sites — its own, a business's, what both share — as in the
@@ -61,7 +61,8 @@ const schemaToSitemap = (
 
   const walk = (folderId: string, folderPath: string): SitemapEntry[] =>
     [...(children.get(folderId) ?? [])]
-      .sort((a, b) => a.name.localeCompare(b.name))
+      // Its pages, then its folders — as the Pages panel lists them — each by name.
+      .sort((a, b) => (a.type === b.type ? a.name.localeCompare(b.name) : a.type === 'page' ? -1 : 1))
       .map((child): SitemapEntry => {
         if (child.type === 'folder') {
           const { id, name, slug } = child.data;

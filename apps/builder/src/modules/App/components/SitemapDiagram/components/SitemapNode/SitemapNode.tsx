@@ -4,7 +4,6 @@ import { useCallback } from 'react';
 import { SITEMAP_EXCLUSION_WORDS } from '@plitzi/sdk-shared/navigation';
 
 import { PAGES_SECTIONS, SECTION_ICONS } from '../../../AppDirectory/sites';
-import { ACCESS_LEVELS } from '../../types';
 import SitemapChip, { SitemapAccessChip, SitemapFlagChip } from '../SitemapChip';
 import SitemapPath from '../SitemapPath';
 
@@ -23,6 +22,16 @@ export type SitemapNodeProps = {
   onRemove: (entry: SitemapEntry) => void;
 };
 
+/** How many pages a group holds, in it and in its folders. */
+const pagesIn = (entry: SitemapEntry): number =>
+  entry.type === 'page' ? 1 : entry.children.reduce((total, child) => total + pagesIn(child), 0);
+
+/** How many folders a group holds, in it and in its folders. */
+const foldersIn = (entries: SitemapEntry[]): number =>
+  entries.reduce((total, child) => total + (child.type === 'folder' ? 1 + foldersIn(child.children) : 0), 0);
+
+const plural = (count: number, word: string): string => `${String(count)} ${word}${count === 1 ? '' : 's'}`;
+
 /** What each site's group says under its name. */
 const SITE_SAYS = Object.fromEntries(PAGES_SECTIONS.map(section => [section.id, section.says]));
 
@@ -40,8 +49,9 @@ const SitemapNode = ({ entry, selected, dropTarget, current, onOpen, onAddPage, 
   const isFolder = entry.type === 'folder';
   // A site of a space that serves businesses: what is of it hangs from it, and it is no folder anybody made.
   const site = entry.type === 'folder' ? entry.site : undefined;
-  const accent = entry.type === 'page' ? ACCESS_LEVELS[entry.access].accent : site ? 'bg-primary-500' : 'bg-amber-400';
-  const icon = site ? SECTION_ICONS[site] : isFolder ? 'fa-regular fa-folder' : 'fa-regular fa-file';
+  // The page of every address nothing else answers, marked as the Pages panel marks it.
+  const notFound = entry.type === 'page' && entry.notInSitemap === 'notFound';
+  const icon = isFolder ? 'fa-regular fa-folder' : notFound ? 'fa-solid fa-file-circle-question' : 'fa-regular fa-file';
   const removeTitle = isFolder ? 'Remove folder' : 'Remove page';
   const count = entry.type === 'folder' ? entry.children.length : 0;
   const itemsLabel = count === 1 ? '1 item' : `${count} items`;
@@ -70,25 +80,69 @@ const SitemapNode = ({ entry, selected, dropTarget, current, onOpen, onAddPage, 
     [entry.id, onAddPage]
   );
 
+  // A site of a space that serves businesses: a heading over what is of it, as in the Pages panel — never a folder.
+  if (site) {
+    const pages = pagesIn(entry);
+    const folders = entry.type === 'folder' ? foldersIn(entry.children) : 0;
+
+    return (
+      <div
+        // The heading of its group's frame (`TreeCanvas`' `groups`): words on the frame, no card of its own — but where
+        // something dragged over it lands, said as any drop target is.
+        className={clsx(
+          'group relative flex h-full flex-col gap-1.5 overflow-hidden rounded-xl border py-2 pr-1 pl-1 transition-colors',
+          dropTarget
+            ? 'border-primary-300 bg-primary-50/60 dark:border-primary-400/50 dark:bg-primary-400/10'
+            : 'border-transparent'
+        )}
+        title={SITE_SAYS[site]}
+      >
+        <div className="flex items-center gap-2">
+          <i className={clsx(SECTION_ICONS[site], 'text-ui-fg-subtle text-xs')} />
+          <span className="text-ui-fg-subtle truncate text-xs font-semibold tracking-wide uppercase">
+            {entry.title}
+          </span>
+          <span className="text-ui-fg-subtle bg-ui-raised rounded px-1.5 text-[10px] leading-4 tabular-nums">
+            {pages}
+          </span>
+          {onAddPage && (
+            <button
+              type="button"
+              className={clsx(ACTION, 'ml-auto')}
+              title={`New page in ${entry.title}`}
+              onPointerDown={keepPress}
+              onClick={handleAddPage}
+            >
+              <i className="fa-solid fa-plus text-[11px]" />
+            </button>
+          )}
+        </div>
+        <span className="text-ui-fg-subtle line-clamp-2 text-[11px] leading-snug">{SITE_SAYS[site]}</span>
+        <span className="text-ui-fg-subtle mt-auto text-[11px]">
+          {pages === 0 && folders === 0
+            ? 'Nothing here yet — + makes its first page.'
+            : [plural(pages, 'page'), ...(folders > 0 ? [plural(folders, 'folder')] : [])].join(' · ')}
+        </span>
+      </div>
+    );
+  }
+
   return (
     <div
       className={clsx(
-        'group bg-ui-panel relative flex h-full flex-col gap-2 overflow-hidden rounded-xl border py-3 pr-2 pl-4 shadow-sm transition-colors',
+        'group bg-ui-panel relative flex h-full flex-col gap-2 overflow-hidden rounded-xl border py-3 pr-2 pl-3 shadow-sm transition-colors',
         {
           'border-primary-300 bg-primary-50/60 dark:border-primary-400/50 dark:bg-primary-400/10': dropTarget,
           'border-ui-line hover:border-ui-line-strong': !dropTarget,
-          'bg-amber-50/40 dark:bg-amber-500/5': isFolder && !site && !dropTarget,
-          'bg-primary-50/40 dark:bg-primary-400/5': site !== undefined && !dropTarget
+          'bg-amber-50/40 dark:bg-amber-500/5': isFolder && !dropTarget
         }
       )}
     >
-      <span className={clsx('absolute inset-y-0 left-0 w-1', accent)} />
       <div className="flex items-start gap-2.5">
         <span
           className={clsx('flex size-8 shrink-0 items-center justify-center rounded-lg text-xs', {
-            'bg-amber-100 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300': isFolder && !site,
-            'bg-primary-100 text-primary-700 dark:bg-primary-400/15 dark:text-primary-200': site !== undefined,
-            'bg-ui-raised text-ui-fg-subtle': !isFolder && !current,
+            'bg-amber-100 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300': isFolder || (notFound && !current),
+            'bg-ui-raised text-ui-fg-subtle': !isFolder && !notFound && !current,
             'bg-primary-500 dark:bg-primary-400 text-white': current
           })}
         >
@@ -98,13 +152,7 @@ const SitemapNode = ({ entry, selected, dropTarget, current, onOpen, onAddPage, 
           <span className="text-ui-fg truncate text-sm font-semibold" title={entry.title}>
             {entry.title}
           </span>
-          {site ? (
-            <span className="text-ui-fg-subtle truncate text-[11px]" title={SITE_SAYS[site]}>
-              {SITE_SAYS[site]}
-            </span>
-          ) : (
-            <SitemapPath path={entry.path} />
-          )}
+          <SitemapPath path={entry.path} />
         </div>
         <div
           className={clsx('flex shrink-0 items-center', { 'opacity-0 group-hover:opacity-100': !selected })}
@@ -116,16 +164,11 @@ const SitemapNode = ({ entry, selected, dropTarget, current, onOpen, onAddPage, 
             </button>
           )}
           {isFolder && onAddPage && (
-            <button
-              type="button"
-              className={ACTION}
-              title={site ? `New page in ${entry.title}` : 'New page in this folder'}
-              onClick={handleAddPage}
-            >
+            <button type="button" className={ACTION} title="New page in this folder" onClick={handleAddPage}>
               <i className="fa-solid fa-plus text-[11px]" />
             </button>
           )}
-          {selected && !site && (
+          {selected && (
             <button type="button" className={ACTION_DANGER} title={removeTitle} onClick={handleRemove}>
               <i className="fa-regular fa-trash-can text-[11px]" />
             </button>
@@ -155,7 +198,16 @@ const SitemapNode = ({ entry, selected, dropTarget, current, onOpen, onAddPage, 
               </SitemapChip>
             )}
             {entry.flag && <SitemapFlagChip gate={entry.flag} />}
-            {entry.notInSitemap && (
+            {notFound && (
+              <SitemapChip
+                icon="fa-solid fa-file-circle-question"
+                title="Every address no other page answers lands here, sent with status 404"
+                className="border-amber-200 bg-amber-50 text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-300"
+              >
+                404 page
+              </SitemapChip>
+            )}
+            {entry.notInSitemap && !notFound && (
               <SitemapChip
                 icon="fa-solid fa-eye-slash"
                 title={`Not in the site's sitemap.xml: ${SITEMAP_EXCLUSION_WORDS[entry.notInSitemap]}`}

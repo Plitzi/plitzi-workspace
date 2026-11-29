@@ -212,6 +212,8 @@ const SitemapDiagram = ({
       className="h-full w-full"
       ariaLabel="Sitemap"
       items={items}
+      // A space that serves businesses: each site a frame around what is of it, so nothing reads as another's.
+      groups={bySite}
       nodeWidth={232}
       nodeHeight={108}
       gapX={40}

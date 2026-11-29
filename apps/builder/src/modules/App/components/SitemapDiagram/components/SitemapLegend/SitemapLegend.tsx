@@ -18,7 +18,7 @@ const SitemapLegend = () => (
     <span className="text-ui-fg-subtle text-[11px] font-semibold tracking-wide uppercase">Who can open it</span>
     {LEVELS.map(level => (
       <span key={level} className="text-ui-fg flex items-center gap-2 text-xs">
-        <span className={clsx('h-3 w-1 rounded-full', ACCESS_LEVELS[level].accent)} />
+        <span className={clsx('size-2 rounded-full', ACCESS_LEVELS[level].accent)} />
         {ACCESS_LEVELS[level].label}
       </span>
     ))}

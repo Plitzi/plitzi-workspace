@@ -93,7 +93,7 @@ describe('searchSitemap', () => {
           groups
         )
       )
-    ).toEqual(['/', '/sign-in', '/support', '/support', '/']);
+    ).toEqual(['/', '/', '/sign-in', '/support', '/support']);
   });
 
   it('puts a space that serves businesses’ sites at the top: its own, a business’s, and what both share', () => {
