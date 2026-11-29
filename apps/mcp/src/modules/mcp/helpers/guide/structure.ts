@@ -177,7 +177,7 @@ Space-level configuration lives in \`plitzi://settings/{env}\` and is edited wit
   host: a \`link\` with \`mode: "external"\` to \`/auth/sign-in?return=/\` starts it, \`authLogout\` ends it.
 - \`visitorRoles\` — what each visitor role gives, \`{ "author": ["postPublish"] }\`: the permissions an action's
   \`access: { mode: "role" }\` and a page's \`can()\` ask for. A visitor holds ONLY the permissions of their roles here,
-  never their account's. Who holds a role is given by email in the builder's Settings → Visitors — never in the
+  never their account's. Who holds a role is given by email in the builder's Settings → People & roles — never in the
   space's \`settings\`.
 - \`tenants\` — what each tenant a space serving many may brand, and the roles its people hold (see **Tenants**).
   Replaced whole; \`null\` removes it.

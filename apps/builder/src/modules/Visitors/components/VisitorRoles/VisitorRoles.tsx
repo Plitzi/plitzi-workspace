@@ -23,12 +23,15 @@ const VisitorRoles = ({ roles }: VisitorRolesProps) => {
   );
 
   return (
-    <ViewSection title="Roles">
-      <span className="text-ui-fg-subtle text-xs">
-        What a signed-in visitor may do here. An action asks for a permission (<code>access: role</code>); a role is the
-        permissions it gives. Visitors hold only the permissions of the roles you give them below — never those of their
-        Plitzi account.
-      </span>
+    <ViewSection
+      title="Roles"
+      description={
+        <>
+          What a signed-in visitor may do here. An action asks for a permission (<code>access: role</code>); a role is
+          the permissions it gives. Visitors hold only those of the roles you give them below — never their account’s.
+        </>
+      }
+    >
       <RolesEditor
         roles={roles}
         onSave={handleSave}

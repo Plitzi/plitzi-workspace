@@ -47,7 +47,8 @@ describe('TenantRow — where a tenant stands, and what may be done with it', ()
   it('takes one that waits, in its own environment, and says what its visitors now see', async () => {
     const onChanged = drawn('pending');
 
-    expect(screen.getByText('Waiting for you')).toBeTruthy();
+    expect(screen.getAllByText('Waiting for you').length).toBeGreaterThan(0);
+    fireEvent.click(screen.getByRole('button', { name: 'More for Bloom Studio' }));
     expect(screen.queryByText('Suspend')).toBeNull();
     fireEvent.click(screen.getByText('Take it'));
 
@@ -71,6 +72,7 @@ describe('TenantRow — where a tenant stands, and what may be done with it', ()
       document.body.innerHTML = '';
       drawn(status);
       expect(screen.queryByText('Take it')).toBeNull();
+      fireEvent.click(screen.getByRole('button', { name: 'More for Bloom Studio' }));
       expect(screen.getByText('Serve again')).toBeTruthy();
     }
   });
@@ -80,6 +82,7 @@ describe('TenantRow — where a tenant stands, and what may be done with it', ()
     drawn('active');
 
     expect(screen.queryByText('Waiting for you')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'More for Bloom Studio' }));
     fireEvent.click(screen.getByText('Suspend'));
     await waitFor(() => expect(screen.getByText('You may not manage this space')).toBeTruthy());
   });

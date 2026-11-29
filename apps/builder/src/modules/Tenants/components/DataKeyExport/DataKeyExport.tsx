@@ -4,12 +4,10 @@ import { useCallback, useState } from 'react';
 import { copyText, NOT_COPIED_REASON } from '@plitzi/sdk-shared/helpers';
 import Notice from '@pmodules/App/components/Notice';
 import ViewSection from '@pmodules/App/components/ViewSection';
+import { messageOf } from '@pmodules/Network/helpers/messageOf';
 import useBuilderNetwork from '@pmodules/Network/hooks/useBuilderNetwork';
 
 import type { SpaceDataKeyExport } from '@plitzi/sdk-shared';
-
-const messageOf = (error: string | Error | undefined, fallback: string): string =>
-  (error instanceof Error ? error.message : error) || fallback;
 
 /**
  * The space's data key, for its owner: what its people's data in its own database is sealed with, so
@@ -46,12 +44,10 @@ const DataKeyExport = () => {
   }, []);
 
   return (
-    <ViewSection title="Your data key">
-      <span className="text-ui-fg-subtle text-xs">
-        What your people&apos;s personal data in your own database is sealed with. With it you read that data without
-        Plitzi; without it, nobody can. Only who may delete this space may export it, and every export is in the
-        workspace&apos;s audit log.
-      </span>
+    <ViewSection
+      title="Your data key"
+      description="What your people’s personal data in your own database is sealed with. With it you read that data without Plitzi; without it, nobody can. Only who may delete this space may export it, and every export is in the workspace’s audit log."
+    >
       {exported ? (
         <div className="flex flex-col gap-2">
           <div className="flex items-center gap-2">

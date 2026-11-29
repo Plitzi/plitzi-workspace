@@ -1,18 +1,23 @@
-import Badge from '@plitzi/plitzi-ui/Badge';
 import Button from '@plitzi/plitzi-ui/Button';
 import Input from '@plitzi/plitzi-ui/Input';
 import Modal, { useModal } from '@plitzi/plitzi-ui/Modal';
 import Select from '@plitzi/plitzi-ui/Select';
-import { useCallback, useState } from 'react';
+import clsx from 'clsx';
+import { useCallback, useMemo, useState } from 'react';
 
+import HeaderMenu from '@pmodules/App/components/AppHeader/HeaderMenu';
 import Notice from '@pmodules/App/components/Notice';
+import StatusBadge, { TONE_TEXT_CLASS_NAME } from '@pmodules/App/components/StatusBadge';
+import { messageOf } from '@pmodules/Network/helpers/messageOf';
 import useBuilderNetwork from '@pmodules/Network/hooks/useBuilderNetwork';
 
+import { billingOf, saidOf, STANDING } from './helpers';
 import BrandForm from '../BrandForm';
 import TenantDomains from '../TenantDomains';
 
 import type { Environment, SpaceTenant } from '@plitzi/sdk-shared';
-import type { TenantBillingView, TenantsContract, TenantStatus } from '@plitzi/sdk-shared/tenants';
+import type { TenantsContract, TenantStatus } from '@plitzi/sdk-shared/tenants';
+import type { HeaderMenuItem } from '@pmodules/App/components/AppHeader/HeaderMenu';
 
 export type TenantRowProps = {
   tenant: SpaceTenant;
@@ -25,53 +30,12 @@ export type TenantRowProps = {
 
 type Panel = 'brand' | 'domains' | 'people';
 
-const messageOf = (error: string | Error | undefined, fallback: string): string =>
-  (error instanceof Error ? error.message : error) || fallback;
-
-/** Where a tenant stands, as its badge says it; an active one has none. */
-const STANDING: Partial<Record<TenantStatus, { label: string; intent: 'info' | 'warning' | 'error' }>> = {
-  pending: { label: 'Waiting for you', intent: 'info' },
-  suspended: { label: 'Suspended', intent: 'warning' },
-  rejected: { label: 'Turned down', intent: 'error' }
-};
-
-const PROVIDER_LABEL = { stripe: 'Stripe', paypal: 'PayPal', paddle: 'Paddle' } as const;
-
-const dayOf = (seconds: number): string =>
-  new Date(seconds * 1000).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
-
-/** Where its subscription stands, in a few words: what it pays through, and until or from when. */
-const billingOf = (billing: TenantBillingView): { label: string; intent: 'success' | 'warning' | 'info' } => {
-  const through = PROVIDER_LABEL[billing.provider];
-  switch (billing.status) {
-    case 'canceling':
-      return {
-        label: `Canceled · paid until ${billing.endsAt ? dayOf(billing.endsAt) : 'its period ends'}`,
-        intent: 'info'
-      };
-    case 'past_due':
-      return { label: `${through}: last payment failed`, intent: 'warning' };
-    case 'canceled':
-      return { label: 'Subscription ended', intent: 'info' };
-    default:
-      return {
-        label: `Pays through ${through}${billing.renewsAt ? ` · renews ${dayOf(billing.renewsAt)}` : ''}`,
-        intent: 'success'
-      };
-  }
-};
-
-/** What changing its status says, in words of what its visitors now see. */
-const saidOf = (name: string, status: TenantStatus): string =>
-  status === 'active'
-    ? `${name} is served: its addresses open its pages from the next request.`
-    : status === 'rejected'
-      ? `${name} was turned down: its addresses answer the 404. Nothing of it is lost; serve it again whenever you like.`
-      : `${name} is suspended: its addresses answer the 404 until you serve it again. Nothing of it is lost.`;
+const PANEL_TITLE: Record<Panel, string> = { brand: 'Its brand', domains: 'Its domains', people: 'Invite someone' };
 
 /**
- * One tenant the space serves: where it is reached — each address opens its pages, as its visitors see them — and
- * what its managers change here: its brand, its domains, its people, whether it is served at all.
+ * One tenant the space serves, as a row of the list: who it is and where it is reached, its plan, where it stands —
+ * and, for one waiting, the two answers it waits for. The rest of what may be done with it is in its menu: its brand,
+ * its domains, its people, whether it is served at all; what is opened from there unfolds under the row.
  */
 const TenantRow = ({ tenant, contract, environment, onChanged }: TenantRowProps) => {
   const { mutate } = useBuilderNetwork();
@@ -81,8 +45,13 @@ const TenantRow = ({ tenant, contract, environment, onChanged }: TenantRowProps)
   const roles = Object.keys(contract.roles ?? {});
   const [role, setRole] = useState(roles[0] ?? '');
   const [said, setSaid] = useState<{ tone: 'success' | 'danger'; text: string } | undefined>();
+  const plans = Object.entries(contract.plans ?? {});
+  const standing = STANDING[tenant.status];
+  const billing = tenant.billing ? billingOf(tenant.billing) : undefined;
+  const address = tenant.addresses.at(0);
 
   const toggle = useCallback((panel: Panel) => () => setOpen(current => (current === panel ? undefined : panel)), []);
+  const handleClose = useCallback(() => setOpen(undefined), []);
 
   const handleBrand = useCallback(
     async (change: Record<string, string | null>) => {
@@ -110,8 +79,6 @@ const TenantRow = ({ tenant, contract, environment, onChanged }: TenantRowProps)
     },
     [environment, mutate, onChanged, tenant.id, tenant.name]
   );
-
-  const plans = Object.entries(contract.plans ?? {});
 
   const handlePlan = useCallback(
     async (plan: string) => {
@@ -177,26 +144,79 @@ const TenantRow = ({ tenant, contract, environment, onChanged }: TenantRowProps)
     await onChanged();
   }, [environment, mutate, onChanged, showDialog, tenant.id, tenant.name]);
 
+  const menu = useMemo(() => {
+    const items: HeaderMenuItem[] = [];
+    if (address) {
+      items.push({
+        id: 'open',
+        label: 'Open its site',
+        detail: address,
+        icon: 'fa-solid fa-arrow-up-right-from-square',
+        onSelect: () => void window.open(address, '_blank', 'noopener,noreferrer')
+      });
+    }
+
+    items.push(
+      { id: 'brand', label: 'Its brand', icon: 'fa-solid fa-palette', onSelect: toggle('brand') },
+      {
+        id: 'domains',
+        label: tenant.domains.length > 0 ? `Its domains (${String(tenant.domains.length)})` : 'Its domains',
+        icon: 'fa-solid fa-globe',
+        onSelect: toggle('domains')
+      },
+      { id: 'people', label: 'Invite someone', icon: 'fa-solid fa-user-plus', onSelect: toggle('people') }
+    );
+    const standingItems: HeaderMenuItem[] = [];
+    if (tenant.status === 'active') {
+      standingItems.push({
+        id: 'suspend',
+        label: 'Suspend',
+        icon: 'fa-solid fa-pause',
+        onSelect: () => void handleStatus('suspended')()
+      });
+    }
+
+    if (tenant.status === 'suspended' || tenant.status === 'rejected') {
+      standingItems.push({
+        id: 'serve',
+        label: 'Serve again',
+        icon: 'fa-solid fa-play',
+        onSelect: () => void handleStatus('active')()
+      });
+    }
+
+    standingItems.push({
+      id: 'remove',
+      label: 'Remove…',
+      icon: 'fa-regular fa-trash-can',
+      onSelect: () => void handleRemove()
+    });
+
+    return [{ items }, { items: standingItems }];
+  }, [address, tenant.domains.length, tenant.status, toggle, handleStatus, handleRemove]);
+
   return (
-    <div className="border-ui-line flex flex-col gap-2 rounded-sm border px-3 py-2">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex min-w-0 flex-col">
-          <span className="truncate text-sm font-medium">
-            {tenant.name} <span className="text-ui-fg-subtle text-xs">· {tenant.slug}</span>
+    <div className="@container flex flex-col">
+      <div
+        className={clsx(
+          'grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-2 px-5 py-3',
+          '@2xl:grid-cols-[minmax(0,2fr)_minmax(0,1.2fr)_minmax(0,1fr)_11rem]',
+          tenant.status === 'pending' && 'bg-amber-50/60 dark:bg-amber-400/5'
+        )}
+      >
+        <div className="flex min-w-0 items-center gap-3">
+          <span
+            aria-hidden="true"
+            className="bg-primary-100 text-primary-700 dark:bg-primary-400/20 dark:text-primary-200 flex size-8 shrink-0 items-center justify-center rounded-lg text-sm font-semibold"
+          >
+            {tenant.name.slice(0, 1).toUpperCase()}
           </span>
-          {tenant.addresses.map(address => (
-            <a
-              key={address}
-              href={address}
-              target="_blank"
-              rel="noreferrer"
-              className="text-ui-fg-subtle truncate text-xs hover:underline"
-            >
-              {address}
-            </a>
-          ))}
+          <span className="flex min-w-0 flex-col">
+            <span className="text-ui-fg truncate text-sm font-medium">{tenant.name}</span>
+            <span className="text-ui-fg-subtle truncate text-xs">{address ?? tenant.slug}</span>
+          </span>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="order-last col-span-2 flex min-w-0 flex-wrap items-center gap-2 @2xl:order-none @2xl:col-span-1">
           {plans.length > 0 && (
             <Select
               size="xs"
@@ -212,83 +232,89 @@ const TenantRow = ({ tenant, contract, environment, onChanged }: TenantRowProps)
               ))}
             </Select>
           )}
-          {tenant.billing && (
+          {billing && (
             // A plan set by hand on a tenant that pays lasts until its provider next says where it stands.
-            <span title="It pays at the provider: a plan you set here lasts until the provider next says otherwise.">
-              <Badge intent={billingOf(tenant.billing).intent} size="xs" solid={false}>
-                {billingOf(tenant.billing).label}
-              </Badge>
+            <span
+              className={clsx('truncate text-xs', TONE_TEXT_CLASS_NAME[billing.tone])}
+              title="It pays at the provider: a plan you set here lasts until the provider next says otherwise."
+            >
+              {billing.label}
             </span>
           )}
-          {STANDING[tenant.status] && (
-            <Badge intent={STANDING[tenant.status]?.intent} size="xs" solid={false}>
-              {STANDING[tenant.status]?.label}
-            </Badge>
-          )}
+          {plans.length === 0 && !billing && <span className="text-ui-fg-subtle text-xs">No plans offered</span>}
+        </div>
+        <div className="hidden @2xl:block">
+          <StatusBadge tone={standing.tone}>{standing.label}</StatusBadge>
+        </div>
+        <div className="flex items-center justify-end gap-2">
+          <span className="@2xl:hidden">
+            <StatusBadge tone={standing.tone}>{standing.label}</StatusBadge>
+          </span>
           {tenant.status === 'pending' && (
             <>
-              <Button size="xs" onClick={handleStatus('active')}>
-                Take it
-              </Button>
               <Button size="xs" intent="secondary" onClick={handleStatus('rejected')}>
                 Turn down
               </Button>
+              <Button size="xs" onClick={handleStatus('active')}>
+                Take it
+              </Button>
             </>
           )}
-          <Button size="xs" intent="secondary" onClick={toggle('brand')}>
-            Brand
-          </Button>
-          <Button size="xs" intent="secondary" onClick={toggle('domains')}>
-            {/* One string: the button draws a single text child. */}
-            {tenant.domains.length > 0 ? `Domains (${String(tenant.domains.length)})` : 'Domains'}
-          </Button>
-          <Button size="xs" intent="secondary" onClick={toggle('people')}>
-            Invite
-          </Button>
-          {tenant.status === 'active' && (
-            <Button size="xs" intent="secondary" onClick={handleStatus('suspended')}>
-              Suspend
-            </Button>
-          )}
-          {(tenant.status === 'suspended' || tenant.status === 'rejected') && (
-            <Button size="xs" intent="secondary" onClick={handleStatus('active')}>
-              Serve again
-            </Button>
-          )}
-          <Button size="xs" intent="danger" onClick={handleRemove}>
-            Remove
-          </Button>
+          <HeaderMenu
+            id={`tenant-menu-${tenant.id}`}
+            label={`More for ${tenant.name}`}
+            align="end"
+            trigger={<i className="fa-solid fa-ellipsis text-xs" />}
+            triggerClassName="text-ui-fg-muted hover:bg-ui-hover hover:text-ui-fg flex size-7 items-center justify-center rounded-md"
+            sections={menu}
+          />
         </div>
       </div>
-      {open === 'brand' && (
-        <BrandForm contract={contract} values={tenant.brand} features={tenant.features} onSave={handleBrand} />
-      )}
-      {open === 'domains' && <TenantDomains tenant={tenant} environment={environment} onChanged={onChanged} />}
-      {open === 'people' && (
-        <div className="flex flex-wrap items-end gap-2">
-          <Input
-            size="sm"
-            className="grow"
-            name={`invite-${tenant.id}`}
-            type="email"
-            value={email}
-            onChange={setEmail}
-            label="Email"
-            placeholder="ada@example.com"
-          />
-          <Select size="sm" name={`invite-role-${tenant.id}`} value={role} onChange={setRole} label="Role">
-            {roles.map(name => (
-              <option key={name} value={name}>
-                {name}
-              </option>
-            ))}
-          </Select>
-          <Button size="sm" onClick={handleInvite} disabled={roles.length === 0 || email.trim() === ''}>
-            Invite
-          </Button>
+      {open && (
+        <div className="border-ui-line bg-ui-raised flex flex-col gap-3 border-t px-5 py-4">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-ui-fg text-xs font-semibold">
+              {PANEL_TITLE[open]} · {tenant.name}
+            </span>
+            <Button size="xs" intent="secondary" border="none" onClick={handleClose}>
+              Close
+            </Button>
+          </div>
+          {open === 'brand' && (
+            <BrandForm contract={contract} values={tenant.brand} features={tenant.features} onSave={handleBrand} />
+          )}
+          {open === 'domains' && <TenantDomains tenant={tenant} environment={environment} onChanged={onChanged} />}
+          {open === 'people' && (
+            <div className="flex flex-wrap items-end gap-2">
+              <Input
+                size="sm"
+                className="grow"
+                name={`invite-${tenant.id}`}
+                type="email"
+                value={email}
+                onChange={setEmail}
+                label="Email"
+                placeholder="ada@example.com"
+              />
+              <Select size="sm" name={`invite-role-${tenant.id}`} value={role} onChange={setRole} label="Role">
+                {roles.map(name => (
+                  <option key={name} value={name}>
+                    {name}
+                  </option>
+                ))}
+              </Select>
+              <Button size="sm" onClick={handleInvite} disabled={roles.length === 0 || email.trim() === ''}>
+                Invite
+              </Button>
+            </div>
+          )}
         </div>
       )}
-      {said && <Notice tone={said.tone}>{said.text}</Notice>}
+      {said && (
+        <div className="px-5 pb-3">
+          <Notice tone={said.tone}>{said.text}</Notice>
+        </div>
+      )}
     </div>
   );
 };

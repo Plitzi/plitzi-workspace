@@ -1,12 +1,16 @@
-import Badge from '@plitzi/plitzi-ui/Badge';
 import Button from '@plitzi/plitzi-ui/Button';
 import Checkbox from '@plitzi/plitzi-ui/Checkbox';
 import Input from '@plitzi/plitzi-ui/Input';
 import Select from '@plitzi/plitzi-ui/Select';
+import Switch from '@plitzi/plitzi-ui/Switch';
 import { useCallback, useState } from 'react';
 
 import Notice from '@pmodules/App/components/Notice';
+import SaveBar from '@pmodules/App/components/SaveBar';
+import SettingRow from '@pmodules/App/components/SettingRow';
+import StatusBadge from '@pmodules/App/components/StatusBadge';
 import ViewSection from '@pmodules/App/components/ViewSection';
+import { messageOf } from '@pmodules/Network/helpers/messageOf';
 import useBuilderNetwork from '@pmodules/Network/hooks/useBuilderNetwork';
 
 import StoreChoice from '../StoreChoice';
@@ -35,9 +39,6 @@ const ENVIRONMENTS = [
   { value: 'staging', label: 'Staging' },
   { value: 'development', label: 'Development' }
 ];
-
-const messageOf = (error: string | Error | undefined, fallback: string): string =>
-  (error instanceof Error ? error.message : error) || fallback;
 
 /**
  * How the space serves its tenants: how a request names one, whether a request that names none is served, and which
@@ -96,42 +97,75 @@ const TenancyForm = ({ tenancy, onSaved }: TenancyFormProps) => {
 
   const handleRequired = useCallback((event: ChangeEvent<HTMLInputElement>) => setRequired(event.target.checked), []);
 
+  const dirty =
+    !tenancy.enabled ||
+    [...addressing].sort().join() !== [...tenancy.addressing].sort().join() ||
+    required !== tenancy.required ||
+    environment !== (tenancy.servesEnvironment ?? '') ||
+    revision !== (tenancy.servesRevision === null ? '' : String(tenancy.servesRevision)) ||
+    where.store !== tenancy.store ||
+    where.credential !== tenancy.credential;
+
   return (
     <ViewSection
+      id="tenancy"
       title="How they are reached"
+      description="Kept beside the space’s domains: a request is read before the space is."
+      rows
       actions={
-        <Badge intent={tenancy.enabled ? 'success' : 'warning'} size="xs" solid={false}>
-          {tenancy.enabled ? 'On' : 'Off'}
-        </Badge>
+        <>
+          <StatusBadge tone={tenancy.enabled ? 'success' : 'neutral'}>{tenancy.enabled ? 'On' : 'Off'}</StatusBadge>
+          {tenancy.enabled && (
+            <Button size="xs" intent="secondary" onClick={handleTurnOff}>
+              Turn off
+            </Button>
+          )}
+        </>
+      }
+      footer={
+        <SaveBar
+          dirty={dirty}
+          note={tenancy.enabled ? 'Its tenants are served this way from the next request.' : undefined}
+          result={said && <Notice tone={said.tone}>{said.text}</Notice>}
+          saveLabel={tenancy.enabled ? 'Save' : 'Turn on'}
+          onSave={handleSave}
+        />
       }
     >
-      {ADDRESSINGS.map(entry => (
-        <Checkbox
-          key={entry.value}
-          size="sm"
-          name={`addressing-${entry.value}`}
-          type="checkbox"
-          checked={addressing.includes(entry.value)}
-          onChange={handleAddressing(entry.value)}
-          label={` ${entry.label(tenancy.spaceHost)}`}
-        />
-      ))}
-      <Checkbox
-        size="sm"
-        name="tenancyRequired"
-        type="checkbox"
-        checked={required}
-        onChange={handleRequired}
-        label=" Only tenants: an address that names none is the 404, not this space's own pages"
-      />
-      <div className="flex flex-wrap items-end gap-2">
-        <Select
-          size="sm"
-          name="servesEnvironment"
-          value={environment}
-          onChange={setEnvironment}
-          label="Their addresses serve"
-        >
+      <SettingRow
+        layout="stack"
+        label="A tenant’s address"
+        description="Any of these opens its pages; tick each your tenants may use."
+      >
+        <div className="flex flex-col gap-2">
+          {ADDRESSINGS.map(entry => (
+            <Checkbox
+              key={entry.value}
+              size="sm"
+              name={`addressing-${entry.value}`}
+              type="checkbox"
+              checked={addressing.includes(entry.value)}
+              onChange={handleAddressing(entry.value)}
+              label={` ${entry.label(tenancy.spaceHost)}`}
+            />
+          ))}
+        </div>
+      </SettingRow>
+      <SettingRow
+        label="Only tenants"
+        description="An address that names no tenant answers the 404, instead of this space’s own pages."
+        htmlFor="tenancyRequired"
+      >
+        <div className="flex justify-end">
+          <Switch id="tenancyRequired" name="tenancyRequired" size="sm" checked={required} onChange={handleRequired} />
+        </div>
+      </SettingRow>
+      <SettingRow
+        label="Their addresses serve"
+        description="The draft while you build; a published environment once they are your customers."
+        htmlFor="servesEnvironment"
+      >
+        <Select size="sm" id="servesEnvironment" name="servesEnvironment" value={environment} onChange={setEnvironment}>
           {ENVIRONMENTS.map(entry => (
             <option key={entry.value} value={entry.value}>
               {entry.label}
@@ -146,27 +180,19 @@ const TenancyForm = ({ tenancy, onSaved }: TenancyFormProps) => {
             min={1}
             value={revision}
             onChange={setRevision}
-            label="Revision (none, the latest published)"
+            placeholder="Revision — the latest published when empty"
+            aria-label="Revision"
           />
         )}
-      </div>
-      <StoreChoice
-        what="tenants"
-        kept={{ store: tenancy.store, credential: tenancy.credential }}
-        value={where}
-        onChange={setWhere}
-      />
-      <div className="flex gap-2">
-        <Button size="sm" onClick={handleSave}>
-          {tenancy.enabled ? 'Save' : 'Turn on'}
-        </Button>
-        {tenancy.enabled && (
-          <Button size="sm" intent="secondary" onClick={handleTurnOff}>
-            Turn off
-          </Button>
-        )}
-      </div>
-      {said && <Notice tone={said.tone}>{said.text}</Notice>}
+      </SettingRow>
+      <SettingRow layout="stack" label="Where they are kept">
+        <StoreChoice
+          what="tenants"
+          kept={{ store: tenancy.store, credential: tenancy.credential }}
+          value={where}
+          onChange={setWhere}
+        />
+      </SettingRow>
     </ViewSection>
   );
 };

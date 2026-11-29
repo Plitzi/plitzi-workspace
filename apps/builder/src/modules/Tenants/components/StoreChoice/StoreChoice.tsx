@@ -49,13 +49,13 @@ const StoreChoice = ({ what, kept, value, onChange }: StoreChoiceProps) => {
 
   return (
     <div className="flex flex-col gap-2">
-      <div className="flex flex-wrap items-end gap-2">
+      <div className="flex flex-wrap items-center gap-2">
         <Select
           size="sm"
           name={`${what}-store`}
           value={value.store}
           onChange={handleStore}
-          label={`Its ${what} are kept in`}
+          aria-label={`Where its ${what} are kept`}
         >
           <option value="platform">Plitzi — managed for you</option>
           <option value="database" disabled={missing !== undefined && kept.store !== 'database'}>
@@ -68,7 +68,7 @@ const StoreChoice = ({ what, kept, value, onChange }: StoreChoiceProps) => {
             name={`${what}-credential`}
             value={value.credential ?? ''}
             onChange={handleCredential}
-            label="The database"
+            aria-label="The database"
           >
             <option value="">Pick one of the space's database credentials</option>
             {databases.map(credential => (

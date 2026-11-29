@@ -4,6 +4,7 @@ import { useCallback, useState } from 'react';
 
 import { quantityWords } from '@plitzi/sdk-shared/helpers';
 import Notice from '@pmodules/App/components/Notice';
+import { messageOf } from '@pmodules/Network/helpers/messageOf';
 import useBuilderNetwork from '@pmodules/Network/hooks/useBuilderNetwork';
 
 import type { SpaceRuntimeEnvironment, SpaceRuntimeSizeOption } from '@plitzi/sdk-shared';
@@ -28,9 +29,6 @@ const available = (option: SpaceRuntimeSizeOption): boolean => option.bought ===
 const optionLabelOf = (option: SpaceRuntimeSizeOption): string =>
   `${option.label} — ${quantityWords(option.cpu, option.memory) ?? `${option.cpu} CPU, ${option.memory}`}${available(option) ? '' : ` (none bought — ${String(option.displayAmount / 100)} € a month)`}`;
 
-const messageOf = (error: string | Error | undefined): string =>
-  (error instanceof Error ? error.message : error) || 'The size could not be changed.';
-
 /**
  * The size an environment's runtime runs at, and choosing another among those the space bought. Nothing
  * changes until it is applied — a restart is not something a slip of the select should cause — and while the runtime
@@ -51,7 +49,7 @@ const RuntimeSize = ({ environment, size, status, sizes, onChange }: RuntimeSize
     const response = await mutateNetwork('SpaceSetRuntimeSize', { environment, size: choice });
     if (!response.success) {
       setApplying(undefined);
-      setProblem(messageOf(response.error));
+      setProblem(messageOf(response.error, 'The size could not be changed.'));
 
       return;
     }

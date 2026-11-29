@@ -78,7 +78,7 @@ export type SpaceVisitor = {
   updatedAt: number;
 };
 
-/** The space's own accounts, as Settings → Accounts reads them. */
+/** The space's own accounts, as Settings → Sign-in reads them. */
 export type SpaceAccountsSettings = {
   enabled: boolean;
   store: 'platform' | 'database';

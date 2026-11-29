@@ -31,14 +31,15 @@ const Tenants = () => {
 
   return (
     <ViewPage
-      className="gap-8"
+      title="Tenants"
       description="Serve many tenants from this space: each with its brand, its own people and its own address, every one on the pages you build here."
     >
       <PlanNotice capability="tenants" meanwhile="Tenants keep being served; a new one is refused until then." />
       {checked && !checked.ok && <Notice tone="danger">{checked.problem}</Notice>}
-      <TenantContract key={contract ? 'declared' : 'none'} contract={contract} />
-      {contract && tenancy && <TenancyForm key={String(tenancy.enabled)} tenancy={tenancy} onSaved={handleSaved} />}
+      {/* Once it serves them, the tenants come first: they are what a person comes here for. */}
       {contract && tenancy?.enabled && <TenantList contract={contract} />}
+      {contract && tenancy && <TenancyForm key={String(tenancy.enabled)} tenancy={tenancy} onSaved={handleSaved} />}
+      <TenantContract key={contract ? 'declared' : 'none'} contract={contract} />
       {tenancy && (tenancy.store === 'database' || tenancy.accounts.store === 'database') && <DataKeyExport />}
     </ViewPage>
   );

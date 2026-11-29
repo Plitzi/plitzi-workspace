@@ -84,7 +84,7 @@ const Channels = () => {
 
   return (
     <ViewPage
-      className="gap-8"
+      title="Realtime"
       description="Channels carry what happens to every page listening, as it happens: a page opens one with a Channel element, and a server action speaks on it with its Publish On Channel step. A page may open only a channel the space declares here."
     >
       <PlanNotice capability="realtime" meanwhile="Channels can be declared; pages are refused them until then." />

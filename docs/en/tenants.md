@@ -130,7 +130,7 @@ On a tenant's page:
 
 ## The space's own accounts
 
-A space may sign its people in with **accounts of its own** — nobody's Plitzi account: Settings → Accounts, or
+A space may sign its people in with **accounts of its own** — nobody's Plitzi account: Settings → Sign-in, *Your site's accounts*, or
 `createServer({ spaceAccounts: { authOf, access } })` (`apps/server/src/core/auth/spaceAccounts.ts`). On its host,
 `/auth/*` is its own auth, under an issuer of its own (`<issuer>/spaces/<id>`): a session of one realm is nothing in
 the other. The page signs in with `settings.userProvider: 'basic'` and the `/auth` paths; the `signInForm` element

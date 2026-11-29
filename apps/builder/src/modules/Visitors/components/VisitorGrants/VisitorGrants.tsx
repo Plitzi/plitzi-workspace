@@ -7,6 +7,7 @@ import { useCallback, useState } from 'react';
 
 import Notice from '@pmodules/App/components/Notice';
 import ViewSection from '@pmodules/App/components/ViewSection';
+import { messageOf } from '@pmodules/Network/helpers/messageOf';
 import useBuilderNetwork from '@pmodules/Network/hooks/useBuilderNetwork';
 import useGraphQL from '@pmodules/Network/hooks/useGraphQL';
 
@@ -14,9 +15,6 @@ export type VisitorGrantsProps = {
   /** The roles the space declares, which are the only ones that can be given. */
   roles: string[];
 };
-
-const messageOf = (error: string | Error | undefined): string =>
-  (error instanceof Error ? error.message : error) || 'The role could not be given.';
 
 /**
  * Who holds which of the space's visitor roles, given by email.
@@ -36,7 +34,7 @@ const VisitorGrants = ({ roles }: VisitorGrantsProps) => {
   const handleAdd = useCallback(async () => {
     const response = await mutateNetwork('SpaceAddVisitor', { email: email.trim(), role: chosenRole });
     if (!response.success) {
-      setProblem(messageOf(response.error));
+      setProblem(messageOf(response.error, 'The role could not be given.'));
 
       return;
     }

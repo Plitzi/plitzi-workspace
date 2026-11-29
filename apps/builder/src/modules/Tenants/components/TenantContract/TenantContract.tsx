@@ -104,7 +104,15 @@ const TenantContract = ({ contract }: TenantContractProps) => {
 
   return (
     <>
-      <ViewSection title="How a tenant comes in">
+      <ViewSection
+        title="How a tenant comes in"
+        description={
+          <>
+            A tenant signs up from your pages with <code>tenant.create</code>, and owns what it creates. One waiting is
+            taken or turned down here, or by whoever holds <code>tenantManage</code> (<code>tenant.setStatus</code>).
+          </>
+        }
+      >
         <Select
           size="sm"
           name="tenantSignup"
@@ -118,18 +126,11 @@ const TenantContract = ({ contract }: TenantContractProps) => {
             </option>
           ))}
         </Select>
-        <span className="text-ui-fg-subtle text-xs">
-          A tenant signs up from your pages with <code>tenant.create</code>, and owns what it creates. One waiting is
-          taken or turned down by whoever holds <code>tenantManage</code> across the space (
-          <code>tenant.setStatus</code>
-          ), or here, under Tenants.
-        </span>
       </ViewSection>
-      <ViewSection title="Their people's roles">
-        <span className="text-ui-fg-subtle text-xs">
-          What someone may do in the tenant they belong to — never in another. Give a role the permissions your pages
-          and actions ask for.
-        </span>
+      <ViewSection
+        title="Their people’s roles"
+        description="What someone may do in the tenant they belong to — never in another. Give a role the permissions your pages and actions ask for."
+      >
         <RolesEditor
           roles={contract.roles ?? {}}
           onSave={handleRoles}

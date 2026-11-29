@@ -3,62 +3,43 @@ import Input from '@plitzi/plitzi-ui/Input';
 import Select from '@plitzi/plitzi-ui/Select';
 import { useCallback, useState } from 'react';
 
+import EmptyState from '@pmodules/App/components/EmptyState';
+import FilterChips from '@pmodules/App/components/FilterChips';
 import Notice from '@pmodules/App/components/Notice';
 import ViewSection from '@pmodules/App/components/ViewSection';
+import { messageOf } from '@pmodules/Network/helpers/messageOf';
 import useBuilderNetwork from '@pmodules/Network/hooks/useBuilderNetwork';
 import useGraphQL from '@pmodules/Network/hooks/useGraphQL';
 
+import { ENVIRONMENTS, isEnvironment, PAGE, STATUSES } from './helpers';
 import TenantRow from '../TenantRow';
 
+import type { StatusFilter } from './helpers';
 import type { Environment } from '@plitzi/sdk-shared';
-import type { TenantsContract, TenantStatus } from '@plitzi/sdk-shared/tenants';
+import type { TenantsContract } from '@plitzi/sdk-shared/tenants';
 
 export type TenantListProps = {
   contract: TenantsContract;
 };
 
-const PAGE = 50;
-
-/** Each environment keeps its own tenants: the draft's are what you try here, production's are your customers. */
-const ENVIRONMENTS: { value: Environment; label: string }[] = [
-  { value: 'main', label: 'The draft — what you try here' },
-  { value: 'development', label: 'Development' },
-  { value: 'staging', label: 'Staging' },
-  { value: 'production', label: 'Production — your customers' }
-];
-
-const STATUSES: { value: TenantStatus | ''; label: string }[] = [
-  { value: '', label: 'Every one' },
-  { value: 'pending', label: 'Waiting for you' },
-  { value: 'active', label: 'Served' },
-  { value: 'suspended', label: 'Suspended' },
-  { value: 'rejected', label: 'Turned down' }
-];
-
-const isEnvironment = (value: string): value is Environment => ENVIRONMENTS.some(entry => entry.value === value);
-
-const isStatus = (value: string): value is TenantStatus =>
-  STATUSES.some(entry => entry.value !== '' && entry.value === value);
-
-const messageOf = (error: string | Error | undefined, fallback: string): string =>
-  (error instanceof Error ? error.message : error) || fallback;
-
 /**
- * The tenants the space serves in one environment — each keeps its own — by address, a page at a time, those
- * waiting to be taken among them; and a new one, with its first owner invited by address. A tenant may also sign
- * itself up from the space's own pages, where the contract lets it, and the space's own people review it there too.
+ * The tenants the space serves in one environment — each keeps its own — a row each, a page at a time, narrowed by
+ * where they stand; those waiting are answered from their row. A new one is added from the list's own header, with its
+ * first owner invited by address. A tenant may also sign itself up from the space's own pages, where the contract lets
+ * it, and the space's own people review it there too.
  */
 const TenantList = ({ contract }: TenantListProps) => {
   const { mutate: mutateNetwork } = useBuilderNetwork();
   const [after, setAfter] = useState<string | undefined>();
   const [environment, setEnvironment] = useState<Environment>('main');
-  const [status, setStatus] = useState<TenantStatus | ''>('');
+  const [status, setStatus] = useState<StatusFilter>('all');
   const { data, isLoading, mutate } = useGraphQL('SpaceTenants', result => result?.SpaceTenants, {
     environment,
     limit: PAGE,
-    ...(status ? { status } : {}),
+    ...(status !== 'all' ? { status } : {}),
     ...(after ? { after } : {})
   });
+  const [adding, setAdding] = useState(false);
   const [slug, setSlug] = useState('');
   const [name, setName] = useState('');
   const [ownerEmail, setOwnerEmail] = useState('');
@@ -81,6 +62,7 @@ const TenantList = ({ contract }: TenantListProps) => {
     setSlug('');
     setName('');
     setOwnerEmail('');
+    setAdding(false);
     await mutate();
   }, [environment, mutate, mutateNetwork, name, ownerEmail, slug]);
 
@@ -91,61 +73,84 @@ const TenantList = ({ contract }: TenantListProps) => {
     }
   }, []);
 
-  const handleStatus = useCallback((value: string) => {
-    setStatus(isStatus(value) ? value : '');
+  const handleStatus = useCallback((value: StatusFilter) => {
+    setStatus(value);
     setAfter(undefined);
   }, []);
 
+  const handleAdding = useCallback(() => setAdding(state => !state), []);
   const handleNext = useCallback(() => setAfter(data?.next ?? undefined), [data?.next]);
   const handleFirst = useCallback(() => setAfter(undefined), []);
+  const none = !isLoading && data?.tenants.length === 0 && !after;
 
   return (
-    <ViewSection title="Tenants">
-      <div className="flex flex-wrap items-end gap-2">
-        <Select size="sm" name="tenantsEnvironment" value={environment} onChange={handleEnvironment} label="In">
-          {ENVIRONMENTS.map(entry => (
-            <option key={entry.value} value={entry.value}>
-              {entry.label}
-            </option>
-          ))}
-        </Select>
-        <Select size="sm" name="tenantsStatus" value={status} onChange={handleStatus} label="Showing">
-          {STATUSES.map(entry => (
-            <option key={entry.value} value={entry.value}>
-              {entry.label}
-            </option>
-          ))}
-        </Select>
+    <ViewSection
+      id="tenant-list"
+      title="Your tenants"
+      description="Each environment keeps its own: the draft’s are the ones you try here, production’s are your customers."
+      rows
+      actions={
+        <>
+          <Select
+            size="xs"
+            name="tenantsEnvironment"
+            value={environment}
+            onChange={handleEnvironment}
+            aria-label="Environment"
+          >
+            {ENVIRONMENTS.map(entry => (
+              <option key={entry.value} value={entry.value}>
+                {entry.label}
+              </option>
+            ))}
+          </Select>
+          <Button size="xs" iconPlacement="before" intent={adding ? 'secondary' : 'primary'} onClick={handleAdding}>
+            <Button.Icon icon={adding ? 'fa-solid fa-xmark' : 'fa-solid fa-plus'} />
+            {adding ? 'Cancel' : 'Add a tenant'}
+          </Button>
+        </>
+      }
+    >
+      {adding && (
+        <div className="bg-ui-raised flex flex-col gap-3 px-5 py-4">
+          <div className="flex flex-wrap items-end gap-2">
+            <Input size="sm" name="tenantName" value={name} onChange={setName} label="Name" placeholder="Acme" />
+            <Input size="sm" name="tenantSlug" value={slug} onChange={setSlug} label="Address" placeholder="acme" />
+            <Input
+              size="sm"
+              className="grow"
+              name="tenantOwner"
+              type="email"
+              value={ownerEmail}
+              onChange={setOwnerEmail}
+              label="Its owner (optional, invited)"
+              placeholder="owner@acme.com"
+            />
+            <Button size="sm" onClick={handleCreate} disabled={slug.trim() === '' || name.trim() === ''}>
+              Add tenant
+            </Button>
+          </div>
+          {problem && <Notice tone="danger">{problem}</Notice>}
+        </div>
+      )}
+      <div className="px-5 py-3">
+        <FilterChips label="Showing" options={STATUSES} value={status} onChange={handleStatus} />
       </div>
-      <div className="flex flex-wrap items-end gap-2">
-        <Input size="sm" name="tenantName" value={name} onChange={setName} label="Name" placeholder="Acme" />
-        <Input size="sm" name="tenantSlug" value={slug} onChange={setSlug} label="Address" placeholder="acme" />
-        <Input
-          size="sm"
-          className="grow"
-          name="tenantOwner"
-          type="email"
-          value={ownerEmail}
-          onChange={setOwnerEmail}
-          label="Its owner (optional, invited)"
-          placeholder="owner@acme.com"
+      {isLoading && <div className="text-ui-fg-subtle px-5 py-4 text-sm">Loading…</div>}
+      {none && status !== 'all' && <div className="text-ui-fg-subtle px-5 py-4 text-sm">None here.</div>}
+      {none && status === 'all' && (
+        <EmptyState
+          size="panel"
+          icon="fa-solid fa-store"
+          title="No tenant in this environment yet"
+          description="Add the first one with Add a tenant, or let one sign itself up from your pages."
         />
-        <Button size="sm" onClick={handleCreate} disabled={slug.trim() === '' || name.trim() === ''}>
-          Add tenant
-        </Button>
-      </div>
-      {problem && <Notice tone="danger">{problem}</Notice>}
-      {isLoading && <div className="text-ui-fg-subtle text-sm">Loading…</div>}
-      {!isLoading && data?.tenants.length === 0 && !after && (
-        <span className="text-ui-fg-subtle text-xs">
-          {status ? 'None here.' : 'No tenant in this environment yet: add the first one above.'}
-        </span>
       )}
       {data?.tenants.map(tenant => (
         <TenantRow key={tenant.id} tenant={tenant} contract={contract} environment={environment} onChanged={mutate} />
       ))}
       {(after || data?.next) && (
-        <div className="flex gap-2">
+        <div className="flex gap-2 px-5 py-3">
           {after && (
             <Button size="xs" intent="secondary" onClick={handleFirst}>
               First page

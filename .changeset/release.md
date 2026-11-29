@@ -209,3 +209,26 @@ With `Content-Type: application/x-www-form-urlencoded` an `http.request` sends i
 field (`{"grant_type": "client_credentials", "line_items[0][quantity]": 1}`), a string as it is — which is what Stripe's
 API and every OAuth token endpoint read; it sent JSON whatever the header said, and they refused it. JSON stays the
 default.
+
+## Settings, arranged by what a person came to do
+
+The space's settings were six tabs of raw fields — sixteen of a sign-in API beside the page state's keys, a share image
+typed as an address, the accounts in one tab and their roles in another. They are now a menu at the side, grouped by
+task, each a page of cards of setting rows (what it is and what it changes on the left, the control on the right):
+
+- **Site** — its name, language, icon and theme colour, and the share image beside a preview of the link and the tab.
+- **Search & AI** — each kind of AI crawler a switch, and robots.txt, llms.txt and security.txt (folded) as files.
+- **Sign-in** — one of four ways chosen as cards: no sign-in, Plitzi accounts, your site's accounts (recommended) or
+  your own API, each with only the settings it reads under it. Nothing is written until **Save sign-in**, and the card
+  says first what saving does to who is signed in. Your site's accounts write the site's own `/auth` paths themselves;
+  your own API starts empty. The pages that need a signed-in visitor are counted under it, with what the others see.
+- **People & roles**, **Tenants** and **Realtime** as before; **Advanced** keeps the breakpoints, the pages sent with the
+  first one, the state between visits, the notifications' look (folded) and the published site's dev tools.
+
+Settings → General, Sharing, Accounts and Visitors are gone: their settings are in the pages above. A tenant is a row of
+a table — its plan, where it stands, *Take it* and *Turn down* on the row of one that waits — with the rest in its ⋯ menu,
+the list narrowed by chips and the list first once the space serves tenants.
+
+The builder's views share these pieces: `ViewNav` (the side menu), `ViewSection` (a card, with its description and
+footer), `SettingRow`, `SettingGroup`, `Disclosure`, `SaveBar`, `ChoiceCards`, `FilterChips`, `StatusBadge` and
+`StatTiles`.

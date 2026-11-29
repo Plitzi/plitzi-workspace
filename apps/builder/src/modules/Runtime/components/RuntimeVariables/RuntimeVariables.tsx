@@ -4,6 +4,7 @@ import { useCallback, useState } from 'react';
 
 import Notice from '@pmodules/App/components/Notice';
 import ViewSection from '@pmodules/App/components/ViewSection';
+import { messageOf } from '@pmodules/Network/helpers/messageOf';
 import useBuilderNetwork from '@pmodules/Network/hooks/useBuilderNetwork';
 
 export type RuntimeVariablesProps = {
@@ -11,9 +12,6 @@ export type RuntimeVariablesProps = {
   names: string[];
   onChange: () => Promise<void>;
 };
-
-const messageOf = (error: string | Error | undefined): string =>
-  (error instanceof Error ? error.message : error) || 'The variable could not be set.';
 
 /**
  * What the runtime starts with — a connection string, a key. Written here and never read back: a value is kept
@@ -28,7 +26,7 @@ const RuntimeVariables = ({ names, onChange }: RuntimeVariablesProps) => {
   const handleSet = useCallback(async () => {
     const response = await mutateNetwork('SpaceSetRuntimeVariable', { name: name.trim(), value });
     if (!response.success) {
-      setProblem(messageOf(response.error));
+      setProblem(messageOf(response.error, 'The variable could not be set.'));
 
       return;
     }

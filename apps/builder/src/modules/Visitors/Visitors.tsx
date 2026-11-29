@@ -16,8 +16,9 @@ const Visitors = () => {
 
   return (
     <ViewPage
-      className="gap-8"
-      description="Who may do what on the published site, signed in with their Plitzi account: the roles the space declares, and the people you give them to."
+      narrow
+      title="People & roles"
+      description="What a signed-in person may do on your site: the roles it declares, and the people you give them to by email."
     >
       <PlanNotice
         capability="visitors"

@@ -46,7 +46,7 @@ const SharePreview = ({ title, description, image, imageAlt }: SharePreviewProps
       </div>
       {!picture && (
         <span className="text-[11px] text-zinc-500 dark:text-zinc-400">
-          No picture: a link shows a small card. Give the page one, or the space a share image (Settings → Sharing).
+          No picture: a link shows a small card. Give the page one, or the space a share image (Settings → Site).
         </span>
       )}
     </div>

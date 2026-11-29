@@ -15,6 +15,8 @@ export type ViewPageProps = {
   actions?: ReactNode;
   /** Scroll inside the page, or leave it to a child that pins its own footer. */
   scroll?: boolean;
+  /** A page of settings, read down one column: narrower than a list or an editor, which take the width. */
+  narrow?: boolean;
   className?: string;
   children?: ReactNode;
 };
@@ -30,6 +32,7 @@ const ViewPage = ({
   description,
   actions,
   scroll = true,
+  narrow = false,
   className,
   children
 }: ViewPageProps) => {
@@ -39,7 +42,8 @@ const ViewPage = ({
     <div className={clsx('flex min-h-0 grow basis-0 flex-col', { 'overflow-y-auto': scroll })}>
       <div
         className={clsx(
-          'mx-auto flex w-full max-w-5xl flex-col gap-5 px-6 pt-2 pb-10 2xl:max-w-7xl',
+          'mx-auto flex w-full flex-col gap-6 px-6 pt-8 pb-12',
+          narrow ? 'max-w-3xl' : 'max-w-5xl 2xl:max-w-7xl',
           { 'min-h-0 grow': !scroll },
           className
         )}
@@ -61,7 +65,7 @@ const ViewPage = ({
             )}
             <div className="flex items-start justify-between gap-6">
               <div className="flex min-w-0 flex-col gap-1">
-                {title && <h2 className="text-ui-fg truncate text-lg font-semibold">{title}</h2>}
+                {title && <h2 className="text-ui-fg truncate text-xl font-semibold tracking-tight">{title}</h2>}
                 {description && <p className="text-ui-fg-muted max-w-2xl text-sm leading-relaxed">{description}</p>}
               </div>
               {actions && <div className="flex shrink-0 items-center gap-2">{actions}</div>}

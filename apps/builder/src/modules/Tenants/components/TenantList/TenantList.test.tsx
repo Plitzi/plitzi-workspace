@@ -41,13 +41,14 @@ describe('TenantList — one environment’s tenants at a time', () => {
 
     expect(asked()).toEqual({ environment: 'main', limit: 50 });
     fireEvent.change(select(container, 'tenantsEnvironment'), { target: { value: 'production' } });
-    fireEvent.change(select(container, 'tenantsStatus'), { target: { value: 'pending' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Waiting for you' }));
     expect(asked()).toEqual({ environment: 'production', limit: 50, status: 'pending' });
   });
 
   it('adds a tenant in the environment shown, never in another', async () => {
     const { container } = render(<TenantList contract={{ brand: {} }} />);
     fireEvent.change(select(container, 'tenantsEnvironment'), { target: { value: 'staging' } });
+    fireEvent.click(screen.getByText('Add a tenant'));
     fireEvent.change(container.querySelector('input[name="tenantName"]') ?? document.body, {
       target: { value: 'Acme' }
     });
@@ -66,10 +67,10 @@ describe('TenantList — one environment’s tenants at a time', () => {
   });
 
   it('says when an environment has none yet, and when none is in the status asked', () => {
-    const { container } = render(<TenantList contract={{ brand: {} }} />);
+    render(<TenantList contract={{ brand: {} }} />);
 
     expect(screen.getByText(/No tenant in this environment yet/)).toBeTruthy();
-    fireEvent.change(select(container, 'tenantsStatus'), { target: { value: 'pending' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Waiting for you' }));
     expect(screen.getByText('None here.')).toBeTruthy();
   });
 });

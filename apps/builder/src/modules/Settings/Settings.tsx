@@ -1,0 +1,45 @@
+import ViewNav from '@pmodules/App/components/ViewNav';
+import Channels from '@pmodules/Channels';
+import Tenants from '@pmodules/Tenants';
+import Visitors from '@pmodules/Visitors';
+
+import AdvancedSettings from './components/AdvancedSettings';
+import SearchSettings from './components/SearchSettings';
+import SignInSettings from './components/SignInSettings';
+import SiteSettings from './components/SiteSettings';
+
+import type { ViewNavGroup, ViewNavSection } from '@pmodules/App/components/ViewNav';
+
+const GROUPS: ViewNavGroup[] = [
+  {
+    label: 'Your site',
+    sections: [
+      { id: 'site', label: 'Site', icon: 'fa-solid fa-globe', content: <SiteSettings /> },
+      { id: 'search', label: 'Search & AI', icon: 'fa-solid fa-magnifying-glass', content: <SearchSettings /> }
+    ]
+  },
+  {
+    label: 'People',
+    sections: [
+      { id: 'sign-in', label: 'Sign-in', icon: 'fa-solid fa-lock', content: <SignInSettings /> },
+      { id: 'people', label: 'People & roles', icon: 'fa-solid fa-user-group', content: <Visitors /> },
+      { id: 'tenants', label: 'Tenants', icon: 'fa-solid fa-store', content: <Tenants /> }
+    ]
+  },
+  {
+    label: 'Live',
+    sections: [{ id: 'realtime', label: 'Realtime', icon: 'fa-solid fa-tower-broadcast', content: <Channels /> }]
+  }
+];
+
+const FOOTER: ViewNavSection[] = [
+  { id: 'advanced', label: 'Advanced', icon: 'fa-solid fa-sliders', content: <AdvancedSettings /> }
+];
+
+/**
+ * The space's settings, by what a person came to do: how the site introduces itself and what crawlers may read; who
+ * signs in, the roles they hold and the tenants it serves; its realtime channels — and, at the foot, what few need.
+ */
+const Settings = () => <ViewNav name="settings" title="Settings" groups={GROUPS} footer={FOOTER} />;
+
+export default Settings;

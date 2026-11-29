@@ -4,6 +4,7 @@ import Input from '@plitzi/plitzi-ui/Input';
 import { useCallback, useState } from 'react';
 
 import Notice from '@pmodules/App/components/Notice';
+import { messageOf } from '@pmodules/Network/helpers/messageOf';
 import useBuilderNetwork from '@pmodules/Network/hooks/useBuilderNetwork';
 
 import type { Environment, SpaceTenant } from '@plitzi/sdk-shared';
@@ -15,9 +16,6 @@ export type TenantDomainsProps = {
   /** Called after any change, to read the tenant again. */
   onChanged: () => Promise<unknown>;
 };
-
-const messageOf = (error: string | Error | undefined, fallback: string): string =>
-  (error instanceof Error ? error.message : error) || fallback;
 
 /**
  * A tenant's own domains: added with the records to publish on its zone, checked when they are published, and served
