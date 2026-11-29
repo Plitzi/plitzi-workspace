@@ -8,10 +8,12 @@ import { Link } from 'react-router-dom';
 
 import { EventBridgeContext } from '@plitzi/sdk-event-bridge';
 import { isNotFoundPage, pageFolderOf } from '@plitzi/sdk-shared/navigation';
+import AttentionMark from '@pmodules/App/components/AttentionMark';
 import BuilderAreaPreview from '@pmodules/Builder/components/BuilderAreaPreview/BuilderAreaPreview';
 
 import { startDrag } from './dragPages';
 import ItemActions from './ItemActions';
+import { PageIssuesContext } from './pageIssues';
 import { pageProtection } from './protection';
 import SiteMark from './SiteMark';
 
@@ -31,6 +33,7 @@ export type DirectoryItemProps = {
 
 const DirectoryItem = ({ element, active = false, nestedLevel = 0, siteMark, path }: DirectoryItemProps) => {
   const [zoom, setZoom] = useState(false);
+  const issues = use(PageIssuesContext).get(element.id);
   const { eventBridge } = use(EventBridgeContext);
   const styleMemo = useMemo(() => ({ paddingLeft: nestedLevel * 16 }), [nestedLevel]);
 
@@ -106,6 +109,13 @@ const DirectoryItem = ({ element, active = false, nestedLevel = 0, siteMark, pat
               {name ? name : label ? label : type}
             </Text>
             {siteMark && <SiteMark section={siteMark} />}
+            {issues && (
+              <AttentionMark
+                count={issues.count}
+                tone={issues.broken ? 'danger' : 'caution'}
+                label={`${String(issues.count)} ${issues.count === 1 ? 'thing' : 'things'} to look at here — the header's list says which`}
+              />
+            )}
             {protection && (
               <Icon
                 size="xs"

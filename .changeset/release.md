@@ -296,3 +296,19 @@ snippet, authored inside a scaffolding space, says none of them.
 
 Settings' and Server's menus keep their last entry (Advanced, Runtime) after the groups under a line, never at the foot
 of a tall menu.
+
+## No warning found only by opening what it is in
+
+An action that saves and runs but is warned of — open to anyone, a step misconfigured — said *On* in the list and
+nothing in the menu. It now says **To look at**, joins the *Needs a look* filter and the overview's count, and Server's
+menu marks **Actions** with how many ask for a look (red while one would not save). The same mark, wherever a part
+holds what asks for a look:
+
+- **Server → Runtime**, while a runtime stopped with an error.
+- **Settings → Site** while the name or the language is missing; **Sign-in** while the site's own accounts send no
+  email; **Tenants** while the declared contract does not read; **Advanced** while the dev tools are on for visitors or
+  the kept-state lists contradict each other.
+- **Pages**: each page and layout with the errors and warnings its elements hold, and each folder with what the pages
+  under it hold — a closed folder never hides one.
+
+One piece says it everywhere (`AttentionMark`).

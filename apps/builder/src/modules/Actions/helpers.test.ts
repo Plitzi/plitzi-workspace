@@ -35,7 +35,7 @@ describe('where an action stands', () => {
   });
 
   it('says a failed last run before saying it is on, and one switched off as off', () => {
-    const access = { params: { access: 'public' } };
+    const access = { params: { access: 'session' } };
     const on = actionOf('on', [node('t', 'trigger', 'call', access)]);
     const off = actionOf('off', [node('t', 'trigger', 'call', { ...access, enabled: false })]);
     const broken = actionOf('broken', [node('t', 'trigger', 'call')]);
@@ -45,6 +45,14 @@ describe('where an action stands', () => {
     expect(healthOf(off, undefined)).toBe('off');
     // One that would not save says so before anything else: a run of it can only fail.
     expect(healthOf(broken, run('broken', 1))).toBe('fix');
+  });
+
+  // An action open to anyone saved and ran, and its warning was seen only by opening it: the list said "On".
+  it('says what its check warns of, so a warning is never found only by opening the action', () => {
+    const open = actionOf('open', [node('t', 'trigger', 'call', { params: { access: 'public' } })]);
+
+    expect(healthOf(open, undefined)).toBe('look');
+    expect(filtersOf([open], new Map([['open', 'look' as const]])).map(filter => filter.value)).toContain('attention');
   });
 
   it('says what starts it in words, and how many ways when there are several', () => {

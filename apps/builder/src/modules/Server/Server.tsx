@@ -2,12 +2,15 @@ import { useMemo } from 'react';
 
 import { useBuilderStore } from '@plitzi/sdk-shared/store';
 import Actions from '@pmodules/Actions/Actions';
+import useActionsAttention from '@pmodules/Actions/useActionsAttention';
+import AttentionMark from '@pmodules/App/components/AttentionMark';
 import Notice from '@pmodules/App/components/Notice';
 import ViewNav from '@pmodules/App/components/ViewNav';
 import Connectors from '@pmodules/Connectors/Connectors';
 import Credentials from '@pmodules/Credentials';
 import Data from '@pmodules/Data';
 import Functions from '@pmodules/Functions';
+import useGraphQL from '@pmodules/Network/hooks/useGraphQL';
 import Runtime from '@pmodules/Runtime';
 import { useSpaceAccess } from '@pmodules/Space/hooks/useSpaceEntitlements';
 
@@ -44,6 +47,11 @@ const FOOTER: Gated[] = [
 const Server = () => {
   const [hasServerRendering] = useBuilderStore('hasServerRendering');
   const { may } = useSpaceAccess();
+  const attention = useActionsAttention(may('spaceCode'));
+  const { data: runtimeErrors = 0 } = useGraphQL(
+    may('spaceCode') ? 'SpaceRuntime' : null,
+    data => data?.SpaceRuntime.environments.filter(environment => Boolean(environment.error)).length
+  );
   const { groups, footer } = useMemo(() => {
     const allowed = (sections: Gated[]) => sections.filter(section => may(section.needs));
     const build = allowed(BUILD);
@@ -56,16 +64,41 @@ const Server = () => {
       ]
     };
 
+    // What asks for a look is said beside its entry: a warning is never found only by opening the part it is in.
+    const marked = build.map(section =>
+      section.id === 'actions'
+        ? {
+            ...section,
+            mark: (
+              <AttentionMark
+                count={attention.count}
+                tone={attention.broken ? 'danger' : 'caution'}
+                label={`${String(attention.count)} ${attention.count === 1 ? 'action' : 'actions'} to look at`}
+              />
+            )
+          }
+        : section
+    );
+
     return {
       groups: [
         overview,
-        { label: 'Build', sections: build },
+        { label: 'Build', sections: marked },
         { label: 'Data', sections: data },
         { label: 'Keys', sections: keys }
       ].filter(group => group.sections.length > 0),
-      footer: allowed(FOOTER)
+      footer: allowed(FOOTER).map(section => ({
+        ...section,
+        mark: (
+          <AttentionMark
+            count={runtimeErrors}
+            tone="danger"
+            label={`The runtime stopped with an error in ${String(runtimeErrors)} ${runtimeErrors === 1 ? 'environment' : 'environments'}`}
+          />
+        )
+      }))
     };
-  }, [may]);
+  }, [may, attention, runtimeErrors]);
 
   if (groups.length === 1 && footer.length === 0) {
     return null;

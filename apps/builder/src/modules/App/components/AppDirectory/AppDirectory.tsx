@@ -5,10 +5,12 @@ import { useCallback, useMemo, useState } from 'react';
 
 import { useBuilderStore } from '@plitzi/sdk-shared/store';
 import useBuilderNetwork from '@pmodules/Network/hooks/useBuilderNetwork';
+import useSpaceIssues from '@pmodules/Space/hooks/useSpaceIssues';
 import TenantPicker from '@pmodules/Tenants/components/TenantPicker';
 
 import Directory from './Directory';
 import DirectoryHeader from './DirectoryHeader';
+import { issuesByPage, PageIssuesContext } from './pageIssues';
 import { elementSection, findInPages, folderSection, PAGES_SECTIONS, SECTION_TENANT } from './sites';
 import useCreatePages from '../../hooks/useCreatePages';
 
@@ -27,6 +29,9 @@ const AppDirectory = () => {
   ]);
   const { webId } = useBuilderNetwork();
   const { addPage, addFolder, addLayout } = useCreatePages();
+  // What the linter says of each page, beside its row: a page warned of looks unlike the rest of the list.
+  const { issues } = useSpaceIssues();
+  const pageIssues = useMemo(() => issuesByPage(issues, flat), [issues, flat]);
   // What the panel is narrowed to: the pages and layouts whose name or address holds it, in their folders, opened.
   const [query, setQuery] = useState('');
   // Which folders are open, the way the style inspector keeps its sections: one record, every folder closed until it is
@@ -112,65 +117,67 @@ const AppDirectory = () => {
   }, [tenants, listedElements, listedFolders, pageFolders, finding]);
 
   return (
-    <Flex direction="column" gap={3} className="w-full p-2">
-      <DirectoryHeader />
-      <Input
-        size="xs"
-        placeholder="Find a page"
-        value={query}
-        onChange={setQuery}
-        aria-label="Find a page"
-        title="Escape clears it"
-        onKeyDown={handleFindKey}
-      >
-        <Input.Icon icon="fa-solid fa-magnifying-glass" />
-      </Input>
-      {finding && listedElements.length === 0 && listedFolders.length === 0 && (
-        <span className="text-ui-fg-muted px-1 text-xs">Nothing is called, or answers at, “{query.trim()}”.</span>
-      )}
-      {sections ? (
-        sections.map((section, index) => (
-          // Each site apart from the one above it by a line: one list, three sites.
-          <div key={section.id} className={index > 0 ? 'border-ui-line border-t pt-3' : undefined}>
-            <Directory
-              id=""
-              name={section.label}
-              slug=""
-              parentId=""
-              currentPageId={currentPageId}
-              pageFolders={section.folders}
-              allFolders={pageFolders}
-              elements={section.elements}
-              isRootFolder
-              section={section.id}
-              collapseId={sectionKey(section.id)}
-              isCollapsed={isCollapsed}
-              onCollapse={handleCollapse}
-              onAdd={kind => {
-                const madeIn = { tenant: SECTION_TENANT[section.id] };
-                void (kind === 'page' ? addPage(madeIn) : kind === 'folder' ? addFolder(madeIn) : addLayout(madeIn));
-              }}
-              hint={section.says}
-              // The tenant its pages are drawn as on the canvas, where they are listed.
-              {...(section.id === 'tenants' ? { prepend: <TenantPicker compact /> } : {})}
-            />
-          </div>
-        ))
-      ) : (
-        <Directory
-          id=""
-          name="Main Folder"
-          slug=""
-          parentId=""
-          currentPageId={currentPageId}
-          pageFolders={listedFolders}
-          elements={listedElements}
-          isRootFolder
-          isCollapsed={isCollapsed}
-          onCollapse={handleCollapse}
-        />
-      )}
-    </Flex>
+    <PageIssuesContext value={pageIssues}>
+      <Flex direction="column" gap={3} className="w-full p-2">
+        <DirectoryHeader />
+        <Input
+          size="xs"
+          placeholder="Find a page"
+          value={query}
+          onChange={setQuery}
+          aria-label="Find a page"
+          title="Escape clears it"
+          onKeyDown={handleFindKey}
+        >
+          <Input.Icon icon="fa-solid fa-magnifying-glass" />
+        </Input>
+        {finding && listedElements.length === 0 && listedFolders.length === 0 && (
+          <span className="text-ui-fg-muted px-1 text-xs">Nothing is called, or answers at, “{query.trim()}”.</span>
+        )}
+        {sections ? (
+          sections.map((section, index) => (
+            // Each site apart from the one above it by a line: one list, three sites.
+            <div key={section.id} className={index > 0 ? 'border-ui-line border-t pt-3' : undefined}>
+              <Directory
+                id=""
+                name={section.label}
+                slug=""
+                parentId=""
+                currentPageId={currentPageId}
+                pageFolders={section.folders}
+                allFolders={pageFolders}
+                elements={section.elements}
+                isRootFolder
+                section={section.id}
+                collapseId={sectionKey(section.id)}
+                isCollapsed={isCollapsed}
+                onCollapse={handleCollapse}
+                onAdd={kind => {
+                  const madeIn = { tenant: SECTION_TENANT[section.id] };
+                  void (kind === 'page' ? addPage(madeIn) : kind === 'folder' ? addFolder(madeIn) : addLayout(madeIn));
+                }}
+                hint={section.says}
+                // The tenant its pages are drawn as on the canvas, where they are listed.
+                {...(section.id === 'tenants' ? { prepend: <TenantPicker compact /> } : {})}
+              />
+            </div>
+          ))
+        ) : (
+          <Directory
+            id=""
+            name="Main Folder"
+            slug=""
+            parentId=""
+            currentPageId={currentPageId}
+            pageFolders={listedFolders}
+            elements={listedElements}
+            isRootFolder
+            isCollapsed={isCollapsed}
+            onCollapse={handleCollapse}
+          />
+        )}
+      </Flex>
+    </PageIssuesContext>
   );
 };
 

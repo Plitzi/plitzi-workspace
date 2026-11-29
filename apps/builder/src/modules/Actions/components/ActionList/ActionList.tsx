@@ -10,6 +10,7 @@ import useGraphQL from '@pmodules/Network/hooks/useGraphQL';
 import ActionRow from './components/ActionRow';
 import { filtersOf, matchesFilter } from './helpers';
 import { healthOf, lastRunByAction } from '../../helpers';
+import { ACTION_RUNS_READ } from '../../useActionsAttention';
 
 import type { ActionFilter } from './helpers';
 import type { SpaceAction } from '@plitzi/sdk-shared';
@@ -24,9 +25,6 @@ export type ActionListProps = {
 const DESCRIPTION =
   'Work a page cannot do in the browser: charge a card, send an email, read a system only the server can reach. Each says what starts it, where it stands and when it last ran.';
 
-/** How many of the newest runs the list reads to say when each action last ran. */
-const RUNS_READ = 100;
-
 /**
  * The space's actions as a list a person scans: each with what starts it, where it stands — to fix, failed last,
  * switched on or off — and when it last ran, narrowed by a word or by one of those states.
@@ -35,7 +33,7 @@ const ActionList = ({ actions, onSelect, onRemove, onCreate }: ActionListProps) 
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<ActionFilter>('all');
   const { data: events = [] } = useGraphQL('SpaceActionEvents', data => data?.SpaceActionEvents.edges, {
-    pageSize: RUNS_READ
+    pageSize: ACTION_RUNS_READ
   });
   const lastRuns = useMemo(() => lastRunByAction(events), [events]);
   const health = useMemo(

@@ -26,7 +26,7 @@ export const pageProtection = (attributes: Record<string, unknown>): Protection 
 };
 
 /** The folders under `id`, itself included, at any depth. */
-const foldersUnder = (id: string, pageFolders: readonly PageFolder[]): Set<string> => {
+export const foldersUnder = (id: string, pageFolders: readonly PageFolder[]): Set<string> => {
   const found = new Set([id]);
   let grew = true;
   while (grew) {

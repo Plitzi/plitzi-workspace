@@ -1,3 +1,4 @@
+import AttentionMark from '@pmodules/App/components/AttentionMark';
 import ViewNav from '@pmodules/App/components/ViewNav';
 import Channels from '@pmodules/Channels';
 import Tenants from '@pmodules/Tenants';
@@ -8,6 +9,7 @@ import SearchSettings from './components/SearchSettings';
 import SettingsOverview from './components/SettingsOverview';
 import SignInSettings from './components/SignInSettings';
 import SiteSettings from './components/SiteSettings';
+import useSettingsAttention from './useSettingsAttention';
 
 import type { ViewNavGroup, ViewNavSection } from '@pmodules/App/components/ViewNav';
 
@@ -42,6 +44,18 @@ const FOOTER: ViewNavSection[] = [
  * The space's settings, by what a person came to do: how the site introduces itself and what crawlers may read; who
  * signs in, the roles they hold and the tenants it serves; its realtime channels — and, at the foot, what few need.
  */
-const Settings = () => <ViewNav name="settings" title="Settings" groups={GROUPS} footer={FOOTER} />;
+const Settings = () => {
+  const attention = useSettingsAttention();
+  const withMark = (section: ViewNavSection): ViewNavSection => {
+    const said = attention[section.id];
+
+    return said
+      ? { ...section, mark: <AttentionMark count={said.count} tone={said.tone} label={said.label} /> }
+      : section;
+  };
+  const groups = GROUPS.map(group => ({ ...group, sections: group.sections.map(withMark) }));
+
+  return <ViewNav name="settings" title="Settings" groups={groups} footer={FOOTER.map(withMark)} />;
+};
 
 export default Settings;

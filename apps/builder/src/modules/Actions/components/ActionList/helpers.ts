@@ -1,6 +1,6 @@
 import { actionTriggers } from '@plitzi/sdk-shared/actions';
 
-import { TRIGGER_TITLES } from '../../helpers';
+import { NEEDS_LOOK, TRIGGER_TITLES } from '../../helpers';
 
 import type { ActionHealth } from '../../helpers';
 import type { SpaceAction } from '@plitzi/sdk-shared';
@@ -14,7 +14,7 @@ export const filtersOf = (
   actions: readonly SpaceAction[],
   health: ReadonlyMap<string, ActionHealth>
 ): FilterChipsOption<ActionFilter>[] => {
-  const attention = actions.filter(action => ['fix', 'failed'].includes(health.get(action.identifier) ?? 'on'));
+  const attention = actions.filter(action => NEEDS_LOOK.includes(health.get(action.identifier) ?? 'on'));
   const off = actions.filter(action => health.get(action.identifier) === 'off');
   const kinds = [...new Set(actions.flatMap(action => actionTriggers(action.document).map(node => node.action)))];
   const filters: FilterChipsOption<ActionFilter>[] = [{ value: 'all', label: 'All', count: actions.length }];
@@ -44,7 +44,7 @@ export const matchesFilter = (action: SpaceAction, health: ActionHealth, filter:
   }
 
   if (filter === 'attention') {
-    return health === 'fix' || health === 'failed';
+    return NEEDS_LOOK.includes(health);
   }
 
   if (filter === 'off') {

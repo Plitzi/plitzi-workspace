@@ -51,20 +51,29 @@ export const lastRunByAction = (events: readonly ActionEvent[]): Map<string, Act
 /** Whether a run went through, in a word. */
 export const runFailed = (event: ActionEvent): boolean => event.refused || event.status !== 'completed';
 
-export type ActionHealth = 'fix' | 'failed' | 'off' | 'on';
+export type ActionHealth = 'fix' | 'failed' | 'look' | 'off' | 'on';
+
+/** The health that asks for a look: what a list counts, a filter narrows to and a menu marks. */
+export const NEEDS_LOOK: readonly ActionHealth[] = ['fix', 'failed', 'look'];
 
 /**
  * Where an action stands, as its list says it: a document that would not save is the first thing to say, then a last
- * run that did not go through; otherwise whether it is switched on. Never "ready": what only the server's check finds —
- * a credential it names that is not there — is said where the action is opened.
+ * run that did not go through, then what its check warns of — it saves and runs, and probably not as meant; otherwise
+ * whether it is switched on. Never "ready": what only the server's check finds — a credential it names that is not
+ * there — is said where the action is opened.
  */
 export const healthOf = (action: SpaceAction, lastRun: ActionEvent | undefined): ActionHealth => {
-  if (!validateActionDocument(action.document).valid) {
+  const report = validateActionDocument(action.document);
+  if (!report.valid) {
     return 'fix';
   }
 
   if (lastRun && runFailed(lastRun)) {
     return 'failed';
+  }
+
+  if (report.warnings.length > 0) {
+    return 'look';
   }
 
   return isActionEnabled(action.document) ? 'on' : 'off';
@@ -73,6 +82,7 @@ export const healthOf = (action: SpaceAction, lastRun: ActionEvent | undefined):
 export const HEALTH: Record<ActionHealth, { label: string; tone: StatusTone }> = {
   fix: { label: 'Needs a fix', tone: 'danger' },
   failed: { label: 'Last run failed', tone: 'caution' },
+  look: { label: 'To look at', tone: 'caution' },
   off: { label: 'Off', tone: 'neutral' },
   on: { label: 'On', tone: 'success' }
 };

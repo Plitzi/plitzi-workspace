@@ -3,7 +3,8 @@ import useStorage from '@plitzi/plitzi-ui/hooks/useStorage';
 import { use, useCallback, useMemo } from 'react';
 
 import ActionsContext from '@pmodules/Actions/ActionsContext';
-import { healthOf, lastRunByAction } from '@pmodules/Actions/helpers';
+import { healthOf, lastRunByAction, NEEDS_LOOK } from '@pmodules/Actions/helpers';
+import { ACTION_RUNS_READ } from '@pmodules/Actions/useActionsAttention';
 import BlockCard from '@pmodules/App/components/BlockCard';
 import Checklist from '@pmodules/App/components/Checklist';
 import { ViewNavContext } from '@pmodules/App/components/ViewNav';
@@ -22,7 +23,6 @@ export type ServerOverviewProps = {
   sections: ReadonlySet<string>;
 };
 
-const RUNS_READ = 100;
 const RUNS_SHOWN = 6;
 
 /**
@@ -38,7 +38,7 @@ const ServerOverview = ({ sections }: ServerOverviewProps) => {
     sections.has('actions') ? 'SpaceActionEvents' : null,
     data => data?.SpaceActionEvents.edges,
     {
-      pageSize: RUNS_READ
+      pageSize: ACTION_RUNS_READ
     }
   );
   const { data: credentials = [] } = useGraphQL(
@@ -56,7 +56,7 @@ const ServerOverview = ({ sections }: ServerOverviewProps) => {
   const names = useMemo(() => new Map(list.map(action => [action.identifier, action.name])), [list]);
   const lastRuns = useMemo(() => lastRunByAction(events), [events]);
   const newest = useMemo(() => [...events].sort((a, b) => b.createdAt - a.createdAt), [events]);
-  const needLook = list.filter(action => ['fix', 'failed'].includes(healthOf(action, lastRuns.get(action.identifier))));
+  const needLook = list.filter(action => NEEDS_LOOK.includes(healthOf(action, lastRuns.get(action.identifier))));
   const functionCount = (functions?.manifest?.tasks.length ?? 0) + (functions?.manifest?.routes.length ?? 0);
   const dataFiles = Object.keys(dataDraft?.files ?? {}).length;
   const connectorCount = Object.keys(connectors).length;

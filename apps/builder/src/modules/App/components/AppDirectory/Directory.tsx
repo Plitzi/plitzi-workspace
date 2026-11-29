@@ -11,10 +11,12 @@ import { EventBridgeContext } from '@plitzi/sdk-event-bridge';
 import { getPageFullPath } from '@plitzi/sdk-shared/navigation';
 import { folderTenantOf } from '@plitzi/sdk-shared/tenants';
 import HeaderMenu from '@pmodules/App/components/AppHeader/HeaderMenu';
+import AttentionMark from '@pmodules/App/components/AttentionMark';
 import PageFolderForm, { pageFolderOf } from '@pmodules/App/models/PageFolderForm';
 
 import DirectoryItem from './DirectoryItem';
 import { draggedOf, isPagesDrag, startDrag } from './dragPages';
+import { folderIssues, PageIssuesContext } from './pageIssues';
 import { folderProtection } from './protection';
 import SiteMark from './SiteMark';
 import { SECTION_ICONS, sectionOfTenant, siteMarkOf } from './sites';
@@ -98,6 +100,11 @@ const Directory = ({
   const protection = useMemo(
     () => (isRootFolder ? undefined : folderProtection(id, pageFolders ?? [], elements ?? [])),
     [isRootFolder, id, pageFolders, elements]
+  );
+  const byPage = use(PageIssuesContext);
+  const issues = useMemo(
+    () => (isRootFolder ? undefined : folderIssues(id, pageFolders ?? [], elements ?? [], byPage)),
+    [isRootFolder, id, pageFolders, elements, byPage]
   );
   const handleCollapse = useCallback((value: boolean) => onCollapse?.(collapseId, value), [onCollapse, collapseId]);
   const { moveElement, moveFolder } = useMovePages();
@@ -233,10 +240,17 @@ const Directory = ({
                 className={protection.whole ? 'text-ui-fg-subtle shrink-0' : 'text-ui-fg-subtle shrink-0'}
               />
             )}
+            {issues && (
+              <AttentionMark
+                count={issues.count}
+                tone={issues.broken ? 'danger' : 'caution'}
+                label={`${String(issues.count)} ${issues.count === 1 ? 'thing' : 'things'} to look at in its pages`}
+              />
+            )}
           </Flex>
         </Flex>
       ),
-    [name, nestedLevel, collapsed, protection, isRootFolder, section, folderMark, isSection, hint, pageCount]
+    [name, nestedLevel, collapsed, protection, issues, isRootFolder, section, folderMark, isSection, hint, pageCount]
   );
 
   const handleClickRemoveFolder = useCallback(
