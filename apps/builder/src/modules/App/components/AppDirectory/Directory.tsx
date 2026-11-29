@@ -41,6 +41,8 @@ export type DirectoryProps = {
   collapseId?: string;
   /** A root's own action: a new page in its section. */
   onAdd?: () => void;
+  /** What a section is, said where its name is pointed at. */
+  hint?: string;
   /** Shown at the top of what it holds: a section's own controls. */
   prepend?: ReactNode;
   isRootFolder?: boolean;
@@ -65,6 +67,7 @@ const Directory = ({
   section,
   collapseId = id,
   onAdd,
+  hint,
   prepend,
   isCollapsed,
   onCollapse
@@ -131,37 +134,58 @@ const Directory = ({
     [pageFolders, id, name, slug, parentId, tenant, section, showModal, eventBridge]
   );
 
+  // A page, then a folder, then a layout: what a visitor opens first, the chrome around it last.
+  const pagesHere = useMemo(() => items.filter(item => item.definition.type !== 'layoutContainer'), [items]);
+  const layoutsHere = useMemo(() => items.filter(item => item.definition.type === 'layoutContainer'), [items]);
+  const isSection = isRootFolder && section !== undefined;
+  const pageCount = useMemo(
+    () => (isSection ? (elements ?? []).filter(element => element.definition.type === 'page').length : 0),
+    [isSection, elements]
+  );
+
   const titleMemo = useMemo(
-    () => (
-      <Flex justify="between" grow style={{ paddingLeft: nestedLevel * 12 }}>
-        <Flex items="center" gap={2}>
-          {isRootFolder && section ? (
-            <Icon size="xs" intent="custom" icon={SECTION_ICONS[section]} />
-          ) : collapsed ? (
-            <Icon size="xs" intent="custom" icon="fa-solid fa-folder" />
-          ) : (
-            <Icon size="xs" intent="custom" icon="fa-regular fa-folder-open" />
-          )}
-          <Text size="sm" weight="bold" className={isRootFolder && section ? undefined : 'capitalize'}>
+    () =>
+      isSection ? (
+        // A section of the panel, not a folder: a heading over its site, with how many pages it has.
+        <Flex items="center" gap={2} grow title={hint}>
+          <Icon size="xs" intent="custom" icon={SECTION_ICONS[section]} className="text-ui-fg-subtle" />
+          <Text size="xs" weight="semibold" className="text-ui-fg-subtle tracking-wide uppercase">
             {name}
           </Text>
-          {folderMark && <SiteMark section={folderMark} />}
-          {protection && (
-            <Icon
-              size="xs"
-              intent="custom"
-              icon="fa-solid fa-lock"
-              title={protection.says}
-              role="img"
-              aria-label={protection.says}
-              // Every page in it, as a page's own lock; some of them, fainter.
-              className={protection.whole ? 'text-ui-fg-subtle shrink-0' : 'text-ui-fg-subtle shrink-0'}
-            />
-          )}
+          <span className="text-ui-fg-subtle bg-ui-raised rounded px-1.5 text-[10px] leading-4 tabular-nums">
+            {pageCount}
+          </span>
         </Flex>
-      </Flex>
-    ),
-    [name, nestedLevel, collapsed, protection, isRootFolder, section, folderMark]
+      ) : (
+        <Flex justify="between" grow style={{ paddingLeft: nestedLevel * 12 }}>
+          <Flex items="center" gap={2}>
+            {isRootFolder && section ? (
+              <Icon size="xs" intent="custom" icon={SECTION_ICONS[section]} />
+            ) : collapsed ? (
+              <Icon size="xs" intent="custom" icon="fa-solid fa-folder" />
+            ) : (
+              <Icon size="xs" intent="custom" icon="fa-regular fa-folder-open" />
+            )}
+            <Text size="sm" weight="bold" className={isRootFolder && section ? undefined : 'capitalize'}>
+              {name}
+            </Text>
+            {folderMark && <SiteMark section={folderMark} />}
+            {protection && (
+              <Icon
+                size="xs"
+                intent="custom"
+                icon="fa-solid fa-lock"
+                title={protection.says}
+                role="img"
+                aria-label={protection.says}
+                // Every page in it, as a page's own lock; some of them, fainter.
+                className={protection.whole ? 'text-ui-fg-subtle shrink-0' : 'text-ui-fg-subtle shrink-0'}
+              />
+            )}
+          </Flex>
+        </Flex>
+      ),
+    [name, nestedLevel, collapsed, protection, isRootFolder, section, folderMark, isSection, hint, pageCount]
   );
 
   const handleClickRemoveFolder = useCallback(
@@ -240,7 +264,7 @@ const Directory = ({
       </ContainerCollapsable.Header>
       <ContainerCollapsable.Content gap={1}>
         {prepend}
-        {items.map(item => (
+        {pagesHere.map(item => (
           <DirectoryItem
             key={item.id}
             element={item}
@@ -266,6 +290,20 @@ const Directory = ({
               onCollapse={onCollapse}
             />
           ))}
+        {layoutsHere.map(item => (
+          <DirectoryItem
+            key={item.id}
+            element={item}
+            active={item.id === currentPageId}
+            nestedLevel={nestedLevel + 1}
+            {...(section ? { siteMark: siteMarkOf(item, allFolders ?? [], section) } : {})}
+          />
+        ))}
+        {isSection && items.length === 0 && directories.length === 0 && (
+          <Text size="xs" className="text-ui-fg-subtle px-1 py-1">
+            Nothing here yet — + makes its first page.
+          </Text>
+        )}
       </ContainerCollapsable.Content>
     </ContainerCollapsable>
   );

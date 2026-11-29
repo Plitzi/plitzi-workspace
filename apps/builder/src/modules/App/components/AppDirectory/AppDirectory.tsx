@@ -94,26 +94,29 @@ const AppDirectory = () => {
     <Flex direction="column" gap={3} className="w-full p-2">
       <DirectoryHeader />
       {sections ? (
-        sections.map(section => (
-          <Directory
-            key={section.id}
-            id=""
-            name={section.label}
-            slug=""
-            parentId=""
-            currentPageId={currentPageId}
-            pageFolders={section.folders}
-            allFolders={pageFolders}
-            elements={section.elements}
-            isRootFolder
-            section={section.id}
-            collapseId={sectionKey(section.id)}
-            isCollapsed={isCollapsed}
-            onCollapse={handleCollapse}
-            onAdd={() => void addPage({ tenant: SECTION_TENANT[section.id] })}
-            // The business its pages are drawn as on the canvas, where they are listed.
-            {...(section.id === 'businesses' ? { prepend: <TenantPicker compact /> } : {})}
-          />
+        sections.map((section, index) => (
+          // Each site apart from the one above it by a line: one list, three sites.
+          <div key={section.id} className={index > 0 ? 'border-ui-line border-t pt-3' : undefined}>
+            <Directory
+              id=""
+              name={section.label}
+              slug=""
+              parentId=""
+              currentPageId={currentPageId}
+              pageFolders={section.folders}
+              allFolders={pageFolders}
+              elements={section.elements}
+              isRootFolder
+              section={section.id}
+              collapseId={sectionKey(section.id)}
+              isCollapsed={isCollapsed}
+              onCollapse={handleCollapse}
+              onAdd={() => void addPage({ tenant: SECTION_TENANT[section.id] })}
+              hint={section.says}
+              // The business its pages are drawn as on the canvas, where they are listed.
+              {...(section.id === 'businesses' ? { prepend: <TenantPicker compact /> } : {})}
+            />
+          </div>
         ))
       ) : (
         <Directory

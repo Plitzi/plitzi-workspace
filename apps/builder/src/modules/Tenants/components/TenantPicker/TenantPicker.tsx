@@ -23,30 +23,57 @@ const TenantPicker = ({ compact = false }: TenantPickerProps) => {
     return null;
   }
 
+  // Where a business's pages are listed: one line at their indent — whom they are drawn as, and nothing else.
+  if (compact) {
+    return businesses.length === 0 ? (
+      <span className="text-ui-fg-subtle py-1 pl-6 text-xs">
+        No business in the draft yet: add one in Settings → Tenants to draw these pages as it.
+      </span>
+    ) : (
+      <div className="flex items-center gap-2 py-0.5 pl-6">
+        <span className="text-ui-fg-subtle shrink-0 text-xs">Drawn as</span>
+        <div className="min-w-0 grow">
+          <Select
+            size="xs"
+            name="previewTenant"
+            aria-label="The business these pages are drawn as"
+            value={tried ?? preferred ?? ''}
+            onChange={handleChange}
+            disabled={isLoading}
+          >
+            {businesses.map(tenant => (
+              <option key={tenant.id} value={tenant.id}>
+                {tenant.name}
+              </option>
+            ))}
+          </Select>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="flex flex-col gap-1">
       <Select
         size="xs"
         name="previewTenant"
-        label={compact ? 'Drawn as' : 'Business'}
-        value={(compact ? (tried ?? preferred) : tried) ?? ''}
+        label="Business"
+        value={tried ?? ''}
         onChange={handleChange}
         disabled={isLoading}
       >
-        {!compact && <option value="">None — the space&apos;s own address</option>}
+        <option value="">None — the space&apos;s own address</option>
         {businesses.map(tenant => (
           <option key={tenant.id} value={tenant.id}>
             {tenant.name} · {tenant.slug}
           </option>
         ))}
       </Select>
-      {(!compact || businesses.length === 0) && (
-        <span className="text-ui-fg-subtle text-xs">
-          {businesses.length === 0
-            ? 'No business is served in the draft yet: add one in Settings → Tenants to try the pages as it.'
-            : 'The canvas reads it as tenant.* and wears its colours, as a page at its address does. One of the draft’s businesses, never your customers’.'}
-        </span>
-      )}
+      <span className="text-ui-fg-subtle text-xs">
+        {businesses.length === 0
+          ? 'No business is served in the draft yet: add one in Settings → Tenants to try the pages as it.'
+          : 'The canvas reads it as tenant.* and wears its colours, as a page at its address does. One of the draft’s businesses, never your customers’.'}
+      </span>
     </div>
   );
 };
