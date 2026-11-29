@@ -24,7 +24,7 @@ describe('fetchPart', () => {
     expect(mockFetch.mock.calls[0]?.[0]).toBe('/_plitzi/space/part/root-part.json');
   });
 
-  it('asks under the business’s path on a page drawn for one', async () => {
+  it('asks under the tenant’s path on a page drawn for one', async () => {
     const meta = document.createElement('meta');
     meta.name = 'plitzi-tenant-base';
     meta.content = '/lola';

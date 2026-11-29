@@ -20,7 +20,7 @@ import type { TenantBilling, TenantDomainView, TenantsContract, TenantStatus } f
  *
  * A brand field the contract marks personal is sealed when `sealing` is given; without it the file holds it as it is —
  * the deployment's choice, said once when such a value is written. Each environment of a space keeps its own tenants:
- * a business made in staging is never production's.
+ * a tenant made in staging is never production's.
  */
 
 type StoredTenant = {

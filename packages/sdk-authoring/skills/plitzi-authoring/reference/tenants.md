@@ -1,6 +1,6 @@
-# Tenants: one space, many businesses
+# Tenants: one space, many tenants
 
-A space may serve many businesses — salons on a booking product, stores on a shop builder — each with its own look,
+A space may serve many tenants — salons on a booking product, stores on a shop builder — each with its own look,
 address, people and data, all on the same pages. Each one is a **tenant**. Which tenants exist and how each is reached
 is the deployment's (Settings → Tenants); what a tenant may change is the space's, in `settings.tenants`.
 
@@ -48,7 +48,7 @@ settings: {
 - `signup: true` lets a signed-in account create a tenant and own it; `signup: 'review'` creates it `pending`, served
   once a role across the space holding `tenantManage` takes it (`tenant.setStatus`). Only an `active` tenant is
   served: `pending`, `rejected` and `suspended` answer the 404.
-- Each environment keeps its own tenants, people and data: a business made in staging is never production's.
+- Each environment keeps its own tenants, people and data: a tenant made in staging is never production's.
 
 ## One page, two audiences
 
@@ -69,19 +69,19 @@ bind: [{ to: 'content', source: 'tenant.brand', transformers: [{ action: 'twigTe
 Style with the token, `backgroundColor: 'var(--brand)'`. Links stay space-relative (`/book`): a page under a tenant's
 path (`/acme/book`) carries its prefix itself.
 
-The space is two sites at its addresses — its own (`tenant: 'none'`) and each business's (`tenant: 'required'`) — and
+The space is two sites at its addresses — its own (`tenant: 'none'`) and each tenant's (`tenant: 'required'`) — and
 each page is of one, or of both when it says nothing (a sign-in). Never one page that draws both with `tenant.slug`
 conditions: give each site its page, even at the same slug, and the request's tenant picks — each site its own home
 at `''`, each address its own 404:
 
 ```ts
 pageFolders: [
-  { id: 'dashboard', name: 'Dashboard', slug: 'manage', tenant: 'required' }, // every page in it: a business's
+  { id: 'dashboard', name: 'Dashboard', slug: 'manage', tenant: 'required' }, // every page in it: a tenant's
   { id: 'account', name: 'Account', slug: '' }                               // no slug: only groups, at both
 ],
 pages: [
   page({ id: 'home', name: 'Home', slug: '', tenant: 'none', body: [/* the product's landing */] }),
-  page({ id: 'salon', name: 'Salon home', slug: '', tenant: 'required', body: [/* a business's front page */] }),
+  page({ id: 'salon', name: 'Salon home', slug: '', tenant: 'required', body: [/* a tenant's front page */] }),
   page({ id: 'today', name: 'Today', slug: '', folder: 'dashboard', body: [/* /acme/manage */] }),
   page({ id: 'sign-in', name: 'Sign in', slug: 'sign-in', folder: 'account', body: [/* both */] })
 ]

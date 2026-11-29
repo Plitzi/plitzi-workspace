@@ -111,7 +111,7 @@ describe.skipIf(!spaceStore)('a space that signs its own people in', { timeout: 
       auth: platform,
       spaceAccounts: {
         authOf: spaceId => Promise.resolve(spaceId === 7 ? space : undefined),
-        // What the deployment keeps of who holds what — a business's owner, say — beyond the account's own store.
+        // What the deployment keeps of who holds what — a tenant's owner, say — beyond the account's own store.
         access: user => Promise.resolve({ ...user, roles: ['owner'], permissions: ['tenantManage'] })
       }
     });
@@ -143,7 +143,7 @@ describe.skipIf(!spaceStore)('a space that signs its own people in', { timeout: 
   });
 
   it('tells a person what they hold here, as the page they are on was drawn with', async () => {
-    // Told from the account alone, an owner signed in on their business's page held nothing there, and it hid itself.
+    // Told from the account alone, an owner signed in on their tenant's page held nothing there, and it hid itself.
     const answer = await login('bob');
     const granted = (await answer.json()) as { access_token?: unknown; details?: { permissions?: unknown } };
     expect(granted.details?.permissions).toEqual(['tenantManage']);

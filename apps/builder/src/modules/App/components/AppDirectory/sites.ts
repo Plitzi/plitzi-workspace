@@ -5,10 +5,10 @@ import type { Element, PageFolder } from '@plitzi/sdk-shared';
 import type { PageTenant } from '@plitzi/sdk-shared/tenants';
 
 /**
- * Where a page, a layout or a folder of a space that serves businesses is listed — in the Pages panel and its map alike:
- * the space's own site, a business's site, or what both share. A space that serves none lists everything in one tree.
+ * Where a page, a layout or a folder of a space that serves tenants is listed — in the Pages panel and its map alike:
+ * the space's own site, a tenant's site, or what both share. A space that serves none lists everything in one tree.
  */
-export type PagesSection = 'space' | 'businesses' | 'shared';
+export type PagesSection = 'space' | 'tenants' | 'shared';
 
 export const PAGES_SECTIONS: readonly { id: PagesSection; label: string; says: string }[] = [
   {
@@ -16,26 +16,26 @@ export const PAGES_SECTIONS: readonly { id: PagesSection; label: string; says: s
     label: 'Your space',
     says: "At the space's own address: your landing, your sign-up, your back-office"
   },
-  { id: 'businesses', label: 'Businesses', says: "Under every business's address: what each business's site is" },
+  { id: 'tenants', label: 'Tenants', says: "Under every tenant's address: what each tenant's site is" },
   { id: 'shared', label: 'Shared by both', says: 'At both addresses, as a sign-in is' }
 ];
 
 /** Each section's sign: beside its name, and beside what is listed apart from its section. */
 export const SECTION_ICONS: Readonly<Record<PagesSection, string>> = {
   space: 'fa-solid fa-house-flag',
-  businesses: 'fa-solid fa-store',
+  tenants: 'fa-solid fa-store',
   shared: 'fa-solid fa-link'
 };
 
 /** What a page, a layout or a folder made in a section is served to. */
 export const SECTION_TENANT: Readonly<Record<PagesSection, PageTenant | undefined>> = {
   space: 'none',
-  businesses: 'required',
+  tenants: 'required',
   shared: undefined
 };
 
 export const sectionOfTenant = (tenant: PageTenant | undefined): PagesSection =>
-  tenant === 'none' ? 'space' : tenant === 'required' ? 'businesses' : 'shared';
+  tenant === 'none' ? 'space' : tenant === 'required' ? 'tenants' : 'shared';
 
 /** The top folder a folder sits in — itself at the top — through a chain that may name a folder that is gone. */
 const topFolderOf = (id: string, pageFolders: readonly PageFolder[]): PageFolder | undefined => {

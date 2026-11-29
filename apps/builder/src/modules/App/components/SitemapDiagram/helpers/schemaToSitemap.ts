@@ -37,7 +37,7 @@ export const siteEntryId = (section: string): string => `site:${section}`;
  * folders and each sorted by name, and every page with what its card shows — where it answers, who may open it, what wraps it.
  *
  * `layouts` names each layout by id: a page refers to its layout by id, and the map shows the name. In a space that
- * serves businesses (`bySite`), the top of the tree is its sites — its own, a business's, what both share — as in the
+ * serves tenants (`bySite`), the top of the tree is its sites — its own, a tenant's, what both share — as in the
  * Pages panel, each over what is of it.
  */
 const schemaToSitemap = (

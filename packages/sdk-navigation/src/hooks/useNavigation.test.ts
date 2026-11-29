@@ -27,7 +27,7 @@ describe('useNavigation', () => {
   });
 
   it('keeps the base a router is mounted under in the page’s address, never in its path', () => {
-    // A business served under its path (`/acme`): its sign-in was sent back to `/manage`, another business's page.
+    // A tenant served under its path (`/acme`): its sign-in was sent back to `/manage`, another tenant's page.
     const location = at('/acme/');
 
     expect(location.pathname).toBe('/manage');

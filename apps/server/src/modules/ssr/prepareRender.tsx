@@ -182,7 +182,7 @@ export const prepareRender = async (
   const schema = offlineData?.schema;
   // Which page this URL addresses is now needed whatever the RSC settings say — the document's own title and
   // description come from it — so the match runs first and the RSC gates below read its answer.
-  // The business this page was asked for, in a space that serves many: its brand read against the space's contract,
+  // The tenant this page was asked for, in a space that serves many: its brand read against the space's contract,
   // which only the document holds — every field, the tenant's value or its default.
   const deployedTenant = req.ctx.spaceDeployment?.tenant;
   const pageMatch =

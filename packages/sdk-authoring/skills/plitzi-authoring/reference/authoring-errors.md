@@ -122,10 +122,10 @@ The space is not written until these are fixed.
 | `page-access` | a page `access` the server cannot keep: no permissions, or one that is not a name | `access: { permissions: ['…'] }` with at least one permission name, or no `access` for a page anybody may see |
 | `page-access-level` | an `accessLevel` that is not one the router reads | one of the values the message lists |
 | `page-catch-all-default` | the page of every address no other answers (`slug: '*'`) marked the home | `isDefault` on the page at `''`, or left out: the page at `''` is the home |
-| `page-layout-other-site` | a page — or a layout — of one site of a space that serves businesses, rendered in a layout of the other site, or a page both share in a layout of one | a layout of the page's own site, or one both share (no `tenant`) |
+| `page-layout-other-site` | a page — or a layout — of one site of a space that serves tenants, rendered in a layout of the other site, or a page both share in a layout of one | a layout of the page's own site, or one both share (no `tenant`) |
 | `page-nav-invalid` | a page's `nav` without a label, with an order that is no number, or on a page with no one address to list | `nav: { label: 'Pets', order: 3 }` on a page whose path takes no param — a page per record is reached from its list |
 | `page-route-reserved` | a page under `/fn`, where the space's functions answer | another slug |
-| `page-route-taken` | two pages at one address for the same visitors, of the same site | another slug — or `accessLevel` `'public'` on one and `'authenticated'` on the other; in a space that serves businesses, `tenant` `'none'` on the space's own and `'required'` on a business's |
+| `page-route-taken` | two pages at one address for the same visitors, of the same site | another slug — or `accessLevel` `'public'` on one and `'authenticated'` on the other; in a space that serves tenants, `tenant` `'none'` on the space's own and `'required'` on a tenant's |
 | `page-target-unknown` | a link or `navigate` to a page id that does not exist | an existing page id, or a path with its slash (`'/about'`) |
 | `page-target-url` | a URL, `mailto:` or `tel:` in a link left in page mode | `mode: 'external'` |
 | `page-template` | a template in a page's `seoTitle`, `seoDescription`, `notFound` or a text of its `structuredData` that reads what is not there when the server answers — anything but the page's `runtime: 'server'` providers and `navigation` — or cannot be read | read the record from a provider with `runtime: 'server'` on the page or its layout — `'{{ apiContainer_post.title }} — Blog'` — or words of its own |
@@ -231,7 +231,7 @@ The space renders, and renders something you probably did not mean. Fix every on
 | `controls-no-anchor` | a button's `controls` naming no anchor — `aria-controls` points at nothing | an `anchor` on the element it shows and hides, and `controls` naming it |
 | `countdown-units` | a `countdown` whose `smallest` unit is larger than its `largest` — it says the `largest` alone | `largest` the larger: `largest: 'days', smallest: 'minutes'` |
 | `countdown-without-end` | a `countdown` with no `to` and no `timeWindow` around it with an `endsAt` — it shows zeros | `to: '2026-12-01T09:00:00Z'`, or the countdown inside the `timeWindow` whose end it counts to |
-| `db-query-without-tenant` | a `db.query` step, in a space that serves many businesses, whose parameters bind no tenant — it reads and writes every tenant’s rows | bind `{{ tenant.id }}` in its parameters and filter the statement on it |
+| `db-query-without-tenant` | a `db.query` step, in a space that serves many tenants, whose parameters bind no tenant — it reads and writes every tenant’s rows | bind `{{ tenant.id }}` in its parameters and filter the statement on it |
 | `default-content-beside-children` | a button printing its default "Button" beside its children | `content: ''` |
 | `disclosure-summary-unnamed` | a `disclosureSummary` with nothing in it — a screen reader announces a control with no name | a text or a heading inside it: what opening it shows |
 | `dropdown-without-control` | a dropdown opened from a box or an icon — no keyboard opens it | a `button` as what opens it (`title` if it is only an icon) |

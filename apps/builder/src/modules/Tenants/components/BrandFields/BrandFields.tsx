@@ -100,8 +100,8 @@ const fieldOf = (type: FieldType, label: string): TenantBrandField => {
 const defaultOf = (field: TenantBrandField): string => field.default ?? '';
 
 /**
- * What each business the space serves may brand (`settings.tenants.brand`): variables of a kind of their own — the
- * space declares each, with its default, and every business sets its own value, which a page reads as
+ * What each tenant the space serves may brand (`settings.tenants.brand`): variables of a kind of their own — the
+ * space declares each, with its default, and every tenant sets its own value, which a page reads as
  * `{{ tenant.brand.<field> }}`. Saved as it is edited, and only when the platform would take it.
  */
 const BrandFields = ({ contract, filter = '', adding = false, onAddingEnd }: BrandFieldsProps) => {
@@ -207,8 +207,8 @@ const BrandFields = ({ contract, filter = '', adding = false, onAddingEnd }: Bra
   return (
     <div className="flex min-h-0 grow basis-0 flex-col gap-2 overflow-y-auto">
       <span className="text-ui-fg-subtle text-xs">
-        Each business sets its own; a page reads one as <code>{'{{ tenant.brand.<field> }}'}</code>, and the default
-        where a business set none. A colour with a token is the CSS variable <code>--token</code> on its pages.
+        Each tenant sets its own; a page reads one as <code>{'{{ tenant.brand.<field> }}'}</code>, and the default where
+        a tenant set none. A colour with a token is the CSS variable <code>--token</code> on its pages.
       </span>
       {adding && (
         <div className="border-ui-line flex flex-col gap-2 rounded-sm border px-3 py-2">
@@ -243,8 +243,8 @@ const BrandFields = ({ contract, filter = '', adding = false, onAddingEnd }: Bra
         <EmptyState
           size="panel"
           icon="fa-solid fa-store"
-          title={filter ? 'No business field matches' : 'No business fields yet'}
-          description="A name, a logo, a colour: what every business sets for its own pages."
+          title={filter ? 'No tenant field matches' : 'No tenant fields yet'}
+          description="A name, a logo, a colour: what every tenant sets for its own pages."
         />
       )}
       {fields.map(([key, field]) => (

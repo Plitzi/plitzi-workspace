@@ -41,7 +41,7 @@ export const fetchPart = (name: string): Promise<DocumentPart> => {
   }
 
   // Under the tenant's path on a page drawn under one: a part is this visitor's split, and what they may see of the
-  // space is said by the tenant the request names — asked from the host's root, a business's owner was withheld its
+  // space is said by the tenant the request names — asked from the host's root, a tenant's owner was withheld its
   // dashboard.
   const request = fetch(underTenantBase(`${PART_PATH}${encodeURIComponent(name)}.json`), { credentials: 'same-origin' })
     .then(async response => {

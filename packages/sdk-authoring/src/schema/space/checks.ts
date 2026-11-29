@@ -408,9 +408,9 @@ export const assertVisitorRoles = (author: SpaceAuthor): void => {
 };
 
 /**
- * A space serving many businesses declares what each may brand and the roles their people hold (`settings.tenants`).
- * Written wrong, a brand field reads as its default for every business and a role gives nothing — refused here rather
- * than found by a business whose colour never changed.
+ * A space serving many tenants declares what each may brand and the roles their people hold (`settings.tenants`).
+ * Written wrong, a brand field reads as its default for every tenant and a role gives nothing — refused here rather
+ * than found by a tenant whose colour never changed.
  */
 export const assertTenants = (author: SpaceAuthor): void => {
   const tenants: unknown = author.spec.settings?.tenants;

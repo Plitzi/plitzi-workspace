@@ -107,7 +107,7 @@ const routesOf = (
     return known.paths;
   }
 
-  // Only the pages of the site asked for: a business's under one, the product's at the space's own address.
+  // Only the pages of the site asked for: a tenant's under one, the product's at the space's own address.
   const paths = getPaths(pages, pageFolders, authenticated, previewMode, underTenant);
   kept.set(read, { pageFolders, paths });
 
@@ -193,7 +193,7 @@ const NavigationCore = ({
     () => routesOf(pageDefinitions, pageFolders, authenticated, previewMode, underTenant),
     [pageDefinitions, pageFolders, authenticated, previewMode, underTenant]
   );
-  // Where the router is mounted (`server.basePath`: a business's `/acme`), for an address a route is turned into.
+  // Where the router is mounted (`server.basePath`: a tenant's `/acme`), for an address a route is turned into.
   const routerBase = (server.basePath ?? '/').replace(/\/+$/, '');
   const spaceParts = use(SpacePartsContext);
   /** The page a target opens, for what it needs before it is drawn — read when it is asked, not when it was made. */

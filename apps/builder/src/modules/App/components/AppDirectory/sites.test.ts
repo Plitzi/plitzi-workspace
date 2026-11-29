@@ -19,22 +19,22 @@ const folders: PageFolder[] = [
 describe('the sections of the Pages panel', () => {
   it('lists a page or a layout under its site — its folder’s when it is in one — and what says none under both', () => {
     expect(elementSection(page('product', { tenant: 'none' }), folders)).toBe('space');
-    expect(elementSection(page('salon', { tenant: 'required' }), folders)).toBe('businesses');
-    expect(elementSection(page('today', { folder: 'dashboard' }), folders)).toBe('businesses');
+    expect(elementSection(page('salon', { tenant: 'required' }), folders)).toBe('tenants');
+    expect(elementSection(page('today', { folder: 'dashboard' }), folders)).toBe('tenants');
     expect(elementSection(page('signIn', { folder: 'account' }), folders)).toBe('shared');
-    expect(elementSection(page('frame', { tenant: 'required' }, 'layoutContainer'), folders)).toBe('businesses');
+    expect(elementSection(page('frame', { tenant: 'required' }, 'layoutContainer'), folders)).toBe('tenants');
     expect(elementSection(page('plain', {}, 'layoutContainer'), folders)).toBe('shared');
   });
 
   it('keeps a folder’s tree whole: a folder inside another is listed where the top one is', () => {
-    expect(folderSection('settings', folders)).toBe('businesses');
+    expect(folderSection('settings', folders)).toBe('tenants');
     expect(folderSection('account', folders)).toBe('shared');
   });
 
   it('marks what is listed apart from its own site, and nothing else', () => {
     expect(siteMarkOf(page('terms', { folder: 'account', tenant: 'none' }), folders, 'shared')).toBe('space');
     expect(siteMarkOf(page('signIn', { folder: 'account' }), folders, 'shared')).toBeUndefined();
-    expect(siteMarkOf(page('today', { folder: 'dashboard' }), folders, 'businesses')).toBeUndefined();
+    expect(siteMarkOf(page('today', { folder: 'dashboard' }), folders, 'tenants')).toBeUndefined();
   });
 
   it('opens each site on its own home', () => {

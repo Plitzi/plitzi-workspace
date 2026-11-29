@@ -27,7 +27,7 @@ export type PageFormProps = {
   id?: string;
   pageFolder?: string;
   pageFolders?: PageFolder[];
-  /** The site it is made for, in a space that serves businesses: the section it is made from. */
+  /** The site it is made for, in a space that serves tenants: the section it is made from. */
   tenant?: PageTenant;
   servesBusinesses?: boolean;
   onClose?: (e: MouseEvent) => void;

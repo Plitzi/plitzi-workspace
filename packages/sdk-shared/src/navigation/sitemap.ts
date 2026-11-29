@@ -64,8 +64,8 @@ const pagesOf = (schema: Pick<Schema, 'flat' | 'pages'>): Record<string, Element
 /**
  * Every address of the space a search engine may read, once each and sorted: its pages left in by
  * {@link sitemapExclusion}, at the path a link to each resolves to (its folders' slugs before its own). In a space
- * that serves businesses, `underTenant` says whose site it is: a business's (`true`) lists the pages served under a
- * business, the space's own address (`false`) the product's — each page only where it is served (`pageServedFor`).
+ * that serves tenants, `underTenant` says whose site it is: a tenant's (`true`) lists the pages served under a
+ * tenant, the space's own address (`false`) the product's — each page only where it is served (`pageServedFor`).
  */
 export const sitemapPaths = (
   schema: Pick<Schema, 'flat' | 'pages' | 'pageFolders'>,

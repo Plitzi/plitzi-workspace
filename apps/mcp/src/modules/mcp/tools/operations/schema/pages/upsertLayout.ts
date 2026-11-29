@@ -32,7 +32,7 @@ export const upsertLayout = (space: Space, env: Env, op: UpsertLayout): OpResult
     return fail(
       'wrong-options',
       'tenant',
-      `This space serves no businesses: a layout that says "tenant: ${op.tenant}" is of a site it does not have`,
+      `This space serves no tenants: a layout that says "tenant: ${op.tenant}" is of a site it does not have`,
       'Declare settings.tenants first (patchSettings), or leave tenant out'
     );
   }

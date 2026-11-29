@@ -10,12 +10,12 @@ import type { ActionTaskContext, ActionTenantRecord, ActionTenants } from '../ty
 import type { TenantBilling, TenantsContract } from '@plitzi/sdk-shared/tenants';
 
 /**
- * A business paying for a plan itself, against a Stripe faked at `fetch`: what is asked of the provider, what the
- * business ends up on — and every way a request could try to give a business a plan nobody paid for.
+ * A tenant paying for a plan itself, against a Stripe faked at `fetch`: what is asked of the provider, what the
+ * tenant ends up on — and every way a request could try to give a tenant a plan nobody paid for.
  */
 
 const CONTRACT: TenantsContract = {
-  brand: { name: { type: 'text', label: 'Business name', default: 'Your business' } },
+  brand: { name: { type: 'text', label: 'Name', default: 'Untitled' } },
   plans: {
     free: { label: 'Free', features: [], default: true },
     standard: { label: 'Standard', features: ['payments'], price: { amount: 12, currency: 'EUR', interval: 'month' } },
@@ -133,7 +133,7 @@ describe('tenant.planCheckout', () => {
     });
   });
 
-  it('refuses whoever does not manage the business, a plan with no price, another site and a space with no account', async () => {
+  it('refuses whoever does not manage the tenant, a plan with no price, another site and a space with no account', async () => {
     const routes = { 'POST /v1/checkout/sessions': () => ({ body: { url: 'https://checkout.stripe.com/c/x' } }) };
     const back = 'https://shop.example/acme/manage';
 
@@ -157,7 +157,7 @@ describe('tenant.planCheckout', () => {
     ).rejects.toThrow('acts on the tenant whose page asked');
   });
 
-  it('tells the business Stripe could not take it, and keeps Stripe’s own words in the log', async () => {
+  it('tells the tenant Stripe could not take it, and keeps Stripe’s own words in the log', async () => {
     const { ctx, logs } = setup({
       'POST /v1/checkout/sessions': () => ({ status: 401, body: { error: { message: 'Invalid API Key provided' } } })
     });
@@ -168,7 +168,7 @@ describe('tenant.planCheckout', () => {
     expect(logs).toContain('Stripe refused the checkout: Invalid API Key provided');
   });
 
-  it('tells the business why, where it is its to know: a plan with no price, one it already pays for', async () => {
+  it('tells the tenant why, where it is its to know: a plan with no price, one it already pays for', async () => {
     const routes = {};
     const back = 'https://shop.example/acme/manage';
     await expect(run('planCheckout', { plan: 'free', returnTo: back }, setup(routes).ctx)).rejects.toBeInstanceOf(
@@ -189,7 +189,7 @@ describe('tenant.planConfirm', () => {
     [`GET /v1/subscriptions/${String(sub.id)}`]: () => ({ body: sub })
   });
 
-  it('puts the business on the plan once Stripe says it is paid, and keeps the subscription with it', async () => {
+  it('puts the tenant on the plan once Stripe says it is paid, and keeps the subscription with it', async () => {
     const { ctx, written } = setup(paid());
     const answer = (await run('planConfirm', { query: '{"plan_session": "cs_1"}' }, ctx)) as {
       tenant: { plan?: string; billing?: Record<string, unknown> };
@@ -221,7 +221,7 @@ describe('tenant.planConfirm', () => {
   });
 
   it.each([
-    ['another business', { ...OWNER, plitzi_tenant: '2' }],
+    ['another tenant', { ...OWNER, plitzi_tenant: '2' }],
     ['another space', { ...OWNER, plitzi_space: '4' }],
     ['another environment', { ...OWNER, plitzi_environment: 'staging' }],
     ['a plan the space does not sell', { ...OWNER, plitzi_plan: 'gold' }],
@@ -229,7 +229,7 @@ describe('tenant.planConfirm', () => {
   ])('refuses a paid subscription of %s, and changes nothing', async (_who, metadata) => {
     const { ctx, written } = setup(paid(subscription({ metadata })));
 
-    await expect(run('planConfirm', { query: { plan_session: 'cs_1' } }, ctx)).rejects.toThrow('not this business');
+    await expect(run('planConfirm', { query: { plan_session: 'cs_1' } }, ctx)).rejects.toThrow('not this tenant');
     expect(written).toEqual([]);
   });
 
@@ -247,7 +247,7 @@ describe('tenant.planConfirm', () => {
     await expect(run('planConfirm', { query: {} }, setup({}).ctx)).rejects.toThrow('names no payment');
   });
 
-  it('stops charging for the plan a business leaves when it subscribes to another', async () => {
+  it('stops charging for the plan a tenant leaves when it subscribes to another', async () => {
     const before: TenantBilling = {
       provider: 'stripe',
       plan: 'standard',
@@ -293,7 +293,7 @@ describe('tenant.planCancel', () => {
     expect(answer.tenant.plan).toBe('standard');
   });
 
-  it('refuses a business that pays for nothing', async () => {
+  it('refuses a tenant that pays for nothing', async () => {
     await expect(run('planCancel', {}, setup({}).ctx)).rejects.toThrow('pays for no plan');
   });
 });
@@ -326,7 +326,7 @@ describe('tenant.planSync', () => {
     expect(answer).toMatchObject({ changed: true, status: 'none' });
   });
 
-  it('keeps a canceled plan until what was paid runs out, and ignores the end of a subscription the business left', async () => {
+  it('keeps a canceled plan until what was paid runs out, and ignores the end of a subscription the tenant left', async () => {
     const canceling: TenantBilling = {
       provider: 'stripe',
       plan: 'standard',
@@ -369,7 +369,7 @@ describe('tenant.planSync', () => {
     expect(nothing.message).toContain('about no subscription');
   });
 
-  it('on a business’s own page, reads its own subscription again', async () => {
+  it('on a tenant’s own page, reads its own subscription again', async () => {
     const before: TenantBilling = { provider: 'stripe', plan: 'standard', subscription: 'sub_new', status: 'active' };
     const { ctx, written } = setup(
       { 'GET /v1/subscriptions/sub_new': () => ({ body: subscription({ status: 'past_due' }) }) },

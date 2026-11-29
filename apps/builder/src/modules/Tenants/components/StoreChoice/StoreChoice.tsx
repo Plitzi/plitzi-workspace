@@ -8,7 +8,7 @@ import useSpaceEntitlements from '@pmodules/Space/hooks/useSpaceEntitlements';
 export type StoreValue = { store: 'platform' | 'database'; credential: string | null };
 
 export type StoreChoiceProps = {
-  /** What is kept, as the labels say it: `businesses`, `accounts`. */
+  /** What is kept, as the labels say it: `tenants`, `accounts`. */
   what: string;
   /** Where they are kept now, as the server said. */
   kept: StoreValue;
@@ -20,7 +20,7 @@ export type StoreChoiceProps = {
 const CAPABILITY = 'tenantsDatabase';
 
 /**
- * Where a space keeps its businesses, or its accounts: the platform's tables, or a MySQL or MariaDB database of its own,
+ * Where a space keeps its tenants, or its accounts: the platform's tables, or a MySQL or MariaDB database of its own,
  * named by one of its credentials — the ones that name a database are offered. Leaving the store they are in now moves
  * them, which the panel says before anybody saves.
  */

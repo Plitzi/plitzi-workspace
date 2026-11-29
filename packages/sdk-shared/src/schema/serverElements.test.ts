@@ -191,7 +191,7 @@ describe('pageSeoText', () => {
     }
   );
 
-  it('reads the business the page was asked for, and nothing where there is none', () => {
+  it('reads the tenant the page was asked for, and nothing where there is none', () => {
     const forSalon = pageServerContext(
       [],
       {},

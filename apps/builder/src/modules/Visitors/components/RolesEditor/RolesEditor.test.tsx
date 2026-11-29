@@ -31,10 +31,10 @@ beforeEach(() => {
 
 describe('RolesEditor — a card per role, a line per permission', () => {
   it('says what each permission opens: the platform’s words, else the pages that ask for it', () => {
-    draw({ staff: ['bookingManage', 'tenantBrand'] }, { known: { tenantBrand: "Changes the business's brand" } });
+    draw({ staff: ['bookingManage', 'tenantBrand'] }, { known: { tenantBrand: "Changes the tenant's brand" } });
 
     expect(screen.getByText('Opens the page Manage', { selector: 'span' })).toBeTruthy();
-    expect(screen.getByText("Changes the business's brand", { selector: 'span' })).toBeTruthy();
+    expect(screen.getByText("Changes the tenant's brand", { selector: 'span' })).toBeTruthy();
   });
 
   it('gives a role one more permission by name, and takes one away', () => {

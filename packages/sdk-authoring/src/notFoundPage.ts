@@ -55,7 +55,7 @@ export const withNotFoundPage = (spec: SpaceSpec): { spec: SpaceSpec; added?: Su
   }
 
   const found = spec.pages.find(page => page.slug === '' && !page.folder);
-  // Served at both sites of a space that serves businesses, it renders in the home's layout only when both share it.
+  // Served at both sites of a space that serves tenants, it renders in the home's layout only when both share it.
   const shell = spec.layouts?.find(layout => layout.id === found?.layout?.id);
   const home =
     found && shell && pageAudience(shell, spec.pageFolders ?? []) !== undefined

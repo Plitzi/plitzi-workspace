@@ -593,10 +593,10 @@ describe('MCP page tenant', () => {
     expect(cap.saved().schema.flat.manage.attributes).not.toHaveProperty('tenant');
   });
 
-  it('refuses one in a space that serves no businesses, saying what to declare', async () => {
+  it('refuses one in a space that serves no tenants, saying what to declare', async () => {
     const res = await apply({ operations: [{ type: 'upsertPage', ref: 'manage', tenant: 'required' }] }, buildSpace());
 
     expect(res.applied).toBe(false);
-    expect(JSON.stringify(res)).toContain('serves no businesses');
+    expect(JSON.stringify(res)).toContain('serves no tenants');
   });
 });

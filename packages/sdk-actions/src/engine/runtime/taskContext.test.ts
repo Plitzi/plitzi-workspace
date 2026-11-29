@@ -122,7 +122,7 @@ describe('the tenant as a step’s credential', () => {
     expect(redactor.redact('key sk_test_acme')).not.toContain('sk_test_acme');
   });
 
-  // Saved while on Standard, held back on Free: a business that moved down does not keep charging with its key.
+  // Saved while on Standard, held back on Free: a tenant that moved down does not keep charging with its key.
   it('holds back a secret its plan does not include, and reaches nothing outside a tenant’s request', async () => {
     expect(await contextOf(store(null), { id: 't1', slug: 'acme' }).ctx.credential('tenant')).toEqual({
       note: 'plain'

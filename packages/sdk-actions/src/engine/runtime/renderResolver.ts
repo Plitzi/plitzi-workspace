@@ -31,7 +31,7 @@ type ActionElementAttributes = {
  *
  * Everything that can change the answer, and nothing else: the space and the version being served, the action,
  * the tenant, the visitor, and the input the flow will actually see. The TENANT is in there because a space serving
- * many businesses draws each one's page with its own data (`{{ tenant.* }}`, its `kv` and lists) — shared, one salon
+ * many tenants draws each one's page with its own data (`{{ tenant.* }}`, its `kv` and lists) — shared, one salon
  * was drawn with another's menu. The USER because an action may read `{{ user.* }}` — sharing across visitors would
  * hand one person another's page — while anonymous visitors, who are most of them, share the one key that matters.
  */

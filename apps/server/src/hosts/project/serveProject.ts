@@ -301,11 +301,11 @@ const reachedBy = (addresses: string[], tls: ProjectTls | undefined): { names: s
   };
 };
 
-/** Where a project keeps the businesses its space serves, beside its `kv` (`state/`). */
+/** Where a project keeps the tenants its space serves, beside its `kv` (`state/`). */
 const TENANTS_FILE = 'tenants.json';
 
 /**
- * The project's space, and on a sub-domain of `localhost` — which every browser sends to this machine — the business it
+ * The project's space, and on a sub-domain of `localhost` — which every browser sends to this machine — the tenant it
  * names: `acme.localhost:3000` is Acme's, as `acme--<space>.plitzi.app` is on the platform.
  */
 const localResolution = (hostname: string, pluginNames: string[]): SpaceResolution => {
@@ -340,7 +340,7 @@ const projectTenants = (file: string, documents: () => AuthoredDocuments | undef
     log: message => console.warn(message)
   });
 
-/** The business's people's roles, then whatever the project's own `access` adds. */
+/** The tenant's people's roles, then whatever the project's own `access` adds. */
 const chainedAccess =
   (first: UserAccess, then: UserAccess | undefined): UserAccess =>
   async (user, req) => {
@@ -457,7 +457,7 @@ const startProject = async (options: ServeProjectOptions): Promise<ServedProject
   }
 
   const stateDir = path.resolve(root, process.env[STATE_DIR_ENV] || PROJECT_STATE);
-  // The businesses a space held in the project serves, kept beside what its actions keep — reached by path
+  // The tenants a space held in the project serves, kept beside what its actions keep — reached by path
   // (`/acme`) and by sub-domain on this machine (`acme.localhost`), once the space declares `settings.tenants`.
   const tenants = held ? projectTenants(path.join(stateDir, TENANTS_FILE), () => held.documents) : undefined;
   const jsonAdapters = held
@@ -543,7 +543,7 @@ const startProject = async (options: ServeProjectOptions): Promise<ServedProject
       livePages: serverOptions.livePages ?? serverOptions.devMode ?? developing,
       health: { name, instance: projectMark(root), check: spaceFailure.health },
       adapters,
-      // Who a business's people are on its pages, before what the project's own `access` adds.
+      // Who a tenant's people are on its pages, before what the project's own `access` adds.
       ...(tenants ? { access: chainedAccess(tenants.access, serverOptions.access) } : {}),
       plugins: plugins.sources,
       publicDir: path.join(root, PUBLIC_DIR),

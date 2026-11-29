@@ -2,7 +2,7 @@ import type { BillingProvider, TenantBillingStatus, TenantPlanPrice } from '@pli
 
 /**
  * Who a subscription is for — written on it when the checkout is made, read back off the provider: never off a request,
- * so a business cannot name another's subscription, nor one of another space or environment, as its own.
+ * so a tenant cannot name another's subscription, nor one of another space or environment, as its own.
  */
 export type SubscriptionOwner = { space: string; environment: string; tenant: string; plan: string };
 
@@ -18,7 +18,7 @@ export type SeenSubscription = {
   endsAt?: number;
 };
 
-/** A business subscribing to a plan: what it buys, and where the provider brings it back to. */
+/** A tenant subscribing to a plan: what it buys, and where the provider brings it back to. */
 export type PlanCheckout = {
   owner: SubscriptionOwner;
   tenantName: string;
@@ -26,7 +26,7 @@ export type PlanCheckout = {
   price: TenantPlanPrice;
   /** The page the provider returns to once it is paid; the provider adds what names the payment. */
   returnTo: string;
-  /** The page it returns to when the business leaves without paying. */
+  /** The page it returns to when the tenant leaves without paying. */
   cancelTo: string;
   /** Its customer at the provider, when it subscribed there before: a credit for a plan it leaves goes to it. */
   customer?: string;
@@ -35,7 +35,7 @@ export type PlanCheckout = {
 /** One payment provider, signed in with the space's own account. */
 export type BillingGateway = {
   provider: BillingProvider;
-  /** Makes the checkout and answers where to send the business to pay. */
+  /** Makes the checkout and answers where to send the tenant to pay. */
   checkout: (asked: PlanCheckout) => Promise<string>;
   /** What the return address carried, as the page read its query: the payment it names, seen at the provider. */
   returned: (query: Readonly<Record<string, unknown>>) => Promise<SeenSubscription | undefined>;

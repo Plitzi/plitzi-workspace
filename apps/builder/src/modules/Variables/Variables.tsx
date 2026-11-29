@@ -20,19 +20,19 @@ import UrlParams from './components/UrlParams';
 import type { SchemaVariable, StyleVariableCategory, StyleVariableGroup, StyleVariableValue } from '@plitzi/sdk-shared';
 
 /**
- * The kinds of variables, each a tab: the space's own, the style's tokens, what each business it serves sets for its
- * own pages — only where it serves businesses — and the address the page reads.
+ * The kinds of variables, each a tab: the space's own, the style's tokens, what each tenant it serves sets for its
+ * own pages — only where it serves tenants — and the address the page reads.
  */
 const VARIABLES_TABS = [
   { id: 'space', label: 'Space' },
   { id: 'style', label: 'Style' },
-  { id: 'business', label: 'Business' },
+  { id: 'tenant', label: 'Tenant' },
   { id: 'url', label: 'URL' }
 ] as const;
 
 type VariablesTab = (typeof VARIABLES_TABS)[number]['id'];
 
-const WITHOUT_BUSINESSES = VARIABLES_TABS.filter(each => each.id !== 'business');
+const WITHOUT_TENANTS = VARIABLES_TABS.filter(each => each.id !== 'tenant');
 
 const isVariablesTab = (value: string): value is VariablesTab => VARIABLES_TABS.some(each => each.id === value);
 
@@ -182,7 +182,7 @@ const Variables = () => {
   );
 
   const tab: VariablesTab =
-    isVariablesTab(storedTab) && (storedTab !== 'business' || contract !== undefined) ? storedTab : 'space';
+    isVariablesTab(storedTab) && (storedTab !== 'tenant' || contract !== undefined) ? storedTab : 'space';
   const handleTab = useCallback(
     (next: VariablesTab) => {
       setTab(next);
@@ -198,7 +198,7 @@ const Variables = () => {
       <PanelToolbar action={tab === 'url' || adding ? undefined : { label: 'New variable', onClick: handleAdd }}>
         <PanelSearch placeholder="Search variables" value={filter} onChange={setFilter} />
       </PanelToolbar>
-      <ViewTabs tabs={contract ? VARIABLES_TABS : WITHOUT_BUSINESSES} selected={tab} onSelect={handleTab} />
+      <ViewTabs tabs={contract ? VARIABLES_TABS : WITHOUT_TENANTS} selected={tab} onSelect={handleTab} />
       <div className="flex min-h-0 grow basis-0 flex-col">
         {tab === 'space' && (
           <SchemaVariables
@@ -239,7 +239,7 @@ const Variables = () => {
             onRemove={handleRemoveStyleVariable}
           />
         )}
-        {tab === 'business' && contract && (
+        {tab === 'tenant' && contract && (
           <BrandFields contract={contract} filter={filter} adding={adding} onAddingEnd={handleAddingEnd} />
         )}
         {/* Beside the variables on purpose: the URL is what most `when` rules switch on, so the inputs and what

@@ -7,7 +7,7 @@ import type { TenantsContract } from '@plitzi/sdk-shared/tenants';
 
 const BASE: TenantsContract = { brand: { name: { type: 'text', label: 'Name' } } };
 
-describe('TenantPlans — what the space sells its businesses, and what they keep sealed', () => {
+describe('TenantPlans — what the space sells its tenants, and what they keep sealed', () => {
   it('starts selling with a default plan, and adds another', () => {
     const save = vi.fn(() => true);
     const { rerender } = render(<TenantPlans contract={BASE} save={save} />);

@@ -18,7 +18,7 @@ import type { TenantsContract } from '.';
 
 const contract: TenantsContract = {
   brand: {
-    name: { type: 'text', label: 'Business name', default: 'Your business', head: 'title' },
+    name: { type: 'text', label: 'Name', default: 'Untitled', head: 'title' },
     logo: { type: 'image', label: 'Logo', default: '/assets/logo.svg', head: 'icon' },
     primary: { type: 'color', label: 'Main colour', default: '#7c3aed', token: 'primary', scale: true },
     font: { type: 'font', label: 'Typeface', options: ['Inter', 'DM Sans'], default: 'Inter', token: 'font-sans' },
@@ -89,7 +89,7 @@ describe("a tenant's brand", () => {
     expect(checked.ok ? [] : checked.problems).toEqual([
       expect.stringContaining('no text reads on #7a7a7a'),
       expect.stringContaining('"Comic Sans" is not offered'),
-      expect.stringContaining('"slogan" is not something this site lets a business brand')
+      expect.stringContaining('"slogan" is not something this site lets a tenant brand')
     ]);
   });
 
@@ -99,12 +99,12 @@ describe("a tenant's brand", () => {
     expect(checkTenantBrand(contract, { logo: 'https://cdn.example.com/x.png' }).ok).toBe(true);
   });
 
-  /** A product's next version must never break a business: new fields default, dropped ones are left behind. */
+  /** A product's next version must never break a tenant: new fields default, dropped ones are left behind. */
   it('reads every declared field, a default where the tenant has none or an old value no longer passes', () => {
     const brand = brandOf(contract, { primary: '#0f766e', font: 'Papyrus', retired: 'x' });
 
     expect(brand).toEqual({
-      name: 'Your business',
+      name: 'Untitled',
       logo: '/assets/logo.svg',
       primary: '#0f766e',
       font: 'Inter'
@@ -160,10 +160,10 @@ describe("a tenant's head", () => {
   });
 });
 
-/** A space that sells its businesses plans: payments come with Standard, and the look offers choices. */
+/** A space that sells its tenants plans: payments come with Standard, and the look offers choices. */
 const sold: TenantsContract = {
   brand: {
-    name: { type: 'text', label: 'Business name', default: 'Your business' },
+    name: { type: 'text', label: 'Name', default: 'Untitled' },
     background: { type: 'color', label: 'Page background', default: '#fafaf9', token: 'page' },
     pattern: { type: 'image', label: 'Background picture', token: 'page-image' },
     corners: {
@@ -197,7 +197,7 @@ const sold: TenantsContract = {
 };
 
 /**
- * Plans a business pays for itself: each priced, the default free, and the space's payment account named — refused
+ * Plans a tenant pays for itself: each priced, the default free, and the space's payment account named — refused
  * otherwise, since a priced plan with nothing to charge it through could only be given away.
  */
 describe('priced plans', () => {
@@ -240,7 +240,7 @@ describe('priced plans', () => {
     );
   });
 
-  it('refuses a priced default: where a business starts costs nothing', () => {
+  it('refuses a priced default: where a tenant starts costs nothing', () => {
     const plans = {
       ...priced.plans,
       free: { label: 'Free', features: [], default: true, price: { amount: 1, currency: 'EUR', interval: 'month' } }
@@ -358,7 +358,7 @@ describe('plans, choices and secrets', () => {
     expect(featureIncluded(sold.secrets?.stripeKey ?? {}, [])).toBe(false);
   });
 
-  // A business that moves down keeps what it wrote, unread: on Free its payment link is gone from its pages.
+  // A tenant that moves down keeps what it wrote, unread: on Free its payment link is gone from its pages.
   it('reads a field its plan does not include as the default, and refuses to save it with the plans that include it', () => {
     const stored = { payLink: 'https://buy.stripe.com/test_123', corners: 'pill' };
 

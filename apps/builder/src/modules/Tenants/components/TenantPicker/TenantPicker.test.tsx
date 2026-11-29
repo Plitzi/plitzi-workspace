@@ -37,8 +37,8 @@ beforeEach(() => {
   setUrlTest.mockReset();
 });
 
-describe('TenantPicker — which business the canvas is tried as', () => {
-  it('lists the draft’s businesses served, and tries the canvas as the one picked', () => {
+describe('TenantPicker — which tenant the canvas is tried as', () => {
+  it('lists the draft’s tenants served, and tries the canvas as the one picked', () => {
     serving([LOLA]);
     render(<TenantPicker />);
 
@@ -50,7 +50,7 @@ describe('TenantPicker — which business the canvas is tried as', () => {
     expect(tried()).toEqual({ routeParams: {}, queryParams: {}, hostname: '' });
   });
 
-  it('is not there, and asks for nothing, in a space that serves no businesses', () => {
+  it('is not there, and asks for nothing, in a space that serves no tenants', () => {
     serving(undefined);
     const { container } = render(<TenantPicker />);
 
@@ -58,7 +58,7 @@ describe('TenantPicker — which business the canvas is tried as', () => {
     expect(vi.mocked(useGraphQL).mock.lastCall?.[0]).toBeNull();
   });
 
-  it('says, where a business’s pages are listed, the business they are drawn as — never none', () => {
+  it('says, where a tenant’s pages are listed, the tenant they are drawn as — never none', () => {
     serving([LOLA]);
     render(<TenantPicker compact />);
 

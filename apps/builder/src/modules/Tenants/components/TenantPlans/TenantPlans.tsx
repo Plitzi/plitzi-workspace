@@ -49,10 +49,10 @@ const isInterval = (value: string): value is TenantPlanInterval =>
   (TENANT_PLAN_INTERVALS as readonly string[]).includes(value);
 
 /**
- * What the space sells its businesses (`settings.tenants.plans`) and what each keeps sealed for its actions
+ * What the space sells its tenants (`settings.tenants.plans`) and what each keeps sealed for its actions
  * (`settings.tenants.secrets`): each plan's features unlock the brand fields and the secrets that need them, and a page
- * reads them as `{{ tenant.features }}`. One plan is where a business starts; staff move one to another under
- * Businesses.
+ * reads them as `{{ tenant.features }}`. One plan is where a tenant starts; staff move one to another under
+ * Tenants.
  */
 const TenantPlans = ({ contract, save }: TenantPlansProps) => {
   const plans = useMemo(() => contract.plans ?? {}, [contract.plans]);
@@ -186,8 +186,8 @@ const TenantPlans = ({ contract, save }: TenantPlansProps) => {
         <EmptyState
           size="panel"
           icon="fa-solid fa-layer-group"
-          title="Every business has everything"
-          description="Sell plans to hold some fields and secrets back until a business is on one that includes them — payments with Standard, a domain of its own with Pro."
+          title="Every tenant has everything"
+          description="Sell plans to hold some fields and secrets back until a tenant is on one that includes them — payments with Standard, a domain of its own with Pro."
           action={
             <Button size="xs" onClick={handleAddPlan}>
               Sell plans
@@ -275,7 +275,7 @@ const TenantPlans = ({ contract, save }: TenantPlansProps) => {
                 type="checkbox"
                 checked={plan.default === true}
                 onChange={handleDefault(key)}
-                label=" Where a business starts"
+                label=" Where a tenant starts"
               />
             </div>
           ))}
@@ -285,7 +285,7 @@ const TenantPlans = ({ contract, save }: TenantPlansProps) => {
         </>
       )}
       <span className="text-ui-fg-subtle text-xs">
-        Secrets a business keeps for your actions — the key of its own payment account — sealed, never shown again, and
+        Secrets a tenant keeps for your actions — the key of its own payment account — sealed, never shown again, and
         read only by a step whose credential is <code>tenant</code>: <code>{'{{ credential.<secret> }}'}</code>.
       </span>
       {Object.entries(secrets).map(([key, secret]) => (

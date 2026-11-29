@@ -146,7 +146,7 @@ const checkPageTemplates = (ctx: LintContext, pageId: string, where: string): vo
   const providers = collectServerElements({ flat: ctx.flat }, pageId).map(element =>
     getSourceName(element.definition.type, element.id)
   );
-  // `tenant` is the business the page was asked for, which the server knows before it writes the head.
+  // `tenant` is the tenant the page was asked for, which the server knows before it writes the head.
   const readable = new Set(['navigation', 'tenant', ...providers]);
   const templates: { attribute: string; field: string; template: unknown }[] = [
     ...PAGE_TEMPLATES.map(([attribute, field]) => ({ attribute, field, template: page?.attributes[attribute] })),
@@ -205,10 +205,10 @@ const permissionsOf = (access: unknown): unknown[] | undefined =>
  */
 /** Where a site's name is said in a message: the words a builder reads in its Pages panel. */
 const siteWords = (tenant: PageTenant | undefined): string =>
-  tenant === 'required' ? "a business's site" : tenant === 'none' ? "the space's own site" : 'both sites';
+  tenant === 'required' ? "a tenant's site" : tenant === 'none' ? "the space's own site" : 'both sites';
 
 /**
- * A page — or a layout — renders in a layout of its own site, or of both: a business's page in the space's own frame, or
+ * A page — or a layout — renders in a layout of its own site, or of both: a tenant's page in the space's own frame, or
  * a page both share in a frame only one site has, wears the other site's shell at its address.
  */
 const checkLayoutSite = (ctx: LintContext, rootId: string, where: string): void => {
@@ -286,7 +286,7 @@ export const lintPages = (ctx: LintContext): void => {
       );
     }
 
-    // The same address in a space's two sites — its own and its businesses' (`tenant`) — is two addresses: each draws
+    // The same address in a space's two sites — its own and its tenants' (`tenant`) — is two addresses: each draws
     // its own page, and a page of one site wins over one both share.
     const site = pageAudienceOf(page.attributes, ctx.schema.pageFolders) ?? 'both';
     const key = `${path} ${typeof accessLevel === 'string' && accessLevel ? accessLevel : 'everyone'} ${site}`;
@@ -294,7 +294,7 @@ export const lintPages = (ctx: LintContext): void => {
     if (earlier !== undefined) {
       ctx.error(
         'page-route-taken',
-        `${where} answers at ${path} for the same visitors as ${earlier}, so one of them can never be reached. Give it another slug — or, for a sign-in page and the page behind it, \`accessLevel\` 'public' on one and 'authenticated' on the other; in a space that serves businesses, \`tenant\` 'none' on the space's own and 'required' on a business's.`,
+        `${where} answers at ${path} for the same visitors as ${earlier}, so one of them can never be reached. Give it another slug — or, for a sign-in page and the page behind it, \`accessLevel\` 'public' on one and 'authenticated' on the other; in a space that serves tenants, \`tenant\` 'none' on the space's own and 'required' on a tenant's.`,
         pageId
       );
     } else {

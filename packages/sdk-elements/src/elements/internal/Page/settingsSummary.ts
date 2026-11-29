@@ -94,22 +94,22 @@ export const scrollOf = (documentScroll: DocumentScroll | ''): { label: string; 
 /** What the search and sharing section holds: off, or the title a search result shows. */
 export const seoSummary = (seoEnabled: boolean, title: string): string => (seoEnabled ? title || 'On' : 'Off');
 
-/** Where a page of a space that serves businesses is served, on its section's header. */
+/** Where a page of a space that serves tenants is served, on its section's header. */
 /** The site a page or a layout is of, in the words the Pages panel lists it under. */
 export const tenantSummary = (tenant: PageTenant | undefined): string =>
-  tenant === 'required' ? 'Businesses' : tenant === 'none' ? 'Your space' : 'Shared by both';
+  tenant === 'required' ? 'Tenants' : tenant === 'none' ? 'Your space' : 'Shared by both';
 
 /** The one line under where a page is served. */
 export const tenantHelp = (tenant: PageTenant | undefined): string => {
   if (tenant === 'required') {
-    return "Served under every business's address — /acme, /acme/manage. It may share an address with a page of your space: each address draws its own.";
+    return "Served under every tenant's address — /acme, /acme/manage. It may share an address with a page of your space: each address draws its own.";
   }
 
   if (tenant === 'none') {
-    return "Served at your space's own address — its landing, its sign-up, its back-office. Under a business, that business's page at the address answers, or the 404 page.";
+    return "Served at your space's own address — its landing, its sign-up, its back-office. Under a tenant, that tenant's page at the address answers, or the 404 page.";
   }
 
-  return 'Served at your space’s own address and under every business, as a sign-in is. A page of one of them at the same address wins over it.';
+  return 'Served at your space’s own address and under every tenant, as a sign-in is. A page of one of them at the same address wins over it.';
 };
 
 /** How each kind of page a link is shared as reads in the settings: words, not the protocol's `video.tv_show`. */

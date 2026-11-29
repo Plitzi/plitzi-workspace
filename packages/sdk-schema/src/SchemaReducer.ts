@@ -147,7 +147,7 @@ const SchemaReducer = (state: Schema, action: SchemaReducerActions) => {
 
     case SchemaActions.SCHEMA_HOME_PAGE: {
       const { pageId } = action;
-      // The home of the page's own site: a space serving businesses has one for its own address and one for theirs.
+      // The home of the page's own site: a space serving tenants has one for its own address and one for theirs.
       const oldPageId = homeReplacedBy(state, pageId);
 
       return produce(state, draft => {

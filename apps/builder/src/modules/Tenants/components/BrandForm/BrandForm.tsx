@@ -10,9 +10,9 @@ import type { TenantBrandField, TenantsContract } from '@plitzi/sdk-shared/tenan
 
 export type BrandFormProps = {
   contract: TenantsContract;
-  /** The values the business set; a field it did not reads its default. */
+  /** The values the tenant set; a field it did not reads its default. */
   values: Readonly<Record<string, unknown>>;
-  /** What the business's plan includes: a field needing another is shown, and held back. */
+  /** What the tenant's plan includes: a field needing another is shown, and held back. */
   features?: readonly string[];
   /** Sends the change — `null` puts a field back to its default — and answers what went wrong, if anything did. */
   onSave: (change: Record<string, string | null>) => Promise<string | undefined>;
@@ -24,7 +24,7 @@ const inputTypeOf = (type: TenantBrandField['type']): 'email' | 'text' => (type 
 const textOf = (value: unknown): string => (typeof value === 'string' ? value : '');
 
 /**
- * A business's brand as a form drawn from the contract: a field per thing it may set, its default as the hint. Checked
+ * A tenant's brand as a form drawn from the contract: a field per thing it may set, its default as the hint. Checked
  * here as the server checks it — every problem said at once, nothing sent until all pass.
  */
 /** The plans that include a feature, by their labels: what a field held back says it comes with. */
@@ -151,7 +151,7 @@ const BrandForm = ({ contract, values, features = NO_FEATURES, onSave }: BrandFo
             <span
               aria-hidden
               className="border-ui-line mb-1 size-6 shrink-0 rounded-sm border"
-              // The colour being typed, or the default it falls back to: what the business's pages will show.
+              // The colour being typed, or the default it falls back to: what the tenant's pages will show.
               style={{ background: draft[key] || field.default }}
             />
           )}

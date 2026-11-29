@@ -259,7 +259,7 @@ describe('createActionResolver', () => {
     expect(second).not.toBe(first);
   });
 
-  /** One product serving many businesses: the same page of two of them is two questions, each answered with its own. */
+  /** One product serving many tenants: the same page of two of them is two questions, each answered with its own. */
   it('does not share between renders of two tenants of the space', async () => {
     const perTenant: ActionEntry = {
       ...entry,
@@ -284,7 +284,7 @@ describe('createActionResolver', () => {
     ]);
 
     expect(lola).toEqual({ salon: 'lola' });
-    expect(north, 'one business was drawn with another’s data').toEqual({ salon: 'north' });
+    expect(north, 'one tenant was drawn with another’s data').toEqual({ salon: 'north' });
   });
 
   /** The page's error state is reached by the slice being ABSENT — that is how `resolveRscData` reports a

@@ -45,7 +45,7 @@ beforeEach(() => {
   } as unknown as ReturnType<typeof useBuilderNetwork>);
 });
 
-// Regression: the routes became relative to the router's mount (a business's `/acme`), and the builder inside the
+// Regression: the routes became relative to the router's mount (a tenant's `/acme`), and the builder inside the
 // dashboard — the host's router, no basename — matched its own `/spaces/<space>/update/<page>` against none of them:
 // every page of every space opened as its 404.
 describe("the builder's canvas opens the page its address names", () => {

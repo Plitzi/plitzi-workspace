@@ -111,7 +111,7 @@ export type SpaceDataKeyExport = {
   sealedIn: string[];
 };
 
-/** A business the space serves, as its managers see it: its own brand values, its addresses and its domains. */
+/** A tenant the space serves, as its managers see it: its own brand values, its addresses and its domains. */
 export type SpaceTenant = {
   id: string;
   slug: string;

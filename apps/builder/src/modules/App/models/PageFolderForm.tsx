@@ -34,7 +34,7 @@ export type PageFolderFormProps = {
   name?: string;
   slug?: string;
   parentId?: string;
-  /** Whom its pages are served to, in a space that serves businesses: a new folder takes the site it is made in. */
+  /** Whom its pages are served to, in a space that serves tenants: a new folder takes the site it is made in. */
   tenant?: PageTenant;
   servesBusinesses?: boolean;
   pageFolders?: PageFolder[];

@@ -8,7 +8,7 @@ import type { TenantsContract } from '@plitzi/sdk-shared/tenants';
 
 const CONTRACT: TenantsContract = {
   brand: {
-    name: { type: 'text', label: 'Business name', default: 'Your business', head: 'title' },
+    name: { type: 'text', label: 'Name', default: 'Untitled', head: 'title' },
     primary: { type: 'color', label: 'Main colour', default: '#7c3aed', token: 'primary', scale: true },
     phone: { type: 'phone', label: 'Phone', pii: true }
   },
@@ -171,7 +171,7 @@ describe('tenant.create', () => {
     expect(logs).toEqual(['Created the tenant "acme", its first owner the caller']);
   });
 
-  it('keeps a business that signs itself up waiting where the space reviews them, and says so', async () => {
+  it('keeps a tenant that signs itself up waiting where the space reviews them, and says so', async () => {
     const { store, calls } = fakeStore({ ...CONTRACT, signup: 'review' });
     const { ctx, logs } = context({ user: user(), tenants: store });
     await task('create').run({ slug: 'acme', name: 'Acme', role: 'owner' }, ctx);
@@ -184,7 +184,7 @@ describe('tenant.create', () => {
     ]);
   });
 
-  it('refuses where the space does not let a business sign itself up', async () => {
+  it('refuses where the space does not let a tenant sign itself up', async () => {
     const { store } = fakeStore({ ...CONTRACT, signup: false });
     const { ctx } = context({ user: user(), tenants: store });
 
@@ -233,7 +233,7 @@ describe('tenant.get', () => {
         slug: 'acme',
         name: 'Acme',
         status: 'active',
-        brand: { name: 'Your business', primary: '#0f766e' },
+        brand: { name: 'Untitled', primary: '#0f766e' },
         features: []
       }
     });
@@ -444,7 +444,7 @@ describe('tenant.setPlan', () => {
     ]);
   });
 
-  // What a business may have is never its own to give itself: not on its page, not without managing tenants.
+  // What a tenant may have is never its own to give itself: not on its page, not without managing tenants.
   it('refuses a tenant’s own page, whoever does not manage tenants, a plan not sold, and a space that sells none', async () => {
     const { store } = fakeStore(SOLD);
     await expect(
@@ -517,7 +517,7 @@ describe('tenant.setSecrets', () => {
         { secrets: { stripeKey: 'sk' } },
         context({ ...ON_ACME, user: user(['tenantManage']), tenants: free }).ctx
       )
-    ).rejects.toThrow("Stripe secret key is not in this business's plan.");
+    ).rejects.toThrow("Stripe secret key is not in this tenant's plan.");
     const paying = fakeStore(SOLD, { held: record({ plan: 'standard' }) }).store;
     await expect(
       task('setSecrets').run(

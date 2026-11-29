@@ -338,7 +338,7 @@ const Settings = ({
         )}
         <span className="text-ui-fg-subtle text-xs">{accessHelp(accessState)}</span>
       </SettingsSection>
-      {/* Only where the space serves businesses: anywhere else every page is the space's own. */}
+      {/* Only where the space serves tenants: anywhere else every page is the space's own. */}
       {(tenants !== undefined || tenant !== '') && (
         <SettingsSection
           id="page-tenant"
@@ -349,7 +349,7 @@ const Settings = ({
           {folderTenant === undefined ? (
             <Select value={tenant} label="Site" onChange={update.text('tenant')} placeholder="Shared by both" size="xs">
               <option value="none">Your space</option>
-              <option value="required">Businesses</option>
+              <option value="required">Tenants</option>
             </Select>
           ) : (
             // A folder that says whom it serves says it of every page in it: moved out, the page's own word is back.

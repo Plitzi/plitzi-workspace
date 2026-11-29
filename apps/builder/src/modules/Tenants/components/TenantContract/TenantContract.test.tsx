@@ -32,10 +32,10 @@ beforeEach(() => {
   vi.mocked(useBuilderStore).mockReturnValue([[{}]] as unknown as ReturnType<typeof useBuilderStore>);
 });
 
-describe('TenantContract — how the space serves businesses', () => {
-  it('starts a space serving businesses with a contract the platform takes', () => {
+describe('TenantContract — how the space serves tenants', () => {
+  it('starts a space serving tenants with a contract the platform takes', () => {
     draw(undefined);
-    fireEvent.click(screen.getByText('Serve businesses from this space'));
+    fireEvent.click(screen.getByText('Serve tenants from this space'));
 
     expect(emit).toHaveBeenCalledWith(
       'main',
@@ -45,7 +45,7 @@ describe('TenantContract — how the space serves businesses', () => {
     );
   });
 
-  it('lets a business sign up to wait for review, as the contract says it', () => {
+  it('lets a tenant sign up to wait for review, as the contract says it', () => {
     const { container } = draw(CONTRACT);
     const signup = container.querySelector('select[name="tenantSignup"]');
     if (!signup) {
@@ -62,7 +62,7 @@ describe('TenantContract — how the space serves businesses', () => {
   it('says what the platform makes of its own permissions, and points the brand at Variables', () => {
     draw(CONTRACT);
 
-    expect(screen.getByText(/Brings people and domains into the business/, { selector: 'span' })).toBeTruthy();
-    expect(screen.getByText(/is edited in Variables, under Business/)).toBeTruthy();
+    expect(screen.getByText(/Brings people and domains into the tenant/, { selector: 'span' })).toBeTruthy();
+    expect(screen.getByText(/is edited in Variables, under Tenant/)).toBeTruthy();
   });
 });

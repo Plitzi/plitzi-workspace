@@ -73,7 +73,7 @@ export const upsertPageOp = z
       .nullable()
       .optional()
       .describe(
-        'Site of a space that serves businesses (settings.tenants): "required" a business\'s, "none" the space\'s ' +
+        'Site of a space that serves tenants (settings.tenants): "required" a tenant\'s, "none" the space\'s ' +
           "own; null for both. Two sites' pages may share a slug — each address draws its own"
       ),
     flag: elementFlag.nullable().optional(),
@@ -178,7 +178,7 @@ export const upsertPage = (space: Space, env: Env, op: UpsertPage): OpResult => 
     return fail(
       'wrong-options',
       'tenant',
-      `This space serves no businesses: a page that says "tenant: ${op.tenant}" would ${op.tenant === 'required' ? 'never be served' : 'be every page'}`,
+      `This space serves no tenants: a page that says "tenant: ${op.tenant}" would ${op.tenant === 'required' ? 'never be served' : 'be every page'}`,
       'Declare settings.tenants first (patchSettings), or leave tenant out'
     );
   }

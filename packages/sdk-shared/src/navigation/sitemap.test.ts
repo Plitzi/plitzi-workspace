@@ -64,7 +64,7 @@ describe('the sitemap of a space', () => {
     expect(sitemapExclusion(page('quiet', { slug: 'quiet', seoEnabled: false, seoRobots: 'noindex' }))).toBeUndefined();
   });
 
-  it('lists, at a business, the pages served under one — and at the space’s own address the product’s', () => {
+  it('lists, at a tenant, the pages served under one — and at the space’s own address the product’s', () => {
     const sites = {
       pages: ['product', 'salon', 'book', 'join', 'terms'],
       flat: {

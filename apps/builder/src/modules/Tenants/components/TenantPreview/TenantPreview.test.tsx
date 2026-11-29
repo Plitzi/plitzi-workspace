@@ -55,7 +55,7 @@ beforeEach(() => {
   vi.mocked(useBuilderStore).mockReset();
 });
 
-describe('TenantPreview — the canvas tried as one business', () => {
+describe('TenantPreview — the canvas tried as one tenant', () => {
   it('reads it as the server’s tenant, its brand filled with the contract’s defaults, and wears its tokens', () => {
     trying(LOLA);
     const { container } = drawn();
@@ -70,7 +70,7 @@ describe('TenantPreview — the canvas tried as one business', () => {
     expect(container.querySelector('style[data-plitzi-tenant]')?.textContent).toContain('--primary: #be185d');
   });
 
-  it('is none — nor any style — when no business is tried, or the space serves none', () => {
+  it('is none — nor any style — when no tenant is tried, or the space serves none', () => {
     trying(undefined);
     const { container, unmount } = drawn();
     expect(screen.getByText('no tenant')).toBeTruthy();

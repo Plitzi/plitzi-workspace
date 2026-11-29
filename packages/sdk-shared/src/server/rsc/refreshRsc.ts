@@ -306,7 +306,7 @@ export const refreshRsc = async (
   // Which half of an access-controlled pair a URL resolves to depends on whether there is a session, and that is
   // what the auth source says. Read here rather than passed in: every caller would have to look it up otherwise.
   const auth = store.get('runtime.sources.auth') as { details?: unknown } | undefined;
-  // Under a business or at the space's own address — which of two pages at one address it is — as the `tenant` source says.
+  // Under a tenant or at the space's own address — which of two pages at one address it is — as the `tenant` source says.
   const tenant = store.get('runtime.sources.tenant') as { slug?: unknown } | undefined;
   const pageId = location
     ? matchRscPageId(schema, location, Boolean(auth?.details), typeof tenant?.slug === 'string' && tenant.slug !== '')

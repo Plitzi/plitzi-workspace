@@ -20,7 +20,7 @@ const SECTIONS: [PanelSection, ...PanelSection[]] = [
 
 /**
  * The space's settings, who it is where a link to it shows (Sharing), who may visit it — the roles it declares and who
- * holds them — whether it signs its people in with accounts of its own, the businesses it serves, and its realtime
+ * holds them — whether it signs its people in with accounts of its own, the tenants it serves, and its realtime
  * channels.
  */
 const ContainerSettings = () => (

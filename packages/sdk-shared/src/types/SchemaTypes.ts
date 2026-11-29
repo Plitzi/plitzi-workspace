@@ -212,8 +212,8 @@ export type PageFolder = {
   slug: string;
   parentId?: PageFolder['id'];
   /**
-   * Whom its pages are served to, in a space that serves businesses (`PageTenant`): said here, it is said of every page
-   * in it and in the folders inside it, whatever a page says itself — a business's folder holds only business pages.
+   * Whom its pages are served to, in a space that serves tenants (`PageTenant`): said here, it is said of every page
+   * in it and in the folders inside it, whatever a page says itself — a tenant's folder holds only tenants' pages.
    */
   tenant?: PageTenant;
 };
@@ -362,8 +362,8 @@ export type Schema = {
      */
     visitorRoles?: Record<string, string[]>;
     /**
-     * A space that serves many businesses: what each may brand and the roles their people hold in it.
-     * Which businesses exist, where each is reached and where they are kept is the deployment's, never the document's.
+     * A space that serves many tenants: what each may brand and the roles their people hold in it.
+     * Which tenants exist, where each is reached and where they are kept is the deployment's, never the document's.
      */
     tenants?: TenantsContract;
     /** `basic` covers any HTTP+JSON backend by configuration; anything else is a name someone registered. */

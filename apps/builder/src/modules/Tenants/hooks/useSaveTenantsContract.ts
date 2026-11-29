@@ -7,7 +7,7 @@ import type { TenantsContract } from '@plitzi/sdk-shared/tenants';
 
 /**
  * Saving `settings.tenants` — from Settings (roles, sign-up) or from Variables (the brand) — only when the platform
- * would take it: what is wrong is kept in `problem` instead, and nothing is sent. `undefined` stops serving businesses.
+ * would take it: what is wrong is kept in `problem` instead, and nothing is sent. `undefined` stops serving tenants.
  */
 const useSaveTenantsContract = () => {
   const { eventBridge } = use(EventBridgeContext);

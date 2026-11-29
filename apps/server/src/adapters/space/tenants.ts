@@ -27,7 +27,7 @@ export interface Tenancy {
   required?: boolean;
   /**
    * What a tenant's own addresses — its domain, its sub-domains — serve. Absent, what the address serves: the
-   * platform's free sub-domain serves the draft, and a business's address is not where the draft goes.
+   * platform's free sub-domain serves the draft, and a tenant's address is not where the draft goes.
    */
   serves?: { environment: Environment; revision?: number };
 }
@@ -42,7 +42,7 @@ export interface TenantDirectory {
   tenancyOf: (spaceId: number) => Promise<Tenancy | undefined>;
   /**
    * The space's tenant of that slug in that environment, whatever its status — each environment keeps its own: a
-   * business made in staging is never production's.
+   * tenant made in staging is never production's.
    */
   find: (spaceId: number, slug: string, environment: Environment) => Promise<TenantRecord | undefined>;
   /**

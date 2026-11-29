@@ -55,7 +55,7 @@ beforeEach(() => {
 });
 
 describe('TenantFollowsPage — the canvas drawn for the site of the page open', () => {
-  it('draws a business’s page as one of the draft’s businesses', () => {
+  it('draws a tenant’s page as one of the draft’s tenants', () => {
     opened('salon');
     expect(tried()?.tenant?.slug).toBe('lola');
   });

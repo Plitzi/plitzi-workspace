@@ -1,13 +1,13 @@
 import type { PageFolder } from '../types';
 
 /**
- * Where a page of a space that serves businesses is served (its `tenant` attribute): `required`, only under a
- * business's address (`/acme/manage`, `acme.app.example`) — what a business works in; `none`, only at the space's own
+ * Where a page of a space that serves tenants is served (its `tenant` attribute): `required`, only under a
+ * tenant's address (`/acme/manage`, `acme.app.example`) — what a tenant works in; `none`, only at the space's own
  * address — what the product says of itself (its sign-up, its back-office). Left out, at both: a page every address
  * shares, as a sign-in is.
  *
- * Two pages may share an address when they are for different audiences — the product's home and a business's home are
- * both `/` — and the request decides which is drawn: under a business (its path, its sub-domain, its own domain) its
+ * Two pages may share an address when they are for different audiences — the product's home and a tenant's home are
+ * both `/` — and the request decides which is drawn: under a tenant (its path, its sub-domain, its own domain) its
  * page, at the space's own address the product's. A page for one audience wins over a shared one at the same address.
  */
 export type PageTenant = 'required' | 'none';
@@ -64,7 +64,7 @@ export const pageAudienceOf = (
 };
 
 /**
- * Whether a page is served where it was asked for — under a business or not. One that is not is no page at that
+ * Whether a page is served where it was asked for — under a tenant or not. One that is not is no page at that
  * address: another page there answers, or the space's 404 page, with status 404 — never this one's content.
  */
 export const pageServedFor = (

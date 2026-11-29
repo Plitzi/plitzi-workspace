@@ -286,8 +286,8 @@ class BasicAuthProvider<U = Record<string, unknown>> extends AuthProvider<U> {
     let res: globalThis.Response;
 
     try {
-      // A page drawn for a business named by its path asks under that path: who the caller is there — the roles they
-      // hold in that business — is answered for the business the request names.
+      // A page drawn for a tenant named by its path asks under that path: who the caller is there — the roles they
+      // hold in that tenant — is answered for the tenant the request names.
       res = await fetch(underTenantBase(input), {
         credentials: 'include',
         headers: { 'Content-Type': 'application/json' },

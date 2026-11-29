@@ -38,7 +38,7 @@ const useNavigation = ({ server, routerLocation }: UseNavigationProps) => {
 
     const { origin, host, hostname, protocol, href } = windowLocation;
     const { pathname, search } = routerLocation;
-    // The router's path is inside its `basename` (a business's `/acme`): the page's address is the base and it.
+    // The router's path is inside its `basename` (a tenant's `/acme`): the page's address is the base and it.
     const base = (server.basePath ?? '/').replace(/\/+$/, '');
 
     return {

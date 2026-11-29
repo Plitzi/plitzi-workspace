@@ -7,15 +7,15 @@ import useGraphQL from '@pmodules/Network/hooks/useGraphQL';
 
 import type { UrlTest } from '@plitzi/sdk-shared';
 
-/** As many businesses as are listed to try the canvas as: past them, it is tried as one of the first. */
+/** As many tenants as are listed to try the canvas as: past them, it is tried as one of the first. */
 const LISTED = 100;
 
 /**
- * The business the canvas is tried as, in a space that serves businesses: one of the draft's — never production's
+ * The tenant the canvas is tried as, in a space that serves tenants: one of the draft's — never production's
  * customers — kept in the URL being tried (`urlTest.tenant`), and the last one picked remembered per space, so a
- * business's page opened again is drawn as the business it was.
+ * tenant's page opened again is drawn as the tenant it was.
  */
-const useTriedBusiness = () => {
+const useTriedTenant = () => {
   const [[urlTest, declared]] = useBuilderStore(['urlTest', 'schema.settings.tenants']);
   const [, setUrlTest] = useBuilderStore('urlTest');
   const { webId } = useBuilderNetwork();
@@ -25,16 +25,16 @@ const useTriedBusiness = () => {
     result => result?.SpaceTenants.tenants,
     { environment: 'main', status: 'active', limit: LISTED }
   );
-  const businesses = useMemo(() => data ?? [], [data]);
+  const tenants = useMemo(() => data ?? [], [data]);
   const tried = urlTest?.tenant?.id;
   const kept = remembered[String(webId)];
-  // The one a business's page is drawn as: the one picked last, while the draft still has it, else its first.
-  const preferred = businesses.find(business => business.id === kept)?.id ?? businesses.at(0)?.id;
+  // The one a tenant's page is drawn as: the one picked last, while the draft still has it, else its first.
+  const preferred = tenants.find(tenant => tenant.id === kept)?.id ?? tenants.at(0)?.id;
 
-  /** The canvas tried as this business — remembered — or as none: the space's own address. */
+  /** The canvas tried as this tenant — remembered — or as none: the space's own address. */
   const tryAs = useCallback(
     (id: string | undefined) => {
-      const picked = id === undefined ? undefined : businesses.find(business => business.id === id);
+      const picked = id === undefined ? undefined : tenants.find(tenant => tenant.id === id);
       if (picked) {
         setRemembered(state => ({ ...state, [String(webId)]: picked.id }));
       }
@@ -50,10 +50,10 @@ const useTriedBusiness = () => {
           : rest;
       });
     },
-    [businesses, setRemembered, setUrlTest, webId]
+    [tenants, setRemembered, setUrlTest, webId]
   );
 
-  return { declared: declared !== undefined, businesses, isLoading, tried, preferred, tryAs };
+  return { declared: declared !== undefined, tenants, isLoading, tried, preferred, tryAs };
 };
 
-export default useTriedBusiness;
+export default useTriedTenant;

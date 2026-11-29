@@ -17,7 +17,7 @@ import type { Element, PageFolder } from '@plitzi/sdk-shared';
 export type SitemapDiagramProps = {
   pages: Element[];
   pageFolders: PageFolder[];
-  /** A space that serves businesses: its sites at the top of the map, each over what is of it. */
+  /** A space that serves tenants: its sites at the top of the map, each over what is of it. */
   bySite?: boolean;
   /** Each layout's name, by id — what a page's card says it renders inside. */
   layouts?: Record<string, string>;
@@ -214,7 +214,7 @@ const SitemapDiagram = ({
       className="h-full w-full"
       ariaLabel="Sitemap"
       items={items}
-      // A space that serves businesses: each site a frame around what is of it, so nothing reads as another's.
+      // A space that serves tenants: each site a frame around what is of it, so nothing reads as another's.
       groups={bySite}
       nodeWidth={256}
       nodeHeight={108}

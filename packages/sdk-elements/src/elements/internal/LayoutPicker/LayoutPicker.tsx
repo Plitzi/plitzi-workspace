@@ -14,7 +14,7 @@ export type LayoutPickerProps = {
   /** The layout being edited, when it is one: it cannot sit in itself, nor in a shell that already sits in it. */
   ownLayoutId?: string;
   /**
-   * The site of what picks — a page, or a layout — in a space that serves businesses: only a layout of that site, or of
+   * The site of what picks — a page, or a layout — in a space that serves tenants: only a layout of that site, or of
    * both, is offered (`page-layout-other-site`). Left out, every layout.
    */
   site?: { tenant: PageTenant | undefined };

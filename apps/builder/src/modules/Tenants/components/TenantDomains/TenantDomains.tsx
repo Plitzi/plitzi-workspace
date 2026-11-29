@@ -10,7 +10,7 @@ import type { Environment, SpaceTenant } from '@plitzi/sdk-shared';
 
 export type TenantDomainsProps = {
   tenant: SpaceTenant;
-  /** The environment it is a business of. */
+  /** The environment it is a tenant of. */
   environment: Environment;
   /** Called after any change, to read the tenant again. */
   onChanged: () => Promise<unknown>;
@@ -20,7 +20,7 @@ const messageOf = (error: string | Error | undefined, fallback: string): string 
   (error instanceof Error ? error.message : error) || fallback;
 
 /**
- * A business's own domains: added with the records to publish on its zone, checked when they are published, and served
+ * A tenant's own domains: added with the records to publish on its zone, checked when they are published, and served
  * from the next request once proven.
  */
 const TenantDomains = ({ tenant, environment, onChanged }: TenantDomainsProps) => {

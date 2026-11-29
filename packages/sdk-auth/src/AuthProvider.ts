@@ -121,8 +121,8 @@ abstract class AuthProvider<U = Record<string, unknown>> {
     sessionHintCookie,
     sessionGate = 'optimistic',
     sessionRevalidateSeconds = DEFAULT_REVALIDATE_SECONDS,
-    // Per business on a page drawn under its path: who the visitor is there — the roles they hold in it — is that
-    // business's, and the next one's under the same host is another answer.
+    // Per tenant on a page drawn under its path: who the visitor is there — the roles they hold in it — is that
+    // tenant's, and the next one's under the same host is another answer.
     storageKey = `plitzi_auth_session${readTenantBase() ?? ''}`
   }: AuthProviderProps = {}) {
     this.spaceKey = spaceKey;

@@ -17,7 +17,7 @@ type SettingsProps = {
   layoutContainer?: string;
   subType?: 'div' | 'header' | 'footer' | 'nav' | 'main' | 'section' | 'article' | 'aside' | 'address' | 'figure';
   folder?: string;
-  /** Which site of a space that serves businesses it is the shell of — as a page's, its folder's word first. */
+  /** Which site of a space that serves tenants it is the shell of — as a page's, its folder's word first. */
   tenant?: PageTenant | '';
   onUpdate?: (key: string, value: string | boolean | number) => void;
 };
@@ -72,12 +72,12 @@ const Settings = ({
         placeholder="None"
         onChange={handleChangeFolder}
       />
-      {/* Only where the space serves businesses: a page of one site renders in a layout of its site, or of both. */}
+      {/* Only where the space serves tenants: a page of one site renders in a layout of its site, or of both. */}
       {(tenants !== undefined || tenant !== '') &&
         (folderTenant === undefined ? (
           <Select value={tenant} label="Site" onChange={handleChangeTenant} placeholder="Shared by both" size="xs">
             <option value="none">Your space</option>
-            <option value="required">Businesses</option>
+            <option value="required">Tenants</option>
           </Select>
         ) : (
           <span className="text-xs">Site: {tenantSummary(folderTenant)} — said by its folder.</span>

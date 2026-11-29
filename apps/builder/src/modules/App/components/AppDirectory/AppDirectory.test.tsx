@@ -16,7 +16,7 @@ vi.mock('@pmodules/App/components/AppHeader/HeaderMenu', () => ({ default: () =>
 vi.mock('../../hooks/useCreatePages', () => ({
   default: () => ({ addPage: vi.fn(), addFolder: vi.fn(), addLayout: vi.fn() })
 }));
-vi.mock('@pmodules/Tenants/components/TenantPicker', () => ({ default: () => <p>drawn as a business</p> }));
+vi.mock('@pmodules/Tenants/components/TenantPicker', () => ({ default: () => <p>drawn as a tenant</p> }));
 // The tree as the panel asks it: whether its root and a folder of it are shown open, and what it lists.
 vi.mock('./Directory', () => ({
   default: ({ name, isCollapsed, collapseId = '', elements, pageFolders, prepend }: DirectoryProps) => (
@@ -64,7 +64,7 @@ describe('AppDirectory', () => {
     expect(await screen.findByText('root closed')).toBeTruthy();
   });
 
-  it('lists a space that serves businesses as its own pages, then a business’s, then what both share', () => {
+  it('lists a space that serves tenants as its own pages, then a tenant’s, then what both share', () => {
     storeWith({
       'schema.flat': {
         product: page('product', { tenant: 'none' }),
@@ -80,12 +80,12 @@ describe('AppDirectory', () => {
     render(<AppDirectory />);
 
     const sections = screen.getAllByRole('region').map(section => section.getAttribute('aria-label'));
-    expect(sections).toEqual(['Your space', 'Businesses', 'Shared by both']);
-    const [space, businesses, shared] = screen.getAllByRole('region');
+    expect(sections).toEqual(['Your space', 'Tenants', 'Shared by both']);
+    const [space, tenants, shared] = screen.getAllByRole('region');
     expect(space.textContent).toContain('pages product');
-    expect(businesses.textContent).toContain('pages salon today frame');
-    expect(businesses.textContent).toContain('folders dashboard');
-    expect(businesses.textContent).toContain('drawn as a business');
+    expect(tenants.textContent).toContain('pages salon today frame');
+    expect(tenants.textContent).toContain('folders dashboard');
+    expect(tenants.textContent).toContain('drawn as a tenant');
     expect(shared.textContent).toContain('pages signIn');
     expect(space.textContent).toContain('root open');
   });
@@ -105,7 +105,7 @@ describe('AppDirectory', () => {
 
     fireEvent.change(screen.getByLabelText('Find a page'), { target: { value: 'book' } });
     const regions = screen.getAllByRole('region');
-    expect(regions.map(region => region.getAttribute('aria-label'))).toEqual(['Businesses']);
+    expect(regions.map(region => region.getAttribute('aria-label'))).toEqual(['Tenants']);
     expect(regions[0].textContent).toContain('pages book');
     expect(regions[0].textContent).toContain('root open');
 

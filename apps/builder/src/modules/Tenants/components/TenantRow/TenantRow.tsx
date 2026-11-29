@@ -17,7 +17,7 @@ import type { TenantBillingView, TenantsContract, TenantStatus } from '@plitzi/s
 export type TenantRowProps = {
   tenant: SpaceTenant;
   contract: TenantsContract;
-  /** The environment it is a business of: every change is made there. */
+  /** The environment it is a tenant of: every change is made there. */
   environment: Environment;
   /** Called after any change, to read the tenants again. */
   onChanged: () => Promise<unknown>;
@@ -28,7 +28,7 @@ type Panel = 'brand' | 'domains' | 'people';
 const messageOf = (error: string | Error | undefined, fallback: string): string =>
   (error instanceof Error ? error.message : error) || fallback;
 
-/** Where a business stands, as its badge says it; an active one has none. */
+/** Where a tenant stands, as its badge says it; an active one has none. */
 const STANDING: Partial<Record<TenantStatus, { label: string; intent: 'info' | 'warning' | 'error' }>> = {
   pending: { label: 'Waiting for you', intent: 'info' },
   suspended: { label: 'Suspended', intent: 'warning' },
@@ -70,7 +70,7 @@ const saidOf = (name: string, status: TenantStatus): string =>
       : `${name} is suspended: its addresses answer the 404 until you serve it again. Nothing of it is lost.`;
 
 /**
- * One business the space serves: where it is reached — each address opens its pages, as its visitors see them — and
+ * One tenant the space serves: where it is reached — each address opens its pages, as its visitors see them — and
  * what its managers change here: its brand, its domains, its people, whether it is served at all.
  */
 const TenantRow = ({ tenant, contract, environment, onChanged }: TenantRowProps) => {
@@ -213,7 +213,7 @@ const TenantRow = ({ tenant, contract, environment, onChanged }: TenantRowProps)
             </Select>
           )}
           {tenant.billing && (
-            // A plan set by hand on a business that pays lasts until its provider next says where it stands.
+            // A plan set by hand on a tenant that pays lasts until its provider next says where it stands.
             <span title="It pays at the provider: a plan you set here lasts until the provider next says otherwise.">
               <Badge intent={billingOf(tenant.billing).intent} size="xs" solid={false}>
                 {billingOf(tenant.billing).label}

@@ -7,10 +7,10 @@ import { ownerData, ownerOfData } from './owner';
 import type { BillingGateway, SeenSubscription } from './types';
 import type { TenantBillingStatus } from '@plitzi/sdk-shared/tenants';
 
-/** The parameter Paddle's checkout address carries: the transaction the business pays. */
+/** The parameter Paddle's checkout address carries: the transaction the tenant pays. */
 export const PADDLE_RETURN_PARAM = '_ptxn';
 
-/** A transaction in these states was paid: the subscription it made is the business's. */
+/** A transaction in these states was paid: the subscription it made is the tenant's. */
 const PAID_TRANSACTION = new Set(['paid', 'completed']);
 
 const statusOf = (subscription: Record<string, unknown>): TenantBillingStatus | 'pending' => {

@@ -22,7 +22,7 @@ export const servedSpace = async (ctx: SSRContext, file: string): Promise<Offlin
 };
 
 /**
- * Whose site this address is, in a space that serves businesses: a business's (`underTenant`), with the path its pages
+ * Whose site this address is, in a space that serves tenants: a tenant's (`underTenant`), with the path its pages
  * are under (`/acme`, or `''` on its own host), or the space's own address.
  */
 export const servedSite = (ctx: SSRContext): { underTenant: boolean; base: string } => {
@@ -31,6 +31,6 @@ export const servedSite = (ctx: SSRContext): { underTenant: boolean; base: strin
   return { underTenant: tenant !== undefined, base: tenant?.basePath ?? '' };
 };
 
-/** A page's address on this site: under the business's path when it has one, its home the path itself. */
+/** A page's address on this site: under the tenant's path when it has one, its home the path itself. */
 export const siteAddress = (origin: string, base: string, path: string): string =>
   `${origin}${base}${base !== '' && path === '/' ? '' : path}`;

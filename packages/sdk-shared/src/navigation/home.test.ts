@@ -17,13 +17,13 @@ const schema = (flat: Record<string, Element>) => ({
 });
 
 describe('the home a page made the home replaces', () => {
-  it("is the space's one home, where it serves no businesses", () => {
+  it("is the space's one home, where it serves no tenants", () => {
     expect(homeReplacedBy(schema({ home: page('home', { default: true }), about: page('about', {}) }), 'about')).toBe(
       'home'
     );
   });
 
-  it("is its own site's home alone — a business's page leaves the product's", () => {
+  it("is its own site's home alone — a tenant's page leaves the product's", () => {
     const space = schema({
       product: page('product', { default: true, tenant: 'none' }),
       salon: page('salon', { folder: 'salon' }),

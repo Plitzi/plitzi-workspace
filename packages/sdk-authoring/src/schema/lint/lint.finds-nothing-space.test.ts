@@ -72,7 +72,7 @@ describe('lintSpace', () => {
           ]
         });
       const documents = sites('required');
-      // The same space, its frame said to be the space's own: a business's page would wear it.
+      // The same space, its frame said to be the space's own: a tenant's page would wear it.
       documents.schema.flat.frame.attributes.tenant = 'none';
 
       expect(lintSpace(sites('required'))).toEqual({ errors: [], warnings: [] });

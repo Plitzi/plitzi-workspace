@@ -6,8 +6,8 @@ import type { PagesSection } from './sites';
 
 const SAYS: Readonly<Record<PagesSection, string>> = {
   space: "Your space's: served only at the space's own address",
-  businesses: "A business's: served only under a business's address",
-  shared: "Shared: served at the space's own address and under every business"
+  tenants: "A tenant's: served only under a tenant's address",
+  shared: "Shared: served at the space's own address and under every tenant"
 };
 
 export type SiteMarkProps = {
@@ -23,7 +23,7 @@ const SiteMark = ({ section }: SiteMarkProps) => (
     title={SAYS[section]}
     role="img"
     aria-label={SAYS[section]}
-    className={section === 'businesses' ? 'text-primary-500 shrink-0' : 'text-ui-fg-subtle shrink-0'}
+    className={section === 'tenants' ? 'text-primary-500 shrink-0' : 'text-ui-fg-subtle shrink-0'}
   />
 );
 

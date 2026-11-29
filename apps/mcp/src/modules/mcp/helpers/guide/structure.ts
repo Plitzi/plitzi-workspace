@@ -179,7 +179,7 @@ Space-level configuration lives in \`plitzi://settings/{env}\` and is edited wit
   \`access: { mode: "role" }\` and a page's \`can()\` ask for. A visitor holds ONLY the permissions of their roles here,
   never their account's. Who holds a role is given by email in the builder's Settings → Visitors — never in the
   space's \`settings\`.
-- \`tenants\` — what each business a space serving many may brand, and the roles its people hold (see **Tenants**).
+- \`tenants\` — what each tenant a space serving many may brand, and the roles its people hold (see **Tenants**).
   Replaced whole; \`null\` removes it.
 - \`channels\` — the realtime channels, by topic pattern (see **Realtime channels**). Merged pattern by pattern;
   \`null\` removes one.

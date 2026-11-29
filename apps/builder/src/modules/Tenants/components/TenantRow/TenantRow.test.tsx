@@ -43,7 +43,7 @@ beforeEach(() => {
   mutate.mockResolvedValue({ success: true, result: {} });
 });
 
-describe('TenantRow — where a business stands, and what may be done with it', () => {
+describe('TenantRow — where a tenant stands, and what may be done with it', () => {
   it('takes one that waits, in its own environment, and says what its visitors now see', async () => {
     const onChanged = drawn('pending');
 
@@ -84,7 +84,7 @@ describe('TenantRow — where a business stands, and what may be done with it', 
     await waitFor(() => expect(screen.getByText('You may not manage this space')).toBeTruthy());
   });
 
-  it('shows the plan a business is on and moves it to another, where the space sells plans', async () => {
+  it('shows the plan a tenant is on and moves it to another, where the space sells plans', async () => {
     const onChanged = vi.fn(() => Promise.resolve());
     const { container } = render(
       <TenantRow

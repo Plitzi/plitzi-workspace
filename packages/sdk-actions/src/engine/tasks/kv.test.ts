@@ -73,7 +73,7 @@ describe('kv tasks', () => {
     expect(other.output).toEqual({ value: 1 });
   });
 
-  // One space serving many businesses: a run for one tenant counts its own, never another's or the space's.
+  // One space serving many tenants: a run for one tenant counts its own, never another's or the space's.
   it('keeps one tenant out of another tenant’s keys, and the flow reads which tenant it is for', async () => {
     const module = createActionsModule({ lookups: { getAction: () => Promise.resolve(undefined) } });
     const counted = counterAction(

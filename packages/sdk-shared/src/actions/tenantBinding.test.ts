@@ -18,7 +18,7 @@ const step = (id: string, params: string) => ({
   enabled: true
 });
 
-describe('a statement in a space that serves many businesses', () => {
+describe('a statement in a space that serves many tenants', () => {
   it('is said when it binds no tenant, and not when it does', () => {
     const document = {
       name: 'Orders',

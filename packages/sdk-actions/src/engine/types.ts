@@ -123,7 +123,7 @@ export type ActionTenantRecord = {
  * tenant's version on every change, so the pages kept under the old one are never served again.
  */
 /**
- * The tenants of one environment of a space: each environment keeps its own — a business made in staging is never
+ * The tenants of one environment of a space: each environment keeps its own — a tenant made in staging is never
  * production's, nor are its people or its data.
  */
 export type TenantScope = { spaceId: number; environment: Environment };

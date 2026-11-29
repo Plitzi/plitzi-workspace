@@ -67,9 +67,9 @@ const AppProvider = ({
                       <SchemaContextProvider includeSubscriptions={includeSubscriptions}>
                         <StyleContextProvider includeSubscriptions={includeSubscriptions}>
                           <AuthContextProvider server={server}>
-                            {/* The canvas drawn for the site of the page open: a business's as one of the draft's. */}
+                            {/* The canvas drawn for the site of the page open: a tenant's as one of the draft's. */}
                             <TenantFollowsPage />
-                            {/* The business the canvas is tried as: everything below reads it as the server's. */}
+                            {/* The tenant the canvas is tried as: everything below reads it as the server's. */}
                             <TenantPreview>
                               <JourneyVisitor>
                                 <NavigationProvider>{children}</NavigationProvider>

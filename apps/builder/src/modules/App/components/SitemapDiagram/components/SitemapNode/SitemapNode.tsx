@@ -58,7 +58,7 @@ const SitemapNode = ({
   onRemove
 }: SitemapNodeProps) => {
   const isFolder = entry.type === 'folder';
-  // A site of a space that serves businesses: what is of it hangs from it, and it is no folder anybody made.
+  // A site of a space that serves tenants: what is of it hangs from it, and it is no folder anybody made.
   const site = entry.type === 'folder' ? entry.site : undefined;
   // The page of every address nothing else answers, marked as the Pages panel marks it.
   const notFound = entry.type === 'page' && entry.notInSitemap === 'notFound';
@@ -99,7 +99,7 @@ const SitemapNode = ({
     [entry.id, onAddFolder]
   );
 
-  // A site of a space that serves businesses: a heading over what is of it, as in the Pages panel — never a folder.
+  // A site of a space that serves tenants: a heading over what is of it, as in the Pages panel — never a folder.
   if (site) {
     const pages = pagesIn(entry);
     const folders = entry.type === 'folder' ? foldersIn(entry.children) : 0;

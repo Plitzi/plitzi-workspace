@@ -43,7 +43,7 @@ const NavigationProvider = ({ children }: NavigationProviderProps) => {
   // The canvas leaves every page open for editing; a journey on it is held to their access, as on the server.
   const guarded = !previewMode || journeyOnCanvas === true;
   /**
-   * Previewed, an address draws the page of the site tried — a business's when one is tried (Variables → URL), else the
+   * Previewed, an address draws the page of the site tried — a tenant's when one is tried (Variables → URL), else the
    * product's — as the server does; edited, every page is open, each by its id, whichever site it is of.
    */
   const underTenant = previewMode ? urlTest?.tenant !== undefined : undefined;

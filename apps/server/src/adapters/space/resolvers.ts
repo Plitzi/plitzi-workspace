@@ -63,7 +63,7 @@ export const verifiedDomain = (find: (domain: string) => Promise<DeploymentRow |
 };
 
 /**
- * A tenant's own domain (`acme.example`), in a space that serves many businesses: the row says which space and which
+ * A tenant's own domain (`acme.example`), in a space that serves many tenants: the row says which space and which
  * tenant, and whether the domain is proven. The tenant is read after, as for any address.
  */
 export const tenantDomain = (

@@ -12,7 +12,7 @@ vi.mock('@pmodules/Network/hooks/useBuilderNetwork', () => ({ default: () => ({ 
 vi.mock('@pmodules/Network/hooks/useGraphQL', () => ({ default: vi.fn() }));
 vi.mock('../TenantRow', () => ({ default: ({ environment }: { environment: string }) => <p>row in {environment}</p> }));
 
-/** The variables the list last asked its businesses with. */
+/** The variables the list last asked its tenants with. */
 const asked = () => vi.mocked(useGraphQL).mock.lastCall?.[2];
 
 const select = (container: HTMLElement, name: string): HTMLSelectElement => {
@@ -35,7 +35,7 @@ beforeEach(() => {
   mutateNetwork.mockResolvedValue({ success: true, result: {} });
 });
 
-describe('TenantList — one environment’s businesses at a time', () => {
+describe('TenantList — one environment’s tenants at a time', () => {
   it('reads the draft’s first, and another environment’s or those waiting when asked', () => {
     const { container } = render(<TenantList contract={{ brand: {} }} />);
 
@@ -45,7 +45,7 @@ describe('TenantList — one environment’s businesses at a time', () => {
     expect(asked()).toEqual({ environment: 'production', limit: 50, status: 'pending' });
   });
 
-  it('adds a business in the environment shown, never in another', async () => {
+  it('adds a tenant in the environment shown, never in another', async () => {
     const { container } = render(<TenantList contract={{ brand: {} }} />);
     fireEvent.change(select(container, 'tenantsEnvironment'), { target: { value: 'staging' } });
     fireEvent.change(container.querySelector('input[name="tenantName"]') ?? document.body, {
@@ -54,7 +54,7 @@ describe('TenantList — one environment’s businesses at a time', () => {
     fireEvent.change(container.querySelector('input[name="tenantSlug"]') ?? document.body, {
       target: { value: 'acme' }
     });
-    fireEvent.click(screen.getByText('Add business'));
+    fireEvent.click(screen.getByText('Add tenant'));
 
     await waitFor(() => expect(reread).toHaveBeenCalled());
     expect(mutateNetwork).toHaveBeenCalledWith('SpaceCreateTenant', {
@@ -68,7 +68,7 @@ describe('TenantList — one environment’s businesses at a time', () => {
   it('says when an environment has none yet, and when none is in the status asked', () => {
     const { container } = render(<TenantList contract={{ brand: {} }} />);
 
-    expect(screen.getByText(/No business in this environment yet/)).toBeTruthy();
+    expect(screen.getByText(/No tenant in this environment yet/)).toBeTruthy();
     fireEvent.change(select(container, 'tenantsStatus'), { target: { value: 'pending' } });
     expect(screen.getByText('None here.')).toBeTruthy();
   });

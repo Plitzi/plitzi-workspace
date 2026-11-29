@@ -18,7 +18,7 @@ export type RscPageMatch = {
 type RoutePaths = ReturnType<typeof getPaths>;
 
 /**
- * The schema's routes, for a visitor signed out and one signed in, under a business or not — made once per schema object, which the adapters
+ * The schema's routes, for a visitor signed out and one signed in, under a tenant or not — made once per schema object, which the adapters
  * hand every render until the space changes (and a visitor's withheld copy is one per group): every page's route was
  * worked out again on every render to match one address against them.
  */
@@ -41,7 +41,7 @@ const routesOf = (schema: Schema, signedIn: boolean, underTenant: boolean): Rout
 
     return acum;
   }, {});
-  // Only the pages of the site asked for: a business's under one, the product's at the space's own address.
+  // Only the pages of the site asked for: a tenant's under one, the product's at the space's own address.
   const made = getPaths(pages, schema.pageFolders, signedIn, true, underTenant);
   known.set(key, made);
 

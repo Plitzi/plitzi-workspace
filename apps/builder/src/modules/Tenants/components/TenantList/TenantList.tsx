@@ -19,7 +19,7 @@ export type TenantListProps = {
 
 const PAGE = 50;
 
-/** Each environment keeps its own businesses: the draft's are what you try here, production's are your customers. */
+/** Each environment keeps its own tenants: the draft's are what you try here, production's are your customers. */
 const ENVIRONMENTS: { value: Environment; label: string }[] = [
   { value: 'main', label: 'The draft — what you try here' },
   { value: 'development', label: 'Development' },
@@ -44,8 +44,8 @@ const messageOf = (error: string | Error | undefined, fallback: string): string 
   (error instanceof Error ? error.message : error) || fallback;
 
 /**
- * The businesses the space serves in one environment — each keeps its own — by address, a page at a time, those
- * waiting to be taken among them; and a new one, with its first owner invited by address. A business may also sign
+ * The tenants the space serves in one environment — each keeps its own — by address, a page at a time, those
+ * waiting to be taken among them; and a new one, with its first owner invited by address. A tenant may also sign
  * itself up from the space's own pages, where the contract lets it, and the space's own people review it there too.
  */
 const TenantList = ({ contract }: TenantListProps) => {
@@ -72,7 +72,7 @@ const TenantList = ({ contract }: TenantListProps) => {
       ownerEmail: ownerEmail.trim() || null
     });
     if (!response.success) {
-      setProblem(messageOf(response.error, 'The business was not created.'));
+      setProblem(messageOf(response.error, 'The tenant was not created.'));
 
       return;
     }
@@ -100,7 +100,7 @@ const TenantList = ({ contract }: TenantListProps) => {
   const handleFirst = useCallback(() => setAfter(undefined), []);
 
   return (
-    <ViewSection title="Businesses">
+    <ViewSection title="Tenants">
       <div className="flex flex-wrap items-end gap-2">
         <Select size="sm" name="tenantsEnvironment" value={environment} onChange={handleEnvironment} label="In">
           {ENVIRONMENTS.map(entry => (
@@ -131,14 +131,14 @@ const TenantList = ({ contract }: TenantListProps) => {
           placeholder="owner@acme.com"
         />
         <Button size="sm" onClick={handleCreate} disabled={slug.trim() === '' || name.trim() === ''}>
-          Add business
+          Add tenant
         </Button>
       </div>
       {problem && <Notice tone="danger">{problem}</Notice>}
       {isLoading && <div className="text-ui-fg-subtle text-sm">Loading…</div>}
       {!isLoading && data?.tenants.length === 0 && !after && (
         <span className="text-ui-fg-subtle text-xs">
-          {status ? 'None here.' : 'No business in this environment yet: add the first one above.'}
+          {status ? 'None here.' : 'No tenant in this environment yet: add the first one above.'}
         </span>
       )}
       {data?.tenants.map(tenant => (

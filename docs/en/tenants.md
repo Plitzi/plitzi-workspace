@@ -1,7 +1,7 @@
 # Tenants
 
-One space can serve many businesses: a booking product for salons, a shop builder for small stores, a portal each client
-of an agency opens at its own address. Each business — a **tenant** — runs the same pages, with its own name and look,
+One space can serve many tenants: a booking product for salons, a shop builder for small stores, a portal each client
+of an agency opens at its own address. Each of them — a **tenant** — runs the same pages, with its own name and look,
 its own address, its own people and its own data. Nothing is copied: a change to the space reaches every tenant at once,
 and no tenant's customisation can drift from the product. This page is how that works across the stack.
 
@@ -63,7 +63,7 @@ settings.tenants = {
 - **`signup`**: a signed-in account may create a tenant (`tenant.create`) and becomes its first owner — served at once
   (`true`) or `pending` until the space's own people take it (`'review'`, `tenant.setStatus`).
 
-**Each environment keeps its own tenants** — their people, roles, invitations and data: a business made in staging is
+**Each environment keeps its own tenants** — their people, roles, invitations and data: a tenant made in staging is
 never production's. A request reads the tenants of the environment it is served from (a tenant's own address, the one
 its tenancy `serves`); the builder and the stores take the environment beside the space (`TenantScope`).
 
@@ -95,25 +95,25 @@ page makes carries it back (`underTenantBase`, `plitzi-tenant-base` meta).
 - `required: true` makes an address that names no tenant the 404; without it, the space's own pages answer there (the
   product's landing, its sign-up).
 - **The tenant is never read from input**: not a query, a header or a body.
-- A space that serves businesses is **two sites at its addresses**: its own, and each business's. A page says which it
-  is of (its `tenant` attribute): `required`, a business's — served only under a tenant; `none`, the space's own —
+- A space that serves tenants is **two sites at its addresses**: its own, and each tenant's. A page says which it
+  is of (its `tenant` attribute): `required`, a tenant's — served only under a tenant; `none`, the space's own —
   served only at its own address; absent, both, as a sign-in is. A **page folder** may say it too, and then it says it
   of every page in it and in the folders inside it, whatever a page says itself (`pageAudienceOf`, `folderTenantOf`
   in `packages/sdk-shared/src/tenants/pageTenant.ts`); a folder with an empty slug only groups its pages.
 - The router sees only the pages of the site asked for (`getPaths(…, underTenant)` in
   `packages/sdk-shared/src/navigation/routes.ts`, the request's tenant deciding — its path, its sub-domain or its own
-  domain): the product's home and a business's are both `/`, and each address draws its own. At one address a page of
-  the site wins over one both share — a business's own sign-in over the shared one — and a page of the other site is
+  domain): the product's home and a tenant's are both `/`, and each address draws its own. At one address a page of
+  the site wins over one both share — a tenant's own sign-in over the shared one — and a page of the other site is
   no page at all: another answers, or the space's 404 page with status 404. The server's page match
-  (`matchRscPage`), the browser's prefetch, `/sitemap.xml` and `/llms.txt` read the same — a business's sitemap lists
+  (`matchRscPage`), the browser's prefetch, `/sitemap.xml` and `/llms.txt` read the same — a tenant's sitemap lists
   its site's pages, under its path.
-- Each site has its own **home** (`homeReplacedBy`, `packages/sdk-shared/src/navigation/home.ts`): making a business's
+- Each site has its own **home** (`homeReplacedBy`, `packages/sdk-shared/src/navigation/home.ts`): making a tenant's
   page the home leaves the product's where it is.
 - `serves` says what a tenant's own addresses serve (an environment and a revision): the platform's free sub-domain
-  serves the draft, which is not where a business's address goes.
+  serves the draft, which is not where a tenant's address goes.
 
 The resolved deployment carries `tenant: { id, slug, name, version, brand, addressedBy, basePath? }`. The page cache key
-holds the tenant's id and `version`, which changes with every change of the tenant: a business that changes its colour
+holds the tenant's id and `version`, which changes with every change of the tenant: a tenant that changes its colour
 is a new key, and the next visitor sees it with nothing invalidated.
 
 ## Branding
@@ -122,7 +122,7 @@ On a tenant's page:
 
 - **Bindings** read the `tenant` source: `{{ tenant.name }}`, `{{ tenant.slug }}`, `{{ tenant.brand.<field> }}` — every
   field of the contract, the tenant's value or the default — `{{ tenant.plan }}` and `{{ tenant.features }}`. `tenant.slug` is empty on the space's own pages, which is
-  how one page shows the product or the business (`visible: 'tenant.slug'` / `'!tenant.slug'`).
+  how one page shows the product or the tenant (`visible: 'tenant.slug'` / `'!tenant.slug'`).
 - **Tokens** are written into the page's head (`<style data-plitzi-tenant>`, `tenantCss`): a colour field with
   `token: 'brand'` is `--brand`, laid over the space's own variable of that name; a background picture is
   `--page-image: url("…")`, a choice of corners `--radius: 14px`.
@@ -166,7 +166,7 @@ it.
 | `tenant.planSync`     | —                                                   | a subscription read again at the provider: the tenant's own on its page, the one a provider's `event` names elsewhere |
 
 Every task but `tenant.setStatus` and `tenant.setPlan` acts on the request's tenant; none takes a tenant's id, and those
-two — the space's people's, never a tenant's own: a business does not take itself nor choose its plan — name one by its
+two — the space's people's, never a tenant's own: a tenant does not take itself nor choose its plan — name one by its
 slug (`packages/sdk-actions/src/engine/tasks/tenant.ts`).
 They are offered where the deployment keeps tenants (`lookups.tenants`, an `ActionTenantStore`).
 
@@ -174,7 +174,7 @@ They are offered where the deployment keeps tenants (`lookups.tenants`, an `Acti
 
 A tenant subscribes to a priced plan on its own page, and the space's `billing` account is charged — the subscription
 is the space's customer's, in its account; Plitzi takes no part. `tenant.planCheckout` makes the checkout and answers
-where to send the business; back on `returnTo`, `tenant.planConfirm` hands the provider the query its return address
+where to send the tenant; back on `returnTo`, `tenant.planConfirm` hands the provider the query its return address
 carried (`{{ navigation.queryParams|json_encode }}`) and puts the tenant on the plan once the provider says it is paid.
 
 What a request carries only says which payment to look at. Who the subscription is for — the space, the environment,
@@ -227,24 +227,24 @@ process writes it; a deployment with several keeps its tenants in its database b
 A project served by the CLI serves the tenants its space declares by path (`/acme`) and on `acme.localhost`, kept in
 `state/tenants.json`; `PLITZI_SEALING_KEY` (32 bytes, base64) seals their personal fields.
 
-## Trying a business in the builder
+## Trying a tenant in the builder
 
-The Pages panel lists the two sites one under the other — **Your space**, then **Businesses**, then **Shared by
+The Pages panel lists the two sites one under the other — **Your space**, then **Tenants**, then **Shared by
 both** — each with its own pages, folders and layouts; a folder's tree is listed whole where its top folder is, and
 what is of another site than where it is listed says so. A section's **+** makes a page, a folder or a layout for its
 site; a page, a layout or a folder dragged onto a folder or a section moves there (`useMovePages`), and one left in a
 layout of the other site is said at once. **Find a page** narrows every section to what a name or an address holds.
 The map of pages draws each site as a frame around what is of it (`TreeCanvas`' `groups`), and a page or folder dropped
 anywhere in one becomes of that site. A page's, a layout's and a folder's settings call it its **Site**: *Your space*,
-*Businesses*, or *Shared by both*. Opening
-a business's page tries the canvas as one of the draft's businesses (the last picked, else the first —
+*Tenants*, or *Shared by both*. Opening
+a tenant's page tries the canvas as one of the draft's tenants (the last picked, else the first —
 `TenantFollowsPage`); opening one of the space's own, as none. Previewed, an address draws the page of the site tried,
 as the server does; edited, every page opens by its id.
 
 A **layout** is of a site too (its `tenant`, or its folder's): a page renders only in a layout of its own site or of both,
 and a page both share only in one both share (`page-layout-other-site`); the builder offers a page only those.
 
-The builder's Variables → URL lists the draft's businesses (`TenantPicker`): the one picked is the canvas's
+The builder's Variables → URL lists the draft's tenants (`TenantPicker`): the one picked is the canvas's
 `server.tenant` (`TenantPreview`, its brand filled with the contract's defaults), so every binding, the head and the
 `tenant` source read it, and its tokens are written over the space's in the canvas's document
 (`TenantPreviewStyle`, the server's `tenantCss`). It is kept in the URL being tried (`urlTest.tenant`), so a scenario
@@ -252,11 +252,11 @@ remembers it, and it is never published.
 
 What a page asks its server for — a render action, `/_action`, `/fn` — is answered for the space's own address: a run's
 tenant is the one its request's address named, never one a request carries, the builder's included. To see a
-business's server data, open its address.
+tenant's server data, open its address.
 
 ## Left open, on purpose
 
-- **Metering per tenant.** Server work is metered per space; a run already carries its tenant, so a business that
+- **Metering per tenant.** Server work is metered per space; a run already carries its tenant, so a tenant that
   spends most of a space's allowance can be told apart once a product needs it.
 - **A customer database's health on the space's panel.** Its reads are bounded by a deadline and a store that does not
   answer is the space's 503, said in the log; the builder does not yet show its latency or its failures.

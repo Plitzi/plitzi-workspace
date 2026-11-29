@@ -22,7 +22,7 @@ import type {
 } from '@plitzi/sdk-shared/tenants';
 
 /**
- * What a space serving many businesses does with them: a business signs itself up, brands itself,
+ * What a space serving many tenants does with them: a tenant signs itself up, brands itself,
  * brings its people and its domain. Every task acts on the tenant the request resolved to — none takes a tenant's id,
  * since what a request carries is never who it is for — and asks for the permission it needs, held through a role in
  * that tenant or across the space. Where the tenants are kept is the deployment's (`lookups.tenants`).
@@ -116,7 +116,7 @@ export const viewOf = (contract: TenantsContract, record: ActionTenantRecord, ma
   };
 };
 
-/** A subscription as its business's people read it: where it stands, never the provider's ids. */
+/** A subscription as its tenant's people read it: where it stands, never the provider's ids. */
 const billingViewOf = ({ provider, plan, status, renewsAt, endsAt }: TenantBilling): TenantBillingView => ({
   provider,
   plan,
@@ -133,7 +133,7 @@ const create: ActionTask<{ slug: string; name: string; role: string }> = {
   action: 'create',
   title: 'Create Tenant',
   description:
-    "A business signs itself up: creates the tenant and gives the caller `role` in it (`owner` unless said). Needs `settings.tenants.signup` — served at once when it is true, `pending` until the space's people take it when it is 'review'; answers the `tenant`.",
+    "A tenant signs itself up: creates the tenant and gives the caller `role` in it (`owner` unless said). Needs `settings.tenants.signup` — served at once when it is true, `pending` until the space's people take it when it is 'review'; answers the `tenant`.",
   params: {
     slug: { type: 'text', canBind: true, defaultValue: '', label: 'Address (slug)' },
     name: { type: 'text', canBind: true, defaultValue: '', label: 'Name' },
@@ -148,7 +148,7 @@ const create: ActionTask<{ slug: string; name: string; role: string }> = {
     const contract = await contractOf(tenants);
     if (contract.signup !== true && contract.signup !== 'review') {
       throw new Error(
-        "This space does not let a business sign itself up: `settings.tenants.signup` is neither true nor 'review'"
+        "This space does not let a tenant sign itself up: `settings.tenants.signup` is neither true nor 'review'"
       );
     }
 
@@ -434,7 +434,7 @@ const setPlan: ActionTask<{ slug: string; plan: string }> = {
   action: 'setPlan',
   title: 'Set Tenant Plan',
   description:
-    "Puts a tenant, named by its `slug`, on one of `settings.tenants.plans` — empty, its default — from the space's own pages, for a role across the space holding `tenantManage`: what a business may have is never its own to give itself. Answers the `tenant`.",
+    "Puts a tenant, named by its `slug`, on one of `settings.tenants.plans` — empty, its default — from the space's own pages, for a role across the space holding `tenantManage`: what a tenant may have is never its own to give itself. Answers the `tenant`.",
   params: {
     slug: { type: 'text', canBind: true, defaultValue: '', label: 'The tenant (its slug)' },
     plan: { type: 'text', canBind: true, defaultValue: '', label: 'Plan (empty: the default)' }
@@ -498,9 +498,9 @@ const setSecrets: ActionTask<{ secrets: unknown }> = {
     const change: Record<string, string | null> = {};
     for (const [key, value] of Object.entries(objectOf(secrets, 'secrets'))) {
       if (!Object.hasOwn(declared, key)) {
-        problems.push(`"${key}" is not a secret this site keeps for a business.`);
+        problems.push(`"${key}" is not a secret this site keeps for a tenant.`);
       } else if (!featureIncluded(declared[key], features)) {
-        problems.push(`${declared[key].label} is not in this business's plan.`);
+        problems.push(`${declared[key].label} is not in this tenant's plan.`);
       } else if (value === null || (typeof value === 'string' && value.trim() === '')) {
         change[key] = null;
       } else if (typeof value !== 'string' || value.trim().length > SECRET_LENGTH) {

@@ -92,8 +92,8 @@ const AppDirectory = () => {
   );
 
   /**
-   * A space serving businesses is two sites at its addresses, and the panel lists them one under the other: the space's
-   * own pages first, as any space's, then a business's, then what both share — each with its folders and layouts, a
+   * A space serving tenants is two sites at its addresses, and the panel lists them one under the other: the space's
+   * own pages first, as any space's, then a tenant's, then what both share — each with its folders and layouts, a
    * folder's tree whole where its top folder is.
    */
   const sections = useMemo(() => {
@@ -151,8 +151,8 @@ const AppDirectory = () => {
                 void (kind === 'page' ? addPage(madeIn) : kind === 'folder' ? addFolder(madeIn) : addLayout(madeIn));
               }}
               hint={section.says}
-              // The business its pages are drawn as on the canvas, where they are listed.
-              {...(section.id === 'businesses' ? { prepend: <TenantPicker compact /> } : {})}
+              // The tenant its pages are drawn as on the canvas, where they are listed.
+              {...(section.id === 'tenants' ? { prepend: <TenantPicker compact /> } : {})}
             />
           </div>
         ))

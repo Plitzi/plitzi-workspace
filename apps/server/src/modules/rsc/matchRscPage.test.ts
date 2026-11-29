@@ -48,7 +48,7 @@ describe('matchRscPage', () => {
     });
   });
 
-  it("names a business's page under a business, and the product's at the space's own address, both at `/`", () => {
+  it("names a tenant's page under a tenant, and the product's at the space's own address, both at `/`", () => {
     const space = {
       pages: ['product', 'salon'],
       pageFolders: [],

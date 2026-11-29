@@ -41,7 +41,7 @@ export interface AIPageSummary {
   layoutSlot?: string;
   elementCount: number;
   /**
-   * Whom the page is served to, in a space that serves businesses: "required" a business's site, "none" the space's own —
+   * Whom the page is served to, in a space that serves tenants: "required" a tenant's site, "none" the space's own —
    * its folder's word when its folder says one. Absent, both. Two pages may share a slug when they are for different
    * sites: each address draws its own.
    */
@@ -124,7 +124,7 @@ export interface AIPageSkeleton {
   enabled: boolean;
   /** How the document moves while the page is on it (`upsertPage`'s `documentScroll`). Absent, it scrolls as any page. */
   documentScroll?: DocumentScroll;
-  /** Where the page is served in a space that serves businesses — its folder's word, else `upsertPage`'s `tenant`. Absent, at both. */
+  /** Where the page is served in a space that serves tenants — its folder's word, else `upsertPage`'s `tenant`. Absent, at both. */
   tenant?: PageTenant;
   /** Route params bound by the slug (e.g. ":spaceId" → ["spaceId"]). Valid as {{name}} references on this page,
    *  alongside the space-level plitzi://schema-variables. */

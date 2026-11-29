@@ -82,7 +82,7 @@ export type FunctionJobTarget = {
 };
 
 /**
- * The tenant a run is for, in a space that serves many businesses: what its stores, its realtime topics and
+ * The tenant a run is for, in a space that serves many tenants: what its stores, its realtime topics and
  * its jobs are kept under — named by where the request that started it arrived, never by anything it carried.
  */
 export type RunTenant = { id: string; slug: string };

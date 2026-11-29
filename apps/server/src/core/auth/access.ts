@@ -2,7 +2,7 @@ import type { SSRPageAdapters, SSRRequest } from '@plitzi/sdk-kernel/types';
 import type { SSRUser } from '@plitzi/sdk-shared';
 
 /**
- * What a person may do on this deployment beyond their account's own roles — the roles they hold in the business whose
+ * What a person may do on this deployment beyond their account's own roles — the roles they hold in the tenant whose
  * page asked (a tenant's people), or any the deployment keeps apart from its accounts. Asked for every
  * signed-in request, after the session is read; what it answers is who the page, the actions and the functions see.
  */

@@ -16,17 +16,17 @@ const page = (attributes: Record<string, unknown>): Element => ({
   definition: { type: 'page', label: 'Page', rootId: 'manage', items: [], styleSelectors: { base: '' } }
 });
 
-const drawn = (element: Element, siteMark?: 'space' | 'businesses' | 'shared') =>
+const drawn = (element: Element, siteMark?: 'space' | 'tenants' | 'shared') =>
   render(
     <MemoryRouter>
       <DirectoryItem element={element} siteMark={siteMark} />
     </MemoryRouter>
   );
 
-describe('a page in the Pages panel of a space that serves businesses', () => {
+describe('a page in the Pages panel of a space that serves tenants', () => {
   it('says its site where it is listed apart from it', () => {
-    drawn(page({ tenant: 'required' }), 'businesses');
-    expect(screen.getByRole('img', { name: /A business's: served only under a business's address/ })).toBeTruthy();
+    drawn(page({ tenant: 'required' }), 'tenants');
+    expect(screen.getByRole('img', { name: /A tenant's: served only under a tenant's address/ })).toBeTruthy();
   });
 
   it('says nothing more where its section already says its site', () => {

@@ -40,7 +40,7 @@ const messageOf = (error: string | Error | undefined, fallback: string): string 
   (error instanceof Error ? error.message : error) || fallback;
 
 /**
- * How the space serves its businesses: how a request names one, whether a request that names none is served, and which
+ * How the space serves its tenants: how a request names one, whether a request that names none is served, and which
  * version their addresses serve. Kept by the platform beside the space's domains, never in the document: it is read
  * before the document is.
  */
@@ -75,8 +75,8 @@ const TenancyForm = ({ tenancy, onSaved }: TenancyFormProps) => {
       setSaid({
         tone: 'success',
         text: enabled
-          ? 'Saved: its businesses are served this way from the next request.'
-          : 'This space serves no businesses now. They are kept, and served again when you turn this on.'
+          ? 'Saved: its tenants are served this way from the next request.'
+          : 'This space serves no tenants now. They are kept, and served again when you turn this on.'
       });
       onSaved(response.result);
     },
@@ -122,7 +122,7 @@ const TenancyForm = ({ tenancy, onSaved }: TenancyFormProps) => {
         type="checkbox"
         checked={required}
         onChange={handleRequired}
-        label=" Only businesses: an address that names none is the 404, not this space's own pages"
+        label=" Only tenants: an address that names none is the 404, not this space's own pages"
       />
       <div className="flex flex-wrap items-end gap-2">
         <Select
@@ -151,7 +151,7 @@ const TenancyForm = ({ tenancy, onSaved }: TenancyFormProps) => {
         )}
       </div>
       <StoreChoice
-        what="businesses"
+        what="tenants"
         kept={{ store: tenancy.store, credential: tenancy.credential }}
         value={where}
         onChange={setWhere}

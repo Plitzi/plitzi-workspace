@@ -44,8 +44,8 @@ describe('PAGE_SPEC_FIELDS', () => {
 describe('a page’s tenant', () => {
   const write = (tenant: PageSpec['tenant'], tenants = true) =>
     authorSpace({
-      name: 'Businesses',
-      permanentUrl: 'businesses',
+      name: 'Tenants',
+      permanentUrl: 'tenants',
       ...(tenants ? { settings: { tenants: { brand: {} } } } : {}),
       pages: [
         { id: 'home', name: 'Home', slug: '', body: [] },
@@ -60,14 +60,14 @@ describe('a page’s tenant', () => {
     expect(specFromSpace({ schema, style }).spec.pages.find(page => page.id === 'manage')?.tenant).toBe('required');
   });
 
-  it('is refused in a space that serves no businesses, and in any word but its two', () => {
-    expect(() => write('none', false)).toThrow(/serves no businesses/);
+  it('is refused in a space that serves no tenants, and in any word but its two', () => {
+    expect(() => write('none', false)).toThrow(/serves no tenants/);
     // A word from outside the type, as a hand-written document or an agent's patch could carry.
-    expect(() => write('always' as PageSpec['tenant'])).toThrow(/'required' \(only under a business\)/);
+    expect(() => write('always' as PageSpec['tenant'])).toThrow(/'required' \(only under a tenant\)/);
   });
 });
 
-describe('the sites of a space that serves businesses', () => {
+describe('the sites of a space that serves tenants', () => {
   const sites = (extra: Partial<SpaceSpec> = {}) =>
     authorSpace({
       name: 'Sites',

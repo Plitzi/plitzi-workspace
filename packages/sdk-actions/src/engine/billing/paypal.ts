@@ -7,7 +7,7 @@ import { OWNER_KEYS } from './owner';
 import type { BillingGateway, PlanCheckout, SeenSubscription, SubscriptionOwner } from './types';
 import type { TenantBillingStatus } from '@plitzi/sdk-shared/tenants';
 
-/** The parameter PayPal adds to the return address: the subscription the business approved. */
+/** The parameter PayPal adds to the return address: the subscription the tenant approved. */
 export const PAYPAL_RETURN_PARAM = 'subscription_id';
 
 /** How many pages of the space's plans are read looking for one at a price: 20 each. */
@@ -243,7 +243,7 @@ export const paypalGateway = (
       const answer = await ask(fetcher, `${api}/v1/billing/subscriptions/${encodeURIComponent(id)}/cancel`, {
         method: 'POST',
         headers: await headers(),
-        body: JSON.stringify({ reason: 'Cancelled by the business' })
+        body: JSON.stringify({ reason: 'Cancelled by the tenant' })
       });
       if (!answer.ok) {
         throw refusalOf('PayPal', `to cancel the subscription ${id}`, answer);

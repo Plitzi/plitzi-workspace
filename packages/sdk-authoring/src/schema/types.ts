@@ -255,8 +255,8 @@ export interface PageFolderSpec {
   /** The folder this one sits inside, by id. */
   parent?: string;
   /**
-   * Whom its pages are served to, in a space that serves businesses (`settings.tenants`): `'required'`, a business's
-   * site — under every business's address; `'none'`, the space's own. Said here, it is said of every page in it and in
+   * Whom its pages are served to, in a space that serves tenants (`settings.tenants`): `'required'`, a tenant's
+   * site — under every tenant's address; `'none'`, the space's own. Said here, it is said of every page in it and in
    * the folders inside it; left out, its pages say it themselves. A folder with no `slug` only groups its pages.
    */
   tenant?: PageTenant;
@@ -350,8 +350,8 @@ export interface PageSpec {
    */
   whenRefused?: 'refusal' | 'notFound';
   /**
-   * Where this page is served, in a space that serves businesses (`settings.tenants`): `'required'`, only under a
-   * business's address — what a business works in (its dashboard); `'none'`, only at the space's own address — what
+   * Where this page is served, in a space that serves tenants (`settings.tenants`): `'required'`, only under a
+   * tenant's address — what a tenant works in (its dashboard); `'none'`, only at the space's own address — what
    * the product says of itself (its sign-up, its own people's back-office). Left out, at both: a page that reads
    * `tenant.*` and says something for each. Asked for where it is not served, it answers the space's 404.
    */
@@ -422,8 +422,8 @@ export interface LayoutSpec {
   /** The page folder the builder files it under. It does not route anything: a layout has no URL of its own. */
   folder?: string;
   /**
-   * Which site of a space that serves businesses it is the shell of: `'none'` the space's own, `'required'` a
-   * business's — its folder's word when its folder says one. Left out, both: what a page both sites share renders in.
+   * Which site of a space that serves tenants it is the shell of: `'none'` the space's own, `'required'` a
+   * tenant's — its folder's word when its folder says one. Left out, both: what a page both sites share renders in.
    * A page of one site renders only in a layout of that site or of both (`page-layout-other-site`).
    */
   tenant?: PageTenant;

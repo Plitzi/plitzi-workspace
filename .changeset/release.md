@@ -40,51 +40,51 @@ renewal, a save — waited there. Now one that closes by itself, said while the 
 for what is left of its time, and not at all once that has passed; one on screen whose time ran out is closed on
 return. Every toast of the builder and of a space's pages, whoever says it.
 
-## Tenants: one space, many businesses
+## Tenants: one space, many tenants
 
-- **A space serves many businesses** — each on the same pages with its own name and look, its own address (its domain,
+- **A space serves many tenants** — each on the same pages with its own name and look, its own address (its domain,
   `acme--<space>.plitzi.app`, `/acme`), its own people and its own data. What each may change is the space's contract,
   `settings.tenants` (brand fields with tokens, head and personal data; roles; sign-up), checked by authoring, the
-  builder and the MCP's `patchSettings`. Which businesses exist is the deployment's: Settings → Tenants, or a
+  builder and the MCP's `patchSettings`. Which tenants exist is the deployment's: Settings → Tenants, or a
   `TenantDirectory`. Docs: `docs/en/tenants.md`; the authoring skill's `tenants.md`.
 - **Pages read `tenant`** (`{{ tenant.brand.<field> }}`, `tenant.slug`), get its tokens in the head, its title and icon;
-  the page cache keeps each tenant's pages apart. A suspended business, and one that never was, is the 404.
-- **`tenant.create`, `tenant.get`, `tenant.list`, `tenant.setBrand`, `tenant.invite`, `tenant.addDomain`**: a business
+  the page cache keeps each tenant's pages apart. A suspended tenant, and one that never was, is the 404.
+- **`tenant.create`, `tenant.get`, `tenant.list`, `tenant.setBrand`, `tenant.invite`, `tenant.addDomain`**: a tenant
   signs itself up, brands itself, brings its people and its domain — each task on the request's tenant, asking for
   `tenantManage` or `tenantBrand`. A run keeps a tenant's `kv`, lists, topics and jobs apart from every other's; the
   linter says when a `db.query` binds no tenant.
 - **A space's own accounts**: its people sign up and in with accounts of the site's own, a realm apart from Plitzi's,
   their data sealed (`@plitzi/sdk-kernel/sealing`); `signupRefused` closes a sign-up with a 403 that says why.
-- **Each environment keeps its own businesses and data**: a space's tenants, its own accounts, their roles and every
-  run's `kv` and lists are the environment's — a business made in staging is never production's. The tenant stores
+- **Each environment keeps its own tenants and data**: a space's tenants, its own accounts, their roles and every
+  run's `kv` and lists are the environment's — a tenant made in staging is never production's. The tenant stores
   take a `TenantScope` (`{ spaceId, environment }`), `TenantDirectory.find` and `spaceAccounts.authOf` the
   environment; production's keys are the space's unqualified ones, as they were.
-- **A business that signs itself up may wait to be taken**: `settings.tenants.signup: 'review'` creates it `pending`,
+- **A tenant that signs itself up may wait to be taken**: `settings.tenants.signup: 'review'` creates it `pending`,
   and `tenant.setStatus` — the space's own people's, on its own pages — takes, turns down or stops one by its slug;
   `tenant.list` filters by `status`. Only an `active` tenant is served.
-- **The space's own database**: Settings → Tenants and Accounts pick where a space keeps its businesses and its
+- **The space's own database**: Settings → Tenants and Accounts pick where a space keeps its tenants and its
   accounts — Plitzi, or a MySQL or MariaDB database of its own, named by one of its database credentials (which the
   credentials list now says, `database`); choosing another moves them, as they are. Who may delete a space may export
   its data key there (`SpaceExportDataKey`), to read its people's data without Plitzi.
 - **Self-hosted**: `createFileTenants` (`@plitzi/sdk-server/spaces`) keeps tenants in a file, `createServer({ access })`
-  gives a tenant's people their roles; `plitzi serve` serves a project's businesses by path and on `acme.localhost`
+  gives a tenant's people their roles; `plitzi serve` serves a project's tenants by path and on `acme.localhost`
   (`state/tenants.json`, `PLITZI_SEALING_KEY`).
 - **A space served under a path finds its pages**: the route table no longer carries the router's base path, which
-  made a business's home its router's 404 (`getPaths` takes no base path). Every address its pages make keeps the
+  made a tenant's home its router's 404 (`getPaths` takes no base path). Every address its pages make keeps the
   path: a link's `href`, a redirect to the sign-in and the `redirect` it carries back (`navigation.location.href`),
   and the page a client-side visit asks the server for.
-- **A business's people are told what they hold there**: signing in, renewing and `/auth/session` answer with the
+- **A tenant's people are told what they hold there**: signing in, renewing and `/auth/session` answer with the
   roles `access` gives the person on the page asking (`createServer({ access })`, `spaceAccounts.access`), and the
-  SDK asks them under the business's path and keeps the session it learnt per business — told from the account
+  SDK asks them under the tenant's path and keeps the session it learnt per tenant — told from the account
   alone, an owner's page hid itself as it hydrated. The space a page fetches after it (`/_plitzi/space/…`, its parts)
-  is asked under the business's path too: it is split for the visitor, and what they may see is that business's.
-- **The builder keeps each environment's businesses apart**: Settings → Tenants lists the businesses of one
+  is asked under the tenant's path too: it is split for the visitor, and what they may see is that tenant's.
+- **The builder keeps each environment's tenants apart**: Settings → Tenants lists the tenants of one
   environment at a time, the draft's by default, and those waiting to be taken among them (Take it, Turn down,
-  Suspend, Serve again). How a business comes in is one choice — only you add them, they sign up and wait, or they
-  sign up and are served at once (`signup: 'review'`). What each business brands moved to Variables, a Business tab of
-  its own. Roles — a space's visitors' and a business's people's — are a card each, a line per permission with what it
+  Suspend, Serve again). How a tenant comes in is one choice — only you add them, they sign up and wait, or they
+  sign up and are served at once (`signup: 'review'`). What each tenant brands moved to Variables, a Tenant tab of
+  its own. Roles — a space's visitors' and a tenant's people's — are a card each, a line per permission with what it
   opens, offered from what the pages ask for, and the editor says when a page asks for a permission no role gives.
-- **The builder tries a page as one business**: Variables → URL picks one of the draft's businesses, and the canvas
+- **The builder tries a page as one tenant**: Variables → URL picks one of the draft's tenants, and the canvas
   reads it as `tenant.*` and wears its tokens over the space's, as a page at its address does; a scenario remembers
   it. What a page asks its server for stays the space's own address's: a run's tenant is only ever the one its
   address named.
@@ -92,16 +92,16 @@ return. Every toast of the builder and of a space's pages, whoever says it.
   `action.lookups.tenants`, and `ActionLookupsConfig` did not declare it, so a server given its tenants — Plitzi's and
   `plitzi serve`'s — offered none of the tasks: a product's sign-up (`tenant.create`) and its people's review
   (`tenant.list`, `tenant.setStatus`) answered "No server task is registered". Carried through now, and declared.
-- **A page says which audience it is for**: in a space that serves businesses, a page's `tenant` is `'required'`
-  (served only under a business — its dashboard) or `'none'` (only at the space's own address — its sign-up, its
+- **A page says which audience it is for**: in a space that serves tenants, a page's `tenant` is `'required'`
+  (served only under a tenant — its dashboard) or `'none'` (only at the space's own address — its sign-up, its
   back-office); left out, at both. Asked for at the other it answers the space's 404 page with status 404, as a page
-  switched off by a flag does. Written with `page({ tenant })`, `upsertPage`'s `tenant`, or the page's Businesses
+  switched off by a flag does. Written with `page({ tenant })`, `upsertPage`'s `tenant`, or the page's Site setting
   settings; refused in a space with no `settings.tenants`; marked in the builder's Pages panel.
 - **The builder opens every page again**: inside the dashboard, whose router mounts no base path, the canvas matched
   its own address (`/spaces/<space>/update/<page>`) against routes that no longer carried it, and every page opened
   as the space's 404. It now reads the router's location, within where it is mounted.
-- **A render is shared within its business only**: renders of the same page asked at once share one run, and that run
-  was shared across a space's tenants — two businesses opened together were both drawn with one's data.
+- **A render is shared within its tenant only**: renders of the same page asked at once share one run, and that run
+  was shared across a space's tenants — two tenants opened together were both drawn with one's data.
 - **A flag set from the builder** declared a GraphQL type the server never had, and was refused; every builder document
   is now checked against the server's schema.
 
@@ -127,42 +127,42 @@ session.
 
 Upgrading: a page that tells these refusals apart reads `403` with that `code` for them now.
 
-## A space sells its businesses plans, offers them choices, and keeps their keys
+## A space sells its tenants plans, offers them choices, and keeps their keys
 
-A space serving many businesses (`settings.tenants`) gains three things, each general to any product on Plitzi:
+A space serving many tenants (`settings.tenants`) gains three things, each general to any product on Plitzi:
 
 - **`plans`**: what it sells its tenants — `{ free: { label: 'Free', features: [], default: true }, standard: { label:
-  'Standard', features: ['payments'] } }`. A brand field or a secret marked `feature: 'payments'` reads its default, and
+'Standard', features: ['payments'] } }`. A brand field or a secret marked `feature: 'payments'` reads its default, and
   is refused when saved, on a plan without it; pages read `{{ tenant.plan }}` and `{{ tenant.features }}`. The space's
-  people move a tenant with `tenant.setPlan { slug, plan }`, or from the builder's Businesses.
+  people move a tenant with `tenant.setPlan { slug, plan }`, or from the builder's Tenants.
 - **`choice` brand fields**: two or more `options: [{ value, label, css? }]` — with a `token`, the chosen option's `css`
   is the token's value (corners, density, how a background is drawn). An `image` field may drive a token too, as a CSS
   `url()`.
 - **`secrets`**: a tenant's own keys (its payment account's), sealed, never answered back, saved with
   `tenant.setSecrets` and read only by a step that names the tenant as its credential — `http.request { credential:
-  'tenant' }`, `{{ credential.stripeKey }}` — those its plan includes.
+'tenant' }`, `{{ credential.stripeKey }}` — those its plan includes.
 
-The builder edits all three in Settings → Tenants and Variables → Business, shows each business's plan, and previews a
-business on its own plan.
+The builder edits all three in Settings → Tenants and Variables → Tenant, shows each tenant's plan, and previews a
+tenant on its own plan.
 
 Upgrading: a deployment's tenant store (`ActionTenantStore`) implements `setPlan`, `setSecrets` and `secrets`, and
 keeps a tenant's `plan` and `secrets` (`ActionTenantRecord`); a `TenantRecord` its directory answers may carry `plan`.
 
-## A business pays for its plan itself — through the space's Stripe, PayPal or Paddle
+## A tenant pays for its plan itself — through the space's Stripe, PayPal or Paddle
 
 A plan may have a price — `price: { amount: 12, currency: 'EUR', interval: 'month' }` — and the space names its payment
-account: `settings.tenants.billing: { provider: 'stripe' | 'paypal' | 'paddle', credential: '<its account>' }`. A business
+account: `settings.tenants.billing: { provider: 'stripe' | 'paypal' | 'paddle', credential: '<its account>' }`. A tenant
 subscribes on its own page, and is on the plan only once the provider says it paid:
 
 - **`tenant.planCheckout { plan, returnTo }`** makes the checkout at the provider and answers its `url`; **`tenant.planConfirm
-  { query }`**, back on the page, hands the provider what its return address carried — paid, this business's, this
+{ query }`**, back on the page, hands the provider what its return address carried — paid, this tenant's, this
   space's and environment's, read off the provider with the space's key — and puts it on the plan; a plan it left stops
   being charged. **`tenant.planCancel`** stops it when what was paid for runs out; **`tenant.planSync { event }`** keeps
   what a provider's notification says, asking the provider rather than believing the body.
 - **Payment credentials**: Stripe (its secret key), PayPal (an app's client ID and secret, live or sandbox) and Paddle
   (a Billing API key) are kinds of their own in Settings → Credentials, which an action's steps may name.
 - **The builder** sets each plan's price and the account it is billed through (Settings → Tenants → Plans and secrets),
-  and says of each business whether it pays and until when.
+  and says of each tenant whether it pays and until when.
 - **`tenant.plan` and `tenant.features`** are declared fields of a page's `tenant` source: the linter no longer refuses
   a page that reads them.
 
@@ -170,32 +170,32 @@ Upgrading: a deployment's tenant store keeps a tenant's subscription (`ActionTen
 its plan at once (`ActionTenantStore.setSubscription`); `createFileTenants` does. A deployment's credential reader hands
 an action the new payment kinds where it should reach them.
 
-## A space that serves businesses is two sites — and the builder shows them apart
+## A space that serves tenants is two sites — and the builder shows them apart
 
-A space that serves businesses is two sites at its addresses: its own (the product's landing, sign-up, back-office)
-and each business's (its front page, its dashboard). Each page is of one — `tenant: 'none'` or `'required'` — or of both
+A space that serves tenants is two sites at its addresses: its own (the product's landing, sign-up, back-office)
+and each tenant's (its front page, its dashboard). Each page is of one — `tenant: 'none'` or `'required'` — or of both
 when it says nothing, as a sign-in is. Until now a page of the other site was matched and then turned into the 404, so
-two pages could not share an address, and a product's home and a business's home were one page drawing both on
+two pages could not share an address, and a product's home and a tenant's home were one page drawing both on
 `tenant.slug`.
 
-- **The router sees only the site asked for** (`getPaths(…, underTenant)`): the product's home and a business's are
+- **The router sees only the site asked for** (`getPaths(…, underTenant)`): the product's home and a tenant's are
   both `/`, and the request's tenant — its path, its sub-domain or its own domain — picks. A page of the site wins over a
   shared one at the same address. The server's page match, the browser's prefetch, `/sitemap.xml` and `/llms.txt` read
-  the same: a business's sitemap lists its site's pages, under its path (it listed every page, the product's too).
+  the same: a tenant's sitemap lists its site's pages, under its path (it listed every page, the product's too).
 - **A page folder says whom its pages are served to** (`PageFolder.tenant`, `PageFolderSpec.tenant`, `upsertFolder
-  { tenant }`), for every page in it and in the folders inside it (`pageAudienceOf`, `folderTenantOf`); a folder with an
+{ tenant }`), for every page in it and in the folders inside it (`pageAudienceOf`, `folderTenantOf`); a folder with an
   empty slug only groups its pages.
-- **Each site has its home**: making a business's page the home leaves the product's (`homeReplacedBy`); authoring gives
+- **Each site has its home**: making a tenant's page the home leaves the product's (`homeReplacedBy`); authoring gives
   each site's page at `''` its home.
 - **Layouts are of a site too** (`tenant` on a layout, `LayoutSpec.tenant`, `upsertLayout { tenant }`): a page renders
   in a layout of its own site or of both, and a page both share only in one both share (`page-layout-other-site`).
-- **The builder's Pages panel** lists the sites one under the other — *Your space*, *Businesses*, *Shared by both* — each
+- **The builder's Pages panel** lists the sites one under the other — _Your space_, _Tenants_, _Shared by both_ — each
   a heading with its count over its pages, folders and layouts, and a "+" that makes a page, a folder or a layout for
   it; what is listed apart from its site says it. **Find a page** narrows it to a name or an address; a page, layout or
   folder is dragged onto a folder or a section to move it; the page open is marked by its row, and its actions show
   under the pointer. The map of pages draws each site in a frame of its own, and dropping anything in one moves it
-  there; its 404 page is marked as the panel marks it. The settings call it a page's **Site**, in the same words. Opening a business's
-  page tries the canvas as one of the draft's businesses; a page's settings, and a layout's, say when a folder decides
+  there; its 404 page is marked as the panel marks it. The settings call it a page's **Site**, in the same words. Opening a tenant's
+  page tries the canvas as one of the draft's tenants; a page's settings, and a layout's, say when a folder decides
   its site, and offer only the layouts of its site. Addresses on the map no longer show a slash twice.
 - `page-route-taken` holds two pages at one address only within one site.
 

@@ -17,13 +17,13 @@ import type { RolloutBuckets } from '../flags/rollout';
 /** Where a site's badge leads: who made it, and where to report one that abuses its address — the deployment's own. */
 /**
  * The address the builder tries a page on (`urlTest`): its route and query params, its host, and — in a space that
- * serves businesses — the business it is drawn for, as one of its addresses would name it.
+ * serves tenants — the tenant it is drawn for, as one of its addresses would name it.
  */
 export type UrlTest = {
   routeParams: RouteParams;
   queryParams: QueryParams;
   hostname: string;
-  /** A business of the draft's, its brand as stored: the canvas reads it as `tenant.*`, its tokens over the space's. */
+  /** A tenant of the draft's, its brand as stored: the canvas reads it as `tenant.*`, its tokens over the space's. */
   tenant?: { id: string; slug: string; name: string; brand: Record<string, unknown>; plan?: string | null };
 };
 
@@ -230,7 +230,7 @@ export type RenderSettings = {
   /**
    * This space is over its plan's quota, as the SERVER decided when it metered the render.
    *
-   * Not the visitor's business and not the page's either — it is a fact about the account behind the site, which is
+   * Not the visitor's tenant and not the page's either — it is a fact about the account behind the site, which is
    * why it rides the render surface rather than the schema: nothing an author writes can set it, and nothing in the
    * space's settings can turn it off.
    */

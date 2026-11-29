@@ -23,7 +23,7 @@ describe('schemaValidator', () => {
     const result = validateSchema(schema);
     expect(result.warnings.some(e => e.code === 'MULTIPLE_DEFAULT_PAGES')).toBe(true);
   });
-  it('takes one home for each site of a space that serves businesses — its own and its businesses’', () => {
+  it('takes one home for each site of a space that serves tenants — its own and its tenants’', () => {
     const schema: Schema = {
       ...EMPTY_SCHEMA.schema,
       flat: { product: createElement('product', 'page'), salon: createElement('salon', 'page') },

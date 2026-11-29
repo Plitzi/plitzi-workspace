@@ -11,13 +11,13 @@ type FieldBase = {
   label: string;
   description?: string;
   /**
-   * A person's data — sealed at rest, never in a log, a cache key or an analytics event. A business's public phone is
+   * A person's data — sealed at rest, never in a log, a cache key or an analytics event. A tenant's public phone is
    * not; its owner's private one is.
    */
   pii?: boolean;
   /**
    * The feature of `plans` that lets a tenant set it: on a plan without it, the field is its default and cannot be
-   * saved — a business that moves down keeps what it wrote, unread, until it moves up again.
+   * saved — a tenant that moves down keeps what it wrote, unread, until it moves up again.
    */
   feature?: string;
 };
@@ -73,8 +73,8 @@ export type TenantPlan = {
   features: string[];
   default?: boolean;
   /**
-   * What a business pays for it, through `billing`: on its own page it subscribes and is on the plan once the provider
-   * says it paid (`tenant.planCheckout`, `tenant.planConfirm`). None, and only the space's people put a business on it.
+   * What a tenant pays for it, through `billing`: on its own page it subscribes and is on the plan once the provider
+   * says it paid (`tenant.planCheckout`, `tenant.planConfirm`). None, and only the space's people put a tenant on it.
    */
   price?: TenantPlanPrice;
 };
@@ -105,7 +105,7 @@ export type TenantsBilling = { provider: BillingProvider; credential: string };
 export type TenantSecret = { label: string; description?: string; feature?: string };
 
 /**
- * What a space serving many businesses declares about them (`settings.tenants`): what each may brand, and the roles
+ * What a space serving many tenants declares about them (`settings.tenants`): what each may brand, and the roles
  * their people hold — in their own tenant, never across the space. Published and exported with the space.
  *
  * Which tenants exist, how a request names one, whether a request that names none is served, and where they are kept
@@ -117,11 +117,11 @@ export type TenantsContract = {
   plans?: Record<string, TenantPlan>;
   /** What each tenant may keep sealed for the space's actions, by key. */
   secrets?: Record<string, TenantSecret>;
-  /** Through what a business pays for a plan with a `price` — required by one; unused while none has a price. */
+  /** Through what a tenant pays for a plan with a `price` — required by one; unused while none has a price. */
   billing?: TenantsBilling;
   roles?: VisitorRoles;
   /**
-   * Any signed-in account may create a tenant and become its first `owner` — a business that signs itself up: served at
+   * Any signed-in account may create a tenant and become its first `owner` — a tenant that signs itself up: served at
    * once (`true`), or `pending` until a role across the space holding `tenantManage` takes it (`'review'`).
    */
   signup?: boolean | 'review';
@@ -344,7 +344,7 @@ export const checkTenantsContract = (
   if (value.signup !== undefined && typeof value.signup !== 'boolean' && value.signup !== 'review') {
     return {
       ok: false,
-      problem: `\`settings.tenants.signup\` is ${JSON.stringify(value.signup)}; it is true, false or 'review' (a new business waits to be taken).`
+      problem: `\`settings.tenants.signup\` is ${JSON.stringify(value.signup)}; it is true, false or 'review' (a new tenant waits to be taken).`
     };
   }
 
@@ -369,7 +369,7 @@ export const checkTenantsContract = (
       }
 
       if (!isRecord(plan) || typeof plan.label !== 'string' || plan.label.trim() === '') {
-        return { ok: false, problem: `${where} has no \`label\`: what a business reads it as, like "Standard".` };
+        return { ok: false, problem: `${where} has no \`label\`: what a tenant reads it as, like "Standard".` };
       }
 
       if (
@@ -403,7 +403,7 @@ export const checkTenantsContract = (
         if (plan.default === true) {
           return {
             ok: false,
-            problem: `${where} is the default and has a \`price\`: the plan a business starts on costs nothing — price another plan.`
+            problem: `${where} is the default and has a \`price\`: the plan a tenant starts on costs nothing — price another plan.`
           };
         }
 
@@ -416,7 +416,7 @@ export const checkTenantsContract = (
         ok: false,
         problem:
           defaults.length === 0
-            ? '`settings.tenants.plans` has no `default`: one plan is where a business starts — `default: true` on it.'
+            ? '`settings.tenants.plans` has no `default`: one plan is where a tenant starts — `default: true` on it.'
             : `\`settings.tenants.plans\` has ${defaults.join(' and ')} as the default; one is.`
       };
     }
@@ -446,7 +446,7 @@ export const checkTenantsContract = (
     if (!isRecord(value.secrets)) {
       return {
         ok: false,
-        problem: `\`settings.tenants.secrets\` is ${JSON.stringify(value.secrets)}. It names what a business keeps sealed: \`secrets: { stripeKey: { label: 'Stripe secret key' } }\`.`
+        problem: `\`settings.tenants.secrets\` is ${JSON.stringify(value.secrets)}. It names what a tenant keeps sealed: \`secrets: { stripeKey: { label: 'Stripe secret key' } }\`.`
       };
     }
 
@@ -468,7 +468,7 @@ export const checkTenantsContract = (
     }
   }
 
-  // A feature nothing sells would keep its field at its default for every business, for ever.
+  // A feature nothing sells would keep its field at its default for every tenant, for ever.
   const gated = [
     ...Object.entries(value.brand).map(([key, field]) => ({
       where: `brand.${key}`,

@@ -23,9 +23,9 @@ beforeEach(() => {
   localStorage.clear();
 });
 
-/** One product serving many businesses, each under its path on one host (`/lola`): who the visitor is there is that
- *  business's — the roles they hold in it — and the next one's under the same host is another answer. */
-describe('BasicAuthProvider on a page drawn for a business named by its path', () => {
+/** One product serving many tenants, each under its path on one host (`/lola`): who the visitor is there is that
+ *  tenant's — the roles they hold in it — and the next one's under the same host is another answer. */
+describe('BasicAuthProvider on a page drawn for a tenant named by its path', () => {
   const ownApi = { loginUrl: '/auth/login', userUrl: '/auth/session', logoutUrl: '/auth/logout' };
   const drawnUnder = (base: string) => {
     const meta = document.createElement('meta');
@@ -38,7 +38,7 @@ describe('BasicAuthProvider on a page drawn for a business named by its path', (
     };
   };
 
-  it('signs in under the business’s path, so it is told what it holds there', async () => {
+  it('signs in under the tenant’s path, so it is told what it holds there', async () => {
     const leave = drawnUnder('/lola');
     try {
       const provider = new BasicAuthProvider({ ...ownApi });
@@ -46,14 +46,14 @@ describe('BasicAuthProvider on a page drawn for a business named by its path', (
 
       await provider.login({ username: 'ada', password: 'pw' });
 
-      // Asked at `/auth/login`, the server answered for no business: an owner signed in holding nothing in theirs.
+      // Asked at `/auth/login`, the server answered for no tenant: an owner signed in holding nothing in theirs.
       expect(mockFetch.mock.calls[0]?.[0]).toBe('/lola/auth/login');
     } finally {
       leave();
     }
   });
 
-  it('keeps the session it learnt for that business only', async () => {
+  it('keeps the session it learnt for that tenant only', async () => {
     const leave = drawnUnder('/lola');
     try {
       const provider = new BasicAuthProvider({ ...ownApi });
@@ -61,14 +61,14 @@ describe('BasicAuthProvider on a page drawn for a business named by its path', (
       await provider.login({ username: 'ada', password: 'pw' });
 
       expect(localStorage.getItem('plitzi_auth_session/lola')).not.toBeNull();
-      // Read under another business of the host, it handed this one's permissions to the other's pages.
+      // Read under another tenant of the host, it handed this one's permissions to the other's pages.
       expect(localStorage.getItem('plitzi_auth_session')).toBeNull();
     } finally {
       leave();
     }
   });
 
-  it('asks a host’s own address as it is on a page drawn for no business', async () => {
+  it('asks a host’s own address as it is on a page drawn for no tenant', async () => {
     const provider = new BasicAuthProvider({ ...ownApi });
     mockFetch.mockResolvedValueOnce(jsonResponse(session(inSeconds(3600))));
 

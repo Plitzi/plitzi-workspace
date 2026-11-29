@@ -4,13 +4,13 @@ import { folderTenantOf, pageAudienceOf, pageServedFor, pageTenantOf } from './p
 
 import type { PageFolder } from '../types';
 
-describe('a page and the businesses a space serves', () => {
+describe('a page and the tenants a space serves', () => {
   it('is served at both addresses when it says nothing', () => {
     expect(pageServedFor({}, true)).toBe(true);
     expect(pageServedFor(undefined, false)).toBe(true);
   });
 
-  it("is a business's only under one, and the product's only at the space's own address", () => {
+  it("is a tenant's only under one, and the product's only at the space's own address", () => {
     expect(pageServedFor({ tenant: 'required' }, true)).toBe(true);
     expect(pageServedFor({ tenant: 'required' }, false)).toBe(false);
     expect(pageServedFor({ tenant: 'none' }, false)).toBe(true);

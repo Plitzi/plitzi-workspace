@@ -35,7 +35,7 @@ export const upsertFolder = (space: Space, env: Env, op: UpsertFolder): OpResult
     return fail(
       'wrong-options',
       'tenant',
-      `This space serves no businesses: a folder that says "tenant: ${op.tenant}" would ${op.tenant === 'required' ? 'never be served' : 'be every page'}`,
+      `This space serves no tenants: a folder that says "tenant: ${op.tenant}" would ${op.tenant === 'required' ? 'never be served' : 'be every page'}`,
       'Declare settings.tenants first (patchSettings), or leave tenant out'
     );
   }

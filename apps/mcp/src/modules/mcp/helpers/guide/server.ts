@@ -222,8 +222,8 @@ read of its own and no copy in \`state\`. \`data: null\` forgets a type; a topic
 \`expected\` = only if nothing is there yet), ordered lists with \`list.put\` / \`list.range\`, and put
 \`flow.rateLimit\` first in any public action that writes.
 
-## Tenants: one space, many businesses
-A space may serve many businesses — salons on a booking product — each on the same pages with its own look, address,
+## Tenants: one space, many tenants
+A space may serve many tenants — salons on a booking product — each on the same pages with its own look, address,
 people and data. What each may change is the space's contract:
 \`patchSettings { tenants: { brand, plans?, secrets?, roles, signup } }\`. A \`brand\` field is \`{ type:
 "color"|"image"|"text"|"font"|"phone"|"email"|"url"|"choice", label, default?, token?, scale?, head?, pii?, feature? }\`
@@ -234,7 +234,7 @@ that include it. \`secrets\` (\`{ stripeKey: { label, feature? } }\`) are a tena
 with \`credential: "tenant"\`. \`roles\` are held in one tenant only.
 Which tenants exist and how they are reached is the deployment's (Settings → Tenants), never a document's.
 
-- **Two sites, apart**: the space's own pages (\`upsertPage { tenant: "none" }\`) and a business's (\`"required"\`),
+- **Two sites, apart**: the space's own pages (\`upsertPage { tenant: "none" }\`) and a tenant's (\`"required"\`),
   or a folder's for every page in it (\`upsertFolder { tenant }\`) — even at one slug, each its own home at \`""\`:
   the request's tenant picks the page. Never one page drawing both on \`tenant.slug\`; a page both share (a sign-in)
   says nothing, and may read it. Layouts too (\`upsertLayout { tenant }\`): each site its frame, a shared page in a

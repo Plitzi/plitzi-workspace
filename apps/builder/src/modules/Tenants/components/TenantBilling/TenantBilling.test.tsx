@@ -15,7 +15,7 @@ const CREDENTIALS = [
   { identifier: 'mail', name: 'Mail', provider: 'smtp' }
 ];
 
-describe('TenantBilling — through what businesses pay for a plan', () => {
+describe('TenantBilling — through what tenants pay for a plan', () => {
   it('takes a provider with its first account there, and offers only that provider’s accounts', () => {
     const save = vi.fn(() => true);
     const { container, rerender } = render(<TenantBilling contract={BASE} save={save} credentials={CREDENTIALS} />);

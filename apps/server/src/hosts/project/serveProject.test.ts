@@ -338,7 +338,7 @@ describe('serveProject — a space held in the project', { timeout: PROJECT_TEST
     });
   });
 
-  /** A business as `state/tenants.json` keeps it. */
+  /** A tenant as `state/tenants.json` keeps it. */
   const kept = (id: string, slug: string, status: string, brand = {}) => ({
     id,
     slug,
@@ -351,8 +351,8 @@ describe('serveProject — a space held in the project', { timeout: PROJECT_TEST
     invites: []
   });
 
-  // A project's space that serves businesses: reached by their path on this machine, kept in `state/`.
-  it('serves the businesses its space declares, by path, each with its brand — and a suspended one is the 404', async () => {
+  // A project's space that serves tenants: reached by their path on this machine, kept in `state/`.
+  it('serves the tenants its space declares, by path, each with its brand — and a suspended one is the 404', async () => {
     const space = titled('tenants');
     await write(
       'state/tenants.json',

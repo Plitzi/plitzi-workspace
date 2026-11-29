@@ -11,12 +11,12 @@ import { nameOf, SECTION_TENANT } from '../components/AppDirectory/sites';
 import type { PagesSection } from '../components/AppDirectory/sites';
 import type { PageTenant } from '@plitzi/sdk-shared/tenants';
 
-/** Where something is moved to: a folder (`''`, the top level), or the top of a site of a space that serves businesses. */
+/** Where something is moved to: a folder (`''`, the top level), or the top of a site of a space that serves tenants. */
 export type MoveTarget = { folder: string } | { site: PagesSection };
 
 /** A site, in the words the Pages panel lists it under. */
 const siteWords = (tenant: PageTenant | undefined): string =>
-  tenant === 'none' ? "of your space's own site" : tenant === 'required' ? "of the businesses' site" : 'shared by both';
+  tenant === 'none' ? "of your space's own site" : tenant === 'required' ? "of the tenants' site" : 'shared by both';
 
 /** Attributes with their site said — or none, for what both share. */
 const withTenant = <T extends Record<string, unknown>>(attributes: T, tenant: PageTenant | undefined) => {

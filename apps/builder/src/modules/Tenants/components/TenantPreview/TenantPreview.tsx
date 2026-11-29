@@ -11,7 +11,7 @@ export type TenantPreviewProps = {
   children?: ReactNode;
 };
 
-/** The business the canvas is tried as (Variables → URL), as its pages read it — none, or a space serving none. */
+/** The tenant the canvas is tried as (Variables → URL), as its pages read it — none, or a space serving none. */
 const useTenantPreview = (): ServerTenant | undefined => {
   const [[urlTest, declared]] = useBuilderStore(['urlTest', 'schema.settings.tenants']);
   const tenant = urlTest?.tenant;
@@ -38,8 +38,8 @@ const useTenantPreview = (): ServerTenant | undefined => {
 };
 
 /**
- * The canvas drawn for one business of the space, as a page asked at its address is: the server's `tenant` — what the
- * `tenant` source, the head and every binding read — is the business tried. Nothing is published: it is the editor's,
+ * The canvas drawn for one tenant of the space, as a page asked at its address is: the server's `tenant` — what the
+ * `tenant` source, the head and every binding read — is the tenant tried. Nothing is published: it is the editor's,
  * like the rest of the URL it tries.
  */
 const TenantPreview = ({ children }: TenantPreviewProps) => {
@@ -54,7 +54,7 @@ const TenantPreview = ({ children }: TenantPreviewProps) => {
 };
 
 /**
- * The tried business's tokens over the space's, in the canvas's own document — the rules its pages carry after the
+ * The tried tenant's tokens over the space's, in the canvas's own document — the rules its pages carry after the
  * space's stylesheet (`tenantCss`, `<style data-plitzi-tenant>` on the server). Nothing for a brand that drives none.
  */
 export const TenantPreviewStyle = () => {

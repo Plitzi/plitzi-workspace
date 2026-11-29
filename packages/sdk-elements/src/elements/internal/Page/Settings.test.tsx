@@ -132,7 +132,7 @@ describe('a page’s settings and the 404 page', () => {
   });
 });
 
-describe('a page’s settings in a space that serves businesses', () => {
+describe('a page’s settings in a space that serves tenants', () => {
   const drawnWith = (settings: Record<string, unknown>, props: Parameters<typeof Settings>[0]) =>
     render(
       <StoreProvider value={{ schema: { ...schema, settings } }}>
@@ -145,8 +145,8 @@ describe('a page’s settings in a space that serves businesses', () => {
     drawnWith({ tenants: { brand: {} } }, { id: 'billing', tenant: 'required', onUpdate });
 
     fireEvent.click(header('Site'));
-    expect(screen.getByDisplayValue('Businesses')).toBeTruthy();
-    fireEvent.change(screen.getByDisplayValue('Businesses'), { target: { value: 'none' } });
+    expect(screen.getByDisplayValue('Tenants')).toBeTruthy();
+    fireEvent.change(screen.getByDisplayValue('Tenants'), { target: { value: 'none' } });
     expect(onUpdate).toHaveBeenCalledWith('tenant', 'none');
   });
 
@@ -166,7 +166,7 @@ describe('a page’s settings in a space that serves businesses', () => {
     );
 
     fireEvent.click(header('Site'));
-    expect(screen.getByText('Businesses — said by its folder, Dashboard.')).toBeTruthy();
+    expect(screen.getByText('Tenants — said by its folder, Dashboard.')).toBeTruthy();
     expect(screen.queryByDisplayValue('Your space')).toBeNull();
   });
 

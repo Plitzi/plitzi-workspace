@@ -124,7 +124,7 @@ export const patchSettingsOp = z
       .nullable()
       .optional()
       .describe(
-        'A space serving many businesses: { brand, roles, signup } — replaced whole; null removes it. See the guide'
+        'A space serving many tenants: { brand, roles, signup } — replaced whole; null removes it. See the guide'
       )
   })
   .describe(

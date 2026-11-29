@@ -10,14 +10,14 @@ import type { ActionTask, ActionTaskContext, ActionTenantRecord, ActionTenants }
 import type { TenantBilling, TenantPlan, TenantsContract, TenantView } from '@plitzi/sdk-shared/tenants';
 
 /**
- * A business pays for a plan of the space's itself: it subscribes through the space's own payment account
+ * A tenant pays for a plan of the space's itself: it subscribes through the space's own payment account
  * (`settings.tenants.billing` — Stripe, PayPal or Paddle), and is on the plan once the PROVIDER says it paid. What a
  * request carries only says which payment to look at; who the subscription is for, which plan and whether it is paid is
- * read off the provider with the space's key — written on it when the checkout was made — so a business never gives
+ * read off the provider with the space's key — written on it when the checkout was made — so a tenant never gives
  * itself a plan, nor takes another's payment as its own. `tenant.setPlan` stays the space's people's.
  */
 
-/** The parameter the cancel address carries: the business left the checkout without paying. */
+/** The parameter the cancel address carries: the tenant left the checkout without paying. */
 export const PLAN_LEFT_PARAM = 'plan_left';
 
 /** What the page hands a task, read: JSON written as text, or the value as it came. */
@@ -72,7 +72,7 @@ const pricedPlan = (
   const plan = plans[name];
   if (!plan.price) {
     throw new ActionRefusal(
-      `The ${plan.label} plan has no price: a business does not subscribe to it — the space's people put it there`
+      `The ${plan.label} plan has no price: a tenant does not subscribe to it — the space's people put it there`
     );
   }
 
@@ -80,7 +80,7 @@ const pricedPlan = (
 };
 
 /**
- * The page a provider brings the business back to: an address of the site it left — never another, which would make
+ * The page a provider brings the tenant back to: an address of the site it left — never another, which would make
  * the checkout a way to send somebody anywhere — without the query a previous return left on it.
  */
 const returnAddressOf = (ctx: ActionTaskContext, value: string): string => {
@@ -88,7 +88,7 @@ const returnAddressOf = (ctx: ActionTaskContext, value: string): string => {
   try {
     url = new URL(value.trim());
   } catch {
-    throw new Error('`returnTo` is not an address: give the page the business comes back to, `{{ navigation.href }}`');
+    throw new Error('`returnTo` is not an address: give the page the tenant comes back to, `{{ navigation.href }}`');
   }
 
   if (url.protocol !== 'https:' && url.protocol !== 'http:') {
@@ -98,7 +98,7 @@ const returnAddressOf = (ctx: ActionTaskContext, value: string): string => {
   // The same site, by its host: behind a proxy that ends TLS the server can read its own scheme as http.
   if (ctx.origin && url.host !== new URL(ctx.origin).host) {
     throw new Error(
-      `\`returnTo\` is on ${url.origin}, not this site (${ctx.origin}): a business comes back to the page it left`
+      `\`returnTo\` is on ${url.origin}, not this site (${ctx.origin}): a tenant comes back to the page it left`
     );
   }
 
@@ -113,7 +113,7 @@ const nowSeconds = (): number => Math.floor(Date.now() / 1000);
 const PROVIDER_NAMES = { stripe: 'Stripe', paypal: 'PayPal', paddle: 'Paddle' } as const;
 
 /**
- * A call to the provider, for a business's people: what went wrong is said to them in a line — the provider could not
+ * A call to the provider, for a tenant's people: what went wrong is said to them in a line — the provider could not
  * take it, nothing changed — and in full in the run's log, where the space's people read the provider's own words.
  */
 const atProvider = async <T>(ctx: ActionTaskContext, gateway: BillingGateway, work: () => Promise<T>): Promise<T> => {
@@ -142,7 +142,7 @@ type Applied = { record: ActionTenantRecord; changed: boolean; said: string };
 
 /**
  * What the provider said of a subscription, kept: its plan while it is paid for, the default once it is not. A
- * subscription that is not the business's current one changes nothing — the end of the one it left is no reason to
+ * subscription that is not the tenant's current one changes nothing — the end of the one it left is no reason to
  * drop the one it moved to — and one canceled before its end keeps its plan until then.
  */
 const apply = async (
@@ -160,7 +160,7 @@ const apply = async (
 
   if (seen.status === 'canceled') {
     if (!current || current.subscription !== seen.id) {
-      return { record, changed: false, said: 'A subscription the business no longer has ended: nothing changes.' };
+      return { record, changed: false, said: 'A subscription the tenant no longer has ended: nothing changes.' };
     }
 
     if (current.endsAt !== undefined && current.endsAt > nowSeconds()) {
@@ -173,11 +173,11 @@ const apply = async (
     return {
       record: ended ?? record,
       changed: true,
-      said: 'The subscription ended: the business is on the default plan.'
+      said: 'The subscription ended: the tenant is on the default plan.'
     };
   }
 
-  // A business that moved to another plan stops paying for the one it left, at once: what it paid and did not use is a
+  // A tenant that moved to another plan stops paying for the one it left, at once: what it paid and did not use is a
   // credit with the provider, where the provider gives one.
   let previous = '';
   if (current && current.subscription !== seen.id && current.status !== 'canceled') {
@@ -201,7 +201,7 @@ const apply = async (
   };
   const saved = await tenants.setSubscription(record.id, plan, billing);
   if (!saved) {
-    throw new Error('The business of this subscription is gone');
+    throw new Error('The tenant of this subscription is gone');
   }
 
   const changed = record.plan !== plan || current?.status !== billing.status || current.subscription !== seen.id;
@@ -215,7 +215,7 @@ const apply = async (
         ? 'Canceled: the plan holds until what was paid for runs out.'
         : billing.status === 'past_due'
           ? 'The last payment did not go through: the provider is trying again.'
-          : 'Paid: the business is on the plan.') + previous
+          : 'Paid: the tenant is on the plan.') + previous
   };
 };
 
@@ -249,7 +249,7 @@ const planCheckout: ActionTask<{ plan: string; returnTo: string }> = {
   action: 'planCheckout',
   title: 'Subscribe Tenant to a Plan',
   description:
-    'Makes the checkout of a priced plan (`settings.tenants.plans.<plan>.price`) for the tenant whose page asked, through the space’s payment account (`settings.tenants.billing`), and answers its `url` — the page sends the business there. Back on `returnTo` (a page of the same site), `tenant.planConfirm` puts it on the plan once the provider says it paid. Needs `tenantManage`.',
+    'Makes the checkout of a priced plan (`settings.tenants.plans.<plan>.price`) for the tenant whose page asked, through the space’s payment account (`settings.tenants.billing`), and answers its `url` — the page sends the tenant there. Back on `returnTo` (a page of the same site), `tenant.planConfirm` puts it on the plan once the provider says it paid. Needs `tenantManage`.',
   params: {
     plan: { type: 'text', canBind: true, defaultValue: '', label: 'Plan' },
     returnTo: { type: 'text', canBind: true, defaultValue: '{{ navigation.href }}', label: 'Comes back to' }
@@ -260,7 +260,7 @@ const planCheckout: ActionTask<{ plan: string; returnTo: string }> = {
     const sold = pricedPlan(contract, key);
     const current = record.billing;
     if (current && current.plan === key && current.status !== 'canceled' && current.status !== 'canceling') {
-      throw new ActionRefusal(`The business already pays for the ${sold.label} plan`);
+      throw new ActionRefusal(`The tenant already pays for the ${sold.label} plan`);
     }
 
     const gateway = await gatewayFor(ctx, contract);
@@ -287,7 +287,7 @@ const planConfirm: ActionTask<{ query: unknown }> = {
   action: 'planConfirm',
   title: 'Confirm Tenant Plan Payment',
   description:
-    'Back from a checkout of `tenant.planCheckout`: hands the provider the query its return address carried (`{{ navigation.queryParams|json_encode }}`), and — once the provider says the subscription is paid, is this business’s and of this space — puts the business on its plan; a plan it left stops being charged. Answers the `tenant`, whether it `changed` and a `message`; not paid yet changes nothing. Needs `tenantManage`.',
+    'Back from a checkout of `tenant.planCheckout`: hands the provider the query its return address carried (`{{ navigation.queryParams|json_encode }}`), and — once the provider says the subscription is paid, is this tenant’s and of this space — puts the tenant on its plan; a plan it left stops being charged. Answers the `tenant`, whether it `changed` and a `message`; not paid yet changes nothing. Needs `tenantManage`.',
   params: {
     query: {
       type: 'codemirror-json',
@@ -310,9 +310,7 @@ const planConfirm: ActionTask<{ query: unknown }> = {
     }
 
     if (seen.status !== 'pending' && (!ownedHere(ctx, contract, seen) || seen.owner?.tenant !== record.id)) {
-      throw new ActionRefusal(
-        'That payment is not this business’s subscription to a plan of this site: nothing changed'
-      );
+      throw new ActionRefusal('That payment is not this tenant’s subscription to a plan of this site: nothing changed');
     }
 
     return answerOf(contract, await apply(ctx, tenants, gateway, record, seen));
@@ -330,7 +328,7 @@ const planCancel: ActionTask<Record<string, never>> = {
     const { tenants, record, contract } = await managed(ctx, 'tenant.planCancel');
     const current = record.billing;
     if (!current || current.status === 'canceled') {
-      throw new ActionRefusal('The business pays for no plan: nothing to cancel');
+      throw new ActionRefusal('The tenant pays for no plan: nothing to cancel');
     }
 
     if (current.status === 'canceling') {
@@ -365,7 +363,7 @@ const planSync: ActionTask<{ event: unknown }> = {
   action: 'planSync',
   title: 'Sync Tenant Plan',
   description:
-    'Reads a subscription again at the provider and keeps what it says: on a tenant’s page, that tenant’s own; elsewhere — the action the provider’s notifications reach, its body as `event` — the subscription the notification names, for whichever business of this space it is. Only an id is read off the event: what it says is asked of the provider with the space’s key. Answers what changed, and a `message`.',
+    'Reads a subscription again at the provider and keeps what it says: on a tenant’s page, that tenant’s own; elsewhere — the action the provider’s notifications reach, its body as `event` — the subscription the notification names, for whichever tenant of this space it is. Only an id is read off the event: what it says is asked of the provider with the space’s key. Answers what changed, and a `message`.',
   params: {
     event: {
       type: 'codemirror-json',
@@ -388,7 +386,7 @@ const planSync: ActionTask<{ event: unknown }> = {
       const current = record.billing;
       if (!current) {
         return {
-          ...answerOf(contract, { record, changed: false, said: 'The business pays for no plan.' }),
+          ...answerOf(contract, { record, changed: false, said: 'The tenant pays for no plan.' }),
           status: 'none'
         };
       }
@@ -431,7 +429,7 @@ const planSync: ActionTask<{ event: unknown }> = {
       return {
         changed: false,
         status: 'none',
-        message: `The business of the subscription ${id} is gone: nothing changed.`
+        message: `The tenant of the subscription ${id} is gone: nothing changed.`
       };
     }
 

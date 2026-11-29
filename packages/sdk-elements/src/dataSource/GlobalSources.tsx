@@ -250,7 +250,7 @@ const GlobalSources = ({ children }: GlobalSourcesProps) => {
   /**
    * --- tenant
    *
-   * The business this page was asked for, in a space that serves many: what the server that drew the page resolved
+   * The tenant this page was asked for, in a space that serves many: what the server that drew the page resolved
    * from where the request arrived, never anything the page holds. Empty everywhere else.
    */
   const { server } = use(NetworkContext);

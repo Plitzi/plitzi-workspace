@@ -98,8 +98,8 @@ const folderAudience = (
 };
 
 /**
- * A folder that says whom its pages are served to: in a space that serves businesses, one of the two words, and never
- * the other site's inside a folder of one site — a business's folder holds only business pages.
+ * A folder that says whom its pages are served to: in a space that serves tenants, one of the two words, and never
+ * the other site's inside a folder of one site — a tenant's folder holds only tenants' pages.
  */
 const assertFolderTenant = (
   author: SpaceAuthor,
@@ -114,14 +114,14 @@ const assertFolderTenant = (
   if (!PAGE_TENANTS.includes(folder.tenant)) {
     throw new AuthoringError(
       'tenants',
-      `${where} says \`tenant: ${JSON.stringify(folder.tenant)}\`; it is 'required' (a business's site) or 'none' (the space's own), or left out for its pages to say.`
+      `${where} says \`tenant: ${JSON.stringify(folder.tenant)}\`; it is 'required' (a tenant's site) or 'none' (the space's own), or left out for its pages to say.`
     );
   }
 
   if (author.spec.settings?.tenants === undefined) {
     throw new AuthoringError(
       'tenants',
-      `${where} says \`tenant: '${folder.tenant}'\`, but this space serves no businesses (\`settings.tenants\`): declare them, or leave \`tenant\` out.`
+      `${where} says \`tenant: '${folder.tenant}'\`, but this space serves no tenants (\`settings.tenants\`): declare them, or leave \`tenant\` out.`
     );
   }
 
@@ -129,7 +129,7 @@ const assertFolderTenant = (
   if (around !== undefined && around.tenant !== folder.tenant) {
     throw new AuthoringError(
       'tenants',
-      `${where} says \`tenant: '${folder.tenant}'\` inside "${around.folder}", whose pages are served ${around.tenant === 'required' ? 'under a business' : "at the space's own address"}: a folder of one site holds only that site's. Move it out, or leave \`tenant\` out.`
+      `${where} says \`tenant: '${folder.tenant}'\` inside "${around.folder}", whose pages are served ${around.tenant === 'required' ? 'under a tenant' : "at the space's own address"}: a folder of one site holds only that site's. Move it out, or leave \`tenant\` out.`
     );
   }
 };
@@ -201,8 +201,8 @@ const writeNotFoundWhenRefused = (author: SpaceAuthor, page: PageSpec, id: strin
 };
 
 /**
- * Which site of a space that serves businesses a page or a layout is of. Refused where the space serves none — a
- * business's page there would never be served, and a product's is every page — in any other word, and against its
+ * Which site of a space that serves tenants a page or a layout is of. Refused where the space serves none — a
+ * tenant's page there would never be served, and a product's is every page — in any other word, and against its
  * folder's: a folder that says one says it for everything in it.
  */
 const tenantAttribute = (
@@ -217,14 +217,14 @@ const tenantAttribute = (
   if (!PAGE_TENANTS.includes(spec.tenant)) {
     throw new AuthoringError(
       'tenants',
-      `${where} says \`tenant: ${JSON.stringify(spec.tenant)}\`; it is 'required' (only under a business) or 'none' (only at the space's own address), or left out for both.`
+      `${where} says \`tenant: ${JSON.stringify(spec.tenant)}\`; it is 'required' (only under a tenant) or 'none' (only at the space's own address), or left out for both.`
     );
   }
 
   if (author.spec.settings?.tenants === undefined) {
     throw new AuthoringError(
       'tenants',
-      `${where} says \`tenant: '${spec.tenant}'\`, but this space serves no businesses (\`settings.tenants\`): declare them, or leave \`tenant\` out.`
+      `${where} says \`tenant: '${spec.tenant}'\`, but this space serves no tenants (\`settings.tenants\`): declare them, or leave \`tenant\` out.`
     );
   }
 
@@ -233,7 +233,7 @@ const tenantAttribute = (
   if (around !== undefined && around.tenant !== spec.tenant) {
     throw new AuthoringError(
       'tenants',
-      `${where} says \`tenant: '${spec.tenant}'\` in folder "${around.folder}", whose pages are served ${around.tenant === 'required' ? 'under a business' : "at the space's own address"}: its folder says it for every page in it. Leave \`tenant\` out, or move it.`
+      `${where} says \`tenant: '${spec.tenant}'\` in folder "${around.folder}", whose pages are served ${around.tenant === 'required' ? 'under a tenant' : "at the space's own address"}: its folder says it for every page in it. Leave \`tenant\` out, or move it.`
     );
   }
 
@@ -329,7 +329,7 @@ export const homeIndexOf = (pages: readonly PageSpec[]): number => {
 
 /**
  * The homes of a space: one, or — in a space whose pages are for its sites apart (`tenant`, `pageAudience`) — one for
- * each site: the page that says `isDefault`, else the one at `''`. The product's home and a business's are both `/`,
+ * each site: the page that says `isDefault`, else the one at `''`. The product's home and a tenant's are both `/`,
  * each drawn at its own address. With no site home found, the one {@link homeIndexOf} picks.
  */
 export const homeIndexesOf = (
@@ -359,7 +359,7 @@ export const homeIndexesOf = (
 
 /**
  * One page for the addresses nothing answers in each scope — the space's, and each folder's, for each site of a space
- * that serves businesses: two with `slug: '*'` in the same place would leave the router to pick one of them, and an
+ * that serves tenants: two with `slug: '*'` in the same place would leave the router to pick one of them, and an
  * address to land on whichever it picked. A folder's answers its own addresses, the space's the rest.
  */
 export const assertOneNotFoundPerScope = (

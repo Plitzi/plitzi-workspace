@@ -4,8 +4,8 @@ import type { Element, Schema } from '../types';
 
 /**
  * The home a page made the home replaces: the page that is the home of its site. A space has one home; one serving
- * businesses, one for each of its sites — the product's, at its own address, and a business's (`pageAudienceOf`) — so
- * making a business's page its home leaves the product's where it is. Nothing when its site has no home yet, or when it
+ * tenants, one for each of its sites — the product's, at its own address, and a tenant's (`pageAudienceOf`) — so
+ * making a tenant's page its home leaves the product's where it is. Nothing when its site has no home yet, or when it
  * is the home already.
  */
 export const homeReplacedBy = (

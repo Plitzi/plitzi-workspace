@@ -25,7 +25,7 @@ export type Path = {
    * answers a whole subtree.
    */
   notFound?: true;
-  /** Whom the page is served to, in a space that serves businesses (`pageAudienceOf`): nothing for a page served at both. */
+  /** Whom the page is served to, in a space that serves tenants (`pageAudienceOf`): nothing for a page served at both. */
   tenant?: PageTenant;
 };
 
@@ -213,11 +213,11 @@ const isPageAuthored = (accessLevel?: NavigationAccessLevel, authenticated?: boo
 
 /**
  * The space's routes, as its router reads them: relative to where the router is mounted. A space served under a path
- * — a business's, `/acme` — is the router's `basename`, never part of a route: `useLocation` answers inside
+ * — a tenant's, `/acme` — is the router's `basename`, never part of a route: `useLocation` answers inside
  * it, and a route carrying it too matched nothing (its home was the router's 404).
  *
- * `underTenant` says where the request is: under a business (`true`) or at the space's own address (`false`). Only the
- * pages served there are routes (`pageServedFor`), so the product's home and a business's home can both be `/` and
+ * `underTenant` says where the request is: under a tenant (`true`) or at the space's own address (`false`). Only the
+ * pages served there are routes (`pageServedFor`), so the product's home and a tenant's home can both be `/` and
  * each address draws its own. Left out, every page is a route — the builder's canvas, which opens any page by its id.
  */
 const getPaths = (
@@ -294,7 +294,7 @@ const getPaths = (
       }
 
       if (pathA.path === pathB.path) {
-        // A page for this audience before one every address shares: a business's own sign-in over the shared one.
+        // A page for this audience before one every address shares: a tenant's own sign-in over the shared one.
         if (Boolean(pathA.tenant) !== Boolean(pathB.tenant)) {
           return pathA.tenant ? -1 : 1;
         }

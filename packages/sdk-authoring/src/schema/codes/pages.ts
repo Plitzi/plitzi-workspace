@@ -10,13 +10,13 @@ export const PAGE_CODES = {
   'page-layout-other-site': {
     kind: 'refused',
     means:
-      'a page — or a layout — of one site of a space that serves businesses, rendered in a layout of the other site, or a page both share in a layout of one',
+      'a page — or a layout — of one site of a space that serves tenants, rendered in a layout of the other site, or a page both share in a layout of one',
     fix: "a layout of the page's own site, or one both share (no `tenant`)"
   },
   'page-route-taken': {
     kind: 'refused',
     means: 'two pages at one address for the same visitors, of the same site',
-    fix: "another slug — or `accessLevel` `'public'` on one and `'authenticated'` on the other; in a space that serves businesses, `tenant` `'none'` on the space's own and `'required'` on a business's"
+    fix: "another slug — or `accessLevel` `'public'` on one and `'authenticated'` on the other; in a space that serves tenants, `tenant` `'none'` on the space's own and `'required'` on a tenant's"
   },
   'page-catch-all-default': {
     kind: 'refused',

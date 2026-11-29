@@ -118,7 +118,7 @@ export const createRenderShare = (now: () => number = Date.now): RenderShare => 
     const inFlight = produce(controller.signal);
     const entry: Entry = { inFlight, controller, waiting: 0 };
     entries.set(key, entry);
-    // Settled once, whoever is still waiting: what is kept afterwards is the run's business, not a caller's.
+    // Settled once, whoever is still waiting: what is kept afterwards is the run's tenant, not a caller's.
     inFlight.then(
       value => {
         sweep(entries, now());

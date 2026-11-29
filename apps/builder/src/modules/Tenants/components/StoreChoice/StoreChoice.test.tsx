@@ -24,31 +24,31 @@ vi.mock('@pmodules/Network/hooks/useGraphQL', () => ({
 
 const PLATFORM: StoreValue = { store: 'platform', credential: null };
 
-describe('StoreChoice — where a space keeps its businesses or its accounts', () => {
+describe('StoreChoice — where a space keeps its tenants or its accounts', () => {
   it('offers the credentials that name a database, and picks the first when the database is chosen', () => {
     const onChange = vi.fn();
     const { container, rerender } = render(
-      <StoreChoice what="businesses" kept={PLATFORM} value={PLATFORM} onChange={onChange} />
+      <StoreChoice what="tenants" kept={PLATFORM} value={PLATFORM} onChange={onChange} />
     );
-    fireEvent.change(container.querySelector('select[name="businesses-store"]') ?? document.body, {
+    fireEvent.change(container.querySelector('select[name="tenants-store"]') ?? document.body, {
       target: { value: 'database' }
     });
 
     expect(onChange).toHaveBeenCalledWith({ store: 'database', credential: 'shop-db' });
     rerender(
       <StoreChoice
-        what="businesses"
+        what="tenants"
         kept={PLATFORM}
         value={{ store: 'database', credential: 'shop-db' }}
         onChange={onChange}
       />
     );
-    const offered = [...container.querySelectorAll('select[name="businesses-credential"] option')].map(
+    const offered = [...container.querySelectorAll('select[name="tenants-credential"] option')].map(
       option => option.textContent
     );
     expect(offered).toEqual(["Pick one of the space's database credentials", 'Shop database (mysql)']);
     // Leaving where they are now moves them: said before anybody saves.
-    expect(screen.getByText(/Saving moves every one of its businesses there/)).toBeTruthy();
+    expect(screen.getByText(/Saving moves every one of its tenants there/)).toBeTruthy();
   });
 
   it('keeps the database out of reach below the plan that includes it, saying which plan does', () => {

@@ -31,14 +31,14 @@ export type DirectoryProps = {
   name?: string;
   slug?: string;
   parentId?: string;
-  /** The folders shown — the site's, in a space that serves businesses. */
+  /** The folders shown — the site's, in a space that serves tenants. */
   pageFolders?: PageFolder[];
   /** Every folder of the space: whom a page is served to is read through them. */
   allFolders?: PageFolder[];
   tenant?: PageTenant;
   elements?: Element[];
   /**
-   * The section of the Pages panel it is in, in a space that serves businesses: what is listed here apart from its own
+   * The section of the Pages panel it is in, in a space that serves tenants: what is listed here apart from its own
    * site — a page of one site in a folder both share — says its site.
    */
   section?: PagesSection;

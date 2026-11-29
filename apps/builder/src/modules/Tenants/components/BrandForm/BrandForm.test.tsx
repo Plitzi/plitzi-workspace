@@ -12,7 +12,7 @@ const CONTRACT: TenantsContract = {
   }
 };
 
-describe("BrandForm — a business's brand, held to the contract", () => {
+describe("BrandForm — a tenant's brand, held to the contract", () => {
   it('sends only what changed — a value cleared as back to its default', async () => {
     const onSave = vi.fn(() => Promise.resolve(undefined));
     const { container } = render(

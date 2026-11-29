@@ -51,7 +51,7 @@ export interface SpaceAdaptersConfig {
    */
   decorate?: (resolution: SpaceResolution, req: SSRRequest) => Promise<Partial<SpaceResolution>>;
   /**
-   * Where the deployment's tenants are, for spaces that serve many businesses: a request's tenant is read
+   * Where the deployment's tenants are, for spaces that serve many tenants: a request's tenant is read
    * after its space, on every request — by the hint a resolver read off the host, else by the route's first segment.
    */
   tenants?: TenantDirectory;

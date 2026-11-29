@@ -96,7 +96,7 @@ describe('searchSitemap', () => {
     ).toEqual(['/', '/', '/sign-in', '/support', '/support']);
   });
 
-  it('puts a space that serves businesses’ sites at the top: its own, a business’s, and what both share', () => {
+  it('puts a space that serves tenants’ sites at the top: its own, a tenant’s, and what both share', () => {
     const entries = schemaToSitemap(
       [page('home', { slug: '', tenant: 'none' }), page('today', { folder: 'dashboard' }), page('sign-in', {})],
       [{ id: 'dashboard', name: 'Dashboard', slug: 'manage', tenant: 'required' }],
@@ -108,7 +108,7 @@ describe('searchSitemap', () => {
       entries.map(entry => entry.type === 'folder' && [entry.site, entry.children.map(child => child.id)])
     ).toEqual([
       ['space', ['home']],
-      ['businesses', ['dashboard']],
+      ['tenants', ['dashboard']],
       ['shared', ['sign-in']]
     ]);
   });

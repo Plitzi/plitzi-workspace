@@ -17,7 +17,7 @@ import type { SSRServer } from '../types';
 import type { Element, Schema } from '@plitzi/sdk-shared';
 
 /**
- * One space, many businesses: each business's pages are the space's pages drawn with its brand — its tokens
+ * One space, many tenants: each tenant's pages are the space's pages drawn with its brand — its tokens
  * over the space's, its icon and name in the head — at its own address, and the page knows where it was asked for.
  */
 
@@ -38,7 +38,7 @@ const schema: Schema = {
     favicon: '/favicon.svg',
     tenants: {
       brand: {
-        name: { type: 'text', label: 'Business name', default: 'Your business', head: 'title' },
+        name: { type: 'text', label: 'Name', default: 'Untitled', head: 'title' },
         logo: { type: 'image', label: 'Logo', default: '/assets/logo.svg', head: 'icon' },
         primary: { type: 'color', label: 'Main colour', default: '#7c3aed', token: 'primary', scale: true }
       }
@@ -112,7 +112,7 @@ const serverOf = (html: string): Record<string, unknown> => {
 };
 
 describe('a page that says where it is served', () => {
-  it("is a business's only under one, and the product's only at the space's own address — a 404 elsewhere", async () => {
+  it("is a tenant's only under one, and the product's only at the space's own address — a 404 elsewhere", async () => {
     expect((await fetch(`${BASE}/acme/manage`)).status).toBe(200);
     expect((await fetch(`${BASE}/manage`)).status).toBe(404);
     expect((await fetch(`${BASE}/join`)).status).toBe(200);
@@ -159,7 +159,7 @@ describe("a tenant's pages", () => {
     const html = await (await fetch(`${BASE}/acme/orders`)).text();
     const asked = /__plitziSpaceUrl = "([^"]+)"/.exec(html)?.[1];
 
-    // From the host's root, the document was split for nobody's tenant: a business's owner was withheld their page.
+    // From the host's root, the document was split for nobody's tenant: a tenant's owner was withheld their page.
     expect(asked).toMatch(/^\/acme\/_plitzi\/space\//);
     expect((await fetch(`${BASE}${String(asked)}`)).status).toBe(200);
   });
@@ -168,7 +168,7 @@ describe("a tenant's pages", () => {
     const html = await (await fetch(`${BASE}/globex`)).text();
 
     expect(html).toContain('--primary: #7c3aed;');
-    expect(html).toContain('<meta property="og:site_name" content="Your business" />');
+    expect(html).toContain('<meta property="og:site_name" content="Untitled" />');
   });
 
   it("leave the space's own pages as they are", async () => {

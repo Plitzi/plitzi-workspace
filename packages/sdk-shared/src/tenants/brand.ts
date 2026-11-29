@@ -100,7 +100,7 @@ export const checkTenantBrand = (
   for (const [key, value] of Object.entries(change)) {
     const field = contract.brand[key];
     if (!Object.hasOwn(contract.brand, key)) {
-      problems.push(`"${key}" is not something this site lets a business brand.`);
+      problems.push(`"${key}" is not something this site lets a tenant brand.`);
       continue;
     }
 

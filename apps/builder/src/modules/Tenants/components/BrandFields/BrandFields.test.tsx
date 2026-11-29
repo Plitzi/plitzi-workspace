@@ -13,7 +13,7 @@ const emit = vi.spyOn(eventBridge, 'emit').mockResolvedValue([]);
 const CONTRACT: TenantsContract = {
   brand: {
     primary: { type: 'color', label: 'Main colour', default: '#7c3aed', token: 'primary', scale: true },
-    name: { type: 'text', label: 'Business name' }
+    name: { type: 'text', label: 'Tenant name' }
   },
   roles: { owner: ['tenantManage', 'tenantBrand'] }
 };
@@ -38,7 +38,7 @@ beforeEach(() => {
   emit.mockClear();
 });
 
-describe('BrandFields — what each business may brand, in Variables', () => {
+describe('BrandFields — what each tenant may brand, in Variables', () => {
   it('adds a field from the panel’s own "New variable", and closes the form', () => {
     const onAddingEnd = vi.fn();
     const { container } = draw({ adding: true, onAddingEnd });
@@ -62,7 +62,7 @@ describe('BrandFields — what each business may brand, in Variables', () => {
   });
 
   it('shows only the fields the search names, by name or label', () => {
-    const { container } = draw({ filter: 'business' });
+    const { container } = draw({ filter: 'tenant' });
 
     expect(container.querySelector('[name="name-label"]')).not.toBeNull();
     expect(container.querySelector('[name="primary-label"]')).toBeNull();

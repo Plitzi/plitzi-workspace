@@ -11,7 +11,7 @@ import type { MadeIn } from '../../hooks/useCreatePages';
 const DirectoryHeader = () => {
   const { servesBusinesses, addPage, addLayout, addFolder } = useCreatePages();
   const [sitemapOpen, setSitemapOpen] = useSitemapOpen();
-  // Made from the top, a page of a space that serves businesses is of the space's own site until its form says another.
+  // Made from the top, a page of a space that serves tenants is of the space's own site until its form says another.
   const madeIn = useMemo<MadeIn>(() => (servesBusinesses ? { tenant: 'none' } : {}), [servesBusinesses]);
 
   const handleClickAddPage = useCallback(() => void addPage(madeIn), [addPage, madeIn]);

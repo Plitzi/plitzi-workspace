@@ -22,7 +22,7 @@ const isProvider = (value: string): value is BillingProvider =>
   (BILLING_PROVIDERS as readonly string[]).includes(value);
 
 /**
- * Through what businesses pay for a priced plan (`settings.tenants.billing`): the space's payment provider and the
+ * Through what tenants pay for a priced plan (`settings.tenants.billing`): the space's payment provider and the
  * credential of its own account there. The subscriptions are the space's customers', in its account.
  */
 const TenantBilling = ({ contract, save, credentials }: TenantBillingProps) => {
@@ -62,9 +62,9 @@ const TenantBilling = ({ contract, save, credentials }: TenantBillingProps) => {
         name="billing-provider"
         value={billing?.provider ?? ''}
         onChange={handleProvider}
-        label="Businesses pay for a priced plan through"
+        label="Tenants pay for a priced plan through"
       >
-        <option value="">Nothing: the space’s people put a business on a plan</option>
+        <option value="">Nothing: the space’s people put a tenant on a plan</option>
         {BILLING_PROVIDERS.map(provider => (
           <option key={provider} value={provider}>
             {CREDENTIAL_KINDS[provider].label}
@@ -95,8 +95,7 @@ const TenantBilling = ({ contract, save, credentials }: TenantBillingProps) => {
       )}
       {billing && !priced && (
         <span className="text-ui-fg-subtle text-xs">
-          Give a plan a price below: a business on its page subscribes to it, and is on it once the provider says it
-          paid.
+          Give a plan a price below: a tenant on its page subscribes to it, and is on it once the provider says it paid.
         </span>
       )}
     </div>

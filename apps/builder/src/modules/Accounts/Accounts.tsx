@@ -74,7 +74,7 @@ const Accounts = () => {
         <ViewSection title="Its own accounts">
           <span className="text-ui-fg-subtle text-xs">
             {accounts.enabled
-              ? 'On: /auth on the site signs in its own people. What they may do is the roles you give them — Visitors, and each business’s people in Tenants.'
+              ? 'On: /auth on the site signs in its own people. What they may do is the roles you give them — Visitors, and each tenant’s people in Tenants.'
               : 'Off: the site signs people in with their Plitzi account.'}
           </span>
           <Select

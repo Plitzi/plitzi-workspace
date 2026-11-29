@@ -51,7 +51,7 @@ export type ServerConfig = Omit<SSRServerConfig, 'adapters' | (typeof ENGINE_KEY
    */
   spaceAccounts?: SpaceAccountsConfig;
   /**
-   * What a signed-in person may do here beyond their account's own roles — the roles they hold in the business whose
+   * What a signed-in person may do here beyond their account's own roles — the roles they hold in the tenant whose
    * page asked (`createFileTenants(…).access`), or any the deployment keeps apart. Asked after the session is
    * read; never for a space's own accounts, whose `spaceAccounts.access` says it.
    */

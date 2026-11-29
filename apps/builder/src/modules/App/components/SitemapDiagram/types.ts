@@ -32,7 +32,7 @@ export type SitemapFolder = {
   path: string;
   children: SitemapEntry[];
   /**
-   * A site of a space that serves businesses, drawn as a folder over what is of it — what is dropped on it becomes of
+   * A site of a space that serves tenants, drawn as a folder over what is of it — what is dropped on it becomes of
    * that site. No folder of the space: it is neither renamed nor removed.
    */
   site?: PagesSection;

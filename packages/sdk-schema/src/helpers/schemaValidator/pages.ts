@@ -10,7 +10,7 @@ import type { ValidationContext } from './context';
 // 5. Validate pages
 export const validatePages = ({ errors, warnings, pages, pageFolders, getElement }: ValidationContext) => {
   const pageSet = new Set<string>();
-  // The homes of each site: a space serving businesses has one at its own address and one for theirs (`tenant`).
+  // The homes of each site: a space serving tenants has one at its own address and one for theirs (`tenant`).
   const homesBySite = new Map<string, number>();
 
   pages.forEach((pageId, index) => {
@@ -67,7 +67,7 @@ export const validatePages = ({ errors, warnings, pages, pageFolders, getElement
         message:
           site === 'both'
             ? `Found ${count} default pages, expected 1`
-            : `Found ${count} default pages of the ${site === 'required' ? "businesses'" : "space's own"} site, expected 1`
+            : `Found ${count} default pages of the ${site === 'required' ? "tenants'" : "space's own"} site, expected 1`
       });
     }
   });

@@ -170,7 +170,7 @@ export const notFoundProvider = (
 /**
  * What a page's own templates read — its title, its description, its `notFound`: every server provider of the page and
  * of the shells around it, by the name its descendants read it by (`apiContainer_capsule`), with its answer —
- * `navigation`, and the business the page was asked for in a space that serves many (`tenant`, empty where there is
+ * `navigation`, and the tenant the page was asked for in a space that serves many (`tenant`, empty where there is
  * none: a salon's page is titled by the salon). The server has them all before it writes the head, and the browser has
  * the same answers, so the two write one title.
  */

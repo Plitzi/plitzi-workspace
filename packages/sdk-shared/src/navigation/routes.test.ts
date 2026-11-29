@@ -209,11 +209,11 @@ describe('who may see a page', () => {
 });
 
 /**
- * A space serving businesses has two sites at its addresses: the product's, at its own address, and each business's,
- * under the business's. Each page says which it is of (`tenant`, or its folder's), and an address draws the page of
- * the site asked for — the product's home and a business's home are both `/`.
+ * A space serving tenants has two sites at its addresses: the product's, at its own address, and each tenant's,
+ * under the tenant's. Each page says which it is of (`tenant`, or its folder's), and an address draws the page of
+ * the site asked for — the product's home and a tenant's home are both `/`.
  */
-describe('the product and its businesses at one address', () => {
+describe('the product and its tenants at one address', () => {
   const sites: PageFolder[] = [
     { id: 'dashboard', name: 'Dashboard', slug: 'manage', tenant: 'required' },
     { id: 'account', name: 'Account', slug: '' }
@@ -230,7 +230,7 @@ describe('the product and its businesses at one address', () => {
   const at = (address: string, underTenant: boolean) =>
     matchRoutePath(getPaths(twoSites, sites, false, true, underTenant), address, false);
 
-  it("draws the business's home under a business, and the product's at the space's own address", () => {
+  it("draws the tenant's home under a tenant, and the product's at the space's own address", () => {
     expect(at('/', true)).toMatchObject({ action: { type: 'normal' }, pageId: 'salon' });
     expect(at('/', false)).toMatchObject({ action: { type: 'normal' }, pageId: 'product' });
   });
@@ -241,7 +241,7 @@ describe('the product and its businesses at one address', () => {
     expect(at('/join', true)).toMatchObject({ action: { type: 'notFound' }, pageId: 'notFound' });
   });
 
-  it("draws a shared page at both, and a business's own over it where it has one", () => {
+  it("draws a shared page at both, and a tenant's own over it where it has one", () => {
     expect(at('/sign-in', false).pageId).toBe('signIn');
     expect(at('/sign-in', true).pageId).toBe('salonSignIn');
   });

@@ -15,8 +15,8 @@ import TenantList from './components/TenantList';
 import type { SpaceTenancy } from '@plitzi/sdk-shared';
 
 /**
- * One app, many businesses: what each may brand and the roles their people hold — the space's, in its
- * settings — how they are reached, and the businesses themselves, kept by the platform like the space's domains.
+ * One app, many tenants: what each may brand and the roles their people hold — the space's, in its
+ * settings — how they are reached, and the tenants themselves, kept by the platform like the space's domains.
  */
 const Tenants = () => {
   const [[declared]] = useBuilderStore(['schema.settings.tenants']);
@@ -32,9 +32,9 @@ const Tenants = () => {
   return (
     <ViewPage
       className="gap-8"
-      description="Serve many businesses from this space: each with its brand, its own people and its own address, every one on the pages you build here."
+      description="Serve many tenants from this space: each with its brand, its own people and its own address, every one on the pages you build here."
     >
-      <PlanNotice capability="tenants" meanwhile="Businesses keep being served; a new one is refused until then." />
+      <PlanNotice capability="tenants" meanwhile="Tenants keep being served; a new one is refused until then." />
       {checked && !checked.ok && <Notice tone="danger">{checked.problem}</Notice>}
       <TenantContract key={contract ? 'declared' : 'none'} contract={contract} />
       {contract && tenancy && <TenancyForm key={String(tenancy.enabled)} tenancy={tenancy} onSaved={handleSaved} />}

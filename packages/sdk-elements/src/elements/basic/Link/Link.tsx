@@ -82,7 +82,7 @@ const Link = ({
   const {
     settings: { previewMode }
   } = usePlitzi();
-  // Where the site's router is mounted (a business's `/acme`): a page's address carries it, its route does not.
+  // Where the site's router is mounted (a tenant's `/acme`): a page's address carries it, its route does not.
   const base = (use(NetworkContext).server.basePath ?? '/').replace(/\/+$/, '');
   const [[pageDefinitions, pageFolders, routeParams, queryParams, navigate, location, prefetch]] = useSdkStore([
     'pageDefinitions',
