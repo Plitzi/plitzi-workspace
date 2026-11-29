@@ -264,3 +264,11 @@ chosen. Tabs never cut a label short: in a narrow panel the row scrolls; the Sta
 (**URL**, as Variables says it, and the state's count in its list rather than on its tab), its legend no longer slips
 out of place and its keys have the room. Settings → Site's theme colour names each scheme, opens the system's colour
 picker from its swatch, and says *Not set* rather than an example that read as a value.
+
+## An element's fields named as the rest of the builder names things
+
+Every field of an element's settings, and the options of its menus, are written in sentence case — *Page name*,
+*Accessible name*, *Is disabled*, *Before elements* — as Settings and Server write theirs, with names and abbreviations
+kept as they are (*URL*, *ID*, *JSON*, *HTML*). So are the fields and options of the steps an interaction offers
+(*JSON object*, *Time (milliseconds)*, *Space page*). The names of the elements and of the kinds of step — *Rich Text*,
+*Set State* — are names, and stay.

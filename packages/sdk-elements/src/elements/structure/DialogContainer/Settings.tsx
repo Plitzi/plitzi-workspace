@@ -32,21 +32,21 @@ const Settings = ({
 
   return (
     <div className="flex flex-col gap-4 py-2">
-      <Input label="Header Label" value={headerLabel} onChange={update.text('headerLabel')} size="xs" />
+      <Input label="Header label" value={headerLabel} onChange={update.text('headerLabel')} size="xs" />
       <Input
-        label="Accept Label Button"
+        label="Accept label button"
         value={acceptButtonLabel}
         onChange={update.text('acceptButtonLabel')}
         size="xs"
       />
       <Input
-        label="Reject Label Button"
+        label="Reject label button"
         value={rejectButtonLabel}
         onChange={update.text('rejectButtonLabel')}
         size="xs"
       />
       <Input
-        label="Accept Label Button Loading"
+        label="Accept label button loading"
         value={acceptButtonLabelLoading}
         onChange={update.text('acceptButtonLabelLoading')}
         size="xs"

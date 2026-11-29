@@ -68,7 +68,7 @@ const Settings = ({ referenceType = 'element', referenceId = '', onUpdate, ...va
 
   return (
     <div className="flex h-full flex-col gap-2 py-2">
-      <Select2 value={referenceType} label="Reference Type" onChange={handleChangeType} options={TYPE_OPTIONS} />
+      <Select2 value={referenceType} label="Reference type" onChange={handleChangeType} options={TYPE_OPTIONS} />
       <Select2
         value={referenceId}
         label={referenceType === 'component' ? 'Component' : 'Element'}

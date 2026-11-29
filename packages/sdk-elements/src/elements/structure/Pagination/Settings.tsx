@@ -34,7 +34,7 @@ const Settings = ({
         <option value="pages">Numbered pages</option>
         <option value="loadMore">Load more</option>
       </Select>
-      <Select value={target} label="On Page Change" onChange={update.text('target')} size="xs">
+      <Select value={target} label="On page change" onChange={update.text('target')} size="xs">
         <option value="url">Update the URL</option>
         <option value="interaction">Only fire the trigger</option>
       </Select>

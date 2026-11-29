@@ -55,7 +55,7 @@ export const TYPED_SUBTYPES: readonly FormControlSubType[] = [
 ];
 
 /**
- * What the builder's Input Type menu calls each, in the order it lists them — a `Record`, so a subtype added above and
+ * What the builder's Input type menu calls each, in the order it lists them — a `Record`, so a subtype added above and
  * not here is a compile error rather than a type nobody can pick.
  */
 export const SUBTYPE_LABELS: Record<FormControlSubType, string> = {

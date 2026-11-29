@@ -14,7 +14,7 @@ const Settings = ({ subType = 'h1', content = '', onUpdate }: SettingsProps) => 
 
   return (
     <div className="flex h-full flex-col gap-4 py-2">
-      <Select value={subType} label="Heading Tag" onChange={update.text('subType')} size="xs">
+      <Select value={subType} label="Heading tag" onChange={update.text('subType')} size="xs">
         <option value="h1">H1</option>
         <option value="h2">H2</option>
         <option value="h3">H3</option>

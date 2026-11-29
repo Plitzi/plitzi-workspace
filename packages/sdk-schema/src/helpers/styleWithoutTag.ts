@@ -17,12 +17,12 @@ const classHasRules = (style: Pick<Style, 'platform'>, name: string): boolean =>
     breakpoint => Object.hasOwn(breakpoint, name) && Object.values(breakpoint[name].attributes).some(blockHasRules)
   );
 
-/** The providers whose `subType` may be empty — the builder's "Container Tag: None". */
+/** The providers whose `subType` may be empty — the builder's "Container tag: None". */
 const TAGLESS_PROVIDERS = new Set(['apiContainer', 'channel']);
 
 /**
  * Whether an element renders no element of its own — an `apiContainer` or a `channel` with no `subType`, the builder's
- * "Container Tag: None". Its children sit straight in its parent, so it has no box: nothing to style, and nothing a test
+ * "Container tag: None". Its children sit straight in its parent, so it has no box: nothing to style, and nothing a test
  * can see.
  */
 export const rendersNoTag = (element: Pick<Element, 'attributes' | 'definition'>): boolean => {
@@ -34,7 +34,7 @@ export const rendersNoTag = (element: Pick<Element, 'attributes' | 'definition'>
 /**
  * Why an element's style applies to nothing, if it does not.
  *
- * An `apiContainer` whose `subType` is empty — its default, the builder's "Container Tag: None" — renders its
+ * An `apiContainer` whose `subType` is empty — its default, the builder's "Container tag: None" — renders its
  * children and no element of its own, so a class with rules, a variant or a style binding on it styles nothing: its
  * children sit straight in the parent's layout, and the gap or padding written on the provider is not there. Found on
  * real spaces as a counter card with no card, a sticky sidebar that did not stick, and page sections that lost the

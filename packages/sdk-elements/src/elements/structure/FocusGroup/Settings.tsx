@@ -23,7 +23,7 @@ const Settings = ({ subType = 'div', label = '', onUpdate }: SettingsProps) => {
       </Select>
       <Input
         value={label}
-        label="Group Name"
+        label="Group name"
         placeholder="e.g. Search results, Filters"
         onChange={update.text('label')}
         size="xs"

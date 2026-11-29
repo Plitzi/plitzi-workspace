@@ -191,7 +191,7 @@ const ElementDefinitionSettings = ({
       {showStyleVariants && (
         <KVInput
           size="xs"
-          label="Style Variants"
+          label="Style variants"
           value={styleVariant}
           allowDuplicateKeys
           keysAllowed={keysAllowed}

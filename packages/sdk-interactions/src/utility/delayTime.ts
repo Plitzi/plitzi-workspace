@@ -11,7 +11,7 @@ const delayTime: InteractionCallback<{ time: number }> = {
   action: 'delayTime',
   title: 'Delay Time',
   type: 'utility',
-  params: { time: { label: 'Time (Milliseconds)', type: 'number' } },
+  params: { time: { label: 'Time (milliseconds)', type: 'number' } },
   preview: {},
   callback: ({ time }, context) =>
     new Promise(resolve => {

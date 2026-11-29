@@ -22,7 +22,7 @@ const Settings = ({ content = 'Markdown', headingLinks = true, onUpdate }: Setti
     <div className="flex h-full flex-col gap-4 py-2">
       <Checkbox
         checked={headingLinks}
-        label="Link Each Heading To Itself"
+        label="Link each heading to itself"
         onChange={handleChangeHeadingLinks}
         size="xs"
       />

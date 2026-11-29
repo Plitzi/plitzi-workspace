@@ -88,7 +88,7 @@ const declaration = elementDeclaration<ApiContainerAttributes>()({
       preview: { action: 'create' },
       params: {
         action: { label: 'Endpoint', defaultValue: 'create', type: 'text' },
-        recordId: { label: 'Record Id', defaultValue: '', type: 'text' }
+        recordId: { label: 'Record ID', defaultValue: '', type: 'text' }
       }
     }
   },

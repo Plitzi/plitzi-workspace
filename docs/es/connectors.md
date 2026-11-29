@@ -197,9 +197,9 @@ necesita ese orden: el token del CMS tiene que existir **antes** de que haya un 
 ## 4. Cómo funciona el ApiContainer
 
 Es el elemento que obtiene datos y los publica como fuente de bindings para sus descendientes. **Un elemento, dos
-modos**, elegidos en Settings con **Data Source** (`definition.runtime`):
+modos**, elegidos en Settings con **Data source** (`definition.runtime`):
 
-| Data Source | Dónde se resuelve | Uso típico |
+| Data source | Dónde se resuelve | Uso típico |
 |-------------|-------------------|------------|
 | `Browser request` (`client`) | Fetch en el navegador | APIs públicas, JSON genérico, mocks |
 | `Connector (server-side)` (`server`) | En el servidor vía conector + credencial | CMS autenticados, secretos, SSR |
@@ -339,7 +339,7 @@ HTML y el cliente solo hace *hydrate*.
 
 1. Crear una página con slug `posts/:id` (o en una carpeta `posts` con slug `:id`). El parámetro de ruta se llama
    `id`.
-2. Dentro, un **ApiContainer** en modo server (**Data Source = Connector (server-side)**) con:
+2. Dentro, un **ApiContainer** en modo server (**Data source = Connector (server-side)**) con:
    - `connector` — el conector del CMS.
    - `resource` — el tipo de contenido, p. ej. `posts`.
    - **Single record ON** — publica `record` en vez de `records`; el resolver fuerza `limit=1` y página 1.
@@ -437,7 +437,7 @@ Panel lateral **Connectors** (aparece en `AppContainer.tsx` cuando el popup acti
 ### 3. Página índice (listado)
 
 1. Arrastrar **ApiContainer**.
-2. Settings (`ApiContainer/Settings.tsx`): **Data Source = Connector (server-side)**, elegir connector, el
+2. Settings (`ApiContainer/Settings.tsx`): **Data source = Connector (server-side)**, elegir connector, el
    **endpoint** de lectura (solo aparece si el conector declara más de uno; por defecto `list`), `resource`
    (`posts`), `limit`, **Pagination = URL (indexable)**.
 3. Dentro, un **List** (source `controlled`) bindeado a `{{apiContainer_<id>.records}}`, con una card por registro:

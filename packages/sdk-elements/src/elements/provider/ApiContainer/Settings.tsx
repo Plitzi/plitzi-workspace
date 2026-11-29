@@ -185,7 +185,7 @@ const Settings = ({
 
   return (
     <div className="flex grow flex-col gap-4 py-2">
-      <Select value={source} label="Data Source" onChange={handleChangeSource} size="xs">
+      <Select value={source} label="Data source" onChange={handleChangeSource} size="xs">
         <option value="client">Browser request</option>
         <option value="connector">Connector (server-side)</option>
         <option value="action">Server action (server-side)</option>
@@ -304,16 +304,16 @@ const Settings = ({
           </Select>
           <Input
             value={accessToken}
-            label="Access Token"
+            label="Access token"
             title="Bind this to the signed-in visitor's token. A value typed here is saved in the page and served to
               every visitor — put anything secret behind a connector instead."
             onChange={update.text('accessToken')}
             size="xs"
           />
-          <Select value={credentials} label="Include Credentials" onChange={update.text('credentials')} size="xs">
+          <Select value={credentials} label="Include credentials" onChange={update.text('credentials')} size="xs">
             <option value="include">Include</option>
             <option value="omit">Omit</option>
-            <option value="same-origin">Same Origin</option>
+            <option value="same-origin">Same origin</option>
           </Select>
           <Switch checked={cache} size="sm" label="Cache responses" onChange={handleChangeCache} />
           {cache && (
@@ -364,7 +364,7 @@ const Settings = ({
         onChange={update.text('refreshSeconds')}
         size="xs"
       />
-      <Switch checked={advancedSettings} size="sm" label="Advanced Settings" onChange={handleChangeEnabled} />
+      <Switch checked={advancedSettings} size="sm" label="Advanced settings" onChange={handleChangeEnabled} />
       {advancedSettings && (
         <>
           <KVInput value={Object.entries(headers)} label="Headers" onChange={handleChangeHeaders} size="xs" />
@@ -379,7 +379,7 @@ const Settings = ({
               showBranches
             />
           </div>
-          <Select value={subType} label="Container Tag" onChange={handleChangeSubType} size="xs">
+          <Select value={subType} label="Container tag" onChange={handleChangeSubType} size="xs">
             <option value="">None</option>
             <option value="div">Div</option>
             <option value="header">Header</option>

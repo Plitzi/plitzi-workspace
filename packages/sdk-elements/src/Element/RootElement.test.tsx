@@ -308,7 +308,7 @@ describe('RootElement', () => {
           .filter(([, action]) => action === 'onClick')
           .map(([id]) => id as string);
 
-      // "Propagate Event", off by default, is what the builder offers on every click trigger. It used to decide only
+      // "Propagate event", off by default, is what the builder offers on every click trigger. It used to decide only
       // `preventDefault`, so the card's flow ran after the button's on every click — the two opposite actions of a
       // card with a delete button in it, one after the other.
       it('runs only the inner flow when the inner trigger does not propagate', () => {

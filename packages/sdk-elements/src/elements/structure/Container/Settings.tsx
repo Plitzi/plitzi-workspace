@@ -50,7 +50,7 @@ const Settings = ({ subType = 'div', label = '', decorative = false, onUpdate }:
       </Select>
       <Input
         value={label}
-        label="Region Name"
+        label="Region name"
         placeholder="e.g. Main navigation, Search results"
         onChange={update.text('label')}
         size="xs"

@@ -66,7 +66,7 @@ const Settings = ({
       </div>
       <Input
         value={fallbackSrc}
-        label="Fallback Url"
+        label="Fallback URL"
         placeholder="Shown when the Url is empty or does not load"
         onChange={update.text('fallbackSrc')}
         size="xs"
@@ -74,7 +74,7 @@ const Settings = ({
       {!decorative && (
         <Input
           value={alt}
-          label="Alt Text"
+          label="Alt text"
           placeholder="What the picture shows, for who cannot see it"
           onChange={update.text('alt')}
           size="xs"
@@ -86,12 +86,12 @@ const Settings = ({
         onChange={handleChangeDecorative}
         size="xs"
       />
-      <Select value={fetchPriority} label="Fetch Priority" onChange={update.text('fetchPriority')} size="xs">
+      <Select value={fetchPriority} label="Fetch priority" onChange={update.text('fetchPriority')} size="xs">
         <option value="auto">Auto</option>
         <option value="high">Hight</option>
         <option value="low">Low</option>
       </Select>
-      <Select value={loadMode} label="Load Mode" onChange={update.text('loadMode')} size="xs">
+      <Select value={loadMode} label="Load mode" onChange={update.text('loadMode')} size="xs">
         <option value="auto">Auto</option>
         <option value="lazy">Lazy</option>
         <option value="eager">Eager</option>

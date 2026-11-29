@@ -67,7 +67,7 @@ const Settings = ({
 
   return (
     <div className="flex h-full flex-col gap-4 py-2">
-      <Select value={popupPlacement} label="Popup Placement" onChange={handleChangePopupPlacement} size="xs">
+      <Select value={popupPlacement} label="Popup placement" onChange={handleChangePopupPlacement} size="xs">
         <option value="top">Top</option>
         <option value="bottom">Bottom</option>
         <option value="left">Left</option>
@@ -75,23 +75,23 @@ const Settings = ({
       </Select>
       <Input
         type="number"
-        label="Container Top Offset"
+        label="Container top offset"
         value={containerTopOffset}
         onChange={handleChangeTopOffset}
         size="xs"
       />
       <Input
         type="number"
-        label="Container Left Offset"
+        label="Container left offset"
         value={containerLeftOffset}
         onChange={handleChangeLeftOffset}
         size="xs"
       />
-      <Checkbox label="Open Popup" checked={openPopup} onChange={handleChangeOpenPopup} size="xs" />
+      <Checkbox label="Open popup" checked={openPopup} onChange={handleChangeOpenPopup} size="xs" />
       <Checkbox
         checked={backgroundDisabled}
         onChange={handleChangeBackgroundDisabled}
-        label=" Disable Background"
+        label=" Disable background"
         size="xs"
       />
       <Checkbox

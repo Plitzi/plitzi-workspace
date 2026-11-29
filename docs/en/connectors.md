@@ -195,9 +195,9 @@ A connector needs that order: the CMS token has to exist **before** there is a m
 ## 4. How the ApiContainer works
 
 It is the element that fetches data and publishes it as a binding source for its descendants. **One element, two
-modes**, chosen in Settings with **Data Source** (`definition.runtime`):
+modes**, chosen in Settings with **Data source** (`definition.runtime`):
 
-| Data Source | Where it resolves | Typical use |
+| Data source | Where it resolves | Typical use |
 |-------------|-------------------|-------------|
 | `Browser request` (`client`) | A fetch in the browser | Public APIs, generic JSON, mocks |
 | `Connector (server-side)` (`server`) | On the server, through a connector + credential | Authenticated CMSs, secrets, SSR |
@@ -366,7 +366,7 @@ and the client only hydrates.
 ### 7.1 Authoring
 
 1. Create a page with slug `posts/:id` (or inside a `posts` folder with slug `:id`). The route param is called `id`.
-2. Inside it, a server-mode **ApiContainer** (**Data Source = Connector (server-side)**) with:
+2. Inside it, a server-mode **ApiContainer** (**Data source = Connector (server-side)**) with:
    - `connector` — the CMS connector.
    - `resource` — the content type, e.g. `posts`.
    - **Single record ON** — publishes `record` instead of `records`; the resolver forces `limit=1` and page 1.
@@ -464,7 +464,7 @@ Side panel **Connectors**:
 ### 3. The index page (a listing)
 
 1. Drop an **ApiContainer**.
-2. Settings (`ApiContainer/Settings.tsx`): **Data Source = Connector (server-side)**, pick the connector, the read
+2. Settings (`ApiContainer/Settings.tsx`): **Data source = Connector (server-side)**, pick the connector, the read
    **endpoint** (shown only when the connector declares more than one; `list` by default), `resource` (`posts`),
    `limit`, **Pagination = URL (indexable)**.
 3. Inside it, a **List** (source `controlled`) bound to `{{apiContainer_<id>.records}}`, with one card per record:

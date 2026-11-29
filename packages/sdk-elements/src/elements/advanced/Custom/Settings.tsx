@@ -82,7 +82,7 @@ const Settings = ({
 
   return (
     <div className="flex flex-col gap-4 py-2">
-      <Input value={renderType} label="Render Type" onChange={update.text('renderType')} size="xs" />
+      <Input value={renderType} label="Render type" onChange={update.text('renderType')} size="xs" />
       <div className="flex flex-col">
         <label>Settings</label>
         <CodeMirror
@@ -100,11 +100,11 @@ const Settings = ({
           <div className="flex h-full w-full items-center">This json is invalid</div>
         </Alert>
       )}
-      <Checkbox checked={isPlugin} onChange={handleChangeIsPlugin} label="Is Plugin" size="xs" />
+      <Checkbox checked={isPlugin} onChange={handleChangeIsPlugin} label="Is plugin" size="xs" />
       {isPlugin && (
         <>
-          <Input value={scriptUrl} label="Plugin Script Url" onChange={update.text('scriptUrl')} size="xs" />
-          <TextArea value={assets} label="Plugin Assets (Styles)" onChange={update.text('assets')} size="xs" />
+          <Input value={scriptUrl} label="Plugin script URL" onChange={update.text('scriptUrl')} size="xs" />
+          <TextArea value={assets} label="Plugin assets (styles)" onChange={update.text('assets')} size="xs" />
         </>
       )}
     </div>

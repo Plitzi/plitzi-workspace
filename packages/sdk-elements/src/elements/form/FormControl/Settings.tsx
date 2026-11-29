@@ -194,16 +194,16 @@ const Settings = ({
 
   return (
     <div className="flex h-full flex-col gap-4 py-2">
-      <Input value={name} label="Input Name" onChange={handleChangeName} size="xs" />
+      <Input value={name} label="Input name" onChange={handleChangeName} size="xs" />
       <Input value={label} label="Label" onChange={handleChangeLabel} size="xs" />
       <Checkbox
         checked={hideLabel}
-        label="Hide Label (still read by screen readers)"
+        label="Hide label (still read by screen readers)"
         onChange={handleChangeHideLabel}
         size="xs"
       />
       <Input value={placeholder} label="Placeholder" onChange={handleChangePlaceholder} size="xs" />
-      <Select value={subType} onChange={handleChangeType} label="Input Type" size="xs">
+      <Select value={subType} onChange={handleChangeType} label="Input type" size="xs">
         {Object.entries(SUBTYPE_LABELS).map(([value, label]) => (
           <option key={value} value={value}>
             {label}
@@ -213,7 +213,7 @@ const Settings = ({
       {subType === 'file' && (
         <Input
           value={accept}
-          label="Accepted Files"
+          label="Accepted files"
           placeholder="image/png, image/jpeg, .pdf"
           onChange={handleChangeAccept}
           size="xs"
@@ -221,75 +221,75 @@ const Settings = ({
       )}
       {/* A file is picked by the visitor; there is no file an author could type as its default. */}
       {subType !== 'file' && (
-        <TextArea value={fieldText(defaultValue)} label="Default Value" onChange={handleChangeDefaultValue} size="xs" />
+        <TextArea value={fieldText(defaultValue)} label="Default value" onChange={handleChangeDefaultValue} size="xs" />
       )}
       {subType === 'text' && (
         <Checkbox
           checked={autoComplete !== false}
-          label="Auto Complete"
+          label="Auto complete"
           onChange={handleChangeAutoComplete}
           size="xs"
         />
       )}
-      {isTyped && <Checkbox checked={readOnly} label="Read Only" onChange={handleChangeReadOnly} size="xs" />}
-      <Checkbox checked={autoFocus} label="Focus When Shown" onChange={handleChangeAutoFocus} size="xs" />
+      {isTyped && <Checkbox checked={readOnly} label="Read only" onChange={handleChangeReadOnly} size="xs" />}
+      <Checkbox checked={autoFocus} label="Focus when shown" onChange={handleChangeAutoFocus} size="xs" />
       {subType === 'select' && (
         <TextArea value={optionsString} label="Options" onChange={handleChangeOptions} size="xs" />
       )}
       <Checkbox checked={required} label="Required" onChange={handleChangeRequired} size="xs" />
       {required && (
-        <Input value={requiredMessage} label="Required Message" onChange={handleChangeRequiredMessage} size="xs" />
+        <Input value={requiredMessage} label="Required message" onChange={handleChangeRequiredMessage} size="xs" />
       )}
       {isTyped && (
         <Input
           value={minLength ? String(minLength) : ''}
-          label="Min Length"
+          label="Min length"
           onChange={handleChangeMinLength}
           size="xs"
         />
       )}
       {isTyped && minLength > 0 && (
-        <Input value={minLengthMessage} label="Min Length Message" onChange={handleChangeMinLengthMessage} size="xs" />
+        <Input value={minLengthMessage} label="Min length message" onChange={handleChangeMinLengthMessage} size="xs" />
       )}
       {isTyped && (
         <Input
           value={maxLength ? String(maxLength) : ''}
-          label="Max Length"
+          label="Max length"
           onChange={handleChangeMaxLength}
           size="xs"
         />
       )}
       {isTyped && maxLength > 0 && (
-        <Input value={maxLengthMessage} label="Max Length Message" onChange={handleChangeMaxLengthMessage} size="xs" />
+        <Input value={maxLengthMessage} label="Max length message" onChange={handleChangeMaxLengthMessage} size="xs" />
       )}
       {subType === 'number' && (
         <>
-          <Input value={min} label="Least Number" onChange={handleChangeMin} size="xs" />
+          <Input value={min} label="Least number" onChange={handleChangeMin} size="xs" />
           {min !== '' && (
-            <Input value={minMessage} label="Too Small Message" onChange={handleChangeMinMessage} size="xs" />
+            <Input value={minMessage} label="Too small message" onChange={handleChangeMinMessage} size="xs" />
           )}
-          <Input value={max} label="Greatest Number" onChange={handleChangeMax} size="xs" />
+          <Input value={max} label="Greatest number" onChange={handleChangeMax} size="xs" />
           {max !== '' && (
-            <Input value={maxMessage} label="Too Large Message" onChange={handleChangeMaxMessage} size="xs" />
+            <Input value={maxMessage} label="Too large message" onChange={handleChangeMaxMessage} size="xs" />
           )}
           <Input value={step} label="Step" onChange={handleChangeStep} size="xs" />
         </>
       )}
       {hasFormat(subType) && (
-        <Input value={formatMessage} label="Invalid Format Message" onChange={handleChangeFormatMessage} size="xs" />
+        <Input value={formatMessage} label="Invalid format message" onChange={handleChangeFormatMessage} size="xs" />
       )}
       {isTyped && (
         <Input value={pattern} label="Pattern (regular expression)" onChange={handleChangePattern} size="xs" />
       )}
       {isTyped && pattern && (
-        <Input value={patternMessage} label="Pattern Message" onChange={handleChangePatternMessage} size="xs" />
+        <Input value={patternMessage} label="Pattern message" onChange={handleChangePatternMessage} size="xs" />
       )}
-      {isTyped && <Input value={matches} label="Must Match Field" onChange={handleChangeMatches} size="xs" />}
+      {isTyped && <Input value={matches} label="Must match field" onChange={handleChangeMatches} size="xs" />}
       {isTyped && matches && (
-        <Input value={matchesMessage} label="Mismatch Message" onChange={handleChangeMatchesMessage} size="xs" />
+        <Input value={matchesMessage} label="Mismatch message" onChange={handleChangeMatchesMessage} size="xs" />
       )}
       <Checkbox checked={disabled} label="Disabled" onChange={handleChangeDisabled} size="xs" />
-      <Checkbox checked={previewError} label="Preview Error Message" onChange={handleChangePreviewError} size="xs" />
+      <Checkbox checked={previewError} label="Preview error message" onChange={handleChangePreviewError} size="xs" />
     </div>
   );
 };

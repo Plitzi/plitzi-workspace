@@ -17,7 +17,7 @@ export const navigationCallbacks: Record<string, BuiltinGlobalCallback> = {
         type: 'select',
         description: 'Target kind: a space page, an internal space path, or an external URL.',
         options: ['page', 'internal', 'external'],
-        optionLabels: { page: 'Space Page', internal: 'Inside Space', external: 'Outside Space' }
+        optionLabels: { page: 'Space page', internal: 'Inside space', external: 'Outside space' }
       },
       url: {
         type: 'text',

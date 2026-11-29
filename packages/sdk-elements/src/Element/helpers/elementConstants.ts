@@ -13,7 +13,7 @@ export const interactionBasicTriggers: Record<string, InteractionCallback> = {
     title: 'On Click',
     type: 'trigger',
     preview: { propagateEvent: '' },
-    params: { propagateEvent: { canBind: false, defaultValue: false, type: 'boolean', label: 'Propagate Event' } }
+    params: { propagateEvent: { canBind: false, defaultValue: false, type: 'boolean', label: 'Propagate event' } }
   },
   /**
    * The press itself, before it is a click: where something dragged away from the element starts — a tile taken to a
@@ -24,42 +24,42 @@ export const interactionBasicTriggers: Record<string, InteractionCallback> = {
     title: 'On Pointer Down',
     type: 'trigger',
     preview: { propagateEvent: '' },
-    params: { propagateEvent: { canBind: false, defaultValue: false, type: 'boolean', label: 'Propagate Event' } }
+    params: { propagateEvent: { canBind: false, defaultValue: false, type: 'boolean', label: 'Propagate event' } }
   },
   onMouseEnter: {
     action: 'onMouseEnter',
     title: 'On Mouse Enter',
     type: 'trigger',
     preview: { propagateEvent: '' },
-    params: { propagateEvent: { canBind: false, defaultValue: false, type: 'boolean', label: 'Propagate Event' } }
+    params: { propagateEvent: { canBind: false, defaultValue: false, type: 'boolean', label: 'Propagate event' } }
   },
   onMouseLeave: {
     action: 'onMouseLeave',
     title: 'On Mouse Leave',
     type: 'trigger',
     preview: { propagateEvent: '' },
-    params: { propagateEvent: { canBind: false, defaultValue: false, type: 'boolean', label: 'Propagate Event' } }
+    params: { propagateEvent: { canBind: false, defaultValue: false, type: 'boolean', label: 'Propagate event' } }
   },
   onHover: {
     action: 'onHover',
     title: 'On Hover',
     type: 'trigger',
     preview: { propagateEvent: '' },
-    params: { propagateEvent: { canBind: false, defaultValue: false, type: 'boolean', label: 'Propagate Event' } }
+    params: { propagateEvent: { canBind: false, defaultValue: false, type: 'boolean', label: 'Propagate event' } }
   },
   onFocus: {
     action: 'onFocus',
     title: 'On Focus',
     type: 'trigger',
     preview: { propagateEvent: '' },
-    params: { propagateEvent: { canBind: false, defaultValue: false, type: 'boolean', label: 'Propagate Event' } }
+    params: { propagateEvent: { canBind: false, defaultValue: false, type: 'boolean', label: 'Propagate event' } }
   },
   onBlur: {
     action: 'onBlur',
     title: 'On Blur',
     type: 'trigger',
     preview: { propagateEvent: '' },
-    params: { propagateEvent: { canBind: false, defaultValue: false, type: 'boolean', label: 'Propagate Event' } }
+    params: { propagateEvent: { canBind: false, defaultValue: false, type: 'boolean', label: 'Propagate event' } }
   },
   /**
    * Every so often while the element is on the page and the tab is in view: an autoplay, a clock, a refresh. Each flow

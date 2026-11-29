@@ -49,7 +49,7 @@ const declaration = elementDeclaration<FormAttributes>()({
       type: 'callback',
       preview: {},
       params: {
-        name: { label: 'Field Name', defaultValue: undefined, type: 'select', options: [] },
+        name: { label: 'Field name', defaultValue: undefined, type: 'select', options: [] },
         value: { type: 'text', defaultValue: '' }
       }
     },
@@ -59,7 +59,7 @@ const declaration = elementDeclaration<FormAttributes>()({
       type: 'callback',
       preview: {},
       params: {
-        name: { label: 'Field Name', defaultValue: undefined, type: 'select', options: [] },
+        name: { label: 'Field name', defaultValue: undefined, type: 'select', options: [] },
         error: { type: 'text', defaultValue: '' }
       }
     }

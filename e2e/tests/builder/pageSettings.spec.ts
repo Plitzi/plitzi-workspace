@@ -43,7 +43,7 @@ describeTarget('builder', subject => {
       // The page's own layer, by its id: the top bar names the page too.
       await page.getByText('home', { exact: true }).click();
       await page.getByRole('tab', { name: 'Settings', exact: true }).click();
-      await expect(page.getByText('Page Name', { exact: true })).toBeVisible();
+      await expect(page.getByText('Page name', { exact: true })).toBeVisible();
       await expect(page.getByText('Signed-in visitors', { exact: true })).toBeVisible();
       await expect(page.getByText('Locked', { exact: true })).toBeVisible();
       await capture(`page-settings-${theme}`);

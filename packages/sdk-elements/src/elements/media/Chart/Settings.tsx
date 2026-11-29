@@ -40,8 +40,8 @@ const Settings = ({
         <option value="donut">Donut</option>
       </Select>
       <Input value={label} label="Name (read aloud)" onChange={update.text('label')} />
-      <Input value={labelField} label="Label Field" onChange={update.text('labelField')} />
-      <Input value={valueField} label="Value Field" onChange={update.text('valueField')} />
+      <Input value={labelField} label="Label field" onChange={update.text('labelField')} />
+      <Input value={valueField} label="Value field" onChange={update.text('valueField')} />
       {kind !== 'donut' && (
         <Input
           value={typeof series === 'string' ? series : ''}
@@ -56,10 +56,10 @@ const Settings = ({
         <option value="compact">1.3K</option>
       </Select>
       {kind !== 'donut' && (
-        <Checkbox checked={showValues} onChange={update.checked('showValues')} label="Show Values" />
+        <Checkbox checked={showValues} onChange={update.checked('showValues')} label="Show values" />
       )}
       <Input value={String(height)} type="number" label="Height (px)" onChange={handleChangeHeight} />
-      <Input value={emptyText} label="When Empty" onChange={update.text('emptyText')} />
+      <Input value={emptyText} label="When empty" onChange={update.text('emptyText')} />
     </div>
   );
 };

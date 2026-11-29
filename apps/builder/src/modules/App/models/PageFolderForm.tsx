@@ -76,7 +76,7 @@ const PageFolderForm = ({
     <Form form={form} onSubmit={handleSubmitInternal} className="gap-4">
       <Form.Body>
         <Form.Input name="name" label="Folder Name" onChange={handleChangeName} size="sm" />
-        <Form.Input name="slug" label="Folder Slug / Path" placeholder="Empty: it only groups its pages" size="sm" />
+        <Form.Input name="slug" label="Folder slug / path" placeholder="Empty: it only groups its pages" size="sm" />
         <Form.Select name="parentId" label="Parent Folder" placeholder="None" size="sm">
           {pageFolders &&
             Object.values(pageFolders).map(({ id, name }) => (

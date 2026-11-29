@@ -30,13 +30,13 @@ const Settings = ({ subType = 'ul', source = 'none', itemKey = '', label = '', o
           onChange={update.text('itemKey')}
         />
       )}
-      <Select label="List Type" value={subType} onChange={update.text('subType')} size="xs">
+      <Select label="List type" value={subType} onChange={update.text('subType')} size="xs">
         <option value="ul">Unordered</option>
         <option value="ol">Ordered</option>
       </Select>
       <Input
         value={label}
-        label="List Name"
+        label="List name"
         placeholder="e.g. Kinds of capsule, Search results"
         onChange={update.text('label')}
         size="xs"

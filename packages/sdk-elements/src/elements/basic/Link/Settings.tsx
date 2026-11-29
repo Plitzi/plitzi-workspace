@@ -99,9 +99,9 @@ const Settings = ({
         onChange={update.text('content')}
         size="sm"
       />
-      <Select value={contentPlacement} label="Content Placement" onChange={update.text('contentPlacement')} size="sm">
-        <option value="before">Before Elements</option>
-        <option value="after">After Elements</option>
+      <Select value={contentPlacement} label="Content placement" onChange={update.text('contentPlacement')} size="sm">
+        <option value="before">Before elements</option>
+        <option value="after">After elements</option>
       </Select>
       <Select value={target} label="Target" onChange={update.text('target')} size="sm">
         <option value="blank">Blank</option>
@@ -110,9 +110,9 @@ const Settings = ({
         <option value="top">Top</option>
       </Select>
       <Select value={mode} label="Mode" onChange={handleChangeMode} size="sm">
-        <option value="page">Space Page</option>
-        <option value="internal">Inside Space</option>
-        <option value="external">Outside Space</option>
+        <option value="page">Space page</option>
+        <option value="internal">Inside space</option>
+        <option value="external">Outside space</option>
       </Select>
       {mode !== 'page' && <Input value={href} label="Url" onChange={handleChangeHref} size="sm" />}
       {mode === 'page' && (
@@ -137,9 +137,9 @@ const Settings = ({
         </div>
       )}
       {mode !== 'external' && (
-        <Select value={current} label="Current On" onChange={update.text('current')} size="sm">
-          <option value="page">Its Page</option>
-          <option value="section">Its Page And The Pages Under It</option>
+        <Select value={current} label="Current on" onChange={update.text('current')} size="sm">
+          <option value="page">Its page</option>
+          <option value="section">Its page and the pages under it</option>
         </Select>
       )}
       {mode !== 'external' && (
@@ -153,7 +153,7 @@ const Settings = ({
       )}
       <Input
         value={label}
-        label="Accessible Name"
+        label="Accessible name"
         placeholder="For a link that wraps a whole card"
         onChange={update.text('label')}
         size="sm"

@@ -41,7 +41,7 @@ export const authCallbacks: Record<string, BuiltinGlobalCallback> = {
         description: 'Credentials to sign in with: a username and password, or a token obtained elsewhere.',
         default: 'normal',
         options: ['normal', 'token', 'mfa'],
-        optionLabels: { normal: 'User and Password', token: 'Token', mfa: 'Second factor' },
+        optionLabels: { normal: 'User and password', token: 'Token', mfa: 'Second factor' },
         canBind: false
       },
       username: { type: 'text', description: 'Username.', default: '', when: params => params.mode === 'normal' },

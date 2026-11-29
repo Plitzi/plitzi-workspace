@@ -14,14 +14,14 @@ const Settings = ({ format = 'html', mediaBaseUrl = '', onUpdate }: SettingsProp
 
   return (
     <div className="flex grow flex-col gap-4 py-2">
-      <Select value={format} label="Content Format" onChange={update.text('format')} size="xs">
+      <Select value={format} label="Content format" onChange={update.text('format')} size="xs">
         <option value="html">HTML</option>
         <option value="markdown">Markdown</option>
         <option value="text">Plain text</option>
       </Select>
       <Input
         value={mediaBaseUrl}
-        label="Media Base URL"
+        label="Media base URL"
         placeholder="https://cms.example.com"
         title="Prefix for relative image and link paths inside the body."
         onChange={update.text('mediaBaseUrl')}

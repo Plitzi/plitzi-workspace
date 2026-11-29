@@ -245,15 +245,15 @@ const Settings = ({
           .join(' · ')}
         defaultOpen
       >
-        <Checkbox label=" Page Enabled" checked={enabled} onChange={handleChangeEnabled} size="xs" />
+        <Checkbox label=" Page enabled" checked={enabled} onChange={handleChangeEnabled} size="xs" />
         {!enabled && (
           <Alert intent="info" size="xs" solid={false}>
             <span className="text-xs">While disabled, this page is not served to anybody</span>
           </Alert>
         )}
-        <Input value={name} label="Page Name" onChange={handleChangeName} size="xs" />
+        <Input value={name} label="Page name" onChange={handleChangeName} size="xs" />
         <div className="flex flex-col gap-1">
-          <Input value={slug} onChange={handleChangeSlug} label="Slug / Path" size="xs" />
+          <Input value={slug} onChange={handleChangeSlug} label="Slug / path" size="xs" />
           <span className="text-ui-fg-subtle truncate text-xs" title={fullpath}>
             Full path: <span className="text-ui-fg font-semibold">{fullpath}</span>
           </span>
@@ -293,7 +293,7 @@ const Settings = ({
       >
         <Select
           value={accessLevel}
-          label="Restrict Access"
+          label="Restrict access"
           onChange={handleChangeAccessLevel}
           placeholder="None"
           size="xs"
@@ -311,7 +311,7 @@ const Settings = ({
         />
         {(accessLevel !== '' || permissions !== '') && (
           <Select
-            label="Unauthorized Behaviour"
+            label="Unauthorized behaviour"
             value={unauthorizedBehaviour}
             onChange={update.text('unauthorizedBehaviour')}
             placeholder="None"
@@ -324,7 +324,7 @@ const Settings = ({
         {unauthorizedBehaviour === 'redirect' && (
           <Select
             value={unauthorizedPageRedirect}
-            label="Redirect Page"
+            label="Redirect page"
             onChange={update.text('unauthorizedPageRedirect')}
             placeholder="None"
             size="xs"
@@ -363,7 +363,7 @@ const Settings = ({
       <SettingsSection id="page-scroll" title="Scroll" summary={scroll.label}>
         <Select
           value={documentScroll}
-          label="Document Scroll"
+          label="Document scroll"
           onChange={update.text('documentScroll')}
           placeholder="Scrolls"
           size="xs"

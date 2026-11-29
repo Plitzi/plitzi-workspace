@@ -83,7 +83,7 @@ const LayoutPicker = ({ layout = '', layoutContainer = '', ownLayoutId, site, on
         <Select
           value={layoutContainer}
           placeholder="None"
-          label="Layout Container Body"
+          label="Layout container body"
           onChange={handleChangeLayoutContainer}
           size="xs"
         >

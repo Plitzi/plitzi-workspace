@@ -25,7 +25,7 @@ const Settings = ({ icon = '', size = 'fa-1x', iconAnimation = '', label = '', o
         size="xs"
       />
       <Select
-        label="Icon Animation"
+        label="Icon animation"
         value={iconAnimation}
         placeholder="None"
         onChange={update.text('iconAnimation')}
@@ -39,7 +39,7 @@ const Settings = ({ icon = '', size = 'fa-1x', iconAnimation = '', label = '', o
         <option value="fa-shake">Shake</option>
         <option value="fa-spin">Spin</option>
       </Select>
-      <Select value={size} label="Icon Size" onChange={update.text('size')} size="xs">
+      <Select value={size} label="Icon size" onChange={update.text('size')} size="xs">
         <option value="fa-1x">1X</option>
         <option value="fa-2x">2X</option>
         <option value="fa-3x">3X</option>

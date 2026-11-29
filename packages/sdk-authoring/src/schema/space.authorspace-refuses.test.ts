@@ -282,7 +282,7 @@ describe('authorSpace / breakpoints and fonts', () => {
   });
 
   /**
-   * A provider left at "Container Tag: None" renders its children and no element of its own, so a style on it dresses
+   * A provider left at "Container tag: None" renders its children and no element of its own, so a style on it dresses
    * nothing — found on real spaces as a counter card with no card, a sticky sidebar that did not stick, and analytics
    * sections that lost the gap between them. The rule is the schema's, so builder exports and the MCP see it too.
    */

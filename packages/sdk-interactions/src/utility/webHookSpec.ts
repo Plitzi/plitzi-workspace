@@ -57,7 +57,7 @@ export const webHookSpec: BuiltinActionSpec = {
       description: 'fetch credentials mode.',
       default: 'same-origin',
       options: ['include', 'omit', 'same-origin'],
-      optionLabels: { 'same-origin': 'Same Origin' }
+      optionLabels: { 'same-origin': 'Same origin' }
     },
     cache: {
       type: 'boolean',

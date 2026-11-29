@@ -98,7 +98,7 @@ part of a page on `auth.details.permissions` is not this: the part was still sen
 `whenRefused: 'notFound'` (with `access` or `accessLevel: 'authenticated'`) keeps even its existence from them — a
 back-office: anybody it is not for is answered the space's 404, as for a path it does not have, and sent nothing of it,
 not its name nor its path (a 401 or 403 tells whoever probes the path that something is there). Not beside
-`unauthorizedRedirect`: a visitor is sent on or answered not found. The builder's "Unauthorized Behaviour".
+`unauthorizedRedirect`: a visitor is sent on or answered not found. The builder's "Unauthorized behaviour".
 
 ## What a visitor may do
 

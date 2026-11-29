@@ -78,7 +78,7 @@ const IconPicker = ({ value, onChange }: IconPickerProps) => {
 
   return (
     <div className="flex grow basis-0 flex-col gap-4">
-      <Select value={type} placeholder="All" label="Icon Type" onChange={setType} size="xs">
+      <Select value={type} placeholder="All" label="Icon type" onChange={setType} size="xs">
         <option value="regular">Regular</option>
         <option value="solid">Solid</option>
         <option value="brands">Brands</option>

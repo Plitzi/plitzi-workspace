@@ -45,13 +45,13 @@ describe('a page’s settings', () => {
       documentScroll: 'locked'
     });
 
-    expect(screen.getByText('Page Name')).toBeTruthy();
-    expect(screen.getByText('Slug / Path')).toBeTruthy();
+    expect(screen.getByText('Page name')).toBeTruthy();
+    expect(screen.getByText('Slug / path')).toBeTruthy();
     expect(screen.getByText('Folder')).toBeTruthy();
     expect(screen.getByText('Signed-in visitors · others to Sign in')).toBeTruthy();
     expect(screen.getByText('Locked')).toBeTruthy();
     expect(screen.getByText('Off')).toBeTruthy();
-    expect(screen.queryByText('Restrict Access')).toBeNull();
+    expect(screen.queryByText('Restrict access')).toBeNull();
   });
 
   // A redesign is the same settings, laid out: every field the form had is one click away.
@@ -64,15 +64,15 @@ describe('a page’s settings', () => {
     fireEvent.click(header('Previews'));
 
     for (const label of [
-      'Page Enabled',
-      'Page Name',
-      'Slug / Path',
+      'Page enabled',
+      'Page name',
+      'Slug / path',
       'Folder',
-      'Restrict Access',
+      'Restrict access',
       'Required permissions',
-      'Unauthorized Behaviour',
-      'Redirect Page',
-      'Document Scroll',
+      'Unauthorized behaviour',
+      'Redirect page',
+      'Document scroll',
       'SEO Enabled',
       'SEO Title',
       'SEO Description',

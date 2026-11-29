@@ -612,7 +612,7 @@ and `…/schedules`. The workspace's routes are its administrators' alone.
 An element with `runtime: 'server'` can name an action instead of a connector. It is fed the page's route and query
 params and its output lands in the server payload, so the page ships with the data already in it.
 
-Set it in the element's settings: **Data Source → Server action**, then pick the action. An element names ONE
+Set it in the element's settings: **Data source → Server action**, then pick the action. An element names ONE
 producer — choosing an action clears the connector and the other way round — because the server resolves a
 connector whenever one is named and would never look at the action. The action needs a **While a page renders**
 trigger; that is the way in this element uses.

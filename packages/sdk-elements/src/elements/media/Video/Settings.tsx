@@ -37,8 +37,8 @@ const Settings = ({
           </div>
         )}
       </div>
-      <Checkbox checked={autoPlay} onChange={update.checked('autoPlay')} label="Auto Play" />
-      <Checkbox checked={playsInline} onChange={update.checked('playsInline')} label="Plays Inline" />
+      <Checkbox checked={autoPlay} onChange={update.checked('autoPlay')} label="Auto play" />
+      <Checkbox checked={playsInline} onChange={update.checked('playsInline')} label="Plays inline" />
       <Checkbox label="Loop" checked={loop} onChange={update.checked('loop')} />
       <Checkbox checked={muted} onChange={update.checked('muted')} label="Muted" />
     </div>

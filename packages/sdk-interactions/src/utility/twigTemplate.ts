@@ -15,8 +15,8 @@ const delayTime: InteractionCallback<{ returnMode: 'jsonObject' | 'json' | 'text
       defaultValue: 'text',
       options: [
         { label: 'Text', value: 'text' },
-        { label: 'Json Text', value: 'json' },
-        { label: 'Json Object', value: 'jsonObject' }
+        { label: 'JSON text', value: 'json' },
+        { label: 'JSON object', value: 'jsonObject' }
       ]
     },
     template: {

@@ -18,7 +18,7 @@ export const stateCallbacks: Record<string, BuiltinGlobalCallback> = {
           'The value type. What is stored is coerced to it — a boolean is a real boolean, not "true"; `json` stores an ' +
           'object or a list (a template naming one, or JSON text).',
         options: ['boolean', 'number', 'text', 'json'],
-        optionLabels: { boolean: 'True / False', number: 'Numeric', text: 'Text', json: 'Object / List (JSON)' }
+        optionLabels: { boolean: 'True / false', number: 'Numeric', text: 'Text', json: 'Object / list (JSON)' }
       },
       value: {
         // Polymorphic: the stored value is coerced to whatever `type` selects, so it may be a real boolean or number —

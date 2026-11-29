@@ -36,7 +36,7 @@ const Settings = ({
 
   return (
     <div className="flex h-full flex-col gap-4 py-2">
-      <Select value={method} label="Form Method" onChange={handleChangeMethod} size="xs">
+      <Select value={method} label="Form method" onChange={handleChangeMethod} size="xs">
         <option value="get">GET</option>
         <option value="post">POST</option>
       </Select>
@@ -44,13 +44,13 @@ const Settings = ({
       <Checkbox
         checked={managedByInteractions}
         onChange={handleChangeManageByInteractions}
-        label="Managed By Interactions"
+        label="Managed by interactions"
         size="xs"
       />
       <Checkbox
         checked={noValidate}
         onChange={handleChangeNoValidate}
-        label="Skip Browser Validation (show only the field messages)"
+        label="Skip browser validation (show only the field messages)"
         size="xs"
       />
     </div>

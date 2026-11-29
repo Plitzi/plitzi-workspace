@@ -127,7 +127,7 @@ const write: ActionTask<WriteParams> = {
     connector: { type: 'text', canBind: true, defaultValue: '', label: 'Connector' },
     endpoint: { type: 'text', canBind: true, defaultValue: 'create', label: 'Endpoint' },
     resource: { type: 'text', canBind: true, defaultValue: '', label: 'Resource' },
-    recordId: { type: 'text', canBind: true, defaultValue: '', label: 'Record Id' },
+    recordId: { type: 'text', canBind: true, defaultValue: '', label: 'Record ID' },
     values: { type: 'codemirror-json', canBind: true, defaultValue: '{}', label: 'Values' }
   },
   run: async (params, ctx) => {

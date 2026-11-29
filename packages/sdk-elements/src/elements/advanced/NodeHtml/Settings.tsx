@@ -14,43 +14,43 @@ const Settings = ({ subType = 'span', onUpdate }: SettingsProps) => {
 
   return (
     <div className="flex flex-col gap-4 py-2">
-      <Select label="Node Tag" value={subType} onChange={update.text('subType')}>
-        <option value="div">Div (Container)</option>
+      <Select label="Node tag" value={subType} onChange={update.text('subType')}>
+        <option value="div">Div (container)</option>
         <option value="section">Section</option>
         <option value="article">Article</option>
-        <option value="main">Main (Page Content)</option>
-        <option value="aside">Aside (Sidebar)</option>
+        <option value="main">Main (page content)</option>
+        <option value="aside">Aside (sidebar)</option>
         <option value="header">Header</option>
         <option value="footer">Footer</option>
         <option value="nav">Navigation</option>
 
         <option value="p">Paragraph</option>
-        <option value="span">Span (Inline)</option>
-        <option value="strong">Strong (Bold)</option>
-        <option value="em">Emphasis (Italic)</option>
-        <option value="small">Small Text</option>
-        <option value="blockquote">Block Quote</option>
-        <option value="pre">Preformatted Text</option>
-        <option value="code">Code Block</option>
+        <option value="span">Span (inline)</option>
+        <option value="strong">Strong (bold)</option>
+        <option value="em">Emphasis (italic)</option>
+        <option value="small">Small text</option>
+        <option value="blockquote">Block quote</option>
+        <option value="pre">Preformatted text</option>
+        <option value="code">Code block</option>
 
-        <option value="ul">Unordered List</option>
-        <option value="ol">Ordered List</option>
-        <option value="li">List Item</option>
-        <option value="dl">Description List</option>
+        <option value="ul">Unordered list</option>
+        <option value="ol">Ordered list</option>
+        <option value="li">List item</option>
+        <option value="dl">Description list</option>
         <option value="dt">Term</option>
         <option value="dd">Description</option>
 
         <option value="img">Image</option>
         <option value="figure">Figure</option>
-        <option value="figcaption">Figure Caption</option>
+        <option value="figcaption">Figure caption</option>
         <option value="video">Video</option>
         <option value="audio">Audio</option>
 
         <option value="form">Form</option>
         <option value="label">Label</option>
-        <option value="input">Input Field</option>
+        <option value="input">Input field</option>
         <option value="textarea">Textarea</option>
-        <option value="select">Select (Dropdown)</option>
+        <option value="select">Select (dropdown)</option>
         <option value="option">Option</option>
         <option value="button">Button</option>
 
@@ -59,14 +59,14 @@ const Settings = ({ subType = 'span', onUpdate }: SettingsProps) => {
         <option value="summary">Summary</option>
 
         <option value="table">Table</option>
-        <option value="thead">Table Head</option>
-        <option value="tbody">Table Body</option>
-        <option value="tr">Table Row</option>
-        <option value="th">Table Header Cell</option>
-        <option value="td">Table Data Cell</option>
+        <option value="thead">Table head</option>
+        <option value="tbody">Table body</option>
+        <option value="tr">Table row</option>
+        <option value="th">Table header cell</option>
+        <option value="td">Table data cell</option>
 
-        <option value="hr">Horizontal Rule</option>
-        <option value="br">Line Break</option>
+        <option value="hr">Horizontal rule</option>
+        <option value="br">Line break</option>
       </Select>
     </div>
   );
