@@ -9,6 +9,7 @@ import { BuilderContext } from '@plitzi/sdk-shared/builder/contexts';
 import { ComponentContext } from '@plitzi/sdk-shared/elements';
 import { useBuilderStore, useBuilderStoreGetter } from '@plitzi/sdk-shared/store';
 import { StyleInspector } from '@plitzi/sdk-style/builder';
+import ViewTabs from '@pmodules/App/components/ViewTabs';
 import DataSourceBinding from '@pmodules/DataSource/DataSourceBinding';
 import Interactions from '@pmodules/Interactions/Interactions';
 import { useSpaceAccess } from '@pmodules/Space/hooks/useSpaceEntitlements';
@@ -19,9 +20,9 @@ import ElementDefinitionSettings from './ElementDefinitionSettings';
 import ElementMotion from './ElementMotion';
 import ElementSettings from './ElementSettings';
 import NothingSelected from './NothingSelected';
-import ToolsList from '../ToolsList';
 
 import type { ComponentDefinition, Element } from '@plitzi/sdk-shared';
+import type { ViewTab } from '@pmodules/App/components/ViewTabs';
 
 /** `undefined` removes the key rather than storing it: an absent field is how an instance defers to its type. */
 const withKey = <T extends object>(state: T, key: string, value: unknown): T => {
@@ -32,6 +33,15 @@ const withKey = <T extends object>(state: T, key: string, value: unknown): T => 
 
   return next;
 };
+
+/** What an element's tools are, in the order the panel lists them. */
+const ELEMENT_TOOLS: ViewTab<string>[] = [
+  { id: 'style', label: 'Style' },
+  { id: 'settings', label: 'Settings' },
+  { id: 'bindings', label: 'Bindings' },
+  { id: 'motion', label: 'Motion' },
+  { id: 'interactions', label: 'Interactions' }
+];
 
 export type BuilderElementToolsProps = {
   initialTab?: string;
@@ -165,7 +175,15 @@ const BuilderElementTools = ({ initialTab = 'style' }: BuilderElementToolsProps)
   return (
     <div className={clsx('mt-2 flex min-w-0 grow flex-col gap-2', { [`element-${type}`]: type })}>
       <BuilderBreadcrumb limit={4} />
-      <ToolsList onSelect={handleClickListItems} selected={selected} />
+      <div className="px-2">
+        <ViewTabs
+          tabs={ELEMENT_TOOLS}
+          selected={selected}
+          onSelect={handleClickListItems}
+          dense
+          label="Element tools"
+        />
+      </div>
       <div className="flex grow basis-0 flex-col overflow-y-auto">
         {selected === 'style' && (
           <StyleInspector

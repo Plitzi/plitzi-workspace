@@ -119,18 +119,8 @@ const SiteSettings = () => {
           description="What a phone paints around your site, in each scheme. One alone serves both."
         >
           <div className="flex gap-3">
-            <ColourField
-              name="themeColorLight"
-              label="Light"
-              value={light}
-              onChange={handleColour('light')}
-            />
-            <ColourField
-              name="themeColorDark"
-              label="Dark"
-              value={dark}
-              onChange={handleColour('dark')}
-            />
+            <ColourField name="themeColorLight" label="Light" value={light} onChange={handleColour('light')} />
+            <ColourField name="themeColorDark" label="Dark" value={dark} onChange={handleColour('dark')} />
           </div>
         </SettingRow>
         {problems.length > 0 && (

@@ -5,12 +5,14 @@ import Visitors from '@pmodules/Visitors';
 
 import AdvancedSettings from './components/AdvancedSettings';
 import SearchSettings from './components/SearchSettings';
+import SettingsOverview from './components/SettingsOverview';
 import SignInSettings from './components/SignInSettings';
 import SiteSettings from './components/SiteSettings';
 
 import type { ViewNavGroup, ViewNavSection } from '@pmodules/App/components/ViewNav';
 
 const GROUPS: ViewNavGroup[] = [
+  { sections: [{ id: 'overview', label: 'Overview', icon: 'fa-solid fa-house', content: <SettingsOverview /> }] },
   {
     label: 'Your site',
     sections: [

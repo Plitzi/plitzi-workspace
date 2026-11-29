@@ -272,3 +272,15 @@ Every field of an element's settings, and the options of its menus, are written 
 kept as they are (*URL*, *ID*, *JSON*, *HTML*). So are the fields and options of the steps an interaction offers
 (*JSON object*, *Time (milliseconds)*, *Space page*). The names of the elements and of the kinds of step — *Rich Text*,
 *Set State* — are names, and stay.
+
+## Settings opens on an overview, and the element's tools are the builder's tabs
+
+**Settings** opens on its **Overview**, as Server does: each part as it stands — the identity it shows (how much of
+name, language, icon and share picture is set), the AI crawlers kept out, how people sign in and how many pages need
+it, the roles and who holds them, whether it serves tenants, its channels — each card the way into its page; a
+**Before you publish** list of what a visitor sees first while any is missing; and a warning while the published
+site's dev tools are on. The checklist and the cards are the builder's own pieces now (`Checklist`, `BlockCard`),
+Server's overview the same ones.
+
+An element's tools — Style, Settings, Bindings, Motion, Interactions — are the segmented tabs of every other panel and
+view (`ViewTabs`, its `dense` row for a narrow panel), not a row of their own.

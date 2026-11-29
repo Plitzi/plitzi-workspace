@@ -4,18 +4,18 @@ import { use, useCallback, useMemo } from 'react';
 
 import ActionsContext from '@pmodules/Actions/ActionsContext';
 import { healthOf, lastRunByAction } from '@pmodules/Actions/helpers';
+import BlockCard from '@pmodules/App/components/BlockCard';
+import Checklist from '@pmodules/App/components/Checklist';
 import { ViewNavContext } from '@pmodules/App/components/ViewNav';
 import ViewPage from '@pmodules/App/components/ViewPage';
 import ConnectorsContext from '@pmodules/Connectors/ConnectorsContext';
 import useBuilderNetwork from '@pmodules/Network/hooks/useBuilderNetwork';
 import useGraphQL from '@pmodules/Network/hooks/useGraphQL';
 
-import BlockCard from './components/BlockCard';
 import RecentRuns from './components/RecentRuns';
-import StartHere from './components/StartHere';
 import { plural, stateOf } from './helpers';
 
-import type { StartHereStep } from './components/StartHere';
+import type { ChecklistStep } from '@pmodules/App/components/Checklist';
 
 export type ServerOverviewProps = {
   /** The sections this person may open: a block of one they may not is not shown. */
@@ -66,7 +66,7 @@ const ServerOverview = ({ sections }: ServerOverviewProps) => {
   const handleOpenCredentials = useCallback(() => open('credentials'), [open]);
   const handleHide = useCallback(() => setHidden(true), [setHidden]);
 
-  const steps: StartHereStep[] = [
+  const steps: ChecklistStep[] = [
     {
       id: 'action',
       label: 'Make an action',
@@ -111,7 +111,15 @@ const ServerOverview = ({ sections }: ServerOverviewProps) => {
       title="Server"
       description="What your site does by itself: answers a form, keeps data, talks to other services, runs on a schedule. A plain website needs none of it."
     >
-      {showStart && <StartHere steps={steps} onHide={handleHide} />}
+      {showStart && (
+        <Checklist
+          id="start-here"
+          title="Start here"
+          description="Your first action, from nothing to a run you can see."
+          steps={steps}
+          onHide={handleHide}
+        />
+      )}
       <div className="@container">
         <div className="grid gap-4 @2xl:grid-cols-2">
           {sections.has('actions') && (

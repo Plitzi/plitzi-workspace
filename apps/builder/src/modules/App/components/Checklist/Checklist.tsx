@@ -5,7 +5,7 @@ import ViewSection from '@pmodules/App/components/ViewSection';
 
 import type { ReactNode } from 'react';
 
-export type StartHereStep = {
+export type ChecklistStep = {
   id: string;
   label: string;
   /** How, in a sentence — said under the next step only. */
@@ -16,24 +16,27 @@ export type StartHereStep = {
   action?: ReactNode;
 };
 
-export type StartHereProps = {
-  steps: readonly StartHereStep[];
+export type ChecklistProps = {
+  id: string;
+  title: string;
+  description: string;
+  steps: readonly ChecklistStep[];
   onHide: () => void;
 };
 
 /**
- * The few steps from nothing to a first action that runs, each ticked by what the space holds — never by a click — and
- * the next one open with its way in. Hidden by its owner, or once every step is done.
+ * A few steps to a goal, each ticked by what the space holds — never by a click — and the next one open with its way
+ * in. Hidden by its owner; its view hides it once every step is done.
  */
-const StartHere = ({ steps, onHide }: StartHereProps) => {
+const Checklist = ({ id, title, description, steps, onHide }: ChecklistProps) => {
   const next = steps.find(step => !step.done);
   const done = steps.filter(step => step.done).length;
 
   return (
     <ViewSection
-      id="start-here"
-      title="Start here"
-      description="Your first action, from nothing to a run you can see."
+      id={id}
+      title={title}
+      description={description}
       rows
       actions={
         <>
@@ -84,4 +87,4 @@ const StartHere = ({ steps, onHide }: StartHereProps) => {
   );
 };
 
-export default StartHere;
+export default Checklist;
