@@ -12,7 +12,7 @@ import BrandForm from '../BrandForm';
 import TenantDomains from '../TenantDomains';
 
 import type { Environment, SpaceTenant } from '@plitzi/sdk-shared';
-import type { TenantsContract, TenantStatus } from '@plitzi/sdk-shared/tenants';
+import type { TenantBillingView, TenantsContract, TenantStatus } from '@plitzi/sdk-shared/tenants';
 
 export type TenantRowProps = {
   tenant: SpaceTenant;
@@ -33,6 +33,32 @@ const STANDING: Partial<Record<TenantStatus, { label: string; intent: 'info' | '
   pending: { label: 'Waiting for you', intent: 'info' },
   suspended: { label: 'Suspended', intent: 'warning' },
   rejected: { label: 'Turned down', intent: 'error' }
+};
+
+const PROVIDER_LABEL = { stripe: 'Stripe', paypal: 'PayPal', paddle: 'Paddle' } as const;
+
+const dayOf = (seconds: number): string =>
+  new Date(seconds * 1000).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
+
+/** Where its subscription stands, in a few words: what it pays through, and until or from when. */
+const billingOf = (billing: TenantBillingView): { label: string; intent: 'success' | 'warning' | 'info' } => {
+  const through = PROVIDER_LABEL[billing.provider];
+  switch (billing.status) {
+    case 'canceling':
+      return {
+        label: `Canceled · paid until ${billing.endsAt ? dayOf(billing.endsAt) : 'its period ends'}`,
+        intent: 'info'
+      };
+    case 'past_due':
+      return { label: `${through}: last payment failed`, intent: 'warning' };
+    case 'canceled':
+      return { label: 'Subscription ended', intent: 'info' };
+    default:
+      return {
+        label: `Pays through ${through}${billing.renewsAt ? ` · renews ${dayOf(billing.renewsAt)}` : ''}`,
+        intent: 'success'
+      };
+  }
 };
 
 /** What changing its status says, in words of what its visitors now see. */
@@ -185,6 +211,14 @@ const TenantRow = ({ tenant, contract, environment, onChanged }: TenantRowProps)
                 </option>
               ))}
             </Select>
+          )}
+          {tenant.billing && (
+            // A plan set by hand on a business that pays lasts until its provider next says where it stands.
+            <span title="It pays at the provider: a plan you set here lasts until the provider next says otherwise.">
+              <Badge intent={billingOf(tenant.billing).intent} size="xs" solid={false}>
+                {billingOf(tenant.billing).label}
+              </Badge>
+            </span>
           )}
           {STANDING[tenant.status] && (
             <Badge intent={STANDING[tenant.status]?.intent} size="xs" solid={false}>

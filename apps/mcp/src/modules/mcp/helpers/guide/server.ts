@@ -242,6 +242,11 @@ Which tenants exist and how they are reached is the deployment's (Settings → T
   \`tenant.setBrand { brand }\` (\`tenantBrand\`), \`tenant.invite { email, role }\`, \`tenant.addDomain { domain }\` and
   \`tenant.setSecrets { secrets }\` (\`tenantManage\`); \`tenant.setPlan { slug, plan }\` is the space's people's
   (\`tenantManage\` across the space).
+- **A priced plan** (\`price: { amount, currency, interval }\`, billed through \`settings.tenants.billing: { provider,
+  credential }\` — Stripe, PayPal or Paddle) a tenant subscribes to itself: \`tenant.planCheckout { plan, returnTo }\`
+  answers the checkout's \`url\`, \`tenant.planConfirm { query: navigation.queryParams }\` puts it on the plan once the
+  provider says it paid, \`tenant.planCancel\` stops it at the period's end, and a webhook action running
+  \`tenant.planSync { event }\` keeps what the provider notifies.
 - A run on a tenant's page keeps its \`kv\`, lists and topics apart from every other tenant's; a \`db.query\` binds
   \`{{ tenant.id }}\` (\`db-query-without-tenant\`).
 

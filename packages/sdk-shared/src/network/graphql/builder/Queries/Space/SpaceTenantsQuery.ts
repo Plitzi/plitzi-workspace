@@ -13,6 +13,13 @@ const SpaceTenantsQuery = /* GraphQL */ `
         brand
         plan
         features
+        billing {
+          provider
+          plan
+          status
+          renewsAt
+          endsAt
+        }
         addresses
         domains {
           domain

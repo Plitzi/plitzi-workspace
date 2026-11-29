@@ -25,6 +25,7 @@ const record = (overrides: Partial<ActionTenantRecord> = {}): ActionTenantRecord
   plan: null,
   secrets: [],
   domains: [{ domain: 'acme.example', verified: true }],
+  billing: null,
   ...overrides
 });
 
@@ -94,6 +95,11 @@ const fakeStore = (
       return Promise.resolve(held);
     },
     secrets: () => Promise.resolve({ stripeKey: 'sk_test_tenant', paypalSecret: 'pp_secret' }),
+    setSubscription: (_tenantId, plan, billing) => {
+      held = { ...held, plan, billing };
+
+      return Promise.resolve(held);
+    },
     setBrand: (tenantId, change, personal) => {
       calls.branded.push({ tenantId, change, personal });
 

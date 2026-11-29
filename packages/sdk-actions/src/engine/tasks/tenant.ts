@@ -13,7 +13,13 @@ import {
 
 import type { ActionTask, ActionTaskContext, ActionTenantRecord, ActionTenants } from '../types';
 import type { RunTenant } from '@plitzi/sdk-shared';
-import type { TenantsContract, TenantStatus, TenantView } from '@plitzi/sdk-shared/tenants';
+import type {
+  TenantBilling,
+  TenantBillingView,
+  TenantsContract,
+  TenantStatus,
+  TenantView
+} from '@plitzi/sdk-shared/tenants';
 
 /**
  * What a space serving many businesses does with them: a business signs itself up, brands itself,
@@ -28,7 +34,7 @@ const LIST_LIMIT = 100;
 
 const DOMAIN_LABEL = /^(?!-)[a-z0-9-]{1,63}(?<!-)$/;
 
-const storeOf = (ctx: ActionTaskContext): ActionTenants => {
+export const storeOf = (ctx: ActionTaskContext): ActionTenants => {
   if (!ctx.tenants) {
     throw new Error('This server keeps no tenants: the tenant tasks have nowhere to read or write');
   }
@@ -36,7 +42,7 @@ const storeOf = (ctx: ActionTaskContext): ActionTenants => {
   return ctx.tenants;
 };
 
-const contractOf = async (tenants: ActionTenants): Promise<TenantsContract> => {
+export const contractOf = async (tenants: ActionTenants): Promise<TenantsContract> => {
   const contract = await tenants.contract();
   if (!contract) {
     throw new Error('This space serves no tenants: declare `settings.tenants` first');
@@ -49,7 +55,7 @@ const holds = (ctx: ActionTaskContext, permission: string): boolean =>
   ctx.user?.permissions.includes(permission) ?? false;
 
 /** The request's tenant: these tasks run on its pages, and act on it alone. */
-const tenantOf = (ctx: ActionTaskContext, task: string): RunTenant => {
+export const tenantOf = (ctx: ActionTaskContext, task: string): RunTenant => {
   if (!ctx.tenant) {
     throw new Error(`${task} acts on the tenant whose page asked, and this request is for none`);
   }
@@ -57,7 +63,7 @@ const tenantOf = (ctx: ActionTaskContext, task: string): RunTenant => {
   return ctx.tenant;
 };
 
-const requirePermission = (ctx: ActionTaskContext, permission: string): void => {
+export const requirePermission = (ctx: ActionTaskContext, permission: string): void => {
   if (!holds(ctx, permission)) {
     throw new Error(
       ctx.user ? `Missing permissions: ${permission}` : `Not signed in: this step needs the permission ${permission}`
@@ -83,7 +89,7 @@ const declaredRole = (contract: TenantsContract, role: string): string => {
  * A tenant as the caller may see it: its plan and what it includes; the brand's personal fields, which secrets it keeps
  * and the domains are for whoever manages it.
  */
-const viewOf = (contract: TenantsContract, record: ActionTenantRecord, managing: boolean): TenantView => {
+export const viewOf = (contract: TenantsContract, record: ActionTenantRecord, managing: boolean): TenantView => {
   const personal = new Set(managing ? [] : personalFieldsOf(contract));
   const features = tenantFeaturesOf(contract, record.plan);
   const plan = tenantPlanOf(contract, record.plan);
@@ -103,11 +109,21 @@ const viewOf = (contract: TenantsContract, record: ActionTenantRecord, managing:
     ...(managing
       ? {
           secrets: Object.fromEntries(Object.keys(contract.secrets ?? {}).map(key => [key, kept.has(key)])),
-          domains: record.domains
+          domains: record.domains,
+          ...(record.billing ? { billing: billingViewOf(record.billing) } : {})
         }
       : {})
   };
 };
+
+/** A subscription as its business's people read it: where it stands, never the provider's ids. */
+const billingViewOf = ({ provider, plan, status, renewsAt, endsAt }: TenantBilling): TenantBillingView => ({
+  provider,
+  plan,
+  status,
+  ...(renewsAt === undefined ? {} : { renewsAt }),
+  ...(endsAt === undefined ? {} : { endsAt })
+});
 
 const managing = (ctx: ActionTaskContext): boolean =>
   holds(ctx, TENANT_PERMISSIONS.manage) || holds(ctx, TENANT_PERMISSIONS.brand);

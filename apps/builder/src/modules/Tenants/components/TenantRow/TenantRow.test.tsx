@@ -18,6 +18,7 @@ const tenantIn = (status: TenantStatus): SpaceTenant => ({
   status,
   brand: {},
   plan: null,
+  billing: null,
   features: [],
   addresses: ['https://turnero.example/bloom'],
   domains: []

@@ -196,6 +196,71 @@ const sold: TenantsContract = {
   secrets: { stripeKey: { label: 'Stripe secret key', feature: 'payments' } }
 };
 
+/**
+ * Plans a business pays for itself: each priced, the default free, and the space's payment account named — refused
+ * otherwise, since a priced plan with nothing to charge it through could only be given away.
+ */
+describe('priced plans', () => {
+  const priced: TenantsContract = {
+    ...sold,
+    plans: {
+      free: { label: 'Free', features: [], default: true },
+      standard: {
+        label: 'Standard',
+        features: ['payments'],
+        price: { amount: 12, currency: 'EUR', interval: 'month' }
+      },
+      pro: {
+        label: 'Pro',
+        features: ['payments', 'customDomain'],
+        price: { amount: 240, currency: 'EUR', interval: 'year' }
+      }
+    },
+    billing: { provider: 'stripe', credential: 'billing' }
+  };
+  const problemOf = (contract: unknown): string => {
+    const checked = checkTenantsContract(contract);
+
+    return checked.ok ? '' : checked.problem;
+  };
+
+  it('takes plans with a price and the payment account they are charged through', () => {
+    expect(checkTenantsContract(priced)).toEqual({ ok: true, contract: priced });
+  });
+
+  it('refuses a price with nothing to charge it through, and a provider it does not know', () => {
+    expect(problemOf({ ...priced, billing: undefined })).toContain('names no payment account');
+    // Chosen before any plan is priced: unused, never refused — the builder sets one, then the other.
+    expect(checkTenantsContract({ ...sold, billing: { provider: 'stripe', credential: 'billing' } }).ok).toBe(true);
+    expect(problemOf({ ...priced, billing: { provider: 'square', credential: 'billing' } })).toContain(
+      "'stripe', 'paypal', 'paddle'"
+    );
+    expect(problemOf({ ...priced, billing: { provider: 'stripe', credential: ' ' } })).toContain(
+      '`settings.tenants.billing`'
+    );
+  });
+
+  it('refuses a priced default: where a business starts costs nothing', () => {
+    const plans = {
+      ...priced.plans,
+      free: { label: 'Free', features: [], default: true, price: { amount: 1, currency: 'EUR', interval: 'month' } }
+    };
+    expect(problemOf({ ...priced, plans })).toContain('is the default and has a `price`');
+  });
+
+  it.each([
+    [{ amount: 0, currency: 'EUR', interval: 'month' }, 'more than 0'],
+    [{ amount: 9.999, currency: 'EUR', interval: 'month' }, 'two decimals'],
+    [{ amount: '12', currency: 'EUR', interval: 'month' }, 'more than 0'],
+    [{ amount: 12, currency: 'eur', interval: 'month' }, 'ISO 4217'],
+    [{ amount: 12, currency: 'EUR', interval: 'week' }, "'month' or 'year'"],
+    ['12 EUR', '`{ amount: 12']
+  ])('refuses the price %j', (price, said) => {
+    const plans = { ...priced.plans, standard: { label: 'Standard', features: ['payments'], price } };
+    expect(problemOf({ ...priced, plans })).toContain(said);
+  });
+});
+
 describe('plans, choices and secrets', () => {
   it('takes a contract that sells plans, offers choices and keeps secrets', () => {
     expect(checkTenantsContract(sold)).toEqual({ ok: true, contract: sold });

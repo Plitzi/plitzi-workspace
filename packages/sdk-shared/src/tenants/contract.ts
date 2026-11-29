@@ -68,7 +68,34 @@ export type TenantBrandField =
  * plan unlocks (`payments`, `customDomain`), read by its brand fields (`feature`), its secrets and its pages
  * (`{{ tenant.features }}`). One is the `default`, the plan a tenant is on until it is given another.
  */
-export type TenantPlan = { label: string; features: string[]; default?: boolean };
+export type TenantPlan = {
+  label: string;
+  features: string[];
+  default?: boolean;
+  /**
+   * What a business pays for it, through `billing`: on its own page it subscribes and is on the plan once the provider
+   * says it paid (`tenant.planCheckout`, `tenant.planConfirm`). None, and only the space's people put a business on it.
+   */
+  price?: TenantPlanPrice;
+};
+
+export type TenantPlanInterval = 'month' | 'year';
+
+export const TENANT_PLAN_INTERVALS: readonly TenantPlanInterval[] = ['month', 'year'];
+
+/** A plan's price: `amount` in the currency's units (`12`, `9.5`), an ISO 4217 `currency`, charged every `interval`. */
+export type TenantPlanPrice = { amount: number; currency: string; interval: TenantPlanInterval };
+
+/** The payment providers a space may bill its plans through. */
+export const BILLING_PROVIDERS = ['stripe', 'paypal', 'paddle'] as const;
+
+export type BillingProvider = (typeof BILLING_PROVIDERS)[number];
+
+/**
+ * How a space bills the plans it sells: its payment `provider`, and the `credential` of its own account there — a
+ * credential of that kind. The subscriptions are the space's customers', in its account; Plitzi takes no part.
+ */
+export type TenantsBilling = { provider: BillingProvider; credential: string };
 
 /**
  * A secret a tenant keeps for the space's actions — the key of its own payment account — sealed under the space's data
@@ -90,6 +117,8 @@ export type TenantsContract = {
   plans?: Record<string, TenantPlan>;
   /** What each tenant may keep sealed for the space's actions, by key. */
   secrets?: Record<string, TenantSecret>;
+  /** Through what a business pays for a plan with a `price` — required by one; unused while none has a price. */
+  billing?: TenantsBilling;
   roles?: VisitorRoles;
   /**
    * Any signed-in account may create a tenant and become its first `owner` — a business that signs itself up: served at
@@ -224,6 +253,33 @@ const fieldProblem = (key: string, field: Record<string, unknown>): string | und
 };
 
 /** The contract as declared, or what is wrong with it — said so it can be fixed from the message alone. */
+/** Why a plan's `price` is not one — or nothing, when it is. */
+const priceProblem = (price: unknown): string | undefined => {
+  if (!isRecord(price)) {
+    return `is ${JSON.stringify(price)}: \`{ amount: 12, currency: 'EUR', interval: 'month' }\`.`;
+  }
+
+  const { amount, currency, interval } = price;
+  if (
+    typeof amount !== 'number' ||
+    !Number.isFinite(amount) ||
+    amount <= 0 ||
+    Math.round(amount * 100) !== amount * 100
+  ) {
+    return `has the amount ${JSON.stringify(amount)}: more than 0, in the currency's units, at most two decimals (\`12\`, \`9.5\`).`;
+  }
+
+  if (typeof currency !== 'string' || !/^[A-Z]{3}$/u.test(currency)) {
+    return `has the currency ${JSON.stringify(currency)}: an ISO 4217 code, in capitals — 'EUR', 'USD'.`;
+  }
+
+  if (typeof interval !== 'string' || !(TENANT_PLAN_INTERVALS as readonly string[]).includes(interval)) {
+    return `has the interval ${JSON.stringify(interval)}: ${TENANT_PLAN_INTERVALS.map(each => `'${each}'`).join(' or ')}.`;
+  }
+
+  return undefined;
+};
+
 export const checkTenantsContract = (
   value: unknown
 ): { ok: true; contract: TenantsContract } | { ok: false; problem: string } => {
@@ -293,6 +349,7 @@ export const checkTenantsContract = (
   }
 
   const sold = new Set<string>();
+  const priced: string[] = [];
   if (value.plans !== undefined) {
     if (!isRecord(value.plans) || Object.keys(value.plans).length === 0) {
       return {
@@ -336,6 +393,22 @@ export const checkTenantsContract = (
       if (plan.default === true) {
         defaults.push(key);
       }
+
+      if (plan.price !== undefined) {
+        const problem = priceProblem(plan.price);
+        if (problem) {
+          return { ok: false, problem: `${where}.price ${problem}` };
+        }
+
+        if (plan.default === true) {
+          return {
+            ok: false,
+            problem: `${where} is the default and has a \`price\`: the plan a business starts on costs nothing — price another plan.`
+          };
+        }
+
+        priced.push(key);
+      }
     }
 
     if (defaults.length !== 1) {
@@ -347,6 +420,26 @@ export const checkTenantsContract = (
             : `\`settings.tenants.plans\` has ${defaults.join(' and ')} as the default; one is.`
       };
     }
+  }
+
+  if (value.billing !== undefined) {
+    if (
+      !isRecord(value.billing) ||
+      typeof value.billing.provider !== 'string' ||
+      !(BILLING_PROVIDERS as readonly string[]).includes(value.billing.provider) ||
+      typeof value.billing.credential !== 'string' ||
+      value.billing.credential.trim() === ''
+    ) {
+      return {
+        ok: false,
+        problem: `\`settings.tenants.billing\` is ${JSON.stringify(value.billing)}. It names the space's payment provider — ${BILLING_PROVIDERS.map(each => `'${each}'`).join(', ')} — and the credential of its account there: \`billing: { provider: 'stripe', credential: 'stripe-billing' }\`.`
+      };
+    }
+  } else if (priced.length > 0) {
+    return {
+      ok: false,
+      problem: `\`settings.tenants.plans\` prices ${priced.join(' and ')}, and \`settings.tenants.billing\` names no payment account to charge it through: \`billing: { provider: 'stripe', credential: 'stripe-billing' }\`.`
+    };
   }
 
   if (value.secrets !== undefined) {

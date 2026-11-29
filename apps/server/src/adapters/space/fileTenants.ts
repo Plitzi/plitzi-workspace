@@ -10,7 +10,7 @@ import type { ActionTenantRecord, ActionTenantStore, TenantScope } from '@plitzi
 import type { PersonalSealing } from '@plitzi/sdk-kernel/sealing';
 import type { SSRRequest } from '@plitzi/sdk-kernel/types';
 import type { Environment, SpaceRevision, SSRUser } from '@plitzi/sdk-shared';
-import type { TenantDomainView, TenantsContract, TenantStatus } from '@plitzi/sdk-shared/tenants';
+import type { TenantBilling, TenantDomainView, TenantsContract, TenantStatus } from '@plitzi/sdk-shared/tenants';
 
 /**
  * A deployment's tenants in one JSON file — what a project served by `plitzi serve` keeps them in, and a
@@ -33,6 +33,8 @@ type StoredTenant = {
   plan?: string | null;
   /** Its secrets, sealed when the store seals: read only by a step whose credential is the tenant. */
   secrets?: Record<string, string>;
+  /** Its subscription to a priced plan, as its provider last said (`tenant.planConfirm`). */
+  billing?: TenantBilling | null;
   version: number;
   domains: { domain: string; verified: boolean }[];
   members: { accountId: string; role: string }[];
@@ -147,7 +149,8 @@ export const createFileTenants = ({ file, contract, tenancy, sealing, log }: Fil
     secrets: Object.keys(tenant.secrets ?? {}),
     // Proven by whoever runs the deployment, who points the domain at it and marks it `verified` here: a domain the
     // deployment already answers on — its own — is not a tenant's to claim by naming it.
-    domains: tenant.domains.map((domain): TenantDomainView => ({ domain: domain.domain, verified: domain.verified }))
+    domains: tenant.domains.map((domain): TenantDomainView => ({ domain: domain.domain, verified: domain.verified })),
+    billing: tenant.billing ?? null
   });
 
   const tenantIn = (stored: Stored, scope: TenantScope, tenantId: string): StoredTenant => {
@@ -256,6 +259,22 @@ export const createFileTenants = ({ file, contract, tenancy, sealing, log }: Fil
           }
 
           tenant.plan = plan;
+          tenant.version += 1;
+
+          return recordOf(tenant);
+        })
+      ),
+    setSubscription: (scope, tenantId, plan, billing) =>
+      Promise.resolve(
+        write(stored => {
+          const tenant = tenantsIn(stored, scope).find(entry => entry.id === tenantId);
+          if (!tenant) {
+            return undefined;
+          }
+
+          tenant.plan = plan;
+          tenant.billing = billing;
+          // What its plan includes changed: the pages kept under the old version are not served again.
           tenant.version += 1;
 
           return recordOf(tenant);

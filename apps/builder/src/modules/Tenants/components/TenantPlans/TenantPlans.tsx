@@ -1,11 +1,19 @@
 import Button from '@plitzi/plitzi-ui/Button';
 import Checkbox from '@plitzi/plitzi-ui/Checkbox';
 import Input from '@plitzi/plitzi-ui/Input';
-import { useCallback, useState } from 'react';
+import Select from '@plitzi/plitzi-ui/Select';
+import { useCallback, useMemo, useState } from 'react';
 
+import { TENANT_PLAN_INTERVALS } from '@plitzi/sdk-shared/tenants';
 import EmptyState from '@pmodules/App/components/EmptyState';
 
-import type { TenantPlan, TenantSecret, TenantsContract } from '@plitzi/sdk-shared/tenants';
+import type {
+  TenantPlan,
+  TenantPlanInterval,
+  TenantPlanPrice,
+  TenantSecret,
+  TenantsContract
+} from '@plitzi/sdk-shared/tenants';
 import type { ChangeEvent } from 'react';
 
 export type TenantPlansProps = {
@@ -30,6 +38,16 @@ const freeKey = (taken: Readonly<Record<string, unknown>>, base: string): string
   return key;
 };
 
+/** A price as typed — `12`, `9.5`, `12,50` — or nothing while it is not one. */
+const amountOf = (text: string): number | undefined => {
+  const amount = Number(text.trim().replace(',', '.'));
+
+  return text.trim() !== '' && Number.isFinite(amount) && amount > 0 ? amount : undefined;
+};
+
+const isInterval = (value: string): value is TenantPlanInterval =>
+  (TENANT_PLAN_INTERVALS as readonly string[]).includes(value);
+
 /**
  * What the space sells its businesses (`settings.tenants.plans`) and what each keeps sealed for its actions
  * (`settings.tenants.secrets`): each plan's features unlock the brand fields and the secrets that need them, and a page
@@ -37,9 +55,10 @@ const freeKey = (taken: Readonly<Record<string, unknown>>, base: string): string
  * Businesses.
  */
 const TenantPlans = ({ contract, save }: TenantPlansProps) => {
-  const plans = contract.plans ?? {};
-  const secrets = contract.secrets ?? {};
+  const plans = useMemo(() => contract.plans ?? {}, [contract.plans]);
+  const secrets = useMemo(() => contract.secrets ?? {}, [contract.secrets]);
   const [drafts, setDrafts] = useState<Record<string, string>>({});
+  const [prices, setPrices] = useState<Record<string, string>>({});
 
   const savePlans = useCallback(
     (next: Record<string, TenantPlan>) => {
@@ -88,6 +107,37 @@ const TenantPlans = ({ contract, save }: TenantPlansProps) => {
       handlePlan(key, { features: listOf(value) });
     },
     [handlePlan]
+  );
+
+  // A price is typed as text: an amount being typed (`12,`) is no price yet, and an empty one is none — the plan is
+  // then the space's people's to give.
+  const handleAmount = useCallback(
+    (key: string) => (value: string) => {
+      setPrices(current => ({ ...current, [key]: value }));
+      const amount = amountOf(value);
+      if (value.trim() === '') {
+        const { price: _price, ...rest } = plans[key];
+        savePlans({ ...plans, [key]: rest });
+
+        return;
+      }
+
+      if (amount !== undefined) {
+        const price: TenantPlanPrice = { currency: 'EUR', interval: 'month', ...plans[key].price, amount };
+        handlePlan(key, { price });
+      }
+    },
+    [handlePlan, plans, savePlans]
+  );
+
+  const handlePriceField = useCallback(
+    (key: string, change: Partial<Omit<TenantPlanPrice, 'amount'>>) => {
+      const price = plans[key].price;
+      if (price) {
+        handlePlan(key, { price: { ...price, ...change } });
+      }
+    },
+    [handlePlan, plans]
   );
 
   const handleRemovePlan = useCallback(
@@ -174,6 +224,51 @@ const TenantPlans = ({ contract, save }: TenantPlansProps) => {
                 label="Includes — features, separated by commas"
                 placeholder="payments, customDomain"
               />
+              {plan.default !== true && (
+                <div className="flex flex-wrap items-end gap-2">
+                  <Input
+                    size="sm"
+                    className="grow"
+                    name={`plan-${key}-price`}
+                    value={prices[key] ?? (plan.price ? String(plan.price.amount) : '')}
+                    onChange={handleAmount(key)}
+                    label={
+                      contract.billing
+                        ? 'Price — empty: your people give it'
+                        : 'Price — choose how plans are billed first'
+                    }
+                    placeholder="12"
+                    disabled={!contract.billing && !plan.price}
+                  />
+                  <Input
+                    size="sm"
+                    className="w-20"
+                    name={`plan-${key}-currency`}
+                    value={plan.price?.currency ?? 'EUR'}
+                    onChange={(currency: string) => handlePriceField(key, { currency: currency.trim().toUpperCase() })}
+                    label="Currency"
+                    disabled={!plan.price}
+                  />
+                  <Select
+                    size="sm"
+                    name={`plan-${key}-interval`}
+                    value={plan.price?.interval ?? 'month'}
+                    onChange={(interval: string) => {
+                      if (isInterval(interval)) {
+                        handlePriceField(key, { interval });
+                      }
+                    }}
+                    label="Every"
+                    disabled={!plan.price}
+                  >
+                    {TENANT_PLAN_INTERVALS.map(interval => (
+                      <option key={interval} value={interval}>
+                        {interval}
+                      </option>
+                    ))}
+                  </Select>
+                </div>
+              )}
               <Checkbox
                 size="xs"
                 name={`plan-${key}-default`}

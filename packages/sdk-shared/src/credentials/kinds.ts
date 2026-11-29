@@ -7,7 +7,7 @@ import type { SpaceCredentialProvider } from '../types';
  * here.
  */
 
-export type CredentialGroup = 'api' | 'storage' | 'deploy' | 'email' | 'access';
+export type CredentialGroup = 'api' | 'storage' | 'deploy' | 'email' | 'payments' | 'access';
 
 export type CredentialField = {
   key: string;
@@ -44,10 +44,23 @@ export const CREDENTIAL_GROUPS: readonly { id: CredentialGroup; label: string }[
   { id: 'storage', label: 'Storage' },
   { id: 'deploy', label: 'Deploys' },
   { id: 'email', label: 'Email' },
+  { id: 'payments', label: 'Payments' },
   { id: 'access', label: 'Site access' }
 ];
 
 const KEY_PAIR_STEPS = 'Copy both values as soon as they are shown: the secret is shown only once.';
+
+/** A payment provider's account is live or a test one: the same keys never work against the other. */
+const ENVIRONMENT_FIELD = (live: string, test: string): CredentialField => ({
+  key: 'environment',
+  label: 'Account',
+  required: true,
+  initial: 'live',
+  choices: [
+    { value: 'live', label: live },
+    { value: 'sandbox', label: test }
+  ]
+});
 
 export const CREDENTIAL_KINDS: Readonly<Record<SpaceCredentialProvider, CredentialKind>> = {
   custom: {
@@ -274,6 +287,64 @@ export const CREDENTIAL_KINDS: Readonly<Record<SpaceCredentialProvider, Credenti
         format: { pattern: /^.{2,50}$/u, expected: '2 to 50 characters' }
       }
     ]
+  },
+  stripe: {
+    label: 'Stripe',
+    icon: 'fa-brands fa-stripe',
+    group: 'payments',
+    purpose: 'A Stripe account’s secret key: takes payments and subscriptions into that account.',
+    obtain: {
+      url: 'https://dashboard.stripe.com/apikeys',
+      steps: [
+        'In Stripe, Developers → API keys: the secret key (sk_live_…), or a test one (sk_test_…) to try it first.',
+        'A restricted key (rk_…) works too, allowed to write Checkout Sessions and Subscriptions.'
+      ]
+    },
+    fields: [
+      {
+        key: 'secretKey',
+        label: 'Secret key',
+        required: true,
+        secret: true,
+        example: 'sk_live_…',
+        format: { pattern: /^(sk|rk)_(live|test)_[A-Za-z0-9]+$/u, expected: 'sk_live_…, sk_test_… or rk_…' }
+      }
+    ]
+  },
+  paypal: {
+    label: 'PayPal',
+    icon: 'fa-brands fa-paypal',
+    group: 'payments',
+    purpose: 'A PayPal app’s client ID and secret: takes payments and subscriptions into its PayPal account.',
+    obtain: {
+      url: 'https://developer.paypal.com/dashboard/applications',
+      steps: [
+        'In PayPal’s developer dashboard, Apps & Credentials → Create App, in Live (or Sandbox to try it first).',
+        'Copy its Client ID and Secret; leave Subscriptions on in its features.'
+      ]
+    },
+    fields: [
+      { key: 'clientId', label: 'Client ID', required: true },
+      { key: 'secret', label: 'Secret', required: true, secret: true },
+      ENVIRONMENT_FIELD('Live', 'Sandbox (test accounts)')
+    ]
+  },
+  paddle: {
+    label: 'Paddle',
+    icon: 'fa-solid fa-credit-card',
+    group: 'payments',
+    purpose: 'A Paddle Billing API key: sells subscriptions, with Paddle as the merchant of record.',
+    obtain: {
+      url: 'https://vendors.paddle.com/authentication-v2',
+      steps: [
+        'In Paddle, Developer tools → Authentication → New API key, allowed to write transactions and subscriptions.',
+        'Under Checkout → Checkout settings, set and get approved a default payment link: a page of yours that opens Paddle’s checkout.'
+      ]
+    },
+    fields: [
+      { key: 'apiKey', label: 'API key', required: true, secret: true, example: 'pdl_live_apikey_…' },
+      ENVIRONMENT_FIELD('Live', 'Sandbox')
+    ]
   }
 };
 
@@ -285,3 +356,9 @@ export type DeployCredentialKind = 'github' | 'cloudflare' | 'netlify' | 'vercel
 /** A kind only deploy targets sign in with (an AWS key or an R2 pair also opens a CDN, so they are storage's). */
 export const isDeployCredentialKind = (value: unknown): value is DeployCredentialKind =>
   isCredentialProvider(value) && CREDENTIAL_KINDS[value].group === 'deploy';
+
+export type PaymentCredentialKind = 'stripe' | 'paypal' | 'paddle';
+
+/** A kind that takes payments: what a space's plans are billed through (`settings.tenants.billing`). */
+export const isPaymentCredentialKind = (value: unknown): value is PaymentCredentialKind =>
+  isCredentialProvider(value) && CREDENTIAL_KINDS[value].group === 'payments';

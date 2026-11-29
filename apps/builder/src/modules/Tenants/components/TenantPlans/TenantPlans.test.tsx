@@ -58,4 +58,49 @@ describe('TenantPlans — what the space sells its businesses, and what they kee
     fireEvent.click(screen.getByLabelText('Remove the secret apiKey'));
     expect(save).toHaveBeenLastCalledWith(BASE);
   });
+
+  it('prices a plan once the space bills plans, and an emptied price makes it the space’s people’s to give again', () => {
+    const save = vi.fn(() => true);
+    const plans = { free: { label: 'Free', features: [], default: true }, pro: { label: 'Pro', features: [] } };
+    const unbilled: TenantsContract = { ...BASE, plans };
+    const { container, rerender } = render(<TenantPlans contract={unbilled} save={save} />);
+    const price = (): HTMLInputElement | null => container.querySelector('input[name="plan-pro-price"]');
+
+    // The default plan costs nothing: it has no price to set.
+    expect(container.querySelector('input[name="plan-free-price"]')).toBeNull();
+    expect(price()?.disabled).toBe(true);
+
+    const billed: TenantsContract = { ...unbilled, billing: { provider: 'stripe', credential: 'stripe-live' } };
+    rerender(<TenantPlans contract={billed} save={save} />);
+    fireEvent.change(price() ?? document.body, { target: { value: '24,5' } });
+    expect(save).toHaveBeenLastCalledWith({
+      ...billed,
+      plans: {
+        ...plans,
+        pro: { label: 'Pro', features: [], price: { currency: 'EUR', interval: 'month', amount: 24.5 } }
+      }
+    });
+
+    const priced: TenantsContract = {
+      ...billed,
+      plans: {
+        ...plans,
+        pro: { label: 'Pro', features: [], price: { currency: 'EUR', interval: 'month', amount: 24.5 } }
+      }
+    };
+    rerender(<TenantPlans contract={priced} save={save} />);
+    fireEvent.change(container.querySelector('select[name="plan-pro-interval"]') ?? document.body, {
+      target: { value: 'year' }
+    });
+    expect(save).toHaveBeenLastCalledWith({
+      ...priced,
+      plans: {
+        ...plans,
+        pro: { label: 'Pro', features: [], price: { currency: 'EUR', interval: 'year', amount: 24.5 } }
+      }
+    });
+
+    fireEvent.change(price() ?? document.body, { target: { value: '' } });
+    expect(save).toHaveBeenLastCalledWith({ ...priced, plans });
+  });
 });

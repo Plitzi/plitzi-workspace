@@ -102,7 +102,10 @@ afterAll(async () => {
 
 /** The server's payload the page hydrates with, as the document carries it. */
 const serverOf = (html: string): Record<string, unknown> => {
-  const tenant = /"tenant":(\{"id":"[^"]*","slug":"[^"]*","name":"[^"]*","brand":\{[^}]*\}\})/.exec(html)?.[1];
+  const tenant =
+    /"tenant":(\{"id":"[^"]*","slug":"[^"]*","name":"[^"]*","brand":\{[^}]*\}(?:,"plan":"[^"]*")?,"features":\[[^\]]*\]\})/.exec(
+      html
+    )?.[1];
   const basePath = /"basePath":"([^"]*)"/.exec(html)?.[1];
 
   return { tenant: tenant ? (JSON.parse(tenant) as unknown) : undefined, basePath };
@@ -144,7 +147,9 @@ describe("a tenant's pages", () => {
         id: '1',
         slug: 'acme',
         name: 'Acme',
-        brand: expect.objectContaining({ name: 'Acme Store' }) as unknown
+        brand: expect.objectContaining({ name: 'Acme Store' }) as unknown,
+        // A contract that sells no plans: none, and nothing its pages hold back.
+        features: []
       },
       basePath: '/acme'
     });

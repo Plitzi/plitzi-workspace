@@ -84,7 +84,8 @@ describe('the tenant as a step’s credential', () => {
           brand: {},
           plan,
           secrets: [],
-          domains: []
+          domains: [],
+          billing: null
         }),
       secrets: () => Promise.resolve({ stripeKey: 'sk_test_acme', note: 'plain', gone: 'undeclared' })
     }) as unknown as ActionTenantStore; // The three reads the tenant's credential makes; nothing else is called.

@@ -197,4 +197,24 @@ describe('tenants kept in a file', () => {
     expect((await store.setSecrets(MAIN, created.id, { stripeKey: null })).secrets).toEqual([]);
     expect(await store.secrets(MAIN, created.id)).toEqual({});
   });
+
+  it('keeps a plan and the subscription paying for it together, and drops both at once', async () => {
+    const { store, directory } = fileTenants();
+    const created = await store.create(
+      MAIN,
+      { slug: 'acme', name: 'Acme', status: 'active' },
+      { accountId: 7, role: 'owner' }
+    );
+    if (created === 'taken') {
+      throw new Error('taken');
+    }
+
+    expect(created.billing).toBeNull();
+    const billing = { provider: 'stripe', plan: 'pro', subscription: 'sub_1', status: 'active', renewsAt: 1 } as const;
+    expect(await store.setSubscription(MAIN, created.id, 'pro', billing)).toMatchObject({ plan: 'pro', billing });
+    expect(await directory.find(1, 'acme', 'main')).toMatchObject({ plan: 'pro', version: '2' });
+
+    expect(await store.setSubscription(MAIN, created.id, null, null)).toMatchObject({ plan: null, billing: null });
+    expect(await store.setSubscription(MAIN, 'gone', null, null)).toBeUndefined();
+  });
 });

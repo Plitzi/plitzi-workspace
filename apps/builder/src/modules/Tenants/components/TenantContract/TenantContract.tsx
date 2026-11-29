@@ -2,13 +2,16 @@ import Button from '@plitzi/plitzi-ui/Button';
 import Select from '@plitzi/plitzi-ui/Select';
 import { useCallback } from 'react';
 
+import { isPaymentCredentialKind } from '@plitzi/sdk-shared/credentials';
 import { useBuilderStore } from '@plitzi/sdk-shared/store';
 import EmptyState from '@pmodules/App/components/EmptyState';
 import Notice from '@pmodules/App/components/Notice';
 import ViewSection from '@pmodules/App/components/ViewSection';
+import useGraphQL from '@pmodules/Network/hooks/useGraphQL';
 import RolesEditor from '@pmodules/Visitors/components/RolesEditor';
 
 import useSaveTenantsContract from '../../hooks/useSaveTenantsContract';
+import TenantBilling from '../TenantBilling';
 import TenantPlans from '../TenantPlans';
 
 import type { VisitorRoles } from '@plitzi/sdk-shared/auth';
@@ -64,6 +67,10 @@ const isSignup = (value: string): value is Signup => SIGNUPS.some(entry => entry
 const TenantContract = ({ contract }: TenantContractProps) => {
   const { save, problem } = useSaveTenantsContract();
   const [[visitorRoles]] = useBuilderStore(['schema.settings.visitorRoles']);
+  // The payment accounts the space keeps: what its priced plans may be billed through.
+  const { data: credentials = [] } = useGraphQL('SpaceCredentials', result =>
+    result?.SpaceCredentials.edges.filter(credential => isPaymentCredentialKind(credential.provider))
+  );
 
   const handleStart = useCallback(() => save(STARTER), [save]);
 
@@ -133,6 +140,7 @@ const TenantContract = ({ contract }: TenantContractProps) => {
         />
       </ViewSection>
       <ViewSection title="Plans and secrets">
+        <TenantBilling contract={contract} save={save} credentials={credentials} />
         <TenantPlans contract={contract} save={save} />
       </ViewSection>
       <Notice tone="info">

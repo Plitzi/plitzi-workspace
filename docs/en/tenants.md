@@ -31,8 +31,9 @@ settings.tenants = {
   },
   plans: {
     free: { label: 'Free', features: [], default: true },
-    standard: { label: 'Standard', features: ['payments'] }
+    standard: { label: 'Standard', features: ['payments'], price: { amount: 12, currency: 'EUR', interval: 'month' } }
   },
+  billing: { provider: 'stripe', credential: 'stripe-billing' },
   secrets: { stripeKey: { label: 'Stripe secret key', feature: 'payments' } },
   roles: { owner: ['tenantManage', 'tenantBrand', 'bookingsManage'], staff: ['bookingsManage'] },
   signup: true
@@ -50,6 +51,10 @@ settings.tenants = {
   a tenant is until the space's people move it (`tenant.setPlan`). A field or a secret that needs a feature reads its
   default, and is refused when saved, on a plan without it — what a tenant wrote stays kept, unread, until it moves up.
   Pages read `{{ tenant.plan }}` and `{{ tenant.features }}`. A `feature` no plan sells is refused with the contract.
+  A plan with a `price` (`{ amount, currency, interval: 'month' | 'year' }`) is one a tenant may subscribe to itself —
+  [Plans a tenant pays for](#plans-a-tenant-pays-for); the `default` is free.
+- **`billing`**: the space's payment provider — `stripe`, `paypal` or `paddle` — and the `credential` of its own account
+  there (a credential of that kind). Required by a priced plan; unused while none is.
 - **`secrets`**: what a tenant keeps sealed for the space's actions — the key of its own payment account (`tenant.setSecrets`):
   never answered back, never sent to a page, and read only by a step whose credential is `tenant`
   (`{ task: 'http.request', credential: 'tenant', params: { … } }`, `{{ credential.stripeKey }}`) — those its plan
@@ -145,11 +150,42 @@ it.
 | `tenant.setSecrets`| `tenantManage`                                         | seals the secrets given (`null` drops one), its plan's alone; answers which it keeps |
 | `tenant.invite`    | `tenantManage`                                         | a role of the contract, waiting for the address                 |
 | `tenant.addDomain` | `tenantManage`                                         | the domain and the records that prove and route it              |
+| `tenant.planCheckout` | `tenantManage`                                      | the checkout of a priced `plan` at the provider; answers its `url`, back on `returnTo` (the same site) |
+| `tenant.planConfirm`  | `tenantManage`                                      | the return address's `query` seen at the provider: paid, this tenant's, this space's — it is on the plan |
+| `tenant.planCancel`   | `tenantManage`                                      | stops its subscription when what it paid for runs out; the plan holds until then |
+| `tenant.planSync`     | —                                                   | a subscription read again at the provider: the tenant's own on its page, the one a provider's `event` names elsewhere |
 
 Every task but `tenant.setStatus` and `tenant.setPlan` acts on the request's tenant; none takes a tenant's id, and those
 two — the space's people's, never a tenant's own: a business does not take itself nor choose its plan — name one by its
 slug (`packages/sdk-actions/src/engine/tasks/tenant.ts`).
 They are offered where the deployment keeps tenants (`lookups.tenants`, an `ActionTenantStore`).
+
+## Plans a tenant pays for
+
+A tenant subscribes to a priced plan on its own page, and the space's `billing` account is charged — the subscription
+is the space's customer's, in its account; Plitzi takes no part. `tenant.planCheckout` makes the checkout and answers
+where to send the business; back on `returnTo`, `tenant.planConfirm` hands the provider the query its return address
+carried (`{{ navigation.queryParams|json_encode }}`) and puts the tenant on the plan once the provider says it is paid.
+
+What a request carries only says which payment to look at. Who the subscription is for — the space, the environment,
+the tenant and the plan, written on it when the checkout was made — and whether it is paid are read off the provider
+with the space's key, so a tenant never gives itself a plan nor takes another's payment as its own; `tenant.setPlan`
+stays the space's people's. A tenant that moves to another plan stops paying for the one it left at once (Stripe
+credits what was not used); one that cancels keeps its plan until what it paid for runs out, then is on the default.
+
+Point the provider's notifications at an action whose way in is a webhook and whose step is `tenant.planSync` with
+`event: '{{ input|json_encode }}'` (`POST /_action/hook/<actionId>`): only the subscription's id is read off the body, and
+where it stands is asked of the provider — a forged notification changes nothing. A tenant's own page can run it too,
+to read its subscription again as its dashboard opens.
+
+| Provider | Credential | What it needs of the account |
+| -------- | ---------- | ---------------------------- |
+| Stripe   | `stripe`: its secret key | Checkout in subscription mode; returns `?plan_session=` |
+| PayPal   | `paypal`: an app's client ID and secret, live or sandbox | a product and a plan per price, made the first time; returns `?subscription_id=` |
+| Paddle   | `paddle`: a Billing API key, live or sandbox | an approved default payment link; the return page loads Paddle.js and opens the checkout of `?_ptxn=` |
+
+The store keeps the subscription with the tenant (`ActionTenantRecord.billing`) and writes it with its plan at once
+(`ActionTenantStore.setSubscription`); a manager's `tenant.get` reads where it stands, never the provider's ids.
 
 ## A tenant's data
 

@@ -120,6 +120,7 @@ const tenantsFor = (
     setPlan: (slug, plan) => store.setPlan(scope, slug, plan),
     setSecrets: (tenantId, change) => store.setSecrets(scope, tenantId, change),
     secrets: tenantId => store.secrets(scope, tenantId),
+    setSubscription: (tenantId, plan, billing) => store.setSubscription(scope, tenantId, plan, billing),
     invite: (tenantId, email, role) => store.invite(scope, tenantId, email, role),
     addDomain: (tenantId, domain) => store.addDomain(scope, tenantId, domain)
   };

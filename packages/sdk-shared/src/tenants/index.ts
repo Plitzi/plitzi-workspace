@@ -4,11 +4,13 @@ export { readTenantBase, TENANT_BASE_META, underTenantBase, withoutTenantBase } 
 export { PAGE_TENANTS, pageServedFor, pageTenantOf } from './pageTenant';
 export type { PageTenant } from './pageTenant';
 export {
+  BILLING_PROVIDERS,
   BRAND_KEY,
   checkTenantSlug,
   checkTenantsContract,
   featureIncluded,
   TENANT_PERMISSIONS,
+  TENANT_PLAN_INTERVALS,
   TENANT_SLUG,
   tenantFeaturesOf,
   tenantPlanOf,
@@ -18,6 +20,7 @@ export {
 
 export type { TenantBrand } from './brand';
 export type {
+  BillingProvider,
   TenantBrandField,
   TenantChoiceField,
   TenantChoiceOption,
@@ -27,9 +30,21 @@ export type {
   TenantHead,
   TenantImageField,
   TenantPlan,
+  TenantPlanInterval,
+  TenantPlanPrice,
+  TenantsBilling,
   TenantSecret,
   TenantsContract,
   TenantTextField
 } from './contract';
 export { TENANT_STATUSES } from './types';
-export type { ResolvedTenant, TenantAddressing, TenantDomainView, TenantStatus, TenantView } from './types';
+export type {
+  ResolvedTenant,
+  TenantAddressing,
+  TenantBilling,
+  TenantBillingStatus,
+  TenantBillingView,
+  TenantDomainView,
+  TenantStatus,
+  TenantView
+} from './types';

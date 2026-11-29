@@ -1,10 +1,22 @@
 import type { ActionDocument } from './ActionTypes';
 import type { Environment } from './CommonTypes';
 import type { ConnectorManifestDraft } from './ConnectorTypes';
-import type { TenantStatus } from '../tenants/types';
+import type { TenantBillingView, TenantStatus } from '../tenants/types';
 
 export type SpaceCredentialProvider =
-  's3' | 'r2' | 'ssr' | 'custom' | 'smtp' | 'github' | 'cloudflare' | 'netlify' | 'vercel' | 'ftp';
+  | 's3'
+  | 'r2'
+  | 'ssr'
+  | 'custom'
+  | 'smtp'
+  | 'github'
+  | 'cloudflare'
+  | 'netlify'
+  | 'vercel'
+  | 'ftp'
+  | 'stripe'
+  | 'paypal'
+  | 'paddle';
 
 /**
  * A connector manifest as the builder sees it.
@@ -111,6 +123,8 @@ export type SpaceTenant = {
   plan: string | null;
   /** What its plan includes. */
   features: string[];
+  /** Its subscription to a priced plan, as its provider last said; none when it pays for none. */
+  billing: TenantBillingView | null;
   addresses: string[];
   domains: { domain: string; verified: boolean; records: { type: string; name: string; value: string }[] }[];
 };

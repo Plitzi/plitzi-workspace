@@ -31,7 +31,7 @@ import type { ActionKvStore } from '@plitzi/sdk-shared/functions';
 import type { LaterAnswer, LaterRequest } from '@plitzi/sdk-shared/functions';
 import type { FunctionJobs, FunctionPresence, FunctionVisitor } from '@plitzi/sdk-shared/functions';
 import type { SpaceFunctions } from '@plitzi/sdk-shared/functions';
-import type { TenantDomainView, TenantsContract, TenantStatus } from '@plitzi/sdk-shared/tenants';
+import type { TenantBilling, TenantDomainView, TenantsContract, TenantStatus } from '@plitzi/sdk-shared/tenants';
 
 /** How a deployment runs what a clock starts: the one in `@plitzi/sdk-actions/types`. */
 export type { ActionJobsConfig };
@@ -113,6 +113,8 @@ export type ActionTenantRecord = {
   /** Which of its secrets it keeps — their names, never their values. */
   secrets: readonly string[];
   domains: TenantDomainView[];
+  /** Its subscription to a priced plan (`tenant.planConfirm`), as its provider last said; none when it pays for none. */
+  billing: TenantBilling | null;
 };
 
 /**
@@ -155,6 +157,16 @@ export type ActionTenantStore = {
   setStatus: (scope: TenantScope, slug: string, status: TenantStatus) => Promise<ActionTenantRecord | undefined>;
   /** A tenant, named by its slug, on another plan — `null`, the default. Nothing when it is gone. */
   setPlan: (scope: TenantScope, slug: string, plan: string | null) => Promise<ActionTenantRecord | undefined>;
+  /**
+   * A tenant's plan and its subscription to it, at once — so the two never disagree: the plan a provider says it paid
+   * for, or `null` and no subscription when it stopped paying. Nothing when the tenant is gone.
+   */
+  setSubscription: (
+    scope: TenantScope,
+    tenantId: string,
+    plan: string | null,
+    billing: TenantBilling | null
+  ) => Promise<ActionTenantRecord | undefined>;
   /** Seals the secrets given — `null` drops one — and keeps the rest as they are. */
   setSecrets: (
     scope: TenantScope,
@@ -191,6 +203,11 @@ export type ActionTenants = {
   setPlan: (slug: string, plan: string | null) => Promise<ActionTenantRecord | undefined>;
   setSecrets: (tenantId: string, change: Readonly<Record<string, string | null>>) => Promise<ActionTenantRecord>;
   secrets: (tenantId: string) => Promise<Record<string, string>>;
+  setSubscription: (
+    tenantId: string,
+    plan: string | null,
+    billing: TenantBilling | null
+  ) => Promise<ActionTenantRecord | undefined>;
   invite: (tenantId: string, email: string, role: string) => Promise<void>;
   addDomain: (tenantId: string, domain: string) => Promise<TenantDomainView | 'taken'>;
 };

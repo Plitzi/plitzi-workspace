@@ -33,7 +33,12 @@ settings: {
 - `plans` sells the tenants plans — `{ free: { label: 'Free', features: [], default: true }, standard: { label:
   'Standard', features: ['payments'] } }`, one the `default`. `feature: 'payments'` on a field (or a secret) keeps it at
   its default, and refuses to save it, on a plan without that feature. Pages read `{{ tenant.plan }}` and
-  `{{ 'payments' in tenant.features }}`; the space's people move a tenant with `tenant.setPlan`.
+  `{{ 'payments' in tenant.features }}`; the space's people move a tenant with `tenant.setPlan`. A plan with a
+  `price: { amount: 12, currency: 'EUR', interval: 'month' }` a tenant subscribes to itself, through the space's
+  `billing: { provider: 'stripe' | 'paypal' | 'paddle', credential: '<its account>' }` — `tenant.planCheckout` answers
+  the checkout's `url`, `tenant.planConfirm` (the return's `{{ navigation.queryParams|json_encode }}`) puts it on the
+  plan once the provider says it paid, `tenant.planCancel` stops it at the period's end, `tenant.planSync` keeps what a
+  provider's webhook notification says (`event: '{{ input|json_encode }}'`). The default plan is free.
 - `secrets` are a tenant's own keys — `{ stripeKey: { label: 'Stripe secret key', feature: 'payments' } }` — saved with
   `tenant.setSecrets`, never shown again, and read only by a step whose credential is the tenant:
   `{ task: 'http.request', credential: 'tenant', params: { headers: '{"Authorization": "Bearer {{ credential.stripeKey }}"}' } }`
@@ -92,6 +97,10 @@ permission:
 | `tenant.setPlan` | `slug`, `plan` (empty: the default) | `tenantManage` across the space, on its own pages |
 | `tenant.setBrand` | `brand` — JSON of fields; `null` resets one; its plan's fields alone | `tenantBrand` |
 | `tenant.setSecrets` | `secrets` — JSON of keys; `null` drops one; answers which it keeps | `tenantManage` |
+| `tenant.planCheckout` | `plan`, `returnTo` (a page of the same site); answers `url` | `tenantManage` |
+| `tenant.planConfirm` | `query` — the return address's; answers `tenant`, `changed`, `message` | `tenantManage` |
+| `tenant.planCancel` | — ; answers `tenant`, `message` | `tenantManage` |
+| `tenant.planSync` | `event` — a provider's notification, or empty on a tenant's page | none: what it keeps is the provider's |
 | `tenant.invite` | `email`, `role` | `tenantManage` |
 | `tenant.addDomain` | `domain` | `tenantManage` |
 

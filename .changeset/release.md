@@ -148,6 +148,28 @@ business on its own plan.
 Upgrading: a deployment's tenant store (`ActionTenantStore`) implements `setPlan`, `setSecrets` and `secrets`, and
 keeps a tenant's `plan` and `secrets` (`ActionTenantRecord`); a `TenantRecord` its directory answers may carry `plan`.
 
+## A business pays for its plan itself — through the space's Stripe, PayPal or Paddle
+
+A plan may have a price — `price: { amount: 12, currency: 'EUR', interval: 'month' }` — and the space names its payment
+account: `settings.tenants.billing: { provider: 'stripe' | 'paypal' | 'paddle', credential: '<its account>' }`. A business
+subscribes on its own page, and is on the plan only once the provider says it paid:
+
+- **`tenant.planCheckout { plan, returnTo }`** makes the checkout at the provider and answers its `url`; **`tenant.planConfirm
+  { query }`**, back on the page, hands the provider what its return address carried — paid, this business's, this
+  space's and environment's, read off the provider with the space's key — and puts it on the plan; a plan it left stops
+  being charged. **`tenant.planCancel`** stops it when what was paid for runs out; **`tenant.planSync { event }`** keeps
+  what a provider's notification says, asking the provider rather than believing the body.
+- **Payment credentials**: Stripe (its secret key), PayPal (an app's client ID and secret, live or sandbox) and Paddle
+  (a Billing API key) are kinds of their own in Settings → Credentials, which an action's steps may name.
+- **The builder** sets each plan's price and the account it is billed through (Settings → Tenants → Plans and secrets),
+  and says of each business whether it pays and until when.
+- **`tenant.plan` and `tenant.features`** are declared fields of a page's `tenant` source: the linter no longer refuses
+  a page that reads them.
+
+Upgrading: a deployment's tenant store keeps a tenant's subscription (`ActionTenantRecord.billing`) and writes it with
+its plan at once (`ActionTenantStore.setSubscription`); `createFileTenants` does. A deployment's credential reader hands
+an action the new payment kinds where it should reach them.
+
 ## `http.request` sends a form
 
 With `Content-Type: application/x-www-form-urlencoded` an `http.request` sends its body as a form — an object field by

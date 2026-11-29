@@ -1,4 +1,5 @@
 import type { TenantBrand } from './brand';
+import type { BillingProvider } from './contract';
 
 /** How a request named its tenant. */
 export type TenantAddressing = 'domain' | 'subdomain' | 'path';
@@ -30,6 +31,28 @@ export type TenantStatus = 'pending' | 'active' | 'suspended' | 'rejected';
 /** Every status, as a refusal lists them. */
 export const TENANT_STATUSES: readonly TenantStatus[] = ['pending', 'active', 'suspended', 'rejected'];
 
+/**
+ * Where a tenant's subscription to a priced plan stands, as its provider last said: `canceling` is paid until `endsAt`,
+ * then the tenant is on the default plan again.
+ */
+export type TenantBillingStatus = 'active' | 'trialing' | 'past_due' | 'canceling' | 'canceled';
+
+/** A tenant's subscription to a plan, kept with it: the provider's ids, and what the provider last said of it. */
+export type TenantBilling = {
+  provider: BillingProvider;
+  plan: string;
+  subscription: string;
+  customer?: string;
+  status: TenantBillingStatus;
+  /** Unix seconds: when it next charges. */
+  renewsAt?: number;
+  /** Unix seconds: when a `canceling` one stops. */
+  endsAt?: number;
+};
+
+/** What a tenant's people read of its subscription — never the provider's ids. */
+export type TenantBillingView = Omit<TenantBilling, 'subscription' | 'customer'>;
+
 /** A domain of a tenant's own, and the record that proves it. */
 export type TenantDomainView = {
   domain: string;
@@ -53,4 +76,6 @@ export type TenantView = {
   /** For whoever manages it: which of its secrets are kept — never what they are. */
   secrets?: Record<string, boolean>;
   domains?: TenantDomainView[];
+  /** For whoever manages it: its subscription to a priced plan, when it has one. */
+  billing?: TenantBillingView;
 };
