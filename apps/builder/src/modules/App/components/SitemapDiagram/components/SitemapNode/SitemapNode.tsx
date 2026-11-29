@@ -36,7 +36,7 @@ const plural = (count: number, word: string): string => `${String(count)} ${word
 const SITE_SAYS = Object.fromEntries(PAGES_SECTIONS.map(section => [section.id, section.says]));
 
 const ACTION =
-  'flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-md text-ui-fg-subtle hover:bg-ui-hover hover:text-ui-fg';
+  'flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-md text-ui-fg-muted hover:bg-ui-hover hover:text-ui-fg';
 
 const ACTION_DANGER =
   'flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-md text-ui-fg-subtle hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-500/15 dark:hover:text-red-400';
@@ -98,11 +98,9 @@ const SitemapNode = ({ entry, selected, dropTarget, current, onOpen, onAddPage, 
         title={SITE_SAYS[site]}
       >
         <div className="flex items-center gap-2">
-          <i className={clsx(SECTION_ICONS[site], 'text-ui-fg-subtle text-xs')} />
-          <span className="text-ui-fg-subtle truncate text-xs font-semibold tracking-wide uppercase">
-            {entry.title}
-          </span>
-          <span className="text-ui-fg-subtle bg-ui-raised rounded px-1.5 text-[10px] leading-4 tabular-nums">
+          <i className={clsx(SECTION_ICONS[site], 'text-ui-fg-muted text-sm')} />
+          <span className="text-ui-fg truncate text-sm font-bold tracking-wide uppercase">{entry.title}</span>
+          <span className="text-ui-fg bg-ui-hover rounded px-1.5 text-[11px] leading-4 font-semibold tabular-nums">
             {pages}
           </span>
           {onAddPage && (
@@ -117,8 +115,8 @@ const SitemapNode = ({ entry, selected, dropTarget, current, onOpen, onAddPage, 
             </button>
           )}
         </div>
-        <span className="text-ui-fg-subtle line-clamp-2 text-[11px] leading-snug">{SITE_SAYS[site]}</span>
-        <span className="text-ui-fg-subtle mt-auto text-[11px]">
+        <span className="text-ui-fg-muted line-clamp-2 text-xs leading-snug">{SITE_SAYS[site]}</span>
+        <span className="text-ui-fg-muted mt-auto text-xs">
           {pages === 0 && folders === 0
             ? 'Nothing here yet — + makes its first page.'
             : [plural(pages, 'page'), ...(folders > 0 ? [plural(folders, 'folder')] : [])].join(' · ')}
@@ -130,11 +128,13 @@ const SitemapNode = ({ entry, selected, dropTarget, current, onOpen, onAddPage, 
   return (
     <div
       className={clsx(
-        'group bg-ui-panel relative flex h-full flex-col gap-2 overflow-hidden rounded-xl border py-3 pr-2 pl-3 shadow-sm transition-colors',
+        'group relative flex h-full flex-col gap-2 overflow-hidden rounded-xl border py-3 pr-2 pl-3 shadow-sm transition-colors',
         {
           'border-primary-300 bg-primary-50/60 dark:border-primary-400/50 dark:bg-primary-400/10': dropTarget,
-          'border-ui-line hover:border-ui-line-strong': !dropTarget,
-          'bg-amber-50/40 dark:bg-amber-500/5': isFolder && !dropTarget
+          // A page raised over its group's frame; a folder in amber, its own line too.
+          'bg-ui-panel dark:bg-ui-raised border-ui-line-strong hover:border-ui-fg-subtle': !dropTarget && !isFolder,
+          'border-amber-300 bg-amber-50 hover:border-amber-400 dark:border-amber-400/35 dark:bg-amber-400/10':
+            isFolder && !dropTarget
         }
       )}
     >
@@ -142,7 +142,7 @@ const SitemapNode = ({ entry, selected, dropTarget, current, onOpen, onAddPage, 
         <span
           className={clsx('flex size-8 shrink-0 items-center justify-center rounded-lg text-xs', {
             'bg-amber-100 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300': isFolder || (notFound && !current),
-            'bg-ui-raised text-ui-fg-subtle': !isFolder && !notFound && !current,
+            'bg-ui-hover text-ui-fg-muted': !isFolder && !notFound && !current,
             'bg-primary-500 dark:bg-primary-400 text-white': current
           })}
         >
@@ -217,7 +217,7 @@ const SitemapNode = ({ entry, selected, dropTarget, current, onOpen, onAddPage, 
             )}
           </>
         )}
-        {entry.type === 'folder' && <span className="text-ui-fg-subtle text-[11px]">{itemsLabel}</span>}
+        {entry.type === 'folder' && <span className="text-ui-fg-muted text-xs">{itemsLabel}</span>}
       </div>
     </div>
   );

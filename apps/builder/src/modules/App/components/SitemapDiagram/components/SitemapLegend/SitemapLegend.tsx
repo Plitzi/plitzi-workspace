@@ -15,14 +15,14 @@ const SitemapLegend = () => (
     className="border-ui-line dark:bg-ui-panel/95 absolute top-3 right-3 z-20 flex w-44 flex-col gap-2 rounded-xl border bg-white/95 px-3 py-2.5 shadow-sm backdrop-blur"
     onPointerDown={keepPress}
   >
-    <span className="text-ui-fg-subtle text-[11px] font-semibold tracking-wide uppercase">Who can open it</span>
+    <span className="text-ui-fg-muted text-[11px] font-semibold tracking-wide uppercase">Who can open it</span>
     {LEVELS.map(level => (
       <span key={level} className="text-ui-fg flex items-center gap-2 text-xs">
         <span className={clsx('size-2 rounded-full', ACCESS_LEVELS[level].accent)} />
         {ACCESS_LEVELS[level].label}
       </span>
     ))}
-    <span className="border-ui-line text-ui-fg-subtle mt-1 border-t pt-2 text-[11px] leading-relaxed">
+    <span className="border-ui-line text-ui-fg-muted mt-1 border-t pt-2 text-[11px] leading-relaxed">
       Drag a page onto a folder to move it. Double click opens it; arrows walk the map, Space folds.
     </span>
   </div>
