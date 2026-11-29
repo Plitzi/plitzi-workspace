@@ -16,7 +16,6 @@ import { NetworkContext } from '@plitzi/sdk-shared/network/react';
 import { pageWithheldOf } from '@plitzi/sdk-shared/schema';
 import { refreshRsc } from '@plitzi/sdk-shared/server';
 import { useSdkStore, useSdkStoreSync, useRenderSettings } from '@plitzi/sdk-shared/store';
-import { pageServedFor } from '@plitzi/sdk-shared/tenants';
 
 import { currentUrl, offSiteTarget, returnTo, withRedirect } from './redirects';
 import useScrollOnNavigation from './useScrollOnNavigation';
@@ -96,18 +95,20 @@ const routesOf = (
   pages: Record<string, Element>,
   pageFolders: PageFolder[] | undefined,
   authenticated: boolean | undefined,
-  previewMode: boolean
+  previewMode: boolean,
+  underTenant: boolean
 ): RoutePaths => {
   const kept =
     routesByPages.get(pages) ?? new Map<string, { pageFolders: PageFolder[] | undefined; paths: RoutePaths }>();
   routesByPages.set(pages, kept);
-  const read = `${String(authenticated)}|${String(previewMode)}`;
+  const read = `${String(authenticated)}|${String(previewMode)}|${String(underTenant)}`;
   const known = kept.get(read);
   if (known && known.pageFolders === pageFolders) {
     return known.paths;
   }
 
-  const paths = getPaths(pages, pageFolders, authenticated, previewMode);
+  // Only the pages of the site asked for: a business's under one, the product's at the space's own address.
+  const paths = getPaths(pages, pageFolders, authenticated, previewMode, underTenant);
   kept.set(read, { pageFolders, paths });
 
   return paths;
@@ -187,9 +188,10 @@ const NavigationCore = ({
     navigateRef.current = routerNavigate;
   }, [routerNavigate]);
 
+  const underTenant = server.tenant !== undefined;
   const paths = useMemo(
-    () => routesOf(pageDefinitions, pageFolders, authenticated, previewMode),
-    [pageDefinitions, pageFolders, authenticated, previewMode]
+    () => routesOf(pageDefinitions, pageFolders, authenticated, previewMode, underTenant),
+    [pageDefinitions, pageFolders, authenticated, previewMode, underTenant]
   );
   // Where the router is mounted (`server.basePath`: a business's `/acme`), for an address a route is turned into.
   const routerBase = (server.basePath ?? '/').replace(/\/+$/, '');
@@ -448,14 +450,8 @@ const NavigationCore = ({
       )
     );
 
-  // A page of a business asked at the space's own address — or the product's asked under a business — is not served.
-  const pageOffTenant =
-    Object.hasOwn(pageDefinitions, currentPageId) &&
-    !pageServedFor(pageDefinitions[currentPageId].attributes, server.tenant !== undefined);
-  const pageOff = pageGatedOff || pageOffTenant;
-
   // What is shown for a page gated off is the space's "not found" page for its address, as for one nothing matches.
-  const shownPageId = pageOff ? (notFoundPageFor(paths, location.pathname) ?? '') : currentPageId;
+  const shownPageId = pageGatedOff ? (notFoundPageFor(paths, location.pathname) ?? '') : currentPageId;
 
   /**
    * A page this document kept from the visitor it was sent for redirects to signing in — and the visitor has signed in
@@ -553,7 +549,7 @@ const NavigationCore = ({
     return null;
   }
 
-  if (action.type === 'notFound' || pageOff) {
+  if (action.type === 'notFound' || pageGatedOff) {
     if (ssrResult) {
       ssrResult.status = 404;
     }

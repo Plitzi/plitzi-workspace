@@ -15,6 +15,8 @@ const pageFormSchema = z.object({
   pageFolder: z.string().optional()
 });
 
+export type PageFormValues = z.infer<typeof pageFormSchema>;
+
 export type PageFormProps = {
   name?: string;
   slug?: string;
@@ -22,7 +24,7 @@ export type PageFormProps = {
   pageFolder?: string;
   pageFolders?: PageFolder[];
   onClose?: (e: MouseEvent) => void;
-  onSubmit?: (e: MouseEvent | undefined, values: z.infer<typeof pageFormSchema>) => void;
+  onSubmit?: (e: MouseEvent | undefined, values: PageFormValues) => void;
 };
 
 const PageForm = ({
@@ -48,10 +50,7 @@ const PageForm = ({
     [form.formMethods]
   );
 
-  const handleSubmitInternal = useCallback(
-    (values: z.infer<typeof pageFormSchema>) => onSubmit?.(undefined, values),
-    [onSubmit]
-  );
+  const handleSubmitInternal = useCallback((values: PageFormValues) => onSubmit?.(undefined, values), [onSubmit]);
 
   return (
     <Form form={form} onSubmit={handleSubmitInternal} className="gap-4">

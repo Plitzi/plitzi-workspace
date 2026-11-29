@@ -11,7 +11,7 @@ import { getPageFullPath } from '@plitzi/sdk-navigation';
 import { NOT_FOUND_SLUG, notFoundPageIn } from '@plitzi/sdk-shared/navigation';
 import { OG_TYPES, pageAccessOf } from '@plitzi/sdk-shared/schema';
 import { useCommonStore } from '@plitzi/sdk-shared/store';
-import { pageTenantOf } from '@plitzi/sdk-shared/tenants';
+import { folderTenantOf, pageTenantOf } from '@plitzi/sdk-shared/tenants';
 
 import SettingsSection from '../../../components/SettingsSection';
 import useSettingsUpdate from '../../useSettingsUpdate';
@@ -91,6 +91,10 @@ const Settings = ({
     'schema.pageFolders',
     'schema.settings.tenants'
   ]);
+
+  const folderTenant = folderTenantOf(folder, pageFolders);
+  const servedTo = folderTenant ?? pageTenantOf({ tenant });
+  const folderName = pageFolders.find(each => each.id === folder)?.name ?? folder;
 
   const pagesParsed = useMemo(
     () =>
@@ -334,14 +338,21 @@ const Settings = ({
         <SettingsSection
           id="page-tenant"
           title="Businesses"
-          summary={tenantSummary(pageTenantOf({ tenant }))}
-          highlight={tenant !== ''}
+          summary={tenantSummary(servedTo)}
+          highlight={servedTo !== undefined}
         >
-          <Select value={tenant} label="Served" onChange={update.text('tenant')} placeholder="Everywhere" size="xs">
-            <option value="required">Only under a business</option>
-            <option value="none">Only at the space's own address</option>
-          </Select>
-          <span className="text-ui-fg-subtle text-xs">{tenantHelp(pageTenantOf({ tenant }))}</span>
+          {folderTenant === undefined ? (
+            <Select value={tenant} label="Served" onChange={update.text('tenant')} placeholder="Everywhere" size="xs">
+              <option value="required">Only under a business</option>
+              <option value="none">Only at the space's own address</option>
+            </Select>
+          ) : (
+            // A folder that says whom it serves says it of every page in it: moved out, the page's own word is back.
+            <span className="text-xs">
+              {tenantSummary(folderTenant)} — said by its folder, {folderName}.
+            </span>
+          )}
+          <span className="text-ui-fg-subtle text-xs">{tenantHelp(servedTo)}</span>
         </SettingsSection>
       )}
       <SettingsSection id="page-scroll" title="Scroll" summary={scroll.label}>

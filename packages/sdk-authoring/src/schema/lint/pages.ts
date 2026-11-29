@@ -4,6 +4,7 @@ import { getSourceName } from '@plitzi/sdk-shared/dataSource/helpers';
 import { hasTemplateSyntax, inspectTemplate } from '@plitzi/sdk-shared/helpers/twigWrapper';
 import { matchPath } from '@plitzi/sdk-shared/navigation';
 import { collectServerElements } from '@plitzi/sdk-shared/schema';
+import { pageAudienceOf } from '@plitzi/sdk-shared/tenants';
 
 import { ACCESS_LEVELS } from '../guard';
 import { didYouMean } from '../suggest';
@@ -252,12 +253,15 @@ export const lintPages = (ctx: LintContext): void => {
       );
     }
 
-    const key = `${path} ${typeof accessLevel === 'string' && accessLevel ? accessLevel : 'everyone'}`;
+    // The same address in a space's two sites — its own and its businesses' (`tenant`) — is two addresses: each draws
+    // its own page, and a page of one site wins over one both share.
+    const site = pageAudienceOf(page.attributes, ctx.schema.pageFolders) ?? 'both';
+    const key = `${path} ${typeof accessLevel === 'string' && accessLevel ? accessLevel : 'everyone'} ${site}`;
     const earlier = routes.get(key);
     if (earlier !== undefined) {
       ctx.error(
         'page-route-taken',
-        `${where} answers at ${path} for the same visitors as ${earlier}, so one of them can never be reached. Give it another slug — or, for a sign-in page and the page behind it, \`accessLevel\` 'public' on one and 'authenticated' on the other.`,
+        `${where} answers at ${path} for the same visitors as ${earlier}, so one of them can never be reached. Give it another slug — or, for a sign-in page and the page behind it, \`accessLevel\` 'public' on one and 'authenticated' on the other; in a space that serves businesses, \`tenant\` 'none' on the space's own and 'required' on a business's.`,
         pageId
       );
     } else {

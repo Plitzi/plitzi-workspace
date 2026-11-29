@@ -124,7 +124,7 @@ The space is not written until these are fixed.
 | `page-catch-all-default` | the page of every address no other answers (`slug: '*'`) marked the home | `isDefault` on the page at `''`, or left out: the page at `''` is the home |
 | `page-nav-invalid` | a page's `nav` without a label, with an order that is no number, or on a page with no one address to list | `nav: { label: 'Pets', order: 3 }` on a page whose path takes no param — a page per record is reached from its list |
 | `page-route-reserved` | a page under `/fn`, where the space's functions answer | another slug |
-| `page-route-taken` | two pages at one address for the same visitors | another slug — or `accessLevel` `'public'` on one and `'authenticated'` on the other |
+| `page-route-taken` | two pages at one address for the same visitors, of the same site | another slug — or `accessLevel` `'public'` on one and `'authenticated'` on the other; in a space that serves businesses, `tenant` `'none'` on the space's own and `'required'` on a business's |
 | `page-target-unknown` | a link or `navigate` to a page id that does not exist | an existing page id, or a path with its slash (`'/about'`) |
 | `page-target-url` | a URL, `mailto:` or `tel:` in a link left in page mode | `mode: 'external'` |
 | `page-template` | a template in a page's `seoTitle`, `seoDescription`, `notFound` or a text of its `structuredData` that reads what is not there when the server answers — anything but the page's `runtime: 'server'` providers and `navigation` — or cannot be read | read the record from a provider with `runtime: 'server'` on the page or its layout — `'{{ apiContainer_post.title }} — Blog'` — or words of its own |

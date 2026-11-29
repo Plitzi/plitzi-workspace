@@ -1,15 +1,17 @@
 /* eslint-disable @typescript-eslint/no-unnecessary-condition -- a document is checked as it arrived, not as its type says
    it is: a field the type declares can be missing from an export, a hand-edited JSON or an older client's write */
 import { findLayoutCycle } from '@plitzi/sdk-shared/schema';
+import { pageAudienceOf } from '@plitzi/sdk-shared/tenants';
 
 import type { ValidationContext } from './context';
 
 /** Its roots: pages, layout shells and folders, and no element left hanging off none of them. */
 
 // 5. Validate pages
-export const validatePages = ({ errors, warnings, pages, getElement }: ValidationContext) => {
+export const validatePages = ({ errors, warnings, pages, pageFolders, getElement }: ValidationContext) => {
   const pageSet = new Set<string>();
-  let defaultPageCount = 0;
+  // The homes of each site: a space serving businesses has one at its own address and one for theirs (`tenant`).
+  const homesBySite = new Map<string, number>();
 
   pages.forEach((pageId, index) => {
     if (pageSet.has(pageId)) {
@@ -48,17 +50,27 @@ export const validatePages = ({ errors, warnings, pages, getElement }: Validatio
       });
     }
 
-    // Count default page
     if (page.attributes?.default) {
-      defaultPageCount++;
+      const site = pageAudienceOf(page.attributes, pageFolders) ?? 'both';
+      homesBySite.set(site, (homesBySite.get(site) ?? 0) + 1);
     }
   });
 
-  if (defaultPageCount === 0 && pages.length > 0) {
+  if (homesBySite.size === 0 && pages.length > 0) {
     warnings.push({ code: 'NO_DEFAULT_PAGE', message: 'No default page found in schema' });
-  } else if (defaultPageCount > 1) {
-    warnings.push({ code: 'MULTIPLE_DEFAULT_PAGES', message: `Found ${defaultPageCount} default pages, expected 1` });
   }
+
+  homesBySite.forEach((count, site) => {
+    if (count > 1) {
+      warnings.push({
+        code: 'MULTIPLE_DEFAULT_PAGES',
+        message:
+          site === 'both'
+            ? `Found ${count} default pages, expected 1`
+            : `Found ${count} default pages of the ${site === 'required' ? "businesses'" : "space's own"} site, expected 1`
+      });
+    }
+  });
 };
 
 // 6. Validate rootId consistency — for every root, pages and layout shells alike

@@ -101,14 +101,14 @@ export const tenantSummary = (tenant: PageTenant | undefined): string =>
 /** The one line under where a page is served. */
 export const tenantHelp = (tenant: PageTenant | undefined): string => {
   if (tenant === 'required') {
-    return "What a business works in — /acme/manage. At the space's own address it answers the 404 page.";
+    return "A business's site — /acme, /acme/manage. It may share an address with a page of the space's own: each address draws its own.";
   }
 
   if (tenant === 'none') {
-    return 'What the product says of itself — its sign-up, its back-office. Under a business it answers the 404 page.';
+    return "The space's own site — its landing, its sign-up, its back-office. Under a business, that business's page at the address answers, or the 404 page.";
   }
 
-  return "At the space's own address and under every business: read tenant.slug to say something for each.";
+  return 'At the space’s own address and under every business, as a sign-in is. A page for one of them at the same address wins over it.';
 };
 
 /** How each kind of page a link is shared as reads in the settings: words, not the protocol's `video.tv_show`. */

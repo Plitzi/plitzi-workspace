@@ -1,7 +1,7 @@
 import { requestOrigin } from '@plitzi/sdk-kernel/http';
 import { sitemapPages } from '@plitzi/sdk-shared/navigation';
 
-import { servedSpace } from './servedSpace';
+import { servedSite, servedSpace, siteAddress } from './servedSpace';
 import { resolvePageSeo } from '../../modules/ssr/resolvePageSeo';
 
 import type { SSRContext } from '../http/pageContext';
@@ -17,8 +17,12 @@ const inline = (value: string): string => value.replace(/\s+/g, ' ').replace(/[[
  * The index an assistant reads (llmstxt.org): the site's name, the home page's description as its summary, and a link
  * to each page the sitemap lists with its SEO title and description — the same words a search result shows.
  */
-export const llmsTxtOf = (schema: Schema, origin: string): string => {
-  const pages = sitemapPages(schema).map(page => ({ ...page, seo: resolvePageSeo(schema, page.pageId) }));
+export const llmsTxtOf = (
+  schema: Schema,
+  origin: string,
+  { underTenant, base }: { underTenant?: boolean; base?: string } = {}
+): string => {
+  const pages = sitemapPages(schema, underTenant).map(page => ({ ...page, seo: resolvePageSeo(schema, page.pageId) }));
   const home = pages.find(page => page.path === '/');
   const name = inline(schema.settings.siteName ?? home?.seo.title ?? new URL(origin).hostname);
   const summary = home?.seo.description ? inline(home.seo.description) : '';
@@ -26,7 +30,7 @@ export const llmsTxtOf = (schema: Schema, origin: string): string => {
     const title = inline(seo.title ?? path);
     const description = seo.description ? `: ${inline(seo.description)}` : '';
 
-    return `- [${title}](${origin}${path})${description}`;
+    return `- [${title}](${siteAddress(origin, base ?? '', path)})${description}`;
   });
 
   return [`# ${name}`, ...(summary ? [`> ${summary}`] : []), '## Pages', links.join('\n')].join('\n\n');
@@ -56,7 +60,7 @@ export const llmsTxtStage: Stage<SSRContext> = async ctx => {
 
   const own = schema.settings.llmsTxt?.trim();
   ctx.res.setStatus(200);
-  ctx.res.send(`${own || llmsTxtOf(schema, origin)}\n`);
+  ctx.res.send(`${own || llmsTxtOf(schema, origin, servedSite(ctx))}\n`);
 
   return true;
 };

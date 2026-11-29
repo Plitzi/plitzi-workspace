@@ -17,7 +17,7 @@ import { componentWhere, layoutAttributes, placeOf, undeclaredFolder } from './v
 
 import type { SpaceAuthor } from './author';
 import type { PageHandle } from '../handles';
-import type { ComponentSpec, LayoutRef, LayoutSpec, PageSpec } from '../types';
+import type { ComponentSpec, LayoutRef, LayoutSpec, PageFolderSpec, PageSpec } from '../types';
 import type { Element, PageFolder, SpaceComponent } from '@plitzi/sdk-shared';
 import type { PageTenant } from '@plitzi/sdk-shared/tenants';
 /**
@@ -62,6 +62,10 @@ export const buildPageFolders = (author: SpaceAuthor): PageFolder[] => {
     }
   }
 
+  for (const folder of declared) {
+    assertFolderTenant(author, folder, byId);
+  }
+
   for (const [id, prefix] of folderPrefixes(declared)) {
     author.folderPrefixes.set(id, prefix);
   }
@@ -70,9 +74,72 @@ export const buildPageFolders = (author: SpaceAuthor): PageFolder[] => {
     id: folder.id,
     name: folder.name ?? folder.id,
     slug: folder.slug ?? folder.id,
-    ...(folder.parent === undefined ? {} : { parentId: folder.parent })
+    ...(folder.parent === undefined ? {} : { parentId: folder.parent }),
+    ...(folder.tenant === undefined ? {} : { tenant: folder.tenant })
   }));
 };
+
+/** Whom a folder's pages are served to: its own word, or the nearest folder around it that says one. */
+const folderAudience = (
+  id: string | undefined,
+  byId: ReadonlyMap<string, PageFolderSpec>
+): { tenant: PageTenant; folder: string } | undefined => {
+  const seen = new Set<string>();
+  for (let current = id === undefined ? undefined : byId.get(id); current && !seen.has(current.id);) {
+    seen.add(current.id);
+    if (current.tenant !== undefined) {
+      return { tenant: current.tenant, folder: current.id };
+    }
+
+    current = current.parent === undefined ? undefined : byId.get(current.parent);
+  }
+
+  return undefined;
+};
+
+/**
+ * A folder that says whom its pages are served to: in a space that serves businesses, one of the two words, and never
+ * the other site's inside a folder of one site — a business's folder holds only business pages.
+ */
+const assertFolderTenant = (
+  author: SpaceAuthor,
+  folder: PageFolderSpec,
+  byId: ReadonlyMap<string, PageFolderSpec>
+): void => {
+  if (folder.tenant === undefined) {
+    return;
+  }
+
+  const where = `Page folder "${folder.id}"`;
+  if (!PAGE_TENANTS.includes(folder.tenant)) {
+    throw new AuthoringError(
+      'tenants',
+      `${where} says \`tenant: ${JSON.stringify(folder.tenant)}\`; it is 'required' (a business's site) or 'none' (the space's own), or left out for its pages to say.`
+    );
+  }
+
+  if (author.spec.settings?.tenants === undefined) {
+    throw new AuthoringError(
+      'tenants',
+      `${where} says \`tenant: '${folder.tenant}'\`, but this space serves no businesses (\`settings.tenants\`): declare them, or leave \`tenant\` out.`
+    );
+  }
+
+  const around = folderAudience(folder.parent, byId);
+  if (around !== undefined && around.tenant !== folder.tenant) {
+    throw new AuthoringError(
+      'tenants',
+      `${where} says \`tenant: '${folder.tenant}'\` inside "${around.folder}", whose pages are served ${around.tenant === 'required' ? 'under a business' : "at the space's own address"}: a folder of one site holds only that site's. Move it out, or leave \`tenant\` out.`
+    );
+  }
+};
+
+/** Whom a page is served to: its folder's word when a folder says one, else its own — nothing for both. */
+export const pageAudience = (
+  page: Pick<PageSpec, 'folder' | 'tenant'>,
+  folders: readonly PageFolderSpec[]
+): PageTenant | undefined =>
+  folderAudience(page.folder, new Map(folders.map(folder => [folder.id, folder])))?.tenant ?? page.tenant;
 
 /** Where a page ANSWERS: its folder's chain of slugs, then its own. What a test navigates to. */
 /**
@@ -154,6 +221,15 @@ const tenantAttribute = (author: SpaceAuthor, page: PageSpec): { tenant?: PageTe
     throw new AuthoringError(
       'tenants',
       `${where} says \`tenant: '${page.tenant}'\`, but this space serves no businesses (\`settings.tenants\`): declare them, or leave \`tenant\` out.`
+    );
+  }
+
+  const folders = author.spec.pageFolders ?? [];
+  const around = folderAudience(page.folder, new Map(folders.map(folder => [folder.id, folder])));
+  if (around !== undefined && around.tenant !== page.tenant) {
+    throw new AuthoringError(
+      'tenants',
+      `${where} says \`tenant: '${page.tenant}'\` in folder "${around.folder}", whose pages are served ${around.tenant === 'required' ? 'under a business' : "at the space's own address"}: its folder says it for every page in it. Leave \`tenant\` out, or move the page.`
     );
   }
 
@@ -248,18 +324,55 @@ export const homeIndexOf = (pages: readonly PageSpec[]): number => {
 };
 
 /**
- * One page for the addresses nothing answers in each scope — the space's, and each folder's: two with `slug: '*'` in the
- * same place would leave the router to pick one of them, and an address to land on whichever it picked. A folder's
- * answers its own addresses, the space's the rest.
+ * The homes of a space: one, or — in a space whose pages are for its sites apart (`tenant`, `pageAudience`) — one for
+ * each site: the page that says `isDefault`, else the one at `''`. The product's home and a business's are both `/`,
+ * each drawn at its own address. With no site home found, the one {@link homeIndexOf} picks.
  */
-export const assertOneNotFoundPerScope = (pages: readonly PageSpec[]): void => {
+export const homeIndexesOf = (
+  pages: readonly PageSpec[],
+  folders: readonly PageFolderSpec[] = []
+): ReadonlySet<number> => {
+  const sites = new Map<string, number[]>();
+  pages.forEach((page, index) => {
+    const site = pageAudience(page, folders) ?? 'both';
+    sites.set(site, [...(sites.get(site) ?? []), index]);
+  });
+  if (sites.size <= 1) {
+    return new Set([homeIndexOf(pages)]);
+  }
+
+  const homes = new Set<number>();
+  for (const indexes of sites.values()) {
+    const home =
+      indexes.find(index => pages[index].isDefault === true) ?? indexes.find(index => pages[index].slug === '');
+    if (home !== undefined) {
+      homes.add(home);
+    }
+  }
+
+  return homes.size > 0 ? homes : new Set([homeIndexOf(pages)]);
+};
+
+/**
+ * One page for the addresses nothing answers in each scope — the space's, and each folder's, for each site of a space
+ * that serves businesses: two with `slug: '*'` in the same place would leave the router to pick one of them, and an
+ * address to land on whichever it picked. A folder's answers its own addresses, the space's the rest.
+ */
+export const assertOneNotFoundPerScope = (
+  pages: readonly PageSpec[],
+  folders: readonly PageFolderSpec[] = []
+): void => {
   const byScope = new Map<string, string[]>();
   pages
     .filter(page => page.slug === '*')
-    .forEach(page => byScope.set(page.folder ?? '', [...(byScope.get(page.folder ?? '') ?? []), page.name]));
+    .forEach(page => {
+      const scope = `${page.folder ?? ''}|${pageAudience(page, folders) ?? ''}`;
+      byScope.set(scope, [...(byScope.get(scope) ?? []), page.name]);
+    });
   const twice = [...byScope.entries()].find(([, names]) => names.length > 1);
   if (twice) {
-    const [folder, names] = twice;
+    const [scope, names] = twice;
+    const folder = scope.split('|')[0];
     throw new AuthoringError(
       'not-found-twice',
       `Pages ${names.map(name => `"${name}"`).join(' and ')} each answer every address nothing else does ${folder ? `in the folder "${folder}"` : 'in the space'} (slug '*'): keep one — give the other a slug of its own, or move it to the folder whose addresses it answers`
@@ -267,7 +380,7 @@ export const assertOneNotFoundPerScope = (pages: readonly PageSpec[]): void => {
   }
 };
 
-export const addPage = (author: SpaceAuthor, page: PageSpec, index: number, home: number): string => {
+export const addPage = (author: SpaceAuthor, page: PageSpec, index: number, homes: ReadonlySet<number>): string => {
   if (page.slug === '*' && page.isDefault === true) {
     throw new AuthoringError(
       'page-catch-all-default',
@@ -294,7 +407,7 @@ export const addPage = (author: SpaceAuthor, page: PageSpec, index: number, home
     id,
     attributes: {
       slug: page.slug,
-      default: page.isDefault ?? index === home,
+      default: page.isDefault ?? homes.has(index),
       name: page.name,
       ...(page.folder === undefined ? {} : { folder: page.folder }),
       ...layoutAttributes(page.layout),

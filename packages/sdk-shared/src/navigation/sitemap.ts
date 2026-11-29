@@ -1,5 +1,6 @@
 import { getPageFullPath, getSlugParams, NOT_FOUND_SLUG } from './routes';
 import { pageAccessOf } from '../schema/pageAccess';
+import { pageServedFor } from '../tenants/pageTenant';
 
 import type { Element, PageFolder, Schema } from '../types';
 
@@ -62,24 +63,29 @@ const pagesOf = (schema: Pick<Schema, 'flat' | 'pages'>): Record<string, Element
 
 /**
  * Every address of the space a search engine may read, once each and sorted: its pages left in by
- * {@link sitemapExclusion}, at the path a link to each resolves to (its folders' slugs before its own).
+ * {@link sitemapExclusion}, at the path a link to each resolves to (its folders' slugs before its own). In a space
+ * that serves businesses, `underTenant` says whose site it is: a business's (`true`) lists the pages served under a
+ * business, the space's own address (`false`) the product's — each page only where it is served (`pageServedFor`).
  */
-export const sitemapPaths = (schema: Pick<Schema, 'flat' | 'pages' | 'pageFolders'>): string[] => [
-  ...new Set(sitemapPages(schema).map(page => page.path))
-];
+export const sitemapPaths = (
+  schema: Pick<Schema, 'flat' | 'pages' | 'pageFolders'>,
+  underTenant?: boolean
+): string[] => [...new Set(sitemapPages(schema, underTenant).map(page => page.path))];
 
 /**
  * The pages {@link sitemapPaths} lists, each with its id — what a reader that says more of a page than its address
  * (`/llms.txt`: its title and description) reads. The first page at a path holds it, in the order the paths sort.
  */
 export const sitemapPages = (
-  schema: Pick<Schema, 'flat' | 'pages' | 'pageFolders'>
+  schema: Pick<Schema, 'flat' | 'pages' | 'pageFolders'>,
+  underTenant?: boolean
 ): { pageId: string; path: string }[] => {
   const pages = pagesOf(schema);
   const folders: PageFolder[] = schema.pageFolders;
   const seen = new Set<string>();
 
   return Object.entries(pages)
+    .filter(([, page]) => underTenant === undefined || pageServedFor(page.attributes, underTenant, folders))
     .filter(([, page]) => !sitemapExclusion(page))
     .map(([pageId]) => ({ pageId, path: getPageFullPath(pages, folders, pageId, true) }))
     .sort((a, b) => a.path.localeCompare(b.path))

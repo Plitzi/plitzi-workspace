@@ -7,6 +7,7 @@ import type { RuleGroup } from '../conditions/types';
 import type { AiCrawlerKind } from '../schema/aiCrawlers';
 import type { ElementMotion } from '../schema/motion';
 import type { TenantsContract } from '../tenants/contract';
+import type { PageTenant } from '../tenants/pageTenant';
 
 /** The `when` guard a binding, a flag rule and a sub-value are written with: part of the document, so exported with it. */
 export type { RuleGroup };
@@ -204,7 +205,18 @@ export type SchemaFlag = {
 /** A share of the visitors a flag answers `value` for, when none of its rules matched. */
 export type SchemaFlagRollout = { percent: number; value: boolean };
 
-export type PageFolder = { id: string; name: string; slug: string; parentId?: PageFolder['id'] };
+export type PageFolder = {
+  id: string;
+  name: string;
+  /** The address segment it adds before its pages' slugs; empty, it only groups them and adds nothing. */
+  slug: string;
+  parentId?: PageFolder['id'];
+  /**
+   * Whom its pages are served to, in a space that serves businesses (`PageTenant`): said here, it is said of every page
+   * in it and in the folders inside it, whatever a page says itself — a business's folder holds only business pages.
+   */
+  tenant?: PageTenant;
+};
 
 /**
  * A prop a component declares, as the document stores it: the part of a `BuiltinParam` that survives JSON — no `when`

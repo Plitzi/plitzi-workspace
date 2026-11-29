@@ -1,7 +1,9 @@
 import { matchPath } from './matchPath';
 import { pageWithheldOf } from '../schema/pageAccess';
+import { pageAudienceOf, pageServedFor } from '../tenants/pageTenant';
 
 import type { PathMatch } from './matchPath';
+import type { PageTenant } from '../tenants/pageTenant';
 import type { Element, PageFolder } from '../types';
 
 export type NavigationAction = 'accessDenied' | 'normal' | 'redirect' | 'notFound';
@@ -23,6 +25,8 @@ export type Path = {
    * answers a whole subtree.
    */
   notFound?: true;
+  /** Whom the page is served to, in a space that serves businesses (`pageAudienceOf`): nothing for a page served at both. */
+  tenant?: PageTenant;
 };
 
 type PageAttributes = {
@@ -211,18 +215,28 @@ const isPageAuthored = (accessLevel?: NavigationAccessLevel, authenticated?: boo
  * The space's routes, as its router reads them: relative to where the router is mounted. A space served under a path
  * — a business's, `/acme` — is the router's `basename`, never part of a route: `useLocation` answers inside
  * it, and a route carrying it too matched nothing (its home was the router's 404).
+ *
+ * `underTenant` says where the request is: under a business (`true`) or at the space's own address (`false`). Only the
+ * pages served there are routes (`pageServedFor`), so the product's home and a business's home can both be `/` and
+ * each address draws its own. Left out, every page is a route — the builder's canvas, which opens any page by its id.
  */
 const getPaths = (
   pages: Record<string, Element> = {},
   pageFolders: PageFolder[] = [],
   authenticated?: boolean,
-  previewMode: boolean = true
+  previewMode: boolean = true,
+  underTenant?: boolean
 ) => {
   const paths = Object.keys(pages)
     .reduce<Path[]>((acum, pageId) => {
       const {
         attributes: { accessLevel, enabled = true, unauthorizedBehaviour }
       } = pages[pageId];
+      if (underTenant !== undefined && !pageServedFor(pages[pageId].attributes, underTenant, pageFolders)) {
+        return acum;
+      }
+
+      const tenant = pageAudienceOf(pages[pageId].attributes, pageFolders);
       // Typed here rather than asserted at every use: an element's attributes are an open bag, and this one is
       // either a page id or a URL — a string in both cases.
       let unauthorizedPageRedirect = pages[pageId].attributes.unauthorizedPageRedirect as string | undefined;
@@ -265,7 +279,8 @@ const getPaths = (
               unauthorizedBehaviour === 'redirect' &&
               Boolean(unauthorizedPageRedirect)
             ),
-          ...(notFound ? { notFound: true } : {})
+          ...(notFound ? { notFound: true } : {}),
+          ...(tenant ? { tenant } : {})
         } as Path;
       });
 
@@ -279,6 +294,11 @@ const getPaths = (
       }
 
       if (pathA.path === pathB.path) {
+        // A page for this audience before one every address shares: a business's own sign-in over the shared one.
+        if (Boolean(pathA.tenant) !== Boolean(pathB.tenant)) {
+          return pathA.tenant ? -1 : 1;
+        }
+
         return pathA.accessLevel === 'authenticated' ? -1 : 1;
       }
 

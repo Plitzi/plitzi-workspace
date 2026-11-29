@@ -128,7 +128,7 @@ export const resolveRscData = async ({
     return {};
   }
 
-  const match = matchRscPage(schema, req.path, user);
+  const match = matchRscPage(schema, req.path, user, req.ctx.spaceDeployment?.tenant !== undefined);
   if (!match) {
     return { serverData: {} };
   }

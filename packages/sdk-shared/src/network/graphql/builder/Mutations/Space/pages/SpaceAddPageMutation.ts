@@ -9,8 +9,16 @@ const SpaceAddPageMutation = /* GraphQL */ `
     $slug: String!
     $id: String!
     $pageFolder: String
+    $tenant: String
   ) {
-    SpaceAddPage(environment: $environment, name: $name, slug: $slug, id: $id, pageFolder: $pageFolder) {
+    SpaceAddPage(
+      environment: $environment
+      name: $name
+      slug: $slug
+      id: $id
+      pageFolder: $pageFolder
+      tenant: $tenant
+    ) {
       id
       definition
       attributes

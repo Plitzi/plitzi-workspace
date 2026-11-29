@@ -25,20 +25,37 @@ describe('matchRscPage', () => {
   it('names the page an address reaches and its params, the same each time it is asked', () => {
     const space = schema();
 
-    expect(matchRscPage(space, '/posts/hello', undefined)).toEqual({ pageId: 'post', routeParams: { slug: 'hello' } });
-    expect(matchRscPage(space, '/posts/again', undefined)).toEqual({ pageId: 'post', routeParams: { slug: 'again' } });
-    expect(matchRscPage(space, '/', undefined)?.pageId).toBe('home');
+    expect(matchRscPage(space, '/posts/hello', undefined, false)).toEqual({
+      pageId: 'post',
+      routeParams: { slug: 'hello' }
+    });
+    expect(matchRscPage(space, '/posts/again', undefined, false)).toEqual({
+      pageId: 'post',
+      routeParams: { slug: 'again' }
+    });
+    expect(matchRscPage(space, '/', undefined, false)?.pageId).toBe('home');
   });
 
   // Kept per schema object and per signed in or out: a schema changed is another object, read anew.
   it('reads a changed space as it now is', () => {
     const space = schema();
-    matchRscPage(space, '/', undefined);
+    matchRscPage(space, '/', undefined, false);
     const renamed = { ...space, flat: { ...space.flat, post: page('post', 'articles/:slug') } } as unknown as Schema;
 
-    expect(matchRscPage(renamed, '/articles/hello', undefined)).toEqual({
+    expect(matchRscPage(renamed, '/articles/hello', undefined, false)).toEqual({
       pageId: 'post',
       routeParams: { slug: 'hello' }
     });
+  });
+
+  it("names a business's page under a business, and the product's at the space's own address, both at `/`", () => {
+    const space = {
+      pages: ['product', 'salon'],
+      pageFolders: [],
+      flat: { product: page('product', '', { tenant: 'none' }), salon: page('salon', '', { tenant: 'required' }) }
+    } as unknown as Schema;
+
+    expect(matchRscPage(space, '/', undefined, true)?.pageId).toBe('salon');
+    expect(matchRscPage(space, '/', undefined, false)?.pageId).toBe('product');
   });
 });

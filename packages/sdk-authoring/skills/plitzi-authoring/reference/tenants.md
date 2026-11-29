@@ -69,15 +69,27 @@ bind: [{ to: 'content', source: 'tenant.brand', transformers: [{ action: 'twigTe
 Style with the token, `backgroundColor: 'var(--brand)'`. Links stay space-relative (`/book`): a page under a tenant's
 path (`/acme/book`) carries its prefix itself.
 
-A page that is only one audience's says so, and is the 404 page for the other — never drawn empty:
+The space is two sites at its addresses — its own (`tenant: 'none'`) and each business's (`tenant: 'required'`) — and
+each page is of one, or of both when it says nothing (a sign-in). Never one page that draws both with `tenant.slug`
+conditions: give each site its page, even at the same slug, and the request's tenant picks — each site its own home
+at `''`, each address its own 404:
 
 ```ts
-page({ id: 'manage', name: 'Manage', slug: 'manage', tenant: 'required', body: [/* a business's dashboard */] }),
-page({ id: 'join', name: 'Join', slug: 'join', tenant: 'none', body: [/* the product's sign-up */] })
+pageFolders: [
+  { id: 'dashboard', name: 'Dashboard', slug: 'manage', tenant: 'required' }, // every page in it: a business's
+  { id: 'account', name: 'Account', slug: '' }                               // no slug: only groups, at both
+],
+pages: [
+  page({ id: 'home', name: 'Home', slug: '', tenant: 'none', body: [/* the product's landing */] }),
+  page({ id: 'salon', name: 'Salon home', slug: '', tenant: 'required', body: [/* a business's front page */] }),
+  page({ id: 'today', name: 'Today', slug: '', folder: 'dashboard', body: [/* /acme/manage */] }),
+  page({ id: 'sign-in', name: 'Sign in', slug: 'sign-in', folder: 'account', body: [/* both */] })
+]
 ```
 
-`'required'` is served only under a tenant (`/acme/manage`), `'none'` only at the space's own address; left out, at
-both. Authoring refuses `tenant` in a space without `settings.tenants`. The builder marks each in the Pages panel.
+A folder's `tenant` is said of every page in it; a page saying the other site there is refused, as `tenant` in a
+space without `settings.tenants` is. At one address a page of the site wins over one both share. The builder's Pages
+panel shows the two sites as tabs.
 
 ## Server actions
 

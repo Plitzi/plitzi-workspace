@@ -1,5 +1,7 @@
 import { z } from 'zod';
 
+import { PAGE_TENANTS } from '@plitzi/sdk-shared/tenants';
+
 import { empty, fail, findFolderByRef, pageFoldersOf, slugify, sortFolders } from '../../../../helpers';
 import { folderUri, foldersUri } from '../write';
 
@@ -14,14 +16,29 @@ export const upsertFolderOp = z
     ref: z.string().describe('Folder ref: an existing folder id/name/slug to update, or a new id you choose'),
     name: z.string().optional(),
     slug: z.string().optional(),
-    parentId: z.string().nullable().optional().describe('Ref of the parent folder for nesting; null keeps it at root')
+    parentId: z.string().nullable().optional().describe('Ref of the parent folder for nesting; null keeps it at root'),
+    tenant: z
+      .enum(PAGE_TENANTS)
+      .nullable()
+      .optional()
+      .describe("Its pages' site, as upsertPage tenant; null: each says")
   })
-  .describe('Create a sidebar page-folder, or update it when ref already exists. Nest it under another via parentId.');
+  .describe(
+    'Create a sidebar page-folder, or update it when ref already exists. Nest via parentId; slug "" only groups.'
+  );
 
 export type UpsertFolder = z.infer<typeof upsertFolderOp>;
 
 export const upsertFolder = (space: Space, env: Env, op: UpsertFolder): OpResult => {
   const folders = pageFoldersOf(space.schema);
+  if (op.tenant && space.schema.settings.tenants === undefined) {
+    return fail(
+      'wrong-options',
+      'tenant',
+      `This space serves no businesses: a folder that says "tenant: ${op.tenant}" would ${op.tenant === 'required' ? 'never be served' : 'be every page'}`,
+      'Declare settings.tenants first (patchSettings), or leave tenant out'
+    );
+  }
 
   let parentId: string | undefined;
   if (op.parentId !== undefined && op.parentId !== null) {
@@ -54,6 +71,12 @@ export const upsertFolder = (space: Space, env: Env, op: UpsertFolder): OpResult
       existing.parentId = parentId;
     }
 
+    if (op.tenant === null) {
+      Reflect.deleteProperty(existing, 'tenant');
+    } else if (op.tenant !== undefined) {
+      existing.tenant = op.tenant;
+    }
+
     space.schema.pageFolders = sortFolders(folders);
 
     return { ...empty(), updated: 1, staleResources: [folderUri(env, existing.id), foldersUri(env)] };
@@ -62,6 +85,10 @@ export const upsertFolder = (space: Space, env: Env, op: UpsertFolder): OpResult
   const folder: PageFolder = { id: op.ref, name: op.name ?? op.ref, slug: op.slug ?? slugify(op.ref) };
   if (parentId !== undefined) {
     folder.parentId = parentId;
+  }
+
+  if (op.tenant) {
+    folder.tenant = op.tenant;
   }
 
   folders.push(folder);

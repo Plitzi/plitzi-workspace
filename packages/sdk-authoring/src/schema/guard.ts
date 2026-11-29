@@ -161,7 +161,8 @@ export const PAGE_FOLDER_SPEC_KEYS = [
   'id',
   'name',
   'slug',
-  'parent'
+  'parent',
+  'tenant'
 ] as const satisfies readonly (keyof PageFolderSpec)[];
 
 export const ELEMENT_STYLE_SPEC_KEYS = [

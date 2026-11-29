@@ -63,4 +63,21 @@ describe('the sitemap of a space', () => {
   it('reads a page’s robots only while its SEO is on, as the head does', () => {
     expect(sitemapExclusion(page('quiet', { slug: 'quiet', seoEnabled: false, seoRobots: 'noindex' }))).toBeUndefined();
   });
+
+  it('lists, at a business, the pages served under one — and at the space’s own address the product’s', () => {
+    const sites = {
+      pages: ['product', 'salon', 'book', 'join', 'terms'],
+      flat: {
+        product: page('product', { slug: '', default: true, tenant: 'none' }),
+        salon: page('salon', { slug: '', default: true, folder: 'salon' }),
+        book: page('book', { slug: 'book', folder: 'salon' }),
+        join: page('join', { slug: 'join', tenant: 'none' }),
+        terms: page('terms', { slug: 'terms' })
+      },
+      pageFolders: [{ id: 'salon', name: 'Salon', slug: '', tenant: 'required' as const }]
+    };
+
+    expect(sitemapPaths(sites, true)).toEqual(['/', '/book', '/terms']);
+    expect(sitemapPaths(sites, false)).toEqual(['/', '/join', '/terms']);
+  });
 });

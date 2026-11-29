@@ -16,26 +16,23 @@ const page = (attributes: Record<string, unknown>): Element => ({
   definition: { type: 'page', label: 'Page', rootId: 'manage', items: [], styleSelectors: { base: '' } }
 });
 
-const drawn = (element: Element) =>
+const drawn = (element: Element, shared = false) =>
   render(
     <MemoryRouter>
-      <DirectoryItem element={element} />
+      <DirectoryItem element={element} shared={shared} />
     </MemoryRouter>
   );
 
 describe('a page in the Pages panel of a space that serves businesses', () => {
-  it("says it is a business's page", () => {
+  it('says it is shared by both sites when it is', () => {
+    drawn(page({}), true);
+    expect(
+      screen.getByRole('img', { name: /Shared: served at the space's own address and under every business/ })
+    ).toBeTruthy();
+  });
+
+  it("says nothing more of a page of one site, which is in that site's list alone", () => {
     drawn(page({ tenant: 'required' }));
-    expect(screen.getByRole('img', { name: /A business's page/ })).toBeTruthy();
-  });
-
-  it("says it is the product's own page", () => {
-    drawn(page({ tenant: 'none' }));
-    expect(screen.getByRole('img', { name: /The product's page/ })).toBeTruthy();
-  });
-
-  it('says nothing of a page served at both', () => {
-    drawn(page({}));
-    expect(screen.queryByRole('img', { name: /business's page|product's page/ })).toBeNull();
+    expect(screen.queryByRole('img', { name: /Shared/ })).toBeNull();
   });
 });

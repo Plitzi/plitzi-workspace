@@ -9,8 +9,8 @@ export const PAGE_CODES = {
   },
   'page-route-taken': {
     kind: 'refused',
-    means: 'two pages at one address for the same visitors',
-    fix: "another slug — or `accessLevel` `'public'` on one and `'authenticated'` on the other"
+    means: 'two pages at one address for the same visitors, of the same site',
+    fix: "another slug — or `accessLevel` `'public'` on one and `'authenticated'` on the other; in a space that serves businesses, `tenant` `'none'` on the space's own and `'required'` on a business's"
   },
   'page-catch-all-default': {
     kind: 'refused',

@@ -150,6 +150,26 @@ describe('a page’s settings in a space that serves businesses', () => {
     expect(onUpdate).toHaveBeenCalledWith('tenant', 'none');
   });
 
+  it('say it is its folder’s word when its folder says whom it serves, with nothing to choose', () => {
+    render(
+      <StoreProvider
+        value={{
+          schema: {
+            ...schema,
+            pageFolders: [{ id: 'dashboard', name: 'Dashboard', slug: 'manage', tenant: 'required' }],
+            settings: { tenants: { brand: {} } }
+          }
+        }}
+      >
+        <Settings id="billing" folder="dashboard" tenant="none" />
+      </StoreProvider>
+    );
+
+    fireEvent.click(header('Businesses'));
+    expect(screen.getByText('Under a business — said by its folder, Dashboard.')).toBeTruthy();
+    expect(screen.queryByDisplayValue("Only at the space's own address")).toBeNull();
+  });
+
   it('have no such section where the space serves none', () => {
     drawnWith({}, { id: 'billing' });
 

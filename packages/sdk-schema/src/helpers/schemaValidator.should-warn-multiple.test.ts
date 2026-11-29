@@ -23,6 +23,17 @@ describe('schemaValidator', () => {
     const result = validateSchema(schema);
     expect(result.warnings.some(e => e.code === 'MULTIPLE_DEFAULT_PAGES')).toBe(true);
   });
+  it('takes one home for each site of a space that serves businesses — its own and its businesses’', () => {
+    const schema: Schema = {
+      ...EMPTY_SCHEMA.schema,
+      flat: { product: createElement('product', 'page'), salon: createElement('salon', 'page') },
+      pages: ['product', 'salon']
+    };
+    (schema.flat.product as Element).attributes = { default: true, tenant: 'none' };
+    (schema.flat.salon as Element).attributes = { default: true, tenant: 'required' };
+
+    expect(validateSchema(schema).warnings.some(e => e.code === 'MULTIPLE_DEFAULT_PAGES')).toBe(false);
+  });
   it('should handle null/undefined elements in flat', () => {
     const schema: Schema = {
       ...EMPTY_SCHEMA.schema,

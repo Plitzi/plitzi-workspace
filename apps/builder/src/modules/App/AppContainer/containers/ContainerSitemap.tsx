@@ -7,24 +7,37 @@ import { EventBridgeContext } from '@plitzi/sdk-event-bridge';
 import { isNotFoundPage, notFoundPageIn } from '@plitzi/sdk-shared/navigation';
 import { useBuilderStore } from '@plitzi/sdk-shared/store';
 import SitemapDiagram from '@pmodules/App/components/SitemapDiagram';
-import PageFolderForm from '@pmodules/App/models/PageFolderForm';
+import PageFolderForm, { pageFolderOf } from '@pmodules/App/models/PageFolderForm';
 import PageForm from '@pmodules/App/models/PageForm';
 
+import { foldersOfSite, inSite, SITE_TENANT } from '../../components/AppDirectory/sites';
+import usePagesSite from '../../hooks/usePagesSite';
 import useSitemapOpen from '../../hooks/useSitemapOpen';
 
 import type { SitemapEntry } from '@pmodules/App/components/SitemapDiagram';
+import type { PageFolderFormValues } from '@pmodules/App/models/PageFolderForm';
+import type { PageFormValues } from '@pmodules/App/models/PageForm';
 
 const ContainerSitemap = () => {
   const { showModal } = useModal();
   const { addToast } = useToast();
   const { eventBridge } = use(EventBridgeContext);
-  const [[pageFolders, pageDefinitions, flat, currentPageId]] = useBuilderStore([
+  const [[allFolders, pageDefinitions, flat, currentPageId]] = useBuilderStore([
     'schema.pageFolders',
     'pageDefinitions',
     'schema.flat',
     'navigation.currentPageId'
   ]);
-  const pages = useMemo(() => Object.values(pageDefinitions), [pageDefinitions]);
+  // The site the Pages panel looks at, in a space that serves businesses: its pages and folders, the map's too.
+  const [site] = usePagesSite();
+  const pages = useMemo(
+    () => Object.values(pageDefinitions).filter(page => !site || inSite(page, allFolders, site)),
+    [pageDefinitions, allFolders, site]
+  );
+  const pageFolders = useMemo(
+    () => (site ? foldersOfSite(allFolders, Object.values(pageDefinitions), site) : allFolders),
+    [allFolders, pageDefinitions, site]
+  );
   const layouts = useMemo(
     () =>
       Object.fromEntries(
@@ -51,7 +64,7 @@ const ContainerSitemap = () => {
   const handleAddNode = useCallback(
     async (nodeType: 'page' | 'folder', folderId = '') => {
       if (nodeType === 'page') {
-        const response = await showModal(
+        const response = await showModal<PageFormValues>(
           <Modal.Header>
             <h4>New page</h4>
           </Modal.Header>,
@@ -63,26 +76,36 @@ const ContainerSitemap = () => {
         );
 
         if (response) {
-          void eventBridge.emit('main', 'schemaAddPage', response);
+          void eventBridge.emit('main', 'schemaAddPage', {
+            ...response,
+            ...(site ? { tenant: SITE_TENANT[site] } : {})
+          });
         }
       } else {
-        const response = await showModal(
+        const response = await showModal<PageFolderFormValues>(
           <Modal.Header>
             <h4>New folder</h4>
           </Modal.Header>,
           ({ onSubmit, onClose }) => (
             <Modal.Body>
-              <PageFolderForm pageFolders={pageFolders} onSubmit={onSubmit} onClose={onClose} />
+              <PageFolderForm
+                pageFolders={pageFolders}
+                onSubmit={onSubmit}
+                onClose={onClose}
+                servesBusinesses={site !== undefined}
+                {...(site ? { tenant: SITE_TENANT[site] } : {})}
+              />
             </Modal.Body>
           )
         );
 
         if (response) {
-          void eventBridge.emit('main', 'schemaAddPageFolder', response);
+          const { id: _none, ...folder } = pageFolderOf('', response);
+          void eventBridge.emit('main', 'schemaAddPageFolder', folder);
         }
       }
     },
-    [eventBridge, pageFolders, showModal]
+    [eventBridge, pageFolders, showModal, site]
   );
 
   // A page lives in a folder by its `folder` attribute, a folder in another by its `parentId`; the top level is ''.
@@ -116,12 +139,12 @@ const ContainerSitemap = () => {
         return;
       }
 
-      const folder = pageFolders.find(candidate => candidate.id === entry.id);
+      const folder = allFolders.find(candidate => candidate.id === entry.id);
       if (folder) {
         void eventBridge.emit('main', 'schemaUpdatePageFolder', { ...folder, parentId: into });
       }
     },
-    [eventBridge, pageDefinitions, pageFolders, flat, addToast]
+    [eventBridge, pageDefinitions, allFolders, flat, addToast]
   );
 
   const handleRemove = useCallback(

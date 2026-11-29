@@ -1,7 +1,7 @@
 import { isDocumentScroll } from '@plitzi/sdk-elements/elements/declarations';
 import { isRecord } from '@plitzi/sdk-shared/helpers';
 import { isOgType, notFoundWhenRefused, pageAccessOf } from '@plitzi/sdk-shared/schema';
-import { pageTenantOf } from '@plitzi/sdk-shared/tenants';
+import { folderTenantOf, isPageTenant, pageTenantOf } from '@plitzi/sdk-shared/tenants';
 
 import { readBindings, readFlows } from './bindings';
 import { baseStyle, pageStyle } from './classes';
@@ -122,7 +122,8 @@ export const readFolders = (reader: SpecReader): PageFolderSpec[] => {
     id: folder.id,
     ...(folder.name && folder.name !== folder.id ? { name: folder.name } : {}),
     ...(folder.slug !== folder.id ? { slug: folder.slug } : {}),
-    ...(folder.parentId && reader.folderIds.has(folder.parentId) ? { parent: folder.parentId } : {})
+    ...(folder.parentId && reader.folderIds.has(folder.parentId) ? { parent: folder.parentId } : {}),
+    ...(isPageTenant(folder.tenant) ? { tenant: folder.tenant } : {})
   }));
 };
 
@@ -222,7 +223,9 @@ export const readPage = (reader: SpecReader, page: Element, index: number): Page
   // The permissions a page is kept for, read as the server reads them: written back, or the export would publish it
   // open.
   const access = pageAccessOf(attributes);
-  const tenant = pageTenantOf(attributes);
+  // A folder that says whom its pages are served to says it of this one: the page's own word is not read, nor kept.
+  const tenant =
+    folderTenantOf(folder, reader.documents.schema.pageFolders) === undefined ? pageTenantOf(attributes) : undefined;
   const redirect =
     attributes.unauthorizedBehaviour === 'redirect' && typeof attributes.unauthorizedPageRedirect === 'string'
       ? attributes.unauthorizedPageRedirect

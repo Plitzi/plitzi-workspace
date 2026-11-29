@@ -1,6 +1,6 @@
 import { flagSpecOf, isDocumentScroll, splitNotificationsCss } from '@plitzi/sdk-authoring';
 import { descendants } from '@plitzi/sdk-schema';
-import { pageTenantOf } from '@plitzi/sdk-shared/tenants';
+import { pageAudienceOf } from '@plitzi/sdk-shared/tenants';
 
 import {
   bindingsToAI,
@@ -63,21 +63,26 @@ const slotClasses = (selectors: Record<string, string>): Record<string, string[]
 // --- Navigation (cheap): page summaries and per-page skeleton trees, no props/style. ---
 
 export const pageSummariesToAI = (schema: Schema): AIPageSummary[] =>
-  getPageElements(schema).map(page => ({
-    ref: page.id,
-    label: nameOf(page),
-    slug: strOr(page.attributes.slug) ?? '',
-    default: page.attributes.default === true,
-    // Defaults to enabled: only an explicit `false` disables the page.
-    enabled: page.attributes.enabled !== false,
-    // Stored as '' for a root-level page; surface that as no folder so the agent only ever sees a real folder id.
-    folder: strOr(page.attributes.folder) || undefined,
-    // What the page does not contain but is rendered inside. Without this a page's own tree is the whole answer,
-    // and the header every visitor sees belongs to nothing anybody reading this listing can find.
-    layout: strOr(page.attributes.layout) || undefined,
-    layoutSlot: strOr(page.attributes.layoutContainer) || undefined,
-    elementCount: descendantCount(schema, page.id)
-  }));
+  getPageElements(schema).map(page => {
+    const tenant = pageAudienceOf(page.attributes, schema.pageFolders);
+
+    return {
+      ref: page.id,
+      label: nameOf(page),
+      slug: strOr(page.attributes.slug) ?? '',
+      default: page.attributes.default === true,
+      // Defaults to enabled: only an explicit `false` disables the page.
+      enabled: page.attributes.enabled !== false,
+      // Stored as '' for a root-level page; surface that as no folder so the agent only ever sees a real folder id.
+      folder: strOr(page.attributes.folder) || undefined,
+      // What the page does not contain but is rendered inside. Without this a page's own tree is the whole answer,
+      // and the header every visitor sees belongs to nothing anybody reading this listing can find.
+      layout: strOr(page.attributes.layout) || undefined,
+      layoutSlot: strOr(page.attributes.layoutContainer) || undefined,
+      elementCount: descendantCount(schema, page.id),
+      ...(tenant ? { tenant } : {})
+    };
+  });
 
 export const layoutSummariesToAI = (schema: Schema): AILayoutSummary[] =>
   getLayoutElements(schema).map(layout => {
@@ -96,7 +101,8 @@ const folderToAI = (folder: PageFolder): AIFolder => ({
   ref: folder.id,
   name: folder.name,
   slug: folder.slug,
-  parentId: folder.parentId
+  parentId: folder.parentId,
+  ...(folder.tenant ? { tenant: folder.tenant } : {})
 });
 
 export const foldersToAI = (schema: Schema): AIFolder[] => pageFoldersOf(schema).map(folderToAI);
@@ -148,7 +154,7 @@ const skeletonNode = (schema: Schema, el: Element, style?: Style): AISkeletonNod
 
 export const pageSkeletonToAI = (schema: Schema, pageEl: Element, style?: Style): AIPageSkeleton => {
   const slug = strOr(pageEl.attributes.slug) ?? '';
-  const tenant = pageTenantOf(pageEl.attributes);
+  const tenant = pageAudienceOf(pageEl.attributes, schema.pageFolders);
 
   return {
     ref: pageEl.id,

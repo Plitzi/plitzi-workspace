@@ -254,6 +254,12 @@ export interface PageFolderSpec {
   slug?: string;
   /** The folder this one sits inside, by id. */
   parent?: string;
+  /**
+   * Whom its pages are served to, in a space that serves businesses (`settings.tenants`): `'required'`, a business's
+   * site — under every business's address; `'none'`, the space's own. Said here, it is said of every page in it and in
+   * the folders inside it; left out, its pages say it themselves. A folder with no `slug` only groups its pages.
+   */
+  tenant?: PageTenant;
 }
 
 /**

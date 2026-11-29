@@ -234,9 +234,12 @@ that include it. \`secrets\` (\`{ stripeKey: { label, feature? } }\`) are a tena
 with \`credential: "tenant"\`. \`roles\` are held in one tenant only.
 Which tenants exist and how they are reached is the deployment's (Settings → Tenants), never a document's.
 
-- **Read** \`{{ tenant.slug }}\` (empty on the space's own pages: one page shows the product or the business —
-  \`visible: "tenant.slug"\` / \`"!tenant.slug"\`), \`{{ tenant.name }}\`, \`{{ tenant.brand.<field> }}\`,
-  \`{{ tenant.plan }}\`, \`{{ "payments" in tenant.features }}\`.
+- **Two sites, apart**: the space's own pages (\`upsertPage { tenant: "none" }\`) and a business's (\`"required"\`),
+  or a folder's for every page in it (\`upsertFolder { tenant }\`) — even at one slug, each its own home at \`""\`:
+  the request's tenant picks the page. Never one page drawing both on \`tenant.slug\`; a page both share (a sign-in,
+  the layout) says nothing, and may read it.
+- **Read** \`{{ tenant.slug }}\` (empty at the space's own address), \`{{ tenant.name }}\`,
+  \`{{ tenant.brand.<field> }}\`, \`{{ tenant.plan }}\`, \`{{ "payments" in tenant.features }}\`.
 - **Act** through the tasks, each on the request's tenant and asking for its permission: \`tenant.create { slug, name }\`
   (\`signup\`), \`tenant.get\`, \`tenant.list\` (\`tenantManage\` across the space, or a schedule),
   \`tenant.setBrand { brand }\` (\`tenantBrand\`), \`tenant.invite { email, role }\`, \`tenant.addDomain { domain }\` and

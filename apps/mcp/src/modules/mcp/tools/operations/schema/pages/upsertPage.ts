@@ -73,9 +73,8 @@ export const upsertPageOp = z
       .nullable()
       .optional()
       .describe(
-        'Where the page is served in a space that serves businesses (settings.tenants): "required" only under a ' +
-          'business (its dashboard), "none" only at the space\'s own address (its sign-up); null for both. ' +
-          'Elsewhere it answers the 404 page'
+        'Site of a space that serves businesses (settings.tenants): "required" a business\'s, "none" the space\'s ' +
+          "own; null for both. Two sites' pages may share a slug — each address draws its own"
       ),
     flag: elementFlag.nullable().optional(),
     style: styleRefs

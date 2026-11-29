@@ -7,12 +7,16 @@ import { useToast } from '@plitzi/plitzi-ui/Toast';
 import { useCallback, use, useMemo } from 'react';
 
 import { EventBridgeContext } from '@plitzi/sdk-event-bridge';
-import PageFolderForm from '@pmodules/App/models/PageFolderForm';
+import PageFolderForm, { pageFolderOf } from '@pmodules/App/models/PageFolderForm';
 
 import DirectoryItem from './DirectoryItem';
 import { folderProtection } from './protection';
+import { isShared } from './sites';
 
+import type { PagesSite } from './sites';
 import type { PageFolder, Element } from '@plitzi/sdk-shared';
+import type { PageTenant } from '@plitzi/sdk-shared/tenants';
+import type { PageFolderFormValues } from '@pmodules/App/models/PageFolderForm';
 import type { MouseEvent } from 'react';
 
 export type DirectoryProps = {
@@ -20,8 +24,14 @@ export type DirectoryProps = {
   name?: string;
   slug?: string;
   parentId?: string;
+  /** The folders shown — the site's, in a space that serves businesses. */
   pageFolders?: PageFolder[];
+  /** Every folder of the space: whom a page is served to is read through them. */
+  allFolders?: PageFolder[];
+  tenant?: PageTenant;
   elements?: Element[];
+  /** The site shown, in a space that serves businesses: a page served at both is marked as shared. */
+  site?: PagesSite;
   isRootFolder?: boolean;
   currentPageId?: string;
   nestedLevel?: number;
@@ -38,7 +48,10 @@ const Directory = ({
   currentPageId,
   nestedLevel = 0,
   pageFolders,
+  allFolders = pageFolders,
+  tenant,
   elements,
+  site,
   isCollapsed,
   onCollapse
 }: DirectoryProps) => {
@@ -67,7 +80,7 @@ const Directory = ({
     async (e: MouseEvent) => {
       e.stopPropagation();
       e.preventDefault();
-      const response = await showModal(
+      const response = await showModal<PageFolderFormValues>(
         <Modal.Header>
           <h4>Update Page Folder</h4>
         </Modal.Header>,
@@ -76,20 +89,22 @@ const Directory = ({
             <PageFolderForm
               onClose={onClose}
               onSubmit={onSubmit}
-              pageFolders={pageFolders}
+              pageFolders={(pageFolders ?? []).filter(folder => folder.id !== id)}
               name={name}
               slug={slug}
               parentId={parentId}
+              {...(tenant ? { tenant } : {})}
+              servesBusinesses={site !== undefined}
             />
           </Modal.Body>
         )
       );
 
       if (response) {
-        void eventBridge.emit('main', 'schemaUpdatePageFolder', { id, ...response });
+        void eventBridge.emit('main', 'schemaUpdatePageFolder', pageFolderOf(id, response));
       }
     },
-    [pageFolders, id, name, slug, parentId, showModal, eventBridge]
+    [pageFolders, id, name, slug, parentId, tenant, site, showModal, eventBridge]
   );
 
   const titleMemo = useMemo(
@@ -187,6 +202,7 @@ const Directory = ({
             element={item}
             active={item.id === currentPageId}
             nestedLevel={nestedLevel + 1}
+            shared={site !== undefined && isShared(item, allFolders ?? [])}
           />
         ))}
         {directories.length > 0 &&
@@ -198,8 +214,10 @@ const Directory = ({
               currentPageId={currentPageId}
               parentId={id}
               pageFolders={pageFolders}
+              allFolders={allFolders}
               elements={elements}
               nestedLevel={nestedLevel + 1}
+              {...(site ? { site } : {})}
               isCollapsed={isCollapsed}
               onCollapse={onCollapse}
             />

@@ -37,7 +37,7 @@ import {
   assertLayoutRef,
   buildPageFolders,
   assertOneNotFoundPerScope,
-  homeIndexOf,
+  homeIndexesOf,
   withheldPageId,
   writeRedirect
 } from './pages';
@@ -355,10 +355,10 @@ export class SpaceAuthor {
     const declared = collecting(this, () => components.map(component => addComponent(this, component)));
     collecting(this, () => layouts.forEach(layout => addLayout(this, layout)));
     collecting(this, () => {
-      assertOneNotFoundPerScope(this.spec.pages);
+      assertOneNotFoundPerScope(this.spec.pages, this.spec.pageFolders);
     });
-    const home = homeIndexOf(this.spec.pages);
-    const pages = collecting(this, () => this.spec.pages.map((page, index) => addPage(this, page, index, home)));
+    const homes = homeIndexesOf(this.spec.pages, this.spec.pageFolders);
+    const pages = collecting(this, () => this.spec.pages.map((page, index) => addPage(this, page, index, homes)));
     const families = new Map<object, string[]>();
     this.spec.pages.forEach((page, index) => {
       const family = familyOf(page);

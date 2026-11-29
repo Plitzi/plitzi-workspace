@@ -18,16 +18,17 @@ export type RscPageMatch = {
 type RoutePaths = ReturnType<typeof getPaths>;
 
 /**
- * The schema's routes, for a visitor signed out and one signed in — made once per schema object, which the adapters
+ * The schema's routes, for a visitor signed out and one signed in, under a business or not — made once per schema object, which the adapters
  * hand every render until the space changes (and a visitor's withheld copy is one per group): every page's route was
  * worked out again on every render to match one address against them.
  */
-const routes = new WeakMap<Schema, { signedOut?: RoutePaths; signedIn?: RoutePaths }>();
+const routes = new WeakMap<Schema, Map<string, RoutePaths>>();
 
-const routesOf = (schema: Schema, signedIn: boolean): RoutePaths => {
-  const known = routes.get(schema) ?? {};
+const routesOf = (schema: Schema, signedIn: boolean, underTenant: boolean): RoutePaths => {
+  const known = routes.get(schema) ?? new Map<string, RoutePaths>();
   routes.set(schema, known);
-  const kept = signedIn ? known.signedIn : known.signedOut;
+  const key = `${String(signedIn)}|${String(underTenant)}`;
+  const kept = known.get(key);
   if (kept) {
     return kept;
   }
@@ -40,18 +41,20 @@ const routesOf = (schema: Schema, signedIn: boolean): RoutePaths => {
 
     return acum;
   }, {});
-  const made = getPaths(pages, schema.pageFolders, signedIn);
-  if (signedIn) {
-    known.signedIn = made;
-  } else {
-    known.signedOut = made;
-  }
+  // Only the pages of the site asked for: a business's under one, the product's at the space's own address.
+  const made = getPaths(pages, schema.pageFolders, signedIn, true, underTenant);
+  known.set(key, made);
 
   return made;
 };
 
-export const matchRscPage = (schema: Schema, path: string, user: SSRUser | undefined): RscPageMatch | undefined => {
-  const { pageId, pathMatch } = matchRoutePath(routesOf(schema, !!user), path, !!user);
+export const matchRscPage = (
+  schema: Schema,
+  path: string,
+  user: SSRUser | undefined,
+  underTenant: boolean
+): RscPageMatch | undefined => {
+  const { pageId, pathMatch } = matchRoutePath(routesOf(schema, !!user, underTenant), path, !!user);
   if (!pageId) {
     return undefined;
   }

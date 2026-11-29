@@ -95,10 +95,20 @@ page makes carries it back (`underTenantBase`, `plitzi-tenant-base` meta).
 - `required: true` makes an address that names no tenant the 404; without it, the space's own pages answer there (the
   product's landing, its sign-up).
 - **The tenant is never read from input**: not a query, a header or a body.
-- A page may say which of the two it is for (its `tenant` attribute, `pageServedFor` in
-  `packages/sdk-shared/src/tenants/pageTenant.ts`): `required`, only under a tenant — its dashboard; `none`, only at the
-  space's own address — its sign-up, its people's back-office; absent, at both. Asked for at the other, the page
-  answers as one switched off by a flag does: the space's 404 page, with status 404 (the SDK's `NavigationProvider`).
+- A space that serves businesses is **two sites at its addresses**: its own, and each business's. A page says which it
+  is of (its `tenant` attribute): `required`, a business's — served only under a tenant; `none`, the space's own —
+  served only at its own address; absent, both, as a sign-in is. A **page folder** may say it too, and then it says it
+  of every page in it and in the folders inside it, whatever a page says itself (`pageAudienceOf`, `folderTenantOf`
+  in `packages/sdk-shared/src/tenants/pageTenant.ts`); a folder with an empty slug only groups its pages.
+- The router sees only the pages of the site asked for (`getPaths(…, underTenant)` in
+  `packages/sdk-shared/src/navigation/routes.ts`, the request's tenant deciding — its path, its sub-domain or its own
+  domain): the product's home and a business's are both `/`, and each address draws its own. At one address a page of
+  the site wins over one both share — a business's own sign-in over the shared one — and a page of the other site is
+  no page at all: another answers, or the space's 404 page with status 404. The server's page match
+  (`matchRscPage`), the browser's prefetch, `/sitemap.xml` and `/llms.txt` read the same — a business's sitemap lists
+  its site's pages, under its path.
+- Each site has its own **home** (`homeReplacedBy`, `packages/sdk-shared/src/navigation/home.ts`): making a business's
+  page the home leaves the product's where it is.
 - `serves` says what a tenant's own addresses serve (an environment and a revision): the platform's free sub-domain
   serves the draft, which is not where a business's address goes.
 
@@ -218,6 +228,12 @@ A project served by the CLI serves the tenants its space declares by path (`/acm
 `state/tenants.json`; `PLITZI_SEALING_KEY` (32 bytes, base64) seals their personal fields.
 
 ## Trying a business in the builder
+
+The Pages panel shows the two sites apart, as tabs — **Your space** and **Businesses** — each with its own pages and
+folders, a page or folder both share in both and marked so; a page or folder made in a tab is made for its site. Looking
+at the businesses' site, the canvas is tried as one of the draft's businesses (the first, until another is picked);
+back on the space's own, as none. Previewed, an address draws the page of the site tried, as the server does; edited,
+every page opens by its id.
 
 The builder's Variables → URL lists the draft's businesses (`TenantPicker`): the one picked is the canvas's
 `server.tenant` (`TenantPreview`, its brand filled with the contract's defaults), so every binding, the head and the

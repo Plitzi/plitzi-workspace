@@ -8,18 +8,23 @@ import { ComponentContext } from '@plitzi/sdk-shared/elements';
 import { useBuilderStoreGetter } from '@plitzi/sdk-shared/store';
 import PanelToolbar from '@pmodules/App/components/PanelToolbar';
 import LayoutForm from '@pmodules/App/models/LayoutForm';
-import PageFolderForm from '@pmodules/App/models/PageFolderForm';
+import PageFolderForm, { pageFolderOf } from '@pmodules/App/models/PageFolderForm';
 import PageForm from '@pmodules/App/models/PageForm';
 
+import { SITE_TENANT } from './sites';
 import useSitemapOpen from '../../hooks/useSitemapOpen';
 
+import type { PagesSite } from './sites';
 import type { PageFolder } from '@plitzi/sdk-shared';
+import type { PageFolderFormValues } from '@pmodules/App/models/PageFolderForm';
 
 export type DirectoryHeaderProps = {
   pageFolders: PageFolder[];
+  /** The site shown, in a space that serves businesses: a page or folder made here is made for it. */
+  site?: PagesSite | undefined;
 };
 
-const DirectoryHeader = ({ pageFolders }: DirectoryHeaderProps) => {
+const DirectoryHeader = ({ pageFolders, site }: DirectoryHeaderProps) => {
   const { showModal } = useModal();
   const { eventBridge } = use(EventBridgeContext);
   const { componentDefinitions } = use(ComponentContext);
@@ -39,9 +44,9 @@ const DirectoryHeader = ({ pageFolders }: DirectoryHeaderProps) => {
     );
 
     if (response) {
-      void eventBridge.emit('main', 'schemaAddPage', response);
+      void eventBridge.emit('main', 'schemaAddPage', { ...response, ...(site ? { tenant: SITE_TENANT[site] } : {}) });
     }
-  }, [showModal, eventBridge, pageFolders]);
+  }, [showModal, eventBridge, pageFolders, site]);
 
   const handleClickAddLayout = useCallback(async () => {
     const response = await showModal<{ name: string; pageFolder?: string }>(
@@ -72,13 +77,19 @@ const DirectoryHeader = ({ pageFolders }: DirectoryHeaderProps) => {
   }, [showModal, componentDefinitions, eventBridge, getSchema]);
 
   const handleClickAddPageFolder = useCallback(async () => {
-    const response = await showModal(
+    const response = await showModal<PageFolderFormValues>(
       <Modal.Header>
         <h4>New folder</h4>
       </Modal.Header>,
       ({ onSubmit, onClose }) => (
         <Modal.Body>
-          <PageFolderForm pageFolders={pageFolders} onSubmit={onSubmit} onClose={onClose} />
+          <PageFolderForm
+            pageFolders={pageFolders}
+            onSubmit={onSubmit}
+            onClose={onClose}
+            servesBusinesses={site !== undefined}
+            {...(site ? { tenant: SITE_TENANT[site] } : {})}
+          />
         </Modal.Body>
       ),
       undefined,
@@ -86,9 +97,10 @@ const DirectoryHeader = ({ pageFolders }: DirectoryHeaderProps) => {
     );
 
     if (response) {
-      void eventBridge.emit('main', 'schemaAddPageFolder', response);
+      const { id: _none, ...folder } = pageFolderOf('', response);
+      void eventBridge.emit('main', 'schemaAddPageFolder', folder);
     }
-  }, [showModal, pageFolders, eventBridge]);
+  }, [showModal, pageFolders, eventBridge, site]);
 
   const handleClickSitemap = useCallback(() => setSitemapOpen(open => !open), [setSitemapOpen]);
 

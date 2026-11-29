@@ -170,6 +170,32 @@ Upgrading: a deployment's tenant store keeps a tenant's subscription (`ActionTen
 its plan at once (`ActionTenantStore.setSubscription`); `createFileTenants` does. A deployment's credential reader hands
 an action the new payment kinds where it should reach them.
 
+## A space that serves businesses is two sites — and the builder shows them apart
+
+A space that serves businesses is two sites at its addresses: its own (the product's landing, sign-up, back-office)
+and each business's (its front page, its dashboard). Each page is of one — `tenant: 'none'` or `'required'` — or of both
+when it says nothing, as a sign-in is. Until now a page of the other site was matched and then turned into the 404, so
+two pages could not share an address, and a product's home and a business's home were one page drawing both on
+`tenant.slug`.
+
+- **The router sees only the site asked for** (`getPaths(…, underTenant)`): the product's home and a business's are
+  both `/`, and the request's tenant — its path, its sub-domain or its own domain — picks. A page of the site wins over a
+  shared one at the same address. The server's page match, the browser's prefetch, `/sitemap.xml` and `/llms.txt` read
+  the same: a business's sitemap lists its site's pages, under its path (it listed every page, the product's too).
+- **A page folder says whom its pages are served to** (`PageFolder.tenant`, `PageFolderSpec.tenant`, `upsertFolder
+  { tenant }`), for every page in it and in the folders inside it (`pageAudienceOf`, `folderTenantOf`); a folder with an
+  empty slug only groups its pages.
+- **Each site has its home**: making a business's page the home leaves the product's (`homeReplacedBy`); authoring gives
+  each site's page at `''` its home.
+- **The builder's Pages panel** shows the sites as tabs — *Your space* and *Businesses* — each with its pages and
+  folders, a shared page in both and marked so; a page or folder made in a tab is made for its site. On *Businesses* the
+  canvas is tried as one of the draft's businesses. A page's settings say when its folder decides its site.
+- `page-route-taken` holds two pages at one address only within one site.
+
+Upgrading: `getPaths` takes where the request is as its fifth argument; `matchRscPage` takes it as its fourth, and
+`sitemapPaths`/`sitemapPages` as their second. `SpaceAddPage` and `SpaceAddPageFolder` take a `tenant`, and a page
+folder carries one.
+
 ## `http.request` sends a form
 
 With `Content-Type: application/x-www-form-urlencoded` an `http.request` sends its body as a form — an object field by

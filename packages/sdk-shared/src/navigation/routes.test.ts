@@ -209,6 +209,50 @@ describe('who may see a page', () => {
 });
 
 /**
+ * A space serving businesses has two sites at its addresses: the product's, at its own address, and each business's,
+ * under the business's. Each page says which it is of (`tenant`, or its folder's), and an address draws the page of
+ * the site asked for — the product's home and a business's home are both `/`.
+ */
+describe('the product and its businesses at one address', () => {
+  const sites: PageFolder[] = [
+    { id: 'dashboard', name: 'Dashboard', slug: 'manage', tenant: 'required' },
+    { id: 'account', name: 'Account', slug: '' }
+  ];
+  const twoSites: Record<string, Element> = {
+    product: page('product', { slug: '', default: true, tenant: 'none' }),
+    salon: page('salon', { slug: '', default: true, tenant: 'required' }),
+    today: page('today', { slug: '', folder: 'dashboard' }),
+    signIn: page('signIn', { slug: 'sign-in', folder: 'account' }),
+    salonSignIn: page('salonSignIn', { slug: 'sign-in', tenant: 'required' }),
+    join: page('join', { slug: 'join', tenant: 'none' }),
+    notFound: page('notFound', { slug: '*' })
+  };
+  const at = (address: string, underTenant: boolean) =>
+    matchRoutePath(getPaths(twoSites, sites, false, true, underTenant), address, false);
+
+  it("draws the business's home under a business, and the product's at the space's own address", () => {
+    expect(at('/', true)).toMatchObject({ action: { type: 'normal' }, pageId: 'salon' });
+    expect(at('/', false)).toMatchObject({ action: { type: 'normal' }, pageId: 'product' });
+  });
+
+  it("serves a folder's pages to its folder's audience alone, and the other site answers its 404", () => {
+    expect(at('/manage', true).pageId).toBe('today');
+    expect(at('/manage', false)).toMatchObject({ action: { type: 'notFound' }, pageId: 'notFound' });
+    expect(at('/join', true)).toMatchObject({ action: { type: 'notFound' }, pageId: 'notFound' });
+  });
+
+  it("draws a shared page at both, and a business's own over it where it has one", () => {
+    expect(at('/sign-in', false).pageId).toBe('signIn');
+    expect(at('/sign-in', true).pageId).toBe('salonSignIn');
+  });
+
+  it('routes every page where nobody says where the request is — the canvas, which opens a page by its id', () => {
+    expect(matchRoutePath(getPaths(twoSites, sites), '/join', false).pageId).toBe('join');
+    expect(matchRoutePath(getPaths(twoSites, sites), '/today', false).pageId).toBe('today');
+  });
+});
+
+/**
  * An address no page answers is not found: answered with a 404, and with the space's own page for it — one whose slug
  * is `*` — when it declares one. It used to be sent to the home page, which told a crawler every typo was the home page.
  */

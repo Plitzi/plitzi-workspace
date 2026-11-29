@@ -1,7 +1,7 @@
 export { brandOf, checkTenantBrand, headFieldOf, personalFieldsOf, tenantCss, tenantTokens } from './brand';
 export { tenantIdentity, tenantOfSource } from './identity';
 export { readTenantBase, TENANT_BASE_META, underTenantBase, withoutTenantBase } from './pagePath';
-export { PAGE_TENANTS, pageServedFor, pageTenantOf } from './pageTenant';
+export { PAGE_TENANTS, folderTenantOf, isPageTenant, pageAudienceOf, pageServedFor, pageTenantOf } from './pageTenant';
 export type { PageTenant } from './pageTenant';
 export {
   BILLING_PROVIDERS,

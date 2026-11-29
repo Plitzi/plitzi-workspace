@@ -58,6 +58,7 @@ const InitQuery = /* GraphQL */ `
           name
           slug
           parentId
+          tenant
         }
         variables {
           name

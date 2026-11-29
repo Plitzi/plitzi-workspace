@@ -9,7 +9,12 @@ import type { ActionRunSummary, CommonState, Schema } from '../../types';
 import type { PathOf, StoreApi } from '@plitzi/nexus';
 
 /** The page a URL addresses, matched the way the router matches it — so a prefetch asks about the right page. */
-const matchRscPageId = (schema: Schema | undefined, location: string, authenticated: boolean): string | undefined => {
+const matchRscPageId = (
+  schema: Schema | undefined,
+  location: string,
+  authenticated: boolean,
+  underTenant: boolean
+): string | undefined => {
   if (!schema) {
     return undefined;
   }
@@ -24,8 +29,11 @@ const matchRscPageId = (schema: Schema | undefined, location: string, authentica
     return acum;
   }, {});
 
-  return matchRoutePath(getPaths(pages, schema.pageFolders, authenticated), location.split('?')[0], authenticated)
-    .pageId;
+  return matchRoutePath(
+    getPaths(pages, schema.pageFolders, authenticated, true, underTenant),
+    location.split('?')[0],
+    authenticated
+  ).pageId;
 };
 
 /**
@@ -298,8 +306,10 @@ export const refreshRsc = async (
   // Which half of an access-controlled pair a URL resolves to depends on whether there is a session, and that is
   // what the auth source says. Read here rather than passed in: every caller would have to look it up otherwise.
   const auth = store.get('runtime.sources.auth') as { details?: unknown } | undefined;
+  // Under a business or at the space's own address — which of two pages at one address it is — as the `tenant` source says.
+  const tenant = store.get('runtime.sources.tenant') as { slug?: unknown } | undefined;
   const pageId = location
-    ? matchRscPageId(schema, location, Boolean(auth?.details))
+    ? matchRscPageId(schema, location, Boolean(auth?.details), typeof tenant?.slug === 'string' && tenant.slug !== '')
     : store.get('navigation.currentPageId');
   // The flags as they resolved for the page on screen, so a server element gated off asks for nothing. Not for a page
   // being navigated to: a flag's rule may read the route, and the server — which decides anyway — resolves them there.

@@ -1,6 +1,7 @@
-import { get, set, has } from '@plitzi/plitzi-ui/helpers';
+import { set, has } from '@plitzi/plitzi-ui/helpers';
 import { produce } from 'immer';
 
+import { homeReplacedBy } from '@plitzi/sdk-shared/navigation';
 import { isSchemaSetting } from '@plitzi/sdk-shared/schema';
 
 import {
@@ -145,31 +146,15 @@ const SchemaReducer = (state: Schema, action: SchemaReducerActions) => {
     }
 
     case SchemaActions.SCHEMA_HOME_PAGE: {
-      const { flat, pages } = state;
       const { pageId } = action;
-
-      let oldPage: Element | undefined;
-      pages.forEach(pageId => {
-        if (oldPage) {
-          return;
-        }
-
-        const auxPage = flat[pageId];
-        const defaultPage = get(auxPage, 'attributes.default', false) as boolean;
-        if (defaultPage) {
-          oldPage = auxPage;
-        }
-      });
-
-      if (!oldPage) {
-        return produce(state, draft => {
-          set(draft.flat, `${pageId}.attributes.default`, true);
-        });
-      }
+      // The home of the page's own site: a space serving businesses has one for its own address and one for theirs.
+      const oldPageId = homeReplacedBy(state, pageId);
 
       return produce(state, draft => {
         set(draft.flat, `${pageId}.attributes.default`, true);
-        set(draft.flat, `${(oldPage as Element).id}.attributes.default`, false);
+        if (oldPageId !== undefined) {
+          set(draft.flat, `${oldPageId}.attributes.default`, false);
+        }
       });
     }
 

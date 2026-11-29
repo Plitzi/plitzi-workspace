@@ -3,10 +3,14 @@ import useStorage from '@plitzi/plitzi-ui/hooks/useStorage';
 import { useCallback, useMemo } from 'react';
 
 import { useBuilderStore } from '@plitzi/sdk-shared/store';
+import ViewTabs from '@pmodules/App/components/ViewTabs';
 import useBuilderNetwork from '@pmodules/Network/hooks/useBuilderNetwork';
+import TenantPicker from '@pmodules/Tenants/components/TenantPicker';
 
 import Directory from './Directory';
 import DirectoryHeader from './DirectoryHeader';
+import { foldersOfSite, inSite, PAGES_SITES } from './sites';
+import usePagesSite from '../../hooks/usePagesSite';
 
 const AppDirectory = () => {
   const [[flat, pageFolders, currentPageId]] = useBuilderStore([
@@ -15,6 +19,13 @@ const AppDirectory = () => {
     'navigation.currentPageId'
   ]);
   const { webId } = useBuilderNetwork();
+  /**
+   * A space serving businesses is two sites at its addresses — its own, and each business's — and the panel shows one at
+   * a time: its pages, its folders, what is made here made for it. A page or folder served at both is in both. The
+   * canvas draws the site looked at: a business's tried as one of the draft's (`TenantPicker`, the first until another
+   * is picked), the space's own with none.
+   */
+  const [site, handleSite] = usePagesSite();
   // Which folders are open, the way the style inspector keeps its sections: one record, every folder closed until it is
   // opened — but the root, which holds every page, open until it is closed. Keyed by space too, since two spaces can have
   // a folder of one id.
@@ -62,21 +73,33 @@ const AppDirectory = () => {
         }),
     [flat]
   );
+  const shownElements = useMemo(
+    () => (site ? elements.filter(element => inSite(element, pageFolders, site)) : elements),
+    [elements, pageFolders, site]
+  );
+  const shownFolders = useMemo(
+    () => (site ? foldersOfSite(pageFolders, elements, site) : pageFolders),
+    [pageFolders, elements, site]
+  );
 
   return (
     <Flex direction="column" gap={3} className="w-full p-2">
-      <DirectoryHeader pageFolders={pageFolders} />
+      {site && <ViewTabs tabs={PAGES_SITES} selected={site} onSelect={handleSite} size="sm" />}
+      {site === 'businesses' && <TenantPicker required />}
+      <DirectoryHeader pageFolders={shownFolders} site={site} />
       <Directory
         id=""
-        name="Main Folder"
+        name={site ? 'Pages' : 'Main Folder'}
         slug=""
         parentId=""
         currentPageId={currentPageId}
-        pageFolders={pageFolders}
-        elements={elements}
+        pageFolders={shownFolders}
+        allFolders={pageFolders}
+        elements={shownElements}
         isRootFolder
         isCollapsed={isCollapsed}
         onCollapse={handleCollapse}
+        {...(site ? { site } : {})}
       />
     </Flex>
   );

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { apiContainer, authorSpace, PAGE_SPEC_FIELDS, specFromSpace } from '../index';
 
-import type { PageSpec } from '../index';
+import type { PageSpec, SpaceSpec } from '../index';
 
 // The table an edit of a page writes by is the one authoring reads by: every field lands on its attribute.
 describe('PAGE_SPEC_FIELDS', () => {
@@ -64,6 +64,74 @@ describe('a page’s tenant', () => {
     expect(() => write('none', false)).toThrow(/serves no businesses/);
     // A word from outside the type, as a hand-written document or an agent's patch could carry.
     expect(() => write('always' as PageSpec['tenant'])).toThrow(/'required' \(only under a business\)/);
+  });
+});
+
+describe('the sites of a space that serves businesses', () => {
+  const sites = (extra: Partial<SpaceSpec> = {}) =>
+    authorSpace({
+      name: 'Sites',
+      permanentUrl: 'sites',
+      settings: { tenants: { brand: {} } },
+      pageFolders: [
+        { id: 'dashboard', name: 'Dashboard', slug: 'manage', tenant: 'required' },
+        { id: 'account', name: 'Account', slug: '' }
+      ],
+      pages: [
+        { id: 'product', name: 'Product', slug: '', tenant: 'none', body: [] },
+        { id: 'salon', name: 'Salon', slug: '', tenant: 'required', body: [] },
+        { id: 'today', name: 'Today', slug: '', folder: 'dashboard', body: [] },
+        { id: 'sign-in', name: 'Sign in', slug: 'sign-in', folder: 'account', body: [] }
+      ],
+      ...extra
+    });
+
+  it('gives each site its home, both at `/`, and keeps whom a folder serves', () => {
+    const { schema, style } = sites();
+
+    expect(schema.flat.product.attributes.default).toBe(true);
+    expect(schema.flat.salon.attributes.default).toBe(true);
+    expect(schema.flat.today.attributes.default).toBe(false);
+    expect(schema.pageFolders.find(folder => folder.id === 'dashboard')).toMatchObject({
+      slug: 'manage',
+      tenant: 'required'
+    });
+    expect(schema.pageFolders.find(folder => folder.id === 'account')).toEqual({
+      id: 'account',
+      name: 'Account',
+      slug: ''
+    });
+    expect(specFromSpace({ schema, style }).spec.pageFolders?.find(folder => folder.id === 'dashboard')?.tenant).toBe(
+      'required'
+    );
+  });
+
+  it('refuses a page or a folder saying the other site inside a folder of one', () => {
+    expect(() =>
+      sites({
+        pages: [{ id: 'today', name: 'Today', slug: '', folder: 'dashboard', tenant: 'none', body: [] }]
+      })
+    ).toThrow(/its folder says it for every page in it/);
+    expect(() =>
+      sites({
+        pageFolders: [
+          { id: 'dashboard', name: 'Dashboard', slug: 'manage', tenant: 'required' },
+          { id: 'admin', name: 'Admin', slug: 'admin', parent: 'dashboard', tenant: 'none' }
+        ],
+        pages: [{ id: 'home', name: 'Home', slug: '', body: [] }]
+      })
+    ).toThrow(/a folder of one site holds only that site's/);
+  });
+
+  it('lets each site have its own 404 page in one place', () => {
+    expect(() =>
+      sites({
+        pages: [
+          { id: 'missing', name: 'Missing', slug: '*', tenant: 'none', body: [] },
+          { id: 'salon-missing', name: 'Salon missing', slug: '*', tenant: 'required', body: [] }
+        ]
+      })
+    ).not.toThrow();
   });
 });
 
