@@ -32,6 +32,14 @@ Upgrading: a deployment that serves the builder's sockets closes a socket whose 
 `RTEventCloseCode.SESSION_REFUSED` for presence, graphql-ws `CloseCode.Forbidden` for subscriptions — or the builder
 keeps today's behaviour: the socket stays closed until the page is loaded again.
 
+## A tab out of sight comes back without a pile of toasts
+
+`@plitzi/plitzi-ui` 1.6.43: a toast lives its time on the clock, seen or not. A page out of sight runs no animation and
+a toast closed when its progress bar's did, so whatever was said while nobody looked — collaborators joining, a
+renewal, a save — waited there. Now one that closes by itself, said while the page is hidden, is drawn on return only
+for what is left of its time, and not at all once that has passed; one on screen whose time ran out is closed on
+return. Every toast of the builder and of a space's pages, whoever says it.
+
 ## Tenants: one space, many businesses
 
 - **A space serves many businesses** — each on the same pages with its own name and look, its own address (its domain,
