@@ -121,15 +121,13 @@ const SiteSettings = () => {
           <div className="flex gap-3">
             <ColourField
               name="themeColorLight"
-              label="Theme colour, light scheme"
-              placeholder="#fbf7f0"
+              label="Light"
               value={light}
               onChange={handleColour('light')}
             />
             <ColourField
               name="themeColorDark"
-              label="Theme colour, dark scheme"
-              placeholder="#0b0a10"
+              label="Dark"
               value={dark}
               onChange={handleColour('dark')}
             />

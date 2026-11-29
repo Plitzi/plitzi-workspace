@@ -254,3 +254,13 @@ someone shares, each named.
 
 Tests' numbers and side cards are the same cards as the rest of the builder (`StatTiles`, which now takes what a count
 is out of).
+
+## The side panels, the same pieces as the views
+
+An element's Settings sections are drawn as its Style sections are — the same header, type, open tint and spacing — so
+the two tabs read as one panel. An element with no interactions says what a flow is, with **New flow** under it,
+instead of a lone button on a grid. A list's chosen filter is marked as the menu and the element picker mark what is
+chosen. Tabs never cut a label short: in a narrow panel the row scrolls; the State Manager's tabs fit its width
+(**URL**, as Variables says it, and the state's count in its list rather than on its tab), its legend no longer slips
+out of place and its keys have the room. Settings → Site's theme colour names each scheme, opens the system's colour
+picker from its swatch, and says *Not set* rather than an example that read as a value.

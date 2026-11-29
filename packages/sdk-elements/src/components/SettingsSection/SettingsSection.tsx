@@ -42,12 +42,14 @@ const SettingsSection = ({
   return (
     <ContainerCollapsable collapsed={isCollapsed} onChange={setIsCollapsed}>
       <ContainerCollapsable.Header
-        className={clsx('dark:bg-ui-active/50 dark:hover:bg-ui-hover/60 h-8 bg-slate-100 px-1 hover:bg-slate-200/70', {
-          'border-ui-line border-b': isCollapsed
+        // The style inspector's section header, so an element's settings and its style read as one panel.
+        className={clsx('h-8 px-2.5', {
+          'border-ui-line border-b': isCollapsed,
+          'bg-ui-raised': !isCollapsed
         })}
         title={
           <div className="flex min-w-0 items-baseline gap-2">
-            <span className="text-xs font-medium whitespace-nowrap">{title}</span>
+            <span className="text-ui-fg text-[13px] font-medium whitespace-nowrap">{title}</span>
             <span
               className={clsx('truncate text-xs', {
                 'text-primary-500': highlight,
@@ -64,7 +66,7 @@ const SettingsSection = ({
         iconExpanded={<Icon icon="fa-solid fa-angle-up" />}
       />
       <ContainerCollapsable.Content
-        className={clsx('flex flex-col gap-3 px-1 py-2', {
+        className={clsx('flex flex-col gap-3 px-2.5 py-3', {
           'border-ui-line border-b': !isCollapsed
         })}
       >

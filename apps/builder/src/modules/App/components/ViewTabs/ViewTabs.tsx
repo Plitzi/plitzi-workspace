@@ -27,7 +27,8 @@ const TabButton = ({ active, size, onClick, children }: TabButtonProps) => {
       type="button"
       role="tab"
       aria-selected={active}
-      className={`${className} focus-visible:outline-primary-500 focus-visible:outline-2`}
+      // Never narrower than its words: in a narrow panel the row scrolls rather than cut a label short.
+      className={`${className} min-w-max whitespace-nowrap focus-visible:outline-primary-500 focus-visible:outline-2`}
       onClick={onClick}
     >
       {children}
@@ -43,7 +44,7 @@ const ViewTabs = <T extends string>({ tabs, selected, onSelect, size = 'xs' }: V
   const className = useTheme('ContainerTabs', { componentKey: 'tabs', variants: { size } });
 
   return (
-    <div className={className} role="tablist">
+    <div className={`${className} overflow-x-auto`} role="tablist">
       {tabs.map(tab => (
         <TabButton key={tab.id} active={tab.id === selected} size={size} onClick={() => onSelect(tab.id)}>
           {tab.mark ? (

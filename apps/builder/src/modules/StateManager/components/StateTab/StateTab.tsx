@@ -127,10 +127,13 @@ const StateTab = () => {
               kept by the browser
             </span>
             <span>— not kept · not set</span>
-            <span className="font-mono">{'{3}'}</span>
-            <span className="-ml-2.5">an object of 3 keys</span>
-            <span className="font-mono">[3]</span>
-            <span className="-ml-2.5">a list of 3</span>
+            <span>
+              <span className="mr-1 font-mono">{'{3}'}</span>
+              an object of 3 keys
+            </span>
+            <span>
+              <span className="mr-1 font-mono">[3]</span>a list of 3
+            </span>
             <span>
               <i className="fa-solid fa-folder-tree mr-1" />
               paths under it the space names
@@ -148,7 +151,7 @@ const StateTab = () => {
               Kept
             </span>
             <span className="text-right" title="How many elements read it / write it">
-              Reads / writes
+              R / W
             </span>
           </div>
           <section className="flex flex-col">

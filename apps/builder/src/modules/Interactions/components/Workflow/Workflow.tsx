@@ -3,6 +3,8 @@ import useDidUpdateEffect from '@plitzi/plitzi-ui/hooks/useDidUpdateEffect';
 import clsx from 'clsx';
 import { useCallback, useMemo, useState } from 'react';
 
+import EmptyState from '@pmodules/App/components/EmptyState';
+
 import { summarizeFlow } from './helpers/nodeWarnings';
 import WorkflowContextProvider from './WorkflowContextProvider';
 import WorkflowFlow from './WorkflowFlow';
@@ -164,7 +166,16 @@ const Workflow = ({
         setFlowId={setFlowId}
         onChange={handleChange}
       >
-        {header}
+        {flows.length === 0 && (
+          <EmptyState
+            size="panel"
+            icon="fa-solid fa-diagram-project"
+            title="No flows yet"
+            description="A flow is what happens when something happens: what starts it — a click, a form sent, the page opening — then each step it takes."
+            action={header}
+          />
+        )}
+        {flows.length > 0 && header}
         {flow && (
           <WorkflowFlow
             stepType={stepType}
