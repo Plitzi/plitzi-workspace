@@ -96,3 +96,8 @@ keeps today's behaviour: the socket stays closed until the page is loaded again.
   was shared across a space's tenants — two businesses opened together were both drawn with one's data.
 - **A flag set from the builder** declared a GraphQL type the server never had, and was refused; every builder document
   is now checked against the server's schema.
+
+## A builder document nobody sent
+
+`SpaceUpdate` is no longer a builder mutation (`BuilderMutationsMap`): nothing sent it, its answer was typed `unknown`,
+and it only repeated `SpaceUpdateSchema` and `StyleUpdate` — send those.

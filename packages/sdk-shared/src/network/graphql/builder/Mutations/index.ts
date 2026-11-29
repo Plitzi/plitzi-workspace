@@ -66,7 +66,6 @@ import SpaceSetTestsMutation from './Space/SpaceSetTestsMutation';
 import SpaceTargetAutomationMutation from './Space/SpaceTargetAutomationMutation';
 import SpaceUpdateElementMutation from './Space/SpaceUpdateElementMutation';
 import SpaceUpdateElementsMutation from './Space/SpaceUpdateElementsMutation';
-import SpaceUpdateMutation from './Space/SpaceUpdateMutation';
 import SpaceUpdatePluginMutation from './Space/SpaceUpdatePluginMutation';
 import SpaceUpdateSchemaMutation from './Space/SpaceUpdateSchemaMutation';
 import SpaceUpdateSettingsMutation from './Space/SpaceUpdateSettingsMutation';
@@ -163,7 +162,6 @@ import type { TSpaceUpdateTenantMutation } from './Space/tenants/SpaceUpdateTena
 import type { TSpaceVerifyTenantDomainMutation } from './Space/tenants/SpaceVerifyTenantDomainMutation';
 
 export type BuilderMutationsMap = {
-  SpaceUpdate: unknown;
   SpaceUpdateSchema: unknown;
   SpaceAddPage: TSpaceAddPageMutation;
   SpaceHomePage: TSpaceHomePageMutation;
@@ -269,7 +267,6 @@ export type BuilderMutationsMap = {
 };
 
 const BuilderMutations: Record<keyof BuilderMutationsMap, string> = {
-  SpaceUpdate: SpaceUpdateMutation,
   SpaceUpdateSchema: SpaceUpdateSchemaMutation,
   SpaceAddPage: SpaceAddPageMutation,
   SpaceHomePage: SpaceHomePageMutation,
