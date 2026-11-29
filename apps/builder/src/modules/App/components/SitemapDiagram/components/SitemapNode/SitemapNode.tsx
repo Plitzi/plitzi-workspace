@@ -97,7 +97,8 @@ const SitemapNode = ({ entry, selected, dropTarget, current, onOpen, onAddPage, 
         )}
         title={SITE_SAYS[site]}
       >
-        <div className="flex items-center gap-2">
+        {/* Room on the right for the canvas' fold button, which sits at a group heading's top right. */}
+        <div className="flex items-center gap-2 pr-8">
           <i className={clsx(SECTION_ICONS[site], 'text-ui-fg-muted text-sm')} />
           <span className="text-ui-fg truncate text-sm font-bold tracking-wide uppercase">{entry.title}</span>
           <span className="text-ui-fg bg-ui-hover rounded px-1.5 text-[11px] leading-4 font-semibold tabular-nums">
