@@ -144,9 +144,9 @@ describe('a page’s settings in a space that serves businesses', () => {
     const onUpdate = vi.fn();
     drawnWith({ tenants: { brand: {} } }, { id: 'billing', tenant: 'required', onUpdate });
 
-    expect(screen.getByText('Under a business')).toBeTruthy();
-    fireEvent.click(header('Businesses'));
-    fireEvent.change(screen.getByDisplayValue('Only under a business'), { target: { value: 'none' } });
+    fireEvent.click(header('Site'));
+    expect(screen.getByDisplayValue('Businesses')).toBeTruthy();
+    fireEvent.change(screen.getByDisplayValue('Businesses'), { target: { value: 'none' } });
     expect(onUpdate).toHaveBeenCalledWith('tenant', 'none');
   });
 
@@ -165,14 +165,14 @@ describe('a page’s settings in a space that serves businesses', () => {
       </StoreProvider>
     );
 
-    fireEvent.click(header('Businesses'));
-    expect(screen.getByText('Under a business — said by its folder, Dashboard.')).toBeTruthy();
-    expect(screen.queryByDisplayValue("Only at the space's own address")).toBeNull();
+    fireEvent.click(header('Site'));
+    expect(screen.getByText('Businesses — said by its folder, Dashboard.')).toBeTruthy();
+    expect(screen.queryByDisplayValue('Your space')).toBeNull();
   });
 
   it('have no such section where the space serves none', () => {
     drawnWith({}, { id: 'billing' });
 
-    expect(screen.queryByText('Businesses')).toBeNull();
+    expect(screen.queryByText('Site')).toBeNull();
   });
 });

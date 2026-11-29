@@ -342,14 +342,14 @@ const Settings = ({
       {(tenants !== undefined || tenant !== '') && (
         <SettingsSection
           id="page-tenant"
-          title="Businesses"
+          title="Site"
           summary={tenantSummary(servedTo)}
           highlight={servedTo !== undefined}
         >
           {folderTenant === undefined ? (
-            <Select value={tenant} label="Served" onChange={update.text('tenant')} placeholder="Everywhere" size="xs">
-              <option value="required">Only under a business</option>
-              <option value="none">Only at the space's own address</option>
+            <Select value={tenant} label="Site" onChange={update.text('tenant')} placeholder="Shared by both" size="xs">
+              <option value="none">Your space</option>
+              <option value="required">Businesses</option>
             </Select>
           ) : (
             // A folder that says whom it serves says it of every page in it: moved out, the page's own word is back.

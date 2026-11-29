@@ -2,6 +2,7 @@ import ContainerAutoScale from '@plitzi/plitzi-ui/ContainerAutoScale';
 import Flex from '@plitzi/plitzi-ui/Flex';
 import Icon from '@plitzi/plitzi-ui/Icon';
 import Text from '@plitzi/plitzi-ui/Text';
+import clsx from 'clsx';
 import { useCallback, use, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 
@@ -9,6 +10,7 @@ import { EventBridgeContext } from '@plitzi/sdk-event-bridge';
 import { isNotFoundPage, pageFolderOf } from '@plitzi/sdk-shared/navigation';
 import BuilderAreaPreview from '@pmodules/Builder/components/BuilderAreaPreview/BuilderAreaPreview';
 
+import { startDrag } from './dragPages';
 import ItemActions from './ItemActions';
 import { pageProtection } from './protection';
 import SiteMark from './SiteMark';
@@ -23,9 +25,11 @@ export type DirectoryItemProps = {
   nestedLevel?: number;
   /** Its site, where it is listed apart from it — a page of one site in a folder both share. */
   siteMark?: PagesSection | undefined;
+  /** Where a page answers — its folders' slugs and its own — said where its name is pointed at. */
+  path?: string;
 };
 
-const DirectoryItem = ({ element, active = false, nestedLevel = 0, siteMark }: DirectoryItemProps) => {
+const DirectoryItem = ({ element, active = false, nestedLevel = 0, siteMark, path }: DirectoryItemProps) => {
   const [zoom, setZoom] = useState(false);
   const { eventBridge } = use(EventBridgeContext);
   const styleMemo = useMemo(() => ({ paddingLeft: nestedLevel * 16 }), [nestedLevel]);
@@ -65,8 +69,18 @@ const DirectoryItem = ({ element, active = false, nestedLevel = 0, siteMark }: D
   );
 
   return (
-    <Flex className="group hover:bg-ui-hover px-1">
-      <Link to={id} relative="path" className="flex min-w-0 grow basis-0 flex-col" onClick={handleClick}>
+    // The page open is marked by its row, not only its colour: found at a glance in a long list.
+    <Flex className={clsx('group rounded-md px-1', active ? 'bg-primary-500/10' : 'hover:bg-ui-hover')}>
+      <Link
+        to={id}
+        relative="path"
+        className="flex min-w-0 grow basis-0 flex-col"
+        onClick={handleClick}
+        // Dragged onto a folder or a site of the panel, it moves there.
+        draggable
+        onDragStart={e => startDrag(e, { kind: 'element', id })}
+        {...(path ? { title: path } : {})}
+      >
         <Flex basis={0} grow gap={2} items="center" justify="between">
           <Flex grow items="center" basis={0} gap={2} className="overflow-hidden" style={styleMemo}>
             {/* What the page is, in its icon: a layout, the space's home, the page of every address nobody answers, a page. */}
@@ -106,7 +120,6 @@ const DirectoryItem = ({ element, active = false, nestedLevel = 0, siteMark }: D
           </Flex>
           <ItemActions
             id={id}
-            active={active}
             type={type}
             zoom={zoom}
             defaultPage={defaultPage}

@@ -119,6 +119,7 @@ const SitemapDiagram = ({
   const handleAddPage = useCallback(() => onAddNode?.('page'), [onAddNode]);
   const handleAddFolder = useCallback(() => onAddNode?.('folder'), [onAddNode]);
   const handleAddPageIn = useCallback((folderId: string) => onAddNode?.('page', folderId), [onAddNode]);
+  const handleAddFolderIn = useCallback((folderId: string) => onAddNode?.('folder', folderId), [onAddNode]);
 
   const handleActivate = useCallback(
     (id: string) => {
@@ -201,10 +202,11 @@ const SitemapDiagram = ({
         current={item.id === currentPageId}
         onOpen={onOpen}
         onAddPage={onAddNode ? handleAddPageIn : undefined}
+        onAddFolder={onAddNode ? handleAddFolderIn : undefined}
         onRemove={handleRemove}
       />
     ),
-    [currentPageId, handleAddPageIn, handleRemove, onAddNode, onOpen]
+    [currentPageId, handleAddPageIn, handleAddFolderIn, handleRemove, onAddNode, onOpen]
   );
 
   return (
@@ -214,7 +216,7 @@ const SitemapDiagram = ({
       items={items}
       // A space that serves businesses: each site a frame around what is of it, so nothing reads as another's.
       groups={bySite}
-      nodeWidth={232}
+      nodeWidth={256}
       nodeHeight={108}
       gapX={40}
       gapY={64}

@@ -1,18 +1,16 @@
-import { useToast } from '@plitzi/plitzi-ui/Toast';
 import { use, useCallback, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 
 import { EventBridgeContext } from '@plitzi/sdk-event-bridge';
-import { isNotFoundPage, notFoundPageIn } from '@plitzi/sdk-shared/navigation';
 import { useBuilderStore } from '@plitzi/sdk-shared/store';
 import SitemapDiagram from '@pmodules/App/components/SitemapDiagram';
 
 import { PAGES_SECTIONS, SECTION_TENANT } from '../../components/AppDirectory/sites';
 import useCreatePages from '../../hooks/useCreatePages';
+import useMovePages from '../../hooks/useMovePages';
 import useSitemapOpen from '../../hooks/useSitemapOpen';
 
 import type { PagesSection } from '../../components/AppDirectory/sites';
-import type { PageTenant } from '@plitzi/sdk-shared/tenants';
 import type { SitemapEntry } from '@pmodules/App/components/SitemapDiagram';
 
 /** The site a map's group stands for, by its id (`site:<section>`): none for a folder of the space. */
@@ -22,15 +20,7 @@ const siteOfEntry = (id: string | null): PagesSection | undefined => {
   return PAGES_SECTIONS.find(candidate => candidate.id === section)?.id;
 };
 
-/** Attributes with their site said — or none, for what both share. */
-const withTenant = <T extends Record<string, unknown>>(attributes: T, tenant: PageTenant | undefined) => {
-  const { tenant: _left, ...rest } = attributes;
-
-  return tenant ? { ...rest, tenant } : rest;
-};
-
 const ContainerSitemap = () => {
-  const { addToast } = useToast();
   const { eventBridge } = use(EventBridgeContext);
   const [[pageFolders, pageDefinitions, flat, currentPageId, tenants]] = useBuilderStore([
     'schema.pageFolders',
@@ -40,6 +30,7 @@ const ContainerSitemap = () => {
     'schema.settings.tenants'
   ]);
   const { addPage, addFolder } = useCreatePages();
+  const { moveElement, moveFolder } = useMovePages();
   const pages = useMemo(() => Object.values(pageDefinitions), [pageDefinitions]);
   const layouts = useMemo(
     () =>
@@ -77,54 +68,18 @@ const ContainerSitemap = () => {
     [addPage, addFolder, tenants]
   );
 
-  /**
-   * A page lives in a folder by its `folder` attribute, a folder in another by its `parentId`; the top level is ''.
-   * Dropped on a site's group, it goes to the top level and is of that site from then on.
-   */
+  // Dropped on a site's group, it goes to the top level and is of that site; on a folder, into it.
   const handleMove = useCallback(
     (entry: SitemapEntry, folderId: string | null) => {
       const site = siteOfEntry(folderId);
-      const into = site !== undefined ? '' : (folderId ?? '');
+      const to = site !== undefined ? { site } : { folder: folderId ?? '' };
       if (entry.type === 'page') {
-        const page = Object.hasOwn(pageDefinitions, entry.id) ? pageDefinitions[entry.id] : undefined;
-        // A 404 page into a folder that has its own: two in one place, and the router would pick one.
-        const already =
-          page && isNotFoundPage(page.attributes)
-            ? notFoundPageIn({ flat, pages: Object.keys(pageDefinitions) }, into, page.id)
-            : undefined;
-        if (already !== undefined) {
-          const name = Object.hasOwn(flat, already) ? flat[already].attributes.name : undefined;
-          addToast(
-            `That folder already has its 404 page${typeof name === 'string' ? ` ("${name}")` : ''}: one per folder. Give one of them another slug first, or use "Use as 404 page" on it`,
-            { appeareance: 'warning', autoDismiss: true, placement: 'top-right' }
-          );
-
-          return;
-        }
-
-        if (page) {
-          const attributes = { ...page.attributes, folder: into };
-          void eventBridge.emit('main', 'schemaUpdateElement', {
-            ...page,
-            attributes: site !== undefined ? withTenant(attributes, SECTION_TENANT[site]) : attributes
-          });
-        }
-
-        return;
-      }
-
-      const folder = pageFolders.find(candidate => candidate.id === entry.id);
-      if (folder) {
-        const { parentId: _left, ...rest } = folder;
-        const moved = into ? { ...rest, parentId: into } : rest;
-        void eventBridge.emit(
-          'main',
-          'schemaUpdatePageFolder',
-          site !== undefined ? withTenant(moved, SECTION_TENANT[site]) : moved
-        );
+        moveElement(entry.id, to);
+      } else {
+        moveFolder(entry.id, to);
       }
     },
-    [eventBridge, pageDefinitions, pageFolders, flat, addToast]
+    [moveElement, moveFolder]
   );
 
   const handleRemove = useCallback(

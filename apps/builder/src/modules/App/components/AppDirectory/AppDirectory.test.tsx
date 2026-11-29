@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { useBuilderStore } from '@plitzi/sdk-shared/store';
@@ -12,7 +12,10 @@ import type { Element } from '@plitzi/sdk-shared';
 vi.mock('@plitzi/sdk-shared/store', () => ({ useBuilderStore: vi.fn() }));
 vi.mock('@pmodules/Network/hooks/useBuilderNetwork', () => ({ default: () => ({ webId: 7 }) }));
 vi.mock('./DirectoryHeader', () => ({ default: () => null }));
-vi.mock('../../hooks/useCreatePages', () => ({ default: () => ({ addPage: vi.fn() }) }));
+vi.mock('@pmodules/App/components/AppHeader/HeaderMenu', () => ({ default: () => null }));
+vi.mock('../../hooks/useCreatePages', () => ({
+  default: () => ({ addPage: vi.fn(), addFolder: vi.fn(), addLayout: vi.fn() })
+}));
 vi.mock('@pmodules/Tenants/components/TenantPicker', () => ({ default: () => <p>drawn as a business</p> }));
 // The tree as the panel asks it: whether its root and a folder of it are shown open, and what it lists.
 vi.mock('./Directory', () => ({
@@ -85,5 +88,32 @@ describe('AppDirectory', () => {
     expect(businesses.textContent).toContain('drawn as a business');
     expect(shared.textContent).toContain('pages signIn');
     expect(space.textContent).toContain('root open');
+  });
+
+  it('narrows every section to what a query finds, opened, and says when nothing is found', () => {
+    storeWith({
+      'schema.flat': {
+        product: page('product', { name: 'Landing', tenant: 'none' }),
+        salon: page('salon', { name: 'Salon home', tenant: 'required' }),
+        book: page('book', { name: 'Book', slug: 'book', tenant: 'required' })
+      },
+      'schema.pageFolders': [],
+      'navigation.currentPageId': 'product',
+      'schema.settings.tenants': { brand: {} }
+    });
+    render(<AppDirectory />);
+
+    fireEvent.change(screen.getByLabelText('Find a page'), { target: { value: 'book' } });
+    const regions = screen.getAllByRole('region');
+    expect(regions.map(region => region.getAttribute('aria-label'))).toEqual(['Businesses']);
+    expect(regions[0].textContent).toContain('pages book');
+    expect(regions[0].textContent).toContain('root open');
+
+    fireEvent.change(screen.getByLabelText('Find a page'), { target: { value: 'nowhere' } });
+    expect(screen.getByText(/Nothing is called, or answers at/)).toBeTruthy();
+
+    // Escape lets go of the query: every section is back.
+    fireEvent.keyDown(screen.getByLabelText('Find a page'), { key: 'Escape' });
+    expect(screen.getAllByRole('region')).toHaveLength(2);
   });
 });

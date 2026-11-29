@@ -1,6 +1,7 @@
 import Flex from '@plitzi/plitzi-ui/Flex';
 import useStorage from '@plitzi/plitzi-ui/hooks/useStorage';
-import { useCallback, useMemo } from 'react';
+import Input from '@plitzi/plitzi-ui/Input';
+import { useCallback, useMemo, useState } from 'react';
 
 import { useBuilderStore } from '@plitzi/sdk-shared/store';
 import useBuilderNetwork from '@pmodules/Network/hooks/useBuilderNetwork';
@@ -8,10 +9,11 @@ import TenantPicker from '@pmodules/Tenants/components/TenantPicker';
 
 import Directory from './Directory';
 import DirectoryHeader from './DirectoryHeader';
-import { elementSection, folderSection, PAGES_SECTIONS, SECTION_TENANT } from './sites';
+import { elementSection, findInPages, folderSection, PAGES_SECTIONS, SECTION_TENANT } from './sites';
 import useCreatePages from '../../hooks/useCreatePages';
 
 import type { PagesSection } from './sites';
+import type { KeyboardEvent } from 'react';
 
 /** A section's root is kept open or closed apart from the others, under a key no folder has. */
 const sectionKey = (section: PagesSection) => `section:${section}`;
@@ -24,7 +26,9 @@ const AppDirectory = () => {
     'schema.settings.tenants'
   ]);
   const { webId } = useBuilderNetwork();
-  const { addPage } = useCreatePages();
+  const { addPage, addFolder, addLayout } = useCreatePages();
+  // What the panel is narrowed to: the pages and layouts whose name or address holds it, in their folders, opened.
+  const [query, setQuery] = useState('');
   // Which folders are open, the way the style inspector keeps its sections: one record, every folder closed until it is
   // opened — but the roots, which hold every page, open until they are closed. Keyed by space too, since two spaces can
   // have a folder of one id.
@@ -33,9 +37,16 @@ const AppDirectory = () => {
     {}
   );
   const keyOf = useCallback((folderId: string) => `${String(webId)}:${folderId || 'root'}`, [webId]);
+  const handleFindKey = useCallback((e: KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === 'Escape') {
+      setQuery('');
+    }
+  }, []);
+  const finding = query.trim() !== '';
   const isCollapsed = useCallback(
-    (folderId: string) => collapsedCache[keyOf(folderId)] ?? !(folderId === '' || folderId.startsWith('section:')),
-    [collapsedCache, keyOf]
+    (folderId: string) =>
+      !finding && (collapsedCache[keyOf(folderId)] ?? !(folderId === '' || folderId.startsWith('section:'))),
+    [collapsedCache, keyOf, finding]
   );
   const handleCollapse = useCallback(
     (folderId: string, collapsed: boolean) => setCollapsedCache(state => ({ ...state, [keyOf(folderId)]: collapsed })),
@@ -73,6 +84,13 @@ const AppDirectory = () => {
     [flat]
   );
 
+  const found = useMemo(() => findInPages(elements, pageFolders, query), [elements, pageFolders, query]);
+  const listedElements = found ? found.elements : elements;
+  const listedFolders = useMemo(
+    () => (found ? pageFolders.filter(folder => found.folders.has(folder.id)) : pageFolders),
+    [found, pageFolders]
+  );
+
   /**
    * A space serving businesses is two sites at its addresses, and the panel lists them one under the other: the space's
    * own pages first, as any space's, then a business's, then what both share — each with its folders and layouts, a
@@ -85,14 +103,31 @@ const AppDirectory = () => {
 
     return PAGES_SECTIONS.map(section => ({
       ...section,
-      elements: elements.filter(element => elementSection(element, pageFolders) === section.id),
-      folders: pageFolders.filter(folder => folderSection(folder.id, pageFolders) === section.id)
-    })).filter(section => section.id !== 'shared' || section.elements.length > 0 || section.folders.length > 0);
-  }, [tenants, elements, pageFolders]);
+      elements: listedElements.filter(element => elementSection(element, pageFolders) === section.id),
+      folders: listedFolders.filter(folder => folderSection(folder.id, pageFolders) === section.id)
+    })).filter(
+      // What both share is listed when there is any; while finding, only a section that holds a match.
+      section => (!finding && section.id !== 'shared') || section.elements.length > 0 || section.folders.length > 0
+    );
+  }, [tenants, listedElements, listedFolders, pageFolders, finding]);
 
   return (
     <Flex direction="column" gap={3} className="w-full p-2">
       <DirectoryHeader />
+      <Input
+        size="xs"
+        placeholder="Find a page"
+        value={query}
+        onChange={setQuery}
+        aria-label="Find a page"
+        title="Escape clears it"
+        onKeyDown={handleFindKey}
+      >
+        <Input.Icon icon="fa-solid fa-magnifying-glass" />
+      </Input>
+      {finding && listedElements.length === 0 && listedFolders.length === 0 && (
+        <span className="text-ui-fg-muted px-1 text-xs">Nothing is called, or answers at, “{query.trim()}”.</span>
+      )}
       {sections ? (
         sections.map((section, index) => (
           // Each site apart from the one above it by a line: one list, three sites.
@@ -111,7 +146,10 @@ const AppDirectory = () => {
               collapseId={sectionKey(section.id)}
               isCollapsed={isCollapsed}
               onCollapse={handleCollapse}
-              onAdd={() => void addPage({ tenant: SECTION_TENANT[section.id] })}
+              onAdd={kind => {
+                const madeIn = { tenant: SECTION_TENANT[section.id] };
+                void (kind === 'page' ? addPage(madeIn) : kind === 'folder' ? addFolder(madeIn) : addLayout(madeIn));
+              }}
               hint={section.says}
               // The business its pages are drawn as on the canvas, where they are listed.
               {...(section.id === 'businesses' ? { prepend: <TenantPicker compact /> } : {})}
@@ -125,8 +163,8 @@ const AppDirectory = () => {
           slug=""
           parentId=""
           currentPageId={currentPageId}
-          pageFolders={pageFolders}
-          elements={elements}
+          pageFolders={listedFolders}
+          elements={listedElements}
           isRootFolder
           isCollapsed={isCollapsed}
           onCollapse={handleCollapse}

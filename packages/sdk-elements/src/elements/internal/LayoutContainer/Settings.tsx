@@ -75,9 +75,9 @@ const Settings = ({
       {/* Only where the space serves businesses: a page of one site renders in a layout of its site, or of both. */}
       {(tenants !== undefined || tenant !== '') &&
         (folderTenant === undefined ? (
-          <Select value={tenant} label="Site" onChange={handleChangeTenant} placeholder="Both sites" size="xs">
-            <option value="required">A business&apos;s site</option>
-            <option value="none">The space&apos;s own site</option>
+          <Select value={tenant} label="Site" onChange={handleChangeTenant} placeholder="Shared by both" size="xs">
+            <option value="none">Your space</option>
+            <option value="required">Businesses</option>
           </Select>
         ) : (
           <span className="text-xs">Site: {tenantSummary(folderTenant)} — said by its folder.</span>

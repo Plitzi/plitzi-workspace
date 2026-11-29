@@ -59,8 +59,9 @@ describe('SitemapDiagram', () => {
     const home = screen.getByTitle('/home');
 
     press(home, 48 + 32 + 10, 58);
-    pointer('pointermove', 48 + 320 + 10, 58);
-    pointer('pointerup', 48 + 320 + 10, 58);
+    // The folder follows the leaves' column — an indent of 32 and a card of 256 — and a gap of 40.
+    pointer('pointermove', 48 + 368 + 10, 58);
+    pointer('pointerup', 48 + 368 + 10, 58);
 
     expect(onMove).toHaveBeenCalledWith(expect.objectContaining({ id: 'home', type: 'page' }), 'blog');
   });

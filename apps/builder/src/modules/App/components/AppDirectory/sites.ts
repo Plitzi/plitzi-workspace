@@ -1,3 +1,4 @@
+import { getPageFullPath } from '@plitzi/sdk-shared/navigation';
 import { isPageTenant, pageAudienceOf } from '@plitzi/sdk-shared/tenants';
 
 import type { Element, PageFolder } from '@plitzi/sdk-shared';
@@ -99,4 +100,51 @@ export const homeOfSite = (
   );
 
   return (own.find(page => page.attributes.default === true) ?? own.at(0))?.id;
+};
+
+/** A page's or a layout's name, as the panel lists it. */
+export const nameOf = (element: Element): string => {
+  const { name } = element.attributes;
+
+  return typeof name === 'string' && name ? name : element.definition.label || element.id;
+};
+
+/**
+ * What the panel lists for a query: the pages and layouts whose name or address holds it — case aside — and the folders
+ * to show them in, each above one of them, or named by it itself. Nothing for an empty query: everything is listed.
+ */
+export const findInPages = (
+  elements: readonly Element[],
+  pageFolders: readonly PageFolder[],
+  query: string
+): { elements: Element[]; folders: Set<string> } | undefined => {
+  const needle = query.trim().toLowerCase();
+  if (!needle) {
+    return undefined;
+  }
+
+  const byId = new Map(pageFolders.map(folder => [folder.id, folder]));
+  const folders = new Set<string>();
+  const withAncestors = (id: string | undefined) => {
+    for (let current = id ? byId.get(id) : undefined; current && !folders.has(current.id);) {
+      folders.add(current.id);
+      current = current.parentId ? byId.get(current.parentId) : undefined;
+    }
+  };
+
+  const found = elements.filter(element => {
+    const path =
+      element.definition.type === 'page'
+        ? getPageFullPath({ [element.id]: element }, [...pageFolders], element.id, true)
+        : '';
+    const hit = `${nameOf(element)} ${path}`.toLowerCase().includes(needle);
+    if (hit) {
+      withAncestors(typeof element.attributes.folder === 'string' ? element.attributes.folder : undefined);
+    }
+
+    return hit;
+  });
+  pageFolders.filter(folder => folder.name.toLowerCase().includes(needle)).forEach(folder => withAncestors(folder.id));
+
+  return { elements: found, folders };
 };

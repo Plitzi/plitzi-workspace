@@ -19,6 +19,8 @@ export type SitemapNodeProps = {
   onOpen?: (id: string) => void;
   /** A new page, made inside this folder. */
   onAddPage?: (folderId: string) => void;
+  /** A new folder, made in this site's group. */
+  onAddFolder?: (folderId: string) => void;
   onRemove: (entry: SitemapEntry) => void;
 };
 
@@ -45,7 +47,16 @@ const ACTION_DANGER =
 const keepPress = (e: PointerEvent) => e.stopPropagation();
 
 /** One page or folder of the site: what it is called, where it answers, who may open it and what wraps it. */
-const SitemapNode = ({ entry, selected, dropTarget, current, onOpen, onAddPage, onRemove }: SitemapNodeProps) => {
+const SitemapNode = ({
+  entry,
+  selected,
+  dropTarget,
+  current,
+  onOpen,
+  onAddPage,
+  onAddFolder,
+  onRemove
+}: SitemapNodeProps) => {
   const isFolder = entry.type === 'folder';
   // A site of a space that serves businesses: what is of it hangs from it, and it is no folder anybody made.
   const site = entry.type === 'folder' ? entry.site : undefined;
@@ -80,6 +91,14 @@ const SitemapNode = ({ entry, selected, dropTarget, current, onOpen, onAddPage, 
     [entry.id, onAddPage]
   );
 
+  const handleAddFolder = useCallback(
+    (e: MouseEvent) => {
+      e.stopPropagation();
+      onAddFolder?.(entry.id);
+    },
+    [entry.id, onAddFolder]
+  );
+
   // A site of a space that serves businesses: a heading over what is of it, as in the Pages panel — never a folder.
   if (site) {
     const pages = pagesIn(entry);
@@ -95,21 +114,19 @@ const SitemapNode = ({ entry, selected, dropTarget, current, onOpen, onAddPage, 
         {/* Room on the right for the canvas' fold button, which sits at a group heading's top right. */}
         <div className="flex items-center gap-2 pr-8">
           <i className={clsx(SECTION_ICONS[site], 'text-ui-fg-muted text-sm')} />
-          <span className="text-ui-fg truncate text-sm font-bold tracking-wide uppercase">{entry.title}</span>
-          <span className="text-ui-fg bg-ui-hover rounded px-1.5 text-[11px] leading-4 font-semibold tabular-nums">
-            {pages}
+          <span className="text-ui-fg truncate text-[13px] font-bold tracking-wide uppercase">{entry.title}</span>
+          <span className="ml-auto flex" onPointerDown={keepPress}>
+            {onAddFolder && (
+              <button type="button" className={ACTION} title={`New folder in ${entry.title}`} onClick={handleAddFolder}>
+                <i className="fa-solid fa-folder-plus text-[11px]" />
+              </button>
+            )}
+            {onAddPage && (
+              <button type="button" className={ACTION} title={`New page in ${entry.title}`} onClick={handleAddPage}>
+                <i className="fa-solid fa-plus text-[11px]" />
+              </button>
+            )}
           </span>
-          {onAddPage && (
-            <button
-              type="button"
-              className={clsx(ACTION, 'ml-auto')}
-              title={`New page in ${entry.title}`}
-              onPointerDown={keepPress}
-              onClick={handleAddPage}
-            >
-              <i className="fa-solid fa-plus text-[11px]" />
-            </button>
-          )}
         </div>
         <span className="text-ui-fg-muted line-clamp-2 text-xs leading-snug">{SITE_SAYS[site]}</span>
         <span className="text-ui-fg-muted mt-auto text-xs">

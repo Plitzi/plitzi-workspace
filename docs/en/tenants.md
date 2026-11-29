@@ -231,8 +231,12 @@ A project served by the CLI serves the tenants its space declares by path (`/acm
 
 The Pages panel lists the two sites one under the other — **Your space**, then **Businesses**, then **Shared by
 both** — each with its own pages, folders and layouts; a folder's tree is listed whole where its top folder is, and
-what is of another site than where it is listed says so. A page, layout or folder made from a section is made for its
-site. The map of pages has the same groups at its top, and a page or folder dropped on one becomes of that site. Opening
+what is of another site than where it is listed says so. A section's **+** makes a page, a folder or a layout for its
+site; a page, a layout or a folder dragged onto a folder or a section moves there (`useMovePages`), and one left in a
+layout of the other site is said at once. **Find a page** narrows every section to what a name or an address holds.
+The map of pages draws each site as a frame around what is of it (`TreeCanvas`' `groups`), and a page or folder dropped
+anywhere in one becomes of that site. A page's, a layout's and a folder's settings call it its **Site**: *Your space*,
+*Businesses*, or *Shared by both*. Opening
 a business's page tries the canvas as one of the draft's businesses (the last picked, else the first —
 `TenantFollowsPage`); opening one of the space's own, as none. Previewed, an address draws the page of the site tried,
 as the server does; edited, every page opens by its id.

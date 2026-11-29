@@ -190,8 +190,11 @@ two pages could not share an address, and a product's home and a business's home
 - **Layouts are of a site too** (`tenant` on a layout, `LayoutSpec.tenant`, `upsertLayout { tenant }`): a page renders
   in a layout of its own site or of both, and a page both share only in one both share (`page-layout-other-site`).
 - **The builder's Pages panel** lists the sites one under the other — *Your space*, *Businesses*, *Shared by both* — each
-  with its pages, folders and layouts, and a "+" that makes a page for it; what is listed apart from its site says it.
-  The map of pages has the same groups, and dropping a page or folder on one moves it to that site. Opening a business's
+  a heading with its count over its pages, folders and layouts, and a "+" that makes a page, a folder or a layout for
+  it; what is listed apart from its site says it. **Find a page** narrows it to a name or an address; a page, layout or
+  folder is dragged onto a folder or a section to move it; the page open is marked by its row, and its actions show
+  under the pointer. The map of pages draws each site in a frame of its own, and dropping anything in one moves it
+  there; its 404 page is marked as the panel marks it. The settings call it a page's **Site**, in the same words. Opening a business's
   page tries the canvas as one of the draft's businesses; a page's settings, and a layout's, say when a folder decides
   its site, and offer only the layouts of its site. Addresses on the map no longer show a slash twice.
 - `page-route-taken` holds two pages at one address only within one site.

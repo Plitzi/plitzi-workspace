@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { elementSection, folderSection, homeOfSite, siteMarkOf } from './sites';
+import { elementSection, findInPages, folderSection, homeOfSite, siteMarkOf } from './sites';
 
 import type { Element, PageFolder } from '@plitzi/sdk-shared';
 
@@ -47,5 +47,20 @@ describe('the sections of the Pages panel', () => {
     expect(homeOfSite(flat, folders, 'none')).toBe('home');
     expect(homeOfSite(flat, folders, 'required')).toBe('salon');
     expect(homeOfSite({ book: flat.book }, folders, 'required')).toBe('book');
+  });
+
+  it('finds a page by its name or its address, with the folders it is in — and lists everything for no query', () => {
+    const pages = [
+      page('today', { name: 'Today', slug: '', folder: 'settings' }),
+      page('book', { name: 'Book', slug: 'book', tenant: 'required' }),
+      page('signIn', { name: 'Sign in', slug: 'sign-in', folder: 'account' })
+    ];
+
+    expect(findInPages(pages, folders, '  ')).toBeUndefined();
+    const byAddress = findInPages(pages, folders, '/MANAGE/settings');
+    expect(byAddress?.elements.map(each => each.id)).toEqual(['today']);
+    expect([...(byAddress?.folders ?? [])]).toEqual(['settings', 'dashboard']);
+    expect(findInPages(pages, folders, 'sign')?.elements.map(each => each.id)).toEqual(['signIn']);
+    expect([...(findInPages(pages, folders, 'account')?.folders ?? [])]).toEqual(['account']);
   });
 });

@@ -14,7 +14,6 @@ import type { MouseEvent } from 'react';
 
 export type PageActionsProps = {
   id?: string;
-  active?: boolean;
   zoom?: boolean;
   type: string;
   defaultPage?: boolean;
@@ -30,7 +29,6 @@ const nameOf = (page: Element, fallback: string): string =>
 const ItemActions = ({
   id = '',
   type = '',
-  active = false,
   zoom = false,
   defaultPage = false,
   notFound = false,
@@ -200,7 +198,8 @@ const ItemActions = ({
     <Flex
       gap={2}
       items="center"
-      className={clsx({ 'hidden group-hover:flex': !active && !zoom && !defaultPage && !notFound })}
+      // Under the pointer only — the page open included: its bin at rest was the loudest thing in the panel.
+      className={clsx({ 'hidden group-hover:flex': !zoom })}
     >
       {/* The home cannot be the 404 page, nor the 404 the home (`page-catch-all-default`). */}
       {!defaultPage && !notFound && type === 'page' && (
@@ -225,7 +224,7 @@ const ItemActions = ({
           onClick={handleClickSetNotFound}
         />
       )}
-      <Flex gap={2} items="center" className={clsx({ 'hidden group-hover:flex': !active && !zoom })}>
+      <Flex gap={2} items="center">
         {zoom && (
           <Icon
             size="xs"
@@ -241,9 +240,10 @@ const ItemActions = ({
         <Icon
           size="xs"
           icon="fas fa-trash-alt"
-          intent="danger"
+          intent="custom"
+          className="text-ui-fg-subtle hover:text-red-500"
           cursor="pointer"
-          title="Remove page"
+          title={type === 'page' ? 'Remove page' : 'Remove layout'}
           onClick={handleClickRemove}
         />
       </Flex>

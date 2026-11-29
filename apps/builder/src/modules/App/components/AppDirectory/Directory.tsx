@@ -4,22 +4,27 @@ import Icon from '@plitzi/plitzi-ui/Icon';
 import Modal, { useModal } from '@plitzi/plitzi-ui/Modal';
 import Text from '@plitzi/plitzi-ui/Text';
 import { useToast } from '@plitzi/plitzi-ui/Toast';
-import { useCallback, use, useMemo } from 'react';
+import clsx from 'clsx';
+import { useCallback, use, useMemo, useState } from 'react';
 
 import { EventBridgeContext } from '@plitzi/sdk-event-bridge';
+import { getPageFullPath } from '@plitzi/sdk-shared/navigation';
 import { folderTenantOf } from '@plitzi/sdk-shared/tenants';
+import HeaderMenu from '@pmodules/App/components/AppHeader/HeaderMenu';
 import PageFolderForm, { pageFolderOf } from '@pmodules/App/models/PageFolderForm';
 
 import DirectoryItem from './DirectoryItem';
+import { draggedOf, isPagesDrag, startDrag } from './dragPages';
 import { folderProtection } from './protection';
 import SiteMark from './SiteMark';
 import { SECTION_ICONS, sectionOfTenant, siteMarkOf } from './sites';
+import useMovePages from '../../hooks/useMovePages';
 
 import type { PagesSection } from './sites';
 import type { PageFolder, Element } from '@plitzi/sdk-shared';
 import type { PageTenant } from '@plitzi/sdk-shared/tenants';
 import type { PageFolderFormValues } from '@pmodules/App/models/PageFolderForm';
-import type { MouseEvent, ReactNode } from 'react';
+import type { DragEvent, MouseEvent, ReactNode } from 'react';
 
 export type DirectoryProps = {
   id?: string;
@@ -39,8 +44,8 @@ export type DirectoryProps = {
   section?: PagesSection;
   /** What its open or closed state is kept under: a section's root is `''` like the others, and kept apart. */
   collapseId?: string;
-  /** A root's own action: a new page in its section. */
-  onAdd?: () => void;
+  /** A root's own action: something new in its section — a page, a folder or a layout. */
+  onAdd?: (kind: 'page' | 'folder' | 'layout') => void;
   /** What a section is, said where its name is pointed at. */
   hint?: string;
   /** Shown at the top of what it holds: a section's own controls. */
@@ -51,6 +56,9 @@ export type DirectoryProps = {
   isCollapsed?: (folderId: string) => boolean;
   onCollapse?: (folderId: string, collapsed: boolean) => void;
 };
+
+/** A press that stays where it was made: the menu's button, inside a heading that folds on a press. */
+const stopPress = (e: { stopPropagation: () => void }) => e.stopPropagation();
 
 const Directory = ({
   id = '',
@@ -92,6 +100,49 @@ const Directory = ({
     [isRootFolder, id, pageFolders, elements]
   );
   const handleCollapse = useCallback((value: boolean) => onCollapse?.(collapseId, value), [onCollapse, collapseId]);
+  const { moveElement, moveFolder } = useMovePages();
+  const [over, setOver] = useState(false);
+  const handleDragStart = useCallback(
+    (e: DragEvent) => {
+      e.stopPropagation();
+      startDrag(e, { kind: 'folder', id });
+    },
+    [id]
+  );
+  const handleDragOver = useCallback((e: DragEvent) => {
+    if (!isPagesDrag(e)) {
+      return;
+    }
+
+    e.preventDefault();
+    e.stopPropagation();
+    setOver(true);
+  }, []);
+  const handleDragLeave = useCallback((e: DragEvent) => {
+    if (!(e.relatedTarget instanceof Node && e.currentTarget.contains(e.relatedTarget))) {
+      setOver(false);
+    }
+  }, []);
+  const handleDrop = useCallback(
+    (e: DragEvent) => {
+      const dragged = draggedOf(e);
+      setOver(false);
+      if (!dragged) {
+        return;
+      }
+
+      e.preventDefault();
+      e.stopPropagation();
+      // A section's root is its site; any other root is the top level, a folder itself.
+      const to = isRootFolder ? (section ? { site: section } : { folder: '' }) : { folder: id };
+      if (dragged.kind === 'element') {
+        moveElement(dragged.id, to);
+      } else {
+        moveFolder(dragged.id, to);
+      }
+    },
+    [isRootFolder, section, id, moveElement, moveFolder]
+  );
   // A folder of one site in a section of another — inside a folder both share — says which.
   const folderMark = useMemo(() => {
     if (!section || isRootFolder) {
@@ -166,7 +217,7 @@ const Directory = ({
             ) : (
               <Icon size="xs" intent="custom" icon="fa-regular fa-folder-open" />
             )}
-            <Text size="sm" weight="bold" className={isRootFolder && section ? undefined : 'capitalize'}>
+            <Text size="sm" weight={isRootFolder && !section ? 'bold' : 'medium'}>
               {name}
             </Text>
             {folderMark && <SiteMark section={folderMark} />}
@@ -226,86 +277,120 @@ const Directory = ({
   );
 
   return (
-    <ContainerCollapsable collapsed={collapsed} onChange={handleCollapse} gap={1}>
-      <ContainerCollapsable.Header
-        placement="right"
-        iconCollapsed={<Icon size="sm" icon="fa-solid fa-angle-right" />}
-        iconExpanded={<Icon size="sm" icon="fa-solid fa-angle-down" />}
-        className={{ header: 'group py-0' }}
-        title={titleMemo}
-      >
-        {isRootFolder && onAdd && (
-          <Icon
-            size="xs"
-            icon="fa-solid fa-plus"
-            cursor="pointer"
-            title={`New page in ${name}`}
-            onClick={(e: MouseEvent) => {
-              e.stopPropagation();
-              e.preventDefault();
-              onAdd();
-            }}
-          />
-        )}
-        {!isRootFolder && (
-          // Under the pointer only, as a page's are: six folders' red bins at rest were the loudest thing in the tree.
-          <Flex gap={2} items="center" className="hidden group-hover:flex">
-            <Icon size="xs" icon="fa-solid fa-gear" cursor="pointer" title="Settings" onClick={handleClickSettings} />
-            <Icon
-              size="xs"
-              icon="fas fa-trash-alt"
-              cursor="pointer"
-              intent="danger"
-              title="Remove folder"
-              onClick={handleClickRemoveFolder}
-            />
-          </Flex>
-        )}
-      </ContainerCollapsable.Header>
-      <ContainerCollapsable.Content gap={1}>
-        {prepend}
-        {pagesHere.map(item => (
-          <DirectoryItem
-            key={item.id}
-            element={item}
-            active={item.id === currentPageId}
-            nestedLevel={nestedLevel + 1}
-            {...(section ? { siteMark: siteMarkOf(item, allFolders ?? [], section) } : {})}
-          />
-        ))}
-        {directories.length > 0 &&
-          directories.map(directory => (
-            <Directory
-              key={directory.id}
-              {...directory}
-              slug={directory.slug}
-              currentPageId={currentPageId}
-              parentId={id}
-              pageFolders={pageFolders}
-              allFolders={allFolders}
-              elements={elements}
+    // Anywhere in a folder — or a site — takes what is dropped on it; the innermost one under the pointer is the one.
+    <div
+      className={clsx('rounded-md', over && 'bg-primary-500/5 ring-primary-500 ring-1')}
+      onDragOver={handleDragOver}
+      onDragLeave={handleDragLeave}
+      onDrop={handleDrop}
+      {...(!isRootFolder ? { draggable: true, onDragStart: handleDragStart } : {})}
+    >
+      <ContainerCollapsable collapsed={collapsed} onChange={handleCollapse} gap={1}>
+        <ContainerCollapsable.Header
+          placement="right"
+          iconCollapsed={<Icon size="sm" icon="fa-solid fa-angle-right" />}
+          iconExpanded={<Icon size="sm" icon="fa-solid fa-angle-down" />}
+          className={{ header: 'group py-0' }}
+          title={titleMemo}
+        >
+          {isRootFolder && onAdd && (
+            // A press on the menu is the menu's, not the heading's: it would fold the section too.
+            <span onClick={stopPress} onKeyDown={stopPress} role="presentation">
+              <HeaderMenu
+                id={`new-in-${collapseId}`}
+                label={`New in ${name}`}
+                align="end"
+                trigger={<i className="fa-solid fa-plus text-xs" />}
+                triggerClassName="text-ui-fg-muted hover:bg-ui-hover hover:text-ui-fg flex size-6 items-center justify-center rounded-md"
+                sections={[
+                  {
+                    items: [
+                      {
+                        id: `${collapseId}-page`,
+                        label: 'Page',
+                        icon: 'fa-solid fa-file',
+                        onSelect: () => onAdd('page')
+                      },
+                      {
+                        id: `${collapseId}-folder`,
+                        label: 'Folder',
+                        icon: 'fa-solid fa-folder',
+                        onSelect: () => onAdd('folder')
+                      },
+                      {
+                        id: `${collapseId}-layout`,
+                        label: 'Layout',
+                        detail: 'The frame its pages render in',
+                        icon: 'fa-solid fa-border-all',
+                        onSelect: () => onAdd('layout')
+                      }
+                    ]
+                  }
+                ]}
+              />
+            </span>
+          )}
+          {!isRootFolder && (
+            // Under the pointer only, as a page's are: six folders' red bins at rest were the loudest thing in the tree.
+            <Flex gap={2} items="center" className="hidden group-hover:flex">
+              <Icon size="xs" icon="fa-solid fa-gear" cursor="pointer" title="Settings" onClick={handleClickSettings} />
+              <Icon
+                size="xs"
+                icon="fas fa-trash-alt"
+                cursor="pointer"
+                intent="danger"
+                title="Remove folder"
+                onClick={handleClickRemoveFolder}
+              />
+            </Flex>
+          )}
+        </ContainerCollapsable.Header>
+        <ContainerCollapsable.Content gap={1}>
+          {prepend}
+          {pagesHere.map(item => (
+            <DirectoryItem
+              key={item.id}
+              element={item}
+              active={item.id === currentPageId}
               nestedLevel={nestedLevel + 1}
-              {...(section ? { section } : {})}
-              isCollapsed={isCollapsed}
-              onCollapse={onCollapse}
+              path={getPageFullPath({ [item.id]: item }, allFolders ?? [], item.id, true)}
+              {...(section ? { siteMark: siteMarkOf(item, allFolders ?? [], section) } : {})}
             />
           ))}
-        {layoutsHere.map(item => (
-          <DirectoryItem
-            key={item.id}
-            element={item}
-            active={item.id === currentPageId}
-            nestedLevel={nestedLevel + 1}
-            {...(section ? { siteMark: siteMarkOf(item, allFolders ?? [], section) } : {})}
-          />
-        ))}
-        {isSection && items.length === 0 && directories.length === 0 && (
-          <Text size="xs" className="text-ui-fg-subtle px-1 py-1">
-            Nothing here yet — + makes its first page.
-          </Text>
-        )}
-      </ContainerCollapsable.Content>
-    </ContainerCollapsable>
+          {directories.length > 0 &&
+            directories.map(directory => (
+              <Directory
+                key={directory.id}
+                {...directory}
+                slug={directory.slug}
+                currentPageId={currentPageId}
+                parentId={id}
+                pageFolders={pageFolders}
+                allFolders={allFolders}
+                elements={elements}
+                nestedLevel={nestedLevel + 1}
+                {...(section ? { section } : {})}
+                isCollapsed={isCollapsed}
+                onCollapse={onCollapse}
+              />
+            ))}
+          {layoutsHere.map(item => (
+            <DirectoryItem
+              key={item.id}
+              element={item}
+              active={item.id === currentPageId}
+              nestedLevel={nestedLevel + 1}
+              {...(section ? { siteMark: siteMarkOf(item, allFolders ?? [], section) } : {})}
+            />
+          ))}
+          {isSection && items.length === 0 && directories.length === 0 && (
+            <Text size="xs" className="text-ui-fg-subtle px-1 py-1">
+              Nothing here yet — + makes its first page.
+            </Text>
+          )}
+        </ContainerCollapsable.Content>
+      </ContainerCollapsable>
+    </div>
   );
 };
 
