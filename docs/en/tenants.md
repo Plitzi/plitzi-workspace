@@ -16,18 +16,43 @@ settings.tenants = {
     name: { type: 'text', label: 'Salon name', default: 'Your salon', head: 'title' },
     logo: { type: 'image', label: 'Logo', head: 'icon' },
     brand: { type: 'color', label: 'Main colour', default: '#7c3aed', token: 'brand', scale: true },
-    phone: { type: 'phone', label: 'Phone', pii: true }
+    corners: {
+      type: 'choice',
+      label: 'Corners',
+      default: 'round',
+      token: 'radius',
+      options: [
+        { value: 'square', label: 'Square', css: '0px' },
+        { value: 'round', label: 'Rounded', css: '14px' }
+      ]
+    },
+    phone: { type: 'phone', label: 'Phone', pii: true },
+    payLink: { type: 'url', label: 'Payment link', feature: 'payments' }
   },
+  plans: {
+    free: { label: 'Free', features: [], default: true },
+    standard: { label: 'Standard', features: ['payments'] }
+  },
+  secrets: { stripeKey: { label: 'Stripe secret key', feature: 'payments' } },
   roles: { owner: ['tenantManage', 'tenantBrand', 'bookingsManage'], staff: ['bookingsManage'] },
   signup: true
 };
 ```
 
-- **`brand`**: each field a tenant may set — `color`, `image`, `text`, `font`, `phone`, `email`, `url` — with a label, a
-  default and what it drives: `token` (a CSS custom property on the tenant's pages; `scale` adds its shades 50–950),
-  `head` (the page's `title`, `icon` or share `image`), `pii` (personal data: sealed at rest, never logged, never shown
-  to a visitor through `tenant.get`). A colour with a token must keep text readable on it (`AA`), checked when the
-  contract is saved and when a tenant sets one.
+- **`brand`**: each field a tenant may set — `color`, `image`, `text`, `font`, `phone`, `email`, `url`, `choice` — with
+  a label, a default and what it drives: `token` (a CSS custom property on the tenant's pages — a colour, with `scale`
+  its shades 50–950; a typeface; an image as `url()`; a choice as its option's `css`), `head` (the page's `title`,
+  `icon` or share `image`), `pii` (personal data: sealed at rest, never logged, never shown to a visitor through
+  `tenant.get`), `feature` (only for a tenant whose plan includes it). A colour with a token must keep text readable on
+  it (`AA`), checked when the contract is saved and when a tenant sets one. A `choice` offers two or more `options`; with
+  a token, each says its `css` — a value of 80 characters at most, nothing that could leave the declaration.
+- **`plans`**: what the space sells its tenants — each a `label` and the `features` it includes, one the `default`, where
+  a tenant is until the space's people move it (`tenant.setPlan`). A field or a secret that needs a feature reads its
+  default, and is refused when saved, on a plan without it — what a tenant wrote stays kept, unread, until it moves up.
+  Pages read `{{ tenant.plan }}` and `{{ tenant.features }}`. A `feature` no plan sells is refused with the contract.
+- **`secrets`**: what a tenant keeps sealed for the space's actions — the key of its own payment account (`tenant.setSecrets`):
+  never answered back, never sent to a page, and read only by a step whose credential is `tenant`
+  (`http.request { credential: 'tenant' }`, `{{ credential.stripeKey }}`) — those its plan includes, on a tenant's request.
 - **`roles`**: the roles a tenant's people hold — in their tenant, never across the space.
 - **`signup`**: a signed-in account may create a tenant (`tenant.create`) and becomes its first owner — served at once
   (`true`) or `pending` until the space's own people take it (`'review'`, `tenant.setStatus`).
@@ -80,10 +105,11 @@ is a new key, and the next visitor sees it with nothing invalidated.
 On a tenant's page:
 
 - **Bindings** read the `tenant` source: `{{ tenant.name }}`, `{{ tenant.slug }}`, `{{ tenant.brand.<field> }}` — every
-  field of the contract, the tenant's value or the default. `tenant.slug` is empty on the space's own pages, which is
+  field of the contract, the tenant's value or the default — `{{ tenant.plan }}` and `{{ tenant.features }}`. `tenant.slug` is empty on the space's own pages, which is
   how one page shows the product or the business (`visible: 'tenant.slug'` / `'!tenant.slug'`).
 - **Tokens** are written into the page's head (`<style data-plitzi-tenant>`, `tenantCss`): a colour field with
-  `token: 'brand'` is `--brand`, laid over the space's own variable of that name.
+  `token: 'brand'` is `--brand`, laid over the space's own variable of that name; a background picture is
+  `--page-image: url("…")`, a choice of corners `--radius: 14px`.
 - **The head** takes the fields marked `head`: the title, the icon, the share image (`tenantIdentity`).
 
 ## The space's own accounts
@@ -113,12 +139,15 @@ it.
 | `tenant.get`       | a tenant in the address                                | the tenant; its personal fields and domains for whoever manages it |
 | `tenant.list`      | `tenantManage` across the space, or a schedule         | every tenant, a page at a time — those in `status` alone        |
 | `tenant.setStatus` | `tenantManage` across the space, on its own pages      | takes (`active`), turns down (`rejected`) or stops (`suspended`) the tenant of a `slug` |
-| `tenant.setBrand`  | `tenantBrand`                                          | the fields given, checked against the contract — refused whole  |
+| `tenant.setPlan`   | `tenantManage` across the space, on its own pages      | puts the tenant of a `slug` on a plan of the contract — empty, the default |
+| `tenant.setBrand`  | `tenantBrand`                                          | the fields given, checked against the contract and its plan — refused whole |
+| `tenant.setSecrets`| `tenantManage`                                         | seals the secrets given (`null` drops one), its plan's alone; answers which it keeps |
 | `tenant.invite`    | `tenantManage`                                         | a role of the contract, waiting for the address                 |
 | `tenant.addDomain` | `tenantManage`                                         | the domain and the records that prove and route it              |
 
-Every task but `tenant.setStatus` acts on the request's tenant; none takes a tenant's id, and `tenant.setStatus` — the
-space's people's, never a tenant's own — names one by its slug (`packages/sdk-actions/src/engine/tasks/tenant.ts`).
+Every task but `tenant.setStatus` and `tenant.setPlan` acts on the request's tenant; none takes a tenant's id, and those
+two — the space's people's, never a tenant's own: a business does not take itself nor choose its plan — name one by its
+slug (`packages/sdk-actions/src/engine/tasks/tenant.ts`).
 They are offered where the deployment keeps tenants (`lookups.tenants`, an `ActionTenantStore`).
 
 ## A tenant's data

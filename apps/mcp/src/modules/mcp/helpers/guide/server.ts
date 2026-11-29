@@ -224,18 +224,24 @@ read of its own and no copy in \`state\`. \`data: null\` forgets a type; a topic
 
 ## Tenants: one space, many businesses
 A space may serve many businesses — salons on a booking product — each on the same pages with its own look, address,
-people and data. What each may change is the space's contract: \`patchSettings { tenants: { brand, roles, signup } }\`.
-A \`brand\` field is \`{ type: "color"|"image"|"text"|"font"|"phone"|"email"|"url", label, default?, token?, scale?,
-head?, pii? }\` — \`token: "brand"\` makes it \`--brand\` on the tenant's pages (declare the space's own \`brand\`
-variable too); \`pii: true\` keeps it sealed and hidden from visitors. \`roles\` are held in one tenant only.
+people and data. What each may change is the space's contract:
+\`patchSettings { tenants: { brand, plans?, secrets?, roles, signup } }\`. A \`brand\` field is \`{ type:
+"color"|"image"|"text"|"font"|"phone"|"email"|"url"|"choice", label, default?, token?, scale?, head?, pii?, feature? }\`
+— \`token: "brand"\` makes it \`--brand\` on the tenant's pages (declare the space's own \`brand\` variable too; an image
+is a \`url()\`, a choice its option's \`css\`: \`options: [{ value, label, css }]\`); \`pii: true\` keeps it sealed and
+hidden from visitors; \`feature\` holds it back to the \`plans\` (\`{ free: { label, features: [], default: true } }\`)
+that include it. \`secrets\` (\`{ stripeKey: { label, feature? } }\`) are a tenant's own keys, sealed, read only by a step
+with \`credential: "tenant"\`. \`roles\` are held in one tenant only.
 Which tenants exist and how they are reached is the deployment's (Settings → Tenants), never a document's.
 
 - **Read** \`{{ tenant.slug }}\` (empty on the space's own pages: one page shows the product or the business —
-  \`visible: "tenant.slug"\` / \`"!tenant.slug"\`), \`{{ tenant.name }}\`, \`{{ tenant.brand.<field> }}\`.
+  \`visible: "tenant.slug"\` / \`"!tenant.slug"\`), \`{{ tenant.name }}\`, \`{{ tenant.brand.<field> }}\`,
+  \`{{ tenant.plan }}\`, \`{{ "payments" in tenant.features }}\`.
 - **Act** through the tasks, each on the request's tenant and asking for its permission: \`tenant.create { slug, name }\`
   (\`signup\`), \`tenant.get\`, \`tenant.list\` (\`tenantManage\` across the space, or a schedule),
-  \`tenant.setBrand { brand }\` (\`tenantBrand\`), \`tenant.invite { email, role }\` and \`tenant.addDomain { domain }\`
-  (\`tenantManage\`).
+  \`tenant.setBrand { brand }\` (\`tenantBrand\`), \`tenant.invite { email, role }\`, \`tenant.addDomain { domain }\` and
+  \`tenant.setSecrets { secrets }\` (\`tenantManage\`); \`tenant.setPlan { slug, plan }\` is the space's people's
+  (\`tenantManage\` across the space).
 - A run on a tenant's page keeps its \`kv\`, lists and topics apart from every other tenant's; a \`db.query\` binds
   \`{{ tenant.id }}\` (\`db-query-without-tenant\`).
 

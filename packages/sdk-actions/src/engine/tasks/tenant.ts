@@ -3,9 +3,12 @@ import {
   brandOf,
   checkTenantBrand,
   checkTenantSlug,
+  featureIncluded,
   personalFieldsOf,
   TENANT_PERMISSIONS,
-  TENANT_STATUSES
+  TENANT_STATUSES,
+  tenantFeaturesOf,
+  tenantPlanOf
 } from '@plitzi/sdk-shared/tenants';
 
 import type { ActionTask, ActionTaskContext, ActionTenantRecord, ActionTenants } from '../types';
@@ -76,12 +79,18 @@ const declaredRole = (contract: TenantsContract, role: string): string => {
   return name;
 };
 
-/** A tenant as the caller may see it: the brand's personal fields and the domains are for whoever manages it. */
+/**
+ * A tenant as the caller may see it: its plan and what it includes; the brand's personal fields, which secrets it keeps
+ * and the domains are for whoever manages it.
+ */
 const viewOf = (contract: TenantsContract, record: ActionTenantRecord, managing: boolean): TenantView => {
   const personal = new Set(managing ? [] : personalFieldsOf(contract));
+  const features = tenantFeaturesOf(contract, record.plan);
+  const plan = tenantPlanOf(contract, record.plan);
   const brand = Object.fromEntries(
-    Object.entries(brandOf(contract, record.brand)).filter(([key]) => !personal.has(key))
+    Object.entries(brandOf(contract, record.brand, features)).filter(([key]) => !personal.has(key))
   );
+  const kept = new Set(record.secrets);
 
   return {
     id: record.id,
@@ -89,7 +98,14 @@ const viewOf = (contract: TenantsContract, record: ActionTenantRecord, managing:
     name: record.name,
     status: record.status,
     brand,
-    ...(managing ? { domains: record.domains } : {})
+    ...(plan === undefined ? {} : { plan }),
+    features,
+    ...(managing
+      ? {
+          secrets: Object.fromEntries(Object.keys(contract.secrets ?? {}).map(key => [key, kept.has(key)])),
+          domains: record.domains
+        }
+      : {})
   };
 };
 
@@ -271,7 +287,11 @@ const setBrand: ActionTask<{ brand: unknown }> = {
     const tenants = storeOf(ctx);
     const { id, slug } = tenantOf(ctx, 'tenant.setBrand');
     requirePermission(ctx, TENANT_PERMISSIONS.brand);
-    const contract = await contractOf(tenants);
+    const [contract, record] = await Promise.all([contractOf(tenants), tenants.get(id)]);
+    if (!record) {
+      throw new Error('The tenant of this request is gone');
+    }
+
     let change: unknown = brand;
     if (typeof brand === 'string') {
       try {
@@ -281,7 +301,7 @@ const setBrand: ActionTask<{ brand: unknown }> = {
       }
     }
 
-    const checked = checkTenantBrand(contract, change);
+    const checked = checkTenantBrand(contract, change, tenantFeaturesOf(contract, record.plan));
     if (!checked.ok) {
       throw new Error(`Nothing was saved: ${checked.problems.join(' ')}`);
     }
@@ -375,6 +395,130 @@ const addDomain: ActionTask<{ domain: string }> = {
   }
 };
 
-export const tenantTasks = [create, get, list, setStatus, setBrand, invite, addDomain] as ActionTask<
-  Record<string, unknown>
->[];
+/** A JSON object a step was given as text or as itself — or why it is none. */
+const objectOf = (value: unknown, what: string): Record<string, unknown> => {
+  let parsed: unknown = value;
+  if (typeof value === 'string') {
+    try {
+      parsed = JSON.parse(value) as unknown;
+    } catch {
+      throw new Error(`The ${what} is not valid JSON: write it as names and their values`);
+    }
+  }
+
+  if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) {
+    throw new Error(`The ${what} is names and their values; this is ${JSON.stringify(parsed)}`);
+  }
+
+  return parsed as Record<string, unknown>; // An object that is neither null nor an array, checked just above.
+};
+
+const setPlan: ActionTask<{ slug: string; plan: string }> = {
+  namespace: 'tenant',
+  action: 'setPlan',
+  title: 'Set Tenant Plan',
+  description:
+    "Puts a tenant, named by its `slug`, on one of `settings.tenants.plans` — empty, its default — from the space's own pages, for a role across the space holding `tenantManage`: what a business may have is never its own to give itself. Answers the `tenant`.",
+  params: {
+    slug: { type: 'text', canBind: true, defaultValue: '', label: 'The tenant (its slug)' },
+    plan: { type: 'text', canBind: true, defaultValue: '', label: 'Plan (empty: the default)' }
+  },
+  run: async ({ slug, plan }, ctx) => {
+    const tenants = storeOf(ctx);
+    if (ctx.tenant) {
+      throw new Error(
+        "tenant.setPlan is the space's people's, on its own pages: a tenant does not choose its own plan"
+      );
+    }
+
+    requirePermission(ctx, TENANT_PERMISSIONS.manage);
+    const contract = await contractOf(tenants);
+    const plans = contract.plans;
+    if (!plans) {
+      throw new Error('This space sells its tenants no plans: declare `settings.tenants.plans` first');
+    }
+
+    const asked = plan.trim();
+    if (asked !== '' && !Object.hasOwn(plans, asked)) {
+      throw new Error(`"${asked}" is not a plan of the space's: it sells ${Object.keys(plans).join(', ')}`);
+    }
+
+    const changed = await tenants.setPlan(slug.trim(), asked === '' ? null : asked);
+    if (!changed) {
+      throw new Error(`The space has no tenant "${slug.trim()}"`);
+    }
+
+    const held = tenantPlanOf(contract, changed.plan) ?? '';
+    ctx.log(`The tenant "${changed.slug}" is on the ${plans[held].label} plan now`);
+
+    return { tenant: viewOf(contract, changed, true) };
+  }
+};
+
+/** The most a secret may hold: a key, a token, a client's secret — never a file. */
+const SECRET_LENGTH = 2000;
+
+const setSecrets: ActionTask<{ secrets: unknown }> = {
+  namespace: 'tenant',
+  action: 'setSecrets',
+  title: 'Set Tenant Secrets',
+  description:
+    'Keeps, sealed, the secrets of the tenant whose page asked, checked against `settings.tenants.secrets` — `null` drops one — never answered back, and read only by a step whose credential is `tenant`. One its plan does not include is refused. Needs `tenantManage`; answers which it keeps.',
+  params: {
+    secrets: { type: 'codemirror-json', canBind: true, defaultValue: '{}', label: 'Secrets and their values' }
+  },
+  run: async ({ secrets }, ctx) => {
+    const tenants = storeOf(ctx);
+    const { id, slug } = tenantOf(ctx, 'tenant.setSecrets');
+    requirePermission(ctx, TENANT_PERMISSIONS.manage);
+    const [contract, record] = await Promise.all([contractOf(tenants), tenants.get(id)]);
+    if (!record) {
+      throw new Error('The tenant of this request is gone');
+    }
+
+    const declared = contract.secrets ?? {};
+    const features = tenantFeaturesOf(contract, record.plan);
+    const problems: string[] = [];
+    const change: Record<string, string | null> = {};
+    for (const [key, value] of Object.entries(objectOf(secrets, 'secrets'))) {
+      if (!Object.hasOwn(declared, key)) {
+        problems.push(`"${key}" is not a secret this site keeps for a business.`);
+      } else if (!featureIncluded(declared[key], features)) {
+        problems.push(`${declared[key].label} is not in this business's plan.`);
+      } else if (value === null || (typeof value === 'string' && value.trim() === '')) {
+        change[key] = null;
+      } else if (typeof value !== 'string' || value.trim().length > SECRET_LENGTH) {
+        problems.push(`${declared[key].label} is text of ${String(SECRET_LENGTH)} characters at most.`);
+      } else {
+        change[key] = value.trim();
+      }
+    }
+
+    if (problems.length > 0) {
+      throw new Error(`Nothing was saved: ${problems.join(' ')}`);
+    }
+
+    const keys = Object.keys(change);
+    if (keys.length === 0) {
+      throw new Error('The change names no secret: nothing was saved');
+    }
+
+    const saved = await tenants.setSecrets(id, change);
+    // What a secret is never reaches a log: which ones changed does.
+    ctx.log(`Changed the secrets ${keys.join(', ')} of the tenant "${slug}"`);
+
+    return { secrets: viewOf(contract, saved, true).secrets ?? {} };
+  }
+};
+
+export const tenantTasks = [
+  create,
+  get,
+  list,
+  setStatus,
+  setPlan,
+  setBrand,
+  setSecrets,
+  invite,
+  addDomain
+] as ActionTask<Record<string, unknown>>[];

@@ -7,8 +7,11 @@ export {
   BRAND_KEY,
   checkTenantSlug,
   checkTenantsContract,
+  featureIncluded,
   TENANT_PERMISSIONS,
   TENANT_SLUG,
+  tenantFeaturesOf,
+  tenantPlanOf,
   textLengthOf,
   TOKEN_NAME
 } from './contract';
@@ -16,11 +19,15 @@ export {
 export type { TenantBrand } from './brand';
 export type {
   TenantBrandField,
+  TenantChoiceField,
+  TenantChoiceOption,
   TenantColorField,
   TenantContactField,
   TenantFontField,
   TenantHead,
   TenantImageField,
+  TenantPlan,
+  TenantSecret,
   TenantsContract,
   TenantTextField
 } from './contract';

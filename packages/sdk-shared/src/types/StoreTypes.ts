@@ -24,7 +24,7 @@ export type UrlTest = {
   queryParams: QueryParams;
   hostname: string;
   /** A business of the draft's, its brand as stored: the canvas reads it as `tenant.*`, its tokens over the space's. */
-  tenant?: { id: string; slug: string; name: string; brand: Record<string, unknown> };
+  tenant?: { id: string; slug: string; name: string; brand: Record<string, unknown>; plan?: string | null };
 };
 
 export type BadgeLinks = { madeWith: string; report: string };

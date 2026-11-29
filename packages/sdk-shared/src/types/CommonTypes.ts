@@ -64,12 +64,17 @@ export type Server<T extends Record<string, unknown> = Record<string, unknown>> 
   tenant?: ServerTenant;
 } & T;
 
-/** A tenant as its pages read it (`{{ tenant.name }}`, `{{ tenant.brand.logo }}`). */
+/**
+ * A tenant as its pages read it (`{{ tenant.name }}`, `{{ tenant.brand.logo }}`), with its plan and what that includes
+ * (`{{ 'payments' in tenant.features }}`) where the space sells its tenants plans.
+ */
 export type ServerTenant = {
   id: string;
   slug: string;
   name: string;
   brand: TenantBrand;
+  plan?: string;
+  features?: string[];
 };
 
 /**

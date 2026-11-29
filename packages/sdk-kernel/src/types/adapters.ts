@@ -66,6 +66,8 @@ export type SSRTenant = {
   /** Changes whenever the tenant does: part of every cache key a render is kept under, as `flagsVersion` is. */
   version: string;
   brand: Record<string, unknown>;
+  /** The plan it was given, as stored: the page reads it against the contract (`tenantPlanOf`); none, the default. */
+  plan?: string | null;
   addressedBy: TenantAddressing;
   /**
    * The path the tenant was named by (`/acme`), when it was a path: taken off the request before any route reads it,

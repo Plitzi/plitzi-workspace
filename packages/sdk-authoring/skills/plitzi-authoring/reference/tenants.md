@@ -21,13 +21,22 @@ settings: {
 }
 ```
 
-- Field types: `color`, `image`, `text`, `font` (`options`), `phone`, `email`, `url`. Each has a `label`; a `color` needs
-  a `default`.
+- Field types: `color`, `image`, `text`, `font` (`options`), `phone`, `email`, `url`, `choice`. Each has a `label`; a
+  `color` needs a `default`. A `choice` offers `options: [{ value, label, css? }]` and starts on its `default` — with a
+  `token`, every option says the `css` the token takes (`corners`: `0px` / `14px` / `999px`); without one, a page reads
+  the value (`{{ tenant.brand.layout == 'stacked' }}`). An `image` with a `token` is a CSS `url()` — a page background.
 - `token: 'brand'` makes the colour the CSS variable `--brand` on the tenant's pages, over the space's own `brand`
   variable — declare that variable too, so the space's own pages have it. `scale: true` adds `--brand-50` … `--brand-950`.
   A colour with a token must keep text readable on it; the contract is refused otherwise.
 - `head: 'title' | 'icon' | 'image'` puts the field in the page's head.
 - `pii: true` marks personal data: sealed where it is kept, never logged, hidden from visitors.
+- `plans` sells the tenants plans — `{ free: { label: 'Free', features: [], default: true }, standard: { label:
+  'Standard', features: ['payments'] } }`, one the `default`. `feature: 'payments'` on a field (or a secret) keeps it at
+  its default, and refuses to save it, on a plan without that feature. Pages read `{{ tenant.plan }}` and
+  `{{ 'payments' in tenant.features }}`; the space's people move a tenant with `tenant.setPlan`.
+- `secrets` are a tenant's own keys — `{ stripeKey: { label: 'Stripe secret key', feature: 'payments' } }` — saved with
+  `tenant.setSecrets`, never shown again, and read only by a step whose credential is the tenant:
+  `http.request { credential: 'tenant', headers: '{"Authorization": "Bearer {{ credential.stripeKey }}"}' }`.
 - `roles` are held in one tenant only. `tenantManage` (people, domains) and `tenantBrand` (the brand) are the names the
   platform's tenant tasks ask for; the rest are your actions' own.
 - `signup: true` lets a signed-in account create a tenant and own it; `signup: 'review'` creates it `pending`, served
@@ -79,7 +88,9 @@ permission:
 | `tenant.get` | — | a tenant in the address |
 | `tenant.list` | `after`, `limit`, `status` (`pending`…) | `tenantManage` across the space, or a schedule |
 | `tenant.setStatus` | `slug`, `status` (`active`, `rejected`, `suspended`) | `tenantManage` across the space, on its own pages |
-| `tenant.setBrand` | `brand` — JSON of fields; `null` resets one | `tenantBrand` |
+| `tenant.setPlan` | `slug`, `plan` (empty: the default) | `tenantManage` across the space, on its own pages |
+| `tenant.setBrand` | `brand` — JSON of fields; `null` resets one; its plan's fields alone | `tenantBrand` |
+| `tenant.setSecrets` | `secrets` — JSON of keys; `null` drops one; answers which it keeps | `tenantManage` |
 | `tenant.invite` | `email`, `role` | `tenantManage` |
 | `tenant.addDomain` | `domain` | `tenantManage` |
 
@@ -92,7 +103,7 @@ defineAction({
 });
 ```
 
-A brand editor is a `form` of `formControl`s (`color`, `tel`, `email`, `select` for a `font`) whose defaults are bound
+A brand editor is a `form` of `formControl`s (`color`, `tel`, `email`, `select` for a `font` or a `choice`) whose defaults are bound
 to `tenant.brand.<field>`, submitting to such an action — not an element of its own.
 
 ## Signing a tenant's people in

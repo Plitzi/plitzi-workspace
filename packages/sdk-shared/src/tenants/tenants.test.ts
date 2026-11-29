@@ -3,11 +3,14 @@ import { describe, expect, it } from 'vitest';
 import {
   brandOf,
   checkTenantBrand,
+  featureIncluded,
   checkTenantSlug,
   checkTenantsContract,
   headFieldOf,
   tenantCss,
+  tenantFeaturesOf,
   tenantIdentity,
+  tenantPlanOf,
   tenantTokens
 } from '.';
 
@@ -154,5 +157,169 @@ describe("a tenant's head", () => {
     });
     expect(tenantIdentity(identity, contract, undefined)).toBe(identity);
     expect(tenantIdentity(identity, { brand: {} }, { name: 'Acme', brand: {} }).siteName).toBe('Acme');
+  });
+});
+
+/** A space that sells its businesses plans: payments come with Standard, and the look offers choices. */
+const sold: TenantsContract = {
+  brand: {
+    name: { type: 'text', label: 'Business name', default: 'Your business' },
+    background: { type: 'color', label: 'Page background', default: '#fafaf9', token: 'page' },
+    pattern: { type: 'image', label: 'Background picture', token: 'page-image' },
+    corners: {
+      type: 'choice',
+      label: 'Corners',
+      default: 'round',
+      token: 'radius',
+      options: [
+        { value: 'square', label: 'Square', css: '0px' },
+        { value: 'round', label: 'Rounded', css: '12px' },
+        { value: 'pill', label: 'Pill', css: '999px' }
+      ]
+    },
+    layout: {
+      type: 'choice',
+      label: 'Booking layout',
+      default: 'split',
+      options: [
+        { value: 'split', label: 'Side by side' },
+        { value: 'stacked', label: 'One under the other' }
+      ]
+    },
+    payLink: { type: 'url', label: 'Payment link', feature: 'payments' }
+  },
+  plans: {
+    free: { label: 'Free', features: [], default: true },
+    standard: { label: 'Standard', features: ['payments'] },
+    pro: { label: 'Pro', features: ['payments', 'customDomain'] }
+  },
+  secrets: { stripeKey: { label: 'Stripe secret key', feature: 'payments' } }
+};
+
+describe('plans, choices and secrets', () => {
+  it('takes a contract that sells plans, offers choices and keeps secrets', () => {
+    expect(checkTenantsContract(sold)).toEqual({ ok: true, contract: sold });
+  });
+
+  it('refuses plans with no default or two, a feature no plan sells, and a choice with nothing to choose', () => {
+    const without = { ...sold, plans: { free: { label: 'Free', features: [] } } };
+    expect(checkTenantsContract(without)).toMatchObject({
+      ok: false,
+      problem: expect.stringContaining('no `default`') as unknown
+    });
+
+    const two = {
+      ...sold,
+      plans: { ...sold.plans, standard: { label: 'Standard', features: ['payments'], default: true } }
+    };
+    expect(checkTenantsContract(two)).toMatchObject({
+      ok: false,
+      problem: expect.stringContaining('free and standard') as unknown
+    });
+
+    const unsold = {
+      ...sold,
+      brand: { ...sold.brand, payLink: { type: 'url', label: 'Payment link', feature: 'reviews' } }
+    };
+    expect(checkTenantsContract(unsold)).toMatchObject({
+      ok: false,
+      problem: expect.stringContaining('"reviews", which no plan') as unknown
+    });
+
+    const lonely = {
+      brand: { corners: { type: 'choice', label: 'Corners', default: 'a', options: [{ value: 'a', label: 'A' }] } }
+    };
+    expect(checkTenantsContract(lonely)).toMatchObject({
+      ok: false,
+      problem: expect.stringContaining('two or more') as unknown
+    });
+  });
+
+  // A choice's CSS is written into the page's style: what it may be is a value, never what closes the declaration.
+  it('refuses a choice whose CSS could leave its declaration, or a token one of its options sets nothing for', () => {
+    const escape = {
+      brand: {
+        corners: {
+          type: 'choice',
+          label: 'Corners',
+          default: 'a',
+          token: 'radius',
+          options: [
+            { value: 'a', label: 'A', css: '0px' },
+            { value: 'b', label: 'B', css: '1px; } body { display: none' }
+          ]
+        }
+      }
+    };
+    expect(checkTenantsContract(escape)).toMatchObject({
+      ok: false,
+      problem: expect.stringContaining('80 characters') as unknown
+    });
+
+    const silent = {
+      brand: {
+        corners: {
+          type: 'choice',
+          label: 'Corners',
+          default: 'a',
+          token: 'radius',
+          options: [
+            { value: 'a', label: 'A', css: '0px' },
+            { value: 'b', label: 'B' }
+          ]
+        }
+      }
+    };
+    expect(checkTenantsContract(silent)).toMatchObject({
+      ok: false,
+      problem: expect.stringContaining('says no `css`') as unknown
+    });
+    expect(checkTenantsContract({ brand: { phone: { type: 'phone', label: 'Phone', token: 'x' } } })).toMatchObject({
+      ok: false,
+      problem: expect.stringContaining('drives no token') as unknown
+    });
+  });
+
+  it('puts a tenant on its plan, or the default when it has none or one no longer sold', () => {
+    expect([tenantPlanOf(sold, 'standard'), tenantPlanOf(sold, null), tenantPlanOf(sold, 'gold')]).toEqual([
+      'standard',
+      'free',
+      'free'
+    ]);
+    expect(tenantFeaturesOf(sold, 'pro')).toEqual(['payments', 'customDomain']);
+    expect(tenantFeaturesOf(sold, undefined)).toEqual([]);
+    expect(tenantFeaturesOf(contract, 'pro')).toEqual([]);
+    expect(featureIncluded(sold.secrets?.stripeKey ?? {}, ['payments'])).toBe(true);
+    expect(featureIncluded(sold.secrets?.stripeKey ?? {}, [])).toBe(false);
+  });
+
+  // A business that moves down keeps what it wrote, unread: on Free its payment link is gone from its pages.
+  it('reads a field its plan does not include as the default, and refuses to save it with the plans that include it', () => {
+    const stored = { payLink: 'https://buy.stripe.com/test_123', corners: 'pill' };
+
+    expect(brandOf(sold, stored, ['payments'])).toMatchObject({
+      payLink: 'https://buy.stripe.com/test_123',
+      corners: 'pill'
+    });
+    expect(brandOf(sold, stored, [])).not.toHaveProperty('payLink');
+    expect(checkTenantBrand(sold, { payLink: 'https://buy.stripe.com/x' }, [])).toEqual({
+      ok: false,
+      problems: ['Payment link comes with the Standard or Pro plan.']
+    });
+    expect(checkTenantBrand(sold, { payLink: 'https://buy.stripe.com/x' }, ['payments'])).toMatchObject({ ok: true });
+    expect(checkTenantBrand(sold, { corners: 'oval' })).toEqual({
+      ok: false,
+      problems: ['Corners: "oval" is not offered; pick one of Square, Rounded, Pill.']
+    });
+  });
+
+  it('drives a choice’s token with its option’s CSS and a picture’s as a url(), quotes and all escaped', () => {
+    const tokens = tenantTokens(sold, brandOf(sold, { corners: 'pill', pattern: 'https://cdn.example/a"b.png' }));
+
+    expect(tokens).toMatchObject({
+      custom: { radius: '999px', 'page-image': 'url("https://cdn.example/a\\22 b.png")' },
+      color: { page: '#fafaf9' }
+    });
+    expect(tenantCss(sold, brandOf(sold, { corners: 'square' }))).toContain('--radius: 0px');
   });
 });

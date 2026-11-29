@@ -3,7 +3,7 @@ import Input from '@plitzi/plitzi-ui/Input';
 import Select from '@plitzi/plitzi-ui/Select';
 import { useCallback, useMemo, useState } from 'react';
 
-import { checkTenantBrand } from '@plitzi/sdk-shared/tenants';
+import { checkTenantBrand, featureIncluded } from '@plitzi/sdk-shared/tenants';
 import Notice from '@pmodules/App/components/Notice';
 
 import type { TenantBrandField, TenantsContract } from '@plitzi/sdk-shared/tenants';
@@ -12,6 +12,8 @@ export type BrandFormProps = {
   contract: TenantsContract;
   /** The values the business set; a field it did not reads its default. */
   values: Readonly<Record<string, unknown>>;
+  /** What the business's plan includes: a field needing another is shown, and held back. */
+  features?: readonly string[];
   /** Sends the change — `null` puts a field back to its default — and answers what went wrong, if anything did. */
   onSave: (change: Record<string, string | null>) => Promise<string | undefined>;
 };
@@ -25,7 +27,16 @@ const textOf = (value: unknown): string => (typeof value === 'string' ? value : 
  * A business's brand as a form drawn from the contract: a field per thing it may set, its default as the hint. Checked
  * here as the server checks it — every problem said at once, nothing sent until all pass.
  */
-const BrandForm = ({ contract, values, onSave }: BrandFormProps) => {
+/** The plans that include a feature, by their labels: what a field held back says it comes with. */
+const plansWith = (contract: TenantsContract, feature: string): string =>
+  Object.values(contract.plans ?? {})
+    .filter(plan => plan.features.includes(feature))
+    .map(plan => plan.label)
+    .join(' or ');
+
+const NO_FEATURES: readonly string[] = [];
+
+const BrandForm = ({ contract, values, features = NO_FEATURES, onSave }: BrandFormProps) => {
   const [draft, setDraft] = useState<Record<string, string>>(() =>
     Object.fromEntries(Object.keys(contract.brand).map(key => [key, textOf(values[key])]))
   );
@@ -62,7 +73,7 @@ const BrandForm = ({ contract, values, onSave }: BrandFormProps) => {
   );
 
   const handleSave = useCallback(async () => {
-    const checked = checkTenantBrand(contract, change);
+    const checked = checkTenantBrand(contract, change, features);
     if (!checked.ok) {
       setProblems(checked.problems);
 
@@ -72,7 +83,7 @@ const BrandForm = ({ contract, values, onSave }: BrandFormProps) => {
     const refused = await onSave(checked.values);
     setProblems(refused ? [refused] : []);
     setSaved(!refused);
-  }, [change, contract, onSave]);
+  }, [change, contract, features, onSave]);
 
   const changed = Object.keys(change).length;
 
@@ -80,7 +91,35 @@ const BrandForm = ({ contract, values, onSave }: BrandFormProps) => {
     <div className="flex flex-col gap-2">
       {Object.entries(contract.brand).map(([key, field]) => (
         <div key={key} className="flex items-end gap-2">
-          {field.type === 'font' ? (
+          {field.feature !== undefined && !featureIncluded(field, features) ? (
+            <Input
+              size="sm"
+              className="grow"
+              name={`brand-${key}`}
+              value=""
+              disabled
+              label={field.label}
+              placeholder={`Comes with the ${plansWith(contract, field.feature)} plan`}
+            />
+          ) : field.type === 'choice' ? (
+            <Select
+              size="sm"
+              className="grow"
+              name={`brand-${key}`}
+              value={draft[key] ?? ''}
+              onChange={handleChange(key)}
+              label={field.label}
+            >
+              <option value="">
+                The default — {field.options.find(option => option.value === field.default)?.label ?? field.default}
+              </option>
+              {field.options.map(option => (
+                <option key={option.value} value={option.value}>
+                  {option.label}
+                </option>
+              ))}
+            </Select>
+          ) : field.type === 'font' ? (
             <Select
               size="sm"
               className="grow"

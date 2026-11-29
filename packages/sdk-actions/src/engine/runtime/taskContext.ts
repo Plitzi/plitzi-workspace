@@ -1,5 +1,6 @@
 import { projectDataReader } from '@plitzi/sdk-kernel/data';
 import { cappedResponse } from '@plitzi/sdk-kernel/outbound';
+import { featureIncluded, tenantFeaturesOf } from '@plitzi/sdk-shared/tenants';
 
 import { ActionRunError } from './errors';
 import { namespaceKv } from './namespaceKv';
@@ -11,6 +12,7 @@ import type { createSigning } from './signing';
 import type { FunctionJobsService } from '../../functions/jobs';
 import type { LaterDeps } from '../jobs/later';
 import type {
+  ActionCredential,
   ActionRunRequest,
   ActionsConfig,
   ActionTaskContext,
@@ -115,9 +117,48 @@ const tenantsFor = (
     list: page => store.list(scope, page),
     setBrand: (tenantId, change, personal) => store.setBrand(scope, tenantId, change, personal),
     setStatus: (slug, status) => store.setStatus(scope, slug, status),
+    setPlan: (slug, plan) => store.setPlan(scope, slug, plan),
+    setSecrets: (tenantId, change) => store.setSecrets(scope, tenantId, change),
+    secrets: tenantId => store.secrets(scope, tenantId),
     invite: (tenantId, email, role) => store.invite(scope, tenantId, email, role),
     addDomain: (tenantId, domain) => store.addDomain(scope, tenantId, domain)
   };
+};
+
+/**
+ * The credential a step names to reach the secrets of the tenant whose page asked (`credential: 'tenant'`,
+ * `{{ credential.stripeKey }}`): never a space's credential's name, which cannot be `tenant`.
+ */
+export const TENANT_CREDENTIAL = 'tenant';
+
+/**
+ * The request's tenant's secrets, those its plan includes: none outside a tenant's request — a space's own page has
+ * no tenant whose account to reach — and none its plan holds back, however long ago it saved them.
+ */
+const tenantCredential = async (
+  tenants: ActionTenants | undefined,
+  tenantId: string | undefined
+): Promise<ActionCredential | undefined> => {
+  if (!tenants || !tenantId) {
+    return undefined;
+  }
+
+  const [contract, record, secrets] = await Promise.all([
+    tenants.contract(),
+    tenants.get(tenantId),
+    tenants.secrets(tenantId)
+  ]);
+  if (!contract || !record) {
+    return undefined;
+  }
+
+  const features = tenantFeaturesOf(contract, record.plan);
+  const declared = contract.secrets ?? {};
+  const held = Object.entries(secrets).filter(
+    ([key]) => Object.hasOwn(declared, key) && featureIncluded(declared[key], features)
+  );
+
+  return held.length > 0 ? Object.fromEntries(held) : undefined;
 };
 
 /** What a task's context is made of that outlives one run: the server's stores and the run's redactor. */
@@ -190,7 +231,10 @@ export const taskContextFor = (
      * credential reaches only the params of the step that named it, which is `renderTaskParams`' whole job.
      */
     credential: async identifier => {
-      const credential = await config.lookups.getCredential?.(request.spaceId, identifier);
+      const credential =
+        identifier === TENANT_CREDENTIAL
+          ? await tenantCredential(tenants, request.tenant?.id)
+          : await config.lookups.getCredential?.(request.spaceId, identifier);
       if (credential) {
         redactor.add(credential);
       }

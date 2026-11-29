@@ -172,4 +172,29 @@ describe('tenants kept in a file', () => {
     expect(await directory.find(1, 'acme', 'main')).toMatchObject({ status: 'active', version: '2' });
     expect(await store.setStatus(MAIN, 'nobody', 'active')).toBeUndefined();
   });
+
+  it('puts a tenant on a plan — its version renewed, the directory carrying it — and keeps its secrets sealed', async () => {
+    const { store, directory, file } = fileTenants();
+    const created = await store.create(
+      MAIN,
+      { slug: 'acme', name: 'Acme', status: 'active' },
+      { accountId: 7, role: 'owner' }
+    );
+    if (created === 'taken') {
+      throw new Error('taken');
+    }
+
+    expect(created).toMatchObject({ plan: null, secrets: [] });
+    expect(await store.setPlan(MAIN, 'acme', 'standard')).toMatchObject({ plan: 'standard' });
+    expect(await directory.find(1, 'acme', 'main')).toMatchObject({ plan: 'standard', version: '2' });
+    expect(await store.setPlan(MAIN, 'gone', 'standard')).toBeUndefined();
+
+    const kept = await store.setSecrets(MAIN, created.id, { stripeKey: 'sk_test_acme_123456' });
+    expect(kept.secrets).toEqual(['stripeKey']);
+    expect(readFileSync(file, 'utf-8')).not.toContain('sk_test_acme_123456');
+    expect(await store.secrets(MAIN, created.id)).toEqual({ stripeKey: 'sk_test_acme_123456' });
+
+    expect((await store.setSecrets(MAIN, created.id, { stripeKey: null })).secrets).toEqual([]);
+    expect(await store.secrets(MAIN, created.id)).toEqual({});
+  });
 });

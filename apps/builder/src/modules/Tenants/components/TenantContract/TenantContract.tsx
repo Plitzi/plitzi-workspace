@@ -9,6 +9,7 @@ import ViewSection from '@pmodules/App/components/ViewSection';
 import RolesEditor from '@pmodules/Visitors/components/RolesEditor';
 
 import useSaveTenantsContract from '../../hooks/useSaveTenantsContract';
+import TenantPlans from '../TenantPlans';
 
 import type { VisitorRoles } from '@plitzi/sdk-shared/auth';
 import type { TenantsContract } from '@plitzi/sdk-shared/tenants';
@@ -130,6 +131,9 @@ const TenantContract = ({ contract }: TenantContractProps) => {
           example={{ role: 'staff', permission: 'bookingManage' }}
           givenElsewhere={Object.values(visitorRoles ?? {}).flat()}
         />
+      </ViewSection>
+      <ViewSection title="Plans and secrets">
+        <TenantPlans contract={contract} save={save} />
       </ViewSection>
       <Notice tone="info">
         What each business brands — {fields === 1 ? '1 field' : `${String(fields)} fields`}, read as{' '}

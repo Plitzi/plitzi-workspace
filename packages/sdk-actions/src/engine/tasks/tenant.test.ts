@@ -22,11 +22,15 @@ const record = (overrides: Partial<ActionTenantRecord> = {}): ActionTenantRecord
   name: 'Acme',
   status: 'active',
   brand: { primary: '#0f766e', phone: '+34 600 000 000' },
+  plan: null,
+  secrets: [],
   domains: [{ domain: 'acme.example', verified: true }],
   ...overrides
 });
 
 type Calls = {
+  plans: unknown[];
+  sealed: unknown[];
   created: unknown[];
   branded: unknown[];
   invited: unknown[];
@@ -37,9 +41,19 @@ type Calls = {
 
 const fakeStore = (
   contract: TenantsContract | null = CONTRACT,
-  answers: { taken?: boolean; domainTaken?: boolean } = {}
+  answers: { taken?: boolean; domainTaken?: boolean; held?: ActionTenantRecord } = {}
 ) => {
-  const calls: Calls = { created: [], branded: [], invited: [], domains: [], statuses: [], listed: [] };
+  const calls: Calls = {
+    plans: [],
+    sealed: [],
+    created: [],
+    branded: [],
+    invited: [],
+    domains: [],
+    statuses: [],
+    listed: []
+  };
+  let held = answers.held ?? record();
   const store: ActionTenants = {
     contract: () => Promise.resolve(contract ?? undefined),
     create: (tenant, owner) => {
@@ -47,7 +61,7 @@ const fakeStore = (
 
       return Promise.resolve(answers.taken ? 'taken' : record({ slug: tenant.slug, name: tenant.name }));
     },
-    get: tenantId => Promise.resolve(tenantId === '1' ? record() : undefined),
+    get: tenantId => Promise.resolve(tenantId === '1' ? held : undefined),
     list: page => {
       calls.listed.push(page);
 
@@ -58,6 +72,28 @@ const fakeStore = (
 
       return Promise.resolve(slug === 'acme' ? record({ status }) : undefined);
     },
+    setPlan: (slug, plan) => {
+      calls.plans.push({ slug, plan });
+      held = { ...held, plan };
+
+      return Promise.resolve(slug === 'acme' ? held : undefined);
+    },
+    setSecrets: (tenantId, change) => {
+      calls.sealed.push({ tenantId, change });
+      const kept = new Set(held.secrets);
+      for (const [key, value] of Object.entries(change)) {
+        if (value === null) {
+          kept.delete(key);
+        } else {
+          kept.add(key);
+        }
+      }
+
+      held = { ...held, secrets: [...kept] };
+
+      return Promise.resolve(held);
+    },
+    secrets: () => Promise.resolve({ stripeKey: 'sk_test_tenant', paypalSecret: 'pp_secret' }),
     setBrand: (tenantId, change, personal) => {
       calls.branded.push({ tenantId, change, personal });
 
@@ -191,7 +227,8 @@ describe('tenant.get', () => {
         slug: 'acme',
         name: 'Acme',
         status: 'active',
-        brand: { name: 'Your business', primary: '#0f766e' }
+        brand: { name: 'Your business', primary: '#0f766e' },
+        features: []
       }
     });
   });
@@ -367,5 +404,141 @@ describe('tenant.addDomain', () => {
         context({ ...ON_ACME, user: user(['tenantManage']), tenants: store }).ctx
       )
     ).rejects.toThrow('already somebody');
+  });
+});
+
+/** A space that sells plans: payments come with Standard, and its key is kept sealed. */
+const SOLD: TenantsContract = {
+  ...CONTRACT,
+  brand: { ...CONTRACT.brand, payLink: { type: 'url', label: 'Payment link', feature: 'payments' } },
+  plans: {
+    free: { label: 'Free', features: [], default: true },
+    standard: { label: 'Standard', features: ['payments'] }
+  },
+  secrets: {
+    stripeKey: { label: 'Stripe secret key', feature: 'payments' },
+    paypalSecret: { label: 'PayPal secret', feature: 'payments' }
+  }
+};
+
+describe('tenant.setPlan', () => {
+  it('puts a tenant on a plan by its slug, for a role across the space — empty is the default', async () => {
+    const { store, calls } = fakeStore(SOLD);
+    const ctx = context({ user: user(['tenantManage']), tenants: store }).ctx;
+
+    expect(await task('setPlan').run({ slug: 'acme', plan: 'standard' }, ctx)).toMatchObject({
+      tenant: { plan: 'standard', features: ['payments'] }
+    });
+    expect(await task('setPlan').run({ slug: 'acme', plan: '' }, ctx)).toMatchObject({
+      tenant: { plan: 'free', features: [] }
+    });
+    expect(calls.plans).toEqual([
+      { slug: 'acme', plan: 'standard' },
+      { slug: 'acme', plan: null }
+    ]);
+  });
+
+  // What a business may have is never its own to give itself: not on its page, not without managing tenants.
+  it('refuses a tenant’s own page, whoever does not manage tenants, a plan not sold, and a space that sells none', async () => {
+    const { store } = fakeStore(SOLD);
+    await expect(
+      task('setPlan').run(
+        { slug: 'acme', plan: 'standard' },
+        context({ ...ON_ACME, user: user(['tenantManage']), tenants: store }).ctx
+      )
+    ).rejects.toThrow('does not choose its own plan');
+    await expect(
+      task('setPlan').run(
+        { slug: 'acme', plan: 'standard' },
+        context({ user: user(['tenantBrand']), tenants: store }).ctx
+      )
+    ).rejects.toThrow('Missing permissions: tenantManage');
+    await expect(
+      task('setPlan').run({ slug: 'acme', plan: 'gold' }, context({ user: user(['tenantManage']), tenants: store }).ctx)
+    ).rejects.toThrow('"gold" is not a plan of the space\'s: it sells free, standard');
+    await expect(
+      task('setPlan').run({ slug: 'acme', plan: 'standard' }, context({ user: user(['tenantManage']) }).ctx)
+    ).rejects.toThrow('sells its tenants no plans');
+  });
+});
+
+describe('a tenant on a plan', () => {
+  it('reads a field its plan does not include as the default, and refuses to save it', async () => {
+    const free = fakeStore(SOLD, { held: record({ brand: { payLink: 'https://buy.stripe.com/x' } }) }).store;
+    const read = await task('get').run({}, context({ ...ON_ACME, tenants: free }).ctx);
+    expect((read as { tenant: { brand: Record<string, string> } }).tenant.brand).not.toHaveProperty('payLink');
+
+    await expect(
+      task('setBrand').run(
+        { brand: { payLink: 'https://buy.stripe.com/y' } },
+        context({ ...ON_ACME, user: user(['tenantBrand']), tenants: free }).ctx
+      )
+    ).rejects.toThrow('Payment link comes with the Standard plan.');
+
+    const paying = fakeStore(SOLD, { held: record({ plan: 'standard' }) });
+    await task('setBrand').run(
+      { brand: { payLink: 'https://buy.stripe.com/y' } },
+      context({ ...ON_ACME, user: user(['tenantBrand']), tenants: paying.store }).ctx
+    );
+    expect(paying.calls.branded).toEqual([
+      { tenantId: '1', change: { payLink: 'https://buy.stripe.com/y' }, personal: ['phone'] }
+    ]);
+  });
+});
+
+describe('tenant.setSecrets', () => {
+  it('seals the secrets its plan includes, says which it keeps, and never logs a value', async () => {
+    const { store, calls } = fakeStore(SOLD, { held: record({ plan: 'standard' }) });
+    const { ctx, logs } = context({ ...ON_ACME, user: user(['tenantManage']), tenants: store });
+
+    expect(await task('setSecrets').run({ secrets: { stripeKey: ' sk_live_123 ' } }, ctx)).toEqual({
+      secrets: { stripeKey: true, paypalSecret: false }
+    });
+    expect(await task('setSecrets').run({ secrets: '{"stripeKey": null}' }, ctx)).toEqual({
+      secrets: { stripeKey: false, paypalSecret: false }
+    });
+    expect(calls.sealed).toEqual([
+      { tenantId: '1', change: { stripeKey: 'sk_live_123' } },
+      { tenantId: '1', change: { stripeKey: null } }
+    ]);
+    expect(logs.join(' ')).not.toContain('sk_live_123');
+  });
+
+  it('refuses a secret not declared, one its plan holds back, nobody managing it, and a space’s own page', async () => {
+    const free = fakeStore(SOLD).store;
+    await expect(
+      task('setSecrets').run(
+        { secrets: { stripeKey: 'sk' } },
+        context({ ...ON_ACME, user: user(['tenantManage']), tenants: free }).ctx
+      )
+    ).rejects.toThrow("Stripe secret key is not in this business's plan.");
+    const paying = fakeStore(SOLD, { held: record({ plan: 'standard' }) }).store;
+    await expect(
+      task('setSecrets').run(
+        { secrets: { apiKey: 'x' } },
+        context({ ...ON_ACME, user: user(['tenantManage']), tenants: paying }).ctx
+      )
+    ).rejects.toThrow('"apiKey" is not a secret this site keeps');
+    await expect(
+      task('setSecrets').run(
+        { secrets: { stripeKey: 'sk' } },
+        context({ ...ON_ACME, user: user(['tenantBrand']), tenants: paying }).ctx
+      )
+    ).rejects.toThrow('Missing permissions: tenantManage');
+    await expect(
+      task('setSecrets').run(
+        { secrets: { stripeKey: 'sk' } },
+        context({ user: user(['tenantManage']), tenants: paying }).ctx
+      )
+    ).rejects.toThrow('acts on the tenant whose page asked');
+  });
+
+  it('shows whoever manages a tenant which secrets it keeps, and a visitor nothing of them', async () => {
+    const kept = fakeStore(SOLD, { held: record({ plan: 'standard', secrets: ['stripeKey'] }) }).store;
+    const managed = await task('get').run({}, context({ ...ON_ACME, user: user(['tenantManage']), tenants: kept }).ctx);
+    const visited = await task('get').run({}, context({ ...ON_ACME, tenants: kept }).ctx);
+
+    expect(managed).toMatchObject({ tenant: { secrets: { stripeKey: true, paypalSecret: false } } });
+    expect((visited as { tenant: Record<string, unknown> }).tenant).not.toHaveProperty('secrets');
   });
 });

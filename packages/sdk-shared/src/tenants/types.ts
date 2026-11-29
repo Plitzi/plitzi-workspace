@@ -14,6 +14,10 @@ export type ResolvedTenant = {
   name: string;
   version: string;
   brand: TenantBrand;
+  /** The plan it is on (`settings.tenants.plans`), none on a space that sells none. */
+  plan?: string;
+  /** What its plan includes: what a page shows (`{{ 'payments' in tenant.features }}`) and a brand field needs. */
+  features: string[];
 };
 
 /**
@@ -44,5 +48,9 @@ export type TenantView = {
   name: string;
   status: TenantStatus;
   brand: TenantBrand;
+  plan?: string;
+  features: string[];
+  /** For whoever manages it: which of its secrets are kept — never what they are. */
+  secrets?: Record<string, boolean>;
   domains?: TenantDomainView[];
 };

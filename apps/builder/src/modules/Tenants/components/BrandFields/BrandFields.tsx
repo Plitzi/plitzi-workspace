@@ -9,7 +9,7 @@ import Notice from '@pmodules/App/components/Notice';
 
 import useSaveTenantsContract from '../../hooks/useSaveTenantsContract';
 
-import type { TenantBrandField, TenantsContract } from '@plitzi/sdk-shared/tenants';
+import type { TenantBrandField, TenantChoiceOption, TenantsContract } from '@plitzi/sdk-shared/tenants';
 import type { ChangeEvent } from 'react';
 
 export type BrandFieldsProps = {
@@ -31,7 +31,8 @@ const FIELD_TYPES: { value: FieldType; label: string }[] = [
   { value: 'font', label: 'Typeface' },
   { value: 'phone', label: 'Phone' },
   { value: 'email', label: 'Email' },
-  { value: 'url', label: 'Address (https)' }
+  { value: 'url', label: 'Address (https)' },
+  { value: 'choice', label: 'Choice of options' }
 ];
 
 const ICONS: Record<FieldType, string> = {
@@ -41,8 +42,34 @@ const ICONS: Record<FieldType, string> = {
   font: 'fa-solid fa-text-height',
   phone: 'fa-solid fa-phone',
   email: 'fa-solid fa-envelope',
-  url: 'fa-solid fa-link'
+  url: 'fa-solid fa-link',
+  choice: 'fa-solid fa-list-check'
 };
+
+/**
+ * A choice's options as one line a person edits — `square: Square = 0px, round: Rounded = 12px` — the value, what the
+ * editor calls it and, after `=`, the CSS its token takes.
+ */
+const optionsText = (options: readonly TenantChoiceOption[]): string =>
+  options
+    .map(option => `${option.value}: ${option.label}${option.css === undefined ? '' : ` = ${option.css}`}`)
+    .join(', ');
+
+const optionsOf = (text: string): TenantChoiceOption[] =>
+  text
+    .split(',')
+    .map(entry => entry.trim())
+    .filter(Boolean)
+    .map(entry => {
+      const at = entry.indexOf('=');
+      const named = at === -1 ? entry : entry.slice(0, at);
+      const css = at === -1 ? '' : entry.slice(at + 1).trim();
+      const colon = named.indexOf(':');
+      const value = (colon === -1 ? named : named.slice(0, colon)).trim();
+      const label = colon === -1 ? '' : named.slice(colon + 1).trim();
+
+      return { value, label: label || value, ...(css ? { css } : {}) };
+    });
 
 /** A new field of a type, with what that type needs to be valid. */
 const fieldOf = (type: FieldType, label: string): TenantBrandField => {
@@ -51,6 +78,16 @@ const fieldOf = (type: FieldType, label: string): TenantBrandField => {
       return { type, label, default: '#1d4ed8' };
     case 'font':
       return { type, label, options: ['Inter'], default: 'Inter' };
+    case 'choice':
+      return {
+        type,
+        label,
+        options: [
+          { value: 'one', label: 'One' },
+          { value: 'two', label: 'Two' }
+        ],
+        default: 'one'
+      };
     case 'image':
     case 'text':
     case 'phone':
@@ -95,6 +132,16 @@ const BrandFields = ({ contract, filter = '', adding = false, onAddingEnd }: Bra
           .map(option => option.trim())
           .filter(Boolean)
       }),
+    [changeField]
+  );
+
+  const handleChoices = useCallback(
+    (key: string) => (value: string) => changeField(key, { options: optionsOf(value) }),
+    [changeField]
+  );
+
+  const handleFeature = useCallback(
+    (key: string) => (value: string) => changeField(key, { feature: value === '' ? undefined : value }),
     [changeField]
   );
 
@@ -150,6 +197,8 @@ const BrandFields = ({ contract, filter = '', adding = false, onAddingEnd }: Bra
     }
   }, []);
 
+  // The features some plan sells: what a field may be held back to.
+  const features = [...new Set(Object.values(contract.plans ?? {}).flatMap(plan => plan.features))];
   const needle = filter.toLowerCase();
   const fields = Object.entries(contract.brand).filter(
     ([key, field]) => key.toLowerCase().includes(needle) || field.label.toLowerCase().includes(needle)
@@ -230,7 +279,7 @@ const BrandFields = ({ contract, filter = '', adding = false, onAddingEnd }: Bra
             onChange={handleText(key, 'default')}
             label="Default"
           />
-          {field.type === 'color' && (
+          {(field.type === 'color' || field.type === 'image' || field.type === 'choice') && (
             <Input
               size="sm"
               name={`${key}-token`}
@@ -248,6 +297,32 @@ const BrandFields = ({ contract, filter = '', adding = false, onAddingEnd }: Bra
               onChange={handleOptions(key)}
               label="Typefaces offered, separated by commas"
             />
+          )}
+          {field.type === 'choice' && (
+            <Input
+              size="sm"
+              name={`${key}-choices`}
+              value={optionsText(field.options)}
+              onChange={handleChoices(key)}
+              label="Options — value: Label = CSS, separated by commas"
+              placeholder="square: Square = 0px, round: Rounded = 12px"
+            />
+          )}
+          {features.length > 0 && (
+            <Select
+              size="sm"
+              name={`${key}-feature`}
+              value={field.feature ?? ''}
+              onChange={handleFeature(key)}
+              label="Comes with the plans that include"
+            >
+              <option value="">Every plan</option>
+              {features.map(feature => (
+                <option key={feature} value={feature}>
+                  {feature}
+                </option>
+              ))}
+            </Select>
           )}
           {(field.type === 'text' || field.type === 'image') && (
             <Select

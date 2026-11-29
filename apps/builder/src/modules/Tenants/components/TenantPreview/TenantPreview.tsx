@@ -2,7 +2,7 @@ import { use, useMemo } from 'react';
 
 import { NetworkContext } from '@plitzi/sdk-shared/network/react';
 import { useBuilderStore } from '@plitzi/sdk-shared/store';
-import { brandOf, checkTenantsContract, tenantCss } from '@plitzi/sdk-shared/tenants';
+import { brandOf, checkTenantsContract, tenantCss, tenantFeaturesOf, tenantPlanOf } from '@plitzi/sdk-shared/tenants';
 
 import type { ServerTenant } from '@plitzi/sdk-shared';
 import type { ReactNode } from 'react';
@@ -22,7 +22,18 @@ const useTenantPreview = (): ServerTenant | undefined => {
       return undefined;
     }
 
-    return { id: tenant.id, slug: tenant.slug, name: tenant.name, brand: brandOf(checked.contract, tenant.brand) };
+    // Tried on its own plan: a field its plan holds back reads its default, as its pages do.
+    const features = tenantFeaturesOf(checked.contract, tenant.plan);
+    const plan = tenantPlanOf(checked.contract, tenant.plan);
+
+    return {
+      id: tenant.id,
+      slug: tenant.slug,
+      name: tenant.name,
+      brand: brandOf(checked.contract, tenant.brand, features),
+      ...(plan === undefined ? {} : { plan }),
+      features
+    };
   }, [declared, tenant]);
 };
 

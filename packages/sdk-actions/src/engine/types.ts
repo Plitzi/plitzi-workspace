@@ -108,6 +108,10 @@ export type ActionTenantRecord = {
   name: string;
   status: TenantStatus;
   brand: Readonly<Record<string, unknown>>;
+  /** The plan it was given (`settings.tenants.plans`); none, the contract's default. */
+  plan: string | null;
+  /** Which of its secrets it keeps — their names, never their values. */
+  secrets: readonly string[];
   domains: TenantDomainView[];
 };
 
@@ -149,6 +153,16 @@ export type ActionTenantStore = {
   ) => Promise<ActionTenantRecord>;
   /** A tenant, named by its slug, in another status: taken, rejected, suspended or served again. Nothing when it is gone. */
   setStatus: (scope: TenantScope, slug: string, status: TenantStatus) => Promise<ActionTenantRecord | undefined>;
+  /** A tenant, named by its slug, on another plan — `null`, the default. Nothing when it is gone. */
+  setPlan: (scope: TenantScope, slug: string, plan: string | null) => Promise<ActionTenantRecord | undefined>;
+  /** Seals the secrets given — `null` drops one — and keeps the rest as they are. */
+  setSecrets: (
+    scope: TenantScope,
+    tenantId: string,
+    change: Readonly<Record<string, string | null>>
+  ) => Promise<ActionTenantRecord>;
+  /** A tenant's secrets, opened: what a step that names the tenant as its credential reads, and nothing else does. */
+  secrets: (scope: TenantScope, tenantId: string) => Promise<Record<string, string>>;
   /** A role in the tenant waiting for the address, claimed by the first verified account with it. */
   invite: (scope: TenantScope, tenantId: string, email: string, role: string) => Promise<void>;
   /** A domain for the tenant and the records that prove and route it — or `'taken'` when it is anybody else's. */
@@ -174,6 +188,9 @@ export type ActionTenants = {
     personal: readonly string[]
   ) => Promise<ActionTenantRecord>;
   setStatus: (slug: string, status: TenantStatus) => Promise<ActionTenantRecord | undefined>;
+  setPlan: (slug: string, plan: string | null) => Promise<ActionTenantRecord | undefined>;
+  setSecrets: (tenantId: string, change: Readonly<Record<string, string | null>>) => Promise<ActionTenantRecord>;
+  secrets: (tenantId: string) => Promise<Record<string, string>>;
   invite: (tenantId: string, email: string, role: string) => Promise<void>;
   addDomain: (tenantId: string, domain: string) => Promise<TenantDomainView | 'taken'>;
 };

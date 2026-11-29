@@ -30,7 +30,10 @@ const TenantPicker = () => {
         const { tenant: _previous, ...rest }: UrlTest = current ?? { routeParams: {}, queryParams: {}, hostname: '' };
 
         return picked
-          ? { ...rest, tenant: { id: picked.id, slug: picked.slug, name: picked.name, brand: picked.brand } }
+          ? {
+              ...rest,
+              tenant: { id: picked.id, slug: picked.slug, name: picked.name, brand: picked.brand, plan: picked.plan }
+            }
           : rest;
       });
     },

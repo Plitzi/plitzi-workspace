@@ -1,7 +1,12 @@
 import { describe, expect, it, vi } from 'vitest';
 
 import { DEFAULT_LIMITS } from './limits';
-import { createRunFetch } from './taskContext';
+import { createRedactor } from './scope';
+import { createRunFetch, taskContextFor } from './taskContext';
+
+import type { TaskContextDeps } from './taskContext';
+import type { ActionTenantStore } from '../types';
+import type { TenantsContract } from '@plitzi/sdk-shared/tenants';
 
 /** A backend answering `bytes` bytes, in chunks of 64 KB, with no `Content-Length`: counted as it streams. */
 const answering =
@@ -55,5 +60,75 @@ describe('what one run’s answers may carry back together', () => {
     // …and the second has all of its own.
     await expect((await second('https://a.example/')).arrayBuffer()).resolves.toBeDefined();
     await expect((await second('https://b.example/')).arrayBuffer()).resolves.toBeDefined();
+  });
+});
+
+describe('the tenant as a step’s credential', () => {
+  const contract: TenantsContract = {
+    brand: { name: { type: 'text', label: 'Name' } },
+    plans: {
+      free: { label: 'Free', features: [], default: true },
+      standard: { label: 'Standard', features: ['payments'] }
+    },
+    secrets: { stripeKey: { label: 'Stripe secret key', feature: 'payments' }, note: { label: 'Note' } }
+  };
+  const store = (plan: string | null): ActionTenantStore =>
+    ({
+      contract: () => Promise.resolve(contract),
+      get: () =>
+        Promise.resolve({
+          id: 't1',
+          slug: 'acme',
+          name: 'Acme',
+          status: 'active',
+          brand: {},
+          plan,
+          secrets: [],
+          domains: []
+        }),
+      secrets: () => Promise.resolve({ stripeKey: 'sk_test_acme', note: 'plain', gone: 'undeclared' })
+    }) as unknown as ActionTenantStore; // The three reads the tenant's credential makes; nothing else is called.
+  const contextOf = (tenants: ActionTenantStore, tenant?: { id: string; slug: string }) => {
+    const redactor = createRedactor();
+    const make = taskContextFor(
+      {
+        lookups: {
+          getAction: () => Promise.resolve(undefined),
+          tenants,
+          getCredential: () => Promise.resolve({ token: 'space' })
+        }
+      },
+      { redactor, later: { queue: () => undefined, lookups: {}, maxAttempts: 1 } } as unknown as TaskContextDeps, // A credential registers with the redactor alone; the queue is bound, never used.
+      {
+        runId: 'r',
+        spaceId: 3,
+        environment: 'production',
+        trigger: 'call',
+        callerId: 'c',
+        ...(tenant ? { tenant } : {})
+      },
+      new AbortController().signal,
+      fetch
+    );
+
+    return { ctx: make({}), redactor };
+  };
+
+  it('reaches the secrets of the request’s tenant its plan includes, and redacts them', async () => {
+    const { ctx, redactor } = contextOf(store('standard'), { id: 't1', slug: 'acme' });
+
+    expect(await ctx.credential('tenant')).toEqual({ stripeKey: 'sk_test_acme', note: 'plain' });
+    expect(redactor.redact('key sk_test_acme')).not.toContain('sk_test_acme');
+  });
+
+  // Saved while on Standard, held back on Free: a business that moved down does not keep charging with its key.
+  it('holds back a secret its plan does not include, and reaches nothing outside a tenant’s request', async () => {
+    expect(await contextOf(store(null), { id: 't1', slug: 'acme' }).ctx.credential('tenant')).toEqual({
+      note: 'plain'
+    });
+    expect(await contextOf(store('standard')).ctx.credential('tenant')).toBeUndefined();
+    expect(await contextOf(store('standard'), { id: 't1', slug: 'acme' }).ctx.credential('cms')).toEqual({
+      token: 'space'
+    });
   });
 });

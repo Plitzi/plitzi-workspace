@@ -19,7 +19,7 @@ import {
   withholdPages
 } from '@plitzi/sdk-shared/schema';
 import { fontsToHead, fontUrlResolver } from '@plitzi/sdk-shared/style';
-import { brandOf, tenantCss, tenantIdentity } from '@plitzi/sdk-shared/tenants';
+import { brandOf, tenantCss, tenantFeaturesOf, tenantIdentity, tenantPlanOf } from '@plitzi/sdk-shared/tenants';
 import { themeFromCookies } from '@plitzi/sdk-shared/theme/cookie';
 
 import { csrfHintFor } from './csrfHint';
@@ -187,11 +187,15 @@ export const prepareRender = async (
   // which only the document holds — every field, the tenant's value or its default.
   const deployedTenant = req.ctx.spaceDeployment?.tenant;
   const tenantContract = schema?.settings.tenants;
+  const tenantPlan = tenantContract ? tenantPlanOf(tenantContract, deployedTenant?.plan) : undefined;
+  const tenantFeatures = tenantContract ? tenantFeaturesOf(tenantContract, deployedTenant?.plan) : [];
   const serverTenant: ServerTenant | undefined = deployedTenant && {
     id: deployedTenant.id,
     slug: deployedTenant.slug,
     name: deployedTenant.name,
-    brand: tenantContract ? brandOf(tenantContract, deployedTenant.brand) : {}
+    brand: tenantContract ? brandOf(tenantContract, deployedTenant.brand, tenantFeatures) : {},
+    ...(tenantPlan === undefined ? {} : { plan: tenantPlan }),
+    features: tenantFeatures
   };
   const tenantBase = deployedTenant?.basePath ?? '';
   // What the page asks this host for goes under the tenant's path, so the request names the tenant as the page did.

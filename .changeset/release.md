@@ -126,3 +126,24 @@ page went through a renewal it never needed. They answer `403` now, naming the s
 session.
 
 Upgrading: a page that tells these refusals apart reads `403` with that `code` for them now.
+
+## A space sells its businesses plans, offers them choices, and keeps their keys
+
+A space serving many businesses (`settings.tenants`) gains three things, each general to any product on Plitzi:
+
+- **`plans`**: what it sells its tenants — `{ free: { label: 'Free', features: [], default: true }, standard: { label:
+  'Standard', features: ['payments'] } }`. A brand field or a secret marked `feature: 'payments'` reads its default, and
+  is refused when saved, on a plan without it; pages read `{{ tenant.plan }}` and `{{ tenant.features }}`. The space's
+  people move a tenant with `tenant.setPlan { slug, plan }`, or from the builder's Businesses.
+- **`choice` brand fields**: two or more `options: [{ value, label, css? }]` — with a `token`, the chosen option's `css`
+  is the token's value (corners, density, how a background is drawn). An `image` field may drive a token too, as a CSS
+  `url()`.
+- **`secrets`**: a tenant's own keys (its payment account's), sealed, never answered back, saved with
+  `tenant.setSecrets` and read only by a step that names the tenant as its credential — `http.request { credential:
+  'tenant' }`, `{{ credential.stripeKey }}` — those its plan includes.
+
+The builder edits all three in Settings → Tenants and Variables → Business, shows each business's plan, and previews a
+business on its own plan.
+
+Upgrading: a deployment's tenant store (`ActionTenantStore`) implements `setPlan`, `setSecrets` and `secrets`, and
+keeps a tenant's `plan` and `secrets` (`ActionTenantRecord`); a `TenantRecord` its directory answers may carry `plan`.

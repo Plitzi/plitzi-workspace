@@ -11,6 +11,8 @@ const SpaceTenantsQuery = /* GraphQL */ `
         name
         status
         brand
+        plan
+        features
         addresses
         domains {
           domain

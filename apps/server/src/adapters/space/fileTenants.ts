@@ -29,6 +29,10 @@ type StoredTenant = {
   name: string;
   status: TenantStatus;
   brand: Record<string, unknown>;
+  /** The plan the space's people put it on; none, the contract's default. */
+  plan?: string | null;
+  /** Its secrets, sealed when the store seals: read only by a step whose credential is the tenant. */
+  secrets?: Record<string, string>;
   version: number;
   domains: { domain: string; verified: boolean }[];
   members: { accountId: string; role: string }[];
@@ -139,6 +143,8 @@ export const createFileTenants = ({ file, contract, tenancy, sealing, log }: Fil
     name: tenant.name,
     status: tenant.status,
     brand: opened(tenant.brand),
+    plan: tenant.plan ?? null,
+    secrets: Object.keys(tenant.secrets ?? {}),
     // Proven by whoever runs the deployment, who points the domain at it and marks it `verified` here: a domain the
     // deployment already answers on — its own — is not a tenant's to claim by naming it.
     domains: tenant.domains.map((domain): TenantDomainView => ({ domain: domain.domain, verified: domain.verified }))
@@ -166,6 +172,7 @@ export const createFileTenants = ({ file, contract, tenancy, sealing, log }: Fil
               name: tenant.name,
               status: tenant.status,
               brand: tenant.brand,
+              ...(tenant.plan ? { plan: tenant.plan } : {}),
               version: String(tenant.version)
             } satisfies TenantRecord)
           : undefined
@@ -240,6 +247,50 @@ export const createFileTenants = ({ file, contract, tenancy, sealing, log }: Fil
           return recordOf(tenant);
         })
       ),
+    setPlan: (scope, slug, plan) =>
+      Promise.resolve(
+        write(stored => {
+          const tenant = tenantsIn(stored, scope).find(entry => entry.slug === slug);
+          if (!tenant) {
+            return undefined;
+          }
+
+          tenant.plan = plan;
+          tenant.version += 1;
+
+          return recordOf(tenant);
+        })
+      ),
+    setSecrets: (scope, tenantId, change) =>
+      Promise.resolve(
+        write(stored => {
+          const tenant = tenantIn(stored, scope, tenantId);
+          const secrets = { ...tenant.secrets };
+          for (const [key, value] of Object.entries(change)) {
+            if (value === null) {
+              Reflect.deleteProperty(secrets, key);
+            } else {
+              secrets[key] = sealed(value);
+            }
+          }
+
+          tenant.secrets = secrets;
+
+          return recordOf(tenant);
+        })
+      ),
+    secrets: (scope, tenantId) => {
+      const tenant = tenantsOf(scope).find(entry => entry.id === tenantId);
+
+      return Promise.resolve(
+        Object.fromEntries(
+          Object.entries(tenant?.secrets ?? {}).map(([key, value]) => [
+            key,
+            sealing && isSealed(value) ? sealing.open(value) : value
+          ])
+        )
+      );
+    },
     setStatus: (scope, slug, status) =>
       Promise.resolve(
         write(stored => {

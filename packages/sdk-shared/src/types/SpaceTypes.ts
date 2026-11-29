@@ -107,6 +107,10 @@ export type SpaceTenant = {
   status: TenantStatus;
   /** The values it set; the fields it did not read their defaults. */
   brand: Record<string, unknown>;
+  /** The plan it was given (`settings.tenants.plans`); none, the default. */
+  plan: string | null;
+  /** What its plan includes. */
+  features: string[];
   addresses: string[];
   domains: { domain: string; verified: boolean; records: { type: string; name: string; value: string }[] }[];
 };

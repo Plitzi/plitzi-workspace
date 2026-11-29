@@ -1,4 +1,4 @@
-import { textLengthOf } from './contract';
+import { featureIncluded, textLengthOf } from './contract';
 import { AA_TEXT, colorScale, parseColor, readableOn, SCALE_STEPS, toHex } from '../color';
 import { styleVariablesToCss } from '../style/variablesCss';
 import { StyleVariableCategory } from '../types/StyleTypes';
@@ -62,6 +62,10 @@ const valueProblem = (key: string, field: TenantBrandField, value: string): stri
       return EMAIL.test(value) ? undefined : `${label}: ${JSON.stringify(value)} is not an email address.`;
     case 'url':
       return isAddress(value) ? undefined : `${label}: ${JSON.stringify(value)} is not an https:// address.`;
+    case 'choice':
+      return field.options.some(option => option.value === value)
+        ? undefined
+        : `${label}: ${JSON.stringify(value)} is not offered; pick one of ${field.options.map(option => option.label).join(', ')}.`;
     default: {
       const unknown: never = field;
 
@@ -70,13 +74,22 @@ const valueProblem = (key: string, field: TenantBrandField, value: string): stri
   }
 };
 
+/** The plans that include a feature, by their labels — what a refusal names as the way to it. */
+const plansWith = (contract: TenantsContract, feature: string): string =>
+  Object.values(contract.plans ?? {})
+    .filter(plan => plan.features.includes(feature))
+    .map(plan => plan.label)
+    .join(' or ');
+
 /**
  * A change to a tenant's brand, checked against the contract: each value for its field, or `null` to go back to the
- * field's default. Refused whole when any value is wrong, with every problem named — never half saved.
+ * field's default. Refused whole when any value is wrong, with every problem named — never half saved. A field its plan
+ * does not include (`features`) is refused with the plans that do.
  */
 export const checkTenantBrand = (
   contract: TenantsContract,
-  change: unknown
+  change: unknown,
+  features: readonly string[] = []
 ): { ok: true; values: Record<string, string | null> } | { ok: false; problems: string[] } => {
   if (typeof change !== 'object' || change === null || Array.isArray(change)) {
     return { ok: false, problems: [`A brand change is fields and their values; this is ${JSON.stringify(change)}.`] };
@@ -88,6 +101,11 @@ export const checkTenantBrand = (
     const field = contract.brand[key];
     if (!Object.hasOwn(contract.brand, key)) {
       problems.push(`"${key}" is not something this site lets a business brand.`);
+      continue;
+    }
+
+    if (field.feature !== undefined && !featureIncluded(field, features)) {
+      problems.push(`${field.label} comes with the ${plansWith(contract, field.feature)} plan.`);
       continue;
     }
 
@@ -115,14 +133,23 @@ export const checkTenantBrand = (
 
 /**
  * A tenant's brand as its pages read it: for every field the contract declares, the tenant's value when it still
- * passes the field — a contract tightened since it was saved does not let an old value through — else the default.
- * Fields the contract no longer declares are left behind; a field with neither a value nor a default is absent.
+ * passes the field — a contract tightened since it was saved does not let an old value through — and its plan includes
+ * the field (`features`), else the default. Fields the contract no longer declares are left behind; a field with
+ * neither a value nor a default is absent.
  */
-export const brandOf = (contract: TenantsContract, stored: Readonly<Record<string, unknown>>): TenantBrand => {
+export const brandOf = (
+  contract: TenantsContract,
+  stored: Readonly<Record<string, unknown>>,
+  features: readonly string[] = []
+): TenantBrand => {
   const brand: TenantBrand = {};
   for (const [key, field] of Object.entries(contract.brand)) {
     const value = stored[key];
-    if (typeof value === 'string' && valueProblem(key, field, value) === undefined) {
+    if (
+      typeof value === 'string' &&
+      featureIncluded(field, features) &&
+      valueProblem(key, field, value) === undefined
+    ) {
       brand[key] = value;
     } else if (field.default !== undefined) {
       brand[key] = field.default;
@@ -140,10 +167,15 @@ export const personalFieldsOf = (contract: TenantsContract): string[] =>
 
 const quoteFamily = (family: string): string => `"${family.replaceAll('"', '')}"`;
 
+/** A picture's address as a CSS `url()`: its quotes and line breaks escaped, so it never leaves the string it is in. */
+const cssUrl = (address: string): string =>
+  `url("${address.replace(/["\\\n\r]/g, char => `\\${char.charCodeAt(0).toString(16)} `)}")`;
+
 /**
  * The tokens a brand drives, as the space's own tokens are written (`styleVariablesToCss`): a colour field's token
  * and, with `scale`, its tints and shades (`--primary-50` … `--primary-950`) and the text that reads on it
- * (`--primary-foreground`); a font field's token as a `font-family`. One value for light and dark.
+ * (`--primary-foreground`); a font field's token as a `font-family`; an image's as a `url()`; a choice's as its option's
+ * `css`. One value for light and dark.
  */
 export const tenantTokens = (contract: TenantsContract, brand: TenantBrand): Partial<StyleVariables> => {
   const colors: Record<string, string> = {};
@@ -170,8 +202,15 @@ export const tenantTokens = (contract: TenantsContract, brand: TenantBrand): Par
 
         colors[`${field.token}-foreground`] = toHex(readableOn(color).color);
       }
-    } else {
+    } else if (field.type === 'font') {
       custom[field.token] = `${quoteFamily(value)}, ${field.fallback ?? 'sans-serif'}`;
+    } else if (field.type === 'image') {
+      custom[field.token] = cssUrl(value);
+    } else {
+      const css = field.options.find(option => option.value === value)?.css;
+      if (css !== undefined) {
+        custom[field.token] = css;
+      }
     }
   }
 

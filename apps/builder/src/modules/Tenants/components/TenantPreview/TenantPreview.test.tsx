@@ -64,7 +64,8 @@ describe('TenantPreview — the canvas tried as one business', () => {
       id: 't1',
       slug: 'lola',
       name: 'Lola Nails',
-      brand: { name: 'Your salon', primary: '#be185d' }
+      brand: { name: 'Your salon', primary: '#be185d' },
+      features: []
     });
     expect(container.querySelector('style[data-plitzi-tenant]')?.textContent).toContain('--primary: #be185d');
   });

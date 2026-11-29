@@ -13,7 +13,9 @@ export interface TenantRecord {
   /** Only an `active` one is served: any other answers the space's 404 at every address it has. */
   status: TenantStatus;
   brand: Record<string, unknown>;
-  /** Changes whenever the tenant does — its name, its brand, its status. */
+  /** The plan it was given; none, the contract's default. */
+  plan?: string | null;
+  /** Changes whenever the tenant does — its name, its brand, its status, its plan. */
   version: string;
 }
 
@@ -140,6 +142,7 @@ export const createTenantStep = ({
     name: record.name,
     version: record.version,
     brand: directory.open ? await directory.open(spaceId, record.brand) : record.brand,
+    ...(record.plan ? { plan: record.plan } : {}),
     addressedBy,
     ...(basePath === undefined ? {} : { basePath })
   });

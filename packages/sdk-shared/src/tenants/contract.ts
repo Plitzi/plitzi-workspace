@@ -15,13 +15,21 @@ type FieldBase = {
    * not; its owner's private one is.
    */
   pii?: boolean;
+  /**
+   * The feature of `plans` that lets a tenant set it: on a plan without it, the field is its default and cannot be
+   * saved — a business that moves down keeps what it wrote, unread, until it moves up again.
+   */
+  feature?: string;
 };
 
 /** A colour: drives a token, and with `scale` its tints and shades and the text that reads on it. */
 export type TenantColorField = FieldBase & { type: 'color'; default: string; token?: string; scale?: boolean };
 
-/** A picture of the tenant's: a file of the space (`/assets/logo.svg`) or an `https://` address. */
-export type TenantImageField = FieldBase & { type: 'image'; default?: string; head?: 'icon' | 'image' };
+/**
+ * A picture of the tenant's: a file of the space (`/assets/logo.svg`) or an `https://` address. With `token`, a CSS
+ * `url()` the space's style reads — a page's background, a pattern.
+ */
+export type TenantImageField = FieldBase & { type: 'image'; default?: string; head?: 'icon' | 'image'; token?: string };
 
 export type TenantTextField = FieldBase & { type: 'text'; default?: string; maxLength?: number; head?: 'title' };
 
@@ -37,8 +45,37 @@ export type TenantFontField = FieldBase & {
 
 export type TenantContactField = FieldBase & { type: 'phone' | 'email' | 'url'; default?: string };
 
+/** One of a choice field's options: its value, what the editor calls it, and the CSS value its token takes. */
+export type TenantChoiceOption = { value: string; label: string; css?: string };
+
+/**
+ * One of a few options the space offers — the corners' roundness, how a page's background is drawn, how much a page
+ * breathes. With `token`, the chosen option's `css` is the token's value, so the space's style follows the tenant's
+ * choice; without one, a page reads the value (`{{ tenant.brand.layout }}`).
+ */
+export type TenantChoiceField = FieldBase & {
+  type: 'choice';
+  options: TenantChoiceOption[];
+  default: string;
+  token?: string;
+};
+
 export type TenantBrandField =
-  TenantColorField | TenantImageField | TenantTextField | TenantFontField | TenantContactField;
+  TenantColorField | TenantImageField | TenantTextField | TenantFontField | TenantContactField | TenantChoiceField;
+
+/**
+ * A plan the space sells its tenants: what it is called and the features it includes — names the space gives what a
+ * plan unlocks (`payments`, `customDomain`), read by its brand fields (`feature`), its secrets and its pages
+ * (`{{ tenant.features }}`). One is the `default`, the plan a tenant is on until it is given another.
+ */
+export type TenantPlan = { label: string; features: string[]; default?: boolean };
+
+/**
+ * A secret a tenant keeps for the space's actions — the key of its own payment account — sealed under the space's data
+ * key, never shown again once saved nor sent to a page, and read only by an action's step that names the tenant as its
+ * credential (`credential: 'tenant'`, `{{ credential.<key> }}`).
+ */
+export type TenantSecret = { label: string; description?: string; feature?: string };
 
 /**
  * What a space serving many businesses declares about them (`settings.tenants`): what each may brand, and the roles
@@ -49,6 +86,10 @@ export type TenantBrandField =
  */
 export type TenantsContract = {
   brand: Record<string, TenantBrandField>;
+  /** The plans the space sells its tenants, by key; none, and every tenant has every field. */
+  plans?: Record<string, TenantPlan>;
+  /** What each tenant may keep sealed for the space's actions, by key. */
+  secrets?: Record<string, TenantSecret>;
   roles?: VisitorRoles;
   /**
    * Any signed-in account may create a tenant and become its first `owner` — a business that signs itself up: served at
@@ -68,8 +109,11 @@ export const TENANT_PERMISSIONS = {
   brand: 'tenantBrand'
 } as const;
 
-/** A brand field's key: a name a binding reads, `{{ tenant.brand.primary }}`. */
+/** A brand field's key: a name a binding reads, `{{ tenant.brand.primary }}`. A plan's, a feature's and a secret's too. */
 export const BRAND_KEY = /^[a-z][A-Za-z0-9]{0,39}$/;
+
+/** What a choice's CSS value may be: a length, a keyword, a number — never what could leave the declaration it is in. */
+const CHOICE_CSS = /^[A-Za-z0-9 #%().,+-]{1,80}$/;
 
 /** A CSS custom property's name, without its `--`. */
 export const TOKEN_NAME = /^[a-z][a-z0-9-]{0,62}$/;
@@ -82,7 +126,10 @@ export const textLengthOf = (field: TenantTextField): number => field.maxLength 
 const EXAMPLE =
   "`tenants: { brand: { primary: { type: 'color', label: 'Main colour', default: '#7c3aed', token: 'primary', scale: true } } }`";
 
-const FIELD_TYPES = new Set(['color', 'image', 'text', 'font', 'phone', 'email', 'url']);
+const FIELD_TYPES = new Set(['color', 'image', 'text', 'font', 'phone', 'email', 'url', 'choice']);
+
+/** The types whose value may drive a token: a colour, a typeface, a picture as `url()`, an option's CSS. */
+const TOKEN_TYPES = new Set(['color', 'font', 'image', 'choice']);
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -101,6 +148,49 @@ const fieldProblem = (key: string, field: Record<string, unknown>): string | und
     return `${where} drives the token ${JSON.stringify(field.token)}. A token is a CSS custom property's name without its \`--\`, like "primary".`;
   }
 
+  if (field.token !== undefined && !TOKEN_TYPES.has(field.type)) {
+    return `${where} is a ${field.type} field, which drives no token: a colour, a typeface, an image or a choice does.`;
+  }
+
+  if (field.feature !== undefined && (typeof field.feature !== 'string' || !BRAND_KEY.test(field.feature))) {
+    return `${where} needs the feature ${JSON.stringify(field.feature)}. A feature is a name a plan lists, like "payments".`;
+  }
+
+  if (field.type === 'choice') {
+    const options = field.options;
+    if (!Array.isArray(options) || options.length < 2) {
+      return `${where} offers ${Array.isArray(options) ? String(options.length) : 'no'} options. A choice offers two or more: \`options: [{ value: 'round', label: 'Rounded', css: '12px' }, …]\`.`;
+    }
+
+    const values = new Set<string>();
+    for (const option of options as unknown[]) {
+      if (!isRecord(option) || typeof option.value !== 'string' || !BRAND_KEY.test(option.value)) {
+        return `${where} has the option ${JSON.stringify(option)}. An option's \`value\` is a name — a lowercase letter, then letters or digits.`;
+      }
+
+      if (typeof option.label !== 'string' || option.label.trim() === '') {
+        return `${where}'s option "${option.value}" has no \`label\`: the brand editor names it with one.`;
+      }
+
+      if (values.has(option.value)) {
+        return `${where} offers "${option.value}" twice.`;
+      }
+
+      values.add(option.value);
+      if (option.css !== undefined && (typeof option.css !== 'string' || !CHOICE_CSS.test(option.css))) {
+        return `${where}'s option "${option.value}" sets ${JSON.stringify(option.css)}. Its \`css\` is a value — a length, a colour, a keyword — of 80 characters at most.`;
+      }
+
+      if (field.token !== undefined && option.css === undefined) {
+        return `${where} drives the token "${field.token}", and its option "${option.value}" says no \`css\` for it.`;
+      }
+    }
+
+    if (typeof field.default !== 'string' || !values.has(field.default)) {
+      return `${where} defaults to ${JSON.stringify(field.default)}. A choice starts on one of its options: ${[...values].join(', ')}.`;
+    }
+  }
+
   if (field.type === 'color') {
     const color = typeof field.default === 'string' ? parseColor(field.default) : undefined;
     if (!color || color[3] !== 1) {
@@ -117,6 +207,10 @@ const fieldProblem = (key: string, field: Record<string, unknown>): string | und
     if (field.default !== undefined && !options.includes(field.default)) {
       return `${where} defaults to ${JSON.stringify(field.default)}, which is not one of its \`options\`.`;
     }
+  }
+
+  if (field.type === 'image' && field.default !== undefined && typeof field.default !== 'string') {
+    return `${where} defaults to ${JSON.stringify(field.default)}, which is no picture's address.`;
   }
 
   if (field.head !== undefined) {
@@ -198,9 +292,138 @@ export const checkTenantsContract = (
     };
   }
 
+  const sold = new Set<string>();
+  if (value.plans !== undefined) {
+    if (!isRecord(value.plans) || Object.keys(value.plans).length === 0) {
+      return {
+        ok: false,
+        problem: `\`settings.tenants.plans\` is ${JSON.stringify(value.plans)}. It names the plans a tenant may be on: \`plans: { free: { label: 'Free', features: [], default: true }, standard: { label: 'Standard', features: ['payments'] } }\`.`
+      };
+    }
+
+    const defaults: string[] = [];
+    for (const [key, plan] of Object.entries(value.plans)) {
+      const where = `\`settings.tenants.plans.${key}\``;
+      if (!BRAND_KEY.test(key)) {
+        return {
+          ok: false,
+          problem: `${where}: a plan is named like a field — a lowercase letter, then letters or digits.`
+        };
+      }
+
+      if (!isRecord(plan) || typeof plan.label !== 'string' || plan.label.trim() === '') {
+        return { ok: false, problem: `${where} has no \`label\`: what a business reads it as, like "Standard".` };
+      }
+
+      if (
+        !Array.isArray(plan.features) ||
+        plan.features.some(name => typeof name !== 'string' || !BRAND_KEY.test(name))
+      ) {
+        return {
+          ok: false,
+          problem: `${where} lists ${JSON.stringify(plan.features)}. Its \`features\` are names of what it unlocks, like ['payments'] — or [] for none.`
+        };
+      }
+
+      for (const name of plan.features as string[]) {
+        sold.add(name);
+      }
+
+      if (plan.default !== undefined && typeof plan.default !== 'boolean') {
+        return { ok: false, problem: `${where}'s \`default\` is true or left out.` };
+      }
+
+      if (plan.default === true) {
+        defaults.push(key);
+      }
+    }
+
+    if (defaults.length !== 1) {
+      return {
+        ok: false,
+        problem:
+          defaults.length === 0
+            ? '`settings.tenants.plans` has no `default`: one plan is where a business starts — `default: true` on it.'
+            : `\`settings.tenants.plans\` has ${defaults.join(' and ')} as the default; one is.`
+      };
+    }
+  }
+
+  if (value.secrets !== undefined) {
+    if (!isRecord(value.secrets)) {
+      return {
+        ok: false,
+        problem: `\`settings.tenants.secrets\` is ${JSON.stringify(value.secrets)}. It names what a business keeps sealed: \`secrets: { stripeKey: { label: 'Stripe secret key' } }\`.`
+      };
+    }
+
+    for (const [key, secret] of Object.entries(value.secrets)) {
+      const where = `\`settings.tenants.secrets.${key}\``;
+      if (!BRAND_KEY.test(key) || !isRecord(secret) || typeof secret.label !== 'string' || secret.label.trim() === '') {
+        return {
+          ok: false,
+          problem: `${where} is a secret named like a field, with a \`label\`: \`stripeKey: { label: 'Stripe secret key' }\`.`
+        };
+      }
+
+      if (secret.feature !== undefined && (typeof secret.feature !== 'string' || !BRAND_KEY.test(secret.feature))) {
+        return {
+          ok: false,
+          problem: `${where} needs the feature ${JSON.stringify(secret.feature)}, which is no name.`
+        };
+      }
+    }
+  }
+
+  // A feature nothing sells would keep its field at its default for every business, for ever.
+  const gated = [
+    ...Object.entries(value.brand).map(([key, field]) => ({
+      where: `brand.${key}`,
+      feature: isRecord(field) ? field.feature : undefined
+    })),
+    ...Object.entries(isRecord(value.secrets) ? value.secrets : {}).map(([key, secret]) => ({
+      where: `secrets.${key}`,
+      feature: isRecord(secret) ? secret.feature : undefined
+    }))
+  ];
+  for (const { where, feature } of gated) {
+    if (typeof feature === 'string' && !sold.has(feature)) {
+      return {
+        ok: false,
+        problem: `\`settings.tenants.${where}\` needs the feature "${feature}", which no plan of \`settings.tenants.plans\` includes.`
+      };
+    }
+  }
+
   // Each field was checked against its type above; this is the shape the checks just proved.
   return { ok: true, contract: value as TenantsContract };
 };
+
+/** The plan a tenant is on: the one it was given when the contract still sells it, else the contract's default. */
+export const tenantPlanOf = (contract: TenantsContract, plan: string | null | undefined): string | undefined => {
+  const plans = contract.plans;
+  if (!plans) {
+    return undefined;
+  }
+
+  return plan && Object.hasOwn(plans, plan) ? plan : Object.entries(plans).find(([, each]) => each.default)?.[0];
+};
+
+/** What a tenant's plan includes: its features — none on a contract that sells no plans, where no field needs one. */
+export const tenantFeaturesOf = (contract: TenantsContract, plan: string | null | undefined): string[] => {
+  const plans = contract.plans;
+  if (!plans) {
+    return [];
+  }
+
+  const held = tenantPlanOf(contract, plan);
+
+  return held ? [...plans[held].features] : [];
+};
+
+/** Whether a field or a secret is the tenant's to set: it needs no feature, or its plan includes it. */
+export const featureIncluded = (gated: { feature?: string }, features: readonly string[]): boolean =>
+  gated.feature === undefined || features.includes(gated.feature);
 
 /**
  * A tenant's slug: one DNS label, so the same name works as a path (`/acme`), a platform sub-domain

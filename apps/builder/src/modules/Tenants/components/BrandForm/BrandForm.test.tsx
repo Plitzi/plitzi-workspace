@@ -43,4 +43,40 @@ describe("BrandForm — a business's brand, held to the contract", () => {
     expect(said).toContain('Main colour');
     expect(said).toContain('Phone');
   });
+
+  it('offers a choice’s options by their labels, and holds back a field the plan does not include', async () => {
+    const sold: TenantsContract = {
+      brand: {
+        corners: {
+          type: 'choice',
+          label: 'Corners',
+          default: 'round',
+          options: [
+            { value: 'square', label: 'Square' },
+            { value: 'round', label: 'Rounded' }
+          ]
+        },
+        payLink: { type: 'url', label: 'Payment link', feature: 'payments' }
+      },
+      plans: {
+        free: { label: 'Free', features: [], default: true },
+        standard: { label: 'Standard', features: ['payments'] }
+      }
+    };
+    const onSave = vi.fn(() => Promise.resolve(undefined));
+    const { container, rerender } = render(<BrandForm contract={sold} values={{}} onSave={onSave} />);
+
+    const locked = container.querySelector<HTMLInputElement>('input[name="brand-payLink"]');
+    expect(locked?.disabled).toBe(true);
+    expect(locked?.placeholder).toBe('Comes with the Standard plan');
+    expect(screen.getByText('The default — Rounded')).toBeTruthy();
+    fireEvent.change(container.querySelector('select[name="brand-corners"]') ?? document.body, {
+      target: { value: 'square' }
+    });
+    fireEvent.click(screen.getByText('Save brand'));
+    await waitFor(() => expect(onSave).toHaveBeenCalledWith({ corners: 'square' }));
+
+    rerender(<BrandForm contract={sold} values={{}} features={['payments']} onSave={onSave} />);
+    expect(container.querySelector<HTMLInputElement>('input[name="brand-payLink"]')?.disabled).toBe(false);
+  });
 });

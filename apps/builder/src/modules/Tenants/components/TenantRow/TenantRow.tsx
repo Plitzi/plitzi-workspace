@@ -85,6 +85,25 @@ const TenantRow = ({ tenant, contract, environment, onChanged }: TenantRowProps)
     [environment, mutate, onChanged, tenant.id, tenant.name]
   );
 
+  const plans = Object.entries(contract.plans ?? {});
+
+  const handlePlan = useCallback(
+    async (plan: string) => {
+      const response = await mutate('SpaceUpdateTenant', { environment, id: tenant.id, plan });
+      const label = contract.plans?.[plan]?.label ?? plan;
+      setSaid(
+        response.success
+          ? {
+              tone: 'success',
+              text: `${tenant.name} is on the ${label} plan: what it includes is theirs from the next request.`
+            }
+          : { tone: 'danger', text: messageOf(response.error, 'Its plan was not changed.') }
+      );
+      await onChanged();
+    },
+    [contract.plans, environment, mutate, onChanged, tenant.id, tenant.name]
+  );
+
   const handleInvite = useCallback(async () => {
     const response = await mutate('SpaceInviteTenantMember', { environment, id: tenant.id, email: email.trim(), role });
     setSaid(
@@ -152,6 +171,21 @@ const TenantRow = ({ tenant, contract, environment, onChanged }: TenantRowProps)
           ))}
         </div>
         <div className="flex flex-wrap items-center gap-2">
+          {plans.length > 0 && (
+            <Select
+              size="xs"
+              name={`plan-${tenant.id}`}
+              value={tenant.plan ?? plans.find(([, plan]) => plan.default)?.[0] ?? ''}
+              onChange={handlePlan}
+              aria-label={`${tenant.name}'s plan`}
+            >
+              {plans.map(([key, plan]) => (
+                <option key={key} value={key}>
+                  {plan.label}
+                </option>
+              ))}
+            </Select>
+          )}
           {STANDING[tenant.status] && (
             <Badge intent={STANDING[tenant.status]?.intent} size="xs" solid={false}>
               {STANDING[tenant.status]?.label}
@@ -192,7 +226,9 @@ const TenantRow = ({ tenant, contract, environment, onChanged }: TenantRowProps)
           </Button>
         </div>
       </div>
-      {open === 'brand' && <BrandForm contract={contract} values={tenant.brand} onSave={handleBrand} />}
+      {open === 'brand' && (
+        <BrandForm contract={contract} values={tenant.brand} features={tenant.features} onSave={handleBrand} />
+      )}
       {open === 'domains' && <TenantDomains tenant={tenant} environment={environment} onChanged={onChanged} />}
       {open === 'people' && (
         <div className="flex flex-wrap items-end gap-2">

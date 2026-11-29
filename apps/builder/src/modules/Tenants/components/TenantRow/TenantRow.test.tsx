@@ -17,6 +17,8 @@ const tenantIn = (status: TenantStatus): SpaceTenant => ({
   name: 'Bloom Studio',
   status,
   brand: {},
+  plan: null,
+  features: [],
   addresses: ['https://turnero.example/bloom'],
   domains: []
 });
@@ -79,5 +81,39 @@ describe('TenantRow — where a business stands, and what may be done with it', 
     expect(screen.queryByText('Waiting for you')).toBeNull();
     fireEvent.click(screen.getByText('Suspend'));
     await waitFor(() => expect(screen.getByText('You may not manage this space')).toBeTruthy());
+  });
+
+  it('shows the plan a business is on and moves it to another, where the space sells plans', async () => {
+    const onChanged = vi.fn(() => Promise.resolve());
+    const { container } = render(
+      <TenantRow
+        tenant={{ ...tenantIn('active'), plan: null }}
+        contract={{
+          brand: {},
+          plans: {
+            free: { label: 'Free', features: [], default: true },
+            standard: { label: 'Standard', features: ['payments'] }
+          }
+        }}
+        environment="staging"
+        onChanged={onChanged}
+      />
+    );
+    const plan = container.querySelector<HTMLSelectElement>('select[name="plan-0193a1b2-0000-7000-8000-000000000001"]');
+    expect(plan?.value).toBe('free');
+
+    fireEvent.change(plan ?? document.body, { target: { value: 'standard' } });
+    await waitFor(() => expect(onChanged).toHaveBeenCalled());
+    expect(mutate).toHaveBeenCalledWith('SpaceUpdateTenant', {
+      environment: 'staging',
+      id: '0193a1b2-0000-7000-8000-000000000001',
+      plan: 'standard'
+    });
+    expect(screen.getByText(/Bloom Studio is on the Standard plan/)).toBeTruthy();
+  });
+
+  it('shows no plan where the space sells none', () => {
+    drawn('active');
+    expect(document.querySelector('select[name^="plan-"]')).toBeNull();
   });
 });
