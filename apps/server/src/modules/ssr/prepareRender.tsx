@@ -38,6 +38,7 @@ import { requestVisitorFacts, spaceAudiences } from '../../helpers/audiences';
 import { buildServerInfo } from '../../helpers/buildServerInfo';
 import { offlineDataCacheKeyOf } from '../../helpers/cache';
 import { spaceReadsTheClock } from '../../helpers/clock';
+import { requestConsent } from '../../helpers/consentCookie';
 import { pageSchemaOf, sentInParts } from '../../helpers/documentParts';
 import { requestExperiments } from '../../helpers/experiments';
 import { hydrationPayload, offlineDataWith, spaceDocument } from '../../helpers/hydrationPayload';
@@ -409,6 +410,13 @@ export const prepareRender = async (
   const scheme = visitorScheme(req);
 
   /**
+   * What the visitor decided of the site's cookies, from the cookie the `cookieConsent` element keeps it in: the page is
+   * drawn with the banner only while nothing was decided, and with a video's player once its category is granted — and
+   * hydrates with the same, so nothing is swapped. Part of the page's cache key (`buildHtmlCacheKey`).
+   */
+  const consent = requestConsent(req);
+
+  /**
    * The kept state the first paint depends on, from the cookie the SDK writes the space's `settings.paintedState` to.
    *
    * The theme's reasoning, for the space's own state: web storage is the browser's alone, so what a visitor chose — the
@@ -529,6 +537,7 @@ export const prepareRender = async (
       ...(drawnExperiments ? { drawnExperiments } : {}),
       ...(serverRollout ? { serverRollout } : {}),
       ...(serverVisitor ? { serverVisitor } : {}),
+      ...(consent ? { consent } : {}),
       ...(renderedAt === undefined ? {} : { renderedAt })
     },
     { apart: spaceDocumentPath !== undefined, linkStyle }
@@ -646,6 +655,7 @@ export const prepareRender = async (
       ...(drawnExperiments ? { drawnExperiments } : {}),
       ...(serverRollout ? { serverRollout } : {}),
       ...(serverVisitor ? { serverVisitor } : {}),
+      ...(consent ? { consent } : {}),
       ...(renderedAt === undefined ? {} : { renderedAt })
     },
     entries,

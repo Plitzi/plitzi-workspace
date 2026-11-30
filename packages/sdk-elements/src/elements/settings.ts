@@ -51,6 +51,10 @@ import Variants from './structure/Variants/Settings';
 import VariantItem from './structure/Variants/VariantItem/Settings';
 import Account from './user/Account/Settings';
 import Avatar from './user/Avatar/Settings';
+import CookieConsentButton from './user/CookieConsent/CookieConsentButton/Settings';
+import CookieConsentCategory from './user/CookieConsent/CookieConsentCategory/Settings';
+import CookieConsentSettings from './user/CookieConsent/CookieConsentSettings/Settings';
+import CookieConsent from './user/CookieConsent/Settings';
 import SignInForm from './user/SignInForm/Settings';
 
 import type { elementDeclarations } from './declarations';
@@ -91,6 +95,10 @@ const defaultElementsSettings: Record<string, FC<any>> = {
   variantItem: VariantItem,
   account: Account,
   avatar: Avatar,
+  cookieConsent: CookieConsent,
+  cookieConsentButton: CookieConsentButton,
+  cookieConsentSettings: CookieConsentSettings,
+  cookieConsentCategory: CookieConsentCategory,
   signInForm: SignInForm,
   heading: Heading,
   image: Image,

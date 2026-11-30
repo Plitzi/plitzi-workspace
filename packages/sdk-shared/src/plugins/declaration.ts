@@ -1,13 +1,16 @@
-import type { ComponentDefinition, PluginDeclaration } from '../types';
+import type { ComponentDefinition, InitialItem, PluginDeclaration } from '../types';
 import type { FC } from 'react';
 
 /** A plugin as its bundle exports it: the component, with the declaration its `index.ts` assigned onto it. */
 export type DeclaredPlugin = FC<never> & {
   content?: ComponentDefinition;
   version?: string;
-  initialItems?: string[];
+  initialItems?: InitialItem[];
   plugins?: Record<string, DeclaredPlugin>;
 };
+
+/** The type an initial item is placed as. */
+export const initialItemType = (item: InitialItem): string => (typeof item === 'string' ? item : item.type);
 
 const isReactElement = (value: unknown): boolean => typeof value === 'object' && value !== null && '$$typeof' in value;
 

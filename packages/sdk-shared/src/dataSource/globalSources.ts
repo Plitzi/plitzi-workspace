@@ -17,6 +17,7 @@ export const GLOBAL_SOURCES = [
   'experiments',
   'time',
   'tenant',
+  'consent',
   'computed'
 ] as const;
 
@@ -52,7 +53,16 @@ export const GLOBAL_SOURCE_FIELDS = {
   time: { now: 'value', today: 'value' },
   // The tenant the page was asked for; `brand` holds the space's own fields (`settings.tenants.brand`), `plan` the
   // plan it is on and `features` what that plan includes (`settings.tenants.plans`).
-  tenant: { id: 'value', slug: 'value', name: 'value', brand: 'open', plan: 'value', features: 'value' }
+  tenant: { id: 'value', slug: 'value', name: 'value', brand: 'open', plan: 'value', features: 'value' },
+  // What the visitor allowed of the site's cookies (`consent/`): whether they decided, how, and each category.
+  consent: {
+    decided: 'value',
+    choice: 'value',
+    necessary: 'value',
+    preferences: 'value',
+    analytics: 'value',
+    marketing: 'value'
+  }
 } as const satisfies Partial<Record<GlobalSource, Record<string, 'value' | 'open'>>>;
 
 export type ShapedGlobalSource = keyof typeof GLOBAL_SOURCE_FIELDS;

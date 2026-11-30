@@ -326,3 +326,25 @@ One piece says it everywhere (`AttentionMark`).
   draws the draft's once the page changed and has each published version's drawn again when next shared
   (`SpaceShareImage`, `SpaceMakeShareImage`).
 - `share-image-missing` says so: a link shows the one the server makes, if it makes one.
+
+## A cookie banner, as an element
+
+- **`cookieConsent`** (Elements → User): the site's cookie banner, as the EU asks of a site that sets cookies it does
+  not need. Added from the builder it starts whole — a heading, a line, **Accept all**, **Only necessary**,
+  **Settings** and its categories — every part an element of its own, edited and styled as any other
+  (`cookieConsentButton`, `cookieConsentSettings`, `cookieConsentCategory`). The categories are the platform's —
+  necessary (never asked), preferences, analytics, marketing — and the banner asks about the ones the site uses
+  (`categories`); "Accept all" grants those and no other. Shown until the visitor decides, then kept out of the page;
+  a "Cookie settings" link anywhere brings it back (its step **Change cookie choices**). Drawn by the SDK's own
+  stylesheet — a card in the corner, light and dark, a phone's width — so a space written in code or by an agent gets a
+  working banner with no class of its own; its classes say otherwise.
+- **`consent`**, a global source: `{{ consent.marketing }}`, `consent.decided`, `consent.choice`. The answer is kept
+  in a cookie of the browser's (`plitzi_<web>_consent`, six months) that the page server reads too: a page is drawn
+  with the banner only while nothing was decided, and its cache keyed by what was allowed, never by when.
+- **An `embed` or a `video` waits for its cookies** (`consent: 'marketing'`): nothing of the other site is asked for
+  until the visitor allows that category — in the banner, or with the placeholder's **Allow and show**
+  (`consentMessage`, `consentAction`, its `consent` slot). The builder always shows it. Authoring warns of one waiting
+  for a category no banner asks about (`consent-not-asked`).
+- **`initialItems` may say what an item starts as**: `{ type: 'cookieConsentButton', attributes: { action: 'save' } }`
+  beside a bare type — a compound element's parts, each with its words. `cookieConsent()` in authoring starts with the
+  same children the builder adds.

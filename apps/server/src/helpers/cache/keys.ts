@@ -4,6 +4,7 @@ import { experimentsCookieName, forcedExperimentsCookieName } from '@plitzi/sdk-
 import { flagsCookieName, rolloutCookieName } from '@plitzi/sdk-shared/flags';
 import { themeFromCookies } from '@plitzi/sdk-shared/theme/cookie';
 
+import { consentCacheKey, requestConsent } from '../consentCookie';
 import { ssrPaintedCookieName } from '../paintedCookie';
 import { readCookie } from '../readCookie';
 import { visitorScheme } from '../visitorScheme';
@@ -46,6 +47,7 @@ const HTML_KEY_FIELDS = [
   'theme',
   'scheme',
   'painted',
+  'consent',
   'experiments',
   'rollout',
   'audience',
@@ -74,6 +76,10 @@ type HtmlCacheKeyFields = Record<(typeof HTML_KEY_FIELDS)[number], string>;
  * So is the kept state the first paint depends on (`settings.paintedState`): `prepareRender` renders with that cookie's
  * values, so a page drawn with one visitor's toolbar must not be served to the next. Keyed by its raw value — this
  * key does not know which keys a space declares, and a space that declares none has no such cookie to split on.
+ *
+ * So is what the visitor decided of the site's cookies (`cookieConsent`): the banner is drawn only while nothing was,
+ * and a video waiting for its category draws its placeholder — keyed by what the decision grants, never by when it was
+ * made, so visitors who decided alike share a page.
  *
  * So are the variants of the space's A/B tests the visitor keeps: the page draws only the one each shows them. Keyed by
  * the cookie's raw value, so visitors shown the same variants share a page. A visitor with none of a test kept is drawn
@@ -122,6 +128,7 @@ export const buildHtmlCacheKey = (
     // their machine says.
     scheme: [undefined, 'system'].includes(themeFromCookies(req.headers.cookie)) ? (visitorScheme(req) ?? '') : '',
     painted: readCookie(req.headers.cookie, ssrPaintedCookieName(requestAuthority(req))) ?? '',
+    consent: consentCacheKey(requestConsent(req)),
     experiments: readCookie(req.headers.cookie, experimentsCookieName(requestAuthority(req))) ?? '',
     rollout: readCookie(req.headers.cookie, rolloutCookieName(requestAuthority(req))) ?? '',
     audience: req.ctx?.audienceKey ?? '',

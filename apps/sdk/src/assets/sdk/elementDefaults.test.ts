@@ -139,7 +139,15 @@ const STYLESHEET: Record<string, SlotRules> = {
     backgroundContainer: ['.plitzi-component__dropdown__background-container']
   }),
   dropdownPopup: root('.plitzi-component__dropdown-popup'),
-  embed: root('.plitzi-component__embed'),
+  embed: root('.plitzi-component__embed', { consent: ['.plitzi-component__consent-placeholder'] }),
+  cookieConsent: root('.plitzi-component__cookie-consent'),
+  cookieConsentButton: root('.plitzi-component__cookie-consent-button'),
+  cookieConsentSettings: root('.plitzi-component__cookie-consent-settings'),
+  cookieConsentCategory: root('.plitzi-component__cookie-consent-category', {
+    checkbox: ['.plitzi-component__cookie-consent-checkbox'],
+    name: ['.plitzi-component__cookie-consent-name'],
+    description: ['.plitzi-component__cookie-consent-description']
+  }),
   variants: root('.plitzi-component__variants'),
   variantItem: root('.plitzi-component__variant-item'),
   timeWindow: root('.plitzi-component__time-window'),
@@ -232,7 +240,7 @@ const STYLESHEET: Record<string, SlotRules> = {
     icon: ['.plitzi-component__theme-toggle-icon'],
     option: ['.plitzi-component__theme-toggle-option']
   }),
-  video: root('.plitzi-component__video')
+  video: root('.plitzi-component__video', { consent: ['.plitzi-component__consent-placeholder'] })
 };
 
 /** One-class rules of the stylesheet that are no slot's default — the parts inside a slot, and the states of one. */
@@ -248,6 +256,8 @@ const NOT_A_SLOT = new Set([
   // A list in its controlled mode: the declaration's sub-types describe the `ul`/`ol` it otherwise is.
   '.plitzi-component__controlled-list',
   '.plitzi-component__tab-container-item',
+  // A cookie banner's category it does not ask about, as the builder shows it — never drawn on a page.
+  '.plitzi-component__cookie-consent-category--not-asked',
   // The builder's stand-in for a field that has nothing to show on a page.
   '.input-container__input-hidden--no-preview',
   // An avatar's outline, drawn when there is not even a name: inside its box, sized by it.

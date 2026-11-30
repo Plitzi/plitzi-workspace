@@ -2,8 +2,9 @@ import { set, pick, cloneDeep, get } from '@plitzi/plitzi-ui/helpers';
 
 import { ancestorTypeOf } from '@plitzi/sdk-elements/elements/declarations';
 import { documentIds, randomElementId } from '@plitzi/sdk-schema';
+import { initialItemType } from '@plitzi/sdk-shared/plugins';
 
-import type { ComponentDefinition, Element, Schema } from '@plitzi/sdk-shared';
+import type { ComponentDefinition, Element, InitialItem, Schema } from '@plitzi/sdk-shared';
 
 /** Mints names for a burst of new elements against one snapshot of the document.
  *
@@ -25,7 +26,7 @@ export const makeIdMinter = (schema: Pick<Schema, 'flat' | 'components'>) => {
 
 export const getInitialItems = (
   parentId: string,
-  items: string[] | undefined,
+  items: InitialItem[] | undefined,
   definitions: Record<string, ComponentDefinition>,
   mintId: (type: string) => string,
   rootId?: string
@@ -38,10 +39,16 @@ export const getInitialItems = (
 
   items.forEach(item => {
     // A definition's initial tree is stored as definitions; each is read as the element it is placed as, which it is.
-    const element = cloneDeep(definitions[item]) as unknown as
-      (Pick<ComponentDefinition, 'definition' | 'attributes'> & { id: string; initialItems?: string[] }) | undefined;
+    const element = cloneDeep(definitions[initialItemType(item)]) as unknown as
+      | (Pick<ComponentDefinition, 'definition' | 'attributes'> & { id: string; initialItems?: InitialItem[] })
+      | undefined;
     if (!element) {
       return;
+    }
+
+    // An item that says what it starts as — a banner's "Only necessary" button — over its type's defaults.
+    if (typeof item !== 'string' && item.attributes) {
+      element.attributes = { ...element.attributes, ...item.attributes };
     }
 
     const {

@@ -36,13 +36,16 @@ Only what the first paint shows, and small values: the cookie travels with every
 a key that is also in `transientState` (`authorSpace` refuses it).
 
 Filed under whoever is signed in, what was kept goes when somebody else signs in — the guest's, too, when they sign
-in. A choice made of the BROWSER rather than of the person — the cookie consent — is then asked again on every change
-of account. List those keys in `browserState`: kept in an entry of their own that signing in, out or as somebody else
-does not take away, and restored without waiting for auth. A key of the browser's is a kept one (`authorSpace` refuses
-one that is transient or not in `keptState`), and may be painted too:
+in. A choice made of the BROWSER rather than of the person — a notice dismissed on this device — is then asked again on
+every change of account. List those keys in `browserState`: kept in an entry of their own that signing in, out or as
+somebody else does not take away, and restored without waiting for auth. A key of the browser's is a kept one
+(`authorSpace` refuses one that is transient or not in `keptState`), and may be painted too:
 
 ```ts
-settings: { keepState: true, paintedState: ['consent'], browserState: ['consent'] }
+settings: { keepState: true, paintedState: ['noticeDismissed'], browserState: ['noticeDismissed'] }
 ```
 
 Never something that belongs to an account — a workspace, a name: the next person on the browser would be handed it.
+
+The cookie consent is none of this: `cookieConsent()` asks it and keeps the answer itself — the browser's, drawn by the
+server — and a page reads it as `consent` (`{{ consent.marketing }}`). An `embed({ consent: 'marketing' })` waits for it.

@@ -25,6 +25,7 @@ export const defaultElements = {
   variants: elements.Variants,
   account: elements.Account,
   avatar: elements.Avatar,
+  cookieConsent: elements.CookieConsent,
   signInForm: elements.SignInForm,
   carousel: elements.Carousel,
   heading: elements.Heading,

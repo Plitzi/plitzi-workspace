@@ -56,6 +56,11 @@ export const SOURCE_DOCS: Record<GlobalSource, SourceDoc> = {
       'In a space that serves many tenants, the one this page was asked for: its id, its slug, its name, its brand (`settings.tenants.brand`), its plan and the features that plan includes (`settings.tenants.plans`)',
     example: '{{ tenant.brand.logo }} · {{ tenant.name }}'
   },
+  consent: {
+    summary:
+      'What the visitor allowed of the site’s cookies, as its `cookieConsent` banner asked: whether they decided (decided), how (choice: all, necessary or custom), and each category — necessary (always), preferences, analytics, marketing',
+    example: "{{ consent.analytics }} · {{ consent.decided ? '' : 'Choose your cookies' }}"
+  },
   computed: {
     summary: 'Values the space computes once over the others and every binding reads by name',
     example: '{{ computed.cartTotal }}'

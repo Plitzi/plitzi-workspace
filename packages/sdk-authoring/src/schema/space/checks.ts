@@ -378,7 +378,7 @@ export const assertPaintedState = (author: SpaceAuthor): void => {
  * or not, it would then be nobody's at all. Warned without `keepState`: nothing is kept.
  */
 export const assertBrowserState = (author: SpaceAuthor): void => {
-  const browser = stateKeyList(author, 'browserState', ['consent'], 'the browser keeps whoever signs in');
+  const browser = stateKeyList(author, 'browserState', ['noticeDismissed'], 'the browser keeps whoever signs in');
   const transient = new Set(author.spec.settings?.transientState ?? []);
   const kept = author.spec.settings?.keptState ?? [];
   const unkept = browser.filter(key => transient.has(key) || (kept.length > 0 && !kept.includes(key)));

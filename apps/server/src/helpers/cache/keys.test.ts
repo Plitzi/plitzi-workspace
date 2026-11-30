@@ -77,6 +77,20 @@ describe('buildHtmlCacheKey', () => {
     expect(html('plitzi_debug=true')).toBe(html());
   });
 
+  /**
+   * The banner is drawn only for a visitor who decided nothing, and a video waiting for its category draws a placeholder:
+   * a page is the cookie consent's answer — and only that, never when it was given.
+   */
+  it('separates visitors by what they allowed of the cookies, never by when they decided', () => {
+    const consent = (value: string) => `plitzi_0_consent=${value}`;
+
+    expect(html(consent('1.a.1795999587.sm'))).toBe(html(consent('1.a.1796000000.sm')));
+    expect(html(consent('1.a.1795999587.sm'))).not.toBe(html(consent('1.c.1795999587.s')));
+    expect(html(consent('1.n.1795999587.'))).not.toBe(html());
+    // Not a decision this format wrote: no answer, the page of a visitor who decided nothing.
+    expect(html(consent('yes'))).toBe(html());
+  });
+
   /** A page drawn with one visitor's kept state (`settings.paintedState`) must not be served to the next. */
   it('separates visitors whose painted state differs', () => {
     const painted = (values: Record<string, unknown>) =>

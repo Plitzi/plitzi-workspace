@@ -1,9 +1,9 @@
-import type { ComponentPlugin } from '@plitzi/sdk-shared';
+import type { ComponentPlugin, InitialItem } from '@plitzi/sdk-shared';
 
 export type PlitziModule = {
   default: ComponentPlugin;
   version?: string;
-  initialItems?: string[];
+  initialItems?: InitialItem[];
   plugins?: Record<string, ComponentPlugin>;
 };
 

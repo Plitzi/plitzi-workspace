@@ -10,6 +10,7 @@ import type { DisplayMode, Style, StylePseudo, StyleState } from './StyleTypes';
 import type { SignedInTestAccount } from './TestTypes';
 import type { ColorScheme, Theme } from './ThemeTypes';
 import type { VisitorFacts } from '../audiences/audiences';
+import type { ConsentDecision, ConsentSource } from '../consent/consent';
 import type { ExperimentAssignments } from '../experiments/experiments';
 import type { FlagOverrides, FlagResolution } from '../flags/resolveFlags';
 import type { RolloutBuckets } from '../flags/rollout';
@@ -46,6 +47,8 @@ export type RuntimeSourceValues = {
   theme?: { mode: Theme; resolved: ColorScheme };
   // The page's clock, minute by minute (`usePageClock`): the start of the minute, and its day in UTC.
   time?: { now: number; today: string };
+  // What the visitor allowed of the site's cookies, as `consentSource` shapes it — what `{{ consent.analytics }}` reads.
+  consent?: ConsentSource;
   // The space's feature flags as they resolved for this render, by name — what `{{ flags.<name> }}` reads.
   flags?: Record<string, boolean>;
   // The variant each of the space's A/B tests shows this visitor, by experiment — what `{{ experiments.<name> }}` reads.
@@ -115,6 +118,11 @@ export type CommonState = {
      * list the host's screens unless the host can give it the list.
      */
     host?: Record<string, unknown>;
+    /**
+     * What the visitor decided of the site's cookies (`consent/`), as the cookie the `cookieConsent` element writes holds
+     * it — or nothing while they decided nothing. Published as `consent`, and kept in step with the cookie.
+     */
+    consent?: ConsentDecision;
     /**
      * The test account a journey plays as (`tests.accounts`, its `as`), set through the dev tools' inspector: the page
      * reads it as the visitor signed in — the auth source, `can()`, the pages for signed-in visitors. Never a session the

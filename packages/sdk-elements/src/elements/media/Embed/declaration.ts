@@ -14,11 +14,17 @@ const declaration = elementDeclaration<EmbedAttributes>()({
     attributes: {
       src: '',
       title: '',
-      loading: 'lazy'
+      loading: 'lazy',
+      consent: ''
     },
     definition: {
       label: 'Embed',
-      description: 'Another page inside this one — a map, a video player, a form — in a frame.'
+      description:
+        'Another page inside this one — a map, a video player, a form — in a frame. One that sets cookies (a YouTube ' +
+        'player, a map) names their kind in `consent` — usually `marketing` — and waits for the visitor to allow it in ' +
+        'the site’s `cookieConsent`, showing what it waits for and a button that allows it (`consentMessage`, ' +
+        '`consentAction`, its `consent` slot).',
+      styleSelectors: { consent: '' }
     },
     market: {
       category: 'media',
@@ -35,6 +41,24 @@ const declaration = elementDeclaration<EmbedAttributes>()({
             'border-right-width': '0px',
             'border-bottom-width': '0px',
             'border-left-width': '0px'
+          }
+        },
+        consent: {
+          default: {
+            display: 'flex',
+            'flex-direction': 'column',
+            'align-items': 'center',
+            'justify-content': 'center',
+            gap: '12px',
+            width: '100%',
+            height: '100%',
+            'padding-top': '16px',
+            'padding-bottom': '16px',
+            'padding-left': '16px',
+            'padding-right': '16px',
+            'text-align': 'center',
+            'font-size': '14px',
+            'background-color': 'light-dark(rgb(0 0 0 / 5%), rgb(255 255 255 / 6%))'
           }
         }
       }

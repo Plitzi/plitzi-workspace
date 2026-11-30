@@ -59,6 +59,10 @@ import VariantsDeclaration from '../structure/Variants/declaration';
 import VariantItemDeclaration from '../structure/Variants/VariantItem/declaration';
 import AccountDeclaration from '../user/Account/declaration';
 import AvatarDeclaration from '../user/Avatar/declaration';
+import CookieConsentButtonDeclaration from '../user/CookieConsent/CookieConsentButton/declaration';
+import CookieConsentCategoryDeclaration from '../user/CookieConsent/CookieConsentCategory/declaration';
+import CookieConsentSettingsDeclaration from '../user/CookieConsent/CookieConsentSettings/declaration';
+import CookieConsentDeclaration from '../user/CookieConsent/declaration';
 import SignInFormDeclaration from '../user/SignInForm/declaration';
 
 export const elementDeclarations = {
@@ -114,6 +118,10 @@ export const elementDeclarations = {
   VariantItem: VariantItemDeclaration,
   Account: AccountDeclaration,
   Avatar: AvatarDeclaration,
+  CookieConsent: CookieConsentDeclaration,
+  CookieConsentButton: CookieConsentButtonDeclaration,
+  CookieConsentSettings: CookieConsentSettingsDeclaration,
+  CookieConsentCategory: CookieConsentCategoryDeclaration,
   SignInForm: SignInFormDeclaration,
   Video: VideoDeclaration
 } as const;
@@ -173,6 +181,10 @@ export {
   VariantItemDeclaration,
   AccountDeclaration,
   AvatarDeclaration,
+  CookieConsentDeclaration,
+  CookieConsentButtonDeclaration,
+  CookieConsentSettingsDeclaration,
+  CookieConsentCategoryDeclaration,
   SignInFormDeclaration,
   VideoDeclaration
 };

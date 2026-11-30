@@ -2,6 +2,9 @@ import Checkbox from '@plitzi/plitzi-ui/Checkbox';
 import Input from '@plitzi/plitzi-ui/Input';
 
 import useSettingsUpdate from '../../useSettingsUpdate';
+import ConsentSettings from '../ConsentSettings';
+
+import type { OptionalConsentCategory } from '@plitzi/sdk-shared/consent';
 
 type SettingsProps = {
   src?: string;
@@ -9,6 +12,9 @@ type SettingsProps = {
   playsInline?: boolean;
   loop?: boolean;
   muted?: boolean;
+  consent?: OptionalConsentCategory | '';
+  consentMessage?: string;
+  consentAction?: string;
   onUpdate?: (key: string, value: string | boolean | number) => void;
 };
 
@@ -18,6 +24,9 @@ const Settings = ({
   playsInline = false,
   loop = false,
   muted = true,
+  consent = '',
+  consentMessage = '',
+  consentAction = '',
   onUpdate
 }: SettingsProps) => {
   const update = useSettingsUpdate(onUpdate);
@@ -41,6 +50,12 @@ const Settings = ({
       <Checkbox checked={playsInline} onChange={update.checked('playsInline')} label="Plays inline" />
       <Checkbox label="Loop" checked={loop} onChange={update.checked('loop')} />
       <Checkbox checked={muted} onChange={update.checked('muted')} label="Muted" />
+      <ConsentSettings
+        consent={consent}
+        consentMessage={consentMessage}
+        consentAction={consentAction}
+        onUpdate={onUpdate}
+      />
     </div>
   );
 };

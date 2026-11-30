@@ -24,12 +24,13 @@ import { historyMiddleware as historyMw, loggerMiddleware as loggerMw } from '@p
 import { StoreProvider } from '@plitzi/nexus/react';
 import { ComponentProvider } from '@plitzi/sdk-elements/Component';
 import { type SdkState } from '@plitzi/sdk-shared';
+import { consentCookieName, readConsent } from '@plitzi/sdk-shared/consent';
 import { createStoreDevToolsLogger, debugCookieName } from '@plitzi/sdk-shared/devTools';
 import { FORCED_EXPERIMENTS_PARAM, forcedExperimentsOf, writeForcedExperiments } from '@plitzi/sdk-shared/experiments';
 import { forcedFlagsFromCookies } from '@plitzi/sdk-shared/flags';
 import { documentCookies, SPACE_ROOT_CLASS, getKeyDecoded } from '@plitzi/sdk-shared/helpers';
 import { EnclosingSpaceContext } from '@plitzi/sdk-shared/react';
-import { runtimeStatePersist } from '@plitzi/sdk-shared/store';
+import { consentCookie, runtimeStatePersist } from '@plitzi/sdk-shared/store';
 import { DEFAULT_RENDER_SETTINGS } from '@plitzi/sdk-shared/store';
 import { tracingCollector, tracingMiddleware } from '@plitzi/sdk-shared/store/tracing';
 
@@ -51,6 +52,7 @@ import type {
   RuntimeStateInstance
 } from '@plitzi/sdk-shared';
 import type { VisitorFacts } from '@plitzi/sdk-shared/audiences';
+import type { ConsentDecision } from '@plitzi/sdk-shared/consent';
 import type { ExperimentAssignments } from '@plitzi/sdk-shared/experiments';
 import type { RolloutBuckets } from '@plitzi/sdk-shared/flags';
 import type { ThemeScope } from '@plitzi/sdk-shared/theme/react';
@@ -132,6 +134,8 @@ export type AppProps = {
   serverRollout?: RolloutBuckets;
   /** What the space's audiences read of the visitor, as the rendering server read it — see `PlitziSdkProps`. */
   serverVisitor?: VisitorFacts;
+  /** What the visitor decided of the site's cookies, as the rendering server read it — see `PlitziSdkProps`. */
+  consent?: ConsentDecision;
   /** The instant the rendering server drew the page at — see `PlitziSdkProps`. */
   renderedAt?: number;
   /** The variants a tester forced — see `PlitziSdkProps`. */
@@ -172,6 +176,7 @@ const App = ({
   theme,
   scheme,
   state,
+  consent,
   forcedFlags,
   forcedExperiments,
   ...sdkProps
@@ -188,14 +193,21 @@ const App = ({
   // Initialize `runtime.state` once at the root from the host-provided initial state; persist/interactions own it
   // afterwards. Captured at mount (stable value → no re-sync that would reset the sibling `runtime.sources`).
   const initialState = useRef(state).current;
+  // What the visitor decided of the site's cookies: as the server that drew the page read it, or — a client-only render
+  // — from the cookie itself. The `consentCookie` middleware keeps the cookie in step with what they decide here.
+  const [initialConsent] = useState(
+    () =>
+      consent ??
+      (typeof window === 'undefined' ? undefined : readConsent(consentCookieName(webId, window.location.host)))
+  );
   // `render` is initialized here so the slice exists — with the shared floor — from the store's very first state;
   // `AppMain` syncs the values this render actually has over it, and keeps them true as debugMode toggles.
   const storeValue = useMemo<Partial<SdkState>>(
     () => ({
-      runtime: { sources: {}, state: initialState ?? {} },
+      runtime: { sources: {}, state: initialState ?? {}, ...(initialConsent ? { consent: initialConsent } : {}) },
       render: { ...DEFAULT_RENDER_SETTINGS, ownsHead: !enclosed, enclosed }
     }),
-    [initialState, enclosed]
+    [initialState, initialConsent, enclosed]
   );
   /**
    * Two different things, and only one of them is trusted. The `debugMode` prop is the page's authorization —
@@ -379,6 +391,7 @@ const App = ({
         middlewares={[
           loggerMw(createStoreDevToolsLogger<SdkState>('sdk')),
           runtimeStatePersist<SdkState>(webId),
+          consentCookie<SdkState>(webId),
           ...(debugMode
             ? [
                 tracingMiddleware<SdkState>(),

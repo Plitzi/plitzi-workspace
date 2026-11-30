@@ -1,7 +1,8 @@
 import { interactionBasicTriggers, elementDeclarations } from '@plitzi/sdk-elements/elements/declarations';
 import { BUILTIN_ELEMENT_CALLBACKS } from '@plitzi/sdk-shared/authoring';
+import { initialItemType } from '@plitzi/sdk-shared/plugins';
 
-import type { InteractionCallback } from '@plitzi/sdk-shared';
+import type { InitialItem, InteractionCallback } from '@plitzi/sdk-shared';
 
 /**
  * What each built-in element IS, read off the declarations rather than listed somewhere.
@@ -34,7 +35,7 @@ type DeclarationShape = {
   triggers?: Record<string, InteractionCallback>;
   callbacks?: Record<string, InteractionCallback>;
   ancestorType?: string;
-  initialItems?: readonly string[];
+  initialItems?: readonly InitialItem[];
   attributeValues?: Record<string, readonly string[]>;
   content?: {
     attributes?: Readonly<Record<string, unknown>>;
@@ -146,7 +147,7 @@ export const elementAncestorTypes: Record<string, string> = Object.fromEntries(
  */
 export const elementPartTypes: Record<string, string[]> = Object.fromEntries(
   Object.values(declarations).flatMap(({ type, initialItems = [] }) => {
-    const parts = [...new Set(initialItems.filter(item => elementAncestorTypes[item] === type))];
+    const parts = [...new Set(initialItems.map(initialItemType).filter(item => elementAncestorTypes[item] === type))];
 
     return parts.length > 0 ? [[type, parts]] : [];
   })

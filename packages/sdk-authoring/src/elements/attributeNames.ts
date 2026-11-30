@@ -72,6 +72,10 @@ export const elementAttributeNames = {
     'valueField'
   ],
   container: ['decorative', 'label', 'live', 'subType', 'title'],
+  cookieConsent: ['categories', 'label'],
+  cookieConsentButton: ['action', 'content'],
+  cookieConsentCategory: ['category', 'description', 'label'],
+  cookieConsentSettings: [],
   countdown: ['labels', 'largest', 'locale', 'smallest', 'to'],
   custom: null,
   dialogContainer: [
@@ -95,7 +99,17 @@ export const elementAttributeNames = {
     'popupWidth'
   ],
   dropdownPopup: [],
-  embed: ['allow', 'loading', 'referrerPolicy', 'sandbox', 'src', 'title'],
+  embed: [
+    'allow',
+    'consent',
+    'consentAction',
+    'consentMessage',
+    'loading',
+    'referrerPolicy',
+    'sandbox',
+    'src',
+    'title'
+  ],
   focusGroup: ['label', 'subType'],
   fontAwesome: ['icon', 'iconAnimation', 'label', 'size'],
   form: ['actionUrl', 'errors', 'managedByInteractions', 'method', 'noValidate', 'values'],
@@ -473,5 +487,5 @@ export const elementAttributeNames = {
   timeWindow: ['endsAt', 'startsAt'],
   variantItem: ['weight', 'when'],
   variants: ['builderVariant', 'chooseBy', 'experiment'],
-  video: ['autoPlay', 'loop', 'muted', 'playsInline', 'src']
+  video: ['autoPlay', 'consent', 'consentAction', 'consentMessage', 'loop', 'muted', 'playsInline', 'src']
 } as const satisfies Readonly<Record<string, readonly string[] | null>>;

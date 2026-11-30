@@ -201,9 +201,13 @@ describe('explain, of what a template reads and calls', () => {
     expect(explainText('host')).toContain('an application embedding the space');
     expect(explainText('time')).toContain('Fields: now, today — no other');
     expect(explainText('tenant')).toContain('Fields: id, slug, name, brand, plan, features — no other');
+    expect(explainText('consent')).toContain(
+      'Fields: decided, choice, necessary, preferences, analytics, marketing — no other'
+    );
     expect(explainList('source').map(entry => entry.name)).toEqual([
       'auth',
       'computed',
+      'consent',
       'experiments',
       'flags',
       'host',

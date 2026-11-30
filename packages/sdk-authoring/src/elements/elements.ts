@@ -1,4 +1,5 @@
 import { elementDeclarations } from '@plitzi/sdk-elements/elements/declarations';
+import { initialItemType } from '@plitzi/sdk-shared/plugins';
 
 import { defineElement } from './element';
 import { isSourcePath, sourceRow } from './source';
@@ -6,6 +7,7 @@ import { isSourcePath, sourceRow } from './source';
 import type { ElementProps, ListRow, RowWriter } from './element';
 import type { SourceName, SourcePath, SourceRow } from './source';
 import type { ElementSpec } from '../schema';
+import type { InitialItem } from '@plitzi/sdk-shared';
 import type { AttributesOf } from '@plitzi/sdk-shared/authoring';
 
 /**
@@ -40,6 +42,45 @@ export const carouselTrack = defineElement(elementDeclarations.CarouselTrack);
 export const chart = defineElement(elementDeclarations.Chart);
 export const channel = defineElement(elementDeclarations.Channel);
 export const container = defineElement(elementDeclarations.Container);
+
+/** Every built-in declaration by its type: what an initial item names. */
+const declarationOfType = new Map<string, (typeof elementDeclarations)[keyof typeof elementDeclarations]>(
+  Object.values(elementDeclarations).map(declaration => [declaration.type, declaration])
+);
+
+/**
+ * The children an element starts with when the builder adds it (`initialItems`) — each with the attributes its item
+ * says, and its own initial children — so an element authored without children is the one the builder adds.
+ */
+const initialChildren = (items: readonly InitialItem[] | undefined): ElementSpec[] =>
+  (items ?? []).flatMap(item => {
+    const declaration = declarationOfType.get(initialItemType(item));
+    if (!declaration) {
+      return [];
+    }
+
+    const attributes = typeof item === 'string' ? {} : (item.attributes ?? {});
+    const children = initialChildren('initialItems' in declaration ? declaration.initialItems : undefined);
+
+    return [defineElement(declaration)({ ...attributes, ...(children.length > 0 ? { children } : {}) })];
+  });
+
+const cookieConsentBanner = defineElement(elementDeclarations.CookieConsent);
+
+/**
+ * The site's cookie banner, as the EU asks of a site that sets cookies it does not need: `cookieConsent({ categories:
+ * ['analytics', 'marketing'] })` starts with what the builder adds — a heading, a line, "Accept all", "Only necessary",
+ * "Settings" and its categories — and `children` say it otherwise, with `cookieConsentButton({ action: 'save' })`,
+ * `cookieConsentSettings([...cookieConsentCategory({ category: 'analytics' })…])`. Placed once, in a layout. What the
+ * visitor decided is `consent` (`{{ consent.marketing }}`); an `embed({ consent: 'marketing' })` waits for it.
+ */
+export const cookieConsent = (props: ElementProps<AttributesOf<typeof elementDeclarations.CookieConsent>> = {}) =>
+  cookieConsentBanner(
+    props.children ? props : { ...props, children: initialChildren(elementDeclarations.CookieConsent.initialItems) }
+  );
+export const cookieConsentButton = defineElement(elementDeclarations.CookieConsentButton);
+export const cookieConsentCategory = defineElement(elementDeclarations.CookieConsentCategory);
+export const cookieConsentSettings = defineElement(elementDeclarations.CookieConsentSettings);
 /**
  * How long is left until an instant: `countdown({ to: '2026-12-01T09:00:00Z' })`, or `countdown()` inside a `timeWindow`
  * to count to its end. `onCountdownEnd` runs a flow at zero.

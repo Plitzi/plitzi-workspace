@@ -226,6 +226,7 @@ The space renders, and renders something you probably did not mean. Fix every on
 | `click-on-static-element` | a click flow on a container, text, heading, image or list item — no keyboard reaches it | the flow on a `button` (it holds children) or a `link` |
 | `colour-without-dark` | a colour token with no dark value | `{ light, dark, default }` |
 | `condition-starts-visible` | a computed visibility that shows until its data answers | `visible: { source, template }` |
+| `consent-not-asked` | an `embed` or a `video` that waits for a kind of cookie (`consent`) no `cookieConsent` of the space asks about — "Accept all" never loads it, and only its own placeholder does | the category in the banner’s `categories` — `cookieConsent({ categories: ['analytics', 'marketing'] })` — placed once in a layout |
 | `control-in-decorative` | a control inside a `decorative` container — Tab lands on something nothing announces | move it out of the illustration |
 | `control-without-name` | a button, a link or a disclosure’s summary with no words, or a field nothing names | `label` on the control (a button’s `title` adds the tooltip), `label` (with `hideLabel: true`) on the field |
 | `controls-no-anchor` | a button's `controls` naming no anchor — `aria-controls` points at nothing | an `anchor` on the element it shows and hides, and `controls` naming it |

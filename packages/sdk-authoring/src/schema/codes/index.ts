@@ -12,6 +12,7 @@ import { ACCESSIBILITY_CODES } from './accessibility';
 import { ANCHOR_CODES } from './anchors';
 import { BINDING_CODES } from './bindings';
 import { COMPONENT_CODES } from './components';
+import { CONSENT_CODES } from './consent';
 import { COUNTDOWN_CODES } from './countdowns';
 import { CSS_CODES } from './css';
 import { DISCLOSURE_CODES } from './disclosures';
@@ -46,6 +47,7 @@ export const AUTHORING_CODES = {
   ...VARIANTS_CODES,
   ...TIME_WINDOW_CODES,
   ...DISCLOSURE_CODES,
+  ...CONSENT_CODES,
   ...COUNTDOWN_CODES,
   ...USER_CODES,
   ...FLOW_CODES,

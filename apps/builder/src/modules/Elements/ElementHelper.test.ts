@@ -62,6 +62,26 @@ describe('what a dropped element starts with', () => {
     expect(definitions.card.definition).not.toHaveProperty('parentId');
   });
 
+  /** A banner's three buttons are one type: each says what it does, over the type's defaults. */
+  it('starts an item with the attributes it names, over its type’s', () => {
+    const banner = {
+      ...definitions,
+      heading: definitionOf('heading', { attributes: { content: 'Heading', subType: 'h1' } }),
+      banner: definitionOf('banner', {
+        items: [],
+        initialItems: [{ type: 'heading', attributes: { content: 'Cookies on this site' } }, 'heading']
+      })
+    };
+    const { items } = getInitialItems('page', ['banner'], banner, type => `${type}-${String(Math.random())}`);
+    const headings = Object.values(items).filter(item => item.definition.type === 'heading');
+
+    expect(headings.map(heading => heading.attributes)).toEqual([
+      { content: 'Cookies on this site', subType: 'h1' },
+      { content: 'Heading', subType: 'h1' }
+    ]);
+    expect(banner.heading.attributes).toEqual({ content: 'Heading', subType: 'h1' });
+  });
+
   it('is nothing for a definition that is not there', () => {
     expect(getInitialItems('page', ['missing'], definitions, type => type)).toEqual({ directItems: {}, items: {} });
     expect(getInitialItems('page', undefined, definitions, type => type)).toEqual({ directItems: {}, items: {} });

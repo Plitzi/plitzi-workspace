@@ -12,6 +12,7 @@ import type {
   ColorScheme
 } from '@plitzi/sdk-shared';
 import type { VisitorFacts } from '@plitzi/sdk-shared/audiences';
+import type { ConsentDecision } from '@plitzi/sdk-shared/consent';
 import type { ExperimentAssignments } from '@plitzi/sdk-shared/experiments';
 import type { RolloutBuckets } from '@plitzi/sdk-shared/flags';
 
@@ -52,6 +53,8 @@ export type ComponentProps = {
   serverRollout?: RolloutBuckets;
   /** What the space's audiences read of the visitor. See `prepareRender`. */
   serverVisitor?: VisitorFacts;
+  /** What the visitor decided of the site's cookies, from their cookie. See `prepareRender`. */
+  consent?: ConsentDecision;
   /** The instant the page is drawn at, for a space that shows things by the time. See `prepareRender`. */
   renderedAt?: number;
 };
@@ -80,6 +83,7 @@ const Component = ({
   drawnExperiments,
   serverRollout,
   serverVisitor,
+  consent,
   renderedAt
 }: ComponentProps) => {
   // The response channel travels inside the server surface rather than as a prop of its own. Merged here, after
@@ -110,6 +114,7 @@ const Component = ({
       {...(drawnExperiments === undefined ? {} : { drawnExperiments })}
       {...(serverRollout === undefined ? {} : { serverRollout })}
       {...(serverVisitor === undefined ? {} : { serverVisitor })}
+      {...(consent === undefined ? {} : { consent })}
       {...(renderedAt === undefined ? {} : { renderedAt })}
     >
       {plugins &&

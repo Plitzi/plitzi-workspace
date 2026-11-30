@@ -2,6 +2,7 @@ import { get } from '@plitzi/plitzi-ui/helpers';
 import { useCallback, use, useEffect, useMemo, useRef } from 'react';
 
 import { AuthContext } from '@plitzi/sdk-auth';
+import { CONSENT_CATEGORIES, CONSENT_LABELS, consentSource } from '@plitzi/sdk-shared/consent';
 import { evaluateComputed } from '@plitzi/sdk-shared/dataSource';
 import { flagValues, undeclaredFlagOverrides } from '@plitzi/sdk-shared/flags';
 import { useFlagResolution } from '@plitzi/sdk-shared/flags/react';
@@ -263,6 +264,25 @@ const GlobalSources = ({ children }: GlobalSourcesProps) => {
   useCommonStoreSync('runtime.sources.tenant', tenantValue);
 
   /**
+   * --- consent
+   *
+   * What the visitor allowed of the site's cookies (`cookieConsent`): kept in a cookie the server reads too, so a page
+   * is drawn with what was decided. Nothing granted but what is necessary while nothing was decided.
+   */
+  const [decision] = useCommonStore('runtime.consent');
+  const consentValue = useMemo(() => consentSource(decision) satisfies ShapedGlobalValue<'consent'>, [decision]);
+  const consentFields = useCallback(
+    (): SourceField[] => [
+      { path: 'decided', name: 'Decided' },
+      { path: 'choice', name: 'How (all, necessary, custom)' },
+      ...CONSENT_CATEGORIES.map(category => ({ path: category, name: `${CONSENT_LABELS[category]} allowed` }))
+    ],
+    []
+  );
+  useRegisterSource({ id: 'global', source: 'consent', name: 'Cookie consent', fields: consentFields });
+  useCommonStoreSync('runtime.sources.consent', consentValue);
+
+  /**
    * --- computed
    *
    * The values a space declares once and reads by name (`{{ computed.xp }}`) instead of repeating one expression in
@@ -285,7 +305,8 @@ const GlobalSources = ({ children }: GlobalSourcesProps) => {
           theme: themeValue,
           flags: flagsValue,
           experiments: experimentsValue,
-          tenant: tenantValue
+          tenant: tenantValue,
+          consent: consentValue
         },
         previousComputed.current
       ),
@@ -299,7 +320,8 @@ const GlobalSources = ({ children }: GlobalSourcesProps) => {
       themeValue,
       flagsValue,
       experimentsValue,
-      tenantValue
+      tenantValue,
+      consentValue
     ]
   );
   previousComputed.current = computedValue;

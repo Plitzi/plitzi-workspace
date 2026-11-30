@@ -1,5 +1,5 @@
 import type { ComponentDefinition, InternalPropsSTG1 } from './ElementTypes';
-import type { Asset } from './PluginTypes';
+import type { Asset, InitialItem } from './PluginTypes';
 import type { FC, ReactNode, RefObject } from 'react';
 
 export type ComponentOrigin = 'local' | 'local-custom' | 'remote';
@@ -23,7 +23,7 @@ export type ComponentPlugin<T = unknown> = ComponentPluginFC<T> & {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   pluginSettings?: FC<any>;
   version?: string;
-  initialItems?: string[];
+  initialItems?: InitialItem[];
 };
 
 /**
@@ -36,7 +36,7 @@ export type ComponentPlugin<T = unknown> = ComponentPluginFC<T> & {
 export type PluginDeclaration = {
   content?: ComponentDefinition;
   version?: string;
-  initialItems?: string[];
+  initialItems?: InitialItem[];
   plugins?: Record<string, PluginDeclaration>;
 };
 
@@ -52,7 +52,7 @@ export type ComponentPluginWithHOC<T = unknown> = ComponentPluginFC<T & { intern
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   pluginSettings?: FC<any>;
   version?: string;
-  initialItems?: string[];
+  initialItems?: InitialItem[];
 };
 
 export type ComponentContextValue = {

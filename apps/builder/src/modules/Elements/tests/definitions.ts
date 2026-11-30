@@ -1,4 +1,4 @@
-import type { ComponentDefinition, PluginManifest } from '@plitzi/sdk-shared';
+import type { ComponentDefinition, InitialItem, PluginManifest } from '@plitzi/sdk-shared';
 
 const MANIFEST: PluginManifest = {
   assets: {},
@@ -32,19 +32,21 @@ export const definitionOf = (
     items,
     initialItems,
     canDragDrop,
-    ancestorType
+    ancestorType,
+    attributes = {}
   }: {
     label?: string;
     category?: string;
     description?: string;
     items?: string[];
-    initialItems?: string[];
+    initialItems?: InitialItem[];
     canDragDrop?: boolean;
     ancestorType?: string;
+    attributes?: Record<string, unknown>;
   } = {}
 ): ComponentDefinition => ({
   type,
-  attributes: {},
+  attributes,
   defaultStyle: {
     name: type,
     displayMode: 'desktop',

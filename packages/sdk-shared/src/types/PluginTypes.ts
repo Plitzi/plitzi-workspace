@@ -2,10 +2,16 @@ import type { ComponentDefinition } from './ElementTypes';
 import type { Element } from './SchemaTypes';
 import type { DisplayMode, StyleAttributes } from './StyleTypes';
 
+/**
+ * A child an element starts with when it is added (`initialItems`): its type — with that type's own defaults — or its type
+ * and the attributes it starts with instead: a banner's three buttons, each saying what it does.
+ */
+export type InitialItem = string | { type: string; attributes?: Record<string, unknown> };
+
 export type PluginSchema = {
   attributes: Element['attributes'];
   builder: PluginBuilder;
-  initialItems?: string[];
+  initialItems?: InitialItem[];
   definition: Element['definition'];
   /** The attributes a role that edits the content and not the design may change; none, it may change none. */
   contentAttributes?: string[];

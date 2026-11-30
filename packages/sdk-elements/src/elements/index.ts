@@ -48,6 +48,7 @@ import TimeWindow from './structure/TimeWindow';
 import Variants from './structure/Variants';
 import Account from './user/Account';
 import Avatar from './user/Avatar';
+import CookieConsent from './user/CookieConsent';
 import SignInForm from './user/SignInForm';
 
 export * from './advanced/BlockHtml';
@@ -92,6 +93,7 @@ export * from './structure/TimeWindow';
 export * from './structure/Variants';
 export * from './user/Account';
 export * from './user/Avatar';
+export * from './user/CookieConsent';
 export * from './user/SignInForm';
 
 export {
@@ -115,6 +117,7 @@ export {
   Variants,
   Account,
   Avatar,
+  CookieConsent,
   SignInForm,
   Carousel,
   Heading,
