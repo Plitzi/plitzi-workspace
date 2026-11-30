@@ -141,7 +141,7 @@ const SitemapNode = ({
   return (
     <div
       className={clsx(
-        'group relative flex h-full flex-col gap-2 overflow-hidden rounded-xl border py-3 pr-2 pl-3 shadow-sm transition-colors',
+        'group relative flex h-full flex-col gap-2 overflow-hidden rounded-xl border py-3 pr-2 pl-3 shadow-sm transition-[translate,box-shadow,border-color,background-color] duration-200 ease-out hover:shadow-md motion-safe:hover:-translate-y-0.5',
         {
           'border-primary-300 bg-primary-50/60 dark:border-primary-400/50 dark:bg-primary-400/10': dropTarget,
           // A page raised over its group's frame; a folder in amber, its own line too.

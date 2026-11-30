@@ -16,12 +16,11 @@ import { TestStudioProvider } from '@pmodules/Tests';
 import AppContext from '../AppContext';
 import AppHeader from '../components/AppHeader';
 import ContainerDefault from './containers/ContainerDefault';
+import ContainerMap from './containers/ContainerMap';
 import ContainerServer from './containers/ContainerServer';
 import ContainerSettings from './containers/ContainerSettings';
-import ContainerSitemap from './containers/ContainerSitemap';
 import ContainerTests from './containers/ContainerTests';
 import { getPopups, isFullViewId } from '../helpers/utils';
-import useSitemapOpen from '../hooks/useSitemapOpen';
 
 import type { FullViewId } from '../helpers/utils';
 import type { PopupInstance, PopupPlacement, PopupUpdateState } from '@plitzi/plitzi-ui/Popup';
@@ -37,7 +36,9 @@ const separatorsBefore = ['layerManager', 'server'];
 const LEFT_PANEL_WIDTH = 335;
 
 const fullViewOf = (id: FullViewId, externalStyle: string): ReactNode =>
-  id === 'tests' ? (
+  id === 'map' ? (
+    <ContainerMap />
+  ) : id === 'tests' ? (
     <ContainerTests externalStyle={externalStyle} />
   ) : id === 'server' ? (
     <ContainerServer />
@@ -61,9 +62,8 @@ const AppContainer = ({ externalStyle = '' }: AppContainerProps) => {
   );
   const [, setPopupsActiveRight] = useStorage<string[]>('builder-state.popupSidePanel.popupsActive.right', []);
   const [leftWidth, setLeftWidth] = useStorage('builder-state.popupSidePanel.width.left', LEFT_PANEL_WIDTH);
-  const [sitemapOpen] = useSitemapOpen();
-  // What replaces the canvas: an entry of the sidebar that is a whole view, or else the pages' map. An id kept from
-  // an older builder names nothing here, and the canvas is drawn.
+  // What replaces the canvas: an entry of the sidebar that is a whole view. An id kept from an older builder names
+  // nothing here, and the canvas is drawn.
   const activeView = popupsActiveLeft[0];
   const fullView = isFullViewId(activeView) ? fullViewOf(activeView, externalStyle) : undefined;
 
@@ -129,10 +129,7 @@ const AppContainer = ({ externalStyle = '' }: AppContainerProps) => {
                     )}
                     <div className="flex grow basis-0 flex-col overflow-hidden">
                       {fullView}
-                      {!fullView && sitemapOpen && <ContainerSitemap />}
-                      {!fullView && !sitemapOpen && (
-                        <ContainerDefault externalStyle={externalStyle} previewMode={previewMode} />
-                      )}
+                      {!fullView && <ContainerDefault externalStyle={externalStyle} previewMode={previewMode} />}
                     </div>
                   </div>
                 </ShortcutsProvider>

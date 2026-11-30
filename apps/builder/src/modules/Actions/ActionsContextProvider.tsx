@@ -37,11 +37,13 @@ const byIdentifier = (actions: SpaceAction[]) =>
 const ActionsContextProvider = ({ children }: ActionsContextProviderProps) => {
   const { mutate: mutateNetwork } = useBuilderNetwork();
   const {
-    data = emptyActions,
+    data: read,
     error,
     isLoading,
     mutate
   } = useGraphQL('SpaceActions', data => data?.SpaceActions.edges, { pageSize: 100 });
+  const data = read ?? emptyActions;
+  const isReady = read !== undefined || Boolean(error);
   const { data: tasks = emptyTasks } = useGraphQL('SpaceActionTasks', data => data?.SpaceActionTasks);
   // Full page size: a picker silently capped at the server default would hide credentials.
   const { data: credentials = emptyCredentials } = useGraphQL(
@@ -128,6 +130,7 @@ const ActionsContextProvider = ({ children }: ActionsContextProviderProps) => {
       tasks,
       credentials,
       isLoading,
+      isReady,
       error: error?.message ?? '',
       deployments: origins,
       addAction,
@@ -135,7 +138,7 @@ const ActionsContextProvider = ({ children }: ActionsContextProviderProps) => {
       removeAction,
       runAction
     }),
-    [actions, tasks, credentials, isLoading, error, origins, addAction, updateAction, removeAction, runAction]
+    [actions, tasks, credentials, isLoading, isReady, error, origins, addAction, updateAction, removeAction, runAction]
   );
 
   return <ActionsContext value={value}>{children}</ActionsContext>;

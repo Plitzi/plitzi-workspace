@@ -113,6 +113,24 @@ return. Every toast of the builder and of a space's pages, whoever says it.
 - **A flag set from the builder** declared a GraphQL type the server never had, and was refused; every builder document
   is now checked against the server's schema.
 
+## The space's map
+
+- **Map**, an entry of the sidebar of its own beside **Pages**, in place of the canvas (the button inside Pages is gone):
+  the space at a glance — its pages in their folders, the server actions each page runs (from a flow, or for its
+  data), the actions that run on their own (on a clock, from a webhook, on a tenant's event, or never), the ways
+  between pages (links, `navigate`, redirects) and what the actions reach (kept data, settings, email, outside hosts,
+  databases, connectors, the space's own code). Each kind of frame in its own tint, light and dark; the frames laid in
+  rows about the view's shape, so a large space never becomes a strip to scroll.
+- No arrow until a card is pointed at or selected — then its whole chain: a page → what it runs → what that reaches, a
+  resource ← the actions that reach it ← the pages that run them. Inside a selection, the part under the pointer is
+  singled out, light running along it. **Only what it touches** keeps one card and its chain, laid out alone. Layers
+  and each kind of arrow are switched from the legend; **Every arrow at once** draws them all.
+- An action opens in its editor (Server › Actions), a function, credential or connector where it is kept; a reference
+  to an action or a page the space does not have is listed in the toolbar, with where it is.
+- **`spaceMapOf`** (sdk-authoring): the same map as data — calls, links, triggers, tenant hooks, what each action
+  reaches and whether it writes, and the references to nothing — read off the document and the actions alone. A link
+  is followed where its page is served: in a space that serves tenants, `/` from a tenant's page is the tenant's home.
+
 ## A space's own settings
 
 - **`settings.get` / `settings.set`**, for every space: what its people change from its own pages — an address, a number

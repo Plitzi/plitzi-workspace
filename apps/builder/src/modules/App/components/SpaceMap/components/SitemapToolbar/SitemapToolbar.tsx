@@ -2,11 +2,13 @@ import Button from '@plitzi/plitzi-ui/Button';
 import Input from '@plitzi/plitzi-ui/Input';
 import { useCallback } from 'react';
 
-import type { KeyboardEvent, PointerEvent } from 'react';
+import type { KeyboardEvent, PointerEvent, ReactNode } from 'react';
 
 export type SitemapToolbarProps = {
   pageCount: number;
   folderCount: number;
+  /** The space's server actions, drawn beside its pages. */
+  actionCount?: number;
   query: string;
   /** How many entries the query found, and which of them is being shown. */
   matchCount: number;
@@ -16,15 +18,18 @@ export type SitemapToolbarProps = {
   onAddPage: () => void;
   onAddFolder: () => void;
   onClose?: () => void;
+  /** What the map says beside its search: what the space refers to and does not have. */
+  children?: ReactNode;
 };
 
 // A press on the toolbar is the toolbar's, not the start of panning the map under it.
 const keepPress = (e: PointerEvent) => e.stopPropagation();
 
-/** Back to the canvas, what the site holds, a search across it, and the two things made from here. */
+/** Back to the canvas, what the space holds, a search across it, the two things made from here, and what is broken. */
 const SitemapToolbar = ({
   pageCount,
   folderCount,
+  actionCount = 0,
   query,
   matchCount,
   matchIndex,
@@ -32,7 +37,8 @@ const SitemapToolbar = ({
   onNextMatch,
   onAddPage,
   onAddFolder,
-  onClose
+  onClose,
+  children
 }: SitemapToolbarProps) => {
   const handleKeyDown = useCallback(
     (e: KeyboardEvent) => {
@@ -49,6 +55,7 @@ const SitemapToolbar = ({
 
   const pages = pageCount === 1 ? '1 page' : `${pageCount} pages`;
   const folders = folderCount === 1 ? '1 folder' : `${folderCount} folders`;
+  const actions = actionCount === 1 ? '1 action' : `${actionCount} actions`;
   const matches = matchCount === 0 ? 'No match' : `${matchIndex + 1} of ${matchCount}`;
 
   return (
@@ -66,7 +73,7 @@ const SitemapToolbar = ({
         <Input
           className="grow"
           size="sm"
-          placeholder="Find a page"
+          placeholder="Find a page or an action"
           value={query}
           onChange={onQueryChange}
           title="Enter for the next match, Shift+Enter for the previous one"
@@ -85,8 +92,9 @@ const SitemapToolbar = ({
         Folder
       </Button>
       <span className="text-ui-fg-subtle hidden px-1 text-xs xl:inline">
-        {pages} · {folders}
+        {pages} · {folders} · {actions}
       </span>
+      {children}
     </div>
   );
 };

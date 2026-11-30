@@ -23,7 +23,7 @@ import type { ReactNode } from 'react';
  * The entries of the sidebar that REPLACE the canvas instead of opening beside it. `AppContainer` draws them; here they
  * are only an icon, and alone on the side while open.
  */
-export const FULL_VIEW_IDS = ['tests', 'server', 'settings'] as const;
+export const FULL_VIEW_IDS = ['map', 'tests', 'server', 'settings'] as const;
 
 export type FullViewId = (typeof FULL_VIEW_IDS)[number];
 
@@ -132,7 +132,10 @@ export const getPopups = ({
       component: <AppDirectory />,
       allowFloatingSide: false
     }),
-    panel('variables', 2, activeIds, {
+    // The space as a map — its pages, what they run, what runs alone and what it all reaches: beside Pages, in place of
+    // the canvas.
+    fullView('map', 2, activeIds, 'fa-solid fa-diagram-project', 'Map'),
+    panel('variables', 3, activeIds, {
       icon: (
         <Sidebar.Icon className="p-1" title="Variables and Feature Flags">
           <Variable />
@@ -141,29 +144,29 @@ export const getPopups = ({
       title: 'Variables',
       component: <PanelSections name="variables" sections={DATA_SECTIONS} />
     }),
-    panel('assets', 3, activeIds, {
+    panel('assets', 4, activeIds, {
       icon: 'fa-solid fa-image',
       title: 'Assets',
       // The files are the content's; the fonts, the design's.
       component: <PanelSections name="assets" sections={may('spaceUpdate') ? ASSET_SECTIONS : [ASSET_SECTIONS[0]]} />
     }),
-    panel('layerManager', 4, activeIds, {
+    panel('layerManager', 5, activeIds, {
       icon: 'fa-solid fa-layer-group',
       title: 'Layers',
       component: <BuilderTree />
     }),
-    panel('usages', 5, activeIds, {
+    panel('usages', 6, activeIds, {
       icon: 'fa-solid fa-arrows-to-dot',
       title: 'Usages',
       component: <Usages />
     }),
-    panel('advanceStyle', 6, activeIds, {
+    panel('advanceStyle', 7, activeIds, {
       icon: 'fa-solid fa-file-code text-base',
       title: 'Advanced style',
       component: <StyleAdvanceEditor />,
       size: 'custom'
     }),
-    panel('stateManager', 7, activeIds, {
+    panel('stateManager', 8, activeIds, {
       icon: (
         <Sidebar.Icon className="p-2" title="State Manager">
           <StateManagerIcon />
@@ -173,9 +176,9 @@ export const getPopups = ({
       component: <StateManager />,
       size: 'custom'
     }),
-    fullView('tests', 8, activeIds, 'fa-solid fa-vial', 'Tests'),
-    fullView('server', 9, activeIds, 'fa-solid fa-server', 'Server'),
-    fullView('settings', 10, activeIds, 'fas fa-cog', 'Settings')
+    fullView('tests', 9, activeIds, 'fa-solid fa-vial', 'Tests'),
+    fullView('server', 10, activeIds, 'fa-solid fa-server', 'Server'),
+    fullView('settings', 11, activeIds, 'fas fa-cog', 'Settings')
   ].filter(popup => {
     const need = PANEL_NEEDS[popup.id];
 

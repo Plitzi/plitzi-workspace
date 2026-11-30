@@ -1,3 +1,4 @@
+import useStorage from '@plitzi/plitzi-ui/hooks/useStorage';
 import Modal, { useModal } from '@plitzi/plitzi-ui/Modal';
 import { useCallback, use, useMemo, useState } from 'react';
 
@@ -24,22 +25,24 @@ const Actions = () => {
     runAction
   } = use(ActionsContext);
   const { showDialog } = useModal();
-  const [editing, setEditing] = useState<string | undefined>(undefined);
+  // Kept, so the space's map can open one (`ContainerMap`); one that no longer exists opens nothing, and the list shows.
+  const [editing, setEditingStored] = useStorage<string>('builder-state.actions.editing', '');
   const [isCreating, setIsCreating] = useState(false);
 
   const items = useMemo(() => Object.values(actions), [actions]);
-  const action = editing ? actions[editing] : undefined;
+  const action = editing ? (actions[editing] as (typeof actions)[string] | undefined) : undefined;
+  const setEditing = useCallback((identifier?: string) => setEditingStored(identifier ?? ''), [setEditingStored]);
   const isEditing = isCreating || Boolean(action);
 
   const handleCreate = useCallback(() => {
     setEditing(undefined);
     setIsCreating(true);
-  }, []);
+  }, [setEditing]);
 
   const handleCancel = useCallback(() => {
     setEditing(undefined);
     setIsCreating(false);
-  }, []);
+  }, [setEditing]);
 
   const handleSubmit = useCallback(
     async (name: string, document: ActionDocument) => {

@@ -16,6 +16,8 @@ export type ActionsContextValue = {
   /** Names and identifiers only — values never leave the server. */
   credentials: SpaceCredential[];
   isLoading: boolean;
+  /** The actions have been read, or failed to be: before, an empty `actions` says nothing about the space. */
+  isReady: boolean;
   error: string;
   /** One origin per deployment, for building webhook URLs. */
   deployments: { environment: string; domain: string; isDefault: boolean }[];
@@ -35,6 +37,7 @@ const ActionsContext = createContext<ActionsContextValue>({
   tasks: [],
   credentials: [],
   isLoading: false,
+  isReady: false,
   error: '',
   deployments: [],
   addAction: () => Promise.resolve(undefined),

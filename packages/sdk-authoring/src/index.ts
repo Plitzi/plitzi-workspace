@@ -158,6 +158,7 @@ export * from './elements';
 export * from './interactions';
 export * from './schema';
 export * from './import';
+export * from './spaceMap';
 export * from './spaces';
 export * from './style';
 export * from './testing';
