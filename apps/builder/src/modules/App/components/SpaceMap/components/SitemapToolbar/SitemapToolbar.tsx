@@ -17,7 +17,6 @@ export type SitemapToolbarProps = {
   onNextMatch: (backwards: boolean) => void;
   onAddPage: () => void;
   onAddFolder: () => void;
-  onClose?: () => void;
   /** What the map says beside its search: what the space refers to and does not have. */
   children?: ReactNode;
 };
@@ -25,7 +24,8 @@ export type SitemapToolbarProps = {
 // A press on the toolbar is the toolbar's, not the start of panning the map under it.
 const keepPress = (e: PointerEvent) => e.stopPropagation();
 
-/** Back to the canvas, what the space holds, a search across it, the two things made from here, and what is broken. */
+/** What the space holds, a search across it, the two things made from here, and what is broken. The way back to the
+ * canvas is the sidebar, as from any whole view. */
 const SitemapToolbar = ({
   pageCount,
   folderCount,
@@ -37,7 +37,6 @@ const SitemapToolbar = ({
   onNextMatch,
   onAddPage,
   onAddFolder,
-  onClose,
   children
 }: SitemapToolbarProps) => {
   const handleKeyDown = useCallback(
@@ -63,12 +62,6 @@ const SitemapToolbar = ({
       className="border-ui-line dark:bg-ui-panel/95 absolute top-3 left-3 z-20 flex items-center gap-2 rounded-xl border bg-white/95 p-1.5 shadow-sm backdrop-blur"
       onPointerDown={keepPress}
     >
-      {onClose && (
-        <Button size="sm" intent="secondary" title="Back to the canvas" onClick={onClose} iconPlacement="before">
-          <Button.Icon icon="fa-solid fa-arrow-left" />
-          Canvas
-        </Button>
-      )}
       <div className="flex w-56 items-center gap-2" onKeyDown={handleKeyDown}>
         <Input
           className="grow"

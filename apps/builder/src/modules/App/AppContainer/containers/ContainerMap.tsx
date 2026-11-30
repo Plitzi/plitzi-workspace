@@ -78,8 +78,6 @@ const ContainerMap = () => {
     }
   }, [leaving, popupManager]);
 
-  const handleClose = useCallback(() => leaveFor('pages'), [leaveFor]);
-
   // A page is a route in this editor: opening one is going to it, and the canvas comes back to show it.
   const handleOpen = useCallback(
     (pageId: string) => {
@@ -180,7 +178,6 @@ const ContainerMap = () => {
         onAddNode={handleAddNode}
         onMove={handleMove}
         onRemove={handleRemove}
-        onClose={handleClose}
       />
     </div>
   );

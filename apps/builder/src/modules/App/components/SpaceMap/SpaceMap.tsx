@@ -44,8 +44,6 @@ export type SpaceMapProps = {
   onOpenAction?: (identifier: string) => void;
   /** A resource opened where the builder configures it. */
   onOpenResource?: (entry: MapResourceEntry) => void;
-  /** Back to the canvas. */
-  onClose?: () => void;
 };
 
 const childrenOf = (entry: MapEntry): MapEntry[] =>
@@ -129,8 +127,7 @@ const SpaceMap = ({
   onRemove,
   onOpen,
   onOpenAction,
-  onOpenResource,
-  onClose
+  onOpenResource
 }: SpaceMapProps) => {
   const { addToast } = useToast();
   const { showDialog } = useModal();
@@ -253,18 +250,15 @@ const SpaceMap = ({
 
   const handleToggleAllArrows = useCallback(() => setAllArrows(current => !current), [setAllArrows]);
 
-  const handleIsolate = useCallback(() => {
-    setIsolatedId(selectedId);
-    setShownId(selectedId);
-  }, [selectedId]);
+  // What is shown changes whole, and the canvas fits it in view (`fitKey`): no card is brought into view besides — a
+  // reveal after the fit moved the view, and the next round was left where the last one had been.
+  const handleIsolate = useCallback(() => setIsolatedId(selectedId), [selectedId]);
 
-  const handleShowAll = useCallback(() => {
-    setShownId(isolatedId);
-    setIsolatedId(undefined);
-  }, [isolatedId]);
+  const handleShowAll = useCallback(() => setIsolatedId(undefined), []);
 
   const selected = selectedId ? byId.get(selectedId) : undefined;
-  const isolatable = selected !== undefined && selected.type !== 'group' && !isolated;
+  // Any card but the one kept alone — inside a view kept to one card, another of it is kept alone in its turn.
+  const isolatable = selected !== undefined && selected.type !== 'group' && !(isolated && selectedId === isolatedId);
 
   const handleShow = useCallback((id: string) => {
     setQuery('');
@@ -436,6 +430,8 @@ const SpaceMap = ({
       onToggleCollapsed={handleToggle}
       highlightIds={highlightIds}
       revealId={revealId}
+      // One card and what it touches, or everything again: what is shown changed whole, and is fitted in view.
+      fitKey={isolated ? `only:${isolatedId}` : 'all'}
       renderNode={renderNode}
       rootDropLabel="Move to the top level"
     >
@@ -450,7 +446,6 @@ const SpaceMap = ({
         onNextMatch={handleNextMatch}
         onAddPage={handleAddPage}
         onAddFolder={handleAddFolder}
-        onClose={onClose}
       >
         {isolatable && (
           <Button size="sm" intent="secondary" iconPlacement="before" onClick={handleIsolate}>

@@ -240,6 +240,38 @@ describe('SpaceMap', () => {
       expect(onOpenAction).toHaveBeenCalledWith('subscribe');
     });
 
+    // Pressed round after round, it fitted the first time only: a zoom, a pan or a card brought into view between them
+    // left the view where it was.
+    it('fits the view every round — kept to a card, back to everything, kept to another — whatever was zoomed between', async () => {
+      render(<SpaceMap pages={pages} pageFolders={folders} map={map} />);
+      await act(() => Promise.resolve());
+      const tree = screen.getByRole('tree');
+      const zoomIn = () => {
+        fireEvent.keyDown(tree, { key: '+' });
+        expect(screen.getByText('120%')).toBeDefined();
+      };
+
+      press(screen.getByTitle('/home'), AT.home.x, AT.home.y);
+      pointer('pointerup', AT.home.x, AT.home.y);
+      for (let round = 0; round < 3; round++) {
+        zoomIn();
+        fireEvent.click(screen.getByText('Only what it touches'));
+        expect(screen.getByText('100%')).toBeDefined();
+        zoomIn();
+        fireEvent.click(screen.getByText('Show everything'));
+        expect(screen.getByText('100%')).toBeDefined();
+      }
+
+      // Inside a view kept to one card, another of it is kept alone in its turn — and fitted.
+      fireEvent.click(screen.getByText('Only what it touches'));
+      fireEvent.pointerDown(screen.getByText('Subscribe'), { button: 0 });
+      pointer('pointerup', 0, 0);
+      zoomIn();
+      fireEvent.click(screen.getByText('Only what it touches'));
+      expect(screen.getByText('100%')).toBeDefined();
+      expect(screen.queryByTitle('/blog/post')).toBeNull();
+    });
+
     it('says every reference to something the space does not have, and shows the page it is on', async () => {
       render(<SpaceMap pages={pages} pageFolders={folders} map={map} />);
       await act(() => Promise.resolve());
@@ -258,6 +290,8 @@ describe('SpaceMap', () => {
 
       press(screen.getByTitle('/home'), AT.home.x, AT.home.y);
       pointer('pointerup', AT.home.x, AT.home.y);
+      fireEvent.keyDown(screen.getByRole('tree'), { key: '+' });
+      expect(screen.getByText('120%')).toBeDefined();
       fireEvent.click(screen.getByText('Only what it touches'));
 
       // Home, the action it runs and the page it leads to — with the folder and the frames that hold them.
@@ -266,6 +300,9 @@ describe('SpaceMap', () => {
       expect(screen.queryByText('Nightly sweep')).toBeNull();
       expect(screen.queryByText('Paid')).toBeNull();
       expect(screen.queryByText('On a clock')).toBeNull();
+
+      // Kept alone, it is fitted in view: the author's zoom is undone.
+      expect(screen.getByText('100%')).toBeDefined();
 
       fireEvent.click(screen.getByText('Show everything'));
       expect(screen.getByText('Nightly sweep')).toBeDefined();
