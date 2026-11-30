@@ -367,6 +367,7 @@ The ones `sdk-server` ships:
 | `auth` | `currentUser`, `requireRole` |
 | `kv` | `get`, `set`, `setIf`, `increment`, `delete` — namespaced per space |
 | `list` | `put`, `range`, `remove` — ordered lists (the latest, a leaderboard), per space |
+| `settings` | `get`, `set` — the space's own settings, set from its pages and read by every run (below) |
 | `realtime` | `publish` on one of the space's channels, `grant` a page into a private one, `revoke` it — see [Realtime](./realtime.md) |
 | `email` | `send` — one plain-text message, through an SMTP server the space holds as a credential |
 | `stream` | `emit` — progress for a streaming caller |
@@ -399,6 +400,33 @@ steps: [
   { id: 'limit', task: 'flow.rateLimit', params: { bucket: 'comments', limit: '5', windowSeconds: '60', per: 'caller', message: 'Slow down a little' } },
   { id: 'save', task: 'kv.setIf', params: { key: 'seat:{{ input.seat }}', expected: '', value: '{{ user.id }}' } }
 ]
+```
+
+### The space's own settings: `settings`
+
+What a space's people change — a support address, a number of days, a threshold — is a **setting**, set from the
+space's own pages (`settings.set`, under the access rule of the action that sets it) and read by every run of the space
+(`settings.get`), whatever started it: a page, a schedule, a hook, a tenant's page. Where a setting starts is its value
+in `settings.get`'s `defaults` — what a seed or a project gives, its initial data — and once the space's people set it,
+their value stands; set empty, it is back to where it starts. Each environment keeps its own. Every run reads them, a
+tenant's included, so a setting is never a secret: secrets are credentials.
+
+One step reads or writes several (up to 50). `settings.set` holds each to its rule — `text` (the default), `email`, or
+`whole` from `least` to `most` — and writes none unless all hold, so a form saved half is never kept; it answers the
+names it `changed` and says so, "Nothing changed" included. The defaults and the rules are best kept in one module of
+the space, read by the steps that get and set them.
+
+```ts
+steps: [
+  { id: 'kept', task: 'settings.get', params: { defaults: '{"supportEmail": "hello@shop.example"}' } },
+  {
+    id: 'sent',
+    task: 'email.send',
+    params: { credential: 'mail', to: '{{ kept.values.supportEmail }}', subject: '…', text: '…' }
+  }
+]
+// An admin page's action: { task: 'settings.set', params: {
+//   values: '{{ { "supportEmail": input.supportEmail }|json_encode }}', rules: '{"supportEmail": {"type": "email"}}' } }
 ```
 
 ### What a step can see

@@ -6,6 +6,7 @@ import { httpTasks } from './http';
 import { kvTasks } from './kv';
 import { listTasks } from './list';
 import { realtimeTasks } from './realtime';
+import { settingsTasks } from './settings';
 import { transformTasks } from './transform';
 
 import type { ActionTask } from '../types';
@@ -25,6 +26,7 @@ export const builtinTasks: ActionTask<Record<string, unknown>>[] = [
   ...connectorTasks,
   ...authTasks,
   ...kvTasks,
+  ...settingsTasks,
   ...listTasks,
   ...emailTasks,
   ...streamTasks,

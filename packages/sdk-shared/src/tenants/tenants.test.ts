@@ -520,26 +520,6 @@ describe('plans, choices and secrets', () => {
   });
 });
 
-describe('reports', () => {
-  const problemOf = (contract: unknown): string => {
-    const checked = checkTenantsContract(contract);
-
-    return checked.ok ? '' : checked.problem;
-  };
-
-  it('takes reports that hide nobody, or a tenant that many people reported within some days', () => {
-    expect(problemOf({ ...contract, reports: {} })).toBe('');
-    expect(problemOf({ ...contract, reports: { hideAfter: 3, days: 30 } })).toBe('');
-  });
-
-  it.each([[{ hideAfter: 1 }], [{ hideAfter: 101 }], [{ hideAfter: 2.5 }], [{ days: 0 }], [{ days: 91 }], ['yes']])(
-    'refuses the reports %j',
-    reports => {
-      expect(problemOf({ ...contract, reports })).toContain('`settings.tenants.reports`');
-    }
-  );
-});
-
 describe("a tenant's suspension", () => {
   it('is read as a store keeps it — why, when, a note — or none, when it is not one', () => {
     expect(tenantSuspensionOf({ reason: 'unpaid', at: 10 })).toEqual({ reason: 'unpaid', at: 10 });

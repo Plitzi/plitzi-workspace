@@ -251,8 +251,9 @@ Plitzi's builder does, as it stops a tenant or serves it again.
 
 Anyone may report a tenant from its pages (`tenant.report`), account or not — once a day a person and tenant, a few an
 hour in all. Reports are kept where only the space's people read them — the space's own store, never the tenant's
-(`ctx.spaceKv`, the platform's tasks alone) — a tenant's latest 50 beside an inbox of those with reports open. With
-`settings.tenants.reports: { hideAfter: 3, days: 30 }`, a tenant that many different people reported within the days is
+(`ctx.spaceKv`, the platform's tasks alone) — a tenant's latest 50 beside an inbox of those with reports open. The rule
+is the space's, handed with each report — `hideAfter` (0, never) and `days`, read from its own settings
+(`settings.get`) so its people change it from its pages: a tenant that many different people reported within the days is
 hidden — suspended, `reports` — until the space's people decide: `tenant.resolveReports` dismisses (served again) or
 upholds (stopped as their own decision). A tenant they vouch for is exempted with `tenant.setAutoHide` (`off`): its
 reports are still taken. The reporter is answered the same whatever a report did.

@@ -113,6 +113,14 @@ return. Every toast of the builder and of a space's pages, whoever says it.
 - **A flag set from the builder** declared a GraphQL type the server never had, and was refused; every builder document
   is now checked against the server's schema.
 
+## A space's own settings
+
+- **`settings.get` / `settings.set`**, for every space: what its people change from its own pages — an address, a number
+  of days, a threshold — rather than its code or its variables. Set from the space's pages (never a tenant's), under
+  the access rule of the action that sets it; read by every run, a tenant's included, so never a secret. `defaults` is
+  where each starts — a seed's or a project's initial data — until it is set. Several at once; `set` holds each to its
+  rule (text, an email, a whole number in a range) and writes none unless all hold. Each environment keeps its own.
+
 ## Server code no version uses
 
 - **Resources → a private bucket → Remove unused**: says how many files of server code, and how much, no version of
@@ -141,8 +149,8 @@ return. Every toast of the builder and of a space's pages, whoever says it.
   takes it (a deployment's own store keeps it; dropped with any other status). A tenant suspended for not paying is
   served again by its payment; one the space's people stopped is not. `tenant.setStatus` takes a `note`.
 - **Reports**: `tenant.report` (anyone, on a tenant's page, once a day a person and tenant), `tenant.reports`,
-  `tenant.resolveReports` and `tenant.setAutoHide`; `settings.tenants.reports: { hideAfter, days }` hides a tenant that
-  many people reported. Kept in the space's own store (`ActionTaskContext.spaceKv`, the platform's tasks alone).
+  `tenant.resolveReports` and `tenant.setAutoHide`; the report's `hideAfter` and `days` — the space's rule, from its
+  settings — hide a tenant that many people reported. Kept in the space's own store (`ActionTaskContext.spaceKv`, the platform's tasks alone).
 - **What happens to a tenant, heard**: `settings.tenants.hooks` — `suspended`, `served`, `reported`, `paymentFailed`,
   `renewDue` — start an action of the space's once a tenant, in it (`ActionTaskContext.laterIn`), from whichever run;
   `tenant.notify` writes to the tenant's own people (its accounts by role, the address its brand keeps), a message

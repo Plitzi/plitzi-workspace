@@ -49,3 +49,12 @@ Never something that belongs to an account — a workspace, a name: the next per
 
 The cookie consent is none of this: `cookieConsent()` asks it and keeps the answer itself — the browser's, drawn by the
 server — and a page reads it as `consent` (`{{ consent.marketing }}`). An `embed({ consent: 'marketing' })` waits for it.
+
+## What the space's people set: settings
+
+What the space's people change from its own pages — a support address, a number of days, a threshold — is a setting,
+never a constant in its code nor a variable: a server action reads them with
+`{ task: 'settings.get', params: { defaults: '{"supportEmail": "support@example.com"}' } }` (`kept.values.supportEmail`;
+the default is where it starts) and an admin page's action writes them with `settings.set` — `values`, the same `defaults`, and
+`rules` (`email`, `whole` from `least` to `most`): none is written unless all hold; empty or its default, back to it. Every run
+reads them, a tenant's included, so never a secret.

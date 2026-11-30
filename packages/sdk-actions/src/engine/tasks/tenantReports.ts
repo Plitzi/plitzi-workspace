@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 
 import { ActionRefusal } from '@plitzi/sdk-shared/functions';
 import { isRecord } from '@plitzi/sdk-shared/helpers';
-import { REPORT_DAYS, TENANT_PERMISSIONS } from '@plitzi/sdk-shared/tenants';
+import { TENANT_PERMISSIONS } from '@plitzi/sdk-shared/tenants';
 
 import { contractOf, requirePermission, storeOf, tenantOf } from './tenant';
 import { fireTenantHook } from './tenantEvents';
@@ -46,6 +46,19 @@ export type ReportedTenant = { tenant: string; slug: string; name: string; open:
 const KEPT = 50;
 
 const DETAILS_LENGTH = 1000;
+
+/** The days a tenant's reports count towards hiding it, unless the space says. */
+const REPORT_DAYS = 30;
+
+/** A whole number a step was given, in its range — or refused, saying which. */
+const wholeIn = (value: string, name: string, least: number, most: number): number => {
+  const read = Number(value.trim() === '' ? NaN : value);
+  if (!Number.isInteger(read) || read < least || read > most) {
+    throw new Error(`\`${name}\` is a whole number from ${String(least)} to ${String(most)}, not "${value}"`);
+  }
+
+  return read;
+};
 const CONTACT_LENGTH = 200;
 const DAY_SECONDS = 86_400;
 
@@ -136,18 +149,20 @@ const spaceTenant = async (
   return { tenants, record };
 };
 
-const report: ActionTask<{ reason: string; details: string; contact: string }> = {
+const report: ActionTask<{ reason: string; details: string; contact: string; hideAfter: string; days: string }> = {
   namespace: 'tenant',
   action: 'report',
   title: 'Report Tenant',
   description:
-    "Reports the tenant whose page asked to the space's people — fraud, content that should not be there, somebody posing as another, or other — with what happened (`details`) and, if the reporter wants an answer, a `contact`. Anyone may, account or not: once a day a person and tenant, a few an hour in all. The space's people read it (`tenant.reports`); a contract with `reports.hideAfter` hides the tenant that many different people reported within its days. Answers a `message` for the reporter, the same whatever it did.",
+    "Reports the tenant whose page asked to the space's people — fraud, content that should not be there, somebody posing as another, or other — with what happened (`details`) and, if the reporter wants an answer, a `contact`. Anyone may, account or not: once a day a person and tenant, a few an hour in all. The space's people read it (`tenant.reports`); with `hideAfter`, that many different people reporting it within `days` hide the tenant — suspended, `reports` — until they decide (the space's own rule, a setting of its own: `settings.get`). Answers a `message` for the reporter, the same whatever it did.",
   params: {
     reason: { type: 'text', canBind: true, defaultValue: 'other', label: `Why: ${REPORT_REASONS.join(', ')}` },
     details: { type: 'text', canBind: true, defaultValue: '', label: 'What happened' },
-    contact: { type: 'text', canBind: true, defaultValue: '', label: 'How to reach the reporter (optional)' }
+    contact: { type: 'text', canBind: true, defaultValue: '', label: 'How to reach the reporter (optional)' },
+    hideAfter: { type: 'text', canBind: true, defaultValue: '0', label: 'Hidden by this many people (0: never)' },
+    days: { type: 'text', canBind: true, defaultValue: String(REPORT_DAYS), label: 'Within so many days' }
   },
-  run: async ({ reason, details, contact }, ctx) => {
+  run: async ({ reason, details, contact, hideAfter: hiding, days: within }, ctx) => {
     const tenants = storeOf(ctx);
     const kv = spaceKvOf(ctx);
     const { id } = tenantOf(ctx, 'tenant.report');
@@ -166,6 +181,8 @@ const report: ActionTask<{ reason: string; details: string; contact: string }> =
       throw new ActionRefusal('You sent many reports in a short while: try again in an hour');
     }
 
+    const hideAfter = wholeIn(hiding, 'hideAfter', 0, 100);
+    const days = wholeIn(within, 'days', 1, 90);
     const [contract, record] = await Promise.all([contractOf(tenants), tenants.get(id)]);
     if (!record) {
       throw new Error('The tenant of this request is gone');
@@ -197,10 +214,9 @@ const report: ActionTask<{ reason: string; details: string; contact: string }> =
     ctx.log(`The tenant "${record.slug}" was reported (${why})`);
 
     // Hidden by its reports: that many different people within the days, on a tenant the space did not exempt.
-    const hideAfter = contract.reports?.hideAfter;
     let hidden = false;
-    if (hideAfter !== undefined && record.status === 'active' && !(await exempted(kv, id))) {
-      const since = at - (contract.reports?.days ?? REPORT_DAYS) * DAY_SECONDS;
+    if (hideAfter > 0 && record.status === 'active' && !(await exempted(kv, id))) {
+      const since = at - days * DAY_SECONDS;
       const people = new Set(
         reports.filter(each => each.status === 'open' && each.at >= since).map(each => each.reporter)
       );

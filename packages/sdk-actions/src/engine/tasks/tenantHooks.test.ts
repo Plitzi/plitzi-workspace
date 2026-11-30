@@ -29,7 +29,6 @@ const HOOKS = {
 const CONTRACT: TenantsContract = {
   brand: { name: { type: 'text', label: 'Name' }, email: { type: 'email', label: 'Email' } },
   roles: { owner: ['tenantManage'], staff: [] },
-  reports: { hideAfter: 2 },
   hooks: HOOKS
 };
 
@@ -188,10 +187,13 @@ describe('a tenant’s hooks', () => {
     const { set, run } = space([tenant('ana')]);
     const page = (caller: string) => run({ trigger: 'call', callerId: caller, tenant: { id: 't-ana', slug: 'ana' } });
     await taskOf('report')(
-      { reason: 'fraud', details: 'Took a deposit and vanished.', contact: 'me@x.example' },
+      { reason: 'fraud', details: 'Took a deposit and vanished.', contact: 'me@x.example', hideAfter: '2' },
       page('ip:1')
     );
-    await taskOf('report')({ reason: 'content', details: 'Photos of somebody else’s salon.' }, page('ip:2'));
+    await taskOf('report')(
+      { reason: 'content', details: 'Photos of somebody else’s salon.', hideAfter: '2' },
+      page('ip:2')
+    );
 
     expect(set.map(({ request }) => request.input)).toMatchObject([
       { event: 'reported', reason: 'fraud', contact: 'me@x.example', open: 1, hidden: false },

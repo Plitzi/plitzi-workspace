@@ -45,8 +45,9 @@ settings: {
   `tenant.renew` keeps the plan until a day; a schedule's `tenant.suspendOverdue` (`graceDays`) suspends whoever is
   unpaid past it (`billing.status: 'past_due'`, `billing.overdueSince` on `tenant.get`) — `suspension.reason: 'unpaid'`,
   served again by itself once paid; `tenant.setStatus`'s `note` suspends as `manual`, which only the space serves again.
-- `reports: { hideAfter: 3, days: 30 }`: anyone reports a tenant from its page (`tenant.report` — `reason` fraud,
-  content, impersonation or other, `details`, `contact`); the space's people read `tenant.reports`, decide with
+- Anyone reports a tenant from its page (`tenant.report` — `reason` fraud, content, impersonation or other, `details`,
+  `contact`, and the space's rule: `hideAfter` people within `days` hide it — read from `settings.get`, so the space's
+  people set it from its pages); the space's people read `tenant.reports`, decide with
   `tenant.resolveReports` (`dismiss` / `uphold`), and exempt a tenant from being hidden with `tenant.setAutoHide`.
 - `hooks: { suspended: 'salon-notice', reported: 'report-notice', … }` — events `suspended`, `served`, `reported`,
   `paymentFailed`, `renewDue` — start an action with a `later` trigger once a tenant, in it, with `{ event, tenant, … }`;

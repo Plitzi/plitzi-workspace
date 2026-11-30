@@ -20,8 +20,7 @@ import type { TenantsContract, TenantStatus, TenantSuspension } from '@plitzi/sd
 
 const CONTRACT: TenantsContract = {
   brand: { name: { type: 'text', label: 'Name', default: 'Untitled' } },
-  roles: { owner: ['tenantManage'] },
-  reports: { hideAfter: 3, days: 30 }
+  roles: { owner: ['tenantManage'] }
 };
 
 const DETAILS = 'Took a deposit and never opened the door.';
@@ -105,12 +104,13 @@ const run = (action: string, params: Record<string, unknown>, ctx: ActionTaskCon
   return found.run({ ...defaults, ...params }, ctx);
 };
 
+/** A report, under the space's rule as its report action hands it: three people within thirty days hide a tenant. */
 const report = (ctx: ActionTaskContext, extra: Record<string, unknown> = {}) =>
-  run('report', { reason: 'fraud', details: DETAILS, ...extra }, ctx);
+  run('report', { reason: 'fraud', details: DETAILS, hideAfter: '3', days: '30', ...extra }, ctx);
 
 describe('tenant.report', () => {
   it('takes a report from anyone on the tenant’s page, for the space’s people — never the tenant’s own store', async () => {
-    const { visitor, staff, kv } = space({ ...CONTRACT, reports: {} });
+    const { visitor, staff, kv } = space();
     const answer = await report(visitor('ip:1.1.1.1'), { contact: 'ada@example.com' });
 
     expect(answer).toEqual({ message: 'Thank you — the site’s people will look at it.' });
@@ -134,14 +134,14 @@ describe('tenant.report', () => {
   });
 
   it('counts a person once a day a tenant', async () => {
-    const { visitor } = space({ ...CONTRACT, reports: {} });
+    const { visitor } = space();
     await report(visitor('ip:2.2.2.2'));
 
     await expect(report(visitor('ip:2.2.2.2'))).rejects.toThrow('You reported it already today');
   });
 
   it('takes a few reports an hour from one caller, of any tenants — a flood is refused, and counts for nothing', async () => {
-    const { visitor, staff } = space({ ...CONTRACT, reports: {} });
+    const { visitor, staff } = space();
     for (let at = 0; at < 10; at += 1) {
       await report(visitor('ip:9.9.9.9', `t-${String(at + 2)}`));
     }
@@ -152,6 +152,15 @@ describe('tenant.report', () => {
     await expect(report(visitor('ip:8.8.8.8'))).resolves.toEqual({
       message: 'Thank you — the site’s people will look at it.'
     });
+  });
+
+  it('refuses a rule that is none: hiding past a hundred people, or counting no days', async () => {
+    const { visitor } = space();
+
+    await expect(report(visitor('ip:5'), { hideAfter: '101' })).rejects.toThrow(
+      '`hideAfter` is a whole number from 0 to 100'
+    );
+    await expect(report(visitor('ip:5'), { days: '0' })).rejects.toThrow('`days` is a whole number from 1 to 90');
   });
 
   it('refuses a report with no reason it knows, or nothing said of what happened', async () => {
@@ -182,10 +191,10 @@ describe('a tenant hidden by its reports', () => {
     expect(await report(visitor('ip:4'))).toEqual({ message: 'Thank you — the site’s people will look at it.' });
   });
 
-  it('is never hidden on a contract that hides nobody, nor once the space exempted it', async () => {
-    const quiet = space({ ...CONTRACT, reports: {} });
+  it('is never hidden by a space whose rule hides nobody, nor once the space exempted it', async () => {
+    const quiet = space();
     for (const caller of ['ip:1', 'ip:2', 'ip:3', 'ip:4']) {
-      await report(quiet.visitor(caller));
+      await report(quiet.visitor(caller), { hideAfter: '0' });
     }
     expect(quiet.held().status).toBe('active');
 

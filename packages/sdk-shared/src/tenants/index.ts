@@ -17,7 +17,6 @@ export type { PageTenant } from './pageTenant';
 export {
   BILLING_PROVIDERS,
   BRAND_KEY,
-  REPORT_DAYS,
   checkTenantSlug,
   checkTenantsContract,
   featureIncluded,
@@ -49,7 +48,6 @@ export type {
   TenantHookEvent,
   TenantsBilling,
   TenantsHooks,
-  TenantsReports,
   TenantSecret,
   TenantsContract,
   TenantTextField
