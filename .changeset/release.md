@@ -214,6 +214,12 @@ field (`{"grant_type": "client_credentials", "line_items[0][quantity]": 1}`), a 
 API and every OAuth token endpoint read; it sent JSON whatever the header said, and they refused it. JSON stays the
 default.
 
+## A `tests/` folder stays in the project
+
+What a project's `functions/` holds for its tests alone is left out of what a push, `plitzi pack` and a server loading
+its own read: `*.test.*`, `*.spec.*`, `*.fixture.*` — and now anything in a `tests/` (or `__tests__/`) folder, where
+the tests' helpers live. Such a helper was uploaded as one of the space's functions.
+
 ## Settings, arranged by what a person came to do
 
 The space's settings were six tabs of raw fields — sixteen of a sign-in API beside the page state's keys, a share image

@@ -73,11 +73,13 @@ export const isFunctionsDefinitionFile = (file: string): boolean =>
 export const exportsByDefault = (text: string): boolean => /^\s*export\s+default\b|\bas\s+default\s*[,}]/m.test(text);
 
 /**
- * Whether a file of `functions/` is a test's — a test (`*.test.ts`, `*.spec.ts`) or what only tests read
- * (`*.fixture.json`): the project's, never the space's. A run's push sent 33 files to the platform, a third of them
- * tests and their fixtures; a working copy is read without them.
+ * Whether a file of `functions/` is a test's — a test (`*.test.ts`, `*.spec.ts`), what only tests read
+ * (`*.fixture.json`), or anything in a `tests/` folder, where the tests' helpers live: the project's, never the
+ * space's. A run's push sent 33 files to the platform, a third of them tests and their fixtures; a working copy is read
+ * without them.
  */
-export const isFunctionsTestPath = (path: string): boolean => /\.(test|spec|fixture)\.[A-Za-z0-9]+$/.test(path);
+export const isFunctionsTestPath = (path: string): boolean =>
+  /\.(test|spec|fixture)\.[A-Za-z0-9]+$/.test(path) || /(^|\/)(tests|__tests__)\//.test(path);
 
 /** How a reader reaches a directory, whatever it runs on: Node's `fs`, a test's map. */
 export type FunctionsSourceReader = {

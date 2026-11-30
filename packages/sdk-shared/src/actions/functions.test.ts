@@ -12,8 +12,20 @@ describe('a space’s functions source', () => {
 
   // A run's push sent 33 files to the platform, a third of them tests and the fixtures only they read.
   it('leaves the tests and what only they read in the project', () => {
-    expect(['cyclones.test.ts', 'lib/feed.spec.ts', 'nhc-down.fixture.json'].every(isFunctionsTestPath)).toBe(true);
-    expect(['cyclones.ts', 'lib/testing.ts', 'data.json', 'contest.ts'].some(isFunctionsTestPath)).toBe(false);
+    expect(
+      [
+        'cyclones.test.ts',
+        'lib/feed.spec.ts',
+        'nhc-down.fixture.json',
+        'tests/salonRun.ts',
+        'lib/__tests__/feed.ts'
+      ].every(isFunctionsTestPath)
+    ).toBe(true);
+    expect(
+      ['cyclones.ts', 'lib/testing.ts', 'data.json', 'contest.ts', 'contests/round.ts', 'lib/tests.ts'].some(
+        isFunctionsTestPath
+      )
+    ).toBe(false);
   });
 
   it('reads a directory’s source files by path, skipping what is not source', async () => {
@@ -22,11 +34,13 @@ describe('a space’s functions source', () => {
         { name: 'index.ts', directory: false },
         { name: 'index.test.ts', directory: false },
         { name: 'notes.md', directory: false },
+        { name: 'tests', directory: true },
         { name: 'lib', directory: true },
         { name: 'node_modules', directory: true },
         { name: '.cache', directory: true }
       ],
-      'root/lib': [{ name: 'feed.ts', directory: false }]
+      'root/lib': [{ name: 'feed.ts', directory: false }],
+      'root/tests': [{ name: 'run.ts', directory: false }]
     };
     const source = await readFunctionsSource('root', {
       list: dir => (Object.hasOwn(tree, dir) ? Promise.resolve(tree[dir]) : Promise.reject(new Error('none'))),
