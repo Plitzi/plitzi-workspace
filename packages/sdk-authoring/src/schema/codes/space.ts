@@ -2,6 +2,12 @@ import type { AuthoringCodeEntry } from './entry';
 
 /** The space and its settings. */
 export const SPACE_CODES = {
+  'permanent-url-invalid': {
+    kind: 'refused',
+    means:
+      "a space's `permanentUrl` missing, or not a host's label: it is its sub-domain (`<permanentUrl>.plitzi.app`), so one that is not serves nothing",
+    fix: "`permanentUrl: 'cafe-lumen'` — 1 to 63 lowercase letters, digits or hyphens, starting and ending with a letter or a digit"
+  },
   'no-pages': {
     kind: 'refused',
     means: 'a space with no pages',

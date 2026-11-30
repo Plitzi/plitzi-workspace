@@ -113,6 +113,12 @@ return. Every toast of the builder and of a space's pages, whoever says it.
 - **A flag set from the builder** declared a GraphQL type the server never had, and was refused; every builder document
   is now checked against the server's schema.
 
+## A space's address is checked as it is authored
+
+- **`permanent-url-invalid`**: a space's `permanentUrl` missing, empty or not a host's label (1–63 lowercase letters,
+  digits or hyphens, starting and ending with a letter or a digit) is refused, saying what it must be. It is the
+  space's sub-domain: authored without a word, such a space answered at no address.
+
 ## The space's map
 
 - **Map**, an entry of the sidebar of its own beside **Pages**, in place of the canvas (the button inside Pages is gone):

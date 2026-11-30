@@ -86,8 +86,19 @@ export const collectSources = (author: SpaceAuthor, spec: ElementSpec, index: So
  * The declaration's own shape, before anything is written from it: every field one the spec takes, every page and
  * layout and folder likewise, every value that comes from a list inside it.
  */
+/** A host's label (RFC 1035): what a space's sub-domain must be — `<permanentUrl>.<spaces domain>`. */
+const HOST_LABEL = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/;
+
 export const assertSpaceShape = (author: SpaceAuthor): void => {
   assertKnownKeys(author.spec, SPACE_SPEC_KEYS, 'The space');
+  const { permanentUrl } = author.spec as { permanentUrl?: unknown }; // A spec read off a module: typed, not checked.
+  if (typeof permanentUrl !== 'string' || !HOST_LABEL.test(permanentUrl)) {
+    throw new AuthoringError(
+      'permanent-url-invalid',
+      `The space's \`permanentUrl\` is ${typeof permanentUrl === 'string' ? `"${permanentUrl}"` : 'missing'}: it is the space's sub-domain (\`<permanentUrl>.plitzi.app\`), so it is 1 to 63 lowercase letters, digits or hyphens, starting and ending with a letter or a digit — \`permanentUrl: 'cafe-lumen'\`.`
+    );
+  }
+
   if (!Array.isArray(author.spec.pages)) {
     throw new AuthoringError(
       'no-pages',
