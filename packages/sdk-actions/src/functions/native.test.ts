@@ -326,3 +326,54 @@ describe('a native function measured as a sandbox would hold it', () => {
     expect(said).toHaveLength(0);
   });
 });
+
+// A route on a tenant's address ran as the space's: no `ctx.tenant`, and the space's own `kv` — not the tenant's.
+describe('a route of a space that serves many tenants', () => {
+  const module = createActionsModule({
+    lookups: { getAction: () => Promise.resolve(undefined) },
+    functions: {
+      native: [
+        defineFunctions({
+          routes: {
+            'POST /note': async (request, ctx) => {
+              await ctx.kv.set('note', await request.text());
+
+              return new Response(null, { status: 204 });
+            },
+            'GET /note': async (_request, ctx) =>
+              Response.json({ tenant: ctx.tenant ?? null, note: (await ctx.kv.get('note')) ?? null })
+          }
+        })
+      ]
+    }
+  });
+  const visit = (tenant?: { id: string; slug: string }) => ({
+    spaceId: 3,
+    environment: 'main' as const,
+    callerId: 'ip:1',
+    ...(tenant ? { tenant } : {}),
+    signal: new AbortController().signal
+  });
+  const lola = { id: 't-lola', slug: 'lola' };
+  const ask = async (method: string, tenant?: { id: string; slug: string }, body?: string) => {
+    const route = await module.routeFor(visit(tenant), method, '/note');
+    const answer = await route?.handle(
+      new Request('https://space.example/fn/note', { method, ...(body ? { body } : {}) })
+    );
+
+    return answer?.response;
+  };
+
+  it('runs for the tenant its address named, with that tenant’s kv and no other’s', async () => {
+    expect((await ask('POST', lola, 'lola’s'))?.status).toBe(204);
+
+    expect(await (await ask('GET', lola))?.json()).toEqual({ tenant: lola, note: 'lola’s' });
+    expect(await (await ask('GET', { id: 't-north', slug: 'north' }))?.json()).toEqual({
+      tenant: { id: 't-north', slug: 'north' },
+      note: null
+    });
+    // The space's own address: no tenant, and its own kv, where the tenant's note never was.
+    expect(await (await ask('GET'))?.json()).toEqual({ tenant: null, note: null });
+    expect(await module.kv(3, 'main').get('note')).toBeUndefined();
+  });
+});

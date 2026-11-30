@@ -27,6 +27,7 @@ import type {
   Environment,
   FunctionJobManifest,
   FunctionOAuthConnection,
+  RunTenant,
   SpaceRevision,
   SSRUser
 } from '@plitzi/sdk-shared';
@@ -43,6 +44,11 @@ export type RouteVisit = {
   callerId: string;
   /** The public origin the request reached (`https://shop.example.com`), as the server resolved it. */
   origin?: string;
+  /**
+   * In a space that serves many tenants, the one the request's address named: the route's `ctx.tenant`, and its `kv`,
+   * realtime topics and `credential: 'tenant'` that tenant's — as an action's run is.
+   */
+  tenant?: RunTenant;
   signal: AbortSignal;
 };
 
@@ -221,7 +227,8 @@ export const createRoutes = ({
         callerId: visit.callerId,
         ...(visit.user ? { user: visit.user } : {}),
         ...(visit.at ? { at: visit.at } : {}),
-        ...(visit.origin ? { origin: visit.origin } : {})
+        ...(visit.origin ? { origin: visit.origin } : {}),
+        ...(visit.tenant ? { tenant: visit.tenant } : {})
       },
       visit.signal,
       [`route:${key}`]

@@ -203,7 +203,8 @@ A run for a tenant carries `ctx.tenant` (`{ id, slug }`), and what the platform 
 down: `kv`, lists, realtime topics and jobs started from a tenant's request (`namespaceKv`, `realtimeScope`). Every
 run's `kv` and lists are its environment's too: production's are the space's unqualified keys, another environment's
 under `e~<environment>:`. A flow
-reads `{{ tenant.id }}`; a function `ctx.tenant`. A `db.query` on a tenant's page should bind the tenant's id — the
+reads `{{ tenant.id }}`; a function `ctx.tenant` — a task, a job and a route under `/fn/` on the tenant's address
+alike (`RouteVisit.tenant`). A `db.query` on a tenant's page should bind the tenant's id — the
 linter says when it does not (`db-query-without-tenant`).
 
 ## Where they are kept

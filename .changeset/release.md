@@ -96,6 +96,10 @@ return. Every toast of the builder and of a space's pages, whoever says it.
   run by a functions runner — the invocation's context (`FunctionInvocationContext`) left it out, and the runner read
   it back without it. One builder now (`invocationContextOf`, `@plitzi/sdk-shared/functions`) for a task's, a job's
   and a route's invocation; a runner older than this release still drops it.
+- **A space's routes know their tenant too**: a route under `/fn/` on a tenant's address ran as the space's — no
+  `ctx.tenant`, and the space's own `kv`, realtime topics and credentials rather than the tenant's. The request's tenant
+  is carried to the route as it is to an action's run (`RouteVisit.tenant`), for the deployment's own routes, a
+  plugin's and the space's alike.
 - **A page says which audience it is for**: in a space that serves tenants, a page's `tenant` is `'required'`
   (served only under a tenant — its dashboard) or `'none'` (only at the space's own address — its sign-up, its
   back-office); left out, at both. Asked for at the other it answers the space's 404 page with status 404, as a page
