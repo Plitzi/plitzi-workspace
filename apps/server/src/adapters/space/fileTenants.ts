@@ -63,6 +63,11 @@ export type FileTenantsConfig = {
   sealing?: PersonalSealing;
   /** Where what it would rather say is said: a personal value kept unsealed. */
   log?: (message: string) => void;
+  /**
+   * An account's address, by its id — what `tenant.notify` writes to a tenant's people at. This file keeps who holds a
+   * role, not who they are; none, and a tenant's people are nobody it can write to.
+   */
+  emailOf?: (accountId: string) => Promise<string | undefined>;
 };
 
 export type FileTenants = {
@@ -77,7 +82,14 @@ const EMPTY: Stored = { next: 1, spaces: {} };
 const asStored = (value: unknown): Stored =>
   isRecord(value) && typeof value.next === 'number' && isRecord(value.spaces) ? (value as Stored) : EMPTY; // A file this store wrote: its own shape.
 
-export const createFileTenants = ({ file, contract, tenancy, sealing, log }: FileTenantsConfig): FileTenants => {
+export const createFileTenants = ({
+  file,
+  contract,
+  tenancy,
+  sealing,
+  log,
+  emailOf
+}: FileTenantsConfig): FileTenants => {
   let held: { mtimeMs: number; size: number; value: Stored } | undefined;
   let saidUnsealed = false;
 
@@ -223,6 +235,24 @@ export const createFileTenants = ({ file, contract, tenancy, sealing, log }: Fil
       const tenant = tenantsOf(scope).find(entry => entry.id === tenantId);
 
       return Promise.resolve(tenant ? recordOf(tenant) : undefined);
+    },
+    people: async (scope, tenantId) => {
+      const tenant = tenantsOf(scope).find(entry => entry.id === tenantId);
+      if (!tenant) {
+        return [];
+      }
+
+      if (!emailOf) {
+        log?.('A tenant’s people were asked for, and this file store was given no `emailOf`: it knows no addresses');
+
+        return [];
+      }
+
+      const found = await Promise.all(
+        tenant.members.map(async member => ({ email: await emailOf(member.accountId), role: member.role }))
+      );
+
+      return found.flatMap(({ email, role }) => (email ? [{ email, role }] : []));
     },
     find: (scope, slug) => {
       const tenant = tenantsOf(scope).find(entry => entry.slug === slug);

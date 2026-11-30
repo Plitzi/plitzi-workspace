@@ -112,6 +112,11 @@ export const fakeStore = (
 
       return Promise.resolve();
     },
+    people: () =>
+      Promise.resolve([
+        { email: 'owner@acme.example', role: 'owner' },
+        { email: 'staff@acme.example', role: 'staff' }
+      ]),
     addDomain: (tenantId, domain) => {
       calls.domains.push({ tenantId, domain });
 

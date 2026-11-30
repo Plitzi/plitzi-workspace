@@ -137,6 +137,11 @@ return. Every toast of the builder and of a space's pages, whoever says it.
 - **Reports**: `tenant.report` (anyone, on a tenant's page, once a day a person and tenant), `tenant.reports`,
   `tenant.resolveReports` and `tenant.setAutoHide`; `settings.tenants.reports: { hideAfter, days }` hides a tenant that
   many people reported. Kept in the space's own store (`ActionTaskContext.spaceKv`, the platform's tasks alone).
+- **What happens to a tenant, heard**: `settings.tenants.hooks` — `suspended`, `served`, `reported`, `paymentFailed`,
+  `renewDue` — start an action of the space's once a tenant, in it (`ActionTaskContext.laterIn`), from whichever run;
+  `tenant.notify` writes to the tenant's own people (its accounts by role, the address its brand keeps), a message
+  each; `tenant.remindRenewals` reminds plans paid by hand. `ActionTenantStore.people` (a deployment's own store adds
+  it; `createFileTenants` takes `emailOf`).
 
 ## A builder document nobody sent
 

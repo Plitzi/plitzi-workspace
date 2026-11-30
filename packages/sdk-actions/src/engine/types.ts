@@ -197,7 +197,12 @@ export type ActionTenantStore = {
   invite: (scope: TenantScope, tenantId: string, email: string, role: string) => Promise<void>;
   /** A domain for the tenant and the records that prove and route it — or `'taken'` when it is anybody else's. */
   addDomain: (scope: TenantScope, tenantId: string, domain: string) => Promise<TenantDomainView | 'taken'>;
+  /** The accounts that hold a role in the tenant — their address, opened, and the role — for the platform's tasks. */
+  people: (scope: TenantScope, tenantId: string) => Promise<TenantPerson[]>;
 };
+
+/** An account of a tenant's: where it is written to, and the role it holds there. */
+export type TenantPerson = { email: string; role: string };
 
 /** The tenant store as a task holds it: the run's space and revision already bound. */
 export type ActionTenants = {
@@ -233,6 +238,7 @@ export type ActionTenants = {
   ) => Promise<ActionTenantRecord | undefined>;
   invite: (tenantId: string, email: string, role: string) => Promise<void>;
   addDomain: (tenantId: string, domain: string) => Promise<TenantDomainView | 'taken'>;
+  people: (tenantId: string) => Promise<TenantPerson[]>;
 };
 
 /**
@@ -375,6 +381,12 @@ export type ActionTaskContext = {
    * the server runs no jobs. What `flow.later` and a function's `ctx.later` go through.
    */
   later?: (request: LaterRequest) => Promise<LaterAnswer>;
+  /**
+   * Starts one of the space's actions later in the given tenant rather than the run's — for the platform's tasks
+   * alone, never a space's code: a tenant's hook (`settings.tenants.hooks`) runs in the tenant it is about, whichever
+   * run set it.
+   */
+  laterIn?: (tenant: RunTenant, request: LaterRequest) => Promise<LaterAnswer>;
   /** Drops the runs waiting under `key`, and answers how many. */
   cancelLater?: (key: string) => Promise<number>;
   /**

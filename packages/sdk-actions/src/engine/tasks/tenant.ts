@@ -15,6 +15,8 @@ import {
   tenantSeatsOf
 } from '@plitzi/sdk-shared/tenants';
 
+import { fireTenantHook } from './tenantEvents';
+
 import type { ActionTask, ActionTaskContext, ActionTenantRecord, ActionTenants } from '../types';
 import type { RunTenant } from '@plitzi/sdk-shared';
 import type {
@@ -300,6 +302,7 @@ const suspendOverdue: ActionTask<{ graceDays: string }> = {
       throw new Error(`The grace is a whole number of days from 0 to ${String(MOST_GRACE_DAYS)}, not "${graceDays}"`);
     }
 
+    const contract = await contractOf(tenants);
     const now = Math.floor(Date.now() / 1000);
     const suspended: string[] = [];
     let after: string | undefined;
@@ -316,6 +319,7 @@ const suspendOverdue: ActionTask<{ graceDays: string }> = {
           ctx.log(
             `The tenant "${record.slug}" is suspended: its plan is unpaid since ${new Date(since * 1000).toISOString()}`
           );
+          await fireTenantHook(ctx, contract, record, 'suspended', { reason: 'unpaid', since });
         }
       }
 
@@ -367,15 +371,21 @@ const setStatus: ActionTask<{ slug: string; status: string; note: string }> = {
       next === 'suspended'
         ? { reason: 'manual' as const, at: Math.floor(Date.now() / 1000), ...(written ? { note: written } : {}) }
         : null;
-    const [contract, changed] = await Promise.all([
-      contractOf(tenants),
-      tenants.setStatus(slug.trim(), next, suspension)
-    ]);
-    if (!changed) {
+    const [contract, before] = await Promise.all([contractOf(tenants), tenants.find(slug.trim())]);
+    const changed = before ? await tenants.setStatus(before.slug, next, suspension) : undefined;
+    if (!before || !changed) {
       throw new Error(`The space has no tenant "${slug.trim()}"`);
     }
 
     ctx.log(`The tenant "${changed.slug}" is ${next} now`);
+    if (next === 'suspended' && before.status !== 'suspended') {
+      await fireTenantHook(ctx, contract, changed, 'suspended', {
+        reason: 'manual',
+        ...(written ? { note: written } : {})
+      });
+    } else if (next === 'active' && before.status === 'suspended') {
+      await fireTenantHook(ctx, contract, changed, 'served', { after: before.suspension?.reason ?? 'manual' });
+    }
 
     return { tenant: viewOf(contract, changed, true) };
   }

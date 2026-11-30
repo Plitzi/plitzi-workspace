@@ -169,6 +169,8 @@ it.
 | `tenant.reports`   | `tenantManage` across the space, on its own pages      | the tenants with reports open (no `slug`), or one tenant's reports and whether they may hide it |
 | `tenant.resolveReports` | `tenantManage` across the space, on its own pages | `dismiss` (a tenant they hid is served again) or `uphold` (suspended, `manual`, with a `note`) |
 | `tenant.setAutoHide` | `tenantManage` across the space, on its own pages    | `on` (as every tenant starts) or `off`: whether its reports may hide it |
+| `tenant.notify`    | a run for the tenant — a hook's, its page's            | writes to its own people: the accounts holding `roles`, and the address its brand keeps in `field` — a message each |
+| `tenant.remindRenewals` | `tenantManage` across the space, or a schedule     | starts the `renewDue` hook of each plan paid by hand running out within `daysAhead`, once a day it runs out on |
 | `tenant.setBrand`  | `tenantBrand`                                          | the fields given, checked against the contract and its plan — refused whole |
 | `tenant.setSecrets`| `tenantManage`                                         | seals the secrets given (`null` drops one), its plan's alone; answers which it keeps |
 | `tenant.invite`    | `tenantManage`                                         | a role of the contract, waiting for the address                 |
@@ -231,6 +233,17 @@ A suspended tenant keeps why (`ActionTenantRecord.suspension`: `reason`, `note`,
 `unpaid` — `tenant.suspendOverdue` — is served again by a payment; `reports` — hidden by its reports — by the space's
 people dismissing them; `manual` — `tenant.setStatus` with a `note`, the builder, reports upheld — only by them. A
 payment never serves a tenant they stopped.
+
+### What happens to a tenant, heard
+
+`settings.tenants.hooks` names, by event, an action of the space's with a `later` trigger: `suspended` (with
+`reason`, `note`), `served` (`after`), `reported` (`reason`, `details`, `contact`, `open`,
+`hidden`), `paymentFailed` (`plan`, `provider`) and `renewDue` (`plan`, `renewsAt`). The platform starts it once a
+tenant, in that tenant — with `{ event, tenant: { id, slug, name }, … }` as its input — whichever run it happened in,
+a sweep over every tenant included (`ActionTaskContext.laterIn`, the platform's tasks alone). Its `later` trigger declares the fields it reads (`event`, `tenant` as JSON, `reason`…): what it does not declare is dropped, as from any way in. A hook that cannot be set
+is said in the run's log; what happened stands. Its action writes to the tenant with `tenant.notify` — only ever the
+tenant's own people (`ActionTenantStore.people`: a deployment's own store says who holds a role, at which address;
+`createFileTenants` is given `emailOf`) — or does whatever else the space wants.
 
 ### Reports
 

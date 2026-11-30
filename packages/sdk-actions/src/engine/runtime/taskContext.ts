@@ -21,8 +21,8 @@ import type {
   ResolvedActionLimits,
   SpaceRevision
 } from '../types';
-import type { Environment, RunUser } from '@plitzi/sdk-shared';
-import type { ActionKvStore } from '@plitzi/sdk-shared/functions';
+import type { Environment, RunTenant, RunUser } from '@plitzi/sdk-shared';
+import type { ActionKvStore, LaterRequest } from '@plitzi/sdk-shared/functions';
 
 /**
  * Counts outbound calls, refuses past the budget, caps what one answer — and all of the run's answers together — may
@@ -123,7 +123,8 @@ const tenantsFor = (
     secrets: tenantId => store.secrets(scope, tenantId),
     setSubscription: (tenantId, plan, billing) => store.setSubscription(scope, tenantId, plan, billing),
     invite: (tenantId, email, role) => store.invite(scope, tenantId, email, role),
-    addDomain: (tenantId, domain) => store.addDomain(scope, tenantId, domain)
+    addDomain: (tenantId, domain) => store.addDomain(scope, tenantId, domain),
+    people: tenantId => store.people(scope, tenantId)
   };
 };
 
@@ -273,12 +274,21 @@ export const taskContextFor = (
     ...(getVisitor ? { visitor: who => getVisitor(request.spaceId, request.environment, who) } : {}),
     ...signing?.({ spaceId: request.spaceId, environment: request.environment }),
     ...(later.queue()
-      ? laterFor(later, {
-          spaceId: request.spaceId,
-          environment: request.environment,
-          ...(request.at ? { at: request.at } : {}),
-          ...(request.tenant ? { tenant: request.tenant } : {})
-        })
+      ? {
+          ...laterFor(later, {
+            spaceId: request.spaceId,
+            environment: request.environment,
+            ...(request.at ? { at: request.at } : {}),
+            ...(request.tenant ? { tenant: request.tenant } : {})
+          }),
+          laterIn: (tenant: RunTenant, asked: LaterRequest) =>
+            laterFor(later, {
+              spaceId: request.spaceId,
+              environment: request.environment,
+              ...(request.at ? { at: request.at } : {}),
+              tenant
+            }).later(asked)
+        }
       : {}),
     ...(jobs
       ? {

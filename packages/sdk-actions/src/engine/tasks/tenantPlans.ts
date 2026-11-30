@@ -9,6 +9,7 @@ import {
 } from '@plitzi/sdk-shared/tenants';
 
 import { contractOf, requirePermission, storeOf, tenantOf, viewOf } from './tenant';
+import { fireTenantHook } from './tenantEvents';
 import { billingGatewayOf } from '../billing/gateway';
 
 import type { BillingGateway, SeenSubscription } from '../billing/gateway';
@@ -186,6 +187,7 @@ const servedIfPaid = async (
   }
 
   ctx.log(`The tenant "${record.slug}" was suspended for not paying, and is paid: it is served again`);
+  await fireTenantHook(ctx, await contractOf(tenants), served, 'served', { after: 'unpaid' });
 
   return { record: served, served: true };
 };
@@ -278,6 +280,13 @@ const apply = async (
   }
 
   const { record: saved, served } = await servedIfPaid(ctx, tenants, written);
+  // The provider says a payment did not go through — first said now: the space may tell the tenant at once.
+  if (billing.status === 'past_due' && current?.status !== 'past_due') {
+    await fireTenantHook(ctx, await contractOf(tenants), saved, 'paymentFailed', {
+      plan,
+      provider: billing.provider
+    });
+  }
 
   const changed =
     record.plan !== plan ||

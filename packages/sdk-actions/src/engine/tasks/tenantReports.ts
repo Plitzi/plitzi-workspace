@@ -5,6 +5,7 @@ import { isRecord } from '@plitzi/sdk-shared/helpers';
 import { REPORT_DAYS, TENANT_PERMISSIONS } from '@plitzi/sdk-shared/tenants';
 
 import { contractOf, requirePermission, storeOf, tenantOf } from './tenant';
+import { fireTenantHook } from './tenantEvents';
 import { countRate } from '../runtime/rateLimit';
 
 import type { ActionTask, ActionTaskContext, ActionTenantRecord, ActionTenants } from '../types';
@@ -197,14 +198,27 @@ const report: ActionTask<{ reason: string; details: string; contact: string }> =
 
     // Hidden by its reports: that many different people within the days, on a tenant the space did not exempt.
     const hideAfter = contract.reports?.hideAfter;
+    let hidden = false;
     if (hideAfter !== undefined && record.status === 'active' && !(await exempted(kv, id))) {
       const since = at - (contract.reports?.days ?? REPORT_DAYS) * DAY_SECONDS;
       const people = new Set(
         reports.filter(each => each.status === 'open' && each.at >= since).map(each => each.reporter)
       );
       if (people.size >= hideAfter && (await tenants.setStatus(record.slug, 'suspended', { reason: 'reports', at }))) {
+        hidden = true;
         ctx.log(`The tenant "${record.slug}" is hidden: ${String(people.size)} people reported it`);
       }
+    }
+
+    await fireTenantHook(ctx, contract, record, 'reported', {
+      reason: why,
+      details: said,
+      contact: entry.contact,
+      open: reports.filter(each => each.status === 'open').length,
+      hidden
+    });
+    if (hidden) {
+      await fireTenantHook(ctx, contract, record, 'suspended', { reason: 'reports' });
     }
 
     // The same answer whatever it did: a reporter is never told what a report set off.
@@ -277,6 +291,7 @@ const resolveReports: ActionTask<{ slug: string; outcome: string; note: string }
     }
 
     const { tenants, record } = await spaceTenant(ctx, 'tenant.resolveReports', slug);
+    const contract = await contractOf(tenants);
     const kept = await readReports(kv, record.id);
     const open = kept.filter(each => each.status === 'open');
     for (const each of open) {
@@ -299,9 +314,18 @@ const resolveReports: ActionTask<{ slug: string; outcome: string; note: string }
         note: written || `Upheld ${String(open.length)} report${open.length === 1 ? '' : 's'}`
       });
       status = stopped?.status ?? status;
+      if (stopped && record.status !== 'suspended') {
+        await fireTenantHook(ctx, contract, record, 'suspended', {
+          reason: 'manual',
+          note: written || 'Reports upheld'
+        });
+      }
     } else if (decided === 'dismiss' && record.status === 'suspended' && record.suspension?.reason === 'reports') {
       const served = await tenants.setStatus(record.slug, 'active', null);
       status = served?.status ?? status;
+      if (served) {
+        await fireTenantHook(ctx, contract, record, 'served', { after: 'reports' });
+      }
     }
 
     ctx.log(`The reports of the tenant "${record.slug}" were ${decided === 'dismiss' ? 'dismissed' : 'upheld'}`);

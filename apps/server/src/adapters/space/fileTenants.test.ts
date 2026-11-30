@@ -223,3 +223,26 @@ describe('tenants kept in a file', () => {
     expect(await store.setSubscription(MAIN, 'gone', null, null)).toBeUndefined();
   });
 });
+
+describe("a file store's tenant people", () => {
+  it('are those holding a role in the tenant, at the address its emailOf gives — none without one', async () => {
+    const dir = mkdtempSync(path.join(tmpdir(), 'file-tenants-people-'));
+    const config = { file: path.join(dir, 'tenants.json'), contract: () => Promise.resolve(CONTRACT) };
+    const { store } = createFileTenants({
+      ...config,
+      emailOf: id => Promise.resolve(id === '7' ? 'owner@acme.example' : undefined)
+    });
+    const created = await store.create(
+      MAIN,
+      { slug: 'acme', name: 'Acme', status: 'active' },
+      { accountId: 7, role: 'owner' }
+    );
+    const id = created === 'taken' ? '' : created.id;
+
+    expect(await store.people(MAIN, id)).toEqual([{ email: 'owner@acme.example', role: 'owner' }]);
+    const logs: string[] = [];
+    const blind = createFileTenants({ ...config, log: line => logs.push(line) });
+    expect(await blind.store.people(MAIN, id)).toEqual([]);
+    expect(logs[0]).toContain('given no `emailOf`');
+  });
+});

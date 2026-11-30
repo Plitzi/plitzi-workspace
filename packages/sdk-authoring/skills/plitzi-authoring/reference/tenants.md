@@ -48,6 +48,10 @@ settings: {
 - `reports: { hideAfter: 3, days: 30 }`: anyone reports a tenant from its page (`tenant.report` — `reason` fraud,
   content, impersonation or other, `details`, `contact`); the space's people read `tenant.reports`, decide with
   `tenant.resolveReports` (`dismiss` / `uphold`), and exempt a tenant from being hidden with `tenant.setAutoHide`.
+- `hooks: { suspended: 'salon-notice', reported: 'report-notice', … }` — events `suspended`, `served`, `reported`,
+  `paymentFailed`, `renewDue` — start an action with a `later` trigger once a tenant, in it, with `{ event, tenant, … }`;
+  its trigger declares the fields it reads (`event`, `tenant` as `json`, …); it writes to the tenant's own people with `tenant.notify` (`roles: 'owner'`, `field: 'email'`, through an SMTP
+  credential). `tenant.remindRenewals` (a schedule) starts `renewDue`.
 - `secrets` are a tenant's own keys — `{ stripeKey: { label: 'Stripe secret key', feature: 'payments' } }` — saved with
   `tenant.setSecrets`, never shown again, and read only by a step whose credential is the tenant:
   `{ task: 'http.request', credential: 'tenant', params: { headers: '{"Authorization": "Bearer {{ credential.stripeKey }}"}' } }`
@@ -124,6 +128,8 @@ permission:
 | `tenant.reports` | `slug` (none: the inbox) | `tenantManage` across the space, on its own pages |
 | `tenant.resolveReports` | `slug`, `outcome` (`dismiss` / `uphold`), `note` | `tenantManage` across the space, on its own pages |
 | `tenant.setAutoHide` | `slug`, `autoHide` (`on` / `off`) | `tenantManage` across the space, on its own pages |
+| `tenant.notify` | `credential` (SMTP), `subject`, `text`, `roles` (`owner`), `field` (`email`); answers `sent`, `unreached` | a run for the tenant |
+| `tenant.remindRenewals` | `daysAhead` (7); answers `reminded` | `tenantManage` across the space, or a schedule |
 | `tenant.setBrand` | `brand` — JSON of fields; `null` resets one; its plan's fields alone | `tenantBrand` |
 | `tenant.setSecrets` | `secrets` — JSON of keys; `null` drops one; answers which it keeps | `tenantManage` |
 | `tenant.planCheckout` | `plan`, `seats` (bought on top), `returnTo` (a page of the same site); answers `url` | `tenantManage` |

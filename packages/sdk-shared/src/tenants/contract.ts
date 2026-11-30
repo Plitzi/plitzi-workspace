@@ -142,7 +142,24 @@ export type TenantsContract = {
    * space's people look at them — on every tenant the space has not exempted (`tenant.setAutoHide`).
    */
   reports?: TenantsReports;
+  /**
+   * Actions of the space's run when something happens to a tenant — by the event, the action's id (one with a `later`
+   * trigger): the platform starts it once a tenant, in that tenant, with `{ event, tenant, … }` as its input. What it
+   * does — a message to the tenant, to the space's people, a row elsewhere — is the space's.
+   */
+  hooks?: TenantsHooks;
 };
+
+/**
+ * What happens to a tenant that a space may act on: `suspended` (with why: `unpaid`, `reports`, `manual`), `served`
+ * (again, after a suspension), `reported` (somebody reported it — what and why), `paymentFailed` (its provider said a
+ * payment did not go through) and `renewDue` (a plan paid by hand runs out soon — `tenant.remindRenewals`).
+ */
+export const TENANT_HOOK_EVENTS = ['suspended', 'served', 'reported', 'paymentFailed', 'renewDue'] as const;
+
+export type TenantHookEvent = (typeof TENANT_HOOK_EVENTS)[number];
+
+export type TenantsHooks = Partial<Record<TenantHookEvent, string>>;
 
 /** How many reports hide a tenant, and within how many days. */
 export type TenantsReports = { hideAfter?: number; days?: number };
@@ -422,6 +439,22 @@ export const checkTenantsContract = (
       return {
         ok: false,
         problem: `\`settings.tenants.reports\` is ${JSON.stringify(reports)}: \`{ hideAfter: 3, days: 30 }\` hides a tenant three different people reported within 30 days — \`hideAfter\` from 2 to 100, \`days\` from 1 to 90; \`{}\` takes reports and hides nobody.`
+      };
+    }
+  }
+
+  if (value.hooks !== undefined) {
+    const hooks = value.hooks;
+    const known = TENANT_HOOK_EVENTS as readonly string[];
+    const wrong = isRecord(hooks)
+      ? Object.entries(hooks).find(
+          ([event, action]) => !known.includes(event) || typeof action !== 'string' || action.trim() === ''
+        )
+      : undefined;
+    if (!isRecord(hooks) || wrong) {
+      return {
+        ok: false,
+        problem: `\`settings.tenants.hooks\` ${wrong ? `has "${wrong[0]}": ${JSON.stringify(wrong[1])}` : `is ${JSON.stringify(hooks)}`}. Each is an event — ${known.join(', ')} — and the id of the action it starts: \`{ suspended: 'salon-notice' }\`.`
       };
     }
   }
