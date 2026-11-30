@@ -9,13 +9,17 @@ export const STANDING: Record<TenantStatus, { label: string; tone: StatusTone }>
   rejected: { label: 'Turned down', tone: 'neutral' }
 };
 
-const PROVIDER_LABEL = { stripe: 'Stripe', paypal: 'PayPal', paddle: 'Paddle' } as const;
+const PROVIDER_LABEL = { stripe: 'Stripe', paypal: 'PayPal', paddle: 'Paddle', manual: 'Paid by hand' } as const;
 
 const dayOf = (seconds: number): string =>
   new Date(seconds * 1000).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
 
+const seatsOf = (billing: TenantBillingView): string =>
+  billing.seats ? ` · +${String(billing.seats)} seat${billing.seats === 1 ? '' : 's'}` : '';
+
 /** Where its subscription stands, in a few words: what it pays through, and until or from when. */
 export const billingOf = (billing: TenantBillingView): { label: string; tone: StatusTone } => {
+  const manual = billing.provider === 'manual';
   const through = PROVIDER_LABEL[billing.provider];
   switch (billing.status) {
     case 'canceling':
@@ -24,12 +28,22 @@ export const billingOf = (billing: TenantBillingView): { label: string; tone: St
         tone: 'info'
       };
     case 'past_due':
-      return { label: `${through}: last payment failed`, tone: 'danger' };
+      return manual
+        ? {
+            label: `Paid by hand: overdue since ${billing.renewsAt ? dayOf(billing.renewsAt) : 'its day'}`,
+            tone: 'danger'
+          }
+        : {
+            label: `${through}: last payment failed${billing.overdueSince ? ` on ${dayOf(billing.overdueSince)}` : ''}`,
+            tone: 'danger'
+          };
     case 'canceled':
       return { label: 'Subscription ended', tone: 'neutral' };
     default:
       return {
-        label: `Pays through ${through}${billing.renewsAt ? ` · renews ${dayOf(billing.renewsAt)}` : ''}`,
+        label: manual
+          ? `Paid by hand${billing.renewsAt ? ` until ${dayOf(billing.renewsAt)}` : ''}${seatsOf(billing)}`
+          : `Pays through ${through}${billing.renewsAt ? ` · renews ${dayOf(billing.renewsAt)}` : ''}${seatsOf(billing)}`,
         tone: 'success'
       };
   }

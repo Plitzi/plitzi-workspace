@@ -1,3 +1,13 @@
+export {
+  extraSeatsProblem,
+  MANUAL_BILLING,
+  pricedWithSeats,
+  TENANT_BILLING_STATUSES,
+  tenantBillingOf,
+  tenantBillingStatusAt,
+  tenantOverdueSince,
+  tenantSeatsOf
+} from './billing';
 export { brandOf, checkTenantBrand, headFieldOf, personalFieldsOf, tenantCss, tenantTokens } from './brand';
 export { tenantIdentity, tenantOfSource } from './identity';
 export { readTenantBase, TENANT_BASE_META, underTenantBase, withoutTenantBase } from './pagePath';
@@ -32,6 +42,7 @@ export type {
   TenantPlan,
   TenantPlanInterval,
   TenantPlanPrice,
+  TenantPlanSeats,
   TenantsBilling,
   TenantSecret,
   TenantsContract,
@@ -42,6 +53,7 @@ export type {
   ResolvedTenant,
   TenantAddressing,
   TenantBilling,
+  TenantBillingSource,
   TenantBillingStatus,
   TenantBillingView,
   TenantDomainView,

@@ -63,6 +63,7 @@ const fakeStore = (
       return Promise.resolve(answers.taken ? 'taken' : record({ slug: tenant.slug, name: tenant.name }));
     },
     get: tenantId => Promise.resolve(tenantId === '1' ? held : undefined),
+    find: slug => Promise.resolve(slug === held.slug ? held : undefined),
     list: page => {
       calls.listed.push(page);
 
@@ -468,6 +469,34 @@ describe('tenant.setPlan', () => {
   });
 });
 
+describe('a plan paid by hand', () => {
+  const manual = { provider: 'manual' as const, plan: 'standard', subscription: 'manual:1', status: 'active' as const };
+
+  it('ends with the plan the space’s people give the tenant instead — never left saying it was paid', async () => {
+    const { store, calls } = fakeStore(SOLD, {
+      held: record({ plan: 'standard', billing: { ...manual, renewsAt: Math.floor(Date.now() / 1000) + 86400 } })
+    });
+    const answer = await task('setPlan').run(
+      { slug: 'acme', plan: '' },
+      context({ user: user(['tenantManage']), tenants: store }).ctx
+    );
+
+    expect(answer).toMatchObject({ tenant: { plan: 'free' } });
+    expect((answer as { tenant: { billing?: unknown } }).tenant.billing).toBeUndefined();
+    // Ended through the subscription, plan and payment at once: not a plan changed beside a payment still kept.
+    expect(calls.plans).toEqual([]);
+  });
+
+  it('reads overdue to whoever manages the tenant once its day is past', async () => {
+    const { store } = fakeStore(SOLD, {
+      held: record({ plan: 'standard', billing: { ...manual, renewsAt: Math.floor(Date.now() / 1000) - 60 } })
+    });
+    const read = await task('get').run({}, context({ ...ON_ACME, user: user(['tenantManage']), tenants: store }).ctx);
+
+    expect(read).toMatchObject({ tenant: { billing: { provider: 'manual', status: 'past_due' } } });
+  });
+});
+
 describe('a tenant on a plan', () => {
   it('reads a field its plan does not include as the default, and refuses to save it', async () => {
     const free = fakeStore(SOLD, { held: record({ brand: { payLink: 'https://buy.stripe.com/x' } }) }).store;
@@ -546,5 +575,118 @@ describe('tenant.setSecrets', () => {
 
     expect(managed).toMatchObject({ tenant: { secrets: { stripeKey: true, paypalSecret: false } } });
     expect((visited as { tenant: Record<string, unknown> }).tenant).not.toHaveProperty('secrets');
+  });
+});
+
+describe('tenant.suspendOverdue', () => {
+  const now = () => Math.floor(Date.now() / 1000);
+  const days = (count: number) => count * 86400;
+  /** A store of many tenants, read a page at a time as the platform's is: what is suspended leaves the active ones. */
+  const estate = (records: ActionTenantRecord[]) => {
+    const statuses = new Map(records.map(each => [each.slug, each.status]));
+    const suspended: string[] = [];
+    const store = {
+      contract: () => Promise.resolve(SOLD),
+      list: ({ after, limit, status }: { after?: string; limit: number; status?: string }) => {
+        const matching = records
+          .filter(each => (status === undefined || statuses.get(each.slug) === status) && (!after || each.slug > after))
+          .sort((a, b) => a.slug.localeCompare(b.slug));
+        const page = matching.slice(0, limit);
+
+        return Promise.resolve({
+          tenants: page,
+          ...(matching.length > limit ? { next: page.at(-1)?.slug } : {})
+        });
+      },
+      setStatus: (slug: string, status: 'suspended') => {
+        statuses.set(slug, status);
+        suspended.push(slug);
+
+        return Promise.resolve(records.find(each => each.slug === slug));
+      }
+    } as unknown as ActionTenants; // What the sweep reads and writes of a store: its active tenants, and their status.
+
+    return { store, suspended };
+  };
+  const tenantAt = (slug: string, billing: ActionTenantRecord['billing']) =>
+    record({ id: slug, slug, plan: 'standard', billing });
+
+  it('suspends whoever is unpaid past the grace — by hand or at the provider — and nobody else', async () => {
+    const records = [
+      tenantAt('by-hand-late', {
+        provider: 'manual',
+        plan: 'standard',
+        subscription: 'manual:a',
+        status: 'active',
+        renewsAt: now() - days(4)
+      }),
+      tenantAt('by-hand-grace', {
+        provider: 'manual',
+        plan: 'standard',
+        subscription: 'manual:b',
+        status: 'active',
+        renewsAt: now() - days(2)
+      }),
+      tenantAt('stripe-late', {
+        provider: 'stripe',
+        plan: 'standard',
+        subscription: 'sub_c',
+        status: 'past_due',
+        pastDueSince: now() - days(5)
+      }),
+      tenantAt('stripe-paid', {
+        provider: 'stripe',
+        plan: 'standard',
+        subscription: 'sub_d',
+        status: 'active',
+        renewsAt: now() - days(9)
+      }),
+      tenantAt('free', null)
+    ];
+    const { store, suspended } = estate(records);
+    const answer = await task('suspendOverdue').run(
+      { graceDays: '3' },
+      context({ trigger: 'schedule', tenants: store }).ctx
+    );
+
+    expect(suspended).toEqual(['by-hand-late', 'stripe-late']);
+    expect(answer).toEqual({
+      suspended: ['by-hand-late', 'stripe-late'],
+      message: 'Suspended 2 unpaid past 3 days: by-hand-late, stripe-late.'
+    });
+  });
+
+  it('reads every page of tenants', async () => {
+    const late = {
+      provider: 'manual' as const,
+      plan: 'standard',
+      subscription: 'manual:x',
+      status: 'active' as const,
+      renewsAt: now() - days(10)
+    };
+    const records = Array.from({ length: 130 }, (_, index) => tenantAt(`t${String(index).padStart(3, '0')}`, late));
+    const { store, suspended } = estate(records);
+    await task('suspendOverdue').run({ graceDays: '3' }, context({ trigger: 'schedule', tenants: store }).ctx);
+
+    expect(suspended).toHaveLength(130);
+  });
+
+  it('refuses a tenant’s page, a person who does not manage the site, and a grace that is not one', async () => {
+    const { store } = estate([]);
+    await expect(
+      task('suspendOverdue').run({ graceDays: '3' }, context({ ...ON_ACME, trigger: 'schedule', tenants: store }).ctx)
+    ).rejects.toThrow('not a tenant');
+    await expect(
+      task('suspendOverdue').run({ graceDays: '3' }, context({ user: user([]), tenants: store }).ctx)
+    ).rejects.toThrow('Missing permissions: tenantManage');
+    await expect(
+      task('suspendOverdue').run({ graceDays: '90' }, context({ trigger: 'schedule', tenants: store }).ctx)
+    ).rejects.toThrow('from 0 to 31');
+    expect(
+      await task('suspendOverdue').run(
+        { graceDays: '3' },
+        context({ user: user(['tenantManage']), tenants: store }).ctx
+      )
+    ).toMatchObject({ suspended: [], message: 'No tenant is unpaid past 3 days: none was suspended.' });
   });
 });

@@ -4,11 +4,15 @@ import {
   checkTenantBrand,
   checkTenantSlug,
   featureIncluded,
+  MANUAL_BILLING,
   personalFieldsOf,
   TENANT_PERMISSIONS,
   TENANT_STATUSES,
+  tenantBillingStatusAt,
   tenantFeaturesOf,
-  tenantPlanOf
+  tenantOverdueSince,
+  tenantPlanOf,
+  tenantSeatsOf
 } from '@plitzi/sdk-shared/tenants';
 
 import type { ActionTask, ActionTaskContext, ActionTenantRecord, ActionTenants } from '../types';
@@ -93,6 +97,7 @@ export const viewOf = (contract: TenantsContract, record: ActionTenantRecord, ma
   const personal = new Set(managing ? [] : personalFieldsOf(contract));
   const features = tenantFeaturesOf(contract, record.plan);
   const plan = tenantPlanOf(contract, record.plan);
+  const seats = tenantSeatsOf(contract, record.plan, record.billing);
   const brand = Object.fromEntries(
     Object.entries(brandOf(contract, record.brand, features)).filter(([key]) => !personal.has(key))
   );
@@ -106,6 +111,7 @@ export const viewOf = (contract: TenantsContract, record: ActionTenantRecord, ma
     brand,
     ...(plan === undefined ? {} : { plan }),
     features,
+    ...(seats === undefined ? {} : { seats }),
     ...(managing
       ? {
           secrets: Object.fromEntries(Object.keys(contract.secrets ?? {}).map(key => [key, kept.has(key)])),
@@ -116,14 +122,25 @@ export const viewOf = (contract: TenantsContract, record: ActionTenantRecord, ma
   };
 };
 
-/** A subscription as its tenant's people read it: where it stands, never the provider's ids. */
-const billingViewOf = ({ provider, plan, status, renewsAt, endsAt }: TenantBilling): TenantBillingView => ({
-  provider,
-  plan,
-  status,
-  ...(renewsAt === undefined ? {} : { renewsAt }),
-  ...(endsAt === undefined ? {} : { endsAt })
-});
+/**
+ * A subscription as its tenant's people read it: where it stands now — one paid by hand is overdue past its day — and
+ * never the provider's ids.
+ */
+const billingViewOf = (billing: TenantBilling): TenantBillingView => {
+  const { provider, plan, renewsAt, endsAt, seats } = billing;
+  const now = Math.floor(Date.now() / 1000);
+  const overdueSince = tenantOverdueSince(billing, now);
+
+  return {
+    provider,
+    plan,
+    status: tenantBillingStatusAt(billing, now),
+    ...(overdueSince === undefined ? {} : { overdueSince }),
+    ...(renewsAt === undefined ? {} : { renewsAt }),
+    ...(endsAt === undefined ? {} : { endsAt }),
+    ...(seats === undefined ? {} : { seats })
+  };
+};
 
 const managing = (ctx: ActionTaskContext): boolean =>
   holds(ctx, TENANT_PERMISSIONS.manage) || holds(ctx, TENANT_PERMISSIONS.brand);
@@ -254,6 +271,67 @@ const list: ActionTask<{ after: string; limit: string; status: string }> = {
     };
   }
 };
+
+/** The longest a space lets a tenant be served unpaid: a month. */
+const MOST_GRACE_DAYS = 31;
+
+const suspendOverdue: ActionTask<{ graceDays: string }> = {
+  namespace: 'tenant',
+  action: 'suspendOverdue',
+  title: 'Suspend Overdue Tenants',
+  description:
+    "Stops serving every tenant whose plan is unpaid for more than `graceDays` days — a payment its provider says failed, or one paid by hand past its day: each is `suspended`, its addresses answer the 404, nothing of it lost, until it is paid and served again (`tenant.renew`, `tenant.setStatus`). For a schedule, or a role across the space holding `tenantManage`; not on a tenant's page. Answers the `suspended` slugs and a `message`.",
+  params: {
+    graceDays: { type: 'text', canBind: true, defaultValue: '3', label: 'Days a tenant is served unpaid' }
+  },
+  run: async ({ graceDays }, ctx) => {
+    const tenants = storeOf(ctx);
+    if (ctx.tenant) {
+      throw new Error("tenant.suspendOverdue is the space's, from a schedule or its own pages: not a tenant's page");
+    }
+
+    if (ctx.trigger !== 'schedule') {
+      requirePermission(ctx, TENANT_PERMISSIONS.manage);
+    }
+
+    const grace = Number(graceDays.trim());
+    if (!Number.isInteger(grace) || grace < 0 || grace > MOST_GRACE_DAYS) {
+      throw new Error(`The grace is a whole number of days from 0 to ${String(MOST_GRACE_DAYS)}, not "${graceDays}"`);
+    }
+
+    const now = Math.floor(Date.now() / 1000);
+    const suspended: string[] = [];
+    let after: string | undefined;
+    do {
+      const page = await tenants.list({ limit: LIST_LIMIT, status: 'active', ...(after ? { after } : {}) });
+      for (const record of page.tenants) {
+        const since = record.billing ? tenantOverdueSince(record.billing, now) : undefined;
+        if (
+          since !== undefined &&
+          since + grace * DAY_SECONDS <= now &&
+          (await tenants.setStatus(record.slug, 'suspended'))
+        ) {
+          suspended.push(record.slug);
+          ctx.log(
+            `The tenant "${record.slug}" is suspended: its plan is unpaid since ${new Date(since * 1000).toISOString()}`
+          );
+        }
+      }
+
+      after = page.next;
+    } while (after);
+
+    return {
+      suspended,
+      message:
+        suspended.length === 0
+          ? `No tenant is unpaid past ${String(grace)} days: none was suspended.`
+          : `Suspended ${String(suspended.length)} unpaid past ${String(grace)} days: ${suspended.join(', ')}.`
+    };
+  }
+};
+
+const DAY_SECONDS = 86_400;
 
 const setStatus: ActionTask<{ slug: string; status: string }> = {
   namespace: 'tenant',
@@ -459,7 +537,16 @@ const setPlan: ActionTask<{ slug: string; plan: string }> = {
       throw new Error(`"${asked}" is not a plan of the space's: it sells ${Object.keys(plans).join(', ')}`);
     }
 
-    const changed = await tenants.setPlan(slug.trim(), asked === '' ? null : asked);
+    const found = await tenants.find(slug.trim());
+    if (!found) {
+      throw new Error(`The space has no tenant "${slug.trim()}"`);
+    }
+
+    // A plan paid by hand is its people's word on what the tenant paid for: given another, that word ends with it.
+    const changed =
+      found.billing?.provider === MANUAL_BILLING
+        ? await tenants.setSubscription(found.id, asked === '' ? null : asked, null)
+        : await tenants.setPlan(found.slug, asked === '' ? null : asked);
     if (!changed) {
       throw new Error(`The space has no tenant "${slug.trim()}"`);
     }
@@ -532,6 +619,7 @@ export const tenantTasks = [
   get,
   list,
   setStatus,
+  suspendOverdue,
   setPlan,
   setBrand,
   setSecrets,

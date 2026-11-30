@@ -31,7 +31,12 @@ settings.tenants = {
   },
   plans: {
     free: { label: 'Free', features: [], default: true },
-    standard: { label: 'Standard', features: ['payments'], price: { amount: 12, currency: 'EUR', interval: 'month' } }
+    standard: {
+      label: 'Standard',
+      features: ['payments'],
+      price: { amount: 12, currency: 'EUR', interval: 'month' },
+      seats: { included: 5, price: 4, most: 20 }
+    }
   },
   billing: { provider: 'stripe', credential: 'stripe-billing' },
   secrets: { stripeKey: { label: 'Stripe secret key', feature: 'payments' } },
@@ -52,7 +57,9 @@ settings.tenants = {
   default, and is refused when saved, on a plan without it — what a tenant wrote stays kept, unread, until it moves up.
   Pages read `{{ tenant.plan }}` and `{{ tenant.features }}`. A `feature` no plan sells is refused with the contract.
   A plan with a `price` (`{ amount, currency, interval: 'month' | 'year' }`) is one a tenant may subscribe to itself —
-  [Plans a tenant pays for](#plans-a-tenant-pays-for); the `default` is free.
+  [Plans a tenant pays for](#plans-a-tenant-pays-for); the `default` is free. A plan's `seats` are the people it holds,
+  as the space counts them (its staff, its desks): `included`, and — at `price` each, every interval — more a tenant
+  buys on top, up to `most` in all. A run's `ctx.tenant.seats` is the count; what a seat is, the space's code holds.
 - **`billing`**: the space's payment provider — `stripe`, `paypal` or `paddle` — and the `credential` of its own account
   there (a credential of that kind). Required by a priced plan; unused while none is.
 - **`secrets`**: what a tenant keeps sealed for the space's actions — the key of its own payment account (`tenant.setSecrets`):
@@ -155,19 +162,21 @@ it.
 | `tenant.get`       | a tenant in the address                                | the tenant; its personal fields and domains for whoever manages it |
 | `tenant.list`      | `tenantManage` across the space, or a schedule         | every tenant, a page at a time — those in `status` alone        |
 | `tenant.setStatus` | `tenantManage` across the space, on its own pages      | takes (`active`), turns down (`rejected`) or stops (`suspended`) the tenant of a `slug` |
-| `tenant.setPlan`   | `tenantManage` across the space, on its own pages      | puts the tenant of a `slug` on a plan of the contract — empty, the default |
+| `tenant.setPlan`   | `tenantManage` across the space, on its own pages      | puts the tenant of a `slug` on a plan of the contract — empty, the default; one paid by hand ends |
+| `tenant.renew`     | `tenantManage` across the space, on its own pages      | a plan the tenant of a `slug` paid by hand: its `seats` bought, paid `until` a day (UTC) |
+| `tenant.suspendOverdue` | `tenantManage` across the space, or a schedule     | suspends every active tenant unpaid for more than `graceDays` (3); answers the slugs |
 | `tenant.setBrand`  | `tenantBrand`                                          | the fields given, checked against the contract and its plan — refused whole |
 | `tenant.setSecrets`| `tenantManage`                                         | seals the secrets given (`null` drops one), its plan's alone; answers which it keeps |
 | `tenant.invite`    | `tenantManage`                                         | a role of the contract, waiting for the address                 |
 | `tenant.addDomain` | `tenantManage`                                         | the domain and the records that prove and route it              |
-| `tenant.planCheckout` | `tenantManage`                                      | the checkout of a priced `plan` at the provider; answers its `url`, back on `returnTo` (the same site) |
+| `tenant.planCheckout` | `tenantManage`                                      | the checkout of a priced `plan` and the `seats` bought on top at the provider; answers its `url`, back on `returnTo` (the same site) |
 | `tenant.planConfirm`  | `tenantManage`                                      | the return address's `query` seen at the provider: paid, this tenant's, this space's — it is on the plan |
 | `tenant.planCancel`   | `tenantManage`                                      | stops its subscription when what it paid for runs out; the plan holds until then |
 | `tenant.planSync`     | —                                                   | a subscription read again at the provider: the tenant's own on its page, the one a provider's `event` names elsewhere |
 
-Every task but `tenant.setStatus` and `tenant.setPlan` acts on the request's tenant; none takes a tenant's id, and those
-two — the space's people's, never a tenant's own: a tenant does not take itself nor choose its plan — name one by its
-slug (`packages/sdk-actions/src/engine/tasks/tenant.ts`).
+Every task but `tenant.setStatus`, `tenant.setPlan`, `tenant.renew` and `tenant.suspendOverdue` acts on the request's
+tenant; none takes a tenant's id, and those — the space's people's, never a tenant's own: a tenant does not take itself
+nor choose its plan — name one by its slug (`packages/sdk-actions/src/engine/tasks/tenant.ts`).
 They are offered where the deployment keeps tenants (`lookups.tenants`, an `ActionTenantStore`).
 
 ## Plans a tenant pays for
@@ -194,12 +203,28 @@ to read its subscription again as its dashboard opens.
 | PayPal   | `paypal`: an app's client ID and secret, live or sandbox | a product and a plan per price, made the first time; returns `?subscription_id=` |
 | Paddle   | `paddle`: a Billing API key, live or sandbox | an approved default payment link; the return page loads Paddle.js and opens the checkout of `?_ptxn=` |
 
+Seats bought are part of the subscription: the checkout charges the plan's price and each seat's, and writes how many
+with its owner — read back off the provider like the plan. More or fewer is a checkout again, as another plan is.
+
 The store keeps the subscription with the tenant (`ActionTenantRecord.billing`) and writes it with its plan at once
 (`ActionTenantStore.setSubscription`); a manager's `tenant.get` reads where it stands, never the provider's ids.
 
+### Paid by hand, and unpaid
+
+A tenant may pay the space some other way — a transfer, cash. Its people keep it with `tenant.renew`: the plan, the
+seats, and the day it is paid until (`provider: 'manual'`); no provider is asked of it, and the tenant cannot cancel it
+(it ends when it is not renewed, or the space's people put the tenant on another plan). One that pays through the
+provider is renewed there.
+
+A subscription is unpaid — `past_due`, with `overdueSince` in the view — once the provider says a payment failed (since
+it first said so), or past the day one paid by hand ran out. A schedule running `tenant.suspendOverdue` stops serving
+those unpaid past the space's grace: each is `suspended`, nothing of it lost. Served again is the space's people's
+(`tenant.setStatus`), once it is paid.
+
 ## A tenant's data
 
-A run for a tenant carries `ctx.tenant` (`{ id, slug }`), and what the platform scopes per space is scoped one level
+A run for a tenant carries `ctx.tenant` (`{ id, slug }` — and to a function, what its plan holds as the code starts:
+`plan`, `features`, `seats`), and what the platform scopes per space is scoped one level
 down: `kv`, lists, realtime topics and jobs started from a tenant's request (`namespaceKv`, `realtimeScope`). Every
 run's `kv` and lists are its environment's too: production's are the space's unqualified keys, another environment's
 under `e~<environment>:`. A flow

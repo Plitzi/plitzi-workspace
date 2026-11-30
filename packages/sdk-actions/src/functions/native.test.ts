@@ -367,9 +367,10 @@ describe('a route of a space that serves many tenants', () => {
   it('runs for the tenant its address named, with that tenant’s kv and no other’s', async () => {
     expect((await ask('POST', lola, 'lola’s'))?.status).toBe(204);
 
-    expect(await (await ask('GET', lola))?.json()).toEqual({ tenant: lola, note: 'lola’s' });
+    // A server that keeps no tenants knows no plan of theirs: the code reads what its address named, holding nothing.
+    expect(await (await ask('GET', lola))?.json()).toEqual({ tenant: { ...lola, features: [] }, note: 'lola’s' });
     expect(await (await ask('GET', { id: 't-north', slug: 'north' }))?.json()).toEqual({
-      tenant: { id: 't-north', slug: 'north' },
+      tenant: { id: 't-north', slug: 'north', features: [] },
       note: null
     });
     // The space's own address: no tenant, and its own kv, where the tenant's note never was.

@@ -12,7 +12,7 @@ import type { PlanCheckout } from './types';
  */
 
 const CHECKOUT: PlanCheckout = {
-  owner: { space: '3', environment: 'production', tenant: '1', plan: 'pro' },
+  owner: { space: '3', environment: 'production', tenant: '1', plan: 'pro', seats: 0 },
   tenantName: 'Acme',
   planLabel: 'Pro',
   price: { amount: 24, currency: 'EUR', interval: 'month' },
@@ -49,7 +49,7 @@ describe('PayPal', () => {
   const subscription = (overrides: Record<string, unknown> = {}) => ({
     id: 'I-SUB',
     status: 'ACTIVE',
-    custom_id: 'plitzi_space=3;plitzi_environment=production;plitzi_tenant=1;plitzi_plan=pro',
+    custom_id: 's=3;e=production;t=1;p=pro;n=0',
     billing_info: { next_billing_time: '2027-01-01T00:00:00Z' },
     subscriber: { payer_id: 'PAYER' },
     ...overrides
@@ -84,7 +84,7 @@ describe('PayPal', () => {
     const made = JSON.parse(asked.at(-1)?.body ?? '{}') as Record<string, unknown>;
     expect(made).toMatchObject({
       plan_id: 'P-1',
-      custom_id: 'plitzi_space=3;plitzi_environment=production;plitzi_tenant=1;plitzi_plan=pro',
+      custom_id: 's=3;e=production;t=1;p=pro;n=0',
       application_context: { return_url: CHECKOUT.returnTo, cancel_url: CHECKOUT.cancelTo }
     });
   });
@@ -123,7 +123,7 @@ describe('PayPal', () => {
     expect(seen).toEqual({
       id: 'I-SUB',
       status: 'active',
-      owner: { space: '3', environment: 'production', tenant: '1', plan: 'pro' },
+      owner: { space: '3', environment: 'production', tenant: '1', plan: 'pro', seats: 0 },
       customer: 'PAYER',
       renewsAt: Date.parse('2027-01-01T00:00:00Z') / 1000
     });

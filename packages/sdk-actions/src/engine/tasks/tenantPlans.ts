@@ -1,6 +1,12 @@
 import { ActionRefusal } from '@plitzi/sdk-shared/functions';
 import { isRecord } from '@plitzi/sdk-shared/helpers';
-import { TENANT_PERMISSIONS } from '@plitzi/sdk-shared/tenants';
+import {
+  extraSeatsProblem,
+  MANUAL_BILLING,
+  pricedWithSeats,
+  TENANT_PERMISSIONS,
+  tenantBillingStatusAt
+} from '@plitzi/sdk-shared/tenants';
 
 import { contractOf, requirePermission, storeOf, tenantOf, viewOf } from './tenant';
 import { billingGatewayOf } from '../billing/gateway';
@@ -14,7 +20,11 @@ import type { TenantBilling, TenantPlan, TenantsContract, TenantView } from '@pl
  * (`settings.tenants.billing` — Stripe, PayPal or Paddle), and is on the plan once the PROVIDER says it paid. What a
  * request carries only says which payment to look at; who the subscription is for, which plan and whether it is paid is
  * read off the provider with the space's key — written on it when the checkout was made — so a tenant never gives
- * itself a plan, nor takes another's payment as its own. `tenant.setPlan` stays the space's people's.
+ * itself a plan, nor takes another's payment as its own. `tenant.setPlan` stays the space's people's, and so does
+ * `tenant.renew`: a plan paid to the space some other way — a transfer, cash — kept with the day it is paid until.
+ *
+ * A plan that holds people (`seats`) sells more on top: bought with the checkout, written on the subscription with its
+ * owner and read back off the provider; more or fewer is a checkout again, as another plan is.
  */
 
 /** The parameter the cancel address carries: the tenant left the checkout without paying. */
@@ -180,7 +190,9 @@ const apply = async (
   // A tenant that moved to another plan stops paying for the one it left, at once: what it paid and did not use is a
   // credit with the provider, where the provider gives one.
   let previous = '';
-  if (current && current.subscription !== seen.id && current.status !== 'canceled') {
+  if (current?.provider === MANUAL_BILLING) {
+    previous = ` What it paid by hand for the ${current.plan} plan ends here.`;
+  } else if (current && current.subscription !== seen.id && current.status !== 'canceled') {
     try {
       await gateway.cancel(current.subscription, 'now');
       previous = ` Its ${current.plan} subscription was stopped.`;
@@ -197,14 +209,28 @@ const apply = async (
     status: seen.status,
     ...(seen.customer ? { customer: seen.customer } : current?.customer ? { customer: current.customer } : {}),
     ...(seen.renewsAt === undefined ? {} : { renewsAt: seen.renewsAt }),
-    ...(seen.endsAt === undefined ? {} : { endsAt: seen.endsAt })
+    ...(seen.endsAt === undefined ? {} : { endsAt: seen.endsAt }),
+    ...(seen.owner?.seats ? { seats: seen.owner.seats } : {}),
+    // Overdue since the provider first said so — kept while it stays so, the clock a space's grace runs on.
+    ...(seen.status === 'past_due'
+      ? {
+          pastDueSince:
+            current?.subscription === seen.id && current.status === 'past_due'
+              ? (current.pastDueSince ?? nowSeconds())
+              : nowSeconds()
+        }
+      : {})
   };
   const saved = await tenants.setSubscription(record.id, plan, billing);
   if (!saved) {
     throw new Error('The tenant of this subscription is gone');
   }
 
-  const changed = record.plan !== plan || current?.status !== billing.status || current.subscription !== seen.id;
+  const changed =
+    record.plan !== plan ||
+    current?.status !== billing.status ||
+    current.subscription !== seen.id ||
+    (current.seats ?? 0) !== (billing.seats ?? 0);
   ctx.log(`The tenant "${record.slug}" pays for the ${plan} plan (${billing.status})`);
 
   return {
@@ -244,39 +270,74 @@ const managed = async (
   return { tenants, record, contract };
 };
 
-const planCheckout: ActionTask<{ plan: string; returnTo: string }> = {
+/** The seats a page asks for on top of a plan's: none written, none. */
+const extraSeatsOf = (value: string): number => {
+  const written = value.trim();
+  if (written === '') {
+    return 0;
+  }
+
+  if (!/^\d{1,4}$/u.test(written)) {
+    throw new ActionRefusal(`"${written}" is not a number of seats: 0, 1, 2…`);
+  }
+
+  return Number(written);
+};
+
+const seatsSaid = (extra: number): string => (extra === 1 ? '1 seat' : `${String(extra)} seats`);
+
+const planCheckout: ActionTask<{ plan: string; seats: string; returnTo: string }> = {
   namespace: 'tenant',
   action: 'planCheckout',
   title: 'Subscribe Tenant to a Plan',
   description:
-    'Makes the checkout of a priced plan (`settings.tenants.plans.<plan>.price`) for the tenant whose page asked, through the space’s payment account (`settings.tenants.billing`), and answers its `url` — the page sends the tenant there. Back on `returnTo` (a page of the same site), `tenant.planConfirm` puts it on the plan once the provider says it paid. Needs `tenantManage`.',
+    'Makes the checkout of a priced plan (`settings.tenants.plans.<plan>.price`) — with `seats` bought past those it includes, on a plan that sells them — for the tenant whose page asked, through the space’s payment account (`settings.tenants.billing`), and answers its `url` — the page sends the tenant there. Back on `returnTo` (a page of the same site), `tenant.planConfirm` puts it on the plan once the provider says it paid; more or fewer seats later is a checkout again. Needs `tenantManage`.',
   params: {
     plan: { type: 'text', canBind: true, defaultValue: '', label: 'Plan' },
+    seats: { type: 'text', canBind: true, defaultValue: '0', label: 'Seats past those the plan includes' },
     returnTo: { type: 'text', canBind: true, defaultValue: '{{ navigation.href }}', label: 'Comes back to' }
   },
-  run: async ({ plan, returnTo }, ctx) => {
+  run: async ({ plan, seats, returnTo }, ctx) => {
     const { record, contract } = await managed(ctx, 'tenant.planCheckout');
     const key = plan.trim();
     const sold = pricedPlan(contract, key);
+    const extra = extraSeatsOf(seats);
+    const charged = pricedWithSeats(sold, extra);
+    if ('problem' in charged) {
+      throw new ActionRefusal(charged.problem);
+    }
+
     const current = record.billing;
-    if (current && current.plan === key && current.status !== 'canceled' && current.status !== 'canceling') {
-      throw new ActionRefusal(`The tenant already pays for the ${sold.label} plan`);
+    // Paid by hand, the same plan may be paid online instead: the checkout takes over from it.
+    if (
+      current &&
+      current.provider !== MANUAL_BILLING &&
+      current.plan === key &&
+      (current.seats ?? 0) === extra &&
+      current.status !== 'canceled' &&
+      current.status !== 'canceling'
+    ) {
+      throw new ActionRefusal(
+        `The tenant already pays for the ${sold.label} plan${extra > 0 ? ` with ${seatsSaid(extra)} more` : ''}`
+      );
     }
 
     const gateway = await gatewayFor(ctx, contract);
     const back = returnAddressOf(ctx, returnTo);
     const url = await atProvider(ctx, gateway, () =>
       gateway.checkout({
-        owner: { space: String(ctx.spaceId), environment: ctx.environment, tenant: record.id, plan: key },
+        owner: { space: String(ctx.spaceId), environment: ctx.environment, tenant: record.id, plan: key, seats: extra },
         tenantName: record.name,
-        planLabel: sold.label,
-        price: sold.price,
+        planLabel: extra > 0 ? `${sold.label} + ${seatsSaid(extra)}` : sold.label,
+        price: charged.price,
         returnTo: back,
         cancelTo: `${back}?${PLAN_LEFT_PARAM}=1`,
         ...(current?.customer && current.provider === gateway.provider ? { customer: current.customer } : {})
       })
     );
-    ctx.log(`A checkout of the ${key} plan was made for the tenant "${record.slug}"`);
+    ctx.log(
+      `A checkout of the ${key} plan${extra > 0 ? ` with ${seatsSaid(extra)} more` : ''} was made for the tenant "${record.slug}"`
+    );
 
     return { url, provider: gateway.provider };
   }
@@ -335,6 +396,12 @@ const planCancel: ActionTask<Record<string, never>> = {
       throw new ActionRefusal('The subscription is canceled already: the plan holds until what was paid for runs out');
     }
 
+    if (current.provider === MANUAL_BILLING) {
+      throw new ActionRefusal(
+        'It is paid by hand to the site: it ends when the site’s people stop renewing it — ask them, nothing changed'
+      );
+    }
+
     const gateway = await gatewayFor(ctx, contract);
     const seen = await atProvider(ctx, gateway, () => gateway.cancel(current.subscription, 'periodEnd'));
     if (!seen) {
@@ -351,7 +418,8 @@ const planCancel: ActionTask<Record<string, never>> = {
           space: String(ctx.spaceId),
           environment: ctx.environment,
           tenant: record.id,
-          plan: current.plan
+          plan: current.plan,
+          seats: current.seats ?? 0
         }
       })
     );
@@ -375,7 +443,6 @@ const planSync: ActionTask<{ event: unknown }> = {
   run: async ({ event }, ctx) => {
     const tenants = storeOf(ctx);
     const contract = await contractOf(tenants);
-    const gateway = await gatewayFor(ctx, contract);
 
     if (ctx.tenant) {
       const record = await tenants.get(ctx.tenant.id);
@@ -391,6 +458,24 @@ const planSync: ActionTask<{ event: unknown }> = {
         };
       }
 
+      // Paid by hand: no provider to ask — where it stands is the day it is paid until.
+      if (current.provider === MANUAL_BILLING) {
+        const status = tenantBillingStatusAt(current, nowSeconds());
+
+        return {
+          ...answerOf(contract, {
+            record,
+            changed: false,
+            said:
+              status === 'past_due'
+                ? 'Paid by hand, and past the day it was paid until: the site’s people renew it.'
+                : 'Paid by hand to the site.'
+          }),
+          status
+        };
+      }
+
+      const gateway = await gatewayFor(ctx, contract);
       const seen = await atProvider(ctx, gateway, () => gateway.subscription(current.subscription));
       const applied = await apply(
         ctx,
@@ -403,13 +488,20 @@ const planSync: ActionTask<{ event: unknown }> = {
             {
               id: current.subscription,
               status: 'canceled',
-              owner: { space: String(ctx.spaceId), environment: ctx.environment, tenant: record.id, plan: current.plan }
+              owner: {
+                space: String(ctx.spaceId),
+                environment: ctx.environment,
+                tenant: record.id,
+                plan: current.plan,
+                seats: current.seats ?? 0
+              }
             }
       );
 
       return { ...answerOf(contract, applied), status: applied.record.billing?.status ?? 'none' };
     }
 
+    const gateway = await gatewayFor(ctx, contract);
     const id = gateway.subscriptionOfEvent(parsed(event, 'The notification'));
     if (!id) {
       return { changed: false, status: 'none', message: 'The notification is about no subscription: nothing to read.' };
@@ -444,6 +536,117 @@ const planSync: ActionTask<{ event: unknown }> = {
   }
 };
 
-export const tenantPlanTasks = [planCheckout, planConfirm, planCancel, planSync] as ActionTask<
+/** A day written `YYYY-MM-DD`, as unix seconds at the end of it in UTC — what was paid covers that whole day. */
+const paidThrough = (value: string): number | undefined => {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/u.exec(value.trim());
+  if (!match) {
+    return undefined;
+  }
+
+  const [, year, month, day] = match.map(Number);
+  const start = Date.UTC(year, month - 1, day);
+  const back = new Date(start);
+  if (back.getUTCFullYear() !== year || back.getUTCMonth() !== month - 1 || back.getUTCDate() !== day) {
+    return undefined;
+  }
+
+  return Math.floor(start / 1000) + DAY_SECONDS;
+};
+
+const DAY_SECONDS = 86_400;
+
+/** The furthest a plan is paid ahead by hand: a few years, never a date mistyped into the next century. */
+const MOST_YEARS_AHEAD = 5;
+
+const renew: ActionTask<{ slug: string; plan: string; seats: string; until: string }> = {
+  namespace: 'tenant',
+  action: 'renew',
+  title: 'Renew Tenant Plan by Hand',
+  description:
+    "Keeps a plan a tenant paid the space some other way — a transfer, cash — named by its `slug`: the plan, the `seats` bought past those it includes, and the day it is paid `until` (`YYYY-MM-DD`, UTC, that whole day). Past that day it reads `past_due` until it is renewed again. From the space's own pages, for a role across the space holding `tenantManage`; a tenant that pays through the provider is renewed there. Answers the `tenant` and a `message` — a suspended tenant is served again with `tenant.setStatus`.",
+  params: {
+    slug: { type: 'text', canBind: true, defaultValue: '', label: 'The tenant (its slug)' },
+    plan: { type: 'text', canBind: true, defaultValue: '', label: 'Plan' },
+    seats: { type: 'text', canBind: true, defaultValue: '0', label: 'Seats past those the plan includes' },
+    until: { type: 'text', canBind: true, defaultValue: '', label: 'Paid until (YYYY-MM-DD, UTC)' }
+  },
+  run: async ({ slug, plan, seats, until }, ctx) => {
+    if (ctx.tenant) {
+      throw new Error("tenant.renew is the space's people's, on its own pages: a tenant does not renew its own plan");
+    }
+
+    const tenants = storeOf(ctx);
+    requirePermission(ctx, TENANT_PERMISSIONS.manage);
+    const contract = await contractOf(tenants);
+    const plans = contract.plans ?? {};
+    const key = plan.trim();
+    if (!Object.hasOwn(plans, key) || plans[key].default) {
+      const sold = Object.entries(plans)
+        .filter(([, each]) => !each.default)
+        .map(([name]) => name);
+      throw new ActionRefusal(
+        `"${key}" is not a plan a tenant pays for: the site sells ${sold.join(', ') || 'none'} — the default needs no renewal`
+      );
+    }
+
+    const sold = plans[key];
+    const extra = extraSeatsOf(seats);
+    const seatsRefused = extraSeatsProblem(sold, extra);
+    if (seatsRefused) {
+      throw new ActionRefusal(seatsRefused);
+    }
+
+    const renewsAt = paidThrough(until);
+    const now = nowSeconds();
+    if (renewsAt === undefined) {
+      throw new ActionRefusal(`"${until.trim()}" is not a day: write the day it is paid until, 2026-12-31`);
+    }
+
+    if (renewsAt <= now) {
+      throw new ActionRefusal(`${until.trim()} is past: the day it is paid until is today or after`);
+    }
+
+    if (renewsAt > now + MOST_YEARS_AHEAD * 366 * DAY_SECONDS) {
+      throw new ActionRefusal(`${until.trim()} is more than ${String(MOST_YEARS_AHEAD)} years ahead: check the year`);
+    }
+
+    const record = await tenants.find(slug.trim());
+    if (!record) {
+      throw new ActionRefusal(`The site has no tenant "${slug.trim()}": nothing changed`);
+    }
+
+    const current = record.billing;
+    if (current && current.provider !== MANUAL_BILLING && current.status !== 'canceled') {
+      throw new ActionRefusal(
+        `${record.name} pays through ${PROVIDER_NAMES[current.provider]}: it is renewed there. Once that subscription ends, renew it here — nothing changed`
+      );
+    }
+
+    const billing: TenantBilling = {
+      provider: MANUAL_BILLING,
+      plan: key,
+      subscription: `${MANUAL_BILLING}:${record.id}`,
+      status: 'active',
+      renewsAt,
+      ...(extra > 0 ? { seats: extra } : {})
+    };
+    const saved = await tenants.setSubscription(record.id, key, billing);
+    if (!saved) {
+      throw new Error(`The tenant "${record.slug}" is gone: nothing changed`);
+    }
+
+    const paid = `${sold.label}${extra > 0 ? ` + ${seatsSaid(extra)}` : ''}`;
+    ctx.log(`The tenant "${record.slug}" is on the ${key} plan, paid by hand until ${until.trim()}`);
+
+    return {
+      tenant: viewOf(contract, saved, true),
+      message:
+        `${record.name} is on ${paid}, paid until ${until.trim()}.` +
+        (saved.status === 'suspended' ? ' It is still suspended: serve it again to open its pages.' : '')
+    };
+  }
+};
+
+export const tenantPlanTasks = [planCheckout, planConfirm, planCancel, planSync, renew] as ActionTask<
   Record<string, unknown>
 >[];

@@ -141,6 +141,8 @@ export type ActionTenantStore = {
     owner: { accountId: string | number; role: string }
   ) => Promise<ActionTenantRecord | 'taken'>;
   get: (scope: TenantScope, tenantId: string) => Promise<ActionTenantRecord | undefined>;
+  /** A tenant named by its slug — as the space's people name one — or nothing when there is none. */
+  find: (scope: TenantScope, slug: string) => Promise<ActionTenantRecord | undefined>;
   /** A page of the tenants, by slug — those in `status` alone when it is given; `next` is where the following starts. */
   list: (
     scope: TenantScope,
@@ -189,6 +191,7 @@ export type ActionTenants = {
     owner: { accountId: string | number; role: string }
   ) => Promise<ActionTenantRecord | 'taken'>;
   get: (tenantId: string) => Promise<ActionTenantRecord | undefined>;
+  find: (slug: string) => Promise<ActionTenantRecord | undefined>;
   list: (page: {
     after?: string;
     limit: number;

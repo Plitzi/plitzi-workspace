@@ -130,7 +130,9 @@ export type SpaceTenant = {
   plan: string | null;
   /** What its plan includes. */
   features: string[];
-  /** Its subscription to a priced plan, as its provider last said; none when it pays for none. */
+  /** The people its plan holds, those bought included; none, its plan counts no one. */
+  seats: number | null;
+  /** Its subscription to a plan — as its provider last said, or paid by hand; none when it pays for none. */
   billing: TenantBillingView | null;
   addresses: string[];
   domains: { domain: string; verified: boolean; records: { type: string; name: string; value: string }[] }[];

@@ -2,7 +2,7 @@ import { isRecord } from '@plitzi/sdk-shared/helpers';
 
 import { ask, queryValue, recordAt, refusalOf, textAt, unixOf } from './http';
 import { decimalAmount } from './money';
-import { OWNER_KEYS } from './owner';
+import { seatsOfData } from './owner';
 
 import type { BillingGateway, PlanCheckout, SeenSubscription, SubscriptionOwner } from './types';
 import type { TenantBillingStatus } from '@plitzi/sdk-shared/tenants';
@@ -14,11 +14,21 @@ export const PAYPAL_RETURN_PARAM = 'subscription_id';
 const PLAN_PAGES = 10;
 
 /**
- * The owner in PayPal's one free field, `custom_id` (127 characters): `plitzi_space=3;…`, the same keys as the other
- * providers' metadata.
+ * The keys of the owner in PayPal's one free field, `custom_id`: 127 characters, which a tenant's id (36), a plan's key
+ * (up to 40) and the other metadata's long keys would not fit in — so a letter each.
  */
+const CUSTOM_KEYS = {
+  space: 's',
+  environment: 'e',
+  tenant: 't',
+  plan: 'p',
+  seats: 'n'
+} as const satisfies Record<keyof SubscriptionOwner, string>;
+
 const customIdOf = (owner: SubscriptionOwner): string =>
-  (Object.keys(OWNER_KEYS) as (keyof SubscriptionOwner)[]).map(key => `${OWNER_KEYS[key]}=${owner[key]}`).join(';');
+  (Object.keys(CUSTOM_KEYS) as (keyof SubscriptionOwner)[])
+    .map(key => `${CUSTOM_KEYS[key]}=${String(owner[key])}`)
+    .join(';');
 
 const ownerOfCustomId = (customId: string | undefined): SubscriptionOwner | undefined => {
   if (!customId) {
@@ -26,12 +36,14 @@ const ownerOfCustomId = (customId: string | undefined): SubscriptionOwner | unde
   }
 
   const parts = Object.fromEntries(customId.split(';').map(part => part.split('=', 2) as [string, string | undefined]));
-  const space = parts[OWNER_KEYS.space];
-  const environment = parts[OWNER_KEYS.environment];
-  const tenant = parts[OWNER_KEYS.tenant];
-  const plan = parts[OWNER_KEYS.plan];
+  const space = parts[CUSTOM_KEYS.space];
+  const environment = parts[CUSTOM_KEYS.environment];
+  const tenant = parts[CUSTOM_KEYS.tenant];
+  const plan = parts[CUSTOM_KEYS.plan];
 
-  return space && environment && tenant && plan ? { space, environment, tenant, plan } : undefined;
+  return space && environment && tenant && plan
+    ? { space, environment, tenant, plan, seats: seatsOfData(parts[CUSTOM_KEYS.seats]) }
+    : undefined;
 };
 
 const statusOf = (status: unknown): TenantBillingStatus | 'pending' => {

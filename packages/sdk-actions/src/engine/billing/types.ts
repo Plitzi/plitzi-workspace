@@ -4,7 +4,14 @@ import type { BillingProvider, TenantBillingStatus, TenantPlanPrice } from '@pli
  * Who a subscription is for — written on it when the checkout is made, read back off the provider: never off a request,
  * so a tenant cannot name another's subscription, nor one of another space or environment, as its own.
  */
-export type SubscriptionOwner = { space: string; environment: string; tenant: string; plan: string };
+export type SubscriptionOwner = {
+  space: string;
+  environment: string;
+  tenant: string;
+  plan: string;
+  /** The seats bought past those the plan includes: 0, none. */
+  seats: number;
+};
 
 /** A subscription as its provider says it stands: `pending` is made but not paid yet. */
 export type SeenSubscription = {

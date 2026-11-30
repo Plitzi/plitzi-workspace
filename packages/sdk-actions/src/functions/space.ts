@@ -57,7 +57,7 @@ const spaceTasks = (
           throw new FunctionFailure('memory', sizeRefusal);
         }
 
-        const fnCtx = functionContextFor(
+        const fnCtx = await functionContextFor(
           ctx,
           functions.manifest.hosts,
           scope,

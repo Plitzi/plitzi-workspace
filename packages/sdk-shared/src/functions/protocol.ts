@@ -149,7 +149,17 @@ export const invocationContextOf = ({
   trigger,
   callerId,
   ...(user ? { user } : {}),
-  ...(tenant ? { tenant: { id: tenant.id, slug: tenant.slug } } : {})
+  ...(tenant
+    ? {
+        tenant: {
+          id: tenant.id,
+          slug: tenant.slug,
+          ...(tenant.plan === undefined ? {} : { plan: tenant.plan }),
+          features: [...tenant.features],
+          ...(tenant.seats === undefined ? {} : { seats: tenant.seats })
+        }
+      }
+    : {})
 });
 
 /** The slice of a job an invocation runs: which job, what it saved so far, and which attempt this is. */

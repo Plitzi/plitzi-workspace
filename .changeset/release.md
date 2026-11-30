@@ -113,6 +113,25 @@ return. Every toast of the builder and of a space's pages, whoever says it.
 - **A flag set from the builder** declared a GraphQL type the server never had, and was refused; every builder document
   is now checked against the server's schema.
 
+## Tenants: seats, plans paid by hand, and the unpaid
+
+- **A plan holds people** (`seats: { included, price, most }`): what it includes, and more a tenant buys on top —
+  `tenant.planCheckout`'s `seats`, charged with the plan's price and written on the subscription with its owner, read
+  back off the provider as the plan is. PayPal's `custom_id` now writes its owner with a letter a key (`s=…;t=…;n=…`),
+  which a tenant's id, a long plan key and the seats fit in; a subscription made before reads as nobody's.
+- **A function knows its tenant's plan**: `ctx.tenant` carries `plan`, `features` and `seats` (`FunctionTenant`), read
+  off the store as the code starts — a job set from a page days before runs under the plan of that day.
+  `functionContextFor` is async.
+- **`tenant.renew`**: a plan a tenant paid the space some other way, until a day (`provider: 'manual'`); past it the
+  subscription reads `past_due`. No provider is asked of it; `tenant.planCancel` refuses it; `tenant.setPlan` — and the
+  builder's plan change — end it with the plan; a checkout takes over from it.
+- **`tenant.suspendOverdue`** (a schedule, or `tenantManage`): suspends every active tenant unpaid past `graceDays`.
+  Unpaid is since the provider first said a payment failed (`TenantBilling.pastDueSince`), or past the day one paid by
+  hand ran out; the view says `overdueSince`.
+- **The store finds a tenant by its slug** (`ActionTenantStore.find`): a deployment's own store adds it.
+- **A plan's price of two decimals is taken whatever its float**: 4.10 and 9.10 were refused as more than two decimals.
+- **One reader of a stored subscription**, `tenantBillingOf` (`@plitzi/sdk-shared/tenants`), for every store.
+
 ## A builder document nobody sent
 
 `SpaceUpdate` is no longer a builder mutation (`BuilderMutationsMap`): nothing sent it, its answer was typed `unknown`,

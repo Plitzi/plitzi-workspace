@@ -112,7 +112,7 @@ export const nativeTasks = (
 ): ActionTask<Record<string, unknown>>[] =>
   definitions.flatMap(definition =>
     (definition.tasks ?? []).map(task => {
-      const contextFor = (ctx: ActionTaskContext): FunctionContext =>
+      const contextFor = (ctx: ActionTaskContext): Promise<FunctionContext> =>
         functionContextFor(ctx, definition.allow?.hosts ?? [], scope, definition.oauth, jobsManifestOf(definition));
       // A catalog is heterogeneous by nature — each task declares its own params, and `FunctionTask<never>` is how a
       // list of them is typed — so the one call into it is widened here, where the params were already resolved
@@ -126,13 +126,13 @@ export const nativeTasks = (
         ...(task.description ? { description: task.description } : {}),
         params,
         run: measure
-          ? (values, ctx): unknown =>
+          ? async (values, ctx): Promise<unknown> =>
               measured(
                 `${task.namespace}.${task.action}`,
                 { ...DEFAULT_FUNCTION_LIMITS, ...definition.limits, ...task.limits },
                 context => run(values, context)
-              )(contextFor(ctx))
-          : (values, ctx): unknown => run(values, contextFor(ctx))
+              )(await contextFor(ctx))
+          : async (values, ctx): Promise<unknown> => run(values, await contextFor(ctx))
       };
     })
   );

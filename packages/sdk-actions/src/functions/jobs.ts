@@ -508,8 +508,12 @@ export const createFunctionJobs = ({
     const log = (line: string): void => {
       serverLog.info('Functions', `job ${target.name} ${job.id} of space ${String(job.spaceId)}: ${line}`);
     };
-    const contextOf = (hosts: readonly string[], definition: Pick<FunctionsDefinition, 'oauth'>, manifest = {}) => ({
-      ...functionContextFor({ ...ctx, log }, hosts, undefined, definition.oauth, manifest),
+    const contextOf = async (
+      hosts: readonly string[],
+      definition: Pick<FunctionsDefinition, 'oauth'>,
+      manifest = {}
+    ): Promise<FunctionContext> => ({
+      ...(await functionContextFor({ ...ctx, log }, hosts, undefined, definition.oauth, manifest)),
       trigger: 'job'
     });
 
@@ -557,7 +561,7 @@ export const createFunctionJobs = ({
           throw new Error(`This server's functions declare no job "${target.name}"`);
         }
 
-        const fnCtx: FunctionContext = contextOf(definition.allow?.hosts ?? [], definition, jobsManifestOf(definition));
+        const fnCtx = await contextOf(definition.allow?.hosts ?? [], definition, jobsManifestOf(definition));
         const handle: FunctionJobHandle<unknown> = {
           id: job.id,
           name: target.name,
@@ -594,7 +598,7 @@ export const createFunctionJobs = ({
         return { kind: 'setAside', why: sizeRefusal };
       }
 
-      const fnCtx = contextOf(functions.manifest.hosts, functions.manifest, functions.manifest.jobs);
+      const fnCtx = await contextOf(functions.manifest.hosts, functions.manifest, functions.manifest.jobs);
       const limitsForSlice: FunctionLimits = {
         ...base,
         cpuMs: sandboxed ? limits.sliceCpuMs : boundMs,

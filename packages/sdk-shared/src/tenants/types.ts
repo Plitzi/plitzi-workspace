@@ -37,9 +37,18 @@ export const TENANT_STATUSES: readonly TenantStatus[] = ['pending', 'active', 's
  */
 export type TenantBillingStatus = 'active' | 'trialing' | 'past_due' | 'canceling' | 'canceled';
 
-/** A tenant's subscription to a plan, kept with it: the provider's ids, and what the provider last said of it. */
+/**
+ * Where a tenant's subscription is paid: through the space's payment provider, or `manual` — paid to the space some other
+ * way (a transfer, cash), and kept by its people with the day it is paid until (`tenant.renew`).
+ */
+export type TenantBillingSource = BillingProvider | 'manual';
+
+/**
+ * A tenant's subscription to a plan, kept with it: the provider's ids, and what the provider last said of it — or, paid
+ * by hand, what the space's people said.
+ */
 export type TenantBilling = {
-  provider: BillingProvider;
+  provider: TenantBillingSource;
   plan: string;
   subscription: string;
   customer?: string;
@@ -48,10 +57,19 @@ export type TenantBilling = {
   renewsAt?: number;
   /** Unix seconds: when a `canceling` one stops. */
   endsAt?: number;
+  /** The seats it bought past those its plan includes (`TenantPlan.seats`); none, it bought none. */
+  seats?: number;
+  /** Unix seconds: when the provider first said a payment failed (`past_due`), kept while it stays so. */
+  pastDueSince?: number;
 };
 
-/** What a tenant's people read of its subscription — never the provider's ids. */
-export type TenantBillingView = Omit<TenantBilling, 'subscription' | 'customer'>;
+/**
+ * What a tenant's people read of its subscription — never the provider's ids — and, overdue, since when
+ * (`tenantOverdueSince`): what a page says before the space stops serving it.
+ */
+export type TenantBillingView = Omit<TenantBilling, 'subscription' | 'customer' | 'pastDueSince'> & {
+  overdueSince?: number;
+};
 
 /** A domain of a tenant's own, and the record that proves it. */
 export type TenantDomainView = {
@@ -73,6 +91,8 @@ export type TenantView = {
   brand: TenantBrand;
   plan?: string;
   features: string[];
+  /** The people its plan holds — those it includes and those the tenant bought; none, its plan counts no one. */
+  seats?: number;
   /** For whoever manages it: which of its secrets are kept — never what they are. */
   secrets?: Record<string, boolean>;
   domains?: TenantDomainView[];

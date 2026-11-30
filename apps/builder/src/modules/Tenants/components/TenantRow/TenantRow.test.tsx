@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { billingOf } from './helpers';
 import TenantRow from './TenantRow';
 
 import type { SpaceTenant } from '@plitzi/sdk-shared';
@@ -18,6 +19,7 @@ const tenantIn = (status: TenantStatus): SpaceTenant => ({
   status,
   brand: {},
   plan: null,
+  seats: null,
   billing: null,
   features: [],
   addresses: ['https://turnero.example/bloom'],
@@ -119,5 +121,18 @@ describe('TenantRow — where a tenant stands, and what may be done with it', ()
   it('shows no plan where the space sells none', () => {
     drawn('active');
     expect(document.querySelector('select[name^="plan-"]')).toBeNull();
+  });
+});
+
+describe('a subscription paid by hand', () => {
+  const manual = { provider: 'manual' as const, plan: 'standard', status: 'active' as const, renewsAt: 1798675200 };
+
+  it('says until when it is paid, the seats bought, and that it is overdue past its day', () => {
+    expect(billingOf({ ...manual, seats: 2 })).toEqual({
+      label: `Paid by hand until ${new Date(1798675200 * 1000).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })} · +2 seats`,
+      tone: 'success'
+    });
+    expect(billingOf({ ...manual, status: 'past_due' }).tone).toBe('danger');
+    expect(billingOf({ ...manual, status: 'past_due' }).label).toContain('Paid by hand: overdue since');
   });
 });

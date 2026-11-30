@@ -19,6 +19,7 @@ export type {
   FunctionRouteContext,
   FunctionsDefinition,
   FunctionTask,
+  FunctionTenant,
   FunctionUser,
   FunctionVisitor
 } from './contract';

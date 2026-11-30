@@ -31,6 +31,7 @@ export type {
   FunctionRouteContext,
   FunctionsDefinition,
   FunctionTask,
+  FunctionTenant,
   FunctionUser
 } from '@plitzi/sdk-shared/functions';
 export type {

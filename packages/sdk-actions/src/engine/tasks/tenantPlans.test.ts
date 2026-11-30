@@ -18,7 +18,12 @@ const CONTRACT: TenantsContract = {
   brand: { name: { type: 'text', label: 'Name', default: 'Untitled' } },
   plans: {
     free: { label: 'Free', features: [], default: true },
-    standard: { label: 'Standard', features: ['payments'], price: { amount: 12, currency: 'EUR', interval: 'month' } },
+    standard: {
+      label: 'Standard',
+      features: ['payments'],
+      price: { amount: 12, currency: 'EUR', interval: 'month' },
+      seats: { included: 5, price: 4.1, most: 20 }
+    },
     pro: { label: 'Pro', features: ['payments', 'team'], price: { amount: 24, currency: 'EUR', interval: 'month' } }
   },
   billing: { provider: 'stripe', credential: 'billing' },
@@ -61,6 +66,7 @@ const setup = (
   const store = {
     contract: () => Promise.resolve(CONTRACT),
     get: (tenantId: string) => Promise.resolve(tenantId === '1' ? held : undefined),
+    find: (slug: string) => Promise.resolve(slug === 'acme' ? held : undefined),
     setSubscription: (_tenantId: string, plan: string | null, billing: TenantBilling | null) => {
       written.push({ plan, billing });
       held = { ...held, plan, billing };
@@ -103,7 +109,15 @@ const task = (action: string) => {
   return found;
 };
 
-const run = (action: string, params: Record<string, unknown>, ctx: ActionTaskContext) => task(action).run(params, ctx);
+/** A task run as a step runs it: each param it is not given at its default. */
+const run = (action: string, params: Record<string, unknown>, ctx: ActionTaskContext) => {
+  const found = task(action);
+  const defaults = Object.fromEntries(
+    Object.entries(found.params).map(([key, param]) => [key, 'defaultValue' in param ? param.defaultValue : undefined])
+  );
+
+  return found.run({ ...defaults, ...params }, ctx);
+};
 
 describe('tenant.planCheckout', () => {
   it('makes a Stripe subscription checkout for the plan, its owner written on it, and answers where to pay', async () => {
@@ -379,5 +393,216 @@ describe('tenant.planSync', () => {
 
     expect(answer.status).toBe('past_due');
     expect(written[0]).toMatchObject({ plan: 'standard', billing: { status: 'past_due' } });
+  });
+});
+
+describe('seats', () => {
+  const back = 'https://shop.example/acme/manage';
+  const checkout = {
+    'POST /v1/checkout/sessions': () => ({ body: { id: 'cs_1', url: 'https://checkout.stripe.com/c/cs_1' } })
+  };
+
+  it('charges the plan and each seat bought on top, and writes the seats on the subscription with its owner', async () => {
+    const { ctx, asked } = setup(checkout);
+    await run('planCheckout', { plan: 'standard', seats: '3', returnTo: back }, ctx);
+
+    const fields = formFields(asked[0].body);
+    // 12 + 3 × 4.10, in cents: never 24.299999.
+    expect(fields['line_items[0][price_data][unit_amount]']).toBe('2430');
+    expect(fields['line_items[0][price_data][product_data][name]']).toBe('Acme — Standard + 3 seats');
+    expect(fields['subscription_data[metadata][plitzi_seats]']).toBe('3');
+  });
+
+  it('refuses seats a plan does not sell, past its most, or not a number — asking nothing of the provider', async () => {
+    const { ctx, asked } = setup(checkout);
+    await expect(run('planCheckout', { plan: 'pro', seats: '1', returnTo: back }, ctx)).rejects.toThrow(
+      'The Pro plan sells no seats'
+    );
+    await expect(run('planCheckout', { plan: 'standard', seats: '16', returnTo: back }, ctx)).rejects.toThrow(
+      'holds 20 people at most — 5 included and 15 more to buy'
+    );
+    await expect(run('planCheckout', { plan: 'standard', seats: 'two', returnTo: back }, ctx)).rejects.toThrow(
+      '"two" is not a number of seats'
+    );
+    expect(asked).toEqual([]);
+  });
+
+  it('lets a tenant that pays for a plan buy more seats of it, and refuses the same again', async () => {
+    const paying: TenantBilling = {
+      provider: 'stripe',
+      plan: 'standard',
+      subscription: 'sub_old',
+      status: 'active',
+      seats: 2
+    };
+    const { ctx } = setup(checkout, { held: record(paying, 'standard') });
+    await expect(run('planCheckout', { plan: 'standard', seats: '2', returnTo: back }, ctx)).rejects.toThrow(
+      'already pays for the Standard plan with 2 seats more'
+    );
+    await expect(run('planCheckout', { plan: 'standard', seats: '4', returnTo: back }, ctx)).resolves.toMatchObject({
+      provider: 'stripe'
+    });
+  });
+
+  it('keeps the seats the provider says were bought, and the tenant holds them', async () => {
+    const sub = subscription({ metadata: { ...OWNER, plitzi_seats: '3' } });
+    const { ctx, written } = setup({
+      'GET /v1/checkout/sessions/cs_1': () => ({ body: { id: 'cs_1', status: 'complete', subscription: sub.id } }),
+      [`GET /v1/subscriptions/${String(sub.id)}`]: () => ({ body: sub })
+    });
+    const answer = (await run('planConfirm', { query: '{"plan_session": "cs_1"}' }, ctx)) as {
+      tenant: { seats?: number; billing?: { seats?: number } };
+    };
+
+    expect(written[0].billing?.seats).toBe(3);
+    expect(answer.tenant.seats).toBe(8);
+    expect(answer.tenant.billing?.seats).toBe(3);
+  });
+});
+
+describe('tenant.renew', () => {
+  const space = (permissions = ['tenantManage']) => setup({}, { tenant: false, permissions });
+  const inDays = (days: number) => new Date(Date.now() + days * 86400 * 1000).toISOString().slice(0, 10);
+
+  it('keeps a plan paid by hand, until the end of the day it names, with the seats bought', async () => {
+    const { ctx, written } = space();
+    const until = inDays(30);
+    const answer = (await run('renew', { slug: 'acme', plan: 'standard', seats: '2', until }, ctx)) as {
+      tenant: { plan?: string; seats?: number; billing?: Record<string, unknown> };
+      message: string;
+    };
+
+    const end = Date.parse(`${until}T00:00:00Z`) / 1000 + 86400;
+    expect(written).toEqual([
+      {
+        plan: 'standard',
+        billing: {
+          provider: 'manual',
+          plan: 'standard',
+          subscription: 'manual:1',
+          status: 'active',
+          renewsAt: end,
+          seats: 2
+        }
+      }
+    ]);
+    expect(answer.tenant).toMatchObject({ plan: 'standard', seats: 7 });
+    expect(answer.message).toBe(`Acme is on Standard + 2 seats, paid until ${until}.`);
+  });
+
+  it('says a suspended tenant stays suspended until it is served again', async () => {
+    const { ctx } = setup({}, { tenant: false, held: { ...record(), status: 'suspended' } });
+    const answer = (await run('renew', { slug: 'acme', plan: 'pro', until: inDays(10) }, ctx)) as { message: string };
+
+    expect(answer.message).toContain('It is still suspended: serve it again to open its pages.');
+  });
+
+  it('refuses a tenant’s own page, whoever does not manage the site, and what is not a renewal', async () => {
+    const until = inDays(30);
+    await expect(run('renew', { slug: 'acme', plan: 'pro', until }, setup({}).ctx)).rejects.toThrow(
+      "tenant.renew is the space's people's"
+    );
+    await expect(run('renew', { slug: 'acme', plan: 'pro', until }, space([]).ctx)).rejects.toThrow(
+      'Missing permissions: tenantManage'
+    );
+    const { ctx, written } = space();
+    await expect(run('renew', { slug: 'acme', plan: 'free', until }, ctx)).rejects.toThrow(
+      '"free" is not a plan a tenant pays for: the site sells standard, pro'
+    );
+    await expect(run('renew', { slug: 'nobody', plan: 'pro', until }, ctx)).rejects.toThrow(
+      'The site has no tenant "nobody"'
+    );
+    await expect(run('renew', { slug: 'acme', plan: 'pro', until: inDays(-1) }, ctx)).rejects.toThrow('is past');
+    await expect(run('renew', { slug: 'acme', plan: 'pro', until: '2026-02-30' }, ctx)).rejects.toThrow('is not a day');
+    await expect(run('renew', { slug: 'acme', plan: 'pro', until: inDays(4000) }, ctx)).rejects.toThrow(
+      'more than 5 years ahead'
+    );
+    await expect(run('renew', { slug: 'acme', plan: 'pro', seats: '1', until }, ctx)).rejects.toThrow(
+      'The Pro plan sells no seats'
+    );
+    expect(written).toEqual([]);
+  });
+
+  it('leaves a tenant that pays through the provider to it', async () => {
+    const paying: TenantBilling = { provider: 'stripe', plan: 'pro', subscription: 'sub_1', status: 'past_due' };
+    const { ctx, written } = setup({}, { tenant: false, held: record(paying, 'pro') });
+    await expect(run('renew', { slug: 'acme', plan: 'pro', until: inDays(30) }, ctx)).rejects.toThrow(
+      'Acme pays through Stripe: it is renewed there'
+    );
+    expect(written).toEqual([]);
+  });
+});
+
+describe('a plan paid by hand', () => {
+  const manual = (renewsAt: number): TenantBilling => ({
+    provider: 'manual',
+    plan: 'pro',
+    subscription: 'manual:1',
+    status: 'active',
+    renewsAt
+  });
+
+  it('is overdue past its day, read without asking any provider', async () => {
+    const { ctx, asked } = setup({}, { held: record(manual(A_DAY_AGO), 'pro') });
+    const answer = (await run('planSync', {}, ctx)) as { status: string; tenant: { billing?: { status: string } } };
+
+    expect(answer.status).toBe('past_due');
+    expect(answer.tenant.billing?.status).toBe('past_due');
+    expect(asked).toEqual([]);
+
+    const current = setup({}, { held: record(manual(IN_A_MONTH), 'pro') });
+    expect(await run('planSync', {}, current.ctx)).toMatchObject({ status: 'active' });
+  });
+
+  it('is not canceled by the tenant: the site’s people stop renewing it', async () => {
+    const { ctx, asked } = setup({}, { held: record(manual(IN_A_MONTH), 'pro') });
+    await expect(run('planCancel', {}, ctx)).rejects.toThrow('It is paid by hand to the site');
+    expect(asked).toEqual([]);
+  });
+
+  it('gives way to a subscription the tenant pays online, with nothing to stop at the provider', async () => {
+    const sub = subscription();
+    const { ctx, asked, written } = setup(
+      {
+        'GET /v1/checkout/sessions/cs_1': () => ({ body: { id: 'cs_1', status: 'complete', subscription: sub.id } }),
+        [`GET /v1/subscriptions/${String(sub.id)}`]: () => ({ body: sub })
+      },
+      { held: record(manual(IN_A_MONTH), 'pro') }
+    );
+    const answer = (await run('planConfirm', { query: '{"plan_session": "cs_1"}' }, ctx)) as { message: string };
+
+    expect(written[0].billing).toMatchObject({ provider: 'stripe', plan: 'standard' });
+    expect(answer.message).toContain('What it paid by hand for the pro plan ends here.');
+    expect(asked.map(request => request.method)).toEqual(['GET', 'GET']);
+    expect(asked.some(request => request.url.includes('manual'))).toBe(false);
+  });
+});
+
+describe('a payment that failed', () => {
+  it('is overdue since the provider first said so — kept while it stays so, not restarted by every read', async () => {
+    const sub = subscription({ status: 'past_due' });
+    const routes = { [`GET /v1/subscriptions/${String(sub.id)}`]: () => ({ body: sub }) };
+    const paying: TenantBilling = { provider: 'stripe', plan: 'standard', subscription: 'sub_new', status: 'active' };
+    const first = setup(routes, { held: record(paying, 'standard') });
+    await run('planSync', {}, first.ctx);
+    const since = first.held().billing?.pastDueSince;
+
+    expect(since).toBeTypeOf('number');
+
+    const later = setup(routes, {
+      held: record({ ...paying, status: 'past_due', pastDueSince: A_DAY_AGO }, 'standard')
+    });
+    const answer = (await run('planSync', {}, later.ctx)) as { tenant: { billing?: { overdueSince?: number } } };
+
+    expect(later.held().billing?.pastDueSince).toBe(A_DAY_AGO);
+    expect(answer.tenant.billing?.overdueSince).toBe(A_DAY_AGO);
+
+    // Paid again: nothing overdue is kept.
+    const paid = setup(
+      { [`GET /v1/subscriptions/${String(sub.id)}`]: () => ({ body: subscription() }) },
+      { held: record({ ...paying, status: 'past_due', pastDueSince: A_DAY_AGO }, 'standard') }
+    );
+    await run('planSync', {}, paid.ctx);
+    expect(paid.held().billing?.pastDueSince).toBeUndefined();
   });
 });

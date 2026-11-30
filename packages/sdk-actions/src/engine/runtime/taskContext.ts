@@ -114,6 +114,7 @@ const tenantsFor = (
     contract: () => store.contract(spaceId, at),
     create: (tenant, owner) => store.create(scope, tenant, owner),
     get: tenantId => store.get(scope, tenantId),
+    find: slug => store.find(scope, slug),
     list: page => store.list(scope, page),
     setBrand: (tenantId, change, personal) => store.setBrand(scope, tenantId, change, personal),
     setStatus: (slug, status) => store.setStatus(scope, slug, status),

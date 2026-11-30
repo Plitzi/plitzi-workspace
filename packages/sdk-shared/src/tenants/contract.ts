@@ -77,7 +77,18 @@ export type TenantPlan = {
    * says it paid (`tenant.planCheckout`, `tenant.planConfirm`). None, and only the space's people put a tenant on it.
    */
   price?: TenantPlanPrice;
+  /**
+   * How many people it holds — its seats, a person each, as the space counts them (its staff, its desks) — and how many
+   * more a tenant may buy on top: none, and the plan counts no one.
+   */
+  seats?: TenantPlanSeats;
 };
+
+/**
+ * A plan's seats: the ones it `included`, and — at `price` each, every interval of the plan's own price — the more a
+ * tenant may buy, up to `most` in all. No `price`, and the plan sells no more than it includes.
+ */
+export type TenantPlanSeats = { included: number; price?: number; most?: number };
 
 export type TenantPlanInterval = 'month' | 'year';
 
@@ -252,7 +263,16 @@ const fieldProblem = (key: string, field: Record<string, unknown>): string | und
   return undefined;
 };
 
-/** The contract as declared, or what is wrong with it — said so it can be fixed from the message alone. */
+/**
+ * An amount of money: more than 0, at most two decimals — compared in cents with room for the float's error, since
+ * `4.1 * 100` is `409.99999999999994`.
+ */
+const isAmount = (value: unknown): value is number =>
+  typeof value === 'number' &&
+  Number.isFinite(value) &&
+  value > 0 &&
+  Math.abs(value * 100 - Math.round(value * 100)) < 1e-6;
+
 /** Why a plan's `price` is not one — or nothing, when it is. */
 const priceProblem = (price: unknown): string | undefined => {
   if (!isRecord(price)) {
@@ -260,12 +280,7 @@ const priceProblem = (price: unknown): string | undefined => {
   }
 
   const { amount, currency, interval } = price;
-  if (
-    typeof amount !== 'number' ||
-    !Number.isFinite(amount) ||
-    amount <= 0 ||
-    Math.round(amount * 100) !== amount * 100
-  ) {
+  if (!isAmount(amount)) {
     return `has the amount ${JSON.stringify(amount)}: more than 0, in the currency's units, at most two decimals (\`12\`, \`9.5\`).`;
   }
 
@@ -280,6 +295,40 @@ const priceProblem = (price: unknown): string | undefined => {
   return undefined;
 };
 
+const whole = (value: unknown, least: number): value is number =>
+  typeof value === 'number' && Number.isInteger(value) && value >= least;
+
+/** Why a plan's `seats` are not some — or nothing, when they are. */
+const seatsProblem = (seats: unknown, priced: boolean): string | undefined => {
+  if (!isRecord(seats) || !whole(seats.included, 1)) {
+    return `is ${JSON.stringify(seats)}: the seats it includes, one at least — \`{ included: 5 }\`, or \`{ included: 5, price: 4, most: 20 }\` to sell more.`;
+  }
+
+  const { included, price, most } = seats;
+  if (price === undefined) {
+    if (most !== undefined && most !== included) {
+      return `has \`most: ${JSON.stringify(most)}\` and no \`price\`: a plan sells no seat past those it includes without one.`;
+    }
+
+    return undefined;
+  }
+
+  if (!priced) {
+    return 'prices a seat on a plan with no `price`: a tenant buys seats with its subscription — price the plan first.';
+  }
+
+  if (!isAmount(price)) {
+    return `has the price ${JSON.stringify(price)}: what each seat past those it includes costs, in the plan's currency — more than 0, at most two decimals.`;
+  }
+
+  if (!whole(most, included + 1)) {
+    return `has \`most: ${JSON.stringify(most)}\`: the seats a tenant may hold on it in all, more than the ${String(included)} it includes.`;
+  }
+
+  return undefined;
+};
+
+/** The contract as declared, or what is wrong with it — said so it can be fixed from the message alone. */
 export const checkTenantsContract = (
   value: unknown
 ): { ok: true; contract: TenantsContract } | { ok: false; problem: string } => {
@@ -408,6 +457,13 @@ export const checkTenantsContract = (
         }
 
         priced.push(key);
+      }
+
+      if (plan.seats !== undefined) {
+        const problem = seatsProblem(plan.seats, plan.price !== undefined);
+        if (problem) {
+          return { ok: false, problem: `${where}.seats ${problem}` };
+        }
       }
     }
 

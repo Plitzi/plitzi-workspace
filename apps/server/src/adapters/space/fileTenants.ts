@@ -216,6 +216,11 @@ export const createFileTenants = ({ file, contract, tenancy, sealing, log }: Fil
 
       return Promise.resolve(tenant ? recordOf(tenant) : undefined);
     },
+    find: (scope, slug) => {
+      const tenant = tenantsOf(scope).find(entry => entry.slug === slug);
+
+      return Promise.resolve(tenant ? recordOf(tenant) : undefined);
+    },
     list: (scope, { after, limit, status }) => {
       const sorted = [...tenantsOf(scope)]
         .sort((a, b) => a.slug.localeCompare(b.slug))

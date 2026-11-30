@@ -1,5 +1,6 @@
 import { fetchOutbound } from '@plitzi/sdk-kernel/outbound';
 import { processTwigParam } from '@plitzi/sdk-shared/helpers/twigWrapper';
+import { tenantFeaturesOf, tenantPlanOf, tenantSeatsOf } from '@plitzi/sdk-shared/tenants';
 
 import { noOAuth, oauthFor } from './oauth';
 import { pluginKvPrefix, pluginSigned } from './scope';
@@ -10,7 +11,13 @@ import { NO_REALTIME } from '../engine/tasks/realtime';
 import type { FunctionScope } from './scope';
 import type { ActionTaskContext } from '../engine/types';
 import type { FunctionJobManifest, FunctionOAuthConnection, RunUser } from '@plitzi/sdk-shared';
-import type { FunctionContext, FunctionFetch, FunctionJobs, FunctionUser } from '@plitzi/sdk-shared/functions';
+import type {
+  FunctionContext,
+  FunctionFetch,
+  FunctionJobs,
+  FunctionTenant,
+  FunctionUser
+} from '@plitzi/sdk-shared/functions';
 
 /**
  * Whether `hostname` is one the space declared: exactly, or under a `*.` wildcard (`*.example.com` is every subdomain of
@@ -131,17 +138,46 @@ const noData = (file: string) =>
   Promise.reject(new Error(`The functions of a plugin read none of the data of its space ("${file}")`));
 
 /**
+ * The run's tenant with what its plan holds now: read off the store as the code starts, never carried with the run — a
+ * job set from a page runs days later under the plan of that day. A tenant gone, or a store that keeps none, holds no
+ * feature.
+ */
+const functionTenantOf = async (ctx: ActionTaskContext): Promise<FunctionTenant | undefined> => {
+  if (!ctx.tenant) {
+    return undefined;
+  }
+
+  const { id, slug } = ctx.tenant;
+  const [contract, record] = ctx.tenants ? await Promise.all([ctx.tenants.contract(), ctx.tenants.get(id)]) : [];
+  if (!contract || !record) {
+    return { id, slug, features: [] };
+  }
+
+  const plan = tenantPlanOf(contract, record.plan);
+  const seats = tenantSeatsOf(contract, record.plan, record.billing);
+
+  return {
+    id,
+    slug,
+    ...(plan === undefined ? {} : { plan }),
+    features: tenantFeaturesOf(contract, record.plan),
+    ...(seats === undefined ? {} : { seats })
+  };
+};
+
+/**
  * What a space's code is handed, built from the run's own context: the one place a {@link FunctionContext} is made.
  * A self-hosted server hands it to the code directly; the platform answers the sandbox's calls with it. With a `scope`,
  * it is a plugin's code, and gets the plugin's corner of the space (`./scope`).
  */
-export const functionContextFor = (
+export const functionContextFor = async (
   ctx: ActionTaskContext,
   hosts: readonly string[],
   scope?: FunctionScope,
   oauth: Readonly<Record<string, FunctionOAuthConnection>> = {},
   jobs: Readonly<Record<string, FunctionJobManifest>> = {}
-): FunctionContext => {
+): Promise<FunctionContext> => {
+  const tenant = await functionTenantOf(ctx);
   const shared = {
     spaceId: ctx.spaceId,
     environment: ctx.environment,
@@ -150,7 +186,7 @@ export const functionContextFor = (
     callerId: ctx.callerId,
     ...(ctx.user ? { user: userOf(ctx.user) } : {}),
     // The tenant the run is for: `ctx.kv` and the realtime topics are its already; this is for the code's own reads.
-    ...(ctx.tenant ? { tenant: ctx.tenant } : {}),
+    ...(tenant ? { tenant } : {}),
     fetch: functionFetch(ctx, hosts, scope),
     log: (...values: unknown[]) => ctx.log(lineOf(values)),
     emit: ctx.emit,

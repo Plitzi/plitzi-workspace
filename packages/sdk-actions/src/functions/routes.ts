@@ -234,18 +234,18 @@ export const createRoutes = ({
       [`route:${key}`]
     );
 
-  const contextOf = (
+  const contextOf = async (
     visit: RouteVisit,
     key: string,
     hosts: readonly string[],
     scope?: FunctionScope,
     oauth?: Readonly<Record<string, FunctionOAuthConnection>>,
     jobs?: Readonly<Record<string, FunctionJobManifest>>
-  ): FunctionContext => {
+  ): Promise<FunctionContext> => {
     const ctx = runOf(visit, key);
 
     return {
-      ...functionContextFor(
+      ...(await functionContextFor(
         {
           ...ctx,
           log: line => {
@@ -256,7 +256,7 @@ export const createRoutes = ({
         scope,
         oauth,
         jobs
-      ),
+      )),
       trigger: 'route'
     };
   };
@@ -289,7 +289,7 @@ export const createRoutes = ({
           return {
             response: withoutCookies(
               await handler(withoutCredentials(request), {
-                ...contextOf(visit, match.key, route.hosts, scope, route.oauth, route.jobs),
+                ...(await contextOf(visit, match.key, route.hosts, scope, route.oauth, route.jobs)),
                 params: match.params
               })
             ),
@@ -328,7 +328,7 @@ export const createRoutes = ({
           return whole(Response.json({ error: refusal.message }, { status: refusal.limit === 'quota' ? 402 : 429 }));
         }
 
-        const fnCtx = contextOf(
+        const fnCtx = await contextOf(
           visit,
           match.key,
           functions.manifest.hosts,

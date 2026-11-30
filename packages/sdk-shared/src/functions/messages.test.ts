@@ -26,10 +26,27 @@ const contextRead = (context: Record<string, unknown>) => {
 
 describe('the facts of a run, as the runner reads them off its invocation', () => {
   /** A space serving many tenants: its code reads `ctx.tenant` in the sandbox as it does in process. */
-  it('keeps the tenant the run is for, and only its id and slug', () => {
-    expect(contextRead({ ...FACTS, tenant: { id: 't-1', slug: 'lola', brand: { name: 'Lola' } } })).toEqual({
+  it('keeps the tenant the run is for and what its plan holds — nothing else of it', () => {
+    expect(
+      contextRead({
+        ...FACTS,
+        tenant: {
+          id: 't-1',
+          slug: 'lola',
+          plan: 'standard',
+          features: ['payments', 7],
+          seats: 8,
+          brand: { name: 'Lola' }
+        }
+      })
+    ).toEqual({
       ...FACTS,
-      tenant: { id: 't-1', slug: 'lola' }
+      tenant: { id: 't-1', slug: 'lola', plan: 'standard', features: ['payments'], seats: 8 }
+    });
+    // Seats that are not a count are none: the code holds the plan to no number it was not given.
+    expect(contextRead({ ...FACTS, tenant: { id: 't-1', slug: 'lola', seats: 2.5 } })).toEqual({
+      ...FACTS,
+      tenant: { id: 't-1', slug: 'lola', features: [] }
     });
   });
 
@@ -41,10 +58,10 @@ describe('the facts of a run, as the runner reads them off its invocation', () =
   it('keeps the tenant beside the person who asked', () => {
     const user = { id: 7, username: 'ana', email: 'ana@example.com', verified: true, permissions: [], roles: [] };
 
-    expect(contextRead({ ...FACTS, user, tenant: { id: 't-1', slug: 'lola' } })).toEqual({
+    expect(contextRead({ ...FACTS, user, tenant: { id: 't-1', slug: 'lola', features: [] } })).toEqual({
       ...FACTS,
       user,
-      tenant: { id: 't-1', slug: 'lola' }
+      tenant: { id: 't-1', slug: 'lola', features: [] }
     });
   });
 });
@@ -53,12 +70,15 @@ describe('the facts a run sends with each invocation', () => {
   it('are the contract’s, the tenant among them — and nothing else the run holds', () => {
     const run = {
       ...FACTS,
-      tenant: { id: 't-1', slug: 'lola' },
+      tenant: { id: 't-1', slug: 'lola', plan: 'pro', features: ['team'], seats: 15 },
       kv: {},
       log: () => undefined
     } satisfies FunctionInvocationContext & Record<string, unknown>;
 
-    expect(invocationContextOf(run)).toEqual({ ...FACTS, tenant: { id: 't-1', slug: 'lola' } });
+    expect(invocationContextOf(run)).toEqual({
+      ...FACTS,
+      tenant: { id: 't-1', slug: 'lola', plan: 'pro', features: ['team'], seats: 15 }
+    });
     expect(invocationContextOf(FACTS)).toEqual(FACTS);
   });
 });

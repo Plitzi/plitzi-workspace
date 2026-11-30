@@ -8,9 +8,14 @@ import {
   checkTenantsContract,
   headFieldOf,
   tenantCss,
+  extraSeatsProblem,
+  pricedWithSeats,
+  tenantBillingOf,
+  tenantBillingStatusAt,
   tenantFeaturesOf,
   tenantIdentity,
   tenantPlanOf,
+  tenantSeatsOf,
   tenantTokens
 } from '.';
 
@@ -240,6 +245,19 @@ describe('priced plans', () => {
     );
   });
 
+  it('takes any amount of two decimals — 4.10 and 9.10 too, which a float writes 409.99999…', () => {
+    const plans = {
+      ...priced.plans,
+      standard: {
+        label: 'Standard',
+        features: ['payments'],
+        price: { amount: 4.1, currency: 'EUR', interval: 'month' }
+      },
+      pro: { label: 'Pro', features: ['payments'], price: { amount: 9.1, currency: 'EUR', interval: 'month' } }
+    };
+    expect(problemOf({ ...priced, plans })).toBe('');
+  });
+
   it('refuses a priced default: where a tenant starts costs nothing', () => {
     const plans = {
       ...priced.plans,
@@ -251,6 +269,7 @@ describe('priced plans', () => {
   it.each([
     [{ amount: 0, currency: 'EUR', interval: 'month' }, 'more than 0'],
     [{ amount: 9.999, currency: 'EUR', interval: 'month' }, 'two decimals'],
+    [{ amount: 4.123, currency: 'EUR', interval: 'month' }, 'two decimals'],
     [{ amount: '12', currency: 'EUR', interval: 'month' }, 'more than 0'],
     [{ amount: 12, currency: 'eur', interval: 'month' }, 'ISO 4217'],
     [{ amount: 12, currency: 'EUR', interval: 'week' }, "'month' or 'year'"],
@@ -258,6 +277,117 @@ describe('priced plans', () => {
   ])('refuses the price %j', (price, said) => {
     const plans = { ...priced.plans, standard: { label: 'Standard', features: ['payments'], price } };
     expect(problemOf({ ...priced, plans })).toContain(said);
+  });
+});
+
+describe('seats', () => {
+  const seated: TenantsContract = {
+    ...sold,
+    plans: {
+      free: { label: 'Free', features: [], default: true, seats: { included: 1 } },
+      standard: {
+        label: 'Standard',
+        features: ['payments'],
+        price: { amount: 19, currency: 'EUR', interval: 'month' },
+        seats: { included: 5, price: 4.1, most: 20 }
+      },
+      pro: {
+        label: 'Pro',
+        features: ['payments', 'customDomain'],
+        price: { amount: 39, currency: 'EUR', interval: 'month' }
+      }
+    },
+    billing: { provider: 'stripe', credential: 'billing' }
+  };
+  const problemOf = (contract: unknown): string => {
+    const checked = checkTenantsContract(contract);
+
+    return checked.ok ? '' : checked.problem;
+  };
+  const standard = {
+    label: 'Standard',
+    features: ['payments'],
+    price: { amount: 19, currency: 'EUR', interval: 'month' as const },
+    seats: { included: 5, price: 4.1, most: 20 }
+  };
+
+  it('takes a plan that holds people, and one that sells more of them', () => {
+    expect(checkTenantsContract(seated)).toEqual({ ok: true, contract: seated });
+  });
+
+  it.each([
+    [{ included: 0 }, 'one at least'],
+    [{ included: 2.5 }, 'one at least'],
+    [{ included: 5, most: 9 }, 'no seat past those it includes without one'],
+    [{ included: 5, price: 0, most: 9 }, 'more than 0'],
+    [{ included: 5, price: 4 }, 'more than the 5 it includes'],
+    [{ included: 5, price: 4, most: 5 }, 'more than the 5 it includes']
+  ])('refuses the seats %j', (seats, said) => {
+    const plans = { ...seated.plans, standard: { ...standard, seats } };
+    expect(problemOf({ ...seated, plans })).toContain(said);
+  });
+
+  it('refuses seats sold on a plan with no price', () => {
+    const plans = {
+      ...seated.plans,
+      free: { label: 'Free', features: [], default: true, seats: { included: 1, price: 3, most: 2 } }
+    };
+    expect(problemOf({ ...seated, plans })).toContain('prices a seat on a plan with no `price`');
+  });
+
+  it('counts those a plan includes and those bought for it — never past its most, never another plan’s', () => {
+    expect(tenantSeatsOf(seated, null, null)).toBe(1);
+    expect(tenantSeatsOf(seated, 'standard', { plan: 'standard', seats: 3 })).toBe(8);
+    expect(tenantSeatsOf(seated, 'standard', { plan: 'standard', seats: 40 })).toBe(20);
+    expect(tenantSeatsOf(seated, 'standard', { plan: 'pro', seats: 3 })).toBe(5);
+    expect(tenantSeatsOf(seated, 'pro', null)).toBeUndefined();
+    expect(tenantSeatsOf(sold, 'standard', null)).toBeUndefined();
+  });
+
+  it('charges each seat on top of the plan, in cents', () => {
+    expect(pricedWithSeats(standard, 0)).toEqual({ price: standard.price });
+    expect(pricedWithSeats(standard, 3)).toEqual({ price: { ...standard.price, amount: 31.3 } });
+    expect(pricedWithSeats(standard, 16)).toEqual({
+      problem: 'The Standard plan holds 20 people at most — 5 included and 15 more to buy'
+    });
+    expect(extraSeatsProblem({ label: 'Pro', features: [] }, 1)).toBe(
+      'The Pro plan sells no seats past the ones it holds: a plan above holds more'
+    );
+    expect(extraSeatsProblem({ label: 'Pro', features: [] }, -1)).toBe('-1 is not a number of seats: 0, 1, 2…');
+  });
+});
+
+describe("a tenant's subscription", () => {
+  it('is read as a store keeps it, a manual one and its seats too — or none, when it is not one', () => {
+    const kept = {
+      provider: 'manual',
+      plan: 'standard',
+      subscription: 'manual:1',
+      status: 'active',
+      renewsAt: 100,
+      seats: 2
+    };
+    const { seats: _bought, ...unseated } = kept;
+    expect(tenantBillingOf(kept)).toEqual(kept);
+    // None bought, or a count that is not one: it holds what its plan includes.
+    expect(tenantBillingOf({ ...kept, seats: 0 })).toEqual(unseated);
+    expect(tenantBillingOf({ ...kept, seats: -1 })).toEqual(unseated);
+    expect(tenantBillingOf({ ...kept, provider: 'square' })).toBeNull();
+    expect(tenantBillingOf('active')).toBeNull();
+  });
+
+  it('is overdue past the day it was paid by hand until — what a provider says stands as it said it', () => {
+    const manual = {
+      provider: 'manual' as const,
+      plan: 'pro',
+      subscription: 'manual:1',
+      status: 'active' as const,
+      renewsAt: 100
+    };
+    expect(tenantBillingStatusAt(manual, 99)).toBe('active');
+    expect(tenantBillingStatusAt(manual, 100)).toBe('past_due');
+    expect(tenantBillingStatusAt({ ...manual, provider: 'stripe' }, 200)).toBe('active');
+    expect(tenantBillingStatusAt({ ...manual, status: 'canceled' }, 200)).toBe('canceled');
   });
 });
 

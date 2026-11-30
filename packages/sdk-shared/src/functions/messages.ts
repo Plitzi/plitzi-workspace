@@ -89,7 +89,18 @@ const invocationOf = (value: unknown): FunctionInvocation | undefined => {
   const tenant = isRecord(context.tenant) ? context.tenant : undefined;
   const withTenant =
     tenant && typeof tenant.id === 'string' && typeof tenant.slug === 'string'
-      ? { ...facts, tenant: { id: tenant.id, slug: tenant.slug } }
+      ? {
+          ...facts,
+          tenant: {
+            id: tenant.id,
+            slug: tenant.slug,
+            ...(typeof tenant.plan === 'string' ? { plan: tenant.plan } : {}),
+            features: Array.isArray(tenant.features)
+              ? tenant.features.filter((entry): entry is string => typeof entry === 'string')
+              : [],
+            ...(typeof tenant.seats === 'number' && Number.isInteger(tenant.seats) ? { seats: tenant.seats } : {})
+          }
+        }
       : facts;
   const user = isRecord(context.user) ? context.user : undefined;
   const withUser =

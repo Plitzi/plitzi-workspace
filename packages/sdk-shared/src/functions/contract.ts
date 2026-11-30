@@ -14,6 +14,21 @@ import type {
  * Who started the run, as a space's own code may know them: everything a function decides by — who, their roles and
  * permissions — and never their session. A token inside the sandbox is a token a function could send anywhere.
  */
+/**
+ * The tenant a run is for, and what its plan holds — read as the run starts, so a job that runs days later is held to
+ * the plan of that day: what the code enforces (`'payments' in ctx.tenant.features`, as many people as `seats`).
+ */
+export type FunctionTenant = {
+  id: string;
+  slug: string;
+  /** The plan it is on (`settings.tenants.plans`); none on a space that sells none. */
+  plan?: string;
+  /** What its plan includes. */
+  features: string[];
+  /** The people its plan holds, those bought included; none, its plan counts no one. */
+  seats?: number;
+};
+
 export type FunctionUser = {
   id: number;
   username: string;
@@ -197,10 +212,11 @@ export type FunctionContext = {
   callerId: string;
   user?: FunctionUser;
   /**
-   * In a space that serves many tenants, the one this run is for — named by where the request arrived.
-   * `kv` and the realtime topics are already that tenant's; a statement to the space's own database binds `tenant.id`.
+   * In a space that serves many tenants, the one this run is for — named by where the request arrived — with what its
+   * plan holds as the run starts. `kv` and the realtime topics are already that tenant's; a statement to the space's own
+   * database binds `tenant.id`.
    */
-  tenant?: { id: string; slug: string };
+  tenant?: FunctionTenant;
   /**
    * The space's own key/value store: `get`, `set`, `swap`, `increment`, lists — and `change`, to read, change and write
    * a value back without undoing a writer that got there first.

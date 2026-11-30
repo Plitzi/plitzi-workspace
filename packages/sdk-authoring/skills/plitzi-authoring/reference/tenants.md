@@ -39,6 +39,11 @@ settings: {
   the checkout's `url`, `tenant.planConfirm` (the return's `{{ navigation.queryParams|json_encode }}`) puts it on the
   plan once the provider says it paid, `tenant.planCancel` stops it at the period's end, `tenant.planSync` keeps what a
   provider's webhook notification says (`event: '{{ input|json_encode }}'`). The default plan is free.
+- A plan's `seats: { included: 5, price: 4, most: 20 }` are the people it holds — what a seat is (staff, desks) the
+  space's code holds, reading `ctx.tenant.seats` (a function's `ctx.tenant` carries `plan`, `features` and `seats` as
+  the code starts). A tenant buys seats on top with `tenant.planCheckout`'s `seats`. Paid by hand to the space,
+  `tenant.renew` keeps the plan until a day; a schedule's `tenant.suspendOverdue` (`graceDays`) suspends whoever is
+  unpaid past it (`billing.status: 'past_due'`, `billing.overdueSince` on `tenant.get`).
 - `secrets` are a tenant's own keys — `{ stripeKey: { label: 'Stripe secret key', feature: 'payments' } }` — saved with
   `tenant.setSecrets`, never shown again, and read only by a step whose credential is the tenant:
   `{ task: 'http.request', credential: 'tenant', params: { headers: '{"Authorization": "Bearer {{ credential.stripeKey }}"}' } }`
@@ -109,9 +114,11 @@ permission:
 | `tenant.list` | `after`, `limit`, `status` (`pending`…) | `tenantManage` across the space, or a schedule |
 | `tenant.setStatus` | `slug`, `status` (`active`, `rejected`, `suspended`) | `tenantManage` across the space, on its own pages |
 | `tenant.setPlan` | `slug`, `plan` (empty: the default) | `tenantManage` across the space, on its own pages |
+| `tenant.renew` | `slug`, `plan`, `seats`, `until` (`YYYY-MM-DD`, UTC) — a plan paid by hand | `tenantManage` across the space, on its own pages |
+| `tenant.suspendOverdue` | `graceDays` (3); answers `suspended`, `message` | `tenantManage` across the space, or a schedule |
 | `tenant.setBrand` | `brand` — JSON of fields; `null` resets one; its plan's fields alone | `tenantBrand` |
 | `tenant.setSecrets` | `secrets` — JSON of keys; `null` drops one; answers which it keeps | `tenantManage` |
-| `tenant.planCheckout` | `plan`, `returnTo` (a page of the same site); answers `url` | `tenantManage` |
+| `tenant.planCheckout` | `plan`, `seats` (bought on top), `returnTo` (a page of the same site); answers `url` | `tenantManage` |
 | `tenant.planConfirm` | `query` — the return address's; answers `tenant`, `changed`, `message` | `tenantManage` |
 | `tenant.planCancel` | — ; answers `tenant`, `message` | `tenantManage` |
 | `tenant.planSync` | `event` — a provider's notification, or empty on a tenant's page | none: what it keeps is the provider's |

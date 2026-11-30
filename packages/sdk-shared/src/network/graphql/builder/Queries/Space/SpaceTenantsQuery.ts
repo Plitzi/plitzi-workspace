@@ -13,12 +13,15 @@ const SpaceTenantsQuery = /* GraphQL */ `
         brand
         plan
         features
+        seats
         billing {
           provider
           plan
           status
           renewsAt
           endsAt
+          overdueSince
+          seats
         }
         addresses
         domains {
