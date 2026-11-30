@@ -141,7 +141,8 @@ return. Every toast of the builder and of a space's pages, whoever says it.
   `renewDue` — start an action of the space's once a tenant, in it (`ActionTaskContext.laterIn`), from whichever run;
   `tenant.notify` writes to the tenant's own people (its accounts by role, the address its brand keeps), a message
   each; `tenant.remindRenewals` reminds plans paid by hand, and tells one whose day passed unpaid (`paymentFailed`). `ActionTenantStore.people` (a deployment's own store adds
-  it; `createFileTenants` takes `emailOf`).
+  it; `createFileTenants` takes `emailOf`). `tenantHooksOutside` starts them from outside a run — a deployment's own
+  console; the builder's tenant console does, as it stops a tenant or serves it again.
 
 ## A builder document nobody sent
 
