@@ -127,8 +127,30 @@ export const isStreamedRouteAnswer = (value: unknown): value is StreamedRouteAns
 /** Who and what an invocation is for: the facts a {@link FunctionContext} carries, sent with it rather than asked for. */
 export type FunctionInvocationContext = Pick<
   FunctionContext,
-  'spaceId' | 'environment' | 'runId' | 'trigger' | 'callerId' | 'user'
+  'spaceId' | 'environment' | 'runId' | 'trigger' | 'callerId' | 'user' | 'tenant'
 >;
+
+/**
+ * The facts of a run sent with each of its invocations — a task's, a job's slice, a route's: one list, so a fact the
+ * contract gives `ctx` reaches the code in the sandbox as it reaches the code run in process.
+ */
+export const invocationContextOf = ({
+  spaceId,
+  environment,
+  runId,
+  trigger,
+  callerId,
+  user,
+  tenant
+}: FunctionInvocationContext): FunctionInvocationContext => ({
+  spaceId,
+  environment,
+  runId,
+  trigger,
+  callerId,
+  ...(user ? { user } : {}),
+  ...(tenant ? { tenant: { id: tenant.id, slug: tenant.slug } } : {})
+});
 
 /** The slice of a job an invocation runs: which job, what it saved so far, and which attempt this is. */
 export type FunctionJobSlice = { id: string; state?: unknown; attempt: number };

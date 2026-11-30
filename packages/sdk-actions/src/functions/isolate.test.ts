@@ -66,6 +66,13 @@ describe('a space’s task, run in an isolate', () => {
     });
   });
 
+  it('knows the tenant the run is for, as code run in process does', async () => {
+    const space = await spaceWith(sourceOf('return { tenant: ctx.tenant ?? null };'));
+
+    expect((await space.run({}, { id: 't-1', slug: 'lola' })).value).toEqual({ tenant: { id: 't-1', slug: 'lola' } });
+    expect((await space.run({})).value).toEqual({ tenant: null });
+  });
+
   it('is offered in the space’s catalog, and not in the deployment’s', async () => {
     const space = await spaceWith(sourceOf('return 1;'));
 

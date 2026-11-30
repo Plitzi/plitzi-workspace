@@ -34,6 +34,7 @@ export {
   FUNCTIONS_PROTOCOL,
   FunctionFailure,
   isFunctionLimit,
+  invocationContextOf,
   invocationUrgency,
   isStreamedRouteAnswer,
   protocolKnows,

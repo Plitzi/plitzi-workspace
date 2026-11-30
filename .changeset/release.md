@@ -92,6 +92,10 @@ return. Every toast of the builder and of a space's pages, whoever says it.
   `action.lookups.tenants`, and `ActionLookupsConfig` did not declare it, so a server given its tenants — Plitzi's and
   `plitzi serve`'s — offered none of the tasks: a product's sign-up (`tenant.create`) and its people's review
   (`tenant.list`, `tenant.setStatus`) answered "No server task is registered". Carried through now, and declared.
+- **A space's functions know their tenant in the sandbox too**: `ctx.tenant` reached code run in process but not code
+  run by a functions runner — the invocation's context (`FunctionInvocationContext`) left it out, and the runner read
+  it back without it. One builder now (`invocationContextOf`, `@plitzi/sdk-shared/functions`) for a task's, a job's
+  and a route's invocation; a runner older than this release still drops it.
 - **A page says which audience it is for**: in a space that serves tenants, a page's `tenant` is `'required'`
   (served only under a tenant — its dashboard) or `'none'` (only at the space's own address — its sign-up, its
   back-office); left out, at both. Asked for at the other it answers the space's 404 page with status 404, as a page

@@ -86,6 +86,11 @@ const invocationOf = (value: unknown): FunctionInvocation | undefined => {
     trigger: context.trigger,
     callerId: context.callerId
   };
+  const tenant = isRecord(context.tenant) ? context.tenant : undefined;
+  const withTenant =
+    tenant && typeof tenant.id === 'string' && typeof tenant.slug === 'string'
+      ? { ...facts, tenant: { id: tenant.id, slug: tenant.slug } }
+      : facts;
   const user = isRecord(context.user) ? context.user : undefined;
   const withUser =
     user &&
@@ -96,7 +101,7 @@ const invocationOf = (value: unknown): FunctionInvocation | undefined => {
     Array.isArray(user.permissions) &&
     Array.isArray(user.roles)
       ? {
-          ...facts,
+          ...withTenant,
           user: {
             id: user.id,
             username: user.username,
@@ -106,7 +111,7 @@ const invocationOf = (value: unknown): FunctionInvocation | undefined => {
             roles: user.roles.filter(entry => typeof entry === 'string')
           }
         }
-      : facts;
+      : withTenant;
 
   if (value.kind === 'task') {
     return typeof value.name === 'string' && isRecord(value.params)

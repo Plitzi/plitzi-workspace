@@ -2,7 +2,7 @@ import { createHash, randomUUID } from 'node:crypto';
 
 import { serverLog } from '@plitzi/sdk-kernel/log';
 import { isTerminalJobStatus } from '@plitzi/sdk-shared/actions';
-import { FunctionFailure } from '@plitzi/sdk-shared/functions';
+import { FunctionFailure, invocationContextOf } from '@plitzi/sdk-shared/functions';
 import { ActionRefusal, isActionRefusal } from '@plitzi/sdk-shared/functions';
 import { isRecord } from '@plitzi/sdk-shared/helpers';
 
@@ -627,14 +627,7 @@ export const createFunctionJobs = ({
             name: target.name,
             input: job.input,
             job: slicePart,
-            context: {
-              spaceId: fnCtx.spaceId,
-              environment: fnCtx.environment,
-              runId: fnCtx.runId,
-              trigger: fnCtx.trigger,
-              callerId: fnCtx.callerId,
-              ...(fnCtx.user ? { user: fnCtx.user } : {})
-            },
+            context: invocationContextOf(fnCtx),
             graceMs: JOB_GRACE_MS
           },
           limits: limitsForSlice,

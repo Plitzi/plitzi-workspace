@@ -2,7 +2,12 @@ import { randomUUID } from 'node:crypto';
 
 import { serverLog } from '@plitzi/sdk-kernel/log';
 import { PLUGIN_ROUTES_SEGMENT } from '@plitzi/sdk-shared/actions';
-import { FunctionFailure, isFunctionLimit, isStreamedRouteAnswer } from '@plitzi/sdk-shared/functions';
+import {
+  FunctionFailure,
+  invocationContextOf,
+  isFunctionLimit,
+  isStreamedRouteAnswer
+} from '@plitzi/sdk-shared/functions';
 import { isActionRefusal } from '@plitzi/sdk-shared/functions';
 import { responseOf, wireRequestOf, wireResponseFrom } from '@plitzi/sdk-shared/functions';
 
@@ -352,14 +357,7 @@ export const createRoutes = ({
               key: match.key,
               params: match.params,
               request: await wireRequestOf(withoutCredentials(request)),
-              context: {
-                spaceId: fnCtx.spaceId,
-                environment: fnCtx.environment,
-                runId: fnCtx.runId,
-                trigger: fnCtx.trigger,
-                callerId: fnCtx.callerId,
-                ...(fnCtx.user ? { user: fnCtx.user } : {})
-              }
+              context: invocationContextOf(fnCtx)
             },
             limits,
             answer: call => answerCall(fnCtx, readCall(call)),

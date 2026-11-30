@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 
-import { ActionRefusal, FunctionFailure } from '@plitzi/sdk-shared/functions';
+import { ActionRefusal, FunctionFailure, invocationContextOf } from '@plitzi/sdk-shared/functions';
 
 import { buildFunctions, FunctionsBuildError } from './build';
 import { answerCall, readCall } from './capabilities';
@@ -15,31 +15,13 @@ import type { FunctionsConfig } from './config';
 import type { FunctionScope } from './scope';
 import type { ActionTask, ActionTaskRegistry, RegisteredTask } from '../engine/types';
 import type { FunctionsManifest, FunctionsProblem, FunctionAskedLimits } from '@plitzi/sdk-shared';
-import type { FunctionContext } from '@plitzi/sdk-shared/functions';
 import type {
   FunctionsBundle,
-  FunctionInvocationContext,
   FunctionLimits,
   FunctionRunner,
   FunctionUsage,
   SpaceFunctions
 } from '@plitzi/sdk-shared/functions';
-
-const invocationContextOf = ({
-  spaceId,
-  environment,
-  runId,
-  trigger,
-  callerId,
-  user
-}: FunctionContext): FunctionInvocationContext => ({
-  spaceId,
-  environment,
-  runId,
-  trigger,
-  callerId,
-  ...(user ? { user } : {})
-});
 
 /**
  * A space's tasks as the registry holds them — each run by the runner, answering the code's calls with the run's own

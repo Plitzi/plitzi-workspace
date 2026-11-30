@@ -77,7 +77,9 @@ export default defineFunctions({
 
 export type Space = {
   run: (
-    params?: Record<string, unknown>
+    params?: Record<string, unknown>,
+    /** The tenant the run is for, in a space that serves many. */
+    tenant?: { id: string; slug: string }
   ) => Promise<{ status: string; value: unknown; error: string; refusal: string | undefined; logs: string[] }>;
   module: ReturnType<typeof createActionsModule>;
 };
@@ -127,12 +129,13 @@ export const spaceWith = async (
 
   return {
     module,
-    run: async (params = {}) => {
+    run: async (params = {}, tenant) => {
       const result = await module.runAction({
         entry: entryFor('probe.run', params),
         input: {},
         callerId: 'user:7',
         user: USER,
+        ...(tenant ? { tenant } : {}),
         spaceId: 3,
         environment: 'main',
         trigger: 'call',
