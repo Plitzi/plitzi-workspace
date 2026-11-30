@@ -1,8 +1,18 @@
 import { describe, expect, it } from 'vitest';
 
-import { largeSpace } from './largeSpace';
+import { largeSpace, largeSpaceWithActions } from './largeSpace';
 import { ANSWER_BUDGETS as budgets, HOST_ANSWERS } from '../answerBudgets';
-import { defsUri, globalsUri, interactionsUri, pageUri, primerUri, styleVarsUri, typesUri } from '../helpers';
+import {
+  defsUri,
+  globalsUri,
+  interactionsUri,
+  mapItemUri,
+  mapUri,
+  pageUri,
+  primerUri,
+  styleVarsUri,
+  typesUri
+} from '../helpers';
 import { readResource } from '../resources';
 import { search } from '../tools';
 import { describeOperation } from '../tools/describeOperation';
@@ -24,6 +34,9 @@ import type { CallToolResult } from '@modelcontextprotocol/sdk/types.js';
  */
 
 const space = largeSpace(30, 100, 200);
+
+/** The same, with a busy product's server actions: what the map is measured on. */
+const withActions = largeSpaceWithActions(30, 100, 200, 60);
 
 const tokensOf = (answer: unknown): number => Math.ceil(JSON.stringify(answer).length / 4);
 
@@ -80,6 +93,8 @@ const ANSWERS: Record<Exclude<keyof typeof budgets, (typeof HOST_ANSWERS)[number
   'plitzi://global-styles': () => readResource(space, 'main', globalsUri('main')),
   'plitzi://interactions': () => readResource(space, 'main', interactionsUri('main')),
   'plitzi://style-variables': () => readResource(space, 'main', styleVarsUri('main')),
+  'plitzi://map': () => readResource(withActions, 'main', mapUri('main')),
+  'plitzi://map/{ref}': () => readResource(withActions, 'main', mapItemUri('main', 'page:home-5')),
   plitzi_search: () => search({ query: 'box' }, space, 'main'),
   'plitzi_search include detail': () => search({ query: 'box', include: 'detail' }, space, 'main'),
   plitzi_describe_operation: () => describeOperation(undefined),
@@ -103,6 +118,17 @@ describe('what each answer costs, on a large space', () => {
       ).toBeLessThanOrEqual(ceiling);
     });
   }
+
+  // A budget on an empty map would watch nothing: the space it is measured on runs, reaches and leads somewhere.
+  it('measures the map on a space whose pages run actions that reach things, and lead to each other', () => {
+    const map = readResource(withActions, 'main', mapUri('main'))?.data as Record<string, unknown[]>;
+
+    expect(map.actions).toHaveLength(60);
+    expect(map.calls.length).toBeGreaterThan(40);
+    expect(map.links.length).toBeGreaterThanOrEqual(30);
+    expect(map.uses.length).toBeGreaterThan(150);
+    expect(map.missing).toEqual([]);
+  });
 
   it('measures every answer the table names, and the table names every answer measured', () => {
     expect([...Object.keys(ANSWERS), ...HOST_ANSWERS].sort()).toEqual(Object.keys(budgets).sort());

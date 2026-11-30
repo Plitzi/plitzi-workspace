@@ -14,6 +14,10 @@ export const ANSWER_BUDGETS = {
   'plitzi://global-styles': 50,
   'plitzi://interactions': 5100,
   'plitzi://style-variables': 50,
+  // Measured on `largeSpaceWithActions(30, 100, 200, 60)` — a busy product's actions, run from its pages: the whole map,
+  // 9,541 tokens (Turnero's, 55 actions: about 13,600), and one page's chain in it, 501.
+  'plitzi://map': 10500,
+  'plitzi://map/{ref}': 550,
   plitzi_search: 5110,
   'plitzi_search include detail': 9340,
   plitzi_describe_operation: 230,
