@@ -38,6 +38,7 @@ import SpaceUpdatePageMutation from './Space/pages/SpaceUpdatePageMutation';
 import SpaceAddResourceMutation from './Space/resources/SpaceAddResourceMutation';
 import SpaceMoveResourceMutation from './Space/resources/SpaceMoveResourceMutation';
 import SpaceRemoveResourceMutation from './Space/resources/SpaceRemoveResourceMutation';
+import SpaceRemoveUnusedServerCodeMutation from './Space/resources/SpaceRemoveUnusedServerCodeMutation';
 import SpaceRemoveRuntimeMutation from './Space/runtime/SpaceRemoveRuntimeMutation';
 import SpaceRemoveRuntimeVariableMutation from './Space/runtime/SpaceRemoveRuntimeVariableMutation';
 import SpaceSetRuntimeSizeMutation from './Space/runtime/SpaceSetRuntimeSizeMutation';
@@ -136,6 +137,7 @@ import type { TSpaceUpdatePageMutation } from './Space/pages/SpaceUpdatePageMuta
 import type { TSpaceAddResourceMutation } from './Space/resources/SpaceAddResourceMutation';
 import type { TSpaceMoveResourceMutation } from './Space/resources/SpaceMoveResourceMutation';
 import type { TSpaceRemoveResourceMutation } from './Space/resources/SpaceRemoveResourceMutation';
+import type { TSpaceRemoveUnusedServerCodeMutation } from './Space/resources/SpaceRemoveUnusedServerCodeMutation';
 import type { TSpaceMakeShareImageMutation } from './Space/shareImage/SpaceMakeShareImageMutation';
 import type { TSpaceAddPluginMutation } from './Space/SpaceAddPluginMutation';
 import type { TSpaceCancelDeployMutation } from './Space/SpaceCancelDeployMutation';
@@ -195,6 +197,7 @@ export type BuilderMutationsMap = {
   SpaceAddResource: TSpaceAddResourceMutation;
   SpaceMoveResource: TSpaceMoveResourceMutation;
   SpaceRemoveResource: TSpaceRemoveResourceMutation;
+  SpaceRemoveUnusedServerCode: TSpaceRemoveUnusedServerCodeMutation;
   SpaceAddCdn: TSpaceAddCdnMutation;
   SpaceUpdateCdn: TSpaceUpdateCdnMutation;
   SpaceSetCdnCredential: TSpaceSetCdnCredentialMutation;
@@ -301,6 +304,7 @@ const BuilderMutations: Record<keyof BuilderMutationsMap, string> = {
   SpaceAddResource: SpaceAddResourceMutation,
   SpaceMoveResource: SpaceMoveResourceMutation,
   SpaceRemoveResource: SpaceRemoveResourceMutation,
+  SpaceRemoveUnusedServerCode: SpaceRemoveUnusedServerCodeMutation,
   SpaceAddCdn: SpaceAddCdnMutation,
   SpaceUpdateCdn: SpaceUpdateCdnMutation,
   SpaceSetCdnCredential: SpaceSetCdnCredentialMutation,

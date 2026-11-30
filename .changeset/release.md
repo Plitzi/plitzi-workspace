@@ -113,6 +113,12 @@ return. Every toast of the builder and of a space's pages, whoever says it.
 - **A flag set from the builder** declared a GraphQL type the server never had, and was refused; every builder document
   is now checked against the server's schema.
 
+## Server code no version uses
+
+- **Resources → a private bucket → Remove unused**: says how many files of server code, and how much, no version of
+  the space uses, and removes them after asking (`SpaceRemoveUnusedServerCode`). The platform removes them itself after
+  every save that replaces some.
+
 ## Tenants: seats, plans paid by hand, and the unpaid
 
 - **A plan holds people** (`seats: { included, price, most }`): what it includes, and more a tenant buys on top —

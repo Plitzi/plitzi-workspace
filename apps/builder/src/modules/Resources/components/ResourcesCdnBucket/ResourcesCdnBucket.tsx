@@ -1,3 +1,4 @@
+import Button from '@plitzi/plitzi-ui/Button';
 import { get } from '@plitzi/plitzi-ui/helpers';
 import Icon from '@plitzi/plitzi-ui/Icon';
 import Modal, { useModal } from '@plitzi/plitzi-ui/Modal';
@@ -10,6 +11,7 @@ import useGraphQL from '@pmodules/Network/hooks/useGraphQL';
 
 import { mainPluginOf } from '../../helpers';
 import ResourceCdnBucketForm from '../../Models/ResourceCdnBucketForm';
+import { formatBytes } from '../ResourceContent/components/ContentPlugin/helpers';
 import ResourceManager from '../ResourceManager';
 import ResourcesList from '../ResourcesList';
 
@@ -118,6 +120,47 @@ const ResourcesCdnBucket = ({ cdnIdentifier, provider, bucket, prefix, onChange 
 
   const handleChange = useCallback(() => void mutate(), [mutate]);
 
+  // Server code no version runs — kept by an earlier save or push — and what it holds.
+  const unused = useMemo(
+    () =>
+      isPrivate ? finalResources.filter(resource => resource.type === 'server' && resource.usedBy.length === 0) : [],
+    [finalResources, isPrivate]
+  );
+  const unusedBytes = useMemo(() => unused.reduce((total, resource) => total + resource.size, 0), [unused]);
+
+  const handleRemoveUnused = useCallback(async () => {
+    const confirmed = await showDialog(
+      <Modal.Header>
+        <h4>Remove unused server code</h4>
+      </Modal.Header>,
+      <Modal.Body>
+        <p>
+          Remove the {unused.length} file{unused.length === 1 ? '' : 's'} ({formatBytes(unusedBytes)}) no version of the
+          space uses — not the draft, no saved version, no plugin, no deploy kept for a rollback? It cannot be undone;
+          the next save or push keeps what it needs again.
+        </p>
+      </Modal.Body>,
+      undefined,
+      { size: 'sm' },
+      `${bucket.identifier}-unused`
+    );
+    if (!confirmed) {
+      return;
+    }
+
+    const removed = await mutateNetwork('SpaceRemoveUnusedServerCode', {});
+    if (removed.success && removed.result) {
+      const { removed: count, bytes } = removed.result;
+      addToast(
+        count === 0
+          ? 'Nothing to remove: what is left was kept in the last two minutes, and may be being saved.'
+          : `Removed ${String(count)} file${count === 1 ? '' : 's'} of server code no version used (${formatBytes(bytes)}).`,
+        { appeareance: 'success', autoDismiss: true, placement: 'top-right' }
+      );
+      void mutate();
+    }
+  }, [addToast, bucket.identifier, mutate, mutateNetwork, showDialog, unused.length, unusedBytes]);
+
   const handleClickEdit = useCallback(async () => {
     const response = await showModal<ResourceCdnBucketFormValues>(
       <Modal.Header>
@@ -219,6 +262,16 @@ const ResourcesCdnBucket = ({ cdnIdentifier, provider, bucket, prefix, onChange 
           Where this space keeps its server code — its functions and runtime, written when they are saved or pushed. Its
           files have no public address, so plugins, images and snippets go in a public bucket.
         </p>
+      )}
+      {isPrivate && unused.length > 0 && !removing && (
+        <div className="flex items-center gap-2 text-xs">
+          <span className="text-ui-fg-subtle">
+            {unused.length} file{unused.length === 1 ? '' : 's'} ({formatBytes(unusedBytes)}) no version uses
+          </span>
+          <Button size="xs" intent="secondary" className="ml-auto" onClick={handleRemoveUnused}>
+            Remove unused
+          </Button>
+        </div>
       )}
       {!isPrivate && !removing && (
         <ResourceManager
