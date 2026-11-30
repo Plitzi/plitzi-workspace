@@ -16,6 +16,7 @@ import {
   tenantIdentity,
   tenantPlanOf,
   tenantSeatsOf,
+  tenantSuspensionOf,
   tenantTokens
 } from '.';
 
@@ -516,5 +517,40 @@ describe('plans, choices and secrets', () => {
       color: { page: '#fafaf9' }
     });
     expect(tenantCss(sold, brandOf(sold, { corners: 'square' }))).toContain('--radius: 0px');
+  });
+});
+
+describe('reports', () => {
+  const problemOf = (contract: unknown): string => {
+    const checked = checkTenantsContract(contract);
+
+    return checked.ok ? '' : checked.problem;
+  };
+
+  it('takes reports that hide nobody, or a tenant that many people reported within some days', () => {
+    expect(problemOf({ ...contract, reports: {} })).toBe('');
+    expect(problemOf({ ...contract, reports: { hideAfter: 3, days: 30 } })).toBe('');
+  });
+
+  it.each([[{ hideAfter: 1 }], [{ hideAfter: 101 }], [{ hideAfter: 2.5 }], [{ days: 0 }], [{ days: 91 }], ['yes']])(
+    'refuses the reports %j',
+    reports => {
+      expect(problemOf({ ...contract, reports })).toContain('`settings.tenants.reports`');
+    }
+  );
+});
+
+describe("a tenant's suspension", () => {
+  it('is read as a store keeps it — why, when, a note — or none, when it is not one', () => {
+    expect(tenantSuspensionOf({ reason: 'unpaid', at: 10 })).toEqual({ reason: 'unpaid', at: 10 });
+    expect(tenantSuspensionOf({ reason: 'manual', at: 10, note: '  Fraud  ' })).toEqual({
+      reason: 'manual',
+      at: 10,
+      note: 'Fraud'
+    });
+    expect(tenantSuspensionOf({ reason: 'manual', at: 10, note: ' ' })).toEqual({ reason: 'manual', at: 10 });
+    expect(tenantSuspensionOf({ reason: 'bored', at: 10 })).toBeNull();
+    expect(tenantSuspensionOf({ reason: 'unpaid' })).toBeNull();
+    expect(tenantSuspensionOf(null)).toBeNull();
   });
 });

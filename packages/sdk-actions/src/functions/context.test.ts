@@ -34,6 +34,7 @@ const record = (overrides: Partial<ActionTenantRecord> = {}): ActionTenantRecord
   secrets: [],
   domains: [],
   billing: null,
+  suspension: null,
   ...overrides
 });
 

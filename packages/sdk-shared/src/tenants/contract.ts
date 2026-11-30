@@ -136,7 +136,19 @@ export type TenantsContract = {
    * once (`true`), or `pending` until a role across the space holding `tenantManage` takes it (`'review'`).
    */
   signup?: boolean | 'review';
+  /**
+   * What the reports anyone makes of a tenant do (`tenant.report`): read by the space's people always; with
+   * `hideAfter`, that many different people reporting it within `days` (30 unless said) hide it — suspended, until the
+   * space's people look at them — on every tenant the space has not exempted (`tenant.setAutoHide`).
+   */
+  reports?: TenantsReports;
 };
+
+/** How many reports hide a tenant, and within how many days. */
+export type TenantsReports = { hideAfter?: number; days?: number };
+
+/** The days a tenant's reports count towards hiding it, unless the contract says. */
+export const REPORT_DAYS = 30;
 
 /**
  * The permissions the platform's tenant tasks ask for, held through a role of `roles` in the request's
@@ -395,6 +407,23 @@ export const checkTenantsContract = (
       ok: false,
       problem: `\`settings.tenants.signup\` is ${JSON.stringify(value.signup)}; it is true, false or 'review' (a new tenant waits to be taken).`
     };
+  }
+
+  if (value.reports !== undefined) {
+    const reports = value.reports;
+    const count = (key: string, least: number, most: number): boolean => {
+      const held = isRecord(reports) ? reports[key] : undefined;
+
+      return (
+        held === undefined || (typeof held === 'number' && Number.isInteger(held) && held >= least && held <= most)
+      );
+    };
+    if (!isRecord(reports) || !count('hideAfter', 2, 100) || !count('days', 1, 90)) {
+      return {
+        ok: false,
+        problem: `\`settings.tenants.reports\` is ${JSON.stringify(reports)}: \`{ hideAfter: 3, days: 30 }\` hides a tenant three different people reported within 30 days — \`hideAfter\` from 2 to 100, \`days\` from 1 to 90; \`{}\` takes reports and hides nobody.`
+      };
+    }
   }
 
   const sold = new Set<string>();

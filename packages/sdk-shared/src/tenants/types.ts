@@ -32,6 +32,18 @@ export type TenantStatus = 'pending' | 'active' | 'suspended' | 'rejected';
 export const TENANT_STATUSES: readonly TenantStatus[] = ['pending', 'active', 'suspended', 'rejected'];
 
 /**
+ * Why a tenant was suspended: `unpaid` — its plan went unpaid past the space's grace, and it is served again by itself
+ * once it is paid; `reports` — hidden by the reports it drew, until the space's people look at them; `manual` — the
+ * space's people stopped it, and only they serve it again.
+ */
+export type TenantSuspensionReason = 'unpaid' | 'reports' | 'manual';
+
+export const TENANT_SUSPENSION_REASONS: readonly TenantSuspensionReason[] = ['unpaid', 'reports', 'manual'];
+
+/** A tenant's suspension: why, a note of the space's people's, and when (unix seconds). */
+export type TenantSuspension = { reason: TenantSuspensionReason; note?: string; at: number };
+
+/**
  * Where a tenant's subscription to a priced plan stands, as its provider last said: `canceling` is paid until `endsAt`,
  * then the tenant is on the default plan again.
  */
@@ -98,4 +110,6 @@ export type TenantView = {
   domains?: TenantDomainView[];
   /** For whoever manages it: its subscription to a priced plan, when it has one. */
   billing?: TenantBillingView;
+  /** For whoever manages it, while it is suspended: why. */
+  suspension?: TenantSuspension;
 };

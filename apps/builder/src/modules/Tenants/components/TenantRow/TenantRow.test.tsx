@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { billingOf } from './helpers';
+import { billingOf, standingOf } from './helpers';
 import TenantRow from './TenantRow';
 
 import type { SpaceTenant } from '@plitzi/sdk-shared';
@@ -21,6 +21,7 @@ const tenantIn = (status: TenantStatus): SpaceTenant => ({
   plan: null,
   seats: null,
   billing: null,
+  suspension: null,
   features: [],
   addresses: ['https://turnero.example/bloom'],
   domains: []
@@ -134,5 +135,21 @@ describe('a subscription paid by hand', () => {
     });
     expect(billingOf({ ...manual, status: 'past_due' }).tone).toBe('danger');
     expect(billingOf({ ...manual, status: 'past_due' }).label).toContain('Paid by hand: overdue since');
+  });
+});
+
+describe('a suspended tenant’s badge', () => {
+  it('says why: unpaid, hidden by its reports, or stopped by the space’s people', () => {
+    expect(standingOf({ status: 'suspended', suspension: { reason: 'unpaid', note: null, at: 1 } })).toEqual({
+      label: 'Suspended · unpaid',
+      tone: 'caution'
+    });
+    expect(standingOf({ status: 'suspended', suspension: { reason: 'reports', note: null, at: 1 } }).label).toBe(
+      'Hidden · reported'
+    );
+    expect(standingOf({ status: 'suspended', suspension: { reason: 'manual', note: 'Fraud', at: 1 } }).label).toBe(
+      'Suspended'
+    );
+    expect(standingOf({ status: 'active', suspension: null }).label).toBe('Served');
   });
 });

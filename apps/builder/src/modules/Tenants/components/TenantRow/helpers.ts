@@ -1,3 +1,4 @@
+import type { SpaceTenant } from '@plitzi/sdk-shared';
 import type { TenantBillingView, TenantStatus } from '@plitzi/sdk-shared/tenants';
 import type { StatusTone } from '@pmodules/App/components/StatusBadge';
 
@@ -47,6 +48,21 @@ export const billingOf = (billing: TenantBillingView): { label: string; tone: St
         tone: 'success'
       };
   }
+};
+
+/** Where a tenant stands, as its badge says it — a suspended one, with why. */
+export const standingOf = (tenant: Pick<SpaceTenant, 'status' | 'suspension'>): { label: string; tone: StatusTone } => {
+  const standing = STANDING[tenant.status];
+  const reason = tenant.status === 'suspended' ? tenant.suspension?.reason : undefined;
+  if (reason === 'unpaid') {
+    return { label: 'Suspended · unpaid', tone: 'caution' };
+  }
+
+  if (reason === 'reports') {
+    return { label: 'Hidden · reported', tone: 'danger' };
+  }
+
+  return standing;
 };
 
 /** What changing its status says, in words of what its visitors now see. */

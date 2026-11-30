@@ -31,7 +31,13 @@ import type { ActionKvStore } from '@plitzi/sdk-shared/functions';
 import type { LaterAnswer, LaterRequest } from '@plitzi/sdk-shared/functions';
 import type { FunctionJobs, FunctionPresence, FunctionVisitor } from '@plitzi/sdk-shared/functions';
 import type { SpaceFunctions } from '@plitzi/sdk-shared/functions';
-import type { TenantBilling, TenantDomainView, TenantsContract, TenantStatus } from '@plitzi/sdk-shared/tenants';
+import type {
+  TenantBilling,
+  TenantDomainView,
+  TenantsContract,
+  TenantStatus,
+  TenantSuspension
+} from '@plitzi/sdk-shared/tenants';
 
 /** How a deployment runs what a clock starts: the one in `@plitzi/sdk-actions/types`. */
 export type { ActionJobsConfig };
@@ -115,6 +121,8 @@ export type ActionTenantRecord = {
   domains: TenantDomainView[];
   /** Its subscription to a priced plan (`tenant.planConfirm`), as its provider last said; none when it pays for none. */
   billing: TenantBilling | null;
+  /** Why it is suspended, while it is; none otherwise. */
+  suspension: TenantSuspension | null;
 };
 
 /**
@@ -155,8 +163,16 @@ export type ActionTenantStore = {
     change: Readonly<Record<string, string | null>>,
     personal: readonly string[]
   ) => Promise<ActionTenantRecord>;
-  /** A tenant, named by its slug, in another status: taken, rejected, suspended or served again. Nothing when it is gone. */
-  setStatus: (scope: TenantScope, slug: string, status: TenantStatus) => Promise<ActionTenantRecord | undefined>;
+  /**
+   * A tenant, named by its slug, in another status: taken, rejected, suspended — with why — or served again; the
+   * suspension is kept with it while it is suspended, and dropped with any other status. Nothing when it is gone.
+   */
+  setStatus: (
+    scope: TenantScope,
+    slug: string,
+    status: TenantStatus,
+    suspension: TenantSuspension | null
+  ) => Promise<ActionTenantRecord | undefined>;
   /** A tenant, named by its slug, on another plan — `null`, the default. Nothing when it is gone. */
   setPlan: (scope: TenantScope, slug: string, plan: string | null) => Promise<ActionTenantRecord | undefined>;
   /**
@@ -202,7 +218,11 @@ export type ActionTenants = {
     change: Readonly<Record<string, string | null>>,
     personal: readonly string[]
   ) => Promise<ActionTenantRecord>;
-  setStatus: (slug: string, status: TenantStatus) => Promise<ActionTenantRecord | undefined>;
+  setStatus: (
+    slug: string,
+    status: TenantStatus,
+    suspension: TenantSuspension | null
+  ) => Promise<ActionTenantRecord | undefined>;
   setPlan: (slug: string, plan: string | null) => Promise<ActionTenantRecord | undefined>;
   setSecrets: (tenantId: string, change: Readonly<Record<string, string | null>>) => Promise<ActionTenantRecord>;
   secrets: (tenantId: string) => Promise<Record<string, string>>;
@@ -317,6 +337,12 @@ export type ActionTaskContext = {
   outbound?: OutboundOptions;
   /** Key/value storage, namespaced to this space by the runner — a key one space writes is a key only it reads. */
   kv: ActionKvStore;
+  /**
+   * The space's own storage in the run's environment, under no tenant — for the platform's tasks alone, never handed to
+   * a space's code: what a tenant's page writes for the space's people to read (its reports), which the tenant's `kv`
+   * would keep from them.
+   */
+  spaceKv?: ActionKvStore;
   /** The database engines this deployment registered, for the `db.query` task. */
   dbDrivers: ActionDbDriver[];
   /** How `email.send` reaches a space's SMTP server, under the deployment's limits. */

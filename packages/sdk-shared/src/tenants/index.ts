@@ -6,7 +6,8 @@ export {
   tenantBillingOf,
   tenantBillingStatusAt,
   tenantOverdueSince,
-  tenantSeatsOf
+  tenantSeatsOf,
+  tenantSuspensionOf
 } from './billing';
 export { brandOf, checkTenantBrand, headFieldOf, personalFieldsOf, tenantCss, tenantTokens } from './brand';
 export { tenantIdentity, tenantOfSource } from './identity';
@@ -16,6 +17,7 @@ export type { PageTenant } from './pageTenant';
 export {
   BILLING_PROVIDERS,
   BRAND_KEY,
+  REPORT_DAYS,
   checkTenantSlug,
   checkTenantsContract,
   featureIncluded,
@@ -44,11 +46,12 @@ export type {
   TenantPlanPrice,
   TenantPlanSeats,
   TenantsBilling,
+  TenantsReports,
   TenantSecret,
   TenantsContract,
   TenantTextField
 } from './contract';
-export { TENANT_STATUSES } from './types';
+export { TENANT_STATUSES, TENANT_SUSPENSION_REASONS } from './types';
 export type {
   ResolvedTenant,
   TenantAddressing,
@@ -58,5 +61,7 @@ export type {
   TenantBillingView,
   TenantDomainView,
   TenantStatus,
+  TenantSuspension,
+  TenantSuspensionReason,
   TenantView
 } from './types';

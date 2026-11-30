@@ -168,9 +168,14 @@ describe('tenants kept in a file', () => {
     expect(await store.list({ spaceId: 1, environment: 'production' }, { limit: 10 })).toEqual({ tenants: [] });
     expect(await store.list(MAIN, { limit: 10, status: 'pending' })).toMatchObject({ tenants: [{ slug: 'acme' }] });
 
-    expect(await store.setStatus(MAIN, 'acme', 'active')).toMatchObject({ slug: 'acme', status: 'active' });
+    expect(await store.setStatus(MAIN, 'acme', 'active', null)).toMatchObject({ slug: 'acme', status: 'active' });
     expect(await directory.find(1, 'acme', 'main')).toMatchObject({ status: 'active', version: '2' });
-    expect(await store.setStatus(MAIN, 'nobody', 'active')).toBeUndefined();
+    expect(await store.setStatus(MAIN, 'nobody', 'active', null)).toBeUndefined();
+
+    // Suspended, why is kept with it; served again, it goes.
+    const unpaid = { reason: 'unpaid' as const, at: 100 };
+    expect(await store.setStatus(MAIN, 'acme', 'suspended', unpaid)).toMatchObject({ suspension: unpaid });
+    expect(await store.setStatus(MAIN, 'acme', 'active', unpaid)).toMatchObject({ suspension: null });
   });
 
   it('puts a tenant on a plan — its version renewed, the directory carrying it — and keeps its secrets sealed', async () => {

@@ -116,7 +116,8 @@ export const viewOf = (contract: TenantsContract, record: ActionTenantRecord, ma
       ? {
           secrets: Object.fromEntries(Object.keys(contract.secrets ?? {}).map(key => [key, kept.has(key)])),
           domains: record.domains,
-          ...(record.billing ? { billing: billingViewOf(record.billing) } : {})
+          ...(record.billing ? { billing: billingViewOf(record.billing) } : {}),
+          ...(record.status === 'suspended' && record.suspension ? { suspension: record.suspension } : {})
         }
       : {})
   };
@@ -309,7 +310,7 @@ const suspendOverdue: ActionTask<{ graceDays: string }> = {
         if (
           since !== undefined &&
           since + grace * DAY_SECONDS <= now &&
-          (await tenants.setStatus(record.slug, 'suspended'))
+          (await tenants.setStatus(record.slug, 'suspended', { reason: 'unpaid', at: now }))
         ) {
           suspended.push(record.slug);
           ctx.log(
@@ -333,17 +334,21 @@ const suspendOverdue: ActionTask<{ graceDays: string }> = {
 
 const DAY_SECONDS = 86_400;
 
-const setStatus: ActionTask<{ slug: string; status: string }> = {
+/** The most a note on a suspension says. */
+const NOTE_LENGTH = 500;
+
+const setStatus: ActionTask<{ slug: string; status: string; note: string }> = {
   namespace: 'tenant',
   action: 'setStatus',
   title: 'Set Tenant Status',
   description:
-    "Takes a tenant that waits (`active`), turns it down (`rejected`), stops it (`suspended`) or serves it again — named by its `slug`, from the space's own pages, for a role across the space holding `tenantManage`: never a tenant's own people, who cannot take themselves. Answers the `tenant`.",
+    "Takes a tenant that waits (`active`), turns it down (`rejected`), stops it (`suspended`, with a `note` of why, kept with it) or serves it again — named by its `slug`, from the space's own pages, for a role across the space holding `tenantManage`: never a tenant's own people, who cannot take themselves. A tenant suspended here is served again only from here — never by a payment. Answers the `tenant`.",
   params: {
     slug: { type: 'text', canBind: true, defaultValue: '', label: 'The tenant (its slug)' },
-    status: { type: 'text', canBind: true, defaultValue: 'active', label: 'Status: active, rejected, suspended' }
+    status: { type: 'text', canBind: true, defaultValue: 'active', label: 'Status: active, rejected, suspended' },
+    note: { type: 'text', canBind: true, defaultValue: '', label: 'Why it is suspended (kept with it)' }
   },
-  run: async ({ slug, status }, ctx) => {
+  run: async ({ slug, status, note }, ctx) => {
     const tenants = storeOf(ctx);
     if (ctx.tenant) {
       throw new Error(
@@ -357,7 +362,15 @@ const setStatus: ActionTask<{ slug: string; status: string }> = {
       throw new Error('A tenant waits only once, when it signs itself up: take it (active) or turn it down (rejected)');
     }
 
-    const [contract, changed] = await Promise.all([contractOf(tenants), tenants.setStatus(slug.trim(), next)]);
+    const written = note.trim().slice(0, NOTE_LENGTH);
+    const suspension =
+      next === 'suspended'
+        ? { reason: 'manual' as const, at: Math.floor(Date.now() / 1000), ...(written ? { note: written } : {}) }
+        : null;
+    const [contract, changed] = await Promise.all([
+      contractOf(tenants),
+      tenants.setStatus(slug.trim(), next, suspension)
+    ]);
     if (!changed) {
       throw new Error(`The space has no tenant "${slug.trim()}"`);
     }

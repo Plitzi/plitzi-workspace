@@ -1,7 +1,7 @@
 import type { ActionDocument } from './ActionTypes';
 import type { Environment } from './CommonTypes';
 import type { ConnectorManifestDraft } from './ConnectorTypes';
-import type { TenantBillingView, TenantStatus } from '../tenants/types';
+import type { TenantBillingView, TenantStatus, TenantSuspensionReason } from '../tenants/types';
 
 export type SpaceCredentialProvider =
   | 's3'
@@ -134,6 +134,8 @@ export type SpaceTenant = {
   seats: number | null;
   /** Its subscription to a plan — as its provider last said, or paid by hand; none when it pays for none. */
   billing: TenantBillingView | null;
+  /** Why it is suspended, while it is. */
+  suspension: { reason: TenantSuspensionReason; note: string | null; at: number } | null;
   addresses: string[];
   domains: { domain: string; verified: boolean; records: { type: string; name: string; value: string }[] }[];
 };

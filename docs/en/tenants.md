@@ -164,7 +164,11 @@ it.
 | `tenant.setStatus` | `tenantManage` across the space, on its own pages      | takes (`active`), turns down (`rejected`) or stops (`suspended`) the tenant of a `slug` |
 | `tenant.setPlan`   | `tenantManage` across the space, on its own pages      | puts the tenant of a `slug` on a plan of the contract — empty, the default; one paid by hand ends |
 | `tenant.renew`     | `tenantManage` across the space, on its own pages      | a plan the tenant of a `slug` paid by hand: its `seats` bought, paid `until` a day (UTC) |
-| `tenant.suspendOverdue` | `tenantManage` across the space, or a schedule     | suspends every active tenant unpaid for more than `graceDays` (3); answers the slugs |
+| `tenant.suspendOverdue` | `tenantManage` across the space, or a schedule     | suspends every active tenant unpaid for more than `graceDays` (3) — why: `unpaid`; answers the slugs |
+| `tenant.report`    | anyone, on a tenant's page                             | a report of it — `reason`, `details`, `contact` — for the space's people; once a day a person and tenant |
+| `tenant.reports`   | `tenantManage` across the space, on its own pages      | the tenants with reports open (no `slug`), or one tenant's reports and whether they may hide it |
+| `tenant.resolveReports` | `tenantManage` across the space, on its own pages | `dismiss` (a tenant they hid is served again) or `uphold` (suspended, `manual`, with a `note`) |
+| `tenant.setAutoHide` | `tenantManage` across the space, on its own pages    | `on` (as every tenant starts) or `off`: whether its reports may hide it |
 | `tenant.setBrand`  | `tenantBrand`                                          | the fields given, checked against the contract and its plan — refused whole |
 | `tenant.setSecrets`| `tenantManage`                                         | seals the secrets given (`null` drops one), its plan's alone; answers which it keeps |
 | `tenant.invite`    | `tenantManage`                                         | a role of the contract, waiting for the address                 |
@@ -218,8 +222,25 @@ provider is renewed there.
 
 A subscription is unpaid — `past_due`, with `overdueSince` in the view — once the provider says a payment failed (since
 it first said so), or past the day one paid by hand ran out. A schedule running `tenant.suspendOverdue` stops serving
-those unpaid past the space's grace: each is `suspended`, nothing of it lost. Served again is the space's people's
-(`tenant.setStatus`), once it is paid.
+those unpaid past the space's grace: each is `suspended`, nothing of it lost, and served again by itself once it is paid —
+the provider saying so, or `tenant.renew`.
+
+### Why a tenant is suspended
+
+A suspended tenant keeps why (`ActionTenantRecord.suspension`: `reason`, `note`, `at`; dropped with any other status):
+`unpaid` — `tenant.suspendOverdue` — is served again by a payment; `reports` — hidden by its reports — by the space's
+people dismissing them; `manual` — `tenant.setStatus` with a `note`, the builder, reports upheld — only by them. A
+payment never serves a tenant they stopped.
+
+### Reports
+
+Anyone may report a tenant from its pages (`tenant.report`), account or not — once a day a person and tenant, a few an
+hour in all. Reports are kept where only the space's people read them — the space's own store, never the tenant's
+(`ctx.spaceKv`, the platform's tasks alone) — a tenant's latest 50 beside an inbox of those with reports open. With
+`settings.tenants.reports: { hideAfter: 3, days: 30 }`, a tenant that many different people reported within the days is
+hidden — suspended, `reports` — until the space's people decide: `tenant.resolveReports` dismisses (served again) or
+upholds (stopped as their own decision). A tenant they vouch for is exempted with `tenant.setAutoHide` (`off`): its
+reports are still taken. The reporter is answered the same whatever a report did.
 
 ## A tenant's data
 

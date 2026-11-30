@@ -3,6 +3,7 @@ import { dbTasks } from './db';
 import { taskName, taskNameProblem } from './names';
 import { tenantTasks } from './tenant';
 import { tenantPlanTasks } from './tenantPlans';
+import { tenantReportTasks } from './tenantReports';
 import { nativeTasks } from '../../functions/native';
 import { pluginTaskProblem } from '../../functions/scope';
 
@@ -37,7 +38,11 @@ export const createTaskRegistry = (
   // `db.query` is only real when this deployment registered an engine to run it against. Offering it otherwise would
   // put a step in the editor whose only possible outcome is "this server has no driver".
   // Likewise the tenant tasks, where the deployment keeps no tenants.
-  const shipped = [...builtinTasks, ...(db ? dbTasks : []), ...(tenants ? [...tenantTasks, ...tenantPlanTasks] : [])];
+  const shipped = [
+    ...builtinTasks,
+    ...(db ? dbTasks : []),
+    ...(tenants ? [...tenantTasks, ...tenantPlanTasks, ...tenantReportTasks] : [])
+  ];
   shipped.forEach(task => tasks.set(taskName(task), { ...task, name: taskName(task), origin: 'deployment' }));
 
   nativeTasks(functions, { measure: measureNative }).forEach(task => {

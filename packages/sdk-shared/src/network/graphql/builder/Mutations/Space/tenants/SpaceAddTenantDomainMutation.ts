@@ -22,6 +22,11 @@ const SpaceAddTenantDomainMutation = /* GraphQL */ `
         overdueSince
         seats
       }
+      suspension {
+        reason
+        note
+        at
+      }
       addresses
       domains {
         domain

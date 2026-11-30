@@ -131,6 +131,12 @@ return. Every toast of the builder and of a space's pages, whoever says it.
 - **The store finds a tenant by its slug** (`ActionTenantStore.find`): a deployment's own store adds it.
 - **A plan's price of two decimals is taken whatever its float**: 4.10 and 9.10 were refused as more than two decimals.
 - **One reader of a stored subscription**, `tenantBillingOf` (`@plitzi/sdk-shared/tenants`), for every store.
+- **A suspended tenant keeps why** (`suspension`: `unpaid`, `reports`, `manual`, a `note`, when): `ActionTenantStore.setStatus`
+  takes it (a deployment's own store keeps it; dropped with any other status). A tenant suspended for not paying is
+  served again by its payment; one the space's people stopped is not. `tenant.setStatus` takes a `note`.
+- **Reports**: `tenant.report` (anyone, on a tenant's page, once a day a person and tenant), `tenant.reports`,
+  `tenant.resolveReports` and `tenant.setAutoHide`; `settings.tenants.reports: { hideAfter, days }` hides a tenant that
+  many people reported. Kept in the space's own store (`ActionTaskContext.spaceKv`, the platform's tasks alone).
 
 ## A builder document nobody sent
 

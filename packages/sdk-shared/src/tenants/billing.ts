@@ -1,7 +1,8 @@
 import { BILLING_PROVIDERS, tenantPlanOf } from './contract';
+import { TENANT_SUSPENSION_REASONS } from './types';
 
 import type { TenantPlan, TenantPlanPrice, TenantsContract } from './contract';
-import type { TenantBilling, TenantBillingSource, TenantBillingStatus } from './types';
+import type { TenantBilling, TenantBillingSource, TenantBillingStatus, TenantSuspension } from './types';
 
 /** A subscription paid to the space some other way, kept by its people (`tenant.renew`) — no provider is asked of it. */
 export const MANUAL_BILLING = 'manual';
@@ -53,6 +54,25 @@ export const tenantBillingOf = (value: unknown): TenantBilling | null => {
     ...(endsAt === undefined ? {} : { endsAt }),
     ...(seats ? { seats } : {}),
     ...(pastDueSince === undefined ? {} : { pastDueSince })
+  };
+};
+
+/** A suspension as a store keeps it — or none, when what it holds is not one. */
+export const tenantSuspensionOf = (value: unknown): TenantSuspension | null => {
+  if (!isObject(value)) {
+    return null;
+  }
+
+  const reason = TENANT_SUSPENSION_REASONS.find(each => each === value.reason);
+  const at = typeof value.at === 'number' && Number.isInteger(value.at) && value.at >= 0 ? value.at : undefined;
+  if (!reason || at === undefined) {
+    return null;
+  }
+
+  return {
+    reason,
+    at,
+    ...(typeof value.note === 'string' && value.note.trim() !== '' ? { note: value.note.trim() } : {})
   };
 };
 

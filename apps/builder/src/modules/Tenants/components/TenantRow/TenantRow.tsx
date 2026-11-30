@@ -11,7 +11,7 @@ import StatusBadge, { TONE_TEXT_CLASS_NAME } from '@pmodules/App/components/Stat
 import { messageOf } from '@pmodules/Network/helpers/messageOf';
 import useBuilderNetwork from '@pmodules/Network/hooks/useBuilderNetwork';
 
-import { billingOf, saidOf, STANDING } from './helpers';
+import { billingOf, saidOf, standingOf } from './helpers';
 import BrandForm from '../BrandForm';
 import TenantDomains from '../TenantDomains';
 
@@ -46,7 +46,7 @@ const TenantRow = ({ tenant, contract, environment, onChanged }: TenantRowProps)
   const [role, setRole] = useState(roles[0] ?? '');
   const [said, setSaid] = useState<{ tone: 'success' | 'danger'; text: string } | undefined>();
   const plans = Object.entries(contract.plans ?? {});
-  const standing = STANDING[tenant.status];
+  const standing = standingOf(tenant);
   const billing = tenant.billing ? billingOf(tenant.billing) : undefined;
   const address = tenant.addresses.at(0);
 

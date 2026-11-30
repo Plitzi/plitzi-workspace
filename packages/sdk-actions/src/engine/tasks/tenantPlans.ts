@@ -13,7 +13,13 @@ import { billingGatewayOf } from '../billing/gateway';
 
 import type { BillingGateway, SeenSubscription } from '../billing/gateway';
 import type { ActionTask, ActionTaskContext, ActionTenantRecord, ActionTenants } from '../types';
-import type { TenantBilling, TenantPlan, TenantsContract, TenantView } from '@plitzi/sdk-shared/tenants';
+import type {
+  TenantBilling,
+  TenantBillingStatus,
+  TenantPlan,
+  TenantsContract,
+  TenantView
+} from '@plitzi/sdk-shared/tenants';
 
 /**
  * A tenant pays for a plan of the space's itself: it subscribes through the space's own payment account
@@ -150,6 +156,51 @@ const ownedHere = (ctx: ActionTaskContext, contract: TenantsContract, seen: Seen
 
 type Applied = { record: ActionTenantRecord; changed: boolean; said: string };
 
+/** What a subscription that stands paid says, at the provider or by hand. */
+const PAID: readonly TenantBillingStatus[] = ['active', 'trialing', 'canceling'];
+
+const SERVED_AGAIN = ' It was suspended for not paying: it is served again.';
+
+/**
+ * A tenant suspended for not paying, paid now: served again by the payment itself. One the space's people stopped, or
+ * its reports hid, stays as it is — paying is not what it was stopped for.
+ */
+const servedIfPaid = async (
+  ctx: ActionTaskContext,
+  tenants: ActionTenants,
+  record: ActionTenantRecord
+): Promise<{ record: ActionTenantRecord; served: boolean }> => {
+  const billing = record.billing;
+  if (
+    record.status !== 'suspended' ||
+    record.suspension?.reason !== 'unpaid' ||
+    !billing ||
+    !PAID.includes(tenantBillingStatusAt(billing, nowSeconds()))
+  ) {
+    return { record, served: false };
+  }
+
+  const served = await tenants.setStatus(record.slug, 'active', null);
+  if (!served) {
+    return { record, served: false };
+  }
+
+  ctx.log(`The tenant "${record.slug}" was suspended for not paying, and is paid: it is served again`);
+
+  return { record: served, served: true };
+};
+
+/** Why a tenant still stands suspended, in a line for the space's people. */
+const stillSuspended = (record: ActionTenantRecord): string => {
+  if (record.status !== 'suspended') {
+    return '';
+  }
+
+  return record.suspension?.reason === 'reports'
+    ? ' It stays hidden by its reports: look at them to serve it again.'
+    : ' It stays suspended — it was stopped by the site’s people, not for paying: serve it again to open its pages.';
+};
+
 /**
  * What the provider said of a subscription, kept: its plan while it is paid for, the default once it is not. A
  * subscription that is not the tenant's current one changes nothing — the end of the one it left is no reason to
@@ -221,10 +272,12 @@ const apply = async (
         }
       : {})
   };
-  const saved = await tenants.setSubscription(record.id, plan, billing);
-  if (!saved) {
+  const written = await tenants.setSubscription(record.id, plan, billing);
+  if (!written) {
     throw new Error('The tenant of this subscription is gone');
   }
+
+  const { record: saved, served } = await servedIfPaid(ctx, tenants, written);
 
   const changed =
     record.plan !== plan ||
@@ -241,7 +294,9 @@ const apply = async (
         ? 'Canceled: the plan holds until what was paid for runs out.'
         : billing.status === 'past_due'
           ? 'The last payment did not go through: the provider is trying again.'
-          : 'Paid: the tenant is on the plan.') + previous
+          : 'Paid: the tenant is on the plan.') +
+      previous +
+      (served ? SERVED_AGAIN : '')
   };
 };
 
@@ -630,10 +685,12 @@ const renew: ActionTask<{ slug: string; plan: string; seats: string; until: stri
       renewsAt,
       ...(extra > 0 ? { seats: extra } : {})
     };
-    const saved = await tenants.setSubscription(record.id, key, billing);
-    if (!saved) {
+    const written = await tenants.setSubscription(record.id, key, billing);
+    if (!written) {
       throw new Error(`The tenant "${record.slug}" is gone: nothing changed`);
     }
+
+    const { record: saved, served } = await servedIfPaid(ctx, tenants, written);
 
     const paid = `${sold.label}${extra > 0 ? ` + ${seatsSaid(extra)}` : ''}`;
     ctx.log(`The tenant "${record.slug}" is on the ${key} plan, paid by hand until ${until.trim()}`);
@@ -641,8 +698,7 @@ const renew: ActionTask<{ slug: string; plan: string; seats: string; until: stri
     return {
       tenant: viewOf(contract, saved, true),
       message:
-        `${record.name} is on ${paid}, paid until ${until.trim()}.` +
-        (saved.status === 'suspended' ? ' It is still suspended: serve it again to open its pages.' : '')
+        `${record.name} is on ${paid}, paid until ${until.trim()}.` + (served ? SERVED_AGAIN : stillSuspended(saved))
     };
   }
 };

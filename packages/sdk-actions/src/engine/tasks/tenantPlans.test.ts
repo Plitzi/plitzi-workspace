@@ -7,7 +7,7 @@ import { fakeProvider, formFields } from '../billing/tests/fakeProvider';
 
 import type { AskedRequest, RouteAnswer } from '../billing/tests/fakeProvider';
 import type { ActionTaskContext, ActionTenantRecord, ActionTenants } from '../types';
-import type { TenantBilling, TenantsContract } from '@plitzi/sdk-shared/tenants';
+import type { TenantBilling, TenantsContract, TenantStatus, TenantSuspension } from '@plitzi/sdk-shared/tenants';
 
 /**
  * A tenant paying for a plan itself, against a Stripe faked at `fetch`: what is asked of the provider, what the
@@ -54,7 +54,8 @@ const record = (billing: TenantBilling | null = null, plan: string | null = null
   plan,
   secrets: [],
   domains: [],
-  billing
+  billing,
+  suspension: null
 });
 
 const setup = (
@@ -67,6 +68,15 @@ const setup = (
     contract: () => Promise.resolve(CONTRACT),
     get: (tenantId: string) => Promise.resolve(tenantId === '1' ? held : undefined),
     find: (slug: string) => Promise.resolve(slug === 'acme' ? held : undefined),
+    setStatus: (slug: string, status: TenantStatus, suspension: TenantSuspension | null) => {
+      if (slug !== 'acme') {
+        return Promise.resolve(undefined);
+      }
+
+      held = { ...held, status, suspension };
+
+      return Promise.resolve(held);
+    },
     setSubscription: (_tenantId: string, plan: string | null, billing: TenantBilling | null) => {
       written.push({ plan, billing });
       held = { ...held, plan, billing };
@@ -494,7 +504,7 @@ describe('tenant.renew', () => {
     const { ctx } = setup({}, { tenant: false, held: { ...record(), status: 'suspended' } });
     const answer = (await run('renew', { slug: 'acme', plan: 'pro', until: inDays(10) }, ctx)) as { message: string };
 
-    expect(answer.message).toContain('It is still suspended: serve it again to open its pages.');
+    expect(answer.message).toContain('It stays suspended — it was stopped by the site’s people, not for paying');
   });
 
   it('refuses a tenant’s own page, whoever does not manage the site, and what is not a renewal', async () => {
@@ -604,5 +614,60 @@ describe('a payment that failed', () => {
     );
     await run('planSync', {}, paid.ctx);
     expect(paid.held().billing?.pastDueSince).toBeUndefined();
+  });
+});
+
+describe('a tenant suspended for not paying', () => {
+  const unpaid = (reason: TenantSuspension['reason']): ActionTenantRecord => ({
+    ...record({ provider: 'stripe', plan: 'standard', subscription: 'sub_new', status: 'past_due' }, 'standard'),
+    status: 'suspended',
+    suspension: { reason, at: A_DAY_AGO }
+  });
+  const paidAgain = { [`GET /v1/subscriptions/sub_new`]: () => ({ body: subscription() }) };
+
+  it('is served again by the payment itself, and is told so', async () => {
+    const { ctx, held } = setup(paidAgain, { held: unpaid('unpaid') });
+    const answer = (await run('planSync', {}, ctx)) as { message: string };
+
+    expect(held()).toMatchObject({ status: 'active', suspension: null });
+    expect(answer.message).toContain('It was suspended for not paying: it is served again.');
+  });
+
+  it('stays suspended when the site’s people stopped it, or its reports hid it — paying is not why', async () => {
+    for (const reason of ['manual', 'reports'] as const) {
+      const { ctx, held } = setup(paidAgain, { held: unpaid(reason) });
+      await run('planSync', {}, ctx);
+
+      expect(held()).toMatchObject({ status: 'suspended', suspension: { reason } });
+    }
+  });
+
+  it('stays suspended while the provider still says it is unpaid', async () => {
+    const { ctx, held } = setup(
+      { [`GET /v1/subscriptions/sub_new`]: () => ({ body: subscription({ status: 'past_due' }) }) },
+      { held: unpaid('unpaid') }
+    );
+    await run('planSync', {}, ctx);
+
+    expect(held().status).toBe('suspended');
+  });
+
+  it('is served again when it is renewed by hand', async () => {
+    const until = new Date(Date.now() + 30 * 86_400_000).toISOString().slice(0, 10);
+    const manualUnpaid: ActionTenantRecord = {
+      ...record(
+        { provider: 'manual', plan: 'pro', subscription: 'manual:1', status: 'active', renewsAt: A_DAY_AGO },
+        'pro'
+      ),
+      status: 'suspended',
+      suspension: { reason: 'unpaid', at: A_DAY_AGO }
+    };
+    const { ctx, held } = setup({}, { tenant: false, held: manualUnpaid });
+    const answer = (await run('renew', { slug: 'acme', plan: 'pro', until }, ctx)) as { message: string };
+
+    expect(held()).toMatchObject({ status: 'active', suspension: null });
+    expect(answer.message).toBe(
+      `Acme is on Pro, paid until ${until}. It was suspended for not paying: it is served again.`
+    );
   });
 });

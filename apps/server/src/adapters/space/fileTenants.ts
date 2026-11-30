@@ -10,7 +10,13 @@ import type { ActionTenantRecord, ActionTenantStore, TenantScope } from '@plitzi
 import type { PersonalSealing } from '@plitzi/sdk-kernel/sealing';
 import type { SSRRequest } from '@plitzi/sdk-kernel/types';
 import type { Environment, SpaceRevision, SSRUser } from '@plitzi/sdk-shared';
-import type { TenantBilling, TenantDomainView, TenantsContract, TenantStatus } from '@plitzi/sdk-shared/tenants';
+import type {
+  TenantBilling,
+  TenantDomainView,
+  TenantsContract,
+  TenantStatus,
+  TenantSuspension
+} from '@plitzi/sdk-shared/tenants';
 
 /**
  * A deployment's tenants in one JSON file — what a project served by `plitzi serve` keeps them in, and a
@@ -35,6 +41,7 @@ type StoredTenant = {
   secrets?: Record<string, string>;
   /** Its subscription to a priced plan, as its provider last said (`tenant.planConfirm`). */
   billing?: TenantBilling | null;
+  suspension?: TenantSuspension | null;
   version: number;
   domains: { domain: string; verified: boolean }[];
   members: { accountId: string; role: string }[];
@@ -150,7 +157,8 @@ export const createFileTenants = ({ file, contract, tenancy, sealing, log }: Fil
     // Proven by whoever runs the deployment, who points the domain at it and marks it `verified` here: a domain the
     // deployment already answers on — its own — is not a tenant's to claim by naming it.
     domains: tenant.domains.map((domain): TenantDomainView => ({ domain: domain.domain, verified: domain.verified })),
-    billing: tenant.billing ?? null
+    billing: tenant.billing ?? null,
+    suspension: tenant.status === 'suspended' ? (tenant.suspension ?? null) : null
   });
 
   const tenantIn = (stored: Stored, scope: TenantScope, tenantId: string): StoredTenant => {
@@ -315,7 +323,7 @@ export const createFileTenants = ({ file, contract, tenancy, sealing, log }: Fil
         )
       );
     },
-    setStatus: (scope, slug, status) =>
+    setStatus: (scope, slug, status, suspension) =>
       Promise.resolve(
         write(stored => {
           const tenant = tenantsIn(stored, scope).find(entry => entry.slug === slug);
@@ -324,6 +332,8 @@ export const createFileTenants = ({ file, contract, tenancy, sealing, log }: Fil
           }
 
           tenant.status = status;
+          // Why it is suspended is kept while it is, and goes with any other status.
+          tenant.suspension = status === 'suspended' ? suspension : null;
           tenant.version += 1;
 
           return recordOf(tenant);
