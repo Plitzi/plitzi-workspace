@@ -51,7 +51,8 @@ settings: {
 - `hooks: { suspended: 'salon-notice', reported: 'report-notice', … }` — events `suspended`, `served`, `reported`,
   `paymentFailed`, `renewDue` — start an action with a `later` trigger once a tenant, in it, with `{ event, tenant, … }`;
   its trigger declares the fields it reads (`event`, `tenant` as `json`, …); it writes to the tenant's own people with `tenant.notify` (`roles: 'owner'`, `field: 'email'`, through an SMTP
-  credential). `tenant.remindRenewals` (a schedule) starts `renewDue`.
+  credential). `tenant.remindRenewals` (a schedule) starts `renewDue`, and `paymentFailed` (`provider: 'manual'`) for a
+  plan paid by hand whose day passed unpaid.
 - `secrets` are a tenant's own keys — `{ stripeKey: { label: 'Stripe secret key', feature: 'payments' } }` — saved with
   `tenant.setSecrets`, never shown again, and read only by a step whose credential is the tenant:
   `{ task: 'http.request', credential: 'tenant', params: { headers: '{"Authorization": "Bearer {{ credential.stripeKey }}"}' } }`

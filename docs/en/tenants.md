@@ -170,7 +170,7 @@ it.
 | `tenant.resolveReports` | `tenantManage` across the space, on its own pages | `dismiss` (a tenant they hid is served again) or `uphold` (suspended, `manual`, with a `note`) |
 | `tenant.setAutoHide` | `tenantManage` across the space, on its own pages    | `on` (as every tenant starts) or `off`: whether its reports may hide it |
 | `tenant.notify`    | a run for the tenant — a hook's, its page's            | writes to its own people: the accounts holding `roles`, and the address its brand keeps in `field` — a message each |
-| `tenant.remindRenewals` | `tenantManage` across the space, or a schedule     | starts the `renewDue` hook of each plan paid by hand running out within `daysAhead`, once a day it runs out on |
+| `tenant.remindRenewals` | `tenantManage` across the space, or a schedule     | starts `renewDue` for each plan paid by hand running out within `daysAhead`, and `paymentFailed` (`provider: 'manual'`) for one that ran out unpaid — once a day it runs out on |
 | `tenant.setBrand`  | `tenantBrand`                                          | the fields given, checked against the contract and its plan — refused whole |
 | `tenant.setSecrets`| `tenantManage`                                         | seals the secrets given (`null` drops one), its plan's alone; answers which it keeps |
 | `tenant.invite`    | `tenantManage`                                         | a role of the contract, waiting for the address                 |

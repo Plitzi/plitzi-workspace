@@ -44,7 +44,8 @@ const space = (contract: TenantsContract = CONTRACT) => {
   const statuses: { status: TenantStatus; suspension: TenantSuspension | null }[] = [];
   const tenants = {
     contract: () => Promise.resolve(contract),
-    get: (id: string) => Promise.resolve(id === held.id ? held : undefined),
+    // Acme as the tasks change it; any other id, a tenant of its own of the same space.
+    get: (id: string) => Promise.resolve(id === held.id ? held : { ...held, id, slug: id, name: id, status: 'active' }),
     find: (slug: string) => Promise.resolve(slug === held.slug ? held : undefined),
     setStatus: (slug: string, status: TenantStatus, suspension: TenantSuspension | null) => {
       if (slug !== held.slug) {
@@ -59,16 +60,16 @@ const space = (contract: TenantsContract = CONTRACT) => {
   } as unknown as ActionTenants; // The report tasks read the contract and the tenant, and set its status: nothing else.
 
   /** A run on Acme's page, by whoever `caller` is. */
-  const visitor = (caller: string): ActionTaskContext =>
+  const visitor = (caller: string, tenantId = 't-1'): ActionTaskContext =>
     ({
       runId: `run-${caller}-${String(Math.random()).slice(2)}`,
       spaceId: 3,
       environment: 'production',
       trigger: 'call',
       callerId: caller,
-      tenant: { id: 't-1', slug: 'acme' },
+      tenant: { id: tenantId, slug: tenantId === 't-1' ? 'acme' : tenantId },
       tenants,
-      kv: namespaceKv(kv, 3, 'production', 't-1'),
+      kv: namespaceKv(kv, 3, 'production', tenantId),
       spaceKv: namespaceKv(kv, 3, 'production'),
       log: () => undefined
     }) as unknown as ActionTaskContext; // What the report tasks read of a run; the rest is not built here.
@@ -137,6 +138,20 @@ describe('tenant.report', () => {
     await report(visitor('ip:2.2.2.2'));
 
     await expect(report(visitor('ip:2.2.2.2'))).rejects.toThrow('You reported it already today');
+  });
+
+  it('takes a few reports an hour from one caller, of any tenants — a flood is refused, and counts for nothing', async () => {
+    const { visitor, staff } = space({ ...CONTRACT, reports: {} });
+    for (let at = 0; at < 10; at += 1) {
+      await report(visitor('ip:9.9.9.9', `t-${String(at + 2)}`));
+    }
+
+    await expect(report(visitor('ip:9.9.9.9'))).rejects.toThrow('You sent many reports in a short while');
+    expect(await run('reports', { slug: 'acme' }, staff())).toMatchObject({ open: 0 });
+    // Somebody else is not held to it.
+    await expect(report(visitor('ip:8.8.8.8'))).resolves.toEqual({
+      message: 'Thank you — the site’s people will look at it.'
+    });
   });
 
   it('refuses a report with no reason it knows, or nothing said of what happened', async () => {

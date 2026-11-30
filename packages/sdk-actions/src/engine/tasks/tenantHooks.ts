@@ -127,7 +127,7 @@ const remindRenewals: ActionTask<{ daysAhead: string }> = {
   action: 'remindRenewals',
   title: 'Remind Tenant Renewals',
   description:
-    "Starts the space's `renewDue` hook (`settings.tenants.hooks`) for every active tenant whose plan, paid by hand, runs out within `daysAhead` days — once for each day it runs out on, however often it runs. For a schedule, or a role across the space holding `tenantManage`; not on a tenant's page. Answers the `reminded` slugs.",
+    "Starts the space's `renewDue` hook (`settings.tenants.hooks`) for every active tenant whose plan, paid by hand, runs out within `daysAhead` days — and its `paymentFailed` hook (`provider: 'manual'`) for one whose day passed unpaid — once for each day it runs out on, however often it runs. For a schedule, or a role across the space holding `tenantManage`; not on a tenant's page. Answers the `reminded` slugs, and the `overdue` ones.",
   params: { daysAhead: { type: 'text', canBind: true, defaultValue: '7', label: 'Days ahead' } },
   run: async ({ daysAhead }, ctx) => {
     const tenants = storeOf(ctx);
@@ -147,8 +147,13 @@ const remindRenewals: ActionTask<{ daysAhead: string }> = {
     }
 
     const contract = await contractOf(tenants);
-    if (!contract.hooks?.renewDue) {
-      return { reminded: [], message: 'The space starts no `renewDue` hook: nobody to remind.' };
+    const hooks = contract.hooks ?? {};
+    if (!hooks.renewDue && !hooks.paymentFailed) {
+      return {
+        reminded: [],
+        overdue: [],
+        message: 'The space starts no `renewDue` nor `paymentFailed` hook: nobody to tell.'
+      };
     }
 
     const kv = ctx.spaceKv;
@@ -158,6 +163,7 @@ const remindRenewals: ActionTask<{ daysAhead: string }> = {
 
     const now = Math.floor(Date.now() / 1000);
     const reminded: string[] = [];
+    const overdue: string[] = [];
     let after: string | undefined;
     do {
       const page = await tenants.list({ limit: PAGE, status: 'active', ...(after ? { after } : {}) });
@@ -167,29 +173,36 @@ const remindRenewals: ActionTask<{ daysAhead: string }> = {
           billing?.provider !== MANUAL_BILLING ||
           billing.status !== 'active' ||
           billing.renewsAt === undefined ||
-          billing.renewsAt <= now ||
           billing.renewsAt > now + days * DAY_SECONDS
         ) {
           continue;
         }
 
-        // Once for the day it runs out on: renewed, a new day is reminded of in turn.
+        // Its day passed, unpaid: told once, as a provider's failed payment is — the space's grace runs from it.
+        const lapsed = billing.renewsAt <= now;
+        const event = lapsed ? 'paymentFailed' : 'renewDue';
+        if (!hooks[event]) {
+          continue;
+        }
+
+        // Once for the day it runs out on: renewed, a new day is told of in turn.
         const first = await kv.swap(
-          `tenant-renew-reminded:${record.id}:${String(billing.renewsAt)}`,
+          `tenant-${event}:${record.id}:${String(billing.renewsAt)}`,
           undefined,
           1,
-          (days + 1) * DAY_SECONDS
+          (days + MOST_DAYS_AHEAD) * DAY_SECONDS
         );
         if (!first) {
           continue;
         }
 
-        await fireTenantHook(ctx, contract, record, 'renewDue', {
+        await fireTenantHook(ctx, contract, record, event, {
           plan: billing.plan,
+          provider: MANUAL_BILLING,
           renewsAt: billing.renewsAt,
           ...(billing.seats ? { seats: billing.seats } : {})
         });
-        reminded.push(record.slug);
+        (lapsed ? overdue : reminded).push(record.slug);
       }
 
       after = page.next;
@@ -197,10 +210,16 @@ const remindRenewals: ActionTask<{ daysAhead: string }> = {
 
     return {
       reminded,
+      overdue,
       message:
-        reminded.length === 0
-          ? `No plan paid by hand runs out within ${String(days)} days that was not reminded of already.`
-          : `Reminded ${String(reminded.length)}: ${reminded.join(', ')}.`
+        reminded.length + overdue.length === 0
+          ? `No plan paid by hand runs out within ${String(days)} days, nor ran out, that was not told already.`
+          : [
+              reminded.length > 0 ? `Reminded ${String(reminded.length)}: ${reminded.join(', ')}.` : '',
+              overdue.length > 0 ? `Overdue ${String(overdue.length)}: ${overdue.join(', ')}.` : ''
+            ]
+              .filter(Boolean)
+              .join(' ')
     };
   }
 };

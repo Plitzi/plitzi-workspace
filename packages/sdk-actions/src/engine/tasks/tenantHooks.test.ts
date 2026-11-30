@@ -206,6 +206,18 @@ describe('a tenant’s hooks', () => {
     await taskOf('resolveReports')({ slug: 'ana', outcome: 'dismiss' }, hidden.run(STAFF));
     expect(hidden.set.map(({ request }) => request.input)).toMatchObject([{ event: 'served', after: 'reports' }]);
 
+    // Hidden by its reports, and upheld: no longer a pause — told it is stopped, as the people's own decision.
+    const upheld = space([tenant('cris', { status: 'suspended', suspension: { reason: 'reports', at: 1 } })]);
+    await taskOf('resolveReports')({ slug: 'cris', outcome: 'uphold', note: 'Fake reviews' }, upheld.run(STAFF));
+    expect(upheld.set.map(({ request }) => request.input)).toMatchObject([
+      { event: 'suspended', reason: 'manual', note: 'Fake reviews' }
+    ]);
+
+    // Stopped by the people already: told then, not again.
+    const stopped = space([tenant('dani', { status: 'suspended', suspension: { reason: 'manual', at: 1 } })]);
+    await taskOf('resolveReports')({ slug: 'dani', outcome: 'uphold' }, stopped.run(STAFF));
+    expect(stopped.set).toEqual([]);
+
     const live = space([tenant('bea')]);
     await taskOf('resolveReports')({ slug: 'bea', outcome: 'uphold', note: 'Fake reviews' }, live.run(STAFF));
     expect(live.set.map(({ request }) => request.input)).toMatchObject([
@@ -306,7 +318,10 @@ describe('tenant.remindRenewals', () => {
       tenant('cris', { billing: { ...paidUntil(3), provider: 'stripe' } }),
       tenant('dani', { billing: paidUntil(2), status: 'suspended' })
     ]);
-    expect(await taskOf('remindRenewals')({ daysAhead: '7' }, s.run())).toMatchObject({ reminded: ['ana'] });
+    expect(await taskOf('remindRenewals')({ daysAhead: '7' }, s.run())).toMatchObject({
+      reminded: ['ana'],
+      overdue: []
+    });
     expect(s.set[0].request.input).toMatchObject({ event: 'renewDue', plan: 'standard', tenant: { slug: 'ana' } });
 
     // The next hour's sweep: reminded already.
@@ -314,9 +329,25 @@ describe('tenant.remindRenewals', () => {
     expect(s.set).toHaveLength(1);
   });
 
+  it('tells a plan paid by hand that ran out unpaid, once — a failed payment of the manual provider', async () => {
+    const s = space([tenant('ana', { billing: paidUntil(-1) })]);
+    expect(await taskOf('remindRenewals')({ daysAhead: '7' }, s.run())).toMatchObject({
+      reminded: [],
+      overdue: ['ana']
+    });
+    expect(s.set[0].request.input).toMatchObject({ event: 'paymentFailed', provider: 'manual', plan: 'standard' });
+
+    expect(await taskOf('remindRenewals')({ daysAhead: '7' }, s.run())).toMatchObject({ overdue: [] });
+    expect(s.set).toHaveLength(1);
+  });
+
   it('reminds nobody on a contract with no renewDue hook, and refuses days that are none', async () => {
-    const s = space([tenant('ana', { billing: paidUntil(3) })], [], { ...CONTRACT, hooks: {} });
-    expect(await taskOf('remindRenewals')({ daysAhead: '7' }, s.run())).toMatchObject({ reminded: [] });
+    const s = space([tenant('ana', { billing: paidUntil(3) }), tenant('bea', { billing: paidUntil(-1) })], [], {
+      ...CONTRACT,
+      hooks: {}
+    });
+    expect(await taskOf('remindRenewals')({ daysAhead: '7' }, s.run())).toMatchObject({ reminded: [], overdue: [] });
+    expect(s.set).toEqual([]);
     await expect(taskOf('remindRenewals')({ daysAhead: '0' }, s.run())).rejects.toThrow('from 1 to 31');
   });
 });

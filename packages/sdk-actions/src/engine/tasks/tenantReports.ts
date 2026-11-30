@@ -308,17 +308,13 @@ const resolveReports: ActionTask<{ slug: string; outcome: string; note: string }
     const written = text(note, 500);
     let status = record.status;
     if (decided === 'uphold' && record.status !== 'rejected') {
-      const stopped = await tenants.setStatus(record.slug, 'suspended', {
-        reason: 'manual',
-        at,
-        note: written || `Upheld ${String(open.length)} report${open.length === 1 ? '' : 's'}`
-      });
+      const note = written || `Upheld ${String(open.length)} report${open.length === 1 ? '' : 's'}`;
+      const stopped = await tenants.setStatus(record.slug, 'suspended', { reason: 'manual', at, note });
       status = stopped?.status ?? status;
-      if (stopped && record.status !== 'suspended') {
-        await fireTenantHook(ctx, contract, record, 'suspended', {
-          reason: 'manual',
-          note: written || 'Reports upheld'
-        });
+      // Told unless the space's people had stopped it already: hidden by its reports, or unpaid, it is their own
+      // decision now — paying, or the reports' going, no longer serves it again.
+      if (stopped && record.suspension?.reason !== 'manual') {
+        await fireTenantHook(ctx, contract, record, 'suspended', { reason: 'manual', note });
       }
     } else if (decided === 'dismiss' && record.status === 'suspended' && record.suspension?.reason === 'reports') {
       const served = await tenants.setStatus(record.slug, 'active', null);
