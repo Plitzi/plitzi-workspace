@@ -73,6 +73,10 @@ Never download a whole tree you do not need.
   input/output contract a caller is held to. \`/{ref}\` opens one flow in full. See *Server actions* below.
 - \`plitzi://actions/{env}/tasks\` — the **server tasks this deployment can run**, each with its params: the steps an
   action may be built from.
+- \`plitzi://map/{env}\` — the space as a **map**: its pages, the actions each runs (and through which layout or
+  component), how every action starts, the ways between pages, what each action reaches and whether it writes, and
+  the references to nothing. \`/{ref}\` (\`page:<id>\`, \`action:<id>\`, \`resource:<id>\`) is one card's whole
+  chain — read it before changing an action, to know every page it would change.
 - \`plitzi://functions/{env}\` — the space's **functions**, its own server code: which files, and the tasks, routes and
   hosts they declare. \`plitzi://functions/{env}/{+path}\` reads one file whole. See *Functions* below.
 - \`plitzi://data/{env}\` — the space's **data**: JSON files its server providers read, never served.

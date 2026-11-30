@@ -1,6 +1,7 @@
 import clsx from 'clsx';
 import { useCallback } from 'react';
 
+import { CARD_TONES, ORIGIN_ICONS, toneOfOrigin } from '../../helpers/cardTones';
 import SitemapChip from '../SitemapChip';
 
 import type { MapActionEntry } from '../../types';
@@ -86,25 +87,27 @@ const MapActionNode = ({ entry, selected, onOpen }: MapActionNodeProps) => {
     [action.id, onOpen]
   );
 
+  const tone = CARD_TONES[toneOfOrigin(action.origin)];
   const runBy =
     action.calledBy.length > 0 ? plural(action.calledBy.length, 'page') : action.origin === 'unused' ? 'unused' : '';
 
   return (
     <div
       className={clsx(
-        'group bg-ui-panel dark:bg-ui-raised border-ui-line-strong hover:border-ui-fg-subtle relative flex h-full flex-col gap-2 overflow-hidden rounded-xl border py-3 pr-2 pl-3 shadow-sm transition-[translate,box-shadow,border-color,background-color] duration-200 ease-out hover:shadow-md motion-safe:hover:-translate-y-0.5',
+        'group relative flex h-full flex-col gap-2 overflow-hidden rounded-xl border py-3 pr-2 pl-3 shadow-sm transition-[translate,box-shadow,border-color,background-color] duration-200 ease-out hover:shadow-md motion-safe:hover:-translate-y-0.5',
+        tone.card,
         { 'opacity-70': off }
       )}
       title={action.description}
     >
       <div className="flex items-start gap-2.5">
         <span
-          className={clsx('flex size-8 shrink-0 items-center justify-center rounded-lg text-xs', {
-            'bg-primary-50 text-primary-600 dark:bg-primary-400/15 dark:text-primary-300': !off,
-            'bg-ui-hover text-ui-fg-muted': off
-          })}
+          className={clsx(
+            'flex size-8 shrink-0 items-center justify-center rounded-lg text-xs',
+            off ? 'bg-ui-hover text-ui-fg-muted' : tone.icon
+          )}
         >
-          <i className="fa-solid fa-bolt" />
+          <i className={ORIGIN_ICONS[action.origin]} />
         </span>
         <div className="flex min-w-0 grow flex-col">
           <span className="text-ui-fg truncate text-sm font-semibold" title={action.name}>

@@ -18,8 +18,8 @@ export type SpaceMapCall = {
   via: 'flow' | 'data';
   /** The element the flow or the provider is on. */
   elementId: Element['id'];
-  /** What starts the flow — `onSubmit`, `onClick`, `onPageLoad` — as its trigger is named, and as it reads. */
-  event?: { action: string; title: string };
+  /** What starts the flow: its trigger — `onSubmit`, `onClick`, `onPageLoad`. */
+  event?: string;
   through?: SpaceMapThrough;
 };
 

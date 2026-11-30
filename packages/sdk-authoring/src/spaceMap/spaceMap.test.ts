@@ -15,6 +15,7 @@ import {
   runServerAction,
   text
 } from '../index';
+import { spaceMapChain } from './chain';
 import { spaceMapOf } from './spaceMap';
 
 import type { SpaceSpec } from '../index';
@@ -175,7 +176,7 @@ describe('spaceMapOf', () => {
       action: 'subscribe',
       via: 'flow',
       elementId: 'newsletter-form',
-      event: { action: 'onSubmit', title: expect.any(String) as string },
+      event: 'onSubmit',
       through: { kind: 'component', id: 'newsletter', label: 'Newsletter' }
     });
     expect(calls).toContainEqual({ page: 'catalog', action: 'products', via: 'data', elementId: 'catalog-data' });
@@ -294,5 +295,25 @@ describe('spaceMapOf', () => {
         .map(entry => entry.to)
         .sort()
     ).toEqual(['landing', 'salon-home']);
+  });
+
+  it('says a card’s whole chain: a resource back to every page that runs what reaches it, a page on to what it reaches', () => {
+    const map = mapOf();
+
+    // The kept data: written by the subscription — run by the home page through its component — and read every night.
+    expect(spaceMapChain(map, { kind: 'resource', id: 'kv' })).toMatchObject({
+      actions: ['subscribe', 'nightly'],
+      pages: ['home'],
+      resources: ['kv']
+    });
+    // The home page: what it runs and what that reaches, and the pages a step away — no further.
+    const home = spaceMapChain(map, { kind: 'page', id: 'home' });
+    expect(home).toMatchObject({ actions: ['subscribe'], resources: ['kv', 'email'] });
+    // The not-found page authoring adds leads home too.
+    expect(home.pages.sort()).toEqual(['account', 'catalog', 'home', 'plitzi-not-found']);
+    expect(spaceMapChain(map, { kind: 'action', id: 'products' })).toMatchObject({
+      pages: ['catalog'],
+      resources: ['http:api.shop.example', 'code:shop']
+    });
   });
 });

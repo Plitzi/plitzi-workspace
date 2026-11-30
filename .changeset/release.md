@@ -119,14 +119,21 @@ return. Every toast of the builder and of a space's pages, whoever says it.
   the space at a glance — its pages in their folders, the server actions each page runs (from a flow, or for its
   data), the actions that run on their own (on a clock, from a webhook, on a tenant's event, or never), the ways
   between pages (links, `navigate`, redirects) and what the actions reach (kept data, settings, email, outside hosts,
-  databases, connectors, the space's own code). Each kind of frame in its own tint, light and dark; the frames laid in
-  rows about the view's shape, so a large space never becomes a strip to scroll.
+  databases, connectors, the space's own code). Each kind of card in its own colour — a page plain, an action the
+  pages run violet, one that runs alone blue, what actions reach green — on a frame of the same hue, light and dark;
+  the frames laid in rows about the view's shape, so a large space never becomes a strip to scroll. Arrows leave and
+  arrive by the cards' sides, round a column rather than through it.
 - No arrow until a card is pointed at or selected — then its whole chain: a page → what it runs → what that reaches, a
   resource ← the actions that reach it ← the pages that run them. Inside a selection, the part under the pointer is
-  singled out, light running along it. **Only what it touches** keeps one card and its chain, laid out alone. Layers
+  singled out — the line itself marching, with a glow of its colour — and every arrow brought forward carries a pulse
+  from its start to its arrow. **Only what it touches** keeps one card and its chain, laid out alone. Layers
   and each kind of arrow are switched from the legend; **Every arrow at once** draws them all.
 - An action opens in its editor (Server › Actions), a function, credential or connector where it is kept; a reference
   to an action or a page the space does not have is listed in the toolbar, with where it is.
+- **The MCP reads it**: `plitzi://map/{env}` is the whole map — its calls and ways said once per element, with every
+  page it is on — and `plitzi://map/{env}/{ref}` one card's chain (`page:<id>`, `action:<id>`, `resource:<id>`; a bare
+  ref that names two says so): every page an action would change, before an agent changes it.
+- **`spaceMapChain`** (sdk-authoring): a card's chain, the one answer the builder's focus and the MCP give.
 - **`spaceMapOf`** (sdk-authoring): the same map as data — calls, links, triggers, tenant hooks, what each action
   reaches and whether it writes, and the references to nothing — read off the document and the actions alone. A link
   is followed where its page is served: in a space that serves tenants, `/` from a tenant's page is the tenant's home.

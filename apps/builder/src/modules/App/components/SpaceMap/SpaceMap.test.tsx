@@ -163,8 +163,8 @@ describe('SpaceMap', () => {
         expect(screen.getByText(frame)).toBeDefined();
       }
 
-      // Its frame, and its layer in the legend: one name for both.
-      expect(screen.getAllByText('What actions reach')).toHaveLength(2);
+      // Its frame, its layer and its cards in the legend: one name for all three.
+      expect(screen.getAllByText('What actions reach')).toHaveLength(3);
 
       expect(screen.getByText('0 3 * * *')).toBeDefined();
       // An unsigned webhook is said to be one.

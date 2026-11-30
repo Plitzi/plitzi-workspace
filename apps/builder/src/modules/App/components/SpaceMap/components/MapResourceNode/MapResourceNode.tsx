@@ -1,6 +1,7 @@
 import clsx from 'clsx';
 import { useCallback } from 'react';
 
+import { CARD_TONES } from '../../helpers/cardTones';
 import { RESOURCE_SECTIONS } from '../../helpers/resourceSections';
 import SitemapChip from '../SitemapChip';
 
@@ -63,9 +64,16 @@ const MapResourceNode = ({ entry, selected, onOpen }: MapResourceNodeProps) => {
   );
 
   return (
-    <div className="group bg-ui-panel dark:bg-ui-raised border-ui-line-strong hover:border-ui-fg-subtle relative flex h-full flex-col gap-2 overflow-hidden rounded-xl border py-3 pr-2 pl-3 shadow-sm transition-[translate,box-shadow,border-color,background-color] duration-200 ease-out hover:shadow-md motion-safe:hover:-translate-y-0.5">
+    <div
+      className={clsx(
+        'group relative flex h-full flex-col gap-2 overflow-hidden rounded-xl border py-3 pr-2 pl-3 shadow-sm transition-[translate,box-shadow,border-color,background-color] duration-200 ease-out hover:shadow-md motion-safe:hover:-translate-y-0.5',
+        CARD_TONES.reach.card
+      )}
+    >
       <div className="flex items-start gap-2.5">
-        <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-emerald-50 text-xs text-emerald-700 dark:bg-emerald-400/15 dark:text-emerald-300">
+        <span
+          className={clsx('flex size-8 shrink-0 items-center justify-center rounded-lg text-xs', CARD_TONES.reach.icon)}
+        >
           <i className={ICONS[resource.kind]} />
         </span>
         <div className="flex min-w-0 grow flex-col">

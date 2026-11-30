@@ -4,6 +4,7 @@ import { useCallback } from 'react';
 import { SITEMAP_EXCLUSION_WORDS } from '@plitzi/sdk-shared/navigation';
 
 import { PAGES_SECTIONS, SECTION_ICONS } from '../../../AppDirectory/sites';
+import { CARD_TONES } from '../../helpers/cardTones';
 import SitemapChip, { SitemapAccessChip, SitemapFlagChip } from '../SitemapChip';
 import SitemapPath from '../SitemapPath';
 
@@ -145,7 +146,7 @@ const SitemapNode = ({
         {
           'border-primary-300 bg-primary-50/60 dark:border-primary-400/50 dark:bg-primary-400/10': dropTarget,
           // A page raised over its group's frame; a folder in amber, its own line too.
-          'bg-ui-panel dark:bg-ui-raised border-ui-line-strong hover:border-ui-fg-subtle': !dropTarget && !isFolder,
+          [CARD_TONES.page.card]: !dropTarget && !isFolder,
           'border-amber-300 bg-amber-50 hover:border-amber-400 dark:border-amber-400/35 dark:bg-amber-400/10':
             isFolder && !dropTarget
         }

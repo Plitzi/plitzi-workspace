@@ -7,7 +7,7 @@ export type TreeReference =
       action: string;
       via: 'flow' | 'data';
       elementId: string;
-      event?: { action: string; title: string };
+      event?: string;
     }
   | { kind: 'link'; target: { page: string } | { path: string }; via: 'link' | 'navigate'; elementId: string };
 
@@ -77,7 +77,7 @@ export const elementReferences = (element: Element): TreeReference[] => {
           action,
           via: 'flow',
           elementId: element.id,
-          ...(trigger ? { event: { action: trigger.action, title: trigger.title || trigger.action } } : {})
+          ...(trigger ? { event: trigger.action } : {})
         });
       }
     } else if (node.action === 'navigate') {

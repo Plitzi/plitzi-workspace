@@ -1,6 +1,7 @@
 import clsx from 'clsx';
 import { useCallback } from 'react';
 
+import { CARD_TONES } from '../../helpers/cardTones';
 import { ACCESS_LEVELS, MAP_ARROWS, MAP_LAYERS } from '../../types';
 
 import type { AccessLevel, MapArrow, MapLayer } from '../../types';
@@ -116,6 +117,19 @@ const MapLegend = ({
             onToggle={onToggleLayer}
           />
         ))}
+        <span className="border-ui-line text-ui-fg-muted mt-1 border-t pt-2 text-[11px] font-semibold tracking-wide uppercase">
+          Cards
+        </span>
+        {Object.values(CARD_TONES).map(tone => (
+          <span key={tone.label} className="text-ui-fg flex items-center gap-2 text-xs">
+            <span className={clsx('h-3 w-5 shrink-0 rounded border', tone.swatch)} />
+            {tone.label}
+          </span>
+        ))}
+        <span className="text-ui-fg flex items-center gap-2 text-xs">
+          <span className="h-3 w-5 shrink-0 rounded border border-amber-300 bg-amber-50 dark:border-amber-400/35 dark:bg-amber-400/10" />
+          A folder of pages
+        </span>
         <span className="border-ui-line text-ui-fg-muted mt-1 border-t pt-2 text-[11px] font-semibold tracking-wide uppercase">
           Arrows
         </span>

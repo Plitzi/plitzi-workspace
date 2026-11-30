@@ -1,3 +1,7 @@
+import { spaceMapChain } from '@plitzi/sdk-authoring';
+
+import { ORIGIN_ICONS } from './cardTones';
+
 import type {
   MapActionEntry,
   MapEntry,
@@ -9,7 +13,7 @@ import type {
   SitemapEntry
 } from '../types';
 import type { TreeCanvasFrameTone, TreeCanvasLink } from '@plitzi/plitzi-ui/TreeCanvas';
-import type { SpaceMap, SpaceMapOrigin } from '@plitzi/sdk-authoring';
+import type { SpaceMap, SpaceMapOrigin, SpaceMapRef } from '@plitzi/sdk-authoring';
 
 /**
  * Each frame's tint, by what it holds: the pages plain, what they run in the violet of a flow's arrow, what runs on its
@@ -33,49 +37,49 @@ const ACTION_GROUPS: { origin: SpaceMapOrigin; title: string; says: string; icon
     origin: 'pages',
     title: 'Run by pages',
     says: 'A click, a form or a page load runs them',
-    icon: 'fa-solid fa-bolt',
+    icon: ORIGIN_ICONS.pages,
     layer: 'actions'
   },
   {
     origin: 'data',
     title: 'Data for pages',
     says: 'Read by a server provider while the page is built',
-    icon: 'fa-solid fa-server',
+    icon: ORIGIN_ICONS.data,
     layer: 'actions'
   },
   {
     origin: 'schedule',
     title: 'On a clock',
     says: 'Run on their schedule, with nobody asking',
-    icon: 'fa-regular fa-clock',
+    icon: ORIGIN_ICONS.schedule,
     layer: 'ownRuns'
   },
   {
     origin: 'webhook',
     title: 'From outside',
     says: 'Another service calls their webhook',
-    icon: 'fa-solid fa-plug-circle-bolt',
+    icon: ORIGIN_ICONS.webhook,
     layer: 'ownRuns'
   },
   {
     origin: 'hook',
     title: 'Started by the platform',
     says: 'A tenant’s event, or a run started for later',
-    icon: 'fa-regular fa-bell',
+    icon: ORIGIN_ICONS.hook,
     layer: 'ownRuns'
   },
   {
     origin: 'custom',
     title: 'The deployment’s own',
     says: 'Mounted by the server that runs the space',
-    icon: 'fa-solid fa-gears',
+    icon: ORIGIN_ICONS.custom,
     layer: 'ownRuns'
   },
   {
     origin: 'unused',
     title: 'Started by nothing',
     says: 'No page runs them and nothing else starts them',
-    icon: 'fa-regular fa-circle-pause',
+    icon: ORIGIN_ICONS.unused,
     layer: 'ownRuns'
   }
 ];
@@ -104,20 +108,31 @@ export type MapView = {
 
 const pairKey = (from: string, to: string, kind: string) => `${kind}:${from}→${to}`;
 
-/**
- * Each entry's chain, worked out once it is asked for: on along what runs and is reached (a page → its actions → what
- * they reach), back along it (a resource ← its actions ← the pages that run them), and a step along the ways between
- * pages.
- */
-const chainsOf = (links: TreeCanvasLink[], ways: ReadonlySet<string>): ((id: string) => MapChain) => {
-  const forward = new Map<string, TreeCanvasLink[]>();
-  const backward = new Map<string, TreeCanvasLink[]>();
-  for (const link of links.filter(entry => !ways.has(entry.id))) {
-    forward.set(link.from, [...(forward.get(link.from) ?? []), link]);
-    backward.set(link.to, [...(backward.get(link.to) ?? []), link]);
-  }
+/** The ids of every page the sitemap draws, folded or not. */
+const pageIdsOf = (entries: SitemapEntry[]): Set<string> =>
+  new Set(entries.flatMap(entry => (entry.type === 'page' ? [entry.id] : [...pageIdsOf(entry.children)])));
 
+/**
+ * Each entry's chain, as `spaceMapChain` says it — the one answer the map and the MCP give — kept to the links the map
+ * draws: a layer or a kind of arrow switched off takes its part of the chain with it.
+ */
+const chainsOf = (
+  spaceMap: SpaceMap,
+  pageIds: ReadonlySet<string>,
+  drawn: ReadonlyMap<string, TreeCanvasLink>
+): ((id: string) => MapChain) => {
   const known = new Map<string, MapChain>();
+  const refOf = (id: string): SpaceMapRef | undefined => {
+    if (id.startsWith('action:')) {
+      return { kind: 'action', id: id.slice('action:'.length) };
+    }
+
+    if (id.startsWith('resource:')) {
+      return { kind: 'resource', id: id.slice('resource:'.length) };
+    }
+
+    return pageIds.has(id) ? { kind: 'page', id } : undefined;
+  };
 
   return (id: string) => {
     const kept = known.get(id);
@@ -125,36 +140,24 @@ const chainsOf = (links: TreeCanvasLink[], ways: ReadonlySet<string>): ((id: str
       return kept;
     }
 
-    const nodes = new Set([id]);
-    const lit = new Set<string>();
-    const walk = (along: Map<string, TreeCanvasLink[]>, next: (link: TreeCanvasLink) => string) => {
-      const queue = [id];
-      const seen = new Set(queue);
-      for (let at = queue.shift(); at !== undefined; at = queue.shift()) {
-        for (const link of along.get(at) ?? []) {
-          const reached = next(link);
-          lit.add(link.id);
-          nodes.add(reached);
-          if (!seen.has(reached)) {
-            seen.add(reached);
-            queue.push(reached);
-          }
-        }
-      }
-    };
-    walk(forward, link => link.to);
-    walk(backward, link => link.from);
-    for (const link of links) {
-      if (ways.has(link.id) && (link.from === id || link.to === id)) {
-        lit.add(link.id);
-        nodes.add(link.from === id ? link.to : link.from);
-      }
-    }
+    const ref = refOf(id);
+    const chain = ref ? spaceMapChain(spaceMap, ref) : undefined;
+    const ids = chain
+      ? [
+          ...chain.calls.map(call => pairKey(call.page, actionEntryId(call.action), call.via)),
+          ...chain.uses.map(use => pairKey(actionEntryId(use.action), resourceEntryId(use.resource), 'use')),
+          ...chain.links.map(link => pairKey(link.from, link.to, link.via === 'redirect' ? 'redirect' : 'way'))
+        ]
+      : [];
+    const links = new Set(ids.filter(link => drawn.has(link)));
+    const nodes = new Set([
+      id,
+      ...[...links].flatMap(link => [drawn.get(link)?.from ?? id, drawn.get(link)?.to ?? id])
+    ]);
+    const result = { nodes, links };
+    known.set(id, result);
 
-    const chain = { nodes, links: lit };
-    known.set(id, chain);
-
-    return chain;
+    return result;
   };
 };
 
@@ -247,8 +250,6 @@ export const mapOf = (
     : [];
 
   const links = new Map<string, TreeCanvasLink>();
-  // The ways between pages are a step, never a chain: followed on, one page would light the whole site.
-  const ways = new Set<string>();
   const add = (kind: MapArrow, link: TreeCanvasLink) => {
     if (!hiddenArrows.has(kind) && !links.has(link.id)) {
       links.set(link.id, link);
@@ -270,7 +271,6 @@ export const mapOf = (
   if (layers.has('navigation')) {
     for (const link of spaceMap.links) {
       const redirect = link.via === 'redirect';
-      ways.add(pairKey(link.from, link.to, redirect ? 'redirect' : 'way'));
       add(redirect ? 'redirect' : 'leads', {
         id: pairKey(link.from, link.to, redirect ? 'redirect' : 'way'),
         from: link.from,
@@ -299,6 +299,6 @@ export const mapOf = (
   return {
     items: [...pagesFrame, ...actionFrames, ...reachFrame],
     links: [...links.values()],
-    chainOf: chainsOf([...links.values()], ways)
+    chainOf: chainsOf(spaceMap, pageIdsOf(sitemap), links)
   };
 };

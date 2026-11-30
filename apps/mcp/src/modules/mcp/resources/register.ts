@@ -179,6 +179,14 @@ export const registerResources = (
         'steps like any server task'
     ],
     [
+      'Space map',
+      `plitzi://map/${env}`,
+      'The space as a map: its pages, the server actions each runs (from a flow or for its data, and through which ' +
+        'layout or component), how every action starts (pages, a clock, a webhook, a tenant’s hook — or nothing), ' +
+        'the ways between pages, what each action reaches (kept data, settings, email, outside hosts, the space’s ' +
+        'code) and whether it writes, and every reference to an action or page that does not exist'
+    ],
+    [
       'Data',
       `plitzi://data/${env}`,
       'The space’s own data: JSON files its server providers read as `/data/<file>`, never served — which files there are'
@@ -259,6 +267,13 @@ export const registerResources = (
       'Server action',
       `plitzi://actions/${env}/{ref}`,
       'One action document in full: its access rule, triggers, declared credentials and connectors, and every step'
+    ],
+    [
+      'Space map: one chain',
+      `plitzi://map/${env}/{ref}`,
+      'One card’s chain: a page (`page:<id>`), what it runs and what that reaches; an action (`action:<id>`), the ' +
+        'pages that run it and what it reaches; a resource (`resource:<id>`), the actions that reach it and the pages ' +
+        'that run them'
     ],
     ['Function file', `plitzi://functions/${env}/{+path}`, 'One file of the space’s functions, whole'],
     ['Data file', `plitzi://data/${env}/{+path}`, 'One file of the space’s data, parsed'],
