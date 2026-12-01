@@ -19,7 +19,12 @@
      */
     color: light-dark(#333, oklch(0.92 0.004 286.32));
     font-weight: 400;
-    line-height: 16px;
+    /**
+     * A ratio, never a length: a length is inherited as it is, so every text given a larger size and no line of its own
+     * kept 16px — its glyphs taller than its line, and cut off wherever its box hid what overflows (a salon's name in a
+     * header, with an ellipsis). 16 / 14 keeps the floor's own 14px text on the 16px line it always had.
+     */
+    line-height: calc(16 / 14);
     font-family: 'Arial';
     font-size: 14px;
     text-align: left;

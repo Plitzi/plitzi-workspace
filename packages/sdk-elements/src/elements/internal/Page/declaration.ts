@@ -78,7 +78,8 @@ const declaration = elementDeclaration<PageAttributes>()({
             color: 'light-dark(#333, oklch(0.92 0.004 286.32))',
             'font-size': '14px',
             'font-weight': 400,
-            'line-height': '16px',
+            // A ratio, so a text given another size keeps its line in step (`_page.scss` says why).
+            'line-height': 'calc(16 / 14)',
             'text-align': 'left'
           }
         }
