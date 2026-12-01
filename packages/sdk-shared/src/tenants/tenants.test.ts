@@ -8,17 +8,19 @@ import {
   checkTenantsContract,
   headFieldOf,
   tenantCss,
+  tenantFeaturesOf,
+  tenantIdentity,
+  tenantPlanOf,
+  tenantTokens
+} from '.';
+import {
   extraSeatsProblem,
   pricedWithSeats,
   tenantBillingOf,
   tenantBillingStatusAt,
-  tenantFeaturesOf,
-  tenantIdentity,
-  tenantPlanOf,
   tenantSeatsOf,
-  tenantSuspensionOf,
-  tenantTokens
-} from '.';
+  tenantSuspensionOf
+} from './billing';
 
 import type { TenantsContract } from '.';
 

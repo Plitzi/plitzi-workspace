@@ -1,8 +1,8 @@
-import { BILLING_PROVIDERS, tenantPlanOf } from './contract';
-import { TENANT_SUSPENSION_REASONS } from './types';
+import { BILLING_PROVIDERS, tenantPlanOf } from '../contract';
+import { TENANT_SUSPENSION_REASONS } from '../types';
 
-import type { TenantPlan, TenantPlanPrice, TenantsContract } from './contract';
-import type { TenantBilling, TenantBillingSource, TenantBillingStatus, TenantSuspension } from './types';
+import type { TenantPlan, TenantPlanPrice, TenantsContract } from '../contract';
+import type { TenantBilling, TenantBillingSource, TenantBillingStatus, TenantSuspension } from '../types';
 
 /** A subscription paid to the space some other way, kept by its people (`tenant.renew`) — no provider is asked of it. */
 export const MANUAL_BILLING = 'manual';

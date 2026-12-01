@@ -4,16 +4,18 @@ import {
   checkTenantBrand,
   checkTenantSlug,
   featureIncluded,
-  MANUAL_BILLING,
   personalFieldsOf,
   TENANT_PERMISSIONS,
   TENANT_STATUSES,
-  tenantBillingStatusAt,
   tenantFeaturesOf,
-  tenantOverdueSince,
-  tenantPlanOf,
-  tenantSeatsOf
+  tenantPlanOf
 } from '@plitzi/sdk-shared/tenants';
+import {
+  MANUAL_BILLING,
+  tenantBillingStatusAt,
+  tenantOverdueSince,
+  tenantSeatsOf
+} from '@plitzi/sdk-shared/tenants/billing';
 
 import { fireTenantHook } from './tenantEvents';
 

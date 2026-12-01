@@ -1,12 +1,12 @@
 import { ActionRefusal } from '@plitzi/sdk-shared/functions';
 import { isRecord } from '@plitzi/sdk-shared/helpers';
+import { TENANT_PERMISSIONS } from '@plitzi/sdk-shared/tenants';
 import {
   extraSeatsProblem,
   MANUAL_BILLING,
   pricedWithSeats,
-  TENANT_PERMISSIONS,
   tenantBillingStatusAt
-} from '@plitzi/sdk-shared/tenants';
+} from '@plitzi/sdk-shared/tenants/billing';
 
 import { contractOf, requirePermission, storeOf, tenantOf, viewOf } from './tenant';
 import { fireTenantHook } from './tenantEvents';

@@ -1,6 +1,7 @@
 import { fetchOutbound } from '@plitzi/sdk-kernel/outbound';
 import { processTwigParam } from '@plitzi/sdk-shared/helpers/twigWrapper';
-import { tenantFeaturesOf, tenantPlanOf, tenantSeatsOf } from '@plitzi/sdk-shared/tenants';
+import { tenantFeaturesOf, tenantPlanOf } from '@plitzi/sdk-shared/tenants';
+import { tenantSeatsOf } from '@plitzi/sdk-shared/tenants/billing';
 
 import { noOAuth, oauthFor } from './oauth';
 import { pluginKvPrefix, pluginSigned } from './scope';

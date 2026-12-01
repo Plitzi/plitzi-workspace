@@ -78,7 +78,10 @@ const BUDGET = {
   // gives (`auth/visitorRoles`); measured on the commit that raised it.
   // 173: who a page is for (`tenants/pageTenant`: a business's, or none) and the statuses a tenant moves through, now a
   // value the engine's `tenant.setStatus` checks (`tenants/types`) — both pure, read through the `tenants` barrel.
-  '@plitzi/sdk-shared': 173,
+  // 175: the visitor's cookie consent (`consent`), read off its cookie as the page is drawn — the banner said once, and an
+  // embed or a video that waits for its cookies drawn as the visitor decided. A tenant's billing stays out: its own entry
+  // (`tenants/billing`), never read by a page server.
+  '@plitzi/sdk-shared': 175,
   '@plitzi/nexus': 0,
   '@plitzi/plitzi-ui': 0,
   '@plitzi/plitzi-sdk': 1,

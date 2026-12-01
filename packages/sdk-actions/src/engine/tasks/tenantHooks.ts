@@ -1,6 +1,7 @@
 import { isSingleEmailAddress, readSmtpCredential } from '@plitzi/sdk-shared/actions';
 import { ActionRefusal } from '@plitzi/sdk-shared/functions';
-import { MANUAL_BILLING, TENANT_PERMISSIONS } from '@plitzi/sdk-shared/tenants';
+import { TENANT_PERMISSIONS } from '@plitzi/sdk-shared/tenants';
+import { MANUAL_BILLING } from '@plitzi/sdk-shared/tenants/billing';
 
 import { contractOf, requirePermission, storeOf, tenantOf } from './tenant';
 import { fireTenantHook } from './tenantEvents';
