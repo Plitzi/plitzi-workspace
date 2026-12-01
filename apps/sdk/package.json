@@ -32,7 +32,7 @@
     "@dr.pogodin/react-helmet": "^3.3.2",
     "@fortawesome/fontawesome-free": "^7.3.1",
     "@plitzi/nexus": "^1.5.1",
-    "@plitzi/plitzi-ui": "^1.6.45",
+    "@plitzi/plitzi-ui": "^1.6.46",
     "@plitzi/sdk-auth": "workspace:*",
     "@plitzi/sdk-dev-tools": "workspace:*",
     "@plitzi/sdk-elements": "workspace:*",

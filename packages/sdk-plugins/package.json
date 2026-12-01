@@ -31,7 +31,7 @@
   "type": "module",
   "sideEffects": false,
   "dependencies": {
-    "@plitzi/plitzi-ui": "^1.6.45",
+    "@plitzi/plitzi-ui": "^1.6.46",
     "@plitzi/sdk-shared": "workspace:*"
   },
   "devDependencies": {
