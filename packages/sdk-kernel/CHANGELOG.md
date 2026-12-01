@@ -1,5 +1,14 @@
 # @plitzi/sdk-kernel
 
+## 0.39.21
+
+### Patch Changes
+
+- 0041f3d: Released with every `@plitzi` package at this version. What changed in each, and what to do when you upgrade, is in
+  `@plitzi/cli`'s `CHANGELOG.md`: one copy of the notes, not one per package.
+- Updated dependencies [0041f3d]
+  - @plitzi/sdk-shared@0.39.21
+
 ## 0.39.20
 
 ### Patch Changes
