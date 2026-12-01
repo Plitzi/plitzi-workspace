@@ -1,5 +1,11 @@
 # @plitzi/sdk-plugins
 
+## 0.39.23
+
+### Patch Changes
+
+- @plitzi/sdk-shared@0.39.23
+
 ## 0.39.22
 
 ### Patch Changes
