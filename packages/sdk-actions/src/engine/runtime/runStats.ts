@@ -1,3 +1,4 @@
+import type { RouteRunRecord } from '../../functions/routes';
 import type { ActionRunRecord } from '../types';
 import type { RunEnd, StatsRecorder } from '@plitzi/sdk-kernel/stats';
 
@@ -38,4 +39,17 @@ export const recordedRun =
       environment: record.environment
     });
     await onRun?.(record);
+  };
+
+/** A route's request as the process's stats count it: a run of kind `route`, which an error rate reads as any other. */
+export const recordedRoute =
+  (stats: StatsRecorder) =>
+  (record: RouteRunRecord): void => {
+    stats.run(record.durationMs, record.end, {
+      spaceId: record.spaceId,
+      kind: 'route',
+      name: record.name,
+      trigger: 'route',
+      environment: record.environment
+    });
   };

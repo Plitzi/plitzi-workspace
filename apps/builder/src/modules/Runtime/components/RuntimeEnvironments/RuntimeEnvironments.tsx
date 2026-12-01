@@ -9,6 +9,7 @@ import useBuilderNetwork from '@pmodules/Network/hooks/useBuilderNetwork';
 
 import RuntimePower from '../RuntimePower';
 import RuntimeSize from '../RuntimeSize';
+import RuntimeTooSmall from '../RuntimeTooSmall';
 
 import type { SpaceRuntimeEnvironment, SpaceRuntimeSizeOption } from '@plitzi/sdk-shared';
 
@@ -92,6 +93,7 @@ const RuntimeEnvironments = ({ environments, sizes, idleMinutes, onChange }: Run
             onChange={onChange}
           />
           {runtime.error && <Notice tone="danger">{runtime.error}</Notice>}
+          {runtime.tooSmall && <RuntimeTooSmall tooSmall={runtime.tooSmall} sizes={sizes} />}
           {runtime.status === 'ready' && (
             <span className="text-ui-fg-subtle text-xs">
               {runtime.tasks.length} tasks

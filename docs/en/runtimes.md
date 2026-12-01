@@ -98,6 +98,13 @@ plitzi runtime start                 # started again — one stopped by hand, or
 - **It runs at a size** — small (0.25 CPU, 256 MB), medium (0.5 CPU, 512 MB) or large (1 CPU, 1 GB) — chosen per
   environment among the sizes its plan includes: in the builder's **Server → Runtime**, which shows what each environment runs
   at, or with `plitzi runtime size <size> [--environment <name>]`. Changing it starts that runtime again at it.
+- **Its functions run beside what it holds at rest**, so its size has to leave them room: each invocation is admitted
+  against the runtime's memory share past what it holds empty, and one that needs more fails every time, however long
+  it waits — a queue makes no room the runtime does not have. A small function holds 44 MB; Pizarra's runtime holds
+  ~200 MB of a small runtime's 256 at rest, and runs medium. A runtime says so as it starts (`fitOf`, in what
+  `/_describe` answers): the builder's **Server → Runtime** and `plitzi runtime status` name each function it can never
+  run and the smallest size that runs them all, its log says it, and the cluster alerts on the first call that fails for
+  it (`FunctionsCannotRun`).
 - **An unused runtime stops by itself**, so it spends nothing idle: nothing forwarded to its endpoints and no task run
   on it for a while (a week on the platform, where runtimes come with the paying plans), and it is stopped until
   somebody starts it again — the builder's Start, `plitzi runtime start`, or a push or a publish. The builder's header

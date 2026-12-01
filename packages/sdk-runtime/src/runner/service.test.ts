@@ -41,13 +41,22 @@ afterEach(async () => {
   running = [];
 });
 
-const serve = async (engine: FunctionRunner, { limitMb = 1000, usedMb = 100, memoryShare = 0.85 } = {}) => {
+const serve = async (
+  engine: FunctionRunner,
+  {
+    limitMb = 1000,
+    usedMb = 100,
+    memoryShare = 0.85,
+    pool
+  }: { limitMb?: number; usedMb?: number; memoryShare?: number; pool?: string } = {}
+) => {
   const service = await startFunctionsRunnerService({
     secret: SECRET,
     port: 0,
     host: '127.0.0.1',
     runner: engine,
     announce: false,
+    ...(pool ? { stats: { pool } } : {}),
     memoryShare,
     shutdown: { announceMs: 0, graceMs: 200 },
     readMemory: () => ({ usedBytes: usedMb * MB, limitBytes: limitMb * MB })
@@ -297,7 +306,22 @@ describe('what it admits', () => {
 
     expect(currentSaid).toMatchObject({ reason: 'too_large' });
     expect(currentSaid.error).toContain('This functions runner could never hold it');
+    // A pool's runner says the fix is the pool's; a space's runtime would name its own size instead.
+    expect(currentSaid.error).toContain('a larger class');
     expect((await older.closed).at(-1)).toMatchObject({ reason: 'busy' });
+  });
+
+  it("names a space's runtime size as the fix when it is a runtime that could never hold it", async () => {
+    // Pizarra's: 256 MB, ~200 held at rest, and a small function's 44 never fitted.
+    const address = await serve(heldEngine().engine, { limitMb: 256, usedMb: 197, pool: 'runtime' });
+    const platform = connect(address);
+    await platform.send(invoke({ limits: { ...LIMITS, memoryMb: 32 } }));
+
+    const said = lastOf(await platform.closed);
+
+    expect(said).toMatchObject({ reason: 'too_large' });
+    expect(said.error).toContain("this space's runtime is too small for it");
+    expect(said.error).toContain('plitzi runtime size');
   });
 
   it('keeps what it has no room for when asked to, and lets it in as one ends', async () => {

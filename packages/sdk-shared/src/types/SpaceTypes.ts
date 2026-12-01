@@ -168,6 +168,22 @@ export type SpaceRuntimeEnvironment = {
   startedAt: number | null;
   /** The size it runs at — or will start at — by name (`SpaceRuntimeSizeOption['name']`). */
   size: string;
+  /**
+   * Its functions it can never run at that size, as it found when it last started: each invocation is admitted against
+   * what the runtime has beside what it holds at rest, so one that needs more fails every time, however long it waits.
+   * `null` when every one fits, or before it said.
+   */
+  tooSmall: SpaceRuntimeTooSmall | null;
+};
+
+/** A runtime too small for its own functions (`SpaceRuntimeEnvironment['tooSmall']`). */
+export type SpaceRuntimeTooSmall = {
+  /** Each function it can never run, and what one invocation of it holds, in MB — largest first. */
+  functions: { name: string; needsMb: number }[];
+  /** What it has for its functions beside what it holds at rest, in MB. */
+  roomMb: number;
+  /** The smallest size that runs them all, by name; `null` when none does. */
+  size: string | null;
 };
 
 /** A size a runtime may run at: what its pod may spend, how many of it the space bought, and its price a month. */

@@ -537,7 +537,8 @@ export const createRemoteRunner = ({
           if (tooLarge && !unreachable) {
             throw new FunctionFailure(
               'too_large',
-              `No functions runner here could hold it: ${tooLarge.message}. A deployment that runs tasks of this size gives its runners more memory (a larger class)`
+              // What to do is the refusing runner's to say: a space's runtime and a pool's runners are made larger apart.
+              `No functions runner here could hold it: ${tooLarge.message}`
             );
           }
 

@@ -45,8 +45,11 @@ describe('a space runtime, started', () => {
     const described = await fetch(`${base}${RUNTIME_DESCRIBE_PATH}`, { headers: asPlatform });
     expect(described.status).toBe(200);
     // The body is the description this host wrote: `json()` cannot know its type.
-    const { endpoints } = (await described.json()) as SpaceRuntimeDescription;
+    const { endpoints, fit } = (await described.json()) as SpaceRuntimeDescription;
     expect(endpoints).toEqual(['/mcp']);
+    // And whether it can run its own functions at the memory it was given: none here, so nothing it cannot.
+    expect(fit.unfit).toEqual([]);
+    expect(fit.roomMb).toBeGreaterThan(0);
   });
 
   it('answers what is beneath an endpoint, without the headers the platform presents', async () => {

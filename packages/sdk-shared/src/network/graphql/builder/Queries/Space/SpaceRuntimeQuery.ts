@@ -17,6 +17,14 @@ const SpaceRuntimeQuery = /* GraphQL */ `
         tasks
         startedAt
         size
+        tooSmall {
+          functions {
+            name
+            needsMb
+          }
+          roomMb
+          size
+        }
       }
       variables
       idleMinutes

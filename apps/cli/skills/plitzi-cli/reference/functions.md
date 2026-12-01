@@ -74,7 +74,8 @@ What a function cannot be — Node packages, a connection held open, state acros
 
 - `space push runtime` packs it (`src/runtime/index.ts`) as the draft's runtime; publishing deploys it. Its source goes
   up with it, so `create --from` brings it back.
-- `runtime status` (`--json`) says how each environment's runs, and its variables' names. `runtime vars set NAME`
-  reads the value from stdin (`printf %s "$V" | …`), never echo it in a command line; `vars unset NAME` removes one.
+- `runtime status` (`--json`) says how each environment's runs, its variables' names, and the functions it can never
+  run at its size. `runtime vars set NAME` reads the value from stdin (`printf %s "$V" | …`), never echo it in a command
+  line; `vars unset NAME` removes one.
 - `runtime size small|medium|large`, `stop`, `start` — the draft's unless `--environment` names a published one.
 - It needs a plan that includes runtimes and a private bucket on the space's CDN; a refusal says which is missing.

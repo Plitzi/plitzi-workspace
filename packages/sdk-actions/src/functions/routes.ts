@@ -23,6 +23,7 @@ import type { FunctionsConfig } from './config';
 import type { RouteKey } from './manifest';
 import type { FunctionScope } from './scope';
 import type { TaskContextSource } from '../engine/runtime/runAction';
+import type { RunEnd } from '@plitzi/sdk-kernel/stats';
 import type {
   Environment,
   FunctionJobManifest,
@@ -170,6 +171,33 @@ const failed = (visit: RouteVisit, key: string, error: unknown): Response => {
   return Response.json({ error: 'This route failed' }, { status: 500 });
 };
 
+/**
+ * A request a route answered, as the process's stats count it: a run of kind `route`. Without it a route that failed
+ * every time was counted nowhere — no error rate, no alert, its 500 in a log alone (Pizarra's brand, for days).
+ */
+export type RouteRunRecord = {
+  spaceId: number;
+  environment: Environment;
+  /** The route's key — `GET /brand/:file` — or a plugin's, `plugin board route GET /layout`. */
+  name: string;
+  durationMs: number;
+  /** How it ended when it did not simply answer: what `failed` answered it as. */
+  end?: RunEnd;
+};
+
+/** How a route's failure counts, as `failed` answers it: a refusal its own doing, a limit its plan's, the rest a fault. */
+const routeEndOf = (error: unknown): RunEnd => {
+  if (isActionRefusal(error) || (error instanceof FunctionFailure && error.reason === 'refused')) {
+    return { refused: true };
+  }
+
+  if (error instanceof FunctionFailure && isFunctionLimit(error.reason)) {
+    return { limit: error.reason };
+  }
+
+  return { failed: error instanceof FunctionFailure ? error.reason : 'error' };
+};
+
 export type RouteSources = {
   config: FunctionsConfig;
   /** The plugins' server halves this server ships, as they are now — a development server replaces them as they change. */
@@ -177,6 +205,8 @@ export type RouteSources = {
   getFunctions?: (spaceId: number, at?: SpaceRevision) => Promise<SpaceFunctions | undefined>;
   getPluginFunctions?: (spaceId: number, at?: SpaceRevision) => Promise<Record<string, SpaceFunctions> | undefined>;
   taskContext: TaskContextSource;
+  /** Told how each request to a route ended (`RouteRunRecord`): what the process's stats count. */
+  onRoute?: (record: RouteRunRecord) => void;
 };
 
 type NativeRoute = {
@@ -207,8 +237,20 @@ export const createRoutes = ({
   plugins = () => new Map(Object.entries(config.plugins ?? {})),
   getFunctions,
   getPluginFunctions,
-  taskContext
+  taskContext,
+  onRoute
 }: RouteSources) => {
+  /** Says how a request to a route ended, from when it started (`onRoute`). */
+  const report = (visit: RouteVisit, name: string, startedAt: number, end?: RunEnd): void => {
+    onRoute?.({
+      spaceId: visit.spaceId,
+      environment: visit.environment,
+      name,
+      durationMs: performance.now() - startedAt,
+      ...(end ? { end } : {})
+    });
+  };
+
   const native = (config.native ?? []).flatMap(routesOf);
   // `/fn/plugins/` is where plugins answer: a deployment route there would be one no plugin could ever reach past.
   const reserved = native.find(route => parseRouteKey(route.key)?.segments[0] === PLUGIN_ROUTES_SEGMENT);
@@ -284,18 +326,22 @@ export const createRoutes = ({
     return {
       key: match.key,
       handle: async request => {
+        const startedAt = performance.now();
+        const name = scope ? `plugin ${scope.plugin} route ${match.key}` : match.key;
         try {
           // The deployment's own code, in this process: whatever its Response holds is passed on as it is written.
-          return {
-            response: withoutCookies(
-              await handler(withoutCredentials(request), {
-                ...(await contextOf(visit, match.key, route.hosts, scope, route.oauth, route.jobs)),
-                params: match.params
-              })
-            ),
-            streamed: true
-          };
+          const response = withoutCookies(
+            await handler(withoutCredentials(request), {
+              ...(await contextOf(visit, match.key, route.hosts, scope, route.oauth, route.jobs)),
+              params: match.params
+            })
+          );
+          report(visit, name, startedAt);
+
+          return { response, streamed: true };
         } catch (error) {
+          report(visit, name, startedAt, routeEndOf(error));
+
           return whole(failed(visit, match.key, error));
         }
       }
@@ -322,9 +368,12 @@ export const createRoutes = ({
     return {
       key: match.key,
       handle: async request => {
+        const startedAt = performance.now();
         // The minute's CPU spent asks again shortly (429); the period's compute is a paywall (402).
         const refusal = await config.admit?.(visit.spaceId);
         if (refusal) {
+          report(visit, usageName, startedAt, { limit: refusal.limit });
+
           return whole(Response.json({ error: refusal.message }, { status: refusal.limit === 'quota' ? 402 : 429 }));
         }
 
@@ -378,6 +427,7 @@ export const createRoutes = ({
             }
           });
           ok = true;
+          report(visit, usageName, startedAt);
           if (isStreamedRouteAnswer(value)) {
             streaming = true;
 
@@ -391,6 +441,8 @@ export const createRoutes = ({
 
           return whole(withoutCookies(responseOf(wireResponseFrom(value))));
         } catch (error) {
+          report(visit, usageName, startedAt, routeEndOf(error));
+
           return whole(failed(visit, match.key, error));
         } finally {
           if (spent) {
@@ -425,11 +477,18 @@ export const createRoutes = ({
         return {
           key: `GET ${OAUTH_CALLBACK_PATH}`,
           handle: async request => {
-            const run = runOf(visit, `GET ${OAUTH_CALLBACK_PATH}`);
+            const startedAt = performance.now();
+            const key = `GET ${OAUTH_CALLBACK_PATH}`;
+            const run = runOf(visit, key);
             try {
-              return whole(await oauthCallback(run, new URL(request.url).searchParams));
+              const answer = whole(await oauthCallback(run, new URL(request.url).searchParams));
+              report(visit, key, startedAt);
+
+              return answer;
             } catch (error) {
-              return whole(failed(visit, `GET ${OAUTH_CALLBACK_PATH}`, error));
+              report(visit, key, startedAt, routeEndOf(error));
+
+              return whole(failed(visit, key, error));
             }
           }
         };

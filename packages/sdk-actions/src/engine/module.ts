@@ -192,7 +192,8 @@ export const createActionsModule = (given: ActionsConfig): ActionsModule => {
     plugins: () => plugins,
     ...(config.lookups.getFunctions ? { getFunctions: config.lookups.getFunctions } : {}),
     ...(config.lookups.getPluginFunctions ? { getPluginFunctions: config.lookups.getPluginFunctions } : {}),
-    taskContext
+    taskContext,
+    ...(config.onRoute ? { onRoute: config.onRoute } : {})
   });
   /**
    * Single-flight over the store the deployment already gave the `kv` tasks — its own Redis, table or whatever it

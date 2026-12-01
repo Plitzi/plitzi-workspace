@@ -118,6 +118,15 @@ describe('plitzi runtime', () => {
     expect(platform.runtime.variables.has('REDIS_URL')).toBe(false);
   });
 
+  // Pizarra's functions failed every time on a runtime too small for them, and nothing said so: the status says it.
+  it('says which functions the runtime can never run at its size, and the command that sizes it', async () => {
+    platform.runtime.tooSmall = { functions: [{ name: 'its routes', needsMb: 44 }], roomMb: 20, size: 'medium' };
+    await runtimeStatus({ api: platform.api });
+
+    expect(said.out).toContain('its routes (44 MB) can never run at this size: it leaves 20 MB for functions.');
+    expect(said.out).toContain('plitzi runtime size medium');
+  });
+
   it('says the status as one JSON object with --json, names and never values', async () => {
     await setRuntimeVariable('REDIS_URL', 'redis://secret@db:6379', { api: platform.api });
     said.out = '';

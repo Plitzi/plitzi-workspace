@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import { createServer } from 'node:http';
 import { gunzipSync } from 'node:zlib';
 
-import type { Environment } from '@plitzi/sdk-shared';
+import type { Environment, SpaceRuntimeTooSmall } from '@plitzi/sdk-shared';
 import type { SpaceActivityPage } from '@plitzi/sdk-shared/activity';
 import type { SpaceExport, SpaceImport } from '@plitzi/sdk-shared/source';
 import type { IncomingMessage, ServerResponse } from 'node:http';
@@ -62,7 +62,8 @@ export interface FakePlatform {
   /** Every file put on space 3's CDN under `assets/`, by its path there. */
   assets: Record<string, { contentType: string; bytes: number }>;
   /** Space 3's runtime: every push as it arrived, and its variables — a value the platform keeps and never shows. */
-  runtime: { pushed: FakeUpload[]; variables: Map<string, string> };
+  /** `tooSmall`: what the runtime says it can never run at its size, when a test gives it some. */
+  runtime: { pushed: FakeUpload[]; variables: Map<string, string>; tooSmall: SpaceRuntimeTooSmall | null };
   /**
    * Space 3 (Shop) as its export gives it: its pages as code, by path, and the packages its code asks for — the
    * draft's, and each published environment's by revision.
@@ -299,7 +300,8 @@ export const fakePlatform = async (): Promise<FakePlatform> => {
               digest: 'd'.repeat(64),
               status: 'ready',
               endpoints: ['/mcp'],
-              tasks: ['board.create']
+              tasks: ['board.create'],
+              tooSmall: platform.runtime.tooSmall
             }
           ],
           variables: [...platform.runtime.variables.keys()].sort()
@@ -432,7 +434,7 @@ export const fakePlatform = async (): Promise<FakePlatform> => {
     data: { files: {}, version: 'd0' },
     assets: {},
     tried: [],
-    runtime: { pushed: [], variables: new Map() },
+    runtime: { pushed: [], variables: new Map(), tooSmall: null },
     activity: { pages: [], asked: [] },
     shop: {
       pages: { 'index.ts': 'export const shop = {};\n' },

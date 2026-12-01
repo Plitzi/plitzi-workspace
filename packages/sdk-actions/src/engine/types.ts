@@ -1,3 +1,4 @@
+import type { RouteRunRecord } from '../functions/routes';
 import type { ActionEmailSender } from './runtime/email';
 import type { SpaceSigning } from './runtime/signing';
 import type { FunctionsConfig } from '../functions/config';
@@ -527,6 +528,8 @@ export type ActionsConfig = {
    * action down, which is the same rule metering follows.
    */
   onRun?: (record: ActionRunRecord) => void | Promise<void>;
+  /** Called once per request a space's route (`/fn/…`) answered or failed: what the process's stats count it by. */
+  onRoute?: (record: RouteRunRecord) => void;
   /**
    * Called once per request that was REFUSED before it became a run.
    *

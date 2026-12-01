@@ -20,6 +20,7 @@ import type { ConnectedSpace, Connection } from '../../account/connection';
 import type { AccountOptions } from '../account/account';
 import type { DryRunOptions } from '../shared/dryRun';
 import type { PushOutcome } from '../space/pushOutcome';
+import type { SpaceRuntimeTooSmall } from '@plitzi/sdk-shared';
 
 /**
  * `plitzi space push runtime`, `plitzi runtime status | vars`: a space's runtime — its own server code, run as a process of its own beside
@@ -46,6 +47,8 @@ type Environment = {
   size: string;
   stoppedReason?: 'idle' | 'manual';
   idleStopsAt?: number;
+  /** Its functions it can never run at its size, when it found some as it started. */
+  tooSmall?: SpaceRuntimeTooSmall | null;
 };
 
 /** A size a runtime may run at, and whether the space's plan includes it. */
@@ -231,6 +234,17 @@ export const runtimeStatus = async (options: RuntimeStatusOptions): Promise<void
 
     if (error) {
       console.log(`  ${chalk.red(error)}`);
+    }
+
+    // Every invocation of these fails, however long it waits: said here as plainly as the builder says it.
+    if (rest.tooSmall) {
+      const { functions, roomMb, size: fits } = rest.tooSmall;
+      const which = functions.map(({ name, needsMb }) => `${name} (${String(needsMb)} MB)`).join(', ');
+      const flag = environment === 'main' ? '' : ` --environment ${environment}`;
+      console.log(
+        `  ${chalk.red(`${which} can never run at this size: it leaves ${String(roomMb)} MB for functions.`)} ` +
+          (fits ? `Run it larger: plitzi runtime size ${fits}${flag}` : 'No size runs them all: make them smaller.')
+      );
     }
 
     if (status === 'ready') {

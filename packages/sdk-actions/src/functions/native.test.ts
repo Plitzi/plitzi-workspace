@@ -1,11 +1,12 @@
 import { describe, expect, it, vi } from 'vitest';
 
 import { serverLog } from '@plitzi/sdk-kernel/log';
-import { defineFunctions } from '@plitzi/sdk-runtime';
+import { ActionRefusal, defineFunctions } from '@plitzi/sdk-runtime';
 
 import { actionLookupsOf } from '../engine/configSeam';
 import { createActionsModule } from '../engine/module';
 
+import type { RouteRunRecord } from './routes';
 import type { ActionLookups, ActionRealtime } from '../engine/types';
 import type { ActionLookupsConfig } from '../types';
 import type { ActionEntry, ElementInteraction, SSRUser } from '@plitzi/sdk-shared';
@@ -376,5 +377,53 @@ describe('a route of a space that serves many tenants', () => {
     // The space's own address: no tenant, and its own kv, where the tenant's note never was.
     expect(await (await ask('GET'))?.json()).toEqual({ tenant: null, note: null });
     expect(await module.kv(3, 'main').get('note')).toBeUndefined();
+  });
+});
+
+// A route that failed every time was counted nowhere — no error rate, no alert, a 500 in a log alone: each request to
+// one is now a run of kind `route`, ending as its answer says.
+describe('the runs a route is counted by', () => {
+  const said = vi.spyOn(serverLog, 'error').mockImplementation(() => undefined);
+  const onRoute = vi.fn<(record: RouteRunRecord) => void>();
+  const module = createActionsModule({
+    lookups: { getAction: () => Promise.resolve(undefined) },
+    onRoute,
+    functions: {
+      native: [
+        defineFunctions({
+          routes: {
+            'GET /ok': () => new Response('ok'),
+            'GET /broken': () => {
+              throw new Error('the code broke');
+            },
+            'GET /refused': () => {
+              throw new ActionRefusal('not for you');
+            }
+          }
+        })
+      ]
+    }
+  });
+  const ask = async (path: string) => {
+    const route = await module.routeFor(
+      { spaceId: 3, environment: 'main', callerId: 'ip:1', signal: new AbortController().signal },
+      'GET',
+      path
+    );
+
+    return (await route?.handle(new Request(`https://space.example/fn${path}`)))?.response.status;
+  };
+
+  it('counts an answer as a run, a fault as a failed one, and a refusal as the code’s own', async () => {
+    expect(await ask('/ok')).toBe(200);
+    expect(await ask('/broken')).toBe(500);
+    expect(await ask('/refused')).toBe(400);
+
+    expect(onRoute.mock.calls.map(([record]) => [record.name, record.end, record.spaceId])).toEqual([
+      ['GET /ok', undefined, 3],
+      ['GET /broken', { failed: 'error' }, 3],
+      ['GET /refused', { refused: true }, 3]
+    ]);
+    expect(said).toHaveBeenCalledOnce();
   });
 });

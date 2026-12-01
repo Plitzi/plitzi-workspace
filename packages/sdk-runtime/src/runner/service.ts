@@ -100,6 +100,12 @@ export type FunctionsRunnerService = {
   /** Where it listens, once it does. */
   address: () => AddressInfo;
   close: () => Promise<void>;
+  /**
+   * What it has for invocations with nothing else running, in MB — its share of its memory past what it holds empty at
+   * its leanest, what an invocation that can never fit is judged by — and the memory it would need, in MB, to hold one
+   * of `footprintMb` (`invocationFootprintMb`) beside what it holds empty.
+   */
+  invocationRoom: () => { roomMb: number; memoryForMb: (footprintMb: number) => number };
 };
 
 /** A bundle is at most 1 MB and an answer a few; anything past this on one frame is not the platform talking. */
@@ -501,8 +507,9 @@ export const startFunctionsRunnerService = async ({
   };
   // Against its share past what it held empty at its leanest — what admission (`busy`) counts an empty runner by, so
   // nothing it says fits is then kept for ever; the last reading alone would turn away for good what a moment frees.
+  const roomBytes = (): number => readMemory().limitBytes * memoryShare - leanestIdleBytes;
   const tooLarge = (limits: FunctionLimits): string | undefined => {
-    const room = readMemory().limitBytes * memoryShare - leanestIdleBytes;
+    const room = roomBytes();
     const need = footprintOf(limits);
     if (need <= room) {
       return undefined;
@@ -512,7 +519,11 @@ export const startFunctionsRunnerService = async ({
 
     return (
       `This functions runner could never hold it: it may hold ${mb(need)} MB (${String(limits.memoryMb)} MB of memory), ` +
-      `past the ${mb(room)} MB this runner has for invocations with nothing else running — a larger runner takes it`
+      `past the ${mb(room)} MB this runner has for invocations with nothing else running — ` +
+      // The fix is the one who refuses' to say: a space's runtime is sized by its space, a pool's runners by their class.
+      (naming?.pool === 'runtime'
+        ? "this space's runtime is too small for it: run it at a larger size (the builder's Runtime tab, plitzi runtime size)"
+        : 'a larger runner takes it: a deployment that runs functions of this size gives its runners more memory (a larger class)')
     );
   };
   const busy = (limits: FunctionLimits, urgency: FunctionUrgency): string | undefined => {
@@ -727,6 +738,10 @@ export const startFunctionsRunnerService = async ({
   }
 
   return {
+    invocationRoom: () => ({
+      roomMb: Math.floor(roomBytes() / MB),
+      memoryForMb: footprintMb => Math.ceil((leanestIdleBytes / MB + footprintMb) / memoryShare)
+    }),
     address: () => {
       const address = server.address();
       if (!address || typeof address === 'string') {

@@ -1,16 +1,22 @@
 import { webRequestOf, writeWebResponse } from '@plitzi/sdk-kernel/http';
+import { serverLog } from '@plitzi/sdk-kernel/log';
 import { reachSpaceInside } from '@plitzi/sdk-kernel/outbound';
 import { endpointFor, endpointProblem, PLATFORM_HEADERS, RUNTIME_DESCRIBE_PATH } from '@plitzi/sdk-shared/functions';
 
+import { fitOf } from './fit';
 import { createRuntimeRunner } from './runner';
 import { describeFunctions } from '../runner/driver';
 import { startFunctionsRunnerService } from '../runner/service';
 
+import type { SpaceRuntimeFit } from './fit';
 import type { SpaceRuntime } from '@plitzi/sdk-shared/functions';
 import type { AddressInfo } from 'node:net';
 
-/** What the platform reads of a started runtime: its functions' manifest, and the paths it answers itself. */
-export type SpaceRuntimeDescription = { functions: Record<string, unknown>; endpoints: string[] };
+/**
+ * What the platform reads of a started runtime: its functions' manifest, the paths it answers itself, and whether it
+ * can run its functions at the memory it was given (`fitOf`).
+ */
+export type SpaceRuntimeDescription = { functions: Record<string, unknown>; endpoints: string[]; fit: SpaceRuntimeFit };
 
 export type SpaceRuntimeHostOptions = {
   runtime: SpaceRuntime;
@@ -71,10 +77,7 @@ export const startSpaceRuntime = async ({
     throw new Error(problems.join('; '));
   }
 
-  const description: SpaceRuntimeDescription = {
-    functions: describeFunctions(parts.functions ?? {}),
-    endpoints: paths
-  };
+  const functions = describeFunctions(parts.functions ?? {});
   // The runner's own line would read as a runner's: whoever started this names the space it serves, once.
   const service = await startFunctionsRunnerService({
     secret,
@@ -89,6 +92,12 @@ export const startSpaceRuntime = async ({
     http: async (req, res) => {
       const url = new URL(req.url ?? '/', publicUrl);
       if (req.method === 'GET' && url.pathname === RUNTIME_DESCRIBE_PATH) {
+        // Read when asked: what it holds empty is known better the longer it has run.
+        const description: SpaceRuntimeDescription = {
+          functions,
+          endpoints: paths,
+          fit: fitOf(functions, service.invocationRoom())
+        };
         res.writeHead(200, { 'content-type': 'application/json' });
         res.end(JSON.stringify(description));
 
@@ -108,6 +117,18 @@ export const startSpaceRuntime = async ({
       return true;
     }
   });
+
+  // Said where its logs are read, not only to whoever opens the builder: a function it can never run fails every time,
+  // and nothing else says so until a visitor finds it (Pizarra's answered 500 for days, its edge cache hiding it).
+  const { unfit, roomMb, needsMemoryMb } = fitOf(functions, service.invocationRoom());
+  if (unfit.length > 0) {
+    serverLog.error(
+      'Runtime',
+      `${unfit.map(({ name, needsMb }) => `${name} (${String(needsMb)} MB)`).join(', ')} can never run here: ` +
+        `${String(roomMb)} MB is left for functions beside what the runtime holds. Run it at a size of ` +
+        `${String(needsMemoryMb)} MB or more`
+    );
+  }
 
   return {
     address: service.address,
