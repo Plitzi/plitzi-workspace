@@ -2,6 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { createSealingKey, personalSealing } from '../sealing';
 import { resolveTables, tableNames } from './config';
+import { createPool } from './pool';
 import { execute, selectRows } from './query';
 import { dropSchema, migrate } from './schema';
 import { createMysqlStore } from './store';
@@ -115,6 +116,23 @@ describe.skipIf(!available)('the MySQL store, against a real database', { timeou
     it('runs twice with nothing to do the second time', async () => {
       expect(await migrate(store.pool, resolveTables(PREFIX), { prefix: PREFIX })).toBe(store.schemaVersion);
       expect(await migrate(store.pool, resolveTables(PREFIX), { prefix: PREFIX })).toBe(store.schemaVersion);
+    });
+
+    /**
+     * A migration holds one connection for its lock, and asked the pool for another while it held it: a pool of one
+     * hung on the first store, and as many stores opening at once as the pool had connections (a space's environments)
+     * hung all of them.
+     */
+    it('opens on a pool of one connection, four stores at once', async () => {
+      const lone = await createPool({ ...CONFIG, database: DATABASE, tablePrefix: '', connectionLimit: 1 });
+      try {
+        const prefixes = ['a', 'b', 'c', 'd'].map(name => `${BARE}lone_${name}_`);
+        const stores = await Promise.all(prefixes.map(prefix => createMysqlStore({ pool: lone, tablePrefix: prefix })));
+
+        expect(stores.map(opened => opened.schemaVersion)).toEqual(prefixes.map(() => store.schemaVersion));
+      } finally {
+        await lone.end();
+      }
     });
 
     /**

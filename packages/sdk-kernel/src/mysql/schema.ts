@@ -2,6 +2,7 @@ import { tableNames } from './config';
 import { execute, selectOne, selectRows } from './query';
 
 import type { TableKey, Tables } from './config';
+import type { Queryable } from './query';
 import type { Pool } from 'mysql2/promise';
 
 /**
@@ -388,9 +389,9 @@ const existingTables = async (pool: Pool, prefix: string): Promise<string[]> => 
   return rows.map(row => row.name);
 };
 
-const readVersion = async (pool: Pool, tables: Tables): Promise<number> => {
+const readVersion = async (db: Queryable, tables: Tables): Promise<number> => {
   const row = await selectOne<{ version: number }>(
-    pool,
+    db,
     `SELECT version FROM ${tables.schemaVersion} WHERE component = 'sdk-server-auth'`
   );
 
@@ -458,7 +459,9 @@ export const migrate = async (
     }
 
     try {
-      const current = await readVersion(pool, tables);
+      // Through the connection that holds the lock, never the pool: asked of the pool while this one is held, it waited
+      // for a free connection that every store opening at once held too — as many stores as the pool's size hung.
+      const current = await readVersion(connection, tables);
 
       /**
        * The database is ahead of the code. That means an older process has been started against a schema a newer
