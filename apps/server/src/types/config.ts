@@ -238,7 +238,8 @@ export type SSRServerConfig = ServerBaseConfig & {
    *  handing them over is the decision. Only createServer reads these as written; the surface factories pin what
    *  their name promises (a page server serves pages; a dedicated MCP server serves MCP alone). */
   services?: ServerServices;
-  /** Cache-buster appended as ?v=<assetVersion> to all default SDK asset URLs (jsPath, cssPath, react vendor). Compute from file mtime or package version at startup. */
+  /** Cache-buster appended as ?v=<assetVersion> to all default SDK asset URLs (jsPath, cssPath, react vendor). Unset, the
+   *  server names it from the content of the SDK's files. */
   assetVersion?: string;
 
   /** The draft-preview endpoint, and the store behind it. The draft is WRITTEN by an MCP tool and RENDERED here,

@@ -283,7 +283,7 @@ what `serveProject` wires itself (see [Projects](#projects)).
 | `tls` | `{ key, cert, minVersion? }` | — | TLS key and certificate. Required for versions 2 and 3; optional for version 1. |
 | `devMode` | `boolean` | `false` | Enables development mode: appends `?dev` to esm.sh CDN URLs for React, and activates per-request timing metrics (see [Dev metrics](#dev-metrics)). Off, the process must run with `NODE_ENV=production` or React renders with its development build; the server says so once, at `error`. |
 | `livePages` | `boolean` | `false` | Every page this server renders listens for what changes under it: new documents for the space it shows, swapped where it stands with its state, scroll and focus kept (`server.updatePages(documents, { draft? })` — a draft's pages hear their own alone), or everything loaded again (`server.reloadPages()`); and it loads again when it reconnects to a server that restarted (a new process), so a change to the server's code reaches the open page. What `serveProject` uses while developing, and `createAuthoringHost` always. With `devMode` too, a plugin whose source changes is built again and swapped where it is drawn on every open page; a plugin whose declaration changed loads the page again. Not turned on by `devMode`: each open page holds a connection for it. |
-| `assetVersion` | `string` | — | Cache-buster appended as `?v=<assetVersion>` to all default SDK asset URLs. Compute from file mtime or package version at startup. |
+| `assetVersion` | `string` | the SDK files' content hash | Cache-buster appended as `?v=<assetVersion>` to all default SDK asset URLs. See [Asset versioning](#asset-versioning). |
 | `cacheTtlMs` | `number` | `300000` | TTL in milliseconds for the SSR render cache. Set to `0` to disable. |
 | `renderLimit` | `{ perSpace?: number; waitMs?: number }` | — | How many pages of ONE space this process renders at once, so one space's burst waits behind its own renders instead of taking every render from the others. A kept page takes no turn: what is held back is what costs — a visitor's own page, a draft drawn with its providers' answers, an address no kept page answers (a `?x=<random>` per request). `perSpace` is every space's unless its deployment says its own (`SSRSpaceDeployment.renderLimit`, its plan's); without either a space has no limit. A page past it waits `waitMs` (2000) for a turn, then is answered 503 with `Retry-After: 2` and "This site is busy right now"; the refusals are said once a minute per space, with how many. Per process: four workers render up to four times as many. |
 | `cache` | `SSRCacheConfig` | — | What is kept of rendered pages (`maxBytes`, `staleMs`, `ignoredQueryParams`) and how several replicas keep them in step (`bus`, `store`). See [Render cache](#render-cache). |
@@ -1924,20 +1924,25 @@ The `<script>` block that bootstraps the SDK client is omitted from the response
 
 ## Asset versioning
 
-Append a cache-buster to all default SDK asset URLs (JS, CSS, React CDN imports) to force browsers to re-fetch after a deployment:
+Every default SDK asset URL (JS, CSS, the React vendor) carries a cache-buster, `/sdk-assets/plitzi-sdk.js?v=<version>`:
+the files are served `immutable` for a year, so a new SDK has to come with a new URL. Unset, the server names it from
+the content of the SDK's files, read once a process — nothing to compute or pass in.
+
+Not from their modification time: an image built reproducibly (`SOURCE_DATE_EPOCH`, BuildKit's `rewrite-timestamp`)
+gives every file the same one, the URL stayed the same from release to release, and browsers kept the SDK they had and
+failed to hydrate the new server's pages with it. Static files' ETags are content hashes for the same reason
+(`fileVersion`, `@plitzi/sdk-kernel/http`).
+
+Set `assetVersion` only to name it yourself — say, the SDK is uploaded to a CDN under a version of your own:
 
 ```ts
-import { statSync } from 'node:fs';
-
-const assetVersion = String(statSync('./node_modules/@plitzi/plitzi-sdk/dist/plitzi-sdk.js').mtimeMs | 0);
-
 createServer({
-  assetVersion,
+  assetVersion: process.env.SDK_RELEASE,
   adapters: { ... }
 });
 ```
 
-URLs become `/sdk-assets/plitzi-sdk.js?v=<assetVersion>`. This is separate from plugin versioning — it only affects the built-in SDK asset paths, not plugin URLs.
+This is separate from plugin versioning — it only affects the built-in SDK asset paths, not plugin URLs.
 
 ## Custom template
 

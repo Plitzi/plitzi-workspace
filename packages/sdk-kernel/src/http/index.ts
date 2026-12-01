@@ -15,6 +15,7 @@ export {
 export { startHub, fleetStore, channelName, broadcast, onBroadcast } from './fleet/link';
 export { resolveWorkers, fleetWorkerEnv, isFleetWorker, fleetRole, runsFleetJobs } from './fleet/role';
 export { portAnswers, portBindable, freePort, reservePort } from './freePort';
+export { fileVersion } from './fileVersion';
 export { buildHealthPayload, registerHealthCheck } from './health';
 export { authMiddleware } from './middlewares/auth';
 export { basicAuthMiddleware } from './middlewares/basicAuth';

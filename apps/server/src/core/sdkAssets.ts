@@ -1,6 +1,9 @@
-import { statSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { existsSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
+
+import { fileVersion } from '@plitzi/sdk-kernel/http';
 
 /** Where the rendered page is told to fetch the SDK bundle from. Emitted by the render, so it is also served. */
 export const SDK_ASSETS_PREFIX = '/sdk-assets';
@@ -36,28 +39,46 @@ export const resolveSdkAssetsDir = (): string | undefined => {
   return resolvedSdkDir.dir;
 };
 
+/** The SDK's files a rendered page may load, each named with the one `?v=` below. */
+const SDK_FILES = [
+  'plitzi-sdk.js',
+  'plitzi-sdk.css',
+  'plitzi-sdk-icons.css',
+  'plitzi-sdk-devtools.css',
+  'plitzi-sdk-vendor.js',
+  'plitzi-sdk-dev-vendor.js'
+];
+
 /**
- * A cache-buster for the SDK URLs, taken from the bundle's own mtime.
+ * A cache-buster for the SDK URLs, read off the content of the files they name.
  *
- * The assets are served with a long `Cache-Control`, so something has to change in the URL when the bundle does or
- * browsers keep the old one. Since the version a deployment runs IS the version of this package, the server can work
- * it out — nobody should have to compute it and pass it in, and forgetting to is a stale bundle nobody can explain.
+ * The assets are served `immutable` for a year, so the URL has to change whenever a file does or browsers keep the old
+ * one. The server works it out, so nobody has to compute it and pass it in. Not from the bundle's mtime: a reproducible
+ * image gives every file the same one (`fileVersion`), and the `?v=0` that made stayed the same from release to release —
+ * browsers kept the SDK they had and failed to hydrate the new server's pages with it.
  */
 let cachedVersion: string | undefined;
 
 const sdkAssetVersion = (): string => {
-  // Read once: it cannot change while this process runs, and the alternative is a `statSync` on every page render.
+  // Read once: it cannot change while this process runs, and the alternative is reading the files on every render.
   if (cachedVersion !== undefined) {
     return cachedVersion;
   }
 
   const dir = resolveSdkAssetsDir();
-
-  try {
-    cachedVersion = dir ? Math.floor(statSync(path.join(dir, 'plitzi-sdk.js')).mtimeMs).toString(36) : '';
-  } catch {
+  if (!dir) {
     cachedVersion = '';
+
+    return cachedVersion;
   }
+
+  const versions = SDK_FILES.flatMap(file => {
+    const filePath = path.join(dir, file);
+
+    return existsSync(filePath) ? [`${file}:${fileVersion(filePath)}`] : [];
+  });
+  cachedVersion =
+    versions.length > 0 ? createHash('sha256').update(versions.join('\n')).digest('base64url').slice(0, 12) : '';
 
   return cachedVersion;
 };
@@ -74,7 +95,7 @@ export type PageAssets = {
 };
 
 export const pageAssets = (assetVersion: string | undefined): PageAssets => {
-  // Falls back to the bundle's own mtime, so the cache-buster is right without anybody supplying one.
+  // Falls back to the SDK files' own content, so the cache-buster is right without anybody supplying one.
   const version = assetVersion ?? sdkAssetVersion();
   const v = version ? `?v=${version}` : '';
 

@@ -81,4 +81,36 @@ describe('serveStatic', () => {
     expect(headers['cache-control']).toBe('no-cache');
     expect(headers.etag).toBeDefined();
   });
+
+  it('names a file by its content: a reproducible image gives the next release the same mtime and length', () => {
+    const epoch = new Date(0);
+    utimesSync(path.join(dir, 'app.js'), epoch, epoch);
+    const before = serve('app.js', 'br, gzip', 'revalidate').headers.etag;
+
+    const sameLength = script.replace('x', 'y');
+    writeFileSync(path.join(dir, 'app.js'), sameLength);
+    utimesSync(path.join(dir, 'app.js'), epoch, epoch);
+    // Another process — the next release's — knows nothing of this one's files.
+    vi.resetModules();
+
+    return import('./staticFiles').then(fresh => {
+      const headers: Record<string, string | number | readonly string[]> = {};
+      const sent: { body?: string | Buffer } = {};
+      const raw: RawResponse = {
+        headersSent: false,
+        statusCode: 200,
+        setHeader: (name, value) => (headers[name.toLowerCase()] = value),
+        getHeaders: () => headers,
+        writeHead: () => undefined,
+        write: () => undefined,
+        end: chunk => (sent.body = chunk)
+      };
+      const req = { path: '/app.js', headers: { 'if-none-match': before } } as unknown as SSRRequest;
+      fresh.serveStatic(req, buildResponseHelpers(raw, ''), dir, 'revalidate');
+
+      // Not a 304: the browser's copy is the last release's.
+      expect(headers.etag).not.toBe(before);
+      expect(String(sent.body)).toBe(sameLength);
+    });
+  });
 });

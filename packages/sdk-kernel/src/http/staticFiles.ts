@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
+import { fileVersion } from './fileVersion';
 import { getMimeType, getCacheControl } from './mimeTypes';
 import { CompressedFileCache } from '../cache/CompressedFileCache';
 
@@ -16,8 +17,6 @@ const compressedFiles = new CompressedFileCache(COMPRESSED_FILES_BUDGET_BYTES);
 // Text is what compresses; an image or a font is compressed already and goes out as the bytes on disk.
 const isText = (mimeType: string): boolean => /^text\/|javascript|json|xml|svg/.test(mimeType);
 
-const buildEtag = (stat: fs.Stats): string => `"${stat.mtimeMs.toString(36)}-${stat.size.toString(36)}"`;
-
 const serveFile = (
   req: SSRRequest,
   res: SSRResponseHelpers,
@@ -25,7 +24,8 @@ const serveFile = (
   stat: fs.Stats,
   cache: StaticCachePolicy
 ): true => {
-  const etag = buildEtag(stat);
+  // From the content: a reproducible image gives every file the same mtime (`fileVersion`).
+  const etag = `"${fileVersion(filePath, stat)}"`;
   const ifNoneMatch = req.headers['if-none-match'];
 
   res.setHeader('ETag', etag);
