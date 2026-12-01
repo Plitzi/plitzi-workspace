@@ -29,6 +29,9 @@ describeTarget('builder', subject => {
 
   test('lays a page’s settings out in sections that say what they hold', async ({ page, capture }) => {
     test.skip(!isMockBackend(), 'the live backend serves a space this spec knows nothing about');
+    // Two loads of the builder, one per theme, each with a whole-page capture: past the default 30 s while the whole
+    // suite runs beside it — CI cut it at the second capture, three times running (as `protectedPages.spec.ts`).
+    test.slow();
 
     for (const theme of ['dark', 'light']) {
       await page.context().addCookies([{ name: 'builder-theme', value: theme, url: subject.origin }]);
