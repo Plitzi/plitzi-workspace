@@ -32,7 +32,7 @@
     "build:prod": "vite build"
   },
   "dependencies": {
-    "@plitzi/plitzi-ui": "^1.6.44",
+    "@plitzi/plitzi-ui": "^1.6.45",
     "@plitzi/sdk-shared": "workspace:*",
     "@plitzi/sdk-style": "workspace:*",
     "immer": "^11.2.10"

@@ -33,7 +33,7 @@
   },
   "dependencies": {
     "@plitzi/nexus": "^1.5.1",
-    "@plitzi/plitzi-ui": "^1.6.44",
+    "@plitzi/plitzi-ui": "^1.6.45",
     "@plitzi/sdk-navigation": "workspace:*",
     "@plitzi/sdk-shared": "workspace:*"
   },
