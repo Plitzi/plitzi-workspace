@@ -1,5 +1,23 @@
 # @plitzi/plitzi-builder
 
+## 0.39.22
+
+### Patch Changes
+
+- @plitzi/plitzi-sdk@0.39.22
+  - @plitzi/sdk-auth@0.39.22
+  - @plitzi/sdk-authoring@0.39.22
+  - @plitzi/sdk-dev-tools@0.39.22
+  - @plitzi/sdk-elements@0.39.22
+  - @plitzi/sdk-event-bridge@0.39.22
+  - @plitzi/sdk-interactions@0.39.22
+  - @plitzi/sdk-navigation@0.39.22
+  - @plitzi/sdk-plugins@0.39.22
+  - @plitzi/sdk-schema@0.39.22
+  - @plitzi/sdk-shared@0.39.22
+  - @plitzi/sdk-style@0.39.22
+  - @plitzi/sdk-variables@0.39.22
+
 ## 0.39.21
 
 ### Patch Changes
