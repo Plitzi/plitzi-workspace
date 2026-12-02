@@ -79,3 +79,26 @@ What a function cannot be — Node packages, a connection held open, state acros
   line; `vars unset NAME` removes one.
 - `runtime size small|medium|large`, `stop`, `start` — the draft's unless `--environment` names a published one.
 - It needs a plan that includes runtimes and a private bucket on the space's CDN; a refusal says which is missing.
+
+## The person's backend: a CMS, their SSO, their API or database
+
+The server opens no store of its own: what already lives elsewhere is reached through **adapters** — the server's code,
+not the space's — never written into the space's documents. The space names a task or a connector; what is behind it is
+the server's.
+
+- **A headless CMS** (Strapi, WordPress, Directus, Contentful) that hands the pages their content: a connector,
+  resolved on the server with its credential. A read a manifest cannot express is a task.
+- **Their API or their database** for what pages show and flows change: a `defineFunctions` in **`src/adapters/`**,
+  handed over as `functions: { native: [...] }` in `src/config/serverOptions.ts` — trusted code of the server's, with
+  any package (their HTTP client, their driver) and `process.env`. Never `src/functions/` (built as the sandbox is) nor
+  `src/runtime/`: both are the space's.
+- **Who signs in and what they may do** — a customer's SSO (`createOidcProvider`, any OpenID Connect issuer), their
+  users table (`createAuth` over it) — **roles kept by their backend** (`access`) and **tenants kept there**
+  (`tenants`, in place of `state/tenants.json`): `src/config/serverOptions.ts`.
+- **Who is asking**: a task reads `ctx.user` and `ctx.tenant`, never the visitor's cookie or token; it tells the backend
+  with a token only the server holds and the acting user, or an assertion it signs. Both sides authorize.
+- A read the same for everyone runs while the page renders; one per visitor, and every write, is a `call`.
+- **Self-hosted only.** `space push` takes none of it: adapters stay on the server that has them. Taking the space to
+  Plitzi's cloud means writing what they did again as the space's runtime or connectors, under the cloud's rules (the
+  backend reached from Plitzi's network, secrets as runtime variables, the platform's sign-in and tenants). Every case:
+  the self-hosting reference, docs.plitzi.com/reference/self-hosting.

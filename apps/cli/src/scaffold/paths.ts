@@ -20,6 +20,13 @@ export const CLI_DIR_INCLUDE = `${CLI_DIR}/**/*`;
  */
 export const BUILD_FILE = `${CLI_DIR}/build.ts`;
 
+/**
+ * The server's adapters to the backend a project's data lives in: code \`src/config/serverOptions.ts\` imports and hands
+ * over (\`functions.native\`, \`tenants\`). Nothing reads the folder by itself — it is the convention the CLI keeps: made
+ * by \`create\`, watched by \`start:dev\`. The server's, never the space's: \`space push\` takes none of it.
+ */
+export const ADAPTERS_DIR = 'src/adapters';
+
 export {
   ACTIVE_RUN_FILE,
   AUTHOR_FILE,

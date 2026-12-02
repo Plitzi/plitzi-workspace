@@ -4,6 +4,7 @@ import { formattedJson } from './formattedJson';
 import { installCommand, managerFiles, managerPackageFields, runCommand } from './packageManager';
 import {
   ACTIONS_DIR,
+  ADAPTERS_DIR,
   RUNTIME_DIR,
   AUTHOR_FILE,
   BUILD_DIR,
@@ -143,7 +144,9 @@ const watchPaths = ({ source, fromSpace, runtime }: CreateAnswers): string =>
     ...(source === 'local' || fromSpace ? [`./${ACTIONS_DIR}`] : []),
     ...(fromSpace ? ['./src/connectors'] : []),
     ...(runtime ? [`./${RUNTIME_DIR}`] : []),
-    `./${FUNCTIONS_DIR}`
+    `./${FUNCTIONS_DIR}`,
+    // What serverOptions imports from there is the server's own code: a change to an adapter restarts it.
+    `./${ADAPTERS_DIR}`
   ]
     .map(watched => `--watch-path=${watched}`)
     .join(' ');
@@ -488,6 +491,11 @@ export const agentsFile = (answers: CreateAnswers): string => {
     answers.mode === 'server'
       ? `- **Data with no backend** goes in ${code(`${DATA_DIR}/*.json`)}: the server reads it and never serves it. An ${code('apiContainer')} whose ${code('runtime')} is ${code('server')} and ${code('query')} ${code('/data/products.json')} reads it, and the page arrives with it — bound as ${code('products.data.items')}, on a page or a layout, never inside a component. ${local ? `A browser provider asking for ${code('/data/…')} is refused by ${run('author')}. ` : ''}What a provider reads is in the page it renders: data a page must not carry is read in a server action, which answers only what is shown — a task of ${code('src/functions/')} reads the file with ${code('ctx.data("products.json")')}, never an import.`
       : `- **Data with no backend** goes in ${code('public/data/*.json')}, fetched by the browser — public like everything in ${code('public/')} — and read by an ${code('apiContainer')} whose ${code('query')} is ${code('/data/products.json')}.`;
+  // What already lives elsewhere is the server's to reach, through adapters — never the space's documents.
+  const backendNote =
+    answers.mode === 'server'
+      ? `\n- **Data that has a backend** — a headless CMS, a customer's SSO, the person's API or database — is reached by this server's adapters, never written into the space, which names a connector or a task: a CMS is a connector; what pages show and flows change is a ${code('defineFunctions')} in ${code('src/adapters/')} (any package: their HTTP client, their driver), handed over as ${code('functions.native')} in ${code('src/config/serverOptions.ts')} — never ${code('src/functions/')} nor ${code('src/runtime/')}, which are the space's; who signs in, their roles and the tenants are ${code('auth')}, ${code('access')} and ${code('tenants')} there. Adapters are self-hosted only: ${code('space push')} takes none of them. Each case: the plitzi-cli skill's functions reference.`
+      : '';
   const settingsNote =
     answers.mode === 'server'
       ? `Node reads ${code('.env')} as a script starts, before any module loads: read ${code('process.env')}, never load the file yourself.`
@@ -520,7 +528,7 @@ ${commands.join('\n')}
 - **This project's own notes are ${code(PROJECT_NOTES)}** — read them before you start, and write there what the next session has to know: how something here is built, what must not be undone, how a task here is done. This file and ${code('CLAUDE.md')} are the CLI's and replaced by ${code('plitzi upgrade')}; ${code(PROJECT_NOTES)} never is.
 - **Port.** ${port}
 - **Settings are ${code('.env')}**, never committed; ${code('.env.example')} names them, committed — a new one goes in both. ${settingsNote}
-${dataNote}
+${dataNote}${backendNote}
 - **${code('public/')} is on the internet.** Every file in it is served to anyone who asks for it, as it is, the moment the project is deployed — no sign-in, no check. Never put in it a secret, a key, a ${code('.env')}, a private document, a database dump, or data only some visitors may read: that goes through a server action or a provider that checks who is asking.
 ${serverNotes}- **Check a page in text first:** ${code(`${runCommand(answers.packageManager, 'check')} -- / --width 1440,390`)} says whether every element is on screen, nothing overflows and the console is clean — and with ${code('--click <id>')}, what clicking one element changed, or that nothing did (${code('--fill <id>=<value>')} first, for a form) — a picture only when it says something is wrong: ${code(`${runCommand(answers.packageManager, 'shot')} -- / --width 390`)} (add ${code('--scheme dark')}; ${code('--frames 4')} to see what moves, ${code('--click <id|selector> --sheet')} for an interaction; ${code('--compare <url>')} against another site: by section, and each text measured). ${run('visual')} runs the checks as tests.
 - **What the page holds, in text:** ${code(`${runCommand(answers.packageManager, 'check')} -- /products --state --element <id>`)} adds its state, every source by name and one element (what it reads, its own state, whether it is on screen); every check already lists the flows that failed. Read it instead of guessing from classes in the DOM.

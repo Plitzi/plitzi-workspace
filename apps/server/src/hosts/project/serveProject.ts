@@ -56,7 +56,7 @@ import { createFileTenants, createSpaceAdapters } from '../../adapters/space';
 import { createPlatform } from '../../core/platform';
 
 import type { AuthoredDocuments } from './watchSpace';
-import type { SpaceResolution } from '../../adapters/space';
+import type { FileTenants, SpaceResolution } from '../../adapters/space';
 import type { UserAccess } from '../../core/auth/access';
 import type { PlatformConfig } from '../../core/platform';
 import type { SSRServer } from '../../types';
@@ -87,8 +87,18 @@ export type ProjectServerOptions = Partial<Omit<PlatformConfig, SetByProject>> &
    * visitor back to — `PUBLIC_URL` when it is HTTPS; else, while developing, this machine's loopback, and in production
    * the address each visitor's request came on. A name of its own for a sign-in another device starts while developing
    * (`https://aiko.example.com:8080`, `process.env.OAUTH_CALLBACK_ORIGIN`).
+   *
+   * And `native`: the deployment's own tasks and routes — its adapters to the backend the data lives in (`src/adapters/`
+   * by convention), trusted, run in this process with whatever they import (an HTTP client, a database's driver). They
+   * are the server's, not the space's: served beside `src/functions/` and the runtime's, never pushed to Plitzi.
    */
-  functions?: Pick<FunctionsConfig, 'oauth'>;
+  functions?: Pick<FunctionsConfig, 'oauth' | 'native'>;
+  /**
+   * The space's tenants kept by the deployment instead of `state/tenants.json`: its own directory, store and `access`
+   * over the backend they live in — the shape `createFileTenants` answers. For a space held in the project: one read
+   * from Plitzi resolves its tenants there, and this is said once and left unused.
+   */
+  tenants?: FileTenants;
   /**
    * Run once the server answers — `main.ts` is the CLI's, so this is where a project does something then: ask its home
    * once, so the first visitor does not wait for its sources to answer cold. Not awaited: the server is already up, and
@@ -403,7 +413,7 @@ const NOTHING_AUTHORED: AuthoredDocuments = { schema: EMPTY_SCHEMA.schema, style
 
 const startProject = async (options: ServeProjectOptions): Promise<ServedProject> => {
   const { actions, connectors = new Map<string, ConnectorManifest>(), serverOptions: given = {} } = options;
-  const { onListening, ...serverOptions } = given;
+  const { onListening, tenants: ownTenants, ...serverOptions } = given;
   const root = projectRoot();
   const developing = process.env.NODE_ENV !== 'production';
   // Laid out where the server would read nothing — a plugin it cannot build, code in a misnamed folder, `.env` in
@@ -459,7 +469,14 @@ const startProject = async (options: ServeProjectOptions): Promise<ServedProject
   const stateDir = path.resolve(root, process.env[STATE_DIR_ENV] || PROJECT_STATE);
   // The tenants a space held in the project serves, kept beside what its actions keep — reached by path
   // (`/acme`) and by sub-domain on this machine (`acme.localhost`), once the space declares `settings.tenants`.
-  const tenants = held ? projectTenants(path.join(stateDir, TENANTS_FILE), () => held.documents) : undefined;
+  const tenants = held
+    ? (ownTenants ?? projectTenants(path.join(stateDir, TENANTS_FILE), () => held.documents))
+    : undefined;
+  if (!held && ownTenants && speaks) {
+    console.warn(
+      '[tenants] tenants in src/config/serverOptions.ts are not used: this space is read from Plitzi, which resolves its tenants itself.'
+    );
+  }
   const jsonAdapters = held
     ? createJsonAdapters({
         offlineData: () => held.documents ?? NOTHING_AUTHORED,
@@ -549,7 +566,8 @@ const startProject = async (options: ServeProjectOptions): Promise<ServedProject
       publicDir: path.join(root, PUBLIC_DIR),
       dataDir: path.join(root, DATA_DIR),
       functions: {
-        native: [...functions, ...(runtime?.native ?? [])],
+        // The space's code, then the deployment's own adapters (`serverOptions.functions.native`).
+        native: [...functions, ...(runtime?.native ?? []), ...(serverOptions.functions?.native ?? [])],
         // The space's own functions, run here natively: what a sandbox would stop is said as it happens.
         measureNative: true,
         plugins: plugins.functions,

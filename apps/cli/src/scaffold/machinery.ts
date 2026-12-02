@@ -1,4 +1,4 @@
-import { BUILD_FILE, CLI_DIR, FUNCTIONS_DIR, MAIN_FILE, TSCONFIG_BASE } from './paths';
+import { ADAPTERS_DIR, BUILD_FILE, CLI_DIR, FUNCTIONS_DIR, MAIN_FILE, TSCONFIG_BASE } from './paths';
 
 /**
  * The files of a project that are this CLI's machinery rather than the project's own: what `plitzi upgrade` keeps up
@@ -36,6 +36,7 @@ export const MACHINERY: ReadonlySet<string> = new Set([
   // The folders of `src/` a script watches, kept there while they are empty.
   'src/plugins/.gitkeep',
   `${FUNCTIONS_DIR}/.gitkeep`,
+  `${ADAPTERS_DIR}/.gitkeep`,
   'src/connectors/.gitkeep'
 ]);
 

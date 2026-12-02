@@ -238,7 +238,7 @@ describe('the server a project made from a space runs', () => {
     const manifest: unknown = JSON.parse(scaffold({ ...answers(), fromSpace: true })['package.json']);
     expect(manifest).toHaveProperty(
       ['scripts', 'start:dev'],
-      'node --import @plitzi/sdk-server/env --watch-path=./src/main.ts --watch-path=./src/config --watch-path=./src/actions --watch-path=./src/connectors --watch-path=./src/functions src/main.ts'
+      'node --import @plitzi/sdk-server/env --watch-path=./src/main.ts --watch-path=./src/config --watch-path=./src/actions --watch-path=./src/connectors --watch-path=./src/functions --watch-path=./src/adapters src/main.ts'
     );
   });
 });

@@ -83,6 +83,6 @@ MCP meanwhile refuses `space push` until `space pull`.
 | Start a project, its modes, scripts and port                                           | [projects](reference/projects.md)               |
 | An element of your own, a plugin package, packing and uploading one                    | [plugins](reference/plugins.md)                 |
 | A space on Plitzi as a project, and back (`create --from`, `space pull`, `space push`) | [from-space](reference/from-space.md)           |
-| The space's own server code (`functions`, `runtime`)                                   | [functions](reference/functions.md)             |
+| Server code (`functions`, `runtime`); the person's CMS, SSO, API or database           | [functions](reference/functions.md)             |
 | Put a version online: snapshot, publish, roll back, a copy on a provider               | [releases](reference/releases.md)               |
 | Something does not work                                                                | [troubleshooting](reference/troubleshooting.md) |

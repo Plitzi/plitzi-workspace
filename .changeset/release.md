@@ -20,6 +20,24 @@ the space authors to the same documents.
 - **`plitzi plugin add` and the welcome template write comments that say why**, in a line: the declaration is data the
   build reads, the panel only the builder loads, `className` the runtime's — no line restating what the next one does.
   The authoring skill's review checklist asks the same of every comment a space carries.
+- **A backend that already exists is reached through adapters, and a server project says how.** Its `AGENTS.md`,
+  `.plitzi/README.md` and the CLI skill's functions reference name each case — a headless CMS (a connector), a
+  customer's SSO and roles (`auth`, `access`), an API or a database (a `defineFunctions` in `src/adapters/`, handed over
+  as `functions.native` in `src/config/serverOptions.ts`), tenants kept by the backend (`tenants`) — how the backend
+  learns who is asking, and that adapters are the server's: self-hosted only, never pushed, written again as the
+  space's runtime to go to Plitzi's cloud. The authoring skill routes there: a space names a connector or a task, never
+  the backend.
+- **`plitzi create` makes `src/adapters/` in a server project**, and `start:dev` restarts on a change there: the
+  convention for the server's adapters, kept as `plitzi upgrade` keeps `src/functions/`.
+
+## Server
+
+- **A project's `serverOptions` takes the deployment's adapters** (`ProjectServerOptions`): `functions.native`, its
+  own tasks and routes — trusted code of the server's with any package, served beside `src/functions/` and the
+  runtime's — and `tenants`, a directory, store and `access` of its own (`createFileTenants`'s shape) in place of
+  `state/tenants.json`. A space read from Plitzi resolves its tenants there, and says so once if `tenants` is given.
+  `docs/en/backends.md`: the seam for each question the server asks, and decision D16 — the server reaches data only
+  through adapters.
 
 ## Authoring
 

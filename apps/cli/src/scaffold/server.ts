@@ -1,4 +1,13 @@
-import { ACTIONS_ENTRY, DATA_DIR, FUNCTIONS_DIR, JOBS_FILE, KV_FILE, MAIN_FILE, SERVER_OPTIONS_FILE } from './paths';
+import {
+  ACTIONS_ENTRY,
+  ADAPTERS_DIR,
+  DATA_DIR,
+  FUNCTIONS_DIR,
+  JOBS_FILE,
+  KV_FILE,
+  MAIN_FILE,
+  SERVER_OPTIONS_FILE
+} from './paths';
 
 import type { CreateAnswers, ProjectFiles } from './types';
 
@@ -142,6 +151,8 @@ export const serverFiles = (answers: CreateAnswers): ProjectFiles => ({
   }),
   // There from the start, for \`start:dev\` to watch: what it is, \`.plitzi/README.md\` says.
   [`${FUNCTIONS_DIR}/.gitkeep`]: '',
+  // The server's adapters to the backend the data lives in, handed over in serverOptions: self-hosted only.
+  [`${ADAPTERS_DIR}/.gitkeep`]: '',
   // The project's own data: read by its server, never served.
   [`${DATA_DIR}/.gitkeep`]: '',
   // Served to anyone as it is: pictures, a favicon.

@@ -646,6 +646,8 @@ describe('plitzi create', () => {
       expect((await fs.readdir(path.join(target, 'src'))).sort()).toEqual([
         // The space's server actions: one a file, as they grow.
         'actions',
+        // The server's adapters to a backend, handed over in serverOptions: self-hosted only, watched by `start:dev`.
+        'adapters',
         // What the server does besides serving the space.
         'config',
         // The project's own data, read by its server and never served.

@@ -51,7 +51,7 @@ the builder edits it with, and the \`index.ts\` that hands them over.
   invisible in one of the themes.
 `;
 
-const FUNCTIONS = `## \`${FUNCTIONS_DIR}/\` — the project's own server code
+const FUNCTIONS = `## \`${FUNCTIONS_DIR}/\` — the space's server code
 
 The tasks a server action's steps run (\`task: 'namespace.action'\`) and the routes under \`/fn/\`, a domain a file:
 each file at the top (\`rooms.ts\`, \`queue.ts\`) exports \`defineFunctions({ tasks, routes, allow })\` from
@@ -67,6 +67,15 @@ const RUNTIME = `## \`${RUNTIME_DIR}/\` — the space's runtime, when it has one
 Its own server code, run as a process of its own beside the space on Plitzi — Node, its packages, a connection held
 open — and by the server here, in its process: \`npx @plitzi/cli runtime add\` writes \`index.ts\`, and
 \`plitzi space push runtime\` sends the module it is, tried here first.
+`;
+
+const ADAPTERS = `## \`src/adapters/\` — the server's adapters to your backend, when it has one
+
+Made by \`create\` and watched by \`start:dev\`, but not a folder the server reads by itself: code
+\`src/config/serverOptions.ts\` imports and hands over — tasks and routes as
+\`functions: { native: [...] }\`, tenants as \`tenants\` — to reach what already lives elsewhere, an API or a database,
+with any package and \`process.env\`. They are the server's, not the space's: self-hosted only and never pushed to
+Plitzi, where the space's own code would do it as its runtime.
 `;
 
 const DATA = ({ mode }: CreateAnswers): string =>
@@ -117,5 +126,5 @@ whole project to what follows — and to what Node, the server and \`space push\
   them; the rest is the project's own.
 
 ${server ? 'What the server does besides serving the space is yours, in `src/config/serverOptions.ts`.\n\n' : ''}${PLUGINS(answers)}
-${server ? `${FUNCTIONS}\n${RUNTIME}\n` : ''}${DATA(answers)}${answers.fromSpace ? `\n${FROM_SPACE}` : ''}`;
+${server ? `${FUNCTIONS}\n${RUNTIME}\n${ADAPTERS}\n` : ''}${DATA(answers)}${answers.fromSpace ? `\n${FROM_SPACE}` : ''}`;
 };

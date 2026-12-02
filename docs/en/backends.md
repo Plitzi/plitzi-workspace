@@ -1,0 +1,179 @@
+# Your backend, behind adapters
+
+Plitzi's server side does not own your data. Pages, sign-in, actions and functions reach whatever holds it — an API of
+yours, a database, a third party's service — through **adapters**: functions the deployment hands to the server, which
+the server calls and never looks behind. This page is for whoever puts `@plitzi/sdk-server` in front of a backend that
+already exists: which seam answers which question, where your business data is read and written, and how your backend
+learns who is asking.
+
+## The rule
+
+> `@plitzi/sdk-server` never opens a store of its own. Every question it asks of data — which space this host is, who
+> this visitor is, what they may do, which tenant this is, what a booking says — goes through an adapter or a task the
+> deployment supplied.
+
+What sits behind an adapter is the deployment's business, and backends differ as much as their owners do:
+
+- **An API** — the adapter is an HTTP client: `fetch`, a generated SDK, gRPC.
+- **Code** — the adapter is a driver or an ORM over the database itself: `pg`, Prisma, Mongo's driver.
+
+The server cannot tell the two apart and is not written to. A backend that moves from one to the other changes its
+adapter, never the server and never a space.
+
+The stores the packages ship — `createMysqlStore` (`@plitzi/sdk-kernel/mysql`), the `kv` and job queues of
+`@plitzi/sdk-actions/mysql`, `/mongo` and `/sqlite`, `createFileTenants`, the in-memory defaults — implement the same
+seams, for a deployment that has no store yet. They are the only place a database driver is imported, and nothing in the
+server depends on them. Plitzi's own deployment is one more implementation: the chain there is `plitzi-sdk-server`
+(data and APIs) → `@plitzi/sdk-server` → the SDK, and its MySQL, Mongo and Redis — down to the driver the `db.query`
+task runs on (`dbDrivers`) — are handed to the server through these same seams.
+
+## The usual cases
+
+Most integrations are one of these, and each is a seam that already exists — none is a change to the server.
+
+| The case | What answers it |
+| --- | --- |
+| A headless CMS hands the content a page renders — Strapi, WordPress, Directus, Contentful | A **connector**: a manifest (presets for those four) resolved on the server with its credential ([Connectors](./connectors.md)). A read a manifest cannot express — two calls joined, a computed field — is a task |
+| A customer's SSO signs their people in | `createOidcProvider` for any OpenID Connect issuer; one per organization with `resolveProvider` and `providerForEmail`; any other protocol through `getUser` / `authenticate` / `endSession` of your own |
+| Your users table is where accounts live | `createAuth` over an account store you write against that table (`findAccountByToken`, `loadAccess`, …) |
+| Roles and permissions are kept by your backend | `access` |
+| Your API holds the business data | A native task, with your HTTP client |
+| Your database holds it, and you query it directly | A native task, with its driver or ORM |
+| Tenants — the businesses a space serves — live in your backend | `TenantDirectory` and `ActionTenantStore` |
+| You keep the space's documents yourself | `getOfflineData` and `getSpaceDeployment` |
+
+## Which seam answers what
+
+| What the server asks | Seam | Described in |
+| --- | --- | --- |
+| Which space and environment a request is | `adapters.getSpaceDeployment`, or `createSpaceAdapters` with resolvers of your own | `apps/server/README.md` § Adapters, § Space adapters |
+| What the space is — schema, style, plugins | `adapters.getOfflineData` | `apps/server/README.md` § Adapters |
+| Who the visitor is | `auth` (`createAuth` over an account store: `findAccountByToken`, `loadAccess`, …); a provider of yours (`createOidcProvider` + `linkAccount`); or `getUser` / `authenticate` / `endSession` alone | `apps/server/README.md` § User authentication, § Bringing your own identity entirely |
+| What they may do here | `access` — the visitor in, the visitor with the roles and permissions they hold here out (`UserAccess`) | `apps/server/README.md` § Configuration |
+| Which tenant this is, and who holds what in it | `TenantDirectory` (`createSpaceAdapters({ tenants })`) and `ActionTenantStore` (`lookups.tenants`) | [Tenants](./tenants.md) § Where they are kept |
+| A CMS's or an API's records, described as data | `connectors` (`getConnector`, `getCredential`) | [Connectors](./connectors.md) |
+| The business data a page shows and a flow changes | **Native tasks** (`functions.native`), run by actions | below; [Functions](./functions.md) § 9; [Server actions](./server-actions.md) § 7, § 13 |
+| A server provider reading your API as the visitor, with their cookies | `rsc.visitorCredentials` | `apps/server/README.md` § Asked as the visitor |
+| The actions' own state — runs' `kv`, jobs, the documents they read | `action.kv`, `action.jobs`, `action.lookups` | [Server actions](./server-actions.md) § 13 |
+| Messages and kept pages across replicas | `realtime.pubsub`, `cache.bus` / `cache.store` | [Realtime channels](./realtime.md); `apps/server/README.md` § Render cache |
+
+The worker is handed the same identity as the page servers (`createWorker({ identity })`): an identity adapter written
+once answers both.
+
+## Business data: a native task is the intermediary
+
+A space's pages and flows never name your backend. They call tasks — `salon.agenda`, `salon.cancelVisit` — and the
+deployment decides what a task does. A task written in the server's own code is **native**: trusted, run in the server's
+process with a function's `ctx`, free to import whatever the server imports. It is where a space's vocabulary is
+translated into your backend's.
+
+```ts
+import { ActionRefusal, defineFunctions } from '@plitzi/sdk-runtime';
+import { createPlatform } from '@plitzi/sdk-server/platform';
+
+import { agendaOf } from './backend';
+
+const salon = defineFunctions({
+  tasks: [
+    {
+      namespace: 'salon',
+      action: 'agenda',
+      title: 'Agenda',
+      description: 'The visits of one day, for the salon whose page asked.',
+      params: { day: { type: 'text', label: 'Day (YYYY-MM-DD)', canBind: true } },
+      run: async ({ day }: { day: string }, ctx) => {
+        if (!ctx.tenant || !ctx.user) {
+          throw new ActionRefusal('Sign in on your salon’s page to see its agenda.', { code: 'no-salon' });
+        }
+
+        return agendaOf({ salon: ctx.tenant.id, day, actingUser: String(ctx.user.id) });
+      }
+    }
+  ]
+});
+
+createPlatform({ /* … */ functions: { native: [salon] } });
+```
+
+`./backend` is the deployment's, and either shape fits behind the same task:
+
+```ts
+// Over its API
+export const agendaOf = async ({ salon, day, actingUser }: AgendaQuery): Promise<Visit[]> => {
+  const url = `${BACKEND_URL}/salons/${encodeURIComponent(salon)}/agenda?day=${encodeURIComponent(day)}`;
+  const response = await fetch(url, {
+    headers: { authorization: `Bearer ${BACKEND_TOKEN}`, 'x-acting-user': actingUser }
+  });
+  if (!response.ok) {
+    throw new Error(`The agenda could not be read: ${response.status}`);
+  }
+
+  return parseVisits(await response.json());
+};
+
+// …or with code, over the database itself
+export const agendaOf = ({ salon, day }: AgendaQuery): Promise<Visit[]> =>
+  db.visit.findMany({ where: { salonId: salon, day }, orderBy: { start: 'asc' } });
+```
+
+What holds for every native task:
+
+- **It is written in the server's own code** — a `defineFunctions` handed to `native`. A folder loaded with
+  `loadFunctions` is built the way a space's functions are (relative imports and `@plitzi/sdk-runtime` only, web APIs
+  only: [Functions](./functions.md) § 1), so it cannot import a driver or your HTTP client. In a project `plitzi create`
+  made, it is `functions.native` in `src/config/serverOptions.ts`, its code in `src/adapters/` by convention — and the
+  project's tenants move the same way, from `state/tenants.json` to `tenants` there. Never `src/functions/` nor
+  `src/runtime/`: those are the space's, and travel with it.
+- **It joins the builder's catalog** with the params it declares, and an author wires it into flows like any built-in
+  step — no fork ([Server actions](./server-actions.md) § 13).
+- **A read that is the same for every visitor** — a salon's menu — goes in an action with a **While a page renders**
+  trigger feeding a `runtime: 'server'` element, and the page arrives with it ([Server actions](./server-actions.md)
+  § 7). **A read that depends on who is looking, and every write, go in a call**: a render's answer is shared by the
+  visitors arriving together, and a call is per request and never cached.
+- **A refusal is an `ActionRefusal`**: its words reach the caller, in production too. Any other error is the run's
+  failure, its message shown only while developing.
+- **Its network is its own.** `ctx.fetch` is the sandbox's way out, held to `allow.hosts` and the outbound guard; a
+  native task reaching your backend uses the client it already has. `outbound.privateOrigins` governs what a space's
+  documents ask for — a provider's `query`, `http.request` — not your adapters.
+
+## How your backend learns who is asking
+
+The server knows who is asking — `ctx.user` (`id`, `username`, `email`, `roles`, `permissions`, never the session) and,
+on a tenant's page, `ctx.tenant` — and never hands the visitor's own credential to a function: their cookie and
+`authorization` do not reach it. How your backend is told is decided in the native task, the way the deployment already
+trusts its other services:
+
+- **A service credential and the acting user**: a token only the server holds, with the user and the tenant beside it;
+  the backend believes the pair only with the token.
+- **A signed assertion**: the task signs a short-lived token — subject, tenant, permissions, audience, expiry — with a
+  key the backend verifies.
+- **The visitor's own session**, when your backend issued it on the same site: a server provider asking with
+  `credentials: 'include'`, for the origins `rsc.visitorCredentials` names.
+
+Whichever it is, both sides authorize. `access` and an action's own `access` rule decide what a page offers and who may
+start a flow; your backend decides what is done.
+
+## Self-hosted only — and going to Plitzi's cloud
+
+Adapters are the server's, not the space's: the deployment's code, run where the deployment runs, and never pushed to
+Plitzi. `plitzi space push` takes the space's documents, functions and runtime — nothing of `src/adapters/` nor
+`src/config/serverOptions.ts`. A space whose data reaches its backend through adapters works on the server that has
+them, and nowhere else.
+
+Moving it to Plitzi's cloud is a redesign, not a move: what the adapters did becomes the space's own code — tasks of
+its runtime ([Space runtimes](./runtimes.md)), or connectors — under the cloud's rules:
+
+- **The backend is reached from Plitzi's network.** A database or an API on a private network is out of reach until it
+  is exposed to it, and secured for it.
+- **Secrets are the runtime's variables or the space's credentials**, set in the builder — not the server's
+  environment.
+- **The deployment's `auth`, `access` and `tenants` do not travel.** On the platform a space signs people in with its
+  own accounts or with Plitzi's, and its tenants are the platform's, or its own database's through a credential
+  ([Tenants](./tenants.md) § Where they are kept).
+- **A run is held to the plan's limits**, where a native task was held to nothing.
+
+## What stays Plitzi's
+
+Rendering, the session cookies and CSRF, the runner and its guards (access rules, input contracts, rate limits,
+idempotency), the job queue and realtime. Their state is behind seams as well — `action.kv`, `action.jobs`,
+`realtime.pubsub` — so keep the stores the packages ship, or put them in yours.

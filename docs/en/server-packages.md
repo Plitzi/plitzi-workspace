@@ -73,6 +73,12 @@ below hold it.
 - **D15 — Sessions and tokens are signed with ES256**, the private key with whoever signs people in and the public keys
   with every verifier, by key id: a worker that is compromised reads sessions and never mints one, and a key rotates
   without signing everybody out.
+- **D16 — The server reaches data only through adapters.** Every question it asks of a store — the space, the visitor,
+  their access, the tenant, a flow's data — goes through a seam the deployment fills, and what is behind it (an API, a
+  driver) is the deployment's: the server is not written to know. The stores the packages ship (`sdk-kernel/mysql`,
+  `sdk-actions/mysql`, `/mongo`, `/sqlite`, `createFileTenants`) implement those seams, are the only place a database
+  driver is imported, and are optional. How a deployment puts its backend behind them:
+  [Your backend, behind adapters](./backends.md).
 
 Settled on the way: realtime goes with the worker; the kernel's identity adapters are one object (`identity`), taken by
 `createServer` and `createWorker` alike; the identity store (`createMysqlStore`) is the kernel's, so its tables have one

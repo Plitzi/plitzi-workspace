@@ -221,7 +221,7 @@ a plugin with no `declaration.ts`, no `.env.example` — is printed while develo
 | `space` | The space held in the project: a function that authors it — `authorProjectSpace` — called once the project's layout is checked (a save while developing is authored again by `.plitzi/author.ts`, in a process of its own). Served from memory; its `warnings` are printed at boot. |
 | `cloud` | Instead of `space`: `{ name }` — the space stays in Plitzi and is read with `createCloudAdapters`, from `PLITZI_HOST_KEY` (required), `PLITZI_ENVIRONMENT` (`main` by default), `PLITZI_REVISION` and `PLITZI_SERVER_URL`. `name` is what `/health` answers with. |
 | `actions`, `connectors` | The space's server actions, found by their id, and the connectors they call. Left out, the server runs no actions. |
-| `serverOptions` | The project's `src/config/serverOptions.ts`, typed `ProjectServerOptions`: what `createServer` takes but for what `serveProject` wires, spread before it — `logLevel` and `logger` (`warn`, to the console; `--verbose` on the command line: `info`), `auth`, `images`, `rsc`, `action.limits`, `action.kv` are the project's to set. |
+| `serverOptions` | The project's `src/config/serverOptions.ts`, typed `ProjectServerOptions`: what `createServer` takes but for what `serveProject` wires, spread before it — `logLevel` and `logger` (`warn`, to the console; `--verbose` on the command line: `info`), `auth`, `access`, `images`, `rsc`, `action.limits`, `action.kv` are the project's to set. So are the deployment's adapters to the backend its data lives in (`src/adapters/` by convention, self-hosted only — never pushed to Plitzi): `functions.native`, its own tasks and routes, served beside `src/functions/` and the runtime's; and `tenants`, a directory, store and `access` of its own (`createFileTenants`'s shape) in place of `state/tenants.json`. See `docs/en/backends.md` in the workspace. |
 
 What it wires from the project:
 
@@ -347,7 +347,7 @@ HTTP/3 requires Node.js ≥ 23 started with `--experimental-quic`. When unavaila
 
 ## Adapters
 
-The `adapters` option is the integration point between the SSR server and your data layer. For the auth ones, `createAuth` answers all three for you — see [User authentication](#user-authentication).
+The `adapters` option is the integration point between the SSR server and your data layer. For the auth ones, `createAuth` answers all three for you — see [User authentication](#user-authentication). Which seam answers each question the server asks, and where a backend's business data is read and written (native tasks), is `docs/en/backends.md` in the workspace.
 
 ```ts
 type SSRAdapters = {

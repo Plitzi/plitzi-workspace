@@ -440,6 +440,12 @@ After finishing any set of code changes, always run:
 
 ## Platform rules that go wrong most
 
+- **The server reaches data only through adapters** (D16, `docs/en/backends.md`). On Plitzi the chain is
+  `plitzi-sdk-server` (data and APIs) → `@plitzi/sdk-server` → the SDK; self-hosted, the deployment's own adapters take
+  that first place. A third party's backend — a headless CMS, a customer's SSO, an API, a database — is integrated with
+  the seams that exist (connectors, `auth`/`access`, `TenantDirectory`, native tasks), never with a platform change:
+  reach for those before proposing a new mechanism.
+
 - **A library package exports its root and its folder barrels, nothing else.** `exports` is `"."` + `"./*"`, each
   leading with `@plitzi/source` (`src/index.ts`, `src/*/index.ts`) before `dist`. Another package reaches a module only
   through its folder's `index.ts`: add the file there (`export *`), or give it a folder of its own when that barrel

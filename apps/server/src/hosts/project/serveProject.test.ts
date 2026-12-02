@@ -13,11 +13,10 @@ import { SPACE_FAILURE_META } from '@plitzi/sdk-shared/devTools';
 import { projectMark } from '@plitzi/sdk-shared/project';
 
 import { alreadyServed, isStartupReport, serveProject } from './serveProject';
+import { clearProjectEnv, kept, titled, writeProject } from './tests/project';
 import { LIVE_PAGES_PATH } from '../../core/http/stages/livePages';
-import { offlineDataOf, oneEmptyPage } from '../../modules/ssr/tests/offlineData';
 
 import type { ServedProject } from './serveProject';
-import type { OfflineDataRaw } from '@plitzi/sdk-shared';
 
 // This machine, as its network names it: `studio.local`, the name the `network` fixture is made for.
 vi.mock('node:os', async importOriginal => {
@@ -25,43 +24,6 @@ vi.mock('node:os', async importOriginal => {
 
   return { ...os, default: { ...os, hostname: () => 'Studio' }, hostname: () => 'Studio' };
 });
-
-/**
- * The author script a project's server runs on a save, as the CLI writes it in what matters here: it hands the
- * documents over IPC and exits 0, or says what it refused and exits 1. These documents are the ones in `next.json`,
- * and every run leaves a mark in `runs/`, so a test knows it ran even when nothing changed.
- */
-const AUTHOR_SCRIPT = `import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-
-mkdirSync('runs', { recursive: true });
-writeFileSync(\`runs/\${Date.now()}-\${process.pid}\`, '');
-let documents;
-try {
-  documents = JSON.parse(readFileSync('next.json', 'utf-8'));
-} catch {
-  console.error('[author] refused: the space does not author');
-  process.exitCode = 1;
-}
-
-if (documents && process.argv.includes('--ipc')) {
-  process.send(documents, () => process.disconnect());
-} else {
-  process.disconnect?.();
-}
-`;
-
-/** A space of one page titled `title`: what the page's `<title>` says, so a test reads which documents it was served. */
-const titled = (title: string): OfflineDataRaw =>
-  offlineDataOf({
-    ...oneEmptyPage,
-    flat: {
-      home: {
-        ...oneEmptyPage.flat.home,
-        attributes: { ...oneEmptyPage.flat.home.attributes, seoEnabled: true, seoPageTitle: title }
-      }
-    },
-    definition: { name: 'Shop', permanentUrl: 'shop' }
-  });
 
 /** The project's server, once it answers. */
 const serve = async (options: Parameters<typeof serveProject>[0]): Promise<ServedProject> => {
@@ -76,24 +38,12 @@ const serve = async (options: Parameters<typeof serveProject>[0]): Promise<Serve
 
 const pageOf = async (url: string): Promise<string> => (await fetch(`${url}/`)).text();
 
-const ENV_KEYS = [
-  'PORT',
-  'HOST',
-  'NODE_ENV',
-  'PLITZI_HOST_KEY',
-  'PLITZI_ENVIRONMENT',
-  'PLITZI_SERVER_URL',
-  'TLS_CERT',
-  'TLS_KEY',
-  'PUBLIC_URL'
-] as const;
-
 /** Where each test's certificates are written: `own`, a self-signed one naming nothing; `network`, one naming `studio.local`. */
 let FIXTURES = '';
 
 let root: string;
 let served: ServedProject | undefined;
-let saved: Partial<Record<(typeof ENV_KEYS)[number], string>>;
+let restoreEnv: () => void;
 
 const write = async (file: string, text: string): Promise<void> => {
   await fs.mkdir(path.dirname(path.join(root, file)), { recursive: true });
@@ -158,28 +108,18 @@ const saveUntil = async (save: () => Promise<void>, heard: () => boolean | Promi
 };
 
 beforeEach(async () => {
-  saved = Object.fromEntries(ENV_KEYS.map(key => [key, process.env[key]]));
-  for (const key of ENV_KEYS) {
-    Reflect.deleteProperty(process.env, key);
-  }
-
+  restoreEnv = clearProjectEnv();
   root = await fs.mkdtemp(path.join(os.tmpdir(), 'plitzi-serve-project-'));
   // Started where a project's scripts start it: in its root.
   vi.spyOn(process, 'cwd').mockReturnValue(root);
-  await write('package.json', '{ "type": "module" }\n');
-  await write('src/space/index.ts', 'export const space = {};\n');
-  await write('src/plugins/.gitkeep', '');
-  await write('src/data/products.json', '{ "items": [] }\n');
+  await writeProject(root);
   await write('public/hello.txt', 'hello from public\n');
-  await write('.plitzi/author.ts', AUTHOR_SCRIPT);
   // The kernel's test pairs, as the files `.env` names.
   FIXTURES = path.join(root, 'tmp/certificates');
   for (const [name, pair] of Object.entries(TEST_CERTIFICATES)) {
     await write(`tmp/certificates/${name}.key`, pair.key);
     await write(`tmp/certificates/${name}.crt`, pair.cert);
   }
-  await write('.env', 'PLITZI_SIGNING_SECRET=secret\n');
-  await write('.env.example', 'PLITZI_SIGNING_SECRET=\n');
   process.env.PORT = String(await unusedPort());
 });
 
@@ -190,13 +130,7 @@ afterEach(async () => {
   // A server with a certificate installs a dispatcher that reaches it (`reachOwnServer`): the next test gets Node's.
   const { Agent, setGlobalDispatcher } = await import('undici');
   setGlobalDispatcher(new Agent());
-  for (const key of ENV_KEYS) {
-    if (saved[key] === undefined) {
-      Reflect.deleteProperty(process.env, key);
-    } else {
-      process.env[key] = saved[key];
-    }
-  }
+  restoreEnv();
 
   await fs.rm(root, { recursive: true, force: true });
 });
@@ -336,19 +270,6 @@ describe('serveProject — a space held in the project', { timeout: PROJECT_TEST
       network: [],
       publicUrl: running.url
     });
-  });
-
-  /** A tenant as `state/tenants.json` keeps it. */
-  const kept = (id: string, slug: string, status: string, brand = {}) => ({
-    id,
-    slug,
-    name: slug,
-    status,
-    brand,
-    version: 1,
-    domains: [],
-    members: [],
-    invites: []
   });
 
   // A project's space that serves tenants: reached by their path on this machine, kept in `state/`.
