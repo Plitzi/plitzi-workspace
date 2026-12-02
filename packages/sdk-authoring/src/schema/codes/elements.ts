@@ -56,8 +56,8 @@ export const ELEMENT_CODES = {
   'element-defer': {
     kind: 'refused',
     means:
-      "a `defer` that is not `true` or `false`, or `defer: true` on an element not resolved on the server — only a `runtime: 'server'` one is waited for by the page",
-    fix: "`runtime: 'server', defer: true` on the provider, or no `defer`"
+      "a `defer` that is not `true` or `false`, or a `defer` on an element not resolved on the server — only a `runtime: 'server'` one is waited for by the page",
+    fix: "`runtime: 'server'` on the provider with its `defer`, or no `defer`"
   },
   'children-in-leaf': {
     kind: 'refused',

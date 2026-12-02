@@ -289,6 +289,12 @@ export const rscFailureOf = (data: unknown): string | undefined =>
   isRecord(data) && typeof data[RSC_FAILURE] === 'string' ? data[RSC_FAILURE] : undefined;
 
 /**
+ * How long a page waits for a server element with no `defer` of its own, in ms, before it is sent without it: a page
+ * server's `rsc.deferAfterMs` unless it sets one. Past it, a page measured 600 ms waiting on one count read from GitHub.
+ */
+export const DEFAULT_DEFER_AFTER_MS = 500;
+
+/**
  * A server element the page server sent the page without, because it had not answered by the time the page waits for
  * (`rsc.deferAfterMs`), or past its budget: the browser asks for it by itself, as it asks for one declared deferred.
  */

@@ -107,9 +107,9 @@ export type SSRRscConfig = {
   elementTimeoutMs?: number;
   /**
    * How long the page waits for a server element with no `defer` of its own before it is sent without it — the
-   * element arrives deferred: the browser asks for it, joining the run still going on the server. Defaults to 500.
-   * `false` waits each to `elementTimeoutMs`. Never applies to what the page's head or status reads, nor to
-   * `defer: false`.
+   * element arrives deferred: the browser asks for it, joining the run still going on the server. Defaults to 500
+   * (`DEFAULT_DEFER_AFTER_MS`, `@plitzi/sdk-shared/schema`). `false` waits each to `elementTimeoutMs`. Never applies to
+   * what the page's head or status reads, nor to `defer: false`.
    */
   deferAfterMs?: number | false;
   /**

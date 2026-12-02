@@ -63,3 +63,21 @@ describe('several classes on one selector', () => {
     expect(definitions.map(definition => definition.ref).sort()).toEqual(['compact', 'control', 'panel', 'wide']);
   });
 });
+
+// Read back as it is written, either way: an agent that rewrites a provider it read keeps how long the page waits for it.
+describe('how long the page waits for a server element', () => {
+  const provider = (defer: boolean | undefined) => ({
+    ...schema.flat.field,
+    definition: {
+      ...schema.flat.field.definition,
+      runtime: 'server' as const,
+      ...(defer === undefined ? {} : { defer })
+    }
+  });
+
+  it('reads `defer` true and false, and nothing where it is left out', () => {
+    expect(elementDetailToAI(schema, provider(true), style).defer).toBe(true);
+    expect(elementDetailToAI(schema, provider(false), style).defer).toBe(false);
+    expect(elementDetailToAI(schema, provider(undefined), style)).not.toHaveProperty('defer');
+  });
+});

@@ -344,8 +344,9 @@ export const elementDetailToAI = (schema: Schema, el: Element, style?: Style): A
     detail.runtime = el.definition.runtime;
   }
 
-  if (el.definition.defer) {
-    detail.defer = true;
+  // Either way it is written: `false` makes the page wait for it, as `true` sends the page without it.
+  if (el.definition.defer !== undefined) {
+    detail.defer = el.definition.defer;
   }
 
   if (el.definition.flag) {

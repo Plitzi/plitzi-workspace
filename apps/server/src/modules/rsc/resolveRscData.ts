@@ -7,6 +7,7 @@ import { resolveVariables } from '@plitzi/sdk-shared/dataSource/variables';
 import { flagUserFromSSR, flagValues, keptRollout, resolveFlags } from '@plitzi/sdk-shared/flags';
 import {
   collectServerElements,
+  DEFAULT_DEFER_AFTER_MS,
   headServerElements,
   inputProviders,
   isDeferred,
@@ -71,9 +72,6 @@ export type ResolveRscDataOptions = {
 };
 
 const DEFAULT_ELEMENT_TIMEOUT_MS = 5000;
-
-/** The default of `rsc.deferAfterMs`: past it, a page measured 600 ms waiting on one count read from GitHub. */
-export const DEFAULT_DEFER_AFTER_MS = 500;
 
 /** An element that ran out of its budget — what the page waits for defers it, where one asked by id fails. */
 class ElementBudgetExceeded extends Error {}

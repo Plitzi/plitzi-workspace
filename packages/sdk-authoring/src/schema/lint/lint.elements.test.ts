@@ -281,8 +281,10 @@ describe('lintSpace', () => {
         );
 
       expect(deferred(undefined, true), 'nothing to defer off the server').toContain('element-defer');
+      expect(deferred(undefined, false), 'nothing to wait for off the server').toContain('element-defer');
       expect(deferred('server', 'yes')).toContain('element-defer');
       expect(deferred('server', true)).not.toContain('element-defer');
+      expect(deferred('server', false)).not.toContain('element-defer');
     });
 
     it('element-load-strategy', () => {

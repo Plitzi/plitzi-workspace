@@ -1,3 +1,5 @@
+import { DEFAULT_DEFER_AFTER_MS } from '@plitzi/sdk-shared/schema';
+
 /** The space's server side: connectors, server actions, functions, data, realtime channels and feature flags. */
 export const serverGuide = `## Connectors — CMS and API integrations
 A **connector** is how a space reads real content from Strapi, WordPress, Contentful, Directus or any REST service.
@@ -115,7 +117,7 @@ interaction flows, \`performQuery\` to refetch, and \`cancelQuery\` to drop a re
 params \`action\` (the write endpoint's name) and \`recordId\`. The write goes through the server, which owns the
 credential and refuses any action the manifest does not declare. Writes exist **only** on a server-rendered provider.
 
-**How long the page waits** for a \`runtime: "server"\` provider: up to 500 ms by default — one slower is sent after the
+**How long the page waits** for a \`runtime: "server"\` provider: up to ${String(DEFAULT_DEFER_AFTER_MS)} ms by default — one slower is sent after the
 page, the browser asking for it (\`.isLoading\` until then). \`"defer": true\` never waits (a count read from another
 site, a report); \`"defer": false\` always does (what a search engine must read). What the page's title or its 404
 reads is always waited for.

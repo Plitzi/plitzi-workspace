@@ -2,7 +2,7 @@ import { z } from 'zod';
 
 import { isSuggestionCode } from '@plitzi/sdk-authoring';
 import { FLAG_GATE_PATTERN } from '@plitzi/sdk-shared/flags';
-import { ANCHOR_PATTERN, motionProblems } from '@plitzi/sdk-shared/schema';
+import { ANCHOR_PATTERN, DEFAULT_DEFER_AFTER_MS, motionProblems } from '@plitzi/sdk-shared/schema';
 import { WHILE_RUNNING_MODES } from '@plitzi/sdk-shared/types';
 
 import { closedObject } from '../closed';
@@ -119,7 +119,7 @@ export const elementDefer = z
   .boolean()
   .describe(
     'With runtime "server": true sends the page without its data (asked once up); false waits for it; left out, ' +
-      'waits up to 500 ms. What the title or a 404 reads is always waited for'
+      `waits up to ${String(DEFAULT_DEFER_AFTER_MS)} ms. What the title or a 404 reads is always waited for`
   );
 
 /** The feature flag an element exists under — `'name'` while on, `'!name'` while off. Not a visibility. */
