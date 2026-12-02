@@ -41,7 +41,8 @@ const roundOf = (all: readonly ProposalView[], proposal: ProposalView): number =
 /** Writes a proposal of `from`'s under the next free id: created exclusively, so two never share one. */
 const writeProposal = async (loaded: LoadedRun, proposal: Omit<Proposal, 'id'>): Promise<Proposal> => {
   const dir = taskPaths(loaded.paths, proposal.from).proposals;
-  for (let n = (await fs.readdir(dir).catch(() => [])).length + 1; ; n += 1) {
+  // Counted by what it holds: a file another writer is making sits beside them for a moment (`createExclusive`).
+  for (let n = (await fs.readdir(dir).catch(() => [])).filter(name => name.endsWith('.json')).length + 1; ; n += 1) {
     const written: Proposal = { id: `${proposal.from}-p${String(n)}`, ...proposal };
     if (await createExclusive(path.join(dir, `${written.id}.json`), `${JSON.stringify(written, null, 2)}\n`)) {
       return written;

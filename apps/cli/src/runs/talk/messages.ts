@@ -198,7 +198,8 @@ export const sendMessage = async (
   }
 
   await fs.mkdir(loaded.paths.messages, { recursive: true });
-  for (let n = (await fs.readdir(loaded.paths.messages)).length + 1; ; n += 1) {
+  // Counted by what it holds: a message another writer is making sits beside them for a moment (`createExclusive`).
+  for (let n = (await fs.readdir(loaded.paths.messages)).filter(name => name.endsWith('.json')).length + 1; ; n += 1) {
     const written: Message = { id: `m${String(n)}`, at: ctx.now().toISOString(), ...message };
     if (
       await createExclusive(

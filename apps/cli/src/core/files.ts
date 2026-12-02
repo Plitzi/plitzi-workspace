@@ -8,10 +8,10 @@ import { digest } from '../commands/project/spaceOrigin';
 import { isTextFile } from '../scaffold/fromSpace';
 
 /**
- * The run's file primitives: every write atomic (a temp file beside it, then a rename), every claim exclusive (`wx`, the
- * first wins), every read of a run's file checked against what it must hold. Exclusive creation and the rename are
- * atomic on macOS and Linux; on Windows a rename over a file another process holds open fails with
- * EPERM/EBUSY for a moment, so it is tried again before it fails.
+ * The run's file primitives: every write atomic (a temp file beside it, then a rename), every claim exclusive (written
+ * beside it, then linked: the first wins, and nobody sees it empty), every read of a run's file checked against what it
+ * must hold. Exclusive creation and the rename are atomic on macOS and Linux; on Windows a rename over a file another
+ * process holds open fails with EPERM/EBUSY for a moment, so it is tried again before it fails.
  */
 
 const TRANSIENT = new Set(['EPERM', 'EBUSY', 'EACCES']);
@@ -55,16 +55,19 @@ export const writeAtomic = async (file: string, bytes: string | Uint8Array): Pro
 export const writeJson = (file: string, value: unknown): Promise<void> =>
   writeAtomic(file, `${JSON.stringify(value, null, 2)}\n`);
 
-/** Creates `file` only if nothing is there: true for the one caller that made it, false for every other. */
+/**
+ * Creates `file` only if nothing is there: true for the one caller that made it, false for every other. Never seen
+ * empty: written beside it, then linked into place — a link fails on a name that exists, as `open('wx')` does, but the
+ * name appears with its bytes. Made with `open('wx')` and written after, it was empty for a moment: a lock's contender
+ * that read it then could not tell a holder from none, took it for one gone, removed it and took the lock too — two
+ * checks of one copy ran at once (the CLI's own test of it, under CI's load).
+ */
 export const createExclusive = async (file: string, bytes: string): Promise<boolean> => {
   await fs.mkdir(path.dirname(file), { recursive: true });
+  const aside = `${file}.${randomBytes(6).toString('hex')}.tmp`;
+  await fs.writeFile(aside, bytes, { flag: 'wx' });
   try {
-    const handle = await fs.open(file, 'wx');
-    try {
-      await handle.writeFile(bytes);
-    } finally {
-      await handle.close();
-    }
+    await fs.link(aside, file);
 
     return true;
   } catch (error) {
@@ -73,6 +76,8 @@ export const createExclusive = async (file: string, bytes: string): Promise<bool
     }
 
     throw error;
+  } finally {
+    await fs.rm(aside, { force: true });
   }
 };
 
