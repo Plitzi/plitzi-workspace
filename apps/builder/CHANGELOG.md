@@ -1,5 +1,26 @@
 # @plitzi/plitzi-builder
 
+## 0.39.26
+
+### Patch Changes
+
+- daf73db: Released with every `@plitzi` package at this version. What changed in each, and what to do when you upgrade, is in
+  `@plitzi/cli`'s `CHANGELOG.md`: one copy of the notes, not one per package.
+- Updated dependencies [daf73db]
+  - @plitzi/plitzi-sdk@0.39.26
+  - @plitzi/sdk-auth@0.39.26
+  - @plitzi/sdk-authoring@0.39.26
+  - @plitzi/sdk-dev-tools@0.39.26
+  - @plitzi/sdk-elements@0.39.26
+  - @plitzi/sdk-event-bridge@0.39.26
+  - @plitzi/sdk-interactions@0.39.26
+  - @plitzi/sdk-navigation@0.39.26
+  - @plitzi/sdk-plugins@0.39.26
+  - @plitzi/sdk-schema@0.39.26
+  - @plitzi/sdk-shared@0.39.26
+  - @plitzi/sdk-style@0.39.26
+  - @plitzi/sdk-variables@0.39.26
+
 ## 0.39.25
 
 ### Patch Changes
