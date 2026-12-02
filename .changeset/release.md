@@ -15,7 +15,8 @@ A page is sent without waiting for a server provider that can wait.
   is sent after the page the same way, the browser joining the run still going on the server. One past its budget
   (`rsc.elementTimeoutMs`) is sent after the page too, where its section used to arrive empty. `defer: false` waits to
   the budget — for what a search engine must read; what the page's title, JSON-LD or `notFound` reads is always waited
-  for. In the builder, "Wait for its data" in an element's settings.
+  for. In the builder, "Wait for its data" in an element's settings; an api container
+  turned to a browser request drops it.
 - **Authoring:** `element-defer` refuses `defer` off the server; `page-template` and `not-found-in-browser` refuse a
   page's head or status read from a deferred provider; `deferred-awaited` warns about a provider the page waits for that
   reads a deferred one — the page waits for it anyway.

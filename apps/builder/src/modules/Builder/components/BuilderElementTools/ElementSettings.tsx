@@ -26,7 +26,8 @@ export type ElementSettingsProps = {
   /** Where the element resolves its data. Lives on the definition, not the attributes, but a provider's settings
    *  panel has to show and change it — everything else about that panel depends on which side is fetching. */
   runtime?: ElementRuntime;
-  handleChange?: (key: string, value: string | boolean | number | object, isDefinition?: boolean) => void;
+  /** `undefined` removes the key, as the element tools do. */
+  handleChange?: (key: string, value: string | boolean | number | object | undefined, isDefinition?: boolean) => void;
 };
 
 const ElementSettings = ({

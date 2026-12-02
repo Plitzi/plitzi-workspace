@@ -47,7 +47,8 @@ type SettingsProps = {
   staleTime?: number | string;
   gcTime?: number | string;
   refreshSeconds?: number | string;
-  onUpdate?: (key: string, value: string | boolean | number | object, isDefinition?: boolean) => void;
+  /** `undefined` removes the key. */
+  onUpdate?: (key: string, value: string | boolean | number | object | undefined, isDefinition?: boolean) => void;
 };
 
 const Settings = ({
@@ -124,6 +125,8 @@ const Settings = ({
     (value: string) => {
       if (value === 'client') {
         onUpdate?.('runtime', 'client', true);
+        // How long the page waits is a server element's alone: left on a browser one, Space Issues refuses it.
+        onUpdate?.('defer', undefined, true);
 
         return;
       }
@@ -192,7 +195,7 @@ const Settings = ({
       </Select>
       <span className="text-ui-fg-subtle text-xs">
         {source === 'connector' &&
-          'The server calls the API and hands the page its records. The endpoint and the credential never reach the browser, and the content is in the HTML search engines see.'}
+          'The server calls the API and hands the page its records. The endpoint and the credential never reach the browser, and the content is in the HTML search engines see — unless it answers slower than the page waits for it ("Wait for its data", above).'}
         {source === 'action' &&
           'A flow runs on the server and hands the page whatever its output step returns — for the read a connector cannot express: two calls joined, a computed field, a shape that depends on who is looking. It is fed this page’s route and query params.'}
         {source === 'client' &&
