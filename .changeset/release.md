@@ -17,6 +17,9 @@ the space authors to the same documents.
   documents the space authors to are read in a fresh process before and after, and must be identical: otherwise every
   file goes back and each is tried alone; a file whose fixes would change the space is named and left as it was. A
   report says which findings are `fixable`.
+- **`plitzi plugin add` and the welcome template write comments that say why**, in a line: the declaration is data the
+  build reads, the panel only the builder loads, `className` the runtime's — no line restating what the next one does.
+  The authoring skill's review checklist asks the same of every comment a space carries.
 
 ## Authoring
 

@@ -219,13 +219,12 @@ export const shapedDeclaration = (
 
 import type { ${name}Props } from './${name}';
 
-/** What this element can be authored with — its component's own props, minus what the runtime supplies. */
+/** Its component's own props, minus what the runtime supplies. */
 export type ${name}Attributes = Omit<${name}Props, 'className'>;
 
 /**
- * ${name}, declared: what a space names it by, its words, its defaults, the events it fires and the actions it answers.
- * Data only, no React — the build reads it to write the manifest. \`definePlugin\` writes the rest (the builder's
- * gestures, the catalogue entry, every attribute bindable), and a space places it with \`defineElement(declaration)\`.
+ * Data only, no React: the build reads it to write the manifest. \`definePlugin\` writes the rest (the builder's gestures,
+ * the catalogue entry, every attribute bindable); a space places it with \`defineElement(declaration)\`.
  */
 export default definePlugin<${name}Attributes>()({
   /** What a space names it by — the element type. Renaming it orphans every one. */
@@ -353,7 +352,7 @@ const CARD: CSSProperties = {
  * or a binding whose source has not answered, is \`undefined\`.
  */
 export interface ${name}Props {
-${props.map(prop => `  ${prop.name}?: ${TS_TYPES[prop.type]};\n`).join('')}  /** Supplied by the runtime, not authored: the classes the element's own style rules are written against. */
+${props.map(prop => `  ${prop.name}?: ${TS_TYPES[prop.type]};\n`).join('')}  /** Supplied by the runtime, not authored. */
   className?: string;
 }
 
@@ -443,10 +442,7 @@ ${props.map(settingsControl).join('\n')}
   return `import type { ${name}Attributes } from './declaration';
 import type { CSSProperties } from 'react';
 
-/**
- * The builder's panel for the element: one control per attribute, writing back through \`onUpdate\` the attributes the
- * component reads. Only the builder loads it.
- */
+/** Only the builder loads it: each control writes back through \`onUpdate\` an attribute the component reads. */
 export type SettingsProps = ${name}Attributes & {
   onUpdate?: (attribute: string, value: string | number | boolean) => void;
 };

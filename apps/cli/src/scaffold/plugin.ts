@@ -44,7 +44,7 @@ export interface StatCardProps {
   unit?: string;
   /** The sparkline, oldest first. Any length; the drawing scales itself. */
   series?: number[];
-  /** Supplied by the runtime, not authored: the classes the element's own style rules are written against. */
+  /** Supplied by the runtime, not authored. */
   className?: string;
 }
 

@@ -75,6 +75,8 @@ Screen readers and browser agents (Claude in Chrome) work a page through its acc
 
 - [ ] Nothing you made and no longer use is still there — a page, a component, a class, a token, a data file, an
       import, a plugin folder. No commented-out code, no debug `console.log`, no copy of a file kept "just in case".
+- [ ] A comment says why in a line or two — a hidden constraint, a workaround, what must not be undone — never what
+      the next line does, nor the story of how it got that way (the commit holds that).
 - [ ] Scratch work — a one-off script, a dump, a picture to look at — went in `tmp/` (never committed) and is gone from
       everywhere else.
 - [ ] Nothing secret, and nothing only some visitors may read, is in `public/` or in the space's documents: both reach

@@ -29,13 +29,12 @@ const declarationFile = (
 
 import type { ${name}Props } from './${name}';
 
-/** What this element can be authored with — its component's own props, minus what the runtime supplies. */
+/** Its component's own props, minus what the runtime supplies. */
 export type ${name}Attributes = Omit<${name}Props, 'className'>;
 
 /**
- * ${name}, declared: what a space names it by, its words, its defaults, the events it fires and the actions it answers.
- * Data only, no React — the build reads it to write the manifest. \`definePlugin\` writes the rest (the builder's
- * gestures, the catalogue entry, every attribute bindable), and a space places it with \`defineElement(declaration)\`.
+ * Data only, no React: the build reads it to write the manifest. \`definePlugin\` writes the rest (the builder's gestures,
+ * the catalogue entry, every attribute bindable); a space places it with \`defineElement(declaration)\`.
  */
 export default definePlugin<${name}Attributes>()({
   /** What a space names it by — the element type. Renaming it orphans every one. */
@@ -79,7 +78,7 @@ export interface ${name}Props {
   start?: number;
   /** How much one press adds. */
   step?: number;
-  /** Supplied by the runtime, not authored: the classes the element's own style rules are written against. */
+  /** Supplied by the runtime, not authored. */
   className?: string;
 }
 
@@ -187,11 +186,8 @@ import type { ${name}Attributes } from './declaration';
 import type { ChangeEvent, CSSProperties } from 'react';
 
 /**
- * The builder's panel for the element.
- *
- * The builder hands it the element's attributes as props and gives it \`onUpdate\` to write one back — the same
- * attributes the component reads, so what is edited here is what renders. Only the builder loads it: a published page
- * never draws a panel.
+ * Only the builder loads it. Its props are the attributes the component reads, and \`onUpdate\` writes one back, so what
+ * is edited here is what renders.
  */
 export type SettingsProps = ${name}Attributes & {
   onUpdate?: (attribute: string, value: string | number) => void;
@@ -250,10 +246,7 @@ export const elementIndex = ({ component: name }: PluginNames): string => `impor
 import declaration from './declaration';
 import Settings from './Settings';
 
-/**
- * The element, as whatever registers it reads it: the component, everything its declaration says — its \`type\` first
- * — and the panel the builder edits it with. The same three things Plitzi's own elements are made of.
- */
+/** What Plitzi's own elements are made of too: the component, its declaration (\`type\` first) and its panel. */
 const ${name} = Object.assign(Base${name}, declaration, { pluginSettings: Settings });
 
 export * from './${name}';
