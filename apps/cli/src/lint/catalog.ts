@@ -67,6 +67,12 @@ export const LINT_RULES = {
     means: 'attributes bound as they are, written as the array where the map `{ attribute: source }` says it',
     docs: `${REFERENCE}/data-and-visibility.md`
   },
+  'repeated-elements': {
+    severity: 'warning',
+    means:
+      'the same element tree written out again, differing only in what it says: one function that takes what differs',
+    docs: `${REFERENCE}/structure.md`
+  },
   'unused-file': {
     severity: 'warning',
     means: 'a file of the space’s folder nothing the space imports reaches',

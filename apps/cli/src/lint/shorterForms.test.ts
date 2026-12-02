@@ -18,7 +18,13 @@ import type { LintFinding } from '.';
 
 let root = '';
 const FILE = 'src/space/page.ts';
-const CODES = new Set(['longhand-css', 'longer-style-shape', 'main-attribute-in-bind', 'plain-bind-array']);
+const CODES = new Set([
+  'longhand-css',
+  'longer-style-shape',
+  'main-attribute-in-bind',
+  'plain-bind-array',
+  'repeated-elements'
+]);
 
 const lintText = async (text: string): Promise<LintFinding[]> => {
   await fs.mkdir(path.join(root, 'src/space'), { recursive: true });
@@ -190,5 +196,52 @@ describe('plain-bind-array', () => {
         "export const b = link({ href: '#', bind: [{ to: 'label', source: 'p.name', transformers: [{ action: 'not', params: {} }] }] });"
       ].join('\n')
     );
+  });
+});
+
+describe('repeated-elements', () => {
+  /** A card of ten lines, its texts and ids given: what a person writes again and again. */
+  const card = (id: string, title: string, body: string): string =>
+    [
+      'container({',
+      `  id: '${id}',`,
+      "  class: 'card',",
+      "  meta: { label: 'Card' },",
+      '  children: [',
+      `    heading('${title}', { id: '${id}-title' }),`,
+      `    paragraph('${body}', { id: '${id}-body' }),`,
+      "    link('More', { href: '#' })",
+      '  ]',
+      '})'
+    ].join('\n');
+
+  it('finds the same tree written again with other words, once for its largest copy', async () => {
+    const text = [
+      `export const a = ${card('a', 'One', 'First')};`,
+      `export const b = ${card('b', 'Two', 'Second')};`,
+      `export const c = ${card('c', 'Three', 'Third')};`
+    ].join('\n');
+    const findings = await lintText(text);
+
+    expect(findings.map(each => [each.code, each.line, each.others?.map(other => other.line)])).toEqual([
+      ['repeated-elements', 1, [11, 21]]
+    ]);
+    expect(findings[0].message).toContain('written 3 times (10 lines each)');
+    expect(findings[0].fix).toBeUndefined();
+  });
+
+  it('leaves alone a tree written once in a map, short trees, and trees that differ in more than their words', async () => {
+    const other = card('b', 'Two', 'Second').replace("link('More', { href: '#' })", "button('More')");
+    expect(
+      await lintText(
+        [
+          "export const rows = ['a', 'b', 'c'].map(id => container({ id, children: [text(id)] }));",
+          "export const x = container({ id: 'x', children: [text('x')] });",
+          "export const y = container({ id: 'y', children: [text('y')] });",
+          `export const a = ${card('a', 'One', 'First')};`,
+          `export const b = ${other};`
+        ].join('\n')
+      )
+    ).toEqual([]);
   });
 });

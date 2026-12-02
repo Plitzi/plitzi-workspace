@@ -8,6 +8,7 @@ import { longhandCss } from './longhandCss';
 import { pagesInOneFile } from './pagesInOneFile';
 import { positionalId } from './positionalId';
 import { repeatedCss } from './repeatedCss';
+import { repeatedElements } from './repeatedElements';
 import { specialCaseInMap } from './specialCaseInMap';
 import { unusedFile } from './unusedFile';
 
@@ -20,6 +21,7 @@ export const RULES: readonly Rule[] = [
   pagesInOneFile,
   inlineRecords,
   repeatedCss,
+  repeatedElements,
   specialCaseInMap,
   colourNotToken,
   positionalId,

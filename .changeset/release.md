@@ -11,6 +11,8 @@ the space authors to the same documents.
   one by one in its order), `longer-style-shape` (`{ css: rules }` or `{ desktop: rules }` alone), `main-attribute-in-bind`
   (an element's `content`, `src` or `href` bound in `bind` where `from` and `as` say it) and `plain-bind-array` (the
   array where the map `{ attribute: source }` says it).
+- **`repeated-elements`** says where the same element tree — eight lines or more — is written again with other words:
+  one function that takes what differs writes the same elements. No fix: naming it is the author's.
 - **`plitzi space lint --fix`** writes the fixes findings carry, pass after pass, formatted as the project formats. The
   documents the space authors to are read in a fresh process before and after, and must be identical: otherwise every
   file goes back and each is tried alone; a file whose fixes would change the space is named and left as it was. A
