@@ -4,6 +4,7 @@ import useStorage from '@plitzi/plitzi-ui/hooks/useStorage';
 import Input from '@plitzi/plitzi-ui/Input';
 import KVInput from '@plitzi/plitzi-ui/KVInput';
 import Select from '@plitzi/plitzi-ui/Select';
+import Switch from '@plitzi/plitzi-ui/Switch';
 import { useCallback, useMemo, useState } from 'react';
 
 import { slugifyElementId } from '@plitzi/sdk-schema';
@@ -12,6 +13,7 @@ import ElementAnchor from './ElementAnchor';
 import ElementFlagGate from './ElementFlagGate';
 
 import type { Element, ElementLoadStrategy } from '@plitzi/sdk-shared';
+import type { ChangeEvent } from 'react';
 
 export type ElementDefinitionSettingsProps = {
   definition: Element['definition'];
@@ -59,7 +61,7 @@ const ElementDefinitionSettings = ({
   const [showStyleVariants, setShowStyleVariants] = useStorage('builder-state.elementTools.showStyleVariants', false);
   const [showLabel, setShowLabel] = useStorage('builder-state.elementTools.showLabel', false);
   const [name, setName] = useState(id);
-  const { label, initialState, styleSelectors, loadStrategy } = definition;
+  const { label, initialState, styleSelectors, loadStrategy, runtime, defer } = definition;
   const visibility = useMemo(() => get(initialState, 'visibility', true), [initialState]);
   const styleVariant = useMemo(() => get(initialState, 'styleVariant'), [initialState]);
   const keysAllowed = useMemo(
@@ -78,6 +80,10 @@ const ElementDefinitionSettings = ({
   // Only for what holds content, and never for a page: the strategy decides when an element's ITEMS mount relative to
   // its visibility, and a page is not hidden the way a modal is.
   const showLoadStrategy = canHoldItems && definition.type !== 'page';
+
+  // Only what the page server resolves is waited for by the page; one deferred while it was not shows the switch too,
+  // to undo what Space Issues refuses (`element-defer`).
+  const showDefer = runtime === 'server' || defer !== undefined;
 
   const handleClickStyleVariants = useCallback(() => setShowStyleVariants(state => !state), [setShowStyleVariants]);
 
@@ -120,6 +126,11 @@ const ElementDefinitionSettings = ({
 
   const handleChangeLoadStrategy = useCallback(
     (value: string) => onUpdate?.('loadStrategy', isLoadStrategy(value) ? value : undefined, true),
+    [onUpdate]
+  );
+
+  const handleChangeDefer = useCallback(
+    (e: ChangeEvent<HTMLInputElement>) => onUpdate?.('defer', e.target.checked ? true : undefined, true),
     [onUpdate]
   );
 
@@ -178,6 +189,15 @@ const ElementDefinitionSettings = ({
           </Select>
           <span className="text-ui-fg-subtle text-xs">
             {LOAD_STRATEGIES[loadStrategy ?? declaredLoadStrategy].help} Everything stays mounted while editing.
+          </span>
+        </div>
+      )}
+      {showDefer && (
+        <div className="flex flex-col gap-1">
+          <Switch checked={defer === true} size="sm" label="Load after the page" onChange={handleChangeDefer} />
+          <span className="text-ui-fg-subtle text-xs">
+            The page is sent without waiting for its data, which arrives once the page is up — loading until then. For
+            what is slow and can wait; never for what the page's title, its 404 or a search engine reads.
           </span>
         </div>
       )}

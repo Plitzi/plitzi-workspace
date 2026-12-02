@@ -8,6 +8,7 @@ import { flagUserFromSSR, flagValues, keptRollout, resolveFlags } from '@plitzi/
 import {
   collectServerElements,
   inputProviders,
+  isDeferred,
   inputReadings,
   pageAccessOf,
   pageAccessRefusal,
@@ -37,7 +38,10 @@ export type ResolveRscDataOptions = {
   spaceId: number;
   environment: Environment;
   user: SSRUser | undefined;
-  /** Restricts resolution to these element ids (partial refresh). Undefined resolves every server element. */
+  /**
+   * Restricts resolution to these element ids (partial refresh), deferred ones included. Undefined resolves what the
+   * page waits for: every server element but the deferred (`definition.defer`), which the browser asks for by id.
+   */
   ids?: string[];
   resolveElement: RscElementResolver;
   /** The layers above the space that decide its flags for this request — see `SSRRscContext.flagOverrides`. */
@@ -162,7 +166,7 @@ export const resolveRscData = async ({
   // Every server element of the page, though only some are asked: a `when` reads the answer of another, asked or not.
   const all = collectServerElements(drawn, pageId, undefined, flags);
   const asked = ids ? new Set(ids) : undefined;
-  const targets = asked ? all.filter(element => asked.has(element.id)) : all;
+  const targets = asked ? all.filter(element => asked.has(element.id)) : all.filter(element => !isDeferred(element));
   if (targets.length === 0) {
     return { serverData: {} };
   }

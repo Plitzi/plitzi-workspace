@@ -4,7 +4,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { createStore } from '@plitzi/nexus';
 import { StoreProvider } from '@plitzi/nexus/react';
 
-import refreshRsc, { cancelRsc, noteRscFailures } from './refreshRsc';
+import refreshRsc, { cancelRsc, currentRscLocation, noteRscFailures } from './refreshRsc';
 import useRscRefresh from './useRscRefresh';
 import useRscSync from './useRscSync';
 
@@ -551,6 +551,130 @@ describe('refreshRsc', () => {
 
 // A conversation's provider failed on the page server on every load, and the refresh the browser asked answered it:
 // what the first paint lacked is kept, for a check to say.
+describe('refreshRsc / deferred server elements', () => {
+  const fetchMock = vi.fn();
+
+  beforeEach(() => {
+    fetchMock.mockReset();
+    vi.stubGlobal('fetch', fetchMock);
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  const deferred = (id: string): Element => {
+    const base = element(id, [], 'server');
+
+    return { ...base, definition: { ...base.definition, defer: true } };
+  };
+
+  /** `news` waits for its record and not for its stars; `stars` waits for nothing. */
+  const deferredSpace = {
+    flat: {
+      news: element('news', ['record', 'newsStars']),
+      record: element('record', [], 'server'),
+      newsStars: deferred('newsStars'),
+      stars: element('stars', ['onlyStars']),
+      onlyStars: deferred('onlyStars')
+    },
+    pages: ['news', 'stars']
+  };
+
+  const storeOn = (currentPageId: string, data: Record<string, unknown>) =>
+    createStore<CommonState>({
+      schema: deferredSpace,
+      navigation: { currentPageId },
+      rsc: { enabled: true, endpoint: '/_rsc', loaded: true, data, location: currentRscLocation() }
+    } as unknown as CommonState);
+
+  const answering = (serverData: Record<string, unknown>) => (): Promise<unknown> =>
+    Promise.resolve({ ok: true, json: () => Promise.resolve({ serverData }) });
+
+  it('keeps a deferred slice through a whole payload about the same address, which never answers it', async () => {
+    const store = storeOn('news', { record: 'old', newsStars: 120 });
+    fetchMock.mockImplementation(answering({ record: 'new' }));
+
+    await refreshRsc(store);
+
+    expect(store.get('rsc.data')).toEqual({ record: 'new', newsStars: 120 });
+  });
+
+  it('drops a deferred slice with the rest on a payload about another address', async () => {
+    const store = storeOn('news', { record: 'old', newsStars: 120 });
+    fetchMock.mockImplementation(answering({ record: 'other' }));
+
+    await refreshRsc(store, undefined, undefined, { location: '/news?id=2' });
+
+    expect(store.get('rsc.data')).toEqual({ record: 'other' });
+    expect(store.get('rsc.location')).toBe('/news?id=2');
+  });
+
+  it('lets a deferred element’s own answer land though a whole payload about the same address was asked after it', async () => {
+    const store = storeOn('news', {});
+    const answers: ((value: unknown) => void)[] = [];
+    fetchMock.mockImplementation(
+      (_url: string, init: RequestInit) =>
+        new Promise((resolve, reject) => {
+          answers.push(resolve);
+          init.signal?.addEventListener('abort', () => reject(new DOMException('aborted', 'AbortError')));
+        })
+    );
+
+    const own = refreshRsc(store, ['newsStars']);
+    const whole = refreshRsc(store);
+    expect((fetchMock.mock.calls[0][1] as RequestInit).signal?.aborted, 'the whole payload cut it off').toBe(false);
+
+    answers[1]({ ok: true, json: () => Promise.resolve({ serverData: { record: 'r' } }) });
+    await whole;
+    answers[0]({ ok: true, json: () => Promise.resolve({ serverData: { newsStars: 120 } }) });
+    await own;
+
+    expect(store.get('rsc.data')).toEqual({ record: 'r', newsStars: 120 });
+  });
+
+  it('drops an element’s answer about an address a newer whole payload has left, and keeps where the payload is for', async () => {
+    const store = storeOn('news', {});
+    const answers: ((value: unknown) => void)[] = [];
+    fetchMock.mockImplementation(() => new Promise(resolve => answers.push(resolve)));
+    const here = currentRscLocation();
+
+    const own = refreshRsc(store, ['newsStars']);
+    const away = refreshRsc(store, undefined, undefined, { location: '/news?id=3' });
+    answers[1]({ ok: true, json: () => Promise.resolve({ serverData: { record: 'there' } }) });
+    await away;
+    answers[0]({ ok: true, json: () => Promise.resolve({ serverData: { newsStars: 120 } }) });
+    await own;
+
+    expect(store.get('rsc.data')).toEqual({ record: 'there' });
+    expect(store.get('rsc.location'), `moved back to ${here}`).toBe('/news?id=3');
+  });
+
+  it('asks nothing for a page whose every server element is deferred, and says the payload is for here', async () => {
+    const store = storeOn('stars', { onlyStars: 7, record: 'from before' });
+
+    await refreshRsc(store);
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(store.get('rsc.data'), 'the deferred slice of this address is kept').toEqual({ onlyStars: 7 });
+
+    await refreshRsc(store, undefined, undefined, { location: '/stars?page=2' });
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(store.get('rsc.data')).toEqual({});
+    expect(store.get('rsc.location')).toBe('/stars?page=2');
+    expect(store.get('rsc.loaded')).toBe(true);
+  });
+
+  it('asks a deferred element by id like any other', async () => {
+    const store = storeOn('stars', {});
+    fetchMock.mockImplementation(answering({ onlyStars: 9 }));
+
+    await refreshRsc(store, ['onlyStars']);
+
+    expect(fetchMock.mock.calls[0][0] as string).toContain('ids=onlyStars');
+    expect(store.get('rsc.data')).toEqual({ onlyStars: 9 });
+  });
+});
+
 describe('a server element the page server could not resolve', () => {
   it('is kept with why, its first failure, though later answers come', () => {
     const store = createStore<CommonState>(() => ({}));

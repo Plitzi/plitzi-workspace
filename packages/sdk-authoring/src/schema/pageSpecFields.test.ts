@@ -162,7 +162,7 @@ describe('the sites of a space that serves tenants', () => {
 });
 
 describe('a page’s seoTitle and seoDescription', () => {
-  const write = (seo: Pick<PageSpec, 'seoTitle' | 'seoDescription'>, runtime: 'server' | 'client') => () =>
+  const write = (seo: Pick<PageSpec, 'seoTitle' | 'seoDescription'>, runtime: 'server' | 'client' | 'deferred') => () =>
     authorSpace({
       name: 'Seo',
       permanentUrl: 'seo',
@@ -172,7 +172,14 @@ describe('a page’s seoTitle and seoDescription', () => {
           name: 'Capsule',
           slug: 'c/:slug',
           ...seo,
-          body: [apiContainer({ id: 'capsule-data', query: '/data/capsules.json', runtime })]
+          body: [
+            apiContainer({
+              id: 'capsule-data',
+              query: '/data/capsules.json',
+              runtime: runtime === 'deferred' ? 'server' : runtime,
+              ...(runtime === 'deferred' ? { defer: true } : {})
+            })
+          ]
         }
       ]
     });
@@ -194,6 +201,13 @@ describe('a page’s seoTitle and seoDescription', () => {
       /`seoTitle` reads `apiContainer_capsule-data`, which is not there when the server answers/
     );
     expect(write({ seoDescription: '{{ state.title }}' }, 'server')).toThrow(/`seoDescription` reads `state`/);
+  });
+
+  // The head is written before a deferred provider answers: named as such, since dropping `defer` is the fix.
+  it('refuses a deferred server provider, which answers after the head is written', () => {
+    expect(write({ seoTitle: '{{ apiContainer_capsule-data.title }} — Shop' }, 'deferred')).toThrow(
+      /`seoTitle` reads `apiContainer_capsule-data`, deferred \(`defer: true`\).*drop `defer` from it/
+    );
   });
 
   it('takes a notFound of the page itself over the same answers, and refuses one that is never true', () => {

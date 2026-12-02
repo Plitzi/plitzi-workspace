@@ -104,8 +104,8 @@ export const PAGE_CODES = {
   'page-template': {
     kind: 'refused',
     means:
-      "a template in a page's `seoTitle`, `seoDescription`, `notFound` or a text of its `structuredData` that reads what is not there when the server answers — anything but the page's `runtime: 'server'` providers and `navigation` — or cannot be read",
-    fix: "read the record from a provider with `runtime: 'server'` on the page or its layout — `'{{ apiContainer_post.title }} — Blog'` — or words of its own"
+      "a template in a page's `seoTitle`, `seoDescription`, `notFound` or a text of its `structuredData` that reads what is not there when the server answers — anything but the page's `runtime: 'server'` providers that are not deferred and `navigation` — or cannot be read",
+    fix: "read the record from a provider with `runtime: 'server'` and no `defer` on the page or its layout — `'{{ apiContainer_post.title }} — Blog'` — or words of its own"
   },
   'declared-callback-target': {
     kind: 'refused',

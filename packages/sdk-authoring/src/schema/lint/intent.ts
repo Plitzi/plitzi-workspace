@@ -1,6 +1,14 @@
 import { isRecord } from '@plitzi/sdk-shared/helpers';
 import { hasTemplateSyntax } from '@plitzi/sdk-shared/helpers/twigWrapper';
-import { serverQueryOf, serverQueryProblem, whenOf, whenUnknownToServer } from '@plitzi/sdk-shared/schema';
+import {
+  inputProviders,
+  isDeferred,
+  serverQueryOf,
+  serverQueryProblem,
+  whenOf,
+  whenProviders,
+  whenUnknownToServer
+} from '@plitzi/sdk-shared/schema';
 import { paintedKeys } from '@plitzi/sdk-shared/state';
 
 import { didYouMean } from '../suggest';
@@ -256,15 +264,34 @@ export const checkIntent = (ctx: LintContext, element: Element, where: string): 
   // The page server holds a server provider's `when` only when it knows all it reads — where the visit is, who is
   // visiting, another server provider's answer. One reading what the browser alone holds is resolved whatever it says.
   const gate = whenOf(element);
+  const serverIds = new Set(
+    Object.values(ctx.flat).flatMap(each => (each.definition.runtime === 'server' ? [each.id] : []))
+  );
   if (type === 'apiContainer' && element.definition.runtime === 'server' && gate) {
-    const serverIds = new Set(
-      Object.values(ctx.flat).flatMap(each => (each.definition.runtime === 'server' ? [each.id] : []))
-    );
     const unknown = whenUnknownToServer(gate, ctx.flat, serverIds);
     if (unknown.length > 0) {
       ctx.warn(
         'server-when-unknown',
         `${where} waits on ${unknown.join(', ')}, which only the browser holds: the page server resolves it whatever its \`when\` says. Wait on what the server knows — \`navigation\`, \`auth\`, a server provider's answer — or ask it from the browser (a \`query\`).`,
+        element.id
+      );
+    }
+  }
+
+  // The page server resolves what a server element reads — its `input`, its `when` — before it: one the page waits for
+  // that reads a deferred one waits for it too, and the page with it. Said, since `defer` then saves nothing.
+  if (element.definition.runtime === 'server' && !isDeferred(element)) {
+    const reads = new Set([...inputProviders(element, serverIds), ...(gate ? whenProviders(gate, serverIds) : [])]);
+    const deferredReads = [...reads].filter(id => {
+      const other = ctx.element(id);
+
+      return other !== undefined && isDeferred(other);
+    });
+    if (deferredReads.length > 0) {
+      const named = deferredReads.map(id => `"${id}"`).join(', ');
+      ctx.warn(
+        'deferred-awaited',
+        `${where} is one the page waits for, and reads ${named}, which ${deferredReads.length > 1 ? 'are' : 'is'} deferred (\`defer: true\`): the page server resolves ${deferredReads.length > 1 ? 'them' : 'it'} first, so the page waits for ${deferredReads.length > 1 ? 'them' : 'it'} anyway. Give ${where} \`defer: true\` too, or drop \`defer\` from what it reads.`,
         element.id
       );
     }
@@ -289,6 +316,12 @@ export const checkIntent = (ctx: LintContext, element: Element, where: string): 
       ctx.error(
         'not-found-in-browser',
         `${where} says when its answer means the address shows nothing (\`notFound\`), but it is asked from the browser, after the page was sent with its status. Give it \`runtime: 'server'\` — or remove \`notFound\` and show the page's "not found" part with \`visible\`.`,
+        element.id
+      );
+    } else if (isDeferred(element)) {
+      ctx.error(
+        'not-found-in-browser',
+        `${where} says when its answer means the address shows nothing (\`notFound\`), but it is deferred (\`defer: true\`): the browser asks for it after the page was sent with its status. Drop \`defer\` — or remove \`notFound\` and show the page's "not found" part with \`visible\`.`,
         element.id
       );
     } else if (!/^\s*\{\{[\s\S]*\}\}\s*$/.test(notFound)) {

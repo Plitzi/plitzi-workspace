@@ -66,6 +66,10 @@ export const upsertElement = (space: Space, env: Env, op: UpsertElement): OpResu
       existing.definition.runtime = op.element.runtime;
     }
 
+    if (op.element.defer !== undefined) {
+      existing.definition.defer = op.element.defer;
+    }
+
     if (op.element.flag !== undefined) {
       existing.definition.flag = flagGateOf(op.element.flag, `Element "${op.element.ref}"`);
     }

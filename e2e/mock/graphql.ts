@@ -64,6 +64,7 @@ const asElement = (id: string, node: Record<string, unknown>) => {
       rootId: definition.rootId ?? null,
       items: definition.items ?? [],
       runtime: definition.runtime ?? null,
+      defer: definition.defer ?? null,
       loadStrategy: definition.loadStrategy ?? null,
       flag: isRecord(definition.flag) ? { ...definition.flag, __typename: 'SpaceElementFlagGate' } : null,
       anchor: definition.anchor ?? null,

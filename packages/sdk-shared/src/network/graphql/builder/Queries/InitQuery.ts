@@ -32,6 +32,7 @@ const InitQuery = /* GraphQL */ `
             rootId
             items
             runtime
+            defer
             loadStrategy
             flag {
               name

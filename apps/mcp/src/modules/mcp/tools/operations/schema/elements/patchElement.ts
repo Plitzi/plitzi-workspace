@@ -10,6 +10,7 @@ import {
   elementFlag,
   elementMotion,
   elementQuiet,
+  elementDefer,
   elementRuntime,
   initialStateInput,
   styleRefs
@@ -45,6 +46,7 @@ export const patchElementOp = z
       .optional()
       .describe('Merged onto existing initialState: styleVariant overlays per class/selector, visibility overrides'),
     runtime: elementRuntime.optional(),
+    defer: elementDefer.nullable().optional(),
     flag: elementFlag.nullable().optional(),
     anchor: elementAnchor.nullable().optional().describe('null removes it'),
     motion: elementMotion.nullable().optional().describe('null removes it'),
@@ -133,6 +135,12 @@ export const patchElement = (space: Space, env: Env, op: PatchElement): OpResult
 
   if (op.runtime !== undefined) {
     el.definition.runtime = op.runtime;
+  }
+
+  if (op.defer === null) {
+    Reflect.deleteProperty(el.definition, 'defer');
+  } else if (op.defer !== undefined) {
+    el.definition.defer = op.defer;
   }
 
   if (op.flag === null) {

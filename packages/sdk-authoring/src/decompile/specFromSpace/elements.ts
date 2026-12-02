@@ -78,6 +78,7 @@ export const readElement = (reader: SpecReader, element: Element): ElementSpec =
     ...(visible === undefined ? {} : { visible }),
     ...readFlows(reader, element),
     ...(definition.runtime ? { runtime: definition.runtime } : {}),
+    ...(definition.defer === undefined ? {} : { defer: definition.defer }),
     ...(definition.loadStrategy ? { loadStrategy: definition.loadStrategy } : {}),
     ...(definition.anchor ? { anchor: definition.anchor } : {}),
     ...(definition.motion ? { motion: definition.motion } : {}),

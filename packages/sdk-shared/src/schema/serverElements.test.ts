@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  awaitedServerElements,
   collectServerElements,
   hasServerElements,
+  isDeferred,
   notFoundProvider,
   pageServerContext,
   pageSeoText,
@@ -149,6 +151,53 @@ describe('hasServerElements', () => {
 });
 
 /** A server provider that says when its answer means the address shows nothing: the page then answers 404. */
+describe('awaitedServerElements', () => {
+  const deferred = (id: string): Element => {
+    const base = element(id, [], 'server');
+
+    return { ...base, definition: { ...base.definition, defer: true } };
+  };
+  const withDeferred = {
+    flat: {
+      page: element('page', ['recordApi', 'starsApi', 'clientBox']),
+      recordApi: element('recordApi', [], 'server'),
+      starsApi: deferred('starsApi'),
+      clientBox: {
+        ...element('clientBox', [], 'client'),
+        definition: { ...element('clientBox').definition, defer: true }
+      }
+    },
+    pages: ['page']
+  } as unknown as Schema;
+
+  // A deferred one is still a server element of the page — the browser asks for it by id — but the page is sent
+  // without it.
+  it('leaves out the deferred server elements, and only those', () => {
+    expect(
+      collectServerElements(withDeferred, 'page')
+        .map(e => e.id)
+        .sort()
+    ).toEqual(['recordApi', 'starsApi']);
+    expect(awaitedServerElements(withDeferred, 'page').map(e => e.id)).toEqual(['recordApi']);
+  });
+
+  it('defers only a server element: `defer` on one the browser draws means nothing', () => {
+    expect(isDeferred(withDeferred.flat.starsApi)).toBe(true);
+    expect(isDeferred(withDeferred.flat.clientBox)).toBe(false);
+    expect(isDeferred(withDeferred.flat.recordApi)).toBe(false);
+  });
+
+  it('is empty for a page whose every server element is deferred', () => {
+    const onlyDeferred = {
+      flat: { page: element('page', ['starsApi']), starsApi: deferred('starsApi') },
+      pages: ['page']
+    } as unknown as Schema;
+
+    expect(hasServerElements(onlyDeferred, 'page')).toBe(true);
+    expect(awaitedServerElements(onlyDeferred, 'page')).toEqual([]);
+  });
+});
+
 describe('notFoundProvider', () => {
   const provider = (id: string, notFound: unknown): Element => ({
     ...element(id, [], 'server'),

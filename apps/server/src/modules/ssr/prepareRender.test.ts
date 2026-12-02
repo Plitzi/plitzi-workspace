@@ -29,7 +29,7 @@ const page = (id: string, slug: string, items: string[], seo: Record<string, unk
  */
 const offlineData = (
   rsc: SchemaRsc | undefined = { enabled: true },
-  homeRuntime: 'server' | 'client' = 'client',
+  homeRuntime: 'server' | 'client' | 'deferred' = 'client',
   fonts: SpaceFont[] = [],
   spaceDebugMode = false,
   defaultTheme?: 'dark' | 'light' | 'system',
@@ -46,7 +46,13 @@ const offlineData = (
             { '@context': 'https://schema.org', '@type': 'Organization', url: '{{ navigation.origin }}/' }
           ]
         }),
-        homeText: element('homeText', [], homeRuntime),
+        homeText:
+          homeRuntime === 'deferred'
+            ? {
+                ...element('homeText', [], 'server'),
+                definition: { ...element('homeText', [], 'server').definition, defer: true }
+              }
+            : element('homeText', [], homeRuntime),
         blog: page('blog', 'blog/{{slug}}', ['blogApi']),
         blogApi: element('blogApi', [], 'server'),
         about: page('about', 'about', ['aboutBox']),
@@ -91,7 +97,8 @@ type Options = {
   /** What the deployment configured, as opposed to what the schema asks for. */
   configRsc?: { enabled?: boolean };
   withAdapter?: boolean;
-  homeRuntime?: 'server' | 'client';
+  /** `deferred`: a server element the page is sent without. */
+  homeRuntime?: 'server' | 'client' | 'deferred';
   /** What the deployment authorizes for debugging, and what the URL asks for. */
   debugMode?: boolean;
   /** What the space's own settings say about dev tools on its published site. */
@@ -201,6 +208,14 @@ describe('prepareRender / the RSC gate', () => {
     const { getRscData } = await render('/', { homeRuntime: 'server' });
 
     expect(getRscData).toHaveBeenCalledTimes(1);
+  });
+
+  // The browser asks for it once the page is up: the page waits for nothing, and goes out with an empty payload for here.
+  it('never reaches the adapter for a page whose only server element is deferred', async () => {
+    const { getRscData, ssr } = await render('/', { homeRuntime: 'deferred' });
+
+    expect(getRscData).not.toHaveBeenCalled();
+    expect(ssr?.rscData).toEqual({ serverData: {} });
   });
 
   it('never reaches the adapter for a page of its own, even though another page has a provider', async () => {

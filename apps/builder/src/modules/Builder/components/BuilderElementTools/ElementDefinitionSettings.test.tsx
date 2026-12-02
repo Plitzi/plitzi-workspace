@@ -128,6 +128,59 @@ describe('ElementDefinitionSettings', () => {
   });
 });
 
+describe('ElementDefinitionSettings / load after the page', () => {
+  beforeEach(() => localStorage.clear());
+
+  const renderDefer = async (defined: Partial<Element['definition']>) => {
+    const onUpdate = vi.fn();
+    const view = render(
+      <ElementDefinitionSettings
+        definition={{ ...definition, type: 'apiContainer', ...defined }}
+        id="stars"
+        getNameConflict={getNameConflict}
+        onUpdate={onUpdate}
+        onRename={vi.fn()}
+      />
+    );
+    await flushStorageSync();
+    const field = view.queryByLabelText('Load after the page');
+
+    return { onUpdate, toggle: field instanceof HTMLInputElement ? field : null, unmount: view.unmount };
+  };
+
+  /** Whether the switch is offered, the panel let go after: a test asks it of several definitions. */
+  const offered = async (defined: Partial<Element['definition']>) => {
+    const { toggle, unmount } = await renderDefer(defined);
+    unmount();
+
+    return toggle !== null;
+  };
+
+  it('is offered only for an element the page server resolves', async () => {
+    expect(await offered({})).toBe(false);
+    expect(await offered({ runtime: 'client' })).toBe(false);
+    expect(await offered({ runtime: 'server' })).toBe(true);
+  });
+
+  // Space Issues refuses `defer` off the server (`element-defer`): the switch is where it is undone.
+  it('is offered for one deferred while it is not resolved on the server, to undo it', async () => {
+    const { toggle } = await renderDefer({ runtime: 'client', defer: true });
+
+    expect(toggle?.checked).toBe(true);
+  });
+
+  it('stores `defer: true`, and removes the key when turned off', async () => {
+    const off = await renderDefer({ runtime: 'server' });
+    fireEvent.click(off.toggle ?? document.body);
+    expect(off.onUpdate).toHaveBeenLastCalledWith('defer', true, true);
+    off.unmount();
+
+    const on = await renderDefer({ runtime: 'server', defer: true });
+    fireEvent.click(on.toggle ?? document.body);
+    expect(on.onUpdate).toHaveBeenLastCalledWith('defer', undefined, true);
+  });
+});
+
 describe('ElementDefinitionSettings / load strategy', () => {
   beforeEach(() => localStorage.clear());
 

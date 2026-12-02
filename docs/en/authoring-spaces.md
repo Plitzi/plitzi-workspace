@@ -717,6 +717,34 @@ button({
 })
 ```
 
+### A provider the page does not wait for
+
+A page with a server provider is sent once that provider has answered: right for the record a detail page shows, its
+title and its 404, and wrong for a section that can wait — a star count read from GitHub, a monitor's report. One slow
+producer held the whole page, and every replica's first visitor after a restart or an expiry paid it in full.
+
+`defer: true` beside `runtime: 'server'` sends the page without it. It is still resolved on the server — its secrets
+and its action's `cacheSeconds` are where they were — but by the browser's own request, `/_rsc?ids=<id>`, made once
+the page is up:
+
+- **What the page waits for** is one definition, `awaitedServerElements` (`sdk-shared` `schema/serverElements.ts`): the
+  page render, a whole-payload refresh (`resolveRscData` with no `ids`) and every template the server writes before
+  the page leaves — the head, the `notFound` — read only those. Asked by id, a deferred one is resolved like any other.
+- **The browser** (`useRscData`) draws a deferred element as `awaiting` until its own answer arrives for where the
+  visitor is. The server drew it the same — no slice, nothing asked — so hydration matches, and an `apiContainer`
+  shows it as it shows a navigation's payload on its way: `isLoading`, its `loadingSlot`. It asks once per address, and
+  only once its `when` holds in the browser — before that it is what the page server leaves out for a `when`, not
+  loading. An answer with nothing for it ends the wait, and it is then where an awaited provider with no slice is.
+- **A whole payload about the same address** leaves deferred slices and their requests in flight alone: it never
+  answers them. About another address it drops them with everything else, so a deferred section never shows the last
+  address's answer. A page whose every server element is deferred asks nothing for its whole payload — it is known to
+  be empty — and only moves `rsc.location`, which is what tells each deferred element its address has come.
+
+Authoring keeps it honest: `defer` off the server (`element-defer`) and a deferred provider read by the page's own
+templates (`page-template`) or by its `notFound` (`not-found-in-browser`) are refused, and a provider the page waits
+for that reads a deferred one is warned (`deferred-awaited`) — the page server resolves what it reads first, so the
+page waits for it anyway. What must be indexed stays awaited: a search engine sees the page as it was sent.
+
 ### Keeping a provider current
 
 A page that shows something still moving — a queue, a feed, a status board — sets `refreshSeconds` on its provider,

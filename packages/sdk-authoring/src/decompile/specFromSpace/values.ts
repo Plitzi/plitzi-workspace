@@ -18,6 +18,7 @@ export const DEFINITION_FIELDS = new Set([
   'interactions',
   'initialState',
   'runtime',
+  'defer',
   'loadStrategy',
   'flag',
   'anchor',

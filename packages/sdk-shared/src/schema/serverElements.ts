@@ -126,6 +126,25 @@ export const collectServerElements = (
     .map(({ element }) => element);
 };
 
+/**
+ * A server element the page is sent without (`definition.defer`): the browser asks for its data by itself once the page
+ * is up. Only a `runtime: 'server'` element is ever deferred — on anything else the field means nothing, and authoring
+ * refuses it (`element-defer`).
+ */
+export const isDeferred = (element: Pick<Element, 'definition'>): boolean =>
+  element.definition.runtime === 'server' && element.definition.defer === true;
+
+/**
+ * The server elements of a page that the page WAITS for: every one but the deferred. What a page render resolves before
+ * it answers, what a whole-payload refresh asks for, and all a page's own templates (its head, its `notFound`) may read —
+ * they are written before a deferred one answers.
+ */
+export const awaitedServerElements = (
+  schema: Pick<Schema, 'flat'> & Partial<Pick<Schema, 'pages' | 'settings'>>,
+  pageId: string | undefined,
+  flags?: Record<string, boolean>
+): Element[] => collectServerElements(schema, pageId, undefined, flags).filter(element => !isDeferred(element));
+
 /** Whether anything on this page consumes server data at all — the question both RSC gates actually ask. */
 export const hasServerElements = (
   schema: Schema,

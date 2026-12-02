@@ -164,16 +164,6 @@ const ApiContainer = ({
   // A server-driven provider gets its data through the RSC payload: the request — and the credential behind it —
   // stays on the server, so neither the token nor the backend URL is ever part of what ships to the browser.
   const serverMode = runtime === 'server';
-  const {
-    loaded: rscResolved,
-    stale: rscStale,
-    location: rscLocation,
-    elementData: rscElementData,
-    isServerElement: rscAnswered,
-    refreshing: rscRefreshing,
-    refresh,
-    cancel: cancelRsc
-  } = useRscData<Record<string, unknown>>();
   const sourceName = getSourceName(declaration.sourceType, id);
   const {
     settings: { previewMode }
@@ -203,6 +193,18 @@ const ApiContainer = ({
     () => !gate || evaluateRuleGroup(gate, ruleValuesOf({ ...routeParams, ...queryParams, ...gateSources })),
     [gate, routeParams, queryParams, gateSources]
   );
+  // Deferred, it asks for itself once its `when` holds here — before that it is what the page server leaves out for it.
+  const {
+    loaded: rscResolved,
+    stale: rscStale,
+    location: rscLocation,
+    elementData: rscElementData,
+    isServerElement: rscAnswered,
+    refreshing: rscRefreshing,
+    awaiting: rscAwaiting,
+    refresh,
+    cancel: cancelRsc
+  } = useRscData<Record<string, unknown>>({ ask: whenHolds });
 
   const apiEnabled = useMemo(() => {
     // `visible` is the whole ancestor chain, not just this provider's own state: a provider inside a hidden tab or
@@ -260,7 +262,11 @@ const ApiContainer = ({
    * prefetched before the route changes, is no reason to unmount what is on screen — the page emptied for the moment
    * between, and a view transition's picture of it held nothing to move (a run's picker).
    */
-  const rscPending = serverMode && !!rscLocation && rscLocation !== currentRscLocation() && !rscAnswered;
+  /**
+   * A deferred provider (`defer`) is the same until its own answer lands: the page was sent without it, on purpose.
+   */
+  const rscPending =
+    serverMode && ((!!rscLocation && rscLocation !== currentRscLocation() && !rscAnswered) || rscAwaiting);
 
   // A server element whose key is missing from a payload that *did* arrive failed to resolve — its provider is
   // down, misconfigured or timed out. Falling back to mock data there would dress a production outage up as

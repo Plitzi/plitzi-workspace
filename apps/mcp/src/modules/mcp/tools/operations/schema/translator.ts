@@ -344,6 +344,10 @@ export const elementDetailToAI = (schema: Schema, el: Element, style?: Style): A
     detail.runtime = el.definition.runtime;
   }
 
+  if (el.definition.defer) {
+    detail.defer = true;
+  }
+
   if (el.definition.flag) {
     detail.flag = flagSpecOf(el.definition.flag);
   }

@@ -86,6 +86,7 @@ export interface ElementInput {
   style?: { base?: string[]; slots?: Record<string, string[]> };
   initialState?: InitialStateInput;
   runtime?: ElementRuntime;
+  defer?: boolean;
   flag?: string;
   anchor?: string;
   /** Checked by `motionProblems`: what arrives here is one, which `isMotion` narrows it to where it is written. */
@@ -111,6 +112,14 @@ export const elementRuntime = z
   .describe(
     'Where this element renders: "shared" (default, both), "client" (browser only), or "server" (SSR only). An ' +
       'apiContainer MUST be "server" to read through a connector — a client one calls its own `query` URL instead.'
+  );
+
+/** A server element the page is sent without: the browser asks for its data once the page is up. */
+export const elementDefer = z
+  .boolean()
+  .describe(
+    'With runtime "server": the page is sent without its data; the browser asks for it once up. Never for what ' +
+      'the title, a 404 or a search engine reads'
   );
 
 /** The feature flag an element exists under — `'name'` while on, `'!name'` while off. Not a visibility. */
@@ -181,6 +190,7 @@ export const elementShape = {
     .optional()
     .describe('Applied style variant(s) and initial visibility (see plitzi://guide styling)'),
   runtime: elementRuntime.optional(),
+  defer: elementDefer.optional(),
   flag: elementFlag.optional(),
   anchor: elementAnchor.optional(),
   motion: elementMotion.optional(),

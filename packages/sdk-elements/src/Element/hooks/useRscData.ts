@@ -1,6 +1,7 @@
-import { useCallback, useRef } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { useStoreById } from '@plitzi/nexus/react';
+import { isDeferred } from '@plitzi/sdk-shared/schema';
 import { cancelRsc, currentRscLocation, rscDataPath, useRscRefresh } from '@plitzi/sdk-shared/server';
 import { useCommonStore } from '@plitzi/sdk-shared/store';
 
@@ -15,8 +16,19 @@ import type { CommonState } from '@plitzi/sdk-shared';
 // `elementData` is `null` (not `undefined`) when the element is registered as a server element but carries no extra
 // payload; `isServerElement` is the distinction for callers that want to know whether the key was there at all.
 // `pending` is the third case and the one a route change creates: the payload in the store is for another page.
-const useRscData = <T>() => {
-  const { id, rootId } = useElement();
+// `awaiting` is the fourth, a deferred element's (`definition.defer`): the page was sent without its answer, which it
+// asks for itself once the page is up.
+export type UseRscDataOptions = {
+  /**
+   * Whether a deferred element may ask for its answer now — a provider whose `when` does not hold yet waits for it, and
+   * is meanwhile what an awaited one left out for its `when` is: not loading. Absent, it asks as soon as it can.
+   */
+  ask?: boolean;
+};
+
+const useRscData = <T>({ ask = true }: UseRscDataOptions = {}) => {
+  const { id, rootId, definition } = useElement();
+  const deferred = isDeferred({ definition });
   const [[enabled = false, loaded = false, stale = false, location, value, currentPageId, pages, refreshing]] =
     useCommonStore([
       'rsc.enabled',
@@ -54,6 +66,30 @@ const useRscData = <T>() => {
 
   const answer = elsewhere && kept.current !== undefined ? kept.current : value;
 
+  /**
+   * A deferred element asks for its own answer once the payload is for where it is: once per address, after the page
+   * is up — the server drew it waiting, and the first render here draws it the same, so hydration matches. Asked again
+   * on the next address, since a whole payload about another one drops it with everything else.
+   */
+  const mayAsk = enabled && loaded && !elsewhere && ask;
+  const askedAt = useRef<string | undefined>(undefined);
+  /** The address its own answer came back with nothing for — failed, or its `when` did not hold. */
+  const [emptyAt, setEmptyAt] = useState<string | undefined>(undefined);
+  useEffect(() => {
+    if (!deferred || !mayAsk || value !== undefined || askedAt.current === location) {
+      return;
+    }
+
+    askedAt.current = location;
+    void refresh([id]).finally(() => {
+      // Only when nothing landed: an answer already drew this element, and a render more would draw it again.
+      if (store.get(rscDataPath(id)) === undefined) {
+        setEmptyAt(location);
+      }
+    });
+  }, [deferred, mayAsk, value, location, refresh, id, store]);
+  const awaiting = deferred && mayAsk && value === undefined && emptyAt !== location;
+
   return {
     enabled,
     /** Whether a payload has arrived at all — the builder and client-only renders never see one. */
@@ -69,6 +105,13 @@ const useRscData = <T>() => {
      */
     location,
     elementData: (answer as T | undefined) ?? null,
+    /** Whether the page is sent without this element's answer (`definition.defer`): it asks for it itself. */
+    deferred,
+    /**
+     * A deferred element whose answer for where it is has not arrived yet: loading, as a provider is while a navigation's
+     * payload is on its way. Once it is over with no answer, the element is where an awaited one with no slice is.
+     */
+    awaiting,
     isServerElement: answer !== undefined,
     /** A refresh asking about this element — or about the whole payload of this page — is in flight. */
     refreshing: refreshing?.[id] === true || refreshing?.['*'] === true,

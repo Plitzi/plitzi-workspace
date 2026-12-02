@@ -127,6 +127,7 @@ export const ELEMENT_SPEC_KEYS = [
   'visible',
   'flows',
   'runtime',
+  'defer',
   'loadStrategy',
   'anchor',
   'motion',

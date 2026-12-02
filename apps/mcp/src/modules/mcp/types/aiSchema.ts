@@ -224,6 +224,8 @@ export interface AIElementDetail {
   /** Where this element renders, when it is not the default 'shared'. An apiContainer reading through a connector
    *  is 'server'; one showing 'client' (or nothing) fetches from the browser instead and ignores its connector. */
   runtime?: ElementRuntime;
+  /** A server element the page is sent without — the browser asks for its data once the page is up — when it is. */
+  defer?: true;
   /** The feature flag it exists under — 'name' while on, '!name' while off — when it is gated at all. */
   flag?: string;
   /** Which variant/visibility this element applies today (element.definition.initialState). */

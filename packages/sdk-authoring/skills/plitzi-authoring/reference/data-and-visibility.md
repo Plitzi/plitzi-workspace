@@ -91,6 +91,11 @@ apiContainer({ id: 'board', runtime: 'server', action: 'queue-board' })         
   bound, over a `state` or `auth`, with the visitor's cookies or another method it is the browser's alone
   (`server-query-unresolved`): an `action` takes that as its input. What the server reads rides in the page's HTML: a
   file of megabytes the page draws (a map's geometry) stays a browser `query` with `cache: true`.
+- **`defer: true`** on a server provider: the page is sent without waiting for it, and the browser asks for it once
+  the page is up — loading (`isLoading`, its `loadingSlot`) until it lands. Still resolved on the server (its secrets
+  stay there, its action's `cacheSeconds` holds). For what is slow and can wait — a count read from another site, a
+  report; never for what the page's title, its `notFound` or a search engine reads (`page-template`,
+  `not-found-in-browser`), nor read by a provider the page waits for (`deferred-awaited`).
 
 ### Typed by a sample
 

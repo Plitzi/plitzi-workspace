@@ -149,6 +149,23 @@ const checkAttributes = (ctx: LintContext, element: Element, where: string): voi
       element.id
     );
   }
+
+  // Read as written: a document is not held to its type. Only the page server waits, so only its elements may be
+  // deferred — on another one `defer` would read as a promise the page never keeps.
+  const defer: unknown = element.definition.defer;
+  if (defer !== undefined && typeof defer !== 'boolean') {
+    ctx.error(
+      'element-defer',
+      `${where}: \`defer\` is ${JSON.stringify(defer)}. It is \`true\` — the page is sent without this element's data — or left out.`,
+      element.id
+    );
+  } else if (defer === true && runtime !== 'server') {
+    ctx.error(
+      'element-defer',
+      `${where} has \`defer: true\`, and is not resolved on the server: only a \`runtime: 'server'\` element is waited for by the page, so there is nothing to defer. Give it \`runtime: 'server'\`, or remove \`defer\`.`,
+      element.id
+    );
+  }
 };
 
 /**

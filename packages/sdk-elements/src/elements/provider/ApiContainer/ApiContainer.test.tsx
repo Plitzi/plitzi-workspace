@@ -306,6 +306,77 @@ describe('ApiContainer — a server provider refreshed by a write', () => {
     view.unmount();
   });
 
+  // The page was sent without it (`defer`): it draws as it does while a navigation's payload is on its way, asks for
+  // its own answer once it is up, and draws its children with it.
+  it('waits for its own answer when deferred, asks for it, and draws its children once it lands', async () => {
+    const deferred = {
+      ...element('orders', [], 'server'),
+      definition: { ...element('orders', [], 'server').definition, defer: true }
+    };
+    const store = createStore<CommonState>({
+      schema: { pages: ['home'], flat: { home: element('home', ['orders']), orders: deferred } },
+      navigation: { currentPageId: 'home', routeParams: {}, queryParams: {} },
+      rsc: { enabled: true, endpoint: '/_rsc', loaded: true, location: '/', data: {} }
+    } as unknown as CommonState);
+    const view = render(
+      <StoreProvider store={store}>
+        <ElementContext value={elementEntry('orders', { rootId: 'home', definition: deferred.definition })}>
+          <ApiContainer connector="cms" resource="orders">
+            <span>The orders</span>
+          </ApiContainer>
+        </ElementContext>
+      </StoreProvider>
+    );
+
+    expect(view.queryByText('The orders')).toBeNull();
+    await waitFor(() => expect(view.queryByText('The orders')).not.toBeNull());
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect((fetchMock.mock.calls[0] as [string])[0]).toContain('ids=orders');
+    expect(store.get('rsc.data')).toEqual({ orders: { records: [2] } });
+    view.unmount();
+  });
+
+  // What its `when` waits on is the browser's to know — the visitor signed in — so a deferred provider asks only once it
+  // holds, and until then is what the page server leaves out for it: not loading.
+  it('asks for itself, deferred, only once its `when` holds', async () => {
+    const deferred = {
+      ...element('orders', [], 'server'),
+      definition: { ...element('orders', [], 'server').definition, defer: true }
+    };
+    const store = createStore<CommonState>({
+      schema: { pages: ['home'], flat: { home: element('home', ['orders']), orders: deferred } },
+      navigation: { currentPageId: 'home', routeParams: {}, queryParams: {} },
+      rsc: { enabled: true, endpoint: '/_rsc', loaded: true, location: '/', data: {} },
+      runtime: { sources: { auth: { isAuthenticated: false } } }
+    } as unknown as CommonState);
+    const view = render(
+      <StoreProvider store={store}>
+        <ElementContext value={elementEntry('orders', { rootId: 'home', definition: deferred.definition })}>
+          <ApiContainer
+            connector="cms"
+            resource="orders"
+            when={{ combinator: 'and', rules: [{ field: 'auth.isAuthenticated', operator: '=', value: true }] }}
+          >
+            <span>The orders</span>
+          </ApiContainer>
+        </ElementContext>
+      </StoreProvider>
+    );
+
+    await act(async () => {
+      await Promise.resolve();
+    });
+    expect(fetchMock).not.toHaveBeenCalled();
+
+    act(() => {
+      store.set('runtime.sources.auth.isAuthenticated', true);
+    });
+
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
+    expect((fetchMock.mock.calls[0] as [string])[0]).toContain('ids=orders');
+    view.unmount();
+  });
+
   it('is not refreshed after it unmounts', async () => {
     const { view } = renderProvider();
     view.unmount();

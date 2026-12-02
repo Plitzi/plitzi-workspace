@@ -315,6 +315,27 @@ describe('resolveRscData', () => {
     expect(Object.keys(result.serverData ?? {})).toEqual(['postNested']);
   });
 
+  // The page is sent without a deferred element, so neither its render nor a whole refresh waits for it: the browser
+  // asks for it by id once the page is up.
+  it('leaves a deferred element out of what the page waits for, and resolves it when asked by id', async () => {
+    const schema = buildSchema();
+    schema.flat.postNested.definition.defer = true;
+    const resolveElement = vi.fn<RscElementResolver>().mockResolvedValue({ ok: true });
+
+    const whole = await resolveRscData({ ...base, schema, req: request('/blog/hello'), resolveElement });
+    expect(Object.keys(whole.serverData ?? {})).toEqual(['postApi']);
+    expect(resolveElement.mock.calls.map(([context]) => context.element.id)).toEqual(['postApi']);
+
+    const own = await resolveRscData({
+      ...base,
+      schema,
+      req: request('/blog/hello'),
+      ids: ['postNested'],
+      resolveElement
+    });
+    expect(Object.keys(own.serverData ?? {})).toEqual(['postNested']);
+  });
+
   it('drops only the failing slice, keeping the rest of the page', async () => {
     const resolveElement = vi
       .fn<RscElementResolver>()
@@ -578,5 +599,32 @@ describe('resolveRscData', () => {
     await resolveRscData({ ...base, schema, req: request('/'), resolveElement });
 
     expect(inputs.crateApi).toEqual({ username: 'dax' });
+  });
+
+  // Authoring warns about it (`deferred-awaited`): the page waits for the deferred one anyway, and leaves it out.
+  it('still resolves a deferred provider an awaited one reads, and answers only the awaited one', async () => {
+    const schema = buildSchema();
+    schema.flat.home = page('home', '', ['roomApi', 'crateApi']);
+    schema.flat.roomApi = element('roomApi', 'apiContainer', [], 'server');
+    schema.flat.roomApi.definition.defer = true;
+    schema.flat.crateApi = {
+      ...element('crateApi', 'apiContainer', [], 'server'),
+      definition: {
+        ...element('crateApi', 'apiContainer', [], 'server').definition,
+        bindings: {
+          attributes: [{ id: 'b1', to: 'input', source: 'apiContainer_roomApi.data.host' }]
+        }
+      }
+    };
+    const resolveElement = vi
+      .fn<RscElementResolver>()
+      .mockImplementation(({ element: each }) =>
+        Promise.resolve(each.id === 'roomApi' ? { data: { host: 'dax' } } : {})
+      );
+
+    const result = await resolveRscData({ ...base, schema, req: request('/'), resolveElement });
+
+    expect(resolveElement.mock.calls.map(([context]) => context.element.id).sort()).toEqual(['crateApi', 'roomApi']);
+    expect(Object.keys(result.serverData ?? {})).toEqual(['crateApi']);
   });
 });

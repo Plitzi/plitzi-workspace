@@ -480,6 +480,10 @@ After finishing any set of code changes, always run:
 - **sdk-authoring is defensive**: every field validated at runtime against its declaration, refusals say exactly what
   to write instead (did-you-mean), the skill's recipes author with zero warnings (`recipes.test.ts`). After
   tightening, author the `plitzi-sdk-server` seeds and the examples to separate false positives from real bugs.
+- **What a page waits for is `awaitedServerElements`, not `collectServerElements`** (`sdk-shared` `schema/serverElements.ts`):
+  a deferred server element (`defer: true`) is asked by the browser after the page went out, so whatever the server
+  writes before that — the head, the status, a template — reads only the awaited ones. `collectServerElements` is every
+  server element of the page, for what asks by id.
 - **One linter, four consumers**: a document rule goes in `packages/sdk-authoring/src/schema/lint/` and is seen by
   `authorSpace`, the MCP, the builder's Space Issues and the publish gate. One test per code (a meta-test enforces it).
 - **Four checks, never confused**: `author` (the document), `lint` (how the source is written), `check` (a rendered

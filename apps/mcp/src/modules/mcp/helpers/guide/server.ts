@@ -115,6 +115,10 @@ interaction flows, \`performQuery\` to refetch, and \`cancelQuery\` to drop a re
 params \`action\` (the write endpoint's name) and \`recordId\`. The write goes through the server, which owns the
 credential and refuses any action the manifest does not declare. Writes exist **only** on a server-rendered provider.
 
+**A provider the page need not wait for** — a count read from another site, a report — takes \`"defer": true\` beside
+\`runtime: "server"\`: the page is sent without its data, which the browser asks for once the page is up (\`.isLoading\`
+until then). Never on one the page's title, its 404 or a search engine reads — those are written before it answers.
+
 **Connectors need a server.** A space published without server rendering has nowhere to resolve one: it works in the
 builder and renders empty when published. If the user has no SSR deployment, say so rather than leaving them to
 discover it — the alternative is a browser-side \`query\`, which cannot keep a secret.

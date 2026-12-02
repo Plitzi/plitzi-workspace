@@ -3,7 +3,7 @@ import { FUNCTION_ROUTES_PREFIX, isFunctionRoutePath } from '@plitzi/sdk-shared/
 import { getSourceName } from '@plitzi/sdk-shared/dataSource/helpers';
 import { hasTemplateSyntax, inspectTemplate } from '@plitzi/sdk-shared/helpers/twigWrapper';
 import { matchPath } from '@plitzi/sdk-shared/navigation';
-import { collectServerElements } from '@plitzi/sdk-shared/schema';
+import { collectServerElements, isDeferred } from '@plitzi/sdk-shared/schema';
 import { pageAudienceOf } from '@plitzi/sdk-shared/tenants';
 
 import { ACCESS_LEVELS } from '../guard';
@@ -143,9 +143,11 @@ const ONE_EXPRESSION = /^\s*\{\{[\s\S]*\}\}\s*$/;
  */
 const checkPageTemplates = (ctx: LintContext, pageId: string, where: string): void => {
   const page = ctx.element(pageId);
-  const providers = collectServerElements({ flat: ctx.flat }, pageId).map(element =>
-    getSourceName(element.definition.type, element.id)
-  );
+  const serverElements = collectServerElements({ flat: ctx.flat }, pageId);
+  const sourceOf = (element: (typeof serverElements)[number]) => getSourceName(element.definition.type, element.id);
+  const providers = serverElements.filter(element => !isDeferred(element)).map(sourceOf);
+  // Resolved on the server, after the page went out: named apart, since `defer` is what to drop.
+  const deferred = new Set(serverElements.filter(isDeferred).map(sourceOf));
   // `tenant` is the tenant the page was asked for, which the server knows before it writes the head.
   const readable = new Set(['navigation', 'tenant', ...providers]);
   const templates: { attribute: string; field: string; template: unknown }[] = [
@@ -176,10 +178,13 @@ const checkPageTemplates = (ctx: LintContext, pageId: string, where: string): vo
       continue;
     }
 
+    const late = unreadable.filter(name => deferred.has(name));
     const why =
       issues.length > 0
         ? `cannot be read as written — ${issues.join('; ')}`
-        : `reads ${unreadable.map(name => `\`${name}\``).join(', ')}, which is not there when the server answers`;
+        : late.length > 0
+          ? `reads ${late.map(name => `\`${name}\``).join(', ')}, deferred (\`defer: true\`): the server writes the page's head and status before ${late.length > 1 ? 'they answer' : 'it answers'} — drop \`defer\` from ${late.length > 1 ? 'them' : 'it'}`
+          : `reads ${unreadable.map(name => `\`${name}\``).join(', ')}, which is not there when the server answers`;
     const can =
       providers.length > 0
         ? providers.map(name => `\`${name}\``).join(', ')

@@ -270,6 +270,21 @@ describe('lintSpace', () => {
       expect(errorsOf(documents)).toContain('element-runtime');
     });
 
+    it('element-defer', () => {
+      const deferred = (runtime: 'server' | undefined, defer: unknown) =>
+        errorsOf(
+          withChange(({ schema }) => {
+            const definition = schema.flat.feed.definition as { runtime?: string; defer?: unknown };
+            definition.runtime = runtime;
+            definition.defer = defer;
+          })
+        );
+
+      expect(deferred(undefined, true), 'nothing to defer off the server').toContain('element-defer');
+      expect(deferred('server', 'yes')).toContain('element-defer');
+      expect(deferred('server', true)).not.toContain('element-defer');
+    });
+
     it('element-load-strategy', () => {
       const documents = withChange(({ schema }) => {
         (schema.flat.box.definition as { loadStrategy?: string }).loadStrategy = 'soon';

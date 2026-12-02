@@ -127,6 +127,12 @@ export type ElementDefinition = {
   };
   /** Where this element is rendered. 'server' = SSR only, 'client' = browser only, 'shared' = both (default). */
   runtime?: ElementRuntime;
+  /**
+   * A `runtime: 'server'` element the page does not wait for: the page is sent without its data, and the browser asks
+   * for it by itself once the page is up — loading until it lands. For what is supplemental and slow (a count read from
+   * another site, a report); never for what the page's head, status or a search engine needs.
+   */
+  defer?: boolean;
   /** When this element's items are mounted, relative to its `visibility`. See {@link ElementLoadStrategy}. */
   loadStrategy?: ElementLoadStrategy;
   /** The feature flag this element exists under. See {@link ElementFlagGate}. */
@@ -515,6 +521,7 @@ type OptionalDefinitionKey =
   | 'interactions'
   | 'initialState'
   | 'runtime'
+  | 'defer'
   | 'loadStrategy'
   | 'flag'
   | 'anchor'

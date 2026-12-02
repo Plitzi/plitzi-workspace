@@ -9,7 +9,7 @@ import { requestFlagOverrides } from '@plitzi/sdk-shared/flags';
 import { pluginDeclarationOf, pluginTypesOf } from '@plitzi/sdk-shared/plugins';
 import {
   pageElementTypes,
-  collectServerElements,
+  awaitedServerElements,
   DEFAULT_SHARE_IMAGE,
   notFoundProvider,
   pageHeadTags,
@@ -277,8 +277,10 @@ export const prepareRender = async (
           )
         )
       : undefined;
+  // What the page waits for: a deferred server element is asked by the browser once the page is up, and nothing the
+  // server writes now — the head, the status — may read it.
   const serverElements =
-    rscEnabled && pageMatch !== undefined ? collectServerElements(schema, pageMatch.pageId, undefined, pageFlags) : [];
+    rscEnabled && pageMatch !== undefined ? awaitedServerElements(schema, pageMatch.pageId, pageFlags) : [];
   const hasTargets = serverElements.length > 0;
   // Timed around the adapter alone, and from after the schema is in hand. An RSC read opens by joining that read —
   // the whole point of sharing the loader — and those milliseconds are already billed to `schema`; timing from the

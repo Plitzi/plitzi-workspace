@@ -45,6 +45,7 @@ describe('schema on the live channel', () => {
             parentId: null,
             flag: null,
             runtime: null,
+            defer: null,
             loadStrategy: null,
             anchor: null,
             bindings: null,

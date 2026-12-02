@@ -5,6 +5,7 @@ import { connectorConnection, readEndpoint, writeEndpoint } from './connectors/m
 import {
   bindingInput,
   elementAnchor,
+  elementDefer,
   elementFlag,
   elementInput,
   elementMotion,
@@ -59,6 +60,7 @@ const SHARED_SCHEMAS: [z.ZodType, string][] = [
   // The same: an element and a patch, in every tool with the op union.
   [elementMotion, 'ElementMotion'],
   [elementQuiet, 'ElementQuiet'],
+  [elementDefer, 'ElementDefer'],
   [ruleGroup, 'RuleGroup'],
   [styleRefs, 'StyleRefs'],
   [initialStateInput, 'InitialState'],

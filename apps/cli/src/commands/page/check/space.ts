@@ -1,5 +1,6 @@
 import { authorSpace, closest, pageAt } from '@plitzi/sdk-authoring';
 import { authorIsolated } from '@plitzi/sdk-authoring/node';
+import { isDeferred } from '@plitzi/sdk-shared/schema';
 
 import { authoredKey, keepAuthored, keptAuthored } from './authoredCache';
 import { SCHEMES } from '../../../browser';
@@ -140,21 +141,33 @@ export const pageFor = (
 export const markedIn = (html: string): Set<string> =>
   new Set([...html.matchAll(/data-plitzi-el="([^"]+)"/g)].map(([, id]) => id));
 
-/** The `runtime: 'server'` provider an element is inside — or is — if any: what the server's HTML owes. */
+/**
+ * The `runtime: 'server'` provider an element is inside — or is — if any: what the server's HTML owes. Nothing under a
+ * deferred one (`defer: true`): the page is sent without it on purpose, and what it holds arrives after by design.
+ */
 export const serverProviderOf = (schema: Schema, id: string): string | undefined => {
   const seen = new Set<string>();
+  let nearest: string | undefined;
   let current = schema.flat[id] as SchemaElement | undefined;
   while (current && !seen.has(current.id)) {
     seen.add(current.id);
-    if (current.definition.type === 'apiContainer' && current.definition.runtime === 'server') {
-      return current.id;
+    if (isDeferred(current)) {
+      return undefined;
+    }
+
+    if (
+      nearest === undefined &&
+      current.definition.type === 'apiContainer' &&
+      current.definition.runtime === 'server'
+    ) {
+      nearest = current.id;
     }
 
     const parent = current.definition.parentId;
     current = parent ? schema.flat[parent] : undefined;
   }
 
-  return undefined;
+  return nearest;
 };
 
 /** Whether an element's words are written by its data — a binding to its `content`: as long as the data is. */

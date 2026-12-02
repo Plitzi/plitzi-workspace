@@ -463,6 +463,8 @@ const writeElement = (
           : {})
       },
       ...(spec.runtime ? { runtime: spec.runtime } : {}),
+      // As written, whatever it is: the linter says what a `defer` that is not `true` on a server element means.
+      ...(spec.defer === undefined ? {} : { defer: spec.defer }),
       ...(spec.loadStrategy ? { loadStrategy: spec.loadStrategy } : {}),
       ...(spec.anchor === undefined ? {} : { anchor: spec.anchor }),
       ...(spec.motion === undefined ? {} : { motion: spec.motion }),

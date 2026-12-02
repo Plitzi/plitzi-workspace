@@ -53,6 +53,12 @@ export const ELEMENT_CODES = {
     means: 'a `loadStrategy` the element does not take',
     fix: 'one of the values the message lists'
   },
+  'element-defer': {
+    kind: 'refused',
+    means:
+      "a `defer` that is not `true` or `false`, or `defer: true` on an element not resolved on the server — only a `runtime: 'server'` one is waited for by the page",
+    fix: "`runtime: 'server', defer: true` on the provider, or no `defer`"
+  },
   'children-in-leaf': {
     kind: 'refused',
     means: 'children on a type that renders only its own attributes (`heading`, `text`, `image`…)',
@@ -219,8 +225,14 @@ export const ELEMENT_CODES = {
   'not-found-in-browser': {
     kind: 'refused',
     means:
-      '`notFound` on a provider asked from the browser — its answer arrives after the page was sent with its status',
-    fix: "`runtime: 'server'` on the provider, or `visible` on the page's \"not found\" part instead"
+      '`notFound` on a provider asked from the browser — or deferred (`defer: true`), which the browser asks for — so its answer arrives after the page was sent with its status',
+    fix: "`runtime: 'server'` and no `defer` on the provider, or `visible` on the page's \"not found\" part instead"
+  },
+  'deferred-awaited': {
+    kind: 'warned',
+    means:
+      'a server provider the page waits for whose `input` or `when` reads a deferred one (`defer: true`): the page server resolves that one first, so the page waits for it anyway',
+    fix: '`defer: true` on the provider that reads it too, or no `defer` on the one it reads'
   },
   'not-found-not-a-template': {
     kind: 'refused',

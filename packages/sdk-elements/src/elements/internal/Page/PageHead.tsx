@@ -3,7 +3,7 @@ import { useMemo } from 'react';
 
 import { isRecord } from '@plitzi/sdk-shared/helpers';
 import {
-  collectServerElements,
+  awaitedServerElements,
   jsonForScript,
   pageHeadTags,
   pageServerContext,
@@ -47,8 +47,9 @@ const PageHead = ({ pageId, title, description, robots, structuredData, image, i
     'schema.settings.tenants',
     'runtime.sources.tenant'
   ]);
-  // A render with no schema in its store (a widget, a test) has no providers to read.
-  const elements = useMemo(() => (isRecord(flat) ? collectServerElements({ flat }, pageId) : []), [flat, pageId]);
+  // A render with no schema in its store (a widget, a test) has no providers to read. What the server wrote the head
+  // from, and nothing more: a deferred provider answers after it, and the title must not change when it does.
+  const elements = useMemo(() => (isRecord(flat) ? awaitedServerElements({ flat }, pageId) : []), [flat, pageId]);
   const context = useMemo(
     () => pageServerContext(elements, serverData ?? {}, { routeParams, queryParams }, tenant ?? {}),
     [elements, serverData, routeParams, queryParams, tenant]

@@ -496,7 +496,11 @@ export interface SSRRscContext {
   revision: number;
   /** Whoever the request carries, already resolved. */
   user?: SSRUser;
-  /** On a partial refresh, the only element ids that want data. Absent means every one — the initial render. */
+  /**
+   * On a partial refresh, the only element ids that want data — a deferred one (`definition.defer`) is only ever asked
+   * this way. Absent means what the page waits for: every server element of it but the deferred
+   * (`awaitedServerElements`). An answer for a deferred one anyway is harmless: the browser then has it and asks nothing.
+   */
   ids?: string[];
   /**
    * The space itself, read at most once per request however many times this is called.

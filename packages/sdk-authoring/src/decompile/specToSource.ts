@@ -60,6 +60,7 @@ export const ELEMENT_FIELDS = [
   'visible',
   'flows',
   'runtime',
+  'defer',
   'loadStrategy',
   'anchor',
   'motion',

@@ -481,6 +481,7 @@ class SpaceComparer {
     this.check(at, 'bindings', bindingsOf(a), bindingsOf(b));
     this.check(at, 'flows', flowsOf(a), flowsOf(b));
     this.check(at, 'runtime', a.definition.runtime, b.definition.runtime);
+    this.check(at, 'defer', a.definition.defer, b.definition.defer);
     this.check(at, 'load strategy', a.definition.loadStrategy, b.definition.loadStrategy);
     this.check(at, 'flag', a.definition.flag, b.definition.flag);
     this.check(at, 'anchor', a.definition.anchor, b.definition.anchor);

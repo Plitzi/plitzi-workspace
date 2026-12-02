@@ -207,6 +207,12 @@ export interface ElementSpec {
   /** One flow per entry. Steps are chained in order. */
   flows?: StepSpec[][];
   runtime?: ElementRuntime;
+  /**
+   * With `runtime: 'server'`: the page is sent without this element's data, which the browser asks for once the page is
+   * up — for what is slow and supplemental (a count read from another site, a report). Never for what the page's head,
+   * its status or a search engine reads.
+   */
+  defer?: boolean;
   /** When this element's contents mount relative to its visibility. Left out, the element type decides. */
   loadStrategy?: ElementLoadStrategy;
   /**

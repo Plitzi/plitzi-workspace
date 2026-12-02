@@ -42,7 +42,10 @@ export const ACTION_IDS = {
   navBob: 'action-nav-bob',
   navProvider: 'action-nav-provider',
   navWho: 'action-nav-who',
-  navPending: 'action-nav-pending'
+  navPending: 'action-nav-pending',
+  deferredPage: 'action-deferred-page',
+  deferred: 'action-deferred',
+  deferredText: 'action-deferred-text'
 };
 
 /** What the flow answers, so a spec asserts on a string it can point at rather than on a fixture's prose. */
@@ -131,6 +134,22 @@ export const actionSpace = (debugMode = false): AuthoredSpace =>
             subType: 'section',
             runtime: 'server',
             children: [shows(ACTION_IDS.slowText, `${ACTION_IDS.slow}.errorMessage`)]
+          })
+        ]
+      },
+      /** A provider the page is sent without (`defer`): the browser asks for it once the page is up. */
+      {
+        id: ACTION_IDS.deferredPage,
+        name: 'Deferred',
+        slug: 'deferred',
+        body: [
+          apiContainer({
+            id: ACTION_IDS.deferred,
+            action: 'e2e-feed',
+            subType: 'section',
+            runtime: 'server',
+            defer: true,
+            children: [shows(ACTION_IDS.deferredText, `${ACTION_IDS.deferred}.title`)]
           })
         ]
       },

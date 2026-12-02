@@ -1,6 +1,12 @@
 import { authFailureFromResponse, reportAuthFailure } from '../../auth';
 import { getPaths, matchRoutePath } from '../../navigation';
-import { collectServerElements, hasServerElements, rscFailureOf } from '../../schema/serverElements';
+import {
+  awaitedServerElements,
+  collectServerElements,
+  hasServerElements,
+  isDeferred,
+  rscFailureOf
+} from '../../schema/serverElements';
 // The recorder itself rather than the barrel, which also exports a React hook this module has no business loading.
 import { recordRenderActionRuns } from '../../store/actionRuns/actionRunsRecorder';
 import { withoutTenantBase } from '../../tenants/pagePath';
@@ -69,6 +75,8 @@ const WHOLE = '*';
 type RscRequest = {
   /** The request's URL: two asks for the same URL are one request. */
   url: string;
+  /** The address it asks about. */
+  target: string;
   /** The elements it asks for; absent for the whole payload. */
   ids?: readonly string[];
   /** Whether it asks about where the visitor is now — a navigation's prefetch asks about somewhere else. */
@@ -86,6 +94,8 @@ type RscRequests = {
   inFlight: Set<RscRequest>;
   /** The last request that asked for each element (or for the whole payload): only its answer is written. */
   asked: Map<string, number>;
+  /** The address the last whole payload was asked about. */
+  wholeTarget?: string;
 };
 
 /**
@@ -160,9 +170,33 @@ const publishRefreshing = (store: StoreApi<CommonState>, requests: RscRequests) 
   store.set('rsc.refreshing', refreshing);
 };
 
-/** Whether `older` asks for nothing `newer` does not ask for again — so its answer can only ever be overwritten. */
-const covers = (newer: readonly string[] | undefined, older: readonly string[] | undefined): boolean =>
-  !newer || (!!older && older.every(id => newer.includes(id)));
+/** Whether an element of `schema` is one the page is sent without (`isDeferred`). */
+const deferredIn =
+  (schema: Schema) =>
+  (id: string): boolean => {
+    const element = schema.flat[id] as Schema['flat'][string] | undefined;
+
+    return element !== undefined && isDeferred(element);
+  };
+
+/**
+ * Whether `older` asks for nothing `newer` does not ask for again — so its answer can only ever be overwritten.
+ *
+ * A whole payload is the page's AWAITED elements: a deferred element's own request about the same address asks for what
+ * it never answers, and is left to land. About another address everything is overwritten — a deferred section never
+ * shows the last address's answer.
+ */
+const covers = (
+  newer: { ids?: readonly string[]; target: string },
+  older: Pick<RscRequest, 'ids' | 'target'>,
+  deferred: (id: string) => boolean
+): boolean => {
+  if (newer.ids) {
+    return !!older.ids && older.ids.every(id => newer.ids?.includes(id));
+  }
+
+  return !older.ids || older.target !== newer.target || !older.ids.every(deferred);
+};
 
 /**
  * Stops what a refresh in flight is asking the server for — the request, and the work behind it on the server — and
@@ -213,25 +247,37 @@ export const noteRscFailures = (store: StoreApi<CommonState>, serverData: Record
 const writeAnswer = (
   store: StoreApi<CommonState>,
   requests: RscRequests,
-  request: RscRequest,
+  request: Pick<RscRequest, 'ids' | 'seq'>,
   serverData: Record<string, unknown>,
-  target: string
+  target: string,
+  schema: Schema
 ) => {
   const { ids, seq } = request;
+  const deferred = deferredIn(schema);
+  // A whole payload about the address the deferred slices were answered for leaves them: it never answers them.
+  const sameAddress = store.get('rsc.location') === target;
+  const wholeSince = (requests.asked.get(WHOLE) ?? 0) > seq;
+  // A whole payload asked since about another address: this answer is for a page being left.
+  if (ids?.length && wholeSince && requests.wholeTarget !== target) {
+    return;
+  }
+
   store.batch(() => {
     noteRscFailures(store, serverData);
     if (ids?.length) {
       Object.entries(serverData).forEach(([id, value]) => {
-        if ((requests.asked.get(id) ?? 0) <= seq && (requests.asked.get(WHOLE) ?? 0) <= seq) {
+        // A whole payload asked since answers every element but a deferred one, whose own answer still lands.
+        if ((requests.asked.get(id) ?? 0) <= seq && (!wholeSince || deferred(id))) {
           store.set(rscDataPath(id), value);
         }
       });
     } else {
       const current = store.get('rsc.data') ?? {};
       const askedSince = (id: string) => id !== WHOLE && (requests.asked.get(id) ?? 0) > seq;
+      const kept = (id: string) => askedSince(id) || (sameAddress && deferred(id) && !(id in serverData));
       const next = Object.fromEntries([
         ...Object.entries(serverData).filter(([id]) => !askedSince(id)),
-        ...Object.entries(current).filter(([id]) => askedSince(id))
+        ...Object.entries(current).filter(([id]) => kept(id))
       ]);
       store.set('rsc.data', next);
     }
@@ -323,6 +369,15 @@ export const refreshRsc = async (
     return;
   }
 
+  const requests = requestsOf(store);
+  const deferred = deferredIn(schema);
+  const supersede = (asked: { ids?: readonly string[]; target: string }) =>
+    requests.inFlight.forEach(request => {
+      if (covers(asked, request, deferred)) {
+        request.controller.abort();
+      }
+    });
+
   // The request goes to `/_rsc`, so the server cannot see which page the visitor is on: route params and the
   // page parameter both come from the location travelling with it.
   const search = new URLSearchParams({ location: target });
@@ -333,18 +388,13 @@ export const refreshRsc = async (
   Object.entries(params ?? {}).forEach(([key, value]) => search.set(key, value));
   const url = `${endpoint}?${search.toString()}`;
 
-  const requests = requestsOf(store);
   // A request already out answers this one unless this one must go around the caches and that one did not.
   const asking = [...requests.inFlight].find(request => request.url === url && (request.fresh || !fresh));
   if (asking) {
     return asking.promise;
   }
 
-  requests.inFlight.forEach(request => {
-    if (covers(ids, request.ids)) {
-      request.controller.abort();
-    }
-  });
+  supersede({ ...(ids ? { ids } : {}), target });
 
   const seq = ++requests.seq;
   if (ids?.length) {
@@ -352,11 +402,23 @@ export const refreshRsc = async (
   } else {
     requests.asked.clear();
     requests.asked.set(WHOLE, seq);
+    requests.wholeTarget = target;
+  }
+
+  /**
+   * A page whose every server element is deferred waits for nothing: its whole payload is known to be empty without
+   * asking. Still written — for where it is — so each deferred element sees the payload is for here and asks for its own.
+   */
+  if (!ids && awaitedServerElements(schema, pageId, flags).length === 0) {
+    writeAnswer(store, requests, { seq }, {}, target, schema);
+
+    return;
   }
 
   const controller = new AbortController();
   const request: RscRequest = {
     url,
+    target,
     ...(ids?.length ? { ids } : {}),
     here: target === currentRscLocation(),
     fresh,
@@ -400,7 +462,7 @@ export const refreshRsc = async (
       recordRenderActionRuns(actionRuns);
     }
 
-    writeAnswer(store, requests, request, serverData ?? {}, target);
+    writeAnswer(store, requests, request, serverData ?? {}, target, schema);
   };
 
   request.promise = ask(false)

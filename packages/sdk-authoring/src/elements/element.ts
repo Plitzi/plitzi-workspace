@@ -70,6 +70,8 @@ export interface AuthoringProps {
   flows?: StepSpec[][];
   /** `server` resolves this element's data on the server rather than in the browser. */
   runtime?: ElementRuntime;
+  /** With `runtime: 'server'`: the page is sent without its data, which the browser asks for once the page is up. */
+  defer?: boolean;
   /** When the element's contents mount relative to its visibility. Left out, the element type decides. */
   loadStrategy?: ElementLoadStrategy;
   /** Its `id` in the DOM, so `/page#anchor` lands on it. One per page; not inside a list row or a component. */
@@ -291,6 +293,7 @@ const buildSpec = (
     visible: givenVisible,
     flows,
     runtime,
+    defer,
     loadStrategy,
     anchor,
     motion,
@@ -332,6 +335,7 @@ const buildSpec = (
     ...(visible === undefined ? {} : { visible }),
     ...(flows === undefined ? {} : { flows }),
     ...(runtime === undefined ? {} : { runtime }),
+    ...(defer === undefined ? {} : { defer }),
     ...(loadStrategy === undefined ? {} : { loadStrategy }),
     ...(anchor === undefined ? {} : { anchor }),
     ...(motion === undefined ? {} : { motion }),

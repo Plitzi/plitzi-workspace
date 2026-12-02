@@ -118,6 +118,56 @@ describe('lintSpace', () => {
       expect(lintSpace({ schema, style }).errors.map(error => error.code)).toContain('not-found-in-browser');
     });
 
+    /** Deferred, it is asked by the browser after the page went out with its status, as a browser provider is. */
+    it('not-found-in-browser, for a deferred server provider', () => {
+      const { schema, style } = story();
+      schema.flat['post-data'].definition.defer = true;
+
+      expect(lintSpace({ schema, style }).errors).toEqual([
+        expect.objectContaining({
+          code: 'not-found-in-browser',
+          message: expect.stringContaining('it is deferred (`defer: true`)') as string
+        })
+      ]);
+    });
+
+    /** What a provider the page waits for reads is resolved first: the deferred one is waited for anyway. */
+    it('deferred-awaited, for a provider the page waits for reading a deferred one', () => {
+      const write = (deferBoth: boolean) =>
+        authorSpace({
+          name: 'Rooms',
+          settings: IDENTITY,
+          permanentUrl: 'rooms',
+          pages: [
+            {
+              id: 'room',
+              name: 'Room',
+              slug: 'r/:id',
+              body: [
+                apiContainer({ id: 'owner', runtime: 'server', defer: true, action: 'owner' }),
+                apiContainer({
+                  id: 'crates',
+                  runtime: 'server',
+                  ...(deferBoth ? { defer: true } : {}),
+                  action: 'crates',
+                  when: { combinator: 'and', rules: [{ field: 'apiContainer_owner.found', operator: '=', value: true }] }
+                })
+              ]
+            }
+          ]
+        });
+      const warned = (deferBoth: boolean) => {
+        const { schema, style } = write(deferBoth);
+
+        return lintSpace({ schema, style }).warnings.filter(warning => warning.code === 'deferred-awaited');
+      };
+
+      expect(warned(false)).toEqual([
+        expect.objectContaining({ elementId: 'crates', message: expect.stringContaining('reads "owner"') as string })
+      ]);
+      expect(warned(true)).toEqual([]);
+    });
+
     /** The browser asks a `query` alone: an `action` or a `connector` is answered by the page server, never there. */
     it('server-source-in-browser, for an action or a connector with no server runtime', () => {
       const { schema, style } = story();
