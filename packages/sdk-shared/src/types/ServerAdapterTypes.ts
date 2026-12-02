@@ -8,10 +8,14 @@ export type SSRRscData = {
 /**
  * Which published version of a space is asking.
  *
- * Absent means the live one — the document the builder edits. Present means a page PUBLISHED at that revision,
- * which must read the private documents it was published against: a page shipped yesterday running whatever the
- * action says today, or reading through a manifest since pointed at a different API, is the discrepancy
+ * Absent, or `main`, means the draft — the document the builder edits. Present means a page PUBLISHED at that
+ * revision, which must read the private documents it was published against: a page shipped yesterday running whatever
+ * the action says today, or reading through a manifest since pointed at a different API, is the discrepancy
  * versioning exists to remove.
+ *
+ * `revision: 0` in a published environment is a domain that follows it (a deployment row's `null` revision): it is
+ * that environment's LATEST revision — the one its page is drawn from — and never the draft. An adapter resolves it to
+ * that revision before reading anything; reading 0 as `main` runs the draft's code on a published page.
  *
  * One type for actions and connectors, because it is one concept: a version of a space.
  */

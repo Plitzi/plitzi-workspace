@@ -42,8 +42,8 @@ const resolutionOf = (row: DeploymentRow): SpaceResolution | SpaceRefusal => {
   return {
     spaceId,
     ...(environment ? { environment } : {}),
-    // A null revision means "the live one", which is what 0 says here. They arrive as different values from a
-    // nullable column and mean the same thing.
+    // A null revision follows the environment — its latest revision, or the draft for `main` — which is what 0 says
+    // here (`SpaceRevision`). They arrive as different values from a nullable column and mean the same thing.
     revision: row.revision ?? 0,
     ...(credential ? { credentials: [credential] } : {}),
     ...(security ? { security } : {})
