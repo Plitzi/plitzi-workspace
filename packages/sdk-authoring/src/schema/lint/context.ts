@@ -136,6 +136,20 @@ export class LintContext {
     return Object.hasOwn(this.flat, id) ? this.flat[id] : undefined;
   }
 
+  private serverIdsRead: ReadonlySet<string> | undefined;
+
+  /**
+   * The ids of the tree's server elements (`runtime: 'server'`), walked once per lint: asked of by each server element
+   * linted, a walk each made linting the platform's website — thousands of elements — quadratic, and seconds long.
+   */
+  get serverIds(): ReadonlySet<string> {
+    this.serverIdsRead ??= new Set(
+      Object.values(this.flat).flatMap(each => (each.definition.runtime === 'server' ? [each.id] : []))
+    );
+
+    return this.serverIdsRead;
+  }
+
   /**
    * The catalog entry an element is held to — its type, except for a `custom` host, which is the component it hosts.
    *

@@ -264,11 +264,8 @@ export const checkIntent = (ctx: LintContext, element: Element, where: string): 
   // The page server holds a server provider's `when` only when it knows all it reads — where the visit is, who is
   // visiting, another server provider's answer. One reading what the browser alone holds is resolved whatever it says.
   const gate = whenOf(element);
-  const serverIds = new Set(
-    Object.values(ctx.flat).flatMap(each => (each.definition.runtime === 'server' ? [each.id] : []))
-  );
   if (type === 'apiContainer' && element.definition.runtime === 'server' && gate) {
-    const unknown = whenUnknownToServer(gate, ctx.flat, serverIds);
+    const unknown = whenUnknownToServer(gate, ctx.flat, ctx.serverIds);
     if (unknown.length > 0) {
       ctx.warn(
         'server-when-unknown',
@@ -281,6 +278,7 @@ export const checkIntent = (ctx: LintContext, element: Element, where: string): 
   // The page server resolves what a server element reads — its `input`, its `when` — before it: one the page waits for
   // that reads a deferred one waits for it too, and the page with it. Said, since `defer` then saves nothing.
   if (element.definition.runtime === 'server' && !isDeferred(element)) {
+    const serverIds = ctx.serverIds;
     const reads = new Set([...inputProviders(element, serverIds), ...(gate ? whenProviders(gate, serverIds) : [])]);
     const deferredReads = [...reads].filter(id => {
       const other = ctx.element(id);
