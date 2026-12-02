@@ -48,7 +48,7 @@ export {
   verifyTotp
 } from './core/auth/totp';
 
-export type { Auth, AuthConfig } from './core/auth/createAuth';
+export type { Auth, AuthConfig, AuthOptions, AuthStores, SessionlessAccounts } from './core/auth/createAuth';
 export type { UserAccess } from './core/auth/access';
 export type { SpaceAccountsConfig } from './core/auth/spaceAccounts';
 export type {

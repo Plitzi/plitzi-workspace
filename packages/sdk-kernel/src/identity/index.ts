@@ -4,6 +4,7 @@ export { csrfFailureMessage, carrierOf, crossSiteRequest, createCsrf, csrfCookie
 export { authorizesDebugging, resolveDebugAuthorization } from './debugAuthorization';
 export { hostnameOf, ANY_DOMAIN, domainAllowed, normalizeDomain, frameAncestors, corsOrigins } from './domains';
 export { createIdentity } from './identity';
+export { createKvSessions } from './kvSessions';
 export { hashPassword, verifyPassword, generateToken } from './passwords';
 export { PREVIEW_TOKEN_PARAM, PREVIEW_COOKIE, readDraftToken } from './previewToken';
 export { SCOPES, OFF_BROWSER_SPACE_SCOPES, authFailureMessage } from './scopes';
@@ -71,6 +72,7 @@ export type {
   Carriers,
   Identity
 } from './identity';
+export type { KvSessions, SessionAccounts, SessionKv } from './kvSessions';
 export type { RequestIdentity } from './requestIdentity';
 export type { TokenScope, SpaceScope, AuthFailure } from './scopes';
 export type {

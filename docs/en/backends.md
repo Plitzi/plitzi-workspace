@@ -36,6 +36,7 @@ Most integrations are one of these, and each is a seam that already exists — n
 | A headless CMS hands the content a page renders — Strapi, WordPress, Directus, Contentful | A **connector**: a manifest (presets for those four) resolved on the server with its credential ([Connectors](./connectors.md)). A read a manifest cannot express — two calls joined, a computed field — is a task |
 | A customer's SSO signs their people in | `createOidcProvider` for any OpenID Connect issuer; one per organization with `resolveProvider` and `providerForEmail`; any other protocol through `getUser` / `authenticate` / `endSession` of your own |
 | Your users table is where accounts live | `createAuth` over an account store you write against that table (`findAccountByToken`, `loadAccess`, …) |
+| Your API signs people in | `createAuth` with `sessions` (any key-value store) over three calls to it: `verifyCredentials` (its login), `findById`, `loadAccess` — the sessions are the server's |
 | Roles and permissions are kept by your backend | `access` |
 | Your API holds the business data | A native task, with your HTTP client |
 | Your database holds it, and you query it directly | A native task, with its driver or ORM |

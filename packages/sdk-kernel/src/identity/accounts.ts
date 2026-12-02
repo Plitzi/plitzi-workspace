@@ -213,6 +213,14 @@ export interface AccountAdapters {
   revokeOtherSessions?: (userId: number, currentToken: string) => Promise<number>;
 
   findByUsername?: (username: string) => Promise<AccountRecord | undefined>;
+  /**
+   * Who `username` and `password` are, said by the accounts themselves — their own sign-in, an API's `POST /login` —
+   * in place of `findByUsername` and a hash checked here: a backend reached through its API keeps its passwords and
+   * hands over no hash. The account, or nothing for credentials it refuses. Never throws for a wrong password; a
+   * backend that cannot answer throws, and the sign-in fails as the server's. `active`, a second factor and
+   * `passwordSignInRefused` are asked of the account it answers, as after a hash.
+   */
+  verifyCredentials?: (username: string, password: string) => Promise<AccountRecord | undefined>;
   findByRefreshToken?: (token: string) => Promise<AccountRecord | undefined>;
   createAccount?: (account: {
     username: string;

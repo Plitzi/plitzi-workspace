@@ -48,6 +48,12 @@ the space authors to the same documents.
   in `serverOptions` keeps them instead, and says those are not served. `checkTakenTenants` and `TakenTenant`
   (`@plitzi/sdk-shared/tenants`), `TENANTS_FILE` and `TAKEN_TENANTS_FILE` (`@plitzi/sdk-shared/project`).
 
+- **`createAuth` signs in accounts kept behind an API**: `sessions` — any key-value store — keeps the sessions
+  (`createKvSessions`, `@plitzi/sdk-kernel/identity`: saved, renewed, signed out, listed and revoked, credentials kept
+  as digests), and the account store says who people are and nothing else (`SessionlessAccounts`: `findById`,
+  `loadAccess`, and `verifyCredentials` — the backend's own sign-in, in place of `findByUsername` and a hash checked
+  here). Who a session is is read as it is made and renewed and kept with it: a page never waits on the backend.
+
 ## Authoring
 
 - **`shorthandFolds(rules)`, `longerStyleShape(spec)` and `shorterBindings(element, bindings)`** say how a rule set, a

@@ -164,7 +164,7 @@ export const createAuthContext = ({
    * that answers 404 for no reason anyone can see. Declining a flow is now one act: do not implement it.
    */
   const capabilities = {
-    passwordLogin: !!adapters.findByUsername,
+    passwordLogin: !!adapters.findByUsername || !!adapters.verifyCredentials,
     refresh: !!adapters.findByRefreshToken,
     signup: !!adapters.createAccount,
     passwordReset: !!adapters.findByEmail && !!adapters.setResetToken,

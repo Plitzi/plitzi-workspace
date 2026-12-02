@@ -1443,6 +1443,18 @@ Postgres, MySQL, Mongo or an identity service:
 | `findMembership(userId, spaceId)` | space-level permission checks (`auth.can`) |
 | `createAccount`, `findByEmail`, `setResetToken`, `sendMail`, … | signup, password reset, verification |
 | `passwordSignInRefused(account)` | an organization's own sign-in required: asked once the password is proved, its words a 401 `sso-required` |
+| `verifyCredentials(username, password)` | password sign-in said by the accounts themselves — a backend's own `POST /login` — in place of `findByUsername` and a hash checked here |
+
+**Accounts behind an API keep no session of yours.** Give `createAuth` a `sessions` store — any key-value store
+(`createFileKv`, `createSqliteKv`, a database's), never one a space's code reads — and the account store says who
+people are and nothing else: `verifyCredentials`, `findById`, `loadAccess` (`SessionlessAccounts`). Sessions, renewal,
+sign-out and the device list are `createKvSessions`' (`@plitzi/sdk-kernel/identity`): who a session is, account and
+roles, is read from the accounts as it is made and renewed and kept with it, so a page never waits on the backend. An
+account the backend blocks is refused at its next renewal; to end its sessions now, `clearSession({ userId })`.
+
+```ts
+createAuth({ tokens, secret, adapters: { verifyCredentials, findById, loadAccess }, sessions: createFileKv({ file }) });
+```
 
 **What is absent decides what the deployment offers.** No `createAccount`, no signup — and the route answers 404
 rather than failing at runtime. Declining a flow is one act: do not implement it. `GET /auth/capabilities` publishes

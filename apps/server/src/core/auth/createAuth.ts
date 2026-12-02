@@ -1,4 +1,4 @@
-import { createAuthorizer } from '@plitzi/sdk-kernel/identity';
+import { createAuthorizer, createKvSessions } from '@plitzi/sdk-kernel/identity';
 import { createCarriers, presentedOrigin } from '@plitzi/sdk-kernel/identity';
 import { createCsrf } from '@plitzi/sdk-kernel/identity';
 import { createIdentity } from '@plitzi/sdk-kernel/identity';
@@ -10,7 +10,7 @@ import { applySessionOutcome, authPolicyRules, authRoutes } from './routes';
 
 import type { AuthApiConfig } from './api';
 import type { AuthOutcome } from './api';
-import type { AccountAdapters, RequestIdentity } from '@plitzi/sdk-kernel/identity';
+import type { AccountAdapters, KvSessions, RequestIdentity, SessionKv } from '@plitzi/sdk-kernel/identity';
 import type { AuthFailure, AuthPolicy, Requirement } from '@plitzi/sdk-kernel/identity';
 import type { CredentialCarrier } from '@plitzi/sdk-kernel/identity';
 import type { IdentityAdapters, IdentityConfig } from '@plitzi/sdk-kernel/identity';
@@ -44,7 +44,46 @@ const SESSION_OVER: ReadonlySet<AuthFailure> = new Set<AuthFailure>([
  * session under a name nothing read it back from. A session that silently does not exist, from a typo. Here it is
  * said once and both sides derive from it.
  */
-export interface AuthConfig {
+/** The adapters `sessions` answers, which an account store given with it leaves out. */
+type SessionKeys = keyof KvSessions;
+
+/**
+ * Who people are, and nothing of their sessions: the accounts a deployment hands over with `sessions` — a users table,
+ * a customer's API. `findById` and `loadAccess` are what a session is told when it is made and renewed.
+ */
+export type SessionlessAccounts = Omit<IdentityAdapters, 'findAccountByToken'> &
+  Omit<AccountAdapters, SessionKeys | 'findById'> &
+  Required<Pick<AccountAdapters, 'findById'>>;
+
+/**
+ * Where auth reads accounts and keeps sessions: an account store that keeps its sessions itself (`adapters` alone,
+ * as `createMysqlStore`), or one that says who people are while `sessions`, any key-value store, keeps the sessions
+ * (`createKvSessions`) — what a backend reached through its API needs, whose own sessions are not Plitzi's.
+ */
+export type AuthStores =
+  | {
+      /**
+       * The stores auth reads and writes. Identity is what the guard needs on every request; the account half is what
+       * the `/auth` flows need, and **what is absent decides what this deployment offers** — no `createAccount`, no
+       * signup, and the route answers 404 rather than failing at runtime.
+       */
+      adapters: IdentityAdapters & AccountAdapters;
+      sessions?: never;
+    }
+  | {
+      /** Who people are, without their sessions: `verifyCredentials` (or `findByUsername`), `findById`, `loadAccess`. */
+      adapters: SessionlessAccounts;
+      /**
+       * Where the sessions are kept: a key-value store (`createFileKv`, `createSqliteKv`, a database's) of their own,
+       * never one a space's code reads. Who a session is — its account and roles — is read from `adapters` as it is
+       * made and renewed, and kept with it: a page never waits for the accounts.
+       */
+      sessions: SessionKv;
+    };
+
+export type AuthConfig = AuthStores & AuthOptions;
+
+export interface AuthOptions {
   /** The keys and the issuer that separate this deployment's credentials from every other's (`TokenKeys`). */
   tokens: TokenConfig;
   /**
@@ -57,12 +96,6 @@ export interface AuthConfig {
    * host, which is right for a single-host deployment and wrong the moment an app and an API share a domain.
    */
   cookie?: SSRAuthCookie;
-  /**
-   * The stores auth reads and writes. Identity is what the guard needs on every request; the account half is what
-   * the `/auth` flows need, and **what is absent decides what this deployment offers** — no `createAccount`, no
-   * signup, and the route answers 404 rather than failing at runtime.
-   */
-  adapters: IdentityAdapters & AccountAdapters;
   /** This deployment's own hosts and origins, and how it logs a refusal. */
   identity?: IdentityConfig;
   /** Password hashing, token generation, and which flows to offer at all. */
@@ -110,6 +143,9 @@ export const createAuth = (config: AuthConfig) => {
   }
 
   const tokens = createTokens(config.tokens);
+  const adapters: IdentityAdapters & AccountAdapters = config.sessions
+    ? { ...config.adapters, ...createKvSessions(config.sessions, config.adapters) }
+    : config.adapters;
 
   // Both halves of the cookie contract from one source: the readers ask this for the name a credential arrives
   // under, and the writers put it there under the same one.
@@ -120,7 +156,7 @@ export const createAuth = (config: AuthConfig) => {
     tokens,
     carriers: createCarriers(cookieName),
     presentedOrigin,
-    adapters: config.adapters,
+    adapters,
     config: config.identity
   });
 
@@ -141,7 +177,7 @@ export const createAuth = (config: AuthConfig) => {
   const api = createAuthApi({
     tokens,
     identity,
-    adapters: config.adapters,
+    adapters,
     config: { ...config.api, ...(csrf ? { csrf } : {}) }
   });
 
@@ -271,7 +307,7 @@ export const createAuth = (config: AuthConfig) => {
      * visitor. The platform says its own (`lookups.getVisitor`): only the people of the space being asked.
      */
     publicAccount: async (who: string | number): Promise<{ id: number; username: string } | undefined> => {
-      const { findById, findByUsername } = config.adapters;
+      const { findById, findByUsername } = adapters;
       const account = typeof who === 'number' ? await findById?.(who) : await findByUsername?.(who);
 
       return account?.active ? { id: account.id, username: account.username } : undefined;

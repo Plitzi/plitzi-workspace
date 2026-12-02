@@ -93,7 +93,7 @@ the server's.
   any package (their HTTP client, their driver) and `process.env`. Never `src/functions/` (built as the sandbox is) nor
   `src/runtime/`: both are the space's.
 - **Who signs in and what they may do** — a customer's SSO (`createOidcProvider`, any OpenID Connect issuer), their
-  users table (`createAuth` over it) — **roles kept by their backend** (`access`) and **tenants kept there**
+  users table (`createAuth` over it), their API's sign-in (`createAuth` with `sessions` and `verifyCredentials`) — **roles kept by their backend** (`access`) and **tenants kept there**
   (`tenants`, in place of `state/tenants.json`): `src/config/serverOptions.ts`.
 - **Who is asking**: a task reads `ctx.user` and `ctx.tenant`, never the visitor's cookie or token; it tells the backend
   with a token only the server holds and the acting user, or an assertion it signs. Both sides authorize.
