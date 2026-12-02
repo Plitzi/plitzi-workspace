@@ -36,7 +36,8 @@ const isExport = (value: unknown): value is SpaceExport =>
   isRecord(value.data) &&
   Array.isArray(value.actions) &&
   Array.isArray(value.assets) &&
-  Array.isArray(value.visitorRoles);
+  Array.isArray(value.visitorRoles) &&
+  Array.isArray(value.tenants);
 
 /** Which version of a space: the draft (`main`), or a published environment's snapshot — its latest unless pinned. */
 export type SpaceVersionAsked = { environment: string; revision?: number };

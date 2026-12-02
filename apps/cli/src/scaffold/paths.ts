@@ -55,6 +55,7 @@ export {
   STATE_DIR_ENV,
   SPACE_DIR,
   SPACE_ENTRY,
+  TAKEN_TENANTS_FILE,
   VENDOR_PLUGINS_DIR
 } from '@plitzi/sdk-shared/project';
 

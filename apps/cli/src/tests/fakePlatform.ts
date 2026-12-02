@@ -400,6 +400,7 @@ export const fakePlatform = async (): Promise<FakePlatform> => {
         variables: [],
         credentials: [],
         visitorRoles: [],
+        tenants: [],
         report: { conflicts: [], rangeConflicts: [], corrections: [] }
       }
     };

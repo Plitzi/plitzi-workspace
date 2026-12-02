@@ -1,3 +1,4 @@
+import type { TakenTenant } from '../tenants';
 import type { SpaceVersionContents } from '../types';
 
 /**
@@ -82,6 +83,12 @@ export type SpaceExport = {
    * they are people's addresses, and a server of its own signs people in itself.
    */
   visitorRoles: string[];
+  /**
+   * The tenants the version's environment serves, for the project to serve them at once (`.plitzi/tenants.json`): what
+   * each is to its visitors. Their people, secrets, domains and subscription stay on Plitzi (`TakenTenant`). None for a
+   * project that reads the space from Plitzi, which resolves its tenants itself.
+   */
+  tenants: TakenTenant[];
   report: {
     conflicts: SpaceExportConflict[];
     /** Packages two snapshots ask for at different ranges: the newest's is the one written. */

@@ -86,6 +86,67 @@ describe('serveProject — the deployment’s own adapters', { timeout: 30_000 }
     expect(await acme.text()).toMatch(/<style data-plitzi-tenant>[^<]*--primary: #0f766e;/);
   });
 
+  // A space taken out of Plitzi brings its tenants (`.plitzi/tenants.json`): the project serves them from its first
+  // start, until it keeps tenants of its own — and a deployment whose backend keeps them is told they are not served.
+  it('serves the tenants a space was taken out of Plitzi with, unless its own adapters keep them', async () => {
+    const contract = {
+      brand: { primary: { type: 'color', label: 'Main colour', default: '#7c3aed', token: 'primary' } }
+    } satisfies TenantsContract;
+    const taken = [
+      {
+        slug: 'lola',
+        name: 'Lola Nails',
+        status: 'active',
+        brand: { primary: '#be185d' },
+        plan: null,
+        suspension: null
+      }
+    ];
+    await write('.plitzi/tenants.json', JSON.stringify(taken));
+    const space = titled('tenants');
+    const withTenants = () => ({
+      ...space,
+      schema: { ...space.schema, settings: { ...space.schema.settings, tenants: contract } }
+    });
+    const warnings = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+
+    const running = await serve({ serverOptions: { workers: false }, space: withTenants });
+    const lola = await fetch(`${running.url}/lola`);
+    expect(lola.status).toBe(200);
+    expect(await lola.text()).toMatch(/<style data-plitzi-tenant>[^<]*--primary: #be185d;/);
+    await running.close();
+    served = undefined;
+
+    const own = await serve({
+      serverOptions: {
+        workers: false,
+        tenants: createFileTenants({
+          file: path.join(root, 'backend/tenants.json'),
+          contract: () => Promise.resolve(contract),
+          tenancy: () => ({ addressing: ['path'] })
+        })
+      },
+      space: withTenants
+    });
+    expect((await fetch(`${own.url}/lola`)).status).toBe(404);
+    expect(warnings).toHaveBeenCalledWith(
+      "[tenants] the tenants this space was taken out of Plitzi with (.plitzi/tenants.json) are not served: `tenants` in src/config/serverOptions.ts keeps this space's tenants — put them there."
+    );
+  });
+
+  it('says what is wrong with the tenants it was taken out with, and starts without them', async () => {
+    await write('.plitzi/tenants.json', JSON.stringify([{ slug: 'lola', name: 'Lola' }]));
+    const warnings = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+
+    await serve({ serverOptions: { workers: false }, space: () => titled('tenants') });
+
+    expect(warnings).toHaveBeenCalledWith(
+      expect.stringMatching(
+        /^\[tenants\] \.plitzi\/tenants\.json does not read — tenant 1 \(lola\): its status is none of .* Fix the file, or take it out again with plitzi create --from\.$/
+      )
+    );
+  });
+
   // An adapter to the deployment's backend is the server's own code: served beside the space's functions, never theirs.
   it('serves the project’s own native routes beside its functions', async () => {
     const adapter: FunctionsDefinition = {

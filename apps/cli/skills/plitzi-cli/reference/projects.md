@@ -57,7 +57,7 @@ Data with no backend, server mode: `src/data/*.json`, never served — a provide
 
 **A space serving many businesses** (`settings.tenants`, the authoring skill's `tenants.md`): server mode serves each by
 its path (`/acme`) and on `acme.localhost:<port>` — every browser sends `*.localhost` here — kept in `state/tenants.json`
-(made by `tenant.create`, or written by hand). `PLITZI_SEALING_KEY` (32 bytes, base64) seals their personal fields;
+(made by `tenant.create`, or written by hand; `create --from` starts it with the space's, `.plitzi/tenants.json`). `PLITZI_SEALING_KEY` (32 bytes, base64) seals their personal fields;
 without it the server says once that it keeps them unsealed.
 `--dry-run` on a command that writes or sends says what it would do, and does none of it.
 

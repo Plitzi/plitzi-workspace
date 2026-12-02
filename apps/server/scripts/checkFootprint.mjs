@@ -81,7 +81,8 @@ const BUDGET = {
   // 175: the visitor's cookie consent (`consent`), read off its cookie as the page is drawn — the banner said once, and an
   // embed or a video that waits for its cookies drawn as the visitor decided. A tenant's billing stays out: its own entry
   // (`tenants/billing`), never read by a page server.
-  '@plitzi/sdk-shared': 175,
+  // 176: the tenants a space was taken out of Plitzi with (`tenants/taken`), checked as a project's server starts.
+  '@plitzi/sdk-shared': 176,
   '@plitzi/nexus': 0,
   '@plitzi/plitzi-ui': 0,
   '@plitzi/plitzi-sdk': 1,

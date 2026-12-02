@@ -136,6 +136,20 @@ export const KV_FILE = `${PROJECT_STATE}/kv.json`;
 export const JOBS_FILE = `${PROJECT_STATE}/jobs.json`;
 
 /**
+ * The tenants a project's server keeps when the space serves tenants — the directory a request's tenant resolves
+ * through and the store the `tenant.*` tasks write — as one JSON file (`createFileTenants`), unless
+ * `src/config/serverOptions.ts` hands it `tenants` of its own.
+ */
+export const TENANTS_FILE = `${PROJECT_STATE}/tenants.json`;
+
+/**
+ * The tenants a space was taken out of Plitzi with (`plitzi create --from`, `TakenTenant`): committed, and what
+ * `TENANTS_FILE` starts with while there is none — so the project serves them from its first start, and a state wiped
+ * serves them again.
+ */
+export const TAKEN_TENANTS_FILE = `${CLI_DIR}/tenants.json`;
+
+/**
  * What `plitzi functions later` asks the project's running server, and where it answers: the server holds its queue's
  * file, so a run set for later is read and started now through it — a spec of a show waited five real minutes a pass.
  */

@@ -73,6 +73,7 @@ const exported = (overrides: Partial<SpaceExport> = {}): SpaceExport => ({
   variables: ['REDIS_URL'],
   credentials: [{ identifier: 'smtp-main', name: 'Mail', provider: 'smtp' }],
   visitorRoles: ['editor'],
+  tenants: [],
   report: {
     conflicts: [{ path: 'board/model.ts', kept: 'the plugin board', others: ['the runtime'] }],
     rangeConflicts: [],
@@ -145,6 +146,45 @@ describe('a project made from a space', () => {
   it('says what its visitors need of a server of its own, where its auth would go', () => {
     expect(project.report).toEqual(
       expect.arrayContaining([expect.stringContaining('`createAuth` from @plitzi/sdk-server/auth as `auth`')])
+    );
+  });
+
+  it('brings its tenants for its server to start with, and says what of them stayed on Plitzi', () => {
+    const lola = {
+      slug: 'lola',
+      name: 'Lola Nails',
+      status: 'active',
+      brand: { tagline: 'Nails, done well', logo: WORLD },
+      plan: 'pro',
+      suspension: null
+    } as const;
+    const withTenants = projectFromSpace(exported({ tenants: [lola] }), 'local');
+
+    // Its pictures served by the project, as every CDN address in it.
+    expect(JSON.parse(withTenants.files['.plitzi/tenants.json'])).toEqual([
+      { ...lola, brand: { tagline: 'Nails, done well', logo: '/assets/a_prices.json' } }
+    ]);
+    expect(withTenants.report).toEqual(
+      expect.arrayContaining([
+        expect.stringMatching(/^Its tenant \(lola\) came in \.plitzi\/tenants\.json, served from the first start/)
+      ])
+    );
+    expect(project.files['.plitzi/tenants.json']).toBeUndefined();
+    expect(project.report.join('\n')).not.toContain('tenant');
+  });
+
+  it('names a few of many tenants, and counts the rest', () => {
+    const tenants = ['a', 'b', 'c', 'd', 'e', 'f', 'g'].map(slug => ({
+      slug,
+      name: slug.toUpperCase(),
+      status: 'active' as const,
+      brand: {},
+      plan: null,
+      suspension: null
+    }));
+
+    expect(projectFromSpace(exported({ tenants }), 'local').report).toEqual(
+      expect.arrayContaining([expect.stringContaining('Its 7 tenants (a, b, c, d, e and 2 more) came in')])
     );
   });
 

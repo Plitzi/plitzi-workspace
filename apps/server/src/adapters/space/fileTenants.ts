@@ -11,6 +11,7 @@ import type { PersonalSealing } from '@plitzi/sdk-kernel/sealing';
 import type { SSRRequest } from '@plitzi/sdk-kernel/types';
 import type { Environment, SpaceRevision, SSRUser } from '@plitzi/sdk-shared';
 import type {
+  TakenTenant,
   TenantBilling,
   TenantDomainView,
   TenantsContract,
@@ -68,6 +69,11 @@ export type FileTenantsConfig = {
    * role, not who they are; none, and a tenant's people are nobody it can write to.
    */
   emailOf?: (accountId: string) => Promise<string | undefined>;
+  /**
+   * What the file starts with while there is none: tenants a space was taken out of Plitzi with (`TakenTenant`), in one
+   * environment of it — served as they are, with nobody holding a role in them, until the first write keeps them.
+   */
+  taken?: { spaceId: number; environment: Environment; tenants: readonly TakenTenant[] };
 };
 
 export type FileTenants = {
@@ -79,6 +85,32 @@ export type FileTenants = {
 
 const EMPTY: Stored = { next: 1, spaces: {} };
 
+/** The file as it starts: the tenants taken out of Plitzi, numbered from 1, or nothing. */
+const startingWith = (taken: FileTenantsConfig['taken']): Stored => {
+  if (!taken || taken.tenants.length === 0) {
+    return EMPTY;
+  }
+
+  const tenants = taken.tenants.map(({ slug, name, status, brand, plan, suspension }, index): StoredTenant => ({
+    id: String(index + 1),
+    slug,
+    name,
+    status,
+    brand: { ...brand },
+    plan,
+    suspension,
+    version: 1,
+    domains: [],
+    members: [],
+    invites: []
+  }));
+
+  return {
+    next: tenants.length + 1,
+    spaces: { [String(taken.spaceId)]: { environments: { [taken.environment]: tenants } } }
+  };
+};
+
 const asStored = (value: unknown): Stored =>
   isRecord(value) && typeof value.next === 'number' && isRecord(value.spaces) ? (value as Stored) : EMPTY; // A file this store wrote: its own shape.
 
@@ -88,8 +120,10 @@ export const createFileTenants = ({
   tenancy,
   sealing,
   log,
-  emailOf
+  emailOf,
+  taken
 }: FileTenantsConfig): FileTenants => {
+  const initial = startingWith(taken);
   let held: { mtimeMs: number; size: number; value: Stored } | undefined;
   let saidUnsealed = false;
 
@@ -106,7 +140,7 @@ export const createFileTenants = ({
       return value;
     } catch (error: unknown) {
       if (isRecord(error) && error.code === 'ENOENT') {
-        return EMPTY;
+        return initial;
       }
 
       throw error;

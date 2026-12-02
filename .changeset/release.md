@@ -29,6 +29,10 @@ the space authors to the same documents.
   the backend.
 - **`plitzi create` makes `src/adapters/` in a server project**, and `start:dev` restarts on a change there: the
   convention for the server's adapters, kept as `plitzi upgrade` keeps `src/functions/`.
+- **`plitzi create --from` brings a space's tenants**: the environment's, as each is to its visitors — name, slug,
+  brand without its personal fields, status, plan — in `.plitzi/tenants.json`, and says which came and what stayed on
+  Plitzi (their people, secrets, domains and subscription). Before, a space serving many businesses came out with none
+  and every tenant's page was a 404, unsaid. Needs the platform's export of this release (`tenants` in `SpaceExport`).
 
 ## Server
 
@@ -38,6 +42,11 @@ the space authors to the same documents.
   `state/tenants.json`. A space read from Plitzi resolves its tenants there, and says so once if `tenants` is given.
   `docs/en/backends.md`: the seam for each question the server asks, and decision D16 — the server reaches data only
   through adapters.
+- **A project's tenants start with those its space was taken out with**: `state/tenants.json`, while there is none, is
+  `.plitzi/tenants.json` (`createFileTenants({ taken })`) — served at once, nobody holding a role in them until the
+  server signs people in. A file that does not read is said, with what is wrong and where, and serves none; `tenants`
+  in `serverOptions` keeps them instead, and says those are not served. `checkTakenTenants` and `TakenTenant`
+  (`@plitzi/sdk-shared/tenants`), `TENANTS_FILE` and `TAKEN_TENANTS_FILE` (`@plitzi/sdk-shared/project`).
 
 ## Authoring
 

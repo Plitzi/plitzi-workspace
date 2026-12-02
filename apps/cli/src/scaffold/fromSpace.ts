@@ -11,6 +11,7 @@ import {
   RUNTIME_ENTRY,
   SPACE_DIR,
   SPACE_ENTRY,
+  TAKEN_TENANTS_FILE,
   VENDOR_PLUGINS_DIR
 } from './paths';
 import { EXAMPLE_PLUGIN_FILES } from './plugin';
@@ -27,6 +28,17 @@ import type { SpaceExport } from '@plitzi/sdk-shared/source';
  *
  * Pure, like the rest of the scaffold: what the project holds is asserted without a filesystem or a network.
  */
+
+/** How many of the tenants a note names before it counts the rest. */
+const NAMED_TENANTS = 5;
+
+/** What came of the space's tenants, and what of them stayed on Plitzi. */
+const tenantsNote = (slugs: string[]): string => {
+  const named = slugs.slice(0, NAMED_TENANTS).join(', ');
+  const rest = slugs.length - NAMED_TENANTS;
+
+  return `Its ${slugs.length === 1 ? 'tenant' : `${String(slugs.length)} tenants`} (${rest > 0 ? `${named} and ${String(rest)} more` : named}) came in ${TAKEN_TENANTS_FILE}, served from the first start: their name, brand, status and plan. Their people, secrets, domains and subscription stay on Plitzi: here a tenant's people hold no role until the server signs them in (\`auth\`) and they are given one again, and a backend that keeps the tenants is \`tenants\` in src/config/serverOptions.ts`;
+};
 
 export type ProjectFromSpace = {
   /** Text files, written over the scaffold's. */
@@ -263,6 +275,10 @@ export const projectFromSpace = (exported: SpaceExport, spaceSource: CreateAnswe
   Object.entries(exported.data.files).forEach(([path, text]) => {
     files[`${DATA_DIR}/${path}`] = local(text);
   });
+  // Its tenants, which the project's server starts with — their brand's pictures as the project's paths too.
+  if (exported.tenants.length > 0) {
+    files[TAKEN_TENANTS_FILE] = local(`${JSON.stringify(exported.tenants, null, 2)}\n`);
+  }
 
   // A built plugin's server half, beside its bundle as \`plitzi plugin pack\` puts it: the platform keeps it privately,
   // so it came in the export rather than as a file on the CDN.
@@ -343,6 +359,7 @@ export const projectFromSpace = (exported: SpaceExport, spaceSource: CreateAnswe
           `Its visitors (${exported.visitorRoles.join(', ')}) signed in with Plitzi: here nobody signs in until the server does it itself — \`createAuth\` from @plitzi/sdk-server/auth as \`auth\` in src/config/serverOptions.ts, over the accounts it keeps, each person given the permissions of the roles they hold (\`visitorAccess\`), and \`userProvider: 'server'\` taken out of the space's settings so its pages sign in there with nothing declared; until then every action that asks for a role refuses`
         ]
       : []),
+    ...(exported.tenants.length > 0 ? [tenantsNote(exported.tenants.map(({ slug }) => slug))] : []),
     ...report.corrections,
     ...(variables.length > 0 ? [`Give the project its variables and credentials in .env: ${variables.join(', ')}`] : [])
   ];

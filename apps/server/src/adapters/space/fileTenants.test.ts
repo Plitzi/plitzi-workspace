@@ -246,3 +246,74 @@ describe("a file store's tenant people", () => {
     expect(logs[0]).toContain('given no `emailOf`');
   });
 });
+
+describe('a file that starts with the tenants a space was taken out of Plitzi with', () => {
+  const LOLA = {
+    slug: 'lola',
+    name: 'Lola Nails',
+    status: 'active',
+    brand: { primary: '#be185d' },
+    plan: 'pro',
+    suspension: null
+  } as const;
+  const TESS = {
+    slug: 'tess',
+    name: 'Tess',
+    status: 'suspended',
+    brand: {},
+    plan: null,
+    suspension: { reason: 'unpaid', at: 1_700_000_000 }
+  } as const;
+
+  const startingWith = () => {
+    const dir = mkdtempSync(path.join(tmpdir(), 'file-tenants-'));
+    dirs.push(dir);
+    const file = path.join(dir, 'state', 'tenants.json');
+
+    return {
+      file,
+      ...createFileTenants({
+        file,
+        contract: () => Promise.resolve(CONTRACT),
+        tenancy: () => ({ addressing: ['path'] }),
+        taken: { spaceId: 1, environment: 'main', tenants: [LOLA, TESS] }
+      })
+    };
+  };
+
+  it('serves them before anything is written, with nobody holding a role in them', async () => {
+    const { file, store, directory, access } = startingWith();
+
+    expect(await directory.find(1, 'lola', 'main')).toMatchObject({
+      id: '1',
+      status: 'active',
+      plan: 'pro',
+      version: '1'
+    });
+    expect(await store.find(MAIN, 'tess')).toMatchObject({
+      id: '2',
+      status: 'suspended',
+      suspension: { reason: 'unpaid', at: 1_700_000_000 },
+      domains: [],
+      secrets: []
+    });
+    expect(await store.find({ spaceId: 1, environment: 'production' }, 'lola')).toBeUndefined();
+    expect((await access(person(7, 'owner@example.com'), onTenant('1'))).permissions).toEqual([]);
+    expect(() => readFileSync(file)).toThrow(/ENOENT/);
+  });
+
+  it('keeps them with the first write, numbering what is made after them', async () => {
+    const { file, store } = startingWith();
+    const created = await store.create(
+      MAIN,
+      { slug: 'acme', name: 'Acme', status: 'active' },
+      { accountId: 7, role: 'owner' }
+    );
+
+    expect(created).toMatchObject({ id: '3', slug: 'acme' });
+    const kept = JSON.parse(readFileSync(file, 'utf-8')) as {
+      spaces: Record<string, { environments: { main: { slug: string }[] } }>;
+    };
+    expect(kept.spaces['1'].environments.main.map(({ slug }) => slug)).toEqual(['lola', 'tess', 'acme']);
+  });
+});

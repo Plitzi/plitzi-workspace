@@ -288,7 +288,10 @@ personal fields are sealed when it is given `sealing`; without it, it says once 
 process writes it; a deployment with several keeps its tenants in its database behind the same two interfaces.
 
 A project served by the CLI serves the tenants its space declares by path (`/acme`) and on `acme.localhost`, kept in
-`state/tenants.json`; `PLITZI_SEALING_KEY` (32 bytes, base64) seals their personal fields.
+`state/tenants.json`; `PLITZI_SEALING_KEY` (32 bytes, base64) seals their personal fields. A project taken out of a
+space (`plitzi create --from`) starts that file with the space's tenants, `.plitzi/tenants.json`
+([projects from spaces](./projects-from-spaces.md)): served before anything is written, with nobody holding a role in
+them.
 
 ## Trying a tenant in the builder
 

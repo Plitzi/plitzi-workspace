@@ -30,6 +30,7 @@ Pizarra is the yardstick: a board works on `localhost` from a fresh `create`, is
 | Plugins | each plugin's source snapshot | `src/plugins/<Name>/` and the shared files they import | registered with `action: 'compile'`: built here, rendered on the server, one copy of React |
 | Files | the space's public buckets | `public/`, every CDN address in the code rewritten to the project's own | served by the project (`publicDir`) |
 | Variables, credentials | names only | `.env.example` names them; `.env` holds a signing key made for the project | the project's environment |
+| Tenants | **local:** the environment's tenants, as each is to its visitors — name, slug, brand without its personal fields, status, plan (`TakenTenant`). Their people, secrets, domains and subscription stay on Plitzi. **cloud:** none, Plitzi serves them | `.plitzi/tenants.json`, committed | what `state/tenants.json` starts with while there is none (`createFileTenants`'s `taken`); `tenants` in `src/config/serverOptions.ts` keeps them instead, and says these are not served |
 
 Everything else is the ordinary server project `plitzi create --mode server` writes, with a `main.ts` that hands the
 space and its actions to `serveProject` (`@plitzi/sdk-server/project`), which wires the runtime, the functions and the

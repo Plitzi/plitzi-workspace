@@ -17,7 +17,6 @@ import { closeOnSignals } from '@plitzi/sdk-kernel/http';
 import { isFleetWorker } from '@plitzi/sdk-kernel/http';
 import { consoleLogger } from '@plitzi/sdk-kernel/log';
 import { reachOwnServer } from '@plitzi/sdk-kernel/outbound';
-import { personalSealing } from '@plitzi/sdk-kernel/sealing';
 import { isRecord } from '@plitzi/sdk-shared/helpers';
 import {
   assertProjectLayout,
@@ -36,6 +35,7 @@ import {
   RUNTIME_ENTRY,
   SERVER_RECORD_ENV,
   STATE_DIR_ENV,
+  TAKEN_TENANTS_FILE,
   projectMark,
   projectModule,
   projectRoot
@@ -43,16 +43,17 @@ import {
 import { RUN_REPORTS_ENV, RUN_STATUS_ENV } from '@plitzi/sdk-shared/runs';
 import { EMPTY_SCHEMA } from '@plitzi/sdk-shared/schema';
 import { EMPTY_STYLE_SCHEMA } from '@plitzi/sdk-shared/style';
-import { checkTenantsContract, TENANT_SLUG } from '@plitzi/sdk-shared/tenants';
+import { TENANT_SLUG } from '@plitzi/sdk-shared/tenants';
 
 import { runReportStage, runStatusStage, watchAgentRuns } from './agentRuns';
 import { watchLaterAsks } from './laterAsks';
 import { projectPlugins, watchProjectPlugins } from './plugins';
 import { createSpaceFailure } from './spaceFailure';
+import { projectTenants, readTakenTenants } from './tenants';
 import { watchSpace } from './watchSpace';
 import { createCloudAdapters } from '../../adapters/cloudAdapters';
 import { createJsonAdapters } from '../../adapters/jsonAdapters';
-import { createFileTenants, createSpaceAdapters } from '../../adapters/space';
+import { createSpaceAdapters } from '../../adapters/space';
 import { createPlatform } from '../../core/platform';
 
 import type { AuthoredDocuments } from './watchSpace';
@@ -67,7 +68,6 @@ import type { FunctionsConfig } from '@plitzi/sdk-actions/functions';
 import type { SSRPageAdapters } from '@plitzi/sdk-kernel/types';
 import type { ConnectorManifest } from '@plitzi/sdk-shared';
 import type { ActionEntry, Environment } from '@plitzi/sdk-shared';
-import type { TenantsContract } from '@plitzi/sdk-shared/tenants';
 
 /** What `serveProject` sets itself, from the project's layout — so never the project's options'. */
 type SetByProject = 'port' | 'health' | 'adapters' | 'plugins' | 'publicDir' | 'dataDir' | 'functions' | 'action';
@@ -311,9 +311,6 @@ const reachedBy = (addresses: string[], tls: ProjectTls | undefined): { names: s
   };
 };
 
-/** Where a project keeps the tenants its space serves, beside its `kv` (`state/`). */
-const TENANTS_FILE = 'tenants.json';
-
 /**
  * The project's space, and on a sub-domain of `localhost` — which every browser sends to this machine — the tenant it
  * names: `acme.localhost:3000` is Acme's, as `acme--<space>.plitzi.app` is on the platform.
@@ -328,27 +325,6 @@ const localResolution = (hostname: string, pluginNames: string[]): SpaceResoluti
     ...(slug ? { tenantHint: { slug, addressedBy: 'subdomain' as const } } : {})
   };
 };
-
-/** The space's contract, as the project's space declares it now: authored again on a save. */
-const contractOf = (documents: AuthoredDocuments | undefined): TenantsContract | undefined => {
-  const declared = documents?.schema.settings.tenants;
-  const checked = declared === undefined ? undefined : checkTenantsContract(declared);
-
-  return checked?.ok ? checked.contract : undefined;
-};
-
-const projectTenants = (file: string, documents: () => AuthoredDocuments | undefined) =>
-  createFileTenants({
-    file,
-    contract: () => Promise.resolve(contractOf(documents())),
-    // Served the moment the space declares them, by the addressings this machine answers.
-    tenancy: () => (contractOf(documents()) ? { addressing: ['path', 'subdomain'] } : undefined),
-    // `PLITZI_SEALING_KEY` (32 bytes, base64) seals the brand's personal fields; without it, the file says so once.
-    ...(process.env.PLITZI_SEALING_KEY
-      ? { sealing: personalSealing(Buffer.from(process.env.PLITZI_SEALING_KEY, 'base64')) }
-      : {}),
-    log: message => console.warn(message)
-  });
 
 /** The tenant's people's roles, then whatever the project's own `access` adds. */
 const chainedAccess =
@@ -467,10 +443,20 @@ const startProject = async (options: ServeProjectOptions): Promise<ServedProject
   }
 
   const stateDir = path.resolve(root, process.env[STATE_DIR_ENV] || PROJECT_STATE);
-  // The tenants a space held in the project serves, kept beside what its actions keep — reached by path
-  // (`/acme`) and by sub-domain on this machine (`acme.localhost`), once the space declares `settings.tenants`.
+  const taken = held
+    ? readTakenTenants(root, message => {
+        if (speaks) {
+          console.warn(message);
+        }
+      })
+    : [];
+  if (ownTenants && taken.length > 0 && speaks) {
+    console.warn(
+      `[tenants] the tenants this space was taken out of Plitzi with (${TAKEN_TENANTS_FILE}) are not served: \`tenants\` in src/config/serverOptions.ts keeps this space's tenants — put them there.`
+    );
+  }
   const tenants = held
-    ? (ownTenants ?? projectTenants(path.join(stateDir, TENANTS_FILE), () => held.documents))
+    ? (ownTenants ?? projectTenants({ stateDir, spaceId: SPACE_ID, documents: () => held.documents, taken }))
     : undefined;
   if (!held && ownTenants && speaks) {
     console.warn(
