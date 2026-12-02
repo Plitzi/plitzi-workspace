@@ -89,7 +89,9 @@ describe.skipIf(!available)('the MySQL store, against a real database', { timeou
       database: DATABASE,
       tablePrefix: PREFIX,
       ensureDatabase: true,
-      autoMigrate: false
+      autoMigrate: false,
+      // The flows that mail are offered only with something that sends it: an address change among them.
+      mail: { send: () => Promise.resolve() }
     });
     const gone = await dropTablesOfGoneRuns(store.pool, BASE);
     if (gone.length > 0) {
@@ -243,55 +245,55 @@ describe.skipIf(!available)('the MySQL store, against a real database', { timeou
         roles: ['member']
       });
 
-      await store.authAdapters.saveSession(
+      await store.users.sessions.saveSession(
         id,
         { token: 'tok-a', expiresAt: 9999999999, refreshToken: 'ref-a', refreshExpiresAt: 9999999999 },
         { client: { userAgent: 'integration' } }
       );
 
-      const actor = await store.authAdapters.findAccountByToken('tok-a');
+      const actor = await store.users.sessions.findAccountByToken('tok-a');
       expect(actor).toMatchObject({ id, username: 'itest', permissions: ['spaceRead'] });
 
       const sessions = await store.sessions.list(id, 'tok-a');
       expect(sessions).toHaveLength(1);
       expect(sessions[0]).toMatchObject({ userAgent: 'integration', current: true });
 
-      await store.authAdapters.clearSession({ accessToken: 'tok-a' });
-      expect(await store.authAdapters.findAccountByToken('tok-a')).toBeUndefined();
+      await store.users.sessions.clearSession({ accessToken: 'tok-a' });
+      expect(await store.users.sessions.findAccountByToken('tok-a')).toBeUndefined();
     });
 
     it('replaces a session on renewal instead of adding one', async () => {
       const id = await store.admin.ensureAccount({ username: 'itest2', email: 'itest2@example.test', password: 'pw' });
 
-      await store.authAdapters.saveSession(id, { token: 't1', expiresAt: 9999999999, refreshToken: 'r1' });
-      await store.authAdapters.saveSession(
+      await store.users.sessions.saveSession(id, { token: 't1', expiresAt: 9999999999, refreshToken: 'r1' });
+      await store.users.sessions.saveSession(
         id,
         { token: 't2', expiresAt: 9999999999, refreshToken: 'r2' },
         { replaces: { refreshToken: 'r1' } }
       );
 
       expect(await store.sessions.list(id)).toHaveLength(1);
-      expect(await store.authAdapters.findAccountByToken('t1')).toBeUndefined();
-      expect(await store.authAdapters.findAccountByToken('t2')).toBeDefined();
+      expect(await store.users.sessions.findAccountByToken('t1')).toBeUndefined();
+      expect(await store.users.sessions.findAccountByToken('t2')).toBeDefined();
     });
 
     it('takes an account’s sessions with it when the account goes', async () => {
       const id = await store.admin.ensureAccount({ username: 'itest3', email: 'itest3@example.test', password: 'pw' });
-      await store.authAdapters.saveSession(id, { token: 't3', expiresAt: 9999999999 });
+      await store.users.sessions.saveSession(id, { token: 't3', expiresAt: 9999999999 });
 
-      await store.authAdapters.deleteAccount?.(id);
+      await store.users.accounts.profile?.deleteAccount?.(id);
 
       expect(await store.sessions.list(id)).toEqual([]);
-      expect(await store.authAdapters.findAccountByToken('t3')).toBeUndefined();
+      expect(await store.users.sessions.findAccountByToken('t3')).toBeUndefined();
     });
 
     it('refuses a session held by a suspended account', async () => {
       const id = await store.admin.ensureAccount({ username: 'itest4', email: 'itest4@example.test', password: 'pw' });
-      await store.authAdapters.saveSession(id, { token: 't4', expiresAt: 9999999999 });
+      await store.users.sessions.saveSession(id, { token: 't4', expiresAt: 9999999999 });
 
-      await store.authAdapters.setStatus?.(id, 'blocked');
+      await store.users.accounts.admin?.setStatus(id, 'blocked');
 
-      expect(await store.authAdapters.findAccountByToken('t4')).toBeUndefined();
+      expect(await store.users.sessions.findAccountByToken('t4')).toBeUndefined();
     });
 
     /**
@@ -301,19 +303,19 @@ describe.skipIf(!available)('the MySQL store, against a real database', { timeou
     it('parks an address without letting anything sign in with it', async () => {
       const id = await store.admin.ensureAccount({ username: 'itest5', email: 'itest5@example.test', password: 'pw' });
 
-      await store.authAdapters.setPendingEmail?.(id, 'moved@example.test', 'confirm-me');
+      await store.users.accounts.email?.setPendingEmail(id, 'moved@example.test', 'confirm-me');
 
-      expect(await store.authAdapters.findByEmail?.('moved@example.test')).toBeUndefined();
-      expect(await store.authAdapters.findById?.(id)).toMatchObject({ email: 'itest5@example.test' });
+      expect(await store.users.accounts.findByEmail?.('moved@example.test')).toBeUndefined();
+      expect(await store.users.accounts.findById(id)).toMatchObject({ email: 'itest5@example.test' });
 
-      const pending = await store.authAdapters.findByPendingEmail?.('confirm-me');
+      const pending = await store.users.accounts.email?.findByPendingEmail('confirm-me');
       expect(pending).toMatchObject({ email: 'moved@example.test', account: { id } });
 
-      await store.authAdapters.updateAccount?.(id, { email: 'moved@example.test' });
-      await store.authAdapters.clearPendingEmail?.(id);
+      await store.users.accounts.profile?.updateAccount(id, { email: 'moved@example.test' });
+      await store.users.accounts.email?.clearPendingEmail(id);
 
-      expect(await store.authAdapters.findByEmail?.('moved@example.test')).toMatchObject({ id });
-      expect(await store.authAdapters.findByPendingEmail?.('confirm-me')).toBeUndefined();
+      expect(await store.users.accounts.findByEmail?.('moved@example.test')).toMatchObject({ id });
+      expect(await store.users.accounts.email?.findByPendingEmail('confirm-me')).toBeUndefined();
     });
 
     /** The step of the last code accepted is what refuses the same code twice: it has to survive the round trip. */
@@ -321,23 +323,23 @@ describe.skipIf(!available)('the MySQL store, against a real database', { timeou
       const id = await store.admin.ensureAccount({ username: 'itest6', email: 'itest6@example.test', password: 'pw' });
       const record = { secret: 'JBSWY3DPEHPK3PXP', confirmedAt: 1_700_000_000, recoveryCodes: ['a1', 'b2'] };
 
-      await store.authAdapters.saveMfa?.(id, record);
-      expect(await store.authAdapters.loadMfa?.(id)).toEqual(record);
+      await store.users.accounts.mfa?.save(id, record);
+      expect(await store.users.accounts.mfa?.load(id)).toEqual(record);
 
-      await store.authAdapters.saveMfa?.(id, { ...record, lastUsedStep: 56_666_666 });
-      expect(await store.authAdapters.loadMfa?.(id)).toEqual({ ...record, lastUsedStep: 56_666_666 });
+      await store.users.accounts.mfa?.save(id, { ...record, lastUsedStep: 56_666_666 });
+      expect(await store.users.accounts.mfa?.load(id)).toEqual({ ...record, lastUsedStep: 56_666_666 });
     });
 
     it('never resolves a blank confirmation token, however many rows have none', async () => {
-      expect(await store.authAdapters.findByPendingEmail?.('')).toBeUndefined();
-      expect(await store.authAdapters.findByPendingEmail?.('   ')).toBeUndefined();
+      expect(await store.users.accounts.email?.findByPendingEmail('')).toBeUndefined();
+      expect(await store.users.accounts.email?.findByPendingEmail('   ')).toBeUndefined();
     });
 
     it('searches accounts without tripping over LIKE wildcards', async () => {
       await store.admin.ensureAccount({ username: 'per%cent', email: 'percent@example.test' });
 
-      const wildcard = await store.authAdapters.listAccounts?.({ search: '%' });
-      const literal = await store.authAdapters.listAccounts?.({ search: 'per%cent' });
+      const wildcard = await store.users.accounts.admin?.list({ search: '%' });
+      const literal = await store.users.accounts.admin?.list({ search: 'per%cent' });
 
       // `%` is escaped, so it matches the one account whose name contains it — not every account.
       expect(wildcard?.accounts.map(account => account.username)).toEqual(['per%cent']);
@@ -349,9 +351,13 @@ describe.skipIf(!available)('the MySQL store, against a real database', { timeou
     it('keeps no address in the clear, finds an account by it, and refuses a store whose sealing changed', async () => {
       const sealing = personalSealing(createSealingKey());
       const sealed = await createMysqlStore({ ...CONFIG, database: DATABASE, tablePrefix: `${BARE}sealed_`, sealing });
-      await sealed.authAdapters.createAccount?.({ username: 'Ada', email: 'ada@example.com', passwordHash: 'h' });
+      await sealed.users.accounts.signup?.createAccount({
+        username: 'Ada',
+        email: 'ada@example.com',
+        passwordHash: 'h'
+      });
 
-      expect(await sealed.authAdapters.findByEmail?.('ADA@example.com')).toMatchObject({ email: 'ada@example.com' });
+      expect(await sealed.users.accounts.findByEmail?.('ADA@example.com')).toMatchObject({ email: 'ada@example.com' });
       const [rows] = await sealed.pool.query(`SELECT * FROM \`${BARE}sealed_account\``);
       expect(JSON.stringify(rows)).not.toContain('example.com');
       await sealed.close();
@@ -361,7 +367,11 @@ describe.skipIf(!available)('the MySQL store, against a real database', { timeou
       );
 
       const clear = await createMysqlStore({ ...CONFIG, database: DATABASE, tablePrefix: `${BARE}clear_` });
-      await clear.authAdapters.createAccount?.({ username: 'grace', email: 'grace@example.com', passwordHash: 'h' });
+      await clear.users.accounts.signup?.createAccount({
+        username: 'grace',
+        email: 'grace@example.com',
+        passwordHash: 'h'
+      });
       await clear.close();
       await expect(
         createMysqlStore({ ...CONFIG, database: DATABASE, tablePrefix: `${BARE}clear_`, sealing })

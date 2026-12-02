@@ -1,13 +1,16 @@
 import { knowHostDeployment } from '@plitzi/sdk-kernel/deployment';
+import { sessionCookieParams } from '@plitzi/sdk-kernel/identity';
 
+import { createAuth } from './createAuth';
 import { createAuthApiStage } from '../http/stages/authApi';
 import { createRenewalEndpointStage } from '../http/stages/sessionRenewal';
 
-import type { Auth } from './createAuth';
+import type { Auth, AuthSettings } from './createAuth';
+import type { UsersAdapter } from './users';
 import type { SSRContext } from '../http/pageContext';
 import type { Stage } from '@plitzi/sdk-kernel/http';
 import type { SSRPageAdapters, SSRRequest } from '@plitzi/sdk-kernel/types';
-import type { Environment, SSRUser } from '@plitzi/sdk-shared';
+import type { Environment } from '@plitzi/sdk-shared';
 
 /**
  * Spaces that sign their own people in (`userProvider: 'space'`): each with an auth of its own — its
@@ -21,12 +24,45 @@ export type SpaceAccountsConfig = {
    * account made in staging is nobody in production. Asked on every request of a space's host.
    */
   authOf: (spaceId: number, environment: Environment) => Promise<Auth | undefined>;
-  /**
-   * The roles and permissions one of a space's own accounts holds on the page asked for — in the tenant it was asked
-   * for, across the space — which the account's store does not know: where the deployment keeps who holds what. Absent,
-   * the account's own store answers.
-   */
-  access?: (user: SSRUser, req: SSRRequest) => Promise<SSRUser>;
+};
+
+/**
+ * The auth of each space that signs its own people in, made from the `users` the deployment gives for it
+ * (`adapters.users.spaces`) — once per `users` object: a realm of its own per space and environment (its issuer
+ * `<issuer>/spaces/<id>/<environment>`, so a session of one space is nothing in another nor on the deployment), a cookie
+ * of its own on the space's host (`<name>_space`), and none of the deployment's hosts as its own.
+ */
+export const spaceAccountsOf = (
+  spaces: NonNullable<UsersAdapter['spaces']>,
+  settings: AuthSettings
+): SpaceAccountsConfig => {
+  const made = new WeakMap<UsersAdapter, Auth>();
+  const deploymentCookie = (hostname: string): string => sessionCookieParams({ hostname }, settings.cookie).name;
+
+  return {
+    authOf: async (spaceId, environment) => {
+      const users = await spaces.usersOf(spaceId, environment);
+      if (!users) {
+        return undefined;
+      }
+
+      const kept = made.get(users);
+      if (kept) {
+        return kept;
+      }
+
+      const auth = createAuth({
+        ...settings,
+        users,
+        tokens: { ...settings.tokens, issuer: `${settings.tokens.issuer}/spaces/${String(spaceId)}/${environment}` },
+        cookie: { ...settings.cookie, name: hostname => `${deploymentCookie(hostname)}_space` },
+        identity: { ...settings.identity, platformHosts: [], platformOrigins: [] }
+      });
+      made.set(users, auth);
+
+      return auth;
+    }
+  };
 };
 
 /** The auth of the space the request resolved to, when it signs its own people in. */
@@ -56,7 +92,7 @@ export const createSpaceAccountsStage = (config: SpaceAccountsConfig): Stage<SSR
 
     let held = stages.get(auth);
     if (!held) {
-      held = [createAuthApiStage(auth, auth.basePath, config.access), createRenewalEndpointStage(auth)];
+      held = [createAuthApiStage(auth, auth.basePath, auth.access), createRenewalEndpointStage(auth)];
       stages.set(auth, held);
     }
 
@@ -82,6 +118,6 @@ export const withSpaceAccounts = (adapters: SSRPageAdapters, config: SpaceAccoun
 
     const user = await auth.ssrAdapters.getUser(req, res);
 
-    return user && config.access ? config.access(user, req) : user;
+    return user && auth.access ? auth.access(user, req) : user;
   }
 });

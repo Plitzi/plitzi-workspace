@@ -113,6 +113,7 @@ const serverOptionsModule = (
  * itself — those are not offered here (\`ProjectServerOptions\`), and an action's \`lookups\` are \`${ACTIONS_ENTRY}\`.
  * The ones a project reaches for:
  *
+ * - \`adapters: { users }\` — who signs in: their accounts (\`src/adapters/\`, any backend), sessions kept here.
  * - \`images: { domains: ['images.example.com'] }\` — pictures from those hosts resized here, with \`sharp\` installed.
 ${local ? ACTION_OPTIONS_DOC : ''} * - \`rsc: { elementTimeoutMs }\` — how long a section resolved on the server is waited for: 5 s by default.
  * - \`devMode\` — the development build, the dev tools, a public action's trace: on unless \`NODE_ENV\` is \`production\`.

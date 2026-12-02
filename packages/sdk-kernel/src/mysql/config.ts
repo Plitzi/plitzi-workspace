@@ -1,3 +1,4 @@
+import type { UsersAccounts } from '../identity';
 import type { PersonalSealing } from '../sealing';
 import type { Pool, PoolOptions } from 'mysql2/promise';
 
@@ -38,6 +39,11 @@ export interface MysqlConfig {
    * one that sealed them is unreadable without it. A linked identity's address is not kept where it is on.
    */
   sealing?: PersonalSealing;
+  /**
+   * What sends the mail of the flows that need it — password recovery, confirming an address or a change of it,
+   * signing in with a code. Without it `users` offers none of them.
+   */
+  mail?: UsersAccounts['mail'];
   /**
    * Create and update the tables at startup. On by default, which is what makes a fresh database work with no step
    * before it. A deployment whose database user cannot run DDL — the usual arrangement in production — turns it off

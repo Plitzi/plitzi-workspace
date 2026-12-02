@@ -69,11 +69,13 @@ describe('serveProject — the deployment’s own adapters', { timeout: 30_000 }
     const running = await serve({
       serverOptions: {
         workers: false,
-        tenants: createFileTenants({
-          file: path.join(root, 'backend/tenants.json'),
-          contract: () => Promise.resolve(contract),
-          tenancy: () => ({ addressing: ['path'] })
-        })
+        adapters: {
+          tenants: createFileTenants({
+            file: path.join(root, 'backend/tenants.json'),
+            contract: () => Promise.resolve(contract),
+            tenancy: () => ({ addressing: ['path'] })
+          })
+        }
       },
       space: () => ({
         ...space,
@@ -120,17 +122,19 @@ describe('serveProject — the deployment’s own adapters', { timeout: 30_000 }
     const own = await serve({
       serverOptions: {
         workers: false,
-        tenants: createFileTenants({
-          file: path.join(root, 'backend/tenants.json'),
-          contract: () => Promise.resolve(contract),
-          tenancy: () => ({ addressing: ['path'] })
-        })
+        adapters: {
+          tenants: createFileTenants({
+            file: path.join(root, 'backend/tenants.json'),
+            contract: () => Promise.resolve(contract),
+            tenancy: () => ({ addressing: ['path'] })
+          })
+        }
       },
       space: withTenants
     });
     expect((await fetch(`${own.url}/lola`)).status).toBe(404);
     expect(warnings).toHaveBeenCalledWith(
-      "[tenants] the tenants this space was taken out of Plitzi with (.plitzi/tenants.json) are not served: `tenants` in src/config/serverOptions.ts keeps this space's tenants — put them there."
+      "[tenants] the tenants this space was taken out of Plitzi with (.plitzi/tenants.json) are not served: adapters.tenants in src/config/serverOptions.ts keeps this space's tenants — put them there."
     );
   });
 

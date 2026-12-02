@@ -22,8 +22,9 @@ the space authors to the same documents.
   The authoring skill's review checklist asks the same of every comment a space carries.
 - **A backend that already exists is reached through adapters, and a server project says how.** Its `AGENTS.md`,
   `.plitzi/README.md` and the CLI skill's functions reference name each case — a headless CMS (a connector), a
-  customer's SSO and roles (`auth`, `access`), an API or a database (a `defineFunctions` in `src/adapters/`, handed over
-  as `functions.native` in `src/config/serverOptions.ts`), tenants kept by the backend (`tenants`) — how the backend
+  customer's SSO, its accounts and roles (`adapters.users`), an API or a database (a `defineFunctions` in
+  `src/adapters/`, handed over as `functions.native` in `src/config/serverOptions.ts`), tenants kept by the backend
+  (`adapters.tenants`) — how the backend
   learns who is asking, and that adapters are the server's: self-hosted only, never pushed, written again as the
   space's runtime to go to Plitzi's cloud. The authoring skill routes there: a space names a connector or a task, never
   the backend.
@@ -36,28 +37,49 @@ the space authors to the same documents.
 
 ## Server
 
-- **A project's `serverOptions` takes the deployment's adapters** (`ProjectServerOptions`): `functions.native`, its
-  own tasks and routes — trusted code of the server's with any package, served beside `src/functions/` and the
-  runtime's — and `tenants`, a directory, store and `access` of its own (`createFileTenants`'s shape) in place of
-  `state/tenants.json`. A space read from Plitzi resolves its tenants there, and says so once if `tenants` is given.
-  `docs/en/backends.md`: the seam for each question the server asks, and decision D16 — the server reaches data only
-  through adapters.
+- **Who signs in is one adapter, `adapters.users`** (RFC 0036), beside the space's: `createServer`'s `auth: createAuth(…)`,
+  `access`, `spaceAccounts`, `signIn`, the identity adapters (`getUser`, `authenticate`, `endSession`,
+  `exchangeCredential`) and `createAuthAdapters` are gone. `users` is `{ accounts, sessions?, access?, providers?, events?,
+  grants?, spaces? }`; how credentials are made — keys, issuer, the CSRF secret, the cookie, the password policy — is the
+  `auth` option (`AuthSettings`; `api` is `policy`). Every flow is the same; what changes is how a deployment says it.
+  - **`accounts` are grouped by what a flow needs** (`UsersAccounts`): `findById` and `loadAccess` always, then
+    `verifyCredentials` (a backend's own sign-in, its API's `POST /login`) or `password`, and `signup`, `recovery`,
+    `verification`, `email`, `profile`, `mfa`, `codes`, `admin`, `memberships`, `mail` — each whole or absent. Half a
+    group, or one that needs `mail` without it, and the server refuses to start, naming what is missing.
+  - **The sessions are the server's**: `sessions` takes any key-value store (`createKvSessions`: saved, renewed, signed
+    out, listed and revoked, credentials kept as digests), or a deployment's own `SessionStore`; none, this process's
+    memory, said once. Who a session is is read from `accounts` as it is made and renewed: a page never waits on them.
+  - **`events`: the backend's webhooks**, `POST /auth/events`, signed with a secret both hold — `account.blocked` and
+    `account.deleted` end the account's sessions at once, `account.changed` tells every session it holds who it is now;
+    `read(body)` takes a backend's own payload. The signature check is the kernel's now (`verifySignature`,
+    `@plitzi/sdk-kernel/http`), the one a webhook action's trigger uses.
+  - **`providers`: `createServer` serves signing in through a provider itself** — `/auth/providers`, `/<id>/login`,
+    `/<id>/callback`, `/sso`, `/continue` — from `credentials` (Google, GitHub, `custom`), `linkAccount`,
+    `resolveProvider` and `providerForEmail`; `auth.redirects` says where it lands. `exchange` and `plitzi` are what
+    `exchangeCredential` and `signIn` were.
+  - **`spaces.usersOf(spaceId, environment)`**: a space that signs its own people in gives its `users`, and the server sets
+    its realm apart — its issuer `<issuer>/spaces/<id>/<environment>`, its cookie `<name>_space`.
+  - **`createMysqlStore` answers `users`** (`{ accounts, sessions, grants }`) in place of `authAdapters`; what mails is
+    offered only with `mail` in its config. `createAuth({ users, ...settings })` stays, for a host serving `/auth` itself.
+- **A deployment's tenants are one adapter, `adapters.tenants`** (`{ directory, store?, access? }`, `createFileTenants`'s
+  shape), in place of `createSpaceAdapters({ tenants })`, `action.lookups.tenants` and `access`: the server hands the
+  directory to the resolution `createSpaceAdapters` makes (`getSpaceDeployment.withTenants`), the store to the engine,
+  and asks a tenant's people's `access` before `users.access`. Given with a `getSpaceDeployment` of a deployment's own,
+  it is refused at start.
+- **A project brings what it reaches from outside as `adapters`** (`ProjectServerOptions`): `adapters.users` — the
+  server keeps the sessions in `state/sessions.db` and makes the keys (`state/auth-keys.json` or `PLITZI_TOKEN_KEYS`), the
+  issuer (`PUBLIC_URL`) and the secret (from `PLITZI_SIGNING_SECRET`), so `auth` is said only to change them — and
+  `adapters.tenants` in place of `state/tenants.json`. `functions.native` stays: its own tasks and routes, served beside
+  `src/functions/` and the runtime's. `docs/en/backends.md`: the seam for each question the server asks, and decision
+  D16 — the server reaches data only through adapters.
 - **A project's tenants start with those its space was taken out with**: `state/tenants.json`, while there is none, is
   `.plitzi/tenants.json` (`createFileTenants({ taken })`) — served at once, nobody holding a role in them until the
-  server signs people in. A file that does not read is said, with what is wrong and where, and serves none; `tenants`
-  in `serverOptions` keeps them instead, and says those are not served. `checkTakenTenants` and `TakenTenant`
+  server signs people in. A file that does not read is said, with what is wrong and where, and serves none;
+  `adapters.tenants` keeps them instead, and says those are not served. `checkTakenTenants` and `TakenTenant`
   (`@plitzi/sdk-shared/tenants`), `TENANTS_FILE` and `TAKEN_TENANTS_FILE` (`@plitzi/sdk-shared/project`).
-
-- **`createAuth` signs in accounts kept behind an API**: `sessions` — any key-value store — keeps the sessions
-  (`createKvSessions`, `@plitzi/sdk-kernel/identity`: saved, renewed, signed out, listed and revoked, credentials kept
-  as digests), and the account store says who people are and nothing else (`SessionlessAccounts`: `findById`,
-  `loadAccess`, and `verifyCredentials` — the backend's own sign-in, in place of `findByUsername` and a hash checked
-  here). Who a session is is read as it is made and renewed and kept with it: a page never waits on the backend.
-- **`createAuth({ events })` hears the backend's webhooks**: `POST /auth/events`, signed with a secret both hold — an
-  account blocked or deleted there has its sessions ended at once, one changed is told to every session it holds
-  (`account.blocked`, `account.deleted`, `account.changed`); `read(body)` takes a backend's own payload, `signature` its
-  own header. Each answers what it did. The signature check is the kernel's now (`verifySignature`,
-  `@plitzi/sdk-kernel/http`), the one a webhook action's trigger uses.
+- **Migration** (`plitzi upgrade`, `usersAdapter`): every `createAuth(`, `createAuthAdapters`, `.authAdapters` and
+  `spaceAccounts:` in a project is said with what replaces it — never rewritten, since an account store's functions move
+  into groups its author names.
 
 ## Authoring
 

@@ -34,14 +34,14 @@ Most integrations are one of these, and each is a seam that already exists — n
 | The case | What answers it |
 | --- | --- |
 | A headless CMS hands the content a page renders — Strapi, WordPress, Directus, Contentful | A **connector**: a manifest (presets for those four) resolved on the server with its credential ([Connectors](./connectors.md)). A read a manifest cannot express — two calls joined, a computed field — is a task |
-| A customer's SSO signs their people in | `createOidcProvider` for any OpenID Connect issuer; one per organization with `resolveProvider` and `providerForEmail`; any other protocol through `getUser` / `authenticate` / `endSession` of your own |
-| Your users table is where accounts live | `createAuth` over an account store you write against that table (`findAccountByToken`, `loadAccess`, …) |
-| Your API signs people in | `createAuth` with `sessions` (any key-value store) over three calls to it: `verifyCredentials` (its login), `findById`, `loadAccess` — the sessions are the server's |
-| Your backend tells what changed (webhooks) | `createAuth`'s `events`: `POST /auth/events`, signed — an account blocked there is signed out here at once, one changed keeps its session with what it holds now |
-| Roles and permissions are kept by your backend | `access` |
+| A customer's SSO signs their people in | `adapters.users.providers`: `createOidcProvider` for any OpenID Connect issuer; one per organization with `resolveProvider` and `providerForEmail` |
+| Your users table is where accounts live | `adapters.users.accounts`, grouped by flow, over that table — the sessions are the server's (`users.sessions`, any key-value store) |
+| Your API signs people in | `adapters.users.accounts` as three calls to it: `verifyCredentials` (its login), `findById`, `loadAccess` |
+| Your backend tells what changed (webhooks) | `adapters.users.events`: `POST /auth/events`, signed — an account blocked there is signed out here at once, one changed keeps its session with what it holds now |
+| Roles and permissions are kept by your backend | `adapters.users.access` |
 | Your API holds the business data | A native task, with your HTTP client |
 | Your database holds it, and you query it directly | A native task, with its driver or ORM |
-| Tenants — the businesses a space serves — live in your backend | `TenantDirectory` and `ActionTenantStore` |
+| Tenants — the businesses a space serves — live in your backend | `adapters.tenants`: a `TenantDirectory`, an `ActionTenantStore`, their people's `access` |
 | You keep the space's documents yourself | `getOfflineData` and `getSpaceDeployment` |
 
 ## Which seam answers what
@@ -50,9 +50,9 @@ Most integrations are one of these, and each is a seam that already exists — n
 | --- | --- | --- |
 | Which space and environment a request is | `adapters.getSpaceDeployment`, or `createSpaceAdapters` with resolvers of your own | `apps/server/README.md` § Adapters, § Space adapters |
 | What the space is — schema, style, plugins | `adapters.getOfflineData` | `apps/server/README.md` § Adapters |
-| Who the visitor is | `auth` (`createAuth` over an account store: `findAccountByToken`, `loadAccess`, …); a provider of yours (`createOidcProvider` + `linkAccount`); or `getUser` / `authenticate` / `endSession` alone | `apps/server/README.md` § User authentication, § Bringing your own identity entirely |
-| What they may do here | `access` — the visitor in, the visitor with the roles and permissions they hold here out (`UserAccess`) | `apps/server/README.md` § Configuration |
-| Which tenant this is, and who holds what in it | `TenantDirectory` (`createSpaceAdapters({ tenants })`) and `ActionTenantStore` (`lookups.tenants`) | [Tenants](./tenants.md) § Where they are kept |
+| Who the visitor is | `adapters.users` (`accounts`, `sessions`, `providers`), with `auth` saying how credentials are made | `apps/server/README.md` § User authentication |
+| What they may do here | `adapters.users.access` — the visitor in, the visitor with the roles and permissions they hold here out (`UserAccess`) | `apps/server/README.md` § User authentication |
+| Which tenant this is, and who holds what in it | `adapters.tenants` (`directory`, `store`, `access`) | [Tenants](./tenants.md) § Where they are kept |
 | A CMS's or an API's records, described as data | `connectors` (`getConnector`, `getCredential`) | [Connectors](./connectors.md) |
 | The business data a page shows and a flow changes | **Native tasks** (`functions.native`), run by actions | below; [Functions](./functions.md) § 9; [Server actions](./server-actions.md) § 7, § 13 |
 | A server provider reading your API as the visitor, with their cookies | `rsc.visitorCredentials` | `apps/server/README.md` § Asked as the visitor |

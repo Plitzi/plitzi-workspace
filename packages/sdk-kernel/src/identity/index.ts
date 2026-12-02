@@ -5,6 +5,8 @@ export { authorizesDebugging, resolveDebugAuthorization } from './debugAuthoriza
 export { hostnameOf, ANY_DOMAIN, domainAllowed, normalizeDomain, frameAncestors, corsOrigins } from './domains';
 export { createIdentity } from './identity';
 export { createKvSessions } from './kvSessions';
+export { createMemorySessionKv } from './memoryKv';
+export { accountsProblems, flatAccounts } from './users';
 export { hashPassword, verifyPassword, generateToken } from './passwords';
 export { PREVIEW_TOKEN_PARAM, PREVIEW_COOKIE, readDraftToken } from './previewToken';
 export { SCOPES, OFF_BROWSER_SPACE_SCOPES, authFailureMessage } from './scopes';
@@ -73,6 +75,7 @@ export type {
   Identity
 } from './identity';
 export type { KvSessions, SessionAccounts, SessionKv } from './kvSessions';
+export type { SessionStore, UsersAccounts, UsersGrants } from './users';
 export type { RequestIdentity } from './requestIdentity';
 export type { TokenScope, SpaceScope, AuthFailure } from './scopes';
 export type {

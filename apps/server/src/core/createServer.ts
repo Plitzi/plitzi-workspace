@@ -2,9 +2,11 @@ import { dataDirLookup } from '@plitzi/sdk-kernel/data';
 import { privateOriginsOf } from '@plitzi/sdk-kernel/outbound';
 
 import { withAccess } from './auth/access';
-import { createSpaceAccountsStage, withSpaceAccounts } from './auth/spaceAccounts';
+import { createAuth } from './auth/createAuth';
+import { createSpaceAccountsStage, spaceAccountsOf, withSpaceAccounts } from './auth/spaceAccounts';
 import { connectorRscData } from '../modules/rsc/connectorRscData';
 import { createAuthApiStage } from './http/stages/authApi';
+import { createProvidersStage } from './http/stages/providers';
 import { createRenewalEndpointStage, createSessionRenewalStage } from './http/stages/sessionRenewal';
 import { createPageServer } from './server/pageServer';
 import { resolveServices } from './services/resolve';
@@ -12,8 +14,10 @@ import { resolveServices } from './services/resolve';
 import type { SSRPageServerConfig, SSRServerConfig } from '../types';
 import type { SSRServer } from '../types';
 import type { UserAccess } from './auth/access';
-import type { Auth } from './auth/createAuth';
+import type { AuthSettings } from './auth/createAuth';
 import type { SpaceAccountsConfig } from './auth/spaceAccounts';
+import type { UsersAdapter } from './auth/users';
+import type { TenantAwareResolution, TenantsAdapter } from '../adapters/space';
 import type { PipelineExtensions } from './http/pageContext';
 import type { PageEngine } from '@plitzi/sdk-kernel/engine';
 import type { SSRPageAdapters } from '@plitzi/sdk-kernel/types';
@@ -28,34 +32,41 @@ export type { ResolvedServices } from './services/resolve';
  */
 const ENGINE_KEYS = ['action', 'functions', 'connectors', 'realtime'] as const;
 
-export type ServerConfig = Omit<SSRServerConfig, 'adapters' | (typeof ENGINE_KEYS)[number]> & {
+/** Who a request is: the server's own, made from `users` — never given beside it (RFC 0036). */
+type IdentityAdapterKeys = 'getUser' | 'authenticate' | 'endSession' | 'endSessions' | 'exchangeCredential';
+
+/**
+ * What a page server reads from outside it: the space (`getSpaceDeployment`, `getOfflineData`, …) and its people
+ * (`users`). Who a request is — `getUser` and the sign-in adapters — the server answers itself from `users`.
+ */
+export type ServerAdapters = Omit<SSRPageAdapters, IdentityAdapterKeys | 'getSpaceDeployment'> & {
+  /**
+   * Which space a request is for — `createSpaceAdapters`' answers it, and reads each request's tenant too when the
+   * deployment has `tenants`.
+   */
+  getSpaceDeployment: SSRPageAdapters['getSpaceDeployment'] | TenantAwareResolution;
+  /** The deployment's people (`UsersAdapter`): who they are, their sessions, what they may do. */
+  users?: UsersAdapter;
+  /**
+   * The deployment's tenants (`TenantsAdapter`): the directory a request's tenant resolves through, the store the
+   * `tenant.*` tasks write, and who of a tenant's people holds what — before `users.access`.
+   */
+  tenants?: TenantsAdapter;
+};
+
+export type ServerConfig = Omit<SSRServerConfig, 'adapters' | 'signIn' | (typeof ENGINE_KEYS)[number]> & {
   /** What this server is handed of the actions engine (`createPlatform` builds it): absent, it runs no actions. */
   engine?: PageEngine;
   /** A page server resolves and renders a space on every request, so the two adapters that do it are required
    *  here — see {@link SSRPageAdapters}. They are optional on the shared type because a server that renders no
    *  page (a dedicated MCP one) has nothing to answer them with. */
-  adapters: SSRPageAdapters;
+  adapters: ServerAdapters;
   /**
-   * A `createAuth(...)` result, and the whole of wiring sessions into a page server: the three adapters it answers
-   * for get filled in, and the cookie naming comes with them.
-   *
-   * That last part is the reason this takes the object rather than leaving a deployment to spread `ssrAdapters`
-   * itself. The naming would then be declared twice — here and in `createAuth` — and the two halves would write and
-   * read a session under different names the first time one of them was edited alone. Anything set explicitly on
-   * `adapters` or `authCookie` still wins, so a deployment can override one piece without giving up the rest.
+   * How the credentials of `adapters.users` are made — its keys and issuer, the CSRF secret, the cookies' names, the
+   * password policy (`AuthSettings`). Settings, not data: who signs in is `adapters.users`. Given with it, the server
+   * mounts the `/auth` flows, says who every request is, and tells its pages where they sign in.
    */
-  auth?: Auth;
-  /**
-   * Spaces that sign their own people in, each with an auth of its own: on such a space's host its auth
-   * answers `/auth/*` and says who the visitor is, in front of `auth`'s.
-   */
-  spaceAccounts?: SpaceAccountsConfig;
-  /**
-   * What a signed-in person may do here beyond their account's own roles — the roles they hold in the tenant whose
-   * page asked (`createFileTenants(…).access`), or any the deployment keeps apart. Asked after the session is
-   * read; never for a space's own accounts, whose `spaceAccounts.access` says it.
-   */
-  access?: UserAccess;
+  auth?: AuthSettings;
   /**
    * Where a page request whose access cookie has died, while its refresh cookie lives on, is sent to renew before
    * the page is rendered — so the server renders the visitor the browser is about to become, rather than a guest
@@ -146,18 +157,65 @@ const withRenewal = (extensions: PipelineExtensions | undefined, url: string | u
   preAuth: [...(extensions?.preAuth ?? []), ...(url ? [createSessionRenewalStage(url)] : [])]
 });
 
+/** The resolution of a request's space, reading its tenant in `tenants`' directory when the deployment has them. */
+const withTenants = (
+  resolve: ServerAdapters['getSpaceDeployment'],
+  tenants: TenantsAdapter | undefined
+): SSRPageAdapters['getSpaceDeployment'] => {
+  if (!tenants) {
+    return resolve;
+  }
+
+  if (!('withTenants' in resolve)) {
+    throw new Error(
+      'adapters.tenants needs getSpaceDeployment from createSpaceAdapters (@plitzi/sdk-server/adapters), which reads a ' +
+        "request's tenant after its space — this one cannot"
+    );
+  }
+
+  return resolve.withTenants(tenants.directory);
+};
+
+/** Two answers of who holds what, the first's before the second's. */
+const chainedAccess = (first: UserAccess | undefined, then: UserAccess | undefined): UserAccess | undefined =>
+  first && then ? async (user, req) => then(await first(user, req), req) : (first ?? then);
+
+/** The auth of `adapters.users`, made with `auth`'s settings — refused when one is given without the other. */
+const authOf = (users: UsersAdapter | undefined, settings: AuthSettings | undefined) => {
+  if (users && !settings) {
+    throw new Error(
+      'adapters.users needs auth: { tokens, secret } beside it — how its credentials are signed (tokens.keys: ' +
+        'generateTokenKeys() of @plitzi/sdk-kernel/tokens, kept as a secret; secret: 32 characters or more)'
+    );
+  }
+
+  if (settings && !users) {
+    throw new Error('auth says how the credentials of adapters.users are made: give adapters.users, who signs in');
+  }
+
+  return users && settings ? createAuth({ users, ...settings }) : undefined;
+};
+
 export const createServer = (
-  { auth, sessionRenewal, engine, spaceAccounts, access, ...config }: ServerConfig,
+  { auth: settings, sessionRenewal, engine, ...config }: ServerConfig,
   given?: PipelineExtensions
 ): SSRServer => {
   refuseEngineConfig(config);
+  const { users, tenants, getSpaceDeployment: resolve, ...rest } = config.adapters;
+  const spaceAdapters: SSRPageAdapters = { ...rest, getSpaceDeployment: withTenants(resolve, tenants) };
+  const auth = authOf(users, settings);
+  // A tenant's people's roles first, then whatever else the deployment keeps of who holds what.
+  const access = chainedAccess(tenants?.access, auth?.access);
+  // Spaces that sign their own people in, each a realm of its own: on such a space's host its auth answers `/auth/*`.
+  const spaceAccounts = users?.spaces && settings ? spaceAccountsOf(users.spaces, settings) : undefined;
+  const providers = users?.providers;
   // A space's own sign-in in front of every other: on its host, `/auth/*` is its own.
   const extensions: PipelineExtensions | undefined = spaceAccounts
     ? { ...given, preAuth: [createSpaceAccountsStage(spaceAccounts), ...(given?.preAuth ?? [])] }
     : given;
   if (!auth) {
     const resolvedConfig = withRsc(
-      { ...config, adapters: withSpaceAccountsAndAccess(config.adapters, spaceAccounts, access) },
+      { ...config, adapters: withSpaceAccountsAndAccess(spaceAdapters, spaceAccounts, access) },
       engine
     );
 
@@ -169,20 +227,9 @@ export const createServer = (
     );
   }
 
-  // Only what the deployment actually supplied overrides auth's answers. A plain spread would let a `getUser: undefined`
-  // — which is what an adapter factory emits for a capability it does not provide — silently unwire the session, and
-  // the page would render every visitor as a guest while `/auth/session` insisted they were signed in.
-  // Read as `unknown` on purpose: the type says an optional adapter is either present or absent, while an object can
-  // perfectly well carry the key with `undefined` in it — which is exactly the case being filtered out.
-  // The cast is what TS cannot derive: dropping only the `undefined` values leaves the two adapters a page server
-  // requires exactly where they were, since neither can have been undefined to begin with.
-  const entries = Object.entries(config.adapters) as [string, unknown][];
-  const supplied = Object.fromEntries(entries.filter(([, value]) => value !== undefined)) as SSRPageAdapters;
-
   // The adapter-only login/logout stages answer on these same paths and run first, and all they can say about a
   // successful sign-in is a bodyless 200 — they hold a session, not the account behind it. Left standing they
-  // shadow the flows below, so a client that signed in correctly got nothing back to prove it. A deployment that
-  // named its own paths keeps them: it asked for those endpoints, and they are then somewhere else entirely.
+  // shadow the flows below, so a client that signed in correctly got nothing back to prove it.
   const resolved: SSRPageServerConfig = withRsc(
     {
       loginPath: false,
@@ -195,7 +242,8 @@ export const createServer = (
         origins: [...(config.crossSiteWrites?.origins ?? []), ...auth.platformOrigins]
       },
       pageAuth: config.pageAuth ?? auth.pageAuth,
-      adapters: withSpaceAccountsAndAccess({ ...auth.ssrAdapters, ...supplied }, spaceAccounts, access)
+      ...(providers?.plitzi ? { signIn: providers.plitzi } : {}),
+      adapters: withSpaceAccountsAndAccess({ ...spaceAdapters, ...auth.ssrAdapters }, spaceAccounts, access)
     },
     engine
   );
@@ -208,7 +256,8 @@ export const createServer = (
     preAuth: [
       ...(extensions?.preAuth ?? []),
       createAuthApiStage(auth, auth.basePath, access),
-      createRenewalEndpointStage(auth)
+      createRenewalEndpointStage(auth),
+      ...(providers && settings ? [createProvidersStage(auth, providers, settings)] : [])
     ]
   };
   const renewalUrl = sessionRenewal === false ? undefined : (sessionRenewal?.url ?? `${auth.basePath}/refresh`);

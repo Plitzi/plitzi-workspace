@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { createKvSessions } from './kvSessions';
-import { memoryKv } from './tests/memoryKv';
+import { createMemorySessionKv as memoryKv } from './memoryKv';
 
 import type { AccountRecord } from './accounts';
 import type { SessionAccounts } from './kvSessions';

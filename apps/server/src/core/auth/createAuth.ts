@@ -1,4 +1,4 @@
-import { createAuthorizer, createKvSessions } from '@plitzi/sdk-kernel/identity';
+import { createAuthorizer } from '@plitzi/sdk-kernel/identity';
 import { createCarriers, presentedOrigin } from '@plitzi/sdk-kernel/identity';
 import { createCsrf } from '@plitzi/sdk-kernel/identity';
 import { createIdentity } from '@plitzi/sdk-kernel/identity';
@@ -8,14 +8,15 @@ import { createTokens } from '@plitzi/sdk-kernel/tokens';
 import { createAuthApi } from './api';
 import { createAccountEvents } from './events';
 import { applySessionOutcome, authPolicyRules, authRoutes } from './routes';
+import { publicAccountOf, usersStores } from './users';
 
 import type { AuthApiConfig } from './api';
 import type { AuthOutcome } from './api';
-import type { AccountEventsConfig } from './events';
-import type { AccountAdapters, KvSessions, RequestIdentity, SessionKv } from '@plitzi/sdk-kernel/identity';
+import type { UsersAdapter } from './users';
+import type { RequestIdentity } from '@plitzi/sdk-kernel/identity';
 import type { AuthFailure, AuthPolicy, Requirement } from '@plitzi/sdk-kernel/identity';
 import type { CredentialCarrier } from '@plitzi/sdk-kernel/identity';
-import type { IdentityAdapters, IdentityConfig } from '@plitzi/sdk-kernel/identity';
+import type { IdentityConfig } from '@plitzi/sdk-kernel/identity';
 import type { CookieSink } from '@plitzi/sdk-kernel/identity';
 import type { TokenConfig } from '@plitzi/sdk-kernel/tokens';
 import type { SSRAuthCookie } from '@plitzi/sdk-kernel/types';
@@ -35,57 +36,14 @@ const SESSION_OVER: ReadonlySet<AuthFailure> = new Set<AuthFailure>([
 ]);
 
 /**
- * Everything a deployment says about its own auth, in one object.
- *
- * The pieces underneath stay exported and composable — a host that wants to build the identity resolver alone, or
- * swap one stage, still can. This exists because assembling them is not where anybody's judgement should go: there
- * is one correct order, and the two facts that appear in more than one place have to agree.
+ * How this deployment makes credentials — settings, not data: its keys and issuer, the secret its CSRF tokens are signed
+ * with, its cookies' names, its own hosts, the password policy. Who its people are is `users` (`adapters.users`).
  *
  * The cookie name is the one that mattered. It was stated twice — once for the readers that pull a credential off a
  * request, once for the writers that put it there — and a deployment that changed one and not the other wrote its
- * session under a name nothing read it back from. A session that silently does not exist, from a typo. Here it is
- * said once and both sides derive from it.
+ * session under a name nothing read it back from. Here it is said once and both sides derive from it.
  */
-/** The adapters `sessions` answers, which an account store given with it leaves out. */
-type SessionKeys = keyof KvSessions;
-
-/**
- * Who people are, and nothing of their sessions: the accounts a deployment hands over with `sessions` — a users table,
- * a customer's API. `findById` and `loadAccess` are what a session is told when it is made and renewed.
- */
-export type SessionlessAccounts = Omit<IdentityAdapters, 'findAccountByToken'> &
-  Omit<AccountAdapters, SessionKeys | 'findById'> &
-  Required<Pick<AccountAdapters, 'findById'>>;
-
-/**
- * Where auth reads accounts and keeps sessions: an account store that keeps its sessions itself (`adapters` alone,
- * as `createMysqlStore`), or one that says who people are while `sessions`, any key-value store, keeps the sessions
- * (`createKvSessions`) — what a backend reached through its API needs, whose own sessions are not Plitzi's.
- */
-export type AuthStores =
-  | {
-      /**
-       * The stores auth reads and writes. Identity is what the guard needs on every request; the account half is what
-       * the `/auth` flows need, and **what is absent decides what this deployment offers** — no `createAccount`, no
-       * signup, and the route answers 404 rather than failing at runtime.
-       */
-      adapters: IdentityAdapters & AccountAdapters;
-      sessions?: never;
-    }
-  | {
-      /** Who people are, without their sessions: `verifyCredentials` (or `findByUsername`), `findById`, `loadAccess`. */
-      adapters: SessionlessAccounts;
-      /**
-       * Where the sessions are kept: a key-value store (`createFileKv`, `createSqliteKv`, a database's) of their own,
-       * never one a space's code reads. Who a session is — its account and roles — is read from `adapters` as it is
-       * made and renewed, and kept with it: a page never waits for the accounts.
-       */
-      sessions: SessionKv;
-    };
-
-export type AuthConfig = AuthStores & AuthOptions;
-
-export interface AuthOptions {
+export interface AuthSettings {
   /** The keys and the issuer that separate this deployment's credentials from every other's (`TokenKeys`). */
   tokens: TokenConfig;
   /**
@@ -100,8 +58,8 @@ export interface AuthOptions {
   cookie?: SSRAuthCookie;
   /** This deployment's own hosts and origins, and how it logs a refusal. */
   identity?: IdentityConfig;
-  /** Password hashing, token generation, and which flows to offer at all. */
-  api?: AuthApiConfig;
+  /** Password hashing and what a password must be, the terms, the second factor's issuer, the sign-in rate limit. */
+  policy?: AuthApiConfig;
   /** Where the `/auth` flows are mounted, so the policy matches the routes. Default `/auth`. */
   basePath?: string;
   /** What a path with no rule of its own requires. Default `actor` — anything unlisted needs a session. */
@@ -109,42 +67,36 @@ export interface AuthOptions {
   /** Extra rules, applied BEFORE the derived `/auth` ones so a deployment can always widen its own surface. */
   rules?: AuthPolicy['rules'];
   /**
+   * Where a sign-in through a provider may land (`users.providers`): `callbackBaseUrl` is this deployment's public
+   * address, which each provider sends the browser back to (`<callbackBaseUrl><basePath>/<id>/callback`), `default`
+   * where a flow ends when it was asked for nowhere, `allowed` the other origins it may name.
+   */
+  redirects?: { callbackBaseUrl?: string; default?: string; allowed?: string[] };
+  /**
    * Cross-site request forgery. **On, and it configures itself** from what is already here: the token secret signs
    * it, the cookie naming above scopes it, and `identity.platformOrigins` says which sites are this deployment's.
-   *
-   * `false` turns it off, for a deployment that has its own. There is nothing else to say about it, deliberately —
-   * every dial this used to have was one more thing to understand before you could start, and none of them had a
-   * second answer worth having.
+   * `false` turns it off, for a deployment that has its own.
    */
   csrf?: false;
-  /**
-   * What the accounts' backend tells this server as it happens, signed with `secret` (`POST <basePath>/events`): an
-   * account blocked or deleted there has its sessions here ended at once, one whose roles changed is told so in every
-   * session it holds. Without it, this server learns of both as a session renews.
-   */
-  events?: AccountEventsConfig;
 }
 
-/** The adapters auth reads, and — given `sessions` — the session store answering their session half. */
-const storesOf = (stores: AuthStores): { adapters: IdentityAdapters & AccountAdapters; sessions?: KvSessions } => {
-  if (!stores.sessions) {
-    return { adapters: stores.adapters };
-  }
-
-  const sessions = createKvSessions(stores.sessions, stores.adapters);
-
-  return { adapters: { ...stores.adapters, ...sessions }, sessions };
+/** The auth of a deployment: its people (`adapters.users`) and how it makes their credentials (`auth`). */
+export type AuthConfig = AuthSettings & {
+  users: UsersAdapter;
+  /** Where what it would rather say is said — the sessions kept in memory. Default: the console. */
+  warn?: (message: string) => void;
 };
 
 /**
- * The whole auth cycle, wired.
+ * The whole auth cycle, wired — what `createServer` makes of `adapters.users` and `auth`, and what a host serving `/auth`
+ * itself (`@plitzi/sdk-server/handlers`) makes of the same two.
  *
  * ```ts
  * const auth = createAuth({
+ *   users: { accounts, sessions: createSqliteKv({ file: 'sessions.db' }) },
  *   tokens: { keys, issuer: 'https://acme.test', audience: ['https://api.acme.test'] },
  *   secret,
- *   cookie: { name: 'acme_session' },
- *   adapters: myStore
+ *   cookie: { name: 'acme_session' }
  * });
  *
  * // guard every request
@@ -162,9 +114,10 @@ export const createAuth = (config: AuthConfig) => {
   }
 
   const tokens = createTokens(config.tokens);
-  const { adapters, sessions } = storesOf(config);
-  const accountEvents = config.events
-    ? createAccountEvents({ config: config.events, adapters, ...(sessions ? { sessions } : {}) })
+  const { users } = config;
+  const { adapters, sessions } = usersStores(users, config.warn ?? (message => console.warn(message)));
+  const accountEvents = users.events
+    ? createAccountEvents({ config: users.events, adapters, ...(sessions ? { sessions } : {}) })
     : undefined;
 
   // Both halves of the cookie contract from one source: the readers ask this for the name a credential arrives
@@ -198,7 +151,7 @@ export const createAuth = (config: AuthConfig) => {
     tokens,
     identity,
     adapters,
-    config: { ...config.api, ...(csrf ? { csrf } : {}) }
+    config: { ...config.policy, ...(csrf ? { csrf } : {}) }
   });
 
   const basePath = config.basePath ?? '/auth';
@@ -290,6 +243,8 @@ export const createAuth = (config: AuthConfig) => {
   return {
     tokens,
     identity,
+    /** What a person may do beyond their account's roles (`users.access`): the page server asks it after the session. */
+    access: users.access,
     api,
     cookies,
     policy,
@@ -331,17 +286,8 @@ export const createAuth = (config: AuthConfig) => {
       applySessionOutcome(req, res, outcome, cookies, csrf),
     /** Both halves of a space permission: a global capability, and membership of that space. */
     can: identity.can,
-    /**
-     * One account's public face — its id and username, nothing else: by username or id, an active account only. What a
-     * self-hosted space's functions read of another person (`ctx.visitors.get`): every account of its own is its
-     * visitor. The platform says its own (`lookups.getVisitor`): only the people of the space being asked.
-     */
-    publicAccount: async (who: string | number): Promise<{ id: number; username: string } | undefined> => {
-      const { findById, findByUsername } = adapters;
-      const account = typeof who === 'number' ? await findById?.(who) : await findByUsername?.(who);
-
-      return account?.active ? { id: account.id, username: account.username } : undefined;
-    },
+    /** One account's public face, by username or id (`ctx.visitors.get` when the deployment says nothing else). */
+    publicAccount: publicAccountOf(users.accounts),
 
     /**
      * WHO a page request carries, and nothing about signing anyone in or out.

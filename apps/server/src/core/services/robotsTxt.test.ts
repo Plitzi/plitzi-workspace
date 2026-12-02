@@ -3,9 +3,9 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { unusedPort } from '@plitzi/sdk-kernel/http';
 import { AI_CRAWLERS } from '@plitzi/sdk-shared/schema';
 
-import { createJsonAdapters } from '../../adapters/jsonAdapters';
-import { createServer } from '../createServer';
 import { DEFAULT_ROBOTS_TXT, NOINDEX_ROBOTS_TXT } from './robotsTxt';
+import { createJsonAdapters } from '../../adapters/jsonAdapters';
+import { pageServerWith } from '../tests/pageServer';
 
 import type { SSRServer } from '../../types';
 import type { OfflineDataRaw } from '@plitzi/sdk-shared';
@@ -33,7 +33,7 @@ const serve = async (
     schema: { elements: {}, flat: {}, pages: [], pageFolders: [], ...schema, settings },
     style: {}
   } as unknown as OfflineDataRaw;
-  server = createServer({
+  server = pageServerWith({
     port,
     devMode: true,
     adapters: {

@@ -1,8 +1,9 @@
 import { TENANT_SLUG } from '@plitzi/sdk-shared/tenants';
 
 import type { SpaceCache, SpaceRefusal, SpaceResolution } from './types';
+import type { ActionTenantStore } from '@plitzi/sdk-actions';
 import type { SSRRequest, SSRTenant } from '@plitzi/sdk-kernel/types';
-import type { Environment } from '@plitzi/sdk-shared';
+import type { Environment, SSRUser } from '@plitzi/sdk-shared';
 import type { TenantAddressing, TenantStatus } from '@plitzi/sdk-shared/tenants';
 
 /** A tenant as the deployment keeps it. `brand` is as stored: the page reads it against the space's contract. */
@@ -208,4 +209,17 @@ export const createTenantStep = ({
       }
     }
   };
+};
+
+/**
+ * A deployment's tenants, as the server reaches them (`adapters.tenants`, RFC 0036): the directory a request's tenant
+ * resolves through, the store the `tenant.*` tasks write, and who of a tenant's people holds what on its pages — asked
+ * before `adapters.users.access`. `createFileTenants` answers one over a JSON file.
+ */
+export type TenantsAdapter = {
+  directory: TenantDirectory;
+  /** Where the `tenant.*` tasks write — none, and tenants are only read here: kept and changed somewhere else. */
+  store?: ActionTenantStore;
+  /** A person as a tenant's page knows them: the roles they hold in it, and what those give. */
+  access?: (user: SSRUser, req: Pick<SSRRequest, 'ctx'>) => Promise<SSRUser>;
 };

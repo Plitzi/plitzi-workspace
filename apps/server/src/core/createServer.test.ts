@@ -5,15 +5,15 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { unusedPort } from '@plitzi/sdk-kernel/http';
 import { TEST_KEYS } from '@plitzi/sdk-kernel/testing';
 
-import { createAuth } from './auth/createAuth';
 import { TEST_SECRET } from './auth/tests/keys';
 import { createServer } from './createServer';
 import { createJsonAdapters } from '../adapters/jsonAdapters';
 import { offlineDataOf } from '../modules/ssr/tests/offlineData';
 
 import type { SSRServer } from '../types';
-import type { AccountAdapters, AccountRecord } from '@plitzi/sdk-kernel/identity';
-import type { IdentityAdapters } from '@plitzi/sdk-kernel/identity';
+import type { AuthSettings } from './auth/createAuth';
+import type { UsersAdapter } from './auth/users';
+import type { AccountRecord } from '@plitzi/sdk-kernel/identity';
 import type { SSRSession } from '@plitzi/sdk-kernel/types';
 
 /**
@@ -44,63 +44,67 @@ const store = () => {
   const sessions = new Map<string, { userId: number; session: SSRSession }>();
   let current: SSRSession | undefined;
 
-  const adapters: IdentityAdapters & AccountAdapters = {
-    findAccountByToken: token => {
-      const held = sessions.get(token);
-
-      return Promise.resolve(
-        held
-          ? {
-              id: account.id,
-              username: account.username,
-              email: account.email,
-              verified: account.verified,
-              roles: ['editor'],
-              permissions: ['spaceUpdate'],
-              token,
-              expiresAt: held.session.expiresAt
-            }
-          : undefined
-      );
+  const users: UsersAdapter = {
+    accounts: {
+      findById: id => Promise.resolve(id === account.id ? account : undefined),
+      password: { findByUsername: username => Promise.resolve(username === account.username ? account : undefined) },
+      loadAccess: () => Promise.resolve({ roles: ['editor'], permissions: ['spaceUpdate'] })
     },
-    findByUsername: username => Promise.resolve(username === account.username ? account : undefined),
-    findByRefreshToken: token =>
-      Promise.resolve(
-        current?.refreshToken === token ? { ...account, refreshExpiresAt: current.refreshExpiresAt } : undefined
-      ),
-    saveSession: (userId, session) => {
-      sessions.set(session.token, { userId, session });
-      current = session;
+    sessions: {
+      findAccountByToken: token => {
+        const held = sessions.get(token);
 
-      return Promise.resolve();
-    },
-    clearSession: target => {
-      if (target.accessToken) {
-        sessions.delete(target.accessToken);
+        return Promise.resolve(
+          held
+            ? {
+                id: account.id,
+                username: account.username,
+                email: account.email,
+                verified: account.verified,
+                roles: ['editor'],
+                permissions: ['spaceUpdate'],
+                token,
+                expiresAt: held.session.expiresAt
+              }
+            : undefined
+        );
+      },
+      findByRefreshToken: token =>
+        Promise.resolve(
+          current?.refreshToken === token ? { ...account, refreshExpiresAt: current.refreshExpiresAt } : undefined
+        ),
+      saveSession: (userId, session) => {
+        sessions.set(session.token, { userId, session });
+        current = session;
+
+        return Promise.resolve();
+      },
+      clearSession: target => {
+        if (target.accessToken) {
+          sessions.delete(target.accessToken);
+        }
+
+        current = undefined;
+
+        return Promise.resolve();
       }
-
-      current = undefined;
-
-      return Promise.resolve();
-    },
-    loadAccess: () => Promise.resolve({ roles: ['editor'], permissions: ['spaceUpdate'] })
+    }
   };
 
-  return adapters;
+  return users;
 };
 
-const auth = createAuth({
+const auth: AuthSettings = {
   tokens: { keys: TEST_KEYS, issuer: BASE, audience: [BASE] },
   secret: TEST_SECRET,
   cookie: { name: 'test_session' },
-  adapters: store(),
-  api: {
+  policy: {
     verifyPassword: (plain, hash) => Promise.resolve(plain === 'password' && hash === 'stored-hash'),
     // A whole suite signs the same account in dozens of times, which is exactly what the default in-memory limit
     // exists to stop. The limiter has its own tests; here it would only make the run order matter.
     rateLimit: () => Promise.resolve(true)
   }
-});
+};
 
 const offlineData = offlineDataOf();
 
@@ -196,7 +200,7 @@ beforeAll(async () => {
   server = createServer({
     port: PORT,
     devMode: true,
-    adapters: createJsonAdapters({ offlineData }),
+    adapters: { ...createJsonAdapters({ offlineData }), users: store() },
     auth
   });
 

@@ -46,6 +46,7 @@ import { EMPTY_STYLE_SCHEMA } from '@plitzi/sdk-shared/style';
 import { TENANT_SLUG } from '@plitzi/sdk-shared/tenants';
 
 import { runReportStage, runStatusStage, watchAgentRuns } from './agentRuns';
+import { projectAuthSettings, projectUsers } from './auth';
 import { watchLaterAsks } from './laterAsks';
 import { projectPlugins, watchProjectPlugins } from './plugins';
 import { createSpaceFailure } from './spaceFailure';
@@ -57,8 +58,9 @@ import { createSpaceAdapters } from '../../adapters/space';
 import { createPlatform } from '../../core/platform';
 
 import type { AuthoredDocuments } from './watchSpace';
-import type { FileTenants, SpaceResolution } from '../../adapters/space';
-import type { UserAccess } from '../../core/auth/access';
+import type { SpaceResolution } from '../../adapters/space';
+import type { AuthSettings } from '../../core/auth/createAuth';
+import type { ServerAdapters } from '../../core/createServer';
 import type { PlatformConfig } from '../../core/platform';
 import type { SSRServer } from '../../types';
 import type { FileJobQueue } from '@plitzi/sdk-actions';
@@ -80,7 +82,20 @@ type SetByProject = 'port' | 'health' | 'adapters' | 'plugins' | 'publicDir' | '
  * container's `CMD`, a process manager with no environment) says `devMode: false` here, and a public action answers
  * with its output alone, never the trace of every step.
  */
-export type ProjectServerOptions = Partial<Omit<PlatformConfig, SetByProject>> & {
+export type ProjectServerOptions = Partial<Omit<PlatformConfig, SetByProject | 'auth'>> & {
+  /**
+   * What the project brings from outside, beside the space's own adapters (which `serveProject` wires from the
+   * project's layout): its people, `users` (`UsersAdapter`) — who they are, and their backend's events, their sessions
+   * kept in `state/sessions.db` unless it says where — and its tenants, `tenants` (`TenantsAdapter`), when a backend
+   * keeps them instead of `state/tenants.json`. A space read from Plitzi resolves its tenants there, and this is said once.
+   */
+  adapters?: Pick<ServerAdapters, 'users' | 'tenants'>;
+  /**
+   * How the credentials of `adapters.users` are made, where the project says more than its server holds
+   * (`AuthSettings`): the keys (`state/auth-keys.json` or `PLITZI_TOKEN_KEYS`), the issuer (`PUBLIC_URL`) and the secret
+   * (from `PLITZI_SIGNING_SECRET`) are filled in.
+   */
+  auth?: Partial<AuthSettings>;
   action?: Omit<NonNullable<PlatformConfig['action']>, 'lookups'>;
   /**
    * Of the functions, what is the project's to say: `oauth.callbackOrigin`, the one address OAuth providers send a
@@ -93,12 +108,6 @@ export type ProjectServerOptions = Partial<Omit<PlatformConfig, SetByProject>> &
    * are the server's, not the space's: served beside `src/functions/` and the runtime's, never pushed to Plitzi.
    */
   functions?: Pick<FunctionsConfig, 'oauth' | 'native'>;
-  /**
-   * The space's tenants kept by the deployment instead of `state/tenants.json`: its own directory, store and `access`
-   * over the backend they live in — the shape `createFileTenants` answers. For a space held in the project: one read
-   * from Plitzi resolves its tenants there, and this is said once and left unused.
-   */
-  tenants?: FileTenants;
   /**
    * Run once the server answers — `main.ts` is the CLI's, so this is where a project does something then: ask its home
    * once, so the first visitor does not wait for its sources to answer cold. Not awaited: the server is already up, and
@@ -326,15 +335,6 @@ const localResolution = (hostname: string, pluginNames: string[]): SpaceResoluti
   };
 };
 
-/** The tenant's people's roles, then whatever the project's own `access` adds. */
-const chainedAccess =
-  (first: UserAccess, then: UserAccess | undefined): UserAccess =>
-  async (user, req) => {
-    const held = await first(user, req);
-
-    return then ? then(held, req) : held;
-  };
-
 const actionLookups = (
   actions: readonly ActionEntry[],
   connectors: ReadonlyMap<string, ConnectorManifest>,
@@ -389,7 +389,8 @@ const NOTHING_AUTHORED: AuthoredDocuments = { schema: EMPTY_SCHEMA.schema, style
 
 const startProject = async (options: ServeProjectOptions): Promise<ServedProject> => {
   const { actions, connectors = new Map<string, ConnectorManifest>(), serverOptions: given = {} } = options;
-  const { onListening, tenants: ownTenants, ...serverOptions } = given;
+  const { onListening, adapters: givenAdapters, auth: givenAuth, ...serverOptions } = given;
+  const ownTenants = givenAdapters?.tenants;
   const root = projectRoot();
   const developing = process.env.NODE_ENV !== 'production';
   // Laid out where the server would read nothing — a plugin it cannot build, code in a misnamed folder, `.env` in
@@ -452,7 +453,7 @@ const startProject = async (options: ServeProjectOptions): Promise<ServedProject
     : [];
   if (ownTenants && taken.length > 0 && speaks) {
     console.warn(
-      `[tenants] the tenants this space was taken out of Plitzi with (${TAKEN_TENANTS_FILE}) are not served: \`tenants\` in src/config/serverOptions.ts keeps this space's tenants — put them there.`
+      `[tenants] the tenants this space was taken out of Plitzi with (${TAKEN_TENANTS_FILE}) are not served: adapters.tenants in src/config/serverOptions.ts keeps this space's tenants — put them there.`
     );
   }
   const tenants = held
@@ -460,7 +461,16 @@ const startProject = async (options: ServeProjectOptions): Promise<ServedProject
     : undefined;
   if (!held && ownTenants && speaks) {
     console.warn(
-      '[tenants] tenants in src/config/serverOptions.ts are not used: this space is read from Plitzi, which resolves its tenants itself.'
+      '[tenants] adapters.tenants in src/config/serverOptions.ts is not used: this space is read from Plitzi, which resolves its tenants itself.'
+    );
+  }
+  // Its people, with what this server holds for whatever the project did not say: their sessions in `state/`, their
+  // keys and secret.
+  const people = givenAdapters?.users ? await projectUsers(givenAdapters.users, { stateDir }) : undefined;
+  const authSettings = people ? projectAuthSettings(givenAuth, { stateDir, mark: projectMark(root) }) : undefined;
+  if (givenAuth && !people && speaks) {
+    console.warn(
+      '[auth] auth in src/config/serverOptions.ts is not used: it says how the credentials of adapters.users are made, and there is no adapters.users.'
     );
   }
   const jsonAdapters = held
@@ -474,8 +484,7 @@ const startProject = async (options: ServeProjectOptions): Promise<ServedProject
       ? {
           ...jsonAdapters,
           ...createSpaceAdapters({
-            resolvers: [req => Promise.resolve(localResolution(req.hostname, plugins.names))],
-            tenants: tenants.directory
+            resolvers: [req => Promise.resolve(localResolution(req.hostname, plugins.names))]
           }).adapters
         }
       : jsonAdapters
@@ -545,9 +554,8 @@ const startProject = async (options: ServeProjectOptions): Promise<ServedProject
       devMode: serverOptions.devMode ?? developing,
       livePages: serverOptions.livePages ?? serverOptions.devMode ?? developing,
       health: { name, instance: projectMark(root), check: spaceFailure.health },
-      adapters,
-      // Who a tenant's people are on its pages, before what the project's own `access` adds.
-      ...(tenants ? { access: chainedAccess(tenants.access, serverOptions.access) } : {}),
+      ...(authSettings ? { auth: authSettings } : {}),
+      adapters: { ...adapters, ...(people ? { users: people } : {}), ...(tenants ? { tenants } : {}) },
       plugins: plugins.sources,
       publicDir: path.join(root, PUBLIC_DIR),
       dataDir: path.join(root, DATA_DIR),
@@ -568,10 +576,7 @@ const startProject = async (options: ServeProjectOptions): Promise<ServedProject
         jobs,
         ...(actions
           ? {
-              lookups: {
-                ...actionLookups(actions, connectors, credentialsFromEnv()),
-                ...(tenants ? { tenants: tenants.store } : {})
-              }
+              lookups: actionLookups(actions, connectors, credentialsFromEnv())
             }
           : {})
       }

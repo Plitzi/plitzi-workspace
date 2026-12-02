@@ -276,9 +276,9 @@ for in the builder: the settings, the actions, the connectors.
 ## Left open
 
 - **Visitors and sign-in.** A space with visitor roles signs its visitors in with their Plitzi account, and gives roles
-  by email; who holds them stays on Plitzi. Self-hosted, nobody signs in until the server does it itself (`createAuth`
-  from `@plitzi/sdk-server/auth`, over accounts it keeps, giving each person the permissions of their roles with
-  `visitorAccess`), handed to the server as `auth` in `src/config/serverOptions.ts`. The server then tells its pages
+  by email; who holds them stays on Plitzi. Self-hosted, nobody signs in until the server knows its people (`adapters: { users }`
+  in `src/config/serverOptions.ts`: who they are, the sessions the server's, each person given the permissions of their
+  roles with `visitorAccess`). The server then tells its pages
   where they sign in (`server.auth`), so the space declares nothing — its `userProvider: 'server'` is taken out, since
   a provider the space declares wins over the server's. The report says so. The accounts that sign-in runs over are
   the project's to keep.

@@ -3,7 +3,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { unusedPort } from '@plitzi/sdk-kernel/http';
 
 import { createJsonAdapters } from '../../../adapters/jsonAdapters';
-import { createServer } from '../../createServer';
+import { pageServerWith } from '../../tests/pageServer';
 
 import type { SSRServer } from '../../../types';
 import type { SSRRequest } from '@plitzi/sdk-kernel/types';
@@ -34,7 +34,7 @@ const send = (body: unknown, headers: Record<string, string> = {}) =>
   });
 
 beforeAll(async () => {
-  server = createServer({
+  server = pageServerWith({
     port: PORT,
     devMode: true,
     authCookie: { name: 'test_session' },

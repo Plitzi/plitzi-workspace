@@ -6,7 +6,7 @@ import { TEST_KEYS } from '@plitzi/sdk-kernel/testing';
 import { createAuth } from './createAuth';
 import { TEST_SECRET } from './tests/keys';
 
-import type { SessionlessAccounts } from './createAuth';
+import type { UsersAccounts } from '@plitzi/sdk-kernel/identity';
 import type { AccountRecord } from '@plitzi/sdk-kernel/identity';
 
 // A backend reached through its API: it signs people in itself (`verifyCredentials`, its `POST /login`), says who they
@@ -16,7 +16,7 @@ const ADA: AccountRecord = { id: 7, username: 'ada', email: 'ada@example.com', a
 
 const backendAccounts = () => {
   const rows = new Map<number, AccountRecord>([[ADA.id, ADA]]);
-  const accounts: SessionlessAccounts = {
+  const accounts: UsersAccounts = {
     verifyCredentials: vi.fn((username: string, password: string) =>
       Promise.resolve(username === 'ada' && password === 'right' ? rows.get(ADA.id) : undefined)
     ),
@@ -27,12 +27,11 @@ const backendAccounts = () => {
   return { accounts, rows };
 };
 
-const build = (accounts: SessionlessAccounts) =>
+const build = (accounts: UsersAccounts) =>
   createAuth({
     tokens: { keys: TEST_KEYS, issuer: 'https://acme.test', audience: ['https://acme.test'] },
     secret: TEST_SECRET,
-    adapters: accounts,
-    sessions: createMemoryKv()
+    users: { accounts, sessions: createMemoryKv() }
   });
 
 const carrier = (token: string) => ({ headers: { authorization: `Bearer ${token}` }, hostname: 'acme.test' });

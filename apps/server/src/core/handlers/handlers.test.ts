@@ -8,8 +8,8 @@ import { createAuth } from '../auth/createAuth';
 import { TEST_SECRET } from '../auth/tests/keys';
 
 import type { AuthedRequest, JsonResponse, RouteHandler } from './types';
-import type { AccountAdapters, AccountRecord } from '@plitzi/sdk-kernel/identity';
-import type { IdentityAdapters } from '@plitzi/sdk-kernel/identity';
+import type { UsersAdapter } from '../auth/users';
+import type { AccountRecord } from '@plitzi/sdk-kernel/identity';
 import type { SSRSession } from '@plitzi/sdk-kernel/types';
 
 /**
@@ -28,36 +28,41 @@ const account: AccountRecord = {
 
 const build = () => {
   const sessions = new Map<string, SSRSession>();
-  const adapters: IdentityAdapters & AccountAdapters = {
-    findAccountByToken: token => {
-      const session = sessions.get(token);
-
-      return Promise.resolve(
-        session
-          ? { ...account, roles: ['editor'], permissions: ['spaceUpdate'], token, expiresAt: session.expiresAt }
-          : undefined
-      );
+  const users: UsersAdapter = {
+    accounts: {
+      findById: id => Promise.resolve(id === account.id ? account : undefined),
+      password: { findByUsername: username => Promise.resolve(username === account.username ? account : undefined) },
+      loadAccess: () => Promise.resolve({ roles: ['editor'], permissions: ['spaceUpdate'] })
     },
-    findByUsername: username => Promise.resolve(username === account.username ? account : undefined),
-    findByRefreshToken: token => {
-      const session = [...sessions.values()].find(held => held.refreshToken === token);
+    sessions: {
+      findAccountByToken: token => {
+        const session = sessions.get(token);
 
-      return Promise.resolve(session ? { ...account, refreshExpiresAt: session.refreshExpiresAt } : undefined);
-    },
-    saveSession: (_userId, session) => {
-      sessions.set(session.token, session);
+        return Promise.resolve(
+          session
+            ? { ...account, roles: ['editor'], permissions: ['spaceUpdate'], token, expiresAt: session.expiresAt }
+            : undefined
+        );
+      },
+      findByRefreshToken: token => {
+        const session = [...sessions.values()].find(held => held.refreshToken === token);
 
-      return Promise.resolve();
-    },
-    clearSession: () => Promise.resolve(),
-    loadAccess: () => Promise.resolve({ roles: ['editor'], permissions: ['spaceUpdate'] })
+        return Promise.resolve(session ? { ...account, refreshExpiresAt: session.refreshExpiresAt } : undefined);
+      },
+      saveSession: (_userId, session) => {
+        sessions.set(session.token, session);
+
+        return Promise.resolve();
+      },
+      clearSession: () => Promise.resolve()
+    }
   };
 
   return createAuth({
+    users,
     tokens: { keys: TEST_KEYS, issuer: 'https://acme.test', audience: [] },
     secret: TEST_SECRET,
-    adapters,
-    api: { verifyPassword: plain => Promise.resolve(plain === 'password') }
+    policy: { verifyPassword: plain => Promise.resolve(plain === 'password') }
   });
 };
 

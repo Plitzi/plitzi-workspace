@@ -72,8 +72,8 @@ open — and by the server here, in its process: \`npx @plitzi/cli runtime add\`
 const ADAPTERS = `## \`src/adapters/\` — the server's adapters to your backend, when it has one
 
 Made by \`create\` and watched by \`start:dev\`, but not a folder the server reads by itself: code
-\`src/config/serverOptions.ts\` imports and hands over — tasks and routes as
-\`functions: { native: [...] }\`, tenants as \`tenants\` — to reach what already lives elsewhere, an API or a database,
+\`src/config/serverOptions.ts\` imports and hands over — who signs in as \`adapters: { users }\`, tenants as
+\`adapters: { tenants }\`, tasks and routes as \`functions: { native: [...] }\` — to reach what already lives elsewhere, an API or a database,
 with any package and \`process.env\`. They are the server's, not the space's: self-hosted only and never pushed to
 Plitzi, where the space's own code would do it as its runtime.
 `;

@@ -87,6 +87,6 @@ cluster costs a single fetch per version instead of one per replica, and it surv
 
 ## What it does not do
 
-It reads the space and nothing else. Who is looking at the page is `createAuth`'s, what a flow may run is
-`action`'s, and a deployment composes them with a spread exactly as the other examples do — swapping where the
+It reads the space and nothing else. Who is looking at the page is `adapters.users`', what a flow may run is
+`action`'s, and a deployment gives them beside these adapters exactly as the other examples do — swapping where the
 space comes from disturbs none of it.

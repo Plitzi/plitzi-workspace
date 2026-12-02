@@ -84,11 +84,7 @@ const accessRows = (rows: { role: string; permission: string | null }[]): Accoun
   return { roles: [...roles], permissions: [...permissions] };
 };
 
-export const createAccountStore = (
-  db: Queryable,
-  t: Tables,
-  sealing?: PersonalSealing
-): IdentityAdapters & AccountAdapters => {
+export const createAccountStore = (db: Queryable, t: Tables, sealing?: PersonalSealing) => {
   const sessions = createSessionStore(db, t);
   // What a lookup finds a person's value by: itself, or its index where the store seals it.
   const lookupOf = (value: string): string => (sealing ? sealing.index(value) : value);
@@ -636,5 +632,8 @@ export const createAccountStore = (
     listSessions: (userId: number, currentToken?: string) => sessions.list(userId, currentToken),
     revokeSession: (userId: number, sessionId: number) => sessions.revoke(userId, sessionId),
     revokeOtherSessions: (userId: number, currentToken: string) => sessions.revokeOthers(userId, currentToken)
-  };
+  } satisfies IdentityAdapters & AccountAdapters;
 };
+
+/** Every adapter of an account store on MySQL, each one there: what `createMysqlStore` groups as `users`. */
+export type MysqlAccountStore = ReturnType<typeof createAccountStore>;

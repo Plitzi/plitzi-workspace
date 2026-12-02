@@ -138,10 +138,10 @@ On a tenant's page:
 ## The space's own accounts
 
 A space may sign its people in with **accounts of its own** — nobody's Plitzi account: Settings → Sign-in, *Your site's accounts*, or
-`createServer({ spaceAccounts: { authOf, access } })` (`apps/server/src/core/auth/spaceAccounts.ts`). On its host,
-`/auth/*` is its own auth, under an issuer of its own (`<issuer>/spaces/<id>`): a session of one realm is nothing in
-the other. The page signs in with `settings.userProvider: 'basic'` and the `/auth` paths; the `signInForm` element
-draws it. A deployment may refuse new accounts past a limit (`signupRefused`: a 403, `signup-closed`).
+`adapters.users.spaces: { usersOf(spaceId, environment) }` (`apps/server/src/core/auth/spaceAccounts.ts`). On its host,
+`/auth/*` is its own auth, under an issuer of its own (`<issuer>/spaces/<id>/<environment>`) and a cookie of its own:
+a session of one realm is nothing in the other. The page signs in with `settings.userProvider: 'basic'` and the `/auth` paths; the `signInForm` element
+draws it. A deployment may refuse new accounts past a limit (`accounts.signup.refused`: a 403, `signup-closed`).
 
 On Plitzi the accounts are the kernel's MySQL account store, one table prefix per space, in the accounts database, the
 address and the username **sealed** under the space's own data key (`@plitzi/sdk-kernel/sealing`, `personalSealing`);
@@ -282,8 +282,9 @@ account is copied as it is — a tenant's id (a UUID the platform makes, which i
 version, its people's sessions, every sealed value — then it reads the new store, and the old one is emptied.
 
 **`createFileTenants({ file, contract, tenancy?, sealing?, log? })`** (`@plitzi/sdk-server/spaces`) keeps a
-deployment's tenants in one JSON file: `directory` for `createSpaceAdapters({ tenants })`, `store` for
-`lookups.tenants`, and `access` for `createServer({ access })` — who of a tenant's people holds what. A brand's
+deployment's tenants in one JSON file, as `adapters.tenants` takes them: the `directory` a request's tenant resolves
+through (in the resolution `createSpaceAdapters` makes), the `store` the `tenant.*` tasks write, and `access` — who of a
+tenant's people holds what, asked before `adapters.users.access`. A brand's
 personal fields are sealed when it is given `sealing`; without it, it says once that it keeps them unsealed. One
 process writes it; a deployment with several keeps its tenants in its database behind the same two interfaces.
 
@@ -327,5 +328,5 @@ tenant's server data, open its address.
 - **A customer database's health on the space's panel.** Its reads are bounded by a deadline and a store that does not
   answer is the space's 503, said in the log; the builder does not yet show its latency or its failures.
 - **The platform as a processor of a product's people.** A space's own accounts export and delete themselves through
-  `createAuth`'s flows, and deleting a space destroys its data key; anything beyond that (a product's own retention) is
+  `/auth` flows, and deleting a space destroys its data key; anything beyond that (a product's own retention) is
   the product's.

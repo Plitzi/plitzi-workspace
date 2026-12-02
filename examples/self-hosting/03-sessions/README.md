@@ -18,36 +18,36 @@ All three renders come from the server: the name is in the HTML before any JavaS
 
 Three things, and the first one is yours already.
 
-**An account store** ([`src/accounts.ts`](./src/accounts.ts)) — here two rows in an array, because an example should
-not make you install a database to see the shape. Swap it for Postgres, MySQL, Mongo or an identity service and
-nothing else in this example changes: the server never learns which you chose.
+**Who your people are** ([`src/accounts.ts`](./src/accounts.ts)) — `users`: three questions (an account by id, its
+roles, and one by username to check a password against), here two rows in an array, because an example should not make
+you install a database to see the shape. Swap it for Postgres, MySQL, Mongo or an identity service and nothing else in
+this example changes: the server never learns which you chose. Their sessions are the server's — here in memory, so a
+restart signs everybody out; `sessions` takes any key-value store to keep them.
 
 **Two pages** ([`src/space.ts`](./src/space.ts)) — the sample space plus a page to sign in on and a page you only
 see once you have. They share one path and differ by `accessLevel`, and the router picks between them from whether
 the visitor is signed in; neither page contains a condition. The signed-in one binds `{{user.*}}`, the auth data
 source the SDK publishes from whoever is signed in.
 
-**One call** ([`src/main.ts`](./src/main.ts)):
+**How credentials are made** ([`src/main.ts`](./src/main.ts)):
 
 ```ts
-const auth = createAuth({
+const auth: AuthSettings = {
   tokens: { keys, issuer: 'https://acme.test' },
   secret,
   cookie: { name: 'example_session' },
-  adapters: accounts,
-  api: { verifyPassword }
-});
+  policy: { verifyPassword }
+};
 
-const server = createServer({ port, adapters: space, auth });
+const server = createServer({ port, adapters: { ...space, users }, auth });
 ```
 
-`auth` on the server is the whole of the wiring. It mounts the `/auth` flows, fills in the three adapters a page
-server asks about identity, and carries the cookie naming with it — so there is no second place to keep in step.
+`users` beside the space's adapters is the whole of the wiring: the server mounts the `/auth` flows, answers who is
+looking at a page, and carries the cookie naming from `auth` — so there is no second place to keep in step.
 
-Note what `adapters` is *not* asked about: `createJsonAdapters` says where the space comes from and stops there.
-What a request renders and who is looking at it are two integrations, and either can be swapped without touching
-the other. Without an auth kernel the identity half is `createAuthAdapters({ user, authenticate, endSession })`,
-spread in beside the space.
+What reaches the server from outside is an adapter: `createJsonAdapters` says where the space comes from, `users` who
+its people are. Either can be swapped without touching the other. `auth` is settings, not data: the keys, the secret,
+the cookie.
 
 ## Try it in a browser
 

@@ -81,6 +81,7 @@ const exportOf = (source: 'local' | 'cloud'): SpaceExport => {
     variables: [],
     credentials: [],
     visitorRoles: [],
+    tenants: [],
     report: { conflicts: [], rangeConflicts: [], corrections: [] }
   };
 };

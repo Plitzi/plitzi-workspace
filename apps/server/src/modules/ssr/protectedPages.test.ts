@@ -4,7 +4,7 @@ import { unusedPort } from '@plitzi/sdk-kernel/http';
 
 import { offlineDataOf, oneEmptyPage } from './tests/offlineData';
 import { createJsonAdapters } from '../../adapters/jsonAdapters';
-import { createServer } from '../../core/createServer';
+import { pageServerWith } from '../../core/tests/pageServer';
 
 import type { SSRServer } from '../../types';
 import type { SSRRequest } from '@plitzi/sdk-kernel/types';
@@ -95,7 +95,7 @@ const as = (permissions?: string): RequestInit =>
   permissions === undefined ? {} : { headers: { 'x-test-permissions': permissions } };
 
 beforeAll(async () => {
-  server = createServer({
+  server = pageServerWith({
     port: PORT,
     devMode: true,
     adapters: {
@@ -192,7 +192,7 @@ describe('a page withheld, where the space names one to draw instead', () => {
   let withPage: SSRServer;
 
   beforeAll(async () => {
-    withPage = createServer({
+    withPage = pageServerWith({
       port: PORT_INSTEAD,
       devMode: true,
       adapters: {

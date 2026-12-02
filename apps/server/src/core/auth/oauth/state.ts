@@ -1,6 +1,6 @@
 import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
 
-import jwt from 'jsonwebtoken';
+import { jsonWebTokens } from '@plitzi/sdk-kernel/tokens';
 
 export interface OAuthFlowState {
   provider: string;
@@ -51,7 +51,7 @@ export const startFlow = (
     redirect
   };
 
-  return { state, cookie: jwt.sign(state, secret, { algorithm: 'HS256', expiresIn: ttlSeconds }) };
+  return { state, cookie: jsonWebTokens().sign(state, secret, { algorithm: 'HS256', expiresIn: ttlSeconds }) };
 };
 
 /**
@@ -71,7 +71,7 @@ export const consumeFlow = (
   let claims: StateClaims;
 
   try {
-    claims = jwt.verify(cookie, secret, { algorithms: ['HS256'] }) as StateClaims;
+    claims = jsonWebTokens().verify(cookie, secret, { algorithms: ['HS256'] }) as StateClaims;
   } catch {
     return null;
   }

@@ -356,7 +356,7 @@ export const projectFromSpace = (exported: SpaceExport, spaceSource: CreateAnswe
     ...asJson,
     ...(exported.visitorRoles.length > 0
       ? [
-          `Its visitors (${exported.visitorRoles.join(', ')}) signed in with Plitzi: here nobody signs in until the server does it itself — \`createAuth\` from @plitzi/sdk-server/auth as \`auth\` in src/config/serverOptions.ts, over the accounts it keeps, each person given the permissions of the roles they hold (\`visitorAccess\`), and \`userProvider: 'server'\` taken out of the space's settings so its pages sign in there with nothing declared; until then every action that asks for a role refuses`
+          `Its visitors (${exported.visitorRoles.join(', ')}) signed in with Plitzi: here nobody signs in until the server knows its people — \`adapters: { users }\` in src/config/serverOptions.ts (who they are; their sessions are the server's), each person given the permissions of the roles they hold (\`visitorAccess\`), and \`userProvider: 'server'\` taken out of the space's settings so its pages sign in there with nothing declared; until then every action that asks for a role refuses`
         ]
       : []),
     ...(exported.tenants.length > 0 ? [tenantsNote(exported.tenants.map(({ slug }) => slug))] : []),

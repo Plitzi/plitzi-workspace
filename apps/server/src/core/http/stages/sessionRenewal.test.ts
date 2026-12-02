@@ -12,8 +12,9 @@ import { TEST_SECRET } from '../../auth/tests/keys';
 import { createServer } from '../../createServer';
 
 import type { SSRServer } from '../../../types';
-import type { AccountAdapters, AccountRecord } from '@plitzi/sdk-kernel/identity';
-import type { IdentityAdapters } from '@plitzi/sdk-kernel/identity';
+import type { AuthSettings } from '../../auth/createAuth';
+import type { UsersAdapter } from '../../auth/users';
+import type { AccountRecord, SessionStore } from '@plitzi/sdk-kernel/identity';
 import type { SSRSession } from '@plitzi/sdk-kernel/types';
 
 /**
@@ -49,7 +50,7 @@ const account: AccountRecord = {
 let current: SSRSession | undefined;
 const live = new Map<string, SSRSession>();
 
-const adapters: IdentityAdapters & AccountAdapters = {
+const sessions: SessionStore = {
   findAccountByToken: token => {
     const held = live.get(token);
 
@@ -82,16 +83,26 @@ const adapters: IdentityAdapters & AccountAdapters = {
     current = undefined;
 
     return Promise.resolve();
-  },
-  loadAccess: () => Promise.resolve({ roles: [], permissions: [] })
+  }
 };
 
-const auth = createAuth({
+const users: UsersAdapter = {
+  accounts: {
+    findById: id => Promise.resolve(id === account.id ? account : undefined),
+    password: { findByUsername: username => Promise.resolve(username === account.username ? account : undefined) },
+    loadAccess: () => Promise.resolve({ roles: [], permissions: [] })
+  },
+  sessions
+};
+
+const settings: AuthSettings = {
   tokens: { keys: TEST_KEYS, issuer: BASE, audience: [BASE] },
   secret: TEST_SECRET,
-  cookie: { name: 'test_session' },
-  adapters
-});
+  cookie: { name: 'test_session' }
+};
+
+/** The same auth the servers below make of `users` and `settings`: what mints the credentials a test presents. */
+const auth = createAuth({ users, ...settings });
 
 /** Signed by this deployment, as renewal verifies a refresh credential before asking the store about it. */
 const REFRESH = auth.tokens.generateRefreshToken(account.id);
@@ -135,7 +146,12 @@ const cookieNamed = (answer: Answer, name: string): string | undefined =>
 const bouncesToRenewal = (answer: Answer) => answer.status === 303 && answer.location?.startsWith('/auth/refresh');
 
 beforeAll(async () => {
-  server = createServer({ port: PORT, devMode: true, adapters: createJsonAdapters({ offlineData }), auth });
+  server = createServer({
+    port: PORT,
+    devMode: true,
+    adapters: { ...createJsonAdapters({ offlineData }), users },
+    auth: settings
+  });
   remote = createServer({
     port: REMOTE_PORT,
     devMode: true,
@@ -146,8 +162,8 @@ beforeAll(async () => {
   off = createServer({
     port: OFF_PORT,
     devMode: true,
-    adapters: createJsonAdapters({ offlineData }),
-    auth,
+    adapters: { ...createJsonAdapters({ offlineData }), users },
+    auth: settings,
     sessionRenewal: false
   });
   await server.listen(PORT, '127.0.0.1');

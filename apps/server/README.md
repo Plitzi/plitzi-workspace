@@ -221,7 +221,7 @@ a plugin with no `declaration.ts`, no `.env.example` — is printed while develo
 | `space` | The space held in the project: a function that authors it — `authorProjectSpace` — called once the project's layout is checked (a save while developing is authored again by `.plitzi/author.ts`, in a process of its own). Served from memory; its `warnings` are printed at boot. |
 | `cloud` | Instead of `space`: `{ name }` — the space stays in Plitzi and is read with `createCloudAdapters`, from `PLITZI_HOST_KEY` (required), `PLITZI_ENVIRONMENT` (`main` by default), `PLITZI_REVISION` and `PLITZI_SERVER_URL`. `name` is what `/health` answers with. |
 | `actions`, `connectors` | The space's server actions, found by their id, and the connectors they call. Left out, the server runs no actions. |
-| `serverOptions` | The project's `src/config/serverOptions.ts`, typed `ProjectServerOptions`: what `createServer` takes but for what `serveProject` wires, spread before it — `logLevel` and `logger` (`warn`, to the console; `--verbose` on the command line: `info`), `auth`, `access`, `images`, `rsc`, `action.limits`, `action.kv` are the project's to set. So are the deployment's adapters to the backend its data lives in (`src/adapters/` by convention, self-hosted only — never pushed to Plitzi): `functions.native`, its own tasks and routes, served beside `src/functions/` and the runtime's; and `tenants`, a directory, store and `access` of its own (`createFileTenants`'s shape) in place of `state/tenants.json`. See `docs/en/backends.md` in the workspace. |
+| `serverOptions` | The project's `src/config/serverOptions.ts`, typed `ProjectServerOptions`: what `createServer` takes but for what `serveProject` wires, spread before it — `logLevel` and `logger` (`warn`, to the console; `--verbose` on the command line: `info`), `images`, `rsc`, `action.limits`, `action.kv` are the project's to set. So is what it brings from outside (`src/adapters/` by convention, self-hosted only — never pushed to Plitzi): `adapters.users`, its people — the server keeps their sessions in `state/sessions.db` and makes their credentials' keys and secret (`state/auth-keys.json`, `PLITZI_SIGNING_SECRET`; `auth` says otherwise); `adapters.tenants` (`createFileTenants`'s shape) in place of `state/tenants.json`; and `functions.native`, its own tasks and routes, served beside `src/functions/` and the runtime's. See `docs/en/backends.md` in the workspace. |
 
 What it wires from the project:
 
@@ -291,7 +291,6 @@ what `serveProject` wires itself (see [Projects](#projects)).
 | `flags` | `Record<string, boolean> \| ({ spaceId, environment }) => Record<string, boolean>` | — | This deployment's say over the spaces' feature flags: above what a space declares, below the SDK's `flags` prop and a tester's dev tools, and only for flags the space declares. A function answers per space. Server actions and RSC resolve with it too. See `docs/en/feature-flags.md` in the workspace. |
 | `loginPath` | `string \| false` | `'/auth/login'` | Path for the built-in login endpoint. Set to `false` to disable it entirely. |
 | `logoutPath` | `string \| false` | `'/auth/logout'` | Path for the built-in logout endpoint. Set to `false` to disable it entirely. |
-| `signIn` | `SSRSignInConfig` | — | Sign visitors in by redirect through an OAuth 2.1 authorization server: `GET /auth/sign-in?return=/x` registers this host as a client, sends the browser out with PKCE (state in a `__Host-` cookie), and `/auth/sign-in/callback` redeems the code server to server and hands the token to `exchangeCredential`, which makes the session here. Needs the `exchangeCredential` adapter. |
 | `templateFn` | `SSRTemplateFn` | built-in EJS template | Custom render function. Receives all template params and returns an HTML string. |
 | `plugins` | `Record<string, PluginSource>` | — | Named plugin definitions. Compiled or copied on first use and cached for `pluginsTtlMs`. |
 | `pluginsCacheDir` | `string` | `tmp/.sdk-plugins` | Directory where compiled plugin files are stored — under `tmp/`, with everything else the server writes for itself. |
@@ -318,11 +317,11 @@ what `serveProject` wires itself (see [Projects](#projects)).
 | `action` | `SSRActionConfig` | — | The space's server actions: the write endpoint (`path`, default `/_action`), `lookups` (`ActionLookupsConfig`: `getAction`, `getFunctions`, `getPluginFunctions`, `getData`…), `kv`, `jobs`, `limits`, `email`, `signingSecret`, `onRun` / `onReject`. Absent, the server serves reads only. See `docs/en/server-actions.md` § 13 in the workspace. |
 | `functions` | `{ native?, measureNative?, plugins?, runner?, limits? }` | — | The server's code (`FunctionsConfig` in `@plitzi/sdk-actions/functions`, checked as the server starts): its own tasks and routes (`native`, from `loadFunctions`), the server halves of the plugins it ships (`plugins`, by plugin type — see [A plugin's server half](#a-plugins-server-half)), the `runner` the spaces' functions run on, and the per-invocation `limits`. `measureNative` says, once per task and limit, an invocation of `native` that spends more than a sandbox would let it — calls to `ctx`, CPU, time, the bytes it answers — never stopping it: `serveProject` turns it on, since a project's functions are a hosted space's. See `docs/en/functions.md` § 8 in the workspace. |
 | `connectors` | `ConnectorLookupsConfig` | — | `getConnector` and `getCredential` for the space's connectors, read by the RSC read path and the `/_action` write endpoint alike. See `docs/en/connectors.md` in the workspace. |
-| `auth` | `Auth` | — | A `createAuth(...)` result: fills the three auth adapters in and brings the cookie naming. See [User authentication](#user-authentication). |
+| `auth` | `AuthSettings` | — | How the credentials of `adapters.users` are made — `tokens` (keys and issuer), `secret`, `cookie`, `policy` (password hashing and rules, terms, rate limit), `redirects` (where a provider's sign-in lands). Settings, not data: who signs in is `adapters.users`. See [User authentication](#user-authentication). |
 | `pageAuth` | `Omit<ServerAuth, 'sessionHintCookie'>` | from `auth` | What the rendered pages are told about signing in (`server.auth`): the provider and its endpoints, the hint cookie added per host. Name it when `/auth` is served by another host. |
 | `sessionRenewal` | `{ url } \| false` | on with `auth` | Where a page request whose access cookie died, its refresh cookie alive, renews before it is rendered. |
 | `authCookie` | `SSRAuthCookie` | — | Name, domain, `sameSite`, `secure`, `refreshPath` (`/auth`) and `hintSuffix` (`_hint`) of the session cookies. `auth` brings its own; set here, a piece wins over it. |
-| `exchangePath` | `string \| false` | `'/auth/exchange'` | Where a browser-obtained credential is handed over; served only with the `exchangeCredential` adapter. |
+| `exchangePath` | `string \| false` | `'/auth/exchange'` | Where a browser-obtained credential is handed over; served only with `users.providers.exchange`. |
 | `debugMode` | `boolean` | `devMode`, or the space's `devTools` | Authorizes debugging on the pages this server renders. Set, it decides for every space: `false` is a refusal no space turns around. A page loads React's development build only while its visitor has the dev tools on. |
 | `frameOptions` | `'DENY' \| 'SAMEORIGIN' \| string[] \| false` | `'DENY'` | Who may embed the pages in a frame (CSP `frame-ancestors`, and `X-Frame-Options`); `false` omits both headers. A space adapter's `frameAncestors` derives it per space — see [Space adapters](#space-adapters-a-space-per-domain). |
 | `hsts` | `false \| { maxAge?, includeSubDomains?, preload? }` | a year, `includeSubDomains` | `Strict-Transport-Security` on every response over https. Never on this machine nor on a domain no public CA certifies (`.local`, `.test`, `.localhost`, `.internal`), where it would lock a development certificate out; `preload` only once the domain is submitted to the browsers' list. |
@@ -347,15 +346,17 @@ HTTP/3 requires Node.js ≥ 23 started with `--experimental-quic`. When unavaila
 
 ## Adapters
 
-The `adapters` option is the integration point between the SSR server and your data layer. For the auth ones, `createAuth` answers all three for you — see [User authentication](#user-authentication). Which seam answers each question the server asks, and where a backend's business data is read and written (native tasks), is `docs/en/backends.md` in the workspace.
+The `adapters` option is where everything the server reads from outside it arrives: the space, its people, its tenants.
+How the server behaves — ports, limits, the keys it signs with — are its other options, and so are the stores it keeps
+its own state in (`action.kv`, the job queue). Which seam answers each question the server asks, and where a backend's
+business data is read and written (native tasks), is `docs/en/backends.md` in the workspace.
 
 ```ts
-type SSRAdapters = {
+type ServerAdapters = {
   getOfflineData: (spaceId: number, environment: string, revision?: number) => Promise<OfflineDataRaw | undefined>;
   getSpaceDeployment: (req: SSRRequest) => Promise<SSRSpaceDeployment>;
-  getUser?: (req: SSRRequest) => Promise<SSRUser | undefined>;
-  authenticate?: (credentials: Record<string, string>, req: SSRRequest) => Promise<SSRSession | undefined>;
-  endSession?: (req: SSRRequest) => Promise<void>;
+  users?: UsersAdapter;     // who signs in — see User authentication
+  tenants?: TenantsAdapter; // a space serving many businesses — see Tenants
   getRscData?: (context: SSRRscContext) => Promise<SSRRscData>;
   recordScriptPolicyReport?: (report: SSRScriptPolicyReport) => Promise<void>;
   getShareImage?: (space: { spaceId: number; environment: string; revision: number }) => Promise<SSRShareImage | undefined>;
@@ -364,9 +365,16 @@ type SSRAdapters = {
 
 - **`getOfflineData`** — returns the space snapshot (schema, plugins, styles, collections) for SSR.
 - **`getSpaceDeployment`** — resolves which space and environment to render for a given inbound request. Return `{ error: { code, message } }` to abort with an HTTP error. Optionally include `templateProps` to override template variables, or `pluginNames` to activate plugins for the space (see [Plugins](#plugins) and [Template props](#template-props)).
-- **`getUser`** *(optional)* — resolves the authenticated user from the inbound request (e.g. via a session cookie or `Authorization` header). Called in parallel with `getOfflineData` on every cache miss. Return `undefined` for unauthenticated requests. Its second argument is the response: a session cookie it finds over for good — revoked, ended, never a token at all, not one the refresh may still renew — it clears there (`createSessionCookies(config).clear(req, res)`), the readable hint with it, or the browser keeps believing it holds a session and a sign-in for signed-out visitors sends it round for ever. `createAuth`'s does. What it returns is inlined into the page — `authenticated`, `user.details`, the access token and its expiry — and that does two things: it decides page-level access for guest vs. registered users during the render, and it **saves the browser its first auth request**. The SDK adopts the inlined session on boot, stores it and schedules the renewal, rather than asking the same authority the same question a few milliseconds later. Implement this one adapter and every server-rendered page starts signed in with no round trip; `createAuth` answers it for you.
-- **`authenticate`** *(optional)* — called when `POST {loginPath}` is received, with the credentials already parsed from the body (a posted form or JSON), whatever fields they are. Return a session to grant one, `undefined` to refuse — and never throw for a wrong password. **Identity only**: the cookies, their lifetimes and the readable hint are the server's, which is what keeps a session established here visible to the API side and the other way round. For a navigation (full-page form submit, `Sec-Fetch-Mode: navigate`) the server answers a `303` so the view re-renders via a GET; for a fetch it answers `200` with `{ success, access_token, expire_at }` or `401` with `{ error, reason }` — never a bodyless status, which leaves a caller holding nothing. This route knows a session and not the account behind it; `createServer({ auth })` serves the same path from the auth kernel instead, which answers the full grant.
-- **`endSession`** *(optional)* — called when `POST {logoutPath}` is received. Revoke the session at the source; the server clears the cookies. Clearing them alone would leave the credential itself working for anyone who had already copied it. A navigation receives a `303` redirect; a fetch receives `204 No Content`.
+- **`users`** *(optional)* — the deployment's people (`UsersAdapter`): who they are, their sessions, what they may do,
+  other ways in. Given with `auth`, the server mounts the `/auth` flows, says who every request is, and inlines the
+  session into each page it renders — `authenticated`, `user.details`, the access token and its expiry — which decides
+  page-level access during the render and **saves the browser its first auth request**: the SDK adopts the inlined
+  session on boot rather than asking the same question a few milliseconds later. See [User authentication](#user-authentication).
+- **`tenants`** *(optional)* — the deployment's tenants (`TenantsAdapter`: `{ directory, store?, access? }`, what
+  `createFileTenants` answers): the directory a request's tenant resolves through, after its space; the store the
+  `tenant.*` tasks write; and who of a tenant's people holds what, asked before `users.access`. It needs the
+  `getSpaceDeployment` of `createSpaceAdapters`, which reads the tenant in the same resolution — refused at start
+  otherwise. See `docs/en/tenants.md` in the workspace.
 - **`recordScriptPolicyReport`** *(optional)* — what a page's script policy refused, or would refuse while it reports (`scriptPolicy`, `trustedTypes`): for the space the report's HOST serves, never one the report names — anyone may post one — and once per space and violation every ten minutes per process, not on every page a visitor opens. Keep them (bounded) to show the space's owner what turning the policy on would stop; without it, the log alone says them.
 - **`getShareImage`** *(optional)* — the picture a link to a page shows when neither the page (`seoImage`) nor the space (`settings.shareImage`) names one: for the address's space, environment and revision, `{ data, mimeType, version }` or `undefined`. Given it, every such page's head points `og:image` and `twitter:image` at `/_plitzi/share-image` (`DEFAULT_SHARE_IMAGE`), which the server answers with it — `version` as its `ETag`, cached an hour, a `304` when it matches, a `404` while there is none. It is asked by the crawler that unfurls a link, so draw a picture once per revision and keep it (Plitzi renders the home page and captures it at 1200 × 630); without it, a page that names no picture says none.
 - **`getRscData`** *(optional)* — called by the RSC endpoint (`/_rsc`), and once per page render, to fetch server-side data for schema elements with `runtime: 'server'`. Takes one `SSRRscContext`: the request, the space context, the resolved user so authenticated operations are safe, `ids` on a partial refresh (absent means what the page waits for: every server element but the deferred, `definition.defer`), and `loadOfflineData`. That last one is the space itself, shared with the page render happening alongside — await it instead of fetching the schema again, and it is read once per request however many callers ask. Return `{}` when there is no server data for the current request (see [RSC](#react-server-components-rsc)).
@@ -516,34 +524,6 @@ beside it between the moment it is chosen and the listen, which fails with `EADD
 | `deployment` | `string` | Path to a JSON file containing an `SSRSpaceDeployment` object. |
 | `deployment` | `SSRSpaceDeployment` | Inline deployment object used for every request. |
 | `deployment` | `Record<hostname, SSRSpaceDeployment>` | Per-hostname map. Use `'*'` as a catch-all. |
-
-## Auth adapters
-
-Where a space comes from and who is looking at it are two integrations, so they are two factories. `createAuthAdapters` answers the identity half, and the two compose with a spread:
-
-```ts
-import { createAuthAdapters, createJsonAdapters, createServer } from '@plitzi/sdk-server';
-
-createServer({
-  adapters: {
-    ...createJsonAdapters({ offlineData: '/exports/offline.json' }),
-    ...createAuthAdapters({ user: req => sessionsFor(req) })
-  }
-});
-```
-
-### `AuthAdaptersConfig`
-
-| Option | Type | Description |
-|---|---|---|
-| `user` | `SSRUser` | Fixed user returned for every request. Useful for testing authenticated flows. |
-| `user` | `(req) => SSRUser \| undefined \| Promise<SSRUser \| undefined>` | Dynamic resolution per request. |
-| `authenticate` | `(credentials, req) => Promise<SSRSession \| undefined>` | Verify credentials and mint a session for `POST {loginPath}`. |
-| `endSession` | `(req) => Promise<void>` | Revoke this request's session for `POST {logoutPath}`. |
-
-Anything left out is omitted rather than set to `undefined`, so composing these never unwires an adapter another factory supplied.
-
-A deployment running the auth kernel needs none of this: `createServer({ auth })` fills the same three in from `createAuth(...).ssrAdapters`, and serves the full `/auth` surface instead of just login and logout.
 
 ## What the server does without being asked
 
@@ -1205,7 +1185,7 @@ const getRscData = async ({ user, ids, loadOfflineData }: SSRRscContext): Promis
   return { serverData };
 };
 
-const adapters: SSRAdapters = { getOfflineData, getSpaceDeployment, getUser, getRscData };
+const adapters = { getOfflineData, getSpaceDeployment, getRscData };
 ```
 
 ### Partial refresh
@@ -1341,165 +1321,182 @@ The hook is backed by `RscProvider`, which fetches `/_rsc` once on mount and upd
 
 ## User authentication
 
-Sessions, in one call. `createAuth` takes what only your deployment knows — its signing key, what you call your
-cookies, and the store your accounts live in — and returns the whole cycle wired together.
+Who signs in is an adapter, `adapters.users`, like the space; how their credentials are made is `auth`, a setting.
+Given both, the server mounts the `/auth` flows, says who every request is, inlines the session into each page it
+renders, and tells the pages where they sign in — so a space declares nothing.
 
 ```ts
 import { createServer } from '@plitzi/sdk-server';
-import { createAuth } from '@plitzi/sdk-server/auth';
+import { createSqliteKv } from '@plitzi/sdk-actions/sqlite';
 
-const auth = createAuth({
-  tokens: { keys, issuer: 'https://acme.com', audience: ['https://acme.com'] },
-  secret: process.env.AUTH_SECRET, // signs the CSRF token: 32 characters or more
-  cookie: { name: 'acme_session' },
-  adapters: accounts
+createServer({
+  adapters: {
+    ...spaceAdapters,
+    users: {
+      accounts,                                            // who your people are — see below
+      sessions: createSqliteKv({ file: 'sessions.db' })    // where their sessions are kept
+    }
+  },
+  auth: {
+    tokens: { keys, issuer: 'https://acme.com' },
+    secret: process.env.AUTH_SECRET, // signs the CSRF token: 32 characters or more
+    cookie: { name: 'acme_session' }
+  }
 });
 ```
 
 Credentials are signed with ES256. `keys` is `{ signing: { kid, privateKey }, verifying: [{ kid, publicKey }] }`, PEM;
-`generateTokenKeys()` (`@plitzi/sdk-kernel/tokens`) makes a pair, once, for the deployment to keep (its private key as a secret). A process that only
-checks who a request is — a worker on another machine — is given `verifying` alone, and cannot mint a session even if
-it is compromised; asked to, it refuses and names the missing key. To rotate, sign with the new key and keep the old
-one's public key in `verifying` until what it signed has expired.
-
-```ts
-createServer({ port: 443, adapters: { getOfflineData, getSpaceDeployment }, auth });
-```
+`generateTokenKeys()` (`@plitzi/sdk-kernel/tokens`) makes a pair, once, for the deployment to keep (its private key as a
+secret). A process that only checks who a request is — a worker on another machine — is given `verifying` alone, and
+cannot mint a session even if it is compromised; asked to, it refuses and names the missing key. To rotate, sign with
+the new key and keep the old one's public key in `verifying` until what it signed has expired.
 
 There is no third argument for the security-relevant parts, on purpose: password hashing defaults to scrypt, sign-in
-is rate-limited in memory, mailed links expire, and CSRF is on. Each of those used to be an option with no default —
-which meant the ordinary deployment went without, because nobody configures what they have not read about. Supply
-`api.hashPassword`/`verifyPassword` to keep an existing algorithm (a store of bcrypt hashes needs bcrypt), and
-`api.rateLimit: createRateLimit({ counts: redisThrottleCounts(redis) })` to give several replicas one count. Name the terms accounts are opened under — `api.terms: { version }`
-— and `/auth/signup` refuses a sign-up without `acceptedTerms: true` (400, `field: 'acceptedTerms'`) and hands
-`createAccount` the version accepted and when (`termsAccepted`), for the account store to keep; named none, sign-up asks
-for nothing more.
+is rate-limited in memory, mailed links expire, and CSRF is on. `auth.policy` changes them: `hashPassword` /
+`verifyPassword` to keep an existing algorithm (a store of bcrypt hashes needs bcrypt), `rateLimit:
+createRateLimit({ counts: redisThrottleCounts(redis) })` to give several replicas one count, `terms: { version }` for
+`/auth/signup` to refuse a sign-up without `acceptedTerms: true` (400, `field: 'acceptedTerms'`) and hand
+`signup.createAccount` the version accepted and when (`termsAccepted`).
 
-`auth` on the server is the whole of the wiring: it mounts the `/auth` flows, answers the identity adapters a page
-server asks for, and carries the cookie naming with it — so there is no second place to keep in step. It also tells
-every page it renders where it signs in (`server.auth`: `userProvider: 'basic'`, `loginUrl`, `userUrl`, `logoutUrl`,
-`refreshUrl` and `mfaUrl` where offered, and `sessionHintCookie` named for the host), so the space declares nothing. A
-setting the space does declare wins, and a space that names another provider ignores the server's altogether. Everything is
-still exported separately for a deployment that wants to assemble or replace one piece: signing in (`createAuthApi`,
-`authRoutes`, …) here, checking who a request is in the kernel — `createTokens` in `@plitzi/sdk-kernel/tokens`,
-`createIdentity`, `createCsrf` and the session cookies in `@plitzi/sdk-kernel/identity`.
+Each page is told where it signs in (`server.auth`: `userProvider: 'basic'`, `loginUrl`, `userUrl`, `logoutUrl`,
+`refreshUrl` and `mfaUrl` where offered, and `sessionHintCookie` named for the host). A setting the space does declare
+wins, and a space that names another provider ignores the server's altogether.
 
-Nothing here assumes a web framework: a request is `{ headers, hostname, cookies?, query?, body? }` and a response is
-anything that can carry `Set-Cookie`, both true of bare `node:http`.
+A host that serves `/auth` itself makes the same flows from the same two: `createAuth({ users, ...settings })`
+(`@plitzi/sdk-server/auth`), see below. Everything underneath is still exported for a deployment that replaces one
+piece: signing in (`createAuthApi`, `authRoutes`, …) here, checking who a request is in the kernel — `createTokens` in
+`@plitzi/sdk-kernel/tokens`, `createIdentity`, `createCsrf`, the session cookies and `createKvSessions` in
+`@plitzi/sdk-kernel/identity`.
+
+### What you implement: `users`
+
+```ts
+type UsersAdapter = {
+  accounts: UsersAccounts;                 // who your people are
+  sessions?: SessionKv | SessionStore;     // where their sessions are kept
+  access?: (user, req) => Promise<SSRUser>; // what they hold on the page asked, beyond their account's roles
+  providers?: UsersProviders;              // other ways in than a password
+  events?: AccountEventsConfig;            // what your backend tells as it happens
+  grants?: { find(token) };                // a space's own credentials, when a request may present one
+  spaces?: { usersOf(spaceId, environment) }; // spaces that sign their own people in
+};
+```
+
+**`accounts`, grouped by what a flow needs.** The server never learns whether they read Postgres, MySQL, Mongo, an
+identity service or a customer's API. Two are always there; the rest are groups, each whole or absent — absent, its
+flows are not offered and `GET /auth/capabilities` says so; half there, the server refuses to start and names what is
+missing:
+
+| Of `accounts` | Needed for |
+|---|---|
+| `findById(id)`, `loadAccess(id)` | always: who a session is and what it holds, read as the session is made and renewed |
+| `verifyCredentials(username, password)` | password sign-in said by the accounts themselves — a backend's own `POST /login` |
+| `password: { findByUsername, setPassword?, signInRefused? }` | password sign-in against a hash kept with the account (`signInRefused`: an organization's own sign-on required, a 401 `sso-required`) |
+| `findByEmail` | signing in with an address, recovery, codes, sign-up's uniqueness |
+| `signup: { createAccount, refused? }` | `/auth/signup` |
+| `recovery: { setResetToken, findByResetToken }` | password reset — needs `findByEmail`, `password.setPassword`, `mail` |
+| `verification: { setValidationToken, findByValidationToken, setVerified }` | confirming an address — needs `mail` |
+| `email: { setPendingEmail, findByPendingEmail, clearPendingEmail }` | a change of address confirmed before it is made — needs `profile`, `mail` |
+| `profile: { updateAccount, deleteAccount?, deletionBlockers? }` | `/auth/profile`, closing the account |
+| `mfa: { load, save, remove }` | a second factor |
+| `codes: { save, find, consume }` | signing in with a mailed code — needs `findByEmail`, `mail` |
+| `admin: { list, setStatus, setRoles }` | an administrator's flows |
+| `memberships: { find }` | space-level permission checks (`auth.can`) |
+| `mail: { send }` | the mail the flows above send |
+
+**`sessions` are the server's.** Any key-value store (`createFileKv`, `createSqliteKv`, a database's, Redis — never the
+one a space's code reads) keeps them through `createKvSessions`: saved, renewed, signed out, listed and revoked, the
+credentials kept as digests. Who a session is — the account and its roles — is read from `accounts` as it is made and
+renewed and kept with it, so a page never waits on the backend. A deployment that keeps sessions in its own tables gives
+a `SessionStore` instead (`findAccountByToken`, `saveSession`, `clearSession`, `findByRefreshToken`, …), as
+`createMysqlStore` does. None at all: this process's memory, said once at start — a restart signs everybody out.
+
+**An account your backend blocks** is refused at its next renewal. **The backend can say it as it happens**:
+`events: { secret }` serves `POST /auth/events`, where it posts what changed of an account, signed with that secret (an
+HMAC of the body in `x-plitzi-signature`; `signature` names its own header, digest or timestamp):
+`{ type: 'account.blocked' | 'account.deleted', userId }` ends its sessions at once, `account.changed` tells its live
+sessions who it is now. A backend with webhooks of its own shape is read with `read(body)`. Every event answers what it
+did (`2 sessions of account 7 ended`); one not signed so is refused before it is read.
+
+**Spaces that sign their own people in** give `spaces.usersOf(spaceId, environment)`: that space's `users`, or nothing.
+Each is a realm of its own, the server's to set apart — its issuer `<issuer>/spaces/<id>/<environment>`, its cookie
+`<name>_space` on the space's host — so a session of one space is nothing in another nor on the deployment.
+
+### Signing in through a provider
+
+`users.providers` and the server serves `/auth/providers`, `/auth/<id>/login`, `/auth/<id>/callback`, `/auth/sso` and
+`/auth/continue` — the authorization-code grant with PKCE, its state in a signed cookie:
+
+```ts
+users: {
+  accounts,
+  providers: {
+    credentials: { google: { clientId, clientSecret } },   // google and github are built in; `custom` adds others
+    linkAccount: (provider, profile) => accountFor(profile)  // who comes back
+  }
+},
+auth: { ...settings, redirects: { callbackBaseUrl: 'https://acme.com', default: '/', allowed: ['https://app.acme.com'] } }
+```
+
+`auth.redirects.callbackBaseUrl` is this server's public address, which each provider sends the browser back to; a flow
+lands where it was asked when that is this server or an `allowed` origin, else on `default`.
+`createOidcProvider({ id, label, issuer, clientId, clientSecret, redirectUri })` is any OpenID Connect issuer: its
+discovery document read and checked to be the issuer's, the profile read from the ID token verified against its
+published keys (asymmetric only), for this client, with the flow's `nonce`. An organization's own sign-in set up by its
+administrators rather than by the deployment (single sign-on) is `resolveProvider(id, redirectUri)`, a provider resolved
+per request, with `providerForEmail(email)`: which one signs an address in, what `GET /auth/sso?email=` answers. A refusal
+of yours is an `OAuthFailure(reason, message, detail?)`: the browser lands on its target with
+`?error=<reason>&detail=<detail>`. `providers.exchange` turns a credential the browser got from a provider itself into an
+account (`/auth/exchange`), and `providers.plitzi` (`SSRSignInConfig`) signs a space's visitors in through another
+Plitzi by redirect: `GET /auth/sign-in?return=/x` registers this host as a client, sends the browser out with PKCE
+(state in a `__Host-` cookie), and `/auth/sign-in/callback` redeems the code server to server and hands the token to
+`providers.exchange`, which makes the session here.
 
 ### Serving the flows from your own server
 
-A page server gets the `/auth` surface from `createServer({ auth })`. A deployment that serves its API elsewhere —
-its own HTTP server, or one behind a router — gets the same flows as ready-made handlers from
-`@plitzi/sdk-server/handlers`.
-
-**That entry imports no framework and does not add one as a dependency.** The request, response and router are
-described by the few properties the handlers touch, which an Express, Connect or Koa object already satisfies and a
-`node:http` server satisfies with a few lines of its own.
+A deployment that serves its API elsewhere — its own HTTP server, or one behind a router — makes the flows from the
+same `users` and settings, and mounts them with the ready-made handlers of `@plitzi/sdk-server/handlers`. **That entry
+imports no framework and does not add one as a dependency**: the request, response and router are described by the few
+properties the handlers touch, which an Express, Connect or Koa object already satisfies and a `node:http` server
+satisfies with a few lines of its own.
 
 ```ts
+import { createAuth } from '@plitzi/sdk-server/auth';
 import { createAuthMiddleware, mountAuthRoutes } from '@plitzi/sdk-server/handlers';
+
+const auth = createAuth({ users, ...settings });
 
 // Every request: resolves the credential against your policy and puts it on `req.user` / `req.grant`,
 // or answers `{ error, reason }` with the right status.
 app.use(createAuthMiddleware(auth.identity, policy));
 
-// The twelve flows, on whatever has `get` and `post`.
 const router = Router();
 mountAuthRoutes(router, { api: auth.api, cookies: auth.cookies });
 app.use('/auth', router);
 ```
 
 Without a router, `createAuthRouteHandlers` returns the same flows as a list — `{ method, path, handle }` — and
-dispatching them is yours:
-
-```ts
-import { createAuthRouteHandlers } from '@plitzi/sdk-server/handlers';
-import { parseRequest } from '@plitzi/sdk-kernel/http';
-
-const routes = createAuthRouteHandlers({ api: auth.api, cookies: auth.cookies });
-const route = routes.find(r => r.method === req.method && `/auth${r.path}` === req.path);
-await route?.handle(req, res);
-```
-
-What is *not* here is anything a deployment must decide: its accounts, its policy, its cookie naming. Those stay
-`createAuth`'s. What is here is the part that was identical in every deployment that wrote it by hand — including
-one real trap: `hostname` is a prototype getter on several frameworks, so building the carrier with a spread drops
-it, and every cookie is then named for nowhere.
-
-### What you implement
-
-An account store. These are the only functions the server needs from it, and it never learns whether they read
-Postgres, MySQL, Mongo or an identity service:
-
-| Adapter | Needed for |
-|---|---|
-| `findAccountByToken(token)` | every request — the row **is** the revocation switch, so look accounts up *by token* |
-| `saveSession(userId, session)` | signing in and renewing. Storing the new pair retires the previous one; that is rotation |
-| `clearSession(target)` | signing out |
-| `loadAccess(userId)` | the roles and permissions a grant answers with |
-| `findByUsername(username)` | password sign-in |
-| `findByRefreshToken(token)` | renewal — the row is its revocation switch. `refreshExpiresAt` overrides the token's own expiry |
-| `findMembership(userId, spaceId)` | space-level permission checks (`auth.can`) |
-| `createAccount`, `findByEmail`, `setResetToken`, `sendMail`, … | signup, password reset, verification |
-| `passwordSignInRefused(account)` | an organization's own sign-in required: asked once the password is proved, its words a 401 `sso-required` |
-| `verifyCredentials(username, password)` | password sign-in said by the accounts themselves — a backend's own `POST /login` — in place of `findByUsername` and a hash checked here |
-
-**Accounts behind an API keep no session of yours.** Give `createAuth` a `sessions` store — any key-value store
-(`createFileKv`, `createSqliteKv`, a database's), never one a space's code reads — and the account store says who
-people are and nothing else: `verifyCredentials`, `findById`, `loadAccess` (`SessionlessAccounts`). Sessions, renewal,
-sign-out and the device list are `createKvSessions`' (`@plitzi/sdk-kernel/identity`): who a session is, account and
-roles, is read from the accounts as it is made and renewed and kept with it, so a page never waits on the backend. An
-account the backend blocks is refused at its next renewal; to end its sessions now, `clearSession({ userId })`.
-
-```ts
-createAuth({ tokens, secret, adapters: { verifyCredentials, findById, loadAccess }, sessions: createFileKv({ file }) });
-```
-
-**The backend can say what happened, as it happens.** `events: { secret }` serves `POST /auth/events`, where the
-backend posts what changed of an account, signed with that secret (an HMAC of the body in `x-plitzi-signature`;
-`signature` names its own header, digest or timestamp): `{ type: 'account.blocked' | 'account.deleted', userId }` ends
-its sessions at once, `account.changed` tells its live sessions who it is now — its roles, at once rather than at the
-next renewal. A backend with webhooks of its own shape is read with `read(body)`. Every event answers what it did
-(`2 sessions of account 7 ended`); one not signed so is refused before it is read.
-
-**What is absent decides what the deployment offers.** No `createAccount`, no signup — and the route answers 404
-rather than failing at runtime. Declining a flow is one act: do not implement it. `GET /auth/capabilities` publishes
-the result, so a sign-in page renders what the backend actually answers instead of a button that dead-ends.
-
-### Signing in through a provider
-
-`createSocialAuth` (`@plitzi/sdk-server/auth`) is the authorization-code grant with PKCE, its state in a signed cookie,
-and `mountSocialAuthRoutes` (`@plitzi/sdk-server/handlers`) its routes: `/providers`, `/<provider>/login`,
-`/<provider>/callback`, `/continue`, `/sso`. Google and GitHub are built in — credentials alone register one — and
-`createOidcProvider({ id, label, issuer, clientId, clientSecret, redirectUri })` is any OpenID Connect issuer: its
-discovery document read and checked to be the issuer's, the profile read from the ID token verified against its
-published keys (asymmetric only), for this client, with the flow's `nonce`. What stays yours is `linkAccount(provider,
-profile)` — who comes back — and, for an organization's own sign-in set up by its administrators rather than by the
-deployment (single sign-on), `resolveProvider(id, redirectUri)`, a provider resolved per request, with
-`providerForEmail(email)`: which one signs an address in, what `GET /sso?email=` answers. A refusal of yours is an
-`OAuthFailure(reason, message, detail?)`: the browser lands on its target with `?error=<reason>&detail=<detail>`.
+dispatching them is yours; `mountSocialAuthRoutes` serves a provider's. One real trap they handle: `hostname` is a
+prototype getter on several frameworks, so building the carrier with a spread drops it, and every cookie is then named
+for nowhere.
 
 ### …or don't: `@plitzi/sdk-kernel/mysql`
 
 If you are standing a user store up rather than adapting one you have, the table above is ceremony. Import the
-store instead — it is every adapter in it, already written, over tables it creates:
+store instead — every group in it, already written, over tables it creates:
 
 ```ts
 import { createMysqlStore } from '@plitzi/sdk-kernel/mysql';
 
-const store = await createMysqlStore({ url: process.env.DATABASE_URL });
+const store = await createMysqlStore({ url: process.env.DATABASE_URL, mail: { send } });
 
-const auth = createAuth({
-  tokens: { keys, issuer },
-  secret,
-  adapters: store.authAdapters,   // spread your own on top: { ...store.authAdapters, sendMail }
-});
+createServer({ adapters: { ...spaceAdapters, users: store.users }, auth: settings });
 ```
 
-It connects to a MySQL server; it does not start one. `store.admin` seeds the roles, permissions and memberships
-that no request creates. `mysql2` is an optional peer dependency, since this is the only part of the package that
-touches a database.
+`store.users` is `{ accounts, sessions, grants }`; what sends mail (recovery, confirming an address, codes) is offered
+only with `mail` in its config. Add what only you answer beside it — `{ ...store.users, access, events }`. It connects
+to a MySQL server; it does not start one. `store.admin` seeds the roles, permissions and memberships that no request
+creates. `mysql2` is an optional peer dependency, since this is the only part of the package that touches a database.
 
 The tables, the contract they satisfy, and the four traps that fail somewhere other than where they were caused
 are in [`docs/auth/mysql-schema.md`](./docs/auth/mysql-schema.md) — worth reading even if you are mapping your own
@@ -1525,13 +1522,12 @@ it or to close the account, a code to confirm or remove a second factor — is a
 'wrong-password'` or `'wrong-code'`, apart from a refused CSRF check): the session is good and stays.
 Only a `401` refuses the session, and every client renews on one (`authFailureFromResponse`).
 
-**Changing an email is a confirmation, not a write.** Supply `setPendingEmail` / `findByPendingEmail` /
-`clearPendingEmail` (the MySQL store has them) and `POST /auth/profile` parks the new address instead of applying
+**Changing an email is a confirmation, not a write.** Supply `accounts.email` (the MySQL store has it) and `POST /auth/profile` parks the new address instead of applying
 it: the account keeps signing in with the old one until `POST /auth/confirm-email` proves somebody reads the new
 one, which also marks it verified. A typo then costs a resend rather than the account. Leave them out and the
 address changes on the spot, as before.
 
-**Impersonation is off until you name its permission.** With `api.impersonationPermission` set,
+**Impersonation is off until you name its permission.** With `auth.policy.impersonationPermission` set,
 `POST /auth/admin/impersonate` answers a session as another account — one that carries `act` (RFC 8693) so every
 request made with it is distinguishable from the account holder's, lives fifteen minutes, cannot renew, and is
 returned in the body rather than written over the administrator's own cookie. `Actor.impersonatedBy` is that claim
@@ -1546,17 +1542,19 @@ and every refusal names a machine-readable `reason`, so a client can tell "renew
 
 ### Beyond the defaults
 
+Of `auth`:
+
 | Config | Effect |
 |---|---|
 | `cookie` | Name, domain, `SameSite`, `Secure`, the refresh path, the hint suffix. Defaults derive from the request host: this machine — loopback, a `.localhost` name, a private network address, its mDNS name (`studio.local`), as a phone on the Wi-Fi opens it over http — gets `SameSite=Lax` with no `Secure` and no `Domain`; any other host `SameSite=Lax; Secure`, shared across its sub-domains — which are one site, so `Lax` reaches them all. `sameSite: 'none'` for a deployment whose pages need the session inside another site's page (a space in an iframe there); a domain that lets other sites frame it (`security.frameAncestors` of its deployment) gets it on that host alone, over https. A deployment that serves spaces of different people on sub-domains of one domain (`*.plitzi.app`) answers `domain` per host — its own hosts `registrableDomain(hostname)`, a space's host `undefined` — or one space's visitor session reaches every other's |
-| `api.password` | What a password has to be. `minLength` defaults to 8 (NIST SP 800-63B's floor); `validate` is where a breach-list lookup or a strength estimator goes. Applied wherever one is set — signing up, resetting, changing |
-| `api.rateLimit` | May this attempt proceed? **Defaults to an in-memory sliding window**, so no deployment is unthrottled by omission. Sign-in is counted three ways — the account from one address (10 in 5 min), the address over any accounts (30), the account from anywhere (100) — so a stranger cannot lock an owner out and a sprayed password is still slowed. Several replicas share one count with `createRateLimit({ counts: redisThrottleCounts(redis, { prefix }) })` (`@plitzi/sdk-server/auth`): `redis` is anything with ioredis's `eval`, each attempt one script over its counts — atomic, so a burst sent at once cannot read an empty window together — and `prefix` keeps a `{hash tag}` on a Redis Cluster. Called before the password is checked, so a throttled attempt costs no hash |
-| `api.adminPermission` | The global capability the `/auth/admin/*` routes require. Default `userManage` |
-| `api.impersonationPermission` | The capability it takes to obtain a session **as** another account, and the switch that offers the flow at all — **absent, there is no impersonation**. Its own permission on purpose: suspending an account and becoming one are not the same grant |
-| `api.onEvent` | Every act worth recording — sign-ins, failures, password changes, admin actions — as a `SecurityEvent`. An audit trail, a webhook and an alert are the same feed. Never awaited and never able to fail a request |
-| `api.mfaIssuer` | What an authenticator app calls this deployment. Defaults to the token issuer |
+| `policy.password` | What a password has to be. `minLength` defaults to 8 (NIST SP 800-63B's floor); `validate` is where a breach-list lookup or a strength estimator goes. Applied wherever one is set — signing up, resetting, changing |
+| `policy.rateLimit` | May this attempt proceed? **Defaults to an in-memory sliding window**, so no deployment is unthrottled by omission. Sign-in is counted three ways — the account from one address (10 in 5 min), the address over any accounts (30), the account from anywhere (100) — so a stranger cannot lock an owner out and a sprayed password is still slowed. Several replicas share one count with `createRateLimit({ counts: redisThrottleCounts(redis, { prefix }) })` (`@plitzi/sdk-server/auth`): `redis` is anything with ioredis's `eval`, each attempt one script over its counts — atomic, so a burst sent at once cannot read an empty window together — and `prefix` keeps a `{hash tag}` on a Redis Cluster. Called before the password is checked, so a throttled attempt costs no hash |
+| `policy.adminPermission` | The global capability the `/auth/admin/*` routes require. Default `userManage` |
+| `policy.impersonationPermission` | The capability it takes to obtain a session **as** another account, and the switch that offers the flow at all — **absent, there is no impersonation**. Its own permission on purpose: suspending an account and becoming one are not the same grant |
+| `policy.onEvent` | Every act worth recording — sign-ins, failures, password changes, admin actions — as a `SecurityEvent`. An audit trail, a webhook and an alert are the same feed. Never awaited and never able to fail a request |
+| `policy.mfaIssuer` | What an authenticator app calls this deployment. Defaults to the token issuer |
 | `tokens.lifetimes.session` | The longest a session may live however often it renews. `0` (default) means no cap — the renewal window is already an idle timeout, since a session nobody refreshes dies with its refresh token |
-| `api.onMailError` | Where a failed delivery is reported. It is never thrown: every one of these sends after something has already been committed, so letting the provider decide whether the request succeeded reports a change that did happen as a 500 |
+| `policy.onMailError` | Where a failed delivery is reported. It is never thrown: every one of these sends after something has already been committed, so letting the provider decide whether the request succeeded reports a change that did happen as a 500 |
 | `basePath` | Where the flows are mounted. The guard's rules follow it |
 | `rules` / `fallback` | Extra authorization rules, applied before the derived ones, and what an unlisted path requires |
 | `identity` | Your own hosts and origins — the floor for domain binding and framing |
@@ -1668,27 +1666,6 @@ What a rendered page sees, so a schema can restrict pages to signed-in visitors 
 | `permissions` | `string[]` | Permission keys for fine-grained access control. |
 | `roles` | `string[]` | Role names. |
 
-### Bringing your own identity entirely
-
-Skip `createAuth` and implement three adapters directly — the server then knows only what you tell it:
-
-```ts
-createServer({
-  adapters: {
-    getOfflineData,
-    getSpaceDeployment,
-    getUser: async req => /* … resolve the visitor, or undefined */,
-    authenticate: async (credentials, req) => /* … a session, or undefined to refuse */,
-    endSession: async req => /* … revoke it */
-  },
-  loginPath: '/api/login',   // or false to serve no endpoint
-  logoutPath: false
-});
-```
-
-`authenticate` returns identity and nothing else: the cookies, their lifetimes and the readable hint are the
-server's, which is what keeps a session established on the API side visible to the renderer and the other way round.
-
 ## Basic auth
 
 Per-space HTTP Basic authentication is handled automatically via `ctx.spaceDeployment.credentials`: a list of `{ provider: 'ssr', data: { user, pass } }`, any one of which opens the host (a domain's own password; a version's preview every one its space's addresses ask). Return it from your `getSpaceDeployment` adapter — `verifiedDomain` and `wildcardSubdomain` turn a row's `credential` into it, and `snapshotPreview`'s `find` returns the list. None, or an empty list, and the host is open; a password without both a user and a password keeps it closed. Successful authentications are cached in-memory for 5 minutes.
@@ -1723,7 +1700,7 @@ createServer({
 });
 ```
 
-Middlewares run after the built-in auth checks (Basic auth, `spaceDeployment` resolution, `getUser`) and before RSC and the SSR renderer.
+Middlewares run after the built-in auth checks (Basic auth, `spaceDeployment` resolution, who the visitor is) and before RSC and the SSR renderer.
 
 ## Extending the pipeline
 
@@ -2114,7 +2091,7 @@ When `devMode: true`, per-phase timing is instrumented on every render and repor
 | Phase | Description |
 |---|---|
 | `schema` | `getOfflineData` adapter call (or cache hit — skipped from log). |
-| `rsc` | `getRscData` + `getUser` resolution via `buildServerInfo`. |
+| `rsc` | `getRscData` + who the visitor is, via `buildServerInfo`. |
 | `extPlugins` | Auto-loading plugins declared in the schema's `offlineData.plugins` list. |
 | `plugins` | Dynamic import and component loading for all active plugins. |
 | `template` | `templateFn` call — HTML string assembly. |

@@ -1,7 +1,10 @@
-import type { SessionKv } from '../kvSessions';
+import type { SessionKv } from './kvSessions';
 
-/** A key-value store in memory, as `SessionKv` reads one — its lifetimes kept, so a test can see what lapses. */
-export const memoryKv = (): SessionKv & { keys: () => string[] } => {
+/**
+ * Sessions' key-value store in this process's memory — what a deployment that names none keeps them in: a restart signs
+ * everybody out, and each process of a fleet keeps its own. Lifetimes kept; `keys` says what is live.
+ */
+export const createMemorySessionKv = (): SessionKv & { keys: () => string[] } => {
   const entries = new Map<string, { value: string; expiresAt?: number }>();
   const live = (key: string): string | undefined => {
     const entry = entries.get(key);

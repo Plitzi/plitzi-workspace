@@ -1,6 +1,6 @@
 import { createPublicKey } from 'node:crypto';
 
-import jwt from 'jsonwebtoken';
+import { jsonWebTokens } from '@plitzi/sdk-kernel/tokens';
 
 import { OAuthFailure } from '../types';
 
@@ -197,7 +197,7 @@ const verifyIdToken = async (
   clientId: string,
   nonce: string
 ): Promise<Record<string, unknown>> => {
-  const decoded = jwt.decode(idToken, { complete: true });
+  const decoded = jsonWebTokens().decode(idToken, { complete: true });
   if (!decoded || typeof decoded.header.kid !== 'string' || !isSigningAlgorithm(decoded.header.alg)) {
     throw new OAuthFailure('profile_failed', 'The ID token is not signed with a published asymmetric key');
   }
@@ -205,7 +205,7 @@ const verifyIdToken = async (
   const key = await signingKey(discovery.jwksUri, decoded.header.kid);
   let claims: unknown;
   try {
-    claims = jwt.verify(idToken, key, {
+    claims = jsonWebTokens().verify(idToken, key, {
       algorithms: [decoded.header.alg],
       issuer: discovery.issuer,
       audience: clientId,

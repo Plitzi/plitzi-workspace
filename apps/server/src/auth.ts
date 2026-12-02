@@ -48,7 +48,8 @@ export {
   verifyTotp
 } from './core/auth/totp';
 
-export type { Auth, AuthConfig, AuthOptions, AuthStores, SessionlessAccounts } from './core/auth/createAuth';
+export type { Auth, AuthConfig, AuthSettings } from './core/auth/createAuth';
+export type { UsersAdapter } from './core/auth/users';
 export { ACCOUNT_EVENT_TYPES } from './core/auth/events';
 export type { AccountEvent, AccountEventsConfig, AccountEventType } from './core/auth/events';
 export type { UserAccess } from './core/auth/access';

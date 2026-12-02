@@ -50,16 +50,19 @@ export interface SpaceAdaptersConfig {
    * per-tenant theme. Runs on every resolution, after everything above.
    */
   decorate?: (resolution: SpaceResolution, req: SSRRequest) => Promise<Partial<SpaceResolution>>;
-  /**
-   * Where the deployment's tenants are, for spaces that serve many tenants: a request's tenant is read
-   * after its space, on every request — by the hint a resolver read off the host, else by the route's first segment.
-   */
-  tenants?: TenantDirectory;
   /** What an unresolved request gets. Default `404 Space not found`. */
   notFound?: { code: number; message: string };
   /** Reported, never thrown: a resolution that fails is one bad request, not a dead server. */
   onError?: (error: unknown, req?: SSRRequest) => void;
 }
+
+/**
+ * A space's resolution that can read each request's tenant too, once the server hands it the deployment's directory
+ * (`adapters.tenants`) — what `createSpaceAdapters` answers, and what a server with tenants needs.
+ */
+export type TenantAwareResolution = SSRPageAdapters['getSpaceDeployment'] & {
+  withTenants: (directory: TenantDirectory) => SSRPageAdapters['getSpaceDeployment'];
+};
 
 // Versioned with the resolution's shape: `credentials` replaced `credential`, and an entry of the old shape read back
 // would carry no password — the site open until it expired.
@@ -97,11 +100,14 @@ export const createSpaceAdapters = (config: SpaceAdaptersConfig) => {
     frameAncestors,
     decorate,
     notFound = { code: 404, message: 'Space not found' },
-    onError,
-    tenants
+    onError
   } = config;
 
-  const tenantStep = tenants ? createTenantStep({ directory: tenants, cache, ttlSeconds, onError }) : undefined;
+  /**
+   * Where the deployment's tenants are (`adapters.tenants`), handed over by the server: a request's tenant is read after
+   * its space, on every request — by the hint a resolver read off the host, else by the route's first segment.
+   */
+  let tenants: { directory: TenantDirectory; step: ReturnType<typeof createTenantStep> } | undefined;
 
   const readCache = async <T>(key: string): Promise<T | undefined> => {
     if (!cache) {
@@ -158,7 +164,7 @@ export const createSpaceAdapters = (config: SpaceAdaptersConfig) => {
 
   /** Everything that is true of a resolution regardless of which resolver produced it. */
   const complete = async (resolution: SpaceResolution, req: SSRRequest): Promise<SSRSpaceDeployment> => {
-    const tenancy = tenantStep ? await tenantStep.step(resolution, req) : {};
+    const tenancy = tenants ? await tenants.step.step(resolution, req) : {};
     if ('refuse' in tenancy) {
       return { error: tenancy.refuse };
     }
@@ -224,10 +230,24 @@ export const createSpaceAdapters = (config: SpaceAdaptersConfig) => {
     }
   };
 
+  /** The resolution, reading each request's tenant in `directory` too: what the server calls with `adapters.tenants`. */
+  const withTenants = (directory: TenantDirectory): SSRPageAdapters['getSpaceDeployment'] => {
+    if (tenants && tenants.directory !== directory) {
+      throw new Error(
+        'createSpaceAdapters resolves one deployment’s tenants: this one was handed another directory already — make one per server'
+      );
+    }
+
+    tenants = { directory, step: createTenantStep({ directory, cache, ttlSeconds, onError }) };
+
+    return getSpaceDeployment;
+  };
+  const resolve: TenantAwareResolution = Object.assign(getSpaceDeployment, { withTenants });
+
   return {
     /** Spread into `createServer({ adapters })` beside whatever answers `getOfflineData`. */
-    adapters: { getSpaceDeployment } satisfies Pick<SSRPageAdapters, 'getSpaceDeployment'>,
-    getSpaceDeployment,
+    adapters: { getSpaceDeployment: resolve },
+    getSpaceDeployment: resolve,
 
     /**
      * Drop what a change made untrue. Both matter the moment an owner edits something through an API: without the
@@ -243,14 +263,14 @@ export const createSpaceAdapters = (config: SpaceAdaptersConfig) => {
       },
       /** How the space serves tenants changed — its addressing, whether one is required, what its addresses serve. */
       tenancy: async (spaceId: number): Promise<void> => {
-        await tenantStep?.invalidate.tenancy(spaceId);
+        await tenants?.step.invalidate.tenancy(spaceId);
       },
       /**
        * A tenant of an environment changed — its name, its brand, its status — or a slug came to name one or stopped
        * naming one there.
        */
       tenant: async (spaceId: number, slug: string, environment: Environment): Promise<void> => {
-        await tenantStep?.invalidate.tenant(spaceId, slug, environment);
+        await tenants?.step.invalidate.tenant(spaceId, slug, environment);
       }
     }
   };
@@ -273,7 +293,7 @@ export { parsePreviewLabel, PREVIEW_KEY_LENGTH, previewLabel, snapshotPreview } 
 
 export type { AuthoringPreviewOptions, DeploymentRow, RenderGrantOptions, WildcardSubdomainOptions } from './resolvers';
 export type { SpaceCache, SpaceRefusal, SpaceResolution, SpaceResolver } from './types';
-export type { Tenancy, TenantDirectory, TenantHint, TenantRecord } from './tenants';
+export type { Tenancy, TenantDirectory, TenantHint, TenantRecord, TenantsAdapter } from './tenants';
 export { createFileTenants } from './fileTenants';
 export type { FileTenants, FileTenantsConfig } from './fileTenants';
 export type { PreviewAddress, SnapshotPreviewOptions } from './snapshotPreview';

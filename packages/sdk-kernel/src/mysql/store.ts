@@ -7,14 +7,14 @@ import { selectOne } from './query';
 import { SCHEMA_VERSION, dropSchema, migrate, schemaStatements } from './schema';
 import { createSessionStore } from './sessions';
 import { createSpaceTokenStore } from './spaceTokens';
+import { mysqlUsers } from './users';
 
 import type { MysqlAdmin } from './admin';
 import type { MysqlConfig, Tables } from './config';
 import type { IdentityStore } from './identities';
 import type { Queryable } from './query';
 import type { SessionStore } from './sessions';
-import type { AccountAdapters } from '../identity';
-import type { IdentityAdapters } from '../identity';
+import type { MysqlUsers } from './users';
 import type { SpaceTokenAdapters } from '../identity';
 import type { Pool } from 'mysql2/promise';
 
@@ -25,10 +25,11 @@ export interface MysqlStore {
   tables: Record<string, string>;
   schemaVersion: number;
   /**
-   * Both halves of what `createAuth` asks for, implemented. Spread your own on top to add what only you can answer
-   * — `sendMail` for the reset and validation flows, `exchangeCredential` for an external identity provider.
+   * The people kept here, as `adapters.users` takes them: their accounts grouped, their sessions, the space
+   * credentials. What sends mail is there only with `mail` in the config. Add what only the deployment answers beside
+   * them — `access`, `providers`, `events`.
    */
-  authAdapters: IdentityAdapters & AccountAdapters;
+  users: MysqlUsers;
   /** For `createSpaceTokenApi`. Present whether or not this deployment issues space credentials. */
   spaceTokenAdapters: SpaceTokenAdapters;
   /** The account's signed-in devices: list them, end one, end the others. */
@@ -55,11 +56,7 @@ export interface MysqlStore {
  * ```ts
  * const store = await createMysqlStore({ url: process.env.DATABASE_URL });
  *
- * const auth = createAuth({
- *   tokens: { keys, issuer },
- *   secret,
- *   adapters: store.authAdapters,
- * });
+ * createServer({ adapters: { ...space, users: store.users }, auth: { tokens: { keys, issuer }, secret } });
  * ```
  *
  * It connects to a MySQL server; it does not start one. Where the database lives is a deployment decision and one
@@ -135,7 +132,7 @@ export const createMysqlStore = async (config: MysqlConfig): Promise<MysqlStore>
     pool,
     tables: tableNames(tablePrefix),
     schemaVersion: SCHEMA_VERSION,
-    authAdapters: createAccountStore(pool, tables, config.sealing),
+    users: mysqlUsers(createAccountStore(pool, tables, config.sealing), config.mail),
     spaceTokenAdapters: createSpaceTokenStore(pool, tables),
     sessions: createSessionStore(pool, tables),
     identities: createIdentityStore(pool, tables, config.sealing !== undefined),
@@ -162,4 +159,5 @@ export { SCHEMA_VERSION } from './schema';
 export type { MysqlConfig, TableKey, Tables } from './config';
 export type { AccountSeed, MysqlAdmin, SpaceTokenSeed } from './admin';
 export type { SessionStore } from './sessions';
+export type { MysqlUsers } from './users';
 export type { IdentityStore, LinkedIdentity } from './identities';

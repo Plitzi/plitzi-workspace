@@ -3,7 +3,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { unusedPort } from '@plitzi/sdk-kernel/http';
 
 import { createJsonAdapters } from '../../../adapters/jsonAdapters';
-import { createServer } from '../../createServer';
+import { pageServerWith } from '../../tests/pageServer';
 
 import type { SSRServer } from '../../../types';
 import type { OfflineDataRaw, SSRUser } from '@plitzi/sdk-shared';
@@ -55,13 +55,13 @@ const exchange = (body: string, port = PORT) =>
   fetch(`${base(port)}/auth/exchange`, { method: 'POST', headers: { 'content-type': 'application/json' }, body });
 
 beforeAll(async () => {
-  server = createServer({
+  server = pageServerWith({
     port: PORT,
     devMode: true,
     authCookie: { name: 'test_session' },
     adapters: { ...createJsonAdapters({ offlineData }), exchangeCredential }
   });
-  bare = createServer({ port: BARE_PORT, devMode: true, adapters: createJsonAdapters({ offlineData }) });
+  bare = pageServerWith({ port: BARE_PORT, devMode: true, adapters: createJsonAdapters({ offlineData }) });
   await server.listen(PORT, '127.0.0.1');
   await bare.listen(BARE_PORT, '127.0.0.1');
 

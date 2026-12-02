@@ -30,13 +30,13 @@ describe('createAccount', () => {
     const at = new Date('2026-10-31T12:00:00Z');
     const { db, calls } = fakeDb();
     const store = createAccountStore(db, tables);
-    await store.createAccount?.({
+    await store.createAccount({
       username: 'ada',
       email: 'ada@example.com',
       passwordHash: 'h',
       termsAccepted: { version: '2026-10-31', at }
     });
-    await store.createAccount?.({ username: 'grace', email: 'grace@example.com', passwordHash: 'h' });
+    await store.createAccount({ username: 'grace', email: 'grace@example.com', passwordHash: 'h' });
 
     expect(calls[0].sql).toContain('terms_version, terms_accepted_at');
     expect(calls[0].params.slice(5)).toEqual(['2026-10-31', at]);
@@ -50,7 +50,7 @@ describe("a person's data, sealed", () => {
 
   it('is written as an index and a sealed value, never in the clear', async () => {
     const { db, calls } = fakeDb();
-    await createAccountStore(db, tables, sealing).createAccount?.({
+    await createAccountStore(db, tables, sealing).createAccount({
       username: 'Ada',
       email: 'Ada@Example.com',
       passwordHash: 'h'
@@ -76,7 +76,7 @@ describe("a person's data, sealed", () => {
       verified: 1
     };
     const { db, calls } = fakeDb([[row]]);
-    const found = await createAccountStore(db, tables, sealing).findByEmail?.('ADA@example.com');
+    const found = await createAccountStore(db, tables, sealing).findByEmail('ADA@example.com');
 
     expect(calls[0].params).toEqual([sealing.index('ada@example.com')]);
     expect(found).toMatchObject({ id: 7, username: 'Ada', email: 'ada@example.com' });
@@ -84,7 +84,7 @@ describe("a person's data, sealed", () => {
 
   it('is searched for whole, never in part', async () => {
     const { db, calls } = fakeDb([[{ total: 0 }], []]);
-    await createAccountStore(db, tables, sealing).listAccounts?.({ search: 'ada@example.com' });
+    await createAccountStore(db, tables, sealing).listAccounts({ search: 'ada@example.com' });
 
     expect(calls[0].sql).toContain('a.email = ?');
     expect(calls[0].params).toEqual([sealing.index('ada@example.com'), sealing.index('ada@example.com')]);
@@ -120,7 +120,7 @@ describe('single-use tokens', () => {
    */
   it('stores a cleared reset token as NULL', async () => {
     const { db, calls } = fakeDb();
-    await createAccountStore(db, tables).setResetToken?.(7, '');
+    await createAccountStore(db, tables).setResetToken(7, '');
 
     expect(calls[0].params).toEqual([null, 7]);
   });
@@ -129,8 +129,8 @@ describe('single-use tokens', () => {
     const { db, calls } = fakeDb();
     const store = createAccountStore(db, tables);
 
-    expect(await store.findByResetToken?.('  ')).toBeUndefined();
-    expect(await store.findByValidationToken?.('')).toBeUndefined();
+    expect(await store.findByResetToken('  ')).toBeUndefined();
+    expect(await store.findByValidationToken('')).toBeUndefined();
     expect(calls).toHaveLength(0);
   });
 });
@@ -193,7 +193,7 @@ describe('findByRefreshToken', () => {
       ]
     ]);
 
-    expect(await createAccountStore(db, tables).findByRefreshToken?.('r-1')).toMatchObject({ refreshExpiresAt: 999 });
+    expect(await createAccountStore(db, tables).findByRefreshToken('r-1')).toMatchObject({ refreshExpiresAt: 999 });
   });
 });
 

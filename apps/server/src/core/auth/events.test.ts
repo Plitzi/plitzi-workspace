@@ -8,8 +8,9 @@ import { TEST_KEYS } from '@plitzi/sdk-kernel/testing';
 import { createAuth } from './createAuth';
 import { TEST_SECRET } from './tests/keys';
 
-import type { AuthConfig, SessionlessAccounts } from './createAuth';
+import type { AuthConfig } from './createAuth';
 import type { AccountEventsConfig } from './events';
+import type { UsersAccounts } from '@plitzi/sdk-kernel/identity';
 import type { AccountRecord } from '@plitzi/sdk-kernel/identity';
 
 // The accounts' backend telling this server what happened, signed: a blocked account's sessions end at once, a changed
@@ -21,7 +22,7 @@ const ADA: AccountRecord = { id: 7, username: 'ada', email: 'ada@example.com', a
 const backend = () => {
   const rows = new Map<number, AccountRecord>([[ADA.id, ADA]]);
   const roles = { current: ['owner'] };
-  const accounts: SessionlessAccounts = {
+  const accounts: UsersAccounts = {
     verifyCredentials: (username, password) =>
       Promise.resolve(username === 'ada' && password === 'right' ? rows.get(ADA.id) : undefined),
     findById: id => Promise.resolve(rows.get(id)),
@@ -31,13 +32,11 @@ const backend = () => {
   return { accounts, rows, roles };
 };
 
-const build = (accounts: SessionlessAccounts, events: Partial<AccountEventsConfig> = {}) =>
+const build = (accounts: UsersAccounts, events: Partial<AccountEventsConfig> = {}) =>
   createAuth({
     tokens: { keys: TEST_KEYS, issuer: 'https://acme.test', audience: ['https://acme.test'] },
     secret: TEST_SECRET,
-    adapters: accounts,
-    sessions: createMemoryKv(),
-    events: { secret: EVENTS_SECRET, ...events }
+    users: { accounts, sessions: createMemoryKv(), events: { secret: EVENTS_SECRET, ...events } }
   });
 
 const signed = (body: string, secret = EVENTS_SECRET) => createHmac('sha256', secret).update(body).digest('hex');
@@ -169,13 +168,19 @@ describe('the accounts’ backend telling this server what happened', () => {
     const auth = createAuth({
       tokens: { keys: TEST_KEYS, issuer: 'https://acme.test' },
       secret: TEST_SECRET,
-      adapters: {
-        findAccountByToken: () => Promise.resolve(undefined),
-        saveSession: () => Promise.resolve(),
-        clearSession,
-        loadAccess: () => Promise.resolve({ roles: [], permissions: [] })
-      },
-      events: { secret: EVENTS_SECRET }
+      users: {
+        accounts: {
+          findById: () => Promise.resolve(undefined),
+          loadAccess: () => Promise.resolve({ roles: [], permissions: [] }),
+          verifyCredentials: () => Promise.resolve(undefined)
+        },
+        sessions: {
+          findAccountByToken: () => Promise.resolve(undefined),
+          saveSession: () => Promise.resolve(),
+          clearSession
+        },
+        events: { secret: EVENTS_SECRET }
+      }
     } satisfies AuthConfig);
     const raw = JSON.stringify([
       { type: 'account.deleted', userId: 7 },
@@ -208,8 +213,7 @@ describe('the accounts’ backend telling this server what happened', () => {
     const without = createAuth({
       tokens: { keys: TEST_KEYS, issuer: 'https://acme.test' },
       secret: TEST_SECRET,
-      adapters: accounts,
-      sessions: createMemoryKv()
+      users: { accounts, sessions: createMemoryKv() }
     });
     expect(without.routes.some(entry => entry.path === '/events')).toBe(false);
   });

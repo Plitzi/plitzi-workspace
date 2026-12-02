@@ -1,8 +1,9 @@
 import { scryptSync, randomBytes, timingSafeEqual } from 'node:crypto';
 
-import type { IdentityAdapters } from '@plitzi/sdk-kernel/identity';
-import type { AccountAdapters, AccountRecord } from '@plitzi/sdk-kernel/identity';
-import type { SSRSession } from '@plitzi/sdk-kernel/types';
+import { createMemorySessionKv } from '@plitzi/sdk-kernel/identity';
+
+import type { AccountRecord } from '@plitzi/sdk-kernel/identity';
+import type { UsersAdapter } from '@plitzi/sdk-server/auth';
 
 /**
  * An account store, in memory.
@@ -11,8 +12,6 @@ import type { SSRSession } from '@plitzi/sdk-kernel/types';
  * what the server needs from any of them is the handful of functions below, and it never learns which you chose.
  * Everything else — how a session travels, when it renews, what a 401 means — is the server's, already decided.
  */
-
-type Row = AccountRecord & { session?: SSRSession };
 
 const hash = (password: string): string => {
   const salt = randomBytes(16).toString('hex');
@@ -33,7 +32,7 @@ const verify = (password: string, stored: string): boolean => {
 };
 
 // Two accounts, so the example can show the difference between "signed in" and "signed in as somebody who may edit".
-const rows: Row[] = [
+const rows: AccountRecord[] = [
   {
     id: 1,
     username: 'ada',
@@ -57,64 +56,19 @@ const ACCESS: Record<number, { roles: string[]; permissions: string[] }> = {
   2: { roles: ['viewer'], permissions: [] }
 };
 
-const find = (predicate: (row: Row) => boolean): Row | undefined => rows.find(predicate);
+const find = (predicate: (row: AccountRecord) => boolean): AccountRecord | undefined => rows.find(predicate);
 
-export const accounts: IdentityAdapters & AccountAdapters = {
-  /**
-   * Looked up BY THE TOKEN, not by user id. Storing the current session on the row is what makes signing out
-   * actually sign somebody out: a token that no longer matches a row is dead, however valid its signature is.
-   */
-  findAccountByToken: token => {
-    const row = find(candidate => candidate.session?.token === token);
-
-    return Promise.resolve(
-      row
-        ? {
-            id: row.id,
-            username: row.username,
-            email: row.email,
-            verified: row.verified,
-            ...ACCESS[row.id],
-            token,
-            expiresAt: row.session?.expiresAt ?? 0
-          }
-        : undefined
-    );
+/**
+ * Who your people are: three questions, and nothing about their sessions — those are the server's (`sessions`, here in
+ * this process's memory, so a restart signs everybody out; any key-value store keeps them for good).
+ */
+export const users: UsersAdapter = {
+  accounts: {
+    findById: id => Promise.resolve(find(row => row.id === id)),
+    loadAccess: userId => Promise.resolve(ACCESS[userId] ?? { roles: [], permissions: [] }),
+    password: { findByUsername: username => Promise.resolve(find(row => row.username === username)) }
   },
-
-  findByUsername: username => Promise.resolve(find(row => row.username === username)),
-
-  /** Storing the new pair retires the previous one. That is the whole of session rotation. */
-  saveSession: (userId, session) => {
-    const row = find(candidate => candidate.id === userId);
-    if (row) {
-      row.session = session;
-    }
-
-    return Promise.resolve();
-  },
-
-  clearSession: target => {
-    const row = find(
-      candidate =>
-        (target.userId !== undefined && candidate.id === target.userId) ||
-        (target.accessToken !== undefined && candidate.session?.token === target.accessToken) ||
-        (target.refreshToken !== undefined && candidate.session?.refreshToken === target.refreshToken)
-    );
-    if (row) {
-      row.session = undefined;
-    }
-
-    return Promise.resolve();
-  },
-
-  loadAccess: userId => Promise.resolve(ACCESS[userId] ?? { roles: [], permissions: [] }),
-
-  /**
-   * The account holding this refresh token, or nothing once it was revoked. The token carries its own expiry; a
-   * `refreshExpiresAt` on the answer would override it.
-   */
-  findByRefreshToken: token => Promise.resolve(find(candidate => candidate.session?.refreshToken === token))
+  sessions: createMemorySessionKv()
 };
 
 export const verifyPassword = (password: string, stored: string): Promise<boolean> =>

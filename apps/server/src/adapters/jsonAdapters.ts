@@ -6,8 +6,8 @@ import type { SSRPageAdapters, SSRRequest, SSRSpaceDeployment } from '@plitzi/sd
 import type { OfflineDataRaw, Schema, Style } from '@plitzi/sdk-shared';
 
 /**
- * Where a space comes from, and nothing else. Who is looking at it is `createAuthAdapters` (or the auth kernel's
- * own `ssrAdapters`) — a deployment composes the two with a spread, and swaps either without disturbing the other.
+ * Where a space comes from, and nothing else. Who is looking at it is `adapters.users`, beside these — a deployment
+ * swaps either without disturbing the other.
  */
 export type JsonAdaptersConfig = {
   /**

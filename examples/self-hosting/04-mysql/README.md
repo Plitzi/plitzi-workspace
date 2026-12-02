@@ -24,27 +24,16 @@ const store = await createMysqlStore({
   ensureDatabase: true
 });
 
-const auth = createAuth({
-  tokens: { keys, issuer },
-  secret,
-  adapters: store.authAdapters,
-});
-
-createServer({ adapters: space, auth }).listen(PORT);
+createServer({ adapters: { ...space, users: store.users }, auth: { tokens: { keys, issuer }, secret } }).listen(PORT);
 ```
 
-That is the whole of it. In the sibling example `adapters` is a file you maintain — sixteen functions over your own
-tables, one of which has a trap in it. Here it is a connection string.
+That is the whole of it. In the sibling example `users` is a file you maintain — the questions about your own
+accounts. Here it is a connection string.
 
-Nothing is hidden by that: `store.authAdapters` is the same `IdentityAdapters & AccountAdapters` the other example
-writes by hand, and you can still spread your own on top of it —
-
-```ts
-adapters: { ...store.authAdapters, sendMail }
-```
-
-— which is how you add what only you can answer. `sendMail` is the one worth knowing about: without it the
-password-reset flow still mints a token and nobody ever receives it.
+Nothing is hidden by that: `store.users` is the same `{ accounts, sessions }` the other example writes by hand, and you
+can still add beside it what only you can answer — `access`, `events`. Mail is the one worth knowing about, and it is
+the store's config: without `mail: { send }` the flows that mail (password reset, confirming an address, signing in with
+a code) are not offered at all.
 
 ## The connection is asked for, not assumed
 
@@ -178,7 +167,7 @@ back as a `409` rather than as a driver error from a unique index.
 
 ## Administering other accounts
 
-Only `root` — it is the one seeded with `userManage`, the permission `createAuth({ api: { adminPermission } })`
+Only `root` — it is the one seeded with `userManage`, the permission `auth: { policy: { adminPermission } }`
 names. `ada` is an editor and gets a flat `403`.
 
 ```bash

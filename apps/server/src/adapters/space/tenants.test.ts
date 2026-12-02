@@ -21,8 +21,8 @@ const directoryOf = (tenancy: Tenancy | undefined, records: TenantRecord[] = [ac
 };
 
 /** The space `app`, id 7, at `app.example.com` and on the platform's `*.example.app`. */
-const adaptersFor = (directory: TenantDirectory) =>
-  createSpaceAdapters({
+const adaptersFor = (directory: TenantDirectory) => {
+  const spaces = createSpaceAdapters({
     resolvers: [
       wildcardSubdomain({
         suffix: 'example.app',
@@ -38,9 +38,13 @@ const adaptersFor = (directory: TenantDirectory) =>
       ),
       req => Promise.resolve(req.hostname === 'app.example.com' ? { spaceId: 7, environment: 'production' } : undefined)
     ],
-    cache: createMemoryCache(),
-    tenants: directory
+    cache: createMemoryCache()
   });
+  // What the server does with `adapters.tenants`: the resolution reads each request's tenant in the directory.
+  spaces.getSpaceDeployment.withTenants(directory);
+
+  return spaces;
+};
 
 describe('a tenant of an environment', () => {
   it('is read in the environment its address serves, and is nobody’s page while it waits or was turned down', async () => {
@@ -157,11 +161,10 @@ describe('a space that serves tenants', () => {
       tenancyOf: () => Promise.reject(new Error('connection refused')),
       find: () => Promise.resolve(undefined)
     };
-    const { getSpaceDeployment } = createSpaceAdapters({
+    const getSpaceDeployment = createSpaceAdapters({
       resolvers: [() => Promise.resolve({ spaceId: 7 })],
-      tenants: failing,
       onError
-    });
+    }).getSpaceDeployment.withTenants(failing);
 
     expect((await getSpaceDeployment(request('app.example.com', '/acme'))).error).toEqual({
       code: 503,
@@ -191,11 +194,10 @@ describe('a space that serves tenants', () => {
       find: () => Promise.resolve(sealed),
       open: (_spaceId, brand) => Promise.resolve({ ...brand, phone: String(brand.phone).replace('sealed:', '') })
     };
-    const { getSpaceDeployment } = createSpaceAdapters({
+    const getSpaceDeployment = createSpaceAdapters({
       resolvers: [() => Promise.resolve({ spaceId: 7 })],
-      cache,
-      tenants: directory
-    });
+      cache
+    }).getSpaceDeployment.withTenants(directory);
 
     expect((await getSpaceDeployment(request('app.example.com', '/acme'))).tenant?.brand).toEqual({ phone: '555' });
     expect(await cache.get('space:tenant:v1:7:main:acme')).toContain('sealed:555');
@@ -204,10 +206,9 @@ describe('a space that serves tenants', () => {
 
   it('serves none for a space that serves no tenants, without asking for one', async () => {
     const directory = directoryOf(undefined);
-    const { getSpaceDeployment } = createSpaceAdapters({
-      resolvers: [() => Promise.resolve({ spaceId: 8 })],
-      tenants: directory
-    });
+    const getSpaceDeployment = createSpaceAdapters({
+      resolvers: [() => Promise.resolve({ spaceId: 8 })]
+    }).getSpaceDeployment.withTenants(directory);
 
     expect((await getSpaceDeployment(request('other.example.com', '/acme'))).tenant).toBeUndefined();
     expect(directory.find).not.toHaveBeenCalled();

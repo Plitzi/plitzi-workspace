@@ -1,7 +1,6 @@
 export { createServer, resolveServices } from './core/createServer';
 export { createCloudAdapters } from './adapters/cloudAdapters';
 export { createJsonAdapters } from './adapters/jsonAdapters';
-export { createAuthAdapters } from './adapters/authAdapters';
 export {
   authoringPreview,
   createMemoryCache,
@@ -29,7 +28,6 @@ export type { CloudAdaptersConfig, CloudSpaceCache } from './adapters/cloudAdapt
 export type { RedisPageStoreClient, RedisPageStoreOptions } from './modules/ssr/redisPageStore';
 export type { CacheSharing } from './helpers/cache';
 export type { JsonAdaptersConfig, OfflineDataSource } from './adapters/jsonAdapters';
-export type { AuthAdapters, AuthAdaptersConfig } from './adapters/authAdapters';
 export type {
   AuthoringPreviewOptions,
   DeploymentRow,

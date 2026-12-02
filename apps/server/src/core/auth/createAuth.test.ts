@@ -5,44 +5,50 @@ import { TEST_KEYS } from '@plitzi/sdk-kernel/testing';
 import { createAuth } from './createAuth';
 import { TEST_SECRET } from './tests/keys';
 
-import type { AccountAdapters } from '@plitzi/sdk-kernel/identity';
-import type { IdentityAdapters } from '@plitzi/sdk-kernel/identity';
+import type { UsersAdapter } from './users';
+import type { UsersAccounts } from '@plitzi/sdk-kernel/identity';
 import type { SSRSession } from '@plitzi/sdk-kernel/types';
 
 // What this facade is for is not brevity but the two facts that used to be stated twice. The tests that matter are
 // the ones proving they cannot disagree any more.
 
-const store = () => {
+const store = (accounts: Partial<UsersAccounts> = {}): UsersAdapter => {
   const sessions = new Map<string, { userId: number; session: SSRSession }>();
-  const adapters: IdentityAdapters & AccountAdapters = {
-    findAccountByToken: token => {
-      const held = sessions.get(token);
 
-      return Promise.resolve(
-        held
-          ? {
-              id: held.userId,
-              username: 'ada',
-              email: 'ada@example.test',
-              verified: true,
-              roles: ['user'],
-              permissions: ['spaceUpdate'],
-              token,
-              expiresAt: held.session.expiresAt
-            }
-          : undefined
-      );
+  return {
+    accounts: {
+      findById: () => Promise.resolve(undefined),
+      loadAccess: () => Promise.resolve({ roles: ['user'], permissions: ['spaceUpdate'] }),
+      password: { findByUsername: () => Promise.resolve(undefined) },
+      ...accounts
     },
-    saveSession: (userId, session) => {
-      sessions.set(session.token, { userId, session });
+    sessions: {
+      findAccountByToken: token => {
+        const held = sessions.get(token);
 
-      return Promise.resolve();
-    },
-    clearSession: () => Promise.resolve(),
-    loadAccess: () => Promise.resolve({ roles: ['user'], permissions: ['spaceUpdate'] })
+        return Promise.resolve(
+          held
+            ? {
+                id: held.userId,
+                username: 'ada',
+                email: 'ada@example.test',
+                verified: true,
+                roles: ['user'],
+                permissions: ['spaceUpdate'],
+                token,
+                expiresAt: held.session.expiresAt
+              }
+            : undefined
+        );
+      },
+      saveSession: (userId, session) => {
+        sessions.set(session.token, { userId, session });
+
+        return Promise.resolve();
+      },
+      clearSession: () => Promise.resolve()
+    }
   };
-
-  return adapters;
 };
 
 const build = (cookie?: { name: string }) =>
@@ -50,7 +56,7 @@ const build = (cookie?: { name: string }) =>
     tokens: { keys: TEST_KEYS, issuer: 'https://acme.test', audience: ['https://api.acme.test'] },
     secret: TEST_SECRET,
     cookie,
-    adapters: store()
+    users: store()
   });
 
 describe('createAuth', () => {
@@ -118,7 +124,7 @@ describe('createAuth', () => {
     const auth = createAuth({
       tokens: { keys: TEST_KEYS, issuer: 'https://acme.test', audience: [] },
       secret: TEST_SECRET,
-      adapters: store(),
+      users: store(),
       basePath: '/api/auth'
     });
 
@@ -130,7 +136,7 @@ describe('createAuth', () => {
     const auth = createAuth({
       tokens: { keys: TEST_KEYS, issuer: 'https://acme.test', audience: [] },
       secret: TEST_SECRET,
-      adapters: store(),
+      users: store(),
       rules: [{ match: ['/health'], requirement: 'public' }]
     });
 
@@ -223,11 +229,12 @@ describe('an account’s public face', () => {
     const auth = createAuth({
       tokens: { keys: TEST_KEYS, issuer: 'https://acme.test' },
       secret: TEST_SECRET,
-      adapters: {
-        ...store(),
-        findByUsername: username => Promise.resolve(Object.values(accounts).find(each => each.username === username)),
+      users: store({
+        password: {
+          findByUsername: username => Promise.resolve(Object.values(accounts).find(each => each.username === username))
+        },
         findById: id => Promise.resolve(Object.values(accounts).find(each => each.id === id))
-      }
+      })
     });
 
     expect(await auth.publicAccount('mika')).toEqual({ id: 9, username: 'mika' });

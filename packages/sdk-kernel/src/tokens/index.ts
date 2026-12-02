@@ -1,4 +1,4 @@
-export { DEFAULT_LIFETIMES, generateTokenKeys, createTokens, userIdOf } from './tokens';
+export { DEFAULT_LIFETIMES, generateTokenKeys, createTokens, jsonWebTokens, userIdOf } from './tokens';
 
 export type {
   TokenLifetimes,

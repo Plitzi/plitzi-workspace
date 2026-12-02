@@ -83,10 +83,14 @@ let publicDir: string;
 beforeAll(async () => {
   publicDir = mkdtempSync(path.join(tmpdir(), 'plitzi-tenants-'));
   writeFileSync(path.join(publicDir, 'hours.json'), JSON.stringify({ opens: '09:00' }));
-  const spaces = createSpaceAdapters({ resolvers: [() => Promise.resolve({ spaceId: 1 })], tenants: directory });
+  const spaces = createSpaceAdapters({ resolvers: [() => Promise.resolve({ spaceId: 1 })] });
   server = createServer({
     port: PORT,
-    adapters: { ...createJsonAdapters({ offlineData: { schema, style: EMPTY_STYLE_SCHEMA } }), ...spaces.adapters },
+    adapters: {
+      ...createJsonAdapters({ offlineData: { schema, style: EMPTY_STYLE_SCHEMA } }),
+      ...spaces.adapters,
+      tenants: { directory }
+    },
     publicDir
   });
   await server.listen(PORT, '127.0.0.1');

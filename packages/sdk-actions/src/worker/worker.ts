@@ -28,7 +28,7 @@ import type { SSRPageAdapters } from '@plitzi/sdk-kernel/types';
  */
 export type WorkerConfig = Omit<EngineServerConfig, 'adapters'> & {
   adapters: DeploymentAdapters & Pick<SSRPageAdapters, 'getOfflineData'> & Partial<SSRPageAdapters>;
-  /** Who a request is, as the page servers answer it (`createAuth(...).ssrIdentityAdapters`). Absent, every call is a guest's. */
+  /** Who a request is, as the page servers answer it (`createAuth({ users, ... }).ssrIdentityAdapters`). Absent, every call is a guest's. */
   identity?: RequestIdentity;
   /**
    * The page servers' server elements resolved here (`POST /_render`), for page servers handed

@@ -1,6 +1,6 @@
 # RFC 0036 — One `users` adapter: everything about people, in one place
 
-- **Status:** Proposal
+- **Status:** Accepted — phases 2 and 3 done in the workspace; 4 (`plitzi-sdk-server`) and 5 (`adapters.actions`) to come
 - **Author:** Plitzi
 - **Date:** 2026-12-02
 - **Scope:** `apps/server` (`createServer`, `createPlatform`, `serveProject`, `core/auth`), `packages/sdk-kernel`
@@ -92,7 +92,8 @@ createServer({
 });
 ```
 
-`users` is data: whatever reads or writes a person. How credentials are signed, what the cookies are called and what a
+`users` is a plain object, as every adapter is: the server checks it as it starts (§5) and assembles the flows from
+it. It is data: whatever reads or writes a person. How credentials are signed, what the cookies are called and what a
 password must be are the deployment's settings, and stay a server option (`auth`) — the same split `adapters` and the
 rest of `createServer`'s options already make. A project fills `auth` itself (§7); `plitzi-sdk-server` reads it from
 its settings.
@@ -131,7 +132,8 @@ deployment that answers it otherwise says so in `access`, which already decides 
 Any key-value store (`SessionKv`: `get`, `set`, `delete`, `increment`, `swap`) — `createFileKv`, `createSqliteKv`, a
 database's, Redis — kept by `createKvSessions`, or a session store of the deployment's own (`SessionStore`: the session
 half of today's account store, for one that keeps sessions in its own tables). Never the space's `kv`: a space's code
-must not read its people's sessions. Absent: in memory, said once at start (a restart signs everybody out).
+must not read its people's sessions. Absent: in memory, said once at start — a restart signs everybody out, and each
+process of a fleet keeps its own (a project is given `state/sessions.db`, §7).
 
 ### 4.3 `providers`
 
@@ -157,7 +159,11 @@ of a tenant's people holds what (`createFileTenants`' shape: `{ directory, store
 - `access(user, req)` — today's `createServer({ access })`, unchanged. A project's tenants' people (`state/tenants.json`)
   are chained before it, as `serveProject` does now.
 - `spaces: { usersOf(spaceId, environment) }` — a space that signs its own people in has its own `users` (today's
-  `spaceAccounts.authOf`, answering a whole auth). Its `access` is its own `users.access`.
+  `spaceAccounts.authOf`, answering a whole auth). Its `access` is its own `users.access`. What sets a space's people
+  apart is the server's, not the deployment's to repeat: a realm of its own per space and environment (the issuer
+  `<issuer>/spaces/<id>/<environment>`, so a session of one space is nothing in another nor on the deployment) and a
+  cookie of its own (`<name>_space`, on the space's host alone). The server makes each space's auth once per `users`
+  object it is handed; when to hand a new one — a space's accounts turned off or moved — is the deployment's.
 - `events` — today's `createAuth({ events })`, unchanged.
 
 ### 4.6 What disappears
@@ -168,9 +174,10 @@ of a tenant's people holds what (`createFileTenants`' shape: `{ directory, store
 `users` with. A deployment with no account store of its own still has one: `createMysqlStore` (`@plitzi/sdk-kernel/mysql`)
 answers `accounts` and `sessions`, grouped.
 
-**Bringing your own identity entirely** (`getUser`/`authenticate`/`endSession` without any account here) is covered by
-`accounts` + `verifyCredentials` + `sessions`: the session cookie is the server's in both, and the backend is asked only
-to sign in and to say who an id is. A deployment whose every request must ask its backend says so with `access`.
+**Bringing your own identity entirely** (`getUser`/`authenticate`/`endSession` without any account here) is removed, not
+moved: `accounts` + `verifyCredentials` + `sessions` covers it with one way of doing it — the sessions are always the
+server's, and the backend is asked only to sign in and to say who an id is. A deployment whose every request must ask
+its backend does so in `access`.
 
 ## 5. Errors and messages
 
@@ -228,11 +235,36 @@ which is refused at start, naming it. Today's `tenants` option of `ProjectServer
 4. **`plitzi-sdk-server`** — onto `users` and `tenants`, its glue removed; its suites green with the workspace portaled.
 5. **`adapters.actions`** — its section written, then the same three steps.
 
-## 9. Open questions
+## 8.1 Done, and how it differs from the plan
 
-- **`auth` settings in `users`?** Kept apart here, by the rule of §2: keys, the secret, the cookie and the password
-  policy are how the server behaves, not data. A project never writes them (§7).
+- `users` and `tenants` are adapters of `createServer` and `createPlatform`; `createAuth({ users, ...settings })` stays for
+  a host serving `/auth` itself; `createAuthAdapters`, `access`, `spaceAccounts`, `signIn` and the identity adapters as
+  input are gone. Examples 03 and 04, `e2e` and the CLI's scaffold, skills and migration (`usersAdapter`) follow.
+- `tenants.store` and `tenants.access` are optional: a deployment whose tenants are kept elsewhere only reads them.
+  The directory reaches the resolution through `getSpaceDeployment.withTenants`, which `createSpaceAdapters` answers —
+  the tenant step stays where it was, before `decorate`.
+- `createMysqlStore` takes `mail` in its config: the groups that mail are offered only with it, rather than a store
+  whose `recovery` the server would refuse to start with.
+- `jsonwebtoken` loads with the first credential signed or checked (`jsonWebTokens`, `@plitzi/sdk-kernel/tokens`): a
+  server now makes its auth itself, and a page-only one would otherwise load the library at start.
+- Still as they were, for phase 4: `lookups.getVisitor` (defaulted from `accounts`; `plitzi-sdk-server` answers a
+  space's own people there) and `createWorker({ identity })`.
+
+## 9. Decided
+
+- `users` is a plain object, like every adapter; no `createUsers`.
+- Bringing one's own identity entirely (`getUser`/`authenticate`/`endSession`) is removed: one way, §4.6.
+- No `sessions`: in memory, said once at start.
+- A space's own people: `users.spaces.usersOf`, its realm and cookie the server's (§4.5); "Sign in with Plitzi" on a
+  space's host is a provider of the deployment's, `providers.plitzi`.
+- Keys, the secret, the cookie and the password policy stay settings (`auth`), by the rule of §2; a project never writes
+  them (§7).
+- A space's tokens (`findSpaceToken`: a space's credentials, not a person's) are `users.grants: { find }` — the other
+  half of who a request is, resolved by the same identity.
+- `createAuth` stays public, taking `{ users, ...settings }` — the shape of `adapters.users` beside `auth` — for a host
+  that serves `/auth` itself (`@plitzi/sdk-server/handlers`); `createServer` makes it from the same two.
+- The groups of `accounts` are named as in §4.1.
+
+## 10. Open questions
+
 - **`adapters.actions`** (§2, after `users` and `tenants`): its own section, written once the first phase has shipped.
-- **`spaces`** — a space's own people are a `users` per space; whether the platform's "Sign in with Plitzi" on a space's
-  host is that space's `providers.plitzi` or the deployment's.
-- **Groups' names** — `codes` (passwordless) and `memberships` are the least settled.

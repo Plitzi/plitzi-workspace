@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { unusedPort } from '@plitzi/sdk-kernel/http';
 
-import { createServer } from './createServer';
+import { pageServerWith } from './tests/pageServer';
 import { createJsonAdapters } from '../adapters/jsonAdapters';
 
 import type { SSRServer } from '../types';
@@ -42,7 +42,7 @@ const send = (path: string, headers: Record<string, string>, method = 'POST') =>
   fetch(`${base}${path}`, { method, headers: { 'content-type': 'text/plain', ...headers } });
 
 beforeAll(async () => {
-  server = createServer(
+  server = pageServerWith(
     {
       port: PORT,
       devMode: true,

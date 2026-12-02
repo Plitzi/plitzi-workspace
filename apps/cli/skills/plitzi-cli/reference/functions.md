@@ -92,9 +92,10 @@ the server's.
   handed over as `functions: { native: [...] }` in `src/config/serverOptions.ts` — trusted code of the server's, with
   any package (their HTTP client, their driver) and `process.env`. Never `src/functions/` (built as the sandbox is) nor
   `src/runtime/`: both are the space's.
-- **Who signs in and what they may do** — a customer's SSO (`createOidcProvider`, any OpenID Connect issuer), their
-  users table (`createAuth` over it), their API's sign-in (`createAuth` with `sessions` and `verifyCredentials`) — **roles kept by their backend** (`access`) and **tenants kept there**
-  (`tenants`, in place of `state/tenants.json`): `src/config/serverOptions.ts`.
+- **Who signs in and what they may do** — `adapters: { users }` in `src/config/serverOptions.ts`: who they are
+  (`accounts`: their table, or their API's sign-in, `verifyCredentials`), a customer's SSO (`providers`), **roles kept by
+  their backend** (`access`), its webhooks (`events`); the server keeps the sessions (`state/sessions.db`) and the keys.
+  **Tenants kept there**: `adapters.tenants`, in place of `state/tenants.json`.
 - **Who is asking**: a task reads `ctx.user` and `ctx.tenant`, never the visitor's cookie or token; it tells the backend
   with a token only the server holds and the acting user, or an assertion it signs. Both sides authorize.
 - A read the same for everyone runs while the page renders; one per visitor, and every write, is a `call`.

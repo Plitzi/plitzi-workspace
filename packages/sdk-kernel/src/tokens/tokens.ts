@@ -1,12 +1,23 @@
 import { generateKeyPairSync, randomBytes } from 'node:crypto';
-
-import jwt from 'jsonwebtoken';
+import { createRequire } from 'node:module';
 
 import { SCOPES } from '../identity/scopes';
 
 import type { AuthFailure, SpaceScope, TokenScope } from '../identity/scopes';
 
 const DAY = 86400;
+
+/**
+ * `jsonwebtoken`, loaded by the first credential signed, read or checked — not as this module is: a server is built
+ * with its auth (`adapters.users`) whether or not it ever sees a credential, and the library and its twenty modules are
+ * a start every page-only server would otherwise pay. CommonJS, so it is required in step, where it is used.
+ */
+let jwtLibrary: typeof import('jsonwebtoken') | undefined;
+export const jsonWebTokens = (): typeof import('jsonwebtoken') => {
+  jwtLibrary ??= createRequire(import.meta.url)('jsonwebtoken') as typeof import('jsonwebtoken'); // CommonJS: `require` answers its exports untyped.
+
+  return jwtLibrary;
+};
 
 /**
  * How long each credential lives. One rule, applied by how much damage the credential can do and whether something
@@ -171,7 +182,7 @@ const isLegacyShape = (payload: Record<string, unknown>): boolean => 'data' in p
 
 /** Whether a value is a JWT at all — a header and a payload that read as JSON objects — whoever signed it. */
 const isJwt = (token: string): boolean => {
-  const decoded = jwt.decode(token, { complete: true });
+  const decoded = jsonWebTokens().decode(token, { complete: true });
 
   return decoded !== null && typeof decoded.payload === 'object';
 };
@@ -236,7 +247,7 @@ export const createTokens = (config: TokenConfig) => {
       );
     }
 
-    return jwt.sign(payload, signing.privateKey, { algorithm: 'ES256', keyid: signing.kid });
+    return jsonWebTokens().sign(payload, signing.privateKey, { algorithm: 'ES256', keyid: signing.kid });
   };
 
   const verify = (token: string): VerifyResult<TokenPayload> => {
@@ -245,7 +256,7 @@ export const createTokens = (config: TokenConfig) => {
     }
 
     // The key is the one the credential names: a `kid` this server does not list is a credential it cannot check.
-    const header = jwt.decode(token, { complete: true })?.header;
+    const header = jsonWebTokens().decode(token, { complete: true })?.header;
     const publicKey = header?.kid === undefined ? undefined : publicKeys.get(header.kid);
     if (!publicKey) {
       return { ok: false, reason: 'malformed' };
@@ -253,7 +264,7 @@ export const createTokens = (config: TokenConfig) => {
 
     let decoded: unknown;
     try {
-      decoded = jwt.verify(token, publicKey, { algorithms: ['ES256'] });
+      decoded = jsonWebTokens().verify(token, publicKey, { algorithms: ['ES256'] });
     } catch (e: unknown) {
       return { ok: false, reason: (e as Error).name === 'TokenExpiredError' ? 'expired' : 'malformed' };
     }

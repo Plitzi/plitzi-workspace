@@ -15,6 +15,8 @@ import { createJsonAdapters } from '../adapters/jsonAdapters';
 import { createSpaceAdapters } from '../adapters/space';
 
 import type { SSRServer } from '../types';
+import type { AuthSettings } from './auth/createAuth';
+import type { UsersAdapter } from './auth/users';
 import type { MysqlStore } from '@plitzi/sdk-kernel/mysql';
 
 /**
@@ -39,6 +41,8 @@ const storeOf = async (prefix: string, sealed: boolean): Promise<MysqlStore | un
       ...CONFIG,
       tablePrefix: `${runName(BASE)}_${prefix}_`,
       ensureDatabase: true,
+      // Confirming an address is offered with something that mails: here, nothing is sent.
+      mail: { send: () => Promise.resolve() },
       ...(sealed ? { sealing: personalSealing(createSealingKey()) } : {})
     });
   } catch {
@@ -72,31 +76,30 @@ describe.skipIf(!spaceStore)('a space that signs its own people in', { timeout: 
     }
 
     const passwordHash = await hashPassword(PASSWORD);
-    const ada = await platformStore.authAdapters.createAccount?.({
+    const ada = await platformStore.users.accounts.signup?.createAccount({
       username: 'ada',
       email: 'ada@example.com',
       passwordHash
     });
-    const bob = await spaceStore.authAdapters.createAccount?.({
+    const bob = await spaceStore.users.accounts.signup?.createAccount({
       username: 'bob',
       email: 'bob@example.com',
       passwordHash
     });
-    await platformStore.authAdapters.setVerified?.(ada?.id ?? 0, true);
-    await spaceStore.authAdapters.setVerified?.(bob?.id ?? 0, true);
+    await platformStore.users.accounts.verification?.setVerified(ada?.id ?? 0, true);
+    await spaceStore.users.accounts.verification?.setVerified(bob?.id ?? 0, true);
 
-    const platform = createAuth({
+    const settings: AuthSettings = {
       tokens: { keys: TEST_KEYS, issuer: 'https://platform.test' },
       secret: TEST_SECRET,
-      adapters: platformStore.authAdapters,
       csrf: false
-    });
-    const space = createAuth({
-      tokens: { keys: TEST_KEYS, issuer: 'https://platform.test/spaces/7' },
-      secret: TEST_SECRET,
-      adapters: spaceStore.authAdapters,
-      csrf: false
-    });
+    };
+    const platform = createAuth({ users: platformStore.users, ...settings });
+    // The space's people, and what the deployment keeps of who holds what — a tenant's owner, say — beyond their store.
+    const spaceUsers: UsersAdapter = {
+      ...spaceStore.users,
+      access: user => Promise.resolve({ ...user, roles: ['owner'], permissions: ['tenantManage'] })
+    };
     const signedIn = await platform.api.login({ username: 'ada', password: PASSWORD }, { headers: {} } as never);
     const issued = (signedIn.body as { access_token?: unknown }).access_token;
     platformToken = typeof issued === 'string' ? issued : '';
@@ -106,14 +109,13 @@ describe.skipIf(!spaceStore)('a space that signs its own people in', { timeout: 
       port: PORT,
       adapters: {
         ...createJsonAdapters({ offlineData: { schema: EMPTY_SCHEMA.schema, style: EMPTY_STYLE_SCHEMA } }),
-        ...spaces.adapters
+        ...spaces.adapters,
+        users: {
+          ...platformStore.users,
+          spaces: { usersOf: spaceId => Promise.resolve(spaceId === 7 ? spaceUsers : undefined) }
+        }
       },
-      auth: platform,
-      spaceAccounts: {
-        authOf: spaceId => Promise.resolve(spaceId === 7 ? space : undefined),
-        // What the deployment keeps of who holds what — a tenant's owner, say — beyond the account's own store.
-        access: user => Promise.resolve({ ...user, roles: ['owner'], permissions: ['tenantManage'] })
-      }
+      auth: settings
     });
     await server.listen(PORT, '127.0.0.1');
     // The schema holds no page: the server is up once its sign-in answers.

@@ -145,7 +145,7 @@ describe('a project made from a space', () => {
 
   it('says what its visitors need of a server of its own, where its auth would go', () => {
     expect(project.report).toEqual(
-      expect.arrayContaining([expect.stringContaining('`createAuth` from @plitzi/sdk-server/auth as `auth`')])
+      expect.arrayContaining([expect.stringContaining('`adapters: { users }` in src/config/serverOptions.ts')])
     );
   });
 

@@ -5,7 +5,7 @@ import { isSealed } from '@plitzi/sdk-kernel/sealing';
 import { visitorAccess } from '@plitzi/sdk-shared/auth';
 import { isRecord } from '@plitzi/sdk-shared/helpers';
 
-import type { Tenancy, TenantDirectory, TenantRecord } from './tenants';
+import type { Tenancy, TenantDirectory, TenantRecord, TenantsAdapter } from './tenants';
 import type { ActionTenantRecord, ActionTenantStore, TenantScope } from '@plitzi/sdk-actions';
 import type { PersonalSealing } from '@plitzi/sdk-kernel/sealing';
 import type { SSRRequest } from '@plitzi/sdk-kernel/types';
@@ -76,12 +76,8 @@ export type FileTenantsConfig = {
   taken?: { spaceId: number; environment: Environment; tenants: readonly TakenTenant[] };
 };
 
-export type FileTenants = {
-  directory: TenantDirectory;
-  store: ActionTenantStore;
-  /** A person as a tenant's page knows them: the roles they hold in it, and what those give (`createServer({ access })`). */
-  access: (user: SSRUser, req: Pick<SSRRequest, 'ctx'>) => Promise<SSRUser>;
-};
+/** The tenants kept in one file: `adapters.tenants`' shape (`TenantsAdapter`), all of it. */
+export type FileTenants = Required<TenantsAdapter>;
 
 const EMPTY: Stored = { next: 1, spaces: {} };
 
