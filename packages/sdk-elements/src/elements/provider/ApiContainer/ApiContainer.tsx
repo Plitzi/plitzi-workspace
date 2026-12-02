@@ -10,7 +10,7 @@ import { replaceEqualDeep } from '@plitzi/sdk-shared/helpers/replaceEqualDeep';
 import { usePlitzi } from '@plitzi/sdk-shared/hooks';
 import { useServerQuery } from '@plitzi/sdk-shared/queries';
 import { browserServerInput, isEmptyAnswer, rscFailureOf, whenOf, whenPaths } from '@plitzi/sdk-shared/schema';
-import { currentRscLocation } from '@plitzi/sdk-shared/server';
+import { currentRscLocation, useRscRefresh } from '@plitzi/sdk-shared/server';
 import { useCommonStore, useSdkStore } from '@plitzi/sdk-shared/store';
 
 import declaration from './declaration';
@@ -193,6 +193,26 @@ const ApiContainer = ({
     () => !gate || evaluateRuleGroup(gate, ruleValuesOf({ ...routeParams, ...queryParams, ...gateSources })),
     [gate, routeParams, queryParams, gateSources]
   );
+  /**
+   * What the last query asked a server provider for — a search, a filter, its bound `input` — and asks again with every
+   * page after it: "load more" of a search is more of the search, not more of everything.
+   */
+  const queryInput = useRef<Record<string, string>>({});
+  const askRsc = useRscRefresh();
+
+  /**
+   * A deferred provider's own first ask, with the input it holds now: asked by id alone, the page server read its bound
+   * input as it reads it for the first paint — without the visitor's state — and the input asked again over it at once.
+   */
+  const askDeferred = useCallback(() => {
+    const given = queryInputOf(input);
+    if (given) {
+      queryInput.current = given;
+    }
+
+    return askRsc([id], queryInput.current);
+  }, [input, askRsc, id]);
+
   // Deferred, it asks for itself once its `when` holds here — before that it is what the page server leaves out for it.
   const {
     loaded: rscResolved,
@@ -201,10 +221,11 @@ const ApiContainer = ({
     elementData: rscElementData,
     isServerElement: rscAnswered,
     refreshing: rscRefreshing,
+    deferred: rscDeferred,
     awaiting: rscAwaiting,
     refresh,
     cancel: cancelRsc
-  } = useRscData<Record<string, unknown>>({ ask: whenHolds });
+  } = useRscData<Record<string, unknown>>({ ask: whenHolds, askOwn: askDeferred });
 
   const apiEnabled = useMemo(() => {
     // `visible` is the whole ancestor chain, not just this provider's own state: a provider inside a hidden tab or
@@ -329,11 +350,6 @@ const ApiContainer = ({
    */
   const isInitialLoad = serverMode ? rscPending : isApiInitialLoad;
 
-  /**
-   * What the last query asked a server provider for — a search, a filter — and asks again with every page after it:
-   * "load more" of a search is more of the search, not more of everything.
-   */
-  const queryInput = useRef<Record<string, string>>({});
   const refreshWithInput = useCallback(
     (ids?: string[], params?: Record<string, string>) => refresh(ids, { ...queryInput.current, ...params }),
     [refresh]
@@ -438,7 +454,14 @@ const ApiContainer = ({
     () => browserServerInput(saved, flat, payload, { routeParams, queryParams }),
     [saved, flat, payload, routeParams, queryParams]
   );
-  useInputRefresh({ enabled: serverMode && rscResolved, input, savedInput: serverInput, performQuery });
+  // A deferred provider asks first with the input it holds (`askDeferred`): only a change after that is asked again —
+  // aborting the request it replaces, in flight or not.
+  useInputRefresh({
+    enabled: serverMode && rscResolved,
+    input,
+    savedInput: rscDeferred ? input : serverInput,
+    performQuery
+  });
 
   /**
    * Only a provider that can already fetch: a server one once a live payload has answered for this page (the

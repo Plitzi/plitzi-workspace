@@ -8,7 +8,7 @@ A page is sent without waiting for a server provider that can wait.
 
 - **`defer: true` on a `runtime: 'server'` provider sends the page without waiting for it.** It is still resolved on
   the server — its secrets and its action's `cacheSeconds` stay there — but asked by the browser once the page is up,
-  once its `when` holds; until it lands it is loading (`isLoading`, its `loadingSlot`). For a section that is slow and
+  once its `when` holds and with the input it holds — an input that changes asks again over the request in flight; until it lands it is loading (`isLoading`, its `loadingSlot`). For a section that is slow and
   can wait (a count read from another site, a report); the page's title, its `notFound` and what a search engine reads
   come only from the providers it waits for. In the builder it is "Load after the page" in an element's settings; over
   the MCP, `defer` on `upsertElement`/`patchElement`.

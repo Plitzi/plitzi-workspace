@@ -377,6 +377,83 @@ describe('ApiContainer — a server provider refreshed by a write', () => {
     view.unmount();
   });
 
+  describe('deferred, with an input', () => {
+    const deferred = {
+      ...element('orders', [], 'server'),
+      definition: { ...element('orders', [], 'server').definition, defer: true }
+    };
+    const storeFor = () =>
+      createStore<CommonState>({
+        schema: { pages: ['home'], flat: { home: element('home', ['orders']), orders: deferred } },
+        navigation: { currentPageId: 'home', routeParams: {}, queryParams: {} },
+        rsc: { enabled: true, endpoint: '/_rsc', loaded: true, location: '/', data: {} }
+      } as unknown as CommonState);
+    const tree = (store: ReturnType<typeof storeFor>, country: string) => (
+      <StoreProvider store={store}>
+        <ElementContext value={elementEntry('orders', { rootId: 'home', definition: deferred.definition })}>
+          <ApiContainer action="orders" input={{ country }}>
+            <span>The orders</span>
+          </ApiContainer>
+        </ElementContext>
+      </StoreProvider>
+    );
+    /** Requests answered by hand, each with what it was asked: `answer(i, data)`. */
+    const held = () => {
+      const answers: ((serverData: Record<string, unknown>) => void)[] = [];
+      fetchMock.mockImplementation(
+        (_url: string, init: RequestInit) =>
+          new Promise((resolve, reject) => {
+            answers.push(serverData => {
+              resolve({ ok: true, json: () => Promise.resolve({ serverData }) });
+            });
+            init.signal?.addEventListener('abort', () => reject(new DOMException('aborted', 'AbortError')));
+          })
+      );
+
+      return answers;
+    };
+    const asked = (index: number) =>
+      new URL((fetchMock.mock.calls[index] as [string])[0], 'http://x.test').searchParams;
+
+    // Asked by id alone, the page server read the input without the visitor's state, and it was asked again at once.
+    it('asks once, with the input it holds', async () => {
+      const answers = held();
+      const view = render(tree(storeFor(), 'FR'));
+
+      await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
+      expect(asked(0).get('ids')).toBe('orders');
+      expect(asked(0).get('country')).toBe('FR');
+
+      await act(async () => {
+        answers[0]({ orders: { country: 'FR' } });
+        await Promise.resolve();
+      });
+      await waitFor(() => expect(view.queryByText('The orders')).not.toBeNull());
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+      view.unmount();
+    });
+
+    // The request it replaces is aborted — here and on the server — and it waits for the newer answer, never drawing
+    // empty between the two.
+    it('asks over the request in flight when the input changes, and waits for the newer answer', async () => {
+      held();
+      const store = storeFor();
+      const view = render(tree(store, 'FR'));
+      await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
+
+      view.rerender(tree(store, 'ES'));
+
+      await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
+      expect(asked(1).get('country')).toBe('ES');
+      expect((fetchMock.mock.calls[0] as [string, RequestInit])[1].signal?.aborted, 'the first went on').toBe(true);
+      await act(async () => {
+        await Promise.resolve();
+      });
+      expect(view.queryByText('The orders'), 'drawn empty between the two requests').toBeNull();
+      view.unmount();
+    });
+  });
+
   it('is not refreshed after it unmounts', async () => {
     const { view } = renderProvider();
     view.unmount();

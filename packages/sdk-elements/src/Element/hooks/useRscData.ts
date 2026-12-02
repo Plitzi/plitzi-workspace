@@ -24,9 +24,14 @@ export type UseRscDataOptions = {
    * is meanwhile what an awaited one left out for its `when` is: not loading. Absent, it asks as soon as it can.
    */
   ask?: boolean;
+  /**
+   * How a deferred element asks for its own answer: a provider asks with the input it holds now, so that its first
+   * request is the right one instead of one a second asks over. Absent, by its id alone.
+   */
+  askOwn?: () => Promise<void>;
 };
 
-const useRscData = <T>({ ask = true }: UseRscDataOptions = {}) => {
+const useRscData = <T>({ ask = true, askOwn }: UseRscDataOptions = {}) => {
   const { id, rootId, definition } = useElement();
   const deferred = isDeferred({ definition });
   const [[enabled = false, loaded = false, stale = false, location, value, currentPageId, pages, refreshing]] =
@@ -72,23 +77,23 @@ const useRscData = <T>({ ask = true }: UseRscDataOptions = {}) => {
    * on the next address, since a whole payload about another one drops it with everything else.
    */
   const mayAsk = enabled && loaded && !elsewhere && ask;
-  const askedAt = useRef<string | undefined>(undefined);
-  /** The address its own answer came back with nothing for — failed, or its `when` did not hold. */
-  const [emptyAt, setEmptyAt] = useState<string | undefined>(undefined);
+  /** The address it last asked for its own answer about. */
+  const [askedFor, setAskedFor] = useState<string | undefined>(undefined);
+  const ownRefreshing = refreshing?.[id] === true;
   useEffect(() => {
-    if (!deferred || !mayAsk || value !== undefined || askedAt.current === location) {
+    if (!deferred || !mayAsk || value !== undefined || askedFor === location) {
       return;
     }
 
-    askedAt.current = location;
-    void refresh([id]).finally(() => {
-      // Only when nothing landed: an answer already drew this element, and a render more would draw it again.
-      if (store.get(rscDataPath(id)) === undefined) {
-        setEmptyAt(location);
-      }
-    });
-  }, [deferred, mayAsk, value, location, refresh, id, store]);
-  const awaiting = deferred && mayAsk && value === undefined && emptyAt !== location;
+    // Written with the request it starts — its `rsc.refreshing` — so both are one render, not two.
+    setAskedFor(location);
+    void (askOwn ? askOwn() : refresh([id]));
+  }, [deferred, mayAsk, value, askedFor, location, askOwn, refresh, id]);
+  /**
+   * Waiting until it has asked here, then while any request for it is in flight: one asked over it — an input that
+   * changed — aborts it, and the wait goes on to the newer answer instead of ending empty between the two.
+   */
+  const awaiting = deferred && mayAsk && value === undefined && (askedFor !== location || ownRefreshing);
 
   return {
     enabled,
