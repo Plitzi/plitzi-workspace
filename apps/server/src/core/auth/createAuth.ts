@@ -6,10 +6,12 @@ import { createSessionCookies, sessionCookieParams } from '@plitzi/sdk-kernel/id
 import { createTokens } from '@plitzi/sdk-kernel/tokens';
 
 import { createAuthApi } from './api';
+import { createAccountEvents } from './events';
 import { applySessionOutcome, authPolicyRules, authRoutes } from './routes';
 
 import type { AuthApiConfig } from './api';
 import type { AuthOutcome } from './api';
+import type { AccountEventsConfig } from './events';
 import type { AccountAdapters, KvSessions, RequestIdentity, SessionKv } from '@plitzi/sdk-kernel/identity';
 import type { AuthFailure, AuthPolicy, Requirement } from '@plitzi/sdk-kernel/identity';
 import type { CredentialCarrier } from '@plitzi/sdk-kernel/identity';
@@ -115,7 +117,24 @@ export interface AuthOptions {
    * second answer worth having.
    */
   csrf?: false;
+  /**
+   * What the accounts' backend tells this server as it happens, signed with `secret` (`POST <basePath>/events`): an
+   * account blocked or deleted there has its sessions here ended at once, one whose roles changed is told so in every
+   * session it holds. Without it, this server learns of both as a session renews.
+   */
+  events?: AccountEventsConfig;
 }
+
+/** The adapters auth reads, and — given `sessions` — the session store answering their session half. */
+const storesOf = (stores: AuthStores): { adapters: IdentityAdapters & AccountAdapters; sessions?: KvSessions } => {
+  if (!stores.sessions) {
+    return { adapters: stores.adapters };
+  }
+
+  const sessions = createKvSessions(stores.sessions, stores.adapters);
+
+  return { adapters: { ...stores.adapters, ...sessions }, sessions };
+};
 
 /**
  * The whole auth cycle, wired.
@@ -143,9 +162,10 @@ export const createAuth = (config: AuthConfig) => {
   }
 
   const tokens = createTokens(config.tokens);
-  const adapters: IdentityAdapters & AccountAdapters = config.sessions
-    ? { ...config.adapters, ...createKvSessions(config.sessions, config.adapters) }
-    : config.adapters;
+  const { adapters, sessions } = storesOf(config);
+  const accountEvents = config.events
+    ? createAccountEvents({ config: config.events, adapters, ...(sessions ? { sessions } : {}) })
+    : undefined;
 
   // Both halves of the cookie contract from one source: the readers ask this for the name a credential arrives
   // under, and the writers put it there under the same one.
@@ -194,7 +214,12 @@ export const createAuth = (config: AuthConfig) => {
   };
 
   const policy: AuthPolicy = {
-    rules: [...(config.rules ?? []), ...authPolicyRules(basePath)],
+    rules: [
+      ...(config.rules ?? []),
+      ...authPolicyRules(basePath),
+      // Signed by the backend, which holds no session: the signature is what it presents.
+      ...(accountEvents ? [{ match: [`${basePath}/events`], requirement: 'public' as const }] : [])
+    ],
     fallback: config.fallback ?? 'actor'
   };
 
@@ -290,7 +315,12 @@ export const createAuth = (config: AuthConfig) => {
      */
     csrf,
     /** The `/auth` flows as descriptors, ready for whatever serves HTTP here. */
-    routes: authRoutes({ api, cookies, csrf }),
+    routes: [
+      ...authRoutes({ api, cookies, csrf }),
+      ...(accountEvents
+        ? [{ method: 'POST' as const, path: '/events', requirement: 'public' as const, handler: accountEvents.handle }]
+        : [])
+    ],
     /** May this request proceed, and as whom. */
     authorize: createAuthorizer(identity, policy),
     /**

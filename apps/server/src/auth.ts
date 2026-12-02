@@ -49,6 +49,8 @@ export {
 } from './core/auth/totp';
 
 export type { Auth, AuthConfig, AuthOptions, AuthStores, SessionlessAccounts } from './core/auth/createAuth';
+export { ACCOUNT_EVENT_TYPES } from './core/auth/events';
+export type { AccountEvent, AccountEventsConfig, AccountEventType } from './core/auth/events';
 export type { UserAccess } from './core/auth/access';
 export type { SpaceAccountsConfig } from './core/auth/spaceAccounts';
 export type {

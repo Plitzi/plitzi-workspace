@@ -53,6 +53,11 @@ the space authors to the same documents.
   as digests), and the account store says who people are and nothing else (`SessionlessAccounts`: `findById`,
   `loadAccess`, and `verifyCredentials` — the backend's own sign-in, in place of `findByUsername` and a hash checked
   here). Who a session is is read as it is made and renewed and kept with it: a page never waits on the backend.
+- **`createAuth({ events })` hears the backend's webhooks**: `POST /auth/events`, signed with a secret both hold — an
+  account blocked or deleted there has its sessions ended at once, one changed is told to every session it holds
+  (`account.blocked`, `account.deleted`, `account.changed`); `read(body)` takes a backend's own payload, `signature` its
+  own header. Each answers what it did. The signature check is the kernel's now (`verifySignature`,
+  `@plitzi/sdk-kernel/http`), the one a webhook action's trigger uses.
 
 ## Authoring
 

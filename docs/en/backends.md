@@ -37,6 +37,7 @@ Most integrations are one of these, and each is a seam that already exists — n
 | A customer's SSO signs their people in | `createOidcProvider` for any OpenID Connect issuer; one per organization with `resolveProvider` and `providerForEmail`; any other protocol through `getUser` / `authenticate` / `endSession` of your own |
 | Your users table is where accounts live | `createAuth` over an account store you write against that table (`findAccountByToken`, `loadAccess`, …) |
 | Your API signs people in | `createAuth` with `sessions` (any key-value store) over three calls to it: `verifyCredentials` (its login), `findById`, `loadAccess` — the sessions are the server's |
+| Your backend tells what changed (webhooks) | `createAuth`'s `events`: `POST /auth/events`, signed — an account blocked there is signed out here at once, one changed keeps its session with what it holds now |
 | Roles and permissions are kept by your backend | `access` |
 | Your API holds the business data | A native task, with your HTTP client |
 | Your database holds it, and you query it directly | A native task, with its driver or ORM |

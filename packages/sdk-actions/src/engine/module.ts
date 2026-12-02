@@ -284,7 +284,6 @@ export { describeCatalog, describeTask } from './taskCatalog';
 export { handleActionCall } from './transport/callHandler';
 export { handleActionCatalog } from './transport/catalogHandler';
 export { handleActionWebhook } from './transport/webhookHandler';
-export { verifySignature } from './transport/verifySignature';
 export { handleActionCancel } from './transport/cancelHandler';
 
 export type { ActionJobs, JobWorker, JobWorkerOptions, Scheduler, SchedulerOptions, SweepResult } from './jobs/jobs';

@@ -104,6 +104,7 @@ export const createAuthApiStage = (
       hostname: req.hostname,
       query: req.query,
       body: parseBody(req.body, req.headers['content-type']),
+      ...(req.body === undefined ? {} : { rawBody: req.body }),
       actor: decision.actor
     };
 

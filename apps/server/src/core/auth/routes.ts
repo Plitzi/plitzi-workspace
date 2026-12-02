@@ -15,6 +15,8 @@ import type { CookieSink, SessionCookies } from '@plitzi/sdk-kernel/identity';
  */
 export interface AuthRequest extends CredentialCarrier {
   body?: unknown;
+  /** The body as it arrived, before it was parsed: what a signature covers (`/auth/events`). */
+  rawBody?: string;
   /** Whoever `createAuthorizer` resolved for this request, when it resolved anyone. */
   actor?: Actor;
 }

@@ -33,6 +33,7 @@ export {
 } from './requestParser';
 export { runMiddlewares } from './runMiddlewares';
 export { hstsFor, frameAncestorsOf, applySecurityHeaders } from './securityHeaders';
+export { verifySignature } from './signature';
 export { createHttpServer } from './server';
 export { socketResponse } from './socketResponse';
 export { openEventStream } from './sse';
@@ -47,6 +48,7 @@ export { webRequestOf, writeWebResponse } from './webExchange';
 export { frameText } from './wsFrame';
 
 export type { RawResponse } from './buildResponseHelpers';
+export type { SignatureCheck, SignatureVerification } from './signature';
 export type { Closable, CloseOnSignalsOptions } from './closeOnSignals';
 export type { ContentEncoding, ResolvedCompression } from './compress';
 export type { BuildContext, HandlerOptions } from './dispatcher';

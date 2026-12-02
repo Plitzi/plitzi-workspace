@@ -2,6 +2,12 @@ import { createHmac, timingSafeEqual } from 'node:crypto';
 
 import type { ActionWebhookVerification } from '@plitzi/sdk-shared';
 
+/** How a sender signs: the header its signature travels in, the digest, and — when it signs one — the moment. */
+export type SignatureVerification = Pick<
+  ActionWebhookVerification,
+  'header' | 'algorithm' | 'timestampHeader' | 'toleranceSeconds'
+>;
+
 export type SignatureCheck = { ok: true } | { ok: false; reason: string };
 
 /**
@@ -41,7 +47,7 @@ const matches = (expected: string, received: string): boolean => {
  * rather than trusting every caller to remember.
  */
 export const verifySignature = (
-  verification: ActionWebhookVerification,
+  verification: SignatureVerification,
   secret: string,
   headers: Record<string, string | string[] | undefined>,
   rawBody: string

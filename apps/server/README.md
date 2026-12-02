@@ -1456,6 +1456,13 @@ account the backend blocks is refused at its next renewal; to end its sessions n
 createAuth({ tokens, secret, adapters: { verifyCredentials, findById, loadAccess }, sessions: createFileKv({ file }) });
 ```
 
+**The backend can say what happened, as it happens.** `events: { secret }` serves `POST /auth/events`, where the
+backend posts what changed of an account, signed with that secret (an HMAC of the body in `x-plitzi-signature`;
+`signature` names its own header, digest or timestamp): `{ type: 'account.blocked' | 'account.deleted', userId }` ends
+its sessions at once, `account.changed` tells its live sessions who it is now — its roles, at once rather than at the
+next renewal. A backend with webhooks of its own shape is read with `read(body)`. Every event answers what it did
+(`2 sessions of account 7 ended`); one not signed so is refused before it is read.
+
 **What is absent decides what the deployment offers.** No `createAccount`, no signup — and the route answers 404
 rather than failing at runtime. Declining a flow is one act: do not implement it. `GET /auth/capabilities` publishes
 the result, so a sign-in page renders what the backend actually answers instead of a button that dead-ends.

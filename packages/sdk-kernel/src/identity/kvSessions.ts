@@ -1,6 +1,13 @@
 import { createHash } from 'node:crypto';
 
-import type { AccountAdapters, AccountRecord, SessionClient, SessionContext, SessionSummary } from './accounts';
+import type {
+  AccountAccess,
+  AccountAdapters,
+  AccountRecord,
+  SessionClient,
+  SessionContext,
+  SessionSummary
+} from './accounts';
 import type { Actor, IdentityAdapters } from './identity';
 import type { SSRSession } from '../types';
 
@@ -38,7 +45,16 @@ export type KvSessions = Pick<IdentityAdapters, 'findAccountByToken'> &
       AccountAdapters,
       'saveSession' | 'clearSession' | 'findByRefreshToken' | 'listSessions' | 'revokeSession' | 'revokeOtherSessions'
     >
-  >;
+  > & {
+    /** Every session of the account, ended now: how many there were. */
+    endAccount: (userId: number) => Promise<number>;
+    /**
+     * Every live session of the account told again who it is, as the accounts answer now — its roles changed, and a
+     * page sees them at once rather than at its next renewal. An account they no longer answer for, or one made
+     * inactive, has its sessions ended instead.
+     */
+    refreshAccount: (userId: number) => Promise<{ refreshed: number; ended: number }>;
+  };
 
 /** One session as it is kept: the credentials by their digests, never as they are. */
 type StoredSession = {
@@ -62,6 +78,15 @@ const sessionKey = (id: number): string => `${PREFIX}:session:${String(id)}`;
 const accessKey = (digest: string): string => `${PREFIX}:access:${digest}`;
 const refreshKey = (digest: string): string => `${PREFIX}:refresh:${digest}`;
 const accountKey = (userId: number): string => `${PREFIX}:account:${String(userId)}`;
+
+/** Who a session is, as the accounts answered: what a page is told until the session renews. */
+const actorOf = (account: AccountRecord, access: AccountAccess): StoredSession['actor'] => ({
+  username: account.username,
+  email: account.email,
+  verified: account.verified,
+  roles: access.roles,
+  permissions: access.permissions
+});
 
 /** A credential as it is kept: its digest, so what the store holds signs nobody in. */
 const digestOf = (credential: string): string => createHash('sha256').update(credential).digest('base64url');
@@ -189,13 +214,7 @@ export const createKvSessions = (kv: SessionKv, accounts: SessionAccounts): KvSe
       createdAt: at,
       startedAt: replaced?.startedAt ?? at,
       ...(context?.client ? { client: context.client } : {}),
-      actor: {
-        username: account.username,
-        email: account.email,
-        verified: account.verified,
-        roles: access.roles,
-        permissions: access.permissions
-      }
+      actor: actorOf(account, access)
     };
     await kv.set(sessionKey(id), JSON.stringify(session), ttlUntil(lastsUntil));
     await kv.set(accessKey(session.access), String(id), ttlUntil(pair.expiresAt));
@@ -277,6 +296,41 @@ export const createKvSessions = (kv: SessionKv, accounts: SessionAccounts): KvSe
       await Promise.all(others.map(end));
 
       return others.length;
+    },
+
+    endAccount: async userId => {
+      const sessions = await sessionsOf(userId);
+      await Promise.all(sessions.map(end));
+
+      return sessions.length;
+    },
+
+    refreshAccount: async userId => {
+      const [sessions, account, access] = await Promise.all([
+        sessionsOf(userId),
+        accounts.findById(userId),
+        accounts.loadAccess(userId)
+      ]);
+      if (!account?.active) {
+        await Promise.all(sessions.map(end));
+
+        return { refreshed: 0, ended: sessions.length };
+      }
+
+      await Promise.all(
+        sessions.map(session =>
+          kv.set(
+            sessionKey(session.id),
+            JSON.stringify({
+              ...session,
+              actor: actorOf(account, access)
+            } satisfies StoredSession),
+            ttlUntil(session.refreshExpiresAt ?? session.accessExpiresAt)
+          )
+        )
+      );
+
+      return { refreshed: sessions.length, ended: 0 };
     }
   };
 };

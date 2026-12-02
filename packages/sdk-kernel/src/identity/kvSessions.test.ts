@@ -177,4 +177,27 @@ describe('sessions kept in a key-value store', () => {
     expect(await sessions.findByRefreshToken('refresh-a')).toBeUndefined();
     expect(kv.keys().filter(key => !key.endsWith(':next') && !key.includes(':account:'))).toEqual([]);
   });
+
+  it('ends an account’s sessions at once, and tells the live ones who they are now', async () => {
+    const { accounts, roles, rows } = backend();
+    const sessions = createKvSessions(memoryKv(), accounts);
+    await sessions.saveSession(ADA.id, pair('a'));
+    await sessions.saveSession(ADA.id, pair('b'));
+    await sessions.saveSession(GRACE.id, pair('g'));
+
+    roles.set(ADA.id, ['staff']);
+    expect(await sessions.refreshAccount(ADA.id)).toEqual({ refreshed: 2, ended: 0 });
+    expect(await sessions.findAccountByToken('access-b')).toMatchObject({
+      roles: ['staff'],
+      permissions: ['staff:all']
+    });
+
+    rows.set(ADA.id, { ...ADA, active: false });
+    expect(await sessions.refreshAccount(ADA.id)).toEqual({ refreshed: 0, ended: 2 });
+    expect(await sessions.findAccountByToken('access-a')).toBeUndefined();
+
+    expect(await sessions.endAccount(GRACE.id)).toBe(1);
+    expect(await sessions.findAccountByToken('access-g')).toBeUndefined();
+    expect(await sessions.endAccount(GRACE.id)).toBe(0);
+  });
 });

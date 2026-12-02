@@ -1,8 +1,7 @@
-import { onAbort } from '@plitzi/sdk-kernel/http';
+import { onAbort, verifySignature } from '@plitzi/sdk-kernel/http';
 import { serverLog } from '@plitzi/sdk-kernel/log';
 import { triggerHasStaleVerify, triggerVerify } from '@plitzi/sdk-shared/actions';
 
-import { verifySignature } from './verifySignature';
 import { ActionRunError } from '../runtime/errors';
 import { precheckRun } from '../runtime/precheck';
 import { reportReject } from '../runtime/report';
