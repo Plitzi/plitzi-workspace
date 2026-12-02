@@ -1,3 +1,4 @@
+import type { TextChange } from '../fix/sourceEdits';
 import type TypeScript from 'typescript';
 
 /**
@@ -19,6 +20,12 @@ export interface SourcePlace {
   column: number;
 }
 
+/** The edit a finding's fix writes, and the imports it may leave unread — taken out when nothing else reads them. */
+export interface LintFix {
+  changes: readonly TextChange[];
+  orphans?: readonly string[];
+}
+
 /** One thing found, as data: what a tool branches on (`code`), where it is, and what to write instead. */
 export interface LintFinding {
   /** Stable, kebab-case: what a script or an agent matches on. */
@@ -35,6 +42,13 @@ export interface LintFinding {
   others?: SourcePlace[];
   /** Where the practice is explained: a reference of the skills the project carries, or a command. */
   docs: string;
+  /**
+   * The edit `plitzi space lint --fix` writes for it, in its file: the same space said shorter — written only when the
+   * space authors to the same documents with it. Absent where the source cannot be rewritten without a guess.
+   */
+  fix?: LintFix;
+  /** In a report: whether `plitzi space lint --fix` writes it (its `fix`, which the report leaves out). */
+  fixable?: boolean;
 }
 
 /** A file of the space's source, read and parsed once for every rule. */

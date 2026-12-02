@@ -2,7 +2,7 @@ import { EMPTY_STYLE_SCHEMA, isStylePseudo } from '@plitzi/sdk-shared/style';
 import { generateCache } from '@plitzi/sdk-style';
 import { processSelector } from '@plitzi/sdk-style/helpers';
 
-import { BREAKPOINTS, css, expandShorthand, STYLE_STATES } from '../style';
+import { BREAKPOINTS, css, shorthandFolds, STYLE_STATES } from '../style';
 
 import type {
   AncestorSpec,
@@ -87,85 +87,28 @@ const splitRules = (rules: StyleObject | undefined): { writable: CssProps; unwri
   return { writable, unwritable };
 };
 
-/** Shorthands worth writing back, each with the longhands it stands for — all of them, or it is not written. */
-const SHORTHANDS: readonly (readonly [string, readonly string[]])[] = [
-  ['padding', ['padding-top', 'padding-right', 'padding-bottom', 'padding-left']],
-  ['margin', ['margin-top', 'margin-right', 'margin-bottom', 'margin-left']],
-  [
-    'border-radius',
-    ['border-top-left-radius', 'border-top-right-radius', 'border-bottom-right-radius', 'border-bottom-left-radius']
-  ],
-  ['border-width', ['border-top-width', 'border-right-width', 'border-bottom-width', 'border-left-width']],
-  ['border-style', ['border-top-style', 'border-right-style', 'border-bottom-style', 'border-left-style']],
-  ['border-color', ['border-top-color', 'border-right-color', 'border-bottom-color', 'border-left-color']],
-  ['gap', ['row-gap', 'column-gap']]
-];
-
 /**
- * The shortest box notation for a set of sides — `10px`, `10px 20px`, `10px 20px 30px` or all four — in CSS order.
- *
- * A pair of values (a gap: row then column) has only the two forms.
- */
-const boxNotation = (values: string[]): string => {
-  if (values.length === 2) {
-    return values[0] === values[1] ? values[0] : values.join(' ');
-  }
-
-  const [top, right, bottom, left] = values;
-  if (right === left) {
-    if (top === bottom) {
-      return top === right ? top : `${top} ${right}`;
-    }
-
-    return `${top} ${right} ${bottom}`;
-  }
-
-  return values.join(' ');
-};
-
-/**
- * The longhands the document stores, written back as the shorthand a person would have written — `padding: 10px
- * 20px` rather than four declarations — wherever every side is set.
- *
- * Only when expanding the shorthand again gives back exactly those longhands, which is also what keeps a value with
- * a space in it (`calc()`, `rgb()`) written out: the expander would read it as more than one value — and only when
- * they already sit together in the order the expansion writes them. Authoring expands a shorthand in that order, so
- * longhands written any other way (`padding-left` before `padding-top`, a border grouped by side) would come back
- * reordered: the same rules, and a different document.
+ * The longhands the document stores, written back as the shorthand a person would have written — `padding: 10px 20px`
+ * rather than four declarations — where authoring's `shorthandFolds` proves it: every longhand there, together and in
+ * the order the shorthand expands to, and expanded again to exactly them. At the position of the first longhand, so
+ * the rules still read in the order they were written and author to the same document.
  */
 const compact = (rules: CssProps): CssProps => {
-  let out: CssProps = { ...rules };
-  for (const [shorthand, longhands] of SHORTHANDS) {
-    const values = longhands.map(longhand => (Object.hasOwn(out, longhand) ? String(out[longhand]) : undefined));
-    if (values.some(value => value === undefined || value === '' || /\s/.test(value))) {
-      continue;
-    }
-
-    const notation = boxNotation(values.map(String));
-    const expanded = expandShorthand({ [shorthand]: notation });
-    if (longhands.some((longhand, index) => String(expanded[longhand]) !== values[index])) {
-      continue;
-    }
-
-    const written = Object.keys(out);
-    const order = Object.keys(expanded);
-    const start = written.indexOf(order[0]);
-    if (start < 0 || order.some((longhand, index) => written[start + index] !== longhand)) {
-      continue;
-    }
-
-    // A single value keeps the type it was written with — `700`, not `'700'`.
-    const value = notation === values[0] ? out[longhands[0]] : notation;
-
-    // At the position of the first longhand, so the rules still read in the order they were written.
-    const entries = Object.entries(out);
-    const at = entries.findIndex(([property]) => longhands.includes(property));
-    const rest = entries.filter(([property]) => !longhands.includes(property));
-    rest.splice(at, 0, [shorthand, value]);
-    out = Object.fromEntries(rest);
+  const folds = shorthandFolds(rules);
+  if (folds.length === 0) {
+    return rules;
   }
 
-  return out;
+  return Object.fromEntries(
+    Object.entries(rules).flatMap(([property, value]) => {
+      const fold = folds.find(each => each.replaces.includes(property));
+      if (!fold) {
+        return [[property, value]];
+      }
+
+      return fold.replaces[0] === property ? [[fold.shorthand, fold.value]] : [];
+    })
+  );
 };
 
 /** Per-breakpoint rules as the tersest {@link CssSpec}: flat when only desktop speaks, keyed by breakpoint when not. */

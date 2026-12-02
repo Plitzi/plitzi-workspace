@@ -81,7 +81,9 @@ A plugin's type is authored the same way: `defineElement(declaration)` — see [
 Write CSS as you write CSS, shorthands included — expanded to the longhands Plitzi's editor reads. Keys in
 kebab-case or camelCase (`paddingTop`), and a bare number on a length is pixels (`gap: 16`;
 `opacity: 0.5` stays a number). A property outside the vocabulary is refused, as is
-`background: 'var(--x)'`: write `background-color` or `background-image`.
+`background: 'var(--x)'`: write `background-color` or `background-image`. Write the shorthand, not its longhands one by
+one, and plain rules, not `{ css: rules }` or `{ desktop: rules }` alone: `plitzi space lint` says where (`longhand-css`,
+`longer-style-shape`) and `--fix` writes it.
 
 - `column(gap, extra?)`, `row(gap, extra?)`, `grid(columns, gap, extra?)` for the three layouts every space repeats.
 - **Breakpoints are ranges, not a cascade.** `tablet` is 48–64rem, `mobile` up to 48rem, and each inherits only from

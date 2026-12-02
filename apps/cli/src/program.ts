@@ -501,6 +501,11 @@ export const buildProgram = (): Command => {
       '--against <folder>',
       'Another copy of the project — the run’s work, a worktree of HEAD — linted too, and only what is new here said: what a change added, its lines moved or not'
     )
+    .option(
+      '--fix',
+      'Write the fixes the findings carry — the same space said shorter — kept only where it authors to the same documents with them'
+    )
+    .addOption(new Option('--documents-digest', 'What --fix checks itself with').hideHelp())
     .option('--json', 'One object: { scope, notChecked, findings }, for a tool or an agent')
     .action((options: LintOptions) => lint(options));
 

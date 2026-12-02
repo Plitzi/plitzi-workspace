@@ -11,22 +11,20 @@ const focusRing = { outline: '2px solid var(--primary)', 'outline-offset': '3px'
 // A band wears `shell` for its sides and a class of its own for its top and bottom, so both write their sides apart: a
 // `padding` shorthand in either would reset the other's. A class that owns its whole box writes the shorthand.
 export const shell = styles('shell', {
-  css: {
-    desktop: {
-      display: 'flex',
-      'flex-direction': 'column',
-      width: '100%',
-      'max-width': '1120px',
-      'margin-left': 'auto',
-      'margin-right': 'auto',
-      'padding-left': '32px',
-      'padding-right': '32px',
-      position: 'relative',
-      'z-index': '1'
-    },
-    tablet: { 'padding-left': '24px', 'padding-right': '24px' },
-    mobile: { 'padding-left': '20px', 'padding-right': '20px' }
-  }
+  desktop: {
+    display: 'flex',
+    'flex-direction': 'column',
+    width: '100%',
+    'max-width': '1120px',
+    'margin-left': 'auto',
+    'margin-right': 'auto',
+    'padding-left': '32px',
+    'padding-right': '32px',
+    position: 'relative',
+    'z-index': '1'
+  },
+  tablet: { 'padding-left': '24px', 'padding-right': '24px' },
+  mobile: { 'padding-left': '20px', 'padding-right': '20px' }
 });
 
 /**
@@ -37,22 +35,20 @@ export const shell = styles('shell', {
  * layer, drawn over the lines, so the grid ends softly instead of at an edge.
  */
 export const backdrop = styles('backdrop', {
-  css: {
-    desktop: {
-      position: 'absolute',
-      top: '0px',
-      left: '0px',
-      right: '0px',
-      height: '760px',
-      'pointer-events': 'none',
-      'background-image':
-        'linear-gradient(180deg, transparent 0%, var(--background) 100%), linear-gradient(0deg, var(--grid) 1px, transparent 1px), linear-gradient(90deg, var(--grid) 1px, transparent 1px)',
-      'background-size': '100% 100%, 48px 48px, 48px 48px',
-      'background-position': '0% 0%, 50% 0%, 50% 0%',
-      'background-repeat': 'no-repeat, repeat, repeat'
-    },
-    mobile: { height: '560px' }
-  }
+  desktop: {
+    position: 'absolute',
+    top: '0px',
+    left: '0px',
+    right: '0px',
+    height: '760px',
+    'pointer-events': 'none',
+    'background-image':
+      'linear-gradient(180deg, transparent 0%, var(--background) 100%), linear-gradient(0deg, var(--grid) 1px, transparent 1px), linear-gradient(90deg, var(--grid) 1px, transparent 1px)',
+    'background-size': '100% 100%, 48px 48px, 48px 48px',
+    'background-position': '0% 0%, 50% 0%, 50% 0%',
+    'background-repeat': 'no-repeat, repeat, repeat'
+  },
+  mobile: { height: '560px' }
 });
 
 export const navLink = styles('nav-link', {
@@ -137,16 +133,14 @@ export const kicker = styles('kicker', {
 });
 
 export const sectionTitle = styles('section-title', {
-  css: {
-    desktop: {
-      'font-size': '32px',
-      'font-weight': '700',
-      'letter-spacing': '-0.02em',
-      'line-height': '1.15',
-      margin: '0px'
-    },
-    mobile: { 'font-size': '26px' }
-  }
+  desktop: {
+    'font-size': '32px',
+    'font-weight': '700',
+    'letter-spacing': '-0.02em',
+    'line-height': '1.15',
+    margin: '0px'
+  },
+  mobile: { 'font-size': '26px' }
 });
 
 export const sectionHead = styles('section-head', {
@@ -289,11 +283,9 @@ export const topBarBand = styles('top-bar', {
 });
 
 export const heroBand = styles('hero', {
-  css: {
-    desktop: { 'align-items': 'center', gap: '24px', 'padding-top': '88px', 'padding-bottom': '88px' },
-    tablet: { 'padding-top': '64px', 'padding-bottom': '64px' },
-    mobile: { 'padding-top': '40px', 'padding-bottom': '48px' }
-  }
+  desktop: { 'align-items': 'center', gap: '24px', 'padding-top': '88px', 'padding-bottom': '88px' },
+  tablet: { 'padding-top': '64px', 'padding-bottom': '64px' },
+  mobile: { 'padding-top': '40px', 'padding-bottom': '48px' }
 });
 
 /** The two bands of cards: the paths first, the guides after, each under its own head. */
@@ -301,33 +293,27 @@ export const cardsBand = styles('cards-band', { gap: '20px', 'padding-bottom': '
 
 /** Three columns that become two and then one, so a card is never narrower than its words. */
 export const cardGrid = styles('card-grid', {
-  css: {
-    desktop: { display: 'grid', 'grid-template-columns': 'repeat(3, minmax(0, 1fr))', gap: '16px' },
-    tablet: { 'grid-template-columns': 'repeat(2, minmax(0, 1fr))' },
-    mobile: { 'grid-template-columns': 'minmax(0, 1fr)' }
-  }
+  desktop: { display: 'grid', 'grid-template-columns': 'repeat(3, minmax(0, 1fr))', gap: '16px' },
+  tablet: { 'grid-template-columns': 'repeat(2, minmax(0, 1fr))' },
+  mobile: { 'grid-template-columns': 'minmax(0, 1fr)' }
 });
 
 /** The footer's line spans the content, not the band's padding: it belongs to what it closes. */
 export const footerBand = styles('footer', {
-  css: {
-    desktop: { 'margin-top': 'auto', 'padding-bottom': '32px' },
-    mobile: { 'padding-bottom': '24px' }
-  }
+  desktop: { 'margin-top': 'auto', 'padding-bottom': '32px' },
+  mobile: { 'padding-bottom': '24px' }
 });
 
 export const footerRow = styles('footer-row', {
-  css: {
-    desktop: {
-      display: 'flex',
-      'align-items': 'center',
-      'justify-content': 'space-between',
-      gap: '16px',
-      'padding-top': '24px',
-      'border-top': '1px solid var(--border)'
-    },
-    mobile: { 'flex-direction': 'column', gap: '8px' }
-  }
+  desktop: {
+    display: 'flex',
+    'align-items': 'center',
+    'justify-content': 'space-between',
+    gap: '16px',
+    'padding-top': '24px',
+    'border-top': '1px solid var(--border)'
+  },
+  mobile: { 'flex-direction': 'column', gap: '8px' }
 });
 
 /** A tone by its name: what a card of `content.ts` says it is painted in. */

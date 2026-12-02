@@ -115,7 +115,7 @@ describe('the plugin host element', () => {
               id: 'stat-card',
               renderType: 'statCard',
               settings: '{"label":"Elements","value":12}',
-              css: { desktop: { 'margin-top': '24px' } }
+              css: { 'margin-top': '24px' }
             })
           ]
         }

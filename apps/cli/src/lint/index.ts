@@ -7,17 +7,20 @@ import { checkProjectLayout } from '@plitzi/sdk-shared/project';
 
 import { finding } from './catalog';
 import { withoutDisabled } from './directives';
+import { documentsDigest, fixSource } from './fix';
 import { RULES } from './rules';
 import { readSpaceSources } from './sources';
 import { authoringFindings } from './suggestions';
 import { projectHere, readPackageJson } from '../commands/project/existingProject';
 import { blockingLegacy } from '../commands/project/legacyLayout';
 import { fail } from '../commands/shared/terminal';
+import { unifiedDiff } from '../fix/diff';
 import { loadTypeScript } from '../projectTypeScript';
 import { projectExec, projectRun } from '../scaffold/packageManager';
 import { DATA_DIR, SPACE_DIR, SPACE_ENTRY } from '../scaffold/paths';
 import { CLI_VERSION } from '../scaffold/project';
 
+import type { FixOutcome } from './fix';
 import type { LintContext, LintFinding, Severity } from './types';
 import type TypeScript from 'typescript';
 
@@ -49,6 +52,10 @@ export interface LintOptions {
   maxWarnings?: number;
   /** Another copy of the project — the run's, a worktree of HEAD — its findings left out: only what is new here. */
   against?: string;
+  /** Every finding with a fix written — kept only when the space authors to the same documents with them. */
+  fix?: boolean;
+  /** What `--fix` checks itself with, in a process of its own: the digest of what the space authors to, as JSON. */
+  documentsDigest?: boolean;
 }
 
 /**
@@ -187,7 +194,8 @@ export const reportOf = (
     strict,
     ...(maxWarnings === undefined ? {} : { maxWarnings }),
     counts,
-    findings: [...findings].sort(byPlace)
+    // A fix's offsets are `--fix`'s to write, not a reader's: a report says only that there is one.
+    findings: [...findings].sort(byPlace).map(({ fix, ...each }) => (fix ? { ...each, fixable: true } : each))
   };
 };
 
@@ -288,6 +296,15 @@ export const reportText = (report: LintReport): string => {
     lines.push(chalk.dim(`What each means and what to write instead: the docs of each code — ${docsOf(report)}.`));
   }
 
+  const fixable = report.findings.filter(each => each.fixable).length;
+  if (fixable > 0) {
+    lines.push(
+      chalk.dim(
+        `${plural(fixable, 'finding')} can be written for you — \`plitzi space lint --fix\` writes each, and keeps it only where the space authors to the same documents.`
+      )
+    );
+  }
+
   // Only one about an element somebody wrote is quieted on it; one about what the space lacks is answered by writing it.
   const suggested = [
     ...new Set(
@@ -363,12 +380,11 @@ export const spaceProject = async (
  * Every finding about the space's source — the source rules', and what authoring suggests about the space it authors to
  * — and how many files it was read from. One reading for `lint` and the passes of `space watch`.
  */
-export const spaceFindings = async ({
-  root,
-  mode
-}: SpaceProject): Promise<{ findings: LintFinding[]; files: number }> => {
+/** The source rules' findings alone — what `--fix` reads again after each pass, without authoring the space. */
+const sourceFindings = async ({ root, mode }: SpaceProject): Promise<{ findings: LintFinding[]; files: number }> => {
   const ts = loadTypeScript(root);
-  const source = ts
+
+  return ts
     ? await lintSpaceSource(ts, {
         root,
         entry: SPACE_ENTRY,
@@ -385,6 +401,11 @@ export const spaceFindings = async ({
         ],
         files: 0
       };
+};
+
+export const spaceFindings = async (project: SpaceProject): Promise<{ findings: LintFinding[]; files: number }> => {
+  const { root, mode } = project;
+  const source = await sourceFindings(project);
   // The layout is the doctor's to say, error by error: here, one line that it stops the space from authoring at all.
   const layoutErrors = checkProjectLayout(root, { mode, space: 'local' }).filter(each => each.level === 'error');
   const findings = [
@@ -402,6 +423,23 @@ export const spaceFindings = async ({
   return { findings, files: source.files };
 };
 
+/** What `--fix` wrote and what it left, said: every file, and why one was not written. */
+const fixText = (outcome: FixOutcome, left: number): string =>
+  [
+    ...outcome.written.map(({ file, before, after }) => unifiedDiff(file, before, after)),
+    outcome.written.length > 0
+      ? chalk.green(
+          `Wrote the fixes of ${plural(outcome.written.length, 'file')}: the space authors to the same documents with them. Typecheck the project before calling it done.`
+        )
+      : chalk.yellow('Nothing was written.'),
+    ...outcome.refused.map(({ file, why }) => chalk.yellow(`  - ${file}: ${why}`)),
+    left > 0
+      ? `${plural(left, 'finding')} left without a fix written — \`plitzi space lint\` says each, and what to write instead.`
+      : ''
+  ]
+    .filter(Boolean)
+    .join('\n');
+
 export const lint = async (options: LintOptions): Promise<void> => {
   const project = await spaceProject();
   if (!project) {
@@ -409,6 +447,34 @@ export const lint = async (options: LintOptions): Promise<void> => {
   }
 
   const { root, name } = project;
+  if (options.documentsDigest) {
+    console.log(JSON.stringify(await documentsDigest(root)));
+
+    return;
+  }
+
+  if (options.fix) {
+    const ts = loadTypeScript(root);
+    if (!ts) {
+      fail(
+        'missing',
+        'The project installs no TypeScript, which --fix reads and writes the source with: install its dependencies.'
+      );
+
+      return;
+    }
+
+    const found = await sourceFindings(project);
+    const outcome = await fixSource(ts, root, async () => (await sourceFindings(project)).findings, found.findings);
+    const left = (await sourceFindings(project)).findings.length;
+    console.log(options.json ? JSON.stringify({ ...outcome, left }) : fixText(outcome, left));
+    if (outcome.refused.length > 0) {
+      process.exitCode = 1;
+    }
+
+    return;
+  }
+
   const { findings, files } = await spaceFindings(project);
   const there =
     options.against === undefined

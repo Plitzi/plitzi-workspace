@@ -197,7 +197,9 @@ describe('specFromSpace', () => {
 
     expect(body[0].id).toBe('posts');
     expect(body[0].children?.[0].id).toBeUndefined();
-    expect(body[0].children?.[0].bind).toEqual({ content: 'posts.title' });
+    // Its one binding is its main attribute: written back as `from`, the shortest that authors the same element.
+    expect(body[0].children?.[0].bind).toBeUndefined();
+    expect(body[0].children?.[0].from).toBe('posts.title');
   });
 
   it('keeps every id when asked, for a space people keep working in', () => {
@@ -242,7 +244,8 @@ describe('specFromSpace', () => {
 
     expect(pair.css).toEqual({ padding: '10px 20px', gap: '4px 8px' });
     expect(three.css).toEqual({ margin: '1px 2px 3px' });
-    expect(calc.css).toMatchObject({ 'padding-top': 'calc(1px + 2px)' });
+    // A value with a space inside parentheses is one value to the expansion: written back as the author wrote it.
+    expect(calc.css).toEqual({ padding: 'calc(1px + 2px)' });
   });
 
   it('reads visibility back into the field, both the condition and the starting state', () => {
@@ -434,7 +437,7 @@ describe('specToSource', () => {
 
     expect(Object.keys(files)).toEqual(['index.ts']);
     expect(files['index.ts']).toContain("const card = styles('card'");
-    expect(files['index.ts']).toContain("heading('Hello', { variant: 'title', bind: { content: 'posts.title' } })");
+    expect(files['index.ts']).toContain("heading('Hello', { variant: 'title', from: 'posts.title' })");
 
     expect(compareSpaces(documents, authorSpace(await load(files, 'rich')))).toEqual([]);
   });

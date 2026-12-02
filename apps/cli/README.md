@@ -599,6 +599,7 @@ what checks it, without failing the run. Exit 1 when anything failed.
 plitzi space lint                    # the space's source, eslint's way: each practice to change at its file and line
 plitzi space lint --json             # one object: { scope, notChecked, counts, findings }
 plitzi space lint --max-warnings 0   # more warnings than that fail (exit 1); --strict: any warning does
+plitzi space lint --fix              # writes the fixes findings carry, kept only where the space authors the same
 ```
 
 How the space in `src/space/` is written — what only its source can say, and what grows hard to read and to change as
@@ -616,6 +617,10 @@ has it as `npm run lint:space`.
 | `special-case-in-map`      | a `map` that singles out a row by its `id`, `key`, `slug`, `name`, `title` or `label`: the difference belongs in the row's data                                                                                   |
 | `colour-not-token`         | a hex, `rgb()`/`hsl()`/`oklch()`… or a named colour where a colour is all a property takes — outside the declared tokens (`variables`, `light`/`dark`), anchors, masks, markup and URLs                           |
 | `positional-id`            | an id minted for an element nobody named — `container-45`, `heading-a7k2`                                                                                                                                         |
+| `longhand-css`             | the longhands one shorthand writes, spelled one by one and in its order (`paddingTop` … `paddingLeft`): `padding: '8px 16px'` — fixable                                                                             |
+| `longer-style-shape`       | a style that is `{ css: rules }` alone, or rules that are `{ desktop: rules }` alone: `rules` — fixable                                                                                                           |
+| `main-attribute-in-bind`   | an element's main attribute bound in `bind` — `content`, `src`, `href` — where `from` (and `as`, for a template) says it — fixable when the call writes the attribute and it is the last binding                  |
+| `plain-bind-array`         | attributes bound as they are, written as the array where the map `{ attribute: source }` says it — fixable                                                                                                        |
 | `selector-instance`        | a test's (`*.spec.ts`, `*.test.ts`) selector naming a component's instance by `data-plitzi-el`, which finds nothing — an instance's name is on its root as `data-plitzi-instance`: `handles.element(id).selector` |
 | `disable-names-suggestion` | a `plitzi-lint-disable` comment naming a suggestion of authoring's, which a comment does not silence: `quiet: ['<code>']` on its element                                                                          |
 | `space-does-not-author`    | error: the space does not author, so authoring's suggestions could not be read — `npm run author` says why                                                                                                        |
@@ -629,6 +634,12 @@ the report says so under them. A practice the source departs from on purpose is 
 lint's own codes:
 `// plitzi-lint-disable-next-line colour-not-token -- the partner's own red`, `-line` for its own line, and
 `// plitzi-lint-disable <codes>` for the whole file.
+
+`--fix` writes the fixes the findings carry — the same space said shorter, never a guess — pass after pass, formatted
+as the project formats. It keeps them only where the space authors to the same documents with them: the documents read
+in a fresh process before and after must be identical, or every file goes back to what it was and each is tried on its
+own; a file whose fixes would change the space is named, with why, and left as it was. A fix is never written beside a
+comment it would drop, nor where a spread or a helper the rule cannot read may hold what it changes.
 
 It is not whether the space authors — what it refuses and warns of is `npm run author`'s — nor a page as it renders
 (`page check`), nor the project around the space (`doctor`); every report says so (`notChecked`). Exit code 1 while anything

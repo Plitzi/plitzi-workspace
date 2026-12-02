@@ -190,7 +190,7 @@ const hostSource = (plugin: PluginHostOptions, pad: string): string => {
       `  id: '${plugin.id}',`,
       ...Object.entries(plugin.attributes).map(([key, value]) => `  ${key}: ${toSource(value)},`),
       ...(plugin.data ? [`  bind: ${toSource(plugin.data.bind)},`] : []),
-      "  css: { desktop: { 'margin-top': '24px' } }",
+      "  css: { 'margin-top': '24px' }",
       '})'
     ].join(`\n${inner}`);
 

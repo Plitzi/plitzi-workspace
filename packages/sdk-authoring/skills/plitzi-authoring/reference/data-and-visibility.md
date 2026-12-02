@@ -17,7 +17,8 @@ the value), or a format the space names once in `formats: { price: "{{ source|cu
 `currency` and `percent` filters). `bind` is for every other attribute;
 `bindTemplate(to, source, template, { category?, returns? })` is the computed attribute — a template over the value
 at `source`. `returns: 'value'` hands over what a single `{{ expression }}` evaluates to instead of its text: a list's
-`items`, a number, a flag (see [lists](lists.md)).
+`items`, a number, a flag (see [lists](lists.md)). The main attribute bound in `bind`, and the array where the map says
+it, are said by `plitzi space lint` (`main-attribute-in-bind`, `plain-bind-array`) and written by `--fix`.
 A colour from data binds a custom property — `[{ to: '--who', source, category: 'style' }]` — that the class reads
 (`var(--who, var(--muted))`); a value with `;` or braces is not written.
 

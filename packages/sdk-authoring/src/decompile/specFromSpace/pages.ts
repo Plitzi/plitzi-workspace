@@ -177,7 +177,8 @@ export const readLayout = (reader: SpecReader, layout: Element): LayoutSpec => {
   );
   const folder = folderOf(reader, layout.attributes.folder, where);
   const shell = layoutRefOf(reader, layout.attributes, where);
-  const bind = readBindings(reader, layout);
+  // A layout has no main attribute: its bindings are never `from`.
+  const bind = readBindings(reader, layout, { type: layout.definition.type, writesMain: false });
   // As a page's: a folder that says whom its pages are served to says it of the layout, and its own word is not kept.
   const tenant =
     folderTenantOf(folder, reader.documents.schema.pageFolders) === undefined

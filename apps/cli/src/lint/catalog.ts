@@ -1,6 +1,7 @@
 import { projectRun } from '../scaffold/packageManager';
 
 import type { LintFinding, Severity, SourcePlace } from './types';
+import type { TextChange } from '../fix/sourceEdits';
 
 /** The skills' references a project carries, where each practice is explained at length. */
 const REFERENCE = '.claude/skills/plitzi-authoring/reference';
@@ -45,6 +46,26 @@ export const LINT_RULES = {
     severity: 'warning',
     means: 'an element named by its position (`container-45`) in code that is maintained',
     docs: `${REFERENCE}/structure.md`
+  },
+  'longhand-css': {
+    severity: 'warning',
+    means: 'the longhands one shorthand writes, spelled out one by one (`paddingTop` … `paddingLeft` for `padding`)',
+    docs: `${REFERENCE}/elements-and-styles.md`
+  },
+  'longer-style-shape': {
+    severity: 'warning',
+    means: 'a style wrapped in a shape that says nothing more: `{ css: rules }` alone, `{ desktop: rules }` alone',
+    docs: `${REFERENCE}/elements-and-styles.md`
+  },
+  'main-attribute-in-bind': {
+    severity: 'warning',
+    means: 'an element’s main attribute bound in `bind` where `from` (and `as`) says it',
+    docs: `${REFERENCE}/data-and-visibility.md`
+  },
+  'plain-bind-array': {
+    severity: 'warning',
+    means: 'attributes bound as they are, written as the array where the map `{ attribute: source }` says it',
+    docs: `${REFERENCE}/data-and-visibility.md`
   },
   'unused-file': {
     severity: 'warning',
@@ -91,4 +112,14 @@ export const finding = (code: LintCode, message: string, place?: SourcePlace, ot
   ...(place ? { file: place.file, line: place.line, column: place.column } : {}),
   ...(others && others.length > 0 ? { others } : {}),
   docs: LINT_RULES[code].docs
+});
+
+/** A finding `plitzi space lint --fix` can write: the edit that says the same thing shorter, in the file it is in. */
+export const fixable = (
+  each: LintFinding,
+  changes: readonly TextChange[],
+  orphans?: readonly string[]
+): LintFinding => ({
+  ...each,
+  fix: { changes, ...(orphans && orphans.length > 0 ? { orphans } : {}) }
 });

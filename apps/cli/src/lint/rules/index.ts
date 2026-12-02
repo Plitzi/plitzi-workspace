@@ -2,6 +2,9 @@ import { colourNotToken } from './colourNotToken';
 import { disableNamesSuggestion } from './disableNamesSuggestion';
 import { fileTooLong } from './fileTooLong';
 import { inlineRecords } from './inlineRecords';
+import { longerBind } from './longerBind';
+import { longerStyleShape } from './longerStyleShape';
+import { longhandCss } from './longhandCss';
 import { pagesInOneFile } from './pagesInOneFile';
 import { positionalId } from './positionalId';
 import { repeatedCss } from './repeatedCss';
@@ -20,5 +23,8 @@ export const RULES: readonly Rule[] = [
   specialCaseInMap,
   colourNotToken,
   positionalId,
+  longhandCss,
+  longerStyleShape,
+  longerBind,
   disableNamesSuggestion
 ];

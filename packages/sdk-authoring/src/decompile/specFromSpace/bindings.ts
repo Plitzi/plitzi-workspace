@@ -3,9 +3,10 @@ import { elementCallbacks, elementSourceTypes, elementTriggers } from '../../ele
 import { BUILTIN_GLOBAL_CALLBACKS, BUILTIN_UTILITIES } from '../../interactions';
 import { authorFlows, COMPONENT_SOURCES, GLOBAL_SOURCES } from '../../schema';
 import { CUSTOM_TYPE } from '../../schema/lint/context';
+import { shorterBindings } from '../../schema/shorterBindings';
 
 import type { SpecReader } from './reader';
-import type { BindingSpec, StepSpec } from '../../schema';
+import type { BindingSpec, StepSpec, WrittenBindings } from '../../schema';
 import type { BindingCategory, Element, ElementBinding, ElementInteraction } from '@plitzi/sdk-shared';
 
 // ---------------------------------------------------------------- bindings
@@ -84,10 +85,19 @@ const bindingsInOrder = (element: Element): { category: BindingCategory; raw: El
     .map(({ entry }) => entry);
 };
 
+/** An element's bindings as an author writes them back: `bind`, its main attribute as `from` and `as`, `visible`. */
+interface ReadBindings {
+  bind?: BindingSpec[] | Record<string, string>;
+  from?: string;
+  as?: string;
+  visible?: string | false;
+}
+
 export const readBindings = (
   reader: SpecReader,
-  element: Element
-): { bind?: BindingSpec[] | Record<string, string>; visible?: string | false } => {
+  element: Element,
+  written: Omit<WrittenBindings, 'saysFrom'>
+): ReadBindings => {
   const hidden = element.definition.initialState?.visibility === false;
   const specs: BindingSpec[] = [];
   let visible: string | false | undefined = hidden ? false : undefined;
@@ -137,15 +147,26 @@ export const readBindings = (
     specs.push(spec);
   }
 
+  const visibleField = visible === undefined ? {} : { visible };
   if (specs.length === 0) {
-    return { ...(visible === undefined ? {} : { visible }) };
+    return visibleField;
   }
 
-  const short = specs.every(spec => Object.keys(spec).length === 2);
+  // Written shortest where it authors to the same document: the main attribute as `from`, the rest as the map.
+  const shorter = shorterBindings({ ...written, saysFrom: false }, specs);
+  const main = shorter?.from ? specs.at(-1) : undefined;
+  const rest = main ? specs.slice(0, -1) : specs;
+  const fromField = main
+    ? { from: main.source, ...(shorter?.from?.as === undefined ? {} : { as: shorter.from.as }) }
+    : {};
+  if (rest.length === 0) {
+    return { ...fromField, ...visibleField };
+  }
 
   return {
-    bind: short ? Object.fromEntries(specs.map(spec => [spec.to, spec.source])) : specs,
-    ...(visible === undefined ? {} : { visible })
+    bind: shorter?.map ? Object.fromEntries(rest.map(spec => [spec.to, spec.source])) : rest,
+    ...fromField,
+    ...visibleField
   };
 };
 

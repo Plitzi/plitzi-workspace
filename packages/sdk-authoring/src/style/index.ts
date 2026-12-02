@@ -11,6 +11,7 @@ export * from './css';
 export * from './layout';
 export * from './properties';
 export * from './shorthand';
+export * from './shorthand/collapse';
 export * from './tailwind';
 export * from './tokens';
 export type * from './types';

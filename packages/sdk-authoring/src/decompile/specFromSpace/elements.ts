@@ -8,6 +8,7 @@ import { ATTRIBUTE_NAMES, ATTRIBUTE_VALUE_FIXES, DEFINITION_FIELDS, isEmpty, cor
 import { defaultAttributes } from '../../elements';
 import { isSuggestionCode } from '../../schema/codes';
 import { flagSpecOf } from '../../schema/flags';
+import { MAIN_ATTRIBUTES } from '../../schema/mainAttributes';
 
 import type { SpecReader } from './reader';
 import type { ElementSpec } from '../../schema';
@@ -64,7 +65,11 @@ export const readElement = (reader: SpecReader, element: Element): ElementSpec =
     })
   );
 
-  const { bind, visible } = readBindings(reader, element);
+  const main = Object.hasOwn(MAIN_ATTRIBUTES, type) ? MAIN_ATTRIBUTES[type] : undefined;
+  const { bind, from, as, visible } = readBindings(reader, element, {
+    type,
+    writesMain: main !== undefined && Object.hasOwn(attributes, main)
+  });
   const variant = readInitialState(reader, element, type);
 
   return {
@@ -75,6 +80,8 @@ export const readElement = (reader: SpecReader, element: Element): ElementSpec =
     ...(variant ? { variant } : {}),
     ...(isEmpty(slots) ? {} : { slots }),
     ...(bind ? { bind } : {}),
+    ...(from === undefined ? {} : { from }),
+    ...(as === undefined ? {} : { as }),
     ...(visible === undefined ? {} : { visible }),
     ...readFlows(reader, element),
     ...(definition.runtime ? { runtime: definition.runtime } : {}),
