@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { useStoreById } from '@plitzi/nexus/react';
-import { isDeferred } from '@plitzi/sdk-shared/schema';
+import { isDeferred, rscDeferredOf } from '@plitzi/sdk-shared/schema';
 import { cancelRsc, currentRscLocation, rscDataPath, useRscRefresh } from '@plitzi/sdk-shared/server';
 import { useCommonStore } from '@plitzi/sdk-shared/store';
 
@@ -33,8 +33,7 @@ export type UseRscDataOptions = {
 
 const useRscData = <T>({ ask = true, askOwn }: UseRscDataOptions = {}) => {
   const { id, rootId, definition } = useElement();
-  const deferred = isDeferred({ definition });
-  const [[enabled = false, loaded = false, stale = false, location, value, currentPageId, pages, refreshing]] =
+  const [[enabled = false, loaded = false, stale = false, location, slice, currentPageId, pages, refreshing]] =
     useCommonStore([
       'rsc.enabled',
       'rsc.loaded',
@@ -45,6 +44,13 @@ const useRscData = <T>({ ask = true, askOwn }: UseRscDataOptions = {}) => {
       'schema.pages',
       'rsc.refreshing'
     ]);
+  /**
+   * The page server's word that it went without this element (`RSC_DEFERRED`) — it was slower than the page waits for —
+   * is no answer: the element is deferred as if it said so, and asks. Each such word is asked for once.
+   */
+  const marker = rscDeferredOf(slice) ? slice : undefined;
+  const value = marker === undefined ? slice : undefined;
+  const deferred = isDeferred({ definition }) || marker !== undefined;
   const refresh = useRscRefresh();
   const store = useStoreById<CommonState>();
   const cancel = useCallback(() => cancelRsc(store, [id]), [store, id]);
@@ -77,23 +83,24 @@ const useRscData = <T>({ ask = true, askOwn }: UseRscDataOptions = {}) => {
    * on the next address, since a whole payload about another one drops it with everything else.
    */
   const mayAsk = enabled && loaded && !elsewhere && ask;
-  /** The address it last asked for its own answer about. */
-  const [askedFor, setAskedFor] = useState<string | undefined>(undefined);
+  /** The address it last asked for its own answer about, and the page server's word it asked over. */
+  const [askedFor, setAskedFor] = useState<{ location: string | undefined; marker: unknown } | undefined>(undefined);
+  const askedHere = askedFor !== undefined && askedFor.location === location && askedFor.marker === marker;
   const ownRefreshing = refreshing?.[id] === true;
   useEffect(() => {
-    if (!deferred || !mayAsk || value !== undefined || askedFor === location) {
+    if (!deferred || !mayAsk || value !== undefined || askedHere) {
       return;
     }
 
     // Written with the request it starts — its `rsc.refreshing` — so both are one render, not two.
-    setAskedFor(location);
+    setAskedFor({ location, marker });
     void (askOwn ? askOwn() : refresh([id]));
-  }, [deferred, mayAsk, value, askedFor, location, askOwn, refresh, id]);
+  }, [deferred, mayAsk, value, askedHere, location, marker, askOwn, refresh, id]);
   /**
    * Waiting until it has asked here, then while any request for it is in flight: one asked over it — an input that
    * changed — aborts it, and the wait goes on to the newer answer instead of ending empty between the two.
    */
-  const awaiting = deferred && mayAsk && value === undefined && (askedFor !== location || ownRefreshing);
+  const awaiting = deferred && mayAsk && value === undefined && (!askedHere || ownRefreshing);
 
   return {
     enabled,
@@ -110,7 +117,10 @@ const useRscData = <T>({ ask = true, askOwn }: UseRscDataOptions = {}) => {
      */
     location,
     elementData: (answer as T | undefined) ?? null,
-    /** Whether the page is sent without this element's answer (`definition.defer`): it asks for it itself. */
+    /**
+     * Whether the page was sent without this element's answer — declared (`definition.defer`), or slower than the page
+     * waits for (`RSC_DEFERRED`): it asks for it itself.
+     */
     deferred,
     /**
      * A deferred element whose answer for where it is has not arrived yet: loading, as a provider is while a navigation's

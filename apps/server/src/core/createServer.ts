@@ -108,6 +108,7 @@ const withRsc = <T extends Omit<SSRPageServerConfig, (typeof ENGINE_KEYS)[number
         // provider reads what a function's `ctx.data` reads.
         data: engine?.data ?? (config.dataDir ? dataDirLookup(config.dataDir) : undefined),
         elementTimeoutMs: config.rsc?.elementTimeoutMs,
+        deferAfterMs: config.rsc?.deferAfterMs,
         sayFailures: config.devMode === true,
         outbound: { privateOrigins: privateOriginsOf(config.outbound?.privateOrigins) },
         visitorCredentials: config.rsc?.visitorCredentials,

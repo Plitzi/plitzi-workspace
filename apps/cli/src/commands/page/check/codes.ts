@@ -12,7 +12,7 @@ export const PAGE_CHECK_CODES: Readonly<Record<CheckIssue['code'], string>> = {
   'server-render-failed':
     'a provider failed on the page server and was answered in the browser after: the first paint and a crawler lack what it holds',
   'not-server-rendered':
-    'a provider resolved on the server held parts that were not in the HTML it sent: they arrived after the page',
+    'a provider resolved on the server held parts that were not in the HTML it sent: they arrived after the page — one slower than the page waits for is sent after it, unless it says `defer: false`',
   'not-signed-in': 'the page was asked as an account (--as) that could not be signed in',
   'steps-failed': 'a step given with --steps could not be played: the message names it and why',
   'not-hydrated': 'the page never became interactive: what was waited for, and for how long, is in the message',

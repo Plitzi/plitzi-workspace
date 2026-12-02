@@ -128,7 +128,7 @@ describe('ElementDefinitionSettings', () => {
   });
 });
 
-describe('ElementDefinitionSettings / load after the page', () => {
+describe('ElementDefinitionSettings / waiting for its data', () => {
   beforeEach(() => localStorage.clear());
 
   const renderDefer = async (defined: Partial<Element['definition']>) => {
@@ -143,17 +143,17 @@ describe('ElementDefinitionSettings / load after the page', () => {
       />
     );
     await flushStorageSync();
-    const field = view.queryByLabelText('Load after the page');
+    const field = view.queryByLabelText('Wait for its data');
 
-    return { onUpdate, toggle: field instanceof HTMLInputElement ? field : null, unmount: view.unmount };
+    return { onUpdate, select: field instanceof HTMLSelectElement ? field : null, unmount: view.unmount };
   };
 
-  /** Whether the switch is offered, the panel let go after: a test asks it of several definitions. */
+  /** Whether the choice is offered, the panel let go after: a test asks it of several definitions. */
   const offered = async (defined: Partial<Element['definition']>) => {
-    const { toggle, unmount } = await renderDefer(defined);
+    const { select, unmount } = await renderDefer(defined);
     unmount();
 
-    return toggle !== null;
+    return select !== null;
   };
 
   it('is offered only for an element the page server resolves', async () => {
@@ -162,22 +162,23 @@ describe('ElementDefinitionSettings / load after the page', () => {
     expect(await offered({ runtime: 'server' })).toBe(true);
   });
 
-  // Space Issues refuses `defer` off the server (`element-defer`): the switch is where it is undone.
+  // Space Issues refuses `defer` off the server (`element-defer`): the choice is where it is undone.
   it('is offered for one deferred while it is not resolved on the server, to undo it', async () => {
-    const { toggle } = await renderDefer({ runtime: 'client', defer: true });
+    const { select } = await renderDefer({ runtime: 'client', defer: true });
 
-    expect(toggle?.checked).toBe(true);
+    expect(select?.value).toBe('true');
   });
 
-  it('stores `defer: true`, and removes the key when turned off', async () => {
-    const off = await renderDefer({ runtime: 'server' });
-    fireEvent.click(off.toggle ?? document.body);
-    expect(off.onUpdate).toHaveBeenLastCalledWith('defer', true, true);
-    off.unmount();
+  it('reads each of the three ways, and writes each — the default by removing the key', async () => {
+    const { select, onUpdate } = await renderDefer({ runtime: 'server' });
+    expect(select?.value).toBe('');
 
-    const on = await renderDefer({ runtime: 'server', defer: true });
-    fireEvent.click(on.toggle ?? document.body);
-    expect(on.onUpdate).toHaveBeenLastCalledWith('defer', undefined, true);
+    fireEvent.change(select ?? document.body, { target: { value: 'true' } });
+    expect(onUpdate).toHaveBeenLastCalledWith('defer', true, true);
+    fireEvent.change(select ?? document.body, { target: { value: 'false' } });
+    expect(onUpdate).toHaveBeenLastCalledWith('defer', false, true);
+    fireEvent.change(select ?? document.body, { target: { value: '' } });
+    expect(onUpdate).toHaveBeenLastCalledWith('defer', undefined, true);
   });
 });
 

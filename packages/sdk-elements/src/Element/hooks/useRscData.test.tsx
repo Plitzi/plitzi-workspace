@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { createStore } from '@plitzi/nexus';
 import { StoreProvider } from '@plitzi/nexus/react';
+import { RSC_DEFERRED } from '@plitzi/sdk-shared/schema';
 
 import useRscData from './useRscData';
 import { elementEntry } from '../../tests/elementTestUtils';
@@ -204,6 +205,35 @@ describe('useRscData / a deferred element', () => {
 
     await waitFor(() => expect(states.at(-1)).toEqual({ awaiting: false, elementData: { count: 2 } }));
     expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  // Slower than the page waits for, the page server sent the page without it and said so: it is deferred as one
+  // declared so is, though it says nothing of its own.
+  it('waits for, and asks for, an element the page server went without', async () => {
+    fetchMock.mockImplementation(() => answer({ stars: { count: 120 } }));
+    const store = storeWith(false);
+    store.set('rsc.data', { stars: { [RSC_DEFERRED]: true } });
+    renderStars(store, false);
+
+    expect(states[0]).toEqual({ awaiting: true, elementData: null });
+    await waitFor(() => expect(states.at(-1)).toEqual({ awaiting: false, elementData: { count: 120 } }));
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  // A whole payload about the same address that went without it again is a new word: asked for again, once.
+  it('asks again for each time the page server says it went without it', async () => {
+    fetchMock.mockImplementation(() => answer({}));
+    const store = storeWith(false);
+    store.set('rsc.data', { stars: { [RSC_DEFERRED]: true } });
+    renderStars(store, false);
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(states.at(-1)?.awaiting).toBe(false));
+
+    act(() => {
+      store.set('rsc.data', { stars: { [RSC_DEFERRED]: true } });
+    });
+
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
   });
 
   it('never waits nor asks for itself when the page waits for it', () => {

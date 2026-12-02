@@ -287,3 +287,52 @@ export const RSC_FAILURE = '$failed';
 /** Why a server element failed, when the page server said it — or nothing. */
 export const rscFailureOf = (data: unknown): string | undefined =>
   isRecord(data) && typeof data[RSC_FAILURE] === 'string' ? data[RSC_FAILURE] : undefined;
+
+/**
+ * A server element the page server sent the page without, because it had not answered by the time the page waits for
+ * (`rsc.deferAfterMs`), or past its budget: the browser asks for it by itself, as it asks for one declared deferred.
+ */
+export const RSC_DEFERRED = '$deferred';
+
+/** Whether a slice is the page server's word that it sent the page without the element (`RSC_DEFERRED`). */
+export const rscDeferredOf = (data: unknown): boolean => isRecord(data) && data[RSC_DEFERRED] === true;
+
+/** A page's own attributes the server evaluates before the page leaves: its head and its status. */
+const PAGE_HEAD_ATTRIBUTES = [
+  'seoPageTitle',
+  'seoPageDescription',
+  'seoImage',
+  'seoImageAlt',
+  'seoStructuredData',
+  'notFound'
+] as const;
+
+const textsOf = (value: unknown): string[] =>
+  typeof value === 'string'
+    ? [value]
+    : Array.isArray(value)
+      ? value.flatMap(textsOf)
+      : isRecord(value)
+        ? Object.values(value).flatMap(textsOf)
+        : [];
+
+/**
+ * Of a page's server elements, the ones the page's head or status read: a provider a title, a picture, the JSON-LD or
+ * the page's `notFound` names, and one with a `notFound` of its own. They are never deferred on their own — the server
+ * writes what reads them before the page leaves. Named by text, so a mention the template would not evaluate counts too:
+ * one waited for in vain costs only time.
+ */
+export const headServerElements = (page: Element | undefined, elements: Element[]): Set<string> => {
+  const texts = PAGE_HEAD_ATTRIBUTES.flatMap(name => textsOf(page?.attributes[name]));
+
+  return new Set(
+    elements
+      .filter(element => {
+        const { notFound } = element.attributes;
+        const source = getSourceName(element.definition.type, element.id);
+
+        return (typeof notFound === 'string' && notFound !== '') || texts.some(text => text.includes(source));
+      })
+      .map(element => element.id)
+  );
+};

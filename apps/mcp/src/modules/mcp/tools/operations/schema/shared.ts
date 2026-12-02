@@ -118,8 +118,8 @@ export const elementRuntime = z
 export const elementDefer = z
   .boolean()
   .describe(
-    'With runtime "server": the page is sent without its data; the browser asks for it once up. Never for what ' +
-      'the title, a 404 or a search engine reads'
+    'With runtime "server": true sends the page without its data (asked once up); false waits for it; left out, ' +
+      'waits up to 500 ms. What the title or a 404 reads is always waited for'
   );
 
 /** The feature flag an element exists under — `'name'` while on, `'!name'` while off. Not a visibility. */

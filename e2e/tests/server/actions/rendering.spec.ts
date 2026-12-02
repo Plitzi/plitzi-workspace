@@ -114,18 +114,25 @@ describeTarget('action-server', subject => {
   });
 
   /**
-   * The budget is the PAGE's, and it wins over the producer's own.
+   * The page waits for a section up to `rsc.deferAfterMs` (500 ms) and goes without it after; the section's own budget
+   * is the deployment's, and wins over the producer's.
    *
-   * This action is allowed two seconds of its own and the deployment gives a section 800ms, so the page is
-   * answered without it — and, since the budget now cancels what it stops waiting for, the run ends there too
-   * rather than finishing for a page that has already been sent. A development server says it ran out of time.
+   * This action takes four seconds of its own and the deployment gives a section 800ms: the page is answered
+   * without it, the browser asks for it, and that ask is cut at 800ms — the run cancelled with it. A development server
+   * says it ran out of time.
    */
-  test('a section slower than the page will wait for is dropped, on the page’s terms', async ({ page, capture }) => {
+  test('a section slower than the page waits for is sent after it, and fails on its own budget', async ({
+    page,
+    request,
+    capture
+  }) => {
     const startedAt = Date.now();
-    await page.goto(`${subject.origin}/slow`);
+    const html = await (await request.get(`${subject.origin}/slow`)).text();
+    expect(Date.now() - startedAt, 'the page waited for the action instead of going without it').toBeLessThan(1_500);
+    expect(html, 'the slow section was in the page').not.toContain('too late');
 
+    await page.goto(`${subject.origin}/slow`);
     await expect(page.locator(`[data-id="${ACTION_IDS.slowText}"]`)).toHaveText(/timed out after 800ms/);
-    expect(Date.now() - startedAt, 'the page waited for the action instead of for its own budget').toBeLessThan(2_000);
 
     await capture('section-over-budget');
   });
@@ -198,11 +205,12 @@ describeTarget('published-server', subject => {
     expect(Object.keys(serverData), 'a failed slice was published as empty data').not.toContain(ACTION_IDS.offline);
   });
 
-  test('a section slower than the page will wait for is dropped, said as unreachable', async ({ page }) => {
+  test('a section slower than its own budget is said as unreachable, after the page', async ({ page, request }) => {
     const startedAt = Date.now();
-    await page.goto(`${subject.origin}/slow`);
+    await request.get(`${subject.origin}/slow`);
+    expect(Date.now() - startedAt, 'the page waited for the action instead of going without it').toBeLessThan(1_500);
 
+    await page.goto(`${subject.origin}/slow`);
     await expect(page.locator(`[data-plitzi-el="${ACTION_IDS.slowText}"]`)).toHaveText(PROVIDER_ERROR);
-    expect(Date.now() - startedAt, 'the page waited for the action instead of for its own budget').toBeLessThan(2_000);
   });
 });

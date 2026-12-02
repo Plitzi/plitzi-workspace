@@ -128,9 +128,14 @@ export type ElementDefinition = {
   /** Where this element is rendered. 'server' = SSR only, 'client' = browser only, 'shared' = both (default). */
   runtime?: ElementRuntime;
   /**
-   * A `runtime: 'server'` element the page does not wait for: the page is sent without its data, and the browser asks
-   * for it by itself once the page is up — loading until it lands. For what is supplemental and slow (a count read from
-   * another site, a report); never for what the page's head, status or a search engine needs.
+   * Whether the page waits for a `runtime: 'server'` element's data:
+   *
+   * - `true`: never — the page is sent without it, and the browser asks for it once the page is up, loading until it
+   *   lands. For what is supplemental and slow (a count read from another site, a report).
+   * - left out: up to the deployment's `rsc.deferAfterMs` (500 ms by default); one slower is sent without, as if `true`.
+   * - `false`: always, up to the element's budget — for what a search engine must read in the page.
+   *
+   * What the page's head or status reads (its title, JSON-LD, `notFound`) is always waited for.
    */
   defer?: boolean;
   /** When this element's items are mounted, relative to its `visibility`. See {@link ElementLoadStrategy}. */

@@ -1154,7 +1154,7 @@ server provider:
 | `'client'` | Skipped during SSR; rendered only in the browser after hydration. |
 | `'shared'` | Rendered on both server and client (default behaviour). |
 
-**`defer`** — `true` on a `'server'` element sends the page without waiting for its data: the browser asks `/_rsc?ids=<id>` for it once the page is up, and it is loading until then. For what is slow and can wait; the page's head, its status and what a crawler reads come only from the elements it waits for ([authoring-spaces](../../docs/en/authoring-spaces.md#a-provider-the-page-does-not-wait-for)).
+**`defer`** — how long the page waits for a `'server'` element's data: left out, up to `rsc.deferAfterMs` (500 ms), then it is sent after the page; `true`, never — the browser asks `/_rsc?ids=<id>` for it once the page is up, and it is loading until then; `false`, always, to its budget. What the page's head or status reads is always waited for ([authoring-spaces](../../docs/en/authoring-spaces.md#a-provider-the-page-does-not-wait-for)).
 
 **`loadStrategy`** — controls when an element's items are mounted, relative to its `visibility` state. The element itself always renders (it is what registers the callbacks that show it again); only what is inside it is deferred. The builder canvas ignores it and keeps everything mounted.
 
@@ -1168,7 +1168,7 @@ server provider:
 
 Implement `getRscData` in your adapters to serve data from the `/_rsc` endpoint. `serverData` is a map keyed by schema element ID — each element reads only its own slice, so multiple `runtime:'server'` elements in the same schema can have independent data.
 
-When `ids` is provided the client is performing a **partial refresh** — only return data for those element IDs; a deferred element (`definition.defer`) is only ever asked this way, by the browser once the page is up. When `ids` is absent, return data for what the page waits for (`awaitedServerElements`) — an answer for a deferred one too is harmless, the browser then asks nothing for it:
+When `ids` is provided the client is performing a **partial refresh** — only return data for those element IDs; a deferred element (`definition.defer`) is only ever asked this way, by the browser once the page is up. When `ids` is absent, return data for what the page waits for (`awaitedServerElements`) — an answer for a deferred one too is harmless, the browser then asks nothing for it; a slice of `{ [RSC_DEFERRED]: true }` sends an element after the page, as the default adapter does with one slower than `rsc.deferAfterMs`:
 
 ```ts
 import type { SSRAdapters, SSRRscContext } from '@plitzi/sdk-kernel/types';
@@ -1311,7 +1311,8 @@ createServer({
 | `enabled` | `boolean` | `true` (when adapter provided) | Activate or deactivate the RSC endpoint. |
 | `path` | `string` | `'/_rsc'` | URL path for the RSC endpoint. |
 | `cacheTtlMs` | `number` | `30000` | TTL in milliseconds for the RSC response cache. Set to `0` to disable RSC caching. Ignored for the `main` environment. |
-| `elementTimeoutMs` | `number` | `5000` | How long one server element may take before the page is answered without it — and what it was resolving is cancelled. The page's ceiling, winning over the producer's own (`action.limits.timeoutMs`). A section cut by it says to raise this. |
+| `elementTimeoutMs` | `number` | `5000` | How long one server element may take — and what it was resolving is cancelled. The ceiling, winning over the producer's own (`action.limits.timeoutMs`). Past it, an element the page waits for is deferred (the browser asks for it); one asked by id, or with `defer: false`, fails, and says to raise this. |
+| `deferAfterMs` | `number \| false` | `500` | How long the page waits for a server element with no `defer` of its own before sending it after the page — the browser asks for it, joining the run still going. `false` waits each to `elementTimeoutMs`. Never what the page's head or status reads. |
 
 ### Consuming RSC data in plugins
 

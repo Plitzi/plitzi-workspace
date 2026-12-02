@@ -719,19 +719,30 @@ button({
 
 ### A provider the page does not wait for
 
-A page with a server provider is sent once that provider has answered: right for the record a detail page shows, its
+A page with a server provider was sent once that provider had answered: right for the record a detail page shows, its
 title and its 404, and wrong for a section that can wait — a star count read from GitHub, a monitor's report. One slow
-producer held the whole page, and every replica's first visitor after a restart or an expiry paid it in full.
+producer held the whole page (the platform's website: ~610 ms against ~400 ms without its GitHub count), and every
+replica's first visitor after a restart or an expiry paid it in full.
 
-`defer: true` beside `runtime: 'server'` sends the page without it. It is still resolved on the server — its secrets
-and its action's `cacheSeconds` are where they were — but by the browser's own request, `/_rsc?ids=<id>`, made once
-the page is up:
+So the page waits for a server provider for a while, and no longer. `defer` says how long:
+
+- **left out:** up to the deployment's `rsc.deferAfterMs` (500 ms). One still resolving then is sent as deferred — its
+  slice is the marker `RSC_DEFERRED` — and goes on resolving on the server to its budget, so the browser's ask joins a
+  render action's run instead of starting another. Past its budget (`rsc.elementTimeoutMs`) it is deferred too, where it
+  used to arrive empty.
+- **`true`:** never waited for (`awaitedServerElements` leaves it out).
+- **`false`:** waited for to its budget, and failed past it — what a search engine must read in the page.
+
+What the page's head or status reads — a provider its title, picture, JSON-LD or `notFound` names, and one with a
+`notFound` of its own (`headServerElements`) — is always waited for: the server writes them before the page leaves.
+A deferred one, either way, is still resolved on the server — its secrets and its action's `cacheSeconds` are where they
+were — but by the browser's own request, `/_rsc?ids=<id>`, made once the page is up; a request by id is never deferred:
 
 - **What the page waits for** is one definition, `awaitedServerElements` (`sdk-shared` `schema/serverElements.ts`): the
   page render, a whole-payload refresh (`resolveRscData` with no `ids`) and every template the server writes before
   the page leaves — the head, the `notFound` — read only those. Asked by id, a deferred one is resolved like any other.
-- **The browser** (`useRscData`) draws a deferred element as `awaiting` until its own answer arrives for where the
-  visitor is. The server drew it the same — no slice, nothing asked — so hydration matches, and an `apiContainer`
+- **The browser** (`useRscData`) draws a deferred element — declared, or marked by the page server, each marker asked
+  for once — as `awaiting` until its own answer arrives for where the visitor is. The server drew it the same — no slice, nothing asked — so hydration matches, and an `apiContainer`
   shows it as it shows a navigation's payload on its way: `isLoading`, its `loadingSlot`. It asks once per address, and
   only once its `when` holds in the browser — before that it is what the page server leaves out for a `when`, not
   loading. An answer with nothing for it ends the wait, and it is then where an awaited provider with no slice is.

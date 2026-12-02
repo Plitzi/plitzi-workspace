@@ -4,7 +4,6 @@ import useStorage from '@plitzi/plitzi-ui/hooks/useStorage';
 import Input from '@plitzi/plitzi-ui/Input';
 import KVInput from '@plitzi/plitzi-ui/KVInput';
 import Select from '@plitzi/plitzi-ui/Select';
-import Switch from '@plitzi/plitzi-ui/Switch';
 import { useCallback, useMemo, useState } from 'react';
 
 import { slugifyElementId } from '@plitzi/sdk-schema';
@@ -13,7 +12,6 @@ import ElementAnchor from './ElementAnchor';
 import ElementFlagGate from './ElementFlagGate';
 
 import type { Element, ElementLoadStrategy } from '@plitzi/sdk-shared';
-import type { ChangeEvent } from 'react';
 
 export type ElementDefinitionSettingsProps = {
   definition: Element['definition'];
@@ -41,6 +39,22 @@ const LOAD_STRATEGIES: Record<ElementLoadStrategy, { label: string; help: string
   visible: {
     label: 'Only while visible',
     help: 'Its content is mounted only while it is shown, and rebuilt on every opening — for content that is expensive to keep, like a live map or a video.'
+  }
+};
+
+/** Whether the page waits for a server element's data, by how `defer` writes it: `''` is left out. */
+const DEFER_MODES: Record<'' | 'true' | 'false', { label: string; help: string }> = {
+  '': {
+    label: 'Up to 500 ms',
+    help: 'The page waits for its data for as long as the server allows (500 ms unless it says otherwise); slower, the page is sent without it, and it arrives once the page is up.'
+  },
+  true: {
+    label: 'Never — load after the page',
+    help: 'The page is sent without waiting for its data, which arrives once the page is up — loading until then. For what is slow and can wait.'
+  },
+  false: {
+    label: 'Always',
+    help: 'The page waits for its data however long it takes, up to its limit — for what a search engine must read in the page.'
   }
 };
 
@@ -84,6 +98,7 @@ const ElementDefinitionSettings = ({
   // Only what the page server resolves is waited for by the page; one deferred while it was not shows the switch too,
   // to undo what Space Issues refuses (`element-defer`).
   const showDefer = runtime === 'server' || defer !== undefined;
+  const deferMode = defer === undefined ? '' : defer ? 'true' : 'false';
 
   const handleClickStyleVariants = useCallback(() => setShowStyleVariants(state => !state), [setShowStyleVariants]);
 
@@ -130,7 +145,7 @@ const ElementDefinitionSettings = ({
   );
 
   const handleChangeDefer = useCallback(
-    (e: ChangeEvent<HTMLInputElement>) => onUpdate?.('defer', e.target.checked ? true : undefined, true),
+    (value: string) => onUpdate?.('defer', value === 'true' ? true : value === 'false' ? false : undefined, true),
     [onUpdate]
   );
 
@@ -194,10 +209,15 @@ const ElementDefinitionSettings = ({
       )}
       {showDefer && (
         <div className="flex flex-col gap-1">
-          <Switch checked={defer === true} size="sm" label="Load after the page" onChange={handleChangeDefer} />
+          <Select size="xs" label="Wait for its data" value={deferMode} onChange={handleChangeDefer}>
+            {Object.entries(DEFER_MODES).map(([value, mode]) => (
+              <option key={value} value={value}>
+                {mode.label}
+              </option>
+            ))}
+          </Select>
           <span className="text-ui-fg-subtle text-xs">
-            The page is sent without waiting for its data, which arrives once the page is up — loading until then. For
-            what is slow and can wait; never for what the page's title, its 404 or a search engine reads.
+            {DEFER_MODES[deferMode].help} What the page's title or its 404 reads is always waited for.
           </span>
         </div>
       )}

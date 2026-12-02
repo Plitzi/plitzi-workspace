@@ -30,6 +30,7 @@ export const connectorRscData = ({
   publicDir,
   data,
   elementTimeoutMs,
+  deferAfterMs,
   sayFailures = false,
   outbound,
   visitorCredentials,
@@ -46,6 +47,8 @@ export const connectorRscData = ({
   data?: ProjectDataLookup;
   /** The deployment's per-element ceiling, when it set one. `resolveRscData` decides the default. */
   elementTimeoutMs?: number;
+  /** How long the page waits for an element before it is deferred, when the deployment set it. `resolveRscData` decides the default. */
+  deferAfterMs?: number | false;
   /** While developing: a failed element says why where the page reads it. */
   sayFailures?: boolean;
   /** The deployment's own origins a connector or a query may reach on its network (`outbound.privateOrigins`). */
@@ -124,6 +127,7 @@ export const connectorRscData = ({
       ...(flagOverrides ? { flagOverrides } : {}),
       ...(signal ? { signal } : {}),
       ...(elementTimeoutMs === undefined ? {} : { timeoutMs: elementTimeoutMs }),
+      ...(deferAfterMs === undefined ? {} : { deferAfterMs }),
       ...(paintedDefaults ? { paintedDefaults } : {}),
       sayFailures
     });

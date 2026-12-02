@@ -4,11 +4,14 @@ import {
   awaitedServerElements,
   collectServerElements,
   hasServerElements,
+  headServerElements,
   isDeferred,
   notFoundProvider,
   pageServerContext,
   pageSeoText,
-  pageStructuredData
+  pageStructuredData,
+  RSC_DEFERRED,
+  rscDeferredOf
 } from './serverElements';
 
 import type { Element, Schema } from '../types';
@@ -316,5 +319,50 @@ describe('pageStructuredData', () => {
       )
     ).toEqual([{ '@type': 'Person' }]);
     expect(pageStructuredData(undefined, context)).toEqual([]);
+  });
+});
+
+describe('headServerElements', () => {
+  const provider = (id: string, attributes: Record<string, unknown> = {}): Element => ({
+    ...element(id, [], 'server'),
+    attributes,
+    definition: { ...element(id, [], 'server').definition, type: 'apiContainer' }
+  });
+  const page = (attributes: Record<string, unknown>): Element => ({ ...element('page'), attributes });
+
+  // The server writes them before the page leaves: never sent after it on their own.
+  it('names what the title, the picture, the JSON-LD or the page’s notFound read, and a provider’s own notFound', () => {
+    const elements = [
+      provider('post'),
+      provider('cover'),
+      provider('org'),
+      provider('gone'),
+      provider('missing', { notFound: '{{ source.found == false }}' }),
+      provider('stars')
+    ];
+    const heads = headServerElements(
+      page({
+        seoPageTitle: '{{ apiContainer_post.title }} — Blog',
+        seoImage: '{{ apiContainer_cover.url }}',
+        seoStructuredData: [{ '@type': 'Organization', name: '{{ apiContainer_org.name }}' }],
+        notFound: '{{ not apiContainer_gone.found }}'
+      }),
+      elements
+    );
+
+    expect([...heads].sort()).toEqual(['cover', 'gone', 'missing', 'org', 'post']);
+  });
+
+  it('names none for a page whose head reads no provider', () => {
+    expect(headServerElements(page({ seoPageTitle: 'Home' }), [provider('stars')]).size).toBe(0);
+    expect(headServerElements(undefined, [provider('stars')]).size).toBe(0);
+  });
+});
+
+describe('rscDeferredOf', () => {
+  it('reads the page server’s word that it went without an element, and nothing else', () => {
+    expect(rscDeferredOf({ [RSC_DEFERRED]: true })).toBe(true);
+    expect(rscDeferredOf({ deferred: true })).toBe(false);
+    expect(rscDeferredOf(undefined)).toBe(false);
   });
 });

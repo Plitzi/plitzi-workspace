@@ -7,11 +7,13 @@ import { resolveVariables } from '@plitzi/sdk-shared/dataSource/variables';
 import { flagUserFromSSR, flagValues, keptRollout, resolveFlags } from '@plitzi/sdk-shared/flags';
 import {
   collectServerElements,
+  headServerElements,
   inputProviders,
   isDeferred,
   inputReadings,
   pageAccessOf,
   pageAccessRefusal,
+  RSC_DEFERRED,
   RSC_FAILURE,
   serverInputOf,
   serverProviderSource,
@@ -53,6 +55,13 @@ export type ResolveRscDataOptions = {
    * per deployment as `rsc.elementTimeoutMs`.
    */
   timeoutMs?: number;
+  /**
+   * How long what the page waits for is waited for (no `ids`): an element with no `defer` of its own still resolving
+   * then is sent as deferred (`RSC_DEFERRED`) — the browser asks for it — and goes on resolving to its budget, so the
+   * browser's ask can join the same run. `false` waits each to its budget, and one past it is deferred all the same.
+   * Never what the page's head or status reads (`headServerElements`), nor an element with `defer: false`.
+   */
+  deferAfterMs?: number | false;
   /** Whoever asked stopped waiting: every element still resolving is cancelled, as when its budget runs out. */
   signal?: AbortSignal;
   /** While developing: a failed element says why in its data (`RSC_FAILURE`), where its provider shows it. */
@@ -62,6 +71,15 @@ export type ResolveRscDataOptions = {
 };
 
 const DEFAULT_ELEMENT_TIMEOUT_MS = 5000;
+
+/** The default of `rsc.deferAfterMs`: past it, a page measured 600 ms waiting on one count read from GitHub. */
+export const DEFAULT_DEFER_AFTER_MS = 500;
+
+/** An element that ran out of its budget — what the page waits for defers it, where one asked by id fails. */
+class ElementBudgetExceeded extends Error {}
+
+/** What an element resolved to when the page went without it. */
+const DEFERRED = Symbol('deferred');
 
 /**
  * Runs one element's resolution against its budget, and CANCELS it when the budget is gone.
@@ -89,7 +107,7 @@ const withBudget = async <T>(
           // runs the server, and only the second may raise the knob — on a hosted platform nobody the author can ask
           // — so it says the fix both have: read what a schedule keeps, and the page waits for nothing.
           reject(
-            new Error(
+            new ElementBudgetExceeded(
               `RSC resolution timed out after ${timeoutMs}ms for ${label} — its section arrives empty. ` +
                 `This server gives a section ${timeoutMs} ms (its \`rsc.elementTimeoutMs\`): a producer slower than ` +
                 'that is better read from what a schedule keeps (`kv`, warmed by a `trigger: schedule` action), so the page waits for nothing.'
@@ -124,6 +142,7 @@ export const resolveRscData = async ({
   resolveElement,
   flagOverrides,
   timeoutMs = DEFAULT_ELEMENT_TIMEOUT_MS,
+  deferAfterMs = DEFAULT_DEFER_AFTER_MS,
   signal,
   sayFailures = false,
   paintedDefaults
@@ -287,8 +306,51 @@ export const resolveRscData = async ({
     return promise;
   };
 
+  // What the page waits for may go without what is slow — never what its head or status reads.
+  const heads = asked ? undefined : headServerElements(schema.flat[pageId], all);
+  const autoDefers = (element: Element): boolean =>
+    heads !== undefined && !heads.has(element.id) && element.definition.defer !== false;
+  /** What each element resolved to, once it did: one the page went without, but waited for anyway, is in it. */
+  const resolved = new Map<string, unknown>();
+  const settle = async (element: Element): Promise<unknown> => {
+    const running = resolveOne(element, []).then(data => {
+      resolved.set(element.id, data);
+
+      return data;
+    });
+    if (!autoDefers(element)) {
+      return running;
+    }
+
+    const pastBudget = running.catch((reason: unknown) => {
+      if (reason instanceof ElementBudgetExceeded) {
+        serverLog.warn(
+          'RSC',
+          `element ${element.id} took longer than its ${String(timeoutMs)} ms: the page went without it, and the browser asks for it`
+        );
+
+        return DEFERRED;
+      }
+
+      throw reason;
+    });
+    if (deferAfterMs === false || deferAfterMs >= timeoutMs) {
+      return pastBudget;
+    }
+
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const waited = new Promise<typeof DEFERRED>(resolve => {
+      timer = setTimeout(() => resolve(DEFERRED), deferAfterMs);
+    });
+    try {
+      return await Promise.race([pastBudget, waited]);
+    } finally {
+      clearTimeout(timer);
+    }
+  };
+
   const settled = await Promise.allSettled(
-    targets.map(async element => ({ id: element.id, data: await resolveOne(element, []) }))
+    targets.map(async element => ({ id: element.id, data: await settle(element) }))
   );
 
   const serverData = settled.reduce<Record<string, unknown>>((acum, result, index) => {
@@ -321,8 +383,13 @@ export const resolveRscData = async ({
       return acum;
     }
 
-    if (result.value.data !== undefined) {
-      acum[result.value.id] = result.value.data;
+    const { id } = result.value;
+    // Gone without, but answered by the time the page goes — another element read it, and the page waited for that one.
+    const data = result.value.data === DEFERRED && resolved.has(id) ? resolved.get(id) : result.value.data;
+    if (data === DEFERRED) {
+      acum[id] = { [RSC_DEFERRED]: true };
+    } else if (data !== undefined) {
+      acum[id] = data;
     }
 
     return acum;

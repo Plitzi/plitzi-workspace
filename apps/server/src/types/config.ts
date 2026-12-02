@@ -92,7 +92,9 @@ export type SSRRscConfig = {
   /** Server-side cache TTL for RSC responses in milliseconds. Defaults to 30 000. Set to 0 to disable. */
   cacheTtlMs?: number;
   /**
-   * How long ONE server element may take before the page is answered without it. Defaults to 5 000.
+   * How long ONE server element may take before it fails: an element the browser asks for by id, and one the page waits
+   * for to the end (`defer: false`, or read by its head). Defaults to 5 000. Past it, any other the page waits for is
+   * deferred instead — the browser asks for it.
    *
    * It is the page's ceiling, and it wins over the producer's own: an action may be allowed ten seconds of its
    * own (`action.limits.timeoutMs`) and still be cut off here, because a section is worth waiting for only as
@@ -103,6 +105,13 @@ export type SSRRscConfig = {
    * at the cost of showing more empty sections when a provider is having a bad day.
    */
   elementTimeoutMs?: number;
+  /**
+   * How long the page waits for a server element with no `defer` of its own before it is sent without it — the
+   * element arrives deferred: the browser asks for it, joining the run still going on the server. Defaults to 500.
+   * `false` waits each to `elementTimeoutMs`. Never applies to what the page's head or status reads, nor to
+   * `defer: false`.
+   */
+  deferAfterMs?: number | false;
   /**
    * The deployment's own APIs a server provider may ask AS THE VISITOR (`credentials: 'include'`) — off unless named.
    * The page then arrives with the visitor's own data instead of drawing empty and asking once the browser has run.

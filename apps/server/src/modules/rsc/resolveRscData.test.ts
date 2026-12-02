@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import { RSC_FAILURE } from '@plitzi/sdk-shared/schema';
+import { RSC_DEFERRED, RSC_FAILURE } from '@plitzi/sdk-shared/schema';
 
 import { resolveRscData } from './resolveRscData';
 
@@ -88,7 +88,8 @@ describe('resolveRscData', () => {
     });
 
     expect(seen?.aborted, 'the work was left running for a page nobody is waiting on').toBe(true);
-    expect(result.serverData).toEqual({});
+    // The page went without it: the browser asks for it, rather than drawing it empty.
+    expect(result.serverData).toEqual({ homeApi: { [RSC_DEFERRED]: true } });
   });
 
   /** The browser that asked stopped waiting — a newer refresh, a STOP — and the work it asked for stops with it. */
@@ -120,7 +121,15 @@ describe('resolveRscData', () => {
     const errors = vi.spyOn(console, 'error').mockImplementation(() => undefined);
     const resolveElement = vi.fn<RscElementResolver>().mockImplementation(() => new Promise(() => undefined));
 
-    await resolveRscData({ ...base, schema: buildSchema(), req: request('/'), resolveElement, timeoutMs: 10 });
+    // Asked by id — the browser's own ask — it fails rather than being deferred again.
+    await resolveRscData({
+      ...base,
+      schema: buildSchema(),
+      req: request('/'),
+      ids: ['homeApi'],
+      resolveElement,
+      timeoutMs: 10
+    });
 
     expect(JSON.stringify(errors.mock.calls)).toContain('elementTimeoutMs');
     errors.mockRestore();
@@ -353,7 +362,7 @@ describe('resolveRscData', () => {
     expect(result.serverData).toEqual({ postNested: { ok: true } });
   });
 
-  it('drops a slice that exceeds its time budget', async () => {
+  it('defers a slice past its time budget on the page, and drops it asked by id', async () => {
     const resolveElement = vi
       .fn<RscElementResolver>()
       .mockImplementation(({ element }) =>
@@ -361,16 +370,82 @@ describe('resolveRscData', () => {
           ? new Promise(resolve => setTimeout(() => resolve({ late: true }), 50))
           : Promise.resolve({ ok: true })
       );
+    const options = { ...base, schema: buildSchema(), req: request('/blog/hello'), resolveElement, timeoutMs: 10 };
 
-    const result = await resolveRscData({
-      ...base,
-      schema: buildSchema(),
-      req: request('/blog/hello'),
-      resolveElement,
-      timeoutMs: 10
+    expect((await resolveRscData(options)).serverData).toEqual({
+      postNested: { ok: true },
+      postApi: { [RSC_DEFERRED]: true }
+    });
+    expect((await resolveRscData({ ...options, ids: ['postApi', 'postNested'] })).serverData).toEqual({
+      postNested: { ok: true }
+    });
+  });
+
+  describe('waiting no longer than `deferAfterMs`', () => {
+    /** `postApi` answers after 150 ms, `postNested` at once; the page waits 20 ms. */
+    const slow = () =>
+      vi
+        .fn<RscElementResolver>()
+        .mockImplementation(({ element }) =>
+          element.id === 'postApi'
+            ? new Promise(resolve => setTimeout(() => resolve({ late: true }), 150))
+            : Promise.resolve({ ok: true })
+        );
+    const page = (schema: Schema, resolveElement: RscElementResolver, ids?: string[]) =>
+      resolveRscData({
+        ...base,
+        schema,
+        req: request('/blog/hello'),
+        resolveElement,
+        deferAfterMs: 20,
+        ...(ids ? { ids } : {})
+      });
+
+    // Deferred, not cancelled: the browser's own ask can join the run still going.
+    it('sends the page without what is slower, and leaves it resolving', async () => {
+      let signal: AbortSignal | undefined;
+      const resolveElement = vi.fn<RscElementResolver>().mockImplementation(context => {
+        if (context.element.id !== 'postApi') {
+          return Promise.resolve({ ok: true });
+        }
+
+        signal = context.signal;
+
+        return new Promise(resolve => setTimeout(() => resolve({ late: true }), 150));
+      });
+      const startedAt = Date.now();
+
+      const result = await page(buildSchema(), resolveElement);
+
+      expect(Date.now() - startedAt).toBeLessThan(120);
+      expect(result.serverData).toEqual({ postNested: { ok: true }, postApi: { [RSC_DEFERRED]: true } });
+      expect(signal?.aborted, 'the run the browser may join was cancelled').toBe(false);
     });
 
-    expect(result.serverData).toEqual({ postNested: { ok: true } });
+    it('waits for one that says `defer: false`, and for one the head reads', async () => {
+      const never = buildSchema();
+      never.flat.postApi.definition.defer = false;
+      expect((await page(never, slow())).serverData).toEqual({ postNested: { ok: true }, postApi: { late: true } });
+
+      const titled = buildSchema();
+      titled.flat.post.attributes.seoPageTitle = '{{ apiContainer_postApi.title }} — Blog';
+      expect((await page(titled, slow())).serverData).toEqual({ postNested: { ok: true }, postApi: { late: true } });
+    });
+
+    it('never defers what the browser asks for by id', async () => {
+      expect((await page(buildSchema(), slow(), ['postApi'])).serverData).toEqual({ postApi: { late: true } });
+    });
+
+    // Another element read it and the page waited for that one: its answer was in hand by the time the page went.
+    it('sends one it waited for anyway, read by another', async () => {
+      const schema = buildSchema();
+      schema.flat.postNested.definition.bindings = {
+        attributes: [{ id: 'b1', to: 'input', source: 'apiContainer_postApi.late' }]
+      };
+      schema.flat.postNested.definition.defer = false;
+
+      expect((await page(schema, slow())).serverData).toEqual({ postNested: { ok: true }, postApi: { late: true } });
+    });
   });
 
   it('omits an element whose resolver returns undefined', async () => {

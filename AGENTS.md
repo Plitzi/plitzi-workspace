@@ -483,7 +483,9 @@ After finishing any set of code changes, always run:
 - **What a page waits for is `awaitedServerElements`, not `collectServerElements`** (`sdk-shared` `schema/serverElements.ts`):
   a deferred server element (`defer: true`) is asked by the browser after the page went out, so whatever the server
   writes before that — the head, the status, a template — reads only the awaited ones. `collectServerElements` is every
-  server element of the page, for what asks by id.
+  server element of the page, for what asks by id. An awaited one can still be sent after the page (`RSC_DEFERRED`,
+  past `rsc.deferAfterMs`) unless the head reads it (`headServerElements`): a new page attribute the server evaluates
+  before the page leaves goes into its `PAGE_HEAD_ATTRIBUTES`, or it may read a section the page went without.
 - **One linter, four consumers**: a document rule goes in `packages/sdk-authoring/src/schema/lint/` and is seen by
   `authorSpace`, the MCP, the builder's Space Issues and the publish gate. One test per code (a meta-test enforces it).
 - **Four checks, never confused**: `author` (the document), `lint` (how the source is written), `check` (a rendered

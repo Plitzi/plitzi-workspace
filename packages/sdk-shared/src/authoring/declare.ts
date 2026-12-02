@@ -132,7 +132,10 @@ export interface PluginDeclaration<A extends object = Record<string, unknown>> e
   content: {
     /** The element's starting attributes — its component's defaults, where the builder can show them. */
     attributes: A;
-    definition: Omit<ElementDefinition, 'rootId' | 'parentId' | 'interactions' | 'runtime' | 'defer' | 'loadStrategy'> & {
+    definition: Omit<
+      ElementDefinition,
+      'rootId' | 'parentId' | 'interactions' | 'runtime' | 'defer' | 'loadStrategy'
+    > & {
       /** What the element is for, in a sentence: the builder shows it, and an agent reads it to choose the element. */
       description?: string;
     };

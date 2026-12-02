@@ -73,7 +73,7 @@ const lateElements = (
 
   const issues = [...byProvider].map(([provider, ids]): CheckIssue => ({
     code: 'not-server-rendered',
-    message: `apiContainer "${provider}" is resolved on the server, and ${String(ids.length)} of what it holds was not in the HTML the server sent (${ids.slice(0, 6).join(', ')}${ids.length > 6 ? ', …' : ''}) — it arrived after the page, so the first paint and a crawler miss it`,
+    message: `apiContainer "${provider}" is resolved on the server, and ${String(ids.length)} of what it holds was not in the HTML the server sent (${ids.slice(0, 6).join(', ')}${ids.length > 6 ? ', …' : ''}) — it arrived after the page, so the first paint and a crawler miss it. One slower than the page waits for (the server's \`rsc.deferAfterMs\`, 500 ms by default) is sent after it on purpose: \`defer: false\` on it makes the page wait`,
     elementId: provider,
     width
   }));

@@ -219,12 +219,15 @@ export const UNREACHABLE_ACTION: ActionEntry = defineAction({
   output: '{"title": "{{ fetch.data.title }}"}'
 });
 
-/** Slower than the page will wait for, so what ends it is the deployment's per-element budget and not its own. */
+/**
+ * Slower than the page will wait for, so what ends it is the deployment's per-element budget and not its own — and
+ * slower than the browser's own ask for it, whenever the page hydrates and asks, so that ask is cut at its budget too.
+ */
 export const SLOW_ACTION: ActionEntry = defineAction({
   id: 'e2e-slow',
   name: 'Slow feed',
   trigger: { type: 'render', access: 'public' },
-  steps: [{ id: 'hold', task: 'flow.delay', params: { milliseconds: '2000' } }],
+  steps: [{ id: 'hold', task: 'flow.delay', params: { milliseconds: '4000' } }],
   output: '{"title": "too late"}'
 });
 

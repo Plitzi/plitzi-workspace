@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { createActionsModule } from '@plitzi/sdk-actions';
 import { createActionResolver } from '@plitzi/sdk-actions/render';
-import { RSC_FAILURE } from '@plitzi/sdk-shared/schema';
+import { RSC_DEFERRED, RSC_FAILURE } from '@plitzi/sdk-shared/schema';
 
 import { connectorRscData } from './connectorRscData';
 
@@ -101,7 +101,8 @@ describe('connectorRscData', () => {
     };
     const getRscData = connectorRscData({
       engine: createActionResolver(lookups, createActionsModule({ lookups })),
-      elementTimeoutMs: 20
+      elementTimeoutMs: 20,
+      deferAfterMs: false
     });
 
     const startedAt = Date.now();
@@ -114,7 +115,8 @@ describe('connectorRscData', () => {
       loadOfflineData: () => Promise.resolve({ schema: schema({ action: 'cat-gallery' }, { enabled: true }) })
     } as unknown as Parameters<typeof getRscData>[0]);
 
-    expect(payload.serverData).toEqual({});
+    // The page went without it — the browser asks for it — once the budget the deployment configured ran out.
+    expect(Object.values(payload.serverData ?? {})).toEqual([{ [RSC_DEFERRED]: true }]);
     // The margin is what makes this an assertion rather than a stopwatch: the default is five SECONDS.
     expect(Date.now() - startedAt, 'the configured budget was ignored').toBeLessThan(1_000);
   });

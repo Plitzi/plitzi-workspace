@@ -150,7 +150,10 @@ describe('lintSpace', () => {
                   runtime: 'server',
                   ...(deferBoth ? { defer: true } : {}),
                   action: 'crates',
-                  when: { combinator: 'and', rules: [{ field: 'apiContainer_owner.found', operator: '=', value: true }] }
+                  when: {
+                    combinator: 'and',
+                    rules: [{ field: 'apiContainer_owner.found', operator: '=', value: true }]
+                  }
                 })
               ]
             }
