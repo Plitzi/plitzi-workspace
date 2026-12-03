@@ -38,7 +38,7 @@ export type SharedPageStore = {
 };
 
 /**
- * How the pages this server renders are kept. The TTL is `cacheTtlMs`; this is what is kept, for how long past it,
+ * How the pages this server renders are kept. The TTL is `cache.ttlMs`; this is what is kept, for how long past it,
  * and how a deployment of several replicas keeps them in step.
  */
 export type SSRCacheConfig = {
@@ -234,7 +234,7 @@ export type SSRServerConfig = ServerBaseConfig & {
 
 /** The same config as seen by a server that serves PAGES: its adapters answer for a page request. This is what
  *  `createServer` from `@plitzi/sdk-server` takes and what the SSR stages are handed, so a page stage reaches
- *  `getOfflineData` without asking whether it is there — while a stage typed to the bare context (anything from
+ *  `space.document` without asking whether it is there — while a stage typed to the bare context (anything from
  *  `@plitzi/sdk-mcp`, which also runs in servers that have neither) still has to check. */
 /**
  * A visitor signs in somewhere else and comes back signed in HERE: `GET <path>?return=/somewhere` sends them to the

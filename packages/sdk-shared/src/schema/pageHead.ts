@@ -150,7 +150,7 @@ export const DEFAULT_FAVICON = '/_plitzi/favicon.svg';
 
 /**
  * The picture a deployment makes of a space for its shared links, on the page's own origin (sdk-server's
- * `shareImageStage`, answered by its `getShareImage` adapter): what a page names when neither it nor the space names
+ * `shareImageStage`, answered by its `space.shareImage` adapter): what a page names when neither it nor the space names
  * one — and only where the deployment makes one, which says so to `pageHeadTags`.
  */
 export const DEFAULT_SHARE_IMAGE = '/_plitzi/share-image';

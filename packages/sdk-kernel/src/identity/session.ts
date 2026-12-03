@@ -73,7 +73,7 @@ const isIpAddress = (hostname: string): boolean => isIP(hostname) !== 0;
  *
  * A domain whose sub-domains belong to different people — the one a deployment serves its spaces on, like
  * `*.plitzi.app` — is not one to share a cookie across: a session of one space's visitor would reach every other's.
- * Such a deployment says so with `authCookie.domain`, answering this for its own hosts and nothing for the rest.
+ * Such a deployment says so with `auth.cookie.domain`, answering this for its own hosts and nothing for the rest.
  */
 export const registrableDomain = (hostname: string): string | undefined => {
   if (isLocalHost(hostname) || isIpAddress(hostname) || isPrivateNetworkHost(hostname)) {

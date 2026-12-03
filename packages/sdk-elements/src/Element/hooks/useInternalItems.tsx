@@ -223,7 +223,7 @@ const drawItems = ({
        * over on the render right after. Frozen markup is not React's, so nothing inside it has a handler — a pager
        * under a server-driven provider did nothing, its `loadMore` / `goToPage` / `writeRecord` never fired — which is
        * why it could not stay frozen. But the takeover was a swap: the frozen copy unmounted, the element mounted, and
-       * everything under it was new DOM. What keeps a credential on the server is `getRscData` running there, not
+       * everything under it was new DOM. What keeps a credential on the server is `space.rscData` running there, not
        * whether the browser mounts what it already has the data for: so it mounts it from the start, by hydrating.
        *
        * The exception is the element this browser has no component for — a plugin registered on the server alone —

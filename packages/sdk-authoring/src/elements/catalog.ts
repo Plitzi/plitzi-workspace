@@ -14,7 +14,7 @@ import type { InitialItem, InteractionCallback } from '@plitzi/sdk-shared';
  * deployment's component catalog and an editor's tooltip over a factory.
  *
  * The structural half — attributes, style selectors, default style — is on the declarations too. A deployment
- * builds its catalog from the element library it already ships (`getComponentCatalog`), and this is the half that
+ * builds its catalog from the element library it already ships (`authoring.components`), and this is the half that
  * needs no library to read.
  */
 

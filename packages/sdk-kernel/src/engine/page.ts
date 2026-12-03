@@ -27,7 +27,7 @@ export type PageEngine = {
    * Answers `undefined` for an element that names neither: the page server reads the rest itself.
    */
   resolveElement?: RscElementResolver;
-  /** The space's data as the engine reads it (`action.lookups.getData`): what a `/data/<file>` provider reads too. */
+  /** The space's data as the engine reads it (`adapters.space.data`): what a `/data/<file>` provider reads too. */
   data?: ProjectDataLookup;
   /** What a page is told: where it calls its actions, and where its realtime channels are. */
   published: { actionPath?: string; realtimePath?: string; realtimeTransport?: RealtimeTransport };

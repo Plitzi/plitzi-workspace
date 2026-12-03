@@ -937,7 +937,7 @@ server.cache?.clear();
 console.log(server.cache?.size);
 ```
 
-`server.cache` is `null` when nothing is cached (`cacheTtlMs: 0` and `rsc.cacheTtlMs: 0`). `size` counts the entries of all three caches. Given `cache.bus` or `cache.store`, an invalidation reaches every replica and the store they share.
+`server.cache` is `null` when nothing is cached (`cache.ttlMs: 0` and `rsc.cacheTtlMs: 0`). `size` counts the entries of all three caches. Given `cache.bus` or `cache.store`, an invalidation reaches every replica and the store they share.
 
 #### The draft
 
@@ -1272,7 +1272,7 @@ type SSRRscData = {
 
 Return `{}` (empty object) when there is no server data for the current request. Each key must match the `id` of a schema element with `runtime: 'server'`.
 
-**One request per question, the newest winning.** The client (`refreshRsc`) joins a refresh already in flight for the same URL, and aborts one a newer refresh would overwrite — a whole payload asked again, an element asked again — so answers never land out of order. `cancelRsc(store, ids)` (an `apiContainer`'s `cancelQuery`) aborts on purpose. The server hears it: `SSRRscContext.signal` aborts when the browser hangs up, and the default `getRscData` stops every element still resolving — an action's render run included, unless another visitor's identical render is still waiting on the same run. A custom adapter does the same with the signal it is handed.
+**One request per question, the newest winning.** The client (`refreshRsc`) joins a refresh already in flight for the same URL, and aborts one a newer refresh would overwrite — a whole payload asked again, an element asked again — so answers never land out of order. `cancelRsc(store, ids)` (an `apiContainer`'s `cancelQuery`) aborts on purpose. The server hears it: `SSRRscContext.signal` aborts when the browser hangs up, and the server's own `space.rscData` stops every element still resolving — an action's render run included, unless another visitor's identical render is still waiting on the same run. A custom adapter does the same with the signal it is handed.
 
 What a refresh asks for besides the location (`/_rsc?location=…&country=fr`) is `req.ctx.rscParams`; the action resolver hands it to the action over the `input` the element was saved with.
 
@@ -1735,7 +1735,7 @@ What a rendered page sees, so a schema can restrict pages to signed-in visitors 
 
 ## Basic auth
 
-Per-space HTTP Basic authentication is handled automatically via `ctx.spaceDeployment.credentials`: a list of `{ provider: 'ssr', data: { user, pass } }`, any one of which opens the host (a domain's own password; a version's preview every one its space's addresses ask). Return it from your `getSpaceDeployment` adapter — `verifiedDomain` and `wildcardSubdomain` turn a row's `credential` into it, and `snapshotPreview`'s `find` returns the list. None, or an empty list, and the host is open; a password without both a user and a password keeps it closed. Successful authentications are cached in-memory for 5 minutes.
+Per-space HTTP Basic authentication is handled automatically via `ctx.spaceDeployment.credentials`: a list of `{ provider: 'ssr', data: { user, pass } }`, any one of which opens the host (a domain's own password; a version's preview every one its space's addresses ask). Return it from your `space.resolve` — `verifiedDomain` and `wildcardSubdomain` turn a row's `credential` into it, and `snapshotPreview`'s `find` returns the list. None, or an empty list, and the host is open; a password without both a user and a password keeps it closed. Successful authentications are cached in-memory for 5 minutes.
 
 Credential comparison uses `crypto.timingSafeEqual` to prevent timing attacks. Invalid credentials always receive a `WWW-Authenticate` challenge and `401 Unauthorized`.
 

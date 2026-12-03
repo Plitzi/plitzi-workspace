@@ -9,7 +9,7 @@ import type { Element, ElementFlagGate, Schema } from '../types';
 
 /**
  * Which elements of a page want data from the server — the one definition of it, because both sides of RSC have to
- * agree on the answer. The rendering server asks before calling its `getRscData` adapter, and the client asks before
+ * agree on the answer. The rendering server asks before calling its `space.rscData` adapter, and the client asks before
  * spending a request on `/_rsc`: a page whose subtree holds no `runtime: 'server'` element has nobody to give a
  * payload to, so resolving one costs an API call, a connector read or a round trip that nothing will ever read.
  *

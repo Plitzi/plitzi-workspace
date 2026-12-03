@@ -47,7 +47,10 @@ the space authors to the same documents.
   server's own (`adapters.identity`), never given. `createSpaceAdapters` answers `resolve`; `createJsonAdapters`,
   `{ space, authoring }`; `createActionsModule` takes `adapters: { space, users?, tenants? }`; `createActionRealtime`
   takes `document`; `workerIdentity` and `createWorker` read the same `adapters`. Given the old way, every server
-  refuses to start, naming where each goes now.
+  refuses to start, naming where each goes now — `@plitzi/sdk-mcp`'s own `createServer` too.
+- **`actionLookupsOf(space)`** (`@plitzi/sdk-actions`): a space as a run reads it — each document checked as it is
+  read, at the revision the server resolves — for what a deployment builds beside the engine (`checkAction`, its own
+  hooks), the same object the engine reads.
 - **A credential says what it is, and the platform decides who reads it.** `space.credential` answers
   `{ kind, values }`; a run reads `custom`, `smtp`, `stripe`, `paypal` and `paddle` ones, a connector — and a run that
   reaches a connector (`ctx.connector`) — only `custom` ones (`CREDENTIAL_KINDS`). A deployment no longer filters its

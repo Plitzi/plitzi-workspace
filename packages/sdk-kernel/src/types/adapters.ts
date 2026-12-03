@@ -175,7 +175,7 @@ export type ComponentCatalogEntry = {
  *  space, so the MCP can validate types/attributes dynamically per space instead of against a hand-mirror. */
 export type ComponentCatalog = Record<string, ComponentCatalogEntry>;
 
-/** A picture a deployment made of a space for its shared links (`getShareImage`), and what tells one apart from the next. */
+/** A picture a deployment made of a space for its shared links (`space.shareImage`), and what tells one apart from the next. */
 export type SSRShareImage = {
   data: Uint8Array;
   /** `image/jpeg`, `image/png`. */

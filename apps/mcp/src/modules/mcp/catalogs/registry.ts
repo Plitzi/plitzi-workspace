@@ -10,7 +10,7 @@ export interface TypePropInfo {
 }
 
 /** Where a type's semantics came from: a Plitzi 'builtin' (curated), a 'plugin' (custom element, from the
- *  getComponentCatalog adapter), or 'unknown' (observed in the schema but neither knows it — label only). */
+ *  `authoring.components` adapter), or 'unknown' (observed in the schema but neither knows it — label only). */
 export type TypeSource = 'builtin' | 'plugin' | 'unknown';
 
 export interface TypeInfo {

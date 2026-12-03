@@ -5,7 +5,7 @@ import type { SSRContext } from '../http/pageContext';
 import type { Stage } from '@plitzi/sdk-kernel/http';
 
 /**
- * `DEFAULT_SHARE_IMAGE`: the picture this deployment made of the space for its shared links (`getShareImage`) — what a
+ * `DEFAULT_SHARE_IMAGE`: the picture this deployment made of the space for its shared links (`space.shareImage`) — what a
  * page names when neither it nor its space names one. An hour in a cache and a day stale: made again, it reaches a
  * chat's preview within the hour, and the ETag answers whoever asks again with nothing new a 304. None made — or no
  * adapter, or a space that could not be read — is a 404, said in the log when it failed.

@@ -77,6 +77,20 @@ describe('revisionResolverOf', () => {
     expect(await revisionOf(1, run)).toEqual(production(7));
   });
 
+  it('is one resolver for a space, its reader and any copy of either: one run reads one revision', async () => {
+    const { space, latestRevision } = versionedSpace();
+    const reader = withSpaceReads(space);
+    const copy = { ...reader, flags: () => Promise.resolve({}) };
+    const run = production(0);
+
+    await reader.functions(1, run);
+    await revisionResolverOf(reader)(1, run);
+    await revisionResolverOf(copy)(1, run);
+    await revisionResolverOf(space)(1, run);
+
+    expect(latestRevision).toHaveBeenCalledTimes(1);
+  });
+
   it('reads revision 0 as it is for a space that keeps no revisions', async () => {
     const space: SpaceAdapter = { action: () => Promise.resolve(undefined) };
 

@@ -27,7 +27,7 @@ export type ServerBaseConfig = {
    * `query` is `/data/<file>` reads `<dataDir>/<file>`, and the page arrives with it. Nobody downloads the folder; what
    * a provider reads goes into the page it renders, though — data a page must not carry is a server action's to read,
    * answering only what is shown: a function reads it with `ctx.data('<file>')`. It is the space's data lookup
-   * (`action.lookups.getData`) when the deployment gives none.
+   * (`adapters.space.data`) when the deployment gives none.
    */
   dataDir?: string;
   static?: Record<string, string>;

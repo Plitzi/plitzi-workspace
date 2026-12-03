@@ -10,7 +10,14 @@ export const DRAFT_REVISION: SpaceRevision = { environment: 'main', revision: 0 
 /** Which revision a read of a space is at, concrete — or none, where the environment has nothing published. */
 export type RevisionResolver = (spaceId: number, at: SpaceRevision) => Promise<SpaceRevision | undefined>;
 
-const resolvers = new WeakMap<SpaceAdapter, RevisionResolver>();
+/**
+ * One resolver per `latestRevision`, not per object: a space, the reader made of it and any copy of either share the
+ * function, so every read of one run — its members, the tenants' contract — is answered at the same revision.
+ */
+const resolvers = new WeakMap<NonNullable<SpaceAdapter['latestRevision']>, RevisionResolver>();
+
+/** A space that keeps no revisions is read at what it was asked. */
+const asAsked: RevisionResolver = (_spaceId, at) => Promise.resolve(at);
 
 /**
  * Where a read asked at `at` is answered from — the rule every deployment with revisions follows, said once:
@@ -26,15 +33,19 @@ const resolvers = new WeakMap<SpaceAdapter, RevisionResolver>();
  * publish lands in the middle of it.
  */
 export const revisionResolverOf = (space: SpaceAdapter): RevisionResolver => {
-  const existing = resolvers.get(space);
+  const { latestRevision } = space;
+  if (!latestRevision) {
+    return asAsked;
+  }
+
+  const existing = resolvers.get(latestRevision);
   if (existing) {
     return existing;
   }
 
-  const { latestRevision } = space;
   const asked = new WeakMap<SpaceRevision, Map<number, Promise<SpaceRevision | undefined>>>();
   const resolver: RevisionResolver = (spaceId, at) => {
-    if (at.environment === 'main' || at.revision > 0 || !latestRevision) {
+    if (at.environment === 'main' || at.revision > 0) {
       return Promise.resolve(at);
     }
 
@@ -58,7 +69,7 @@ export const revisionResolverOf = (space: SpaceAdapter): RevisionResolver => {
 
     return resolved;
   };
-  resolvers.set(space, resolver);
+  resolvers.set(latestRevision, resolver);
 
   return resolver;
 };
