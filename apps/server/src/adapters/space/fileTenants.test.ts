@@ -152,7 +152,10 @@ describe('tenants kept in a file', () => {
     expect(held.roles).toEqual(['staff']);
     expect(held.permissions).toEqual(['ordersManage']);
     // Beside what the file keeps of a member.
-    const owner = await access({ ...person(7, 'owner@example.com'), tenants: { acme: ['staff'] } }, onTenant(created.id));
+    const owner = await access(
+      { ...person(7, 'owner@example.com'), tenants: { acme: ['staff'] } },
+      onTenant(created.id)
+    );
     expect(owner.roles.sort()).toEqual(['owner', 'staff']);
   });
 

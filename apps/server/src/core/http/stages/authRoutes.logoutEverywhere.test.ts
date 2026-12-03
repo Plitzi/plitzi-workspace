@@ -2,6 +2,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { unusedPort } from '@plitzi/sdk-kernel/http';
 
+import { hostSessionStages } from './authRoutes';
 import { createJsonAdapters } from '../../../adapters/jsonAdapters';
 import { pageServerWith } from '../../tests/pageServer';
 
@@ -34,12 +35,15 @@ const send = (body: unknown, headers: Record<string, string> = {}) =>
   });
 
 beforeAll(async () => {
-  server = pageServerWith({
-    port: PORT,
-    devMode: true,
-    authCookie: { name: 'test_session' },
-    adapters: { ...createJsonAdapters({ offlineData }), endSessions }
-  });
+  server = pageServerWith(
+    {
+      port: PORT,
+      devMode: true,
+      authCookie: { name: 'test_session' },
+      adapters: { ...createJsonAdapters({ offlineData }), endSessions }
+    },
+    { preAuth: hostSessionStages('/auth', { flows: true }) }
+  );
   await server.listen(PORT, '127.0.0.1');
   await vi.waitFor(async () => {
     expect((await send({})).status).toBe(400);

@@ -6,6 +6,7 @@ import { identityOf } from './auth/identity';
 import { createSpaceAccountsStage } from './auth/spaceAccounts';
 import { connectorRscData } from '../modules/rsc/connectorRscData';
 import { createAuthApiStage } from './http/stages/authApi';
+import { hostSessionStages } from './http/stages/authRoutes';
 import { createProvidersStage } from './http/stages/providers';
 import { createRenewalEndpointStage, createSessionRenewalStage } from './http/stages/sessionRenewal';
 import { createPageServer } from './server/pageServer';
@@ -220,8 +221,16 @@ export const createServer = (
   const spaceAccounts = who?.spaceAccounts;
   const providers = users?.providers;
   // A space's own sign-in in front of every other: on its host, `/auth/*` is its own.
-  const extensions: PipelineExtensions | undefined = spaceAccounts
-    ? { ...given, preAuth: [createSpaceAccountsStage(spaceAccounts), ...(given?.preAuth ?? [])] }
+  // What this host answers of its people's sessions, after a space's own (whose `/auth/*` is its own on its host).
+  const extensions: PipelineExtensions | undefined = auth
+    ? {
+        ...given,
+        preAuth: [
+          ...(spaceAccounts ? [createSpaceAccountsStage(spaceAccounts)] : []),
+          ...hostSessionStages(auth.basePath, { flows: settings?.flows !== false }),
+          ...(given?.preAuth ?? [])
+        ]
+      }
     : given;
   if (!auth) {
     const resolvedConfig = withRsc({ ...config, adapters: spaceAdapters }, engine);
@@ -250,8 +259,6 @@ export const createServer = (
   // shadow the flows below, so a client that signed in correctly got nothing back to prove it.
   const resolved: SSRPageServerConfig = withRsc(
     {
-      // Where the flows are served elsewhere, signing out and handing a credential over stay this host's, at their paths.
-      ...(serves ? { loginPath: false, logoutPath: false, exchangePath: false } : {}),
       ...config,
       authCookie: config.authCookie ?? auth.cookieConfig,
       crossSiteWrites: {

@@ -2,6 +2,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { unusedPort } from '@plitzi/sdk-kernel/http';
 
+import { hostSessionStages } from './http/stages/authRoutes';
 import { pageServerWith } from './tests/pageServer';
 import { createJsonAdapters } from '../adapters/jsonAdapters';
 
@@ -15,7 +16,8 @@ import type { OfflineDataRaw } from '@plitzi/sdk-shared';
  * that holds credentials of its own acts for whoever reaches it.
  *
  * Over real HTTP, through the pipeline a deployment gets: a data stage of the deployment's stands for every write after
- * the guard (actions, `/fn/` routes, a runtime's endpoints), and the adapter-only sign-in for the flows before it.
+ * the guard (actions, `/fn/` routes, a runtime's endpoints), and the host's own sign-out and credential exchange for
+ * what runs before it.
  */
 
 const PORT = await unusedPort();
@@ -47,9 +49,15 @@ beforeAll(async () => {
       port: PORT,
       devMode: true,
       crossSiteWrites: { origins: ['https://app.example.test'], paths: path => path === '/x/form' },
-      adapters: { ...createJsonAdapters({ offlineData }), authenticate: () => Promise.resolve(undefined) }
+      adapters: {
+        ...createJsonAdapters({ offlineData }),
+        endSession: () => Promise.resolve(),
+        exchangeCredential: () => Promise.resolve({ ok: false, error: 'Not a credential of ours', status: 401 })
+      }
     },
     {
+      // A host whose flows are served elsewhere signs out and takes a credential here (`auth.flows: false`).
+      preAuth: hostSessionStages('/auth', { flows: false }),
       data: [
         writeStage,
         ctx => {
@@ -133,8 +141,8 @@ describe('core/http/stages/crossSiteWrites', () => {
   it('refuses another site signing the visitor in or out through the page server', async () => {
     const foreign = { 'sec-fetch-site': 'cross-site', origin: 'https://evil.test' };
 
-    expect((await send('/auth/login', foreign)).status).toBe(403);
+    expect((await send('/auth/exchange', foreign)).status).toBe(403);
     expect((await send('/auth/logout', foreign)).status).toBe(403);
-    expect((await send('/auth/login', {})).status).toBe(401);
+    expect((await send('/auth/logout', {})).status).toBe(204);
   });
 });

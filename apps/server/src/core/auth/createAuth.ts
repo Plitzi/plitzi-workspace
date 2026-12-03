@@ -69,7 +69,10 @@ export interface AuthSettings {
    * the accounts' own format (`users.accounts.password.hash` / `verify`), not a setting.
    */
   policy?: Omit<AuthApiConfig, 'hashPassword' | 'verifyPassword'>;
-  /** Where the `/auth` flows are mounted, so the policy matches the routes. Default `/auth`. */
+  /**
+   * Where every route of a deployment's people is: the flows, a provider's sign-in, `/events`, and a page server's own
+   * sign-out (`/logout`, `/logout-everywhere`) and credential exchange (`/exchange`). Default `/auth`.
+   */
   basePath?: string;
   /** What a path with no rule of its own requires. Default `actor` — anything unlisted needs a session. */
   fallback?: Requirement;
@@ -82,9 +85,10 @@ export interface AuthSettings {
    */
   redirects?: { callbackBaseUrl?: string; default?: string; allowed?: string[] };
   /**
-   * `false`: this server says who every request is, and serves no `/auth` flow but signing out of its host — they are
-   * served by another (an API of the deployment's own, `mountAuthRoutes`), which `pageAuth` points its pages at, and
-   * `sessionRenewal.url` its renewal. What a page server whose sign-in lives elsewhere says.
+   * `false`: this server says who every request is, and serves no `/auth` flow but signing out of its host and taking
+   * a credential there — they are served by another (an API of the deployment's own, `mountAuthRoutes`), which
+   * `pageAuth` points its pages at, and `sessionRenewal.url` its renewal. What a page server whose sign-in lives
+   * elsewhere says.
    */
   flows?: false;
   /**
@@ -333,22 +337,15 @@ export const createAuth = (config: AuthConfig) => {
     ssrIdentityAdapters: ssrIdentityAdapters satisfies RequestIdentity,
 
     /**
-     * Every adapter a page server asks for, already answered. Spread these into `createServer`'s `adapters`
-     * and a rendered page knows who is looking at it, `POST /auth/login` signs them in, `POST /auth/logout` signs
-     * them out, and the cookies are written and cleared by the same code that reads them back. A renderer that
-     * serves no login of its own wants {@link ssrIdentityAdapters} instead.
+     * Every adapter a page server asks for, already answered: who is looking at a page, and ending their sessions on
+     * this host — the cookies written and cleared by the same code that reads them back. A renderer that serves no
+     * flow of its own wants {@link ssrIdentityAdapters} instead.
      *
      * They exist because the page server speaks in sessions and users while the flows above answer in outcomes,
      * and translating between the two is a step with exactly one right answer — which makes it the server's, not
      * something for every deployment to rediscover.
      */
     ssrAdapters: {
-      authenticate: async (credentials: Record<string, string>): Promise<SSRSession | undefined> => {
-        const outcome = await api.login(credentials);
-
-        return outcome.ok ? outcome.session : undefined;
-      },
-
       endSession: async (req: CredentialCarrier): Promise<void> => {
         await api.logout({ accessToken: cookies.resolveSessionToken(req) });
       },

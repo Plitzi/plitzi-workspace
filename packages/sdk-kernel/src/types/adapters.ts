@@ -346,14 +346,6 @@ export type SSRAdapters = {
    * visitors sends it on to one that sends it straight back, for ever.
    */
   getUser?: (req: SSRRequest, res?: SSRResponseHelpers) => Promise<SSRUser | undefined>;
-  /**
-   * Verify credentials and mint a session — identity, and nothing else. The server writes the cookies, clears them,
-   * and keeps the readable hint in step, because those are properties of how sessions travel rather than of who
-   * anyone is. A deployment bringing its own user database implements this and gets the rest for free.
-   *
-   * Return undefined to refuse. Never throw for a wrong password.
-   */
-  authenticate?: (credentials: Record<string, string>, req: SSRRequest) => Promise<SSRSession | undefined>;
   /** Revoke whatever session this request carries, at the source. The cookies are the server's to clear. */
   endSession?: (req: SSRRequest) => Promise<void>;
   /**

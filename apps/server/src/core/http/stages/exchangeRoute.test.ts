@@ -2,6 +2,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { unusedPort } from '@plitzi/sdk-kernel/http';
 
+import { hostSessionStages } from './authRoutes';
 import { createJsonAdapters } from '../../../adapters/jsonAdapters';
 import { pageServerWith } from '../../tests/pageServer';
 
@@ -55,13 +56,21 @@ const exchange = (body: string, port = PORT) =>
   fetch(`${base(port)}/auth/exchange`, { method: 'POST', headers: { 'content-type': 'application/json' }, body });
 
 beforeAll(async () => {
-  server = pageServerWith({
-    port: PORT,
-    devMode: true,
-    authCookie: { name: 'test_session' },
-    adapters: { ...createJsonAdapters({ offlineData }), exchangeCredential }
-  });
-  bare = pageServerWith({ port: BARE_PORT, devMode: true, adapters: createJsonAdapters({ offlineData }) });
+  // As `createServer` mounts it where the flows are served elsewhere (`auth.flows: false`).
+  const hostSessions = { preAuth: hostSessionStages('/auth', { flows: false }) };
+  server = pageServerWith(
+    {
+      port: PORT,
+      devMode: true,
+      authCookie: { name: 'test_session' },
+      adapters: { ...createJsonAdapters({ offlineData }), exchangeCredential }
+    },
+    hostSessions
+  );
+  bare = pageServerWith(
+    { port: BARE_PORT, devMode: true, adapters: createJsonAdapters({ offlineData }) },
+    hostSessions
+  );
   await server.listen(PORT, '127.0.0.1');
   await bare.listen(BARE_PORT, '127.0.0.1');
 

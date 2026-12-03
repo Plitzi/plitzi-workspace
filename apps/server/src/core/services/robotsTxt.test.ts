@@ -38,8 +38,7 @@ const serve = async (
     devMode: true,
     adapters: {
       ...createJsonAdapters({ offlineData }),
-      ...(deployment.noindex ? { getSpaceDeployment: () => Promise.resolve({ spaceId: 1, noindex: true }) } : {}),
-      authenticate: () => Promise.resolve(undefined)
+      ...(deployment.noindex ? { getSpaceDeployment: () => Promise.resolve({ spaceId: 1, noindex: true }) } : {})
     }
   });
   await server.listen(port, '127.0.0.1');

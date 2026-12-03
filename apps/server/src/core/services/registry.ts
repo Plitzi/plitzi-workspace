@@ -15,7 +15,6 @@ import { sitemapXmlStage } from './sitemapXml';
 import { spaceDocumentStage } from './spaceDocument';
 import { notFoundStage, ssrStage } from './ssr';
 import { styleSheetStage } from './styleSheet';
-import { authRoutesStages } from '../http/stages/authRoutes';
 import { cspReportStage } from '../http/stages/cspReport';
 import { defaultFaviconStage } from '../http/stages/defaultFavicon';
 import { fontAssetsStage } from '../http/stages/fontAssets';
@@ -23,6 +22,7 @@ import { googleFontsStage } from '../http/stages/googleFonts';
 import { imagesStage } from '../http/stages/images';
 import { pluginAssetsStage } from '../http/stages/pluginAssets';
 import { sdkAssetsStage } from '../http/stages/sdkAssets';
+import { signInStage } from '../http/stages/signInRoute';
 
 import type { ResolvedServices } from './resolve';
 import type { PipelineExtensions, SSRContext } from '../http/pageContext';
@@ -54,7 +54,7 @@ export const buildPagePipeline = (
     fontAssetsStage,
     googleFontsStage,
     imagesStage,
-    ...authRoutesStages,
+    signInStage,
     configStaticStage,
     sdkAssetsStage
   ];

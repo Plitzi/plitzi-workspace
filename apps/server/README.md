@@ -289,8 +289,6 @@ what `serveProject` wires itself (see [Projects](#projects)).
 | `cache` | `SSRCacheConfig` | — | What is kept of rendered pages (`maxBytes`, `staleMs`, `ignoredQueryParams`) and how several replicas keep them in step (`bus`, `store`). See [Render cache](#render-cache). |
 | `earlyHints` | `boolean` | `true` | Says what every page paints with — the SDK's stylesheets — in a `103 Early Hints` before a page is rendered (not before a kept page, answered at once), and as every page's `Link` header (for a CDN that turns it into one). Not the SDK's module: it is asked once the page has painted. `false` sends neither. |
 | `flags` | `Record<string, boolean> \| ({ spaceId, environment }) => Record<string, boolean>` | — | This deployment's say over the spaces' feature flags: above what a space declares, below the SDK's `flags` prop and a tester's dev tools, and only for flags the space declares. A function answers per space. Server actions and RSC resolve with it too. See `docs/en/feature-flags.md` in the workspace. |
-| `loginPath` | `string \| false` | `'/auth/login'` | Path for the built-in login endpoint. Set to `false` to disable it entirely. |
-| `logoutPath` | `string \| false` | `'/auth/logout'` | Path for the built-in logout endpoint. Set to `false` to disable it entirely. |
 | `templateFn` | `SSRTemplateFn` | built-in EJS template | Custom render function. Receives all template params and returns an HTML string. |
 | `plugins` | `Record<string, PluginSource>` | — | Named plugin definitions. Compiled or copied on first use and cached for `pluginsTtlMs`. |
 | `pluginsCacheDir` | `string` | `tmp/.sdk-plugins` | Directory where compiled plugin files are stored — under `tmp/`, with everything else the server writes for itself. |
@@ -321,7 +319,6 @@ what `serveProject` wires itself (see [Projects](#projects)).
 | `pageAuth` | `Omit<ServerAuth, 'sessionHintCookie'>` | from `auth` | What the rendered pages are told about signing in (`server.auth`): the provider and its endpoints, the hint cookie added per host. Name it when `/auth` is served by another host. |
 | `sessionRenewal` | `{ url } \| false` | on with `auth` | Where a page request whose access cookie died, its refresh cookie alive, renews before it is rendered. |
 | `authCookie` | `SSRAuthCookie` | — | Name, domain, `sameSite`, `secure`, `refreshPath` (`/auth`) and `hintSuffix` (`_hint`) of the session cookies. `auth` brings its own; set here, a piece wins over it. |
-| `exchangePath` | `string \| false` | `'/auth/exchange'` | Where a browser-obtained credential is handed over; served only with `users.providers.exchange`. |
 | `debugMode` | `boolean` | `devMode`, or the space's `devTools` | Authorizes debugging on the pages this server renders. Set, it decides for every space: `false` is a refusal no space turns around. A page loads React's development build only while its visitor has the dev tools on. |
 | `frameOptions` | `'DENY' \| 'SAMEORIGIN' \| string[] \| false` | `'DENY'` | Who may embed the pages in a frame (CSP `frame-ancestors`, and `X-Frame-Options`); `false` omits both headers. A space adapter's `frameAncestors` derives it per space — see [Space adapters](#space-adapters-a-space-per-domain). |
 | `hsts` | `false \| { maxAge?, includeSubDomains?, preload? }` | a year, `includeSubDomains` | `Strict-Transport-Security` on every response over https. Never on this machine nor on a domain no public CA certifies (`.local`, `.test`, `.localhost`, `.internal`), where it would lock a development certificate out; `preload` only once the domain is submitted to the browsers' list. |
@@ -1512,7 +1509,7 @@ not need and a `<form>` does.
 
 Signing out everywhere takes a scope: `POST /auth/sessions/revoke { "scope": "site" }` ends the account's sessions
 signed in on the host asked (each session records it, `SessionClient.host`), `"all"` (or none) every one; a page server
-answers the same at `/auth/logout-everywhere` (`endSessions`, `logoutEverywherePath`) for its own host — a space's visitor
+answers the same at `<basePath>/logout-everywhere` for its own host — a space's visitor
 signing out of that space on their phone too.
 
 A write a page makes with the session cookie — `/auth/sessions/revoke`, `/auth/profile`,
@@ -1630,8 +1627,8 @@ There is nothing to configure: the secret, the cookie scope and the origins all 
 #### The page server's own writes
 
 Everything a page server answers past its self-gating flows — server actions (`/_action`), realtime publishes, a
-space's `/fn/` routes, its runtime's endpoints, your own `data` stages, and the adapter-only `loginPath`, `logoutPath`
-and `exchangePath` — refuses a write that a browser says **a page of another origin caused**, with `403` and `reason: 'foreign'`.
+space's `/fn/` routes, its runtime's endpoints, your own `data` stages, and its own host's sign-out and credential
+exchange (`<basePath>/logout` and `/exchange`, where `auth.flows: false`) — refuses a write that a browser says **a page of another origin caused**, with `403` and `reason: 'foreign'`.
 **Whether or not a session cookie came with it**: a server holding credentials of its own (a token for somebody's
 calendar, an API key) or a tool nobody signs in to acts for whoever reaches it, and a plain `text/plain` POST from any
 page open in the same browser reaches it without a preflight.

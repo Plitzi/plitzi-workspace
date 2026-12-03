@@ -180,13 +180,6 @@ export type SSRServerConfig = ServerBaseConfig & {
    * its own. On by default; `false` for a proxy in front that mishandles a 103.
    */
   earlyHints?: boolean;
-  loginPath?: string | false;
-  logoutPath?: string | false;
-  /** Where a page signs its person out on every device (`endSessions`). Defaults to `/auth/logout-everywhere`. */
-  logoutEverywherePath?: string | false;
-  /** Where a browser-obtained credential is handed over. Defaults to `/auth/exchange`; served only when the
-   *  `exchangeCredential` adapter is supplied. */
-  exchangePath?: string | false;
   /**
    * Signing visitors in by redirect, through an OAuth 2.1 authorization server — see {@link SSRSignInConfig}. Served
    * only with the `exchangeCredential` adapter, which is what turns what comes back into a session on this host.
