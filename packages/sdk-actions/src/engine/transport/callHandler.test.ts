@@ -130,14 +130,20 @@ const buildConfig = (action: ActionEntry | undefined, { adapters = {}, ...extra 
   } as unknown as EngineServerConfig;
 };
 
-const request = (body: unknown, authoring = false, user?: { id: number; permissions: string[] }): SSRRequest =>
+const request = (
+  body: unknown,
+  authoring = false,
+  user?: { id: number; permissions: string[] },
+  following = false
+): SSRRequest =>
   ({
     method: 'POST',
     path: '/_action',
     body: JSON.stringify(body),
     query: {},
     headers: {},
-    ctx: { spaceDeployment: { spaceId: 3, environment: 'production', revision: 1, authoring }, user }
+    // A pinned revision, or — `following` — a domain that follows its environment (`revision: 0`).
+    ctx: { spaceDeployment: { spaceId: 3, environment: 'production', revision: following ? 0 : 1, authoring }, user }
   }) as unknown as SSRRequest;
 
 const call = async (
@@ -150,13 +156,14 @@ const call = async (
     lineage?: string[];
     headers?: Record<string, string>;
     user?: { id: number; permissions: string[] };
+    following?: boolean;
   } = {}
 ) => {
   const { res, sent } = buildRes();
   const { raw, written, head } = buildRaw();
   const module = options.module ?? actionsModuleOf({ lookups: { getAction: () => Promise.resolve(undefined) } });
   await handleActionCall({
-    req: { ...request(body, options.authoring, options.user), headers: options.headers ?? {} },
+    req: { ...request(body, options.authoring, options.user, options.following), headers: options.headers ?? {} },
     res,
     raw: raw,
     config,
@@ -178,6 +185,32 @@ describe('handleActionCall', () => {
     await call(buildConfig(entry()), { actionId: 'quote', input: { amount: 1 } });
 
     expect(asked[0]).toMatchObject({ actionId: 'quote', at: { environment: 'production', revision: 1 } });
+  });
+
+  // One run, one revision: on a domain that follows its environment, the revision is worked out once, as the call
+  // arrives — the action it reads and the run it starts are the same revision, even when a publish lands between them.
+  it('reads the action and runs it at one revision, worked out once, on a domain that follows its environment', async () => {
+    asked.length = 0;
+    let published = 4;
+    const latestRevision = vi.fn(() => Promise.resolve(++published));
+    const module = actionsModuleOf({ lookups: { getAction: () => Promise.resolve(undefined) } });
+    const ran: unknown[] = [];
+    const runAction = module.runAction;
+    module.runAction = request => {
+      ran.push(request.at);
+
+      return runAction(request);
+    };
+    const { sent } = await call(
+      buildConfig(entry(), { adapters: { space: { latestRevision } } }),
+      { actionId: 'quote', input: { amount: 1 } },
+      { module, following: true }
+    );
+
+    expect(sent.status).toBe(200);
+    expect(latestRevision).toHaveBeenCalledOnce();
+    expect(asked[0]?.at).toEqual({ environment: 'production', revision: 5 });
+    expect(ran).toEqual([{ environment: 'production', revision: 5 }]);
   });
 
   it('runs the named action and answers its declared output', async () => {

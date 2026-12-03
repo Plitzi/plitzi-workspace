@@ -63,7 +63,7 @@ const clearedOf = (target: Parameters<AccountAdapters['clearSession']>[0]): Sess
  * found.
  *
  * The flows' own writes revoke what they end — a sign-out, a session ended from the device list, a renewal or a sign-in
- * (which may end the account's oldest sessions), an account blocked, deleted or given other roles. A write the deployment makes outside them says so with `revoke`.
+ * (which may end the account's oldest sessions), an account blocked, deleted, renamed, confirmed or given other roles. A write the deployment makes outside them says so with `revoke`.
  */
 export const holdSessions = (
   adapters: SessionAdapters,
@@ -220,6 +220,7 @@ export const holdSessions = (
     revokeOtherSessions,
     setStatus,
     setRoles,
+    setVerified,
     deleteAccount,
     updateAccount
   } = adapters;
@@ -235,8 +236,10 @@ export const holdSessions = (
       clearSession: revoking(clearSession, clearedOf),
       ...(revokeSession ? { revokeSession: revoking(revokeSession, byAccount) } : {}),
       ...(revokeOtherSessions ? { revokeOtherSessions: revoking(revokeOtherSessions, byAccount) } : {}),
-      // What a session answers is the account as it was read: blocked, deleted, renamed or given other roles, it is read again.
+      // What a session answers is the account as it was read: blocked, deleted, renamed, confirmed or given other roles,
+      // it is read again.
       ...(setStatus ? { setStatus: revoking(setStatus, byAccount) } : {}),
+      ...(setVerified ? { setVerified: revoking(setVerified, byAccount) } : {}),
       ...(setRoles ? { setRoles: revoking(setRoles, byAccount) } : {}),
       ...(deleteAccount ? { deleteAccount: revoking(deleteAccount, byAccount) } : {}),
       ...(updateAccount ? { updateAccount: revoking(updateAccount, byAccount) } : {})

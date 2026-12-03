@@ -1,3 +1,4 @@
+import { revisionResolverOf } from '@plitzi/sdk-kernel/deployment';
 import { requestOrigin, requestAuthority } from '@plitzi/sdk-kernel/http';
 import { onAbort } from '@plitzi/sdk-kernel/http';
 import { resolveDebugAuthorization } from '@plitzi/sdk-kernel/identity';
@@ -162,11 +163,16 @@ export const handleActionCall = async (deps: ActionCallDeps): Promise<void> => {
       ...(detail === undefined ? {} : { detail })
     });
 
-  // As of the revision this page was published at. A page and the flows it calls ship together, or a page shipped
-  // yesterday runs whatever the action says today.
+  /**
+   * As of the revision this page was published at. A page and the flows it calls ship together, or a page shipped
+   * yesterday runs whatever the action says today. Worked out once, as the call arrives (`revisionResolverOf`): a
+   * domain that follows its environment reads its latest NOW, and the action read, the run and a call kept for later
+   * are that revision — a publish landing meanwhile is the next call's. Nothing published: none, and no action.
+   */
+  const asked = { environment, revision };
+  const at = (await revisionResolverOf(config.adapters.space)(spaceId, asked)) ?? asked;
   // As the space answers it: what is wrong with a document is this handler's to refuse in its own words.
-  const entry = (await config.adapters.space.action?.(spaceId, body.actionId, { environment, revision })) as
-    ActionEntry | undefined;
+  const entry = (await config.adapters.space.action?.(spaceId, body.actionId, at)) as ActionEntry | undefined;
   if (!entry) {
     await reject('not_found', 'No action with this identifier at the revision being served');
     fail(res, 'not_found', 'Unknown action');
@@ -201,7 +207,6 @@ export const handleActionCall = async (deps: ActionCallDeps): Promise<void> => {
     return;
   }
 
-  const at = { environment, revision };
   // A call that may wait in the queue: one a page made and awaits as an answer — a stream has nothing to wait in.
   const keepable = trigger === 'call' && module.jobs !== undefined && !wantsStream(req.headers.accept);
   /**
@@ -353,7 +358,7 @@ export const handleActionCall = async (deps: ActionCallDeps): Promise<void> => {
       ...(origin ? { origin } : {}),
       runId: run.runId,
       lineage,
-      at: { environment, revision },
+      at,
       ...(forcedFlags ? { forcedFlags } : {}),
       rolloutBuckets: keptRollout(req.headers.cookie, requestAuthority(req)),
       signal: run.controller.signal,

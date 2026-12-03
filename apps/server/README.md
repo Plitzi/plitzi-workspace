@@ -1472,7 +1472,7 @@ a `SessionStore` instead (`findAccountByToken`, `saveSession`, `clearSession`, `
 **Every signed-in request reads its session.** Given the deployment's `redis`, each process holds a read for five seconds
 while it hears every revocation said there — not until its subscription is confirmed, nor while its connection is down.
 The flows' own writes say what they end: a sign-out, a session ended from the device list, a renewal or a sign-in (which
-may end the account's oldest sessions), an account blocked, deleted, renamed or given other roles. A write of yours outside them — your own device
+may end the account's oldest sessions), an account blocked, deleted, renamed, confirmed or given other roles. A write of yours outside them — your own device
 list, an admin script — says it with `auth.revokeSessions({ userId } | { token } | { all: true })`, which `createAuth`
 answers; without `redis` nothing is held and it does nothing.
 

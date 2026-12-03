@@ -210,7 +210,11 @@ export type SpaceAdapter = {
   resolve?: (req: SSRRequest) => Promise<SSRSpaceDeployment>;
   /** The space's render payload. Optional HERE and required by a page server (see {@link SSRPageAdapters}): a
    *  dedicated MCP server renders nothing, reads schema and style through its own adapters, and had to hand this
-   *  one over anyway for the type to be satisfied — an adapter it never called. */
+   *  one over anyway for the type to be satisfied — an adapter it never called.
+   *
+   *  Asked at the revision the request resolved to, as it is — unlike what a run reads (`latestRevision`): `0` in a
+   *  published environment is that environment's latest, which this answers itself, since the page server keys what
+   *  it keeps of a page by that address (a publish moves no key). So does `version`. */
   document?: (spaceId: number, environment: string, revision?: number) => Promise<OfflineDataRaw | undefined>;
   /**
    * What the space's document is at, without reading it — anything that changes whenever the document does (a row's

@@ -69,7 +69,8 @@ const store = (userId = 1) => {
     clearSession: vi.fn(() => Promise.resolve()),
     saveSession: vi.fn(() => Promise.resolve()),
     loadAccess: () => Promise.resolve({ roles: [], permissions: [] }),
-    setStatus: vi.fn(() => Promise.resolve())
+    setStatus: vi.fn(() => Promise.resolve()),
+    setVerified: vi.fn(() => Promise.resolve())
   } satisfies SessionAdapters;
 
   return { reads, adapters };
@@ -134,6 +135,18 @@ describe('holdSessions', () => {
 
     await one.held.adapters.saveSession(4, { token: 'next', expiresAt: 0 }, { replaces: { accessToken: 'blocked' } });
     expect(await readsOf(other.held, other.reads, 'blocked')).toBe(1);
+  });
+
+  it('reads an account again once its address is confirmed: what a session answers says it is verified', async () => {
+    const bus = fakeRedis();
+    const one = await holderOn(bus, 4);
+    const other = await holderOn(bus, 4);
+    await readsOf(other.held, other.reads, 'confirming');
+
+    await one.held.adapters.setVerified?.(4, true);
+
+    expect(one.adapters.setVerified).toHaveBeenCalledWith(4, true);
+    expect(await readsOf(other.held, other.reads, 'confirming')).toBe(1);
   });
 
   it('holds nothing while its connection is down, and holds again once it is back', async () => {
