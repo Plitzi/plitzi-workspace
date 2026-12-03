@@ -141,6 +141,20 @@ describe('who a request is, given the old way', () => {
     );
   });
 
+  it('is refused at start when how its sessions travel is given beside auth, naming where each is said now', () => {
+    const loose = {
+      port: PORT + 1,
+      adapters: { ...createJsonAdapters({ offlineData: offlineDataOf() }), users },
+      auth: settings,
+      sessionRenewal: false,
+      authCookie: { name: 'other' }
+    };
+
+    expect(() => createServer(loose)).toThrow(
+      'createServer does not take authCookie, sessionRenewal: authCookie is auth.cookie, sessionRenewal is auth.renewal.'
+    );
+  });
+
   it('is refused at start when adapters.users has no auth to make its credentials with', () => {
     expect(() =>
       createServer({ port: PORT + 1, adapters: { ...createJsonAdapters({ offlineData: offlineDataOf() }), users } })

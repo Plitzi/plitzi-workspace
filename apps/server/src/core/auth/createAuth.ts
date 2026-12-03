@@ -87,10 +87,26 @@ export interface AuthSettings {
   /**
    * `false`: this server says who every request is, and serves no `/auth` flow but signing out of its host and taking
    * a credential there — they are served by another (an API of the deployment's own, `mountAuthRoutes`), which
-   * `pageAuth` points its pages at, and `sessionRenewal.url` its renewal. What a page server whose sign-in lives
-   * elsewhere says.
+   * `pages` points its pages at, and `renewal.url` its renewal. What a page server whose sign-in lives elsewhere says.
    */
   flows?: false;
+  /**
+   * What a page server tells its pages about signing in (`server.auth`), so a space that declares no `userProvider`
+   * signs in with nothing to declare. Made from `basePath` where this server serves the flows; name it where they are
+   * served by another host (`flows: false`). The session hint cookie is added per request, named for the host.
+   */
+  pages?: Omit<ServerAuth, 'sessionHintCookie'>;
+  /**
+   * Where a page request whose access cookie has died, while its refresh cookie lives on, is sent to renew before the
+   * page is rendered — so the server renders the visitor the browser is about to become, rather than a guest the
+   * browser then replaces. The endpoint is `GET <basePath>/refresh`, of this server's flows or of `mountAuthRoutes`
+   * wherever they live.
+   *
+   * On by default where this server serves the flows, at its own `/refresh`. Where another host does (`flows: false`),
+   * name it — an absolute URL, on a host sharing the session's cookie domain, or the hint that triggers this never
+   * arrives. `false` turns it off.
+   */
+  renewal?: { url: string } | false;
   /**
    * Cross-site request forgery. **On, and it configures itself** from what is already here: the token secret signs
    * it, the cookie naming above scopes it, and `platform.origins` says which sites are this deployment's.
@@ -188,7 +204,7 @@ export const createAuth = (config: AuthConfig) => {
 
   const basePath = config.basePath ?? '/auth';
 
-  const pageAuth: Omit<ServerAuth, 'sessionHintCookie'> = {
+  const pageAuth: Omit<ServerAuth, 'sessionHintCookie'> = config.pages ?? {
     userProvider: 'basic',
     loginUrl: `${basePath}/login`,
     userUrl: `${basePath}/session`,

@@ -181,17 +181,13 @@ export type SSRServerConfig = ServerBaseConfig & {
    */
   earlyHints?: boolean;
   /**
-   * Signing visitors in by redirect, through an OAuth 2.1 authorization server — see {@link SSRSignInConfig}. Served
-   * only with the `exchangeCredential` adapter, which is what turns what comes back into a session on this host.
+   * Signing visitors in by redirect, through an OAuth 2.1 authorization server — see {@link SSRSignInConfig}.
+   * `createServer` makes it from `adapters.users.providers.plitzi`.
    */
   signIn?: SSRSignInConfig;
-  /**
-   * The sign-in this server's pages are told about (`server.auth`), so a space that declares no `userProvider` signs
-   * in with nothing to declare. `createServer({ auth })` fills it from the kernel's `basePath`; name it yourself when
-   * the `/auth` flows are served by another host. The session hint cookie is added per request, named for the host.
-   */
+  /** The sign-in this server's pages are told about (`server.auth`): `createServer` makes it from `auth.pages`. */
   pageAuth?: Omit<ServerAuth, 'sessionHintCookie'>;
-  /** Naming and scope of the session cookies this server writes. See {@link SSRAuthCookie}. */
+  /** Naming and scope of the session cookies this server writes: `createServer` makes it from `auth.cookie`. */
   authCookie?: SSRAuthCookie;
   templateFn?: SSRTemplateFn;
   plugins?: Record<string, PluginSource>;

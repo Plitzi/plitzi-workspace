@@ -315,10 +315,7 @@ what `serveProject` wires itself (see [Projects](#projects)).
 | `action` | `SSRActionConfig` | — | The space's server actions: the write endpoint (`path`, default `/_action`), `lookups` (`ActionLookupsConfig`: `getAction`, `getFunctions`, `getPluginFunctions`, `getData`…), `kv`, `jobs`, `limits`, `email`, `signingSecret`, `onRun` / `onReject`. Absent, the server serves reads only. See `docs/en/server-actions.md` § 13 in the workspace. |
 | `functions` | `{ native?, measureNative?, plugins?, runner?, limits? }` | — | The server's code (`FunctionsConfig` in `@plitzi/sdk-actions/functions`, checked as the server starts): its own tasks and routes (`native`, from `loadFunctions`), the server halves of the plugins it ships (`plugins`, by plugin type — see [A plugin's server half](#a-plugins-server-half)), the `runner` the spaces' functions run on, and the per-invocation `limits`. `measureNative` says, once per task and limit, an invocation of `native` that spends more than a sandbox would let it — calls to `ctx`, CPU, time, the bytes it answers — never stopping it: `serveProject` turns it on, since a project's functions are a hosted space's. See `docs/en/functions.md` § 8 in the workspace. |
 | `connectors` | `ConnectorLookupsConfig` | — | `getConnector` and `getCredential` for the space's connectors, read by the RSC read path and the `/_action` write endpoint alike. See `docs/en/connectors.md` in the workspace. |
-| `auth` | `AuthSettings` | — | How the credentials of `adapters.users` are made — `tokens` (keys and issuer), `secret`, `cookie`, `policy` (password hashing and rules, terms, rate limit), `redirects` (where a provider's sign-in lands). Settings, not data: who signs in is `adapters.users`. See [User authentication](#user-authentication). |
-| `pageAuth` | `Omit<ServerAuth, 'sessionHintCookie'>` | from `auth` | What the rendered pages are told about signing in (`server.auth`): the provider and its endpoints, the hint cookie added per host. Name it when `/auth` is served by another host. |
-| `sessionRenewal` | `{ url } \| false` | on with `auth` | Where a page request whose access cookie died, its refresh cookie alive, renews before it is rendered. |
-| `authCookie` | `SSRAuthCookie` | — | Name, domain, `sameSite`, `secure`, `refreshPath` (`/auth`) and `hintSuffix` (`_hint`) of the session cookies. `auth` brings its own; set here, a piece wins over it. |
+| `auth` | `AuthSettings` | — | How the credentials of `adapters.users` are made — `tokens` (keys and issuer), `secret`, `cookie`, `policy` (password hashing and rules, terms, rate limit), `redirects` (where a provider's sign-in lands), `pages` (what the rendered pages are told of signing in, `server.auth` — name it when `/auth` is served by another host), `renewal` (where a page whose access cookie died renews before it is rendered: on where this server serves the flows, `{ url }` where another host does, `false` off). Settings, not data: who signs in is `adapters.users`. See [User authentication](#user-authentication). |
 | `debugMode` | `boolean` | `devMode`, or the space's `devTools` | Authorizes debugging on the pages this server renders. Set, it decides for every space: `false` is a refusal no space turns around. A page loads React's development build only while its visitor has the dev tools on. |
 | `frameOptions` | `'DENY' \| 'SAMEORIGIN' \| string[] \| false` | `'DENY'` | Who may embed the pages in a frame (CSP `frame-ancestors`, and `X-Frame-Options`); `false` omits both headers. A space adapter's `frameAncestors` derives it per space — see [Space adapters](#space-adapters-a-space-per-domain). |
 | `hsts` | `false \| { maxAge?, includeSubDomains?, preload? }` | a year, `includeSubDomains` | `Strict-Transport-Security` on every response over https. Never on this machine nor on a domain no public CA certifies (`.local`, `.test`, `.localhost`, `.internal`), where it would lock a development certificate out; `preload` only once the domain is submitted to the browsers' list. |
@@ -1875,7 +1872,7 @@ The worker may also be on an origin of its own (`https://actions.example.com`): 
 worker the origins of the pages that call it (`action.pageOrigins`). The pages are told the address there and call it
 with the visitor's cookies; the worker answers those origins with CORS and credentials, takes them as its own in its
 cross-site check, and refuses any other site — and refuses to start with `origin` and no `pageOrigins`. The session must
-be readable there (a cookie scoped to a parent domain both share, `authCookie.domain`), and its `getSpaceDeployment`
+be readable there (a cookie scoped to a parent domain both share, `auth.cookie.domain`), and its `getSpaceDeployment`
 sees the worker's host, not the page's. Only the actions move: a page's `/fn` routes and channels stay on its own origin.
 
 ```ts
@@ -2123,8 +2120,7 @@ import type {
 } from '@plitzi/sdk-server';
 ```
 
-`ServerConfig` is what `createServer` takes — `SSRServerConfig` with the page adapters required, plus `auth` and
-`sessionRenewal` — and what a project types its own options with. `SSRContext` here is the request context a pipeline
+`ServerConfig` is what `createServer` takes — `SSRServerConfig` with the page adapters required, plus `auth` — and what a project types its own options with. `SSRContext` here is the request context a pipeline
 stage sees.
 
 Each type is the package's that owns it. The page server's own configuration and what it answers are this package's;

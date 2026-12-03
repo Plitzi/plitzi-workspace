@@ -105,7 +105,7 @@ export type SSRActionConfig = {
    * gateway sends the path to the worker (the recommended way: one origin, the session and CSRF unchanged).
    *
    * Set, the worker answers the pages of `pageOrigins` alone (CORS with credentials), and it must read the visitor's
-   * session: a cookie scoped to a parent domain both share (`authCookie.domain`). It resolves the space with its own
+   * session: a cookie scoped to a parent domain both share (`auth.cookie.domain`). It resolves the space with its own
    * `getSpaceDeployment`, which sees this origin's host. A page's `/fn/` routes and channels stay on its own origin.
    */
   origin?: string;

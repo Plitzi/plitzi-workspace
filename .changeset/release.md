@@ -50,7 +50,10 @@ the space authors to the same documents.
   refused): `platformHosts`/`platformOrigins` become `platform.hosts`/`platform.origins`. `createServer`'s `loginPath`, `logoutPath`,
   `logoutEverywherePath` and `exchangePath` are gone, and so is the `authenticate` page adapter: every route of a
   deployment's people is under `auth.basePath` — signing in only through the flows, and a page server's own sign-out
-  (`/logout`, `/logout-everywhere`) and credential exchange (`/exchange`) there, after a space's own sign-in on its host.
+  (`/logout`, `/logout-everywhere`) and credential exchange (`/exchange`) there, after a space's own sign-in on its host. And what a page server reads of its people's
+  sessions is said once: `sessionRenewal` is `auth.renewal`, `pageAuth` is `auth.pages`, `authCookie` is `auth.cookie`
+  alone, and `signIn` is `adapters.users.providers.plitzi` alone — given beside them, `createServer` refuses to start,
+  naming where each goes.
   - **`accounts` are grouped by what a flow needs** (`UsersAccounts`): `findById` and `loadAccess` always, then
     `verifyCredentials` (a backend's own sign-in, its API's `POST /login`) or `password`, and `signup`, `recovery`,
     `verification`, `email`, `profile`, `mfa`, `codes`, `admin`, `memberships`, `mail` — each whole or absent. Half a

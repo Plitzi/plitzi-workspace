@@ -53,7 +53,15 @@ export type ServerAdapters = Omit<SSRPageAdapters, IdentityAdapterKeys | 'getSpa
   tenants?: TenantsAdapter;
 };
 
-export type ServerConfig = Omit<SSRServerConfig, 'adapters' | 'signIn' | (typeof ENGINE_KEYS)[number]> & {
+/**
+ * What a deployment gives `createServer`. What its pages and stages read of its people's sessions — the cookies'
+ * naming (`authCookie`), what pages are told of signing in (`pageAuth`), "Sign in with Plitzi" (`signIn`) — is made
+ * from `auth` and `adapters.users`, never given beside them.
+ */
+export type ServerConfig = Omit<
+  SSRServerConfig,
+  'adapters' | 'signIn' | 'pageAuth' | 'authCookie' | (typeof ENGINE_KEYS)[number]
+> & {
   /** What this server is handed of the actions engine (`createPlatform` builds it): absent, it runs no actions. */
   engine?: PageEngine;
   /** A page server resolves and renders a space on every request, so the two adapters that do it are required
@@ -66,17 +74,6 @@ export type ServerConfig = Omit<SSRServerConfig, 'adapters' | 'signIn' | (typeof
    * mounts the `/auth` flows, says who every request is, and tells its pages where they sign in.
    */
   auth?: AuthSettings;
-  /**
-   * Where a page request whose access cookie has died, while its refresh cookie lives on, is sent to renew before
-   * the page is rendered — so the server renders the visitor the browser is about to become, rather than a guest
-   * the browser then replaces. The endpoint is `GET <basePath>/refresh`, served by `auth` here or by
-   * `mountAuthRoutes` wherever `/auth` lives.
-   *
-   * On by default with `auth`, at its own `/refresh`. Without it, name the endpoint — an absolute URL when another
-   * host serves `/auth` (a host sharing the session's cookie domain, or the hint that triggers this never arrives).
-   * `false` turns it off.
-   */
-  sessionRenewal?: { url: string } | false;
 };
 
 /** The server this package makes: pages and RSC, mounting whatever the config enables, plus any stages a
@@ -135,6 +132,28 @@ const refuseEngineConfig = (config: object): void => {
     throw new Error(
       `createServer serves pages: ${given.join(', ')} ${given.length === 1 ? 'is' : 'are'} the actions engine's configuration. ` +
         'Use createPlatform (@plitzi/sdk-server/platform) for pages and actions in one process, or a worker of its own.'
+    );
+  }
+};
+
+/** What a page server reads of its people's sessions, and where each is said now. */
+const MADE_FROM_AUTH = {
+  authCookie: 'auth.cookie',
+  pageAuth: 'auth.pages',
+  sessionRenewal: 'auth.renewal',
+  signIn: 'adapters.users.providers.plitzi'
+} as const;
+
+/**
+ * Refused rather than ignored: given beside `auth` by an object the types did not see, the server would serve its own
+ * and the deployment would believe its was in force.
+ */
+const refuseLooseAuthConfig = (config: object): void => {
+  const given = Object.entries(MADE_FROM_AUTH).filter(([key]) => key in config);
+  if (given.length > 0) {
+    throw new Error(
+      `createServer does not take ${given.map(([key]) => key).join(', ')}: ` +
+        `${given.map(([key, now]) => `${key} is ${now}`).join(', ')}.`
     );
   }
 };
@@ -203,10 +222,11 @@ const authOf = (users: UsersAdapter | undefined, settings: AuthSettings | undefi
 };
 
 export const createServer = (
-  { auth: settings, sessionRenewal, engine, ...config }: ServerConfig,
+  { auth: settings, engine, ...config }: ServerConfig,
   given?: PipelineExtensions
 ): SSRServer => {
   refuseEngineConfig(config);
+  refuseLooseAuthConfig(config);
   refuseIdentityAdapters(config.adapters);
   const { users, tenants, getSpaceDeployment: resolve, ...rest } = config.adapters;
   const spaceAdapters: SSRPageAdapters = { ...rest, getSpaceDeployment: withTenants(resolve, tenants) };
@@ -235,12 +255,7 @@ export const createServer = (
   if (!auth) {
     const resolvedConfig = withRsc({ ...config, adapters: spaceAdapters }, engine);
 
-    return createPageServer(
-      resolvedConfig,
-      resolveServices(resolvedConfig),
-      withRenewal(extensions, sessionRenewal ? sessionRenewal.url : undefined),
-      engine
-    );
+    return createPageServer(resolvedConfig, resolveServices(resolvedConfig), extensions, engine);
   }
 
   // Who a request is, and — unless the flows are served elsewhere (`auth.flows: false`) — signing in here: a page server
@@ -260,12 +275,12 @@ export const createServer = (
   const resolved: SSRPageServerConfig = withRsc(
     {
       ...config,
-      authCookie: config.authCookie ?? auth.cookieConfig,
+      authCookie: auth.cookieConfig,
       crossSiteWrites: {
         ...config.crossSiteWrites,
         origins: [...(config.crossSiteWrites?.origins ?? []), ...auth.platformOrigins]
       },
-      ...(serves || config.pageAuth ? { pageAuth: config.pageAuth ?? auth.pageAuth } : {}),
+      ...(serves || settings.pages ? { pageAuth: auth.pageAuth } : {}),
       ...(providers?.plitzi ? { signIn: providers.plitzi } : {}),
       adapters: { ...spaceAdapters, ...who?.through(identity) }
     },
@@ -286,8 +301,9 @@ export const createServer = (
         ]
       }
     : (extensions ?? {});
+  const renewal = settings?.renewal;
   const renewalUrl =
-    sessionRenewal === false ? undefined : (sessionRenewal?.url ?? (serves ? `${auth.basePath}/refresh` : undefined));
+    renewal === false ? undefined : (renewal?.url ?? (serves ? `${auth.basePath}/refresh` : undefined));
 
   return createPageServer(resolved, resolveServices(resolved), withRenewal(withAuthRoutes, renewalUrl), engine);
 };

@@ -40,7 +40,7 @@ origin, so the visitor's session cookie and the cross-site check work as they do
 it (`action.pageOrigins`): it answers them with CORS and credentials, takes them as its own in the cross-site check, and
 refuses every other site. It refuses to start with `origin` and no `pageOrigins`. What it needs of the deployment:
 
-- the session readable there — a cookie scoped to a parent domain both share (`authCookie.domain: 'example.com'`);
+- the session readable there — a cookie scoped to a parent domain both share (`auth.cookie.domain: 'example.com'`);
 - the space resolved from that host: its `getSpaceDeployment` sees `actions.example.com`, not the page's;
 - a page's `/fn/` routes and realtime channels on its own origin still — only the actions move.
 

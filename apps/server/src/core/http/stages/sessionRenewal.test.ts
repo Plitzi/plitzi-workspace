@@ -155,16 +155,14 @@ beforeAll(async () => {
   remote = createServer({
     port: REMOTE_PORT,
     devMode: true,
-    authCookie: { name: 'test_session' },
-    adapters: createJsonAdapters({ offlineData }),
-    sessionRenewal: { url: 'https://api.example.test/auth/refresh' }
+    adapters: { ...createJsonAdapters({ offlineData }), users },
+    auth: { ...settings, flows: false, renewal: { url: 'https://api.example.test/auth/refresh' } }
   });
   off = createServer({
     port: OFF_PORT,
     devMode: true,
     adapters: { ...createJsonAdapters({ offlineData }), users },
-    auth: settings,
-    sessionRenewal: false
+    auth: { ...settings, renewal: false }
   });
   await server.listen(PORT, '127.0.0.1');
   await remote.listen(REMOTE_PORT, '127.0.0.1');
