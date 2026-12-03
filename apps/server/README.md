@@ -1352,8 +1352,9 @@ cannot mint a session even if it is compromised; asked to, it refuses and names 
 the new key and keep the old one's public key in `verifying` until what it signed has expired.
 
 There is no third argument for the security-relevant parts, on purpose: password hashing defaults to scrypt, sign-in
-is rate-limited in memory, mailed links expire, and CSRF is on. `auth.policy` changes them: `hashPassword` /
-`verifyPassword` to keep an existing algorithm (a store of bcrypt hashes needs bcrypt), `rateLimit:
+is rate-limited in memory, mailed links expire, and CSRF is on. How a password is hashed is the accounts' own format —
+`accounts.password.hash` / `verify` keep an existing one (a store of bcrypt hashes keeps bcrypt). `auth.policy` changes
+the rest: `rateLimit:
 createRateLimit({ counts: redisThrottleCounts(redis) })` to give several replicas one count, `terms: { version }` for
 `/auth/signup` to refuse a sign-up without `acceptedTerms: true` (400, `field: 'acceptedTerms'`) and hand
 `signup.createAccount` the version accepted and when (`termsAccepted`).
@@ -1391,7 +1392,7 @@ missing:
 |---|---|
 | `findById(id)`, `loadAccess(id)` | always: who a session is and what it holds, read as the session is made and renewed |
 | `verifyCredentials(username, password)` | password sign-in said by the accounts themselves — a backend's own `POST /login` |
-| `password: { findByUsername, setPassword?, signInRefused? }` | password sign-in against a hash kept with the account (`signInRefused`: an organization's own sign-on required, a 401 `sso-required`) |
+| `password: { findByUsername, setPassword?, signInRefused?, hash?, verify? }` | password sign-in against a hash kept with the account, in the store's own format (`hash`/`verify`; scrypt when absent); `signInRefused`: an organization's own sign-on required, a 401 `sso-required` |
 | `findByEmail` | signing in with an address, recovery, codes, sign-up's uniqueness |
 | `signup: { createAccount, refused? }` | `/auth/signup` |
 | `recovery: { setResetToken, findByResetToken }` | password reset — needs `findByEmail`, `password.setPassword`, `mail` |

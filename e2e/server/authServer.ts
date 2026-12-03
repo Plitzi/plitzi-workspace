@@ -2,7 +2,7 @@ import { consoleLogger } from '@plitzi/sdk-kernel/log';
 import { generateTokenKeys } from '@plitzi/sdk-kernel/tokens';
 import { createJsonAdapters, createServer } from '@plitzi/sdk-server';
 
-import { users, verifyPassword } from './accounts';
+import { users } from './accounts';
 import { PORTS } from '../launchConfig';
 import { authSpace, PROBE_PATH } from '../spaces/auth';
 
@@ -24,8 +24,7 @@ const auth: AuthSettings = {
   tokens: { keys: generateTokenKeys('e2e'), issuer: `http://127.0.0.1:${PORT}` },
   secret: 'e2e-csrf-secret-not-for-anything-real-at-all',
   // Said once. The code that writes a session cookie and the code that reads one back both take it from here.
-  cookie: { name: COOKIE },
-  policy: { verifyPassword }
+  cookie: { name: COOKIE }
 };
 
 /** What the space's two probe providers ask for. Answered here so nothing in this space ever 404s, which every

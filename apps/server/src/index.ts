@@ -39,12 +39,14 @@ export type {
   SpaceRefusal,
   SpaceResolution,
   SpaceResolver,
+  TenantAwareResolution,
+  TenantsAdapter,
   WildcardSubdomainOptions
 } from './adapters/space';
 export type { ResolveRscDataOptions } from './modules/rsc/resolveRscData';
 export type { FontStore, StoredFont } from './core/fontStore';
 export type { PubSubAdapter, SSRRealtimeConfig } from '@plitzi/sdk-shared';
-export type { ResolvedServices, ServerConfig } from './core/createServer';
+export type { ResolvedServices, ServerAdapters, ServerConfig } from './core/createServer';
 export type { AuthoringHost, AuthoringHostConfig } from './hosts/authoringHost';
 export type { PipelineExtensions, SSRContext } from './core/http/pageContext';
 export type {

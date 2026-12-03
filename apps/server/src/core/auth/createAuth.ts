@@ -58,8 +58,11 @@ export interface AuthSettings {
   cookie?: SSRAuthCookie;
   /** This deployment's own hosts and origins, and how it logs a refusal. */
   identity?: IdentityConfig;
-  /** Password hashing and what a password must be, the terms, the second factor's issuer, the sign-in rate limit. */
-  policy?: AuthApiConfig;
+  /**
+   * What a password must be, the terms, the second factor's issuer, the sign-in rate limit. How a password is hashed is
+   * the accounts' own format (`users.accounts.password.hash` / `verify`), not a setting.
+   */
+  policy?: Omit<AuthApiConfig, 'hashPassword' | 'verifyPassword'>;
   /** Where the `/auth` flows are mounted, so the policy matches the routes. Default `/auth`. */
   basePath?: string;
   /** What a path with no rule of its own requires. Default `actor` — anything unlisted needs a session. */
@@ -72,6 +75,12 @@ export interface AuthSettings {
    * where a flow ends when it was asked for nowhere, `allowed` the other origins it may name.
    */
   redirects?: { callbackBaseUrl?: string; default?: string; allowed?: string[] };
+  /**
+   * `false`: this server says who every request is, and serves no `/auth` flow but signing out of its host — they are
+   * served by another (an API of the deployment's own, `mountAuthRoutes`), which `pageAuth` points its pages at, and
+   * `sessionRenewal.url` its renewal. What a page server whose sign-in lives elsewhere says.
+   */
+  flows?: false;
   /**
    * Cross-site request forgery. **On, and it configures itself** from what is already here: the token secret signs
    * it, the cookie naming above scopes it, and `identity.platformOrigins` says which sites are this deployment's.
@@ -151,7 +160,12 @@ export const createAuth = (config: AuthConfig) => {
     tokens,
     identity,
     adapters,
-    config: { ...config.policy, ...(csrf ? { csrf } : {}) }
+    config: {
+      ...config.policy,
+      ...(users.accounts.password?.hash ? { hashPassword: users.accounts.password.hash } : {}),
+      ...(users.accounts.password?.verify ? { verifyPassword: users.accounts.password.verify } : {}),
+      ...(csrf ? { csrf } : {})
+    }
   });
 
   const basePath = config.basePath ?? '/auth';

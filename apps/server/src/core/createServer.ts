@@ -1,9 +1,9 @@
 import { dataDirLookup } from '@plitzi/sdk-kernel/data';
 import { privateOriginsOf } from '@plitzi/sdk-kernel/outbound';
 
-import { withAccess } from './auth/access';
 import { createAuth } from './auth/createAuth';
-import { createSpaceAccountsStage, spaceAccountsOf, withSpaceAccounts } from './auth/spaceAccounts';
+import { identityOf } from './auth/identity';
+import { createSpaceAccountsStage } from './auth/spaceAccounts';
 import { connectorRscData } from '../modules/rsc/connectorRscData';
 import { createAuthApiStage } from './http/stages/authApi';
 import { createProvidersStage } from './http/stages/providers';
@@ -13,9 +13,7 @@ import { resolveServices } from './services/resolve';
 
 import type { SSRPageServerConfig, SSRServerConfig } from '../types';
 import type { SSRServer } from '../types';
-import type { UserAccess } from './auth/access';
 import type { AuthSettings } from './auth/createAuth';
-import type { SpaceAccountsConfig } from './auth/spaceAccounts';
 import type { UsersAdapter } from './auth/users';
 import type { TenantAwareResolution, TenantsAdapter } from '../adapters/space';
 import type { PipelineExtensions } from './http/pageContext';
@@ -140,22 +138,33 @@ const refuseEngineConfig = (config: object): void => {
   }
 };
 
-/** Who a request is: the deployment's `access` over its accounts, and a space's own people in front of both. */
-const withSpaceAccountsAndAccess = (
-  adapters: SSRPageAdapters,
-  spaceAccounts: SpaceAccountsConfig | undefined,
-  access: UserAccess | undefined
-): SSRPageAdapters => {
-  const accessed = access ? withAccess(adapters, access) : adapters;
-
-  return spaceAccounts ? withSpaceAccounts(accessed, spaceAccounts) : accessed;
-};
-
 /** The renewal stage in front of whatever else gates itself, when there is anywhere to renew. */
 const withRenewal = (extensions: PipelineExtensions | undefined, url: string | undefined): PipelineExtensions => ({
   ...extensions,
   preAuth: [...(extensions?.preAuth ?? []), ...(url ? [createSessionRenewalStage(url)] : [])]
 });
+
+const IDENTITY_ADAPTERS: readonly IdentityAdapterKeys[] = [
+  'getUser',
+  'authenticate',
+  'endSession',
+  'endSessions',
+  'exchangeCredential'
+];
+
+/**
+ * Refused rather than served: who a request is was given as adapters of its own, which the types no longer take but an
+ * object built elsewhere still carries — and a page server would answer it, bypassing `users` and `access`.
+ */
+const refuseIdentityAdapters = (adapters: object): void => {
+  const given = IDENTITY_ADAPTERS.filter(key => key in adapters);
+  if (given.length > 0) {
+    throw new Error(
+      `createServer's adapters do not take ${given.join(', ')}: who signs in is adapters.users (RFC 0036) — its accounts, ` +
+        'sessions and access — with auth saying how credentials are made; auth.flows: false where /auth is served elsewhere'
+    );
+  }
+};
 
 /** The resolution of a request's space, reading its tenant in `tenants`' directory when the deployment has them. */
 const withTenants = (
@@ -175,10 +184,6 @@ const withTenants = (
 
   return resolve.withTenants(tenants.directory);
 };
-
-/** Two answers of who holds what, the first's before the second's. */
-const chainedAccess = (first: UserAccess | undefined, then: UserAccess | undefined): UserAccess | undefined =>
-  first && then ? async (user, req) => then(await first(user, req), req) : (first ?? then);
 
 /** The auth of `adapters.users`, made with `auth`'s settings — refused when one is given without the other. */
 const authOf = (users: UsersAdapter | undefined, settings: AuthSettings | undefined) => {
@@ -201,23 +206,25 @@ export const createServer = (
   given?: PipelineExtensions
 ): SSRServer => {
   refuseEngineConfig(config);
+  refuseIdentityAdapters(config.adapters);
   const { users, tenants, getSpaceDeployment: resolve, ...rest } = config.adapters;
   const spaceAdapters: SSRPageAdapters = { ...rest, getSpaceDeployment: withTenants(resolve, tenants) };
   const auth = authOf(users, settings);
-  // A tenant's people's roles first, then whatever else the deployment keeps of who holds what.
-  const access = chainedAccess(tenants?.access, auth?.access);
-  // Spaces that sign their own people in, each a realm of its own: on such a space's host its auth answers `/auth/*`.
-  const spaceAccounts = users?.spaces && settings ? spaceAccountsOf(users.spaces, settings) : undefined;
+  // Who a request is: its session, a space's own people on their host (each a realm of its own, whose auth answers
+  // `/auth/*` there), and what each holds — a tenant's people's roles first, then `users.access`.
+  const who =
+    auth && users && settings
+      ? identityOf({ auth, users, settings, ...(tenants?.access ? { tenantsAccess: tenants.access } : {}) })
+      : undefined;
+  const access = who?.access;
+  const spaceAccounts = who?.spaceAccounts;
   const providers = users?.providers;
   // A space's own sign-in in front of every other: on its host, `/auth/*` is its own.
   const extensions: PipelineExtensions | undefined = spaceAccounts
     ? { ...given, preAuth: [createSpaceAccountsStage(spaceAccounts), ...(given?.preAuth ?? [])] }
     : given;
   if (!auth) {
-    const resolvedConfig = withRsc(
-      { ...config, adapters: withSpaceAccountsAndAccess(spaceAdapters, spaceAccounts, access) },
-      engine
-    );
+    const resolvedConfig = withRsc({ ...config, adapters: spaceAdapters }, engine);
 
     return createPageServer(
       resolvedConfig,
@@ -227,23 +234,33 @@ export const createServer = (
     );
   }
 
+  // Who a request is, and — unless the flows are served elsewhere (`auth.flows: false`) — signing in here: a page server
+  // whose sign-in lives on another host only reads sessions, and signs out of its own.
+  const serves = settings?.flows !== false;
+  const identity: Partial<SSRPageAdapters> = serves
+    ? auth.ssrAdapters
+    : {
+        ...auth.ssrIdentityAdapters,
+        endSession: auth.ssrAdapters.endSession,
+        endSessions: auth.ssrAdapters.endSessions
+      };
+
   // The adapter-only login/logout stages answer on these same paths and run first, and all they can say about a
   // successful sign-in is a bodyless 200 — they hold a session, not the account behind it. Left standing they
   // shadow the flows below, so a client that signed in correctly got nothing back to prove it.
   const resolved: SSRPageServerConfig = withRsc(
     {
-      loginPath: false,
-      logoutPath: false,
-      exchangePath: false,
+      // Where the flows are served elsewhere, signing out and handing a credential over stay this host's, at their paths.
+      ...(serves ? { loginPath: false, logoutPath: false, exchangePath: false } : {}),
       ...config,
       authCookie: config.authCookie ?? auth.cookieConfig,
       crossSiteWrites: {
         ...config.crossSiteWrites,
-        origins: [...(config.crossSiteWrites?.origins ?? []), ...auth.platformOrigins]
+        origins: [...(config.crossSiteWrites?.origins ?? []), ...(serves ? auth.platformOrigins : [])]
       },
-      pageAuth: config.pageAuth ?? auth.pageAuth,
+      ...(serves || config.pageAuth ? { pageAuth: config.pageAuth ?? auth.pageAuth } : {}),
       ...(providers?.plitzi ? { signIn: providers.plitzi } : {}),
-      adapters: withSpaceAccountsAndAccess({ ...spaceAdapters, ...auth.ssrAdapters }, spaceAccounts, access)
+      adapters: { ...spaceAdapters, ...who?.through(identity) }
     },
     engine
   );
@@ -251,16 +268,19 @@ export const createServer = (
   // `preAuth`, because these gate themselves: each flow already states what a caller must present, and half of
   // them are what a signed-out visitor uses to sign in. Renewal sits there too: it has to act before the auth chain
   // resolves a guest out of a session that is only half-lapsed.
-  const withAuthRoutes: PipelineExtensions = {
-    ...extensions,
-    preAuth: [
-      ...(extensions?.preAuth ?? []),
-      createAuthApiStage(auth, auth.basePath, access),
-      createRenewalEndpointStage(auth),
-      ...(providers && settings ? [createProvidersStage(auth, providers, settings)] : [])
-    ]
-  };
-  const renewalUrl = sessionRenewal === false ? undefined : (sessionRenewal?.url ?? `${auth.basePath}/refresh`);
+  const withAuthRoutes: PipelineExtensions = serves
+    ? {
+        ...extensions,
+        preAuth: [
+          ...(extensions?.preAuth ?? []),
+          createAuthApiStage(auth, auth.basePath, access),
+          createRenewalEndpointStage(auth),
+          ...(providers && settings ? [createProvidersStage(auth, providers, settings)] : [])
+        ]
+      }
+    : (extensions ?? {});
+  const renewalUrl =
+    sessionRenewal === false ? undefined : (sessionRenewal?.url ?? (serves ? `${auth.basePath}/refresh` : undefined));
 
   return createPageServer(resolved, resolveServices(resolved), withRenewal(withAuthRoutes, renewalUrl), engine);
 };

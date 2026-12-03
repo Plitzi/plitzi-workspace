@@ -32,7 +32,7 @@ lost, it simply stops being read as a plan.
 | [0017](./0017-native-mobile-apps.md) | Native mobile apps (Android / iOS) | Postponed | new `mobile/` project, `sdk-authoring`, servers |
 | [0022](./0022-sketch-to-page.md) | Sketch to page ("make it real") | Proposal | builder, `apps/mcp`, preview service, Pizarra later |
 | [0024](./0024-import-and-migration.md) | Import and migration: UI in, sites over | Proposal | an import engine in the workspace, the builder, CLI, MCP, the platform's transformers |
-| [0036](./0036-users-adapter.md) | One `users` adapter: everything about people, in one place — and information from outside always an adapter | Accepted — workspace done, `plitzi-sdk-server` next | `apps/server`, `sdk-kernel` identity and MySQL store, `sdk-actions` lookups, CLI projects, examples, `plitzi-sdk-server` auth |
+| [0036](./0036-users-adapter.md) | One `users` adapter: everything about people, in one place — and information from outside always an adapter | Accepted — users and tenants done, `adapters.actions` next | `apps/server`, `sdk-kernel` identity and MySQL store, `sdk-actions` lookups, CLI projects, examples, `plitzi-sdk-server` auth |
 
 ## Conventions
 

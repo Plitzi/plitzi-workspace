@@ -66,10 +66,12 @@ export const users: UsersAdapter = {
   accounts: {
     findById: id => Promise.resolve(find(row => row.id === id)),
     loadAccess: userId => Promise.resolve(ACCESS[userId] ?? { roles: [], permissions: [] }),
-    password: { findByUsername: username => Promise.resolve(find(row => row.username === username)) }
+    password: {
+      findByUsername: username => Promise.resolve(find(row => row.username === username)),
+      // Its own hashes, checked its own way.
+      verify: (password, stored) => Promise.resolve(verify(password, stored))
+    }
   },
   sessions: createMemorySessionKv()
 };
 
-export const verifyPassword = (password: string, stored: string): Promise<boolean> =>
-  Promise.resolve(verify(password, stored));

@@ -25,6 +25,12 @@ export interface UsersAccounts {
     setPassword?: (userId: number, passwordHash: string) => Promise<void>;
     /** Why `account` may not sign in with a password: its organization signs it in itself (a 401 `sso-required`). */
     signInRefused?: (account: AccountRecord) => Promise<string | undefined>;
+    /**
+     * How this store's hashes are made and checked — its own format, as its tables are (a store full of bcrypt hashes
+     * keeps bcrypt). Absent, the kernel's: scrypt (`hashPassword`, `verifyPassword` of `@plitzi/sdk-kernel/identity`).
+     */
+    hash?: (password: string) => Promise<string>;
+    verify?: (password: string, hash: string) => Promise<boolean>;
   };
   signup?: {
     createAccount: NonNullable<AccountAdapters['createAccount']>;

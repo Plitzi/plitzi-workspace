@@ -20,7 +20,7 @@
 
 export { createAuth } from './core/auth/createAuth';
 export { withAccess } from './core/auth/access';
-export { withSpaceAccounts } from './core/auth/spaceAccounts';
+export { createUsersIdentity } from './core/auth/identity';
 export { createAuthApi } from './core/auth/api';
 export {
   BUILT_IN_PROVIDERS,
@@ -49,11 +49,10 @@ export {
 } from './core/auth/totp';
 
 export type { Auth, AuthConfig, AuthSettings } from './core/auth/createAuth';
-export type { UsersAdapter } from './core/auth/users';
+export type { UsersAdapter, UsersProviders } from './core/auth/users';
 export { ACCOUNT_EVENT_TYPES } from './core/auth/events';
 export type { AccountEvent, AccountEventsConfig, AccountEventType } from './core/auth/events';
 export type { UserAccess } from './core/auth/access';
-export type { SpaceAccountsConfig } from './core/auth/spaceAccounts';
 export type {
   AuthApi,
   AuthApiConfig,

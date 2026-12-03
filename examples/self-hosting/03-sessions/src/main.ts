@@ -4,7 +4,7 @@ import { consoleLogger } from '@plitzi/sdk-kernel/log';
 import { generateTokenKeys } from '@plitzi/sdk-kernel/tokens';
 import { createJsonAdapters, createServer } from '@plitzi/sdk-server';
 
-import { users, verifyPassword } from './accounts.ts';
+import { users } from './accounts.ts';
 import { offlineData } from './space.ts';
 
 import type { TokenKeys } from '@plitzi/sdk-kernel/tokens';
@@ -43,8 +43,7 @@ const auth: AuthSettings = {
   // Signs the CSRF token: 32 characters or more, from `openssl rand -base64 48`.
   secret: process.env.AUTH_SECRET ?? 'example-secret-do-not-ship-it-is-public',
   // Say it once. The code that writes a session cookie and the code that reads one back both take it from here.
-  cookie: { name: 'example_session' },
-  policy: { verifyPassword }
+  cookie: { name: 'example_session' }
 };
 
 const space = createJsonAdapters({ offlineData: offlineData() });

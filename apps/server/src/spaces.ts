@@ -39,6 +39,8 @@ export type {
   Tenancy,
   TenantDirectory,
   TenantHint,
+  TenantAwareResolution,
   TenantRecord,
+  TenantsAdapter,
   WildcardSubdomainOptions
 } from './adapters/space';

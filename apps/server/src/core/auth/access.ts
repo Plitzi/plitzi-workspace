@@ -1,4 +1,4 @@
-import type { SSRPageAdapters, SSRRequest } from '@plitzi/sdk-kernel/types';
+import type { SSRPageAdapters, SSRRequest, SSRResponseHelpers } from '@plitzi/sdk-kernel/types';
 import type { SSRUser } from '@plitzi/sdk-shared';
 
 /**
@@ -8,19 +8,35 @@ import type { SSRUser } from '@plitzi/sdk-shared';
  */
 export type UserAccess = (user: SSRUser, req: SSRRequest) => Promise<SSRUser>;
 
-/** `adapters`, their `getUser` answered through `access`. */
-export const withAccess = (adapters: SSRPageAdapters, access: UserAccess): SSRPageAdapters => {
-  const { getUser } = adapters;
-  if (!getUser) {
-    return adapters;
-  }
+/** What says who a request is, of a page server's adapters or a worker's identity. */
+export type IdentityAnswers = Partial<Pick<SSRPageAdapters, 'getUser' | 'exchangeCredential'>>;
+
+/**
+ * `adapters`, who a request is answered through `access` — the session a page reads (`getUser`) and the person a
+ * credential handed over becomes (`exchangeCredential`), so neither tells a page more or less than the other.
+ */
+export const withAccess = <T extends IdentityAnswers>(adapters: T, access: UserAccess): T => {
+  const { getUser, exchangeCredential } = adapters;
 
   return {
     ...adapters,
-    getUser: async (req, res) => {
-      const user = await getUser(req, res);
+    ...(getUser
+      ? {
+          getUser: async (req: SSRRequest, res?: SSRResponseHelpers) => {
+            const user = await getUser(req, res);
 
-      return user ? access(user, req) : user;
-    }
+            return user ? access(user, req) : user;
+          }
+        }
+      : {}),
+    ...(exchangeCredential
+      ? {
+          exchangeCredential: async (provider: string, token: string, req: SSRRequest) => {
+            const result = await exchangeCredential(provider, token, req);
+
+            return result.ok && result.user ? { ...result, user: await access(result.user, req) } : result;
+          }
+        }
+      : {})
   };
 };

@@ -5,11 +5,12 @@ import { createAuth } from './createAuth';
 import { createAuthApiStage } from '../http/stages/authApi';
 import { createRenewalEndpointStage } from '../http/stages/sessionRenewal';
 
+import type { IdentityAnswers } from './access';
 import type { Auth, AuthSettings } from './createAuth';
 import type { UsersAdapter } from './users';
 import type { SSRContext } from '../http/pageContext';
 import type { Stage } from '@plitzi/sdk-kernel/http';
-import type { SSRPageAdapters, SSRRequest } from '@plitzi/sdk-kernel/types';
+import type { SSRRequest, SSRResponseHelpers } from '@plitzi/sdk-kernel/types';
 import type { Environment } from '@plitzi/sdk-shared';
 
 /**
@@ -107,9 +108,9 @@ export const createSpaceAccountsStage = (config: SpaceAccountsConfig): Stage<SSR
 };
 
 /** Who a visitor is: on a space that signs its own people in, by its auth; anywhere else, by the deployment's. */
-export const withSpaceAccounts = (adapters: SSRPageAdapters, config: SpaceAccountsConfig): SSRPageAdapters => ({
+export const withSpaceAccounts = <T extends IdentityAnswers>(adapters: T, config: SpaceAccountsConfig): T => ({
   ...adapters,
-  getUser: async (req, res) => {
+  getUser: async (req: SSRRequest, res?: SSRResponseHelpers) => {
     const auth = await spaceAuthOf(config, req);
 
     if (!auth) {

@@ -41,7 +41,10 @@ the space authors to the same documents.
   `access`, `spaceAccounts`, `signIn`, the identity adapters (`getUser`, `authenticate`, `endSession`,
   `exchangeCredential`) and `createAuthAdapters` are gone. `users` is `{ accounts, sessions?, access?, providers?, events?,
   grants?, spaces? }`; how credentials are made — keys, issuer, the CSRF secret, the cookie, the password policy — is the
-  `auth` option (`AuthSettings`; `api` is `policy`). Every flow is the same; what changes is how a deployment says it.
+  `auth` option (`AuthSettings`; `api` is `policy`, and password hashing moved to `accounts.password.hash`/`verify` —
+  the store's own format). Every flow is the same; what changes is how a deployment says it. `auth.flows: false` is a
+  server that reads who a request is while `/auth` is served elsewhere; `createUsersIdentity` answers the same for a
+  worker; identity adapters handed to `createServer` another way are refused at start.
   - **`accounts` are grouped by what a flow needs** (`UsersAccounts`): `findById` and `loadAccess` always, then
     `verifyCredentials` (a backend's own sign-in, its API's `POST /login`) or `password`, and `signup`, `recovery`,
     `verification`, `email`, `profile`, `mfa`, `codes`, `admin`, `memberships`, `mail` — each whole or absent. Half a

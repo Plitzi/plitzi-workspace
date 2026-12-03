@@ -35,8 +35,7 @@ source the SDK publishes from whoever is signed in.
 const auth: AuthSettings = {
   tokens: { keys, issuer: 'https://acme.test' },
   secret,
-  cookie: { name: 'example_session' },
-  policy: { verifyPassword }
+  cookie: { name: 'example_session' }
 };
 
 const server = createServer({ port, adapters: { ...space, users }, auth });

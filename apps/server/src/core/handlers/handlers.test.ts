@@ -31,7 +31,10 @@ const build = () => {
   const users: UsersAdapter = {
     accounts: {
       findById: id => Promise.resolve(id === account.id ? account : undefined),
-      password: { findByUsername: username => Promise.resolve(username === account.username ? account : undefined) },
+      password: {
+        findByUsername: username => Promise.resolve(username === account.username ? account : undefined),
+        verify: plain => Promise.resolve(plain === 'password')
+      },
       loadAccess: () => Promise.resolve({ roles: ['editor'], permissions: ['spaceUpdate'] })
     },
     sessions: {
@@ -61,8 +64,7 @@ const build = () => {
   return createAuth({
     users,
     tokens: { keys: TEST_KEYS, issuer: 'https://acme.test', audience: [] },
-    secret: TEST_SECRET,
-    policy: { verifyPassword: plain => Promise.resolve(plain === 'password') }
+    secret: TEST_SECRET
   });
 };
 

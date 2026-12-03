@@ -47,7 +47,10 @@ const store = () => {
   const users: UsersAdapter = {
     accounts: {
       findById: id => Promise.resolve(id === account.id ? account : undefined),
-      password: { findByUsername: username => Promise.resolve(username === account.username ? account : undefined) },
+      password: {
+        findByUsername: username => Promise.resolve(username === account.username ? account : undefined),
+        verify: (plain, hash) => Promise.resolve(plain === 'password' && hash === 'stored-hash')
+      },
       loadAccess: () => Promise.resolve({ roles: ['editor'], permissions: ['spaceUpdate'] })
     },
     sessions: {
@@ -99,7 +102,6 @@ const auth: AuthSettings = {
   secret: TEST_SECRET,
   cookie: { name: 'test_session' },
   policy: {
-    verifyPassword: (plain, hash) => Promise.resolve(plain === 'password' && hash === 'stored-hash'),
     // A whole suite signs the same account in dozens of times, which is exactly what the default in-memory limit
     // exists to stop. The limiter has its own tests; here it would only make the run order matter.
     rateLimit: () => Promise.resolve(true)

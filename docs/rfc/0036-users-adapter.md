@@ -1,6 +1,6 @@
 # RFC 0036 — One `users` adapter: everything about people, in one place
 
-- **Status:** Accepted — phases 2 and 3 done in the workspace; 4 (`plitzi-sdk-server`) and 5 (`adapters.actions`) to come
+- **Status:** Accepted — phases 2 to 4 done (the workspace and `plitzi-sdk-server`); 5 (`adapters.actions`) to come
 - **Author:** Plitzi
 - **Date:** 2026-12-02
 - **Scope:** `apps/server` (`createServer`, `createPlatform`, `serveProject`, `core/auth`), `packages/sdk-kernel`
@@ -106,7 +106,7 @@ accounts: {
   findById, loadAccess,
   // Signing in with a password: the backend checks it, or a hash kept here is.
   verifyCredentials?,                                        // a backend's own sign-in (its API)
-  password?: { findByUsername, findByEmail?, setPassword?, signInRefused? },
+  password?: { findByUsername, setPassword?, signInRefused?, hash?, verify? }, // hash/verify: the store's own format
   // Each group whole or absent — absent, its flows are not offered, and `/auth/capabilities` says so.
   signup?:       { createAccount, refused? },
   recovery?:     { setResetToken, findByResetToken },            // needs `mail`
@@ -247,8 +247,17 @@ which is refused at start, naming it. Today's `tenants` option of `ProjectServer
   whose `recovery` the server would refuse to start with.
 - `jsonwebtoken` loads with the first credential signed or checked (`jsonWebTokens`, `@plitzi/sdk-kernel/tokens`): a
   server now makes its auth itself, and a page-only one would otherwise load the library at start.
-- Still as they were, for phase 4: `lookups.getVisitor` (defaulted from `accounts`; `plitzi-sdk-server` answers a
-  space's own people there) and `createWorker({ identity })`.
+- How a password is hashed is the accounts' (`accounts.password.hash` / `verify`), not `auth.policy`: a space's own
+  accounts keep the kernel's scrypt while the deployment's keep bcrypt, and a setting would hand one's to the other.
+- A server whose `/auth` flows are served elsewhere says `auth.flows: false`: it reads who a request is and signs out of
+  its host. A worker answers the same with `createUsersIdentity({ users, ...settings })`. Identity adapters handed to
+  `createServer` another way are refused at start.
+- `plitzi-sdk-server` gives every role the same people (`plitziUsers`, its account store grouped by flow): the api role
+  serves `/auth` from `createAuth`, the ssr role takes `ssrUsers` (each person as the space looked at knows them —
+  `access` — a space's own people, "Sign in with Plitzi") with `auth.flows: false`, the worker `createUsersIdentity`.
+  Its shared resolution reads the tenants (`withTenants`) in every process, the api role's included.
+- Still as it was: `lookups.getVisitor` (defaulted from `accounts`; `plitzi-sdk-server` answers a space's own people
+  there), to be read again with `adapters.actions`.
 
 ## 9. Decided
 
