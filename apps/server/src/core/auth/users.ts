@@ -45,6 +45,11 @@ export type UsersAdapter = {
   /** Other ways in than a password: OAuth and OpenID Connect providers, an organization's own sign-on (`UsersProviders`). */
   providers?: UsersProviders;
   /**
+   * One person of a space, by username or id, as its functions read another (`ctx.visitors.get`): only someone who
+   * belongs to it. None, and every account of `accounts` is anyone's to read — its id and username alone.
+   */
+  visitors?: { find: (spaceId: number, environment: string, who: string | number) => Promise<unknown> };
+  /**
    * Spaces that sign their own people in: the `users` of a space in one of its environments, or nothing for one that
    * does not. Each space is a realm of its own — its issuer and its cookie — set apart by the server.
    */

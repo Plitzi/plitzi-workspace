@@ -3,12 +3,11 @@ import { describe, expect, it, vi } from 'vitest';
 import { serverLog } from '@plitzi/sdk-kernel/log';
 import { ActionRefusal, defineFunctions } from '@plitzi/sdk-runtime';
 
-import { actionLookupsOf } from '../engine/configSeam';
 import { createActionsModule } from '../engine/module';
 
 import type { RouteRunRecord } from './routes';
 import type { ActionLookups, ActionRealtime } from '../engine/types';
-import type { ActionLookupsConfig } from '../types';
+import type { EngineAdapters } from '../types';
 import type { ActionEntry, ElementInteraction, SSRUser } from '@plitzi/sdk-shared';
 import type { FunctionContext, FunctionTask } from '@plitzi/sdk-shared/functions';
 
@@ -66,7 +65,7 @@ const runProbe = async (
     fetchImpl?: typeof fetch;
     credential?: Record<string, string>;
     getData?: ActionLookups['getData'];
-    getVisitor?: ActionLookupsConfig['getVisitor'];
+    getVisitor?: NonNullable<NonNullable<EngineAdapters['users']>['visitors']>['find'];
     realtime?: ActionRealtime;
     measureNative?: boolean;
   } = {}
@@ -82,12 +81,10 @@ const runProbe = async (
     lookups: {
       getAction: () => Promise.resolve(undefined),
       getCredential: () => Promise.resolve(credential),
-      ...(getData ? { getData } : {}),
-      // Through the seam a deployment's lookup goes through: what it answers, filtered as code would read it.
-      ...(getVisitor
-        ? { getVisitor: actionLookupsOf({ getAction: () => Promise.resolve(undefined), getVisitor }).getVisitor }
-        : {})
+      ...(getData ? { getData } : {})
     },
+    // As a server's adapters give it: what the deployment answers, filtered as code would read it.
+    ...(getVisitor ? { adapters: { users: { visitors: { find: getVisitor } } } } : {}),
     functions: { native: [defineFunctions({ allow: { hosts }, tasks: [probe] })], measureNative },
     ...(fetchImpl ? { fetchImpl } : {}),
     ...(realtime ? { realtime } : {})

@@ -15,7 +15,7 @@ import type { FunctionsDefinition } from '@plitzi/sdk-shared/functions';
 export type TaskRegistryOptions = {
   /** At least one database driver is registered, so `db.query` has an engine to run against. */
   db?: boolean;
-  /** The deployment keeps tenants (`lookups.tenants`), so the `tenant.*` tasks have somewhere to act. */
+  /** The deployment keeps tenants (`adapters.tenants.store`), so the `tenant.*` tasks have somewhere to act. */
   tenants?: boolean;
   /** The server halves of the plugins this server ships, by plugin type: their tasks are `<type>.<action>`. */
   plugins?: Readonly<Record<string, FunctionsDefinition>>;

@@ -4,6 +4,7 @@ import { featureIncluded, tenantFeaturesOf } from '@plitzi/sdk-shared/tenants';
 
 import { ActionRunError } from './errors';
 import { namespaceKv } from './namespaceKv';
+import { visitorOf } from '../configSeam';
 import { laterFor } from '../jobs/later';
 
 import type { createEmailSender } from './email';
@@ -204,8 +205,8 @@ export const taskContextFor = (
   const oauthCallbackOrigin = config.functions?.oauth?.callbackOrigin;
   // Made once for the run, not per step: every read of one run sees one version of the data, looked up once.
   const readData = projectDataReader(config.lookups.getData, request.spaceId, request.at);
-  const { getVisitor } = config.lookups;
-  const tenants = tenantsFor(config.lookups.tenants, request.spaceId, request.environment, request.at);
+  const visitors = config.adapters?.users?.visitors;
+  const tenants = tenantsFor(config.adapters?.tenants?.store, request.spaceId, request.environment, request.at);
   // The run's realtime topics are its tenant's, where it has one: a page of another tenant never hears them.
   const realtimeSpace = {
     spaceId: request.spaceId,
@@ -271,7 +272,9 @@ export const taskContextFor = (
     email,
     emit: chunk => request.emit?.(redactor.redact(chunk)),
     data: readData,
-    ...(getVisitor ? { visitor: who => getVisitor(request.spaceId, request.environment, who) } : {}),
+    ...(visitors
+      ? { visitor: async who => visitorOf(await visitors.find(request.spaceId, request.environment, who)) }
+      : {}),
     ...signing?.({ spaceId: request.spaceId, environment: request.environment }),
     ...(later.queue()
       ? {

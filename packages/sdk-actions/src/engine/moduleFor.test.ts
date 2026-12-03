@@ -41,12 +41,15 @@ describe('actionsModuleFor', () => {
     expect(actionsModuleFor({} as EngineServerConfig)).toBeUndefined();
   });
 
-  // Regression: the seam dropped `lookups.tenants`, and a server given its tenants offered no `tenant.*` task — a
+  // Regression: the seam dropped the tenants' store, and a server given its tenants offered no `tenant.*` task — a
   // product's support page and its sign-up answered "No server task is registered as tenant.list".
   it('offers the tenant tasks where the deployment keeps tenants, and only there', () => {
     // Only its presence turns them on; no task runs here.
-    const tenants = {} as ActionTenantStore;
-    const serving = actionsModuleFor(configWith({ lookups: { ...lookups, tenants } }));
+    const store = {} as ActionTenantStore;
+    const serving = actionsModuleFor({
+      ...configWith({}),
+      adapters: { tenants: { store } }
+    }); // The fields `actionsModuleFor` reads: its lookups and the server's tenants.
 
     expect(serving?.registry.get('tenant.list')).toBeDefined();
     expect(serving?.registry.get('tenant.setStatus')).toBeDefined();

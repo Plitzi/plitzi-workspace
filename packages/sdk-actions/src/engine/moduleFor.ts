@@ -37,6 +37,8 @@ export const actionsModuleFor = (config: EngineConfig): ActionsModule | undefine
   const stats = config.stats ? statsRecorderFor(config.stats, config.health?.version) : undefined;
   const module = createActionsModule({
     lookups: actionLookupsOf(lookups),
+    // Its people and its tenants, as the server's adapters give them (`users.visitors`, `tenants.store`).
+    adapters: config.adapters,
     flags: config.flags,
     functions: functionsConfigOf(config.functions),
     limits: config.action?.limits,

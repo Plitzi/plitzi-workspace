@@ -1,11 +1,11 @@
 # RFC 0036 — One `users` adapter: everything about people, in one place
 
-- **Status:** Accepted — phases 2 to 4 done (the workspace and `plitzi-sdk-server`); 5 (`adapters.actions`) to come
+- **Status:** Accepted — phases 2 to 5 done (the workspace and `plitzi-sdk-server`)
 - **Author:** Plitzi
 - **Date:** 2026-12-02
 - **Scope:** `apps/server` (`createServer`, `createPlatform`, `serveProject`, `core/auth`), `packages/sdk-kernel`
-  (`identity`, `mysql`), `packages/sdk-actions` (`lookups.getVisitor`), the CLI's project scaffold and skills, the
-  self-hosting examples, and `plitzi-sdk-server` (`services/auth`, `services/spaceAccounts`, `services/sso`,
+  (`identity`, `mysql`), `packages/sdk-actions` (`lookups.getVisitor`, `lookups.tenants`), the CLI's project scaffold
+  and skills, the self-hosting examples, and `plitzi-sdk-server` (`services/auth`, `services/spaceAccounts`, `services/sso`,
   `services/api/auth`, `services/ssr/ssrAdapters.ts`)
 
 ---
@@ -37,7 +37,9 @@ Today the rule holds for the space (`getSpaceDeployment`, `getOfflineData`, …)
 |---|---|---|---|
 | People: accounts, roles, providers, a space's own people | `auth`, `access`, `spaceAccounts`, `signIn`, `adapters.getUser`…, `createSocialAuth`, `lookups.getVisitor` | `adapters.users` | **this RFC, first** |
 | Tenants | `action.lookups.tenants`, `createSpaceAdapters({ tenants })`, a project's `tenants` | `adapters.tenants` | **this RFC, first** |
-| Actions, credentials, connectors | `action.lookups`, `connectors` | `adapters.actions` | this RFC, after |
+
+`action.lookups` (a space's actions, credentials, data, flags) stays where it is: each lookup reads the space's own
+documents at a revision, the same seam as `getSpaceDeployment` — the space's half, not information beside it (§10).
 
 Not adapters: `action.kv`, `action.jobs.queue`, `realtime`, `cache.store` (stores) and `functions.native` (code the
 server runs). A session is the one that sits on the line: the server makes it, but a deployment may keep it among its
@@ -124,8 +126,9 @@ accounts: {
 A group is checked whole when the server starts: a group with one function missing is refused, naming it — never a flow
 silently not offered. A group that needs `mail` without it is refused the same way.
 
-`ctx.visitors.get` (`lookups.getVisitor`) is answered from `accounts` (`findById`, `password.findByUsername`); a
-deployment that answers it otherwise says so in `access`, which already decides who may see whom.
+`ctx.visitors.get` is answered by `users.visitors.find(spaceId, environment, who)`: who belongs to the space, by
+username or id. Without it, any account `accounts` keeps (`findById`, `password.findByUsername`), its public fields
+alone. Either way the engine filters what code sees of a person as it always did — never an email.
 
 ### 4.2 `sessions`
 
@@ -196,7 +199,7 @@ No production yet: the contract changes everywhere at once (AGENTS.md § How we 
 |---|---|
 | `apps/server` | `users` and `tenants` in `SSRPageAdapters`; `auth` becomes settings; `createServer` assembles `createAuth`, the social routes, access and space accounts from `users`; the eight seams of §2 removed |
 | `packages/sdk-kernel` | `AccountAdapters` grouped (`UsersAccounts`); `createMysqlStore` returns `{ accounts, sessions }`; `createKvSessions` is `sessions`' default shape |
-| `packages/sdk-actions` | `lookups.getVisitor` removed; the engine asks the server's `users` |
+| `packages/sdk-actions` | `lookups.getVisitor` and `lookups.tenants` removed; the engine reads `adapters.users.visitors` and `adapters.tenants.store` (`EngineAdapters`) |
 | `examples/self-hosting` | 03 (sessions) and 04 (MySQL) rewritten: a page of what they show, not of wiring |
 | CLI | `src/config/serverOptions.ts` says `users` (§6); `create --from`'s note for a space's visitors; skills' functions reference; a migration in `apps/cli/src/migrations/changes/` for `auth`/`access`/`tenants` in existing projects |
 | `plitzi-sdk-server` | `plitziAuth.ts`, `accountAdapters.ts`, `identity.ts`, `spaceAccounts/auth.ts`, `sso`, `ssr/ssrAdapters.ts` (visitors) become one `users` per role and one per space; the glue between seams goes |
@@ -233,7 +236,8 @@ which is refused at start, naming it. Today's `tenants` option of `ProjectServer
    seams of §3 removed; every test of `core/auth` and the e2e of the examples kept green on the new shape.
 3. **Projects and docs** — `serveProject` (§7), the CLI scaffold, skills and migration, the examples, the guides.
 4. **`plitzi-sdk-server`** — onto `users` and `tenants`, its glue removed; its suites green with the workspace portaled.
-5. **`adapters.actions`** — its section written, then the same three steps.
+5. **The engine's last two inputs from outside** — `lookups.getVisitor` becomes `users.visitors`, `lookups.tenants`
+   goes (the store is `adapters.tenants.store`, for the page server, the worker and `plitzi-sdk-server`'s rehearsals).
 
 ## 8.1 Done, and how it differs from the plan
 
@@ -256,8 +260,10 @@ which is refused at start, naming it. Today's `tenants` option of `ProjectServer
   serves `/auth` from `createAuth`, the ssr role takes `ssrUsers` (each person as the space looked at knows them —
   `access` — a space's own people, "Sign in with Plitzi") with `auth.flows: false`, the worker `createUsersIdentity`.
   Its shared resolution reads the tenants (`withTenants`) in every process, the api role's included.
-- Still as it was: `lookups.getVisitor` (defaulted from `accounts`; `plitzi-sdk-server` answers a space's own people
-  there), to be read again with `adapters.actions`.
+- Phase 5: the engine takes `adapters` (`EngineAdapters`: `users.visitors`, `tenants.store`) beside `lookups`, from
+  `createPageEngine`, `createWorker` and `createActionsModule` alike; `plitzi-sdk-server` answers a space's own people
+  in `ssrUsers.visitors` and gives its tenants (`ssrTenants`) to the ssr and worker roles and to the builder's
+  rehearsals. `adapters.actions` is not made (§10).
 
 ## 9. Decided
 
@@ -276,4 +282,9 @@ which is refused at start, naming it. Today's `tenants` option of `ProjectServer
 
 ## 10. Open questions
 
-- **`adapters.actions`** (§2, after `users` and `tenants`): its own section, written once the first phase has shipped.
+- **A space adapter.** `action.lookups` is not information beside the space: it is the space's own documents (its
+  actions, credentials, data, flags) read at a revision — the same seam as `getSpaceDeployment`, `getOfflineData` and
+  `getFunctions`. Should those be grouped into one `adapters.space` (`{ deployment, offlineData, functions, actions,
+  credentials, data, flags }`), so that what a deployment fills for its spaces is one object as its people are? Not
+  decided: it renames every deployment's adapters for a grouping, not a capability; worth it only if a deployment's
+  wiring of its spaces turns out as scattered as its people's was.

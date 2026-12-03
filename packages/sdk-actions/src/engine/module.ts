@@ -131,7 +131,7 @@ export const createActionsModule = (given: ActionsConfig): ActionsModule => {
   const build = (from: ReadonlyMap<string, FunctionsDefinition>): ActionTaskRegistry =>
     createTaskRegistry(config.functions?.native, {
       db: (config.dbDrivers?.length ?? 0) > 0,
-      tenants: config.lookups.tenants !== undefined,
+      tenants: config.adapters?.tenants?.store !== undefined,
       plugins: Object.fromEntries(from),
       measureNative: config.functions?.measureNative === true
     });

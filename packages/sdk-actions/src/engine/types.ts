@@ -2,7 +2,7 @@ import type { RouteRunRecord } from '../functions/routes';
 import type { ActionEmailSender } from './runtime/email';
 import type { SpaceSigning } from './runtime/signing';
 import type { FunctionsConfig } from '../functions/config';
-import type { ActionJobsConfig, EngineConfig } from '../types';
+import type { ActionJobsConfig, EngineAdapters, EngineConfig } from '../types';
 import type { ProjectDataLookup } from '@plitzi/sdk-kernel/data';
 import type { OutboundOptions } from '@plitzi/sdk-kernel/outbound';
 import type {
@@ -281,18 +281,10 @@ export type ActionLookups = {
    */
   getData?: ProjectDataLookup;
   /**
-   * One person of the space, by username or id — public fields alone (`FunctionVisitor`), and only of someone who
-   * belongs to it: what a function's `ctx.visitors.get` reads. Absent, a server with an `auth` of its own answers its
-   * accounts; else nobody is read.
-   */
-  getVisitor?: (spaceId: number, environment: string, who: string | number) => Promise<FunctionVisitor | undefined>;
-  /**
    * The feature flags the space declares as of that revision, for a flow that reads `{{ flags.<name> }}`. Only asked
    * for a run whose document names `flags` at all. Absent, such a flow sees no flags — and the server says so.
    */
   getFlags?: (spaceId: number, at?: SpaceRevision) => Promise<Schema['flags']>;
-  /** Where the space's tenants are kept, for the `tenant.*` tasks — absent, they are not offered. */
-  tenants?: ActionTenantStore;
 };
 
 /**
@@ -473,6 +465,11 @@ export type ActionTaskRegistry = {
 /** What a deployment hands to `createServer` under `actions`. Absent → the module is never constructed. */
 export type ActionsConfig = {
   lookups: ActionLookups;
+  /**
+   * What the server's adapters give the engine besides the space's: another of a space's people, read by its functions
+   * (`users.visitors`, `ctx.visitors.get`), and where its tenants are kept (`tenants.store`, the `tenant.*` tasks).
+   */
+  adapters?: EngineAdapters;
   /** The flags this deployment decides — the server's own `flags`, which a flow sees the way a page does. */
   flags?: EngineConfig['flags'];
   /** Code of the server's own, and the sandbox for the spaces' — see `FunctionsConfig`. */

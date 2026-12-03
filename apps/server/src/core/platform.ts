@@ -6,7 +6,6 @@ import { createServer } from './createServer';
 
 import type { UsersAdapter } from './auth/users';
 import type { ServerConfig } from './createServer';
-import type { TenantsAdapter } from '../adapters/space';
 import type { SSRServer } from '../types';
 import type { PipelineExtensions } from './http/pageContext';
 import type { EngineOptions } from '@plitzi/sdk-actions/types';
@@ -16,31 +15,24 @@ export type PlatformConfig = Omit<ServerConfig, 'engine'> & EngineOptions;
 
 type ActionLookups = NonNullable<NonNullable<EngineOptions['action']>['lookups']>;
 
+/** The lookups as the engine runs them: the space's data from the files of `dataDir` when the deployment keeps none. */
+const engineLookups = (lookups: ActionLookups, dataDir: string | undefined): ActionLookups => ({
+  ...lookups,
+  ...(!lookups.getData && dataDir ? { getData: dataDirLookup(dataDir) } : {})
+});
+
 /**
- * The lookups as the engine runs them: the space's data from the files of `dataDir` when the deployment keeps none of
- * its own, and — with `adapters.users` — every account of this server as its space's visitor, public fields alone, when it says
- * nothing of who its visitors are.
+ * The people the engine reads (`ctx.visitors.get`): who the deployment says belongs to a space (`users.visitors`), or —
+ * when it says nothing of it — every account of this server, public fields alone.
  */
-const engineLookups = (
-  lookups: ActionLookups,
-  dataDir: string | undefined,
-  { users, tenants }: { users?: UsersAdapter; tenants?: TenantsAdapter }
-): ActionLookups => {
-  const publicAccount = users && publicAccountOf(users.accounts);
-  if (tenants?.store && lookups.tenants) {
-    throw new Error(
-      'The tenants are adapters.tenants — its store is what the tenant.* tasks write: action.lookups.tenants is not given beside it'
-    );
+const withVisitors = (users: UsersAdapter | undefined): Pick<UsersAdapter, 'visitors'> | undefined => {
+  if (!users) {
+    return undefined;
   }
 
-  return {
-    ...lookups,
-    ...(tenants?.store ? { tenants: tenants.store } : {}),
-    ...(!lookups.getData && dataDir ? { getData: dataDirLookup(dataDir) } : {}),
-    ...(!lookups.getVisitor && publicAccount
-      ? { getVisitor: (_space: number, _environment: string, who: string | number) => publicAccount(who) }
-      : {})
-  };
+  const publicAccount = publicAccountOf(users.accounts);
+
+  return { visitors: users.visitors ?? { find: (_spaceId, _environment, who) => publicAccount(who) } };
 };
 
 /**
@@ -53,11 +45,13 @@ export const createPlatform = (
   { action, functions, connectors, realtime, ...pages }: PlatformConfig,
   extensions?: PipelineExtensions
 ): SSRServer => {
-  const lookups = action?.lookups ? engineLookups(action.lookups, pages.dataDir, pages.adapters) : undefined;
+  const lookups = action?.lookups ? engineLookups(action.lookups, pages.dataDir) : undefined;
+  const people = withVisitors(pages.adapters.users);
   // The page server's configuration, the engine's beside it: what the engine reads of the first — the space's
-  // documents, the meter, the log, `outbound` — is the same object the pages are served with.
+  // documents, its people and tenants, the meter, the log, `outbound` — is the same object the pages are served with.
   const engine = createPageEngine({
     ...pages,
+    ...(people ? { adapters: { ...pages.adapters, users: { ...pages.adapters.users, ...people } } } : {}),
     ...(action ? { action: { ...action, ...(lookups ? { lookups } : {}) } } : {}),
     ...(functions ? { functions } : {}),
     ...(connectors ? { connectors } : {}),

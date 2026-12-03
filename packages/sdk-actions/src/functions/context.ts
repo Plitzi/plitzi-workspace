@@ -206,7 +206,8 @@ export const functionContextFor = async (
       visitors: {
         get:
           ctx.visitor ??
-          (() => Promise.reject(new Error('This server tells no visitor apart: it was given no getVisitor')))
+          (() =>
+            Promise.reject(new Error('This server tells no visitor apart: it was given no adapters.users.visitors')))
       },
       grant: ctx.grant ?? unavailable('grant'),
       revoke: ctx.revoke ?? unavailable('revoke'),

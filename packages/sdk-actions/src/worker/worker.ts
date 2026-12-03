@@ -15,7 +15,7 @@ import { createActionCorsStage } from './stages/cors';
 import { createForwardStage } from './stages/forward';
 import { createRenderStage } from './stages/render';
 
-import type { EngineServerConfig } from '../types';
+import type { EngineAdapters, EngineServerConfig } from '../types';
 import type { DeployedContext, DeploymentAdapters } from '@plitzi/sdk-kernel/deployment';
 import type { BuildContext, HttpServer, Stage } from '@plitzi/sdk-kernel/http';
 import type { RequestIdentity } from '@plitzi/sdk-kernel/identity';
@@ -24,10 +24,14 @@ import type { SSRPageAdapters } from '@plitzi/sdk-kernel/types';
 /**
  * A worker's configuration: the engine's (`action`, `functions`, `connectors`, `realtime`), the server's (port, TLS,
  * `workers`, `health`, the log), what it reads of a space (`adapters`: which deployment a host is, a space's documents
- * for its channels and its calls), and who a request is (`identity`).
+ * for its channels and its calls, its people and its tenants), and who a request is (`identity`).
  */
 export type WorkerConfig = Omit<EngineServerConfig, 'adapters'> & {
-  adapters: DeploymentAdapters & Pick<SSRPageAdapters, 'getOfflineData'> & Partial<SSRPageAdapters>;
+  adapters: DeploymentAdapters &
+    Pick<SSRPageAdapters, 'getOfflineData'> &
+    Partial<SSRPageAdapters> &
+    // A space's people another of its functions reads, and its tenants' store — the page servers' own adapters.
+    EngineAdapters;
   /** Who a request is, as the page servers answer it (`createAuth({ users, ... }).ssrIdentityAdapters`). Absent, every call is a guest's. */
   identity?: RequestIdentity;
   /**

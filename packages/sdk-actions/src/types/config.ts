@@ -41,7 +41,7 @@ export type EngineOptions = {
 };
 
 /** The actions engine's configuration: the server's, and the engine's own. */
-export type EngineConfig = ServerBaseConfig & EngineOptions;
+export type EngineConfig = ServerBaseConfig & EngineOptions & { adapters: EngineAdapters };
 
 /** The engine's configuration where it answers for a space's host: the adapters that read a space are required. */
 export type EngineServerConfig = EngineConfig & { adapters: SSRPageAdapters };
@@ -72,17 +72,28 @@ export type ActionLookupsConfig = {
   getData?: (spaceId: number, at?: SpaceRevision) => Promise<unknown>;
   /** The feature flags the space declares as of that revision — what a flow reads as `{{ flags.<name> }}`. */
   getFlags?: (spaceId: number, at?: SpaceRevision) => Promise<Schema['flags']>;
-  /**
-   * One person of the space by username or id — `{ id, username, name?, avatar? }`, only of someone who belongs to it
-   * (its visitors and members, as the deployment knows them): a function's `ctx.visitors.get`. Whatever else is
-   * answered is dropped before code sees it. Given none, a server with an `auth` answers its own accounts.
-   */
-  getVisitor?: (spaceId: number, environment: string, who: string | number) => Promise<unknown>;
-  /**
-   * Where the deployment keeps a space's tenants: what turns the `tenant.*` tasks on. Absent, a flow that
-   * names one is refused as naming a task this server does not have.
-   */
-  tenants?: ActionTenantStore;
+};
+
+/**
+ * What the engine reads of a server's adapters besides the space's: its people and its tenants, given once there
+ * (`adapters.users`, `adapters.tenants`) rather than again as lookups.
+ */
+export type EngineAdapters = {
+  users?: {
+    /**
+     * One person of the space by username or id — `{ id, username, name?, avatar? }`, only of someone who belongs to it
+     * (its visitors and members, as the deployment knows them): a function's `ctx.visitors.get`. Whatever else is
+     * answered is dropped before code sees it.
+     */
+    visitors?: { find: (spaceId: number, environment: string, who: string | number) => Promise<unknown> };
+  };
+  tenants?: {
+    /**
+     * Where the deployment keeps a space's tenants: what turns the `tenant.*` tasks on. Absent, a flow that names one is
+     * refused as naming a task this server does not have.
+     */
+    store?: ActionTenantStore;
+  };
 };
 
 export type SSRActionConfig = {

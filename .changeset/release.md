@@ -62,11 +62,14 @@ the space authors to the same documents.
     `exchangeCredential` and `signIn` were.
   - **`spaces.usersOf(spaceId, environment)`**: a space that signs its own people in gives its `users`, and the server sets
     its realm apart — its issuer `<issuer>/spaces/<id>/<environment>`, its cookie `<name>_space`.
+  - **`visitors.find(spaceId, environment, who)`**: who a space's functions read with `ctx.visitors.get`, in place of
+    `action.lookups.getVisitor`; without it, any account `accounts` keeps, its public fields alone.
   - **`createMysqlStore` answers `users`** (`{ accounts, sessions, grants }`) in place of `authAdapters`; what mails is
     offered only with `mail` in its config. `createAuth({ users, ...settings })` stays, for a host serving `/auth` itself.
 - **A deployment's tenants are one adapter, `adapters.tenants`** (`{ directory, store?, access? }`, `createFileTenants`'s
   shape), in place of `createSpaceAdapters({ tenants })`, `action.lookups.tenants` and `access`: the server hands the
-  directory to the resolution `createSpaceAdapters` makes (`getSpaceDeployment.withTenants`), the store to the engine,
+  directory to the resolution `createSpaceAdapters` makes (`getSpaceDeployment.withTenants`), the store to the engine
+  (the page server's and the worker's, `createWorker({ adapters: { tenants } })`),
   and asks a tenant's people's `access` before `users.access`. Given with a `getSpaceDeployment` of a deployment's own,
   it is refused at start.
 - **A project brings what it reaches from outside as `adapters`** (`ProjectServerOptions`): `adapters.users` — the

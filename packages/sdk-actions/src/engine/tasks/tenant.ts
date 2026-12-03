@@ -33,7 +33,7 @@ import type {
  * What a space serving many tenants does with them: a tenant signs itself up, brands itself,
  * brings its people and its domain. Every task acts on the tenant the request resolved to — none takes a tenant's id,
  * since what a request carries is never who it is for — and asks for the permission it needs, held through a role in
- * that tenant or across the space. Where the tenants are kept is the deployment's (`lookups.tenants`).
+ * that tenant or across the space. Where the tenants are kept is the deployment's (`adapters.tenants.store`).
  */
 
 const NAME_LENGTH = 120;

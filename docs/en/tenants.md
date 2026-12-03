@@ -183,7 +183,7 @@ it.
 Every task but `tenant.setStatus`, `tenant.setPlan`, `tenant.renew` and `tenant.suspendOverdue` acts on the request's
 tenant; none takes a tenant's id, and those — the space's people's, never a tenant's own: a tenant does not take itself
 nor choose its plan — name one by its slug (`packages/sdk-actions/src/engine/tasks/tenant.ts`).
-They are offered where the deployment keeps tenants (`lookups.tenants`, an `ActionTenantStore`).
+They are offered where the deployment keeps tenants (`adapters.tenants.store`, an `ActionTenantStore`).
 
 ## Plans a tenant pays for
 

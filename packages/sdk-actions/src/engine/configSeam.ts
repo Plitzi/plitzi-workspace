@@ -125,7 +125,8 @@ export const connectorLookupsOf = (config: ConnectorLookupsConfig): ConnectorLoo
  * not one is refused; listed, it is left out and said, so one broken action does not take its space's schedule down.
  */
 /** What a deployment answered for a visitor, as a function may read it: the public fields alone, the rest dropped. */
-const visitorOf = (found: unknown): FunctionVisitor | undefined => {
+/** A person as code may read them: public fields alone, whatever the deployment answered beside. */
+export const visitorOf = (found: unknown): FunctionVisitor | undefined => {
   if (!isRecord(found) || typeof found.id !== 'number' || typeof found.username !== 'string') {
     return undefined;
   }
@@ -139,12 +140,9 @@ const visitorOf = (found: unknown): FunctionVisitor | undefined => {
 };
 
 export const actionLookupsOf = (config: ActionLookupsConfig): ActionLookups => {
-  const { getConnector, getData, getFunctions, getPluginFunctions, getVisitor, listActions } = config;
+  const { getConnector, getData, getFunctions, getPluginFunctions, listActions } = config;
 
   return {
-    ...(getVisitor
-      ? { getVisitor: async (spaceId, environment, who) => visitorOf(await getVisitor(spaceId, environment, who)) }
-      : {}),
     getAction: async (spaceId, actionId, at) => {
       const found = await config.getAction(spaceId, actionId, at);
       if (found === undefined || found === null) {
@@ -235,9 +233,7 @@ export const actionLookupsOf = (config: ActionLookupsConfig): ActionLookups => {
           }
         }
       : {}),
-    ...(config.getFlags ? { getFlags: config.getFlags } : {}),
-    // Carried as it is: dropped here, a server given its tenants offered no `tenant.*` task at all.
-    ...(config.tenants ? { tenants: config.tenants } : {})
+    ...(config.getFlags ? { getFlags: config.getFlags } : {})
   };
 };
 

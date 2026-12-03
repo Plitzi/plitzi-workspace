@@ -95,9 +95,9 @@ describe('the tenant as a step’s credential', () => {
       {
         lookups: {
           getAction: () => Promise.resolve(undefined),
-          tenants,
           getCredential: () => Promise.resolve({ token: 'space' })
-        }
+        },
+        adapters: { tenants: { store: tenants } }
       },
       { redactor, later: { queue: () => undefined, lookups: {}, maxAttempts: 1 } } as unknown as TaskContextDeps, // A credential registers with the redactor alone; the queue is bound, never used.
       {
