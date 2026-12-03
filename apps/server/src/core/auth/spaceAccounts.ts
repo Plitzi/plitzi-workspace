@@ -57,7 +57,7 @@ export const spaceAccountsOf = (
         users,
         tokens: { ...settings.tokens, issuer: `${settings.tokens.issuer}/spaces/${String(spaceId)}/${environment}` },
         cookie: { ...settings.cookie, name: hostname => `${deploymentCookie(hostname)}_space` },
-        identity: { ...settings.identity, platformHosts: [], platformOrigins: [] }
+        platform: { ...settings.platform, hosts: [], origins: [] }
       });
       made.set(users, auth);
 

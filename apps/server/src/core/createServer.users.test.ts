@@ -5,7 +5,7 @@ import { unusedPort } from '@plitzi/sdk-kernel/http';
 import { TEST_KEYS } from '@plitzi/sdk-kernel/testing';
 
 import { createAuth } from './auth/createAuth';
-import { createUsersIdentity } from './auth/identity';
+import { workerIdentity } from './auth/identity';
 import { TEST_SECRET } from './auth/tests/keys';
 import { createServer } from './createServer';
 import { createJsonAdapters } from '../adapters/jsonAdapters';
@@ -92,7 +92,7 @@ describe('a page server whose sign-in lives elsewhere', () => {
 describe('a worker beside the page servers', () => {
   it('answers who a request is the same way: its session, through access', async () => {
     const token = await signIn();
-    const identity = createUsersIdentity({ users, ...settings });
+    const identity = workerIdentity({ adapters: { users }, auth: settings });
 
     expect(
       await identity.getUser({ headers: { authorization: `Bearer ${token}` }, hostname: 'acme.test', ctx: {} } as never) // The request fields `getUser` reads.

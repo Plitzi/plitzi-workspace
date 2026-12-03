@@ -29,10 +29,11 @@ It runs in two ways:
 
 ```ts
 import { createWorker } from '@plitzi/sdk-actions/worker';
+import { workerIdentity } from '@plitzi/sdk-server/auth';
 
 const worker = createWorker({
-  adapters: { getSpaceDeployment, getOfflineData },
-  identity: auth.ssrIdentityAdapters,
+  adapters: { getSpaceDeployment, getOfflineData, tenants },
+  identity: workerIdentity({ adapters: { users, tenants }, auth }),
   action: { lookups, kv, jobs: { queue } },
   realtime: { pubsub }
 });
@@ -41,7 +42,8 @@ await worker.listen(8892);
 ```
 
 It resolves which space a host is and who is calling with the same adapters a page server has (`identity` is
-`@plitzi/sdk-kernel/identity`'s `RequestIdentity`), so a gateway sends those paths of a space's host to it and the
+`@plitzi/sdk-kernel/identity`'s `RequestIdentity`, which `workerIdentity` makes from what `createServer` is given: this
+package cannot make a deployment's auth itself), so a gateway sends those paths of a space's host to it and the
 browser sees one origin. Started with nothing of the engine to run, it refuses and says what to name.
 
 The page servers beside it are told where their pages call (`engineOnWorker`), or run the engine for their own renders

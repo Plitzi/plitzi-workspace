@@ -6,6 +6,7 @@ import type { IdentityAnswers, UserAccess } from './access';
 import type { Auth, AuthSettings } from './createAuth';
 import type { SpaceAccountsConfig } from './spaceAccounts';
 import type { UsersAdapter } from './users';
+import type { TenantsAdapter } from '../../adapters/space';
 import type { RequestIdentity } from '@plitzi/sdk-kernel/identity';
 
 /** Two answers of who holds what, the first's before the second's. */
@@ -46,18 +47,24 @@ export const identityOf = ({
 };
 
 /**
- * Who a request is, for a process that signs nobody in — a worker beside the page servers (`createWorker({ identity })`):
- * the same `users`, settings and tenants' `access` the page servers are given, answered the same way.
+ * Who a request is, for a worker beside the page servers (`createWorker({ identity: workerIdentity(…) })`): given what
+ * `createServer` is given — `adapters.users`, `adapters.tenants` and `auth` — and answered as the page servers answer.
+ * The worker is `@plitzi/sdk-actions`', which cannot make a deployment's auth itself; this is that half.
  */
-export const createUsersIdentity = ({
-  users,
-  tenantsAccess,
-  ...settings
-}: AuthSettings & { users: UsersAdapter; tenantsAccess?: UserAccess }): RequestIdentity => {
+export const workerIdentity = ({
+  adapters: { users, tenants },
+  auth: settings
+}: {
+  adapters: { users: UsersAdapter; tenants?: TenantsAdapter };
+  auth: AuthSettings;
+}): RequestIdentity => {
   const auth = createAuth({ users, ...settings });
-  const { getUser } = identityOf({ auth, users, settings, ...(tenantsAccess ? { tenantsAccess } : {}) }).through(
-    auth.ssrIdentityAdapters
-  );
+  const { getUser } = identityOf({
+    auth,
+    users,
+    settings,
+    ...(tenants?.access ? { tenantsAccess: tenants.access } : {})
+  }).through(auth.ssrIdentityAdapters);
 
   return { getUser };
 };

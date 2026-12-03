@@ -69,8 +69,9 @@ Most integrations are one of these, and each is a seam that already exists — n
 | The actions' own state — runs' `kv`, jobs, the documents they read | `action.kv`, `action.jobs`, `action.lookups` | [Server actions](./server-actions.md) § 13 |
 | Messages and kept pages across replicas | `realtime.pubsub`, `cache.bus` / `cache.store` | [Realtime channels](./realtime.md); `apps/server/README.md` § Render cache |
 
-The worker is handed the same identity as the page servers (`createWorker({ identity })`): an identity adapter written
-once answers both.
+The worker answers who a request is from what the page servers are given
+(`createWorker({ identity: workerIdentity({ adapters: { users, tenants }, auth }) })`): `adapters.users` written once
+answers both.
 
 ## Business data: a native task is the intermediary
 

@@ -1589,7 +1589,7 @@ After that it depends on what the flow does, because there are two different att
 **"A site this deployment recognises"** is an ORIGIN — host and port, not just the site — decided by two headers a page cannot
 set: `Sec-Fetch-Site` — the browser's own account of where the request came from, where only `same-origin` (or `none`,
 a typed URL) is this server's own — and, where that is absent, `Origin`, matched exactly against this host or
-`identity.platformOrigins`, the hosts you already declared. **`same-site` is not trusted**: another port of this host,
+`auth.platform.origins`, the hosts you already declared. **`same-site` is not trusted**: another port of this host,
 or a sibling sub-domain, is the same site, and is exactly where somebody else's code is served by design — an
 authoring host, every space of a platform on sub-domains of one domain. A sibling that is yours is named. **Neither header present means the caller
 is not a browser**, and a client that is not a browser has no victim's session in it to forge with — which is what
@@ -1644,7 +1644,7 @@ and what you name:
 createServer({
   adapters,
   crossSiteWrites: {
-    // Exactly as a browser sends them. With `auth`, `identity.platformOrigins` are added for you.
+    // Exactly as a browser sends them. With `auth`, `auth.platform.origins` are added for you.
     origins: ['https://app.example.com'],
     // A form other sites post to by design.
     paths: path => path === '/fn/newsletter'
@@ -1830,6 +1830,7 @@ call is cheap in CPU, but one that reads a large answer holds the event loop eve
 
 ```ts
 import { createWorker } from '@plitzi/sdk-actions/worker';
+import { workerIdentity } from '@plitzi/sdk-server/auth';
 import { createPlatform } from '@plitzi/sdk-server/platform';
 
 const engine = { action: { lookups, kv, jobs: { queue } }, realtime: { pubsub } };
@@ -1839,8 +1840,9 @@ const engine = { action: { lookups, kv, jobs: { queue } }, realtime: { pubsub } 
 const pages = createPlatform({ adapters, auth, ...engine, action: { ...engine.action, jobs: { queue, workers: 0 } } });
 
 // The worker: `/_action` (calls, webhooks, cancels), `/fn` routes, `/_realtime`, and the jobs. Who a request is comes
-// from the same identity the page server has.
-const worker = createWorker({ adapters, identity: auth.ssrIdentityAdapters, ...engine });
+// from the same `adapters.users`, `adapters.tenants` and `auth` the page server is given.
+const identity = workerIdentity({ adapters, auth });
+const worker = createWorker({ adapters, identity, ...engine });
 ```
 
 In front of both, route a space's host by path: `/_action`, `/fn` and `/_realtime` (and what is under them) to the
@@ -1885,7 +1887,7 @@ const engine = { action: { lookups, origin: 'https://actions.example.com' } };
 const pages = createServer({ adapters, auth, engine: engineOnWorker(engine) });
 const worker = createWorker({
   adapters,
-  identity: auth.ssrIdentityAdapters,
+  identity: workerIdentity({ adapters, auth }),
   action: { ...engine.action, pageOrigins: ['https://www.example.com'] }
 });
 ```

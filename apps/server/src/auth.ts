@@ -20,7 +20,7 @@
 
 export { createAuth } from './core/auth/createAuth';
 export { withAccess } from './core/auth/access';
-export { createUsersIdentity } from './core/auth/identity';
+export { workerIdentity } from './core/auth/identity';
 export { createAuthApi } from './core/auth/api';
 export {
   BUILT_IN_PROVIDERS,

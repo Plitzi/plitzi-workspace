@@ -56,8 +56,14 @@ export interface AuthSettings {
    * host, which is right for a single-host deployment and wrong the moment an app and an API share a domain.
    */
   cookie?: SSRAuthCookie;
-  /** This deployment's own hosts and origins, and how it logs a refusal. */
-  identity?: IdentityConfig;
+  /**
+   * This deployment's own sites. `hosts` serve its pages for every space; `origins` are its own apps — their writes
+   * count as this deployment's (CSRF, `crossSiteWrites`), and a space token is accepted from them whatever origins it
+   * declares. `allowWithoutOrigin` lets a request with no `Origin` at all carry a space token.
+   */
+  platform?: { hosts?: string[]; origins?: string[]; allowWithoutOrigin?: boolean };
+  /** Hears each space token refused for where it came from — its domain or its origin — with why. */
+  log?: (message: string, meta: Record<string, unknown>) => void;
   /**
    * What a password must be, the terms, the second factor's issuer, the sign-in rate limit. How a password is hashed is
    * the accounts' own format (`users.accounts.password.hash` / `verify`), not a setting.
@@ -83,7 +89,7 @@ export interface AuthSettings {
   flows?: false;
   /**
    * Cross-site request forgery. **On, and it configures itself** from what is already here: the token secret signs
-   * it, the cookie naming above scopes it, and `identity.platformOrigins` says which sites are this deployment's.
+   * it, the cookie naming above scopes it, and `platform.origins` says which sites are this deployment's.
    * `false` turns it off, for a deployment that has its own.
    */
   csrf?: false;
@@ -114,6 +120,14 @@ export type AuthConfig = AuthSettings & {
  * for (const { method, path, handler } of auth.routes) { … }
  * ```
  */
+/** The settings as the kernel's identity reads them: this deployment's own sites, and who hears a refusal. */
+const identityConfigOf = ({ platform, log }: Pick<AuthSettings, 'platform' | 'log'>): IdentityConfig => ({
+  platformHosts: platform?.hosts ?? [],
+  platformOrigins: platform?.origins ?? [],
+  allowWithoutOrigin: platform?.allowWithoutOrigin ?? false,
+  ...(log ? { log } : {})
+});
+
 export const createAuth = (config: AuthConfig) => {
   if (config.secret.length < 32) {
     throw new Error(
@@ -139,7 +153,7 @@ export const createAuth = (config: AuthConfig) => {
     carriers: createCarriers(cookieName),
     presentedOrigin,
     adapters,
-    config: config.identity
+    config: identityConfigOf(config)
   });
 
   /**
@@ -153,7 +167,7 @@ export const createAuth = (config: AuthConfig) => {
       : createCsrf({
           secret: config.secret,
           cookie: config.cookie,
-          allowedOrigins: config.identity?.platformOrigins
+          allowedOrigins: config.platform?.origins
         });
 
   const api = createAuthApi({
@@ -275,10 +289,10 @@ export const createAuth = (config: AuthConfig) => {
     /** The naming this was built with, so a page server takes it from here instead of being told a second time. */
     cookieConfig: config.cookie,
     /**
-     * The sites this deployment's own pages are served from (`identity.platformOrigins`): a page server counts their
+     * The sites this deployment's own pages are served from (`platform.origins`): a page server counts their
      * writes as its own (`crossSiteWrites`), as the sign-in check here does.
      */
-    platformOrigins: config.identity?.platformOrigins ?? [],
+    platformOrigins: config.platform?.origins ?? [],
     /**
      * Cross-site request forgery: issuing tokens, writing the readable cookie, and the check. `undefined` when the
      * deployment turned it off. The `/auth` routes below already enforce it.
@@ -311,7 +325,7 @@ export const createAuth = (config: AuthConfig) => {
      * server that must know who is looking at it, while the `/auth` flows are served by an API tier next to it.
      * That shape had no name, so a deployment expressed it by reaching into `ssrAdapters` and lifting two keys out
      * by hand: correct until a third identity adapter appears, which it then silently does not get. A worker takes the
-     * same object (`createWorker({ identity })`, `RequestIdentity`), so the two answer who a request is alike.
+     * same object (`createWorker({ identity: workerIdentity(…) })`, `RequestIdentity`), so the two answer who a request is alike.
      *
      * `exchangeCredential` belongs here rather than with the flows: turning a credential a browser already holds
      * into a session is a question about identity, and it is the one the page server itself answers.

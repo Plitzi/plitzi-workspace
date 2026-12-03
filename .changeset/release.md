@@ -43,8 +43,11 @@ the space authors to the same documents.
   grants?, spaces? }`; how credentials are made — keys, issuer, the CSRF secret, the cookie, the password policy — is the
   `auth` option (`AuthSettings`; `api` is `policy`, and password hashing moved to `accounts.password.hash`/`verify` —
   the store's own format). Every flow is the same; what changes is how a deployment says it. `auth.flows: false` is a
-  server that reads who a request is while `/auth` is served elsewhere; `createUsersIdentity` answers the same for a
-  worker; identity adapters handed to `createServer` another way are refused at start.
+  server that reads who a request is while `/auth` is served elsewhere; `workerIdentity({ adapters: { users, tenants },
+  auth })` answers the same for a worker (`createWorker({ identity })`), given what `createServer` is given; identity
+  adapters handed to `createServer` another way are refused at start. `auth.identity` is now `auth.platform`
+  (`{ hosts, origins, allowWithoutOrigin }`, this deployment's own sites) and `auth.log` (who hears a space token
+  refused): `platformHosts`/`platformOrigins` become `platform.hosts`/`platform.origins`.
   - **`accounts` are grouped by what a flow needs** (`UsersAccounts`): `findById` and `loadAccess` always, then
     `verifyCredentials` (a backend's own sign-in, its API's `POST /login`) or `password`, and `signup`, `recovery`,
     `verification`, `email`, `profile`, `mfa`, `codes`, `admin`, `memberships`, `mail` — each whole or absent. Half a
