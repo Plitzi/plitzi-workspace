@@ -9,6 +9,7 @@ export { statusCounts } from './engine/jobs/queueRules';
 export { createScheduler } from './engine/jobs/scheduler';
 export { DEFAULT_MAX_ATTEMPTS, scheduleFor, scheduleJobId, schedulesFor } from './engine/jobs/schedules';
 export { createJobWorker } from './engine/jobs/worker';
+export { actionLookupsOf } from './engine/configSeam';
 export { createActionsModule } from './engine/module';
 export { checkAction } from './engine/runtime/check';
 export { createEmailSender } from './engine/runtime/email';

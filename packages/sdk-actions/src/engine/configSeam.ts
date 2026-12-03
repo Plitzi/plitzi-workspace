@@ -151,7 +151,9 @@ const actionSeams = new WeakMap<SpaceAdapter, ActionLookups>();
  * not one is refused; listed, it is left out and said, so one broken action does not take its space's schedule down.
  * None where the deployment gives no actions (`space.action`): that is what turns them on. One per adapter.
  */
-export const actionLookupsOf = (space: SpaceAdapter | undefined): ActionLookups | undefined => {
+export function actionLookupsOf(space: SpaceAdapter & Required<Pick<SpaceAdapter, 'action'>>): ActionLookups;
+export function actionLookupsOf(space: SpaceAdapter | undefined): ActionLookups | undefined;
+export function actionLookupsOf(space: SpaceAdapter | undefined): ActionLookups | undefined {
   const getAction = space?.action;
   if (!space || !getAction) {
     return undefined;
@@ -166,7 +168,7 @@ export const actionLookupsOf = (space: SpaceAdapter | undefined): ActionLookups 
   actionSeams.set(space, lookups);
 
   return lookups;
-};
+}
 
 const checkedLookups = (space: SpaceAdapter, findAction: NonNullable<SpaceAdapter['action']>): ActionLookups => {
   const {
