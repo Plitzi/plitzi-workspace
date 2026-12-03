@@ -11,10 +11,12 @@ import type { ServerLogEvent, SSRAdapters } from '@plitzi/sdk-kernel/types';
 const PORT = await unusedPort();
 
 const adapters = {
-  getOfflineData: () => Promise.resolve(undefined),
-  getSpaceDeployment: () => Promise.resolve({ spaceId: 1, environment: 'main', revision: 0 }),
-  getGrant: () => Promise.resolve({ spaceId: 1, scope: 'agent' as const, canWrite: true })
-} as unknown as SSRAdapters;
+  space: {
+    resolve: () => Promise.resolve({ spaceId: 1, environment: 'main' as const, revision: 0 }),
+    document: () => Promise.resolve(undefined)
+  },
+  authoring: { grant: () => Promise.resolve({ spaceId: 1, scope: 'agent' as const, canWrite: true }) }
+} satisfies SSRAdapters;
 
 /** What the server said to the sink it was given. */
 const said: ServerLogEvent[] = [];
@@ -29,6 +31,17 @@ const server: HttpServer = createServer({
   }
 });
 await server.listen(PORT, '127.0.0.1');
+
+describe('createServer (dedicated MCP server) — what used to be said elsewhere', () => {
+  it('is refused at start, naming where each adapter goes now', () => {
+    const loose = { getGrant: adapters.authoring.grant, getSchema: () => Promise.resolve(undefined) };
+
+    expect(() => createServer({ adapters: loose } as never)).toThrow(
+      "createServer's adapters do not take getGrant, getSchema: getGrant is adapters.authoring.grant, getSchema is " +
+        'adapters.authoring.schema.get.'
+    );
+  });
+});
 
 describe('createServer (dedicated MCP server end-to-end)', () => {
   afterAll(() => server.close());

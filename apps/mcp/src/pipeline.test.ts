@@ -28,12 +28,16 @@ const style = JSON.parse(readFileSync(path.join(SAMPLE, 'style.json'), 'utf-8'))
 const offline = { schema, style } as unknown as OfflineDataRaw;
 
 const adapters = {
-  getOfflineData: () => Promise.resolve(offline),
-  getSpaceDeployment: () => Promise.resolve({ spaceId: 1, environment: 'main', revision: 0, pluginNames: [] }),
-  getGrant: () => Promise.resolve({ spaceId: 1, scope: 'agent' as const, canWrite: true }),
-  getSchema: () => Promise.resolve(schema),
-  getStyle: () => Promise.resolve(style)
-} as unknown as SSRPageAdapters;
+  space: {
+    resolve: () => Promise.resolve({ spaceId: 1, environment: 'main' as const, revision: 0, pluginNames: [] }),
+    document: () => Promise.resolve(offline)
+  },
+  authoring: {
+    grant: () => Promise.resolve({ spaceId: 1, scope: 'agent' as const, canWrite: true }),
+    schema: { get: () => Promise.resolve(schema) },
+    style: { get: () => Promise.resolve(style) }
+  }
+} satisfies SSRPageAdapters;
 
 // The stages are built per call now (each closes over the options it was given), so what these assert is the
 // SHAPE of each pipeline — how many stages, in which slot, and which ones are absent. That the assembled thing
