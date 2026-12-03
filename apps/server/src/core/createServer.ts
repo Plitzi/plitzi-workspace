@@ -256,7 +256,7 @@ export const createServer = (
       authCookie: config.authCookie ?? auth.cookieConfig,
       crossSiteWrites: {
         ...config.crossSiteWrites,
-        origins: [...(config.crossSiteWrites?.origins ?? []), ...(serves ? auth.platformOrigins : [])]
+        origins: [...(config.crossSiteWrites?.origins ?? []), ...auth.platformOrigins]
       },
       ...(serves || config.pageAuth ? { pageAuth: config.pageAuth ?? auth.pageAuth } : {}),
       ...(providers?.plitzi ? { signIn: providers.plitzi } : {}),

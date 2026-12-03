@@ -14,6 +14,8 @@ import { offlineDataOf } from '../modules/ssr/tests/offlineData';
 import type { SSRServer } from '../types';
 import type { AuthSettings } from './auth/createAuth';
 import type { UsersAdapter } from './auth/users';
+import type { SSRContext } from './http/pageContext';
+import type { Stage } from '@plitzi/sdk-kernel/http';
 import type { AccountRecord } from '@plitzi/sdk-kernel/identity';
 
 // A page server whose sign-in lives on another host — an API of the deployment's own — reads who a request is from the
@@ -33,7 +35,23 @@ const users: UsersAdapter = {
   access: user => Promise.resolve({ ...user, permissions: ['spaceUpdate'] })
 };
 
-const settings: AuthSettings = { tokens: { keys: TEST_KEYS, issuer: 'https://acme.test' }, secret: TEST_SECRET };
+const settings: AuthSettings = {
+  tokens: { keys: TEST_KEYS, issuer: 'https://acme.test' },
+  secret: TEST_SECRET,
+  platform: { origins: ['https://app.acme.test'] }
+};
+
+/** A write of the deployment's, after the guard: what a cross-site write would reach. */
+const writeStage: Stage<SSRContext> = ctx => {
+  if (ctx.req.path !== '/x/op') {
+    return false;
+  }
+
+  ctx.res.setStatus(200);
+  ctx.res.send('done');
+
+  return true;
+};
 
 /** A session as the API that serves `/auth` signs one in: the same users, the same settings. */
 const signIn = async (): Promise<string> => {
@@ -50,12 +68,15 @@ const BASE = `http://127.0.0.1:${String(PORT)}`;
 let server: SSRServer;
 
 beforeAll(async () => {
-  server = createServer({
-    port: PORT,
-    devMode: true,
-    adapters: { ...createJsonAdapters({ offlineData: offlineDataOf() }), users },
-    auth: { ...settings, flows: false }
-  });
+  server = createServer(
+    {
+      port: PORT,
+      devMode: true,
+      adapters: { ...createJsonAdapters({ offlineData: offlineDataOf() }), users },
+      auth: { ...settings, flows: false }
+    },
+    { data: [writeStage] }
+  );
   await server.listen(PORT, '127.0.0.1');
   await vi.waitFor(async () => {
     expect((await fetch(`${BASE}/`)).status).toBe(200);
@@ -78,6 +99,14 @@ describe('a page server whose sign-in lives elsewhere', () => {
         })
       ).status
     ).not.toBe(200);
+  });
+
+  it('takes the writes of the deployment’s own sites (auth.platform.origins) as its own, and refuses another’s', async () => {
+    const write = (origin: string) =>
+      fetch(`${BASE}/x/op`, { method: 'POST', headers: { 'sec-fetch-site': 'cross-site', origin } });
+
+    expect((await write('https://app.acme.test')).status).toBe(200);
+    expect((await write('https://evil.test')).status).toBe(403);
   });
 
   it('knows who a request is, through access, as the API that signed them in does', async () => {
