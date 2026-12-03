@@ -1,3 +1,4 @@
+import { DRAFT_REVISION } from '@plitzi/sdk-kernel/deployment';
 import { onAbort, verifySignature } from '@plitzi/sdk-kernel/http';
 import { serverLog } from '@plitzi/sdk-kernel/log';
 import { triggerHasStaleVerify, triggerVerify } from '@plitzi/sdk-shared/actions';
@@ -99,7 +100,7 @@ export const handleActionWebhook = async (deps: ActionWebhookDeps): Promise<void
   // the sender says which revision it means, and pinning one would leave a fixed flow answering an integration
   // its author has since corrected.
   // As the space answers it: what is wrong with a document is this handler's to refuse in its own words.
-  const entry = (await config.adapters.space.action?.(spaceId, actionId)) as ActionEntry | undefined;
+  const entry = (await config.adapters.space.action?.(spaceId, actionId, DRAFT_REVISION)) as ActionEntry | undefined;
   // The step that declares this way in. No step, no webhook — an action reachable only from a page has no URL.
   const trigger = entry ? findTriggerNode(entry.document.nodes, 'webhook') : undefined;
   if (!entry || !trigger) {

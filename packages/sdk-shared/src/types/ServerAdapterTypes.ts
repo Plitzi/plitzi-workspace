@@ -14,8 +14,9 @@ export type SSRRscData = {
  * versioning exists to remove.
  *
  * `revision: 0` in a published environment is a domain that follows it (a deployment row's `null` revision): it is
- * that environment's LATEST revision — the one its page is drawn from — and never the draft. An adapter resolves it to
- * that revision before reading anything; reading 0 as `main` runs the draft's code on a published page.
+ * that environment's LATEST revision — the one its page is drawn from — and never the draft. The server resolves it to
+ * that revision before asking the space for anything (`withSpaceReads`, with `space.latestRevision`): reading 0 as
+ * `main` would run the draft's code on a published page.
  *
  * One type for actions and connectors, because it is one concept: a version of a space.
  */

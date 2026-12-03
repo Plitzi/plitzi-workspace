@@ -3,8 +3,8 @@ import { defineFunctions } from '@plitzi/sdk-runtime';
 import { acceptsQueuedJobs } from './actions.ts';
 import { shapeBoard } from './board.ts';
 
-import type { ActivityLog } from './store/activity.ts';
 import type { space as spaceOf } from './actions.ts';
+import type { ActivityLog } from './store/activity.ts';
 import type { JobQueue } from '@plitzi/sdk-actions/types';
 import type { FunctionTask } from '@plitzi/sdk-runtime';
 import type { JobStatus } from '@plitzi/sdk-shared';
@@ -115,7 +115,7 @@ export const createFunctions = ({ queue, activity, space, replica }: TaskDeps) =
       maxAttempts: { type: 'text', canBind: true, defaultValue: '3', label: 'Attempts' }
     },
     run: async ({ actionId, delaySeconds, payload, maxAttempts }, ctx) => {
-      const entry = await space.action(ctx.spaceId, actionId);
+      const entry = (await space.actions(ctx.spaceId)).find(candidate => candidate.id === actionId);
       if (!entry || !acceptsQueuedJobs(entry)) {
         throw new Error(`"${actionId}" cannot be queued: it declares no enabled "queue" trigger`);
       }

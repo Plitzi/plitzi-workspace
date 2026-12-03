@@ -65,9 +65,16 @@ the space authors to the same documents.
   process hears them, the flows' own writes revoke what they end, and `auth.revokeSessions(…)` says a write made outside
   them. `createCacheInvalidator({ redis })` drops pages from a process that serves none; `redisCacheSharing(redis)` is
   what a page server keeps. `createRedisPageStore` moved with it (`@plitzi/sdk-server/cache`, unchanged).
+- **The revision a run reads is the server's: `space.latestRevision`.** Every member a run reads (`action`, `actions`,
+  `connector`, `functions`, `pluginFunctions`, `data`, `flags`, and the tenants' `contract`) is asked at a concrete
+  revision (`withSpaceReads`, `revisionResolverOf`, `DRAFT_REVISION` in `@plitzi/sdk-kernel/deployment`): a domain that
+  follows its environment (`revision: 0`) is read at the environment's latest — resolved once per run — and nothing is
+  read where none is published. Their `at` is no longer optional. A deployment's adapter no longer resolves it.
+- **`space.action` is optional beside `space.actions`**: one action is found in the list by its id; `actions` (or
+  `action`) turns a space's actions on. Give `action` to read one row rather than list them all.
 - **`space.version`**: what a space's document is at, without reading it. Given, every process keeps the documents it
   parsed and reads one again only when its version moves — the page server, the actions engine, its jobs and
-  `createActionsModule` share one holder (`withHeldDocuments`, `@plitzi/sdk-kernel/deployment`).
+  `createActionsModule` share one holder (`withSpaceReads`, `@plitzi/sdk-kernel/deployment`).
 
 - **Who signs in is one adapter, `adapters.users`**, beside the space's: `createServer`'s `auth: createAuth(…)`,
   `access`, `spaceAccounts`, `signIn`, the identity adapters (`getUser`, `authenticate`, `endSession`,

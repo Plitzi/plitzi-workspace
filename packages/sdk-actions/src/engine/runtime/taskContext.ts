@@ -1,4 +1,5 @@
 import { projectDataReader } from '@plitzi/sdk-kernel/data';
+import { DRAFT_REVISION } from '@plitzi/sdk-kernel/deployment';
 import { cappedResponse } from '@plitzi/sdk-kernel/outbound';
 import { featureIncluded, tenantFeaturesOf } from '@plitzi/sdk-shared/tenants';
 
@@ -22,6 +23,7 @@ import type {
   ResolvedActionLimits,
   SpaceRevision
 } from '../types';
+import type { RevisionResolver } from '@plitzi/sdk-kernel/deployment';
 import type { Environment, RunTenant, RunUser } from '@plitzi/sdk-shared';
 import type { ActionKvStore, LaterRequest } from '@plitzi/sdk-shared/functions';
 
@@ -103,7 +105,8 @@ const tenantsFor = (
   store: ActionTenantStore | undefined,
   spaceId: number,
   environment: Environment,
-  at: SpaceRevision | undefined
+  at: SpaceRevision | undefined,
+  revisionOf: RevisionResolver | undefined
 ): ActionTenants | undefined => {
   if (!store) {
     return undefined;
@@ -112,7 +115,13 @@ const tenantsFor = (
   const scope = { spaceId, environment };
 
   return {
-    contract: () => store.contract(spaceId, at),
+    // At the revision every read of the space is (`revisionOf`): none published there, and no tenants to read.
+    contract: async () => {
+      const asked = at ?? DRAFT_REVISION;
+      const revision = revisionOf ? await revisionOf(spaceId, asked) : asked;
+
+      return revision ? store.contract(spaceId, revision) : undefined;
+    },
     create: (tenant, owner) => store.create(scope, tenant, owner),
     get: tenantId => store.get(scope, tenantId),
     find: slug => store.find(scope, slug),
@@ -206,7 +215,13 @@ export const taskContextFor = (
   // Made once for the run, not per step: every read of one run sees one version of the data, looked up once.
   const readData = projectDataReader(config.lookups.getData, request.spaceId, request.at);
   const visitors = config.adapters?.users?.visitors;
-  const tenants = tenantsFor(config.adapters?.tenants?.store, request.spaceId, request.environment, request.at);
+  const tenants = tenantsFor(
+    config.adapters?.tenants?.store,
+    request.spaceId,
+    request.environment,
+    request.at,
+    config.lookups.revisionOf
+  );
   // The run's realtime topics are its tenant's, where it has one: a page of another tenant never hears them.
   const realtimeSpace = {
     spaceId: request.spaceId,

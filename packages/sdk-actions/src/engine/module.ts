@@ -1,4 +1,4 @@
-import { withHeldDocuments } from '@plitzi/sdk-kernel/deployment';
+import { withSpaceReads } from '@plitzi/sdk-kernel/deployment';
 import { fleetStore } from '@plitzi/sdk-kernel/http';
 import { serverLog } from '@plitzi/sdk-kernel/log';
 
@@ -146,12 +146,11 @@ export type ActionsModuleConfig = Omit<ActionsConfig, 'lookups' | 'adapters'> & 
  * rehearsals. Each document the space answers is checked as it is read (`actionLookupsOf`).
  */
 export const createActionsModule = ({ adapters, ...config }: ActionsModuleConfig): ActionsModule => {
-  // Its documents held by version when the space says it (`space.version`), as a server holds them.
-  const space = withHeldDocuments(adapters.space);
-  const lookups = actionLookupsOf(space);
+  // The space as every server reads it (`withSpaceReads`): documents held by version, reads at a concrete revision.
+  const lookups = actionLookupsOf(withSpaceReads(adapters.space));
   if (!lookups) {
     throw new Error(
-      "createActionsModule runs a space's actions, and was given no way to read them: adapters.space.action"
+      "createActionsModule runs a space's actions, and was given no way to read them: adapters.space.actions (or action)"
     );
   }
 

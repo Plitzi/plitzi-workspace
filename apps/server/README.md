@@ -368,11 +368,17 @@ type ServerAdapters = {
     documents outside a request's cache. A request asks a few bytes rather than megabytes.
   - **`shareImage`** *(optional)* — the picture a link to a page shows when neither the page (`seoImage`) nor the space (`settings.shareImage`) names one: for the address's space, environment and revision, `{ data, mimeType, version }` or `undefined`. Given it, every such page's head points `og:image` and `twitter:image` at `/_plitzi/share-image` (`DEFAULT_SHARE_IMAGE`), which the server answers with it — `version` as its `ETag`, cached an hour, a `304` when it matches, a `404` while there is none. It is asked by the crawler that unfurls a link, so draw a picture once per revision and keep it (Plitzi renders the home page and captures it at 1200 × 630); without it, a page that names no picture says none.
   - **`rscData`** *(optional)* — called by the RSC endpoint (`/_rsc`), and once per page render, to fetch server-side data for schema elements with `runtime: 'server'`. Takes one `SSRRscContext`: the request, the space context, the resolved user so authenticated operations are safe, `ids` on a partial refresh (absent means what the page waits for: every server element but the deferred, `definition.defer`), and `loadOfflineData`. That last one is the space itself, shared with the page render happening alongside — await it instead of fetching the schema again, and it is read once per request however many callers ask. Return `{}` when there is no server data for the current request (see [RSC](#react-server-components-rsc)).
-  - What a run reads of it, at the revision the request serves — given, the space's actions run: **`action`** (one
-    action document), **`actions`** (all of them, what schedules are read from), **`scheduled`** (which spaces have
-    something scheduled), **`connector`** (a connector's manifest), **`credential`** (`{ kind, values }`: which kinds
-    each use reads is the server's — a connector only `custom` ones), **`functions`**, **`pluginFunctions`**,
-    **`data`** and **`flags`**. See `docs/en/server-actions.md` and `docs/en/connectors.md` in the workspace.
+  - What a run reads of it, each asked at a concrete revision: **`actions`** (all its action documents, what schedules
+    are read from — given, the space's actions run), **`action`** *(optional)* (one by its id: found in `actions` when
+    left out; give it to read one row rather than list them all), **`scheduled`** (which spaces have something
+    scheduled), **`connector`** (a connector's manifest), **`credential`** (`{ kind, values }`: which kinds each use
+    reads is the server's — a connector only `custom` ones), **`functions`**, **`pluginFunctions`**, **`data`** and
+    **`flags`**. See `docs/en/server-actions.md` and `docs/en/connectors.md` in the workspace.
+  - **`latestRevision(spaceId, environment)`** *(optional)* — the latest revision published of an environment, for a
+    deployment that keeps revisions. The revision a run reads is the server's to work out (`withSpaceReads`,
+    `@plitzi/sdk-kernel/deployment`): the draft is `main`; a domain that pins a revision reads it; one that follows its
+    environment (`revision: 0`) reads this one — asked once per run — and nothing at all where none is published, so a
+    page and the code it runs ship together. Without it, every member is asked at what the request resolved to.
 - **`users`** *(optional)* — the deployment's people (`UsersAdapter`): who they are, their sessions, what they may do,
   other ways in. Given with `auth`, the server mounts the `/auth` flows, says who every request is, and inlines the
   session into each page it renders — `authenticated`, `user.details`, the access token and its expiry — which decides

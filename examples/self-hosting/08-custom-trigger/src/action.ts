@@ -34,6 +34,5 @@ export const settlePayout: ActionEntry = defineAction({
 
 /** The space's actions as the server reads them (`adapters.space`): a real deployment reads its own store. */
 export const space = {
-  action: (_spaceId: number, actionId: string) =>
-    Promise.resolve(actionId === settlePayout.id ? settlePayout : undefined)
+  actions: () => Promise.resolve([settlePayout])
 };

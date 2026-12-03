@@ -1,4 +1,4 @@
-import { refuseLooseEngineConfig, withHeldDocuments } from '@plitzi/sdk-kernel/deployment';
+import { refuseLooseEngineConfig, withSpaceReads } from '@plitzi/sdk-kernel/deployment';
 import { runsFleetJobs } from '@plitzi/sdk-kernel/http';
 import { privateOriginsOf } from '@plitzi/sdk-kernel/outbound';
 import { TENANT_SLUG } from '@plitzi/sdk-shared/tenants';
@@ -37,10 +37,10 @@ const underTenantPath = (asked: string, path: string): boolean => {
 
 export const createPageEngine = (declared: EngineServerConfig): PageEngine | undefined => {
   refuseLooseEngineConfig(declared, 'The actions engine');
-  // Its documents held by version when the space says it (`space.version`), as the page server beside it holds them.
+  // The space as the page server beside it reads it (`withSpaceReads`): documents held by version, reads at a revision.
   const config: EngineServerConfig = {
     ...declared,
-    adapters: { ...declared.adapters, space: withHeldDocuments(declared.adapters.space) }
+    adapters: { ...declared.adapters, space: withSpaceReads(declared.adapters.space) }
   };
   const problem = actionOriginProblem(config.action, 'pages');
   if (problem) {
@@ -107,7 +107,7 @@ export const createPageEngine = (declared: EngineServerConfig): PageEngine | und
     setPluginFunctions: (plugin, definition) => {
       if (!actions) {
         throw new Error(
-          `[SSR] This server runs no actions (\`adapters.space.action\`), so no plugin's functions: "${plugin}"`
+          `[SSR] This server runs no actions (\`adapters.space.actions\`), so no plugin's functions: "${plugin}"`
         );
       }
 

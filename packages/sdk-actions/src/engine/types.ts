@@ -4,6 +4,7 @@ import type { SpaceSigning } from './runtime/signing';
 import type { FunctionsConfig } from '../functions/config';
 import type { ActionJobsConfig, EngineAdapters, EngineConfig } from '../types';
 import type { ProjectDataLookup } from '@plitzi/sdk-kernel/data';
+import type { RevisionResolver } from '@plitzi/sdk-kernel/deployment';
 import type { OutboundOptions } from '@plitzi/sdk-kernel/outbound';
 import type { RedisConnection } from '@plitzi/sdk-kernel/redis';
 import type {
@@ -139,8 +140,11 @@ export type ActionTenantRecord = {
 export type TenantScope = { spaceId: number; environment: Environment };
 
 export type ActionTenantStore = {
-  /** The space's `settings.tenants` as of that revision — none, and the space serves no tenants. */
-  contract: (spaceId: number, at?: SpaceRevision) => Promise<TenantsContract | undefined>;
+  /**
+   * The space's `settings.tenants` at that revision — none, and the space serves no tenants. The revision is concrete,
+   * resolved as every read of the space is (`space.latestRevision`); asked not at all where nothing is published.
+   */
+  contract: (spaceId: number, at: SpaceRevision) => Promise<TenantsContract | undefined>;
   /**
    * A new tenant in `status`, its first account given `role` in it — or `'taken'` when the slug is another tenant's or
    * a route of the space's own (`/orders` cannot be a tenant's path).
@@ -292,6 +296,11 @@ export type ActionLookups = {
    * for a run whose document names `flags` at all. Absent, such a flow sees no flags — and the server says so.
    */
   getFlags?: (spaceId: number, at?: SpaceRevision) => Promise<Schema['flags']>;
+  /**
+   * Which revision a read at `at` is answered from (`revisionResolverOf`, `@plitzi/sdk-kernel/deployment`): what the
+   * tenants' contract is read at, as every member of the space is. Absent, `at` as it is.
+   */
+  revisionOf?: RevisionResolver;
 };
 
 /**

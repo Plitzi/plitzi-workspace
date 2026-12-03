@@ -1,6 +1,6 @@
 import { createPageEngine } from '@plitzi/sdk-actions/worker';
 import { dataDirLookup } from '@plitzi/sdk-kernel/data';
-import { refuseLooseEngineConfig, withHeldDocuments } from '@plitzi/sdk-kernel/deployment';
+import { refuseLooseEngineConfig, withSpaceReads } from '@plitzi/sdk-kernel/deployment';
 
 import { publicAccountOf } from './auth/users';
 import { createServer } from './createServer';
@@ -45,9 +45,9 @@ export const createPlatform = (
 ): SSRServer => {
   refuseLooseEngineConfig({ ...pages, ...(action ? { action } : {}) }, 'createPlatform');
   const people = withVisitors(pages.adapters.users);
-  // One holder of the space's documents for the pages and the engine (`space.version`): a page and the call it makes read
-  // the same parsed document.
-  const space = withHeldDocuments(pages.adapters.space);
+  // One reader of the space for the pages and the engine (`withSpaceReads`): a page and the call it makes read the same
+  // parsed document, at the same revision.
+  const space = withSpaceReads(pages.adapters.space);
   const served = { ...pages, adapters: { ...pages.adapters, space } };
   // The page server's configuration, the engine's beside it: what the engine reads of the first — the space, its people
   // and tenants, the meter, the log, `outbound` — is the same object the pages are served with.

@@ -1,9 +1,4 @@
-import {
-  MOVED_BASE_OPTIONS,
-  refuseMovedOptions,
-  tenantPathStage,
-  withHeldDocuments
-} from '@plitzi/sdk-kernel/deployment';
+import { MOVED_BASE_OPTIONS, refuseMovedOptions, tenantPathStage, withSpaceReads } from '@plitzi/sdk-kernel/deployment';
 import {
   createHttpServer,
   createMiddlewaresStage,
@@ -90,10 +85,10 @@ export const createWorker = ({ identity, render, forward, ...config }: WorkerCon
   const pageOrigins = config.action?.origin ? (config.action.pageOrigins ?? []) : [];
   const served: WorkerConfig = {
     ...config,
-    // Its documents held by version when the space says it (`space.version`), as a page server holds them.
+    // The space as a page server reads it (`withSpaceReads`): documents held by version, reads at a concrete revision.
     adapters: {
       ...config.adapters,
-      space: withHeldDocuments(config.adapters.space),
+      space: withSpaceReads(config.adapters.space),
       ...(identity ? { identity } : {})
     },
     ...(pageOrigins.length > 0
@@ -111,7 +106,7 @@ export const createWorker = ({ identity, render, forward, ...config }: WorkerCon
   const engine = createPageEngine(served);
   if (!engine) {
     throw new Error(
-      'createWorker runs the actions engine, and was given none of it: give `adapters.space.action` (and ' +
+      'createWorker runs the actions engine, and was given none of it: give `adapters.space.actions` (and ' +
         '`space.connector`, `functions` or `realtime` as the deployment has them)'
     );
   }

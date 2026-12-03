@@ -1,4 +1,6 @@
 export { HELD_DOCUMENTS, withHeldDocuments } from './heldDocuments';
+export { DRAFT_REVISION, revisionResolverOf, withSpaceReads } from './spaceReads';
+export type { RevisionResolver } from './spaceReads';
 export { knowHostDeployment } from './hostDeployment';
 export { MOVED_BASE_OPTIONS, refuseLooseAdapters, refuseLooseEngineConfig, refuseMovedOptions } from './movedConfig';
 export { spaceDeploymentMiddleware } from './spaceDeployment';

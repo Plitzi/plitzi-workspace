@@ -1,6 +1,5 @@
 import { defineAction } from '@plitzi/sdk-authoring';
 
-
 /**
  * The page's two server actions — documents, like any space's — and each one step: a task of the runtime's own. The
  * flow names `visits.read` or `visits.count`; which process runs it is the server's business.
@@ -28,8 +27,7 @@ export const visit = defineAction({
 
 const actions = [visits, visit];
 
-/** The space's actions as the server reads them (`adapters.space`). */
+/** The space's actions as the server reads them (`adapters.space`): the list, which one is found in by its id. */
 export const space = {
-  action: (_spaceId: number, actionId: string) => Promise.resolve(actions.find(entry => entry.id === actionId)),
   actions: () => Promise.resolve(actions)
 };

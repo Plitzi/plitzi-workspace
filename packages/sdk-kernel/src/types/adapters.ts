@@ -193,7 +193,8 @@ export type SpaceCredential = { kind: string; values: Record<string, string> };
 
 /**
  * A space as a deployment serves it: which space a request is, its documents, and everything of it a run reads — at the
- * revision the request serves (`at`). Information from outside, given once (`adapters.space`): the page server, the
+ * revision the request serves (`at`), always a concrete one: the draft, a revision, or with `latestRevision` the one a
+ * domain that follows its environment serves (`withSpaceReads`). Information from outside, given once (`adapters.space`): the page server, the
  * actions engine and its worker all read it from here. What a run reads is typed loosely here and checked as it is read.
  */
 export type SpaceAdapter = {
@@ -233,28 +234,38 @@ export type SpaceAdapter = {
   /** Called by the RSC endpoint, and once per page render, to fetch server-side data for server components.
    *  See {@link SSRRscContext} for what it is given. */
   rscData?: (context: SSRRscContext) => Promise<SSRRscData>;
-  /** One of its actions, as of a revision: an `ActionEntry`, checked as it is read. Given, the space's actions run. */
-  action?: (spaceId: number, actionId: string, at?: SpaceRevision) => Promise<unknown>;
-  /** Every action of the space as of a revision — what its schedules are read from. */
-  actions?: (spaceId: number, at?: SpaceRevision) => Promise<unknown[]>;
+  /**
+   * The latest revision published of an environment — none, nothing is published there. Given, a read asked at
+   * `revision: 0` of a published environment (a domain that follows it) is read at this revision, and not read at all
+   * where there is none: a page and the code it runs ship together. Left out, the space keeps no revisions, and every
+   * member is asked at what the request resolved to. Asked once per revision a run carries; keep it cheap.
+   */
+  latestRevision?: (spaceId: number, environment: string) => Promise<number | undefined>;
+  /**
+   * One of its actions at a revision: an `ActionEntry`, checked as it is read. Optional beside `actions`, which it is
+   * found in when left out — given, it is read alone (a store that reads one row is spared listing them all).
+   */
+  action?: (spaceId: number, actionId: string, at: SpaceRevision) => Promise<unknown>;
+  /** Every action of the space at a revision — what its schedules are read from. Given (or `action`), its actions run. */
+  actions?: (spaceId: number, at: SpaceRevision) => Promise<unknown[]>;
   /** Which spaces have something scheduled — the periodic reconcile's safety net. */
   scheduled?: () => Promise<number[]>;
   /** One of its connectors' manifest, as of a revision, checked as it is read. */
-  connector?: (spaceId: number, connectorId: string, at?: SpaceRevision) => Promise<unknown>;
+  connector?: (spaceId: number, connectorId: string, at: SpaceRevision) => Promise<unknown>;
   /** One of its credentials, `{ kind, values }` (see {@link SpaceCredential}); none, it has not got it. */
   credential?: (spaceId: number, identifier: string) => Promise<SpaceCredential | undefined>;
   /** Its own functions as of a revision — `SpaceFunctions` in `@plitzi/sdk-actions/functions`. */
-  functions?: (spaceId: number, at?: SpaceRevision) => Promise<unknown>;
+  functions?: (spaceId: number, at: SpaceRevision) => Promise<unknown>;
   /** The server halves of the plugins it uses, by plugin type — a `SpaceFunctions` each. */
-  pluginFunctions?: (spaceId: number, at?: SpaceRevision) => Promise<unknown>;
+  pluginFunctions?: (spaceId: number, at: SpaceRevision) => Promise<unknown>;
   /**
    * Its own data as of a revision — what a project keeps in `src/data/`, kept privately and frozen with each publish —
    * as its files' text by path (`products.json`). A provider resolved on the server whose `query` is `/data/<file>` reads
    * it, and a function's `ctx.data`; no browser is answered it. Given none, `dataDir` is read.
    */
-  data?: (spaceId: number, at?: SpaceRevision) => Promise<unknown>;
+  data?: (spaceId: number, at: SpaceRevision) => Promise<unknown>;
   /** The feature flags it declares as of a revision — what a flow reads as `{{ flags.<name> }}`. */
-  flags?: (spaceId: number, at?: SpaceRevision) => Promise<Schema['flags']>;
+  flags?: (spaceId: number, at: SpaceRevision) => Promise<Schema['flags']>;
 };
 
 /**

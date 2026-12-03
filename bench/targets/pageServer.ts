@@ -48,22 +48,19 @@ const BENCH_CALL: ActionEntry = {
 
 const withActions = process.env.BENCH_ACTIONS === '1';
 
+const json = createJsonAdapters({ offlineData: offlineDataPath, deployment: { spaceId: 1, environment, revision: 0 } });
 const pages = {
   port: PORT,
   devMode: process.env.NODE_ENV !== 'production',
   ...(brotliQuality === undefined ? {} : { compression: { brotliQuality } }),
-  adapters: createJsonAdapters({ offlineData: offlineDataPath, deployment: { spaceId: 1, environment, revision: 0 } })
+  adapters: json
 };
 // The page server alone, as a deployment of pages runs it; with the engine beside it (`createPlatform`) for the calls.
 const server = withActions
   ? createPlatform({
       ...pages,
-      action: {
-        lookups: {
-          getAction: (_spaceId: number, actionId: string) =>
-            Promise.resolve(actionId === BENCH_CALL.id ? BENCH_CALL : undefined)
-        }
-      }
+      // The space's actions, the call the bench makes among them.
+      adapters: { ...json, space: { ...json.space, actions: () => Promise.resolve([BENCH_CALL]) } }
     })
   : createServer(pages);
 

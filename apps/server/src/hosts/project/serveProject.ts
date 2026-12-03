@@ -340,13 +340,13 @@ const projectRuns = (
   connectors: ReadonlyMap<string, ConnectorManifest>,
   credentials: Readonly<Record<string, Record<string, string>>>
 ): SpaceAdapter => ({
-  action: (_spaceId, actionId) => Promise.resolve(actions.find(entry => entry.id === actionId)),
   // The project's own: a self-hosted space has no credential store but its environment (`PLITZI_CREDENTIALS`), and
   // every credential there is its author's.
   credential: (_spaceId, identifier) =>
     Promise.resolve(
       Object.hasOwn(credentials, identifier) ? { kind: 'custom', values: credentials[identifier] } : undefined
     ),
+  // The list: the server finds one action in it by its id.
   actions: () => Promise.resolve([...actions]),
   connector: (_spaceId, connectorId) => Promise.resolve(connectors.get(connectorId)),
   scheduled: () => Promise.resolve([SPACE_ID])

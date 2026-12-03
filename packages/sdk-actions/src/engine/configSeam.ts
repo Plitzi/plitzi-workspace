@@ -1,3 +1,4 @@
+import { DRAFT_REVISION, revisionResolverOf, withSpaceReads } from '@plitzi/sdk-kernel/deployment';
 import { serverLog } from '@plitzi/sdk-kernel/log';
 import { isActionDocument, validateActionDocument } from '@plitzi/sdk-shared/actions';
 import { isConnectorManifestDraft, validateConnectorManifest } from '@plitzi/sdk-shared/connectors';
@@ -7,6 +8,7 @@ import { credentialReader } from './credentials';
 
 import type { ActionDbDriver, ActionLookups, ActionsConfig } from './types';
 import type { ConnectorLookups } from '../connectors/resolver';
+import type { RevisionResolver } from '@plitzi/sdk-kernel/deployment';
 import type { SpaceAdapter } from '@plitzi/sdk-kernel/types';
 import type { ActionDocument, ActionEntry, ConnectorManifest, ConnectorManifestDraft } from '@plitzi/sdk-shared';
 import type { FunctionVisitor } from '@plitzi/sdk-shared/functions';
@@ -105,27 +107,33 @@ const readAction = (found: unknown): { entry: ActionEntry } | { problem: string 
 const connectorSeams = new WeakMap<SpaceAdapter, ConnectorLookups>();
 
 /**
- * A space's connectors as a connector reads them (`space.connector`), each manifest checked as it is read, with the
- * credentials a connector may read (`custom` ones). None where the deployment gives no connectors. One per adapter.
+ * A space's connectors as a connector reads them (`space.connector`, at the revision the request resolves to:
+ * `withSpaceReads`), each manifest checked as it is read, with the credentials a connector may read (`custom` ones).
+ * None where the deployment gives no connectors. One per adapter.
  */
-export const connectorLookupsOf = (space: SpaceAdapter | undefined): ConnectorLookups | undefined => {
-  const find = space?.connector;
-  if (!space || !find) {
+export const connectorLookupsOf = (declared: SpaceAdapter | undefined): ConnectorLookups | undefined => {
+  if (!declared?.connector) {
     return undefined;
   }
 
-  const existing = connectorSeams.get(space);
+  const existing = connectorSeams.get(declared);
   if (existing) {
     return existing;
+  }
+
+  const space = withSpaceReads(declared);
+  const find = space.connector;
+  if (!find) {
+    return undefined;
   }
 
   const getCredential = credentialReader(space.credential, 'connector');
   const lookups: ConnectorLookups = {
     getConnector: async (spaceId, connectorId, at) =>
-      manifestFrom(await find(spaceId, connectorId, at), spaceId, connectorId),
+      manifestFrom(await find(spaceId, connectorId, at ?? DRAFT_REVISION), spaceId, connectorId),
     ...(getCredential ? { getCredential } : {})
   };
-  connectorSeams.set(space, lookups);
+  connectorSeams.set(declared, lookups);
 
   return lookups;
 };
@@ -147,43 +155,57 @@ export const visitorOf = (found: unknown): FunctionVisitor | undefined => {
 const actionSeams = new WeakMap<SpaceAdapter, ActionLookups>();
 
 /**
- * A space as a run reads it (`adapters.space`), each document checked as it is read. Asked for one, a document that is
- * not one is refused; listed, it is left out and said, so one broken action does not take its space's schedule down.
- * None where the deployment gives no actions (`space.action`): that is what turns them on. One per adapter.
+ * A space as a run reads it (`adapters.space`, at the revision the request resolves to: `withSpaceReads`), each document
+ * checked as it is read. Asked for one, a document that is not one is refused; listed, it is left out and said, so one
+ * broken action does not take its space's schedule down. None where the deployment gives no actions (`space.actions`,
+ * or `space.action` alone): that is what turns them on. One per adapter.
  */
-export function actionLookupsOf(space: SpaceAdapter & Required<Pick<SpaceAdapter, 'action'>>): ActionLookups;
+export function actionLookupsOf(
+  space:
+    (SpaceAdapter & Required<Pick<SpaceAdapter, 'action'>>) | (SpaceAdapter & Required<Pick<SpaceAdapter, 'actions'>>)
+): ActionLookups;
 export function actionLookupsOf(space: SpaceAdapter | undefined): ActionLookups | undefined;
-export function actionLookupsOf(space: SpaceAdapter | undefined): ActionLookups | undefined {
-  const getAction = space?.action;
-  if (!space || !getAction) {
+export function actionLookupsOf(declared: SpaceAdapter | undefined): ActionLookups | undefined {
+  if (!declared) {
     return undefined;
   }
 
-  const existing = actionSeams.get(space);
+  const existing = actionSeams.get(declared);
   if (existing) {
     return existing;
   }
 
-  const lookups = checkedLookups(space, getAction);
-  actionSeams.set(space, lookups);
+  const space = withSpaceReads(declared);
+  const getAction = space.action;
+  if (!getAction) {
+    return undefined;
+  }
+
+  const lookups = checkedLookups(space, getAction, revisionResolverOf(declared));
+  actionSeams.set(declared, lookups);
 
   return lookups;
 }
 
-const checkedLookups = (space: SpaceAdapter, findAction: NonNullable<SpaceAdapter['action']>): ActionLookups => {
+const checkedLookups = (
+  space: SpaceAdapter,
+  findAction: NonNullable<SpaceAdapter['action']>,
+  revisionOf: RevisionResolver
+): ActionLookups => {
   const {
     connector: getConnector,
     data: getData,
     functions: getFunctions,
     pluginFunctions: getPluginFunctions,
-    actions: listActions
+    actions: listActions,
+    flags
   } = space;
   const getCredential = credentialReader(space.credential, 'action');
   const getConnectorCredential = credentialReader(space.credential, 'connector');
 
   return {
     getAction: async (spaceId, actionId, at) => {
-      const found = await findAction(spaceId, actionId, at);
+      const found = await findAction(spaceId, actionId, at ?? DRAFT_REVISION);
       if (found === undefined || found === null) {
         return undefined;
       }
@@ -200,7 +222,7 @@ const checkedLookups = (space: SpaceAdapter, findAction: NonNullable<SpaceAdapte
     ...(listActions
       ? {
           listActions: async (spaceId, at) =>
-            (await listActions(spaceId, at)).flatMap(found => {
+            (await listActions(spaceId, at ?? DRAFT_REVISION)).flatMap(found => {
               const read = readAction(found);
               if ('problem' in read) {
                 serverLog.warn('actions', `An action of space ${String(spaceId)} is left out — ${read.problem}`);
@@ -218,13 +240,13 @@ const checkedLookups = (space: SpaceAdapter, findAction: NonNullable<SpaceAdapte
     ...(getConnector
       ? {
           getConnector: async (spaceId, connectorId, at) =>
-            manifestFrom(await getConnector(spaceId, connectorId, at), spaceId, connectorId)
+            manifestFrom(await getConnector(spaceId, connectorId, at ?? DRAFT_REVISION), spaceId, connectorId)
         }
       : {}),
     ...(getFunctions
       ? {
           getFunctions: async (spaceId, at) => {
-            const found = await getFunctions(spaceId, at);
+            const found = await getFunctions(spaceId, at ?? DRAFT_REVISION);
             if (found === undefined || found === null) {
               return undefined;
             }
@@ -242,7 +264,7 @@ const checkedLookups = (space: SpaceAdapter, findAction: NonNullable<SpaceAdapte
     ...(getData
       ? {
           getData: async (spaceId, at) => {
-            const found = await getData(spaceId, at);
+            const found = await getData(spaceId, at ?? DRAFT_REVISION);
             if (found === undefined || found === null) {
               return undefined;
             }
@@ -258,7 +280,7 @@ const checkedLookups = (space: SpaceAdapter, findAction: NonNullable<SpaceAdapte
     ...(getPluginFunctions
       ? {
           getPluginFunctions: async (spaceId, at) => {
-            const found = await getPluginFunctions(spaceId, at);
+            const found = await getPluginFunctions(spaceId, at ?? DRAFT_REVISION);
             if (found === undefined || found === null) {
               return undefined;
             }
@@ -273,7 +295,8 @@ const checkedLookups = (space: SpaceAdapter, findAction: NonNullable<SpaceAdapte
           }
         }
       : {}),
-    ...(space.flags ? { getFlags: space.flags } : {})
+    ...(flags ? { getFlags: (spaceId, at) => flags(spaceId, at ?? DRAFT_REVISION) } : {}),
+    revisionOf
   };
 };
 

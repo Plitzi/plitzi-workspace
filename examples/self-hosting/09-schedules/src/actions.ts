@@ -218,11 +218,10 @@ export const acceptsQueuedJobs = (entry: ActionEntry): boolean =>
 /**
  * How the server reaches the documents (`adapters.space`).
  *
- * `actions` is the half that turns scheduling on: with it the server can ask what a space has scheduled, and
- * without it there is no way to know, so no scheduler is built at all. A real deployment reads rows here.
+ * `actions` turns the actions on — one is found in it by its id — and scheduling with them: the server can ask what a
+ * space has scheduled, and without it there is no way to know, so no scheduler is built at all. A real deployment
+ * reads rows here, and may give `action` too, to read one row rather than list them all.
  */
 export const space = {
-  action: (spaceId: number, actionId: string) =>
-    Promise.resolve(spaceId === SPACE_ID ? actions.find(entry => entry.id === actionId) : undefined),
   actions: (spaceId: number) => Promise.resolve(spaceId === SPACE_ID ? actions : [])
 };

@@ -66,7 +66,8 @@ createPlatform({
 | `document(spaceId, environment, revision?)` | The space's documents: schema, style, plugins |
 | `version(spaceId, environment, revision?)` | What the document is at, without reading it (a row's `updatedAt`, a hash). Given, each process keeps what it parsed and reads it again only when this moves |
 | `shareImage`, `rscData` | The picture a shared page shows; a server element's data, when the server's own is not enough |
-| `action`, `actions`, `scheduled` | One action document; all of them (what schedules are read from); which spaces have something scheduled. `action` is what turns the space's actions on |
+| `latestRevision(spaceId, environment)` | The latest revision published of an environment. Given, a domain that follows its environment (`revision: 0`) is read at it, and not at all where none is published: the server resolves the revision once per run, and every member below is asked at a concrete one |
+| `actions`, `action`, `scheduled` | All its action documents (what schedules are read from, and what turns the space's actions on); one by its id — optional, found in `actions` when left out, given to read one row rather than list them all; which spaces have something scheduled |
 | `connector`, `credential` | A connector's manifest; a credential as `{ kind, values }` |
 | `functions`, `pluginFunctions`, `data`, `flags` | The space's own code, its plugins' server halves, its data files and its feature flags |
 

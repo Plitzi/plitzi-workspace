@@ -11,7 +11,7 @@ import { createJsonAdapters } from '../adapters/jsonAdapters';
 
 import type { SSRServer } from '../types';
 import type { SpaceAdapter, SpaceCredential } from '@plitzi/sdk-kernel/types';
-import type { ActionEntry, OfflineDataRaw } from '@plitzi/sdk-shared';
+import type { ActionEntry, OfflineDataRaw, SpaceRevision } from '@plitzi/sdk-shared';
 import type { FunctionsDefinition } from '@plitzi/sdk-shared/functions';
 
 /**
@@ -200,5 +200,50 @@ describe('what used to be said elsewhere', () => {
     expect(() =>
       createPlatform({ port: PORT + 1, adapters: json, connectors: { getConnector: lookups.getAction } } as never)
     ).toThrow('connectors is adapters.space: connector, credential');
+  });
+});
+
+describe('a domain that follows its environment', () => {
+  const asked: SpaceRevision[] = [];
+  let followed: SSRServer;
+  let followedPort: number;
+
+  beforeAll(async () => {
+    followedPort = await unusedPort();
+    const json = createJsonAdapters({ offlineData });
+    followed = createPlatform({
+      adapters: {
+        ...json,
+        space: {
+          ...json.space,
+          resolve: () => Promise.resolve({ spaceId: 1, environment: 'production', revision: 0 }),
+          latestRevision: () => Promise.resolve(3),
+          // The list alone: one action is found in it.
+          actions: (_spaceId, at) => {
+            asked.push(at);
+
+            return Promise.resolve(actions);
+          }
+        }
+      },
+      action: { jobs: false }
+    });
+    await followed.listen(followedPort, '127.0.0.1');
+  });
+
+  afterAll(async () => {
+    await followed.close();
+  });
+
+  it('runs the action of its latest revision (latestRevision), found in the list (actions)', async () => {
+    const answer = await fetch(`http://127.0.0.1:${String(followedPort)}/_action`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ actionId: 'bump', input: {} })
+    });
+
+    expect(answer.status).toBe(200);
+    expect(asked).toContainEqual({ environment: 'production', revision: 3 });
+    expect(asked).not.toContainEqual({ environment: 'production', revision: 0 });
   });
 });

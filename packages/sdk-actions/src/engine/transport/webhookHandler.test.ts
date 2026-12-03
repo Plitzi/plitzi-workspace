@@ -242,7 +242,7 @@ describe('handleActionWebhook', () => {
 
     await post(config(entry()), body, { 'x-signature': sign(body) });
 
-    expect(asked[0].at).toBeUndefined();
+    expect(asked[0].at).toEqual({ environment: 'main', revision: 0 });
   });
 
   it('refuses a body that was signed with another secret', async () => {

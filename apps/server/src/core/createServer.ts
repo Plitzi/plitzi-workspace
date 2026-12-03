@@ -4,7 +4,7 @@ import {
   refuseLooseAdapters,
   refuseLooseEngineConfig,
   refuseMovedOptions,
-  withHeldDocuments
+  withSpaceReads
 } from '@plitzi/sdk-kernel/deployment';
 import { privateOriginsOf } from '@plitzi/sdk-kernel/outbound';
 
@@ -260,8 +260,8 @@ export const createServer = (
   refuseMovedPageOptions(config);
   refuseIdentityAdapters(config.adapters);
   const { users, tenants, space: declared, ...rest } = config.adapters;
-  // Its documents held by version when the space says it (`space.version`), shared with the engine reading the same.
-  const space = withHeldDocuments(declared);
+  // The space as every server reads it (`withSpaceReads`), shared with the engine reading the same.
+  const space = withSpaceReads(declared);
   const spaceAdapters: SSRPageAdapters = { ...rest, space: { ...space, resolve: withTenants(space.resolve, tenants) } };
   const auth = authOf(users, settings, config.redis);
   // Who a request is: its session, a space's own people on their host (each a realm of its own, whose auth answers

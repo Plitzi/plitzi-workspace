@@ -1,6 +1,5 @@
 import { defineAction } from '@plitzi/sdk-authoring';
 
-
 /**
  * The page's one action, a document like any space's: one more press, counted in the space's kv. The page names it;
  * which process runs it — here, the worker — is the deployment's business.
@@ -14,7 +13,7 @@ export const press = defineAction({
   output: '{"presses": {{ count.value }}}'
 });
 
-/** The space's actions (`adapters.space.action`): a real deployment reads its own store; the worker is the one process that asks. */
+/** The space's actions (`adapters.space.actions`): a real deployment reads its own store; the worker is the one process that asks. */
 export const space = {
-  action: (_spaceId: number, actionId: string) => Promise.resolve(actionId === press.id ? press : undefined)
+  actions: () => Promise.resolve([press])
 };

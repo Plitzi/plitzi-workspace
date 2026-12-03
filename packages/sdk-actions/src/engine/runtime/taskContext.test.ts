@@ -9,6 +9,7 @@ import { actionLookupsOf } from '../configSeam';
 
 import type { TaskContextDeps } from './taskContext';
 import type { ActionTenantStore } from '../types';
+import type { SpaceRevision } from '@plitzi/sdk-shared';
 import type { TenantsContract } from '@plitzi/sdk-shared/tenants';
 
 /** A backend answering `bytes` bytes, in chunks of 64 KB, with no `Content-Length`: counted as it streams. */
@@ -134,6 +135,56 @@ describe('the tenant as a step’s credential', () => {
     expect(await contextOf(store('standard'), { id: 't1', slug: 'acme' }).ctx.credential('cms')).toEqual({
       token: 'space'
     });
+  });
+});
+
+describe('the tenants’ contract a run reads', () => {
+  const contractRead = (latest: number | undefined) => {
+    const asked: SpaceRevision[] = [];
+    const store = {
+      contract: (_spaceId: number, at: SpaceRevision) => {
+        asked.push(at);
+
+        return Promise.resolve(undefined);
+      }
+    } as unknown as ActionTenantStore; // The one read the contract makes; nothing else is called.
+    const lookups = actionLookupsOf({
+      latestRevision: () => Promise.resolve(latest),
+      action: () => Promise.resolve(undefined)
+    });
+    const make = taskContextFor(
+      { lookups, adapters: { tenants: { store } } },
+      {
+        redactor: createRedactor(),
+        later: { queue: () => undefined, lookups: {}, maxAttempts: 1 }
+      } as unknown as TaskContextDeps, // The contract is read through the tenants alone; the queue is bound, never used.
+      {
+        runId: 'r',
+        spaceId: 3,
+        environment: 'production',
+        at: { environment: 'production', revision: 0 },
+        trigger: 'call',
+        callerId: 'c'
+      },
+      new AbortController().signal,
+      fetch
+    );
+
+    return { tenants: make({}).tenants, asked };
+  };
+
+  it('is read at the revision every read of the space is: a followed environment’s latest', async () => {
+    const { tenants, asked } = contractRead(5);
+    await tenants?.contract();
+
+    expect(asked).toEqual([{ environment: 'production', revision: 5 }]);
+  });
+
+  it('is not read where the environment has nothing published', async () => {
+    const { tenants, asked } = contractRead(undefined);
+
+    expect(await tenants?.contract()).toBeUndefined();
+    expect(asked).toEqual([]);
   });
 });
 

@@ -23,7 +23,7 @@ Each folder is an entry of its own, so a process loads what it imports and nothi
 | `@plitzi/sdk-kernel/pubsub` | The pub/sub a cache's invalidations and the realtime channels travel on (`createMemoryPubSub`, `createRedisPubSub`) |
 | `@plitzi/sdk-kernel/redis` | The Redis a deployment's processes share (`RedisConnection`, a server's `redis`): the client by shape, asked on every use, and the pub/sub over it (`redisPubSubOf`) |
 | `@plitzi/sdk-kernel/files` | Writing a file whole or not at all (`writeFileAtomic`) |
-| `@plitzi/sdk-kernel/deployment` | Which deployment a request's host is: the stage and the middleware, and the adapter they ask; a space's documents held by version (`withHeldDocuments`) |
+| `@plitzi/sdk-kernel/deployment` | Which deployment a request's host is: the stage and the middleware, and the adapter they ask; the space as every server reads it (`withSpaceReads`: documents held by version, every member at a concrete revision) |
 | `@plitzi/sdk-kernel/cache` | The bounded caches a server keeps (`TtlCache`, `CompressedFileCache`) |
 | `@plitzi/sdk-kernel/log` | `serverLog`, `consoleLogger` and the log levels |
 | `@plitzi/sdk-kernel/outbound` | Where a request somebody else wrote may go (`assertOutboundAllowed`, `fetchOutbound`), and a process's requests to its own public address sent to where it listens (`reachOwnServer`, `reachSpaceInside`) |

@@ -671,8 +671,10 @@ The **Test run** panel runs the draft, which is what you are editing.
 too — and one run keeps one version end to end: the action a page called and the manifests its steps read through
 all come from that page's revision.
 
-A space published before this existed has no copies; those pages fall back to the draft, which is what they did
-before. Publishing once puts them on their own version.
+A revision holds what it was published with and nothing else: an action or a manifest it has no copy of is not there
+— never the draft's in its place. A domain that follows its environment reads that environment's latest revision; the
+server works out which (`adapters.space.latestRevision`, `docs/en/backends.md`) once per run, and asks every document
+of the run at it.
 
 ## 9. Limits, and what stops a runaway flow
 
