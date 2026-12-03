@@ -24,6 +24,32 @@ const RETIRED: readonly { pattern: RegExp; what: string }[] = [
   {
     pattern: /\bspaceAccounts\s*:/g,
     what: 'spaceAccounts is adapters.users.spaces: { usersOf(spaceId, environment) } — each space’s realm is the server’s'
+  },
+  {
+    pattern: /\bplatform(Hosts|Origins)\s*:/g,
+    what: 'auth.identity is auth.platform: { hosts, origins, allowWithoutOrigin }, and its log is auth.log'
+  },
+  {
+    pattern: /\bsessionRenewal\s*:/g,
+    what: 'sessionRenewal is auth.renewal: { url } where another host serves /auth, false to turn it off'
+  },
+  {
+    pattern: /\bpageAuth\s*:/g,
+    what: 'pageAuth is auth.pages: what the rendered pages are told of signing in'
+  },
+  {
+    pattern: /\bauthCookie\s*:/g,
+    what: 'authCookie is auth.cookie alone: the cookies’ naming is said once'
+  },
+  {
+    pattern: /\b(loginPath|logoutPath|logoutEverywherePath|exchangePath)\s*:/g,
+    what:
+      'loginPath, logoutPath, logoutEverywherePath and exchangePath are gone: every route of a deployment’s people is ' +
+      'under auth.basePath, signing in only through the flows (auth.flows: false where another host serves them)'
+  },
+  {
+    pattern: /\bgetVisitor\s*:/g,
+    what: 'action.lookups.getVisitor is adapters.users.visitors: { find(spaceId, environment, who) }'
   }
 ];
 

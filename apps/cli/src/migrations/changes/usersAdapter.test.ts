@@ -45,6 +45,29 @@ describe('usersAdapter', () => {
     expect(await fs.readFile(path.join(root, 'src/config/serverOptions.ts'), 'utf-8')).toBe(source);
   });
 
+  it('says each option of a page server’s sessions now said in auth, and writes none of them', async () => {
+    const source = [
+      "import type { ProjectServerOptions } from '@plitzi/sdk-server/project';",
+      '',
+      'export const serverOptions: ProjectServerOptions = {',
+      "  sessionRenewal: { url: 'https://api.example.com/auth/refresh' },",
+      "  authCookie: { name: 'acme_session' },",
+      '  loginPath: false',
+      '};',
+      ''
+    ].join('\n');
+    await write('src/config/serverOptions.ts', source);
+
+    const said = await runMigrations({ root, lastUpgraded: undefined }, [usersAdapter], { write: true });
+
+    expect(said.map(({ line, what }) => ({ line, what: what.split(':')[0] }))).toEqual([
+      { line: 4, what: 'sessionRenewal is auth.renewal' },
+      { line: 5, what: 'authCookie is auth.cookie alone' },
+      { line: 6, what: 'loginPath, logoutPath, logoutEverywherePath and exchangePath are gone' }
+    ]);
+    expect(await fs.readFile(path.join(root, 'src/config/serverOptions.ts'), 'utf-8')).toBe(source);
+  });
+
   it('leaves a project’s own createAuth alone, where nothing of the server is imported', async () => {
     await write('src/lib/auth.ts', 'export const createAuth = () => ({});\ncreateAuth();\n');
 
