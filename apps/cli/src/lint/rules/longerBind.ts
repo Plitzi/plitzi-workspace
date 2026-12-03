@@ -84,14 +84,14 @@ const entryOf = (ts: Ts, source: SpaceSourceFile, node: TypeScript.Expression): 
     binding[key] = literal ? literal.value : true;
   }
 
-  const { to } = binding;
-  if (typeof to !== 'string' || typeof binding.source !== 'string') {
+  const { to, source: from } = binding;
+  if (typeof to !== 'string' || typeof from !== 'string') {
     return undefined;
   }
 
-  // Every key was read above and `to` and `source` are strings: the shape authoring's own `BindingSpec` has, whose
-  // other fields `shorterBindings` checks one by one before it offers anything.
-  return { binding: binding as unknown as BindingSpec, sourceText, to };
+  // The keys read above, `to` and `source` as the strings they are: the rest `shorterBindings` checks one by one before
+  // it offers anything.
+  return { binding: { ...binding, to, source: from }, sourceText, to };
 };
 
 /** The props a factory call writes: its last argument, when it is an object. */
