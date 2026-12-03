@@ -28,7 +28,7 @@ const RETIRED: readonly { pattern: RegExp; what: string }[] = [
 ];
 
 /**
- * Who signs in reaches the server as one adapter, `adapters.users` (RFC 0036): `createServer`'s `auth: createAuth(…)`,
+ * Who signs in reaches the server as one adapter, `adapters.users`: `createServer`'s `auth: createAuth(…)`,
  * `access`, `spaceAccounts` and the identity adapters are gone, and an account store is grouped by what each flow needs.
  * No rewrite has one right answer — a flat store's functions move into groups the author names — so each place is said.
  */

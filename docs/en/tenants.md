@@ -284,8 +284,9 @@ version, its people's sessions, every sealed value — then it reads the new sto
 **`createFileTenants({ file, contract, tenancy?, sealing?, log? })`** (`@plitzi/sdk-server/spaces`) keeps a
 deployment's tenants in one JSON file, as `adapters.tenants` takes them: the `directory` a request's tenant resolves
 through (in the resolution `createSpaceAdapters` makes), the `store` the `tenant.*` tasks write, and `access` — who of a
-tenant's people holds what, asked before `adapters.users.access`. A brand's
-personal fields are sealed when it is given `sealing`; without it, it says once that it keeps them unsealed. One
+tenant's people holds what, asked before `adapters.users.access`: its members' roles and those the deployment's accounts
+keep with the person (`loadAccess`'s `tenants`, by slug — a backend that says who owns which tenant), each counted as
+the space declares it. A brand's personal fields are sealed when it is given `sealing`; without it, it says once that it keeps them unsealed. One
 process writes it; a deployment with several keeps its tenants in its database behind the same two interfaces.
 
 A project served by the CLI serves the tenants its space declares by path (`/acme`) and on `acme.localhost`, kept in

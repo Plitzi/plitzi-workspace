@@ -13,6 +13,8 @@ export interface Actor {
   verified: boolean;
   roles: string[];
   permissions: string[];
+  /** The roles it holds in each tenant, by slug, as the accounts answered (`AccountAccess.tenants`). */
+  tenants?: Record<string, string[]>;
   token: string;
   /** Unix seconds the presented credential dies at, off the stored row rather than the claim. */
   expiresAt: number;

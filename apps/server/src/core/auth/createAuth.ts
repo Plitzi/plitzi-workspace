@@ -213,9 +213,9 @@ export const createAuth = (config: AuthConfig) => {
         return undefined;
       }
 
-      const { id, username, email, verified, permissions, roles, token, expiresAt } = resolved.actor;
+      const { id, username, email, verified, permissions, roles, tenants, token, expiresAt } = resolved.actor;
 
-      return { id, username, email, verified, permissions, roles, token, expiresAt };
+      return { id, username, email, verified, permissions, roles, ...(tenants ? { tenants } : {}), token, expiresAt };
     },
 
     ...(api.capabilities.exchange
@@ -246,7 +246,8 @@ export const createAuth = (config: AuthConfig) => {
                 email: account.email,
                 verified: account.verified,
                 roles: access.roles,
-                permissions: access.permissions
+                permissions: access.permissions,
+                ...(access.tenants ? { tenants: access.tenants } : {})
               }
             };
           }

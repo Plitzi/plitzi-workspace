@@ -212,7 +212,7 @@ export const createTenantStep = ({
 };
 
 /**
- * A deployment's tenants, as the server reaches them (`adapters.tenants`, RFC 0036): the directory a request's tenant
+ * A deployment's tenants, as the server reaches them (`adapters.tenants`): the directory a request's tenant
  * resolves through, the store the `tenant.*` tasks write, and who of a tenant's people holds what on its pages — asked
  * before `adapters.users.access`. `createFileTenants` answers one over a JSON file.
  */
@@ -220,6 +220,10 @@ export type TenantsAdapter = {
   directory: TenantDirectory;
   /** Where the `tenant.*` tasks write — none, and tenants are only read here: kept and changed somewhere else. */
   store?: ActionTenantStore;
-  /** A person as a tenant's page knows them: the roles they hold in it, and what those give. */
+  /**
+   * A person as a tenant's page knows them: the roles they hold in it, and what those give. Those the deployment's
+   * accounts keep with the person (`user.tenants[slug]`, from `accounts.loadAccess`) count as its members' do —
+   * `createFileTenants` reads both; without `access`, neither is read.
+   */
   access?: (user: SSRUser, req: Pick<SSRRequest, 'ctx'>) => Promise<SSRUser>;
 };

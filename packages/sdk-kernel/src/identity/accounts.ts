@@ -33,6 +33,12 @@ export interface AccountRecord {
 export interface AccountAccess {
   roles: string[];
   permissions: string[];
+  /**
+   * The roles it holds in each of a space's tenants, by the tenant's slug (`{ lola: ['owner'] }`), when the deployment
+   * keeps them with the account rather than among the tenant's members: a tenant's page counts those of its own slug
+   * as the space declares them (`settings.tenants.roles`), as it counts its members'.
+   */
+  tenants?: Record<string, string[]>;
 }
 
 /** What a session was created from, so a "your devices" list can name it. */

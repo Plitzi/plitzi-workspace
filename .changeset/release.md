@@ -37,7 +37,7 @@ the space authors to the same documents.
 
 ## Server
 
-- **Who signs in is one adapter, `adapters.users`** (RFC 0036), beside the space's: `createServer`'s `auth: createAuth(…)`,
+- **Who signs in is one adapter, `adapters.users`**, beside the space's: `createServer`'s `auth: createAuth(…)`,
   `access`, `spaceAccounts`, `signIn`, the identity adapters (`getUser`, `authenticate`, `endSession`,
   `exchangeCredential`) and `createAuthAdapters` are gone. `users` is `{ accounts, sessions?, access?, providers?, events?,
   grants?, spaces? }`; how credentials are made — keys, issuer, the CSRF secret, the cookie, the password policy — is the
@@ -62,6 +62,10 @@ the space authors to the same documents.
     `exchangeCredential` and `signIn` were.
   - **`spaces.usersOf(spaceId, environment)`**: a space that signs its own people in gives its `users`, and the server sets
     its realm apart — its issuer `<issuer>/spaces/<id>/<environment>`, its cookie `<name>_space`.
+  - **`accounts.loadAccess` may answer `tenants: { <slug>: roles }`**: the roles a person holds in each tenant, kept by
+    the deployment's backend rather than among the tenant's members. They travel in the session (`account.changed`
+    updates them) and a tenant's page counts its own as the space declares them — `createFileTenants` reads them beside
+    its members; a deployment's own `tenants.access` reads `user.tenants`.
   - **`visitors.find(spaceId, environment, who)`**: who a space's functions read with `ctx.visitors.get`, in place of
     `action.lookups.getVisitor`; without it, any account `accounts` keeps, its public fields alone.
   - **`createMysqlStore` answers `users`** (`{ accounts, sessions, grants }`) in place of `authAdapters`; what mails is

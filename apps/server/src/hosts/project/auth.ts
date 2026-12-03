@@ -10,7 +10,7 @@ import type { UsersAdapter } from '../../core/auth/users';
 import type { TokenKeys } from '@plitzi/sdk-kernel/tokens';
 
 /**
- * A project's people, with what the project's server already holds for whatever the project did not say (RFC 0036 §7):
+ * A project's people, with what the project's server already holds for whatever the project did not say:
  * the keys credentials are signed with (made once and kept in `state/auth-keys.json`, or `PLITZI_TOKEN_KEYS`), the
  * secret (derived from `PLITZI_SIGNING_SECRET`), who it is (`PUBLIC_URL`, else the project's own mark), where sessions are
  * kept (`state/sessions.db`, for every process of the server).

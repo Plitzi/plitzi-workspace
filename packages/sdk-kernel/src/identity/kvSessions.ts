@@ -85,7 +85,8 @@ const actorOf = (account: AccountRecord, access: AccountAccess): StoredSession['
   email: account.email,
   verified: account.verified,
   roles: access.roles,
-  permissions: access.permissions
+  permissions: access.permissions,
+  ...(access.tenants ? { tenants: access.tenants } : {})
 });
 
 /** A credential as it is kept: its digest, so what the store holds signs nobody in. */

@@ -463,12 +463,15 @@ export const createFileTenants = ({
       });
     }
 
-    const roles = tenantsOf(scope)
-      .find(entry => entry.id === tenantId)
-      ?.members.filter(member => member.accountId === String(user.id))
-      .map(member => member.role);
+    const members =
+      tenantsOf(scope)
+        .find(entry => entry.id === tenantId)
+        ?.members.filter(member => member.accountId === String(user.id))
+        .map(member => member.role) ?? [];
+    // What the deployment's accounts say the person holds here, beside what the file keeps of its members.
+    const kept = user.tenants?.[tenant.slug] ?? [];
     const declared = await contract(spaceId, { environment: scope.environment, revision: deployment?.revision ?? 0 });
-    const held = visitorAccess(declared?.roles, roles ?? []);
+    const held = visitorAccess(declared?.roles, [...members, ...kept]);
 
     return {
       ...user,

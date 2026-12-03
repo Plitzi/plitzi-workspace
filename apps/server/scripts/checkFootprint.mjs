@@ -31,7 +31,7 @@ const BUDGET = {
   // 8: and it lives in `@plitzi/sdk-actions` now, its configuration's seam with it.
   // 7: a chunk fewer since the stats and the log tail are the kernel's.
   // 8: where the SDK's files are (`sdkAssets`), a chunk of its own since the deploys read it too (`./deploy`).
-  // 9: a server makes its people's auth from `adapters.users` itself, its providers' sign-in among it (RFC 0036).
+  // 9: a server makes its people's auth from `adapters.users` itself, its providers' sign-in among it.
   '@plitzi/sdk-server': 9,
   // 14: the entries the page server reaches (`http`, `identity`, `deployment`, `cache`, `log`, `outbound`, `build`) and
   // the chunks they share.
@@ -43,7 +43,7 @@ const BUDGET = {
   // 21: each process's last lines at every level (`log/tail`), what `/_stats/logs` answers.
   // 22: `isRecord`, written once for the fleet channel, the pools' stats and a site password's check (`data/isRecord`).
   // 23: a tenant's personal data sealed in the file the server keeps its tenants in (`sealing`, `createFileTenants`).
-  // 25: `tokens`, now that a server makes its people's auth from `adapters.users` itself (RFC 0036) — `jsonwebtoken`
+  // 25: `tokens`, now that a server makes its people's auth from `adapters.users` itself — `jsonwebtoken`
   // still loads only with the first credential it signs or checks (`jsonWebTokens`).
   '@plitzi/sdk-kernel': 25,
   // 147: a provider's `when`, read by the page server as the browser reads it (`providerWhen`, `providerAnswer`, and the

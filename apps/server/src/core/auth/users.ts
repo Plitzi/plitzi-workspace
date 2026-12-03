@@ -16,7 +16,7 @@ import type {
 import type { Environment } from '@plitzi/sdk-shared';
 
 /**
- * A deployment's people, as the server reaches them: `adapters.users` (RFC 0036). Who they are (`accounts`), where their
+ * A deployment's people, as the server reaches them: `adapters.users`. Who they are (`accounts`), where their
  * sessions are kept, the space credentials a request may present instead (`grants`), what they may do on a page
  * (`access`) and what their backend tells as it happens (`events`). How credentials are made — keys, the secret, the
  * cookie, the password policy — is the server's settings (`auth`), not theirs.

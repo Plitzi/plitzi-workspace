@@ -19,14 +19,22 @@ const backend = () => {
     [ADA.id, ['owner']],
     [GRACE.id, []]
   ]);
+  // The roles each holds in a tenant, by slug, when the backend keeps them with the account.
+  const tenants = new Map<number, Record<string, string[]>>();
   const accounts: SessionAccounts = {
     findById: vi.fn((id: number) => Promise.resolve(rows.get(id))),
-    loadAccess: vi.fn((id: number) =>
-      Promise.resolve({ roles: roles.get(id) ?? [], permissions: (roles.get(id) ?? []).map(role => `${role}:all`) })
-    )
+    loadAccess: vi.fn((id: number) => {
+      const held = tenants.get(id);
+
+      return Promise.resolve({
+        roles: roles.get(id) ?? [],
+        permissions: (roles.get(id) ?? []).map(role => `${role}:all`),
+        ...(held ? { tenants: held } : {})
+      });
+    })
   };
 
-  return { accounts, rows, roles };
+  return { accounts, rows, roles, tenants };
 };
 
 const inSeconds = (seconds: number): number => Math.floor(Date.now() / 1000) + seconds;
@@ -74,6 +82,23 @@ describe('sessions kept in a key-value store', () => {
     // A page asks the store, never the accounts: they were read once, as the session was made.
     expect(accounts.findById).toHaveBeenCalledTimes(1);
     expect(await sessions.findAccountByToken('access-nobody')).toBeUndefined();
+  });
+
+  it('keeps the roles the accounts say the person holds in each tenant, and tells the live sessions when they change', async () => {
+    const { accounts, tenants } = backend();
+    const sessions = createKvSessions(memoryKv(), accounts);
+    tenants.set(ADA.id, { lola: ['owner'] });
+    await sessions.saveSession(ADA.id, pair('a'));
+    await sessions.saveSession(GRACE.id, pair('g'));
+
+    expect(await sessions.findAccountByToken('access-a')).toMatchObject({ tenants: { lola: ['owner'] } });
+    expect(await sessions.findAccountByToken('access-g')).not.toHaveProperty('tenants');
+
+    tenants.set(ADA.id, { lola: ['staff'], north: ['owner'] });
+    await sessions.refreshAccount(ADA.id);
+    expect(await sessions.findAccountByToken('access-a')).toMatchObject({
+      tenants: { lola: ['staff'], north: ['owner'] }
+    });
   });
 
   it('keeps no credential as it is: a key holds a digest, never the token', async () => {

@@ -90,6 +90,11 @@ export type SSRUser = {
   verified: boolean;
   permissions: string[];
   roles: string[];
+  /**
+   * The roles held in each of a space's tenants, by slug, as the deployment's accounts keep them: what a tenant's page
+   * counts of its own, beside its members'.
+   */
+  tenants?: Record<string, string[]>;
 };
 
 /**

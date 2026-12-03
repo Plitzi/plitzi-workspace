@@ -133,6 +133,29 @@ describe('tenants kept in a file', () => {
     expect((await access(person(12, 'staff@example.com'), onTenant(created.id))).roles).toEqual([]);
   });
 
+  it('counts the roles the accounts keep with the person, in this tenant only and as the space declares them', async () => {
+    const { store, access } = fileTenants();
+    const created = await store.create(
+      MAIN,
+      { slug: 'acme', name: 'Acme', status: 'active' },
+      { accountId: 7, role: 'owner' }
+    );
+    if (created === 'taken') {
+      throw new Error('taken');
+    }
+
+    // Kept by the deployment's backend, not among the file's members: staff here, owner of another tenant, and a role
+    // the space does not declare.
+    const marta = { ...person(21, 'marta@example.com'), tenants: { acme: ['staff', 'manager'], other: ['owner'] } };
+    const held = await access(marta, onTenant(created.id));
+
+    expect(held.roles).toEqual(['staff']);
+    expect(held.permissions).toEqual(['ordersManage']);
+    // Beside what the file keeps of a member.
+    const owner = await access({ ...person(7, 'owner@example.com'), tenants: { acme: ['staff'] } }, onTenant(created.id));
+    expect(owner.roles.sort()).toEqual(['owner', 'staff']);
+  });
+
   it('lists a page at a time, and keeps a domain to one tenant', async () => {
     const { store } = fileTenants();
     const acme = await store.create(

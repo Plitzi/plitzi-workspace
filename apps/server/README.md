@@ -1390,7 +1390,7 @@ missing:
 
 | Of `accounts` | Needed for |
 |---|---|
-| `findById(id)`, `loadAccess(id)` | always: who a session is and what it holds, read as the session is made and renewed |
+| `findById(id)`, `loadAccess(id)` | always: who a session is and what it holds, read as the session is made and renewed — `loadAccess` may add `tenants: { <slug>: roles }`, the roles held in each tenant, which its pages count as the space declares them |
 | `verifyCredentials(username, password)` | password sign-in said by the accounts themselves — a backend's own `POST /login` |
 | `password: { findByUsername, setPassword?, signInRefused?, hash?, verify? }` | password sign-in against a hash kept with the account, in the store's own format (`hash`/`verify`; scrypt when absent); `signInRefused`: an organization's own sign-on required, a 401 `sso-required` |
 | `findByEmail` | signing in with an address, recovery, codes, sign-up's uniqueness |

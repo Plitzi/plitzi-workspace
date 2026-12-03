@@ -20,6 +20,15 @@ What sits behind an adapter is the deployment's business, and backends differ as
 The server cannot tell the two apart and is not written to. A backend that moves from one to the other changes its
 adapter, never the server and never a space.
 
+What reaches the server from outside it — the deployment's own information: its people (`adapters.users`), its tenants
+(`adapters.tenants`), its spaces — arrives in `adapters`, never as one more option of `createServer`; so the server does
+not grow a property per subject, and a deployment, or a project (`ProjectServerOptions.adapters`), finds every
+integration in one place. Two things are options instead: how the server behaves (ports, limits, the cookie's name, the
+keys it signs with — `auth`), and where it keeps what it makes itself (the actions' `kv`, the job queue, the realtime
+bus, `cache.store`), which it writes and reads back with nothing outside asked. A session sits on the line: the server
+makes it, but a deployment may keep it beside its accounts, so `users.sessions` takes either a key-value store or a
+store of its own.
+
 The stores the packages ship — `createMysqlStore` (`@plitzi/sdk-kernel/mysql`), the `kv` and job queues of
 `@plitzi/sdk-actions/mysql`, `/mongo` and `/sqlite`, `createFileTenants`, the in-memory defaults — implement the same
 seams, for a deployment that has no store yet. They are the only place a database driver is imported, and nothing in the
@@ -39,6 +48,7 @@ Most integrations are one of these, and each is a seam that already exists — n
 | Your API signs people in | `adapters.users.accounts` as three calls to it: `verifyCredentials` (its login), `findById`, `loadAccess` |
 | Your backend tells what changed (webhooks) | `adapters.users.events`: `POST /auth/events`, signed — an account blocked there is signed out here at once, one changed keeps its session with what it holds now |
 | Roles and permissions are kept by your backend | `adapters.users.access` |
+| Your backend says who holds what in each tenant — a salon's owner, its staff | `accounts.loadAccess` answers `tenants: { <slug>: roles }`: kept in the session, counted on that tenant's pages as the space declares the roles (`settings.tenants.roles`), updated by `account.changed` |
 | Your API holds the business data | A native task, with your HTTP client |
 | Your database holds it, and you query it directly | A native task, with its driver or ORM |
 | Tenants — the businesses a space serves — live in your backend | `adapters.tenants`: a `TenantDirectory`, an `ActionTenantStore`, their people's `access` |

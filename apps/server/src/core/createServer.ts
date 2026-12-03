@@ -30,7 +30,7 @@ export type { ResolvedServices } from './services/resolve';
  */
 const ENGINE_KEYS = ['action', 'functions', 'connectors', 'realtime'] as const;
 
-/** Who a request is: the server's own, made from `users` — never given beside it (RFC 0036). */
+/** Who a request is: the server's own, made from `users` — never given beside it. */
 type IdentityAdapterKeys = 'getUser' | 'authenticate' | 'endSession' | 'endSessions' | 'exchangeCredential';
 
 /**
@@ -160,7 +160,7 @@ const refuseIdentityAdapters = (adapters: object): void => {
   const given = IDENTITY_ADAPTERS.filter(key => key in adapters);
   if (given.length > 0) {
     throw new Error(
-      `createServer's adapters do not take ${given.join(', ')}: who signs in is adapters.users (RFC 0036) — its accounts, ` +
+      `createServer's adapters do not take ${given.join(', ')}: who signs in is adapters.users — its accounts, ` +
         'sessions and access — with auth saying how credentials are made; auth.flows: false where /auth is served elsewhere'
     );
   }
