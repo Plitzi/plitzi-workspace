@@ -94,7 +94,8 @@ the server's.
   `src/runtime/`: both are the space's.
 - **Who signs in and what they may do** — `adapters: { users }` in `src/config/serverOptions.ts`: who they are
   (`accounts`: their table, or their API's sign-in, `verifyCredentials`), a customer's SSO (`providers`), **roles kept by
-  their backend** (`access`), its webhooks (`events`); the server keeps the sessions (`state/sessions.db`) and the keys.
+  their backend** (`access`, or per tenant: `accounts.loadAccess` answering `tenants: { <slug>: roles }`), its webhooks
+  (`events`); the server keeps the sessions (`state/sessions.db`) and the keys.
   **Tenants kept there**: `adapters.tenants`, in place of `state/tenants.json`.
 - **Who is asking**: a task reads `ctx.user` and `ctx.tenant`, never the visitor's cookie or token; it tells the backend
   with a token only the server holds and the acting user, or an assertion it signs. Both sides authorize.

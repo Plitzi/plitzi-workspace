@@ -8,7 +8,7 @@ that rendered it serves.
 | The space runs… | Declare |
 | --- | --- |
 | on the Plitzi platform, visitors signing in with their Plitzi account | `userProvider: 'server'` — and `visitorRoles` |
-| on a self-hosted server with `auth` (`createServer({ auth })`; in a project, `src/config/serverOptions.ts`) | nothing: the server tells its pages where they sign in |
+| on a self-hosted server that signs people in (`adapters.users` and `auth`; in a project, `src/config/serverOptions.ts`) | nothing: the server tells its pages where they sign in |
 | against an API of your own over HTTP+JSON | `userProvider: 'basic'`, `loginUrl`, `userUrl`, `refreshUrl`, `logoutUrl`, and `sessionHintCookie` when it writes one |
 
 What the space declares wins, setting by setting; a space naming another provider than the server's ignores the

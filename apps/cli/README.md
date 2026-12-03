@@ -191,13 +191,14 @@ plugin folder with no `index.ts`, code in `src/plugin/`, `.env` in `src/` — na
 with its fix). A plugin is declared by its folder: the server, `author` and `page check` find every
 `src/plugins/<Name>/declaration.ts` (`pluginDeclarations` from `@plitzi/sdk-authoring/node`). What the server does
 besides serving the space is the project's own, in files it reads: `src/config/serverOptions.ts` (handed to `serveProject` —
-`images`, `action.limits`, `action.kv`, `rsc`) and, with `--source local`, `src/actions/index.ts` (the space's server
+what it brings from outside, `adapters: { users, tenants }`, and its options: `images`, `security`, `cache`,
+`action.limits`, `action.kv`, `rsc`) and, with `--source local`, `src/actions/index.ts` (the space's server
 actions, one `defineAction` each — `taskAction(task, { trigger })` for one that only runs a task — a file per domain:
 `actionsIn` from `@plitzi/sdk-authoring/node` reads every file of `src/actions/` and what each exports, so nothing
 lists them; one id exported by two files is refused naming both).
-What `serveProject` wires itself — where the space comes from, the plugins, `public/`, `src/data/`, `src/functions/`,
-the actions' lookups — is left out of `serverOptions`' type (`ProjectServerOptions`), and comes after it, so an option
-there can never unwire it.
+What `serveProject` wires itself — the space's adapter (where the space comes from, its actions, connectors and
+credentials), the plugins, `public/`, `src/data/`, `src/functions/` — is left out of `serverOptions`' type
+(`ProjectServerOptions`), and comes after it, so an option there can never unwire it.
 `src/functions/` holds the project's own server code; `start:dev` restarts on a change to any of them. A plugin is not
 server code to restart for: a save to one is built again and swapped in the open pages where it is drawn — the rest of
 the page, its state included, stays — its server half (`src/plugins/<Name>/functions/`) is loaded again in place, and a

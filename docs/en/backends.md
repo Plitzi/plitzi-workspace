@@ -20,16 +20,58 @@ What sits behind an adapter is the deployment's business, and backends differ as
 The server cannot tell the two apart and is not written to. A backend that moves from one to the other changes its
 adapter, never the server and never a space.
 
-What reaches the server from outside it — the deployment's own information — arrives in `adapters`, one adapter per
-subject, never as one more option of `createServer`: the space (`adapters.space` — which one a request is, its
-documents, and everything a run reads of it), its people (`adapters.users`), its tenants (`adapters.tenants`), what an
-agent writes of its draft (`adapters.authoring`) and what is recorded of the traffic (`adapters.metering`). So the server
-does not grow a property per subject, and a deployment, or a project (`ProjectServerOptions.adapters`), finds every
-integration in one place. Two things are options instead, each grouped by what it is about: how the server behaves
-(ports, limits, `security`, the keys it signs with — `auth`), and where it keeps what it makes itself (the actions' `kv`, the job queue, the realtime
-bus, `cache.store`), which it writes and reads back with nothing outside asked. A session sits on the line: the server
-makes it, but a deployment may keep it beside its accounts, so `users.sessions` takes either a key-value store or a
-store of its own.
+## What a deployment gives the server
+
+Information from outside the server is an **adapter**, one per subject; everything else is an **option**, grouped by
+what it is about:
+
+```ts
+createPlatform({
+  adapters: {
+    space,     // which space a request is, its documents, and everything a run reads of it (SpaceAdapter)
+    users,     // who signs in: accounts, sessions, providers, what they may do (UsersAdapter)
+    tenants,   // the businesses a space serves: directory, store, who holds what (TenantsAdapter)
+    authoring, // what an agent reads and writes of a draft through the MCP (AuthoringAdapter)
+    metering   // what is recorded of the traffic: meter, scriptPolicyReport (MeteringAdapter)
+  },
+  auth,      // how credentials are made: keys, issuer, secret, cookie, policy, platform, pages, renewal, flows
+  security,  // what keeps a page safe: framing, HSTS, COOP, cross-site writes, script policy, Trusted Types
+  cache,     // what is kept of rendered pages, and for how long (cache.ttlMs)
+  plugins,   // the plugins it builds: sources, cacheDir, ttlMs, autoLoad
+  action,    // how the space's actions run, and where they keep their state (kv, jobs, limits…)
+  functions, // the server's own code (native) and the runner a space's code runs on
+  realtime   // the channels' bus
+});
+```
+
+- **An adapter is the deployment's information**: kept in its databases, its CMS, its customer's backend. The server
+  asks it and never looks behind it. A project gives its own the same way (`ProjectServerOptions.adapters`), and finds
+  every integration in one place.
+- **An option is the server's**: how it behaves, and where it keeps what it makes itself (the actions' `kv`, the job
+  queue, the realtime bus, `cache.store`) — written and read back with nothing outside asked.
+- **A session sits on the line**: the server makes it, but a deployment may keep it beside its accounts, so
+  `users.sessions` takes either a key-value store or a store of its own.
+- **Who a request is** is the server's own answer, made from `users` and `auth`; it is never given (`adapters.identity`
+  is refused), and a worker gets the same answer with `workerIdentity({ adapters: { users, tenants }, auth })`.
+- **Given the old way** — `getSpaceDeployment` beside the space, `action.lookups`, `connectors`, `frameOptions` at the
+  top — every server refuses to start, naming where each goes now.
+
+### The space's adapter
+
+| Member | What it answers |
+| --- | --- |
+| `resolve(req)` | Which space, environment and revision a request is — by its host or a credential, never its path |
+| `document(spaceId, environment, revision?)` | The space's documents: schema, style, plugins |
+| `shareImage`, `rscData` | The picture a shared page shows; a server element's data, when the server's own is not enough |
+| `action`, `actions`, `scheduled` | One action document; all of them (what schedules are read from); which spaces have something scheduled. `action` is what turns the space's actions on |
+| `connector`, `credential` | A connector's manifest; a credential as `{ kind, values }` |
+| `functions`, `pluginFunctions`, `data`, `flags` | The space's own code, its plugins' server halves, its data files and its feature flags |
+
+Everything a run reads is asked **at the revision the request serves** (`at`), and checked as it is read: a document
+that is not one is refused saying what is wrong with it. **Which credentials each use reads is the server's**
+(`CREDENTIAL_KINDS`): a run reads `custom`, `smtp`, `stripe`, `paypal` and `paddle` ones; a connector — and a run that
+reaches one through `ctx.connector` — only `custom` ones, because a manifest names an endpoint its author chose. A
+deployment's own kinds (a deploy provider's key) reach neither, and the refusal says which kind it is.
 
 The stores the packages ship — `createMysqlStore` (`@plitzi/sdk-kernel/mysql`), the `kv` and job queues of
 `@plitzi/sdk-actions/mysql`, `/mongo` and `/sqlite`, `createFileTenants`, the in-memory defaults — implement the same
