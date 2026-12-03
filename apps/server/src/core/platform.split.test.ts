@@ -7,6 +7,7 @@ import { unusedPort } from '@plitzi/sdk-kernel/http';
 
 import { createServer } from './createServer';
 import { createJsonAdapters } from '../adapters/jsonAdapters';
+import { withSpace } from './tests/withSpace';
 import { offlineDataOf } from '../modules/ssr/tests/offlineData';
 
 import type { SSRServer } from '../types';
@@ -50,15 +51,10 @@ const COUNT: ActionEntry = {
 /** The paths of a space's host that are the worker's (the hosted platform's `WORKER_PATHS`). */
 const WORKER_PATHS = ['/_action', '/fn', '/_realtime'];
 
-const adapters = createJsonAdapters({
-  offlineData: offlineDataOf(),
-  deployment: { spaceId: 1, environment: 'main', revision: 0 }
-});
-const engine = {
-  action: {
-    lookups: { getAction: (_spaceId: number, id: string) => Promise.resolve(id === COUNT.id ? COUNT : undefined) }
-  }
-};
+const adapters = withSpace(
+  createJsonAdapters({ offlineData: offlineDataOf(), deployment: { spaceId: 1, environment: 'main', revision: 0 } }),
+  { action: (_spaceId, id) => Promise.resolve(id === COUNT.id ? COUNT : undefined) }
+);
 
 let pages: SSRServer;
 let worker: HttpServer;
@@ -67,8 +63,8 @@ let origin = '';
 
 beforeAll(async () => {
   const [pagesPort, workerPort, gatewayPort] = [await unusedPort(), await unusedPort(), await unusedPort()];
-  pages = createServer({ httpVersion: 1, adapters, engine: engineOnWorker(engine) });
-  worker = createWorker({ httpVersion: 1, adapters, ...engine });
+  pages = createServer({ httpVersion: 1, adapters, engine: engineOnWorker() });
+  worker = createWorker({ httpVersion: 1, adapters });
   await Promise.all([pages.listen(pagesPort, '127.0.0.1'), worker.listen(workerPort, '127.0.0.1')]);
 
   gateway = http.createServer((req, res) => {

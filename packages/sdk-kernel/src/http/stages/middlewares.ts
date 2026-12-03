@@ -24,8 +24,8 @@ export const createMiddlewaresStage = (): Stage<DeployedContext> => {
       built = {
         config,
         chain: [
-          spaceDeploymentMiddleware(config.adapters, config),
-          basicAuthMiddleware({ cacheTtlMs: config.cacheTtlMs }),
+          spaceDeploymentMiddleware(config.adapters, config.security),
+          basicAuthMiddleware({ cacheTtlMs: config.cache?.ttlMs }),
           authMiddleware(config.adapters),
           ...(config.middlewares || [])
         ],

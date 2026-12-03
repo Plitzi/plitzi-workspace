@@ -380,7 +380,7 @@ and the client only hydrates.
 ### 7.2 What happens on load (the preload)
 
 1. `GET /posts/123` reaches the SSR server (`plitzi-sdk-server`).
-2. `buildServerInfo` (`apps/server/src/helpers/buildServerInfo.ts`) calls `config.adapters.getRscData({ req, … })` —
+2. `buildServerInfo` (`apps/server/src/helpers/buildServerInfo.ts`) calls `config.adapters.space.rscData({ req, … })` —
    one `SSRRscContext`, with `loadOfflineData` to share the space read the render already started — which invokes
    `resolveRscData`.
 3. `resolveRscData` (`apps/server/src/modules/rsc/resolveRscData.ts`):
@@ -390,7 +390,8 @@ and the client only hydrates.
    - It collects the page's subtree and keeps the `runtime === 'server'` elements → your ApiContainer.
 4. The resolver (`apps/server/src/modules/connectors/resolver.ts`):
    - Reads the element's attributes (connector, resource, singleRecord, filters).
-   - `getConnector` → the manifest, `getCredential` → the secret (**neither** leaves the server).
+   - `space.connector` → the manifest, `space.credential` → the secret, read only when it is a `custom` one
+     (**neither** leaves the server).
    - Calls `fetchConnectorRecords` with the `routeParams`.
    - `resolveFilters` (`engine.ts`) renders the filter value: `{{routeParams.id}}` → `'123'`; the operator template
      then produces `filters[id][$eq]=123`.
@@ -437,8 +438,8 @@ and one naming none of them is no request at all.
 
 ### 0. Prerequisite
 
-The space is served with SSR/RSC on. The server (`plitzi-sdk-server`) must inject the `getConnector` /
-`getCredential` lookups (`createConnectorResolver`).
+The space is served with SSR/RSC on. The server's space adapter gives `connector` and `credential`
+(`adapters.space`; `createConnectorResolver` reads them).
 
 ### 1. Create the credential (the secret)
 

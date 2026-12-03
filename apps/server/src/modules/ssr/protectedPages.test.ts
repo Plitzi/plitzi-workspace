@@ -100,7 +100,7 @@ beforeAll(async () => {
     devMode: true,
     adapters: {
       ...createJsonAdapters({ offlineData: offlineDataOf(schema) }),
-      getUser: req => Promise.resolve(userOf(req))
+      identity: { getUser: req => Promise.resolve(userOf(req)) }
     }
   });
   await server.listen(PORT, '127.0.0.1');
@@ -229,7 +229,7 @@ describe('a page withheld, where the space names one to draw instead', () => {
             }
           })
         }),
-        getUser: req => Promise.resolve(userOf(req))
+        identity: { getUser: req => Promise.resolve(userOf(req)) }
       }
     });
     await withPage.listen(PORT_INSTEAD, '127.0.0.1');

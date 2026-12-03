@@ -5,7 +5,7 @@ import { ActionRefusal } from '@plitzi/sdk-shared/functions';
 
 import { jobViewOf } from './jobs';
 import { createMemoryJobQueue } from '../engine/jobs/memoryQueue';
-import { createActionsModule } from '../engine/module';
+import { actionsModuleOf } from '../engine/module';
 
 import type { FunctionJobLimits } from './jobs';
 import type { RouteVisit } from './routes';
@@ -85,7 +85,7 @@ const definition = defineFunctions({
 const world = (limits: Partial<FunctionJobLimits> = {}) => {
   const queue = createMemoryJobQueue();
   const heard: FunctionJobView[] = [];
-  const module = createActionsModule({
+  const module = actionsModuleOf({
     lookups: { getAction: () => Promise.resolve(undefined), listActions: () => Promise.resolve([]) },
     functions: { native: [definition], jobs: { limitsFor: () => Promise.resolve(limits) } },
     jobs: { queue, leaseMs: 60_000, maxAttempts: 2, backoff: { baseMs: 10, maxMs: 20 } },

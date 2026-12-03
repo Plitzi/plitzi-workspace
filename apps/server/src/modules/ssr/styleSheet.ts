@@ -34,7 +34,7 @@ export const handleStyleSheet = async (
     hash === undefined
       ? undefined
       : ((cacheKey ? offlineDataCache?.get(cacheKey) : undefined) ??
-        (await config.adapters.getOfflineData(spaceId, environment, revision)));
+        (await config.adapters.space.document(spaceId, environment, revision)));
   const sheet = offlineData ? styleSheetOf(offlineData) : undefined;
   if (!sheet) {
     res.setStatus(404);

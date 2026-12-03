@@ -4,7 +4,7 @@ import { handleActionCall } from './callHandler';
 import { tasksOf } from '../../functions/tests/tasksOf';
 import { readKeptCall } from '../jobs/calls';
 import { createMemoryJobQueue } from '../jobs/memoryQueue';
-import { createActionsModule } from '../module';
+import { actionsModuleOf } from '../module';
 
 import type { EngineServerConfig } from '../../types';
 import type { ActionsModule } from '../module';
@@ -108,20 +108,27 @@ const buildRes = () => {
 /** Records how the handler asked, so the revision it passes can be asserted. */
 const asked: { spaceId?: number; actionId?: string; at?: { environment: string; revision: number } }[] = [];
 
-const buildConfig = (action: ActionEntry | undefined, extra: Record<string, unknown> = {}): EngineServerConfig =>
-  ({
-    adapters: {},
-    action: {
-      lookups: {
-        getAction: (spaceId: number, actionId: string, at?: { environment: string; revision: number }) => {
+type Extra = Record<string, unknown> & { adapters?: { space?: Record<string, unknown>; [group: string]: unknown } };
+
+/** A config whose space answers `action`, with whatever else a test adds — to the space, or beside it. */
+const buildConfig = (action: ActionEntry | undefined, { adapters = {}, ...extra }: Extra = {}): EngineServerConfig => {
+  const { space, ...groups } = adapters;
+
+  return {
+    adapters: {
+      ...groups,
+      space: {
+        action: (spaceId: number, actionId: string, at?: { environment: string; revision: number }) => {
           asked.push({ spaceId, actionId, at });
 
           return Promise.resolve(action);
-        }
+        },
+        ...space
       }
     },
     ...extra
-  }) as unknown as EngineServerConfig;
+  } as unknown as EngineServerConfig;
+};
 
 const request = (body: unknown, authoring = false, user?: { id: number; permissions: string[] }): SSRRequest =>
   ({
@@ -147,7 +154,7 @@ const call = async (
 ) => {
   const { res, sent } = buildRes();
   const { raw, written, head } = buildRaw();
-  const module = options.module ?? createActionsModule({ lookups: { getAction: () => Promise.resolve(undefined) } });
+  const module = options.module ?? actionsModuleOf({ lookups: { getAction: () => Promise.resolve(undefined) } });
   await handleActionCall({
     req: { ...request(body, options.authoring, options.user), headers: options.headers ?? {} },
     res,
@@ -240,7 +247,7 @@ describe('handleActionCall', () => {
    */
   it('hands the step outline to a visitor of a space that switched dev tools on', async () => {
     const config = buildConfig(entry(), {
-      adapters: { getOfflineData: () => Promise.resolve({ schema: { settings: { debugMode: true } } }) }
+      adapters: { space: { document: () => Promise.resolve({ schema: { settings: { debugMode: true } } }) } }
     });
 
     const { payload } = await call(config, { actionId: 'quote', input: { amount: 1 } });
@@ -252,7 +259,7 @@ describe('handleActionCall', () => {
   /** Nobody authorized this page, so it is told nothing about the flow behind the answer. */
   it('withholds the outline from a visitor of a space that never asked for dev tools', async () => {
     const config = buildConfig(entry(), {
-      adapters: { getOfflineData: () => Promise.resolve({ schema: { settings: {} } }) }
+      adapters: { space: { document: () => Promise.resolve({ schema: { settings: {} } }) } }
     });
 
     const { payload } = await call(config, { actionId: 'quote', input: { amount: 1 } });
@@ -271,7 +278,7 @@ describe('handleActionCall', () => {
       params: {},
       run: () => new Promise(() => undefined)
     };
-    const module = createActionsModule({
+    const module = actionsModuleOf({
       lookups: { getAction: () => Promise.resolve(undefined) },
       functions: tasksOf(stuck)
     });
@@ -302,7 +309,7 @@ describe('handleActionCall', () => {
   it('keeps a call whose code has no runner answering, to run once one does', async () => {
     const queue = createMemoryJobQueue();
     // A deployment that lists its spaces' actions is one with a queue.
-    const built = createActionsModule({
+    const built = actionsModuleOf({
       lookups: { getAction: () => Promise.resolve(undefined), listActions: () => Promise.resolve([]) },
       jobs: { queue, workers: 0, produce: false }
     });
@@ -361,7 +368,7 @@ describe('handleActionCall', () => {
   // A plan's runs for the period spent is a paywall: 402, the caller is allowed and the plan is what is not — and the
   // refusal names what has more, so a page can say it instead of a generic failure.
   it('answers 402 when its plan’s runs for the period are spent, saying which plan has more', async () => {
-    const module = createActionsModule({
+    const module = actionsModuleOf({
       lookups: { getAction: () => Promise.resolve(undefined) },
       admitRun: () => Promise.resolve('This space has used the 75,000 action runs its Site plan includes')
     });
@@ -448,7 +455,7 @@ describe('handleActionCall', () => {
       params: {},
       run: () => parked.then(() => ({}))
     };
-    const module = createActionsModule({
+    const module = actionsModuleOf({
       lookups: { getAction: () => Promise.resolve(undefined) },
       functions: tasksOf(slow)
     });
@@ -480,7 +487,7 @@ describe('handleActionCall', () => {
 
   it('releases the single-flight key once the run ends', async () => {
     const config = buildConfig(entry());
-    const module = createActionsModule({ lookups: { getAction: () => Promise.resolve(undefined) } });
+    const module = actionsModuleOf({ lookups: { getAction: () => Promise.resolve(undefined) } });
     const body = { actionId: 'quote', input: { amount: 5 } };
 
     await call(config, body, { module });
@@ -492,7 +499,7 @@ describe('handleActionCall', () => {
 
   it('meters one run, before it executes', async () => {
     const meter = vi.fn();
-    const config = buildConfig(entry(), { adapters: { meter } });
+    const config = buildConfig(entry(), { adapters: { metering: { meter } } });
 
     await call(config, { actionId: 'quote', input: { amount: 1 } });
 
@@ -502,7 +509,7 @@ describe('handleActionCall', () => {
 
   it('does not meter a run it refused', async () => {
     const meter = vi.fn();
-    const config = buildConfig(entry(), { adapters: { meter } });
+    const config = buildConfig(entry(), { adapters: { metering: { meter } } });
 
     await call(config, { actionId: 'quote', input: {} });
 
@@ -668,7 +675,7 @@ describe('handleActionCall (streaming)', () => {
         return {};
       }
     };
-    const module = createActionsModule({
+    const module = actionsModuleOf({
       lookups: { getAction: () => Promise.resolve(undefined) },
       functions: tasksOf(emitting)
     });

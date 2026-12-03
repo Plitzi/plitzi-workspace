@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { serverLog } from '@plitzi/sdk-kernel/log';
 import { ActionRefusal, defineFunctions } from '@plitzi/sdk-runtime';
 
-import { createActionsModule } from '../engine/module';
+import { actionsModuleOf } from '../engine/module';
 
 import type { RouteRunRecord } from './routes';
 import type { ActionLookups, ActionRealtime } from '../engine/types';
@@ -77,7 +77,7 @@ const runProbe = async (
     params: {},
     run: (_params, ctx) => run(ctx)
   };
-  const module = createActionsModule({
+  const module = actionsModuleOf({
     lookups: {
       getAction: () => Promise.resolve(undefined),
       getCredential: () => Promise.resolve(credential),
@@ -327,7 +327,7 @@ describe('a native function measured as a sandbox would hold it', () => {
 
 // A route on a tenant's address ran as the space's: no `ctx.tenant`, and the space's own `kv` — not the tenant's.
 describe('a route of a space that serves many tenants', () => {
-  const module = createActionsModule({
+  const module = actionsModuleOf({
     lookups: { getAction: () => Promise.resolve(undefined) },
     functions: {
       native: [
@@ -382,7 +382,7 @@ describe('a route of a space that serves many tenants', () => {
 describe('the runs a route is counted by', () => {
   const said = vi.spyOn(serverLog, 'error').mockImplementation(() => undefined);
   const onRoute = vi.fn<(record: RouteRunRecord) => void>();
-  const module = createActionsModule({
+  const module = actionsModuleOf({
     lookups: { getAction: () => Promise.resolve(undefined) },
     onRoute,
     functions: {

@@ -3,7 +3,7 @@ import { createWorker } from '@plitzi/sdk-actions/worker';
 import { closeOnSignals } from '@plitzi/sdk-kernel/http';
 import { consoleLogger } from '@plitzi/sdk-kernel/log';
 
-import { lookups } from './actions.ts';
+import { space } from './actions.ts';
 import { actionsOrigin, addresses } from './addresses.ts';
 
 /**
@@ -15,13 +15,17 @@ import { actionsOrigin, addresses } from './addresses.ts';
  * CORS and credentials, and refuses every other site's write. It refuses to start with the first and not the second.
  */
 /**
- * What the worker reads of the space: which one a request is (here, the only one) and its documents. Two functions,
- * not `@plitzi/sdk-server`'s adapters — the worker installs and loads nothing of the page server.
+ * What the worker reads of the space (`adapters.space`): which one a request is (here, the only one), its documents
+ * and its actions. Plain functions, not `@plitzi/sdk-server`'s adapters — the worker installs and loads nothing of the
+ * page server.
  */
 const adapters = {
-  getSpaceDeployment: () => Promise.resolve({ spaceId: 1, environment: 'main' as const, revision: 0 }),
-  // Read when a run asks for the space's documents, never at start.
-  getOfflineData: async () => (await import('./space.ts')).offlineData
+  space: {
+    resolve: () => Promise.resolve({ spaceId: 1, environment: 'main' as const, revision: 0 }),
+    // Read when a run asks for the space's documents, never at start.
+    document: async () => (await import('./space.ts')).offlineData,
+    ...space
+  }
 };
 
 const worker = createWorker({
@@ -29,7 +33,6 @@ const worker = createWorker({
   logger: consoleLogger,
   adapters,
   action: {
-    lookups,
     ...(actionsOrigin ? { origin: actionsOrigin, pageOrigins: [addresses.pages.url] } : {}),
     // Nothing here runs on a clock.
     jobs: false,

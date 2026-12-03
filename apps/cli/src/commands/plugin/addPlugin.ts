@@ -198,9 +198,9 @@ const registration = (added: { names: PluginNames; target: string }[]): string =
     ...added.map(({ names }) => `<PlitziSdk.Plugin renderType="${names.type}" component={${names.component}} />`),
     '',
     '// createServer(), on a page server of your own — and each name in the deployment’s pluginNames:',
-    `plugins: { ${entries(
+    `plugins: { sources: { ${entries(
       (names, from) => `${names.type}: { js: path.resolve('${from}/index.ts'), action: 'compile' }`
-    )} }`
+    )} } }`
   ].join('\n');
 };
 

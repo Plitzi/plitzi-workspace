@@ -848,11 +848,13 @@ trigger**, over a shared `kv` adapter written out in full, in
 queue and a `kv` the deployment keeps itself — the SDK's SQLite ones, in one file two replicas share — are in
 [`09-schedules`](../../examples/self-hosting/09-schedules).
 
-**How the server reaches a space** is `action.lookups` (`ActionLookupsConfig`), each read as of the version a run
-belongs to: `getAction` (required) and `listActions`, `listScheduledSpaces`, `getCredential`, `getConnector`,
-`getFunctions` (the space's [functions](./functions.md)), `getPluginFunctions` (its plugins' server halves), `getData`
-(the space's own data, its files' text by path — what a server provider reads as `/data/<file>` when the server has no
-`dataDir`) and `getFlags`.
+**How the server reaches a space** is the space's adapter (`adapters.space`, `SpaceAdapter`), each read as of the version
+a run belongs to: `action` (what turns the space's actions on) and `actions`, `scheduled`, `credential`, `connector`,
+`functions` (the space's [functions](./functions.md)), `pluginFunctions` (its plugins' server halves), `data` (the
+space's own data, its files' text by path — what a server provider reads as `/data/<file>` when the server has no
+`dataDir`) and `flags`. A credential is answered as `{ kind, values }`, and which kinds each use reads is the
+server's: a run reads `custom`, `smtp`, `stripe`, `paypal` and `paddle` ones, a connector — its manifest names an
+endpoint an author chose — only `custom` ones (`CREDENTIAL_KINDS`).
 
 Also yours: the key/value store behind `kv` (in-process by default, which counts only its own replica — a cluster
 supplies a shared one), the database drivers `db.query` may use, the limits on what `email.send` may send, the
@@ -919,14 +921,14 @@ of thousands of jobs a minute keeps it in a database.
 
 ```ts
 createPlatform({
+  adapters,
   action: {
-    lookups,
     jobs: {
       // Two collections, a table, whatever the replicas already share. Not a cache: this holds work nobody can
       // re-derive if it is evicted.
       queue: myJobQueue,
       // The spaces this server schedules for. A multi-tenant deployment answers the same question with
-      // `lookups.listScheduledSpaces` instead.
+      // `adapters.space.scheduled` instead.
       spaces: [1],
       // Jobs this replica runs AT ONCE. The number to raise when a backlog drains too slowly.
       workers: 4
@@ -976,7 +978,7 @@ import { createMongoJobQueue, createMongoKv } from '@plitzi/sdk-actions/mongo'; 
 import { createMysqlJobQueue, createMysqlKv } from '@plitzi/sdk-actions/mysql'; // `mysql2`, your pool
 
 const db = mongoClient.db('app');
-createPlatform({ action: { lookups, kv: createMongoKv({ db }), jobs: { queue: createMongoJobQueue({ db }) } } });
+createPlatform({ adapters, action: { kv: createMongoKv({ db }), jobs: { queue: createMongoJobQueue({ db }) } } });
 ```
 
 On MySQL a key is bytes (`VARBINARY`) — `Board` and `board` are two keys, as they are in Redis — and a value is a
@@ -1017,8 +1019,8 @@ source's cached answer — and, in development, every save that restarts the ser
 import { createFileKv } from '@plitzi/sdk-actions';
 import { createSqliteKv } from '@plitzi/sdk-actions/sqlite';
 
-createPlatform({ action: { lookups, kv: createFileKv({ file: 'state/kv.json' }) } });   // one process, a readable file
-createPlatform({ action: { lookups, kv: createSqliteKv({ file: 'state/kv.sqlite' }) } }); // every process on the file
+createPlatform({ adapters, action: { kv: createFileKv({ file: 'state/kv.json' }) } });   // one process, a readable file
+createPlatform({ adapters, action: { kv: createSqliteKv({ file: 'state/kv.sqlite' }) } }); // every process on the file
 ```
 
 `createFileKv` keeps the Map in one JSON file, written whole (through a temporary file) as soon as anything changes —
@@ -1040,7 +1042,7 @@ On Redis there is nothing to write — `sdk-server` ships the adapter, over any 
 ```ts
 import { createRedisKv } from '@plitzi/sdk-actions';
 
-createPlatform({ action: { lookups, kv: createRedisKv(redis, { prefix: 'myapp:' }) } });
+createPlatform({ adapters, action: { kv: createRedisKv(redis, { prefix: 'myapp:' }) } });
 ```
 
 Anything else is five operations:
@@ -1100,7 +1102,7 @@ check reports it before anybody runs the flow.
 The server still opens the connection, from the deployment's addresses, so two things stay the deployment's:
 
 ```ts
-createPlatform({ action: { lookups, email: { dailyLimitPerSpace: 200, allowPrivateHosts: false } } });
+createPlatform({ adapters, action: { email: { dailyLimitPerSpace: 200, allowPrivateHosts: false } } });
 ```
 
 - **`dailyLimitPerSpace`** (default 200) — messages one space may send per UTC day, counted in `kv` before each
@@ -1121,11 +1123,11 @@ createPlatform({ action: { lookups, email: { dailyLimitPerSpace: 200, allowPriva
     await ses.send({ from: smtp.fromEmail, to: message.to, subject: message.subject, text: message.text });
   };
 
-  createPlatform({ action: { lookups, email: { transport } } });
+  createPlatform({ adapters, action: { email: { transport } } });
   ```
 
-Where the SMTP credentials come from is the other half a self-hosted deployment owns: `lookups.getCredential` reads
-them from whatever store it keeps secrets in, so its spaces send through its own servers without Plitzi in the path.
+Where the SMTP credentials come from is the other half a self-hosted deployment owns: `adapters.space.credential` reads
+them (`kind: 'smtp'`) from whatever store it keeps secrets in, so its spaces send through its own servers without Plitzi in the path.
 
 ### The database driver
 
@@ -1137,7 +1139,7 @@ const mysql: ActionDbDriver = {
   query: async (dsn, sql, params, signal) => { /* your client, your pool */ }
 };
 
-createPlatform({ action: { lookups, dbDrivers: [mysql] } });
+createPlatform({ adapters, action: { dbDrivers: [mysql] } });
 ```
 
 Four things are worth copying from a working one, because each fails in a way that does not point at itself:

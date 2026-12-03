@@ -1,8 +1,11 @@
 import { describe, expect, it, vi } from 'vitest';
 
+import { connectorPresets } from '@plitzi/sdk-shared/connectors';
+
 import { DEFAULT_LIMITS } from './limits';
 import { createRedactor } from './scope';
 import { createRunFetch, taskContextFor } from './taskContext';
+import { actionLookupsOf } from '../configSeam';
 
 import type { TaskContextDeps } from './taskContext';
 import type { ActionTenantStore } from '../types';
@@ -131,5 +134,52 @@ describe('the tenant as a step’s credential', () => {
     expect(await contextOf(store('standard'), { id: 't1', slug: 'acme' }).ctx.credential('cms')).toEqual({
       token: 'space'
     });
+  });
+});
+
+/**
+ * A connector a run reaches (`ctx.connector`) is given its own credential as a connector reads one — only an author's
+ * (`custom`), whatever else a run may read: a manifest names an endpoint its author chose, and a payment account's key
+ * must not go there because a step asked for the connector rather than the credential.
+ */
+describe('a connector a run reaches', () => {
+  const contextWith = (kind: string) => {
+    const preset = connectorPresets.find(item => item.id === 'strapi');
+    if (!preset) {
+      throw new Error('No strapi preset');
+    }
+
+    const lookups = actionLookupsOf({
+      action: () => Promise.resolve(undefined),
+      connector: () => Promise.resolve({ ...structuredClone(preset.manifest), credential: 'cms' }),
+      credential: () => Promise.resolve({ kind, values: { token: 't-1' } })
+    });
+    if (!lookups) {
+      throw new Error('the space gives its actions');
+    }
+
+    const make = taskContextFor(
+      { lookups },
+      {
+        redactor: createRedactor(),
+        later: { queue: () => undefined, lookups: {}, maxAttempts: 1 }
+      } as unknown as TaskContextDeps, // A credential registers with the redactor alone; the queue is bound, never used.
+      { runId: 'r', spaceId: 3, environment: 'production', trigger: 'call', callerId: 'c' },
+      new AbortController().signal,
+      fetch
+    );
+
+    return make({});
+  };
+
+  it('is given its own credential when it is of a kind a connector reads', async () => {
+    expect((await contextWith('custom').connector('cms'))?.credential).toEqual({ token: 't-1' });
+  });
+
+  it('is refused one of another kind, even inside a run that may read it as itself', async () => {
+    const ctx = contextWith('stripe');
+
+    await expect(ctx.connector('cms')).rejects.toThrow('a connector reads only custom ones');
+    expect(await ctx.credential('cms')).toEqual({ token: 't-1' });
   });
 });

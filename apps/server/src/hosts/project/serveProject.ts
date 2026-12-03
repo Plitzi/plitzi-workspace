@@ -65,9 +65,8 @@ import type { PlatformConfig } from '../../core/platform';
 import type { SSRServer } from '../../types';
 import type { FileJobQueue } from '@plitzi/sdk-actions';
 import type { FileKv } from '@plitzi/sdk-actions';
-import type { ActionCredential, ActionLookups } from '@plitzi/sdk-actions';
 import type { FunctionsConfig } from '@plitzi/sdk-actions/functions';
-import type { SSRPageAdapters } from '@plitzi/sdk-kernel/types';
+import type { SpaceAdapter, SSRPageAdapters } from '@plitzi/sdk-kernel/types';
 import type { ConnectorManifest } from '@plitzi/sdk-shared';
 import type { ActionEntry, Environment } from '@plitzi/sdk-shared';
 
@@ -76,8 +75,8 @@ type SetByProject = 'port' | 'health' | 'adapters' | 'plugins' | 'publicDir' | '
 
 /**
  * What a project's server does besides serving its space — its `src/config/serverOptions.ts`: what `createPlatform`
- * takes, but for what `serveProject` wires from the project's layout, and an action's `lookups`, which are the
- * project's `src/actions/`. `logLevel` and `logger` are the project's to change; `action.kv` too. So are `devMode` and
+ * takes, but for what `serveProject` wires from the project's layout — the space's adapter among it, whose actions are
+ * the project's `src/actions/`. `logLevel` and `logger` are the project's to change; `action.kv` too. So are `devMode` and
  * `livePages`, which follow `NODE_ENV` when left out — on unless it is `production`. A deployment started without it (a
  * container's `CMD`, a process manager with no environment) says `devMode: false` here, and a public action answers
  * with its output alone, never the trace of every step.
@@ -96,7 +95,7 @@ export type ProjectServerOptions = Partial<Omit<PlatformConfig, SetByProject | '
    * (from `PLITZI_SIGNING_SECRET`) are filled in.
    */
   auth?: Partial<AuthSettings>;
-  action?: Omit<NonNullable<PlatformConfig['action']>, 'lookups'>;
+  action?: PlatformConfig['action'];
   /**
    * Of the functions, what is the project's to say: `oauth.callbackOrigin`, the one address OAuth providers send a
    * visitor back to — `PUBLIC_URL` when it is HTTPS; else, while developing, this machine's loopback, and in production
@@ -335,18 +334,22 @@ const localResolution = (hostname: string, pluginNames: string[]): SpaceResoluti
   };
 };
 
-const actionLookups = (
+/** What a run reads of the project's space: its `src/actions/`, `src/connectors/` and credentials. */
+const projectRuns = (
   actions: readonly ActionEntry[],
   connectors: ReadonlyMap<string, ConnectorManifest>,
-  credentials: Readonly<Record<string, ActionCredential>>
-): ActionLookups => ({
-  getAction: (_spaceId, actionId) => Promise.resolve(actions.find(entry => entry.id === actionId)),
-  // The project's own: a self-hosted space has no credential store but its environment (`PLITZI_CREDENTIALS`).
-  getCredential: (_spaceId, identifier) =>
-    Promise.resolve(Object.hasOwn(credentials, identifier) ? credentials[identifier] : undefined),
-  listActions: () => Promise.resolve([...actions]),
-  getConnector: (_spaceId, connectorId) => Promise.resolve(connectors.get(connectorId)),
-  listScheduledSpaces: () => Promise.resolve([SPACE_ID])
+  credentials: Readonly<Record<string, Record<string, string>>>
+): SpaceAdapter => ({
+  action: (_spaceId, actionId) => Promise.resolve(actions.find(entry => entry.id === actionId)),
+  // The project's own: a self-hosted space has no credential store but its environment (`PLITZI_CREDENTIALS`), and
+  // every credential there is its author's.
+  credential: (_spaceId, identifier) =>
+    Promise.resolve(
+      Object.hasOwn(credentials, identifier) ? { kind: 'custom', values: credentials[identifier] } : undefined
+    ),
+  actions: () => Promise.resolve([...actions]),
+  connector: (_spaceId, connectorId) => Promise.resolve(connectors.get(connectorId)),
+  scheduled: () => Promise.resolve([SPACE_ID])
 });
 
 /**
@@ -483,9 +486,12 @@ const startProject = async (options: ServeProjectOptions): Promise<ServedProject
     ? tenants
       ? {
           ...jsonAdapters,
-          ...createSpaceAdapters({
-            resolvers: [req => Promise.resolve(localResolution(req.hostname, plugins.names))]
-          }).adapters
+          space: {
+            ...jsonAdapters.space,
+            resolve: createSpaceAdapters({
+              resolvers: [req => Promise.resolve(localResolution(req.hostname, plugins.names))]
+            }).resolve
+          }
         }
       : jsonAdapters
     : cloudAdapters(plugins.names);
@@ -555,8 +561,13 @@ const startProject = async (options: ServeProjectOptions): Promise<ServedProject
       livePages: serverOptions.livePages ?? serverOptions.devMode ?? developing,
       health: { name, instance: projectMark(root), check: spaceFailure.health },
       ...(authSettings ? { auth: authSettings } : {}),
-      adapters: { ...adapters, ...(people ? { users: people } : {}), ...(tenants ? { tenants } : {}) },
-      plugins: plugins.sources,
+      adapters: {
+        ...adapters,
+        space: { ...adapters.space, ...(actions ? projectRuns(actions, connectors, credentialsFromEnv()) : {}) },
+        ...(people ? { users: people } : {}),
+        ...(tenants ? { tenants } : {})
+      },
+      plugins: { sources: plugins.sources },
       publicDir: path.join(root, PUBLIC_DIR),
       dataDir: path.join(root, DATA_DIR),
       functions: {
@@ -573,12 +584,7 @@ const startProject = async (options: ServeProjectOptions): Promise<ServedProject
         signingSecret: process.env.PLITZI_SIGNING_SECRET,
         kv,
         ...serverOptions.action,
-        jobs,
-        ...(actions
-          ? {
-              lookups: actionLookups(actions, connectors, credentialsFromEnv())
-            }
-          : {})
+        jobs
       }
     },
     // The runtime's endpoints where the platform forwards a space's: after the auth chain and the cross-site guard.

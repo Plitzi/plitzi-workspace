@@ -5,6 +5,7 @@ import { unusedPort } from '@plitzi/sdk-kernel/http';
 import { offlineDataOf } from './tests/offlineData';
 import { createJsonAdapters } from '../../adapters/jsonAdapters';
 import { createServer } from '../../core/createServer';
+import { withSpace } from '../../core/tests/withSpace';
 
 import type { SSRServer } from '../../types';
 import type { Schema } from '@plitzi/sdk-shared';
@@ -101,7 +102,7 @@ describe('modules/ssr/spaceDocument', () => {
     const lost = createServer({
       port,
       devMode: true,
-      adapters: { ...createJsonAdapters({ offlineData }), getOfflineData: () => Promise.resolve(undefined) }
+      adapters: withSpace(createJsonAdapters({ offlineData }), { document: () => Promise.resolve(undefined) })
     });
     await lost.listen(port, '127.0.0.1');
     try {

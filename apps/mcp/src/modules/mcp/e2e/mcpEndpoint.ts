@@ -23,14 +23,13 @@ export interface AppPage {
   meta?: Record<string, unknown>;
 }
 
-// The render pipeline these two belong to is not served here, so they throw instead of returning a fake.
+// The render pipeline the space's adapter belongs to is not served here, so it throws instead of returning a fake.
 const unreachable = (name: string) => (): never => {
   throw new Error(`${name} must never be called on the public MCP surface`);
 };
 
 const publicAdapters: SSRAdapters = {
-  getOfflineData: unreachable('getOfflineData'),
-  getSpaceDeployment: unreachable('getSpaceDeployment')
+  space: { document: unreachable('space.document'), resolve: unreachable('space.resolve') }
 };
 
 export interface McpEndpointOptions {
@@ -73,7 +72,7 @@ export const startMcpEndpoint = async ({ spaceId, renderStreaming }: McpEndpoint
       ? publicAdapters
       : {
           ...publicAdapters,
-          getGrant: () => Promise.resolve({ spaceId, scope: 'agent' as const, canWrite: true })
+          authoring: { grant: () => Promise.resolve({ spaceId, scope: 'agent' as const, canWrite: true }) }
         };
   const server = createServer((raw, res) => {
     void handleMcp(raw, res, toSsrRequest(raw), adapters, { renderStreaming });

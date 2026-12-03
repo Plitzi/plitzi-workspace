@@ -146,14 +146,16 @@ const render = async (
   const config = {
     environment: 'production',
     assetVersion: '1',
-    autoLoadSchemaPlugins: false,
+    plugins: { autoLoad: false },
     rsc: configRsc,
     debugMode,
     fonts: fontsConfig,
     adapters: {
-      getOfflineData,
-      getSpaceDeployment: () => Promise.resolve(undefined),
-      ...(withAdapter ? { getRscData } : {})
+      space: {
+        document: getOfflineData,
+        resolve: () => Promise.resolve(undefined),
+        ...(withAdapter ? { rscData: getRscData } : {})
+      }
     }
   } as unknown as SSRPageServerConfig;
 
@@ -611,8 +613,8 @@ describe('prepareRender / the space it renders from', () => {
     const config = {
       environment: 'production',
       assetVersion: '1',
-      autoLoadSchemaPlugins: false,
-      adapters: { getOfflineData, getSpaceDeployment: () => Promise.resolve(undefined) }
+      plugins: { autoLoad: false },
+      adapters: { space: { document: getOfflineData, resolve: () => Promise.resolve(undefined) } }
     } as unknown as SSRPageServerConfig;
     const renderWith = () => prepareRender(request('/'), config, 42, 'production', 0, pluginManager(), kept);
 

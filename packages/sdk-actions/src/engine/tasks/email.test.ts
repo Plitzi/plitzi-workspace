@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { createActionsModule } from '../module';
+import { actionsModuleOf } from '../module';
 
 import type { ActionEntry, ElementInteraction } from '@plitzi/sdk-shared';
 
@@ -58,7 +58,7 @@ const lookups = {
 };
 
 const run = (entry: ActionEntry) =>
-  createActionsModule({ lookups }).runAction({
+  actionsModuleOf({ lookups }).runAction({
     entry,
     input: {},
     callerId: 'ip:198.51.100.7',
@@ -134,6 +134,6 @@ describe('email.send', () => {
   });
 
   it('is offered by every server, with nothing to configure', () => {
-    expect(createActionsModule({ lookups }).registry.get('email.send')).toBeDefined();
+    expect(actionsModuleOf({ lookups }).registry.get('email.send')).toBeDefined();
   });
 });

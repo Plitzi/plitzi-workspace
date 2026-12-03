@@ -93,7 +93,7 @@ export const createPreview = async (
   const env = (body.env ?? 'main') as Environment;
   const revision = env === 'main' ? 0 : (body.revision ?? 0);
 
-  const offlineData = await config.adapters.getOfflineData(body.spaceId, env, revision);
+  const offlineData = await config.adapters.space.document(body.spaceId, env, revision);
   if (!offlineData) {
     return {
       ok: false,

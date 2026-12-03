@@ -5,6 +5,7 @@ import { unusedPort } from '@plitzi/sdk-kernel/http';
 import { createPlatform } from './platform';
 import { actions, schema } from './tests/counterSpace';
 import { createJsonAdapters } from '../adapters/jsonAdapters';
+import { withSpace } from './tests/withSpace';
 
 import type { SSRServer } from '../types';
 import type { OfflineDataRaw } from '@plitzi/sdk-shared';
@@ -24,9 +25,10 @@ let server: SSRServer;
 beforeAll(async () => {
   server = createPlatform({
     port: PORT,
-    adapters: createJsonAdapters({ offlineData: { schema, style: {} } as unknown as OfflineDataRaw }),
+    adapters: withSpace(createJsonAdapters({ offlineData: { schema, style: {} } as unknown as OfflineDataRaw }), {
+      action: (_spaceId, actionId) => Promise.resolve(actions.find(entry => entry.id === actionId))
+    }),
     action: {
-      lookups: { getAction: (_spaceId, actionId) => Promise.resolve(actions.find(entry => entry.id === actionId)) },
       jobs: false
     }
   });

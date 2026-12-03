@@ -3,7 +3,7 @@ import { statsRecorderFor } from '@plitzi/sdk-kernel/stats';
 
 import { actionLookupsOf, dbDriversOf, functionsConfigOf } from './configSeam';
 import { DEFAULT_JOB_WORKERS } from './jobs/jobs';
-import { createActionsModule } from './module';
+import { actionsModuleOf } from './module';
 import { realtimeModuleFor } from '../realtime';
 import { recordedRoute, recordedRun } from './runtime/runStats';
 
@@ -24,7 +24,7 @@ import type { EngineConfig } from '../types';
 const modules = new WeakMap<object, ActionsModule>();
 
 export const actionsModuleFor = (config: EngineConfig): ActionsModule | undefined => {
-  const lookups = config.action?.lookups;
+  const lookups = actionLookupsOf(config.adapters.space);
   if (!lookups) {
     return undefined;
   }
@@ -35,8 +35,8 @@ export const actionsModuleFor = (config: EngineConfig): ActionsModule | undefine
   }
 
   const stats = config.stats ? statsRecorderFor(config.stats, config.health?.version) : undefined;
-  const module = createActionsModule({
-    lookups: actionLookupsOf(lookups),
+  const module = actionsModuleOf({
+    lookups,
     // Its people and its tenants, as the server's adapters give them (`users.visitors`, `tenants.store`).
     adapters: config.adapters,
     flags: config.flags,

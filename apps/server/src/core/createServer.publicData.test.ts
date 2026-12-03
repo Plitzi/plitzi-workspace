@@ -11,6 +11,7 @@ import { EMPTY_STYLE_SCHEMA } from '@plitzi/sdk-shared/style';
 
 import { createPlatform } from './platform';
 import { createJsonAdapters } from '../adapters/jsonAdapters';
+import { withSpace } from './tests/withSpace';
 
 import type { SSRServer } from '../types';
 import type { Schema } from '@plitzi/sdk-shared';
@@ -105,10 +106,12 @@ describe('createServer with the project’s own data', () => {
     writeFileSync(path.join(dataDir, 'home.json'), JSON.stringify({ hero: { title: TITLE }, cost: 'internal' }));
     dataServer = createPlatform({
       port: DATA_PORT,
-      adapters: createJsonAdapters({ offlineData: { schema, style: EMPTY_STYLE_SCHEMA } }),
+      adapters: withSpace(createJsonAdapters({ offlineData: { schema, style: EMPTY_STYLE_SCHEMA } }), {
+        action: () => Promise.resolve(undefined)
+      }),
       dataDir,
       // No `getData` of the deployment's: the folder is the lookup, for the page's providers and the code alike.
-      action: { lookups: { getAction: () => Promise.resolve(undefined) } },
+
       functions: {
         native: [
           defineFunctions({

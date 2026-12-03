@@ -41,7 +41,7 @@ export const pageSlot = (
     caches,
     key,
     ...(store && anonymous ? { shared: { store, key: sharedKeyOf(key), facts } } : {}),
-    ttlMs: config.cacheTtlMs ?? DEFAULT_TTL_MS.html,
+    ttlMs: config.cache?.ttlMs ?? DEFAULT_TTL_MS.html,
     staleMs: config.cache?.staleMs ?? DEFAULT_TTL_MS.stale,
     compression
   };

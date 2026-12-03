@@ -4,7 +4,7 @@ import { laterFor, MAX_LATER_SECONDS } from './later';
 import { createMemoryJobQueue } from './memoryQueue';
 import { createJobWorker } from './worker';
 import { tasksOf } from '../../functions/tests/tasksOf';
-import { createActionsModule } from '../module';
+import { actionsModuleOf } from '../module';
 
 import type { ActionEntry, ElementInteraction } from '@plitzi/sdk-shared';
 import type { FunctionTask } from '@plitzi/sdk-shared/functions';
@@ -130,7 +130,7 @@ describe('later', () => {
         ran.push(ctx.trigger);
       }
     };
-    const module = createActionsModule({ lookups, functions: tasksOf(task), jobs: false });
+    const module = actionsModuleOf({ lookups, functions: tasksOf(task), jobs: false });
     const worker = createJobWorker({ queue, lookups, module, pollMs: 5, leaseMs: 1_000, onError: () => {} });
     const { id } = await later({ action: 'timeout', in: 1, input: { room: 'ABCD' } });
 

@@ -8,6 +8,7 @@ import { createIsolateRunner } from '@plitzi/sdk-runtime/runner';
 
 import { createPlatform } from './platform';
 import { createJsonAdapters } from '../adapters/jsonAdapters';
+import { withSpace } from './tests/withSpace';
 import { offlineDataOf } from '../modules/ssr/tests/offlineData';
 
 import type { SSRServer } from '../types';
@@ -70,7 +71,7 @@ let server: SSRServer;
 beforeAll(async () => {
   const runner = createIsolateRunner();
   const prepared = await createActionsModule({
-    lookups: { getAction: () => Promise.resolve(undefined) },
+    adapters: { space: { action: () => Promise.resolve(undefined) } },
     functions: { runner }
   }).prepareFunctions(SPACE_SOURCE);
   if (!prepared.ok) {
@@ -80,13 +81,12 @@ beforeAll(async () => {
   const functions: SpaceFunctions = functionsInHand(prepared.functions);
   server = createPlatform({
     port: PORT,
-    adapters: createJsonAdapters({ offlineData: offlineDataOf() }),
+    adapters: withSpace(createJsonAdapters({ offlineData: offlineDataOf() }), {
+      action: () => Promise.resolve(undefined),
+      actions: () => Promise.resolve([]),
+      functions: () => Promise.resolve(functions)
+    }),
     action: {
-      lookups: {
-        getAction: () => Promise.resolve(undefined),
-        listActions: () => Promise.resolve([]),
-        getFunctions: () => Promise.resolve(functions)
-      },
       jobs: { queue, pollMs: 20, maxAttempts: 1 }
     },
     functions: { runner, jobs: { limitsFor: () => Promise.resolve({ sliceMs: 300 }) } }

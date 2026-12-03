@@ -4,7 +4,7 @@ import { describeTarget, expect, test } from '../../../fixtures';
 import { ACTION_IDS, ACTION_OUTPUT, PROVIDER_ERROR } from '../../../spaces';
 
 /** A page whose server elements are fed by ACTIONS, on a server that has nothing else: no connectors, no
- *  `getRscData` of its own, no plugins.
+ *  `space.rscData` of its own, no plugins.
  *
  *  Both things asserted here were once broken in a way no configuration could reveal — the section simply came
  *  back empty — which is why they are checked against a surface the suite owns rather than only through an

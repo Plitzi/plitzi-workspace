@@ -74,10 +74,11 @@ the job a second time. `createSqliteKv` (`@plitzi/sdk-actions/sqlite`) keeps the
 **Three keys wire it**, in [`src/main.ts`](./src/main.ts):
 
 ```ts
-action: { lookups, kv, jobs: { queue, spaces: [SPACE_ID], workers: 2 } }
+adapters: { ...json, space: { ...json.space, ...space } },
+action: { kv, jobs: { queue, spaces: [SPACE_ID], workers: 2 } }
 ```
 
-`lookups.listActions` is what turns scheduling on at all — without it there is no way to know what a space has
+`space.actions` is what turns scheduling on at all — without it there is no way to know what a space has
 scheduled. `spaces` is the self-hosted shape: one space, named once. The rest of `jobs` is tuned so the demo moves
 at the speed of somebody watching it; the defaults are the right ones in production.
 
@@ -131,7 +132,7 @@ const db = client.db('app');
 const queue = createMongoJobQueue({ db }); // collections action_jobs and action_schedules
 const kv = createMongoKv({ db }); // collection action_kv
 
-// …the same createPlatform({ action: { lookups, kv, jobs: { queue, … } } }) as today, then:
+// …the same createPlatform({ adapters, action: { kv, jobs: { queue, … } } }) as today, then:
 closeOnSignals(server, { afterClose: () => client.close() });
 ```
 

@@ -121,7 +121,7 @@ export const signInStage: Stage<SSRContext> = async ctx => {
     return false;
   }
 
-  const { exchangeCredential, getSpaceDeployment } = config.adapters;
+  const exchangeCredential = config.adapters.identity?.exchangeCredential;
   const origin = requestOrigin(req);
   if (!exchangeCredential || !origin) {
     res.setStatus(404);
@@ -135,7 +135,7 @@ export const signInStage: Stage<SSRContext> = async ctx => {
   if (req.path === path) {
     // Resolved already when the tenant's path was taken off the request (`tenantPathStage`): resolved again from what
     // is left, a tenant named by its path would be lost.
-    const deployment = req.ctx.spaceDeployment ?? (await getSpaceDeployment(req));
+    const deployment = req.ctx.spaceDeployment ?? (await config.adapters.space.resolve(req));
     if (typeof deployment.spaceId !== 'number') {
       res.setStatus(404);
       res.end();

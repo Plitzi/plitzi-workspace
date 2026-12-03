@@ -16,21 +16,27 @@ import type { SSRAdapters, SSRGrant } from '@plitzi/sdk-kernel/types';
 const reading = () => {
   const read = vi.fn();
   const adapters: Partial<SSRAdapters> = {
-    getSchema: () => {
-      read('schema');
+    authoring: {
+      schema: {
+        get: () => {
+          read('schema');
 
-      return Promise.resolve(emptySpace().schema);
-    },
-    getStyle: () => Promise.resolve(emptySpace().style),
-    getChanges: () => {
-      read('changes');
+          return Promise.resolve(emptySpace().schema);
+        }
+      },
+      style: { get: () => Promise.resolve(emptySpace().style) },
+      changes: () => {
+        read('changes');
 
-      return Promise.resolve({ changes: [], nextBefore: null });
-    },
-    getData: () => {
-      read('data');
+        return Promise.resolve({ changes: [], nextBefore: null });
+      },
+      data: {
+        get: () => {
+          read('data');
 
-      return Promise.resolve({ available: true, version: 'v', files: { 'secret.json': '{"key":1}' } });
+          return Promise.resolve({ available: true, version: 'v', files: { 'secret.json': '{"key":1}' } });
+        }
+      }
     }
   };
 
@@ -99,7 +105,12 @@ describe('the grant a space is reached by', () => {
         canWrite: false,
         readOnlyReason: 'the member who authorized it can edit the content of this space, not its design'
       },
-      { ...reading().adapters, saveSchema }
+      {
+        authoring: {
+          ...reading().adapters.authoring,
+          schema: { get: () => Promise.resolve(emptySpace().schema), save: saveSchema }
+        }
+      }
     );
 
     const answer = await client.callTool({

@@ -61,12 +61,17 @@ export const createLocalFunctions = ({
 }: LocalFunctionsOptions): LocalFunctions => {
   let loaded: SpaceFunctions | undefined;
   const module: ActionsModule = createActionsModule({
-    lookups: {
-      getAction: () => Promise.resolve(undefined),
-      getCredential: (_spaceId, identifier) =>
-        Promise.resolve(Object.hasOwn(credentials, identifier) ? credentials[identifier] : undefined),
-      getFunctions: () => Promise.resolve(loaded),
-      ...(dataDir ? { getData: dataDirLookup(dataDir) } : {})
+    adapters: {
+      space: {
+        action: () => Promise.resolve(undefined),
+        // A project's credentials are its author's: kept by id in `PLITZI_CREDENTIALS`, each one theirs to name.
+        credential: (_spaceId, identifier) =>
+          Promise.resolve(
+            Object.hasOwn(credentials, identifier) ? { kind: 'custom', values: credentials[identifier] } : undefined
+          ),
+        functions: () => Promise.resolve(loaded),
+        ...(dataDir ? { data: dataDirLookup(dataDir) } : {})
+      }
     },
     functions: { runner, ...(limits ? { limits } : {}) },
     jobs: false,

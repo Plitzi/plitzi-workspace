@@ -2,7 +2,7 @@ import { mcpExtensions } from '@plitzi/sdk-mcp';
 import { createServer } from '@plitzi/sdk-server';
 
 import { sampleSpace } from '../spaces';
-import { getRscData, plugins } from './sample';
+import { plugins, rscData } from './sample';
 import { PORTS } from '../launchConfig';
 
 import type { SSRPageAdapters } from '@plitzi/sdk-kernel/types';
@@ -26,23 +26,30 @@ export const PREVIEW_SECRET = 'e2e-preview-secret';
 let space: OfflineDataRaw = sampleSpace();
 
 const adapters: SSRPageAdapters = {
-  getOfflineData: () => Promise.resolve(space),
-  getSpaceDeployment: () =>
-    Promise.resolve({ spaceId: 1, environment: 'main', revision: 0, pluginNames: Object.keys(plugins) }),
-  // Every caller gets write access to space 1 — correct for a test fixture on loopback and nowhere else.
-  getGrant: () => Promise.resolve({ spaceId: 1, scope: 'agent', canWrite: true }),
-  getSchema: () => Promise.resolve(space.schema),
-  getStyle: () => Promise.resolve(space.style),
-  getRscData,
-  saveSchema: (_spaceId: number, _environment: string, schema: Schema) => {
-    space = { ...space, schema };
-
-    return Promise.resolve();
+  space: {
+    document: () => Promise.resolve(space),
+    resolve: () => Promise.resolve({ spaceId: 1, environment: 'main', revision: 0, pluginNames: Object.keys(plugins) }),
+    rscData
   },
-  saveStyle: (_spaceId: number, _environment: string, style: Style) => {
-    space = { ...space, style };
+  authoring: {
+    // Every caller gets write access to space 1 — correct for a test fixture on loopback and nowhere else.
+    grant: () => Promise.resolve({ spaceId: 1, scope: 'agent', canWrite: true }),
+    schema: {
+      get: () => Promise.resolve(space.schema),
+      save: (_spaceId: number, _environment: string, schema: Schema) => {
+        space = { ...space, schema };
 
-    return Promise.resolve();
+        return Promise.resolve();
+      }
+    },
+    style: {
+      get: () => Promise.resolve(space.style),
+      save: (_spaceId: number, _environment: string, style: Style) => {
+        space = { ...space, style };
+
+        return Promise.resolve();
+      }
+    }
   }
 };
 
@@ -51,7 +58,7 @@ const server = createServer(
     port: PORT,
     devMode: true,
     adapters,
-    plugins,
+    plugins: { sources: plugins },
     preview: { enabled: true, secret: PREVIEW_SECRET },
     health: { payload: { role: 'e2e', ok: true } }
   },

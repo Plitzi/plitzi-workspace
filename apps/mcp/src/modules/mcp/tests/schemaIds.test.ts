@@ -8,8 +8,10 @@ import { claimSchemaId, registerSharedSchemaIds } from '../tools/operations/sche
 const idCount = (): number => (z.globalRegistry as unknown as { _idmap: Map<string, unknown> })._idmap.size;
 
 const adapters = {
-  getSchema: () => Promise.resolve(emptySpace().schema),
-  getStyle: () => Promise.resolve(emptySpace().style)
+  authoring: {
+    schema: { get: () => Promise.resolve(emptySpace().schema) },
+    style: { get: () => Promise.resolve(emptySpace().style) }
+  }
 };
 
 // The ids exist to collapse the op union in the ADVERTISED JSON Schema (~63k tokens per conversation). They are

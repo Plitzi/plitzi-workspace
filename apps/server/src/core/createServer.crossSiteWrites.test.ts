@@ -48,11 +48,13 @@ beforeAll(async () => {
     {
       port: PORT,
       devMode: true,
-      crossSiteWrites: { origins: ['https://app.example.test'], paths: path => path === '/x/form' },
+      security: { crossSiteWrites: { origins: ['https://app.example.test'], paths: path => path === '/x/form' } },
       adapters: {
         ...createJsonAdapters({ offlineData }),
-        endSession: () => Promise.resolve(),
-        exchangeCredential: () => Promise.resolve({ ok: false, error: 'Not a credential of ours', status: 401 })
+        identity: {
+          endSession: () => Promise.resolve(),
+          exchangeCredential: () => Promise.resolve({ ok: false, error: 'Not a credential of ours', status: 401 })
+        }
       }
     },
     {

@@ -1,11 +1,11 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import { createActionsModule } from '../engine/module';
+import { actionsModuleOf } from '../engine/module';
 import { ASKS_ENOUGH, runner, SIGNING_SECRET, sourceOf, spaceWith } from './tests/isolateSpace';
 import { createSigning } from '../engine/runtime/signing';
 
 describe('preparing a space’s functions', () => {
-  const module = createActionsModule({
+  const module = actionsModuleOf({
     lookups: { getAction: () => Promise.resolve(undefined) },
     functions: { runner }
   });
@@ -45,7 +45,7 @@ describe('preparing a space’s functions', () => {
   });
 
   it('is refused on a server with no runner', async () => {
-    const bare = createActionsModule({ lookups: { getAction: () => Promise.resolve(undefined) } });
+    const bare = actionsModuleOf({ lookups: { getAction: () => Promise.resolve(undefined) } });
 
     expect(await bare.prepareFunctions(sourceOf('return 1;'))).toEqual({
       ok: false,

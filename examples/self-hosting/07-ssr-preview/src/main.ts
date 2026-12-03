@@ -21,24 +21,33 @@ copyFileSync(offlineDataPath, workingCopy);
 const read = (): OfflineDataRaw => JSON.parse(readFileSync(workingCopy, 'utf-8')) as OfflineDataRaw;
 const write = (data: OfflineDataRaw): void => writeFileSync(workingCopy, JSON.stringify(data, null, 2));
 
-// One adapter set feeds both surfaces: the renderer reads offline data, the tools read and write schema/style.
+// One space feeds both surfaces: the renderer reads its documents (`space`), the tools read and write schema and
+// style (`authoring`).
 const adapters: SSRPageAdapters = {
-  getOfflineData: () => Promise.resolve(read()),
-  getSpaceDeployment: () => Promise.resolve({ spaceId: 1, environment: 'main', revision: 0, pluginNames: [] }),
-  // The authorization boundary: which space, and whether this caller may change it. Normally decoded from a
-  // verified bearer; every caller getting write access to space 1 is fine for an example and nowhere else.
-  getGrant: () => Promise.resolve({ spaceId: 1, scope: 'agent', canWrite: true }),
-  getSchema: () => Promise.resolve(read().schema),
-  getStyle: () => Promise.resolve(read().style),
-  saveSchema: (_s, _e, schema: Schema) => {
-    write({ ...read(), schema });
-
-    return Promise.resolve();
+  space: {
+    document: () => Promise.resolve(read()),
+    resolve: () => Promise.resolve({ spaceId: 1, environment: 'main', revision: 0, pluginNames: [] })
   },
-  saveStyle: (_s, _e, style: Style) => {
-    write({ ...read(), style });
+  authoring: {
+    // The authorization boundary: which space, and whether this caller may change it. Normally decoded from a
+    // verified bearer; every caller getting write access to space 1 is fine for an example and nowhere else.
+    grant: () => Promise.resolve({ spaceId: 1, scope: 'agent', canWrite: true }),
+    schema: {
+      get: () => Promise.resolve(read().schema),
+      save: (_s, _e, schema: Schema) => {
+        write({ ...read(), schema });
 
-    return Promise.resolve();
+        return Promise.resolve();
+      }
+    },
+    style: {
+      get: () => Promise.resolve(read().style),
+      save: (_s, _e, style: Style) => {
+        write({ ...read(), style });
+
+        return Promise.resolve();
+      }
+    }
   }
 };
 

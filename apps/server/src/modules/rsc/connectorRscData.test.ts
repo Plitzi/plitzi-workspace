@@ -77,7 +77,9 @@ const req = {
 
 const resolve = (attributes: Record<string, unknown>, rsc: Schema['rsc'] | null = { enabled: true }) => {
   const lookups = { getAction: () => Promise.resolve(entry) };
-  const getRscData = connectorRscData({ engine: createActionResolver(lookups, createActionsModule({ lookups })) });
+  const getRscData = connectorRscData({
+    engine: createActionResolver(lookups, createActionsModule({ adapters: { space: { action: lookups.getAction } } }))
+  });
 
   return getRscData({
     req,
@@ -100,7 +102,10 @@ describe('connectorRscData', () => {
         })
     };
     const getRscData = connectorRscData({
-      engine: createActionResolver(lookups, createActionsModule({ lookups })),
+      engine: createActionResolver(
+        lookups,
+        createActionsModule({ adapters: { space: { action: lookups.getAction } } })
+      ),
       elementTimeoutMs: 20,
       deferAfterMs: false
     });

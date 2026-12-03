@@ -1,6 +1,7 @@
 import { fleetStore } from '@plitzi/sdk-kernel/http';
 import { serverLog } from '@plitzi/sdk-kernel/log';
 
+import { actionLookupsOf } from './configSeam';
 import { DEFAULT_JOB_WORKERS, createActionJobs } from './jobs/jobs';
 import { DEFAULT_MAX_ATTEMPTS } from './jobs/schedules';
 import { DEFAULT_GUARDS, createRunGuards } from './runtime/guards';
@@ -32,7 +33,8 @@ import type { ManifestReading } from '../functions/manifest';
 import type { RouteHandler, RouteVisit } from '../functions/routes';
 import type { FunctionScope } from '../functions/scope';
 import type { PreparedFunctions } from '../functions/space';
-import type { JobQueue } from '../types';
+import type { EngineAdapters, JobQueue } from '../types';
+import type { SpaceAdapter } from '@plitzi/sdk-kernel/types';
 import type { ActionDocument, Environment } from '@plitzi/sdk-shared';
 import type { FunctionsDefinition } from '@plitzi/sdk-shared/functions';
 import type { ActionKvStore } from '@plitzi/sdk-shared/functions';
@@ -124,7 +126,31 @@ const withFleetKv = (config: ActionsConfig): ActionsConfig => {
   return { ...config, kv: fleetStore<ActionKvAdapter>('actions.kv', KV_METHODS) ?? createMemoryKv() };
 };
 
-export const createActionsModule = (given: ActionsConfig): ActionsModule => {
+/**
+ * What a deployment gives `createActionsModule`: the space whose actions it runs (`adapters.space`, its `action` at the
+ * least), the space's people and tenants beside it, and how it runs them.
+ */
+export type ActionsModuleConfig = Omit<ActionsConfig, 'lookups' | 'adapters'> & {
+  adapters: EngineAdapters & { space: SpaceAdapter };
+};
+
+/**
+ * The actions engine over a space's adapter, for a process that serves no pages — a deployment's own runner, a builder's
+ * rehearsals. Each document the space answers is checked as it is read (`actionLookupsOf`).
+ */
+export const createActionsModule = ({ adapters, ...config }: ActionsModuleConfig): ActionsModule => {
+  const lookups = actionLookupsOf(adapters.space);
+  if (!lookups) {
+    throw new Error(
+      "createActionsModule runs a space's actions, and was given no way to read them: adapters.space.action"
+    );
+  }
+
+  return actionsModuleOf({ ...config, lookups, adapters });
+};
+
+/** The engine over lookups already checked: what `createActionsModule` and a server's own module are built on. */
+export const actionsModuleOf = (given: ActionsConfig): ActionsModule => {
   const config = withFleetKv(given);
   // The plugins' server halves this server ships: a table a development server changes as their code does.
   const plugins = new Map(Object.entries(config.functions?.plugins ?? {}));

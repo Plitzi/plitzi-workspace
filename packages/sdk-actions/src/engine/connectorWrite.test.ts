@@ -65,8 +65,9 @@ const buildRes = () => {
 const buildConfig = (element: Element | undefined): EngineServerConfig =>
   ({
     adapters: {
-      getOfflineData: () =>
-        Promise.resolve(element ? { schema: { flat: { form1: element } } } : { schema: { flat: {} } })
+      space: {
+        document: () => Promise.resolve(element ? { schema: { flat: { form1: element } } } : { schema: { flat: {} } })
+      }
     }
   }) as unknown as EngineServerConfig;
 

@@ -4,7 +4,7 @@ import { acceptsQueuedJobs } from './actions.ts';
 import { shapeBoard } from './board.ts';
 
 import type { ActivityLog } from './store/activity.ts';
-import type { ActionLookups } from '@plitzi/sdk-actions';
+import type { space as spaceOf } from './actions.ts';
 import type { JobQueue } from '@plitzi/sdk-actions/types';
 import type { FunctionTask } from '@plitzi/sdk-runtime';
 import type { JobStatus } from '@plitzi/sdk-shared';
@@ -20,7 +20,8 @@ import type { JobStatus } from '@plitzi/sdk-shared';
 type TaskDeps = {
   queue: JobQueue;
   activity: ActivityLog;
-  lookups: ActionLookups;
+  /** The space's documents, as the server reads them. */
+  space: typeof spaceOf;
   /** Names this process in the activity feed, so a job that moved between replicas is visible as having moved. */
   replica: string;
 };
@@ -73,7 +74,7 @@ const pause = (ms: number, signal: AbortSignal): Promise<void> =>
 
 const STATUSES: JobStatus[] = ['pending', 'running', 'paused', 'succeeded', 'failed', 'dead', 'cancelled'];
 
-export const createFunctions = ({ queue, activity, lookups, replica }: TaskDeps) => {
+export const createFunctions = ({ queue, activity, space, replica }: TaskDeps) => {
   const note: FunctionTask<{ message: string }> = {
     namespace: 'example',
     action: 'note',
@@ -114,7 +115,7 @@ export const createFunctions = ({ queue, activity, lookups, replica }: TaskDeps)
       maxAttempts: { type: 'text', canBind: true, defaultValue: '3', label: 'Attempts' }
     },
     run: async ({ actionId, delaySeconds, payload, maxAttempts }, ctx) => {
-      const entry = await lookups.getAction(ctx.spaceId, actionId);
+      const entry = await space.action(ctx.spaceId, actionId);
       if (!entry || !acceptsQueuedJobs(entry)) {
         throw new Error(`"${actionId}" cannot be queued: it declares no enabled "queue" trigger`);
       }
@@ -211,7 +212,7 @@ export const createFunctions = ({ queue, activity, lookups, replica }: TaskDeps)
         queue.listJobs({ spaceIds, kind: 'action', name: 'reminder', status: 'pending', limit: 20, offset: 0 }),
         queue.listJobs({ spaceIds, kind: 'action', name: 'reminder', status: 'succeeded', limit: 1, offset: 0 }),
         queue.listSchedules(spaceIds),
-        lookups.listActions?.(ctx.spaceId) ?? Promise.resolve([]),
+        space.actions(ctx.spaceId),
         Promise.all(STATUSES.map(status => queue.listJobs({ spaceIds, status, limit: 0, offset: 0 })))
       ]);
       const counts: Record<JobStatus, number> = {

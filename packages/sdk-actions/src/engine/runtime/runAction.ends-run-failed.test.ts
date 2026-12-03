@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 
 import { tasksOf } from '../../functions/tests/tasksOf';
-import { createActionsModule } from '../module';
+import { actionsModuleOf } from '../module';
 import { buildEntry, callTrigger, disabledEntry, lookups, node, request } from './tests/runAction';
 
 import type { ActionRunRecord } from '../types';
@@ -16,7 +16,7 @@ describe('runAction', () => {
         compute: node('compute', { action: 'flow.output', params: { values: '{"total": 99}' } })
       }
     });
-    const { runAction } = createActionsModule({ lookups });
+    const { runAction } = actionsModuleOf({ lookups });
 
     const result = await runAction(request(entry));
 
@@ -30,7 +30,7 @@ describe('runAction', () => {
         clientStep: node('clientStep', { type: 'globalCallback', action: 'setState' })
       }
     });
-    const { runAction } = createActionsModule({ lookups });
+    const { runAction } = actionsModuleOf({ lookups });
 
     await expect(runAction(request(entry))).rejects.toMatchObject({ reason: 'failed' });
   });
@@ -49,7 +49,7 @@ describe('runAction', () => {
         call: node('call', { action: 'test.echo', params: { value: '{{ credential.stripe.apiKey }}' } })
       }
     });
-    const { runAction } = createActionsModule({
+    const { runAction } = actionsModuleOf({
       lookups: { ...lookups, getCredential: () => Promise.resolve({ apiKey: secret }) },
       functions: tasksOf(echo)
     });
@@ -80,7 +80,7 @@ describe('runAction', () => {
         })
       }
     });
-    const { runAction } = createActionsModule({
+    const { runAction } = actionsModuleOf({
       lookups: { ...lookups, getCredential: () => Promise.resolve({ apiKey: secret }) },
       fetchImpl
     });
@@ -104,7 +104,7 @@ describe('runAction', () => {
         })
       }
     });
-    const { runAction } = createActionsModule({
+    const { runAction } = actionsModuleOf({
       lookups: { ...lookups, getCredential: () => Promise.resolve(undefined) },
       fetchImpl: fetchImpl
     });
@@ -118,15 +118,15 @@ describe('runAction', () => {
   it('refuses a custom task that shadows a built-in namespace', () => {
     const shadow = { namespace: 'flow', action: 'delay', title: 'Nope', params: {}, run: () => ({}) };
 
-    expect(() =>
-      createActionsModule({ lookups, functions: tasksOf(shadow as unknown as FunctionTask<never>) })
-    ).toThrow(/reserved/);
+    expect(() => actionsModuleOf({ lookups, functions: tasksOf(shadow as unknown as FunctionTask<never>) })).toThrow(
+      /reserved/
+    );
   });
 });
 describe('run records', () => {
   const recordsOf = async (entry: ReturnType<typeof buildEntry>, extra: Record<string, unknown> = {}) => {
     const records: ActionRunRecord[] = [];
-    const { runAction } = createActionsModule({
+    const { runAction } = actionsModuleOf({
       lookups,
       onRun: record => {
         records.push(record);
@@ -223,7 +223,7 @@ describe('run records', () => {
   });
 
   it('never lets a failing recorder fail the run', async () => {
-    const { runAction } = createActionsModule({
+    const { runAction } = actionsModuleOf({
       lookups,
       onRun: () => {
         throw new Error('log store is down');

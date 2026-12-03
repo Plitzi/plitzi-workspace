@@ -6,6 +6,7 @@ import { EMPTY_STYLE_SCHEMA } from '@plitzi/sdk-shared/style';
 
 import { createServer } from './createServer';
 import { createJsonAdapters } from '../adapters/jsonAdapters';
+import { withSpace } from './tests/withSpace';
 
 import type { SSRServer } from '../types';
 import type { Schema } from '@plitzi/sdk-shared';
@@ -37,14 +38,13 @@ const serve = async (withPicture: boolean): Promise<{ server: SSRServer; base: s
   const server = createServer({
     port,
     adapters: withPicture
-      ? {
-          ...adapters,
-          getShareImage: space => {
+      ? withSpace(adapters, {
+          shareImage: space => {
             asked.push(space);
 
             return Promise.resolve({ data: PICTURE, mimeType: 'image/jpeg', version: 'v1' });
           }
-        }
+        })
       : adapters
   });
   await server.listen(port, '127.0.0.1');

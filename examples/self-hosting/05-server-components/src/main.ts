@@ -41,14 +41,14 @@ const serverDataFor = (user: SSRUser | undefined): Record<string, unknown> => ({
  *  Everything arrives in one object, `loadOfflineData` included: that one is the space this render is already
  *  loading, so an adapter that needs the schema awaits it rather than fetching a second copy. */
 // eslint-disable-next-line @typescript-eslint/require-await
-const getRscData = async ({ user, ids }: SSRRscContext): Promise<SSRRscData> => {
+const rscData = async ({ user, ids }: SSRRscContext): Promise<SSRRscData> => {
   const all = serverDataFor(user);
   const serverData = ids?.length ? Object.fromEntries(ids.filter(id => id in all).map(id => [id, all[id]])) : all;
 
   return { serverData };
 };
 
-/** The other half of an RSC element, and the one that is easy to forget: `getRscData` supplies the DATA, and a
+/** The other half of an RSC element, and the one that is easy to forget: `space.rscData` supplies the DATA, and a
  *  component still has to render it. `serverInfo`, `clientInfo` and `sharedInfo` are element types this space uses
  *  and the SDK does not ship — so this deployment provides them, and names them in its deployment record.
  *
@@ -60,18 +60,17 @@ const plugins = {
   sharedInfo: { js: path.resolve(here, 'plugins/SharedInfo.tsx'), action: 'compile' as const }
 };
 
+const json = createJsonAdapters({
+  offlineData: offlineDataPath,
+  deployment: { spaceId: 1, environment: 'main', revision: 0, pluginNames: Object.keys(plugins) }
+});
+
 const server = createServer({
   port: PORT,
   devMode: process.env.NODE_ENV !== 'production',
-  // RSC turns itself on because `getRscData` exists — there is no separate flag to remember.
-  adapters: {
-    ...createJsonAdapters({
-      offlineData: offlineDataPath,
-      deployment: { spaceId: 1, environment: 'main', revision: 0, pluginNames: Object.keys(plugins) }
-    }),
-    getRscData
-  },
-  plugins,
+  // RSC turns itself on because the space gives `rscData` — there is no separate flag to remember.
+  adapters: { ...json, space: { ...json.space, rscData } },
+  plugins: { sources: plugins },
   logger: consoleLogger
 });
 

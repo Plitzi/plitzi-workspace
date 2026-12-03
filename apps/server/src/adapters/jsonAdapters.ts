@@ -56,11 +56,7 @@ export const createJsonAdapters = (config: JsonAdaptersConfig): SSRPageAdapters 
   const sourceFor = (spaceId: number, environment: string, revision?: number): string | OfflineDataRaw =>
     typeof config.offlineData === 'function' ? config.offlineData(spaceId, environment, revision) : config.offlineData;
 
-  const getOfflineData = (
-    spaceId: number,
-    environment: string,
-    revision?: number
-  ): Promise<OfflineDataRaw | undefined> => {
+  const document = (spaceId: number, environment: string, revision?: number): Promise<OfflineDataRaw | undefined> => {
     try {
       const source = sourceFor(spaceId, environment, revision);
 
@@ -75,10 +71,10 @@ export const createJsonAdapters = (config: JsonAdaptersConfig): SSRPageAdapters 
 
   // The MCP reads and writes the schema and the style as separate documents; here both live in the one file.
   const getSchema = async (spaceId: number, environment: string): Promise<Schema | undefined> =>
-    (await getOfflineData(spaceId, environment))?.schema;
+    (await document(spaceId, environment))?.schema;
 
   const getStyle = async (spaceId: number, environment: string): Promise<Style | undefined> =>
-    (await getOfflineData(spaceId, environment))?.style;
+    (await document(spaceId, environment))?.style;
 
   const writeBack = (spaceId: number, environment: string, change: Partial<OfflineDataRaw>): Promise<void> => {
     const filePath = sourceFor(spaceId, environment);
@@ -103,7 +99,7 @@ export const createJsonAdapters = (config: JsonAdaptersConfig): SSRPageAdapters 
   const saveStyle = (spaceId: number, environment: string, style: Style): Promise<void> =>
     writeBack(spaceId, environment, { style });
 
-  const getSpaceDeployment = (req: SSRRequest): Promise<SSRSpaceDeployment> => {
+  const resolve = (req: SSRRequest): Promise<SSRSpaceDeployment> => {
     const { deployment } = config;
 
     if (!deployment) {
@@ -137,10 +133,10 @@ export const createJsonAdapters = (config: JsonAdaptersConfig): SSRPageAdapters 
   const canSave = typeof config.offlineData !== 'object';
 
   return {
-    getOfflineData,
-    getSpaceDeployment,
-    getSchema,
-    getStyle,
-    ...(canSave ? { saveSchema, saveStyle } : {})
+    space: { resolve, document },
+    authoring: {
+      schema: { get: getSchema, ...(canSave ? { save: saveSchema } : {}) },
+      style: { get: getStyle, ...(canSave ? { save: saveStyle } : {}) }
+    }
   };
 };

@@ -172,8 +172,7 @@ describe('MCP AI-facing contract', () => {
   it('builds an MCP server (registers tools + resources) without throwing', async () => {
     const s = buildSpace();
     const adapters = {
-      getSchema: () => Promise.resolve(s.schema),
-      getStyle: () => Promise.resolve(s.style)
+      authoring: { schema: { get: () => Promise.resolve(s.schema) }, style: { get: () => Promise.resolve(s.style) } }
     } as unknown as SSRAdapters;
 
     await expect(

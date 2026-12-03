@@ -17,12 +17,12 @@ const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
  * - `Authorization` — a page of another origin cannot set it without a preflight this server never allows;
  * - a request that is not a browser's (no `Sec-Fetch-Site`, no `Origin`): a webhook, `curl`, another server;
  * - a page of this origin (`same-origin` — never merely `same-site`: another port of this host, or a sibling
- *   sub-domain, is where somebody else's pages are served), or of an origin in `crossSiteWrites.origins`;
- * - a path in `crossSiteWrites.paths` — a form other sites post to by design.
+ *   sub-domain, is where somebody else's pages are served), or of an origin in `security.crossSiteWrites.origins`;
+ * - a path in `security.crossSiteWrites.paths` — a form other sites post to by design.
  */
 export const refusedCrossSite = (ctx: BaseContext): boolean => {
   const { req, res, config } = ctx;
-  const allowed = config.crossSiteWrites;
+  const allowed = config.security?.crossSiteWrites;
   if (
     SAFE_METHODS.has(req.method.toUpperCase()) ||
     req.headers.authorization !== undefined ||
@@ -37,7 +37,7 @@ export const refusedCrossSite = (ctx: BaseContext): boolean => {
   res.setHeader('Content-Type', 'application/json; charset=utf-8');
   res.send(
     JSON.stringify({
-      error: `A page of another origin may not ${req.method} ${req.path} here: name its origin in the server's \`crossSiteWrites.origins\`, or the path in \`crossSiteWrites.paths\``,
+      error: `A page of another origin may not ${req.method} ${req.path} here: name its origin in the server's \`security.crossSiteWrites.origins\`, or the path in \`security.crossSiteWrites.paths\``,
       reason: 'foreign'
     })
   );

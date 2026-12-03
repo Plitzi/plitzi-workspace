@@ -5,7 +5,7 @@ import { invocationFootprintMb, startFunctionsRunnerService } from '@plitzi/sdk-
 import { FUNCTIONS_PROTOCOL, FunctionFailure } from '@plitzi/sdk-shared/functions';
 
 import { createRemoteRunner } from './remote';
-import { createActionsModule } from '../../engine/module';
+import { actionsModuleOf } from '../../engine/module';
 import { functionsInHand } from '../space';
 import { invocation, LIMITS, SECRET } from '../tests/runnerFixtures';
 
@@ -74,7 +74,7 @@ const signal = () => {
 
 describe('the runner service, through the remote runner', () => {
   it('runs a space’s task with its calls answered by the platform that asked', async () => {
-    const probe = createActionsModule({
+    const probe = actionsModuleOf({
       lookups: { getAction: () => Promise.resolve(undefined) },
       functions: { runner: remote }
     });
@@ -84,7 +84,7 @@ describe('the runner service, through the remote runner', () => {
     }
 
     const functions: SpaceFunctions = functionsInHand(prepared.functions);
-    const module = createActionsModule({
+    const module = actionsModuleOf({
       lookups: { getAction: () => Promise.resolve(undefined), getFunctions: () => Promise.resolve(functions) },
       functions: { runner: remote }
     });

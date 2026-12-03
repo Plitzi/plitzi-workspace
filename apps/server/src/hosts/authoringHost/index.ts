@@ -149,26 +149,28 @@ export const createAuthoringHost = ({ dir, frameAncestors, ...config }: Authorin
     preview: { sessionTtlMs: SESSION_TTL_MS, ...config.preview },
     draftStore,
     adapters: {
-      // The space every page is a draft of has nothing of its own to draw.
-      getOfflineData: () => Promise.resolve(undefined),
-      getSpaceDeployment: req => {
-        const id = readDraftToken(req);
-        if (id === undefined) {
-          return Promise.resolve({
-            error: {
-              code: 404,
-              message: `Nothing here: each page of this host is at the address put() answered — /?${PREVIEW_TOKEN_PARAM}=<id>`
-            }
-          });
-        }
+      space: {
+        // The space every page is a draft of has nothing of its own to draw.
+        document: () => Promise.resolve(undefined),
+        resolve: req => {
+          const id = readDraftToken(req);
+          if (id === undefined) {
+            return Promise.resolve({
+              error: {
+                code: 404,
+                message: `Nothing here: each page of this host is at the address put() answered — /?${PREVIEW_TOKEN_PARAM}=<id>`
+              }
+            });
+          }
 
-        if (!pages.has(id)) {
-          return Promise.resolve({
-            error: { code: 404, message: `No page "${id}" here: put() it, or it was dropped` }
-          });
-        }
+          if (!pages.has(id)) {
+            return Promise.resolve({
+              error: { code: 404, message: `No page "${id}" here: put() it, or it was dropped` }
+            });
+          }
 
-        return Promise.resolve(deployment);
+          return Promise.resolve(deployment);
+        }
       }
     }
   });

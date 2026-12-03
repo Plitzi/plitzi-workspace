@@ -254,7 +254,7 @@ export const taskContextFor = (
       // The connector's own credential: naming the connector is what reaches the secret it declares, exactly as
       // the element-addressed write endpoint has always done.
       const credential = manifest.credential
-        ? await config.lookups.getCredential?.(request.spaceId, manifest.credential)
+        ? await config.lookups.getConnectorCredential?.(request.spaceId, manifest.credential)
         : undefined;
       if (credential) {
         redactor.add(credential);

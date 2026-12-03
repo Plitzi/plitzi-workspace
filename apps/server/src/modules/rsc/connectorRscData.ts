@@ -8,10 +8,10 @@ import type { SSRPaintedDefaults, SSRVisitorCredentialsConfig } from '../../type
 import type { ProjectDataLookup } from '@plitzi/sdk-kernel/data';
 import type { RscElementResolver } from '@plitzi/sdk-kernel/engine';
 import type { OutboundOptions } from '@plitzi/sdk-kernel/outbound';
-import type { SSRAdapters } from '@plitzi/sdk-kernel/types';
+import type { SpaceAdapter } from '@plitzi/sdk-kernel/types';
 
 /**
- * `getRscData`, built from the producers the server was already given — connectors, actions, its own static files.
+ * `space.rscData`, built from the producers the server was already given — connectors, actions, its own static files.
  *
  * Every deployment that served server-driven elements wrote this same adapter: await the render payload, check the
  * schema opted into RSC, then hand `resolveRscData` a resolver over the lookups — all of which are this package's
@@ -23,7 +23,7 @@ import type { SSRAdapters } from '@plitzi/sdk-kernel/types';
  * element naming a producer this deployment does not have resolves to nothing rather than to an error — the same
  * answer it gets for a connector the space never created.
  *
- * A deployment that resolves server elements some other way still supplies its own `getRscData`, and that one wins.
+ * A deployment that resolves server elements some other way still gives its own `space.rscData`, and that one wins.
  */
 export const connectorRscData = ({
   engine,
@@ -57,7 +57,7 @@ export const connectorRscData = ({
   visitorCredentials?: SSRVisitorCredentialsConfig;
   /** What a painted key starts as for an account the cookie holds none of (`paintedDefaults`). */
   paintedDefaults?: SSRPaintedDefaults;
-}): NonNullable<SSRAdapters['getRscData']> => {
+}): NonNullable<SpaceAdapter['rscData']> => {
   const resolvePublicFile = publicDir ? publicFileResolver(publicDir) : undefined;
   const resolveDataFile = data ? dataLookupResolver(data) : undefined;
   const readExternal = externalQueryReader({ outbound, visitor: visitorCredentialsOf(visitorCredentials) });

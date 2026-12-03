@@ -286,7 +286,7 @@ export const createScheduler = ({
         serverLog.warn(
           'Actions',
           'schedules are running but nothing says which spaces to watch. Name them as ' +
-            '`action.jobs.spaces`, or answer `action.lookups.listScheduledSpaces`.'
+            '`action.jobs.spaces`, or answer `adapters.space.scheduled`.'
         );
 
         return;

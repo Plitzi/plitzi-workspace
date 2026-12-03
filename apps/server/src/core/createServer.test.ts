@@ -395,7 +395,14 @@ describe('createServer with auth', () => {
 describe('createServer and the actions engine', () => {
   const adapters = createJsonAdapters({ offlineData: offlineDataOf() });
 
-  it.each(['action', 'functions', 'connectors', 'realtime'])('refuses %s, naming where it goes', key => {
+  it('refuses the connectors given apart, naming the space’s adapter that gives them now', () => {
+    // What a JavaScript caller can pass, and a typed one cannot: the type leaves it out.
+    const config = { adapters, connectors: {} } as unknown as Parameters<typeof createServer>[0];
+
+    expect(() => createServer(config)).toThrow('createServer does not take connectors: connectors is adapters.space');
+  });
+
+  it.each(['action', 'functions', 'realtime'])('refuses %s, naming where it goes', key => {
     // What a JavaScript caller can pass, and a typed one cannot: the type leaves it out.
     const config = { adapters, [key]: {} } as unknown as Parameters<typeof createServer>[0];
 

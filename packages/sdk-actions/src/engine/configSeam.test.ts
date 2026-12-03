@@ -32,61 +32,87 @@ const document = {
 describe('connectorLookupsOf', () => {
   it('hands a manifest back under the id it was asked by, and nothing for one the store does not have', async () => {
     const stored = manifest();
-    const lookups = connectorLookupsOf({ getConnector: (_, id) => Promise.resolve(id === 'cms' ? stored : undefined) });
+    const lookups = connectorLookupsOf({ connector: (_, id) => Promise.resolve(id === 'cms' ? stored : undefined) });
 
-    expect(await lookups.getConnector(1, 'cms')).toEqual({ ...stored, id: 'cms' });
-    expect(await lookups.getConnector(1, 'other')).toBeUndefined();
+    expect(await lookups?.getConnector(1, 'cms')).toEqual({ ...stored, id: 'cms' });
+    expect(await lookups?.getConnector(1, 'other')).toBeUndefined();
   });
 
   it('refuses what is not a manifest, saying what is wrong with it', async () => {
     const lookups = connectorLookupsOf({
-      getConnector: () => Promise.resolve({ ...manifest(), baseUrl: 'cms.example.com' })
+      connector: () => Promise.resolve({ ...manifest(), baseUrl: 'cms.example.com' })
     });
 
-    await expect(lookups.getConnector(7, 'cms')).rejects.toThrow(
+    await expect(lookups?.getConnector(7, 'cms')).rejects.toThrow(
       /Connector "cms" of space 7 is not a manifest this server can run — baseUrl: /
     );
   });
 
-  it('is one seam per config, checking a cached manifest once', async () => {
+  it('is one seam per adapter, checking a cached manifest once', async () => {
     const stored = manifest();
-    const config = { getConnector: vi.fn(() => Promise.resolve(stored)) };
+    const space = { connector: vi.fn(() => Promise.resolve(stored)) };
 
-    expect(connectorLookupsOf(config)).toBe(connectorLookupsOf(config));
-    await connectorLookupsOf(config).getConnector(1, 'cms');
-    await connectorLookupsOf(config).getConnector(1, 'cms');
+    expect(connectorLookupsOf(space)).toBe(connectorLookupsOf(space));
+    await connectorLookupsOf(space)?.getConnector(1, 'cms');
+    await connectorLookupsOf(space)?.getConnector(1, 'cms');
 
-    expect(config.getConnector).toHaveBeenCalledTimes(2);
+    expect(space.connector).toHaveBeenCalledTimes(2);
+  });
+
+  it('reads a connector’s credential only of a kind a connector may read', async () => {
+    const lookups = connectorLookupsOf({
+      connector: () => Promise.resolve(manifest()),
+      credential: (_, id) => Promise.resolve({ kind: id === 'cms' ? 'custom' : 'stripe', values: { token: 't' } })
+    });
+
+    expect(await lookups?.getCredential?.(1, 'cms')).toEqual({ token: 't' });
+    await expect(lookups?.getCredential?.(1, 'billing')).rejects.toThrow('a connector reads only custom ones');
+  });
+
+  it('is none where the space gives no connectors', () => {
+    expect(connectorLookupsOf({ credential: () => Promise.resolve(undefined) })).toBeUndefined();
+    expect(connectorLookupsOf(undefined)).toBeUndefined();
   });
 });
 
 describe('actionLookupsOf', () => {
   it('hands an action back, and refuses one that is not a document a server can run', async () => {
     const lookups = actionLookupsOf({
-      getAction: (_, id) =>
+      action: (_, id) =>
         Promise.resolve(id === 'quote' ? { id, document } : { id, document: { ...document, nodes: 'none' } })
     });
 
-    expect(await lookups.getAction(1, 'quote')).toEqual({ id: 'quote', document });
-    await expect(lookups.getAction(1, 'broken')).rejects.toThrow(/Action "broken" of space 1 is not a document/);
+    expect(await lookups?.getAction(1, 'quote')).toEqual({ id: 'quote', document });
+    await expect(lookups?.getAction(1, 'broken')).rejects.toThrow(/Action "broken" of space 1 is not a document/);
   });
 
   it('leaves a broken action out of a list rather than failing the whole of it', async () => {
     const lookups = actionLookupsOf({
-      getAction: () => Promise.resolve(undefined),
-      listActions: () => Promise.resolve([{ id: 'quote', document }, { id: 'broken', document: {} }, 'nonsense'])
+      action: () => Promise.resolve(undefined),
+      actions: () => Promise.resolve([{ id: 'quote', document }, { id: 'broken', document: {} }, 'nonsense'])
     });
 
-    expect(await lookups.listActions?.(1)).toEqual([{ id: 'quote', document }]);
+    expect(await lookups?.listActions?.(1)).toEqual([{ id: 'quote', document }]);
   });
 
   it('refuses functions that are not what sdk-server builds', async () => {
     const lookups = actionLookupsOf({
-      getAction: () => Promise.resolve(undefined),
-      getFunctions: () => Promise.resolve({ bundle: 'nope' })
+      action: () => Promise.resolve(undefined),
+      functions: () => Promise.resolve({ bundle: 'nope' })
     });
 
-    await expect(lookups.getFunctions?.(3)).rejects.toThrow(/functions of space 3/);
+    await expect(lookups?.getFunctions?.(3)).rejects.toThrow(/functions of space 3/);
+  });
+
+  it('reads a run’s credentials of the kinds an action may read, and is none without actions', async () => {
+    const lookups = actionLookupsOf({
+      action: () => Promise.resolve(undefined),
+      credential: (_, id) => Promise.resolve({ kind: id === 'mail' ? 'smtp' : 'github', values: { host: 'h' } })
+    });
+
+    expect(await lookups?.getCredential?.(1, 'mail')).toEqual({ host: 'h' });
+    await expect(lookups?.getCredential?.(1, 'deploys')).rejects.toThrow('an action reads only');
+    expect(actionLookupsOf({ data: () => Promise.resolve(undefined) })).toBeUndefined();
   });
 });
 

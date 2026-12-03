@@ -5,16 +5,16 @@ import { actionsModuleFor } from './moduleFor';
 import type { ActionTenantStore } from './types';
 import type { EngineServerConfig } from '../types';
 
-const lookups = { getAction: () => Promise.resolve(undefined) };
+const space = { action: () => Promise.resolve(undefined) };
 
 const configWith = (action: Record<string, unknown>): EngineServerConfig =>
-  ({ adapters: {}, action: { lookups, ...action } }) as unknown as EngineServerConfig;
+  ({ adapters: { space }, action }) as unknown as EngineServerConfig;
 
-/** The module is optional by contract; every test here supplies lookups, so an absent one is the test failing. */
+/** The module is optional by contract; every test here gives the space's actions, so an absent one is the test failing. */
 const moduleFrom = (action: Record<string, unknown>) => {
   const module = actionsModuleFor(configWith(action));
   if (!module) {
-    throw new Error('lookups were supplied, so a module was expected');
+    throw new Error('the space’s actions were given, so a module was expected');
   }
 
   return module;
@@ -37,8 +37,8 @@ const begin = {
  * it, and only a test that goes through this function can tell whether it arrives.
  */
 describe('actionsModuleFor', () => {
-  it('is inert without lookups: nothing to read means nothing to run', () => {
-    expect(actionsModuleFor({} as EngineServerConfig)).toBeUndefined();
+  it('is inert without the space’s actions: nothing to read means nothing to run', () => {
+    expect(actionsModuleFor({ adapters: {} })).toBeUndefined();
   });
 
   // Regression: the seam dropped the tenants' store, and a server given its tenants offered no `tenant.*` task — a
@@ -48,8 +48,8 @@ describe('actionsModuleFor', () => {
     const store = {} as ActionTenantStore;
     const serving = actionsModuleFor({
       ...configWith({}),
-      adapters: { tenants: { store } }
-    }); // The fields `actionsModuleFor` reads: its lookups and the server's tenants.
+      adapters: { space, tenants: { store } }
+    }); // The fields `actionsModuleFor` reads: the space's actions and the server's tenants.
 
     expect(serving?.registry.get('tenant.list')).toBeDefined();
     expect(serving?.registry.get('tenant.setStatus')).toBeDefined();

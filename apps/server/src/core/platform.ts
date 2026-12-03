@@ -1,5 +1,6 @@
 import { createPageEngine } from '@plitzi/sdk-actions/worker';
 import { dataDirLookup } from '@plitzi/sdk-kernel/data';
+import { refuseLooseEngineConfig } from '@plitzi/sdk-kernel/deployment';
 
 import { publicAccountOf } from './auth/users';
 import { createServer } from './createServer';
@@ -9,17 +10,14 @@ import type { ServerConfig } from './createServer';
 import type { SSRServer } from '../types';
 import type { PipelineExtensions } from './http/pageContext';
 import type { EngineOptions } from '@plitzi/sdk-actions/types';
+import type { SpaceAdapter } from '@plitzi/sdk-kernel/types';
 
 /** A page server and its actions engine in one process: the page server's configuration and the engine's. */
 export type PlatformConfig = Omit<ServerConfig, 'engine'> & EngineOptions;
 
-type ActionLookups = NonNullable<NonNullable<EngineOptions['action']>['lookups']>;
-
-/** The lookups as the engine runs them: the space's data from the files of `dataDir` when the deployment keeps none. */
-const engineLookups = (lookups: ActionLookups, dataDir: string | undefined): ActionLookups => ({
-  ...lookups,
-  ...(!lookups.getData && dataDir ? { getData: dataDirLookup(dataDir) } : {})
-});
+/** The space as the engine runs it: its data from the files of `dataDir` when the deployment keeps none. */
+const engineSpace = <S extends SpaceAdapter>(space: S, dataDir: string | undefined): S =>
+  !space.data && dataDir ? { ...space, data: dataDirLookup(dataDir) } : space;
 
 /**
  * The people the engine reads (`ctx.visitors.get`): who the deployment says belongs to a space (`users.visitors`), or —
@@ -36,25 +34,28 @@ const withVisitors = (users: UsersAdapter | undefined): Pick<UsersAdapter, 'visi
 };
 
 /**
- * Pages and actions in one process (docs/en/server-packages.md, D11): the actions engine built from `action`, `functions`, `connectors`
- * and `realtime`, and handed to the page server `createServer` makes of the rest. What `yarn start`, a project's own
+ * Pages and actions in one process (docs/en/server-packages.md, D11): the actions engine built from `action`, `functions`
+ * and `realtime` over the space's adapter, and handed to the page server `createServer` makes of the rest. What `yarn start`, a project's own
  * server and most self-hosted deployments run; a deployment whose actions run on a worker of their own uses
  * `createServer` for its pages.
  */
 export const createPlatform = (
-  { action, functions, connectors, realtime, ...pages }: PlatformConfig,
+  { action, functions, realtime, ...pages }: PlatformConfig,
   extensions?: PipelineExtensions
 ): SSRServer => {
-  const lookups = action?.lookups ? engineLookups(action.lookups, pages.dataDir) : undefined;
+  refuseLooseEngineConfig({ ...pages, ...(action ? { action } : {}) }, 'createPlatform');
   const people = withVisitors(pages.adapters.users);
-  // The page server's configuration, the engine's beside it: what the engine reads of the first — the space's
-  // documents, its people and tenants, the meter, the log, `outbound` — is the same object the pages are served with.
+  // The page server's configuration, the engine's beside it: what the engine reads of the first — the space, its people
+  // and tenants, the meter, the log, `outbound` — is the same object the pages are served with.
   const engine = createPageEngine({
     ...pages,
-    ...(people ? { adapters: { ...pages.adapters, users: { ...pages.adapters.users, ...people } } } : {}),
-    ...(action ? { action: { ...action, ...(lookups ? { lookups } : {}) } } : {}),
+    adapters: {
+      ...pages.adapters,
+      space: engineSpace(pages.adapters.space, pages.dataDir),
+      ...(people ? { users: { ...pages.adapters.users, ...people } } : {})
+    },
+    ...(action ? { action } : {}),
     ...(functions ? { functions } : {}),
-    ...(connectors ? { connectors } : {}),
     ...(realtime === undefined ? {} : { realtime })
   });
 

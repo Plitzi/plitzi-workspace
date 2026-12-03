@@ -40,7 +40,7 @@ beforeAll(async () => {
       port: PORT,
       devMode: true,
       authCookie: { name: 'test_session' },
-      adapters: { ...createJsonAdapters({ offlineData }), endSessions }
+      adapters: { ...createJsonAdapters({ offlineData }), identity: { endSessions } }
     },
     { preAuth: hostSessionStages('/auth', { flows: true }) }
   );

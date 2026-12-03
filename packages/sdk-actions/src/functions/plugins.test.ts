@@ -4,7 +4,7 @@ import { defineFunctions } from '@plitzi/sdk-runtime';
 
 import { functionCeilings } from './config';
 import { readManifest } from './manifest';
-import { createActionsModule } from '../engine/module';
+import { actionsModuleOf } from '../engine/module';
 
 import type { ActionsConfig } from '../engine/types';
 import type { ActionEntry, ElementInteraction } from '@plitzi/sdk-shared';
@@ -43,7 +43,7 @@ const entryFor = (task: string): ActionEntry => ({
 });
 
 const moduleWith = (config: Partial<ActionsConfig> = {}) =>
-  createActionsModule({
+  actionsModuleOf({
     lookups: { getAction: () => Promise.resolve(undefined), getCredential: () => Promise.resolve({ key: 'secret' }) },
     signingSecret: 'a-signing-secret-of-at-least-thirty-two-characters',
     ...config

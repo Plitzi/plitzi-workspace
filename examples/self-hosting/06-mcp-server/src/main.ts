@@ -23,26 +23,30 @@ const write = (data: OfflineDataRaw): void => writeFileSync(workingCopy, JSON.st
 /** What an MCP deployment has to supply. Two things make it different from the page-server adapters:
  *
  *  - schema and style are read and written as SEPARATE documents, because the tools edit them independently;
- *  - `getGrant` is the authorization boundary. It answers which space the caller may touch and whether they may
+ *  - `grant` is the authorization boundary. It answers which space the caller may touch and whether they may
  *    change it, normally by decoding a verified bearer — which is why the JWT secret stays on your side and this
  *    server can be stateless. `canWrite` is yours to decide: the MCP refuses every write tool without it and
  *    never infers it from the token. Here every caller gets space 1 with write access, which is exactly what you
  *    must NOT ship. */
 const adapters: SSRAdapters = {
-  getOfflineData: () => Promise.resolve(read()),
-  getSpaceDeployment: () => Promise.resolve({ spaceId: 1, environment: 'main', revision: 0, pluginNames: [] }),
-  getGrant: () => Promise.resolve({ spaceId: 1, scope: 'agent', canWrite: true }),
-  getSchema: () => Promise.resolve(read().schema),
-  getStyle: () => Promise.resolve(read().style),
-  saveSchema: (_spaceId, _environment, schema: Schema) => {
-    write({ ...read(), schema });
+  authoring: {
+    grant: () => Promise.resolve({ spaceId: 1, scope: 'agent', canWrite: true }),
+    schema: {
+      get: () => Promise.resolve(read().schema),
+      save: (_spaceId, _environment, schema: Schema) => {
+        write({ ...read(), schema });
 
-    return Promise.resolve();
-  },
-  saveStyle: (_spaceId, _environment, style: Style) => {
-    write({ ...read(), style });
+        return Promise.resolve();
+      }
+    },
+    style: {
+      get: () => Promise.resolve(read().style),
+      save: (_spaceId, _environment, style: Style) => {
+        write({ ...read(), style });
 
-    return Promise.resolve();
+        return Promise.resolve();
+      }
+    }
   }
 };
 

@@ -82,7 +82,7 @@ describe('handleRsc', () => {
     const getRscData = vi.fn(() => Promise.resolve({ serverData: { list: ++count } }));
     // Only the adapters `/_rsc` calls: the rest of a page server's configuration plays no part in a refresh.
     const config = {
-      adapters: { getRscData, getOfflineData: () => Promise.resolve(undefined) }
+      adapters: { space: { rscData: getRscData, document: () => Promise.resolve(undefined) } }
     } as unknown as SSRPageServerConfig;
     const cache = new TtlCache<string>(30_000);
     caches.push(cache);
@@ -125,7 +125,7 @@ describe('handleRsc', () => {
     });
     // As `setup`'s: only the adapters `/_rsc` calls.
     const config = {
-      adapters: { getRscData, getOfflineData: () => Promise.resolve(undefined) }
+      adapters: { space: { rscData: getRscData, document: () => Promise.resolve(undefined) } }
     } as unknown as SSRPageServerConfig;
 
     const first = await answer(live(), config, cache);

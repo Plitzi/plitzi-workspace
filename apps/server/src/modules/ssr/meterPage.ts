@@ -14,13 +14,14 @@ export const meterPage = async (
   revision: number,
   cached: boolean
 ): Promise<SSRMeterDecision | undefined> => {
-  if (!config.adapters.meter) {
+  const meter = config.adapters.metering?.meter;
+  if (!meter) {
     return undefined;
   }
 
   const started = config.devMode ? performance.now() : 0;
   try {
-    return await config.adapters.meter({ kind: 'page_view', cached, req, spaceId, environment, revision });
+    return await meter({ kind: 'page_view', cached, req, spaceId, environment, revision });
   } catch {
     return undefined;
   } finally {

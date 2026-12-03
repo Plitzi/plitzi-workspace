@@ -30,6 +30,7 @@ import type {
   SpaceDomainRelease,
   SpaceReleaseOutcome,
   SpaceReleases,
+  SpaceRevision,
   Style
 } from '@plitzi/sdk-shared';
 import type { ActivityReader, SpaceActivityPage, SpaceActivityQuery } from '@plitzi/sdk-shared/activity';
@@ -183,21 +184,33 @@ export type SSRShareImage = {
   version: string;
 };
 
-export type SSRAdapters = {
-  /** The space's render payload. Optional HERE and required by a page server (see {@link SSRPageAdapters}): a
-   *  dedicated MCP server renders nothing, reads schema and style through its own adapters, and had to hand this
-   *  one over anyway for the type to be satisfied — an adapter it never called. */
-  getOfflineData?: (spaceId: number, environment: string, revision?: number) => Promise<OfflineDataRaw | undefined>;
+/**
+ * One of a space's credentials, as the deployment keeps it: what it is (`kind` — `custom` for one a space's author made,
+ * `smtp`, `stripe`, `paypal`, `paddle`, or the deployment's own) and its values, text by name. The platform decides which
+ * kinds each use reads — a connector only `custom` ones — so a credential reaches nothing it was not made for.
+ */
+export type SpaceCredential = { kind: string; values: Record<string, string> };
+
+/**
+ * A space as a deployment serves it: which space a request is, its documents, and everything of it a run reads — at the
+ * revision the request serves (`at`). Information from outside, given once (`adapters.space`): the page server, the
+ * actions engine and its worker all read it from here. What a run reads is typed loosely here and checked as it is read.
+ */
+export type SpaceAdapter = {
   /**
    * Which space, environment and revision a request resolves to. Optional here for the same reason as
-   * `getOfflineData`: MCP resolves its space from the request token (`getGrant`), never from the host.
+   * `document`: the MCP resolves its space from the request token (`authoring.grant`), never from the host.
    *
    * Asked on EVERY request, not only a page's: what the page fetches after it — `/_plitzi/space/<hash>.json`, `/_action`,
    * `/fn/…`, `/_realtime` — is resolved again, and carries nothing of the page's address but its host (and the
    * visitor's credentials). So a space is chosen by the host — a domain, a sub-domain (`wildcardSubdomain`) — or by a
    * credential (`authoringPreview`): one chosen by the page's path or query is lost on the requests that follow it.
    */
-  getSpaceDeployment?: (req: SSRRequest) => Promise<SSRSpaceDeployment>;
+  resolve?: (req: SSRRequest) => Promise<SSRSpaceDeployment>;
+  /** The space's render payload. Optional HERE and required by a page server (see {@link SSRPageAdapters}): a
+   *  dedicated MCP server renders nothing, reads schema and style through its own adapters, and had to hand this
+   *  one over anyway for the type to be satisfied — an adapter it never called. */
+  document?: (spaceId: number, environment: string, revision?: number) => Promise<OfflineDataRaw | undefined>;
   /**
    * The picture this deployment makes of a space for a shared link — what a page shows when neither it nor the space
    * names one (`settings.shareImage`). Given, a page with none names `DEFAULT_SHARE_IMAGE` on its own host, and this
@@ -205,113 +218,149 @@ export type SSRAdapters = {
    * The deployment decides how it is made — Plitzi draws the space's home page — and when it is made again: asked for
    * the revision the address serves, so a version published anew has a picture of its own.
    */
-  getShareImage?: (space: {
+  shareImage?: (space: {
     spaceId: number;
     environment: string;
     revision: number;
   }) => Promise<SSRShareImage | undefined>;
+  /** Called by the RSC endpoint, and once per page render, to fetch server-side data for server components.
+   *  See {@link SSRRscContext} for what it is given. */
+  rscData?: (context: SSRRscContext) => Promise<SSRRscData>;
+  /** One of its actions, as of a revision: an `ActionEntry`, checked as it is read. Given, the space's actions run. */
+  action?: (spaceId: number, actionId: string, at?: SpaceRevision) => Promise<unknown>;
+  /** Every action of the space as of a revision — what its schedules are read from. */
+  actions?: (spaceId: number, at?: SpaceRevision) => Promise<unknown[]>;
+  /** Which spaces have something scheduled — the periodic reconcile's safety net. */
+  scheduled?: () => Promise<number[]>;
+  /** One of its connectors' manifest, as of a revision, checked as it is read. */
+  connector?: (spaceId: number, connectorId: string, at?: SpaceRevision) => Promise<unknown>;
+  /** One of its credentials, `{ kind, values }` (see {@link SpaceCredential}); none, it has not got it. */
+  credential?: (spaceId: number, identifier: string) => Promise<SpaceCredential | undefined>;
+  /** Its own functions as of a revision — `SpaceFunctions` in `@plitzi/sdk-actions/functions`. */
+  functions?: (spaceId: number, at?: SpaceRevision) => Promise<unknown>;
+  /** The server halves of the plugins it uses, by plugin type — a `SpaceFunctions` each. */
+  pluginFunctions?: (spaceId: number, at?: SpaceRevision) => Promise<unknown>;
+  /**
+   * Its own data as of a revision — what a project keeps in `src/data/`, kept privately and frozen with each publish —
+   * as its files' text by path (`products.json`). A provider resolved on the server whose `query` is `/data/<file>` reads
+   * it, and a function's `ctx.data`; no browser is answered it. Given none, `dataDir` is read.
+   */
+  data?: (spaceId: number, at?: SpaceRevision) => Promise<unknown>;
+  /** The feature flags it declares as of a revision — what a flow reads as `{{ flags.<name> }}`. */
+  flags?: (spaceId: number, at?: SpaceRevision) => Promise<Schema['flags']>;
+};
+
+/**
+ * What an agent reads and writes of a space's draft through the MCP (`adapters.authoring`): its documents, its server
+ * code and data, its history and releases, and who may ask. Each part is optional — without it the MCP offers nothing of
+ * it — and a part's `save` is optional too, for a deployment that only lets agents read.
+ */
+export type AuthoringAdapter = {
   /** Resolve the grant the MCP request operates under, from the verified `Authorization` bearer. The consumer
    *  owns the JWT secret and the authorization model, so it decides here; the MCP service stays stateless.
    *  Returns undefined when the token is missing or invalid. Required for the `mcp` service to serve any
    *  request. `canWrite` is what separates a read-only bearer from one that may change the space — the MCP
    *  refuses every write tool without it, and never infers the answer from the token itself. */
-  getGrant?: (req: SSRRequest) => Promise<SSRGrant | undefined>;
+  grant?: (req: SSRRequest) => Promise<SSRGrant | undefined>;
   /**
    * Whether the tool calls a request carries may run — asked once per request that makes any, with how many it makes.
    * A refusal's `error` is what the agent reads as each call's result, so it says why and the way past it (a plan's
    * daily ceiling, say). Omitted, every call runs.
    */
-  admitToolCalls?: (req: SSRRequest, calls: number) => Promise<{ error: string } | undefined>;
-  /** Read the element schema for the MCP tools. Separate from `getOfflineData` (which is SSR/RSC shaped and
-   *  strips `style.platform`); the MCP style resource needs the full documents, so schema and style split. */
-  getSchema?: (spaceId: number, environment: Environment) => Promise<Schema | undefined>;
-  /** Read the full style document (with `platform`/`mode`, which the MCP definitions resource requires). */
-  getStyle?: (spaceId: number, environment: Environment) => Promise<Style | undefined>;
+  admit?: (req: SSRRequest, calls: number) => Promise<{ error: string } | undefined>;
+  /** The element schema and the style document, whole (with `platform`/`mode`), for the MCP tools to read and write. */
+  schema?: {
+    get: (spaceId: number, environment: Environment) => Promise<Schema | undefined>;
+    /** Persist the schema mutated by `apply`. Omitted, `apply` reports `persisted: false`. */
+    save?: (spaceId: number, environment: Environment, schema: Schema, write: SSRWriteContext) => Promise<void>;
+  };
+  style?: {
+    get: (spaceId: number, environment: Environment) => Promise<Style | undefined>;
+    /**
+     * Persist the style mutated by `apply`, as given: `style.cache` arrives already compiled — the renderer serves that
+     * string and nothing else, so recomputing it is not a detail to delegate. Omitted, `apply` reports `persisted: false`.
+     */
+    save?: (spaceId: number, environment: Environment, style: Style, write: SSRWriteContext) => Promise<void>;
+  };
   /** Read the semantic catalog of the space's PLUGIN (custom) element types — label/description/category from
    *  each installed plugin's manifest — so the MCP `plitzi://types` resource can explain what custom elements do.
    *  The MCP already knows the built-in types. When omitted, custom types surface with their observed label only. */
-  getComponentCatalog?: (spaceId: number, environment: Environment) => Promise<ComponentCatalog | undefined>;
-  /** Read every connector configured for the space, so the MCP can list them and author provider elements against
-   *  them. Connectors are space-level (not per environment) server-side state: the manifests name endpoints and an
-   *  auth scheme, so this must never feed a browser payload. When omitted, the MCP's connector resource is empty
-   *  and a provider element cannot be checked against the connector it names. */
-  getConnectors?: (spaceId: number) => Promise<ConnectorEntry[] | undefined>;
-  /** Create or replace one connector, keyed by `entry.id`. When omitted, connector ops apply in memory only and
-   *  `apply` reports `persisted: false`. */
-  saveConnector?: (spaceId: number, entry: ConnectorEntry) => Promise<void>;
-  /** Remove one connector by its identifier. Omitted alongside `saveConnector` for a read-only deployment. */
-  deleteConnector?: (spaceId: number, connectorId: string) => Promise<void>;
-  /** Read every server action configured for the space, so the MCP can list them and author flows against them.
-   *  Space-level server-side state like connectors: the documents name credentials, connectors and steps, so this
-   *  must never feed a browser payload. When omitted, the MCP's action resource is empty. */
-  getActions?: (spaceId: number) => Promise<ActionEntry[] | undefined>;
-  /** The server tasks a flow can be built from — what THIS deployment can run, which is the SDK's built-ins plus
-   *  whatever tasks it registered. Shaped as `ActionTaskDescriptor` in `@plitzi/sdk-actions`. Without it an
-   *  agent authoring an action is guessing at the step vocabulary. */
-  getActionTasks?: (spaceId: number) => Promise<ActionTaskDescriptor[] | undefined>;
-  /** What the space's plan includes (`TSpaceEntitlements`), for the primer to say before an agent plans work the space
-   *  cannot ship. Omitted — a self-hosted deployment — everything is included and the primer says nothing of a plan. */
-  getEntitlements?: (spaceId: number) => Promise<TSpaceEntitlements | undefined>;
-  /** Create or replace one action, keyed by `entry.id`. When omitted, action ops apply in memory only and `apply`
-   *  reports `persisted: false`. */
-  saveAction?: (spaceId: number, entry: ActionEntry) => Promise<void>;
-  /** Remove one action by its identifier. Omitted alongside `saveAction` for a read-only deployment. */
-  deleteAction?: (spaceId: number, actionId: string) => Promise<void>;
-  /** The space's own functions: the draft's source files, which copy of them it is and what they declare.
-   *  Server-side code like the actions it serves — never a browser payload. When omitted, the MCP offers no functions
-   *  resource and refuses the function ops. */
-  getFunctions?: (spaceId: number) => Promise<FunctionsDraft | undefined>;
-  /** Save the draft's functions, whole. The deployment builds and checks them and answers what is wrong where it is;
-   *  `base` is the version the agent read, and a draft that moved on since is refused rather than overwritten. */
-  saveFunctions?: (
-    spaceId: number,
-    files: Record<string, string>,
-    base: string,
-    write: SSRWriteContext
-  ) => Promise<FunctionsSaveResult>;
-  /** Run one task of the draft's functions in the sandbox for the person behind the agent — the builder's Try. */
-  tryFunction?: (
-    spaceId: number,
-    task: string,
-    params: Record<string, unknown>,
-    write: SSRWriteContext
-  ) => Promise<ActionRunReport>;
+  components?: (spaceId: number, environment: Environment) => Promise<ComponentCatalog | undefined>;
+  /**
+   * The space's connectors, so the MCP can list them and author provider elements against them. Space-level server-side
+   * state: the manifests name endpoints and an auth scheme, so this never feeds a browser. Without `save`/`delete`,
+   * connector ops apply in memory only and `apply` reports `persisted: false`.
+   */
+  connectors?: {
+    list: (spaceId: number) => Promise<ConnectorEntry[] | undefined>;
+    save?: (spaceId: number, entry: ConnectorEntry) => Promise<void>;
+    delete?: (spaceId: number, connectorId: string) => Promise<void>;
+  };
+  /**
+   * The space's server actions, so the MCP can list them and author flows against them, and the tasks a flow can be built
+   * from — what THIS deployment can run (`ActionTaskDescriptor`). Never a browser payload. Without `save`/`delete`, action
+   * ops apply in memory only.
+   */
+  actions?: {
+    list: (spaceId: number) => Promise<ActionEntry[] | undefined>;
+    tasks?: (spaceId: number) => Promise<ActionTaskDescriptor[] | undefined>;
+    save?: (spaceId: number, entry: ActionEntry) => Promise<void>;
+    delete?: (spaceId: number, actionId: string) => Promise<void>;
+  };
+  /**
+   * The space's own functions: the draft's source files, which copy of them it is and what they declare; saving them
+   * whole (`base` is the version the agent read — a draft that moved on since is refused); and Try, one task run in the
+   * sandbox for the person behind the agent. Without it, the MCP offers no functions resource and refuses the ops.
+   */
+  functions?: {
+    get: (spaceId: number) => Promise<FunctionsDraft | undefined>;
+    save?: (
+      spaceId: number,
+      files: Record<string, string>,
+      base: string,
+      write: SSRWriteContext
+    ) => Promise<FunctionsSaveResult>;
+    try?: (
+      spaceId: number,
+      task: string,
+      params: Record<string, unknown>,
+      write: SSRWriteContext
+    ) => Promise<ActionRunReport>;
+  };
+  /**
+   * The space's own data: the draft's JSON files its server providers read (`/data/<file>`) and which copy they are, and
+   * saving them whole (`base` as for functions). Without it, the MCP offers no data resource and refuses the data ops.
+   */
+  data?: {
+    get: (spaceId: number) => Promise<DataDraft | undefined>;
+    save?: (
+      spaceId: number,
+      files: Record<string, string>,
+      base: string,
+      write: SSRWriteContext
+    ) => Promise<DataSaveResult>;
+  };
   /**
    * Play the space's e2e tests on its draft, in a browser of the deployment's — those named, or all: each
    * test's result, or why none was run there. When omitted, an agent's e2e tests are said as not run.
    */
-  runE2eTests?: (spaceId: number, ids: readonly string[]) => Promise<{ results: unknown[] } | { notRun: string }>;
+  e2e?: (spaceId: number, ids: readonly string[]) => Promise<{ results: unknown[] } | { notRun: string }>;
+  /** What the space's plan includes (`TSpaceEntitlements`), for the primer to say before an agent plans work the space
+   *  cannot ship. Omitted — a self-hosted deployment — everything is included and the primer says nothing of a plan. */
+  entitlements?: (spaceId: number) => Promise<TSpaceEntitlements | undefined>;
   /**
    * The space's own render credential (its public key), which a browser rendering a draft of it presents: the
    * renderer's address names no space, and a draft is served only where its space is named. Absent, a look's picture
    * is taken without it — which works only when the renderer's address is the space's own host.
    */
-  getRenderCredential?: (spaceId: number) => Promise<string | undefined>;
-  /** The space's own data: the draft's JSON files its server providers read (`/data/<file>`), and which copy they are.
-   *  When omitted, the MCP offers no data resource and refuses the data ops. */
-  getData?: (spaceId: number) => Promise<DataDraft | undefined>;
-  /** Save the draft's data, whole: every file JSON at a plain path. `base` is the version the agent read, and data that
-   *  moved on since is refused rather than overwritten. */
-  saveData?: (
-    spaceId: number,
-    files: Record<string, string>,
-    base: string,
-    write: SSRWriteContext
-  ) => Promise<DataSaveResult>;
-  /** Persist the element schema mutated by the MCP `apply` tool. When omitted, `apply` reports `persisted: false`. */
-  saveSchema?: (spaceId: number, environment: Environment, schema: Schema, write: SSRWriteContext) => Promise<void>;
-  /** Persist the style document mutated by the MCP `apply` tool — store it as given. `style.cache` arrives already
-   *  compiled: the renderer serves that string and nothing else, so recomputing it is not a detail to delegate, and
-   *  asking every deployment to remember it was one bug each of them could write alone. When omitted, `apply`
-   *  reports `persisted: false`. */
-  saveStyle?: (spaceId: number, environment: Environment, style: Style, write: SSRWriteContext) => Promise<void>;
+  renderCredential?: (spaceId: number) => Promise<string | undefined>;
   /** The space's change history, read-only: what every writer saved, and for whom. When omitted, the MCP offers no
    *  history resource. */
-  getChanges?: (spaceId: number, environment: Environment, query: SSRChangeQuery) => Promise<SSRChangePage>;
+  changes?: (spaceId: number, environment: Environment, query: SSRChangeQuery) => Promise<SSRChangePage>;
   /** What happened on the space after a cursor — the draft changed, a version went out, an action failed — waiting up
    *  to `query.wait` seconds when nothing has yet. `reader` is who asks, so their own writes can be left out; `signal`
    *  ends the wait when the client goes. When omitted, the MCP offers no `plitzi_activity`. */
-  getActivity?: (
+  activity?: (
     spaceId: number,
     query: SpaceActivityQuery,
     reader: ActivityReader,
@@ -336,6 +385,34 @@ export type SSRAdapters = {
       write: SSRWriteContext
     ) => Promise<SpaceReleaseOutcome>;
   };
+};
+
+/** What a deployment records of the traffic it serves (`adapters.metering`): what it spends, and what pages refused. */
+export type MeteringAdapter = {
+  /**
+   * One billable server request. This is where a deployment meters usage, because these are the moments it
+   * actually spends bandwidth on a visitor and the ones a visitor cannot reach around: the browser is told
+   * what happened, never asked. Each runs before its cache is consulted, so a cached response still counts.
+   *
+   * What comes back shapes the response — degrade the free tier, hand the browser its reporting channel — and
+   * a deployment that meters nothing simply omits the adapter. Never throw from here: a metering outage must
+   * not take a site down, so failures should degrade to "served, uncounted".
+   */
+  meter?: (event: SSRMeterEvent) => Promise<SSRMeterDecision | undefined>;
+  /**
+   * What a page's script policy refused, or would have refused while it only reports — for the space the report's host
+   * serves, never one the report names (anyone may post one). Said once per space and violation in a while, not on
+   * every page a visitor opens (`cspReportStage`). Where a deployment keeps them to show the space's owner what turning
+   * the policy on would stop; it says nothing back, and a failure here loses that report alone.
+   */
+  scriptPolicyReport?: (report: SSRScriptPolicyReport) => Promise<void>;
+};
+
+/**
+ * Who a request is, as the server answers it — made from a deployment's people (`adapters.users`), never given: a page
+ * server reads it as `adapters.identity`, and `createServer` refuses one handed to it.
+ */
+export type IdentityAdapter = {
   /**
    * Who this request carries, if anyone. The adapter reads the credential and resolves it; the cookie it arrived in
    * was written by the server, from {@link SSRAuthCookie}.
@@ -370,26 +447,17 @@ export type SSRAdapters = {
   ) => Promise<
     { ok: true; session: SSRSession; user?: SSRUser } | { ok: false; error: string; status?: number; reason?: string }
   >;
-  /** Called by the RSC endpoint, and once per page render, to fetch server-side data for server components.
-   *  See {@link SSRRscContext} for what it is given. */
-  getRscData?: (context: SSRRscContext) => Promise<SSRRscData>;
-  /**
-   * One billable server request. This is where a deployment meters usage, because these are the moments it
-   * actually spends bandwidth on a visitor and the ones a visitor cannot reach around: the browser is told
-   * what happened, never asked. Each runs before its cache is consulted, so a cached response still counts.
-   *
-   * What comes back shapes the response — degrade the free tier, hand the browser its reporting channel — and
-   * a deployment that meters nothing simply omits the adapter. Never throw from here: a metering outage must
-   * not take a site down, so failures should degrade to "served, uncounted".
-   */
-  meter?: (event: SSRMeterEvent) => Promise<SSRMeterDecision | undefined>;
-  /**
-   * What a page's script policy refused, or would have refused while it only reports — for the space the report's host
-   * serves, never one the report names (anyone may post one). Said once per space and violation in a while, not on
-   * every page a visitor opens (`cspReportStage`). Where a deployment keeps them to show the space's owner what turning
-   * the policy on would stop; it says nothing back, and a failure here loses that report alone.
-   */
-  recordScriptPolicyReport?: (report: SSRScriptPolicyReport) => Promise<void>;
+};
+
+/**
+ * What a server reads from outside it, one adapter per subject: the space (`space`), what agents write of its draft
+ * (`authoring`), what is recorded of the traffic (`metering`), and who a request is (`identity`, the server's own).
+ */
+export type SSRAdapters = {
+  space?: SpaceAdapter;
+  authoring?: AuthoringAdapter;
+  metering?: MeteringAdapter;
+  identity?: IdentityAdapter;
 };
 
 /** One thing a page's script policy refused, or would refuse, as the browser reported it. */
@@ -422,7 +490,7 @@ export type MeteredKind =
    *  later is a call site, not a schema change. */
   | 'server_action';
 
-/** The request being metered, for {@link SSRAdapters.meter}. */
+/** The request being metered, for {@link MeteringAdapter.meter}. */
 export interface SSRMeterEvent {
   kind: MeteredKind;
   /**
@@ -472,7 +540,9 @@ export type SSRMeterDecision = {
  *  optional rest. Stated as its own type rather than by making them required for everyone, because "required" is
  *  a property of the surface being served and not of the adapter set — a dedicated MCP server has no page request
  *  to resolve, and the old shape made it hand over two adapters nothing would ever call. */
-export type SSRPageAdapters = SSRAdapters & Required<Pick<SSRAdapters, 'getOfflineData' | 'getSpaceDeployment'>>;
+export type SSRPageAdapters = SSRAdapters & {
+  space: SpaceAdapter & Required<Pick<SpaceAdapter, 'document' | 'resolve'>>;
+};
 
 /**
  * Everything an RSC read is given: which space and revision, who is asking, and which elements want data.

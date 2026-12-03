@@ -21,6 +21,7 @@ import { RUNTIME_DESCRIBE_PATH } from '@plitzi/sdk-shared/functions';
 
 import { createPlatform } from './platform';
 import { createJsonAdapters } from '../adapters/jsonAdapters';
+import { withSpace } from './tests/withSpace';
 import { offlineDataOf } from '../modules/ssr/tests/offlineData';
 
 import type { SSRServer } from '../types';
@@ -207,7 +208,7 @@ describe('a space runtime', () => {
       runner: createRemoteRunner({ url: `ws://127.0.0.1:${String(RUNTIME_PORT)}`, secret: SECRET })
     };
     const actions = createActionsModule({
-      lookups: { getAction: () => Promise.resolve(undefined), getFunctions: () => Promise.resolve(functions) },
+      adapters: { space: { action: () => Promise.resolve(undefined), functions: () => Promise.resolve(functions) } },
       signingSecret: SIGNING_SECRET,
       jobs: false
     });
@@ -240,10 +241,12 @@ describe('a space runtime', () => {
     };
     const queue = createMemoryJobQueue();
     const actions = createActionsModule({
-      lookups: {
-        getAction: () => Promise.resolve(undefined),
-        listActions: () => Promise.resolve([]),
-        getFunctions: () => Promise.resolve(functions)
+      adapters: {
+        space: {
+          action: () => Promise.resolve(undefined),
+          actions: () => Promise.resolve([]),
+          functions: () => Promise.resolve(functions)
+        }
       },
       jobs: { queue, leaseMs: 60_000 }
     });
@@ -311,11 +314,11 @@ describe('a space runtime', () => {
     const port = await unusedPort();
     const platform = createPlatform({
       port,
-      adapters: createJsonAdapters({ offlineData: offlineDataOf() }),
-      action: {
-        lookups: { getAction: () => Promise.resolve(undefined), getFunctions: () => Promise.resolve(functions) },
-        jobs: false
-      }
+      adapters: withSpace(createJsonAdapters({ offlineData: offlineDataOf() }), {
+        action: () => Promise.resolve(undefined),
+        functions: () => Promise.resolve(functions)
+      }),
+      action: { jobs: false }
     });
     await platform.listen(port, '127.0.0.1');
     try {

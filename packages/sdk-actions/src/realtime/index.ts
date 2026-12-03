@@ -18,6 +18,7 @@ import type { JobLookup } from './jobs';
 import type { RealtimePresenceMember } from './presence';
 import type { ActionKvAdapter, ActionRealtime } from '../engine/types';
 import type { EngineConfig } from '../types';
+import type { SpaceAdapter } from '@plitzi/sdk-kernel/types';
 import type { FunctionJobView, PubSubAdapter, RealtimeTransport } from '@plitzi/sdk-shared';
 
 export { handleRealtimePublish, handleRealtimeSubscribe } from './handlers';
@@ -78,7 +79,7 @@ const modules = new WeakMap<object, RealtimeModule>();
 
 /**
  * The server's realtime channels, built once per config — or `undefined` when they are off or cannot be: without the
- * space's documents (`getOfflineData`) there is nothing to say which channels a space declares, so none is opened.
+ * space's documents (`adapters.space.document`) there is nothing to say which channels a space declares, so none is opened.
  */
 /**
  * What a server's realtime channels are made of — the hub over `pubsub`, the grants, presence and what a `retain`
@@ -87,8 +88,8 @@ const modules = new WeakMap<object, RealtimeModule>();
  * page servers have, or what it says is heard by nobody. `realtimeModuleFor` makes a page server's with this.
  */
 export type RealtimeModuleOptions = {
-  /** The space's documents, where its `channels` are declared. */
-  getOfflineData: NonNullable<EngineConfig['adapters']['getOfflineData']>;
+  /** The space's documents, where its `channels` are declared (`adapters.space.document`). */
+  document: NonNullable<SpaceAdapter['document']>;
   /** What carries a message to every replica (`createRedisPubSub`). Absent, this process alone. */
   pubsub?: PubSubAdapter;
   /** Where grants, presence and retained messages are kept, shared by every replica. Absent, this process alone. */
@@ -107,7 +108,7 @@ export const createRealtimeModule = (options: RealtimeModuleOptions): RealtimeMo
   const hub: RealtimeHub = createRealtimeHub(options.pubsub ?? createMemoryPubSub(), retained, presence, {
     answer: (connection, publish) => publishFrom(hub, connection, publish)
   });
-  const resolveChannels = createChannelResolver(options.getOfflineData);
+  const resolveChannels = createChannelResolver(options.document);
   const grants = createRealtimeGrants(kv);
   let jobLookup: JobLookup | undefined;
   const module: RealtimeModule = {
@@ -204,8 +205,8 @@ export const createRealtimeModule = (options: RealtimeModuleOptions): RealtimeMo
 export const createActionRealtime = (options: RealtimeModuleOptions): ActionRealtime => createRealtimeModule(options);
 
 export const realtimeModuleFor = (config: EngineConfig): RealtimeModule | undefined => {
-  const getOfflineData = config.adapters.getOfflineData;
-  if (config.realtime === false || !getOfflineData) {
+  const document = config.adapters.space?.document;
+  if (config.realtime === false || !document) {
     return undefined;
   }
 
@@ -215,7 +216,7 @@ export const realtimeModuleFor = (config: EngineConfig): RealtimeModule | undefi
   }
 
   const module = createRealtimeModule({
-    getOfflineData,
+    document,
     ...(config.realtime?.pubsub ? { pubsub: config.realtime.pubsub } : {}),
     // Where the actions keep their `kv`, so a grant one replica issues opens the topic on another — and what a
     // `retain: true` channel keeps reaches a page joining on another; the fleet's shared copy, or this process's own,

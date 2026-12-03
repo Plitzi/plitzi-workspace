@@ -21,7 +21,7 @@ describe('the resolver chain', () => {
     const second: SpaceResolver = vi.fn(() => Promise.resolve({ spaceId: 2 }));
     const spaces = createSpaceAdapters({ resolvers: [() => Promise.resolve({ spaceId: 1 }), second] });
 
-    expect(await spaces.getSpaceDeployment(request('a.test'))).toMatchObject({ spaceId: 1 });
+    expect(await spaces.resolve(request('a.test'))).toMatchObject({ spaceId: 1 });
     expect(second).not.toHaveBeenCalled();
   });
 
@@ -30,7 +30,7 @@ describe('the resolver chain', () => {
       resolvers: [() => Promise.resolve(undefined), () => Promise.resolve({ spaceId: 7 })]
     });
 
-    expect(await spaces.getSpaceDeployment(request('a.test'))).toMatchObject({ spaceId: 7 });
+    expect(await spaces.resolve(request('a.test'))).toMatchObject({ spaceId: 7 });
   });
 
   /**
@@ -41,14 +41,14 @@ describe('the resolver chain', () => {
     const later: SpaceResolver = vi.fn(() => Promise.resolve({ spaceId: 9 }));
     const spaces = createSpaceAdapters({ resolvers: [() => Promise.resolve(refuse(403, 'Nope')), later] });
 
-    expect(await spaces.getSpaceDeployment(request('a.test'))).toEqual({ error: { code: 403, message: 'Nope' } });
+    expect(await spaces.resolve(request('a.test'))).toEqual({ error: { code: 403, message: 'Nope' } });
     expect(later).not.toHaveBeenCalled();
   });
 
   it('answers 404 when nobody claims the request', async () => {
     const spaces = createSpaceAdapters({ resolvers: [() => Promise.resolve(undefined)] });
 
-    expect(await spaces.getSpaceDeployment(request('nope.test'))).toEqual({
+    expect(await spaces.resolve(request('nope.test'))).toEqual({
       error: { code: 404, message: 'Space not found' }
     });
   });
@@ -64,14 +64,14 @@ describe('the resolver chain', () => {
       onError
     });
 
-    expect(await spaces.getSpaceDeployment(request('a.test'))).toMatchObject({ error: { code: 500 } });
+    expect(await spaces.resolve(request('a.test'))).toMatchObject({ error: { code: 500 } });
     expect(onError).toHaveBeenCalled();
   });
 
   it('fills in the live main snapshot when a resolver does not say', async () => {
     const spaces = createSpaceAdapters({ resolvers: [() => Promise.resolve({ spaceId: 3 })] });
 
-    expect(await spaces.getSpaceDeployment(request('a.test'))).toMatchObject({
+    expect(await spaces.resolve(request('a.test'))).toMatchObject({
       spaceId: 3,
       environment: 'main',
       revision: 0
@@ -84,8 +84,8 @@ describe('caching', () => {
     const resolver: SpaceResolver = vi.fn(() => Promise.resolve({ spaceId: 1 }));
     const spaces = createSpaceAdapters({ resolvers: [resolver], cache: createMemoryCache() });
 
-    await spaces.getSpaceDeployment(request('a.test'));
-    await spaces.getSpaceDeployment(request('a.test'));
+    await spaces.resolve(request('a.test'));
+    await spaces.resolve(request('a.test'));
 
     expect(resolver).toHaveBeenCalledTimes(1);
   });
@@ -96,8 +96,8 @@ describe('caching', () => {
     );
     const spaces = createSpaceAdapters({ resolvers: [resolver], cache: createMemoryCache() });
 
-    expect(await spaces.getSpaceDeployment(request('a.test'))).toMatchObject({ spaceId: 1 });
-    expect(await spaces.getSpaceDeployment(request('b.test'))).toMatchObject({ spaceId: 2 });
+    expect(await spaces.resolve(request('a.test'))).toMatchObject({ spaceId: 1 });
+    expect(await spaces.resolve(request('b.test'))).toMatchObject({ spaceId: 2 });
   });
 
   /**
@@ -110,8 +110,8 @@ describe('caching', () => {
     const spaces = createSpaceAdapters({ resolvers: [resolver], cache });
 
     const credentialed = request('a.test', { query: { 'access-token': 'tok' } });
-    await spaces.getSpaceDeployment(credentialed);
-    await spaces.getSpaceDeployment(credentialed);
+    await spaces.resolve(credentialed);
+    await spaces.resolve(credentialed);
 
     expect(resolver).toHaveBeenCalledTimes(2);
     expect(await cache.get('space:resolution:v2:a.test')).toBeUndefined();
@@ -124,7 +124,7 @@ describe('caching', () => {
       cache
     });
 
-    await spaces.getSpaceDeployment(request('a.test'));
+    await spaces.resolve(request('a.test'));
 
     expect(await cache.get('space:resolution:v2:a.test')).toBeUndefined();
   });
@@ -136,18 +136,18 @@ describe('caching', () => {
       cache: createMemoryCache()
     });
 
-    expect(await spaces.getSpaceDeployment(request('a.test'))).toMatchObject({ error: { code: 404 } });
+    expect(await spaces.resolve(request('a.test'))).toMatchObject({ error: { code: 404 } });
     verified = true;
-    expect(await spaces.getSpaceDeployment(request('a.test'))).toMatchObject({ spaceId: 1 });
+    expect(await spaces.resolve(request('a.test'))).toMatchObject({ spaceId: 1 });
   });
 
   it('re-resolves after the resolution is invalidated', async () => {
     const resolver: SpaceResolver = vi.fn(() => Promise.resolve({ spaceId: 1 }));
     const spaces = createSpaceAdapters({ resolvers: [resolver], cache: createMemoryCache() });
 
-    await spaces.getSpaceDeployment(request('a.test'));
+    await spaces.resolve(request('a.test'));
     await spaces.invalidate.resolution('a.test');
-    await spaces.getSpaceDeployment(request('a.test'));
+    await spaces.resolve(request('a.test'));
 
     expect(resolver).toHaveBeenCalledTimes(2);
   });
@@ -164,7 +164,7 @@ describe('caching', () => {
       onError
     });
 
-    expect(await spaces.getSpaceDeployment(request('a.test'))).toMatchObject({ spaceId: 4 });
+    expect(await spaces.resolve(request('a.test'))).toMatchObject({ spaceId: 4 });
     expect(onError).toHaveBeenCalled();
   });
 });
@@ -177,8 +177,8 @@ describe('frame ancestors', () => {
       frameAncestors: { find: () => Promise.resolve(['https://acme.com']), floor: ['builder.test'] }
     });
 
-    const publicPage = await spaces.getSpaceDeployment(request('a.test'));
-    const preview = await spaces.getSpaceDeployment(request('b.test'));
+    const publicPage = await spaces.resolve(request('a.test'));
+    const preview = await spaces.resolve(request('b.test'));
 
     expect(publicPage.frameAncestors).toContain('https://acme.com');
     expect(preview.frameAncestors).toContain('https://acme.com');
@@ -193,12 +193,12 @@ describe('frame ancestors', () => {
       frameAncestors: { find, cache: true }
     });
 
-    await spaces.getSpaceDeployment(request('a.test'));
-    await spaces.getSpaceDeployment(request('b.test'));
+    await spaces.resolve(request('a.test'));
+    await spaces.resolve(request('b.test'));
     expect(find).toHaveBeenCalledTimes(1);
 
     await spaces.invalidate.domains(1);
-    await spaces.getSpaceDeployment(request('c.test'));
+    await spaces.resolve(request('c.test'));
     expect(find).toHaveBeenCalledTimes(2);
   });
 });
@@ -212,8 +212,8 @@ describe('decorate', () => {
       decorate
     });
 
-    expect(await spaces.getSpaceDeployment(request('a.test'))).toMatchObject({ pluginNames: ['navbar'] });
-    expect(await spaces.getSpaceDeployment(request('a.test'))).toMatchObject({ pluginNames: ['navbar'] });
+    expect(await spaces.resolve(request('a.test'))).toMatchObject({ pluginNames: ['navbar'] });
+    expect(await spaces.resolve(request('a.test'))).toMatchObject({ pluginNames: ['navbar'] });
     expect(decorate).toHaveBeenCalledTimes(2);
   });
 });

@@ -29,7 +29,7 @@ export type OAuthGrantTarget = {
 
 /** What the OAuth layer cannot resolve on its own: who the user is, what they may grant, and the bearer to mint
  *  for them. The SDK owns the protocol (discovery, registration, PKCE, code exchange); the consumer owns identity
- *  and issues a token its own `adapters.getGrant` will accept back. */
+ *  and issues a token its own `adapters.authoring.grant` will accept back. */
 export type OAuthAdapters = {
   /**
    * Who the browser making this request already is, from whatever session it carries.

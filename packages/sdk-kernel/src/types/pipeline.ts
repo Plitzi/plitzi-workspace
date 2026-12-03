@@ -206,7 +206,7 @@ export type SSRMiddleware = (req: SSRRequest, res: SSRResponseHelpers, next: SSR
 export type SSRContext = {
   spaceDeployment?: SSRSpaceDeployment;
   user?: SSRUser;
-  /** What {@link SSRAdapters.meter} answered for this request, so the render reads the decision instead of
+  /** What `adapters.metering.meter` answered for this request, so the render reads the decision instead of
    *  asking for it a second time. */
   meter?: SSRMeterDecision;
   /**

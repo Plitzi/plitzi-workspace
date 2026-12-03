@@ -1,6 +1,6 @@
 import { createIsolateRunner } from '@plitzi/sdk-runtime/runner';
 
-import { createActionsModule } from '../../engine/module';
+import { actionsModuleOf } from '../../engine/module';
 import { functionsInHand } from '../space';
 
 import type { FunctionsConfig } from '../config';
@@ -81,7 +81,7 @@ export type Space = {
     /** The tenant the run is for, in a space that serves many. */
     tenant?: { id: string; slug: string }
   ) => Promise<{ status: string; value: unknown; error: string; refusal: string | undefined; logs: string[] }>;
-  module: ReturnType<typeof createActionsModule>;
+  module: ReturnType<typeof actionsModuleOf>;
 };
 
 export const spaceWith = async (
@@ -106,7 +106,7 @@ export const spaceWith = async (
     runner?: IsolateRunner;
   } = {}
 ): Promise<Space> => {
-  const probe = createActionsModule({
+  const probe = actionsModuleOf({
     lookups: { getAction: () => Promise.resolve(undefined) },
     functions: { runner: own }
   });
@@ -116,7 +116,7 @@ export const spaceWith = async (
   }
 
   const functions: SpaceFunctions = { ...functionsInHand(prepared.functions), ...(limits ? { limits } : {}) };
-  const module = createActionsModule({
+  const module = actionsModuleOf({
     lookups: {
       getAction: () => Promise.resolve(undefined),
       getCredential: () => Promise.resolve(credential),

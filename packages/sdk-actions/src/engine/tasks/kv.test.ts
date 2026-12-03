@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { createActionsModule } from '../module';
+import { actionsModuleOf } from '../module';
 
 import type { ActionDocument, ActionEntry, ElementInteraction } from '@plitzi/sdk-shared';
 
@@ -29,7 +29,7 @@ const counterAction = (nodes: ActionDocument['nodes'], valueType: 'number' | 'te
 });
 
 const run = (entry: ActionEntry, spaceId = 1) => {
-  const module = createActionsModule({ lookups: { getAction: () => Promise.resolve(undefined) } });
+  const module = actionsModuleOf({ lookups: { getAction: () => Promise.resolve(undefined) } });
 
   return {
     module,
@@ -75,7 +75,7 @@ describe('kv tasks', () => {
 
   // One space serving many tenants: a run for one tenant counts its own, never another's or the space's.
   it('keeps one tenant out of another tenant’s keys, and the flow reads which tenant it is for', async () => {
-    const module = createActionsModule({ lookups: { getAction: () => Promise.resolve(undefined) } });
+    const module = actionsModuleOf({ lookups: { getAction: () => Promise.resolve(undefined) } });
     const counted = counterAction(
       {
         start: node('start', { type: 'trigger', action: 'call', params: { access: 'public' }, afterNode: 'inc' }),
@@ -170,7 +170,7 @@ describe('list tasks', () => {
   });
 
   it('answers the highest scores first, a window of them', async () => {
-    const module = createActionsModule({ lookups: { getAction: () => Promise.resolve(undefined) } });
+    const module = actionsModuleOf({ lookups: { getAction: () => Promise.resolve(undefined) } });
     const call = (score: string) =>
       module.runAction({
         entry: listAction(score),
@@ -193,7 +193,7 @@ describe('list tasks', () => {
   });
 
   it('refuses a value written as JSON that does not read, rather than keep it as a string', async () => {
-    const module = createActionsModule({ lookups: { getAction: () => Promise.resolve(undefined) } });
+    const module = actionsModuleOf({ lookups: { getAction: () => Promise.resolve(undefined) } });
     const broken = listAction('7');
     broken.document.nodes.put.params = { list: 'leaderboard', id: 'p7', score: '7', value: '{"points": }' };
     const result = await module.runAction({

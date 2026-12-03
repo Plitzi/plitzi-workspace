@@ -8,7 +8,7 @@ import { consoleLogger } from '@plitzi/sdk-kernel/log';
 import { createJsonAdapters } from '@plitzi/sdk-server';
 import { createPlatform } from '@plitzi/sdk-server/platform';
 
-import { lookups, SPACE_ID } from './actions.ts';
+import { SPACE_ID, space } from './actions.ts';
 import { offlineData } from './space.ts';
 import { createActivityLog } from './store/activity.ts';
 import { openDatabase } from './store/database.ts';
@@ -41,32 +41,33 @@ const activity = createActivityLog(db);
 
 const runLogger = createRunLogger(consoleLogger);
 
+const json = createJsonAdapters({
+  offlineData: offlineData(),
+  deployment: { spaceId: SPACE_ID, environment: 'main', revision: 0 }
+});
+
 /**
  * A page server that runs scheduled and delayed jobs, over stores it brings itself.
  *
  * Three seams make it self-hosted, and each is one key below: `jobs.queue` (where work waits), `kv` (where the run
- * guards take their single-flight keys — shared, or two replicas each think they are alone) and `lookups` (where
+ * guards take their single-flight keys — shared, or two replicas each think they are alone) and `adapters.space` (where
  * the action documents are). `sdk-server` connects to nothing on its own; everything it keeps, it keeps here.
  */
 const server = createPlatform({
   devMode: process.env.NODE_ENV !== 'production',
   logger: consoleLogger,
-  adapters: createJsonAdapters({
-    offlineData: offlineData(),
-    deployment: { spaceId: SPACE_ID, environment: 'main', revision: 0 }
-  }),
+  adapters: { ...json, space: { ...json.space, ...space } },
   // The board is different on every request, which is exactly what a page cache is not for.
-  cacheTtlMs: 0,
+  cache: { ttlMs: 0 },
   rsc: { cacheTtlMs: 0 },
-  functions: { native: [createFunctions({ queue, activity, lookups, replica: REPLICA })] },
+  functions: { native: [createFunctions({ queue, activity, space, replica: REPLICA })] },
   action: {
-    lookups,
     kv,
     // Room for the slow export; every other run here finishes in milliseconds.
     limits: { timeoutMs: RUN_TIMEOUT_MS },
     jobs: {
       queue,
-      // The self-hosted shape: one space, named once. A multi-tenant deployment answers `listScheduledSpaces`.
+      // The self-hosted shape: one space, named once. A multi-tenant deployment answers `adapters.space.scheduled`.
       spaces: [SPACE_ID],
       // Jobs this replica runs at once. The number to raise when a backlog drains too slowly.
       workers: 2,

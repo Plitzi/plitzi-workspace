@@ -1,6 +1,5 @@
 import { defineAction } from '@plitzi/sdk-authoring';
 
-import type { ActionLookups } from '@plitzi/sdk-actions';
 import type { ActionTriggerSpec } from '@plitzi/sdk-authoring';
 import type { ActionEntry, ActionField } from '@plitzi/sdk-shared';
 
@@ -217,13 +216,13 @@ export const acceptsQueuedJobs = (entry: ActionEntry): boolean =>
   );
 
 /**
- * How the server reaches the documents.
+ * How the server reaches the documents (`adapters.space`).
  *
- * `listActions` is the half that turns scheduling on: with it the server can ask what a space has scheduled, and
+ * `actions` is the half that turns scheduling on: with it the server can ask what a space has scheduled, and
  * without it there is no way to know, so no scheduler is built at all. A real deployment reads rows here.
  */
-export const lookups: ActionLookups = {
-  getAction: (spaceId, actionId) =>
+export const space = {
+  action: (spaceId: number, actionId: string) =>
     Promise.resolve(spaceId === SPACE_ID ? actions.find(entry => entry.id === actionId) : undefined),
-  listActions: spaceId => Promise.resolve(spaceId === SPACE_ID ? actions : [])
+  actions: (spaceId: number) => Promise.resolve(spaceId === SPACE_ID ? actions : [])
 };

@@ -22,12 +22,13 @@ yarn add @plitzi/sdk-server
 ```ts
 import { createServer } from '@plitzi/sdk-server';
 
-const server = createServer({ adapters: { getOfflineData, getSpaceDeployment } });
+const server = createServer({ adapters: { space: { resolve, document } } });
 
 server.listen(3001);
 ```
 
-That is a whole page server: two adapters saying which space to render and where its content lives. The SDK bundle,
+That is a whole page server: the space's adapter saying which space to render (`resolve`) and where its content lives
+(`document`). The SDK bundle,
 the transport and the rest have defaults the server can work out for itself — see
 [What the server does without being asked](#what-the-server-does-without-being-asked).
 
@@ -38,7 +39,7 @@ import { readFileSync } from 'node:fs';
 
 createServer({
   tls: { key: readFileSync('./certs/server-key.pem'), cert: readFileSync('./certs/server.pem') },
-  adapters: { getOfflineData, getSpaceDeployment }
+  adapters: { space: { resolve, document } }
 });
 ```
 
@@ -284,16 +285,16 @@ what `serveProject` wires itself (see [Projects](#projects)).
 | `devMode` | `boolean` | `false` | Enables development mode: appends `?dev` to esm.sh CDN URLs for React, and activates per-request timing metrics (see [Dev metrics](#dev-metrics)). Off, the process must run with `NODE_ENV=production` or React renders with its development build; the server says so once, at `error`. |
 | `livePages` | `boolean` | `false` | Every page this server renders listens for what changes under it: new documents for the space it shows, swapped where it stands with its state, scroll and focus kept (`server.updatePages(documents, { draft? })` — a draft's pages hear their own alone), or everything loaded again (`server.reloadPages()`); and it loads again when it reconnects to a server that restarted (a new process), so a change to the server's code reaches the open page. What `serveProject` uses while developing, and `createAuthoringHost` always. With `devMode` too, a plugin whose source changes is built again and swapped where it is drawn on every open page; a plugin whose declaration changed loads the page again. Not turned on by `devMode`: each open page holds a connection for it. |
 | `assetVersion` | `string` | the SDK files' content hash | Cache-buster appended as `?v=<assetVersion>` to all default SDK asset URLs. See [Asset versioning](#asset-versioning). |
-| `cacheTtlMs` | `number` | `300000` | TTL in milliseconds for the SSR render cache. Set to `0` to disable. |
+| `cache.ttlMs` | `number` | `300000` | TTL in milliseconds for the SSR render cache. Set to `0` to disable. |
 | `renderLimit` | `{ perSpace?: number; waitMs?: number }` | — | How many pages of ONE space this process renders at once, so one space's burst waits behind its own renders instead of taking every render from the others. A kept page takes no turn: what is held back is what costs — a visitor's own page, a draft drawn with its providers' answers, an address no kept page answers (a `?x=<random>` per request). `perSpace` is every space's unless its deployment says its own (`SSRSpaceDeployment.renderLimit`, its plan's); without either a space has no limit. A page past it waits `waitMs` (2000) for a turn, then is answered 503 with `Retry-After: 2` and "This site is busy right now"; the refusals are said once a minute per space, with how many. Per process: four workers render up to four times as many. |
 | `cache` | `SSRCacheConfig` | — | What is kept of rendered pages (`maxBytes`, `staleMs`, `ignoredQueryParams`) and how several replicas keep them in step (`bus`, `store`). See [Render cache](#render-cache). |
 | `earlyHints` | `boolean` | `true` | Says what every page paints with — the SDK's stylesheets — in a `103 Early Hints` before a page is rendered (not before a kept page, answered at once), and as every page's `Link` header (for a CDN that turns it into one). Not the SDK's module: it is asked once the page has painted. `false` sends neither. |
 | `flags` | `Record<string, boolean> \| ({ spaceId, environment }) => Record<string, boolean>` | — | This deployment's say over the spaces' feature flags: above what a space declares, below the SDK's `flags` prop and a tester's dev tools, and only for flags the space declares. A function answers per space. Server actions and RSC resolve with it too. See `docs/en/feature-flags.md` in the workspace. |
 | `templateFn` | `SSRTemplateFn` | built-in EJS template | Custom render function. Receives all template params and returns an HTML string. |
-| `plugins` | `Record<string, PluginSource>` | — | Named plugin definitions. Compiled or copied on first use and cached for `pluginsTtlMs`. |
-| `pluginsCacheDir` | `string` | `tmp/.sdk-plugins` | Directory where compiled plugin files are stored — under `tmp/`, with everything else the server writes for itself. |
-| `pluginsTtlMs` | `number` | `604800000` | TTL in milliseconds for compiled plugins (default: 1 week). |
-| `autoLoadSchemaPlugins` | `boolean` | `true` | Auto-download and cache plugins declared in the schema's `offlineData.plugins` list. A type the deployment registers itself (`plugins`, named in `pluginNames`) is never looked for there: its own build is the one rendered. Set to `false` to manage plugin loading manually. |
+| `plugins.sources` | `Record<string, PluginSource>` | — | Named plugin definitions. Compiled or copied on first use and cached for `plugins.ttlMs`. |
+| `plugins.cacheDir` | `string` | `tmp/.sdk-plugins` | Directory where compiled plugin files are stored — under `tmp/`, with everything else the server writes for itself. |
+| `plugins.ttlMs` | `number` | `604800000` | TTL in milliseconds for compiled plugins (default: 1 week). |
+| `plugins.autoLoad` | `boolean` | `true` | Auto-download and cache plugins declared in the schema's `offlineData.plugins` list. A type the deployment registers itself (`plugins.sources`, named in `pluginNames`) is never looked for there: its own build is the one rendered. Set to `false` to manage plugin loading manually. |
 | `outbound` | `{ privateOrigins?: string[] }` | — | What the requests a space's documents write may reach from inside this server — a server provider's `query`, `http.request`, a connector, a function's `fetch`, a plugin's address. None reaches a private address (`localhost`, this server's network, the cloud's metadata) but the origins named in `privateOrigins` — the deployment's own storage, CDN or API on its network (`http://localhost:9000` for a local S3), each `scheme://host:port`, no path. |
 | `publicDir` | `string` | — | Absolute path to a directory served at the root URL level (e.g. `favicon.png`, a verification file). Files are checked before `static` prefix routes. **Everything in it is public:** served to anyone who asks, with no check. A `robots.txt` or `sitemap.xml` there shadows the space's own — see [Search engines](#search-engines). |
 | `dataDir` | `string` | — | The project's own data, never served: a provider resolved on the server (`runtime: 'server'`) whose `query` is `/data/<file>` reads `<dataDir>/<file>`, and a function reads it with `ctx.data(file)` — the space's `getData` when the deployment gives none. See [Project data](#project-data). |
@@ -307,24 +308,23 @@ what `serveProject` wires itself (see [Projects](#projects)).
 | `compression` | `SSRCompressionConfig \| false` | Brotli, then gzip | Response compression (see [Compression](#compression)). `false` never compresses. |
 | `health` | `SSRHealthConfig` | identity payload | The `/health` endpoint. `check` adds live state per probe and turns it into a readiness probe (see [Health](#health)). |
 | `stats` | `StatsConfig` | none | `GET /_stats` behind `secret`: the process's pool, load, outcomes and health, read by `readPools` (see [Stats](#stats-and-every-process-at-once)). |
-| `adapters` | `SSRAdapters` | — | Required. Adapter callbacks for data fetching. |
+| `adapters` | `ServerAdapters` | — | Required. What the server reads from outside it, one adapter per subject: `space`, `users`, `tenants`, `authoring`, `metering` — see [Adapters](#adapters). |
 | `logLevel` | `'silent' \| 'error' \| 'warn' \| 'info' \| 'debug'` | `info` with `devMode`, else `error` | How much the server says, for the whole process (see [Logging](#logging)). |
 | `logger` | `ServerLogger` | the console | Where it says it: one structured `ServerLogEvent` stream. `consoleLogger` prints each as one line. |
 | `onListenError` | `(error, { port, host, label }) => void` | exits non-zero | What to do when the server cannot take its port. By default it prints what went wrong and what to do about it, then exits — a process whose server never bound is not running. Supply this to keep it alive and decide yourself. |
 | `workers` | `boolean \| number \| 'auto'` | `'auto'` under `NODE_ENV=production`, else `false` | How many processes serve the port: one per core, a number (lowered to the cores there are), or one. `SDK_SERVER_WORKERS` sets it when the config does not. See [Using every core](#using-every-core). |
-| `action` | `SSRActionConfig` | — | The space's server actions: the write endpoint (`path`, default `/_action`), `lookups` (`ActionLookupsConfig`: `getAction`, `getFunctions`, `getPluginFunctions`, `getData`…), `kv`, `jobs`, `limits`, `email`, `signingSecret`, `onRun` / `onReject`. Absent, the server serves reads only. See `docs/en/server-actions.md` § 13 in the workspace. |
+| `action` | `SSRActionConfig` | — | How the space's server actions run (what they are is `adapters.space`): the write endpoint (`path`, default `/_action`), `kv`, `jobs`, `limits`, `email`, `signingSecret`, `onRun` / `onReject`. Absent, the server serves reads only. See `docs/en/server-actions.md` § 13 in the workspace. |
 | `functions` | `{ native?, measureNative?, plugins?, runner?, limits? }` | — | The server's code (`FunctionsConfig` in `@plitzi/sdk-actions/functions`, checked as the server starts): its own tasks and routes (`native`, from `loadFunctions`), the server halves of the plugins it ships (`plugins`, by plugin type — see [A plugin's server half](#a-plugins-server-half)), the `runner` the spaces' functions run on, and the per-invocation `limits`. `measureNative` says, once per task and limit, an invocation of `native` that spends more than a sandbox would let it — calls to `ctx`, CPU, time, the bytes it answers — never stopping it: `serveProject` turns it on, since a project's functions are a hosted space's. See `docs/en/functions.md` § 8 in the workspace. |
-| `connectors` | `ConnectorLookupsConfig` | — | `getConnector` and `getCredential` for the space's connectors, read by the RSC read path and the `/_action` write endpoint alike. See `docs/en/connectors.md` in the workspace. |
 | `auth` | `AuthSettings` | — | How the credentials of `adapters.users` are made — `tokens` (keys and issuer), `secret`, `cookie`, `policy` (password hashing and rules, terms, rate limit), `redirects` (where a provider's sign-in lands), `pages` (what the rendered pages are told of signing in, `server.auth` — name it when `/auth` is served by another host), `renewal` (where a page whose access cookie died renews before it is rendered: on where this server serves the flows, `{ url }` where another host does, `false` off). Settings, not data: who signs in is `adapters.users`. See [User authentication](#user-authentication). |
 | `debugMode` | `boolean` | `devMode`, or the space's `devTools` | Authorizes debugging on the pages this server renders. Set, it decides for every space: `false` is a refusal no space turns around. A page loads React's development build only while its visitor has the dev tools on. |
-| `frameOptions` | `'DENY' \| 'SAMEORIGIN' \| string[] \| false` | `'DENY'` | Who may embed the pages in a frame (CSP `frame-ancestors`, and `X-Frame-Options`); `false` omits both headers. A space adapter's `frameAncestors` derives it per space — see [Space adapters](#space-adapters-a-space-per-domain). |
-| `hsts` | `false \| { maxAge?, includeSubDomains?, preload? }` | a year, `includeSubDomains` | `Strict-Transport-Security` on every response over https. Never on this machine nor on a domain no public CA certifies (`.local`, `.test`, `.localhost`, `.internal`), where it would lock a development certificate out; `preload` only once the domain is submitted to the browsers' list. |
-| `crossOriginOpenerPolicy` | `'same-origin' \| 'same-origin-allow-popups' \| 'unsafe-none' \| false` | `'same-origin-allow-popups'` | `Cross-Origin-Opener-Policy`: a window of another site cannot reach the page through `window.opener`; what the page opens (a payment, another provider's sign-in) still answers it. |
-| `scriptPolicy` | `'report-only' \| 'enforce' \| false` | `'report-only'` | A script policy against cross-site scripting: the template's own scripts carry the render's nonce, and what they load runs (`'strict-dynamic'`); no plugin objects, no `<base>`. `'report-only'` sends it as `Content-Security-Policy-Report-Only` — the browser reports what it would refuse to `/_plitzi/csp-report`, and the server says it in its log (`CSP`), so a space's own scripts (a raw HTML block's) are seen before anything is refused; `'enforce'` refuses them, in the `Content-Security-Policy` that carries `frame-ancestors` too. A domain says its own (`SSRDeploymentSecurity.scriptPolicy`, below). A cached page keeps its render's nonce while it is kept. A page held to either never asks for `eval`: the SDK's store writes without its compiled writers. |
-| `trustedTypes` | `'report-only' \| false` | `'report-only'` | Trusted Types, beside the script policy and always reported: markup reaches the page only through the SDK's named policies (`TRUSTED_TYPES_POLICIES`, `@plitzi/sdk-shared/security`) — what an author wrote (a raw HTML block, rich text, an SVG) through `plitzi-author-html`, cleaned with DOMPurify where the script policy is enforced; text, JSON and a worker of the page's own origin (a `blob:` it made, a file it serves) through `default`. Anything else is reported, which is how a sink nobody named is found. The policy is said on `<html data-plitzi-script-policy>` too, so a copy of the SDK's shared code the SDK does not start (the builder's, a plugin's own) holds itself to it — no `eval` from its store or zod, its author markup cleaned. |
+| `security.frameOptions` | `'DENY' \| 'SAMEORIGIN' \| string[] \| false` | `'DENY'` | Who may embed the pages in a frame (CSP `frame-ancestors`, and `X-Frame-Options`); `false` omits both headers. A space adapter's `frameAncestors` derives it per space — see [Space adapters](#space-adapters-a-space-per-domain). |
+| `security.hsts` | `false \| { maxAge?, includeSubDomains?, preload? }` | a year, `includeSubDomains` | `Strict-Transport-Security` on every response over https. Never on this machine nor on a domain no public CA certifies (`.local`, `.test`, `.localhost`, `.internal`), where it would lock a development certificate out; `preload` only once the domain is submitted to the browsers' list. |
+| `security.crossOriginOpenerPolicy` | `'same-origin' \| 'same-origin-allow-popups' \| 'unsafe-none' \| false` | `'same-origin-allow-popups'` | `Cross-Origin-Opener-Policy`: a window of another site cannot reach the page through `window.opener`; what the page opens (a payment, another provider's sign-in) still answers it. |
+| `security.scriptPolicy` | `'report-only' \| 'enforce' \| false` | `'report-only'` | A script policy against cross-site scripting: the template's own scripts carry the render's nonce, and what they load runs (`'strict-dynamic'`); no plugin objects, no `<base>`. `'report-only'` sends it as `Content-Security-Policy-Report-Only` — the browser reports what it would refuse to `/_plitzi/csp-report`, and the server says it in its log (`CSP`), so a space's own scripts (a raw HTML block's) are seen before anything is refused; `'enforce'` refuses them, in the `Content-Security-Policy` that carries `frame-ancestors` too. A domain says its own (`SSRDeploymentSecurity.scriptPolicy`, below). A cached page keeps its render's nonce while it is kept. A page held to either never asks for `eval`: the SDK's store writes without its compiled writers. |
+| `security.trustedTypes` | `'report-only' \| false` | `'report-only'` | Trusted Types, beside the script policy and always reported: markup reaches the page only through the SDK's named policies (`TRUSTED_TYPES_POLICIES`, `@plitzi/sdk-shared/security`) — what an author wrote (a raw HTML block, rich text, an SVG) through `plitzi-author-html`, cleaned with DOMPurify where the script policy is enforced; text, JSON and a worker of the page's own origin (a `blob:` it made, a file it serves) through `default`. Anything else is reported, which is how a sink nobody named is found. The policy is said on `<html data-plitzi-script-policy>` too, so a copy of the SDK's shared code the SDK does not start (the builder's, a plugin's own) holds itself to it — no `eval` from its store or zod, its author markup cleaned. |
 | `fonts` | `{ baseUrl?, dir?, google? }` | `baseUrl: '/fonts'`, `google` on | Where the font files a space uploaded are addressed, and with `dir` served from this server under `/fonts/*`. `google`: a page's Google families served from this server's own origin (`/_plitzi/fonts/google/…`, asked of Google once and kept within `maxBytes`, 32 MB) — `false` links Google itself. See `docs/en/fonts.md` in the workspace. |
 | `environment` | `'production' \| 'staging' \| 'development' \| 'local'` | `'production'` | The Plitzi tier whose endpoints the rendered pages are handed. |
-| `services` | `{ ssr?, rsc? }` | `ssr` on, `rsc` with `getRscData` | Which request-handling services are mounted. |
+| `services` | `{ ssr?, rsc? }` | `ssr` on, `rsc` with `space.rscData` | Which request-handling services are mounted. |
 | `preview` / `draftStore` | `SSRPreviewConfig` / `DraftStore` | off / in memory | The draft-preview endpoint (`enabled`, `path` `/__preview`, `secret`, `ttlMs`) and the store behind its tokens — share one across replicas. The rest of draft preview is `@plitzi/sdk-mcp`'s: see its [Draft preview](../mcp/README.md#draft-preview). |
 | `port` / `host` | `number` / `string` | — | Not read: `server.listen(port, host?)` takes where it binds (`host` defaults to `0.0.0.0`). |
 
@@ -347,18 +347,26 @@ business data is read and written (native tasks), is `docs/en/backends.md` in th
 
 ```ts
 type ServerAdapters = {
-  getOfflineData: (spaceId: number, environment: string, revision?: number) => Promise<OfflineDataRaw | undefined>;
-  getSpaceDeployment: (req: SSRRequest) => Promise<SSRSpaceDeployment>;
-  users?: UsersAdapter;     // who signs in — see User authentication
-  tenants?: TenantsAdapter; // a space serving many businesses — see Tenants
-  getRscData?: (context: SSRRscContext) => Promise<SSRRscData>;
-  recordScriptPolicyReport?: (report: SSRScriptPolicyReport) => Promise<void>;
-  getShareImage?: (space: { spaceId: number; environment: string; revision: number }) => Promise<SSRShareImage | undefined>;
+  space: SpaceAdapter;          // the space: which one a request is, its documents, what its runs read
+  users?: UsersAdapter;         // who signs in — see User authentication
+  tenants?: TenantsAdapter;     // a space serving many businesses — see Tenants
+  authoring?: AuthoringAdapter; // what agents read and write of its draft — `@plitzi/sdk-mcp`
+  metering?: MeteringAdapter;   // what is recorded of the traffic
 };
 ```
 
-- **`getOfflineData`** — returns the space snapshot (schema, plugins, styles, collections) for SSR.
-- **`getSpaceDeployment`** — resolves which space and environment to render for a given inbound request. Return `{ error: { code, message } }` to abort with an HTTP error. Optionally include `templateProps` to override template variables, or `pluginNames` to activate plugins for the space (see [Plugins](#plugins) and [Template props](#template-props)).
+- **`space`** — the space as this deployment serves it (`SpaceAdapter`, `@plitzi/sdk-kernel/types`):
+  - **`resolve(req)`** — which space and environment a request is. Return `{ error: { code, message } }` to abort with
+    an HTTP error. Optionally include `templateProps` to override template variables, or `pluginNames` to activate
+    plugins for the space (see [Plugins](#plugins) and [Template props](#template-props)).
+  - **`document(spaceId, environment, revision?)`** — the space snapshot (schema, plugins, styles, collections) for SSR.
+  - **`shareImage`** *(optional)* — the picture a link to a page shows when neither the page (`seoImage`) nor the space (`settings.shareImage`) names one: for the address's space, environment and revision, `{ data, mimeType, version }` or `undefined`. Given it, every such page's head points `og:image` and `twitter:image` at `/_plitzi/share-image` (`DEFAULT_SHARE_IMAGE`), which the server answers with it — `version` as its `ETag`, cached an hour, a `304` when it matches, a `404` while there is none. It is asked by the crawler that unfurls a link, so draw a picture once per revision and keep it (Plitzi renders the home page and captures it at 1200 × 630); without it, a page that names no picture says none.
+  - **`rscData`** *(optional)* — called by the RSC endpoint (`/_rsc`), and once per page render, to fetch server-side data for schema elements with `runtime: 'server'`. Takes one `SSRRscContext`: the request, the space context, the resolved user so authenticated operations are safe, `ids` on a partial refresh (absent means what the page waits for: every server element but the deferred, `definition.defer`), and `loadOfflineData`. That last one is the space itself, shared with the page render happening alongside — await it instead of fetching the schema again, and it is read once per request however many callers ask. Return `{}` when there is no server data for the current request (see [RSC](#react-server-components-rsc)).
+  - What a run reads of it, at the revision the request serves — given, the space's actions run: **`action`** (one
+    action document), **`actions`** (all of them, what schedules are read from), **`scheduled`** (which spaces have
+    something scheduled), **`connector`** (a connector's manifest), **`credential`** (`{ kind, values }`: which kinds
+    each use reads is the server's — a connector only `custom` ones), **`functions`**, **`pluginFunctions`**,
+    **`data`** and **`flags`**. See `docs/en/server-actions.md` and `docs/en/connectors.md` in the workspace.
 - **`users`** *(optional)* — the deployment's people (`UsersAdapter`): who they are, their sessions, what they may do,
   other ways in. Given with `auth`, the server mounts the `/auth` flows, says who every request is, and inlines the
   session into each page it renders — `authenticated`, `user.details`, the access token and its expiry — which decides
@@ -367,17 +375,23 @@ type ServerAdapters = {
 - **`tenants`** *(optional)* — the deployment's tenants (`TenantsAdapter`: `{ directory, store?, access? }`, what
   `createFileTenants` answers): the directory a request's tenant resolves through, after its space; the store the
   `tenant.*` tasks write; and who of a tenant's people holds what, asked before `users.access`. It needs the
-  `getSpaceDeployment` of `createSpaceAdapters`, which reads the tenant in the same resolution — refused at start
+  `space.resolve` of `createSpaceAdapters`, which reads the tenant in the same resolution — refused at start
   otherwise. See `docs/en/tenants.md` in the workspace.
-- **`recordScriptPolicyReport`** *(optional)* — what a page's script policy refused, or would refuse while it reports (`scriptPolicy`, `trustedTypes`): for the space the report's HOST serves, never one the report names — anyone may post one — and once per space and violation every ten minutes per process, not on every page a visitor opens. Keep them (bounded) to show the space's owner what turning the policy on would stop; without it, the log alone says them.
-- **`getShareImage`** *(optional)* — the picture a link to a page shows when neither the page (`seoImage`) nor the space (`settings.shareImage`) names one: for the address's space, environment and revision, `{ data, mimeType, version }` or `undefined`. Given it, every such page's head points `og:image` and `twitter:image` at `/_plitzi/share-image` (`DEFAULT_SHARE_IMAGE`), which the server answers with it — `version` as its `ETag`, cached an hour, a `304` when it matches, a `404` while there is none. It is asked by the crawler that unfurls a link, so draw a picture once per revision and keep it (Plitzi renders the home page and captures it at 1200 × 630); without it, a page that names no picture says none.
-- **`getRscData`** *(optional)* — called by the RSC endpoint (`/_rsc`), and once per page render, to fetch server-side data for schema elements with `runtime: 'server'`. Takes one `SSRRscContext`: the request, the space context, the resolved user so authenticated operations are safe, `ids` on a partial refresh (absent means what the page waits for: every server element but the deferred, `definition.defer`), and `loadOfflineData`. That last one is the space itself, shared with the page render happening alongside — await it instead of fetching the schema again, and it is read once per request however many callers ask. Return `{}` when there is no server data for the current request (see [RSC](#react-server-components-rsc)).
+- **`authoring`** *(optional)* — what an agent reads and writes of the space's draft through the MCP: `grant`,
+  `schema`, `style`, `connectors`, `actions`, `functions`, `data`, `changes`, `activity`, `releases`… See
+  [`@plitzi/sdk-mcp`](../mcp/README.md#adapters).
+- **`metering`** *(optional)* — what this deployment records of the traffic: **`meter`**, each billable request and what
+  the deployment decides of it, and:
+  - **`scriptPolicyReport`** *(optional)* — what a page's script policy refused, or would refuse while it reports (`security.scriptPolicy`, `security.trustedTypes`): for the space the report's HOST serves, never one the report names — anyone may post one — and once per space and violation every ten minutes per process, not on every page a visitor opens. Keep them (bounded) to show the space's owner what turning the policy on would stop; without it, the log alone says them.
+
+An adapter given where it used to be — `getSpaceDeployment` beside the space, `action.lookups`, `connectors` — is refused
+at start, naming where it goes now.
 
 ## Space adapters (a space per domain)
 
-`getSpaceDeployment` looks like glue and is not: the same handful of rules turn up in every deployment that serves
+`space.resolve` looks like glue and is not: the same handful of rules turn up in every deployment that serves
 more than one space, and getting any of them wrong is a real failure. `createSpaceAdapters` states them once and
-asks you only for the lookups.
+asks you only for where the rows are.
 
 ```ts
 import { authoringPreview, createSpaceAdapters, renderGrant, verifiedDomain, wildcardSubdomain } from '@plitzi/sdk-server';
@@ -394,7 +408,7 @@ const spaces = createSpaceAdapters({
   decorate: resolution => Promise.resolve({ pluginNames: pluginsFor(resolution.spaceId) })
 });
 
-createServer({ adapters: { ...spaces.adapters, getOfflineData } });
+createServer({ adapters: { space: { resolve: spaces.resolve, document } } });
 ```
 
 **Resolvers are an ordered list**, and the order is the policy. Each returns a resolution, a refusal, or nothing —
@@ -403,7 +417,7 @@ a space and failed is never quietly served as an anonymous visitor of whatever e
 are built in and a fourth is `(req) => …` of your own, which is how a deployment that identifies tenants by a header
 its proxy sets or by a table nobody else has still gets everything below.
 
-**A space is chosen by host or credential, never by the page's path or query.** `getSpaceDeployment` is asked on every
+**A space is chosen by host or credential, never by the page's path or query.** `space.resolve` is asked on every
 request, and what a page fetches after it — `/_plitzi/space/<hash>.json`, `/_plitzi/space/part/<name>.json`,
 `/_plitzi/style/<hash>.css`,
 `/_plitzi/icons/…`, `/_action`,
@@ -499,9 +513,10 @@ const server = createServer({
 server.listen(3001);
 ```
 
-Beside the page adapters it offers `getSchema` and `getStyle`, read from the same file, and — when `offlineData` is a
-path, or a function that may answer one — `saveSchema` and `saveStyle`, each writing its document back into the file. So an MCP server
-([`@plitzi/sdk-mcp`](../mcp/README.md#adapters)) can run over it, with a `getGrant` of yours beside it.
+Beside the space (`space.resolve`, `space.document`) it offers `authoring.schema.get` and `authoring.style.get`, read
+from the same file, and — when `offlineData` is a path, or a function that may answer one — their `save`, each writing
+its document back into the file. So an MCP server ([`@plitzi/sdk-mcp`](../mcp/README.md#adapters)) can run over it,
+with an `authoring.grant` of yours beside it.
 
 In a test, listen on `await unusedPort()`: a free port below the system's ephemeral range, never a fixed number nor
 one the system hands out (`listen(0)`) — a port of that range can be taken by any outgoing connection of a test running
@@ -514,7 +529,7 @@ beside it between the moment it is chosen and the listen, which fails with `EADD
 |---|---|---|
 | `offlineData` | `string` | Path to a single JSON file used for every request. |
 | `offlineData` | `(spaceId, environment, revision?) => string \| OfflineDataRaw` | Function answering per request: the path for the requested space, or the documents themselves — a process that replaces them while it runs (`serveProject` re-authoring a space). A save to documents it answered is refused: there is no file. |
-| `offlineData` | `OfflineDataRaw` | The space itself, for a consumer that already holds it. Read-only: `saveSchema` and `saveStyle` are offered only for a path. |
+| `offlineData` | `OfflineDataRaw` | The space itself, for a consumer that already holds it. Read-only: `authoring.schema.save` and `authoring.style.save` are offered only for a path. |
 | `deployment` | `string` | Path to a JSON file containing an `SSRSpaceDeployment` object. |
 | `deployment` | `SSRSpaceDeployment` | Inline deployment object used for every request. |
 | `deployment` | `Record<hostname, SSRSpaceDeployment>` | Per-hostname map. Use `'*'` as a catch-all. |
@@ -671,7 +686,7 @@ in either runtime — and the page arrives with it. A browser asking for the sam
 createServer({ dataDir: path.join(PROJECT_ROOT, 'src/data'), adapters: { ... } });
 ```
 
-The data is read through one lookup, `action.lookups.getData(spaceId, at)` — the space's own data as its files' text by
+The data is read through one lookup, `adapters.space.data(spaceId, at)` — the space's own data as its files' text by
 path, as of the version being rendered or run: what a cloud deployment keeps for a space (`plitzi space push`). Given none,
 `createServer` derives it from `dataDir` (its `.json` files, read again once they change), so the folder and the
 platform are read the same way.
@@ -721,7 +736,7 @@ kept — it is the development environment and its schema changes all the time �
 
 ```ts
 createServer({
-  cacheTtlMs: 60_000, // how long a page is kept: 5 minutes by default, `0` keeps none
+  cache: { ttlMs: 60_000 }, // how long a page is kept: 5 minutes by default, `0` keeps none
   cache: {
     maxBytes: 256 * 1024 * 1024, // what one process keeps of pages: SDK_SERVER_CACHE_MAX_BYTES, else 128 MB
     staleMs: 30_000, // served this long past its TTL while it is rendered again: 60 s by default
@@ -746,7 +761,7 @@ createServer({
   `DEFAULT_IGNORED_QUERY_PARAMS`) are left out of the key and of what the page is rendered with — the browser still has
   them — and the others are keyed in one order, so `?b=2&a=1` is the page `?a=1&b=2` is. `[]` keys every parameter.
 
-Schema data (`getOfflineData`) is also cached under the same TTL, keyed by `(spaceId, environment, revision)`. This avoids repeated adapter calls on consecutive HTML cache misses for the same space version.
+Schema data (`space.document`) is also cached under the same TTL, keyed by `(spaceId, environment, revision)`. This avoids repeated adapter calls on consecutive HTML cache misses for the same space version.
 
 Responses say `X-Cache: HIT`, `STALE` (served past its TTL while rendered again) or `MISS`. The cache is cleared and its
 sweep timer is stopped when `server.close()` is called.
@@ -817,7 +832,7 @@ naming the fix) or the space's `render` key (`renderGrant`), which names the env
 by the key, it is answered to the page's origin (CORS, with credentials; the preflight is answered to any origin, the
 request that follows is what is checked) and carries its stylesheet — linked, it would be asked for of the host and
 answered with the host's own space; so does one asked with `?style=carried`, for a space drawn where the page's
-stylesheet does not reach. Every load is a visit, metered as a drawn page is (`adapters.meter`, `page_view`; the cheaper
+stylesheet does not reach. Every load is a visit, metered as a drawn page is (`adapters.metering.meter`, `page_view`; the cheaper
 one when the space came from the server's copy) and held back as one is (`503`). Kept by the browser and asked again:
 `private, no-cache` with an `ETag`, `304` when nothing changed.
 
@@ -860,7 +875,7 @@ own, and put any prefix in `prefix` instead.
 `server.cache` exposes programmatic cache control, useful when content changes and you need to invalidate entries without restarting the server. It reaches every cache a render is kept in — the pages, the RSC answers and the schema data they are rendered from — so a page invalidated is rendered again from the space as it is now, never from the copy it was cached with.
 
 ```ts
-const server = createServer({ cacheTtlMs: 300_000, adapters });
+const server = createServer({ cache: { ttlMs: 300_000 }, adapters });
 
 // Invalidate all entries for a specific space
 server.cache?.invalidate({ spaceId: 42 });
@@ -884,7 +899,7 @@ console.log(server.cache?.size);
 
 The draft (`main`) is the space being developed right then — in the builder, by an agent, with `plitzi space push` — and
 a page of it is kept only under what it is at: `SSRSpaceDeployment.draftVersion`, which the deployment returns from
-`getSpaceDeployment` (usually its resolvers' `decorate`) and changes with every write that changes what a page of the
+`space.resolve` (usually its resolvers' `decorate`) and changes with every write that changes what a page of the
 draft draws — its schema, its style, its data, its server code. A new version is a new key: an edit is the next request
 drawn again, on every replica, with nothing to invalidate. Without one — a deployment that cannot say it, a self-hosted
 server, a project of the CLI developing its space — the draft is never kept, and each request draws it. Neither is a
@@ -903,7 +918,7 @@ All fields are optional and combined with AND logic. Calling `invalidate()` with
 
 ## Plugins
 
-Plugins are React component bundles that extend the Plitzi schema renderer. They are defined globally at server config level, compiled or copied on first use, and cached on disk for one week. The `getSpaceDeployment` adapter controls which plugins each space gets access to via `pluginNames`.
+Plugins are React component bundles that extend the Plitzi schema renderer. They are defined globally at server config level, compiled or copied on first use, and cached on disk for one week. The space's `resolve` controls which plugins each space gets access to via `pluginNames`.
 
 A compiled plugin is one module and its stylesheet, built as `plitzi plugin pack` builds it: React and the SDK kept out, and everything else inside — images and fonts as data URIs, and a file imported whole the way Vite imports it (`worker.js?raw` for its text, `engine.wasm?inline` for a data URI).
 
@@ -914,29 +929,31 @@ import type { SSRSpaceDeployment } from '@plitzi/sdk-kernel/types';
 
 const server = createPlatform({
   plugins: {
-    // From a source file — compiled to ESM with esbuild
-    'my-chart': {
-      js: '/abs/path/to/MyChart.tsx',
-      css: '/abs/path/to/MyChart.css',  // filesystem path — copied to tmp/.sdk-plugins
-      version: '1.2.0'
-    },
-    // Pre-compiled local file — copied as-is (version defaults to '1.0.0')
-    'data-table': {
-      js: '/abs/path/to/table.js',
-      action: 'copy'
-    },
-    // Pre-compiled from a CDN — fetched and cached
-    'video-player': {
-      js: 'https://cdn.example.com/player.js',
-      css: 'https://cdn.example.com/player.css',
-      version: '3.0.1'
-    },
-    // CSS already served via `static` — referenced directly, not copied
-    'plitziBuilder': {
-      js: '/abs/path/to/builder/index.ts',
-      css: '/builder-assets/plitzi-builder.css',  // web URL — injected as-is
-      action: 'compile',
-      version: '2.1.0'
+    sources: {
+      // From a source file — compiled to ESM with esbuild
+      'my-chart': {
+        js: '/abs/path/to/MyChart.tsx',
+        css: '/abs/path/to/MyChart.css',  // filesystem path — copied to tmp/.sdk-plugins
+        version: '1.2.0'
+      },
+      // Pre-compiled local file — copied as-is (version defaults to '1.0.0')
+      'data-table': {
+        js: '/abs/path/to/table.js',
+        action: 'copy'
+      },
+      // Pre-compiled from a CDN — fetched and cached
+      'video-player': {
+        js: 'https://cdn.example.com/player.js',
+        css: 'https://cdn.example.com/player.css',
+        version: '3.0.1'
+      },
+      // CSS already served via `static` — referenced directly, not copied
+      'plitziBuilder': {
+        js: '/abs/path/to/builder/index.ts',
+        css: '/builder-assets/plitzi-builder.css',  // web URL — injected as-is
+        action: 'compile',
+        version: '2.1.0'
+      }
     }
   },
   adapters: { ... }
@@ -952,10 +969,10 @@ await server.plugins.invalidate('my-chart');
 await server.plugins.invalidate();
 ```
 
-The adapter controls which plugins each space gets via `pluginNames` (for pre-registered plugins) and `pluginSources` (for plugins defined inline — downloaded and cached automatically):
+The space's `resolve` controls which plugins each space gets via `pluginNames` (for pre-registered plugins) and `pluginSources` (for plugins defined inline — downloaded and cached automatically):
 
 ```ts
-const getSpaceDeployment = async (req): Promise<SSRSpaceDeployment> => {
+const resolve = async (req): Promise<SSRSpaceDeployment> => {
   const space = await fetchSpace(req.hostname);
 
   return {
@@ -997,15 +1014,17 @@ Every plugin registered through `createServer` (or via `server.plugins.register`
 
 ```ts
 plugins: {
-  // explicit version
-  'my-chart': {
-    js: 'https://cdn.example.com/chart@1.2.0/index.js',
-    css: 'https://cdn.example.com/chart@1.2.0/index.css',
-    version: '1.2.0'
-  },
-  // version defaults to '1.0.0'
-  'data-table': {
-    js: '/abs/path/to/table.js'
+  sources: {
+    // explicit version
+    'my-chart': {
+      js: 'https://cdn.example.com/chart@1.2.0/index.js',
+      css: 'https://cdn.example.com/chart@1.2.0/index.css',
+      version: '1.2.0'
+    },
+    // version defaults to '1.0.0'
+    'data-table': {
+      js: '/abs/path/to/table.js'
+    }
   }
 }
 ```
@@ -1047,7 +1066,7 @@ a page that draws them is opened, client-side navigation included.
 
 ### TTL and invalidation
 
-Plugins are compiled once and cached for `pluginsTtlMs` (default: 1 week). The TTL is tracked via a `meta.json` file written alongside each plugin's compiled output. On the next request after expiry the plugin is automatically recompiled.
+Plugins are compiled once and cached for `plugins.ttlMs` (default: 1 week). The TTL is tracked via a `meta.json` file written alongside each plugin's compiled output. On the next request after expiry the plugin is automatically recompiled.
 
 To force recompilation without waiting for TTL expiry, call `server.plugins.invalidate(name?)`.
 
@@ -1092,7 +1111,7 @@ server.functions.setPlugin('board', board);
 ```
 
 `loadFunctionsSource(files)` loads one from its files rather than a folder: what a packed plugin carries as
-`functions.source.json`. The plugins a space uploaded reach a run through `action.lookups.getPluginFunctions`. The
+`functions.source.json`. The plugins a space uploaded reach a run through `adapters.space.pluginFunctions`. The
 whole of it — `ctx`, routes, how a packed plugin carries it — is in
 [functions § a plugin's server half](../../docs/en/functions.md#11-a-plugins-server-half).
 
@@ -1103,7 +1122,7 @@ The SSR server includes a lightweight RSC endpoint that delivers server-side dat
 ### Schema setup
 
 Server data is on unless the schema turns it off with `"rsc": { "enabled": false }` — the page render and the
-default `getRscData` (`connectorRscData`) read a missing `rsc` alike. `authorSpace` writes it out for a space with a
+default `space.rscData` (`connectorRscData`) read a missing `rsc` alike. `authorSpace` writes it out for a space with a
 server provider:
 
 ```json
@@ -1138,17 +1157,17 @@ server provider:
 | `'lazy'` | Items mounted the first time the element is shown, and kept from then on. `modalContainer` and `dialogContainer` declare it by default. |
 | `'visible'` | Items mounted only while the element is shown; their state is dropped on every hide. |
 
-### `getRscData` adapter
+### `space.rscData`
 
-Implement `getRscData` in your adapters to serve data from the `/_rsc` endpoint. `serverData` is a map keyed by schema element ID — each element reads only its own slice, so multiple `runtime:'server'` elements in the same schema can have independent data.
+Give the space `rscData` to serve data from the `/_rsc` endpoint. `serverData` is a map keyed by schema element ID — each element reads only its own slice, so multiple `runtime:'server'` elements in the same schema can have independent data.
 
 When `ids` is provided the client is performing a **partial refresh** — only return data for those element IDs; a deferred element (`definition.defer`) is only ever asked this way, by the browser once the page is up. When `ids` is absent, return data for what the page waits for (`awaitedServerElements`) — an answer for a deferred one too is harmless, the browser then asks nothing for it; a slice of `{ [RSC_DEFERRED]: true }` sends an element after the page, as the default adapter does with one slower than `rsc.deferAfterMs`:
 
 ```ts
-import type { SSRAdapters, SSRRscContext } from '@plitzi/sdk-kernel/types';
+import type { SSRRscContext } from '@plitzi/sdk-kernel/types';
 import type { SSRRscData } from '@plitzi/sdk-shared';
 
-const getRscData = async ({ user, ids, loadOfflineData }: SSRRscContext): Promise<SSRRscData> => {
+const rscData = async ({ user, ids, loadOfflineData }: SSRRscContext): Promise<SSRRscData> => {
   // Only serve data when the schema has RSC enabled. `loadOfflineData` joins the read the page render already
   // started — it never costs a second trip to your database.
   const offlineData = await loadOfflineData();
@@ -1179,12 +1198,12 @@ const getRscData = async ({ user, ids, loadOfflineData }: SSRRscContext): Promis
   return { serverData };
 };
 
-const adapters = { getOfflineData, getSpaceDeployment, getRscData };
+const adapters = { space: { resolve, document, rscData } };
 ```
 
 ### Partial refresh
 
-The `/_rsc` endpoint accepts an optional `?ids=elem1,elem2` query string. When present, the server calls `getRscData` with only those IDs and returns a partial payload. On the client the partial data is **merged** into the existing `serverData` state rather than replacing it, so unrelated elements are unaffected:
+The `/_rsc` endpoint accepts an optional `?ids=elem1,elem2` query string. When present, the server calls `space.rscData` with only those IDs and returns a partial payload. On the client the partial data is **merged** into the existing `serverData` state rather than replacing it, so unrelated elements are unaffected:
 
 ```ts
 // From a plugin — refresh only this element's data
@@ -1245,12 +1264,12 @@ would show what a write a moment ago made untrue (`req.ctx.readAsVisitor`, `Cach
 
 ### `/_rsc` endpoint
 
-The server automatically registers `GET /_rsc` when `adapters.getRscData` is provided. The endpoint:
+The server automatically registers `GET /_rsc` when `adapters.space.rscData` is provided. The endpoint:
 
 1. Reads `spaceId`, `environment`, and `revision` from the resolved `spaceDeployment` context.
 2. Reads the authenticated user from `ctx.user`.
 3. Reads optional `?ids=elem1,elem2` for partial refresh.
-4. Calls `adapters.getRscData({ req, spaceId, environment, revision, user, ids, loadOfflineData, signal })`.
+4. Calls `adapters.space.rscData({ req, spaceId, environment, revision, user, ids, loadOfflineData, signal })`.
 5. Returns a JSON payload:
 
 ```json
@@ -1266,17 +1285,17 @@ The server automatically registers `GET /_rsc` when `adapters.getRscData` is pro
 
 **Cache-Control**: `no-store` for the `main` environment; `private, max-age=30` for other environments when `rsc.cacheTtlMs > 0`. Responses also include `X-Cache: HIT` or `X-Cache: MISS` for observability. A request sent with `Cache-Control: no-cache` is resolved again rather than read from the cache, and its answer replaces the cached one — the SDK sends it for a refresh that exists because something changed (a write, `invalidateQueries`, `performQuery`); a `refreshSeconds` timer goes through the cache.
 
-The endpoint returns `400` if `spaceId` is missing or invalid, `500` if `getRscData` throws, and `501` if the adapter is not configured.
+The endpoint returns `400` if `spaceId` is missing or invalid, `500` if `space.rscData` throws, and `501` if the space gives none.
 
 ### RSC configuration
 
 ```ts
 createServer({
   rsc: {
-    enabled: true,   // default: true when getRscData is provided
+    enabled: true,   // default: true when the space gives rscData
     path: '/_rsc'    // default: '/_rsc'
   },
-  adapters: { getRscData, ... }
+  adapters: { space: { ...space, rscData } }
 });
 ```
 
@@ -1637,11 +1656,13 @@ and what you name:
 ```ts
 createServer({
   adapters,
-  crossSiteWrites: {
-    // Exactly as a browser sends them. With `auth`, `auth.platform.origins` are added for you.
-    origins: ['https://app.example.com'],
-    // A form other sites post to by design.
-    paths: path => path === '/fn/newsletter'
+  security: {
+    crossSiteWrites: {
+      // Exactly as a browser sends them. With `auth`, `auth.platform.origins` are added for you.
+      origins: ['https://app.example.com'],
+      // A form other sites post to by design.
+      paths: path => path === '/fn/newsletter'
+    }
   }
 });
 ```
@@ -1793,7 +1814,7 @@ import { createMongoJobQueue, createMongoKv } from '@plitzi/sdk-actions/mongo';
 const db = mongoClient.db('app');
 const server = createPlatform({
   adapters,
-  action: { lookups, kv: createMongoKv({ db }), jobs: { queue: createMongoJobQueue({ db }) } }
+  action: { kv: createMongoKv({ db }), jobs: { queue: createMongoJobQueue({ db }) } }
 });
 
 server.listen(3000);
@@ -1827,7 +1848,7 @@ import { createWorker } from '@plitzi/sdk-actions/worker';
 import { workerIdentity } from '@plitzi/sdk-server/auth';
 import { createPlatform } from '@plitzi/sdk-server/platform';
 
-const engine = { action: { lookups, kv, jobs: { queue } }, realtime: { pubsub } };
+const engine = { action: { kv, jobs: { queue } }, realtime: { pubsub } };
 
 // The page server: renders, and runs the actions a page renders with. It sweeps schedules into the queue, but takes
 // no job from it.
@@ -1872,11 +1893,11 @@ The worker may also be on an origin of its own (`https://actions.example.com`): 
 worker the origins of the pages that call it (`action.pageOrigins`). The pages are told the address there and call it
 with the visitor's cookies; the worker answers those origins with CORS and credentials, takes them as its own in its
 cross-site check, and refuses any other site — and refuses to start with `origin` and no `pageOrigins`. The session must
-be readable there (a cookie scoped to a parent domain both share, `auth.cookie.domain`), and its `getSpaceDeployment`
+be readable there (a cookie scoped to a parent domain both share, `auth.cookie.domain`), and its `space.resolve`
 sees the worker's host, not the page's. Only the actions move: a page's `/fn` routes and channels stay on its own origin.
 
 ```ts
-const engine = { action: { lookups, origin: 'https://actions.example.com' } };
+const engine = { action: { origin: 'https://actions.example.com' } };
 
 const pages = createServer({ adapters, auth, engine: engineOnWorker(engine) });
 const worker = createWorker({
@@ -1991,7 +2012,7 @@ What the built-in template does that a custom one has to decide for itself:
 
 ## Template props
 
-Override or extend template variables per space by returning `templateProps` from `getSpaceDeployment`. Values are merged over the server defaults, with `html` and `offlineData` always computed by the server.
+Override or extend template variables per space by returning `templateProps` from `space.resolve`. Values are merged over the server defaults, with `html` and `offlineData` always computed by the server.
 
 ```ts
 return {
@@ -2035,7 +2056,7 @@ createServer({
 
 How it works:
 
-1. All async data (`getOfflineData`, `getRscData`, plugins) is fetched and prepared in parallel as usual.
+1. All async data (`space.document`, `space.rscData`, plugins) is fetched and prepared in parallel as usual.
 2. The page template is called with a sentinel placeholder in place of React HTML.
 3. The `<head>` section — including `<script>` and `<link>` tags — is flushed immediately. The browser starts loading JS and CSS while React is still rendering.
 4. React renders via `renderToPipeableStream` and streams its HTML chunks as they are produced.
@@ -2087,8 +2108,8 @@ When `devMode: true`, per-phase timing is instrumented on every render and repor
 
 | Phase | Description |
 |---|---|
-| `schema` | `getOfflineData` adapter call (or cache hit — skipped from log). |
-| `rsc` | `getRscData` + who the visitor is, via `buildServerInfo`. |
+| `schema` | `space.document` call (or cache hit — skipped from log). |
+| `rsc` | `space.rscData` + who the visitor is, via `buildServerInfo`. |
 | `extPlugins` | Auto-loading plugins declared in the schema's `offlineData.plugins` list. |
 | `plugins` | Dynamic import and component loading for all active plugins. |
 | `template` | `templateFn` call — HTML string assembly. |

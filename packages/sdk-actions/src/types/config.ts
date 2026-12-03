@@ -7,12 +7,14 @@ import type {
   ActionRejectRecord,
   ActionRunRecord,
   Environment,
-  SSRRealtimeConfig,
-  Schema,
-  SpaceRevision
+  SSRRealtimeConfig
 } from '@plitzi/sdk-shared';
 
-/** The actions engine's own configuration: its actions, its functions, its connectors and its realtime channels. */
+/**
+ * The actions engine's own configuration: how it runs a space's actions, its functions and its realtime channels, and the
+ * stores it keeps. What it reads of a space — its actions, connectors, credentials, functions, data, flags — is the
+ * server's `adapters.space`, given once.
+ */
 export type EngineOptions = {
   /** Write endpoint for server-driven providers. Absent means the server serves reads only. */
   action?: SSRActionConfig;
@@ -35,9 +37,6 @@ export type EngineOptions = {
   };
   /** Realtime channels the spaces declare — see {@link SSRRealtimeConfig}. On, in memory, when absent. */
   realtime?: SSRRealtimeConfig;
-  /** Connector manifest and credential lookups — see {@link ConnectorLookupsConfig}. They serve the RSC read path
-   *  and the `/_action` write endpoint alike; without them neither can reach a connector. */
-  connectors?: ConnectorLookupsConfig;
 };
 
 /** The actions engine's configuration: the server's, and the engine's own. */
@@ -47,36 +46,8 @@ export type EngineConfig = ServerBaseConfig & EngineOptions & { adapters: Engine
 export type EngineServerConfig = EngineConfig & { adapters: SSRPageAdapters };
 
 /**
- * How the server reaches a space's actions, and what it may run.
- *
- * Typed loosely for the same reason `ConnectorLookupsConfig` is — the document is executed by
- * `@plitzi/sdk-server`'s actions module and the shared types stay free of its internals. Shaped as `ActionLookups`
- * there.
- */
-export type ActionLookupsConfig = {
-  getAction: (spaceId: number, actionId: string, at?: SpaceRevision) => Promise<unknown>;
-  listActions?: (spaceId: number, at?: SpaceRevision) => Promise<unknown[]>;
-  /** Which spaces have something scheduled — the periodic reconcile's safety net. See `ActionLookups`. */
-  listScheduledSpaces?: () => Promise<number[]>;
-  getCredential?: (spaceId: number, identifier: string) => Promise<Record<string, string> | undefined>;
-  getConnector?: (spaceId: number, connectorId: string, at?: SpaceRevision) => Promise<unknown>;
-  /** The space's own functions as of that revision — `SpaceFunctions` in `@plitzi/sdk-actions/functions`. */
-  getFunctions?: (spaceId: number, at?: SpaceRevision) => Promise<unknown>;
-  /** The server halves of the plugins the space uses, by plugin type — a `SpaceFunctions` each. */
-  getPluginFunctions?: (spaceId: number, at?: SpaceRevision) => Promise<unknown>;
-  /**
-   * The space's own data as of that revision — what a project keeps in `src/data/`, kept privately and frozen with each
-   * publish — as its files' text by path (`products.json`). A provider resolved on the server whose `query` is
-   * `/data/<file>` reads it, and a function's `ctx.data`; no browser is answered it. Given none, `dataDir` is read.
-   */
-  getData?: (spaceId: number, at?: SpaceRevision) => Promise<unknown>;
-  /** The feature flags the space declares as of that revision — what a flow reads as `{{ flags.<name> }}`. */
-  getFlags?: (spaceId: number, at?: SpaceRevision) => Promise<Schema['flags']>;
-};
-
-/**
- * What the engine reads of a server's adapters besides the space's: its people and its tenants, given once there
- * (`adapters.users`, `adapters.tenants`) rather than again as lookups.
+ * What the engine reads of a server's adapters besides the space's (`adapters.space`): its people and its tenants,
+ * given once there (`adapters.users`, `adapters.tenants`).
  */
 export type EngineAdapters = {
   users?: {
@@ -106,7 +77,7 @@ export type SSRActionConfig = {
    *
    * Set, the worker answers the pages of `pageOrigins` alone (CORS with credentials), and it must read the visitor's
    * session: a cookie scoped to a parent domain both share (`auth.cookie.domain`). It resolves the space with its own
-   * `getSpaceDeployment`, which sees this origin's host. A page's `/fn/` routes and channels stay on its own origin.
+   * `adapters.space.resolve`, which sees this origin's host. A page's `/fn/` routes and channels stay on its own origin.
    */
   origin?: string;
   /**
@@ -115,11 +86,6 @@ export type SSRActionConfig = {
    * Required with `origin`: a worker started without them refuses to start.
    */
   pageOrigins?: string[];
-  /**
-   * Supplying these is what turns server actions on: without a way to read a document there is nothing to run, and
-   * the endpoint keeps answering element-addressed connector writes alone.
-   */
-  lookups?: ActionLookupsConfig;
   /**
    * Ceilings for every run this server accepts. A space's plan (`limitsFor`) and a document may tighten them, never
    * widen them.
@@ -287,22 +253,4 @@ export type ActionJobsConfig = {
   /** Names this replica in the job history. Defaults to the pid and a random suffix. */
   workerId?: string;
   onError?: (error: unknown) => void;
-};
-
-/**
- * How the server reaches a space's connectors: the manifest that describes one, and the credential it authenticates
- * with. Shaped as `ConnectorLookups` in `@plitzi/sdk-server`; typed loosely here so the shared types stay free of the
- * server's internals.
- *
- * Top-level, and not under `action`, because BOTH directions need them. Supplying them is what makes the write
- * endpoint able to authorize a write — a write can only be checked against a manifest — and it is also all the server
- * needs to answer a server-driven element's READ, so `adapters.getRscData` is derived from them unless a deployment
- * supplies its own. They lived under `action` when writes were the only caller, which left every deployment building
- * that read half by hand out of `createConnectorResolver` and `resolveRscData` — from these very lookups, passed a
- * second time.
- */
-export type ConnectorLookupsConfig = {
-  getConnector: (spaceId: number, connectorId: string, at?: SpaceRevision) => Promise<unknown>;
-  getCredential?: (spaceId: number, identifier: string) => Promise<Record<string, string> | undefined>;
-  fetchImpl?: typeof fetch;
 };

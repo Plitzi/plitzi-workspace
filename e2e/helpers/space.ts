@@ -11,7 +11,7 @@ import type { Locator, Page } from '@playwright/test';
 
 /** React Server Component nodes, by the name the space gives them.
  *
- *  Whether they render at all depends on the deployment: they need `getRscData` AND a component for their type, so
+ *  Whether they render at all depends on the deployment: they need `space.rscData` AND a component for their type, so
  *  their absence is correct in a space that supplies neither. */
 export const RSC_REFS = { server: 'rsc-server', client: 'rsc-client', shared: 'rsc-shared' } as const;
 

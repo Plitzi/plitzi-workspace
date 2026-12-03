@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { createActionsModule } from '../module';
+import { actionsModuleOf } from '../module';
 
 import type { ActionDbDriver } from '../types';
 import type { ActionEntry, ElementInteraction } from '@plitzi/sdk-shared';
@@ -64,7 +64,7 @@ const run = (
         credential === null ? undefined : (credential ?? { engine: 'mysql', dsn: 'mysql://user@customer/db' })
       )
   };
-  const { runAction } = createActionsModule({ lookups, dbDrivers: drivers });
+  const { runAction } = actionsModuleOf({ lookups, dbDrivers: drivers });
 
   return runAction({
     entry: entry(params),
@@ -134,8 +134,8 @@ describe('db.query', () => {
 
   // A catalog is a promise about what this server can do, so the step is not offered at all without an engine.
   it('is not in the catalog when no driver is registered', () => {
-    const bare = createActionsModule({ lookups: { getAction: () => Promise.resolve(undefined) } });
-    const withDriver = createActionsModule({
+    const bare = actionsModuleOf({ lookups: { getAction: () => Promise.resolve(undefined) } });
+    const withDriver = actionsModuleOf({
       lookups: { getAction: () => Promise.resolve(undefined) },
       dbDrivers: [driver()]
     });

@@ -4,7 +4,7 @@ import { ActionRefusal } from '@plitzi/sdk-shared/functions';
 
 import { createActionResolver } from './renderResolver';
 import { tasksOf } from '../../functions/tests/tasksOf';
-import { createActionsModule } from '../module';
+import { actionsModuleOf } from '../module';
 
 import type { RscElementResolver } from '@plitzi/sdk-kernel/engine';
 import type { SSRRequest } from '@plitzi/sdk-kernel/types';
@@ -79,7 +79,7 @@ const resolverFor = (action: ActionEntry | null = entry) => {
     }
   };
 
-  return createActionResolver(lookups, createActionsModule({ lookups }));
+  return createActionResolver(lookups, actionsModuleOf({ lookups }));
 };
 
 // The render carries the revision it is being served at, and the resolver reads the action as of it — and leaves
@@ -346,7 +346,7 @@ describe('createActionResolver', () => {
       }
     };
     const lookups = { getAction: () => Promise.resolve(refusing) };
-    const resolver = createActionResolver(lookups, createActionsModule({ lookups, functions: tasksOf(task) }));
+    const resolver = createActionResolver(lookups, actionsModuleOf({ lookups, functions: tasksOf(task) }));
 
     const failure: unknown = await render(resolver, { action: 'post-page' }).catch((error: unknown) => error);
 

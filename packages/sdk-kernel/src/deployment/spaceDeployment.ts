@@ -1,24 +1,24 @@
 import { frameAncestorsOf, hstsFor } from '../http/securityHeaders';
 
 import type { BaseContext } from '../http/types';
-import type { SSRAdapters } from '../types';
+import type { SpaceAdapter, SSRAdapters } from '../types';
 import type { SSRMiddleware } from '../types';
-import type { ServerBaseConfig } from '../types';
+import type { SSRSecurityConfig, ServerBaseConfig } from '../types';
 
 /** What a server answering for a space's host is handed: which deployment a request's host is. */
-export type DeploymentAdapters = SSRAdapters & Required<Pick<SSRAdapters, 'getSpaceDeployment'>>;
+export type DeploymentAdapters = SSRAdapters & { space: SpaceAdapter & Required<Pick<SpaceAdapter, 'resolve'>> };
 
 /** The context of a server that serves spaces by their host — a page server, a worker. */
 export type DeployedContext = BaseContext & { config: ServerBaseConfig & { adapters: DeploymentAdapters } };
 
 export const spaceDeploymentMiddleware = (
   adapters: DeploymentAdapters,
-  config: Pick<ServerBaseConfig, 'frameOptions' | 'hsts'>
+  serverSecurity: SSRSecurityConfig | undefined
 ): SSRMiddleware => {
   return async (req, res, next) => {
     // Resolved already when a stage needed it first — `tenantPathStage`, which then took the tenant's path off the
     // request, so resolving again from what is left would lose the tenant.
-    const deployment = req.ctx.spaceDeployment ?? (await adapters.getSpaceDeployment(req));
+    const deployment = req.ctx.spaceDeployment ?? (await adapters.space.resolve(req));
     req.ctx.spaceDeployment = deployment;
 
     const { spaceId, error, frameAncestors, security } = deployment;
@@ -34,13 +34,13 @@ export const spaceDeploymentMiddleware = (
     // both are understood, and a browser too old for it simply falls back to the stricter default — closed.) A page's
     // response writes it again, beside its script policy (`sendScriptPolicy`).
     if ((frameAncestors?.length ?? 0) > 0 || (security?.frameAncestors?.length ?? 0) > 0) {
-      res.setHeader('Content-Security-Policy', frameAncestorsOf(config, deployment) ?? '');
+      res.setHeader('Content-Security-Policy', frameAncestorsOf(serverSecurity, deployment) ?? '');
     }
 
     // A domain of the owner's own says how far https reaches on it: its sub-domains are theirs, not this server's.
     const chosen = security?.hsts;
     if (chosen !== undefined) {
-      const hsts = hstsFor(req, config, chosen);
+      const hsts = hstsFor(req, serverSecurity, chosen);
       if (hsts) {
         res.setHeader('Strict-Transport-Security', hsts);
       } else {

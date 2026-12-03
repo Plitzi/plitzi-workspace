@@ -51,12 +51,14 @@ describe('plitzi_activity', () => {
     const asked: Asked[] = [];
     const getSchema = vi.fn(() => Promise.resolve(emptySpace().schema));
     const adapters: Partial<SSRAdapters> = {
-      getSchema,
-      getStyle: () => Promise.resolve(emptySpace().style),
-      getActivity: (spaceId, query, reader, signal) => {
-        asked.push({ spaceId, query, reader, signal });
+      authoring: {
+        schema: { get: getSchema },
+        style: { get: () => Promise.resolve(emptySpace().style) },
+        activity: (spaceId, query, reader, signal) => {
+          asked.push({ spaceId, query, reader, signal });
 
-        return Promise.resolve(PAGE);
+          return Promise.resolve(PAGE);
+        }
       }
     };
 
@@ -106,8 +108,8 @@ describe('plitzi_activity', () => {
   });
 
   it('says so when the deployment keeps no activity', async () => {
-    const { getActivity: _omitted, ...adapters } = following().adapters;
-    const client = await connect(AGENT, adapters);
+    const { activity: _omitted, ...authoring } = following().adapters.authoring ?? {};
+    const client = await connect(AGENT, { authoring });
 
     expect(textOf(await client.callTool({ name: 'plitzi_activity', arguments: {} }))).toEqual({
       read: false,

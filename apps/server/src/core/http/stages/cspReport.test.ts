@@ -22,11 +22,13 @@ const post = async (
     res: { setStatus: (code: number) => (status.code = code), setHeader: vi.fn(), send: vi.fn(), end: vi.fn() },
     config: {
       adapters: {
-        getSpaceDeployment: () => Promise.resolve(deployment),
-        recordScriptPolicyReport: (report: SSRScriptPolicyReport) => {
-          record(report);
+        space: { resolve: () => Promise.resolve(deployment) },
+        metering: {
+          scriptPolicyReport: (report: SSRScriptPolicyReport) => {
+            record(report);
 
-          return Promise.resolve();
+            return Promise.resolve();
+          }
         }
       }
     }

@@ -3,7 +3,7 @@ import { randomBytes } from 'node:crypto';
 import { frameAncestorsOf } from '@plitzi/sdk-kernel/http';
 import { TRUSTED_TYPES_POLICIES } from '@plitzi/sdk-shared/helpers';
 
-import type { SSRServerConfig } from '../../types';
+import type { SSRPageSecurityConfig } from '../../types';
 import type { SSRResponseHelpers, SSRSpaceDeployment } from '@plitzi/sdk-kernel/types';
 
 /** Where a browser reports what the page's script policy would have refused (`cspReportStage`). */
@@ -23,20 +23,20 @@ export const newScriptNonce = (): string => randomBytes(16).toString('base64');
 
 /** What a page's template is given of its script policy: the render's nonce, and the policy said on `<html>`. */
 export const scriptTemplateParams = (
-  config: Pick<SSRServerConfig, 'scriptPolicy'>,
+  security: SSRPageSecurityConfig | undefined,
   deployment?: Pick<SSRSpaceDeployment, 'security'>
 ): { nonce?: string; scriptPolicy?: 'report-only' | 'enforce' } => {
-  const mode = scriptPolicyMode(config, deployment);
+  const mode = scriptPolicyMode(security, deployment);
 
   return mode ? { nonce: newScriptNonce(), scriptPolicy: mode } : {};
 };
 
 /** The page's script policy on a host: the deployment's for its domain, else the server's — none for `off`. */
 export const scriptPolicyMode = (
-  config: Pick<SSRServerConfig, 'scriptPolicy'>,
-  deployment: SSRSpaceDeployment | undefined
+  security: SSRPageSecurityConfig | undefined,
+  deployment: Pick<SSRSpaceDeployment, 'security'> | undefined
 ): 'report-only' | 'enforce' | undefined => {
-  const chosen = deployment?.security?.scriptPolicy ?? config.scriptPolicy ?? 'report-only';
+  const chosen = deployment?.security?.scriptPolicy ?? security?.scriptPolicy ?? 'report-only';
 
   return chosen === 'off' || chosen === false ? undefined : chosen;
 };
@@ -95,15 +95,15 @@ export const pagePolicies = ({
 /** The page's policies on its response (`pagePolicies`), for the host it was asked on; none without a nonce. */
 export const sendScriptPolicy = (
   res: Pick<SSRResponseHelpers, 'setHeader'>,
-  config: Pick<SSRServerConfig, 'scriptPolicy' | 'trustedTypes' | 'frameOptions'>,
+  security: SSRPageSecurityConfig | undefined,
   nonce: string,
   deployment: SSRSpaceDeployment | undefined
 ): void => {
   const { enforced, reportOnly } = pagePolicies({
     nonce,
-    mode: scriptPolicyMode(config, deployment),
-    trustedTypes: config.trustedTypes !== false,
-    frameAncestors: frameAncestorsOf(config, deployment)
+    mode: scriptPolicyMode(security, deployment),
+    trustedTypes: security?.trustedTypes !== false,
+    frameAncestors: frameAncestorsOf(security, deployment)
   });
   if (enforced) {
     res.setHeader('Content-Security-Policy', enforced);

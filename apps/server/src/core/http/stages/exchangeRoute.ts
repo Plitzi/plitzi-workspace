@@ -50,7 +50,8 @@ export const exchangeStage =
       return true;
     }
 
-    if (!config.adapters.exchangeCredential) {
+    const exchange = config.adapters.identity?.exchangeCredential;
+    if (!exchange) {
       res.setStatus(404);
       res.end();
 
@@ -68,7 +69,7 @@ export const exchangeStage =
       return true;
     }
 
-    const result = await config.adapters.exchangeCredential(provider, token, req);
+    const result = await exchange(provider, token, req);
 
     if (!result.ok) {
       res.setStatus(result.status ?? 401);

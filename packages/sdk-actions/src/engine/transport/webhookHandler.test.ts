@@ -3,7 +3,7 @@ import { createHmac } from 'node:crypto';
 import { describe, expect, it, vi } from 'vitest';
 
 import { handleActionWebhook } from './webhookHandler';
-import { createActionsModule } from '../module';
+import { actionsModuleOf } from '../module';
 
 import type { EngineServerConfig } from '../../types';
 import type { ActionsModule } from '../module';
@@ -81,18 +81,17 @@ const asked: { at?: unknown }[] = [];
 
 const config = (action: ActionEntry | undefined, extra: Record<string, unknown> = {}): EngineServerConfig =>
   ({
-    adapters: {},
-    action: {
-      lookups: {
-        getAction: (_spaceId: number, _actionId: string, at?: unknown) => {
+    adapters: {
+      space: {
+        action: (_spaceId: number, _actionId: string, at?: unknown) => {
           asked.push({ at });
 
           return Promise.resolve(action);
         },
-        getCredential: () => Promise.resolve({ hookSecret: SECRET })
-      },
-      ...extra
-    }
+        credential: () => Promise.resolve({ kind: 'custom', values: { hookSecret: SECRET } })
+      }
+    },
+    action: extra
   }) as unknown as EngineServerConfig;
 
 const post = async (
@@ -102,7 +101,7 @@ const post = async (
   options: { module?: ActionsModule; actionId?: string; callerId?: string } = {}
 ) => {
   const { res, sent } = buildRes();
-  const module = options.module ?? createActionsModule({ lookups: { getAction: () => Promise.resolve(undefined) } });
+  const module = options.module ?? actionsModuleOf({ lookups: { getAction: () => Promise.resolve(undefined) } });
   const req = {
     method: 'POST',
     path: '/_action/hook/stripe-hook',
@@ -207,7 +206,7 @@ describe('handleActionWebhook', () => {
    * finished, which is how every provider actually retries — and without a replay window it runs the flow twice.
    */
   it('answers a redelivery from the first run rather than running the flow again', async () => {
-    const module = createActionsModule({
+    const module = actionsModuleOf({
       lookups: {
         getAction: () => Promise.resolve(entry()),
         getCredential: () => Promise.resolve({ hookSecret: SECRET })
@@ -282,7 +281,7 @@ describe('handleActionWebhook', () => {
   });
 
   it('answers 202 to a retried delivery instead of running it twice', async () => {
-    const module = createActionsModule({ lookups: { getAction: () => Promise.resolve(undefined) } });
+    const module = actionsModuleOf({ lookups: { getAction: () => Promise.resolve(undefined) } });
     const body = '{"id":"evt_3"}';
     const headers = { 'x-signature': sign(body), 'x-github-delivery': 'delivery-1' };
     const cfg = config(entry());
@@ -297,7 +296,7 @@ describe('handleActionWebhook', () => {
   });
 
   it('rate limits a caller that floods it', async () => {
-    const module = createActionsModule({ lookups: { getAction: () => Promise.resolve(undefined) } });
+    const module = actionsModuleOf({ lookups: { getAction: () => Promise.resolve(undefined) } });
     const cfg = config(entry(), { rateLimit: { webhookPerMinute: 2 } });
 
     for (let i = 0; i < 2; i += 1) {
@@ -313,7 +312,7 @@ describe('handleActionWebhook', () => {
   });
 
   it('counts an UNSIGNED flood too, so verifying is not free', async () => {
-    const module = createActionsModule({ lookups: { getAction: () => Promise.resolve(undefined) } });
+    const module = actionsModuleOf({ lookups: { getAction: () => Promise.resolve(undefined) } });
     const cfg = config(entry(), { rateLimit: { webhookPerMinute: 1 } });
 
     await post(cfg, '{}', { 'x-signature': 'nope' }, { module });
@@ -325,7 +324,8 @@ describe('handleActionWebhook', () => {
   it('meters a run it accepted', async () => {
     const meter = vi.fn();
     const cfg = config(entry());
-    (cfg as unknown as { adapters: Record<string, unknown> }).adapters = { meter };
+    const { adapters } = cfg as unknown as { adapters: Record<string, unknown> };
+    adapters.metering = { meter };
     const body = '{"id":"evt_9"}';
 
     await post(cfg, body, { 'x-signature': sign(body) });

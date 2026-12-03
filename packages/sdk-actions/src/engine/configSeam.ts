@@ -3,9 +3,11 @@ import { isActionDocument, validateActionDocument } from '@plitzi/sdk-shared/act
 import { isConnectorManifestDraft, validateConnectorManifest } from '@plitzi/sdk-shared/connectors';
 import { isRecord } from '@plitzi/sdk-shared/helpers';
 
+import { credentialReader } from './credentials';
+
 import type { ActionDbDriver, ActionLookups, ActionsConfig } from './types';
 import type { ConnectorLookups } from '../connectors/resolver';
-import type { ActionLookupsConfig, ConnectorLookupsConfig } from '../types';
+import type { SpaceAdapter } from '@plitzi/sdk-kernel/types';
 import type { ActionDocument, ActionEntry, ConnectorManifest, ConnectorManifestDraft } from '@plitzi/sdk-shared';
 import type { FunctionVisitor } from '@plitzi/sdk-shared/functions';
 import type { SpaceFunctions } from '@plitzi/sdk-shared/functions';
@@ -100,31 +102,34 @@ const readAction = (found: unknown): { entry: ActionEntry } | { problem: string 
     : { problem: firstProblem(validateActionDocument(document).errors) };
 };
 
-const connectorSeams = new WeakMap<ConnectorLookupsConfig, ConnectorLookups>();
+const connectorSeams = new WeakMap<SpaceAdapter, ConnectorLookups>();
 
-/** The connector lookups a deployment configured, each manifest checked as it is read. One per config object. */
-export const connectorLookupsOf = (config: ConnectorLookupsConfig): ConnectorLookups => {
-  const existing = connectorSeams.get(config);
+/**
+ * A space's connectors as a connector reads them (`space.connector`), each manifest checked as it is read, with the
+ * credentials a connector may read (`custom` ones). None where the deployment gives no connectors. One per adapter.
+ */
+export const connectorLookupsOf = (space: SpaceAdapter | undefined): ConnectorLookups | undefined => {
+  const find = space?.connector;
+  if (!space || !find) {
+    return undefined;
+  }
+
+  const existing = connectorSeams.get(space);
   if (existing) {
     return existing;
   }
 
+  const getCredential = credentialReader(space.credential, 'connector');
   const lookups: ConnectorLookups = {
     getConnector: async (spaceId, connectorId, at) =>
-      manifestFrom(await config.getConnector(spaceId, connectorId, at), spaceId, connectorId),
-    ...(config.getCredential ? { getCredential: config.getCredential } : {}),
-    ...(config.fetchImpl ? { fetchImpl: config.fetchImpl } : {})
+      manifestFrom(await find(spaceId, connectorId, at), spaceId, connectorId),
+    ...(getCredential ? { getCredential } : {})
   };
-  connectorSeams.set(config, lookups);
+  connectorSeams.set(space, lookups);
 
   return lookups;
 };
 
-/**
- * The action lookups a deployment configured, each document checked as it is read. Asked for one, a document that is
- * not one is refused; listed, it is left out and said, so one broken action does not take its space's schedule down.
- */
-/** What a deployment answered for a visitor, as a function may read it: the public fields alone, the rest dropped. */
 /** A person as code may read them: public fields alone, whatever the deployment answered beside. */
 export const visitorOf = (found: unknown): FunctionVisitor | undefined => {
   if (!isRecord(found) || typeof found.id !== 'number' || typeof found.username !== 'string') {
@@ -139,12 +144,44 @@ export const visitorOf = (found: unknown): FunctionVisitor | undefined => {
   };
 };
 
-export const actionLookupsOf = (config: ActionLookupsConfig): ActionLookups => {
-  const { getConnector, getData, getFunctions, getPluginFunctions, listActions } = config;
+const actionSeams = new WeakMap<SpaceAdapter, ActionLookups>();
+
+/**
+ * A space as a run reads it (`adapters.space`), each document checked as it is read. Asked for one, a document that is
+ * not one is refused; listed, it is left out and said, so one broken action does not take its space's schedule down.
+ * None where the deployment gives no actions (`space.action`): that is what turns them on. One per adapter.
+ */
+export const actionLookupsOf = (space: SpaceAdapter | undefined): ActionLookups | undefined => {
+  const getAction = space?.action;
+  if (!space || !getAction) {
+    return undefined;
+  }
+
+  const existing = actionSeams.get(space);
+  if (existing) {
+    return existing;
+  }
+
+  const lookups = checkedLookups(space, getAction);
+  actionSeams.set(space, lookups);
+
+  return lookups;
+};
+
+const checkedLookups = (space: SpaceAdapter, findAction: NonNullable<SpaceAdapter['action']>): ActionLookups => {
+  const {
+    connector: getConnector,
+    data: getData,
+    functions: getFunctions,
+    pluginFunctions: getPluginFunctions,
+    actions: listActions
+  } = space;
+  const getCredential = credentialReader(space.credential, 'action');
+  const getConnectorCredential = credentialReader(space.credential, 'connector');
 
   return {
     getAction: async (spaceId, actionId, at) => {
-      const found = await config.getAction(spaceId, actionId, at);
+      const found = await findAction(spaceId, actionId, at);
       if (found === undefined || found === null) {
         return undefined;
       }
@@ -173,8 +210,9 @@ export const actionLookupsOf = (config: ActionLookupsConfig): ActionLookups => {
             })
         }
       : {}),
-    ...(config.listScheduledSpaces ? { listScheduledSpaces: config.listScheduledSpaces } : {}),
-    ...(config.getCredential ? { getCredential: config.getCredential } : {}),
+    ...(space.scheduled ? { listScheduledSpaces: space.scheduled } : {}),
+    ...(getCredential ? { getCredential } : {}),
+    ...(getConnectorCredential ? { getConnectorCredential } : {}),
     ...(getConnector
       ? {
           getConnector: async (spaceId, connectorId, at) =>
@@ -233,7 +271,7 @@ export const actionLookupsOf = (config: ActionLookupsConfig): ActionLookups => {
           }
         }
       : {}),
-    ...(config.getFlags ? { getFlags: config.getFlags } : {})
+    ...(space.flags ? { getFlags: space.flags } : {})
   };
 };
 

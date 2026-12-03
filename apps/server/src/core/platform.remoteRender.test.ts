@@ -6,6 +6,7 @@ import { unusedPort } from '@plitzi/sdk-kernel/http';
 import { createServer } from './createServer';
 import { actions, schema } from './tests/counterSpace';
 import { createJsonAdapters } from '../adapters/jsonAdapters';
+import { withSpace } from './tests/withSpace';
 
 import type { SSRServer } from '../types';
 import type { HttpServer } from '@plitzi/sdk-kernel/http';
@@ -32,12 +33,11 @@ beforeAll(async () => {
   pagesUrl = `http://127.0.0.1:${String(pagesPort)}`;
   worker = createWorker({
     httpVersion: 1,
-    adapters,
+    adapters: withSpace(adapters, {
+      action: (_spaceId, actionId) => Promise.resolve(actions.find(entry => entry.id === actionId))
+    }),
     render: { secret: SECRET },
-    action: {
-      lookups: { getAction: (_spaceId, actionId) => Promise.resolve(actions.find(entry => entry.id === actionId)) },
-      jobs: false
-    }
+    action: { jobs: false }
   });
   pages = createServer({
     httpVersion: 1,

@@ -57,13 +57,15 @@ describe('admitting tool calls', () => {
   beforeAll(async () => {
     const space = emptySpace();
     const adapters = {
-      getGrant: () => Promise.resolve({ spaceId: 1, scope: 'agent' as const, canWrite: false }),
-      getSchema: () => Promise.resolve(space.schema),
-      getStyle: () => Promise.resolve(space.style),
-      admitToolCalls: (_req: unknown, calls: number) => {
-        asked.push(calls);
+      authoring: {
+        grant: () => Promise.resolve({ spaceId: 1, scope: 'agent' as const, canWrite: false }),
+        schema: { get: () => Promise.resolve(space.schema) },
+        style: { get: () => Promise.resolve(space.style) },
+        admit: (_req: unknown, calls: number) => {
+          asked.push(calls);
 
-        return Promise.resolve(refuse ? { error: 'This workspace has made its 300 tool calls today.' } : undefined);
+          return Promise.resolve(refuse ? { error: 'This workspace has made its 300 tool calls today.' } : undefined);
+        }
       }
     } as unknown as SSRAdapters;
     port = await freePort();

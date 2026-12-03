@@ -21,7 +21,7 @@ import type { ActionEntry } from '@plitzi/sdk-shared';
  * The suite's server for one wiring in particular: **actions and nothing else.**
  *
  * Its own process rather than a flag on `server/main.ts`, because what it is about is what it does NOT have. That
- * one writes its own `getRscData` and needs to — its RSC specs are about the three runtimes and their slices —
+ * one writes its own `space.rscData` and needs to — its RSC specs are about the three runtimes and their slices —
  * and an adapter the deployment supplies is precisely the case where the server stops assembling one. Here there
  * is no adapter, no connector and no plugin: a page, an action, and the expectation that a `runtime: 'server'`
  * element still resolves.
@@ -57,25 +57,29 @@ const credentials: Record<string, Record<string, string>> = {
   }
 };
 
-const lookups = {
-  getAction: (_spaceId: number, actionId: string): Promise<ActionEntry | undefined> =>
+/** What a run reads of the space: its actions, and its one credential — the mail sink's SMTP server. */
+const runs = {
+  action: (_spaceId: number, actionId: string): Promise<ActionEntry | undefined> =>
     Promise.resolve(actions.find(entry => entry.id === actionId)),
-  getCredential: (_spaceId: number, identifier: string): Promise<Record<string, string> | undefined> =>
-    Promise.resolve(credentials[identifier])
+  credential: (_spaceId: number, identifier: string) =>
+    Promise.resolve(identifier in credentials ? { kind: 'smtp', values: credentials[identifier] } : undefined)
 };
 
 const server = createPlatform({
   port: PORT,
   devMode: true,
   adapters: {
-    getOfflineData: () => Promise.resolve(space),
-    getSpaceDeployment: () => Promise.resolve({ spaceId: 1, environment: 'main', revision: 0 })
+    space: {
+      document: () => Promise.resolve(space),
+      resolve: () => Promise.resolve({ spaceId: 1, environment: 'main', revision: 0 }),
+      ...runs
+    }
   },
   /**
    * Caches off: several specs render the same URL and read what came back per request, and a five-minute HTML
    * cache would answer the second one with the first one's page.
    */
-  cacheTtlMs: 0,
+  cache: { ttlMs: 0 },
   /**
    * The page's own ceiling for one section, set low on purpose: `SLOW_ACTION` is allowed two seconds of its own
    * and must still be cut off here, because a section is worth waiting for only as long as the visitor is.
@@ -84,7 +88,7 @@ const server = createPlatform({
   // Nothing raised here on purpose: the suite loads this page from every worker at once, and the defaults are
   // expected to carry that. They did not until renders stopped drawing on the per-space CALL budget.
   // `allowPrivateHosts` because the space's SMTP server is the sink on 127.0.0.1; a hosted server leaves it off.
-  action: { lookups, email: { allowPrivateHosts: true } }
+  action: { email: { allowPrivateHosts: true } }
 });
 
 await server.listen(PORT, '127.0.0.1');

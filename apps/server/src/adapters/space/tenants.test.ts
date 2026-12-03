@@ -41,7 +41,7 @@ const adaptersFor = (directory: TenantDirectory) => {
     cache: createMemoryCache()
   });
   // What the server does with `adapters.tenants`: the resolution reads each request's tenant in the directory.
-  spaces.getSpaceDeployment.withTenants(directory);
+  spaces.resolve.withTenants(directory);
 
   return spaces;
 };
@@ -53,12 +53,12 @@ describe('a tenant of an environment', () => {
     const directory = directoryOf({ addressing: ['path'] }, [acme, pending, rejected]);
     const adapters = adaptersFor(directory);
 
-    expect((await adapters.getSpaceDeployment(request('app.example.com', '/acme'))).tenant?.slug).toBe('acme');
+    expect((await adapters.resolve(request('app.example.com', '/acme'))).tenant?.slug).toBe('acme');
     expect(directory.find).toHaveBeenLastCalledWith(7, 'acme', 'production');
-    expect(await adapters.getSpaceDeployment(request('app.example.com', '/cleo'))).toMatchObject({
+    expect(await adapters.resolve(request('app.example.com', '/cleo'))).toMatchObject({
       error: { code: 404 }
     });
-    expect(await adapters.getSpaceDeployment(request('app.example.com', '/dora'))).toMatchObject({
+    expect(await adapters.resolve(request('app.example.com', '/dora'))).toMatchObject({
       error: { code: 404 }
     });
   });
@@ -66,7 +66,7 @@ describe('a tenant of an environment', () => {
 
 describe('a tenant named by its path', () => {
   const directory = directoryOf({ addressing: ['path'] });
-  const { getSpaceDeployment } = adaptersFor(directory);
+  const { resolve: getSpaceDeployment } = adaptersFor(directory);
 
   it('is the tenant, with the path it was named by', async () => {
     const deployment = await getSpaceDeployment(request('app.example.com', '/acme/orders'));
@@ -111,7 +111,7 @@ describe('a tenant named by its path', () => {
 
 describe('a tenant named by its host', () => {
   it('on the platform’s sub-domain, `<tenant>--<space>`, served from what the space serves its tenants', async () => {
-    const { getSpaceDeployment } = adaptersFor(
+    const { resolve: getSpaceDeployment } = adaptersFor(
       directoryOf({ addressing: ['subdomain'], serves: { environment: 'production', revision: 3 } })
     );
     const deployment = await getSpaceDeployment(request('acme--app.example.app'));
@@ -123,14 +123,14 @@ describe('a tenant named by its host', () => {
   });
 
   it("on the product's wildcard, one label below it and never more", async () => {
-    const { getSpaceDeployment } = adaptersFor(directoryOf({ addressing: ['subdomain'] }));
+    const { resolve: getSpaceDeployment } = adaptersFor(directoryOf({ addressing: ['subdomain'] }));
 
     expect((await getSpaceDeployment(request('acme.app.example'))).tenant).toMatchObject({ slug: 'acme' });
     expect((await getSpaceDeployment(request('a.acme.app.example'))).error?.code).toBe(404);
   });
 
   it('on its own domain', async () => {
-    const { getSpaceDeployment } = adaptersFor(directoryOf({ addressing: ['domain'] }));
+    const { resolve: getSpaceDeployment } = adaptersFor(directoryOf({ addressing: ['domain'] }));
 
     expect((await getSpaceDeployment(request('acme.example'))).tenant).toMatchObject({
       slug: 'acme',
@@ -139,7 +139,7 @@ describe('a tenant named by its host', () => {
   });
 
   it('is a 404 where the space does not serve its tenants that way', async () => {
-    const { getSpaceDeployment } = adaptersFor(directoryOf({ addressing: ['path'] }));
+    const { resolve: getSpaceDeployment } = adaptersFor(directoryOf({ addressing: ['path'] }));
 
     expect((await getSpaceDeployment(request('acme--app.example.app'))).error?.code).toBe(404);
     expect((await getSpaceDeployment(request('acme.example'))).error?.code).toBe(404);
@@ -148,7 +148,7 @@ describe('a tenant named by its host', () => {
 
 describe('a space that serves tenants', () => {
   it('answers 404 to a request that names none, when it says one is required', async () => {
-    const { getSpaceDeployment } = adaptersFor(directoryOf({ addressing: ['path'], required: true }));
+    const { resolve: getSpaceDeployment } = adaptersFor(directoryOf({ addressing: ['path'], required: true }));
 
     expect((await getSpaceDeployment(request('app.example.com', '/'))).error?.code).toBe(404);
     expect((await getSpaceDeployment(request('app.example.com', '/acme'))).tenant?.slug).toBe('acme');
@@ -164,7 +164,7 @@ describe('a space that serves tenants', () => {
     const getSpaceDeployment = createSpaceAdapters({
       resolvers: [() => Promise.resolve({ spaceId: 7 })],
       onError
-    }).getSpaceDeployment.withTenants(failing);
+    }).resolve.withTenants(failing);
 
     expect((await getSpaceDeployment(request('app.example.com', '/acme'))).error).toEqual({
       code: 503,
@@ -177,12 +177,12 @@ describe('a space that serves tenants', () => {
     const records = [acme];
     const directory = directoryOf({ addressing: ['path'] }, records);
     const adapters = adaptersFor(directory);
-    await adapters.getSpaceDeployment(request('app.example.com', '/acme'));
+    await adapters.resolve(request('app.example.com', '/acme'));
     records[0] = { ...acme, version: 'v2' };
 
-    expect((await adapters.getSpaceDeployment(request('app.example.com', '/acme'))).tenant?.version).toBe('v1');
+    expect((await adapters.resolve(request('app.example.com', '/acme'))).tenant?.version).toBe('v1');
     await adapters.invalidate.tenant(7, 'acme', 'production');
-    expect((await adapters.getSpaceDeployment(request('app.example.com', '/acme'))).tenant?.version).toBe('v2');
+    expect((await adapters.resolve(request('app.example.com', '/acme'))).tenant?.version).toBe('v2');
   });
 
   // A store that seals a person's data keeps it sealed in what the cache holds, and opens it for each request.
@@ -197,7 +197,7 @@ describe('a space that serves tenants', () => {
     const getSpaceDeployment = createSpaceAdapters({
       resolvers: [() => Promise.resolve({ spaceId: 7 })],
       cache
-    }).getSpaceDeployment.withTenants(directory);
+    }).resolve.withTenants(directory);
 
     expect((await getSpaceDeployment(request('app.example.com', '/acme'))).tenant?.brand).toEqual({ phone: '555' });
     expect(await cache.get('space:tenant:v1:7:main:acme')).toContain('sealed:555');
@@ -208,7 +208,7 @@ describe('a space that serves tenants', () => {
     const directory = directoryOf(undefined);
     const getSpaceDeployment = createSpaceAdapters({
       resolvers: [() => Promise.resolve({ spaceId: 8 })]
-    }).getSpaceDeployment.withTenants(directory);
+    }).resolve.withTenants(directory);
 
     expect((await getSpaceDeployment(request('other.example.com', '/acme'))).tenant).toBeUndefined();
     expect(directory.find).not.toHaveBeenCalled();

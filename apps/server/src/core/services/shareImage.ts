@@ -26,7 +26,7 @@ export const shareImageStage: Stage<SSRContext> = async ctx => {
 
   ctx.operation = 'share-image';
   const { environment = 'main', spaceId = 1, revision = 0 } = req.ctx.spaceDeployment ?? {};
-  const make = ctx.config.adapters.getShareImage;
+  const make = ctx.config.adapters.space.shareImage;
   const image =
     make && spaceId !== null
       ? await make({ spaceId, environment, revision }).catch((error: unknown) => {

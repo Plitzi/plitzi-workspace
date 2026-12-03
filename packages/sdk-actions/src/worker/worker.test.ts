@@ -60,13 +60,13 @@ const start = async (signedIn?: SSRUser): Promise<string> => {
   worker = createWorker({
     httpVersion: 1,
     adapters: {
-      getSpaceDeployment: () => Promise.resolve({ spaceId: 1, environment: 'main', revision: 0 }),
-      getOfflineData: () => Promise.resolve(offlineData)
+      space: {
+        resolve: () => Promise.resolve({ spaceId: 1, environment: 'main', revision: 0 }),
+        document: () => Promise.resolve(offlineData),
+        action: (_spaceId, actionId) => Promise.resolve(actionId === COUNT.id ? COUNT : undefined)
+      }
     },
-    ...(signedIn ? { identity: { getUser: () => Promise.resolve(signedIn) } } : {}),
-    action: {
-      lookups: { getAction: (_spaceId, actionId) => Promise.resolve(actionId === COUNT.id ? COUNT : undefined) }
-    }
+    ...(signedIn ? { identity: { getUser: () => Promise.resolve(signedIn) } } : {})
   });
   await worker.listen(port, '127.0.0.1');
 
@@ -111,8 +111,7 @@ describe('a worker', () => {
         httpVersion: 1,
         realtime: false,
         adapters: {
-          getSpaceDeployment: () => Promise.resolve({ spaceId: 1 }),
-          getOfflineData: () => Promise.resolve(offlineData)
+          space: { resolve: () => Promise.resolve({ spaceId: 1 }), document: () => Promise.resolve(offlineData) }
         }
       })
     ).toThrow('createWorker runs the actions engine, and was given none of it');
@@ -178,11 +177,11 @@ describe('a page server’s server elements, resolved on a worker', () => {
       httpVersion: 1,
       render: { secret: SECRET },
       adapters: {
-        getSpaceDeployment: () => Promise.reject(new Error('a render ask says its space: the host is never read')),
-        getOfflineData: () => Promise.resolve(offlineData)
-      },
-      action: {
-        lookups: { getAction: (_spaceId, actionId) => Promise.resolve(actionId === READ.id ? READ : undefined) }
+        space: {
+          resolve: () => Promise.reject(new Error('a render ask says its space: the host is never read')),
+          document: () => Promise.resolve(offlineData),
+          action: (_spaceId, actionId) => Promise.resolve(actionId === READ.id ? READ : undefined)
+        }
       }
     });
     await worker.listen(port, '127.0.0.1');
@@ -214,10 +213,12 @@ describe('a page server’s server elements, resolved on a worker', () => {
         httpVersion: 1,
         render: { secret: 'short' },
         adapters: {
-          getSpaceDeployment: () => Promise.resolve({ spaceId: 1 }),
-          getOfflineData: () => Promise.resolve(offlineData)
-        },
-        action: { lookups: { getAction: () => Promise.resolve(undefined) } }
+          space: {
+            resolve: () => Promise.resolve({ spaceId: 1 }),
+            document: () => Promise.resolve(offlineData),
+            action: () => Promise.resolve(undefined)
+          }
+        }
       })
     ).toThrow('`render.secret` must be at least 32 characters');
   });
@@ -237,11 +238,11 @@ describe('a worker’s stats', () => {
       httpVersion: 1,
       stats: { secret, pool: 'worker', instance: 'w-1' },
       adapters: {
-        getSpaceDeployment: () => Promise.resolve({ spaceId: 1, environment: 'main', revision: 0 }),
-        getOfflineData: () => Promise.resolve(offlineData)
-      },
-      action: {
-        lookups: { getAction: (_spaceId, actionId) => Promise.resolve(actionId === COUNT.id ? COUNT : undefined) }
+        space: {
+          resolve: () => Promise.resolve({ spaceId: 1, environment: 'main', revision: 0 }),
+          document: () => Promise.resolve(offlineData),
+          action: (_spaceId, actionId) => Promise.resolve(actionId === COUNT.id ? COUNT : undefined)
+        }
       }
     });
     await worker.listen(port, '127.0.0.1');
@@ -280,13 +281,15 @@ describe('a worker on another origin than its pages', () => {
     worker = createWorker({
       httpVersion: 1,
       adapters: {
-        getSpaceDeployment: () => Promise.resolve({ spaceId: 1, environment: 'main', revision: 0 }),
-        getOfflineData: () => Promise.resolve(offlineData)
+        space: {
+          resolve: () => Promise.resolve({ spaceId: 1, environment: 'main', revision: 0 }),
+          document: () => Promise.resolve(offlineData),
+          action: (_spaceId, actionId) => Promise.resolve(actionId === COUNT.id ? COUNT : undefined)
+        }
       },
       action: {
         origin: `http://127.0.0.1:${String(port)}`,
-        pageOrigins: [PAGES],
-        lookups: { getAction: (_spaceId, actionId) => Promise.resolve(actionId === COUNT.id ? COUNT : undefined) }
+        pageOrigins: [PAGES]
       }
     });
     await worker.listen(port, '127.0.0.1');
@@ -307,10 +310,13 @@ describe('a worker on another origin than its pages', () => {
       createWorker({
         httpVersion: 1,
         adapters: {
-          getSpaceDeployment: () => Promise.resolve({ spaceId: 1 }),
-          getOfflineData: () => Promise.resolve(offlineData)
+          space: {
+            resolve: () => Promise.resolve({ spaceId: 1 }),
+            document: () => Promise.resolve(offlineData),
+            action: () => Promise.resolve(undefined)
+          }
         },
-        action: { origin: 'https://actions.example.com', lookups: { getAction: () => Promise.resolve(undefined) } }
+        action: { origin: 'https://actions.example.com' }
       })
     ).toThrow('`action.pageOrigins` names none of the pages that call them');
   });
@@ -373,13 +379,14 @@ describe('a worker that keeps some spaces on workers of their own', () => {
     const front = createWorker({
       httpVersion: 1,
       adapters: {
-        getSpaceDeployment: (req: SSRRequest) =>
-          Promise.resolve({ spaceId: req.hostname.startsWith('kept') ? 1 : 2, environment: 'main', revision: 0 }),
-        getOfflineData: () => Promise.resolve(offlineData)
+        space: {
+          resolve: (req: SSRRequest) =>
+            Promise.resolve({ spaceId: req.hostname.startsWith('kept') ? 1 : 2, environment: 'main', revision: 0 }),
+          document: () => Promise.resolve(offlineData),
+          action: (_spaceId, actionId) => Promise.resolve(actionId === COUNT.id ? COUNT : undefined)
+        }
       },
-      action: {
-        lookups: { getAction: (_spaceId, actionId) => Promise.resolve(actionId === COUNT.id ? COUNT : undefined) }
-      },
+
       forward: spaceId => (spaceId === 1 ? kept : undefined)
     });
     await front.listen(port, '127.0.0.1');

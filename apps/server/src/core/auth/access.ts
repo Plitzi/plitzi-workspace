@@ -1,4 +1,4 @@
-import type { SSRPageAdapters, SSRRequest, SSRResponseHelpers } from '@plitzi/sdk-kernel/types';
+import type { IdentityAdapter, SSRRequest, SSRResponseHelpers } from '@plitzi/sdk-kernel/types';
 import type { SSRUser } from '@plitzi/sdk-shared';
 
 /**
@@ -8,8 +8,8 @@ import type { SSRUser } from '@plitzi/sdk-shared';
  */
 export type UserAccess = (user: SSRUser, req: SSRRequest) => Promise<SSRUser>;
 
-/** What says who a request is, of a page server's adapters or a worker's identity. */
-export type IdentityAnswers = Partial<Pick<SSRPageAdapters, 'getUser' | 'exchangeCredential'>>;
+/** What says who a request is, of a page server's identity or a worker's. */
+export type IdentityAnswers = Partial<Pick<IdentityAdapter, 'getUser' | 'exchangeCredential'>>;
 
 /**
  * `adapters`, who a request is answered through `access` — the session a page reads (`getUser`) and the person a

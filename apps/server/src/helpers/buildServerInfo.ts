@@ -62,7 +62,7 @@ const getEnvironment = (env: string = 'production', server?: Record<string, unkn
  * The endpoints, the session and the location this render happens at.
  *
  * Synchronous, and takes the RSC bootstrap already resolved rather than resolving it: the only async thing here was
- * ever the `getRscData` call, so the caller starting that read is also what decides whether it happens at all.
+ * ever the `space.rscData` call, so the caller starting that read is also what decides whether it happens at all.
  */
 export const buildServerInfo = (
   req: SSRRequest,
@@ -83,7 +83,7 @@ export const buildServerInfo = (
   const { pageAuth } = config;
   const googleFontsUrl = googleFontsUrlOf(config);
   // Whether the SDK's Trusted Types policies clean what they are handed: only where the page's policy is enforced.
-  const scriptPolicy = scriptPolicyMode(config, req.ctx.spaceDeployment);
+  const scriptPolicy = scriptPolicyMode(config.security, req.ctx.spaceDeployment);
 
   return getEnvironment(config.environment, {
     basePath: basePath ?? '/',

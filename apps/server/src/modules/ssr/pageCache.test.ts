@@ -59,11 +59,16 @@ const caches = (staleMs = 60_000): ServerCaches => {
   return created;
 };
 
-const render = (req: SSRRequest, res: SSRResponseHelpers, serverCaches: ServerCaches, config: object = {}) =>
+const render = (
+  req: SSRRequest,
+  res: SSRResponseHelpers,
+  serverCaches: ServerCaches,
+  { cache, ...config }: { cache?: object } & Record<string, unknown> = {}
+) =>
   renderSSR(
     req,
     res,
-    { adapters: {}, devMode: false, cacheTtlMs: 1_000, ...config } as unknown as SSRPageServerConfig,
+    { adapters: {}, devMode: false, cache: { ttlMs: 1_000, ...cache }, ...config } as unknown as SSRPageServerConfig,
     () => '',
     new PluginManager({}),
     serverCaches

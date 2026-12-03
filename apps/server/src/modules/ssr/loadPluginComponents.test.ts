@@ -159,8 +159,10 @@ describe('loadPluginComponents inline components', () => {
 describe('page server plugin registry', () => {
   it('re-reads a rebuilt plugin after plugins.invalidate()', async () => {
     const adapters = {
-      getOfflineData: () => Promise.resolve(undefined),
-      getSpaceDeployment: () => Promise.resolve({ spaceId: 1, environment: 'main', revision: 0 })
+      space: {
+        document: () => Promise.resolve(undefined),
+        resolve: () => Promise.resolve({ spaceId: 1, environment: 'main', revision: 0 })
+      }
     } as unknown as SSRPageAdapters;
     // Never listens: the registry is built by the factory, so the wiring is reachable without a socket. Nothing
     // to close either — and the cache sweep timers are unref'd, so they hold nothing open.

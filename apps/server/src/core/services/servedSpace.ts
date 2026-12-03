@@ -14,7 +14,7 @@ export const servedSpace = async (ctx: SSRContext, file: string): Promise<Offlin
     return undefined;
   }
 
-  return ctx.config.adapters.getOfflineData(spaceId, environment, revision).catch((error: unknown) => {
+  return ctx.config.adapters.space.document(spaceId, environment, revision).catch((error: unknown) => {
     serverLog.warn('SSR', `${file} answered without the space: space ${String(spaceId)} could not be read`, error);
 
     return undefined;

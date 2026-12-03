@@ -23,8 +23,8 @@ Pizarra is the yardstick: a board works on `localhost` from a fresh `create`, is
 | Part | Where it comes from | What lands in the project | How it runs |
 |---|---|---|---|
 | Pages, styles, variables, settings | **local:** the saved space, decompiled. **cloud:** read live with the space's host key | **local:** `src/space/`, authoring code, a file per page, its `index.ts` exporting it as `space` too. **cloud:** nothing; the key goes in `.env` | `createJsonAdapters` over the authored space, or `createCloudAdapters` |
-| Actions | the space's action documents | `src/actions/<id>.ts`, one `defineAction` call each, where it reads back exactly; `src/actions/<id>.json` where it does not | `action.lookups`, from `src/actions/index.ts` |
-| Connectors | the space's connector manifests | `src/connectors/<id>.json` | the same lookups |
+| Actions | the space's action documents | `src/actions/<id>.ts`, one `defineAction` call each, where it reads back exactly; `src/actions/<id>.json` where it does not | `adapters.space` (`action`, `actions`), from `src/actions/index.ts` |
+| Connectors | the space's connector manifests | `src/connectors/<id>.json` | `adapters.space.connector` |
 | Functions | the stored source, unchanged | `src/functions/` | `loadFunctions`, in the project's process |
 | Runtime | its source snapshot | every file it imports, and `src/runtime/index.ts` handing over the module they start at | `serveRuntime`, in the project's process |
 | Plugins | each plugin's source snapshot | `src/plugins/<Name>/` and the shared files they import | registered with `action: 'compile'`: built here, rendered on the server, one copy of React |
@@ -266,7 +266,7 @@ for in the builder: the settings, the actions, the connectors.
 - **Data.** `src/data/` is the space's own data on Plitzi (`SpaceData`, one row per version, its files kept in the
   space's private bucket as its functions are): saved whole by `space push` (`PUT /spaces/:spaceId/data`, under
   `spaceManage`; each file JSON at a plain path, 8 MB in all), frozen with each publish, and read by the page server of
-  the version it renders (`getData` among the action lookups, resolved as `dataDir` resolves it self-hosted). The
+  the version it renders (`adapters.space.data`, resolved as `dataDir` resolves it self-hosted). The
   export carries it, so `create --from` and `space pull` write it back. The same draft is edited in the builder (Server ›
   Data, `SpaceData` / `SpaceSaveData`, shaped as `DataDraft` / `DataSaveResult` in `@plitzi/sdk-shared`) and by an
   agent (`upsertDataFile` over MCP): one write path, one history.

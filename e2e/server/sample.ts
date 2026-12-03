@@ -27,6 +27,6 @@ const SLICES: Record<string, unknown> = {
 };
 
 // eslint-disable-next-line @typescript-eslint/require-await
-export const getRscData = async ({ ids }: SSRRscContext): Promise<SSRRscData> => ({
+export const rscData = async ({ ids }: SSRRscContext): Promise<SSRRscData> => ({
   serverData: ids?.length ? Object.fromEntries(ids.filter(id => id in SLICES).map(id => [id, SLICES[id]])) : SLICES
 });

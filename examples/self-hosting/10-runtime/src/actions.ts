@@ -1,6 +1,5 @@
 import { defineAction } from '@plitzi/sdk-authoring';
 
-import type { ActionLookups } from '@plitzi/sdk-actions';
 
 /**
  * The page's two server actions — documents, like any space's — and each one step: a task of the runtime's own. The
@@ -29,7 +28,8 @@ export const visit = defineAction({
 
 const actions = [visits, visit];
 
-export const lookups: ActionLookups = {
-  getAction: (_spaceId, actionId) => Promise.resolve(actions.find(entry => entry.id === actionId)),
-  listActions: () => Promise.resolve(actions)
+/** The space's actions as the server reads them (`adapters.space`). */
+export const space = {
+  action: (_spaceId: number, actionId: string) => Promise.resolve(actions.find(entry => entry.id === actionId)),
+  actions: () => Promise.resolve(actions)
 };

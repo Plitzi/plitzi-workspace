@@ -64,7 +64,7 @@ package reads. Beside it, \`${base}-<version>.zip\`.
   \`\`\`
 
 - **On a page server of your own**, compile each element from its source, which is what renders it on the server:
-  \`plugins: { ${type}: { js: path.resolve('node_modules/${packageName}/src/${component}/index.ts'), action: 'compile' } }\`,
+  \`plugins: { sources: { ${type}: { js: path.resolve('node_modules/${packageName}/src/${component}/index.ts'), action: 'compile' } } }\`,
   one entry per element, each named in the deployment's \`pluginNames\`.
 
 ## The contract

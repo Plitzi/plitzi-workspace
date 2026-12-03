@@ -44,7 +44,7 @@ const parse = (body: string): unknown => {
  * once it ran what it answered.
  */
 export const createQueuedCallsStage = (config: EngineServerConfig, actions: ActionsModule): Stage<BaseContext> => {
-  const lookups = config.action?.lookups ? actionLookupsOf(config.action.lookups) : undefined;
+  const lookups = actionLookupsOf(config.adapters.space);
 
   return async ctx => {
     const { req, res } = ctx;

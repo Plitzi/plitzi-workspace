@@ -189,10 +189,12 @@ export const handleMcp = async (
     res,
     await createMcpServer({
       adapters,
-      getGrant: () => adapters.getGrant?.(req) ?? Promise.resolve(undefined),
+      getGrant: () => adapters.authoring?.grant?.(req) ?? Promise.resolve(undefined),
       ...options
     }),
-    adapters.admitToolCalls ? calls => adapters.admitToolCalls?.(req, calls) ?? Promise.resolve(undefined) : undefined
+    adapters.authoring?.admit
+      ? calls => adapters.authoring?.admit?.(req, calls) ?? Promise.resolve(undefined)
+      : undefined
   );
 
 export { createMcpServer };

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { createActionsModule } from './module';
+import { actionsModuleOf } from './module';
 import { describeCatalog, describeTask } from './taskCatalog';
 import { createSpaceRegistries } from '../functions/space';
 import { tasksOf } from '../functions/tests/tasksOf';
@@ -8,7 +8,7 @@ import { tasksOf } from '../functions/tests/tasksOf';
 import type { FunctionTask } from '@plitzi/sdk-shared/functions';
 import type { FunctionRunner } from '@plitzi/sdk-shared/functions';
 
-const registry = () => createActionsModule({ lookups: { getAction: () => Promise.resolve(undefined) } }).registry;
+const registry = () => actionsModuleOf({ lookups: { getAction: () => Promise.resolve(undefined) } }).registry;
 
 describe('task catalog', () => {
   // The regression: `http.request` hides its body on GET with a function, and a JSON scalar refuses a function
@@ -34,7 +34,7 @@ describe('task catalog', () => {
 
   it('never carries the task’s code', () => {
     const task = { namespace: 'x', action: 'y', title: 'Y', params: {}, run: () => ({}) } as FunctionTask<never>;
-    const { registry: withCustom } = createActionsModule({
+    const { registry: withCustom } = actionsModuleOf({
       lookups: { getAction: () => Promise.resolve(undefined) },
       functions: tasksOf(task)
     });

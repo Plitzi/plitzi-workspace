@@ -1,11 +1,11 @@
 import { isLocalHost, isPrivateNetworkHost } from '../identity/session';
 
 import type { SSRRequest, SSRResponseHelpers } from '../types';
-import type { ServerBaseConfig } from '../types';
+import type { SSRSecurityConfig, ServerBaseConfig } from '../types';
 import type { SSRSpaceDeployment } from '../types';
 
 /** What of the server's configuration these headers read. */
-type HeadersConfig = Pick<ServerBaseConfig, 'frameOptions' | 'hsts' | 'crossOriginOpenerPolicy' | 'httpVersion'>;
+type HeadersConfig = Pick<ServerBaseConfig, 'security' | 'httpVersion'>;
 
 /** A year: what the browsers' preload list asks of a site, and what Lighthouse takes as a strong policy. */
 const HSTS_MAX_AGE = 31_536_000;
@@ -14,16 +14,16 @@ const HSTS_MAX_AGE = 31_536_000;
 const UNCERTIFIED = /\.(local|test|localhost|internal)$/;
 
 /**
- * The `Strict-Transport-Security` a response over https carries, or none — see `ServerBaseConfig.hsts` — and on a host
+ * The `Strict-Transport-Security` a response over https carries, or none — see `SSRSecurityConfig.hsts` — and on a host
  * whose deployment says (`SSRDeploymentSecurity.hsts`): `'host'` keeps to that host alone, `'subdomains'` reaches every
  * sub-domain of it, `'off'` asks nothing.
  */
 export const hstsFor = (
   req: Pick<SSRRequest, 'protocol' | 'hostname'>,
-  config: HeadersConfig,
+  security: SSRSecurityConfig | undefined,
   chosen?: 'off' | 'host' | 'subdomains'
 ): string | undefined => {
-  const { hsts } = config;
+  const hsts = security?.hsts;
   const { hostname } = req;
   if (
     hsts === false ||
@@ -49,11 +49,11 @@ export const hstsFor = (
 /**
  * Who may put the page in a frame, as CSP `frame-ancestors`: the space's own list when its deployment names one — only
  * it knows the sites its owner allowed — and the sites its domain adds (`security.frameAncestors`), else the server's
- * `frameOptions`. One place, because the page's script policy is sent in the same header (`pagePolicies`) and a second
+ * `security.frameOptions`. One place, because the page's script policy is sent in the same header (`pagePolicies`) and a second
  * header would replace this one.
  */
 export const frameAncestorsOf = (
-  config: Pick<ServerBaseConfig, 'frameOptions'>,
+  security: SSRSecurityConfig | undefined,
   deployment?: Pick<SSRSpaceDeployment, 'frameAncestors' | 'security'>
 ): string | undefined => {
   const ofSpace = deployment?.frameAncestors ?? [];
@@ -65,7 +65,7 @@ export const frameAncestorsOf = (
     return `frame-ancestors ${[...new Set(sources)].join(' ')}`;
   }
 
-  const frameOptions = config.frameOptions === undefined ? 'DENY' : config.frameOptions;
+  const frameOptions = security?.frameOptions === undefined ? 'DENY' : security.frameOptions;
   if (!frameOptions) {
     return undefined;
   }
@@ -85,23 +85,24 @@ export const applySecurityHeaders = (
   res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
   res.setHeader('X-DNS-Prefetch-Control', 'off');
 
-  const frameAncestors = frameAncestorsOf(config);
+  const { security } = config;
+  const frameAncestors = frameAncestorsOf(security);
   if (frameAncestors) {
     res.setHeader('Content-Security-Policy', frameAncestors);
   }
 
   // DENY / SAMEORIGIN said the old way too, for a browser that reads no CSP; a list has no such form.
-  const frameOptions = config.frameOptions === undefined ? 'DENY' : config.frameOptions;
+  const frameOptions = security?.frameOptions === undefined ? 'DENY' : security.frameOptions;
   if (typeof frameOptions === 'string') {
     res.setHeader('X-Frame-Options', frameOptions);
   }
 
-  const hsts = hstsFor(req, config);
+  const hsts = hstsFor(req, security);
   if (hsts) {
     res.setHeader('Strict-Transport-Security', hsts);
   }
 
-  const opener = config.crossOriginOpenerPolicy ?? 'same-origin-allow-popups';
+  const opener = security?.crossOriginOpenerPolicy ?? 'same-origin-allow-popups';
   if (opener) {
     res.setHeader('Cross-Origin-Opener-Policy', opener);
   }

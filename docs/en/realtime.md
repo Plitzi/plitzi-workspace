@@ -359,7 +359,7 @@ a queue consumer, an API process answering test runs — has no channels of its 
 ```ts
 import { createActionRealtime, createActionsModule } from '@plitzi/sdk-actions';
 
-createActionsModule({ /* … */, kv, realtime: createActionRealtime({ getOfflineData, pubsub, kv }) });
+createActionsModule({ adapters: { space }, kv, realtime: createActionRealtime({ document: space.document, pubsub, kv }) });
 ```
 
 A runner that takes jobs without it says so as it starts, naming both ways out — this one, or `jobs: { workers: 0 }` to

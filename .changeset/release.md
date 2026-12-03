@@ -37,6 +37,26 @@ the space authors to the same documents.
 
 ## Server
 
+- **What a server reads from outside it is one adapter per subject.** `adapters.space` is the space whole — `resolve`
+  (was `getSpaceDeployment`), `document` (`getOfflineData`), `shareImage`, `rscData`, and everything a run reads of it,
+  which was `action.lookups` and the `connectors` option: `action`, `actions`, `scheduled`, `connector`, `credential`,
+  `functions`, `pluginFunctions`, `data`, `flags`. `adapters.authoring` is what an agent reads and writes of a draft
+  through the MCP (`grant`, `admit`, `schema.get`/`.save`, `style`, `components`, `connectors`, `actions`, `functions`,
+  `data`, `e2e`, `entitlements`, `renderCredential`, `changes`, `activity`, `releases` — each the flat adapter it was),
+  and `adapters.metering` is `meter` and `scriptPolicyReport` (was `recordScriptPolicyReport`). Who a request is is the
+  server's own (`adapters.identity`), never given. `createSpaceAdapters` answers `resolve`; `createJsonAdapters`,
+  `{ space, authoring }`; `createActionsModule` takes `adapters: { space, users?, tenants? }`; `createActionRealtime`
+  takes `document`; `workerIdentity` and `createWorker` read the same `adapters`. Given the old way, every server
+  refuses to start, naming where each goes now.
+- **A credential says what it is, and the platform decides who reads it.** `space.credential` answers
+  `{ kind, values }`; a run reads `custom`, `smtp`, `stripe`, `paypal` and `paddle` ones, a connector — and a run that
+  reaches a connector (`ctx.connector`) — only `custom` ones (`CREDENTIAL_KINDS`). A deployment no longer filters its
+  credentials twice; a project's `PLITZI_CREDENTIALS` are its author's (`custom`).
+- **A server's options are grouped.** `security` is `frameOptions`, `hsts`, `crossOriginOpenerPolicy`,
+  `crossSiteWrites` and, on a page server, `scriptPolicy` and `trustedTypes`; `cache.ttlMs` was `cacheTtlMs`; `plugins`
+  is `{ sources, cacheDir, ttlMs, autoLoad }` (were `plugins`, `pluginsCacheDir`, `pluginsTtlMs`,
+  `autoLoadSchemaPlugins`). The CLI's `groupedAdapters` migration says each place a project's source names one.
+
 - **Who signs in is one adapter, `adapters.users`**, beside the space's: `createServer`'s `auth: createAuth(…)`,
   `access`, `spaceAccounts`, `signIn`, the identity adapters (`getUser`, `authenticate`, `endSession`,
   `exchangeCredential`) and `createAuthAdapters` are gone. `users` is `{ accounts, sessions?, access?, providers?, events?,

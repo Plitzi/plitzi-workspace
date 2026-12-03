@@ -56,12 +56,9 @@ const prepared = (cookie?: string, query: Record<string, string> = {}, config: R
     {
       environment: 'production',
       assetVersion: '1',
-      autoLoadSchemaPlugins: false,
+      plugins: { autoLoad: false },
       ...config,
-      adapters: {
-        getOfflineData: vi.fn().mockResolvedValue(space()),
-        getSpaceDeployment: () => Promise.resolve(undefined)
-      }
+      adapters: { space: { document: vi.fn().mockResolvedValue(space()), resolve: () => Promise.resolve(undefined) } }
     } as unknown as SSRPageServerConfig, // Only the adapters a render asks.
     42,
     'production',

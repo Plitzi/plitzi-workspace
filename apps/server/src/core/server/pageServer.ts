@@ -44,7 +44,7 @@ export const createPageServer = (
   extensions?: PipelineExtensions,
   engine?: PageEngine
 ): SSRServer => {
-  const { cacheTtlMs: htmlTtlMs = DEFAULT_TTL_MS.html } = config;
+  const htmlTtlMs = config.cache?.ttlMs ?? DEFAULT_TTL_MS.html;
   // One threshold for everything this server says — its requests, its runs, and the server's own messages — decided
   // here once, so no emitter needs to know it: the logger it calls already drops what is below it.
   const logLevel = config.logLevel ?? defaultLogLevel(config.devMode);
@@ -92,9 +92,9 @@ export const createPageServer = (
   const renderFn = config.templateFn ?? compileTemplate();
 
   const pluginManager = new PluginManager(
-    normalizePlugins(config.plugins ?? {}),
-    config.pluginsCacheDir,
-    config.pluginsTtlMs,
+    normalizePlugins(config.plugins?.sources ?? {}),
+    config.plugins?.cacheDir,
+    config.plugins?.ttlMs,
     config.devMode
   );
 

@@ -1,3 +1,4 @@
+import { MOVED_BASE_OPTIONS, refuseMovedOptions } from '@plitzi/sdk-kernel/deployment';
 import { tenantPathStage } from '@plitzi/sdk-kernel/deployment';
 import {
   createHttpServer,
@@ -16,22 +17,19 @@ import { createForwardStage } from './stages/forward';
 import { createRenderStage } from './stages/render';
 
 import type { EngineAdapters, EngineServerConfig } from '../types';
-import type { DeployedContext, DeploymentAdapters } from '@plitzi/sdk-kernel/deployment';
+import type { DeployedContext } from '@plitzi/sdk-kernel/deployment';
 import type { BuildContext, HttpServer, Stage } from '@plitzi/sdk-kernel/http';
 import type { RequestIdentity } from '@plitzi/sdk-kernel/identity';
 import type { SSRPageAdapters } from '@plitzi/sdk-kernel/types';
 
 /**
- * A worker's configuration: the engine's (`action`, `functions`, `connectors`, `realtime`), the server's (port, TLS,
- * `workers`, `health`, the log), what it reads of a space (`adapters`: which deployment a host is, a space's documents
- * for its channels and its calls, its people and its tenants), and who a request is (`identity`).
+ * A worker's configuration: the engine's (`action`, `functions`, `realtime`), the server's (port, TLS, `workers`,
+ * `health`, the log), what it reads from outside (`adapters`: the space — which deployment a host is, its documents, its
+ * actions, connectors and credentials — its people and its tenants), and who a request is (`identity`).
  */
 export type WorkerConfig = Omit<EngineServerConfig, 'adapters'> & {
-  adapters: DeploymentAdapters &
-    Pick<SSRPageAdapters, 'getOfflineData'> &
-    Partial<SSRPageAdapters> &
-    // A space's people another of its functions reads, and its tenants' store — the page servers' own adapters.
-    EngineAdapters;
+  // The page servers' own adapters: the space, a space's people another of its functions reads, its tenants' store.
+  adapters: Omit<SSRPageAdapters, 'identity'> & EngineAdapters;
   /** Who a request is, as the page servers answer it (`createAuth({ users, ... }).ssrIdentityAdapters`). Absent, every call is a guest's. */
   identity?: RequestIdentity;
   /**
@@ -61,11 +59,12 @@ const notFoundStage: Stage<DeployedContext> = ({ res }) => {
  * deployment and who is calling with the same adapters a page server is given, so a gateway may send those paths of a
  * space's host here, beside the page servers or on another machine.
  *
- * Refused when there is nothing to run: a worker with no `action.lookups`, `connectors` or realtime would answer 404 to
+ * Refused when there is nothing to run: a worker with no actions or connectors (`adapters.space`) nor realtime would answer 404 to
  * every call with nothing said. Refused too on another origin (`action.origin`) with no `action.pageOrigins`, whose
  * pages its CORS answers with credentials and its cross-site check takes as its own.
  */
 export const createWorker = ({ identity, render, forward, ...config }: WorkerConfig): HttpServer => {
+  refuseMovedOptions(config, MOVED_BASE_OPTIONS, 'createWorker');
   const problem = actionOriginProblem(config.action, 'worker');
   if (problem) {
     throw new Error(`createWorker: ${problem}`);
@@ -87,12 +86,15 @@ export const createWorker = ({ identity, render, forward, ...config }: WorkerCon
   const pageOrigins = config.action?.origin ? (config.action.pageOrigins ?? []) : [];
   const served: WorkerConfig = {
     ...config,
-    adapters: { ...config.adapters, ...identity },
+    adapters: { ...config.adapters, ...(identity ? { identity } : {}) },
     ...(pageOrigins.length > 0
       ? {
-          crossSiteWrites: {
-            ...config.crossSiteWrites,
-            origins: [...(config.crossSiteWrites?.origins ?? []), ...pageOrigins]
+          security: {
+            ...config.security,
+            crossSiteWrites: {
+              ...config.security?.crossSiteWrites,
+              origins: [...(config.security?.crossSiteWrites?.origins ?? []), ...pageOrigins]
+            }
           }
         }
       : {})
@@ -100,8 +102,8 @@ export const createWorker = ({ identity, render, forward, ...config }: WorkerCon
   const engine = createPageEngine(served);
   if (!engine) {
     throw new Error(
-      'createWorker runs the actions engine, and was given none of it: name `action.lookups` (and `functions`, ' +
-        '`connectors` or `realtime` as the deployment has them)'
+      'createWorker runs the actions engine, and was given none of it: give `adapters.space.action` (and ' +
+        '`space.connector`, `functions` or `realtime` as the deployment has them)'
     );
   }
 

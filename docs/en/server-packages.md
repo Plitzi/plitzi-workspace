@@ -104,7 +104,7 @@ On a laptop, production builds, the bench at the `standard` profile (1 CPU, 512 
 - **A function through the remote runner**: ~2.4 ms; transport is a quarter of it, starting the isolate and the guest
   three quarters, a `ctx` call ~0.06 ms. A fresh context in a kept isolate would save most of the start (0.57 → 0.25
   ms): the lever worth its security review.
-- **Process memory**: a worker 160 MB with `createWorker` alone, ~185–190 MB with the hosted platform's lookups
+- **Process memory**: a worker 160 MB with `createWorker` alone, ~185–190 MB with the hosted platform's adapters
   (Prisma, Mongo, Redis), ready in ~1 s; a page server 187 MB.
 - **The one regression the split was suspected of** was not the split's: the page's icon faces resolved the SDK's folder
   on every render. A CPU profile of both named it, where bisecting 165 commits would have taken an hour.

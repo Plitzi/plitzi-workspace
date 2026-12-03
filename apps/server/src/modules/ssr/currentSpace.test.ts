@@ -5,6 +5,7 @@ import { unusedPort } from '@plitzi/sdk-kernel/http';
 import { offlineDataOf } from './tests/offlineData';
 import { createJsonAdapters } from '../../adapters/jsonAdapters';
 import { createServer } from '../../core/createServer';
+import { withSpace } from '../../core/tests/withSpace';
 
 import type { SSRServer } from '../../types';
 import type { SSRMeterDecision, SSRMeterEvent, SSRSpaceDeployment } from '@plitzi/sdk-kernel/types';
@@ -40,7 +41,7 @@ describe('the space as it is now, for the host’s own pages', () => {
   );
 
   beforeAll(async () => {
-    ({ server, base } = await start({ ...createJsonAdapters({ offlineData }), meter }));
+    ({ server, base } = await start({ ...createJsonAdapters({ offlineData }), metering: { meter } }));
   });
 
   afterAll(async () => {
@@ -121,13 +122,14 @@ describe('the space as it is now, for a page that asked with its credential', ()
     const getSpaceDeployment = (): Promise<SSRSpaceDeployment> =>
       Promise.resolve({ spaceId: 1, environment: 'main', revision: 0, grantOrigins: ['https://acme.com'] });
     ({ server, base } = await start({
-      ...json,
-      getSpaceDeployment,
-      meter: () =>
-        Promise.resolve({
-          degrade: true,
-          badge: { madeWith: 'https://plitzi.test', report: 'https://plitzi.test/report-abuse' }
-        })
+      ...withSpace(json, { resolve: getSpaceDeployment }),
+      metering: {
+        meter: () =>
+          Promise.resolve({
+            degrade: true,
+            badge: { madeWith: 'https://plitzi.test', report: 'https://plitzi.test/report-abuse' }
+          })
+      }
     }));
   });
 

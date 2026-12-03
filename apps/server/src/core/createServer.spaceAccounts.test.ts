@@ -12,6 +12,7 @@ import { createAuth } from './auth/createAuth';
 import { TEST_SECRET } from './auth/tests/keys';
 import { createServer } from './createServer';
 import { createJsonAdapters } from '../adapters/jsonAdapters';
+import { withSpace } from './tests/withSpace';
 import { createSpaceAdapters } from '../adapters/space';
 
 import type { SSRServer } from '../types';
@@ -108,8 +109,9 @@ describe.skipIf(!spaceStore)('a space that signs its own people in', { timeout: 
     server = createServer({
       port: PORT,
       adapters: {
-        ...createJsonAdapters({ offlineData: { schema: EMPTY_SCHEMA.schema, style: EMPTY_STYLE_SCHEMA } }),
-        ...spaces.adapters,
+        ...withSpace(createJsonAdapters({ offlineData: { schema: EMPTY_SCHEMA.schema, style: EMPTY_STYLE_SCHEMA } }), {
+          resolve: spaces.resolve
+        }),
         users: {
           ...platformStore.users,
           spaces: { usersOf: spaceId => Promise.resolve(spaceId === 7 ? spaceUsers : undefined) }

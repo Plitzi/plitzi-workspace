@@ -5,7 +5,7 @@ import { consoleLogger } from '@plitzi/sdk-kernel/log';
 import { createJsonAdapters } from '@plitzi/sdk-server';
 import { createPlatform } from '@plitzi/sdk-server/platform';
 
-import { lookups } from './actions.ts';
+import { space } from './actions.ts';
 import pulse from './runtime.ts';
 import { offlineData } from './space.ts';
 
@@ -23,15 +23,16 @@ const publicUrl = (process.env.PUBLIC_URL ?? `http://127.0.0.1:${String(PORT)}`)
  */
 const runtime = await serveRuntime(pulse, { env: process.env, publicUrl });
 
+const json = createJsonAdapters({ offlineData });
+
 const server = createPlatform(
   {
     port: PORT,
     devMode: process.env.NODE_ENV !== 'production',
     logger: consoleLogger,
-    adapters: createJsonAdapters({ offlineData }),
+    adapters: { ...json, space: { ...json.space, ...space } },
     functions: { native: runtime.native },
     action: {
-      lookups,
       // Nothing here runs on a clock.
       jobs: false,
       onRun: createRunLogger(consoleLogger),

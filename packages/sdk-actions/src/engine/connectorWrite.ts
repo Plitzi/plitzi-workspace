@@ -67,7 +67,7 @@ export const handleAction = async (
     return;
   }
 
-  const offlineData = await config.adapters.getOfflineData(spaceId, environment, revision);
+  const offlineData = await config.adapters.space.document(spaceId, environment, revision);
   const element = offlineData?.schema.flat[body.elementId];
   if (!element || element.definition.runtime !== 'server') {
     fail(res, 404, 'Unknown provider element');

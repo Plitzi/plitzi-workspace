@@ -1,4 +1,5 @@
 import { folderImports } from './changes/folderImports';
+import { groupedAdapters } from './changes/groupedAdapters';
 import { livePagesOption } from './changes/livePagesOption';
 import { movedExports } from './changes/movedExports';
 import { platformServer } from './changes/platformServer';
@@ -24,5 +25,6 @@ export const MIGRATIONS: readonly Migration[] = [
   movedExports,
   livePagesOption,
   platformServer,
-  usersAdapter
+  usersAdapter,
+  groupedAdapters
 ];

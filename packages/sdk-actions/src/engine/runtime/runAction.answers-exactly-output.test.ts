@@ -4,7 +4,7 @@ import { defineFunctions } from '@plitzi/sdk-runtime';
 import { ActionRefusal, FunctionFailure } from '@plitzi/sdk-shared/functions';
 
 import { tasksOf } from '../../functions/tests/tasksOf';
-import { createActionsModule } from '../module';
+import { actionsModuleOf } from '../module';
 import { buildEntry, callTrigger, disabledEntry, lookups, node, request } from './tests/runAction';
 
 import type { ActionRunError } from './errors';
@@ -24,7 +24,7 @@ const user = (permissions: string[]): SSRUser => ({
 
 describe('runAction', () => {
   it('answers exactly what the output step named', async () => {
-    const { runAction } = createActionsModule({ lookups });
+    const { runAction } = actionsModuleOf({ lookups });
 
     const result = await runAction(request(buildEntry()));
 
@@ -49,7 +49,7 @@ describe('runAction', () => {
         return Promise.resolve({});
       }
     };
-    const { runAction } = createActionsModule({ lookups, functions: tasksOf(task) });
+    const { runAction } = actionsModuleOf({ lookups, functions: tasksOf(task) });
     const step = (params: Record<string, unknown>) =>
       buildEntry({
         nodes: {
@@ -84,7 +84,7 @@ describe('runAction', () => {
         return Promise.resolve({});
       }
     };
-    const { runAction } = createActionsModule({ lookups, functions: tasksOf(task) });
+    const { runAction } = actionsModuleOf({ lookups, functions: tasksOf(task) });
     const step = (params: Record<string, unknown>) =>
       buildEntry({
         nodes: {
@@ -117,7 +117,7 @@ describe('runAction', () => {
         return Promise.resolve({});
       }
     };
-    const { runAction } = createActionsModule({ lookups, functions: tasksOf(task) });
+    const { runAction } = actionsModuleOf({ lookups, functions: tasksOf(task) });
     const step = (genres: unknown) =>
       buildEntry({
         nodes: {
@@ -147,7 +147,7 @@ describe('runAction', () => {
       params: {},
       run: async (_params, ctx) => ctx.rateLimit('make', { most: 1, perSeconds: 60, refuse: 'Wait a minute' })
     };
-    const { runAction } = createActionsModule({ lookups, functions: tasksOf(task) });
+    const { runAction } = actionsModuleOf({ lookups, functions: tasksOf(task) });
     const entry = buildEntry({
       nodes: { start: callTrigger({}, 'limited'), limited: node('limited', { action: 'test.limited', params: {} }) }
     });
@@ -166,7 +166,7 @@ describe('runAction', () => {
       run: () => Promise.reject(new ActionRefusal('You are banned from this room.', { code: 'banned' }))
     };
     const records: ActionRunRecord[] = [];
-    const { runAction } = createActionsModule({
+    const { runAction } = actionsModuleOf({
       lookups,
       functions: tasksOf(task),
       onRun: record => {
@@ -192,7 +192,7 @@ describe('runAction', () => {
       run: () => Promise.reject(new FunctionFailure(reason, reason === 'cpu' ? 'Stopped after 50 ms of CPU' : 'Boom'))
     });
     const records: ActionRunRecord[] = [];
-    const { runAction } = createActionsModule({
+    const { runAction } = actionsModuleOf({
       lookups,
       functions: tasksOf(stopped('cpu'), stopped('error')),
       limits: { maxNodes: 2 },
@@ -260,7 +260,7 @@ describe('runAction', () => {
 
     it('gives back what was taken, and still answers as failed', async () => {
       const { labels, task } = recorder();
-      const { runAction } = createActionsModule({ lookups, functions: tasksOf(task) });
+      const { runAction } = actionsModuleOf({ lookups, functions: tasksOf(task) });
       const entry = bookingEntry({
         mail: node('mail', { action: 'flow.fail', params: { message: 'mail refused' }, afterNode: 'out' })
       });
@@ -282,7 +282,7 @@ describe('runAction', () => {
      */
     it('outlines the run without what any step was given or returned', async () => {
       const { task } = recorder();
-      const { runAction } = createActionsModule({ lookups, functions: tasksOf(task) });
+      const { runAction } = actionsModuleOf({ lookups, functions: tasksOf(task) });
       const entry = bookingEntry({
         mail: node('mail', { action: 'flow.fail', params: { message: 'mail refused' }, afterNode: 'out' })
       });
@@ -303,7 +303,7 @@ describe('runAction', () => {
 
     it('ends at On Failure when nothing failed', async () => {
       const { labels, task } = recorder();
-      const { runAction } = createActionsModule({ lookups, functions: tasksOf(task) });
+      const { runAction } = actionsModuleOf({ lookups, functions: tasksOf(task) });
 
       const result = await runAction(request(bookingEntry({})));
 
@@ -315,7 +315,7 @@ describe('runAction', () => {
     /** The failure came before anything was taken, so there is nothing to give back — and giving back is a write. */
     it('asks each undo step its own when', async () => {
       const { labels, task } = recorder();
-      const { runAction } = createActionsModule({ lookups, functions: tasksOf(task) });
+      const { runAction } = actionsModuleOf({ lookups, functions: tasksOf(task) });
       const entry = bookingEntry(
         { check: node('check', { action: 'flow.fail', params: { message: 'no such day' }, afterNode: 'take' }) },
         'check'
@@ -332,7 +332,7 @@ describe('runAction', () => {
     it('keeps the failure it had when undoing fails too', async () => {
       const { task } = recorder();
       const onRun = vi.fn();
-      const { runAction } = createActionsModule({ lookups, functions: tasksOf(task), onRun });
+      const { runAction } = actionsModuleOf({ lookups, functions: tasksOf(task), onRun });
       const entry = bookingEntry({
         mail: node('mail', { action: 'flow.fail', params: { message: 'mail refused' }, afterNode: 'out' })
       });
@@ -356,7 +356,7 @@ describe('runAction', () => {
         params: {},
         run: () => new Promise(() => undefined)
       };
-      const { runAction } = createActionsModule({ lookups, functions: tasksOf(task, stuck) });
+      const { runAction } = actionsModuleOf({ lookups, functions: tasksOf(task, stuck) });
       const entry = bookingEntry({ hang: node('hang', { action: 'test.stuck', afterNode: 'out' }) });
       entry.document.limits = { timeoutMs: 40 };
 
@@ -379,7 +379,7 @@ describe('runAction', () => {
         params: {},
         run: () => new Promise(() => undefined)
       };
-      const { runAction } = createActionsModule({ lookups, functions: tasksOf(task, stuck) });
+      const { runAction } = actionsModuleOf({ lookups, functions: tasksOf(task, stuck) });
       const entry = bookingEntry({ hang: node('hang', { action: 'test.stuck', afterNode: 'out' }) });
       entry.document.limits = { timeoutMs: 40 };
 
@@ -395,7 +395,7 @@ describe('runAction', () => {
     });
   });
   it('publishes the moment the run started as `now`', async () => {
-    const { runAction } = createActionsModule({ lookups });
+    const { runAction } = actionsModuleOf({ lookups });
     const entry = buildEntry({
       nodes: {
         start: callTrigger(),
@@ -436,7 +436,7 @@ describe('runAction', () => {
         out: node('out', { action: 'flow.output', params: { values: '{}' } })
       }
     });
-    const { runAction } = createActionsModule({ lookups, functions: tasksOf(stuck) });
+    const { runAction } = actionsModuleOf({ lookups, functions: tasksOf(stuck) });
 
     await expect(runAction(request(entry))).rejects.toMatchObject({ reason: 'timeout' });
   });
@@ -459,7 +459,7 @@ describe('runAction', () => {
         out: node('out', { action: 'flow.output', params: { values: '{}' } })
       }
     });
-    const { runAction } = createActionsModule({ lookups, functions: tasksOf(stuck), onRun });
+    const { runAction } = actionsModuleOf({ lookups, functions: tasksOf(stuck), onRun });
 
     await expect(runAction(request(entry))).rejects.toThrow(/40ms budget/);
     const recorded = onRun.mock.calls[0][0] as ActionRunRecord;
@@ -483,7 +483,7 @@ describe('runAction', () => {
         out: node('out', { action: 'flow.output', params: { values: '{}' } })
       }
     });
-    const { runAction } = createActionsModule({
+    const { runAction } = actionsModuleOf({
       lookups,
       functions: tasksOf(slow),
       limits: { timeoutMs: 40 }
@@ -505,7 +505,7 @@ describe('runAction', () => {
         out: node('out', { action: 'flow.output', params: { values: '{"ok": "{{ fetchish.value.public }}"}' } })
       }
     });
-    const { runAction } = createActionsModule({ lookups });
+    const { runAction } = actionsModuleOf({ lookups });
 
     const result = await runAction(request(entry));
 
@@ -513,19 +513,19 @@ describe('runAction', () => {
     expect(JSON.stringify(result.output)).not.toContain('tok_live_should_not_travel');
   });
   it('refuses a trigger the document does not declare', async () => {
-    const { runAction } = createActionsModule({ lookups });
+    const { runAction } = actionsModuleOf({ lookups });
 
     await expect(runAction(request(buildEntry(), { trigger: 'webhook' }))).rejects.toMatchObject({
       reason: 'forbidden'
     });
   });
   it('refuses a run through a trigger that is switched off', async () => {
-    const { runAction } = createActionsModule({ lookups });
+    const { runAction } = actionsModuleOf({ lookups });
 
     await expect(runAction(request(disabledEntry()))).rejects.toMatchObject({ reason: 'disabled' });
   });
   it('refuses a run whose lineage already names the action', async () => {
-    const { runAction } = createActionsModule({ lookups });
+    const { runAction } = actionsModuleOf({ lookups });
 
     await expect(runAction(request(buildEntry(), { lineage: ['quote'] }))).rejects.toMatchObject({
       reason: 'recursion'
@@ -533,7 +533,7 @@ describe('runAction', () => {
   });
   /** A list sent to a text field is nearly always JSON the page meant as text: the refusal says what takes it. */
   it('says what a value that does not fit its field is, and which type takes it', async () => {
-    const { runAction } = createActionsModule({ lookups });
+    const { runAction } = actionsModuleOf({ lookups });
     const entry = buildEntry({
       nodes: {
         ...buildEntry().document.nodes,
@@ -547,7 +547,7 @@ describe('runAction', () => {
     });
   });
   it('refuses a value outside the limits its field declares, naming the limit', async () => {
-    const { runAction } = createActionsModule({ lookups });
+    const { runAction } = actionsModuleOf({ lookups });
     const entry = buildEntry({
       nodes: {
         ...buildEntry().document.nodes,
@@ -586,7 +586,7 @@ describe('runAction', () => {
         return { read: read.filter(Boolean).length };
       }
     };
-    const { runAction } = createActionsModule({
+    const { runAction } = actionsModuleOf({
       lookups,
       functions: {
         native: [defineFunctions({ allow: { hosts: ['a.example', 'b.example', 'c.example'] }, tasks: [sweep] })]
@@ -610,7 +610,7 @@ describe('runAction', () => {
     warnings.mockRestore();
   });
   it('refuses missing required input', async () => {
-    const { runAction } = createActionsModule({ lookups });
+    const { runAction } = actionsModuleOf({ lookups });
 
     await expect(runAction(request(buildEntry(), { input: {} }))).rejects.toMatchObject({ reason: 'invalid_input' });
   });
@@ -621,7 +621,7 @@ describe('runAction', () => {
         compute: node('compute', { action: 'flow.output', params: { values: '{"total": 1}' } })
       }
     });
-    const { runAction } = createActionsModule({ lookups });
+    const { runAction } = actionsModuleOf({ lookups });
 
     // Two different refusals: nobody signed in has a session to renew, somebody short a permission does not.
     await expect(runAction(request(entry))).rejects.toMatchObject({ reason: 'unauthenticated' });
@@ -645,7 +645,7 @@ describe('runAction', () => {
         compute: node('compute', { action: 'flow.output', params: { values: '{"total": 1}' } })
       }
     });
-    const { runAction } = createActionsModule({ lookups });
+    const { runAction } = actionsModuleOf({ lookups });
 
     const result = await runAction(request(entry));
 

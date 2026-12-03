@@ -1,6 +1,4 @@
 export type {
-  ActionLookupsConfig,
-  ConnectorLookupsConfig,
   EngineAdapters,
   EngineConfig,
   EngineOptions,

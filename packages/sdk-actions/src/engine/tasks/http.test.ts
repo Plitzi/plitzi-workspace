@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import { createActionsModule } from '../module';
+import { actionsModuleOf } from '../module';
 
 import type { ActionEntry, ElementInteraction } from '@plitzi/sdk-shared';
 
@@ -38,7 +38,7 @@ const entry = (params: Record<string, unknown>): ActionEntry => ({
 });
 
 const run = (target: ActionEntry, fetchImpl: typeof fetch, credential?: Record<string, string>) => {
-  const { runAction } = createActionsModule({
+  const { runAction } = actionsModuleOf({
     lookups: {
       getAction: () => Promise.resolve(undefined),
       getCredential: () => Promise.resolve(credential)

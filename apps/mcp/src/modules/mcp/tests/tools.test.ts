@@ -75,7 +75,7 @@ describe('MCP draft store (preview tokens)', () => {
 
 describe('MCP createPreview (draft build, pre-render error paths)', () => {
   const configWith = (offline: unknown) =>
-    ({ adapters: { getOfflineData: () => Promise.resolve(offline) } }) as unknown as Parameters<
+    ({ adapters: { space: { document: () => Promise.resolve(offline) } } }) as unknown as Parameters<
       typeof createPreview
     >[1];
   const unusedRender = (() => '') as unknown as Parameters<typeof createPreview>[2];
@@ -178,7 +178,7 @@ describe('MCP createPreview (draft build, pre-render error paths)', () => {
     const offline = { schema: buildSpace().schema, style: buildSpace().style };
     const draftStore = createMemoryDraftStore();
     const config = {
-      adapters: { getOfflineData: () => Promise.resolve(offline) },
+      adapters: { space: { document: () => Promise.resolve(offline) } },
       draftStore
     } as unknown as Parameters<typeof createPreview>[1];
     const render = (() => {

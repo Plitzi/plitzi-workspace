@@ -1,7 +1,12 @@
 export type {
+  AuthoringAdapter,
   ComponentCatalog,
   ComponentCatalogEntry,
+  IdentityAdapter,
   MeteredKind,
+  MeteringAdapter,
+  SpaceAdapter,
+  SpaceCredential,
   SSRAdapters,
   SSRDeploymentSecurity,
   SSRMeterDecision,
@@ -12,7 +17,13 @@ export type {
   SSRSpaceDeployment,
   SSRTenant
 } from './adapters';
-export type { SSRCompressionConfig, SSRHealthConfig, SSROutboundConfig, ServerBaseConfig } from './config';
+export type {
+  SSRCompressionConfig,
+  SSRHealthConfig,
+  SSROutboundConfig,
+  SSRSecurityConfig,
+  ServerBaseConfig
+} from './config';
 export type {
   ActionRejectLogEvent,
   ActionRunLogEvent,

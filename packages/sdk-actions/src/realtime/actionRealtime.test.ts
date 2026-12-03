@@ -30,7 +30,7 @@ describe('the realtime of an actions runner that serves no pages', () => {
   // A job a queue hands this runner says what it found on the same bus the page servers listen on.
   it('publishes on the deployment’s own pubsub, checked against the space’s channels', async () => {
     const { pubsub, said } = recordingPubSub();
-    const realtime = createActionRealtime({ getOfflineData: () => Promise.resolve(offlineData), pubsub });
+    const realtime = createActionRealtime({ document: () => Promise.resolve(offlineData), pubsub });
 
     await realtime.publish({ spaceId: 4, environment: 'main' }, 'monitor:world', 'sweep', { fresh: 12 });
 
@@ -45,7 +45,7 @@ describe('the realtime of an actions runner that serves no pages', () => {
 
   it('refuses a topic the space declares no channel for, naming where to declare it', async () => {
     const { pubsub, said } = recordingPubSub();
-    const realtime = createActionRealtime({ getOfflineData: () => Promise.resolve(offlineData), pubsub });
+    const realtime = createActionRealtime({ document: () => Promise.resolve(offlineData), pubsub });
 
     await expect(realtime.publish({ spaceId: 4, environment: 'main' }, 'chat:1', 'x', {})).rejects.toThrow(
       'declare it in the space'

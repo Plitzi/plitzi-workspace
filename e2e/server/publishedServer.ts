@@ -53,11 +53,12 @@ const credentials: Record<string, Record<string, string>> = {
   }
 };
 
-const lookups = {
-  getAction: (_spaceId: number, actionId: string): Promise<ActionEntry | undefined> =>
+/** What a run reads of the space: its actions, and its one credential — the mail sink's SMTP server. */
+const runs = {
+  action: (_spaceId: number, actionId: string): Promise<ActionEntry | undefined> =>
     Promise.resolve(actions.find(entry => entry.id === actionId)),
-  getCredential: (_spaceId: number, identifier: string): Promise<Record<string, string> | undefined> =>
-    Promise.resolve(credentials[identifier])
+  credential: (_spaceId: number, identifier: string) =>
+    Promise.resolve(identifier in credentials ? { kind: 'smtp', values: credentials[identifier] } : undefined)
 };
 
 const server = createPlatform({
@@ -65,13 +66,16 @@ const server = createPlatform({
   // The whole point of this server. Left out entirely rather than set false: this is what a deployment that never
   // thought about it looks like, and the page must be told nothing all the same.
   adapters: {
-    getOfflineData: () => Promise.resolve(space),
-    getSpaceDeployment: () => Promise.resolve({ spaceId: 1, environment: 'production', revision: 1 })
+    space: {
+      document: () => Promise.resolve(space),
+      resolve: () => Promise.resolve({ spaceId: 1, environment: 'production', revision: 1 }),
+      ...runs
+    }
   },
   // Off for the same reason as the dev server's: several specs read the same URL and each wants its own render.
-  cacheTtlMs: 0,
+  cache: { ttlMs: 0 },
   rsc: { cacheTtlMs: 0, elementTimeoutMs: 800 },
-  action: { lookups, email: { allowPrivateHosts: true } }
+  action: { email: { allowPrivateHosts: true } }
 });
 
 await server.listen(PORT, '127.0.0.1');

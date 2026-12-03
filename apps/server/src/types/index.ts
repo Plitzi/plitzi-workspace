@@ -1,8 +1,10 @@
 export type {
   SSRCacheConfig,
+  SSRPageSecurityConfig,
   SSRPageServerConfig,
   SSRPaintedDefaults,
   SSRPaintedDefaultsContext,
+  SSRPluginsConfig,
   SSRRenderLimitConfig,
   SSRRscConfig,
   SSRServerConfig,

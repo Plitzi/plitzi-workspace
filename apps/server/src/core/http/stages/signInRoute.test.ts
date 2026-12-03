@@ -99,7 +99,7 @@ beforeAll(async () => {
       tokenUrl: `${issuer}/token`,
       scope: spaceId => `visitor:${String(spaceId)}`
     },
-    adapters: { ...createJsonAdapters({ offlineData, deployment: { spaceId: 5 } }), exchangeCredential }
+    adapters: { ...createJsonAdapters({ offlineData, deployment: { spaceId: 5 } }), identity: { exchangeCredential } }
   });
   await server.listen(PORT, '127.0.0.1');
 

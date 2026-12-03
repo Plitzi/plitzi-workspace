@@ -10,6 +10,7 @@ import { createIsolateRunner } from '@plitzi/sdk-runtime/runner';
 
 import { createPlatform } from './platform';
 import { createJsonAdapters } from '../adapters/jsonAdapters';
+import { withSpace } from './tests/withSpace';
 import { offlineDataOf } from '../modules/ssr/tests/offlineData';
 
 import type { SSRServer } from '../types';
@@ -143,7 +144,7 @@ beforeAll(async () => {
   vi.stubGlobal('fetch', provider);
   const runner = createIsolateRunner();
   const prepared = await createActionsModule({
-    lookups: { getAction: () => Promise.resolve(undefined) },
+    adapters: { space: { action: () => Promise.resolve(undefined) } },
     functions: { runner }
   }).prepareFunctions(SPACE_SOURCE);
   if (!prepared.ok) {
@@ -155,14 +156,15 @@ beforeAll(async () => {
   const functions: SpaceFunctions = { ...functionsInHand(prepared.functions), limits: DEFAULT_FUNCTION_CEILINGS };
   server = createPlatform({
     port: PORT,
-    adapters: createJsonAdapters({ offlineData: offlineDataOf() }),
+    adapters: withSpace(createJsonAdapters({ offlineData: offlineDataOf() }), {
+      action: () => Promise.resolve(undefined),
+      functions: () => Promise.resolve(functions),
+      credential: (_spaceId, id) =>
+        Promise.resolve(
+          id === 'calendar-app' ? { kind: 'custom', values: { clientId: 'app-id', clientSecret: 'shh' } } : undefined
+        )
+    }),
     action: {
-      lookups: {
-        getAction: () => Promise.resolve(undefined),
-        getFunctions: () => Promise.resolve(functions),
-        getCredential: (_spaceId, id) =>
-          Promise.resolve(id === 'calendar-app' ? { clientId: 'app-id', clientSecret: 'shh' } : undefined)
-      },
       signingSecret: 'a-deployment-secret-of-32-chars!',
       jobs: false
     },

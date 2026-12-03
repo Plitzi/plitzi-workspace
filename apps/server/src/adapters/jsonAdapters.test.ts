@@ -24,40 +24,40 @@ afterEach(() => {
 
 describe('createJsonAdapters — reading the space', () => {
   it('parses the file once while it has not changed', async () => {
-    const { getOfflineData } = createJsonAdapters({ offlineData: file });
+    const { space } = createJsonAdapters({ offlineData: file });
 
-    const first = await getOfflineData(1, 'production');
-    const second = await getOfflineData(1, 'production');
+    const first = await space.document(1, 'production');
+    const second = await space.document(1, 'production');
 
     expect(second).toBe(first);
   });
 
   it('reads the file again once it was edited', async () => {
-    const { getOfflineData } = createJsonAdapters({ offlineData: file });
-    await getOfflineData(1, 'production');
+    const { space } = createJsonAdapters({ offlineData: file });
+    await space.document(1, 'production');
 
     writeFileSync(file, JSON.stringify(spaceWithTitle('edited by hand')));
     const later = new Date(Date.now() + 5000);
     utimesSync(file, later, later);
 
-    expect(await getOfflineData(1, 'production')).toMatchObject({ schema: { settings: { title: 'edited by hand' } } });
+    expect(await space.document(1, 'production')).toMatchObject({ schema: { settings: { title: 'edited by hand' } } });
   });
 
   it('reads again after its own save, even when size and mtime cannot tell', async () => {
     const stamp = new Date('2026-01-01T00:00:00Z');
     writeFileSync(file, JSON.stringify(spaceWithTitle('first'), null, 2));
     utimesSync(file, stamp, stamp);
-    const { getOfflineData, saveSchema } = createJsonAdapters({ offlineData: file });
-    const read = await getOfflineData(1, 'main');
+    const { space, authoring } = createJsonAdapters({ offlineData: file });
+    const read = await space.document(1, 'main');
     if (!read) {
       throw new Error('the space did not load');
     }
 
     // The same bytes, stamped with the same time: what a save inside the same clock tick looks like to a stat.
-    await saveSchema?.(1, 'main', { ...read.schema }, { batch: 'test' });
+    await authoring?.schema?.save?.(1, 'main', { ...read.schema }, { batch: 'test' });
     utimesSync(file, stamp, stamp);
 
-    const after = await getOfflineData(1, 'main');
+    const after = await space.document(1, 'main');
 
     expect(after).not.toBe(read);
     expect(after).toEqual(read);
@@ -66,28 +66,28 @@ describe('createJsonAdapters — reading the space', () => {
 
 describe('createJsonAdapters — the MCP over the same file', () => {
   it('reads the schema and the style out of it', async () => {
-    const { getSchema, getStyle } = createJsonAdapters({ offlineData: file });
+    const { authoring } = createJsonAdapters({ offlineData: file });
 
-    expect(await getSchema?.(1, 'main')).toEqual({ settings: { title: 'first' } });
-    expect(await getStyle?.(1, 'main')).toEqual({});
+    expect(await authoring?.schema?.get(1, 'main')).toEqual({ settings: { title: 'first' } });
+    expect(await authoring?.style?.get(1, 'main')).toEqual({});
   });
 
   it('writes each document back without touching the other', async () => {
-    const { getOfflineData, saveSchema, saveStyle } = createJsonAdapters({ offlineData: file });
-    const read = await getOfflineData(1, 'main');
+    const { space, authoring } = createJsonAdapters({ offlineData: file });
+    const read = await space.document(1, 'main');
     if (!read) {
       throw new Error('the space did not load');
     }
 
-    await saveSchema?.(
+    await authoring?.schema?.save?.(
       1,
       'main',
       { ...read.schema, settings: { ...read.schema.settings, customCss: '.saved{}' } },
       { batch: 'test' }
     );
-    await saveStyle?.(1, 'main', { ...read.style, cache: '.a{}' }, { batch: 'test' });
+    await authoring?.style?.save?.(1, 'main', { ...read.style, cache: '.a{}' }, { batch: 'test' });
 
-    expect(await getOfflineData(1, 'main')).toEqual({
+    expect(await space.document(1, 'main')).toEqual({
       schema: { settings: { title: 'first', customCss: '.saved{}' } },
       style: { cache: '.a{}' }
     });
@@ -97,17 +97,17 @@ describe('createJsonAdapters — the MCP over the same file', () => {
     const titled = (title: string) =>
       offlineDataOf({ ...oneEmptyPage, definition: { name: title, permanentUrl: 'held' } });
     let held = titled('authored at boot');
-    const { getOfflineData, getSchema } = createJsonAdapters({ offlineData: () => held });
+    const { space, authoring } = createJsonAdapters({ offlineData: () => held });
 
-    expect(await getOfflineData(1, 'main')).toBe(held);
+    expect(await space.document(1, 'main')).toBe(held);
     held = titled('authored again');
 
-    expect((await getSchema?.(1, 'main'))?.definition.name).toBe('authored again');
+    expect((await authoring?.schema?.get(1, 'main'))?.definition.name).toBe('authored again');
   });
 
   it('reads the file a function answers with a path', async () => {
     const asked: [number, string, number | undefined][] = [];
-    const { getOfflineData } = createJsonAdapters({
+    const { space } = createJsonAdapters({
       offlineData: (spaceId, environment, revision) => {
         asked.push([spaceId, environment, revision]);
 
@@ -115,24 +115,24 @@ describe('createJsonAdapters — the MCP over the same file', () => {
       }
     });
 
-    expect(await getOfflineData(3, 'production', 7)).toMatchObject({ schema: { settings: { title: 'first' } } });
+    expect(await space.document(3, 'production', 7)).toMatchObject({ schema: { settings: { title: 'first' } } });
     expect(asked).toEqual([[3, 'production', 7]]);
   });
 
   it('refuses to save a space a function answered held in memory, and writes nothing', async () => {
     const held = offlineDataOf();
-    const { saveSchema } = createJsonAdapters({ offlineData: () => held });
+    const { authoring } = createJsonAdapters({ offlineData: () => held });
 
-    await expect(saveSchema?.(1, 'main', { ...held.schema, pages: [] }, { batch: 'test' })).rejects.toThrow(
-      'held in memory, not in a file'
-    );
+    await expect(
+      authoring?.schema?.save?.(1, 'main', { ...held.schema, pages: [] }, { batch: 'test' })
+    ).rejects.toThrow('held in memory, not in a file');
     expect(held.schema).toBe(oneEmptyPage);
   });
 
   it('offers no write for a space it was handed rather than a file', () => {
     const adapters = createJsonAdapters({ offlineData: offlineDataOf() });
 
-    expect(adapters.saveSchema).toBeUndefined();
-    expect(adapters.saveStyle).toBeUndefined();
+    expect(adapters.authoring?.schema?.save).toBeUndefined();
+    expect(adapters.authoring?.style?.save).toBeUndefined();
   });
 });

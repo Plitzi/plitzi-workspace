@@ -17,7 +17,7 @@ import { createRateLimit, fleetRateLimit } from '../../auth/throttle';
 import { createPlatform } from '../../platform';
 
 import type { WorkersOption } from '@plitzi/sdk-kernel/http';
-import type { SSRResponseHelpers } from '@plitzi/sdk-kernel/types';
+import type { SSRPageAdapters, SSRResponseHelpers } from '@plitzi/sdk-kernel/types';
 import type { DraftStore } from '@plitzi/sdk-shared';
 
 const port = Number(process.env.PORT);
@@ -34,10 +34,12 @@ if (cluster.isWorker && bootFail && existsSync(bootFail)) {
 /** Whether this process's scheduler has started: the one that runs it asks which spaces to watch as it starts. */
 let scheduling = false;
 
-const lookups = {
-  getAction: () => Promise.resolve(undefined),
-  listActions: () => Promise.resolve([]),
-  listScheduledSpaces: () => {
+const space: SSRPageAdapters['space'] = {
+  resolve: () => Promise.resolve({ spaceId: 1, environment: 'main', revision: 0 }),
+  document: () => Promise.resolve(undefined),
+  action: () => Promise.resolve(undefined),
+  actions: () => Promise.resolve([]),
+  scheduled: () => {
     scheduling = true;
 
     return Promise.resolve([]);
@@ -49,14 +51,12 @@ const server = createPlatform({
   workers,
   logLevel: 'info',
   logger: consoleLogger,
-  pluginsCacheDir: process.env.PLUGINS_DIR,
   preview: { enabled: true },
-  action: { lookups },
-  ...(plugin ? { plugins: { probe: { js: plugin, action: 'compile' as const } } } : {}),
-  adapters: {
-    getOfflineData: () => Promise.resolve(undefined),
-    getSpaceDeployment: () => Promise.resolve({ spaceId: 1, environment: 'main', revision: 0 })
+  plugins: {
+    cacheDir: process.env.PLUGINS_DIR,
+    ...(plugin ? { sources: { probe: { js: plugin, action: 'compile' as const } } } : {})
   },
+  adapters: { space },
   middlewares: [
     async (req, res) => {
       if (req.path.startsWith('/fleet/')) {
@@ -82,7 +82,7 @@ const server = createPlatform({
   ]
 });
 // Built after the server, in every process alike, so its stores are the same ones in all of them.
-const actions = createActionsModule({ lookups, jobs: {} });
+const actions = createActionsModule({ adapters: { space }, jobs: {} });
 const rateLimit = fleetRateLimit() ?? createRateLimit();
 // The page server's own is out of reach behind `createServer`; this one is made the way it makes it.
 const drafts = fleetStore<DraftStore>('ssr.drafts', DRAFT_STORE_METHODS) ?? createMemoryDraftStore();

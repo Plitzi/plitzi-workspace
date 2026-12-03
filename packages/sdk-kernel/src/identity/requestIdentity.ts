@@ -9,7 +9,7 @@ import type { SSRUser } from '@plitzi/sdk-shared';
 export type RequestIdentity = {
   /**
    * The person a request carries a live session for, with the roles and permissions it was granted; else nobody. With
-   * `res`, a session cookie found over for good is cleared on it (`SSRAdapters.getUser`).
+   * `res`, a session cookie found over for good is cleared on it (`IdentityAdapter.getUser`).
    */
   getUser: (req: SSRRequest, res?: SSRResponseHelpers) => Promise<SSRUser | undefined>;
 };

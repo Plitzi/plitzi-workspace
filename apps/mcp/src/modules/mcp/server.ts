@@ -112,6 +112,9 @@ export const createMcpServer = async ({
     return id;
   };
 
+  // What an agent reads and writes of the space's draft: the deployment's `adapters.authoring`, each part optional.
+  const authoring = adapters.authoring;
+
   const loadSpace = async (): Promise<Space> => {
     const id = requireSpaceId();
     // The catalog is optional reference data (plugin type semantics); a failure to load it must never block the
@@ -119,15 +122,15 @@ export const createMcpServer = async ({
     // read the same way: a deployment that wires no connector adapter still edits pages and styles.
     const [schema, style, catalog, connectors, actions, actionTasks, functions, data, entitlements] = await Promise.all(
       [
-        adapters.getSchema?.(id, MCP_ENV),
-        adapters.getStyle?.(id, MCP_ENV),
-        adapters.getComponentCatalog?.(id, MCP_ENV).catch(() => undefined),
-        adapters.getConnectors?.(id).catch(() => undefined),
-        adapters.getActions?.(id).catch(() => undefined),
-        adapters.getActionTasks?.(id).catch(() => undefined),
-        adapters.getFunctions?.(id).catch(() => undefined),
-        adapters.getData?.(id).catch(() => undefined),
-        adapters.getEntitlements?.(id).catch(() => undefined)
+        authoring?.schema?.get(id, MCP_ENV),
+        authoring?.style?.get(id, MCP_ENV),
+        authoring?.components?.(id, MCP_ENV).catch(() => undefined),
+        authoring?.connectors?.list(id).catch(() => undefined),
+        authoring?.actions?.list(id).catch(() => undefined),
+        authoring?.actions?.tasks?.(id).catch(() => undefined),
+        authoring?.functions?.get(id).catch(() => undefined),
+        authoring?.data?.get(id).catch(() => undefined),
+        authoring?.entitlements?.(id).catch(() => undefined)
       ]
     );
     if (!schema || !style) {
@@ -149,21 +152,19 @@ export const createMcpServer = async ({
 
   // Every write in the server funnels through these four, which is why the check lives here rather than in each
   // tool: a tool that forgot to ask is the bug this arrangement makes impossible.
-  const {
-    saveSchema,
-    saveStyle,
-    saveConnector,
-    deleteConnector,
-    saveAction,
-    deleteAction,
-    saveFunctions,
-    tryFunction,
-    runE2eTests,
-    saveData,
-    getActivity,
-    getRenderCredential,
-    releases
-  } = adapters;
+  const saveSchema = authoring?.schema?.save;
+  const saveStyle = authoring?.style?.save;
+  const saveConnector = authoring?.connectors?.save;
+  const deleteConnector = authoring?.connectors?.delete;
+  const saveAction = authoring?.actions?.save;
+  const deleteAction = authoring?.actions?.delete;
+  const saveFunctions = authoring?.functions?.save;
+  const tryFunction = authoring?.functions?.try;
+  const runE2eTests = authoring?.e2e;
+  const saveData = authoring?.data?.save;
+  const getActivity = authoring?.activity;
+  const getRenderCredential = authoring?.renderCredential;
+  const releases = authoring?.releases;
   // A stateless server builds itself per request, and a request is one tool call: everything it writes is one batch.
   const write: SSRWriteContext = {
     userId: grant?.userId,
@@ -193,7 +194,7 @@ export const createMcpServer = async ({
     { instructions: hasSpace ? serverInstructions : widgetsOnlyInstructions }
   );
 
-  const { getChanges } = adapters;
+  const getChanges = authoring?.changes;
   registerResources(
     server,
     getSpace,

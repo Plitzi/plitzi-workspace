@@ -103,9 +103,9 @@ the hydration payload (`serverFlags`, `forcedFlags`), so the browser hydrates wi
 with forced flags is never cached, and the HTML and RSC caches never serve a tester a page drawn without them.
 
 - **RSC**: `resolveRscData` resolves the flags for the matched page and `collectServerElements` skips a gated-off
-  subtree — a feature that is off puts nothing in the payload. Custom `getRscData` adapters receive `flagOverrides`.
+  subtree — a feature that is off puts nothing in the payload. A space's own `rscData` receives `flagOverrides`.
 - **Server actions** see `flags` in their scope, resolved by the runner with the run's environment and visitor through
-  the `getFlags` action lookup — only for a flow that names `flags`, so the rest pay nothing. They see the `server` and
+  the space's `flags` (`adapters.space.flags`) — only for a flow that names `flags`, so the rest pay nothing. They see the `server` and
   (for a page allowed to debug) `qa` layers, never the SDK's `flags` prop: that is the browser's claim.
 
 ## Publishing
@@ -119,7 +119,7 @@ The draft (`main`) applies its flags at once. A published environment keeps its 
 
 **How a change reaches the pages.** The revision does not move, so every cache a render is kept under is keyed by the
 flags' hash too: `SSRSpaceDeployment.flagsVersion` (set per request by the deployment's `decorate`, never cached with
-the resolution), the HTML, RSC and `offlineData` cache keys in `apps/server`, and the stamp `getOfflineData` compares.
+the resolution), the HTML, RSC and `offlineData` cache keys in `apps/server`, and the stamp `space.document` compares.
 A self-hosted server on `createCloudAdapters` asks `SpaceLatestRevision` on its window — which now also answers
 `flagsHash` — and fetches `SpaceFlags(environment)` only when that hash moved, for a pinned revision as well.
 

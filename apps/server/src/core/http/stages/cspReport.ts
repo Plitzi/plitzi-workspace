@@ -108,7 +108,7 @@ const say = (violation: Violation): void => {
 };
 
 /**
- * Each space's violations, handed to the deployment (`recordScriptPolicyReport`) once in a while rather than on every
+ * Each space's violations, handed to the deployment (`metering.scriptPolicyReport`) once in a while rather than on every
  * page a visitor opens: by space and by what would be refused, again after `KEEP_AGAIN_MS`. Bounded as the log's is.
  */
 const KEEP_AGAIN_MS = 10 * 60 * 1000;
@@ -126,7 +126,7 @@ const pageOf = (page: string): string => {
 
 /** The space is the one the report's host serves, never one the report names: anyone may post one. */
 const keep = async (ctx: BaseContext, violations: Violation[]): Promise<void> => {
-  const record = ctx.config.adapters.recordScriptPolicyReport;
+  const record = ctx.config.adapters.metering?.scriptPolicyReport;
   if (!record || violations.length === 0) {
     return;
   }
@@ -160,7 +160,7 @@ const keep = async (ctx: BaseContext, violations: Violation[]): Promise<void> =>
 
 /**
  * Where a page's script policy reports (`SSRServerConfig.scriptPolicy`): said in the log, kept for its space when the
- * deployment keeps them (`recordScriptPolicyReport`), answered with nothing.
+ * deployment keeps them (`metering.scriptPolicyReport`), answered with nothing.
  */
 export const cspReportStage: Stage = async ctx => {
   const { raw, req, res } = ctx;

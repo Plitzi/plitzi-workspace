@@ -110,7 +110,7 @@ const serverOptionsModule = (
 /**
  * What this project's server does besides serving the space — yours. \`${MAIN_FILE}\` is the CLI's (\`plitzi upgrade\`
  * keeps it current) and hands these to \`serveProject\`, which wires the space, its plugins, its files and its code
- * itself — those are not offered here (\`ProjectServerOptions\`), and an action's \`lookups\` are \`${ACTIONS_ENTRY}\`.
+ * itself — those are not offered here (\`ProjectServerOptions\`), and the space's actions and connectors are \`${ACTIONS_ENTRY}\`.
  * The ones a project reaches for:
  *
  * - \`adapters: { users }\` — who signs in: their accounts (\`src/adapters/\`, any backend), sessions kept here.

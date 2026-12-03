@@ -20,11 +20,13 @@ What sits behind an adapter is the deployment's business, and backends differ as
 The server cannot tell the two apart and is not written to. A backend that moves from one to the other changes its
 adapter, never the server and never a space.
 
-What reaches the server from outside it — the deployment's own information: its people (`adapters.users`), its tenants
-(`adapters.tenants`), its spaces — arrives in `adapters`, never as one more option of `createServer`; so the server does
-not grow a property per subject, and a deployment, or a project (`ProjectServerOptions.adapters`), finds every
-integration in one place. Two things are options instead: how the server behaves (ports, limits, the cookie's name, the
-keys it signs with — `auth`), and where it keeps what it makes itself (the actions' `kv`, the job queue, the realtime
+What reaches the server from outside it — the deployment's own information — arrives in `adapters`, one adapter per
+subject, never as one more option of `createServer`: the space (`adapters.space` — which one a request is, its
+documents, and everything a run reads of it), its people (`adapters.users`), its tenants (`adapters.tenants`), what an
+agent writes of its draft (`adapters.authoring`) and what is recorded of the traffic (`adapters.metering`). So the server
+does not grow a property per subject, and a deployment, or a project (`ProjectServerOptions.adapters`), finds every
+integration in one place. Two things are options instead, each grouped by what it is about: how the server behaves
+(ports, limits, `security`, the keys it signs with — `auth`), and where it keeps what it makes itself (the actions' `kv`, the job queue, the realtime
 bus, `cache.store`), which it writes and reads back with nothing outside asked. A session sits on the line: the server
 makes it, but a deployment may keep it beside its accounts, so `users.sessions` takes either a key-value store or a
 store of its own.
@@ -52,21 +54,21 @@ Most integrations are one of these, and each is a seam that already exists — n
 | Your API holds the business data | A native task, with your HTTP client |
 | Your database holds it, and you query it directly | A native task, with its driver or ORM |
 | Tenants — the businesses a space serves — live in your backend | `adapters.tenants`: a `TenantDirectory`, an `ActionTenantStore`, their people's `access` |
-| You keep the space's documents yourself | `getOfflineData` and `getSpaceDeployment` |
+| You keep the space's documents yourself | `adapters.space`: `document` and `resolve` |
 
 ## Which seam answers what
 
 | What the server asks | Seam | Described in |
 | --- | --- | --- |
-| Which space and environment a request is | `adapters.getSpaceDeployment`, or `createSpaceAdapters` with resolvers of your own | `apps/server/README.md` § Adapters, § Space adapters |
-| What the space is — schema, style, plugins | `adapters.getOfflineData` | `apps/server/README.md` § Adapters |
+| Which space and environment a request is | `adapters.space.resolve`, or `createSpaceAdapters` with resolvers of your own | `apps/server/README.md` § Adapters, § Space adapters |
+| What the space is — schema, style, plugins | `adapters.space.document` | `apps/server/README.md` § Adapters |
 | Who the visitor is | `adapters.users` (`accounts`, `sessions`, `providers`), with `auth` saying how credentials are made | `apps/server/README.md` § User authentication |
 | What they may do here | `adapters.users.access` — the visitor in, the visitor with the roles and permissions they hold here out (`UserAccess`) | `apps/server/README.md` § User authentication |
 | Which tenant this is, and who holds what in it | `adapters.tenants` (`directory`, `store`, `access`) | [Tenants](./tenants.md) § Where they are kept |
-| A CMS's or an API's records, described as data | `connectors` (`getConnector`, `getCredential`) | [Connectors](./connectors.md) |
+| A CMS's or an API's records, described as data | `adapters.space.connector`, `adapters.space.credential` | [Connectors](./connectors.md) |
 | The business data a page shows and a flow changes | **Native tasks** (`functions.native`), run by actions | below; [Functions](./functions.md) § 9; [Server actions](./server-actions.md) § 7, § 13 |
 | A server provider reading your API as the visitor, with their cookies | `rsc.visitorCredentials` | `apps/server/README.md` § Asked as the visitor |
-| The actions' own state — runs' `kv`, jobs, the documents they read | `action.kv`, `action.jobs`, `action.lookups` | [Server actions](./server-actions.md) § 13 |
+| The actions' own state — runs' `kv`, jobs; the documents they read | `action.kv`, `action.jobs`; `adapters.space` | [Server actions](./server-actions.md) § 13 |
 | Messages and kept pages across replicas | `realtime.pubsub`, `cache.bus` / `cache.store` | [Realtime channels](./realtime.md); `apps/server/README.md` § Render cache |
 
 The worker answers who a request is from what the page servers are given

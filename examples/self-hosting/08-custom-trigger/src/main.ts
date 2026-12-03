@@ -1,7 +1,7 @@
 import { createActionsModule, createRejectLogger, createRunLogger } from '@plitzi/sdk-actions';
 import { consoleLogger } from '@plitzi/sdk-kernel/log';
 
-import { lookups, settlePayout } from './action.ts';
+import { settlePayout, space } from './action.ts';
 import { exampleKv } from './kv.ts';
 
 /**
@@ -17,7 +17,7 @@ import { exampleKv } from './kv.ts';
  * would be a check your trigger silently skips.
  */
 const actions = createActionsModule({
-  lookups,
+  adapters: { space },
   // Shared, so single-flight, cancellation and replay mean something with more than one replica. See `kv.ts`.
   kv: exampleKv,
   // A run that already happened is answered from its own result for five minutes, when the CALLER named the key —

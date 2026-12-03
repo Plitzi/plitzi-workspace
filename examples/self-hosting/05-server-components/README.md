@@ -11,19 +11,19 @@ curl -s 'http://127.0.0.1:4004/_rsc?location=%2F&ids=<id>'            # just one
 
 ## What matters
 
-One adapter, in [`src/main.ts`](./src/main.ts):
+One member of the space's adapter, in [`src/main.ts`](./src/main.ts):
 
 ```ts
-adapters: { ...createJsonAdapters({ offlineData: offlineDataPath }), getRscData }
+adapters: { ...json, space: { ...json.space, rscData } }
 ```
 
-`getRscData` returns `serverData` keyed by schema element ID — the opaque one, not the name. The sample space
+`rscData` returns `serverData` keyed by schema element ID — the opaque one, not the name. The sample space
 names its three RSC elements `rsc-server`, `rsc-client` and `rsc-shared`, and this example turns those names into
 ids once with `elementIdOf(schema, 'rsc-server')`: a space authored in code derives its ids, and the name is the
-part a person wrote down. Each element then reads its own slice. **RSC turns itself on because the adapter
-exists**; there is no separate flag.
+part a person wrote down. Each element then reads its own slice. **RSC turns itself on because the space gives
+`rscData`**; there is no separate flag.
 
-**An RSC element has two halves.** `getRscData` is the data; a component still has to render it. `serverInfo`,
+**An RSC element has two halves.** `rscData` is the data; a component still has to render it. `serverInfo`,
 `clientInfo` and `sharedInfo` are element types this space uses and the SDK does not ship, so this deployment
 supplies them itself — [`src/plugins/`](./src/plugins), registered under `plugins` and named in the deployment's
 `pluginNames`. Provide one half and not the other and the elements resolve to nothing: the page renders, their

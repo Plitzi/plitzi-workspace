@@ -75,7 +75,7 @@ export const handleIconFace = async (
   const cacheKey = offlineDataCacheKeyOf(req.ctx.spaceDeployment);
   const offlineData =
     (cacheKey ? offlineDataCache?.get(cacheKey) : undefined) ??
-    (await config.adapters.getOfflineData(spaceId, environment, revision));
+    (await config.adapters.space.document(spaceId, environment, revision));
   const icons = offlineData ? spaceIconsOf(offlineData, iconGlyphsAt(sdkDir)) : undefined;
   const face = icons?.faces.find(candidate => candidate.key === key);
   if (!icons || !face) {

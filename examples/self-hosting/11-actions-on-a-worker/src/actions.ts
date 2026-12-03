@@ -1,6 +1,5 @@
 import { defineAction } from '@plitzi/sdk-authoring';
 
-import type { ActionLookups } from '@plitzi/sdk-actions';
 
 /**
  * The page's one action, a document like any space's: one more press, counted in the space's kv. The page names it;
@@ -15,7 +14,7 @@ export const press = defineAction({
   output: '{"presses": {{ count.value }}}'
 });
 
-/** A real deployment reads these from its own store; the worker is the one process that asks. */
-export const lookups: ActionLookups = {
-  getAction: (_spaceId, actionId) => Promise.resolve(actionId === press.id ? press : undefined)
+/** The space's actions (`adapters.space.action`): a real deployment reads its own store; the worker is the one process that asks. */
+export const space = {
+  action: (_spaceId: number, actionId: string) => Promise.resolve(actionId === press.id ? press : undefined)
 };

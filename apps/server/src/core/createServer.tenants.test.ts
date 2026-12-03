@@ -10,6 +10,7 @@ import { EMPTY_STYLE_SCHEMA } from '@plitzi/sdk-shared/style';
 
 import { createServer } from './createServer';
 import { createJsonAdapters } from '../adapters/jsonAdapters';
+import { withSpace } from './tests/withSpace';
 import { createSpaceAdapters } from '../adapters/space';
 
 import type { TenantDirectory, TenantRecord } from '../adapters/space';
@@ -87,8 +88,9 @@ beforeAll(async () => {
   server = createServer({
     port: PORT,
     adapters: {
-      ...createJsonAdapters({ offlineData: { schema, style: EMPTY_STYLE_SCHEMA } }),
-      ...spaces.adapters,
+      ...withSpace(createJsonAdapters({ offlineData: { schema, style: EMPTY_STYLE_SCHEMA } }), {
+        resolve: spaces.resolve
+      }),
       tenants: { directory }
     },
     publicDir

@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { defineFunctions } from '@plitzi/sdk-runtime';
 
-import { createActionsModule } from '../module';
+import { actionsModuleOf } from '../module';
 import { DEFAULT_LIMITS, resolveLimits } from './limits';
 import { buildEntry, callTrigger, lookups, node, request } from './tests/runAction';
 
@@ -56,7 +56,7 @@ describe('a space’s plan', () => {
     }
   });
   const moduleWith = (limitsFor: (spaceId: number) => Promise<{ maxRequests: number } | undefined>) =>
-    createActionsModule({
+    actionsModuleOf({
       lookups,
       functions: {
         native: [defineFunctions({ allow: { hosts: ['a.example', 'b.example', 'c.example'] }, tasks: [sweep] })]

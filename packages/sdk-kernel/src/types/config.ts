@@ -45,47 +45,15 @@ export type ServerBaseConfig = {
    * A function when one server renders several spaces and they do not share their flags: it is asked per render.
    */
   flags?: ServerFlags;
-  /** How long a rendered page, its schema data and a basic-auth check are kept, in ms. Default 300 000; `0` keeps none. */
-  cacheTtlMs?: number;
+  /** What is kept, and for how long: a rendered page, its schema data and a basic-auth check (`ttlMs`). */
+  cache?: { /** In ms. Default 300 000; `0` keeps none. */ ttlMs?: number };
   middlewares?: SSRMiddleware[];
   /**
    * What the requests a space's documents write may reach from inside this server. See {@link SSROutboundConfig}.
    */
   outbound?: SSROutboundConfig;
-  /** Controls iframe embedding via CSP frame-ancestors (and X-Frame-Options for legacy browsers).
-   *  'DENY' — no site may embed this server (default).
-   *  'SAMEORIGIN' — only the same origin may embed it.
-   *  string[] — explicit list of allowed origins, e.g. ['https://app.example.com', 'https://preview.example.com'].
-   *  false — no restriction; headers are omitted. */
-  frameOptions?: 'DENY' | 'SAMEORIGIN' | string[] | false;
-  /**
-   * `Strict-Transport-Security` on every response over https: browsers then refuse the site over plain http, and ask it
-   * over https from the first request. A year, with every sub-domain, by default; `preload` only once the domain is
-   * submitted to the browsers' list. Never on this machine nor on a domain no public CA certifies (`.local`, `.test`,
-   * `.localhost`): a browser told so would refuse a development certificate with no way past it. `false` sends none.
-   */
-  hsts?: false | { maxAge?: number; includeSubDomains?: boolean; preload?: boolean };
-  /**
-   * `Cross-Origin-Opener-Policy`: a page opened from another site, or that opens one, is put in a browsing context of
-   * its own — the other cannot reach it through `window.opener`. `same-origin-allow-popups` by default, which keeps what
-   * a page opens (a payment, a sign-in with another provider) able to answer it; `same-origin` isolates those too.
-   * `false` sends none.
-   */
-  crossOriginOpenerPolicy?: false | 'same-origin' | 'same-origin-allow-popups' | 'unsafe-none';
-  /**
-   * The writes a page of another origin may cause here. None, by default: a browser's POST, PUT, PATCH or DELETE that it
-   * says a page of another origin caused (`Sec-Fetch-Site` `cross-site` or `same-site` — another port of this host, a
-   * sibling sub-domain — or a foreign `Origin`) is refused 403 `reason: 'foreign'` —
-   * a session cookie or none, because a server holding credentials of its own, or a tool nobody signs in to, acts for
-   * whoever reaches it. A request with `Authorization`, and one that is not a browser's (a webhook, a script), are never
-   * asked. With `auth`, the deployment's `auth.platform.origins` count as its own too.
-   */
-  crossSiteWrites?: {
-    /** Origins whose pages may write here, exactly as a browser sends them — `https://app.example.com`. */
-    origins?: string[];
-    /** Paths any origin may post to: a form other sites embed by design. */
-    paths?: (path: string) => boolean;
-  };
+  /** What keeps the pages this server answers safe — see {@link SSRSecurityConfig}. */
+  security?: SSRSecurityConfig;
   /** Receives a {@link ServerLogEvent} for every HTTP request this server answers — whatever stage answered it
    *  and whatever the outcome — plus every MCP tool call and resource read inside those requests. Without it the
    *  server reports nothing per request (the MCP events still reach the console when `MCP_DEBUG=1`). Everything
@@ -230,4 +198,45 @@ export type SSROutboundConfig = {
    * cluster's `http://api.internal` — an origin (`scheme://host:port`), no path. Everything else private stays closed.
    */
   privateOrigins?: string[];
+};
+
+/**
+ * What keeps the pages a server answers safe: who may frame them, whether browsers keep to https, what a page opened
+ * from another site may reach, and the writes a page of another origin may cause.
+ */
+export type SSRSecurityConfig = {
+  /** Controls iframe embedding via CSP frame-ancestors (and X-Frame-Options for legacy browsers).
+   *  'DENY' — no site may embed this server (default).
+   *  'SAMEORIGIN' — only the same origin may embed it.
+   *  string[] — explicit list of allowed origins, e.g. ['https://app.example.com', 'https://preview.example.com'].
+   *  false — no restriction; headers are omitted. */
+  frameOptions?: 'DENY' | 'SAMEORIGIN' | string[] | false;
+  /**
+   * `Strict-Transport-Security` on every response over https: browsers then refuse the site over plain http, and ask it
+   * over https from the first request. A year, with every sub-domain, by default; `preload` only once the domain is
+   * submitted to the browsers' list. Never on this machine nor on a domain no public CA certifies (`.local`, `.test`,
+   * `.localhost`): a browser told so would refuse a development certificate with no way past it. `false` sends none.
+   */
+  hsts?: false | { maxAge?: number; includeSubDomains?: boolean; preload?: boolean };
+  /**
+   * `Cross-Origin-Opener-Policy`: a page opened from another site, or that opens one, is put in a browsing context of
+   * its own — the other cannot reach it through `window.opener`. `same-origin-allow-popups` by default, which keeps what
+   * a page opens (a payment, a sign-in with another provider) able to answer it; `same-origin` isolates those too.
+   * `false` sends none.
+   */
+  crossOriginOpenerPolicy?: false | 'same-origin' | 'same-origin-allow-popups' | 'unsafe-none';
+  /**
+   * The writes a page of another origin may cause here. None, by default: a browser's POST, PUT, PATCH or DELETE that it
+   * says a page of another origin caused (`Sec-Fetch-Site` `cross-site` or `same-site` — another port of this host, a
+   * sibling sub-domain — or a foreign `Origin`) is refused 403 `reason: 'foreign'` —
+   * a session cookie or none, because a server holding credentials of its own, or a tool nobody signs in to, acts for
+   * whoever reaches it. A request with `Authorization`, and one that is not a browser's (a webhook, a script), are never
+   * asked. With `auth`, the deployment's `auth.platform.origins` count as its own too.
+   */
+  crossSiteWrites?: {
+    /** Origins whose pages may write here, exactly as a browser sends them — `https://app.example.com`. */
+    origins?: string[];
+    /** Paths any origin may post to: a form other sites embed by design. */
+    paths?: (path: string) => boolean;
+  };
 };

@@ -52,17 +52,22 @@ const startServer = async (port: number, tools?: string[]): Promise<Deployment> 
   let saved: Schema | undefined;
 
   const adapters = {
-    getOfflineData: () => Promise.resolve(undefined),
-    getSpaceDeployment: () => Promise.resolve({ spaceId: 1, environment: 'main', revision: 0 }),
-    getGrant: () => Promise.resolve({ spaceId: 1, scope: 'agent' as const, canWrite: true }),
-    getSchema: () => Promise.resolve(structuredClone(stored.schema)),
-    getStyle: () => Promise.resolve(structuredClone(stored.style)),
-    saveSchema: (_id: number, _env: string, schema: Schema) => {
-      saved = schema;
-
-      return Promise.resolve();
+    space: {
+      document: () => Promise.resolve(undefined),
+      resolve: () => Promise.resolve({ spaceId: 1, environment: 'main', revision: 0 })
     },
-    saveStyle: () => Promise.resolve()
+    authoring: {
+      grant: () => Promise.resolve({ spaceId: 1, scope: 'agent' as const, canWrite: true }),
+      schema: {
+        get: () => Promise.resolve(structuredClone(stored.schema)),
+        save: (_id: number, _env: string, schema: Schema) => {
+          saved = schema;
+
+          return Promise.resolve();
+        }
+      },
+      style: { get: () => Promise.resolve(structuredClone(stored.style)), save: () => Promise.resolve() }
+    }
   } as unknown as SSRAdapters;
 
   const server = createServer(

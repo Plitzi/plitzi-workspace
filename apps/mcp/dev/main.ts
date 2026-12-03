@@ -6,7 +6,7 @@ import { consoleLogger } from '@plitzi/sdk-kernel/log';
 
 import { createServer } from '../src/server';
 
-import type { SSRAdapters, SSRSpaceDeployment } from '@plitzi/sdk-kernel/types';
+import type { SSRAdapters } from '@plitzi/sdk-kernel/types';
 import type { Schema, Style } from '@plitzi/sdk-shared';
 
 // The lib build replaces `VERSION` with the package version (see vite.config.ts `define`); running the sources
@@ -43,20 +43,13 @@ const saveStyle = (_spaceId: number, _environment: string, style: Style): Promis
   return Promise.resolve();
 };
 
-// getOfflineData and getSpaceDeployment are what an SSR renderer reads; the MCP calls neither, but the adapter
-// shape is shared by every Plitzi server.
-const getOfflineData = () => Promise.resolve({ schema: readSchema(), style: readStyle() });
-const getSpaceDeployment = (): Promise<SSRSpaceDeployment> =>
-  Promise.resolve({ spaceId: 1, environment: 'main', revision: 0, pluginNames: [] });
-
+// What an agent reads and writes of the space's draft: the MCP reads nothing of the space as a page server would.
 const adapters: SSRAdapters = {
-  getOfflineData,
-  getSpaceDeployment,
-  getGrant,
-  getSchema,
-  getStyle,
-  saveSchema,
-  saveStyle
+  authoring: {
+    grant: getGrant,
+    schema: { get: getSchema, save: saveSchema },
+    style: { get: getStyle, save: saveStyle }
+  }
 };
 
 const server = createServer({

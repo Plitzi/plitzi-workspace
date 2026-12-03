@@ -6,6 +6,7 @@ import { AI_CRAWLERS } from '@plitzi/sdk-shared/schema';
 import { DEFAULT_ROBOTS_TXT, NOINDEX_ROBOTS_TXT } from './robotsTxt';
 import { createJsonAdapters } from '../../adapters/jsonAdapters';
 import { pageServerWith } from '../tests/pageServer';
+import { withSpace } from '../tests/withSpace';
 
 import type { SSRServer } from '../../types';
 import type { OfflineDataRaw } from '@plitzi/sdk-shared';
@@ -36,10 +37,11 @@ const serve = async (
   server = pageServerWith({
     port,
     devMode: true,
-    adapters: {
-      ...createJsonAdapters({ offlineData }),
-      ...(deployment.noindex ? { getSpaceDeployment: () => Promise.resolve({ spaceId: 1, noindex: true }) } : {})
-    }
+    adapters: deployment.noindex
+      ? withSpace(createJsonAdapters({ offlineData }), {
+          resolve: () => Promise.resolve({ spaceId: 1, noindex: true })
+        })
+      : createJsonAdapters({ offlineData })
   });
   await server.listen(port, '127.0.0.1');
   const base = `http://127.0.0.1:${String(port)}`;

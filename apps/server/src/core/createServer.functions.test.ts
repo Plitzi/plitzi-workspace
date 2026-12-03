@@ -8,6 +8,7 @@ import { createIsolateRunner } from '@plitzi/sdk-runtime/runner';
 
 import { createPlatform } from './platform';
 import { createJsonAdapters } from '../adapters/jsonAdapters';
+import { withSpace } from './tests/withSpace';
 import { offlineDataOf } from '../modules/ssr/tests/offlineData';
 
 import type { SSRServer } from '../types';
@@ -49,7 +50,7 @@ let server: SSRServer;
 beforeAll(async () => {
   const runner = createIsolateRunner();
   const prepared = await createActionsModule({
-    lookups: { getAction: () => Promise.resolve(undefined) },
+    adapters: { space: { action: () => Promise.resolve(undefined) } },
     functions: { runner }
   }).prepareFunctions(SPACE_SOURCE);
   if (!prepared.ok) {
@@ -59,9 +60,11 @@ beforeAll(async () => {
   const functions: SpaceFunctions = { ...functionsInHand(prepared.functions), limits: { cpuMs: 100 } };
   server = createPlatform({
     port: PORT,
-    adapters: createJsonAdapters({ offlineData: offlineDataOf() }),
+    adapters: withSpace(createJsonAdapters({ offlineData: offlineDataOf() }), {
+      action: () => Promise.resolve(undefined),
+      functions: () => Promise.resolve(functions)
+    }),
     action: {
-      lookups: { getAction: () => Promise.resolve(undefined), getFunctions: () => Promise.resolve(functions) },
       jobs: false
     },
     functions: {

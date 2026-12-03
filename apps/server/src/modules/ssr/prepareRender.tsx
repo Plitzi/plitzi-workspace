@@ -162,7 +162,7 @@ export const prepareRender = async (
       return Promise.resolve<OfflineDataRaw | undefined>(cachedOfflineData);
     }
 
-    return m('schema', () => config.adapters.getOfflineData(spaceId, environment, revision));
+    return m('schema', () => config.adapters.space.document(spaceId, environment, revision));
   });
 
   const rawOfflineData = await loadOfflineData();
@@ -286,9 +286,9 @@ export const prepareRender = async (
   // the whole point of sharing the loader — and those milliseconds are already billed to `schema`; timing from the
   // call would report one read under two names and make a page that resolved nothing look like it cost a pass.
   const rscData =
-    hasTargets && config.adapters.getRscData
+    hasTargets && config.adapters.space.rscData
       ? await m('rsc', () =>
-          config.adapters.getRscData?.({
+          config.adapters.space.rscData?.({
             req,
             spaceId: req.ctx.spaceDeployment?.spaceId ?? spaceId,
             environment: req.ctx.spaceDeployment?.environment ?? environment,
@@ -559,7 +559,7 @@ export const prepareRender = async (
     }
   }
 
-  const autoLoad = config.autoLoadSchemaPlugins !== false;
+  const autoLoad = config.plugins?.autoLoad !== false;
   const externalNames = autoLoad
     ? await m('extPlugins', () =>
         registerExternalPlugins(
@@ -631,7 +631,7 @@ export const prepareRender = async (
     tenantIdentity(spaceIdentity(schema?.settings), tenantContract, serverTenant),
     origin === '' ? '' : `${origin}${tenantBase}${req.path === '/' && tenantBase !== '' ? '' : req.path}`,
     // The picture the deployment makes of the space, for a page and a space that name none — where it makes one.
-    config.adapters.getShareImage ? DEFAULT_SHARE_IMAGE : undefined
+    config.adapters.space.shareImage ? DEFAULT_SHARE_IMAGE : undefined
   );
   const tenantStyle = serverTenant && tenantContract ? tenantCss(tenantContract, serverTenant.brand) : '';
 
@@ -663,7 +663,7 @@ export const prepareRender = async (
     entries,
     templateParams: {
       // One per render, written on the template's own scripts and named by the page's script policy (`scriptPolicy`).
-      ...scriptTemplateParams(config, req.ctx.spaceDeployment),
+      ...scriptTemplateParams(config.security, req.ctx.spaceDeployment),
       title: DEFAULT_TITLE,
       jsPath: assets.jsPath,
       cssPath: assets.cssPath,

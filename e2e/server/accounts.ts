@@ -74,4 +74,3 @@ export const users: UsersAdapter = {
   },
   sessions: createMemorySessionKv()
 };
-

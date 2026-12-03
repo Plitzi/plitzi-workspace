@@ -18,11 +18,11 @@ A dedicated MCP server **owns its whole origin**: it answers JSON-RPC on every p
 
 ## What matters
 
-The adapters in [`src/main.ts`](./src/main.ts), which differ from a page server's in two ways:
+What it reads is `adapters.authoring`, in [`src/main.ts`](./src/main.ts) — what an agent reads and writes of the draft, which differs from what a page server reads in two ways:
 
 - **Schema and style are separate documents.** The tools edit them independently, so they are read and written
   apart rather than as one `offlineData` blob.
-- **`getGrant` is the authorization boundary.** It answers which space the caller may touch and whether they may
+- **`authoring.grant` is the authorization boundary.** It answers which space the caller may touch and whether they may
   change it, normally by decoding a verified bearer — which is why the JWT secret stays on your side and the
   server can be stateless. `canWrite` is yours to decide: the MCP refuses every write tool without it and never
   infers it from the token. This example hands every caller space 1 with write access — that is the one line you

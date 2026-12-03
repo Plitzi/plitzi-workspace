@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { serverLog } from '@plitzi/sdk-kernel/log';
 
 import { createMemoryJobQueue } from './memoryQueue';
-import { createActionsModule } from '../module';
+import { actionsModuleOf } from '../module';
 import { MIDNIGHT, entry, settle, world } from './tests/jobWorld';
 import { RunLimitReached } from '../runtime/errors';
 
@@ -226,7 +226,7 @@ describe('how much a job worker takes', () => {
   it('runs as many jobs as its workers say, not the guards’ 100 calls a process', () => {
     const queue = createMemoryJobQueue();
     const lookups = { getAction: () => Promise.resolve(undefined), listActions: () => Promise.resolve([]) };
-    const module = createActionsModule({ lookups, jobs: { queue, workers: 256, produce: false } });
+    const module = actionsModuleOf({ lookups, jobs: { queue, workers: 256, produce: false } });
 
     expect(module.guards.slots().calls.of).toBe(356);
   });

@@ -112,7 +112,7 @@ demonstrate.
   `yarn workspace @plitzi/e2e start:auth`.
 
 - **`server/actionServer.ts`** — a page server wired for **actions and nothing else**, on
-  <http://127.0.0.1:47132>: no connectors, no `getRscData` of its own, no plugins. Its own process precisely
+  <http://127.0.0.1:47132>: no connectors, no `space.rscData` of its own, no plugins. Its own process precisely
   because what it is about is what it does NOT have — the one above supplies its own RSC adapter, which is the
   case where the server stops assembling one, so it can never show that a space with only actions still resolves
   its server elements. Its space also holds an SMTP credential, so `email.send` is checked the whole way out.

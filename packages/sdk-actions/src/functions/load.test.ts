@@ -7,7 +7,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { FunctionsBuildError } from './build';
 import { loadFunctions } from './load';
 import { functionTryEntry } from './tryEntry';
-import { createActionsModule } from '../engine/module';
+import { actionsModuleOf } from '../engine/module';
 
 let dir: string;
 
@@ -31,7 +31,7 @@ describe('a server’s own functions from a directory', () => {
       'import { defineFunctions } from "@plitzi/sdk-runtime";\nimport { label } from "./lib/label";\nexport default defineFunctions({ tasks: [{ namespace: "own", action: "label", title: "Label", params: {}, run: () => label(3) }] });'
     );
     await write('lib/label.ts', 'export const label = (n: number): string => `${String(n)} items`;');
-    const module = createActionsModule({
+    const module = actionsModuleOf({
       lookups: { getAction: () => Promise.resolve(undefined) },
       functions: { native: await loadFunctions(dir) }
     });
@@ -55,7 +55,7 @@ describe('a server’s own functions from a directory', () => {
       'index.ts',
       'import { ActionRefusal, defineFunctions } from "@plitzi/sdk-runtime";\nexport default defineFunctions({ tasks: [{ namespace: "own", action: "make", title: "Make", params: {}, run: () => { throw new ActionRefusal("The link has to start with https://"); } }] });'
     );
-    const module = createActionsModule({
+    const module = actionsModuleOf({
       lookups: { getAction: () => Promise.resolve(undefined) },
       functions: { native: await loadFunctions(dir) }
     });

@@ -1,3 +1,4 @@
+import { refuseLooseEngineConfig } from '@plitzi/sdk-kernel/deployment';
 import { runsFleetJobs } from '@plitzi/sdk-kernel/http';
 import { privateOriginsOf } from '@plitzi/sdk-kernel/outbound';
 import { TENANT_SLUG } from '@plitzi/sdk-shared/tenants';
@@ -35,6 +36,7 @@ const underTenantPath = (asked: string, path: string): boolean => {
 };
 
 export const createPageEngine = (config: EngineServerConfig): PageEngine | undefined => {
+  refuseLooseEngineConfig(config, 'The actions engine');
   const problem = actionOriginProblem(config.action, 'pages');
   if (problem) {
     throw new Error(problem);
@@ -44,7 +46,7 @@ export const createPageEngine = (config: EngineServerConfig): PageEngine | undef
   const realtime = realtimeModuleFor(config);
   /** The job worker's stop, once: begun when the server is told to stop, awaited before its sockets close. */
   let jobsStopped: Promise<void> | undefined;
-  const connectors = config.connectors ? connectorLookupsOf(config.connectors) : undefined;
+  const connectors = connectorLookupsOf(config.adapters.space);
   if (!actions && !realtime && !connectors) {
     return undefined;
   }
@@ -52,7 +54,7 @@ export const createPageEngine = (config: EngineServerConfig): PageEngine | undef
   const resolveConnector = connectors
     ? createConnectorResolver(connectors, { privateOrigins: privateOriginsOf(config.outbound?.privateOrigins) })
     : undefined;
-  const lookups = config.action?.lookups ? actionLookupsOf(config.action.lookups) : undefined;
+  const lookups = actionLookupsOf(config.adapters.space);
   const resolveAction = actions && lookups ? createActionResolver(lookups, actions) : undefined;
   // An element names ONE producer: a connector stays the default, an action the read a manifest cannot express.
   const resolveElement: RscElementResolver = context => {
@@ -100,7 +102,7 @@ export const createPageEngine = (config: EngineServerConfig): PageEngine | undef
     setPluginFunctions: (plugin, definition) => {
       if (!actions) {
         throw new Error(
-          `[SSR] This server runs no actions (\`action.lookups\`), so no plugin's functions: "${plugin}"`
+          `[SSR] This server runs no actions (\`adapters.space.action\`), so no plugin's functions: "${plugin}"`
         );
       }
 

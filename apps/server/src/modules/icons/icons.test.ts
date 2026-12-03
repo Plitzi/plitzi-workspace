@@ -111,7 +111,7 @@ beforeAll(async () => {
   server = createServer({
     port: PORT,
     devMode: true,
-    adapters: { ...createJsonAdapters({ offlineData }), getOfflineData: () => Promise.resolve(offlineData) }
+    adapters: createJsonAdapters({ offlineData: () => offlineData })
   });
   await server.listen(PORT, '127.0.0.1');
 

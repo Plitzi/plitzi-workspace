@@ -54,7 +54,7 @@ beforeAll(async () => {
     port: PORT,
     devMode: true,
     rsc: { visitorCredentials: { origins: [API], csrfPath: '/auth/csrf' } },
-    adapters: { ...createJsonAdapters({ offlineData }), getOfflineData: () => Promise.resolve(offlineData) }
+    adapters: createJsonAdapters({ offlineData: () => offlineData })
   });
   await server.listen(PORT, '127.0.0.1');
 

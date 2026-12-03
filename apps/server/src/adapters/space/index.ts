@@ -60,8 +60,8 @@ export interface SpaceAdaptersConfig {
  * A space's resolution that can read each request's tenant too, once the server hands it the deployment's directory
  * (`adapters.tenants`) — what `createSpaceAdapters` answers, and what a server with tenants needs.
  */
-export type TenantAwareResolution = SSRPageAdapters['getSpaceDeployment'] & {
-  withTenants: (directory: TenantDirectory) => SSRPageAdapters['getSpaceDeployment'];
+export type TenantAwareResolution = SSRPageAdapters['space']['resolve'] & {
+  withTenants: (directory: TenantDirectory) => SSRPageAdapters['space']['resolve'];
 };
 
 // Versioned with the resolution's shape: `credentials` replaced `credential`, and an entry of the old shape read back
@@ -70,7 +70,7 @@ const RESOLUTION_PREFIX = 'space:resolution:v2:';
 const DOMAINS_PREFIX = 'space:domains:';
 
 /**
- * `getSpaceDeployment`, assembled.
+ * `adapters.space.resolve`, assembled.
  *
  * Answering "which space is this request for" is the same shape everywhere and the same *rules* everywhere — try
  * the ways a host can name a space, in order; never serve a credentialed request from a shared cache; derive the
@@ -88,7 +88,7 @@ const DOMAINS_PREFIX = 'space:domains:';
  *   frameAncestors: { find: findSpaceDomains, floor: hosts, cache: true }
  * });
  *
- * createServer({ adapters: { ...spaces.adapters, getOfflineData } });
+ * createServer({ adapters: { space: { resolve: spaces.resolve, document } } });
  * ```
  */
 export const createSpaceAdapters = (config: SpaceAdaptersConfig) => {
@@ -196,7 +196,7 @@ export const createSpaceAdapters = (config: SpaceAdaptersConfig) => {
     return undefined;
   };
 
-  const getSpaceDeployment = async (req: SSRRequest): Promise<SSRSpaceDeployment> => {
+  const resolution = async (req: SSRRequest): Promise<SSRSpaceDeployment> => {
     const key = cacheKey(req);
 
     try {
@@ -231,7 +231,7 @@ export const createSpaceAdapters = (config: SpaceAdaptersConfig) => {
   };
 
   /** The resolution, reading each request's tenant in `directory` too: what the server calls with `adapters.tenants`. */
-  const withTenants = (directory: TenantDirectory): SSRPageAdapters['getSpaceDeployment'] => {
+  const withTenants = (directory: TenantDirectory): SSRPageAdapters['space']['resolve'] => {
     if (tenants && tenants.directory !== directory) {
       throw new Error(
         'createSpaceAdapters resolves one deployment’s tenants: this one was handed another directory already — make one per server'
@@ -240,14 +240,13 @@ export const createSpaceAdapters = (config: SpaceAdaptersConfig) => {
 
     tenants = { directory, step: createTenantStep({ directory, cache, ttlSeconds, onError }) };
 
-    return getSpaceDeployment;
+    return resolution;
   };
-  const resolve: TenantAwareResolution = Object.assign(getSpaceDeployment, { withTenants });
+  const resolve: TenantAwareResolution = Object.assign(resolution, { withTenants });
 
   return {
-    /** Spread into `createServer({ adapters })` beside whatever answers `getOfflineData`. */
-    adapters: { getSpaceDeployment: resolve },
-    getSpaceDeployment: resolve,
+    /** Which space a request is: the space adapter's `resolve`, beside whatever answers its `document`. */
+    resolve,
 
     /**
      * Drop what a change made untrue. Both matter the moment an owner edits something through an API: without the

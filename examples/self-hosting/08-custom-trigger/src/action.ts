@@ -1,6 +1,5 @@
 import { defineAction } from '@plitzi/sdk-authoring';
 
-import type { ActionLookups } from '@plitzi/sdk-actions';
 import type { ActionEntry } from '@plitzi/sdk-shared';
 
 /**
@@ -33,8 +32,8 @@ export const settlePayout: ActionEntry = defineAction({
   output: '{"payoutId": "{{input.payoutId}}", "settledTotal": {{ total.value }}}'
 });
 
-/** A real deployment reads these from its own store; the shape is the same either way. */
-export const lookups: ActionLookups = {
-  getAction: (_spaceId: number, actionId: string) =>
+/** The space's actions as the server reads them (`adapters.space`): a real deployment reads its own store. */
+export const space = {
+  action: (_spaceId: number, actionId: string) =>
     Promise.resolve(actionId === settlePayout.id ? settlePayout : undefined)
 };

@@ -55,7 +55,7 @@ export const createActionStage =
   async ctx => {
     const { req } = ctx;
     const actionPath = config.action?.path ?? '/_action';
-    const { connectors } = config;
+    const connectors = connectorLookupsOf(config.adapters.space);
     if (!connectors && !actions) {
       return false;
     }
@@ -146,7 +146,7 @@ export const createActionStage =
     }
 
     ctx.operation = 'action';
-    await handleAction(req, ctx.res, config, connectorLookupsOf(connectors));
+    await handleAction(req, ctx.res, config, connectors);
 
     return true;
   };

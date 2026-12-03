@@ -27,13 +27,15 @@ const start = async (
     ...options,
     ...(plugins
       ? {
-          pluginsCacheDir: path.join(plugins.dir, 'built'),
-          plugins: Object.fromEntries(
-            Object.entries(plugins.sources).map(([name, js]) => [
-              name,
-              { js, action: 'compile' as const, version: '1.0.0' }
-            ])
-          )
+          plugins: {
+            cacheDir: path.join(plugins.dir, 'built'),
+            sources: Object.fromEntries(
+              Object.entries(plugins.sources).map(([name, js]) => [
+                name,
+                { js, action: 'compile' as const, version: '1.0.0' }
+              ])
+            )
+          }
         }
       : {}),
     adapters: createJsonAdapters({

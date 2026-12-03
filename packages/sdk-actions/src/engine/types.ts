@@ -259,7 +259,13 @@ export type ActionLookups = {
    * and the rows are exactly as correct as the calls that wrote them.
    */
   listScheduledSpaces?: () => Promise<number[]>;
+  /** A credential a run's step names, of a kind an action may read (`CREDENTIAL_KINDS.action`). */
   getCredential?: (spaceId: number, identifier: string) => Promise<ActionCredential | undefined>;
+  /**
+   * A connector's own credential, of a kind a connector may read (`CREDENTIAL_KINDS.connector`): what a run reaching a
+   * connector (`ctx.connector`) is given, read as the connector's, never as the run's.
+   */
+  getConnectorCredential?: (spaceId: number, identifier: string) => Promise<ActionCredential | undefined>;
   getConnector?: (spaceId: number, connectorId: string, at?: SpaceRevision) => Promise<ConnectorManifest | undefined>;
   /**
    * The space's own functions as of that revision — the bundle and what it declared when saved, run by the deployment's
@@ -403,7 +409,7 @@ export type ActionTaskContext = {
   oauthCallbackOrigin?: string;
   /**
    * One file of the space's data (`products.json`), parsed, as of the run's revision — read-only, and refused when
-   * the deployment keeps no data (`lookups.getData`, or `dataDir`). One lookup per run, whichever step reads it.
+   * the deployment keeps no data (`adapters.space.data`, or `dataDir`). One lookup per run, whichever step reads it.
    */
   data: (file: string) => Promise<unknown>;
 };

@@ -3,17 +3,17 @@ import { describe, expect, it } from 'vitest';
 import { applySecurityHeaders } from './securityHeaders';
 
 import type { SSRRequest, SSRResponseHelpers } from '../types';
-import type { ServerBaseConfig } from '../types';
+import type { SSRSecurityConfig } from '../types';
 
 /** The headers a response was given, by name. */
 const headersFor = (
   req: Pick<SSRRequest, 'protocol' | 'hostname'>,
-  config: Pick<ServerBaseConfig, 'hsts' | 'crossOriginOpenerPolicy'> = {}
+  security: Pick<SSRSecurityConfig, 'hsts' | 'crossOriginOpenerPolicy'> = {}
 ) => {
   const headers: Record<string, string> = {};
   // Only `setHeader` is ever called on a response here: the rest of the helpers are no part of what is checked.
   const res = { setHeader: (name: string, value: string) => (headers[name] = value) } as unknown as SSRResponseHelpers;
-  applySecurityHeaders(req, res, config, 443);
+  applySecurityHeaders(req, res, { security }, 443);
 
   return headers;
 };

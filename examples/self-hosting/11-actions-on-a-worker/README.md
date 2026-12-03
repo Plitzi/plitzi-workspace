@@ -41,7 +41,7 @@ it (`action.pageOrigins`): it answers them with CORS and credentials, takes them
 refuses every other site. It refuses to start with `origin` and no `pageOrigins`. What it needs of the deployment:
 
 - the session readable there — a cookie scoped to a parent domain both share (`auth.cookie.domain: 'example.com'`);
-- the space resolved from that host: its `getSpaceDeployment` sees `actions.example.com`, not the page's;
+- the space resolved from that host: its `space.resolve` sees `actions.example.com`, not the page's;
 - a page's `/fn/` routes and realtime channels on its own origin still — only the actions move.
 
 The guide is `@plitzi/sdk-server`'s README, *Actions apart from pages*, and

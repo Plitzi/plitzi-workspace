@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import { createActionsModule } from '../module';
+import { actionsModuleOf } from '../module';
 import { buildEntry, lookups, request } from './tests/runAction';
 
 import type { ActionRunError } from './errors';
@@ -12,7 +12,7 @@ import type { ActionRunError } from './errors';
 describe('a run past its plan’s allowance for the period', () => {
   it('is refused before any step runs, as the limit it is', async () => {
     const admitRun = vi.fn(() => Promise.resolve('This space ran its 300,000 actions this month: App+ runs 750,000'));
-    const { runAction } = createActionsModule({ lookups, admitRun });
+    const { runAction } = actionsModuleOf({ lookups, admitRun });
 
     const refused = await runAction(request(buildEntry())).catch((error: unknown) => error as ActionRunError);
 
@@ -23,7 +23,7 @@ describe('a run past its plan’s allowance for the period', () => {
 
   it('never asks for a page’s render, which its page view pays for', async () => {
     const admitRun = vi.fn(() => Promise.resolve('spent'));
-    const { runAction } = createActionsModule({ lookups, admitRun });
+    const { runAction } = actionsModuleOf({ lookups, admitRun });
 
     await runAction({ ...request(buildEntry()), trigger: 'render' }).catch(() => undefined);
 

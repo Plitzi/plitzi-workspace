@@ -9,12 +9,13 @@ import type { BaseContext } from '../http/types';
  * A host that resolves to nothing, or fails to, writes them as the server says.
  */
 export const knowHostDeployment = async ({ req, config }: Pick<BaseContext, 'req' | 'config'>): Promise<void> => {
-  if (req.ctx.spaceDeployment || !config.adapters.getSpaceDeployment) {
+  const resolve = config.adapters.space?.resolve;
+  if (req.ctx.spaceDeployment || !resolve) {
     return;
   }
 
   try {
-    const deployment = await config.adapters.getSpaceDeployment(req);
+    const deployment = await resolve(req);
     if (!deployment.error) {
       req.ctx.spaceDeployment = deployment;
     }

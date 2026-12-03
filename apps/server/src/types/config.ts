@@ -1,5 +1,5 @@
 import type { CacheFilter, SSRFontsConfig, SSRImagesConfig, SSRTemplateFn, ServerServices } from './server';
-import type { SSRAuthCookie, SSRPageAdapters, ServerBaseConfig } from '@plitzi/sdk-kernel/types';
+import type { SSRAuthCookie, SSRPageAdapters, SSRSecurityConfig, ServerBaseConfig } from '@plitzi/sdk-kernel/types';
 import type {
   DraftStore,
   Environment,
@@ -85,7 +85,7 @@ export type SSRPaintedDefaults = (
 ) => Record<string, unknown> | undefined | Promise<Record<string, unknown> | undefined>;
 
 export type SSRRscConfig = {
-  /** Whether the RSC endpoint is active. Defaults to true when adapters.getRscData is provided. */
+  /** Whether the RSC endpoint is active. Defaults to true when adapters.space.rscData is provided. */
   enabled?: boolean;
   /** URL path for the RSC endpoint. Defaults to '/_rsc'. */
   path?: string;
@@ -190,12 +190,8 @@ export type SSRServerConfig = ServerBaseConfig & {
   /** Naming and scope of the session cookies this server writes: `createServer` makes it from `auth.cookie`. */
   authCookie?: SSRAuthCookie;
   templateFn?: SSRTemplateFn;
-  plugins?: Record<string, PluginSource>;
-  /** Where the plugins it builds are kept. Default: `tmp/.sdk-plugins` under the working directory. */
-  pluginsCacheDir?: string;
-  pluginsTtlMs?: number;
-  /** Auto-download and cache plugins declared in the schema's offlineData.plugins list. Default: true. */
-  autoLoadSchemaPlugins?: boolean;
+  /** The plugins it builds and serves — see {@link SSRPluginsConfig}. */
+  plugins?: SSRPluginsConfig;
   /** Where this deployment serves the font files a space uploaded — see {@link SSRFontsConfig}. */
   fonts?: SSRFontsConfig;
   /** Remote pictures resized by this server — see {@link SSRImagesConfig}. Absent, images keep their own `src`. */
@@ -204,22 +200,8 @@ export type SSRServerConfig = ServerBaseConfig & {
   ssrOnly?: boolean;
   /** Stream HTML to the client as React renders, reducing TTFB. Default: false. */
   streaming?: boolean;
-  /**
-   * A page's script policy, against cross-site scripting: only the scripts its template writes run — by the render's
-   * nonce — and what they load (`'strict-dynamic'`); no plugin objects, no `<base>`. `'enforce'` refuses the rest — an
-   * inline handler, a script a raw HTML block brought, an injected one. `'report-only'`, the default, refuses nothing:
-   * the browser reports to `/_plitzi/csp-report` what it would have refused, and the server says it in its log, so a
-   * space's own scripts are seen before anything is refused. A space's deployment may say otherwise for its host
-   * (`SSRSpaceDeployment.security`). A cached page keeps its render's nonce while it is kept. `false` sends none.
-   */
-  scriptPolicy?: false | 'report-only' | 'enforce';
-  /**
-   * Trusted Types beside the script policy: every write of markup into the page (an `innerHTML`, a script's text) goes
-   * through one of the SDK's named policies, which clean what an author or the data wrote (DOMPurify) when the page's
-   * policy is enforced. `'report-only'` (the default, while there is a script policy) reports a write that went through
-   * none; `false` asks nothing.
-   */
-  trustedTypes?: false | 'report-only';
+  /** What keeps its pages safe: the server's, and a page's own scripts — {@link SSRPageSecurityConfig}. */
+  security?: SSRPageSecurityConfig;
   /** RSC (React Server Components) endpoint configuration. */
   rsc?: SSRRscConfig;
   /**
@@ -232,7 +214,7 @@ export type SSRServerConfig = ServerBaseConfig & {
    */
   paintedDefaults?: SSRPaintedDefaults;
   /** Which request-handling services this server mounts: `ssr` on by default, `rsc` whenever
-   *  `adapters.getRscData` exists. Stages a companion package contributes are deliberately NOT flags here —
+   *  `adapters.space.rscData` exists. Stages a companion package contributes are deliberately NOT flags here —
    *  handing them over is the decision. Only createServer reads these as written; the surface factories pin what
    *  their name promises (a page server serves pages; a dedicated MCP server serves MCP alone). */
   services?: ServerServices;
@@ -286,3 +268,35 @@ export type SSRRenderLimitConfig = {
 };
 
 export type SSRPageServerConfig = SSRServerConfig & { adapters: SSRPageAdapters };
+
+/** What a page server keeps a page safe with beyond the server's own (`SSRSecurityConfig`): the page's scripts. */
+export type SSRPageSecurityConfig = SSRSecurityConfig & {
+  /**
+   * A page's script policy, against cross-site scripting: only the scripts its template writes run — by the render's
+   * nonce — and what they load (`'strict-dynamic'`); no plugin objects, no `<base>`. `'enforce'` refuses the rest — an
+   * inline handler, a script a raw HTML block brought, an injected one. `'report-only'`, the default, refuses nothing:
+   * the browser reports to `/_plitzi/csp-report` what it would have refused, and the server says it in its log, so a
+   * space's own scripts are seen before anything is refused. A space's deployment may say otherwise for its host
+   * (`SSRSpaceDeployment.security`). A cached page keeps its render's nonce while it is kept. `false` sends none.
+   */
+  scriptPolicy?: false | 'report-only' | 'enforce';
+  /**
+   * Trusted Types beside the script policy: every write of markup into the page (an `innerHTML`, a script's text) goes
+   * through one of the SDK's named policies, which clean what an author or the data wrote (DOMPurify) when the page's
+   * policy is enforced. `'report-only'` (the default, while there is a script policy) reports a write that went through
+   * none; `false` asks nothing.
+   */
+  trustedTypes?: false | 'report-only';
+};
+
+/** The plugins a page server builds and serves: their sources, and how what it builds is kept. */
+export type SSRPluginsConfig = {
+  /** By name: what each plugin is built from. */
+  sources?: Record<string, PluginSource>;
+  /** Where the plugins it builds are kept. Default: `tmp/.sdk-plugins` under the working directory. */
+  cacheDir?: string;
+  /** How long what it built is kept before it is built again, in ms. */
+  ttlMs?: number;
+  /** Download and cache the plugins a space's documents declare (`offlineData.plugins`). Default: true. */
+  autoLoad?: boolean;
+};

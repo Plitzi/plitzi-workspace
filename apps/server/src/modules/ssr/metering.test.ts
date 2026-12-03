@@ -50,7 +50,8 @@ const response = () => {
   };
 };
 
-const config = (): SSRPageServerConfig => ({ adapters: { meter }, devMode: false }) as unknown as SSRPageServerConfig;
+const config = (): SSRPageServerConfig =>
+  ({ adapters: { metering: { meter: meter } }, devMode: false }) as unknown as SSRPageServerConfig;
 
 const caches = (html?: TtlCache<CachedPage>): ServerCaches => ({
   html,

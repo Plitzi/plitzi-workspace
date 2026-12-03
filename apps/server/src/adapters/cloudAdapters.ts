@@ -505,7 +505,7 @@ export const createCloudAdapters = (config: CloudAdaptersConfig): SSRPageAdapter
    *   good copy keeps serving, because a self-hosted site going blank over somebody else's bad minute is not a
    *   trade worth making.
    */
-  const getOfflineData = async (_spaceId: number, env: string, rev?: number): Promise<OfflineDataRaw | undefined> => {
+  const document = async (_spaceId: number, env: string, rev?: number): Promise<OfflineDataRaw | undefined> => {
     if (isLive(env)) {
       return once(`live:${env}`, () => fetchSpace(env));
     }
@@ -547,7 +547,7 @@ export const createCloudAdapters = (config: CloudAdaptersConfig): SSRPageAdapter
    * found: a deployment reading `at: { environment, revision }` must be told the version its page was built from,
    * not the zero that means "whatever is live".
    */
-  const getSpaceDeployment: NonNullable<SSRPageAdapters['getSpaceDeployment']> = async () => {
+  const resolve: SSRPageAdapters['space']['resolve'] = async () => {
     if (isLive(environment)) {
       return { ...deployment, spaceId, environment, revision: 0 };
     }
@@ -573,7 +573,7 @@ export const createCloudAdapters = (config: CloudAdaptersConfig): SSRPageAdapter
     return { ...deployment, spaceId, environment, revision: held.get(environment)?.revision ?? 0, ...flagsVersion() };
   };
 
-  return { getOfflineData, getSpaceDeployment };
+  return { space: { resolve, document } };
 };
 
 export default createCloudAdapters;

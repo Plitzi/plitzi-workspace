@@ -87,7 +87,7 @@ const sendNoData = (res: SSRResponseHelpers, spaceId: number, environment: Envir
   res.setHeader('Content-Type', 'application/json; charset=utf-8');
   res.send(
     JSON.stringify({
-      error: `This request resolves to space ${String(spaceId)} (${environment}), which has no data: getSpaceDeployment chose it from what this request carries — its host and credentials, never the page’s path or query`,
+      error: `This request resolves to space ${String(spaceId)} (${environment}), which has no data: adapters.space.resolve chose it from what this request carries — its host and credentials, never the page’s path or query`,
       reason: 'not_found'
     })
   );
@@ -109,7 +109,7 @@ const documentNow = async (
   const spaceId = req.ctx.spaceDeployment?.spaceId ?? 1;
   const cacheKey = offlineDataCacheKeyOf(req.ctx.spaceDeployment);
   const held = cacheKey ? offlineDataCache?.get(cacheKey) : undefined;
-  const offlineData = held ?? (await config.adapters.getOfflineData(spaceId, environment, revision));
+  const offlineData = held ?? (await config.adapters.space.document(spaceId, environment, revision));
   if (!offlineData) {
     return undefined;
   }
@@ -207,7 +207,7 @@ const handleSpacePart = async (
   const spaceId = req.ctx.spaceDeployment?.spaceId ?? 1;
   const cacheKey = offlineDataCacheKeyOf(req.ctx.spaceDeployment);
   const held = cacheKey ? offlineDataCache?.get(cacheKey) : undefined;
-  const offlineData = held ?? (await config.adapters.getOfflineData(spaceId, environment, revision));
+  const offlineData = held ?? (await config.adapters.space.document(spaceId, environment, revision));
   if (!offlineData) {
     sendNoData(res, spaceId, environment);
 

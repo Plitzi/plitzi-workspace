@@ -7,6 +7,7 @@ import { TEST_KEYS } from '@plitzi/sdk-kernel/testing';
 import { TEST_SECRET } from './auth/tests/keys';
 import { createPlatform } from './platform';
 import { createJsonAdapters } from '../adapters/jsonAdapters';
+import { withSpace } from './tests/withSpace';
 import { offlineDataOf } from '../modules/ssr/tests/offlineData';
 
 import type { SSRServer } from '../types';
@@ -40,9 +41,12 @@ const serve = async (users: UsersAdapter): Promise<string> => {
   server = createPlatform({
     port,
     devMode: true,
-    adapters: { ...createJsonAdapters({ offlineData: offlineDataOf() }), users },
+    adapters: withSpace(
+      { ...createJsonAdapters({ offlineData: offlineDataOf() }), users },
+      { action: () => Promise.resolve(undefined) }
+    ),
     auth: { tokens: { keys: TEST_KEYS, issuer: 'https://acme.test' }, secret: TEST_SECRET },
-    action: { lookups: { getAction: () => Promise.resolve(undefined) } },
+
     functions: { native: [who] }
   });
   await server.listen(port, '127.0.0.1');

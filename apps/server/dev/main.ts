@@ -31,9 +31,9 @@ const stylePath = () => path.resolve(__dirname, 'sample', 'style.json');
 const readSchema = (): Schema => (JSON.parse(readFileSync(spacePath(), 'utf-8')) as { schema: Schema }).schema;
 const readStyle = (): Style => JSON.parse(readFileSync(stylePath(), 'utf-8')) as Style;
 
-const getOfflineData = (): Promise<OfflineDataRaw | undefined> => {
+const document = (): Promise<OfflineDataRaw | undefined> => {
   const offlineData = { schema: readSchema(), style: readStyle() } satisfies OfflineDataRaw;
-  console.warn('[SSR] getOfflineData: using stub adapter — returning spaceId=1');
+  console.warn('[SSR] space.document: using stub adapter — returning spaceId=1');
 
   return Promise.resolve(offlineData);
 };
@@ -53,8 +53,8 @@ const saveStyle = (_spaceId: number, _environment: string, style: Style): Promis
   return Promise.resolve();
 };
 
-const getSpaceDeployment = (): Promise<SSRSpaceDeployment> => {
-  console.warn('[SSR] getSpaceDeployment: using stub adapter — returning spaceId=1');
+const resolve = (): Promise<SSRSpaceDeployment> => {
+  console.warn('[SSR] space.resolve: using stub adapter — returning spaceId=1');
 
   return Promise.resolve({
     spaceId: 1,
@@ -90,14 +90,12 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 const adapters: SSRPageAdapters = {
-  getOfflineData,
-  getSpaceDeployment,
-  getRscData,
-  getGrant,
-  getSchema,
-  getStyle,
-  saveSchema,
-  saveStyle
+  space: { resolve, document, rscData: getRscData },
+  authoring: {
+    grant: getGrant,
+    schema: { get: getSchema, save: saveSchema },
+    style: { get: getStyle, save: saveStyle }
+  }
 };
 
 // The harness serves whichever surfaces `services` enables from a single port — pages and RSC — so it is the
@@ -105,7 +103,7 @@ const adapters: SSRPageAdapters = {
 const server = createServer({
   port: PORT,
   host: HOST,
-  frameOptions: 'SAMEORIGIN',
+  security: { frameOptions: 'SAMEORIGIN' },
   devMode: process.env.NODE_ENV !== 'production',
   static: {
     '/sdk-assets': path.resolve(process.cwd(), '../sdk/dist')
@@ -118,10 +116,25 @@ const server = createServer({
   // streaming: true,
   // ssrOnly: true,
   plugins: {
-    serverInfo: { js: path.resolve(__dirname, 'plugins/ServerInfo.tsx'), action: 'compile', props: { var1: 'value1' } },
-    clientInfo: { js: path.resolve(__dirname, 'plugins/ClientInfo.tsx'), action: 'compile', props: { var2: 'value2' } },
-    sharedInfo: { js: path.resolve(__dirname, 'plugins/SharedInfo.tsx'), action: 'compile', props: { var3: 'value3' } }
+    sources: {
+      serverInfo: {
+        js: path.resolve(__dirname, 'plugins/ServerInfo.tsx'),
+        action: 'compile',
+        props: { var1: 'value1' }
+      },
+      clientInfo: {
+        js: path.resolve(__dirname, 'plugins/ClientInfo.tsx'),
+        action: 'compile',
+        props: { var2: 'value2' }
+      },
+      sharedInfo: {
+        js: path.resolve(__dirname, 'plugins/SharedInfo.tsx'),
+        action: 'compile',
+        props: { var3: 'value3' }
+      }
+    }
   },
+
   adapters
 });
 

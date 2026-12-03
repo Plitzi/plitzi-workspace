@@ -2,6 +2,7 @@ import { onAbort, verifySignature } from '@plitzi/sdk-kernel/http';
 import { serverLog } from '@plitzi/sdk-kernel/log';
 import { triggerHasStaleVerify, triggerVerify } from '@plitzi/sdk-shared/actions';
 
+import { credentialReader } from '../credentials';
 import { ActionRunError } from '../runtime/errors';
 import { precheckRun } from '../runtime/precheck';
 import { reportReject } from '../runtime/report';
@@ -97,7 +98,8 @@ export const handleActionWebhook = async (deps: ActionWebhookDeps): Promise<void
   // The LIVE document, deliberately. A webhook URL belongs to the space, not to a published page: nothing about
   // the sender says which revision it means, and pinning one would leave a fixed flow answering an integration
   // its author has since corrected.
-  const entry = (await config.action?.lookups?.getAction(spaceId, actionId)) as ActionEntry | undefined;
+  // As the space answers it: what is wrong with a document is this handler's to refuse in its own words.
+  const entry = (await config.adapters.space.action?.(spaceId, actionId)) as ActionEntry | undefined;
   // The step that declares this way in. No step, no webhook — an action reachable only from a page has no URL.
   const trigger = entry ? findTriggerNode(entry.document.nodes, 'webhook') : undefined;
   if (!entry || !trigger) {
@@ -159,7 +161,7 @@ export const handleActionWebhook = async (deps: ActionWebhookDeps): Promise<void
 
   const rawBody = req.body ?? '';
   if (verify) {
-    const secret = await resolveSecret(verify, spaceId, config.action?.lookups?.getCredential);
+    const secret = await resolveSecret(verify, spaceId, credentialReader(config.adapters.space.credential, 'action'));
     const check = verifySignature(verify, secret, req.headers, rawBody);
     if (!check.ok) {
       // The reason goes to the log, not the wire: telling a caller which half of the check failed helps only the
@@ -227,7 +229,14 @@ export const handleActionWebhook = async (deps: ActionWebhookDeps): Promise<void
     return;
   }
 
-  await config.adapters.meter?.({ kind: 'server_action', cached: false, req, spaceId, environment, revision });
+  await config.adapters.metering?.meter?.({
+    kind: 'server_action',
+    cached: false,
+    req,
+    spaceId,
+    environment,
+    revision
+  });
 
   const abortRun = () => run.controller.abort();
   const releaseAbort = onAbort(signal, abortRun);

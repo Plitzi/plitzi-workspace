@@ -54,12 +54,16 @@ const credentialOf = (req: SSRRequest): string =>
   String(req.headers['x-access-token'] ?? req.headers.authorization ?? '').replace(/^Bearer\s+/iu, '');
 
 const adapters = {
-  getOfflineData: () => Promise.resolve(undefined),
-  getSpaceDeployment: () => Promise.resolve({ spaceId: 1, environment: 'main', revision: 0 }),
-  getGrant: (req: SSRRequest) =>
-    Promise.resolve(
-      credentialOf(req) === PLATFORM_TOKEN ? { spaceId: 1, scope: 'agent' as const, canWrite: true } : undefined
-    )
+  space: {
+    document: () => Promise.resolve(undefined),
+    resolve: () => Promise.resolve({ spaceId: 1, environment: 'main', revision: 0 })
+  },
+  authoring: {
+    grant: (req: SSRRequest) =>
+      Promise.resolve(
+        credentialOf(req) === PLATFORM_TOKEN ? { spaceId: 1, scope: 'agent' as const, canWrite: true } : undefined
+      )
+  }
 } as unknown as SSRAdapters;
 
 const memoryStore = (): OAuthStore => {

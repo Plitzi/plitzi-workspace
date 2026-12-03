@@ -26,7 +26,7 @@ const run = async (deployment: SSRSpaceDeployment) => {
   } as unknown as SSRResponseHelpers;
 
   const req = { ctx: {} } as unknown as SSRRequest;
-  const adapters = { getSpaceDeployment: () => Promise.resolve(deployment) } as unknown as SSRPageAdapters;
+  const adapters = { space: { resolve: () => Promise.resolve(deployment) } } as unknown as SSRPageAdapters;
   const next = vi.fn(() => Promise.resolve());
 
   await spaceDeploymentMiddleware(adapters, {})(req, res, next);

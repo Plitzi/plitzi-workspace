@@ -49,7 +49,7 @@ const logoutStage =
 
     // Revoked at the source first, then forgotten by the browser: clearing the cookie alone would leave the
     // credential itself working until it expired, for anyone who had already copied it.
-    await config.adapters.endSession?.(req);
+    await config.adapters.identity?.endSession?.(req);
     clearSessionCookies(req, res, config.authCookie);
 
     // On a navigation a 204 keeps the browser on the stale (still logged-in) page. Redirect so the view
@@ -79,7 +79,7 @@ const logoutEverywhereStage =
   (path: string): Stage<SSRContext> =>
   async ctx => {
     const { config, raw, req, res } = ctx;
-    const { endSessions } = config.adapters;
+    const endSessions = config.adapters.identity?.endSessions;
     if (!endSessions || req.method !== 'POST' || req.path !== path) {
       return false;
     }

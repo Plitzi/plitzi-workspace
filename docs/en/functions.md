@@ -493,7 +493,7 @@ Wherever isolates run, Node must start with **`--no-node-snapshot`** (`NODE_OPTI
 isolated-vm crashes beside Node's own startup snapshot, so the runner refuses to start without it and says so.
 `plitzi functions dev` runs itself again with it. The page servers that only hand code to a remote runner need nothing.
 
-A space's functions reach a run through `action.lookups.getFunctions(spaceId, at)` — the bundle and what it declared
+A space's functions reach a run through `adapters.space.functions(spaceId, at)` — the bundle and what it declared
 when it was saved, as of the revision the run belongs to. `actions.prepareFunctions(source)` is the one way to make
 one: built, read by the runner and checked. `functions.limits` sets the per-invocation ceilings — what a task may ask
 for in CPU and time, and the largest size (`DEFAULT_FUNCTION_CEILINGS` for each unset one: 2 s, 30 s, large), and what
@@ -587,5 +587,5 @@ export default defineFunctions({
   the rest of the plugin. An upload whose server half does not check out, or to a space with no private bucket, is
   refused with what to do. A server of one's own that runs a packed plugin loads it with `loadFunctionsSource`.
 - **A deployment** hands the server halves of the plugins a space uses to a run through
-  `action.lookups.getPluginFunctions(spaceId, at)` — a `SpaceFunctions` per plugin type, run by the same runner as
+  `adapters.space.pluginFunctions(spaceId, at)` — a `SpaceFunctions` per plugin type, run by the same runner as
   the space's own.

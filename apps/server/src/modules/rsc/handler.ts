@@ -37,12 +37,13 @@ const meterRsc = async (
   revision: number,
   cached: boolean
 ): Promise<void> => {
-  if (!config.adapters.meter) {
+  const meter = config.adapters.metering?.meter;
+  if (!meter) {
     return;
   }
 
   try {
-    await config.adapters.meter({ kind: 'rsc_query', cached, req, spaceId, environment, revision });
+    await meter({ kind: 'rsc_query', cached, req, spaceId, environment, revision });
   } catch {
     // Metering must never fail the read it is measuring.
   }
@@ -50,7 +51,7 @@ const meterRsc = async (
 
 /**
  * Whether the browser asked for the server's answer as of now — a refresh that exists because something changed (a
- * write, an explicit reload), which the answer kept for the last `cacheTtlMs` would undo.
+ * write, an explicit reload), which the answer kept for the last `rsc.cacheTtlMs` would undo.
  *
  * It skips reading the cache, never writing it: the answer it gets is the newest there is, and the next visitor is
  * served it. Nobody gains anything they could not already have by changing the query string, which misses the cache
@@ -103,7 +104,7 @@ export const withPageLocation = (req: SSRRequest): SSRRequest => {
 /**
  * Handles GET /_rsc requests.
  *
- * Calls adapters.getRscData to get server-side data for elements marked
+ * Calls adapters.space.rscData to get server-side data for elements marked
  * runtime:'server' in the schema, then returns a JSON payload. The SDK
  * client uses this payload to update server-driven portions of the page
  * without a full navigation.
@@ -125,9 +126,9 @@ export const handleRsc = async (
   /** The request's own: a browser that stops waiting stops the elements it asked about. */
   signal?: AbortSignal
 ): Promise<void> => {
-  if (!config.adapters.getRscData) {
+  if (!config.adapters.space.rscData) {
     res.setStatus(501);
-    res.send(JSON.stringify({ error: 'getRscData adapter not configured' }));
+    res.send(JSON.stringify({ error: 'This server resolves no server elements: its space adapter gives no rscData' }));
 
     return;
   }
@@ -207,7 +208,7 @@ export const handleRsc = async (
 
   // No page render alongside this one, so the loader has nothing to join — it is here so an adapter reads the same way
   // on both paths, and so the debugging check below reads the space the adapter already fetched rather than again.
-  const loadOfflineData = createOfflineDataLoader(() => config.adapters.getOfflineData(spaceId, environment, revision));
+  const loadOfflineData = createOfflineDataLoader(() => config.adapters.space.document(spaceId, environment, revision));
 
   const settings = async () => (await loadOfflineData())?.schema.settings;
   const flagOverrides = await requestFlagOverrides(
@@ -219,7 +220,7 @@ export const handleRsc = async (
 
   let rscData: SSRRscData;
   try {
-    rscData = await config.adapters.getRscData({
+    rscData = await config.adapters.space.rscData({
       req: pageRequest,
       spaceId,
       environment,
@@ -231,7 +232,7 @@ export const handleRsc = async (
       ...(signal ? { signal } : {})
     });
   } catch (err) {
-    serverLog.error('RSC', 'getRscData error', err);
+    serverLog.error('RSC', 'space.rscData failed', err);
     res.setStatus(500);
     res.send(JSON.stringify({ error: 'RSC data fetch failed' }));
 

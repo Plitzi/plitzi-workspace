@@ -9,7 +9,7 @@ import { offlineData } from './space.ts';
 /**
  * The page server: it renders the pages and runs none of their actions. `engineOnWorker` tells each page where to call
  * them — `/_action` on its own origin, which the gateway sends to the worker, or the worker's own origin when it is on
- * one (`action.origin`). It needs nothing of the engine installed to do that: no lookups, no store, no queue.
+ * one (`action.origin`). It needs nothing of the engine installed to do that: no space's actions, no store, no queue.
  */
 const server = createServer({
   port: addresses.pages.port,

@@ -164,7 +164,8 @@ export const handleActionCall = async (deps: ActionCallDeps): Promise<void> => {
 
   // As of the revision this page was published at. A page and the flows it calls ship together, or a page shipped
   // yesterday runs whatever the action says today.
-  const entry = (await config.action?.lookups?.getAction(spaceId, body.actionId, { environment, revision })) as
+  // As the space answers it: what is wrong with a document is this handler's to refuse in its own words.
+  const entry = (await config.adapters.space.action?.(spaceId, body.actionId, { environment, revision })) as
     ActionEntry | undefined;
   if (!entry) {
     await reject('not_found', 'No action with this identifier at the revision being served');
@@ -285,7 +286,14 @@ export const handleActionCall = async (deps: ActionCallDeps): Promise<void> => {
 
   // Metered before it runs and regardless of the outcome, because the work is spent either way. A run refused
   // above never reaches here: billing a 409 would only teach callers to retry harder.
-  await config.adapters.meter?.({ kind: 'server_action', cached: false, req, spaceId, environment, revision });
+  await config.adapters.metering?.meter?.({
+    kind: 'server_action',
+    cached: false,
+    req,
+    spaceId,
+    environment,
+    revision
+  });
 
   const abortRun = () => run.controller.abort();
   const releaseAbort = onAbort(signal, abortRun);
@@ -316,7 +324,7 @@ export const handleActionCall = async (deps: ActionCallDeps): Promise<void> => {
     (fullTrace ||
       (await resolveDebugAuthorization(
         config,
-        async () => (await config.adapters.getOfflineData(spaceId, environment, revision))?.schema.settings
+        async () => (await config.adapters.space.document(spaceId, environment, revision))?.schema.settings
       )));
 
   /**
@@ -327,7 +335,7 @@ export const handleActionCall = async (deps: ActionCallDeps): Promise<void> => {
   const forcedFlags = await forcedFlagsFor({ cookie: req.headers.cookie, authority: requestAuthority(req) }, () =>
     resolveDebugAuthorization(
       config,
-      async () => (await config.adapters.getOfflineData(spaceId, environment, revision))?.schema.settings
+      async () => (await config.adapters.space.document(spaceId, environment, revision))?.schema.settings
     )
   );
 

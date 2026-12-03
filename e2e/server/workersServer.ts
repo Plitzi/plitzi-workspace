@@ -2,7 +2,7 @@ import { closeOnSignals } from '@plitzi/sdk-kernel/http';
 import { createServer } from '@plitzi/sdk-server';
 
 import { sampleSpace } from '../spaces';
-import { getRscData, plugins } from './sample';
+import { plugins, rscData } from './sample';
 import { PORTS } from '../launchConfig';
 
 import type { SSRPageAdapters } from '@plitzi/sdk-kernel/types';
@@ -20,22 +20,24 @@ export const PORT = Number(process.env.PORT ?? PORTS.workers);
 const space = sampleSpace();
 
 const adapters: SSRPageAdapters = {
-  getOfflineData: () => Promise.resolve(space),
-  getSpaceDeployment: req =>
-    Promise.resolve({
-      spaceId: 1,
-      environment: 'published' in req.query ? 'production' : 'main',
-      revision: 0,
-      pluginNames: Object.keys(plugins)
-    }),
-  getRscData
+  space: {
+    document: () => Promise.resolve(space),
+    resolve: req =>
+      Promise.resolve({
+        spaceId: 1,
+        environment: 'published' in req.query ? 'production' : 'main',
+        revision: 0,
+        pluginNames: Object.keys(plugins)
+      }),
+    rscData
+  }
 };
 
 const server = createServer({
   port: PORT,
   workers: 2,
   adapters,
-  plugins,
+  plugins: { sources: plugins },
   health: { payload: { role: 'e2e-workers', ok: true } },
   middlewares: [
     async (req, res, next) => {

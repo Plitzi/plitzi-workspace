@@ -1,5 +1,5 @@
 import { tasksOf } from '../../../functions/tests/tasksOf';
-import { createActionsModule } from '../../module';
+import { actionsModuleOf } from '../../module';
 import { createMemoryJobQueue } from '../memoryQueue';
 import { createJobWorker } from '../worker';
 
@@ -57,9 +57,9 @@ export const jobInput = (over: Partial<JobInput> = {}): JobInput => ({
 export const world = (
   run: FunctionTask['run'],
   entries = [entry()],
-  concurrency?: Parameters<typeof createActionsModule>[0]['concurrency'],
-  admitRun?: Parameters<typeof createActionsModule>[0]['admitRun'],
-  idempotency?: Parameters<typeof createActionsModule>[0]['idempotency']
+  concurrency?: Parameters<typeof actionsModuleOf>[0]['concurrency'],
+  admitRun?: Parameters<typeof actionsModuleOf>[0]['admitRun'],
+  idempotency?: Parameters<typeof actionsModuleOf>[0]['idempotency']
 ) => {
   let now = MIDNIGHT;
   const queue = createMemoryJobQueue({ clock: () => now });
@@ -71,7 +71,7 @@ export const world = (
   /** Every run that started and ended, as a deployment's history keeps them: a refusal is never one. */
   const runs: ActionRunRecord[] = [];
   // `jobs: false` so the module builds no scheduler of its own; the test drives the worker directly.
-  const module = createActionsModule({
+  const module = actionsModuleOf({
     lookups,
     functions: tasksOf(task),
     jobs: false,

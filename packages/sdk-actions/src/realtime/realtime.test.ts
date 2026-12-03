@@ -9,7 +9,7 @@ import { handleRealtimePublish, handleRealtimeSubscribe, publishFrom } from './h
 import { createRealtimeHub } from './hub';
 import { createRealtimePresence } from './presence';
 import { createRealtimeRetained } from './retained';
-import { createActionsModule } from '../engine/module';
+import { actionsModuleOf } from '../engine/module';
 import { createMemoryKv } from '../engine/runtime/memoryKv';
 
 import type { RealtimeGrants } from './grants';
@@ -30,6 +30,12 @@ const CHANNELS: ChannelDeclarations = {
   'scores:{id}': { access: { mode: 'public' }, publish: 'server' },
   'room:{id}': { access: { mode: 'public' }, grant: true, presence: true },
   'desk:{id}': { access: { mode: 'public' }, publish: 'server', retain: true }
+};
+
+/** A space that declares `CHANNELS`, as the server's adapters answer it. */
+const DECLARING = {
+  document: () =>
+    Promise.resolve({ schema: { settings: { channels: CHANNELS } }, style: {} } as unknown as OfflineDataRaw)
 };
 
 /** The grants every page of these tests is checked against, as a server keeps them. */
@@ -326,8 +332,7 @@ describe('realtimeModuleFor', () => {
   it('publishes from the server on a declared topic only, as `server`', async () => {
     const config = {
       adapters: {
-        getOfflineData: () =>
-          Promise.resolve({ schema: { settings: { channels: CHANNELS } }, style: {} } as unknown as OfflineDataRaw)
+        space: DECLARING
       }
     } as unknown as EngineConfig;
     const realtime = realtimeModuleFor(config);
@@ -348,7 +353,7 @@ describe('realtimeModuleFor', () => {
   it('is off when the config turns it off', () => {
     expect(
       realtimeModuleFor({
-        adapters: { getOfflineData: () => Promise.resolve(undefined) },
+        adapters: { space: { document: () => Promise.resolve(undefined) } },
         realtime: false
       } as unknown as EngineConfig)
     ).toBeUndefined();
@@ -432,8 +437,7 @@ describe('granted channels', () => {
   it('issues a grant only for a channel that takes one', async () => {
     const config = {
       adapters: {
-        getOfflineData: () =>
-          Promise.resolve({ schema: { settings: { channels: CHANNELS } }, style: {} } as unknown as OfflineDataRaw)
+        space: DECLARING
       }
     } as unknown as EngineConfig;
     const realtime = realtimeModuleFor(config);
@@ -451,8 +455,7 @@ describe('granted channels', () => {
   it('hands a flow’s visitor the grant their page opens the topic with', async () => {
     const config = {
       adapters: {
-        getOfflineData: () =>
-          Promise.resolve({ schema: { settings: { channels: CHANNELS } }, style: {} } as unknown as OfflineDataRaw)
+        space: DECLARING
       }
     } as unknown as EngineConfig;
     const realtime = realtimeModuleFor(config);
@@ -460,7 +463,7 @@ describe('granted channels', () => {
       throw new Error('expected a realtime module');
     }
 
-    const actions = createActionsModule({ lookups: { getAction: () => Promise.resolve(undefined) }, realtime });
+    const actions = actionsModuleOf({ lookups: { getAction: () => Promise.resolve(undefined) }, realtime });
     const step = (id: string, action: string, params: Record<string, unknown>, afterNode = ''): ElementInteraction => ({
       id,
       title: id,
@@ -546,8 +549,7 @@ describe('granted channels', () => {
   it('revokes only on a private channel', async () => {
     const config = {
       adapters: {
-        getOfflineData: () =>
-          Promise.resolve({ schema: { settings: { channels: CHANNELS } }, style: {} } as unknown as OfflineDataRaw)
+        space: DECLARING
       }
     } as unknown as EngineConfig;
     const realtime = realtimeModuleFor(config);
@@ -568,8 +570,7 @@ describe('a channel that keeps what the server says', () => {
   const moduleFor = () => {
     const realtime = realtimeModuleFor({
       adapters: {
-        getOfflineData: () =>
-          Promise.resolve({ schema: { settings: { channels: CHANNELS } }, style: {} } as unknown as OfflineDataRaw)
+        space: DECLARING
       }
     });
     if (!realtime) {

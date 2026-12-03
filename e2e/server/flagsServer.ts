@@ -23,12 +23,14 @@ const server = createServer({
   port: PORT,
   debugMode,
   adapters: {
-    getOfflineData: () => Promise.resolve({ schema: space.schema, style: space.style }),
-    getSpaceDeployment: () => Promise.resolve({ spaceId: 1, environment: 'production', revision: 1 })
+    space: {
+      document: () => Promise.resolve({ schema: space.schema, style: space.style }),
+      resolve: () => Promise.resolve({ spaceId: 1, environment: 'production', revision: 1 })
+    }
   },
   flags: { serverOnly: true, notDeclared: true },
   // Several specs read the same URL with different cookies and query strings, each wanting its own render.
-  cacheTtlMs: 0
+  cache: { ttlMs: 0 }
 });
 
 await server.listen(PORT, '127.0.0.1');

@@ -5,7 +5,7 @@ import { card, label, row, title } from './styles';
 /** `runtime: 'server'` — rendered on the server and never mounted in the browser. No effect here ever runs, which
  *  is what makes it safe to read things the browser must not see.
  *
- *  `useRscData` returns this element's own slice of what `getRscData` produced, keyed by the element's schema id. */
+ *  `useRscData` returns this element's own slice of what `space.rscData` produced, keyed by the element's schema id. */
 
 type ServerData = {
   message: string;

@@ -63,7 +63,7 @@ beforeAll(async () => {
       port: PORT,
       devMode: true,
       authCookie: { name: 'test_session' },
-      adapters: { ...createJsonAdapters({ offlineData }), exchangeCredential }
+      adapters: { ...createJsonAdapters({ offlineData }), identity: { exchangeCredential } }
     },
     hostSessions
   );

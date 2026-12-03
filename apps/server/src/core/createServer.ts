@@ -1,4 +1,10 @@
 import { dataDirLookup } from '@plitzi/sdk-kernel/data';
+import {
+  MOVED_BASE_OPTIONS,
+  refuseLooseAdapters,
+  refuseLooseEngineConfig,
+  refuseMovedOptions
+} from '@plitzi/sdk-kernel/deployment';
 import { privateOriginsOf } from '@plitzi/sdk-kernel/outbound';
 
 import { createAuth } from './auth/createAuth';
@@ -19,7 +25,7 @@ import type { UsersAdapter } from './auth/users';
 import type { TenantAwareResolution, TenantsAdapter } from '../adapters/space';
 import type { PipelineExtensions } from './http/pageContext';
 import type { PageEngine } from '@plitzi/sdk-kernel/engine';
-import type { SSRPageAdapters } from '@plitzi/sdk-kernel/types';
+import type { IdentityAdapter, SSRPageAdapters } from '@plitzi/sdk-kernel/types';
 
 export { resolveServices } from './services/resolve';
 export type { PipelineExtensions } from './http/pageContext';
@@ -29,21 +35,22 @@ export type { ResolvedServices } from './services/resolve';
  * What a page server is not configured with: the actions engine's own configuration, which `createPlatform` builds the
  * engine from and hands the server (`engine`), or a worker runs elsewhere (docs/en/server-packages.md, D12).
  */
-const ENGINE_KEYS = ['action', 'functions', 'connectors', 'realtime'] as const;
+const ENGINE_KEYS = ['action', 'functions', 'realtime'] as const;
 
-/** Who a request is: the server's own, made from `users` — never given beside it. */
-type IdentityAdapterKeys = 'getUser' | 'authenticate' | 'endSession' | 'endSessions' | 'exchangeCredential';
+/** A page server's space: which one a request is (`resolve`) and its documents (`document`) above all. */
+type PageSpace = SSRPageAdapters['space'];
 
 /**
- * What a page server reads from outside it: the space (`getSpaceDeployment`, `getOfflineData`, …) and its people
- * (`users`). Who a request is — `getUser` and the sign-in adapters — the server answers itself from `users`.
+ * What a page server reads from outside it, one adapter per subject: the space (`space`), its people (`users`), its
+ * tenants (`tenants`), what agents write of its draft (`authoring`) and what is recorded of the traffic (`metering`). Who
+ * a request is (`identity`) the server answers itself, from `users`.
  */
-export type ServerAdapters = Omit<SSRPageAdapters, IdentityAdapterKeys | 'getSpaceDeployment'> & {
+export type ServerAdapters = Omit<SSRPageAdapters, 'identity' | 'space'> & {
   /**
-   * Which space a request is for — `createSpaceAdapters`' answers it, and reads each request's tenant too when the
-   * deployment has `tenants`.
+   * The space (`SpaceAdapter`). Which one a request is for (`resolve`) — `createSpaceAdapters`' answers it, and reads
+   * each request's tenant too when the deployment has `tenants`.
    */
-  getSpaceDeployment: SSRPageAdapters['getSpaceDeployment'] | TenantAwareResolution;
+  space: Omit<PageSpace, 'resolve'> & { resolve: PageSpace['resolve'] | TenantAwareResolution };
   /** The deployment's people (`UsersAdapter`): who they are, their sessions, what they may do. */
   users?: UsersAdapter;
   /**
@@ -83,24 +90,24 @@ export type ServerConfig = Omit<
  *  A dedicated MCP server is `createServer` from `@plitzi/sdk-mcp` — it builds none of the render template,
  *  caches or plugin manager this one does. */
 /**
- * Fills in `getRscData` from whatever can produce a server element's data — `connectors`, `action.lookups`, the
- * files of `dataDir` and `publicDir`, another site's address — when the deployment did not write one. Always, then:
+ * Fills in `space.rscData` from whatever can produce a server element's data — the space's connectors and actions,
+ * the files of `dataDir` and `publicDir`, another site's address — when the deployment did not write one. Always, then:
  * a provider that asks another site needs nothing configured, and with none of the rest it drew empty until the
  * browser asked.
  *
- * The lookups are already here and the assembly is entirely this package's — a resolver over `resolveRscData`.
- * Leaving it out meant every deployment passed the same lookups twice: once as config, for the write endpoint,
- * and once folded by hand into an adapter, for the read.
+ * The space's adapter is already here and the assembly is entirely this package's — a resolver over `resolveRscData`.
+ * Leaving it out meant every deployment gave the same lookups twice: once for the write endpoint, and once folded by
+ * hand into an adapter, for the read.
  *
  * Actions count on their own: a space whose server elements name actions rather than connectors has nothing to
- * configure under `connectors`, and keying this on that alone left its `render` elements resolving to nothing
+ * configure of connectors, and keying this on that alone left its `render` elements resolving to nothing
  * with no configuration missing anywhere.
  */
 const withRsc = <T extends Omit<SSRPageServerConfig, (typeof ENGINE_KEYS)[number]>>(
   config: T,
   engine: PageEngine | undefined
 ): T => {
-  if (config.adapters.getRscData) {
+  if (config.adapters.space.rscData) {
     return config;
   }
 
@@ -108,19 +115,22 @@ const withRsc = <T extends Omit<SSRPageServerConfig, (typeof ENGINE_KEYS)[number
     ...config,
     adapters: {
       ...config.adapters,
-      getRscData: connectorRscData({
-        ...(engine?.resolveElement ? { engine: engine.resolveElement } : {}),
-        publicDir: config.publicDir,
-        // The engine's lookup when it has one (`action.lookups.getData`), else the files of `dataDir`: a `/data/<file>`
-        // provider reads what a function's `ctx.data` reads.
-        data: engine?.data ?? (config.dataDir ? dataDirLookup(config.dataDir) : undefined),
-        elementTimeoutMs: config.rsc?.elementTimeoutMs,
-        deferAfterMs: config.rsc?.deferAfterMs,
-        sayFailures: config.devMode === true,
-        outbound: { privateOrigins: privateOriginsOf(config.outbound?.privateOrigins) },
-        visitorCredentials: config.rsc?.visitorCredentials,
-        ...(config.paintedDefaults ? { paintedDefaults: config.paintedDefaults } : {})
-      })
+      space: {
+        ...config.adapters.space,
+        rscData: connectorRscData({
+          ...(engine?.resolveElement ? { engine: engine.resolveElement } : {}),
+          publicDir: config.publicDir,
+          // The engine's lookup when it has one (`space.data`), else the files of `dataDir`: a `/data/<file>` provider
+          // reads what a function's `ctx.data` reads.
+          data: engine?.data ?? (config.dataDir ? dataDirLookup(config.dataDir) : undefined),
+          elementTimeoutMs: config.rsc?.elementTimeoutMs,
+          deferAfterMs: config.rsc?.deferAfterMs,
+          sayFailures: config.devMode === true,
+          outbound: { privateOrigins: privateOriginsOf(config.outbound?.privateOrigins) },
+          visitorCredentials: config.rsc?.visitorCredentials,
+          ...(config.paintedDefaults ? { paintedDefaults: config.paintedDefaults } : {})
+        })
+      }
     }
   };
 };
@@ -136,24 +146,42 @@ const refuseEngineConfig = (config: object): void => {
   }
 };
 
-/** What a page server reads of its people's sessions, and where each is said now. */
-const MADE_FROM_AUTH = {
+/**
+ * A page server's options once given on their own, and where each is said now: the options every server shares
+ * (`MOVED_BASE_OPTIONS`), what its pages read of their people's sessions — made from `auth` and `adapters.users` — and
+ * the page's script policy and the plugins it builds, each in its group.
+ */
+const MOVED_PAGE_OPTIONS: Readonly<Record<string, string>> = {
+  ...MOVED_BASE_OPTIONS,
+  scriptPolicy: 'security.scriptPolicy',
+  trustedTypes: 'security.trustedTypes',
+  pluginsCacheDir: 'plugins.cacheDir',
+  pluginsTtlMs: 'plugins.ttlMs',
+  autoLoadSchemaPlugins: 'plugins.autoLoad',
   authCookie: 'auth.cookie',
   pageAuth: 'auth.pages',
   sessionRenewal: 'auth.renewal',
   signIn: 'adapters.users.providers.plitzi'
-} as const;
+};
+
+const PLUGINS_GROUP = ['sources', 'cacheDir', 'ttlMs', 'autoLoad'];
 
 /**
- * Refused rather than ignored: given beside `auth` by an object the types did not see, the server would serve its own
- * and the deployment would believe its was in force.
+ * Refused rather than ignored: an option given where it was, by an object the types did not see, would leave the
+ * server serving its own while the deployment believed its was in force — `plugins` given as the plugins themselves
+ * among them.
  */
-const refuseLooseAuthConfig = (config: object): void => {
-  const given = Object.entries(MADE_FROM_AUTH).filter(([key]) => key in config);
-  if (given.length > 0) {
+const refuseMovedPageOptions = (config: object): void => {
+  refuseMovedOptions(config, MOVED_PAGE_OPTIONS, 'createServer');
+  const plugins: unknown = 'plugins' in config ? config.plugins : undefined;
+  const stray =
+    typeof plugins === 'object' && plugins !== null
+      ? Object.keys(plugins).filter(key => !PLUGINS_GROUP.includes(key))
+      : [];
+  if (stray.length > 0) {
     throw new Error(
-      `createServer does not take ${given.map(([key]) => key).join(', ')}: ` +
-        `${given.map(([key, now]) => `${key} is ${now}`).join(', ')}.`
+      `plugins is { ${PLUGINS_GROUP.join(', ')} }: ${stray.join(', ')} ${stray.length === 1 ? 'is' : 'are'} not one of them — ` +
+        'the plugins it builds are plugins.sources'
     );
   }
 };
@@ -164,19 +192,15 @@ const withRenewal = (extensions: PipelineExtensions | undefined, url: string | u
   preAuth: [...(extensions?.preAuth ?? []), ...(url ? [createSessionRenewalStage(url)] : [])]
 });
 
-const IDENTITY_ADAPTERS: readonly IdentityAdapterKeys[] = [
-  'getUser',
-  'authenticate',
-  'endSession',
-  'endSessions',
-  'exchangeCredential'
-];
+/** Who a request is: the server's own, made from `users` — never given beside it. */
+const IDENTITY_ADAPTERS = ['identity', 'getUser', 'authenticate', 'endSession', 'endSessions', 'exchangeCredential'];
 
 /**
  * Refused rather than served: who a request is was given as adapters of its own, which the types no longer take but an
  * object built elsewhere still carries — and a page server would answer it, bypassing `users` and `access`.
  */
 const refuseIdentityAdapters = (adapters: object): void => {
+  refuseLooseAdapters(adapters, 'createServer');
   const given = IDENTITY_ADAPTERS.filter(key => key in adapters);
   if (given.length > 0) {
     throw new Error(
@@ -188,16 +212,16 @@ const refuseIdentityAdapters = (adapters: object): void => {
 
 /** The resolution of a request's space, reading its tenant in `tenants`' directory when the deployment has them. */
 const withTenants = (
-  resolve: ServerAdapters['getSpaceDeployment'],
+  resolve: ServerAdapters['space']['resolve'],
   tenants: TenantsAdapter | undefined
-): SSRPageAdapters['getSpaceDeployment'] => {
+): PageSpace['resolve'] => {
   if (!tenants) {
     return resolve;
   }
 
   if (!('withTenants' in resolve)) {
     throw new Error(
-      'adapters.tenants needs getSpaceDeployment from createSpaceAdapters (@plitzi/sdk-server/adapters), which reads a ' +
+      'adapters.tenants needs space.resolve from createSpaceAdapters (@plitzi/sdk-server/adapters), which reads a ' +
         "request's tenant after its space — this one cannot"
     );
   }
@@ -225,11 +249,12 @@ export const createServer = (
   { auth: settings, engine, ...config }: ServerConfig,
   given?: PipelineExtensions
 ): SSRServer => {
+  refuseLooseEngineConfig(config, 'createServer');
   refuseEngineConfig(config);
-  refuseLooseAuthConfig(config);
+  refuseMovedPageOptions(config);
   refuseIdentityAdapters(config.adapters);
-  const { users, tenants, getSpaceDeployment: resolve, ...rest } = config.adapters;
-  const spaceAdapters: SSRPageAdapters = { ...rest, getSpaceDeployment: withTenants(resolve, tenants) };
+  const { users, tenants, space, ...rest } = config.adapters;
+  const spaceAdapters: SSRPageAdapters = { ...rest, space: { ...space, resolve: withTenants(space.resolve, tenants) } };
   const auth = authOf(users, settings);
   // Who a request is: its session, a space's own people on their host (each a realm of its own, whose auth answers
   // `/auth/*` there), and what each holds — a tenant's people's roles first, then `users.access`.
@@ -240,7 +265,6 @@ export const createServer = (
   const access = who?.access;
   const spaceAccounts = who?.spaceAccounts;
   const providers = users?.providers;
-  // A space's own sign-in in front of every other: on its host, `/auth/*` is its own.
   // What this host answers of its people's sessions, after a space's own (whose `/auth/*` is its own on its host).
   const extensions: PipelineExtensions | undefined = auth
     ? {
@@ -261,7 +285,7 @@ export const createServer = (
   // Who a request is, and — unless the flows are served elsewhere (`auth.flows: false`) — signing in here: a page server
   // whose sign-in lives on another host only reads sessions, and signs out of its own.
   const serves = settings?.flows !== false;
-  const identity: Partial<SSRPageAdapters> = serves
+  const identity: IdentityAdapter = serves
     ? auth.ssrAdapters
     : {
         ...auth.ssrIdentityAdapters,
@@ -269,20 +293,20 @@ export const createServer = (
         endSessions: auth.ssrAdapters.endSessions
       };
 
-  // The adapter-only login/logout stages answer on these same paths and run first, and all they can say about a
-  // successful sign-in is a bodyless 200 — they hold a session, not the account behind it. Left standing they
-  // shadow the flows below, so a client that signed in correctly got nothing back to prove it.
   const resolved: SSRPageServerConfig = withRsc(
     {
       ...config,
       authCookie: auth.cookieConfig,
-      crossSiteWrites: {
-        ...config.crossSiteWrites,
-        origins: [...(config.crossSiteWrites?.origins ?? []), ...auth.platformOrigins]
+      security: {
+        ...config.security,
+        crossSiteWrites: {
+          ...config.security?.crossSiteWrites,
+          origins: [...(config.security?.crossSiteWrites?.origins ?? []), ...auth.platformOrigins]
+        }
       },
       ...(serves || settings.pages ? { pageAuth: auth.pageAuth } : {}),
       ...(providers?.plitzi ? { signIn: providers.plitzi } : {}),
-      adapters: { ...spaceAdapters, ...who?.through(identity) }
+      adapters: { ...spaceAdapters, identity: who ? who.through(identity) : identity }
     },
     engine
   );

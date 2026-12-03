@@ -32,9 +32,9 @@ import { createWorker } from '@plitzi/sdk-actions/worker';
 import { workerIdentity } from '@plitzi/sdk-server/auth';
 
 const worker = createWorker({
-  adapters: { getSpaceDeployment, getOfflineData, tenants },
+  adapters: { space, tenants },
   identity: workerIdentity({ adapters: { users, tenants }, auth }),
-  action: { lookups, kv, jobs: { queue } },
+  action: { kv, jobs: { queue } },
   realtime: { pubsub }
 });
 
