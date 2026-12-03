@@ -76,7 +76,7 @@ describe('what a sign-in has to present', () => {
     ).toBe(true);
     expect(signIn({ headers: { origin: 'https://app.acme.test' } })).toBe(true);
 
-    // Named, not guessed — and `createAuth` fills this from `identity.platformOrigins`.
+    // Named, not guessed — and `createAuth` fills this from `auth.platform.origins`.
     const withSibling = createCsrf({
       secret: 'test-secret',
       cookie: { name: 'sess' },

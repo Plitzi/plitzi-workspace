@@ -44,7 +44,7 @@ export interface CsrfConfig {
    * Origins that count as this deployment's own, beyond the request's own origin.
    *
    * What it decides is which cross-site page may hand out a session — see `foreign` below. `createAuth` fills it
-   * from `identity.platformOrigins`, so a deployment that already declared its hosts has said this too, and this
+   * from `auth.platform.origins`, so a deployment that already declared its hosts has said this too, and this
    * whole module ends up configuring itself.
    */
   allowedOrigins?: string[] | ((origin: string) => boolean);
@@ -220,7 +220,7 @@ const isOwnOrigin = (origin: string, carrier: CsrfCarrier): boolean => {
  * `*.plitzi.app` are one site until that domain is on the public suffix list) — and trusting the site let any of them
  * write here as if they were this server's own pages. A sibling that IS this deployment's own is named, as it always
  * had to be in production, where the app and its spaces are on different sites: `createAuth` fills the list from
- * `identity.platformOrigins`, a page server from `crossSiteWrites.origins`.
+ * `auth.platform.origins`, a page server from `crossSiteWrites.origins`.
  *
  * Nor is a domain boundary guessed: this once compared *registrable domains*, last-two-labels, and with no public
  * suffix list every other `.co.uk` counted as the same site as a deployment at `acme.co.uk`.

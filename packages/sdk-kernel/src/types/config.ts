@@ -78,7 +78,7 @@ export type ServerBaseConfig = {
    * sibling sub-domain — or a foreign `Origin`) is refused 403 `reason: 'foreign'` —
    * a session cookie or none, because a server holding credentials of its own, or a tool nobody signs in to, acts for
    * whoever reaches it. A request with `Authorization`, and one that is not a browser's (a webhook, a script), are never
-   * asked. With `auth`, the deployment's `identity.platformOrigins` count as its own too.
+   * asked. With `auth`, the deployment's `auth.platform.origins` count as its own too.
    */
   crossSiteWrites?: {
     /** Origins whose pages may write here, exactly as a browser sends them — `https://app.example.com`. */

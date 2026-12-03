@@ -4,7 +4,7 @@ import { ANY_DOMAIN, domainAllowed, hostnameOf } from './domains';
 
 // The plitzi deployment feeds hostnameOf the union of its allowed origins, its renderer domains and its MCP
 // self-url — full origins, some carrying a port, one that is not a URL at all. Every one must reduce to the bare
-// host a request reports, or the "is this one of ours?" checks (identity platformHosts, the builder-preview gate
+// host a request reports, or the "is this one of ours?" checks (`auth.platform.hosts`, the builder-preview gate
 // in ssrAdapters) never match in dev.
 describe('hostnameOf', () => {
   it.each([
