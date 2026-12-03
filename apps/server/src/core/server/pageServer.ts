@@ -15,10 +15,12 @@ import {
   destroyServerCaches,
   shareCache
 } from '../../helpers/cache';
+import { redisCacheSharing } from '../../helpers/cache/redisPageStore';
 import normalizePlugins, { normalizePluginSource } from '../../helpers/normalizePlugins';
 import { reportReactBuild } from '../../helpers/reportReactBuild';
 import { invalidatePluginComponentCache } from '../../modules/ssr/loadPluginComponents';
 import { createMemoryDraftStore, DRAFT_STORE_METHODS } from '../../modules/ssr/preview';
+import { createRedisDraftStore } from '../../modules/ssr/redisDraftStore';
 import { renderLimitOf } from '../../modules/ssr/renderTurns';
 import { compileTemplate } from '../../modules/ssr/template';
 import { PluginManager } from '../../plugins/manager';
@@ -68,7 +70,9 @@ export const createPageServer = (
   // an in-process one when the consumer injects none — the primary's, when workers serve, since the draft is written
   // through one of them and read back by whichever serves the render. Set on config so both paths see it.
   if (config.preview?.enabled && !config.draftStore) {
-    config.draftStore = fleetStore<DraftStore>('ssr.drafts', DRAFT_STORE_METHODS) ?? createMemoryDraftStore();
+    config.draftStore = config.redis
+      ? createRedisDraftStore(config.redis)
+      : (fleetStore<DraftStore>('ssr.drafts', DRAFT_STORE_METHODS) ?? createMemoryDraftStore());
   }
 
   // Resolved once — the config, else the environment, else the default — and set on the config, where the render and
@@ -82,7 +86,10 @@ export const createPageServer = (
     staleMs: config.cache.staleMs
   });
   const local: CacheManager | null = caches.html || caches.rsc ? buildCacheManager(caches) : null;
-  const { bus, store } = config.cache;
+  // What the deployment's Redis keeps (`redis`) where the deployment gave no store or bus of its own.
+  const fromRedis = config.redis ? redisCacheSharing(config.redis) : undefined;
+  const bus = config.cache.bus ?? fromRedis?.bus;
+  const store = config.cache.store ?? fromRedis?.store;
   const shared = local && (bus || store) ? shareCache(local, { bus, store }) : undefined;
   const cache = shared?.cache ?? local;
   const role = fleetRole(resolveWorkers(config.workers));

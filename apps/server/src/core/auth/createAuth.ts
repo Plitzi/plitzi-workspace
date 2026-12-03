@@ -7,7 +7,9 @@ import { createTokens } from '@plitzi/sdk-kernel/tokens';
 
 import { createAuthApi } from './api';
 import { createAccountEvents } from './events';
+import { holdSessions } from './heldSessions';
 import { applySessionOutcome, authPolicyRules, authRoutes } from './routes';
+import { redisRateLimit } from './throttle';
 import { publicAccountOf, usersStores } from './users';
 
 import type { AuthApiConfig } from './api';
@@ -18,6 +20,7 @@ import type { AuthFailure, AuthPolicy, Requirement } from '@plitzi/sdk-kernel/id
 import type { CredentialCarrier } from '@plitzi/sdk-kernel/identity';
 import type { IdentityConfig } from '@plitzi/sdk-kernel/identity';
 import type { CookieSink } from '@plitzi/sdk-kernel/identity';
+import type { RedisConnection } from '@plitzi/sdk-kernel/redis';
 import type { TokenConfig } from '@plitzi/sdk-kernel/tokens';
 import type { SSRAuthCookie } from '@plitzi/sdk-kernel/types';
 import type { SSRSession } from '@plitzi/sdk-kernel/types';
@@ -118,6 +121,12 @@ export interface AuthSettings {
 /** The auth of a deployment: its people (`adapters.users`) and how it makes their credentials (`auth`). */
 export type AuthConfig = AuthSettings & {
   users: UsersAdapter;
+  /**
+   * The Redis the deployment's processes share (`redis` of a server's configuration): the sign-in rate limit counts
+   * there unless `policy.rateLimit` says otherwise, and a session read is held a few seconds in each process, ended on
+   * every one by the revocations said there (`revokeSessions`).
+   */
+  redis?: RedisConnection;
   /** Where what it would rather say is said — the sessions kept in memory. Default: the console. */
   warn?: (message: string) => void;
 };
@@ -158,10 +167,20 @@ export const createAuth = (config: AuthConfig) => {
 
   const tokens = createTokens(config.tokens);
   const { users } = config;
-  const { adapters, sessions } = usersStores(users, config.warn ?? (message => console.warn(message)));
+  const stores = usersStores(users, config.warn ?? (message => console.warn(message)));
+  // With a Redis every process hears, a session read is held a few seconds, and every write that ends one says so there.
+  const held = config.redis ? holdSessions(stores.adapters, config.redis) : undefined;
+  const adapters = held?.adapters ?? stores.adapters;
+  const { sessions } = stores;
   const accountEvents = users.events
-    ? createAccountEvents({ config: users.events, adapters, ...(sessions ? { sessions } : {}) })
+    ? createAccountEvents({
+        config: users.events,
+        adapters,
+        ...(sessions ? { sessions } : {}),
+        ...(held ? { revoked: (userId: number) => held.revoke({ userId }) } : {})
+      })
     : undefined;
+  const rateLimit = config.policy?.rateLimit ?? (config.redis ? redisRateLimit(config.redis) : undefined);
 
   // Both halves of the cookie contract from one source: the readers ask this for the name a credential arrives
   // under, and the writers put it there under the same one.
@@ -196,6 +215,7 @@ export const createAuth = (config: AuthConfig) => {
     adapters,
     config: {
       ...config.policy,
+      ...(rateLimit ? { rateLimit } : {}),
       ...(users.accounts.password?.hash ? { hashPassword: users.accounts.password.hash } : {}),
       ...(users.accounts.password?.verify ? { verifyPassword: users.accounts.password.verify } : {}),
       ...(csrf ? { csrf } : {})
@@ -337,6 +357,12 @@ export const createAuth = (config: AuthConfig) => {
     can: identity.can,
     /** One account's public face, by username or id (`ctx.visitors.get` when the deployment says nothing else). */
     publicAccount: publicAccountOf(users.accounts),
+    /**
+     * Ends what every process holds of these sessions — `{ userId }`, `{ token }` or `{ all: true }` — for a write the
+     * deployment makes outside the flows: its own device list, an admin script. The flows' own writes revoke by
+     * themselves. Without `redis` nothing is held, and there is nothing to end.
+     */
+    revokeSessions: held?.revoke ?? ((): Promise<void> => Promise.resolve()),
 
     /**
      * WHO a page request carries, and nothing about signing anyone in or out.

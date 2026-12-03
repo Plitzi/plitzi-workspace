@@ -304,11 +304,12 @@ what `serveProject` wires itself (see [Projects](#projects)).
 | `streaming` | `boolean` | `false` | Stream HTML to the browser incrementally to reduce TTFB. See [Streaming](#streaming). |
 | `middlewares` | `SSRMiddleware[]` | — | Array of custom middleware functions executed before the SSR renderer on every request (see [Custom middlewares](#custom-middlewares)). |
 | `rsc` | `SSRRscConfig` | — | React Server Components endpoint configuration — and `visitorCredentials`, the deployment's own APIs a server provider may ask as the visitor (see [RSC](#react-server-components-rsc) and [Asked as the visitor](#asked-as-the-visitor)). |
-| `realtime` | `{ pubsub?, path?, transport?, allowedOrigins? } \| false` | in memory, at `/_realtime`, `sse` | Realtime channels the space declares. `transport` is what pages connect with: `sse` (a stream, publishes over `POST`) or `websocket` (one socket both ways, HTTP/1.1 only; pages fall back to the stream where a socket cannot open). `allowedOrigins` lists the other origins whose pages may open a socket. `pubsub` is how messages reach other processes — `createMemoryPubSub()` (the default, across workers) or `createRedisPubSub({ publisher, subscriber })` for several replicas. `false` serves no endpoint. See [`docs/en/realtime.md`](../../docs/en/realtime.md). |
+| `realtime` | `{ pubsub?, path?, transport?, allowedOrigins? } \| false` | in memory, at `/_realtime`, `sse` | Realtime channels the space declares. `transport` is what pages connect with: `sse` (a stream, publishes over `POST`) or `websocket` (one socket both ways, HTTP/1.1 only; pages fall back to the stream where a socket cannot open). `allowedOrigins` lists the other origins whose pages may open a socket. `pubsub` is how messages reach other processes — `createMemoryPubSub()` (the default, across workers), the deployment's `redis`, or `createRedisPubSub({ publisher, subscriber })` for several replicas. `false` serves no endpoint. See [`docs/en/realtime.md`](../../docs/en/realtime.md). |
 | `compression` | `SSRCompressionConfig \| false` | Brotli, then gzip | Response compression (see [Compression](#compression)). `false` never compresses. |
 | `health` | `SSRHealthConfig` | identity payload | The `/health` endpoint. `check` adds live state per probe and turns it into a readiness probe (see [Health](#health)). |
 | `stats` | `StatsConfig` | none | `GET /_stats` behind `secret`: the process's pool, load, outcomes and health, read by `readPools` (see [Stats](#stats-and-every-process-at-once)). |
 | `adapters` | `ServerAdapters` | — | Required. What the server reads from outside it, one adapter per subject: `space`, `users`, `tenants`, `authoring`, `metering` — see [Adapters](#adapters). |
+| `redis` | `{ client: () => RedisClient \| undefined; prefix? }` | — | The Redis the deployment's processes share (`RedisConnection`, `@plitzi/sdk-kernel/redis`). Given, every store a single process keeps in memory is kept there unless given on its own: `action.kv`, `realtime.pubsub`, `cache.store` and `cache.bus`, `draftStore`, the sign-in rate limit, and the sessions' revocations — see [Several replicas](#several-replicas). |
 | `logLevel` | `'silent' \| 'error' \| 'warn' \| 'info' \| 'debug'` | `info` with `devMode`, else `error` | How much the server says, for the whole process (see [Logging](#logging)). |
 | `logger` | `ServerLogger` | the console | Where it says it: one structured `ServerLogEvent` stream. `consoleLogger` prints each as one line. |
 | `onListenError` | `(error, { port, host, label }) => void` | exits non-zero | What to do when the server cannot take its port. By default it prints what went wrong and what to do about it, then exits — a process whose server never bound is not running. Supply this to keep it alive and decide yourself. |
@@ -325,7 +326,7 @@ what `serveProject` wires itself (see [Projects](#projects)).
 | `fonts` | `{ baseUrl?, dir?, google? }` | `baseUrl: '/fonts'`, `google` on | Where the font files a space uploaded are addressed, and with `dir` served from this server under `/fonts/*`. `google`: a page's Google families served from this server's own origin (`/_plitzi/fonts/google/…`, asked of Google once and kept within `maxBytes`, 32 MB) — `false` links Google itself. See `docs/en/fonts.md` in the workspace. |
 | `environment` | `'production' \| 'staging' \| 'development' \| 'local'` | `'production'` | The Plitzi tier whose endpoints the rendered pages are handed. |
 | `services` | `{ ssr?, rsc? }` | `ssr` on, `rsc` with `space.rscData` | Which request-handling services are mounted. |
-| `preview` / `draftStore` | `SSRPreviewConfig` / `DraftStore` | off / in memory | The draft-preview endpoint (`enabled`, `path` `/__preview`, `secret`, `ttlMs`) and the store behind its tokens — share one across replicas. The rest of draft preview is `@plitzi/sdk-mcp`'s: see its [Draft preview](../mcp/README.md#draft-preview). |
+| `preview` / `draftStore` | `SSRPreviewConfig` / `DraftStore` | off / in memory | The draft-preview endpoint (`enabled`, `path` `/__preview`, `secret`, `ttlMs`) and the store behind its tokens — share one across replicas: `redis` keeps them there (`createRedisDraftStore`). The rest of draft preview is `@plitzi/sdk-mcp`'s: see its [Draft preview](../mcp/README.md#draft-preview). |
 | `port` / `host` | `number` / `string` | — | Not read: `server.listen(port, host?)` takes where it binds (`host` defaults to `0.0.0.0`). |
 
 ### HTTP version behaviour
@@ -360,6 +361,11 @@ type ServerAdapters = {
     an HTTP error. Optionally include `templateProps` to override template variables, or `pluginNames` to activate
     plugins for the space (see [Plugins](#plugins) and [Template props](#template-props)).
   - **`document(spaceId, environment, revision?)`** — the space snapshot (schema, plugins, styles, collections) for SSR.
+  - **`version(spaceId, environment, revision?)`** *(optional)* — what the document is at, without reading it: anything
+    that changes whenever it does (a row's `updatedAt`, a hash), or `undefined` for no such document. Given, every
+    process keeps the documents it parsed (the last 32 read, one read in flight per space) and reads one again only when
+    its version moves — the page server, the actions engine, its jobs and `createActionsModule` alike, which read
+    documents outside a request's cache. A request asks a few bytes rather than megabytes.
   - **`shareImage`** *(optional)* — the picture a link to a page shows when neither the page (`seoImage`) nor the space (`settings.shareImage`) names one: for the address's space, environment and revision, `{ data, mimeType, version }` or `undefined`. Given it, every such page's head points `og:image` and `twitter:image` at `/_plitzi/share-image` (`DEFAULT_SHARE_IMAGE`), which the server answers with it — `version` as its `ETag`, cached an hour, a `304` when it matches, a `404` while there is none. It is asked by the crawler that unfurls a link, so draw a picture once per revision and keep it (Plitzi renders the home page and captures it at 1200 × 630); without it, a page that names no picture says none.
   - **`rscData`** *(optional)* — called by the RSC endpoint (`/_rsc`), and once per page render, to fetch server-side data for schema elements with `runtime: 'server'`. Takes one `SSRRscContext`: the request, the space context, the resolved user so authenticated operations are safe, `ids` on a partial refresh (absent means what the page waits for: every server element but the deferred, `definition.defer`), and `loadOfflineData`. That last one is the space itself, shared with the page render happening alongside — await it instead of fetching the schema again, and it is read once per request however many callers ask. Return `{}` when there is no server data for the current request (see [RSC](#react-server-components-rsc)).
   - What a run reads of it, at the revision the request serves — given, the space's actions run: **`action`** (one
@@ -761,7 +767,10 @@ createServer({
   `DEFAULT_IGNORED_QUERY_PARAMS`) are left out of the key and of what the page is rendered with — the browser still has
   them — and the others are keyed in one order, so `?b=2&a=1` is the page `?a=1&b=2` is. `[]` keys every parameter.
 
-Schema data (`space.document`) is also cached under the same TTL, keyed by `(spaceId, environment, revision)`. This avoids repeated adapter calls on consecutive HTML cache misses for the same space version.
+Schema data (`space.document`) is also cached under the same TTL, keyed by the version the request resolved to
+(`spaceId`, `environment`, `revision`, and the `flagsVersion` and `draftVersion` `space.resolve` answers). This avoids
+repeated adapter calls on consecutive HTML cache misses for the same space version. What reads a document outside a
+request — a call's action, a job, a realtime channel — is spared the parse by `space.version` instead.
 
 Responses say `X-Cache: HIT`, `STALE` (served past its TTL while rendered again) or `MISS`. The cache is cleared and its
 sweep timer is stopped when `server.close()` is called.
@@ -839,7 +848,35 @@ one when the space came from the server's copy) and held back as one is (`503`).
 ### Several replicas
 
 A process keeps its own pages, and its workers hear what it is told (`workers`). Replicas share nothing unless the
-server is given what they share — and says at boot which it has:
+server is given what they share — and says at boot which it has. The whole of it is one option, the Redis they share:
+
+```ts
+import { Redis } from 'ioredis';
+
+const redis = new Redis(process.env.REDIS_URL);
+
+createServer({
+  // Asked on every use; `undefined` while there is no client. `prefix` keeps environments apart in one Redis.
+  redis: { client: () => redis, prefix: 'myapp:prod:' },
+  adapters: { ... }
+});
+```
+
+With it the server keeps there what one process keeps in memory:
+
+| What | Under | While Redis does not answer |
+| --- | --- | --- |
+| The pages they share (`cache.store`) and the bus that drops them (`cache.bus`) | `<prefix>{pages}:`, `<prefix>cache:` | a page not shared, an invalidation that reached this process — said in the log |
+| The actions' `kv` (`action.kv`) | `<prefix>kv:` | the step that reads it fails: a rate limit that stopped limiting is what a silent miss would be |
+| Realtime channels (`realtime.pubsub`) | `<prefix>rt:` | refused, never delivered to this process alone |
+| The drafts a preview shows (`draftStore`) | `<prefix>draft:` | the preview is refused rather than minted to show nothing |
+| The sign-in rate limit (`auth.policy.rateLimit`) | `<prefix>{auth-throttle}:` | counted in this process's memory, said once |
+| Session revocations | `<prefix>sessions:revoked` | sessions are read from the store every time |
+
+A session read is held for five seconds in each process **only while it hears every revocation** on that channel; the
+flows' own writes revoke what they end, and a write of your own outside them says so with
+`auth.revokeSessions({ userId } | { token } | { all: true })` (see [User authentication](#user-authentication)).
+Each one given on its own wins over `redis`. To give them one by one:
 
 ```ts
 import { createRedisPageStore } from '@plitzi/sdk-server';
@@ -864,7 +901,8 @@ refused. Without a bus, an invalidation reaches the host it was made on, and a d
 page a write made untrue until each copy expires.
 
 A process that writes a space without serving its pages (an API beside the page servers) says the invalidation with
-`createCacheInvalidator({ bus, store }).invalidate({ spaceId, environment })`.
+`createCacheInvalidator({ redis }).invalidate({ spaceId, environment })` — the store and the bus a page server given
+the same `redis` keeps — or `createCacheInvalidator({ bus, store })` for ones of its own.
 
 `createRedisPageStore(client, { prefix })` takes ioredis's `getBuffer` and `eval`. Its default prefix carries a hash tag
 (`plitzi:{pages}:`), so on a Redis Cluster the store's keys share a node; give a client without a `keyPrefix` of its
@@ -1366,9 +1404,9 @@ the new key and keep the old one's public key in `verifying` until what it signe
 
 There is no third argument for the security-relevant parts, on purpose: password hashing defaults to scrypt, sign-in
 is rate-limited in memory, mailed links expire, and CSRF is on. How a password is hashed is the accounts' own format —
-`accounts.password.hash` / `verify` keep an existing one (a store of bcrypt hashes keeps bcrypt). `auth.policy` changes
-the rest: `rateLimit:
-createRateLimit({ counts: redisThrottleCounts(redis) })` to give several replicas one count, `terms: { version }` for
+`accounts.password.hash` / `verify` keep an existing one (a store of bcrypt hashes keeps bcrypt). Several replicas
+count as one through the deployment's `redis`. `auth.policy` changes the rest: `rateLimit` for a count of your own,
+`terms: { version }` for
 `/auth/signup` to refuse a sign-up without `acceptedTerms: true` (400, `field: 'acceptedTerms'`) and hand
 `signup.createAccount` the version accepted and when (`termsAccepted`).
 
@@ -1424,6 +1462,13 @@ credentials kept as digests. Who a session is — the account and its roles — 
 renewed and kept with it, so a page never waits on the backend. A deployment that keeps sessions in its own tables gives
 a `SessionStore` instead (`findAccountByToken`, `saveSession`, `clearSession`, `findByRefreshToken`, …), as
 `createMysqlStore` does. None at all: this process's memory, said once at start — a restart signs everybody out.
+
+**Every signed-in request reads its session.** Given the deployment's `redis`, each process holds a read for five seconds
+while it hears every revocation said there — not until its subscription is confirmed, nor while its connection is down.
+The flows' own writes say what they end: a sign-out, a session ended from the device list, a renewal or a sign-in (which
+may end the account's oldest sessions), an account blocked, deleted, renamed or given other roles. A write of yours outside them — your own device
+list, an admin script — says it with `auth.revokeSessions({ userId } | { token } | { all: true })`, which `createAuth`
+answers; without `redis` nothing is held and it does nothing.
 
 **An account your backend blocks** is refused at its next renewal. **The backend can say it as it happens**:
 `events: { secret }` serves `POST /auth/events`, where it posts what changed of an account, signed with that secret (an
@@ -1562,7 +1607,7 @@ Of `auth`:
 |---|---|
 | `cookie` | Name, domain, `SameSite`, `Secure`, the refresh path, the hint suffix. Defaults derive from the request host: this machine — loopback, a `.localhost` name, a private network address, its mDNS name (`studio.local`), as a phone on the Wi-Fi opens it over http — gets `SameSite=Lax` with no `Secure` and no `Domain`; any other host `SameSite=Lax; Secure`, shared across its sub-domains — which are one site, so `Lax` reaches them all. `sameSite: 'none'` for a deployment whose pages need the session inside another site's page (a space in an iframe there); a domain that lets other sites frame it (`security.frameAncestors` of its deployment) gets it on that host alone, over https. A deployment that serves spaces of different people on sub-domains of one domain (`*.plitzi.app`) answers `domain` per host — its own hosts `registrableDomain(hostname)`, a space's host `undefined` — or one space's visitor session reaches every other's |
 | `policy.password` | What a password has to be. `minLength` defaults to 8 (NIST SP 800-63B's floor); `validate` is where a breach-list lookup or a strength estimator goes. Applied wherever one is set — signing up, resetting, changing |
-| `policy.rateLimit` | May this attempt proceed? **Defaults to an in-memory sliding window**, so no deployment is unthrottled by omission. Sign-in is counted three ways — the account from one address (10 in 5 min), the address over any accounts (30), the account from anywhere (100) — so a stranger cannot lock an owner out and a sprayed password is still slowed. Several replicas share one count with `createRateLimit({ counts: redisThrottleCounts(redis, { prefix }) })` (`@plitzi/sdk-server/auth`): `redis` is anything with ioredis's `eval`, each attempt one script over its counts — atomic, so a burst sent at once cannot read an empty window together — and `prefix` keeps a `{hash tag}` on a Redis Cluster. Called before the password is checked, so a throttled attempt costs no hash |
+| `policy.rateLimit` | May this attempt proceed? **Defaults to an in-memory sliding window**, so no deployment is unthrottled by omission. Sign-in is counted three ways — the account from one address (10 in 5 min), the address over any accounts (30), the account from anywhere (100) — so a stranger cannot lock an owner out and a sprayed password is still slowed. Several replicas share one count in the deployment's `redis`, counted in this process's memory while it does not answer — or, said by hand, `createRateLimit({ counts: redisThrottleCounts(redis, { prefix, fallback }) })` (`@plitzi/sdk-server/auth`): `redis` is anything with ioredis's `eval`, each attempt one script over its counts — atomic, so a burst sent at once cannot read an empty window together — `prefix` keeps a `{hash tag}` on a Redis Cluster, and `fallback` (`memoryThrottleCounts()`) is where an attempt is counted while Redis fails. Called before the password is checked, so a throttled attempt costs no hash |
 | `policy.adminPermission` | The global capability the `/auth/admin/*` routes require. Default `userManage` |
 | `policy.impersonationPermission` | The capability it takes to obtain a session **as** another account, and the switch that offers the flow at all — **absent, there is no impersonation**. Its own permission on purpose: suspending an account and becoming one are not the same grant |
 | `policy.onEvent` | Every act worth recording — sign-ins, failures, password changes, admin actions — as a `SecurityEvent`. An audit trail, a webhook and an alert are the same feed. Never awaited and never able to fail a request |
@@ -1848,21 +1893,23 @@ import { createWorker } from '@plitzi/sdk-actions/worker';
 import { workerIdentity } from '@plitzi/sdk-server/auth';
 import { createPlatform } from '@plitzi/sdk-server/platform';
 
-const engine = { action: { kv, jobs: { queue } }, realtime: { pubsub } };
+// The Redis both share (`redis`): the actions' kv, the realtime channels and the session revocations, one for both.
+const redis = { client: () => client, prefix: 'myapp:' };
+const engine = { action: { jobs: { queue } } };
 
 // The page server: renders, and runs the actions a page renders with. It sweeps schedules into the queue, but takes
 // no job from it.
-const pages = createPlatform({ adapters, auth, ...engine, action: { ...engine.action, jobs: { queue, workers: 0 } } });
+const pages = createPlatform({ adapters, auth, redis, ...engine, action: { ...engine.action, jobs: { queue, workers: 0 } } });
 
 // The worker: `/_action` (calls, webhooks, cancels), `/fn` routes, `/_realtime`, and the jobs. Who a request is comes
 // from the same `adapters.users`, `adapters.tenants` and `auth` the page server is given.
-const identity = workerIdentity({ adapters, auth });
-const worker = createWorker({ adapters, identity, ...engine });
+const identity = workerIdentity({ adapters, auth, redis });
+const worker = createWorker({ adapters, identity, redis, ...engine });
 ```
 
 In front of both, route a space's host by path: `/_action`, `/fn` and `/_realtime` (and what is under them) to the
 worker, everything else to the page server. The browser sees one origin, so the visitor's session and its CSRF token
-work unchanged. Give both the same `realtime.pubsub` and the same stores.
+work unchanged. Give both the same `redis` (or the same `realtime.pubsub` and stores, one by one).
 
 A page server whose pages render no server element naming an action needs no engine at all. It is told where its pages
 call theirs, and runs nothing of it:

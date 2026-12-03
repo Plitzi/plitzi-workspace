@@ -212,6 +212,13 @@ export type SpaceAdapter = {
    *  one over anyway for the type to be satisfied — an adapter it never called. */
   document?: (spaceId: number, environment: string, revision?: number) => Promise<OfflineDataRaw | undefined>;
   /**
+   * What the space's document is at, without reading it — anything that changes whenever the document does (a row's
+   * `updatedAt`, a hash); undefined, there is no such document. Given, the server keeps the documents it parsed in this
+   * process and reads one again (`document`) only when this answers otherwise, so a request asks a few bytes rather
+   * than megabytes. Left out, `document` is asked every time.
+   */
+  version?: (spaceId: number, environment: string, revision?: number) => Promise<string | undefined>;
+  /**
    * The picture this deployment makes of a space for a shared link — what a page shows when neither it nor the space
    * names one (`settings.shareImage`). Given, a page with none names `DEFAULT_SHARE_IMAGE` on its own host, and this
    * answers it; undefined there is a 404. Left out, such a page names no picture, and a link to it is a bare card.

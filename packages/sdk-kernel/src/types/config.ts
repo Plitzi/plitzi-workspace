@@ -1,6 +1,7 @@
 import type { SSRAdapters } from './adapters';
 import type { LogLevel, ServerLogger } from './log';
 import type { SSRMiddleware, ServerEnvironment } from './pipeline';
+import type { RedisConnection } from '../redis/connection';
 import type { StatsConfig } from '../stats/types';
 import type { ServerFlags } from '@plitzi/sdk-shared/flags';
 
@@ -47,6 +48,13 @@ export type ServerBaseConfig = {
   flags?: ServerFlags;
   /** What is kept, and for how long: a rendered page, its schema data and a basic-auth check (`ttlMs`). */
   cache?: { /** In ms. Default 300 000; `0` keeps none. */ ttlMs?: number };
+  /**
+   * The Redis the deployment's processes share — see {@link RedisConnection}. Given, what a single process keeps in
+   * memory is kept there unless said otherwise: the actions' `kv`, the realtime channels, the rendered pages and the
+   * bus that drops them, the drafts a preview shows, the sign-in rate limit, and the sessions' revocations (with which
+   * a session read is held for a few seconds). Each of those given on its own wins over this.
+   */
+  redis?: RedisConnection;
   middlewares?: SSRMiddleware[];
   /**
    * What the requests a space's documents write may reach from inside this server. See {@link SSROutboundConfig}.

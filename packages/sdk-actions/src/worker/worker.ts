@@ -1,5 +1,9 @@
-import { MOVED_BASE_OPTIONS, refuseMovedOptions } from '@plitzi/sdk-kernel/deployment';
-import { tenantPathStage } from '@plitzi/sdk-kernel/deployment';
+import {
+  MOVED_BASE_OPTIONS,
+  refuseMovedOptions,
+  tenantPathStage,
+  withHeldDocuments
+} from '@plitzi/sdk-kernel/deployment';
 import {
   createHttpServer,
   createMiddlewaresStage,
@@ -86,7 +90,12 @@ export const createWorker = ({ identity, render, forward, ...config }: WorkerCon
   const pageOrigins = config.action?.origin ? (config.action.pageOrigins ?? []) : [];
   const served: WorkerConfig = {
     ...config,
-    adapters: { ...config.adapters, ...(identity ? { identity } : {}) },
+    // Its documents held by version when the space says it (`space.version`), as a page server holds them.
+    adapters: {
+      ...config.adapters,
+      space: withHeldDocuments(config.adapters.space),
+      ...(identity ? { identity } : {})
+    },
     ...(pageOrigins.length > 0
       ? {
           security: {

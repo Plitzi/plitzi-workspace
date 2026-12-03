@@ -56,6 +56,18 @@ the space authors to the same documents.
   `crossSiteWrites` and, on a page server, `scriptPolicy` and `trustedTypes`; `cache.ttlMs` was `cacheTtlMs`; `plugins`
   is `{ sources, cacheDir, ttlMs, autoLoad }` (were `plugins`, `pluginsCacheDir`, `pluginsTtlMs`,
   `autoLoadSchemaPlugins`). The CLI's `groupedAdapters` migration says each place a project's source names one.
+- **Several replicas share one Redis, given once: `redis: { client, prefix? }`** (`RedisConnection`,
+  `@plitzi/sdk-kernel/redis`) on `createServer`, `createPlatform`, `createWorker`, `createActionsModule`,
+  `createActionRealtime`, `createAuth` and `workerIdentity`. What a single process keeps in memory is kept there unless
+  given on its own: the actions' `kv`, the realtime channels, the rendered pages and their bus, the drafts a preview
+  shows (`createRedisDraftStore`), the sign-in rate limit (counted in memory while Redis does not answer —
+  `redisThrottleCounts(…, { fallback })`), and the sessions' revocations: a session read is held five seconds while a
+  process hears them, the flows' own writes revoke what they end, and `auth.revokeSessions(…)` says a write made outside
+  them. `createCacheInvalidator({ redis })` drops pages from a process that serves none; `redisCacheSharing(redis)` is
+  what a page server keeps. `createRedisPageStore` moved with it (`@plitzi/sdk-server/cache`, unchanged).
+- **`space.version`**: what a space's document is at, without reading it. Given, every process keeps the documents it
+  parsed and reads one again only when its version moves — the page server, the actions engine, its jobs and
+  `createActionsModule` share one holder (`withHeldDocuments`, `@plitzi/sdk-kernel/deployment`).
 
 - **Who signs in is one adapter, `adapters.users`**, beside the space's: `createServer`'s `auth: createAuth(…)`,
   `access`, `spaceAccounts`, `signIn`, the identity adapters (`getUser`, `authenticate`, `endSession`,

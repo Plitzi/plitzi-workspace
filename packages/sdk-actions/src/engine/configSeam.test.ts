@@ -82,8 +82,8 @@ describe('actionLookupsOf', () => {
         Promise.resolve(id === 'quote' ? { id, document } : { id, document: { ...document, nodes: 'none' } })
     });
 
-    expect(await lookups?.getAction(1, 'quote')).toEqual({ id: 'quote', document });
-    await expect(lookups?.getAction(1, 'broken')).rejects.toThrow(/Action "broken" of space 1 is not a document/);
+    expect(await lookups.getAction(1, 'quote')).toEqual({ id: 'quote', document });
+    await expect(lookups.getAction(1, 'broken')).rejects.toThrow(/Action "broken" of space 1 is not a document/);
   });
 
   it('leaves a broken action out of a list rather than failing the whole of it', async () => {
@@ -92,7 +92,7 @@ describe('actionLookupsOf', () => {
       actions: () => Promise.resolve([{ id: 'quote', document }, { id: 'broken', document: {} }, 'nonsense'])
     });
 
-    expect(await lookups?.listActions?.(1)).toEqual([{ id: 'quote', document }]);
+    expect(await lookups.listActions?.(1)).toEqual([{ id: 'quote', document }]);
   });
 
   it('refuses functions that are not what sdk-server builds', async () => {
@@ -101,7 +101,7 @@ describe('actionLookupsOf', () => {
       functions: () => Promise.resolve({ bundle: 'nope' })
     });
 
-    await expect(lookups?.getFunctions?.(3)).rejects.toThrow(/functions of space 3/);
+    await expect(lookups.getFunctions?.(3)).rejects.toThrow(/functions of space 3/);
   });
 
   it('reads a run’s credentials of the kinds an action may read, and is none without actions', async () => {
@@ -110,8 +110,8 @@ describe('actionLookupsOf', () => {
       credential: (_, id) => Promise.resolve({ kind: id === 'mail' ? 'smtp' : 'github', values: { host: 'h' } })
     });
 
-    expect(await lookups?.getCredential?.(1, 'mail')).toEqual({ host: 'h' });
-    await expect(lookups?.getCredential?.(1, 'deploys')).rejects.toThrow('an action reads only');
+    expect(await lookups.getCredential?.(1, 'mail')).toEqual({ host: 'h' });
+    await expect(lookups.getCredential?.(1, 'deploys')).rejects.toThrow('an action reads only');
     expect(actionLookupsOf({ data: () => Promise.resolve(undefined) })).toBeUndefined();
   });
 });

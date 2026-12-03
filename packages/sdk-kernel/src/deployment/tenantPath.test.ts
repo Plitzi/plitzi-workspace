@@ -11,7 +11,11 @@ const tenant = { id: 't1', slug: 'acme', name: 'Acme', version: 'v1', brand: {},
 const contextFor = (path: string, resolve: (req: SSRRequest) => SSRSpaceDeployment) => {
   const getSpaceDeployment = vi.fn((req: SSRRequest) => Promise.resolve(resolve(req)));
   const req = { path, hostname: 'app.example.com', headers: {}, query: {}, ctx: {} } as unknown as SSRRequest;
-  const ctx = { req, res: {}, config: { adapters: { space: { resolve: getSpaceDeployment } } } } as unknown as BaseContext;
+  const ctx = {
+    req,
+    res: {},
+    config: { adapters: { space: { resolve: getSpaceDeployment } } }
+  } as unknown as BaseContext;
 
   return { ctx, req, getSpaceDeployment };
 };

@@ -1,9 +1,11 @@
+import { withHeldDocuments } from '@plitzi/sdk-kernel/deployment';
 import { fleetStore } from '@plitzi/sdk-kernel/http';
 import { serverLog } from '@plitzi/sdk-kernel/log';
 
 import { actionLookupsOf } from './configSeam';
 import { DEFAULT_JOB_WORKERS, createActionJobs } from './jobs/jobs';
 import { DEFAULT_MAX_ATTEMPTS } from './jobs/schedules';
+import { redisKvOf } from './redisStores';
 import { DEFAULT_GUARDS, createRunGuards } from './runtime/guards';
 import { createKvStore } from './runtime/kvStore';
 import { resolveLimits } from './runtime/limits';
@@ -111,7 +113,8 @@ export type ActionsModule = ActionRunner & {
  * the same as having no single-flight at all. Nothing outside this folder needs to know how a run is assembled.
  */
 /**
- * The workers of one server are one replica, so with no `kv` configured they share the primary's: a flow's counter,
+ * With no `kv` configured, the deployment's Redis (`redis`) holds it. Without one, the workers of one server are one
+ * replica, so they share the primary's: a flow's counter,
  * a webhook's rate limit, a run's single-flight key, a cancel and a replayed answer then mean the same whichever
  * worker the request lands on — the path a deployment with its own shared store already takes. One process keeps
  * its own map.
@@ -123,7 +126,11 @@ const withFleetKv = (config: ActionsConfig): ActionsConfig => {
 
   // One store either way, made HERE: the runner, the guards and the module's own `kv` are handed the same adapter —
   // left to default each, they made a Map apiece, and a key a flow wrote was not the key a guard or a webhook read.
-  return { ...config, kv: fleetStore<ActionKvAdapter>('actions.kv', KV_METHODS) ?? createMemoryKv() };
+  const kv = config.redis
+    ? redisKvOf(config.redis)
+    : (fleetStore<ActionKvAdapter>('actions.kv', KV_METHODS) ?? createMemoryKv());
+
+  return { ...config, kv };
 };
 
 /**
@@ -139,7 +146,9 @@ export type ActionsModuleConfig = Omit<ActionsConfig, 'lookups' | 'adapters'> & 
  * rehearsals. Each document the space answers is checked as it is read (`actionLookupsOf`).
  */
 export const createActionsModule = ({ adapters, ...config }: ActionsModuleConfig): ActionsModule => {
-  const lookups = actionLookupsOf(adapters.space);
+  // Its documents held by version when the space says it (`space.version`), as a server holds them.
+  const space = withHeldDocuments(adapters.space);
+  const lookups = actionLookupsOf(space);
   if (!lookups) {
     throw new Error(
       "createActionsModule runs a space's actions, and was given no way to read them: adapters.space.action"

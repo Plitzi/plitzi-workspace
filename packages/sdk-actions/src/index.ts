@@ -21,6 +21,7 @@ export { DEFAULT_LIMITS } from './engine/runtime/limits';
 export { createMemoryKv } from './engine/runtime/memoryKv';
 export { spaceKvPatterns } from './engine/runtime/namespaceKv';
 export { createRedisKv } from './engine/runtime/redisKv';
+export { redisKvOf, redisRealtimeOf } from './engine/redisStores';
 export { createRunLogger, createRejectLogger } from './engine/runtime/runLogger';
 export { MIN_SIGNING_SECRET_LENGTH } from './engine/runtime/signing';
 export { describeCatalog, describeTask } from './engine/taskCatalog';

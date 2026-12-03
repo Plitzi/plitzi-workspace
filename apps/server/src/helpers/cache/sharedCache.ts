@@ -3,8 +3,11 @@ import { randomUUID } from 'node:crypto';
 import { serverLog } from '@plitzi/sdk-kernel/log';
 import { isRecord } from '@plitzi/sdk-shared/helpers';
 
+import { redisCacheSharing } from './redisPageStore';
+
 import type { CacheFilter, CacheManager } from '../../types';
 import type { SharedPageStore } from '../../types';
+import type { RedisConnection } from '@plitzi/sdk-kernel/redis';
 import type { PubSubAdapter } from '@plitzi/sdk-shared';
 
 /** The topic the processes of a deployment tell each other what their pages no longer hold on. */
@@ -53,12 +56,14 @@ export type CacheSharing = { bus?: PubSubAdapter; store?: SharedPageStore };
 /**
  * What says to every replica that pages no longer hold — and drops them from the store they share. For a process that
  * writes a space without serving its pages (an API beside the page servers): `server.cache` does the same where it
- * renders them. Rejects with what could not be said, so the write that called it can say the pages are stale.
+ * renders them. Given `{ redis }`, the store and the bus a page server given the same `redis` keeps. Rejects with what
+ * could not be said, so the write that called it can say the pages are stale.
  */
 export const createCacheInvalidator = (
-  { bus, store }: CacheSharing,
+  sharing: CacheSharing | { redis: RedisConnection },
   from: string = randomUUID()
 ): { invalidate: (filter?: CacheFilter) => Promise<void>; clear: () => Promise<void> } => {
+  const { bus, store } = 'redis' in sharing ? redisCacheSharing(sharing.redis) : sharing;
   const say = async (message: CacheMessage, filter?: CacheFilter): Promise<void> => {
     await Promise.all([bus?.publish(CACHE_TOPIC, JSON.stringify(message)), store?.invalidate(filter)]);
   };

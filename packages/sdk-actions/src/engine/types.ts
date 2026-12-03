@@ -5,6 +5,7 @@ import type { FunctionsConfig } from '../functions/config';
 import type { ActionJobsConfig, EngineAdapters, EngineConfig } from '../types';
 import type { ProjectDataLookup } from '@plitzi/sdk-kernel/data';
 import type { OutboundOptions } from '@plitzi/sdk-kernel/outbound';
+import type { RedisConnection } from '@plitzi/sdk-kernel/redis';
 import type {
   ActionEmailConfig,
   Job,
@@ -505,8 +506,13 @@ export type ActionsConfig = {
    * what keeps the process alive for the runs already in it.
    */
   concurrency?: { perSpace?: number; perProcess?: number; renderPerProcess?: number; memoryShare?: number };
-  /** Where the `kv` tasks keep things. Omitted → an in-process Map, which is per-replica by definition. */
+  /**
+   * Where the `kv` tasks keep things. Omitted → the deployment's Redis (`redis`), else an in-process Map, which is
+   * per-replica by definition.
+   */
   kv?: ActionKvAdapter;
+  /** The Redis the deployment's processes share: the `kv` when none is given (see `ServerBaseConfig.redis`). */
+  redis?: RedisConnection;
   /**
    * Scheduled runs, and the durable queue they go through. See {@link ActionJobsConfig}.
    *

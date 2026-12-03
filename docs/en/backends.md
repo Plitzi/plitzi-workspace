@@ -37,6 +37,7 @@ createPlatform({
   auth,      // how credentials are made: keys, issuer, secret, cookie, policy, platform, pages, renewal, flows
   security,  // what keeps a page safe: framing, HSTS, COOP, cross-site writes, script policy, Trusted Types
   cache,     // what is kept of rendered pages, and for how long (cache.ttlMs)
+  redis,     // the Redis the deployment's processes share: kv, realtime, pages, drafts, sign-in count, revocations
   plugins,   // the plugins it builds: sources, cacheDir, ttlMs, autoLoad
   action,    // how the space's actions run, and where they keep their state (kv, jobs, limits…)
   functions, // the server's own code (native) and the runner a space's code runs on
@@ -48,11 +49,12 @@ createPlatform({
   asks it and never looks behind it. A project gives its own the same way (`ProjectServerOptions.adapters`), and finds
   every integration in one place.
 - **An option is the server's**: how it behaves, and where it keeps what it makes itself (the actions' `kv`, the job
-  queue, the realtime bus, `cache.store`) — written and read back with nothing outside asked.
+  queue, the realtime bus, `cache.store`) — written and read back with nothing outside asked. Several replicas share
+  them through one option, `redis`; each given on its own wins over it.
 - **A session sits on the line**: the server makes it, but a deployment may keep it beside its accounts, so
   `users.sessions` takes either a key-value store or a store of its own.
 - **Who a request is** is the server's own answer, made from `users` and `auth`; it is never given (`adapters.identity`
-  is refused), and a worker gets the same answer with `workerIdentity({ adapters: { users, tenants }, auth })`.
+  is refused), and a worker gets the same answer with `workerIdentity({ adapters: { users, tenants }, auth, redis })`.
 - **Given the old way** — `getSpaceDeployment` beside the space, `action.lookups`, `connectors`, `frameOptions` at the
   top — every server refuses to start, naming where each goes now.
 
@@ -62,6 +64,7 @@ createPlatform({
 | --- | --- |
 | `resolve(req)` | Which space, environment and revision a request is — by its host or a credential, never its path |
 | `document(spaceId, environment, revision?)` | The space's documents: schema, style, plugins |
+| `version(spaceId, environment, revision?)` | What the document is at, without reading it (a row's `updatedAt`, a hash). Given, each process keeps what it parsed and reads it again only when this moves |
 | `shareImage`, `rscData` | The picture a shared page shows; a server element's data, when the server's own is not enough |
 | `action`, `actions`, `scheduled` | One action document; all of them (what schedules are read from); which spaces have something scheduled. `action` is what turns the space's actions on |
 | `connector`, `credential` | A connector's manifest; a credential as `{ kind, values }` |
@@ -103,7 +106,7 @@ Most integrations are one of these, and each is a seam that already exists — n
 | What the server asks | Seam | Described in |
 | --- | --- | --- |
 | Which space and environment a request is | `adapters.space.resolve`, or `createSpaceAdapters` with resolvers of your own | `apps/server/README.md` § Adapters, § Space adapters |
-| What the space is — schema, style, plugins | `adapters.space.document` | `apps/server/README.md` § Adapters |
+| What the space is — schema, style, plugins | `adapters.space.document`, and what it is at (`version`) so each process keeps what it parsed | `apps/server/README.md` § Adapters |
 | Who the visitor is | `adapters.users` (`accounts`, `sessions`, `providers`), with `auth` saying how credentials are made | `apps/server/README.md` § User authentication |
 | What they may do here | `adapters.users.access` — the visitor in, the visitor with the roles and permissions they hold here out (`UserAccess`) | `apps/server/README.md` § User authentication |
 | Which tenant this is, and who holds what in it | `adapters.tenants` (`directory`, `store`, `access`) | [Tenants](./tenants.md) § Where they are kept |
@@ -111,11 +114,11 @@ Most integrations are one of these, and each is a seam that already exists — n
 | The business data a page shows and a flow changes | **Native tasks** (`functions.native`), run by actions | below; [Functions](./functions.md) § 9; [Server actions](./server-actions.md) § 7, § 13 |
 | A server provider reading your API as the visitor, with their cookies | `rsc.visitorCredentials` | `apps/server/README.md` § Asked as the visitor |
 | The actions' own state — runs' `kv`, jobs; the documents they read | `action.kv`, `action.jobs`; `adapters.space` | [Server actions](./server-actions.md) § 13 |
-| Messages and kept pages across replicas | `realtime.pubsub`, `cache.bus` / `cache.store` | [Realtime channels](./realtime.md); `apps/server/README.md` § Render cache |
+| What several replicas share — messages, kept pages, drafts, the actions' `kv`, the sign-in count, session revocations | `redis`, one connection for all of them; or each on its own: `realtime.pubsub`, `cache.bus` / `cache.store`, `draftStore`, `action.kv` | `apps/server/README.md` § Several replicas; [Realtime channels](./realtime.md) |
 
 The worker answers who a request is from what the page servers are given
-(`createWorker({ identity: workerIdentity({ adapters: { users, tenants }, auth }) })`): `adapters.users` written once
-answers both.
+(`createWorker({ identity: workerIdentity({ adapters: { users, tenants }, auth, redis }) })`): `adapters.users` written
+once answers both.
 
 ## Business data: a native task is the intermediary
 

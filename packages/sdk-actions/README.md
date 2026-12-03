@@ -16,7 +16,7 @@ It runs in two ways:
 
 | Entry | What it holds |
 |---|---|
-| `@plitzi/sdk-actions` | `createActionsModule`, the tasks and their catalogue, the kv stores (`createMemoryKv`, `createFileKv`, `createRedisKv`), the job queues and the scheduler, the run log (`createRunLogger`), the connectors |
+| `@plitzi/sdk-actions` | `createActionsModule`, the tasks and their catalogue, the kv stores (`createMemoryKv`, `createFileKv`, `createRedisKv`, and `redisKvOf`/`redisRealtimeOf`: the ones a server given `redis` keeps, for what a deployment builds beside it), the job queues and the scheduler, the run log (`createRunLogger`), the connectors |
 | `@plitzi/sdk-actions/worker` | `createWorker`, `createPageEngine` (what a page server is handed), `engineOnWorker` (what it is handed when its actions run on a worker — with `render`, its server elements too) |
 | `@plitzi/sdk-actions/functions` | The host side of functions: their configuration and limits, building and loading a definition (`buildFunctions`, `loadFunctions`), the remote runner's client, `createLocalFunctions` |
 | `@plitzi/sdk-actions/runtimes` | A space's runtime as the platform reaches it: packing and loading one, `serveRuntime`, the proxy stage |

@@ -1036,12 +1036,14 @@ SQLite database) follows that variable too, or the suite writes into the person'
 The keys an adapter receives are the server's — prefixed per space (`kv:action:<spaceId>:…`) — and are not a
 contract: an adapter stores them as it gets them, and keeps them all.
 
-On Redis there is nothing to write — `sdk-server` ships the adapter, over any client that speaks the commands
+On Redis there is nothing to write: the deployment's `redis` keeps it under `<prefix>kv:`, with the rest several
+replicas share (`apps/server/README.md` § Several replicas). On its own, over any client that speaks the commands
 (ioredis does):
 
 ```ts
 import { createRedisKv } from '@plitzi/sdk-actions';
 
+createPlatform({ adapters, redis: { client: () => redis, prefix: 'myapp:' } });
 createPlatform({ adapters, action: { kv: createRedisKv(redis, { prefix: 'myapp:' }) } });
 ```
 

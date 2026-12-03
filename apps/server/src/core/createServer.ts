@@ -3,7 +3,8 @@ import {
   MOVED_BASE_OPTIONS,
   refuseLooseAdapters,
   refuseLooseEngineConfig,
-  refuseMovedOptions
+  refuseMovedOptions,
+  withHeldDocuments
 } from '@plitzi/sdk-kernel/deployment';
 import { privateOriginsOf } from '@plitzi/sdk-kernel/outbound';
 
@@ -25,6 +26,7 @@ import type { UsersAdapter } from './auth/users';
 import type { TenantAwareResolution, TenantsAdapter } from '../adapters/space';
 import type { PipelineExtensions } from './http/pageContext';
 import type { PageEngine } from '@plitzi/sdk-kernel/engine';
+import type { RedisConnection } from '@plitzi/sdk-kernel/redis';
 import type { IdentityAdapter, SSRPageAdapters } from '@plitzi/sdk-kernel/types';
 
 export { resolveServices } from './services/resolve';
@@ -230,7 +232,11 @@ const withTenants = (
 };
 
 /** The auth of `adapters.users`, made with `auth`'s settings — refused when one is given without the other. */
-const authOf = (users: UsersAdapter | undefined, settings: AuthSettings | undefined) => {
+const authOf = (
+  users: UsersAdapter | undefined,
+  settings: AuthSettings | undefined,
+  redis: RedisConnection | undefined
+) => {
   if (users && !settings) {
     throw new Error(
       'adapters.users needs auth: { tokens, secret } beside it — how its credentials are signed (tokens.keys: ' +
@@ -242,7 +248,7 @@ const authOf = (users: UsersAdapter | undefined, settings: AuthSettings | undefi
     throw new Error('auth says how the credentials of adapters.users are made: give adapters.users, who signs in');
   }
 
-  return users && settings ? createAuth({ users, ...settings }) : undefined;
+  return users && settings ? createAuth({ users, ...settings, ...(redis ? { redis } : {}) }) : undefined;
 };
 
 export const createServer = (
@@ -253,9 +259,11 @@ export const createServer = (
   refuseEngineConfig(config);
   refuseMovedPageOptions(config);
   refuseIdentityAdapters(config.adapters);
-  const { users, tenants, space, ...rest } = config.adapters;
+  const { users, tenants, space: declared, ...rest } = config.adapters;
+  // Its documents held by version when the space says it (`space.version`), shared with the engine reading the same.
+  const space = withHeldDocuments(declared);
   const spaceAdapters: SSRPageAdapters = { ...rest, space: { ...space, resolve: withTenants(space.resolve, tenants) } };
-  const auth = authOf(users, settings);
+  const auth = authOf(users, settings, config.redis);
   // Who a request is: its session, a space's own people on their host (each a realm of its own, whose auth answers
   // `/auth/*` there), and what each holds — a tenant's people's roles first, then `users.access`.
   const who =

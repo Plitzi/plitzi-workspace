@@ -32,7 +32,8 @@ const BUDGET = {
   // 7: a chunk fewer since the stats and the log tail are the kernel's.
   // 8: where the SDK's files are (`sdkAssets`), a chunk of its own since the deploys read it too (`./deploy`).
   // 9: a server makes its people's auth from `adapters.users` itself, its providers' sign-in among it.
-  '@plitzi/sdk-server': 9,
+  // 10: the drafts a preview shows kept in the deployment's Redis (`redisDraftStore`), shared with the `./cache` entry.
+  '@plitzi/sdk-server': 10,
   // 14: the entries the page server reaches (`http`, `identity`, `deployment`, `cache`, `log`, `outbound`, `build`) and
   // the chunks they share.
   // 16: the space's data folder (`data`), read by a `/data/<file>` provider, and the pub/sub a cache bus travels on
@@ -45,7 +46,9 @@ const BUDGET = {
   // 23: a tenant's personal data sealed in the file the server keeps its tenants in (`sealing`, `createFileTenants`).
   // 25: `tokens`, now that a server makes its people's auth from `adapters.users` itself — `jsonwebtoken`
   // still loads only with the first credential it signs or checks (`jsonWebTokens`).
-  '@plitzi/sdk-kernel': 25,
+  // 27: the Redis a deployment's processes share (`redis`, ServerBaseConfig.redis), and the pub/sub over it, a chunk
+  // now that both `pubsub` and `redis` export it.
+  '@plitzi/sdk-kernel': 27,
   // 147: a provider's `when`, read by the page server as the browser reads it (`providerWhen`, `providerAnswer`, and the
   // global sources' names it tells apart) — and its `input`, resolved with the browser's own bindings and transformers
   // (`serverInputOf`, `getBindingsDetails`, `dataSource/utility`): a date formatted in an input is the same on both.

@@ -10,7 +10,7 @@ import { actions, schema } from './tests/counterSpace';
 import { createJsonAdapters } from '../adapters/jsonAdapters';
 
 import type { SSRServer } from '../types';
-import type { SpaceCredential } from '@plitzi/sdk-kernel/types';
+import type { SpaceAdapter, SpaceCredential } from '@plitzi/sdk-kernel/types';
 import type { ActionEntry, OfflineDataRaw } from '@plitzi/sdk-shared';
 import type { FunctionsDefinition } from '@plitzi/sdk-shared/functions';
 
@@ -86,8 +86,11 @@ const probe: FunctionsDefinition = {
 };
 
 const meter = vi.fn(() => Promise.resolve(undefined));
+/** What the space's document is at: a test moves it to say the document changed. */
+let documentVersion = 'v1';
 const echoed: string[] = [];
 
+let documentReads: ReturnType<typeof vi.fn<NonNullable<SpaceAdapter['document']>>>;
 let echo: ReturnType<typeof createHttpServer>;
 let server: SSRServer;
 
@@ -99,6 +102,7 @@ beforeAll(async () => {
   await new Promise<void>(resolve => echo.listen(ECHO_PORT, '127.0.0.1', resolve));
 
   const json = createJsonAdapters({ offlineData });
+  documentReads = vi.fn(json.space.document);
   server = createPlatform({
     port: PORT,
     outbound: { privateOrigins: [ECHO] },
@@ -106,6 +110,8 @@ beforeAll(async () => {
       ...json,
       space: {
         ...json.space,
+        document: documentReads,
+        version: () => Promise.resolve(documentVersion),
         action: (_spaceId, actionId) => Promise.resolve([...actions, flagged].find(entry => entry.id === actionId)),
         credential: (_spaceId, identifier) => Promise.resolve(CREDENTIALS[identifier]),
         data: () => Promise.resolve({ 'menu.json': '{"dish":"soup"}' }),
@@ -146,6 +152,19 @@ describe('the space, given once as adapters.space', () => {
 
     expect(page.status).toBe(200);
     expect(meter).toHaveBeenCalledWith(expect.objectContaining({ kind: 'page_view', spaceId: 1 }));
+  });
+
+  it('reads its document once while its version holds, and again once it moves (version)', async () => {
+    await fetch(`${BASE}/`);
+    documentReads.mockClear();
+
+    expect((await fetch(`${BASE}/`)).status).toBe(200);
+    expect((await call('bump')).status).toBe(200);
+    expect(documentReads).not.toHaveBeenCalled();
+
+    documentVersion = 'v2';
+    expect((await fetch(`${BASE}/`)).status).toBe(200);
+    expect(documentReads).toHaveBeenCalledTimes(1);
   });
 
   it('answers its code its data (data)', async () => {

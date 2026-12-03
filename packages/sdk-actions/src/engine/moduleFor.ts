@@ -46,6 +46,7 @@ export const actionsModuleFor = (config: EngineConfig): ActionsModule | undefine
     admitRun: config.action?.admitRun,
     concurrency: config.action?.concurrency,
     kv: config.action?.kv,
+    redis: config.redis,
     jobs: config.action?.jobs,
     rateLimit: config.action?.rateLimit,
     idempotency: config.action?.idempotency,

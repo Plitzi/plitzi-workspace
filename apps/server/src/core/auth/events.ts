@@ -71,11 +71,14 @@ const eventsOf = (value: unknown): { ok: true; events: AccountEvent[] } | { ok: 
 export const createAccountEvents = ({
   config,
   adapters,
-  sessions
+  sessions,
+  revoked
 }: {
   config: AccountEventsConfig;
   adapters: Pick<AccountAdapters, 'clearSession'>;
   sessions?: KvSessions;
+  /** Told of an account whose sessions were changed or ended here, so no process answers them as they were. */
+  revoked?: (userId: number) => Promise<void>;
 }) => {
   if (config.secret.length < 32) {
     throw new Error(
@@ -97,6 +100,7 @@ export const createAccountEvents = ({
       }
 
       const { refreshed, ended } = await sessions.refreshAccount(userId);
+      await revoked?.(userId);
 
       return {
         type,
@@ -112,6 +116,7 @@ export const createAccountEvents = ({
 
     if (sessions) {
       const ended = await sessions.endAccount(userId);
+      await revoked?.(userId);
 
       return { type, userId, ended, message: `${sessionsCount(ended)} of account ${String(userId)} ended` };
     }

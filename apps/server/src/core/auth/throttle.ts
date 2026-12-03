@@ -15,11 +15,14 @@
 import { randomUUID } from 'node:crypto';
 
 import { fleetStore } from '@plitzi/sdk-kernel/http';
+import { serverLog } from '@plitzi/sdk-kernel/log';
+import { redisClientOf, redisPrefixOf } from '@plitzi/sdk-kernel/redis';
 
 import { addressOf } from './api/values';
 
 import type { ThrottleAttempt, ThrottledAction } from './api';
 import type { StoreMethods } from '@plitzi/sdk-kernel/http';
+import type { RedisConnection } from '@plitzi/sdk-kernel/redis';
 
 /** Attempts allowed per window, per key, per action. */
 const LIMITS: Record<ThrottledAction, { attempts: number; windowSeconds: number }> = {
@@ -195,14 +198,62 @@ for i = 1, #KEYS do
 end
 return 0`;
 
-/**
- * The counts in a Redis every replica reaches, so the replicas hold one count between them. `prefix` names the keys —
- * keep a `{hash tag}` in it on a Redis Cluster: a script's keys must share a slot.
- */
+export type RedisThrottleOptions = {
+  /** Names the keys — keep a `{hash tag}` in it on a Redis Cluster: a script's keys must share a slot. */
+  prefix?: string;
+  /**
+   * Where an attempt is counted while Redis does not answer — this process's memory (`memoryThrottleCounts()`), said
+   * once in the log until Redis answers again. A Redis down is no reason to refuse every sign-in, nor to let them all
+   * through. Absent, the attempt fails with Redis's error.
+   */
+  fallback?: ThrottleCounts;
+};
+
+/** Counts that go to `fallback` when `shared` fails, saying so once until `shared` answers again. */
+const withFallback = (shared: ThrottleCounts, fallback: ThrottleCounts): ThrottleCounts => {
+  let alone = false;
+  const said = (error: unknown): void => {
+    if (!alone) {
+      alone = true;
+      serverLog.warn('auth', 'Sign-in attempts are counted in this process alone until Redis answers:', error);
+    }
+  };
+
+  return {
+    attempt: async (counters, now) => {
+      try {
+        const verdict = await shared.attempt(counters, now);
+        alone = false;
+
+        return verdict;
+      } catch (error) {
+        said(error);
+
+        return fallback.attempt(counters, now);
+      }
+    },
+    succeeded: async counters => {
+      try {
+        await shared.succeeded(counters);
+      } catch (error) {
+        said(error);
+        await fallback.succeeded(counters);
+      }
+    }
+  };
+};
+
+/** The counts in a Redis every replica reaches, so the replicas hold one count between them. */
 export const redisThrottleCounts = (
   redis: ThrottleRedis,
-  { prefix = '{auth-throttle}:' }: { prefix?: string } = {}
-): ThrottleCounts => ({
+  { prefix = '{auth-throttle}:', fallback }: RedisThrottleOptions = {}
+): ThrottleCounts => {
+  const shared = redisCounts(redis, prefix);
+
+  return fallback ? withFallback(shared, fallback) : shared;
+};
+
+const redisCounts = (redis: ThrottleRedis, prefix: string): ThrottleCounts => ({
   attempt: async (counters, now) => {
     const waitSeconds = Number(
       await redis.eval(
@@ -226,6 +277,21 @@ export const redisThrottleCounts = (
     );
   }
 });
+
+/**
+ * The sign-in rate limit in the deployment's Redis (`redis`), under `<prefix>{auth-throttle}:`, counted in this process's
+ * memory while Redis does not answer.
+ */
+export const redisRateLimit = (redis: RedisConnection): ReturnType<typeof createRateLimit> =>
+  createRateLimit({
+    counts: redisThrottleCounts(
+      {
+        eval: (script, numKeys, ...args) =>
+          redisClientOf(redis, 'The sign-in rate limit').eval(script, numKeys, ...args)
+      },
+      { prefix: `${redisPrefixOf(redis)}{auth-throttle}:`, fallback: memoryThrottleCounts() }
+    )
+  });
 
 /**
  * The rate limit a deployment gets: the policy — which counts an attempt is held to, and what a success gives back —

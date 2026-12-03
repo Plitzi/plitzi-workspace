@@ -8,6 +8,7 @@ import type { SpaceAccountsConfig } from './spaceAccounts';
 import type { UsersAdapter } from './users';
 import type { TenantsAdapter } from '../../adapters/space';
 import type { RequestIdentity } from '@plitzi/sdk-kernel/identity';
+import type { RedisConnection } from '@plitzi/sdk-kernel/redis';
 
 /** Two answers of who holds what, the first's before the second's. */
 export const chainedAccess = (first: UserAccess | undefined, then: UserAccess | undefined): UserAccess | undefined =>
@@ -53,12 +54,15 @@ export const identityOf = ({
  */
 export const workerIdentity = ({
   adapters: { users, tenants },
-  auth: settings
+  auth: settings,
+  redis
 }: {
   adapters: { users: UsersAdapter; tenants?: TenantsAdapter };
   auth: AuthSettings;
+  /** The deployment's Redis, as the page servers are given it: their session reads are held, and ended, alike. */
+  redis?: RedisConnection;
 }): RequestIdentity => {
-  const auth = createAuth({ users, ...settings });
+  const auth = createAuth({ users, ...settings, ...(redis ? { redis } : {}) });
   const { getUser } = identityOf({
     auth,
     users,

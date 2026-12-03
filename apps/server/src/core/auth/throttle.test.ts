@@ -1,6 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import { createRateLimit } from './throttle';
+import { serverLog } from '@plitzi/sdk-kernel/log';
+
+import { createRateLimit, memoryThrottleCounts, redisThrottleCounts } from './throttle';
 
 /**
  * The limit a deployment gets for free. What matters is not the numbers — those are a judgement — but that it is
@@ -166,5 +168,36 @@ describe('signing in, by address', () => {
 
     expect(await limit(from('203.0.113.9', 'grace'))).toMatchObject({ allowed: true });
     expect(await limit(from('203.0.113.9', 'linus'))).toMatchObject({ allowed: false });
+  });
+});
+
+describe('counts in Redis with a fallback', () => {
+  it('counts in the fallback while Redis fails, says so once, and goes back to Redis when it answers', async () => {
+    const warn = vi.spyOn(serverLog, 'warn').mockImplementation(() => undefined);
+    let down = true;
+    const evalScript = vi.fn(() => (down ? Promise.reject(new Error('connection lost')) : Promise.resolve(0)));
+    const limit = createRateLimit({
+      counts: redisThrottleCounts({ eval: evalScript }, { fallback: memoryThrottleCounts() })
+    });
+    const verdicts = [];
+    for (let i = 0; i < 11; i++) {
+      verdicts.push(await limit({ action: 'login', key: 'ada' }));
+    }
+
+    expect(verdicts.slice(0, 10).every(verdict => verdict.allowed)).toBe(true);
+    expect(verdicts[10]).toMatchObject({ allowed: false });
+    expect(warn).toHaveBeenCalledTimes(1);
+
+    down = false;
+    expect(await limit({ action: 'login', key: 'ada' })).toEqual({ allowed: true });
+    warn.mockRestore();
+  });
+
+  it('fails with Redis’s error when it is given no fallback', async () => {
+    const limit = createRateLimit({
+      counts: redisThrottleCounts({ eval: () => Promise.reject(new Error('connection lost')) })
+    });
+
+    await expect(limit({ action: 'login', key: 'ada' })).rejects.toThrow('connection lost');
   });
 });

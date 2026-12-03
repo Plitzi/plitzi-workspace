@@ -154,9 +154,6 @@ describe('a connector a run reaches', () => {
       connector: () => Promise.resolve({ ...structuredClone(preset.manifest), credential: 'cms' }),
       credential: () => Promise.resolve({ kind, values: { token: 't-1' } })
     });
-    if (!lookups) {
-      throw new Error('the space gives its actions');
-    }
 
     const make = taskContextFor(
       { lookups },

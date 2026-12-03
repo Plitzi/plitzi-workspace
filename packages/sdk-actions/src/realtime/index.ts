@@ -9,6 +9,7 @@ import { createRealtimeHub } from './hub';
 import { publishJobView } from './jobs';
 import { createRealtimePresence } from './presence';
 import { createRealtimeRetained } from './retained';
+import { redisKvOf, redisRealtimeOf } from '../engine/redisStores';
 import { createMemoryKv, KV_METHODS } from '../engine/runtime/memoryKv';
 
 import type { ChannelResolver } from './declarations';
@@ -18,6 +19,7 @@ import type { JobLookup } from './jobs';
 import type { RealtimePresenceMember } from './presence';
 import type { ActionKvAdapter, ActionRealtime } from '../engine/types';
 import type { EngineConfig } from '../types';
+import type { RedisConnection } from '@plitzi/sdk-kernel/redis';
 import type { SpaceAdapter } from '@plitzi/sdk-kernel/types';
 import type { FunctionJobView, PubSubAdapter, RealtimeTransport } from '@plitzi/sdk-shared';
 
@@ -90,10 +92,12 @@ const modules = new WeakMap<object, RealtimeModule>();
 export type RealtimeModuleOptions = {
   /** The space's documents, where its `channels` are declared (`adapters.space.document`). */
   document: NonNullable<SpaceAdapter['document']>;
-  /** What carries a message to every replica (`createRedisPubSub`). Absent, this process alone. */
+  /** What carries a message to every replica (`createRedisPubSub`). Absent, `redis`'s, else this process alone. */
   pubsub?: PubSubAdapter;
-  /** Where grants, presence and retained messages are kept, shared by every replica. Absent, this process alone. */
+  /** Where grants, presence and retained messages are kept, shared by every replica. Absent, `redis`'s, else this process alone. */
   kv?: ActionKvAdapter;
+  /** The Redis the deployment's processes share: the `pubsub` and the `kv` when they are not given. */
+  redis?: RedisConnection;
   path?: string;
   transport?: RealtimeTransport;
   allowedOrigins?: readonly string[];
@@ -101,11 +105,12 @@ export type RealtimeModuleOptions = {
 };
 
 export const createRealtimeModule = (options: RealtimeModuleOptions): RealtimeModule => {
-  const kv = options.kv ?? createMemoryKv();
+  const kv = options.kv ?? (options.redis ? redisKvOf(options.redis) : createMemoryKv());
   const retained = createRealtimeRetained(kv);
   const presence = createRealtimePresence(kv);
   // Answers a publish relayed from another replica as one of its own: a page's stream and its requests may reach two.
-  const hub: RealtimeHub = createRealtimeHub(options.pubsub ?? createMemoryPubSub(), retained, presence, {
+  const pubsub = options.pubsub ?? (options.redis ? redisRealtimeOf(options.redis) : createMemoryPubSub());
+  const hub: RealtimeHub = createRealtimeHub(pubsub, retained, presence, {
     answer: (connection, publish) => publishFrom(hub, connection, publish)
   });
   const resolveChannels = createChannelResolver(options.document);
@@ -218,10 +223,15 @@ export const realtimeModuleFor = (config: EngineConfig): RealtimeModule | undefi
   const module = createRealtimeModule({
     document,
     ...(config.realtime?.pubsub ? { pubsub: config.realtime.pubsub } : {}),
+    ...(config.redis ? { redis: config.redis } : {}),
     // Where the actions keep their `kv`, so a grant one replica issues opens the topic on another — and what a
-    // `retain: true` channel keeps reaches a page joining on another; the fleet's shared copy, or this process's own,
-    // where the deployment gave none — the same fallbacks the actions take.
-    kv: config.action?.kv ?? fleetStore<ActionKvAdapter>('realtime.kv', KV_METHODS) ?? createMemoryKv(),
+    // `retain: true` channel keeps reaches a page joining on another; the deployment's Redis, the fleet's shared copy,
+    // or this process's own, where the deployment gave none — the same fallbacks the actions take.
+    kv:
+      config.action?.kv ??
+      (config.redis ? redisKvOf(config.redis) : undefined) ??
+      fleetStore<ActionKvAdapter>('realtime.kv', KV_METHODS) ??
+      createMemoryKv(),
     ...(config.realtime?.path ? { path: config.realtime.path } : {}),
     ...(config.realtime?.transport ? { transport: config.realtime.transport } : {}),
     ...(config.realtime?.allowedOrigins ? { allowedOrigins: config.realtime.allowedOrigins } : {}),

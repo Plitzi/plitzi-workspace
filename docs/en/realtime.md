@@ -337,12 +337,16 @@ import { createMemoryPubSub, createRedisPubSub } from '@plitzi/sdk-kernel/pubsub
 import { createPlatform } from '@plitzi/sdk-server/platform';
 
 createPlatform({ /* … */, realtime: { pubsub: createMemoryPubSub() } });   // the default, when `realtime` is absent
+createPlatform({ /* … */, redis: { client: () => redis, prefix: 'myapp:' } }); // the deployment's Redis, under `myapp:rt:`
 createPlatform({ /* … */, realtime: { pubsub: createRedisPubSub({ publisher: redis, subscriber: redis.duplicate() }) } });
 createPlatform({ /* … */, realtime: false });                             // no `/_realtime` at all
 ```
 
 - **`createMemoryPubSub()`** — one process, and its workers: a publish is also a fleet broadcast, delivered by every
   worker to its own pages. A second **replica** shares nothing with it.
+- **`redis`** — the Redis the deployment's processes share (`apps/server/README.md` § Several replicas): the channels
+  go over it, a publish while it is not connected refused rather than heard by this process alone — and the `kv` the
+  channels keep grants and presence in is there too.
 - **`createRedisPubSub({ publisher, subscriber, prefix? })`** — over clients the deployment hands it; a subscribing
   Redis connection can do nothing else, hence two. The client types are structural (what `ioredis` already is), so
   `@plitzi/sdk-server` carries no Redis dependency.
@@ -353,13 +357,13 @@ environment before they reach the adapter.
 
 **An actions runner that serves no pages** — one a deployment makes with `createActionsModule` (`@plitzi/sdk-actions`):
 a queue consumer, an API process answering test runs — has no channels of its own, and a job it takes that publishes
-(`ctx.publish`, `realtime.publish`) fails there on every attempt. Give it the page servers' own: the same `pubsub` and
-`kv`, so what it says reaches every page they hold open.
+(`ctx.publish`, `realtime.publish`) fails there on every attempt. Give it the page servers' own: the same `redis` (or
+the same `pubsub` and `kv`), so what it says reaches every page they hold open.
 
 ```ts
 import { createActionRealtime, createActionsModule } from '@plitzi/sdk-actions';
 
-createActionsModule({ adapters: { space }, kv, realtime: createActionRealtime({ document: space.document, pubsub, kv }) });
+createActionsModule({ adapters: { space }, redis, realtime: createActionRealtime({ document: space.document, redis }) });
 ```
 
 A runner that takes jobs without it says so as it starts, naming both ways out — this one, or `jobs: { workers: 0 }` to

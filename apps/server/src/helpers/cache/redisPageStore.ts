@@ -1,9 +1,13 @@
 import { serverLog } from '@plitzi/sdk-kernel/log';
+import { redisClientOf, redisPrefixOf, redisPubSubOf } from '@plitzi/sdk-kernel/redis';
 
-import { bytesFromEnvironment, CACHE_ENV, DEFAULT_CACHE_BYTES } from '../../helpers/cache';
+import { DEFAULT_CACHE_BYTES } from './defaults';
+import { bytesFromEnvironment, CACHE_ENV } from './limits';
 
+import type { CacheSharing } from './sharedCache';
 import type { CacheFilter } from '../../types';
 import type { SharedPage, SharedPageStore } from '../../types';
+import type { RedisConnection } from '@plitzi/sdk-kernel/redis';
 
 /**
  * What the store needs of a Redis client — ioredis's own methods by these names: the deployment hands in the client it
@@ -238,3 +242,25 @@ export const createRedisPageStore = (
     return typeof count === 'number' ? count : 0;
   }
 });
+
+/**
+ * The pages every replica shares and the bus that drops them, in the deployment's Redis (`redis`): the store under
+ * `<prefix>{pages}:`, the bus on `<prefix>cache:`. What a page server keeps when it is given `redis` and no `cache.store`
+ * or `cache.bus` of its own, and what another process — an API that writes the spaces — invalidates through
+ * (`createCacheInvalidator({ redis })`). A read while Redis is not connected is a page not shared; an invalidation, one
+ * that reached this process alone, said in the log.
+ */
+export const redisCacheSharing = (redis: RedisConnection): CacheSharing => {
+  const client = () => redisClientOf(redis, 'The shared page cache');
+
+  return {
+    bus: redisPubSubOf(redis, 'cache:', 'The page cache bus'),
+    store: createRedisPageStore(
+      {
+        getBuffer: key => client().getBuffer(key),
+        eval: (script, numKeys, ...args) => client().eval(script, numKeys, ...args)
+      },
+      { prefix: `${redisPrefixOf(redis)}{pages}:` }
+    )
+  };
+};
