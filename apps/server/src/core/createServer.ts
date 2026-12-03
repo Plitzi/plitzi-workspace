@@ -223,7 +223,7 @@ const withTenants = (
 
   if (!('withTenants' in resolve)) {
     throw new Error(
-      'adapters.tenants needs space.resolve from createSpaceAdapters (@plitzi/sdk-server/adapters), which reads a ' +
+      'adapters.tenants needs space.resolve from createSpaceAdapters (@plitzi/sdk-server/spaces), which reads a ' +
         "request's tenant after its space — this one cannot"
     );
   }
