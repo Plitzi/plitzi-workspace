@@ -446,6 +446,10 @@ After finishing any set of code changes, always run:
   the seams that exist (connectors, `auth`/`access`, `TenantDirectory`, native tasks), never with a platform change:
   reach for those before proposing a new mechanism.
 
+- **A template is what an author wrote, run once; what it answers is data.** Never render text that holds a value read
+  at run time — a visitor's text is in it, and a `{{ … }}` they typed then runs: `ctx.fetch` rendering a request sent
+  a credential's token, and a step param read again printed other people's records. A secret is placed by a field of
+  its own (`credential: { headers, query, form }`), never by a template over the request.
 - **A library package exports its root and its folder barrels, nothing else.** `exports` is `"."` + `"./*"`, each
   leading with `@plitzi/source` (`src/index.ts`, `src/*/index.ts`) before `dist`. Another package reaches a module only
   through its folder's `index.ts`: add the file there (`export *`), or give it a folder of its own when that barrel
