@@ -8,6 +8,11 @@ import type { TenantAddressing, TenantStatus } from '@plitzi/sdk-shared/tenants'
 
 /** A tenant as the deployment keeps it. `brand` is as stored: the page reads it against the space's contract. */
 export interface TenantRecord {
+  /**
+   * Its own for good: never given to another tenant, even once this one is gone. Its data — `kv`, lists, jobs, realtime
+   * topics, sealed values — is kept under it, so a store that gives an id out again (a counter kept in memory, an
+   * autoincrement a database reuses) hands the new tenant the old one's bookings and clients. A UUID is safe.
+   */
   id: string;
   slug: string;
   name: string;

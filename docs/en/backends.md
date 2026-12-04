@@ -101,7 +101,7 @@ Most integrations are one of these, and each is a seam that already exists — n
 | Your backend says who holds what in each tenant — a salon's owner, its staff | `accounts.loadAccess` answers `tenants: { <slug>: roles }`: kept in the session, counted on that tenant's pages as the space declares the roles (`settings.tenants.roles`), updated by `account.changed` — and by `tenant.create` for the owner it makes |
 | Your API holds the business data | A native task, with your HTTP client |
 | Your database holds it, and you query it directly | A native task, with its driver or ORM |
-| Tenants — the businesses a space serves — live in your backend | `adapters.tenants`: a `TenantDirectory`, an `ActionTenantStore` — its core and the groups your backend keeps — and, only if the roles are not `loadAccess`'s, their people's `access` |
+| Tenants — the businesses a space serves — live in your backend | `adapters.tenants`: a `TenantDirectory`, an `ActionTenantStore` — its core and the groups your backend keeps — and, only if the roles are not `loadAccess`'s, their people's `access`. Each tenant's id is never reused (a UUID): its data is kept under it |
 | You keep the space's documents yourself | `adapters.space`: `document` and `resolve` |
 
 ## Which seam answers what

@@ -201,6 +201,10 @@ document at the run's revision (`ActionLookups.getTenantsContract`), never asked
 keeps the tenants. A declaration that does not read is refused, saying what is wrong — never taken as a space that
 serves none.
 
+A tenant's id is its own for good: its data — `kv`, lists, jobs, topics — is kept under it, so a store never gives
+an id out again, not even once its tenant is gone. A counter kept in memory, or an autoincrement a database reuses,
+handed a new salon the bookings and clients of one that came before it; a UUID cannot.
+
 ### A tenant that signs itself up
 
 `tenant.create` makes the tenant in the store — the deployment's own database, a backend's API or the platform's — and

@@ -624,6 +624,14 @@ const NavigationCore = ({
      * an empty object, and the redirect went to the literal `{{authUrl}}/`.
      */
     const redirectedAs: RedirectedAs = authenticated ? 'signedIn' : signedOutHere ? 'signedOutHere' : 'signedOut';
+    /**
+     * One who signed out on a page for members goes home, a guest: the page's redirect is for a guest who asked for it,
+     * and sent the one who had just left to sign in again. A home for members too leaves them to the page's word.
+     */
+    if (redirectedAs === 'signedOutHere' && matchRoutePath(paths, '/', false).action.type === 'normal') {
+      return <Navigate to="/" replace />;
+    }
+
     const variables = resolveVariables(schemaVariables, { queryParams, routeParams, hostname, environment });
     const resolved = action.path ? String(processTwig(action.path, { variables }, false, true)) : '';
     if (resolved && isAbsoluteUrl(resolved)) {

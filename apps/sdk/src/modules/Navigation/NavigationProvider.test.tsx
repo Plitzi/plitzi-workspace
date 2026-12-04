@@ -1,14 +1,15 @@
 import { act, render } from '@testing-library/react';
 import { createRef, useEffect } from 'react';
-import { MemoryRouter, useNavigate } from 'react-router-dom';
+import { MemoryRouter, useLocation, useNavigate } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { createStore } from '@plitzi/nexus';
 import { StoreProvider } from '@plitzi/nexus/react';
+import { AuthContext } from '@plitzi/sdk-auth';
 
 import NavigationProvider from './NavigationProvider';
 
-import type { SdkState } from '@plitzi/sdk-shared';
+import type { AuthContextValue, SdkState } from '@plitzi/sdk-shared';
 import type { RefObject } from 'react';
 import type { NavigateFunction } from 'react-router-dom';
 
@@ -85,5 +86,86 @@ describe('an address this router has no page for', () => {
     visit({ tenants: { brand: {} } }, '/gone');
 
     expect(assign).not.toHaveBeenCalled();
+  });
+});
+
+/** Where the router is: what the visitor sees in the address bar. */
+const Where = ({ at }: { at: { path: string } }) => {
+  const { pathname } = useLocation();
+  useEffect(() => {
+    at.path = pathname;
+  }, [at, pathname]);
+
+  return null;
+};
+
+const members = {
+  accessLevel: 'authenticated',
+  unauthorizedBehaviour: 'redirect',
+  unauthorizedPageRedirect: 'sign-in'
+};
+
+/** A visitor who just signed out on a page for members: where the router sends them. */
+const signedOutOn = (homeFor: 'everyone' | 'members', signIn = 'sign-in') => {
+  const at = { path: '' };
+  const store = createStore<Partial<SdkState>>({
+    pageDefinitions: {
+      home: {
+        id: 'home',
+        definition: { type: 'page' },
+        attributes: { name: 'home', slug: '', default: true, ...(homeFor === 'members' ? members : {}) }
+      },
+      account: {
+        id: 'account',
+        definition: { type: 'page' },
+        attributes: { name: 'account', slug: 'account', ...members, unauthorizedPageRedirect: signIn }
+      },
+      'sign-in': page('sign-in', 'sign-in')
+    },
+    schema: { pageFolders: [], variables: {}, flags: {}, settings: {} }
+  } as unknown as Partial<SdkState>); // The parts of the state the navigation reads.
+  render(
+    <MemoryRouter initialEntries={['/account']}>
+      <StoreProvider store={store}>
+        <AuthContext
+          value={
+            {
+              authenticated: false,
+              signedOutHere: true
+            } as AuthContextValue /* What the navigation reads of a session that just ended here. */
+          }
+        >
+          <NavigationProvider>
+            <Where at={at} />
+          </NavigationProvider>
+        </AuthContext>
+      </StoreProvider>
+    </MemoryRouter>
+  );
+
+  return at.path;
+};
+
+/**
+ * Signing out on a members' page sent the visitor to sign in again — the page's own redirect, meant for a guest who
+ * asked for it — instead of the site they now visit as a guest.
+ */
+describe('a visitor who signs out on a page for members', () => {
+  it('goes home, a guest', () => {
+    expect(signedOutOn('everyone')).toBe('/');
+  });
+
+  // Plitzi's website: its members' pages send a guest to the shared sign-in, on another origin.
+  it('goes home too where the page sends guests to a sign-in on another site', () => {
+    const assign = vi.fn();
+    vi.stubGlobal('location', { href: 'http://localhost/account', pathname: '/account', search: '', hash: '', assign });
+
+    expect(signedOutOn('everyone', 'https://auth.example.com/')).toBe('/');
+    expect(assign).not.toHaveBeenCalled();
+    vi.unstubAllGlobals();
+  });
+
+  it('is sent where the page says when the home is for members too', () => {
+    expect(signedOutOn('members')).toBe('/sign-in');
   });
 });

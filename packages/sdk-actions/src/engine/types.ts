@@ -112,6 +112,11 @@ export type { SpaceRevision } from '@plitzi/sdk-shared';
 
 /** A tenant as its store keeps it: the brand's values as saved, its personal ones already opened. */
 export type ActionTenantRecord = {
+  /**
+   * Its own for good: never given to another tenant, even once this one is gone. Its data — `kv`, lists, jobs, realtime
+   * topics, sealed values — is kept under it, so a store that gives an id out again (a counter kept in memory, an
+   * autoincrement a database reuses) hands the new tenant the old one's bookings and clients. A UUID is safe.
+   */
   id: string;
   slug: string;
   name: string;

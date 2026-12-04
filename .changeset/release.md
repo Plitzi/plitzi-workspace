@@ -204,6 +204,13 @@ the space authors to the same documents.
   - **An address the router has no page for, reached in the browser, is asked of the server** in a space that serves
     tenants — once per visitor and address, never the one the server sent: a tenant's pages are not the router of the
     space's own pages, and the owner who signed in on the space's sign-in was shown "not found" for her dashboard.
+  - **A tenant's id is never given out again** — said on `TenantRecord.id` and `ActionTenantRecord.id`: its data is
+    kept under it, and a backend that numbered its salons in memory handed a new salon, after a restart, the bookings
+    and clients of an old one. The platform's store (UUIDs) and `createFileTenants` (a counter kept in its file) never
+    reuse one.
+  - **Signing out on a page for members goes home, a guest**, where the home is a guest's: the page's own redirect —
+    its sign-in, on this site or another (Plitzi's `{{authUrl}}`) — is for a guest who asked for it, and sent the
+    visitor who had just signed out to sign in again. A home for members too leaves them to the page's word.
   - **The tenant tasks' refusals reach the caller**: not signed in, a permission missing, an address taken, a slug,
     name, status or value that is not one, a tenant not there — `ActionRefusal`s with a `code` (`unauthenticated`,
     `forbidden`, `taken`, `invalid`, `not-found`, `gone`). In production they were answered as a failure with nothing
