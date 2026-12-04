@@ -195,6 +195,15 @@ the space authors to the same documents.
     `workerIdentity`'s — and handed to the engine by `createPlatform` and `createWorker`), and its sessions read the
     accounts again, as `account.changed` makes them. They kept what they held as they signed in, and the owner could
     not manage the tenant until they signed in again.
+  - **A tenant cannot take an address the space or the server answers itself**: `tenant.create` refuses it as taken
+    before any store is asked — every page's first segment as the router reads it (folders' slugs, slugs, ids) and the
+    server's own (`auth`, `fn`, `health`, `mcp`, `oauth`, `api`, `plugins`, `uploads`, `img`, `assets`):
+    `routeSegmentsOf` and `SERVER_SEGMENTS` (`@plitzi/sdk-shared/tenants`), `ActionLookups.getRouteSegments`. A salon
+    that signed up as `admin` made Turnero's back office a 404 for everybody: only the platform's store checked, and it
+    read a folder's id where the router reads its slug.
+  - **An address the router has no page for, reached in the browser, is asked of the server** in a space that serves
+    tenants — once per visitor and address, never the one the server sent: a tenant's pages are not the router of the
+    space's own pages, and the owner who signed in on the space's sign-in was shown "not found" for her dashboard.
   - **The tenant tasks' refusals reach the caller**: not signed in, a permission missing, an address taken, a slug,
     name, status or value that is not one, a tenant not there — `ActionRefusal`s with a `code` (`unauthenticated`,
     `forbidden`, `taken`, `invalid`, `not-found`, `gone`). In production they were answered as a failure with nothing

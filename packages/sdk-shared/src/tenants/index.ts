@@ -1,6 +1,7 @@
 export { brandOf, checkTenantBrand, headFieldOf, personalFieldsOf, tenantCss, tenantTokens } from './brand';
 export { tenantIdentity, tenantOfSource } from './identity';
 export { checkTakenTenants } from './taken';
+export { routeSegmentsOf, SERVER_SEGMENTS } from './routes';
 export { readTenantBase, TENANT_BASE_META, underTenantBase, withoutTenantBase } from './pagePath';
 export { PAGE_TENANTS, folderTenantOf, isPageTenant, pageAudienceOf, pageServedFor, pageTenantOf } from './pageTenant';
 export type { PageTenant } from './pageTenant';

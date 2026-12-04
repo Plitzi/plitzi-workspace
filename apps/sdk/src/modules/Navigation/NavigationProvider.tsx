@@ -517,6 +517,31 @@ const NavigationCore = ({
     loadFromServer(here);
   }, [visitorChanged, visitorNow, heldForServer, shownPageId, pageDefinitions, spaceParts, location, loadFromServer]);
 
+  /**
+   * An address this router has no page for, reached in the browser — a link, a redirect after signing in — in a space
+   * that serves tenants: it may be a tenant's, whose pages are not this router's, so the server is asked for it, once
+   * per visitor and address. The address the server sent the document for is never asked again: there "not found" is
+   * the server's own answer. Drawn here, the owner who signed in on the space's page was shown "Nothing here" for her
+   * salon's dashboard, which the server serves.
+   */
+  const delivered = useRef(`${location.pathname}${location.search}`);
+  useEffect(() => {
+    if (typeof window === 'undefined' || renderMode === 'widget' || action.type !== 'notFound') {
+      return;
+    }
+
+    const here = `${location.pathname}${location.search}`;
+    if (here === delivered.current || store.get('schema.settings.tenants') === undefined) {
+      return;
+    }
+
+    if (serverAsked(visitorNow, here) || !markServerAsked(visitorNow, here)) {
+      return;
+    }
+
+    loadFromServer(`${here}${location.hash}`);
+  }, [action.type, location, renderMode, store, visitorNow, loadFromServer]);
+
   useSdkStoreSync(
     [
       'navigation.urlSearchParams',

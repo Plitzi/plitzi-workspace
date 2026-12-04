@@ -90,7 +90,9 @@ const BUDGET = {
   // 176: the tenants a space was taken out of Plitzi with (`tenants/taken`), checked as a project's server starts.
   // 177: the operators a condition compares with (`conditions/types`, `CONDITION_OPERATORS`), a value now — the flags'
   // conditions are evaluated where the server draws a page.
-  '@plitzi/sdk-shared': 177,
+  // 178: the addresses no tenant may be named after (`tenants/routes`), which `tenant.create` reads off the space — the
+  // router's own reading of a page's path (`navigation/routes`) was loaded already.
+  '@plitzi/sdk-shared': 178,
   '@plitzi/nexus': 0,
   '@plitzi/plitzi-ui': 0,
   '@plitzi/plitzi-sdk': 1,

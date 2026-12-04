@@ -3,7 +3,7 @@ import { serverLog } from '@plitzi/sdk-kernel/log';
 import { isActionDocument, validateActionDocument } from '@plitzi/sdk-shared/actions';
 import { isConnectorManifestDraft, validateConnectorManifest } from '@plitzi/sdk-shared/connectors';
 import { isRecord } from '@plitzi/sdk-shared/helpers';
-import { checkTenantsContract } from '@plitzi/sdk-shared/tenants';
+import { checkTenantsContract, routeSegmentsOf, SERVER_SEGMENTS } from '@plitzi/sdk-shared/tenants';
 
 import { credentialReader } from './credentials';
 
@@ -228,7 +228,12 @@ const checkedLookups = (
     ...(document
       ? {
           getTenantsContract: async (spaceId: number, at: SpaceRevision) =>
-            tenantsContractOf((await document(spaceId, at.environment, at.revision))?.schema.settings.tenants)
+            tenantsContractOf((await document(spaceId, at.environment, at.revision))?.schema.settings.tenants),
+          getRouteSegments: async (spaceId: number, at: SpaceRevision) => {
+            const schema = (await document(spaceId, at.environment, at.revision))?.schema;
+
+            return schema ? routeSegmentsOf(schema) : new Set(SERVER_SEGMENTS);
+          }
         }
       : {}),
     getAction: async (spaceId, actionId, at) => {

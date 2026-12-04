@@ -210,6 +210,14 @@ the product's support (`settings.visitorRoles`) — takes it with `tenant.setSta
 (`rejected`); `false`, nobody signs one up. The creator holds the tenant from that call on: the server tells their
 sessions (`adapters.users.accountChanged`), so they manage it without signing in again. A store refuses what its own
 rules forbid — one salon to an account — with an `ActionRefusal`, which the caller reads; a taken address is `'taken'`.
+An address the space or the server answers itself is taken before any store is asked (`routeSegmentsOf`,
+`@plitzi/sdk-shared/tenants`): every page's first segment as the router reads it — its folders' slugs, its own, its id —
+and the server's own (`auth`, `fn`, `health`…). A tenant reached by its path is named by that segment before any page,
+so one named `admin` hid the back office from everybody.
+
+A page of the space's own that sends a visitor into a tenant's address — the redirect after signing in, a link — asks
+the server for it: the router of the space's pages has none of a tenant's, and drew "not found" for a page the server
+serves.
 
 Every refusal of these tasks that is the caller's to read — not signed in, a permission missing, an address taken, a
 slug or a name that is not one, a tenant not there — is an `ActionRefusal` with a `code` (`unauthenticated`,

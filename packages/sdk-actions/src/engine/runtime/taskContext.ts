@@ -115,7 +115,7 @@ const tenantsFor = (
   spaceId: number,
   environment: Environment,
   at: SpaceRevision | undefined,
-  lookups: Pick<ActionLookups, 'revisionOf' | 'getTenantsContract'>,
+  lookups: Pick<ActionLookups, 'revisionOf' | 'getTenantsContract' | 'getRouteSegments'>,
   accountChanged: ((accountId: number) => Promise<void>) | undefined
 ): ActionTenants | undefined => {
   if (!store) {
@@ -125,8 +125,14 @@ const tenantsFor = (
   const scope = { spaceId, environment };
   const { brand, plans, secrets, people, invites, domains, embedding } = store;
 
+  // At the revision every read of the space is (`revisionOf`): none published there, and nothing of it to read.
+  const revisionAsked = async (): Promise<SpaceRevision | undefined> => {
+    const asked = at ?? DRAFT_REVISION;
+
+    return lookups.revisionOf ? lookups.revisionOf(spaceId, asked) : asked;
+  };
+
   return {
-    // At the revision every read of the space is (`revisionOf`): none published there, and no tenants to read.
     contract: async () => {
       if (!lookups.getTenantsContract) {
         throw new Error(
@@ -134,13 +140,22 @@ const tenantsFor = (
         );
       }
 
-      const asked = at ?? DRAFT_REVISION;
-      const revision = lookups.revisionOf ? await lookups.revisionOf(spaceId, asked) : asked;
+      const revision = await revisionAsked();
 
       return revision ? lookups.getTenantsContract(spaceId, revision) : undefined;
     },
-    // Its owner holds it from now on: their sessions are told so, not left with what they held before.
+    // An address the space or the server answers itself is taken, whichever store keeps the tenants: one named so would
+    // hide that route behind its path. Its owner holds it from then on: their sessions are told so.
     create: async (tenant, owner) => {
+      const revision = lookups.getRouteSegments ? await revisionAsked() : undefined;
+      if (
+        revision &&
+        lookups.getRouteSegments &&
+        (await lookups.getRouteSegments(spaceId, revision)).has(tenant.slug)
+      ) {
+        return 'taken';
+      }
+
       const created = await store.create(scope, tenant, owner);
       const accountId = Number(owner.accountId);
       if (created !== 'taken' && accountChanged && Number.isInteger(accountId)) {

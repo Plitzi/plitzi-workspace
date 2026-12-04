@@ -159,7 +159,17 @@ describe('the tenants’ contract a run reads', () => {
       document: (_spaceId, environment, revision) => {
         asked.push({ environment, revision });
 
-        return Promise.resolve({ schema: { settings: { tenants: declared } } } as unknown as OfflineDataRaw); // The one part of a document the contract reads.
+        return Promise.resolve({
+          schema: {
+            settings: { tenants: declared },
+            pages: ['join', 'admin-salons'],
+            pageFolders: [{ id: 'back-office', name: 'Back office', slug: 'admin' }],
+            flat: {
+              join: { id: 'join', attributes: { slug: 'join' } },
+              'admin-salons': { id: 'admin-salons', attributes: { slug: '', folder: 'back-office' } }
+            }
+          }
+        } as unknown as OfflineDataRaw); // The parts of a document the contract and the routes read.
       }
     });
     const make = taskContextFor(
@@ -221,6 +231,31 @@ describe('the tenants’ contract a run reads', () => {
    * (`accounts.loadAccess`) answers a session with what they held when it began: told, it answers the owner now, not at
    * their next sign-in.
    */
+  /**
+   * A tenant reached by its path is named by the address's first segment, before any page: Turnero's back office
+   * (`/admin`) was a 404 for everybody once a salon signed up as `admin` — the platform's store checked, a backend's
+   * and a file's could not.
+   */
+  it('takes no address the space or the server answers itself, whichever store keeps the tenants', async () => {
+    const asked: string[] = [];
+    const store = {
+      create: (_scope: unknown, tenant: { slug: string }) => {
+        asked.push(tenant.slug);
+
+        return Promise.resolve({ id: 't1', slug: tenant.slug } as unknown as ActionTenantRecord); // Not read here.
+      }
+    } as unknown as ActionTenantStore; // Only `create` is reached.
+    const { tenants } = contractRead(5, undefined, { store });
+    const owner = { accountId: 7, role: 'owner' };
+
+    for (const slug of ['admin', 'join', 'admin-salons', 'auth', 'fn']) {
+      expect(await tenants?.create({ slug, name: 'Mine', status: 'pending' }, owner)).toBe('taken');
+    }
+
+    await tenants?.create({ slug: 'clara', name: 'Clara', status: 'pending' }, owner);
+    expect(asked).toEqual(['clara']);
+  });
+
   it('tells the deployment of the account it made a tenant’s owner, and of nobody when the address was taken', async () => {
     const told: number[] = [];
     const accountChanged = (accountId: number) => {

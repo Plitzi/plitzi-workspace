@@ -146,8 +146,9 @@ export type TenantScope = { spaceId: number; environment: Environment };
 
 export type ActionTenantStore = {
   /**
-   * A new tenant in `status`, its first account given `role` in it — or `'taken'` when the slug is another tenant's or
-   * a route of the space's own (`/orders` cannot be a tenant's path).
+   * A new tenant in `status`, its first account given `role` in it — or `'taken'` when the slug is another tenant's. A
+   * route the space or the server answers itself (`/orders`, `/auth`) is refused before a store is asked
+   * (`routeSegmentsOf`); a store refuses what its own rules forbid with an `ActionRefusal`.
    */
   create: (
     scope: TenantScope,
@@ -334,6 +335,11 @@ export type ActionLookups = {
    * (`space.document`), so no store has to say what only the space declares.
    */
   getTenantsContract?: (spaceId: number, at: SpaceRevision) => Promise<TenantsContract | undefined>;
+  /**
+   * The first segment of every address the space answers itself at that revision — its pages', and the server's own
+   * (`routeSegmentsOf`): what no tenant reached by its path may be named, read off the same document.
+   */
+  getRouteSegments?: (spaceId: number, at: SpaceRevision) => Promise<Set<string>>;
 };
 
 /**
