@@ -48,7 +48,9 @@ const BUDGET = {
   // still loads only with the first credential it signs or checks (`jsonWebTokens`).
   // 27: the Redis a deployment's processes share (`redis`, ServerBaseConfig.redis), and the pub/sub over it, a chunk
   // now that both `pubsub` and `redis` export it.
-  '@plitzi/sdk-kernel': 27,
+  // 28: the outbound guard's private networks, a chunk now that `http` reads them too — a visitor's address is believed
+  // from a proxy of the deployment's own network alone (`clientIpOf`).
+  '@plitzi/sdk-kernel': 28,
   // 147: a provider's `when`, read by the page server as the browser reads it (`providerWhen`, `providerAnswer`, and the
   // global sources' names it tells apart) — and its `input`, resolved with the browser's own bindings and transformers
   // (`serverInputOf`, `getBindingsDetails`, `dataSource/utility`): a date formatted in an input is the same on both.

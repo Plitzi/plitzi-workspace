@@ -95,10 +95,15 @@ export type SSRUser = {
    * counts of its own, beside its members'.
    */
   tenants?: Record<string, string[]>;
+  /**
+   * Signed in with an address the deployment asks to confirm (it offers confirming one), not confirmed yet: its pages
+   * know who it is, and an action for signed-in people refuses it (`unverified`) until it is.
+   */
+  confirming?: boolean;
 };
 
 /**
  * Who a run is for, as the session named them — without the session: what a step, a function and a job see of the
  * person, and what a job keeps of whoever started it, for every slice it runs after their session is gone.
  */
-export type RunUser = Pick<SSRUser, 'id' | 'username' | 'email' | 'verified' | 'permissions' | 'roles'>;
+export type RunUser = Pick<SSRUser, 'id' | 'username' | 'email' | 'verified' | 'permissions' | 'roles' | 'confirming'>;

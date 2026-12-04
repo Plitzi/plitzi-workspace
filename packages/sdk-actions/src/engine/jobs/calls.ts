@@ -41,7 +41,8 @@ export const runUserOf = (user: RunUser | undefined): RunUser | undefined =>
         email: user.email,
         verified: user.verified,
         permissions: user.permissions,
-        roles: user.roles
+        roles: user.roles,
+        ...(user.confirming ? { confirming: true } : {})
       }
     : undefined;
 

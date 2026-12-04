@@ -232,6 +232,14 @@ the space authors to the same documents.
   the client writes. An anonymous visitor writing four addresses there was four people: Turnero's reports, counted by
   them, hid somebody else's salon. The same address names a guest's runs (`ip:…`): their rate limits, their single
   flight, a report's reporter. `clientIpOf(peer, headers)` (`@plitzi/sdk-kernel/http`).
+- **An action for signed-in people asks for a confirmed address, where the deployment confirms them**: an account the
+  server asks to confirm and that has not (`SSRUser.confirming`, set where `/auth` offers confirming an address) is
+  refused by a `session` or `role` action as `unverified` — a 403, "Confirm your email address first", never
+  `unauthenticated`, which signs a page out. Its pages still know who it is. A deployment that confirms no address is
+  unchanged. Turnero's salons were brought by accounts nobody knew to be anybody's.
+- **A schedule that names no time zone is said to run on UTC**: a warning in the action's check
+  (`checkAction`, `scheduleWithoutZone`) and as a project's server starts, never a refusal — `timezone: 'UTC'` keeps UTC
+  and says so. Turnero's reminders "at 08:00", for salons in Madrid, went out at 09:00 every winter.
 - **Accounts kept by a backend with its own passwords** (`verifyCredentials`), for every flow they need:
   - **`accounts.changePassword(userId, password)`**: the new password handed as typed, to a backend that keeps its own,
     by a reset and a change alike — `password.setPassword` hands a hash in this server's format, which such a backend

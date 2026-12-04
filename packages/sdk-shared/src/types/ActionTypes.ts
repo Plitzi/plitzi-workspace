@@ -329,6 +329,11 @@ export type ActionErrorReason =
    * session would sign out somebody who is merely short a permission.
    */
   | 'unauthenticated'
+  /**
+   * Signed in with an address the deployment asks to confirm, not yet confirmed (`SSRUser.confirming`): a 403 the page
+   * shows as "confirm your email" — never `unauthenticated`, which would sign the visitor out.
+   */
+  | 'unverified'
   | 'forbidden'
   | 'invalid_input'
   /** Another run holds this action's single-flight key. */

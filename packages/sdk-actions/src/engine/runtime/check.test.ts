@@ -105,6 +105,22 @@ describe('checkAction', () => {
     expect(messages(report.issues)).toContain('not an expression this server can fire');
   });
 
+  /**
+   * A schedule says its zone, or runs in UTC — wanted at times, but never by accident: Turnero's "at 08:00" reminders,
+   * for salons in Madrid, went out at 09:00 every winter. A warning, never a refusal: UTC is a choice, said once.
+   */
+  it('warns of a schedule that names no time zone, and is quiet once it names one — UTC included', async () => {
+    const at = (params: Record<string, string>) =>
+      checkAction(entry({ start: node('start', { type: 'trigger', action: 'schedule', params }) }), deps());
+    const unzoned = await at({ cron: '0 8 * * *' });
+
+    expect(unzoned.valid).toBe(true);
+    expect(unzoned.issues).toMatchObject([{ level: 'warning', path: 'nodes.start.params.timezone' }]);
+    expect(messages(unzoned.issues)).toContain('UTC');
+    expect((await at({ cron: '0 8 * * *', timezone: 'Europe/Madrid' })).issues).toEqual([]);
+    expect((await at({ cron: '0 8 * * *', timezone: 'UTC' })).issues).toEqual([]);
+  });
+
   /** The catalog is SERVED: a step that works on one deployment is a broken promise on another. */
   it('names a task this deployment does not register, and says what it does', async () => {
     const report = await checkAction(entry({ put: node('put', { action: 'storage.put' }) }), deps());

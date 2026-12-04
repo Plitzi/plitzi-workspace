@@ -133,7 +133,7 @@ const buildConfig = (action: ActionEntry | undefined, { adapters = {}, ...extra 
 const request = (
   body: unknown,
   authoring = false,
-  user?: { id: number; permissions: string[] },
+  user?: { id: number; permissions: string[]; confirming?: boolean },
   following = false
 ): SSRRequest =>
   ({
@@ -155,7 +155,7 @@ const call = async (
     signal?: AbortSignal;
     lineage?: string[];
     headers?: Record<string, string>;
-    user?: { id: number; permissions: string[] };
+    user?: { id: number; permissions: string[]; confirming?: boolean };
     following?: boolean;
   } = {}
 ) => {
@@ -240,6 +240,35 @@ describe('handleActionCall', () => {
 
     expect(payload.trace).toHaveLength(1);
     expect(payload.steps).toHaveLength(1);
+  });
+
+  // An address the deployment asks to confirm, not confirmed: refused as such, never `unauthenticated` (a sign-out).
+  it('refuses an account whose address the deployment asks to confirm, saying so, until it is confirmed', async () => {
+    const gated = (params: Record<string, string>) =>
+      buildConfig(
+        entry({
+          nodes: {
+            start: callTrigger(params),
+            compute: node('compute', { action: 'flow.output', params: { values: '{"total": 1}' } })
+          }
+        })
+      );
+    const quote = { actionId: 'quote', input: { amount: 1 } };
+    const confirming = { user: { id: 7, permissions: ['space.write'], confirming: true } };
+    const triggers: Record<string, string>[] = [{ access: 'session' }, { access: 'role', permissions: 'space.write' }];
+    for (const params of triggers) {
+      const { sent, payload } = await call(gated(params), quote, confirming);
+      expect([sent.status, payload.reason, payload.error]).toEqual([
+        403,
+        'unverified',
+        expect.stringContaining('Confirm your email')
+      ]);
+    }
+
+    expect((await call(gated({ access: 'public' }), quote, confirming)).sent.status).toBe(200);
+    expect((await call(gated({ access: 'session' }), quote, { user: { id: 7, permissions: [] } })).sent.status).toBe(
+      200
+    );
   });
 
   /**

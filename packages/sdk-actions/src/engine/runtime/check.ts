@@ -1,4 +1,10 @@
-import { parseCron, readSmtpCredential, triggerHasStaleVerify, triggerVerify } from '@plitzi/sdk-shared/actions';
+import {
+  parseCron,
+  readSmtpCredential,
+  scheduleWithoutZone,
+  triggerHasStaleVerify,
+  triggerVerify
+} from '@plitzi/sdk-shared/actions';
 import { hasValidToken } from '@plitzi/sdk-shared/helpers/twigWrapper';
 
 import { triggerParams } from './triggers';
@@ -142,8 +148,11 @@ export const checkAction = async (entry: ActionEntry, deps: ActionCheckDeps): Pr
         'error',
         `nodes.${node.id}.params.cron`,
         `"${params.cron ?? ''}" is not an expression this server can fire`,
-        'Five fields, UTC — minute hour day-of-month month day-of-week'
+        'Five fields — minute hour day-of-month month day-of-week — read in its timezone, UTC when it names none'
       );
+    } else if (node.action === 'schedule' && !(params.timezone ?? '').trim()) {
+      const { message, hint } = scheduleWithoutZone(params.cron ?? '');
+      add('warning', `nodes.${node.id}.params.timezone`, message, hint);
     }
   };
 

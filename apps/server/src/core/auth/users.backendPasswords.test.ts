@@ -153,3 +153,53 @@ describe('the passwords of a backend that keeps its own', () => {
     ).toThrow('both');
   });
 });
+
+/**
+ * Pages know an account that has not confirmed its address, and say so; an action for signed-in people refuses it — the
+ * server says which it is (`confirming`) where it offers confirming one, and nowhere else.
+ */
+describe('an account whose address is not confirmed yet', () => {
+  const grace: AccountRecord = { id: 9, username: 'grace', email: 'grace@example.com', active: true, verified: false };
+  const signedIn = async (verification: boolean) => {
+    const auth = createAuth({
+      tokens: { keys: TEST_KEYS, issuer: 'https://acme.test' },
+      secret: TEST_SECRET,
+      users: {
+        sessions: createMemoryKv(),
+        accounts: {
+          findById: () => Promise.resolve(grace),
+          loadAccess: () => Promise.resolve({ roles: [], permissions: [] }),
+          verifyCredentials: (username, password) =>
+            Promise.resolve(username === 'grace' && password === 'right-pass-2026' ? grace : undefined),
+          ...(verification
+            ? {
+                verification: {
+                  setValidationToken: () => Promise.resolve(),
+                  findByValidationToken: () => Promise.resolve(undefined),
+                  setVerified: () => Promise.resolve()
+                },
+                mail: { send: () => Promise.resolve() }
+              }
+            : {})
+        }
+      }
+    });
+    const outcome = await auth.api.login({ username: 'grace', password: 'right-pass-2026' });
+    if (!outcome.ok || !outcome.session) {
+      throw new Error('not signed in');
+    }
+
+    return auth.ssrIdentityAdapters.getUser({
+      hostname: 'acme.test',
+      headers: { authorization: `Bearer ${outcome.session.token}` }
+    });
+  };
+
+  it('is `confirming` where this server offers confirming it', async () => {
+    expect(await signedIn(true)).toMatchObject({ id: 9, verified: false, confirming: true });
+  });
+
+  it('is nothing more where it offers none: there is no link to wait for', async () => {
+    expect((await signedIn(false))?.confirming).toBeUndefined();
+  });
+});

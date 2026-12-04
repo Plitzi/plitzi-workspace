@@ -265,3 +265,13 @@ export const cronFiresBetween = (
 
 /** Whether `Intl` knows this zone. The validator asks so an author hears about a typo in the editor. */
 export const isKnownTimeZone = (timeZone: string): boolean => zonedClock(new Date(), timeZone) !== undefined;
+
+/**
+ * What a schedule that names no time zone is told: it runs in UTC — wanted at times, never by accident. Turnero's
+ * reminders "at 08:00", for salons in Madrid, went out at 09:00 every winter and at 10:00 every summer. A warning, never
+ * a refusal: UTC is a choice, said once (`timezone: 'UTC'`).
+ */
+export const scheduleWithoutZone = (cron: string): { message: string; hint: string } => ({
+  message: `"${cron}" names no time zone, so it fires on UTC's clock — not the clock of whoever it is for`,
+  hint: "Name its timezone: an IANA name like Europe/Madrid, or 'UTC' to keep UTC and say so"
+});

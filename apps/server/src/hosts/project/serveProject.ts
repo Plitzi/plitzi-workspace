@@ -49,6 +49,7 @@ import { projectAuthSettings, projectUsers } from './auth';
 import { watchLaterAsks } from './laterAsks';
 import { projectPlugins, watchProjectPlugins } from './plugins';
 import { PROJECT_SPACE_ID, projectResolution } from './resolution';
+import { unzonedSchedules } from './schedules';
 import { createSpaceFailure } from './spaceFailure';
 import { projectTenants, readTakenTenants } from './tenants';
 import { watchSpace } from './watchSpace';
@@ -461,6 +462,12 @@ const startProject = async (options: ServeProjectOptions): Promise<ServedProject
     ? (ownTenants ??
       projectTenants({ stateDir, spaceId: SPACE_ID, environment, documents: () => held.documents, taken }))
     : undefined;
+  // A schedule that names no time zone fires on UTC's clock: said once as the server starts, never refused.
+  if (speaks) {
+    for (const line of unzonedSchedules(actions ?? [])) {
+      console.warn(line);
+    }
+  }
   if (!held && ownTenants && speaks) {
     console.warn(
       '[tenants] adapters.tenants in src/config/serverOptions.ts is not used: this space is read from Plitzi, which resolves its tenants itself.'

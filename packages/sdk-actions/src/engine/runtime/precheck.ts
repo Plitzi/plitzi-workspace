@@ -27,6 +27,14 @@ const authorize = (access: ActionAccess | undefined, kind: ActionTriggerType, us
   }
 
   const refusal = accessRefusal(access, user);
+  // An address the deployment asks to confirm, not yet confirmed, is nobody an action for signed-in people takes.
+  if (!refusal && user?.confirming && access && access.mode !== 'public') {
+    throw new ActionRunError(
+      'unverified',
+      'Confirm your email address first: open the link we sent you, then try again.'
+    );
+  }
+
   if (refusal === 'unauthenticated') {
     throw new ActionRunError('unauthenticated', 'This action requires a signed-in visitor');
   }

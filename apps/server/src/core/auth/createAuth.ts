@@ -283,7 +283,19 @@ export const createAuth = (config: AuthConfig) => {
 
       const { id, username, email, verified, permissions, roles, tenants, token, expiresAt } = resolved.actor;
 
-      return { id, username, email, verified, permissions, roles, ...(tenants ? { tenants } : {}), token, expiresAt };
+      return {
+        id,
+        username,
+        email,
+        verified,
+        permissions,
+        roles,
+        ...(tenants ? { tenants } : {}),
+        // An address this server asks to confirm, not confirmed: its pages know who it is, its actions refuse it.
+        ...(!verified && api.capabilities.emailVerification ? { confirming: true } : {}),
+        token,
+        expiresAt
+      };
     },
 
     ...(api.capabilities.exchange
