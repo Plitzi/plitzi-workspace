@@ -208,6 +208,11 @@ the space authors to the same documents.
     kept under it, and a backend that numbered its salons in memory handed a new salon, after a restart, the bookings
     and clients of an old one. The platform's store (UUIDs) and `createFileTenants` (a counter kept in its file) never
     reuse one.
+  - **`tenant.notify` says what kept a notice from going**: a store that keeps none of a tenant's people (no `people`
+    group — `ActionTenants.people` answers `undefined`, not nobody) is said, naming `adapters.tenants.store.people`;
+    and a notice that reached none of the addresses it wrote to fails its step, saying why, so it is retried and, set
+    aside, reported in the server's console. Turnero's suspension notices "succeeded" for a backend's salons while its
+    mail server, on a private network, refused every one.
   - **Signing out on a page for members goes home, a guest**, where the home is a guest's: the page's own redirect —
     its sign-in, on this site or another (Plitzi's `{{authUrl}}`) — is for a guest who asked for it, and sent the
     visitor who had just signed out to sign in again. A home for members too leaves them to the page's word.

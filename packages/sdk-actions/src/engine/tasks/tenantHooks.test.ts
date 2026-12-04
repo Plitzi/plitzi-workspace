@@ -38,7 +38,12 @@ const now = () => Math.floor(Date.now() / 1000);
 type Set = { tenant: RunTenant; request: LaterRequest };
 
 /** A space of tenants, each as a store keeps it, and every hook it set — in which tenant, with what. */
-const space = (records: ActionTenantRecord[], people: TenantPerson[] = [], contract: TenantsContract = CONTRACT) => {
+const space = (
+  records: ActionTenantRecord[],
+  /** `null`: a store that keeps no people at all. */
+  people: TenantPerson[] | null = [],
+  contract: TenantsContract = CONTRACT
+) => {
   let held = records;
   const set: Set[] = [];
   const sent: { to: string; subject: string; text: string }[] = [];
@@ -56,7 +61,7 @@ const space = (records: ActionTenantRecord[], people: TenantPerson[] = [], contr
 
       return Promise.resolve(held.find(each => each.slug === slug));
     },
-    people: () => Promise.resolve(people)
+    people: () => Promise.resolve(people ?? undefined)
   } as unknown as ActionTenants; // What the hooks' tasks read and write of a store.
   const run = (overrides: Partial<ActionTaskContext> = {}): ActionTaskContext =>
     ({
@@ -285,12 +290,42 @@ describe('tenant.notify', () => {
     });
   });
 
+  /**
+   * Turnero's suspension notices went to a mail server on a private network, refused, for every recipient: the job
+   * "succeeded" with nothing delivered, and nothing said where a deployment looks. Failed, it is retried, and a notice
+   * that never goes is a failure the server reports.
+   */
+  it('fails when it reached none of those it wrote to, saying why — retried as any failed step', async () => {
+    const s = space([tenant('ana', { brand: {} })], [{ email: 'bounce@ana.example', role: 'owner' }]);
+
+    await expect(taskOf('notify')({ ...message, roles: 'owner', field: '' }, onAna(s))).rejects.toThrow(
+      /reached none .*550 no such mailbox/
+    );
+  });
+
   it('writes to nobody it has no address of, and says so', async () => {
     const s = space([tenant('ana', { brand: {} })], []);
     expect(await taskOf('notify')({ ...message, roles: 'owner', field: 'email' }, onAna(s))).toEqual({
       sent: 0,
       unreached: []
     });
+  });
+
+  /**
+   * A store of a backend that keeps a salon's name and status, and not its people: "nobody of the tenant" read as a
+   * salon with no owner, and its suspension notice reached nobody — said as if there were none to reach.
+   */
+  it('says the store keeps none of the tenant’s people, and still writes to the address its brand keeps', async () => {
+    const logs: string[] = [];
+    const keepsNone = space([tenant('ana')], null);
+    const answer = await taskOf('notify')(
+      { ...message, roles: 'owner', field: 'email' },
+      keepsNone.run({ tenant: { id: 't-ana', slug: 'ana' }, log: (line: string) => void logs.push(line) })
+    );
+
+    expect(answer).toEqual({ sent: 1, unreached: [] });
+    expect(keepsNone.sent.map(each => each.to)).toEqual(['ana@salon.example']);
+    expect(logs.join('\n')).toContain('adapters.tenants.store.people');
   });
 
   it('refuses a run for no tenant, a field the brand does not have, a role that is no name, and no credential', async () => {

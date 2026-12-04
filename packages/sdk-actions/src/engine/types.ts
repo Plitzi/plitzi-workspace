@@ -278,7 +278,8 @@ export type ActionTenants = {
   invite: (tenantId: string, email: string, role: string) => Promise<void>;
   addDomain: (tenantId: string, domain: string) => Promise<TenantDomainView | 'taken'>;
   setEmbedSites: (tenantId: string, sites: readonly string[]) => Promise<ActionTenantRecord | undefined>;
-  people: (tenantId: string) => Promise<TenantPerson[]>;
+  /** Who holds a role in it, at which address — none (`undefined`) where the store keeps no people (`people`). */
+  people: (tenantId: string) => Promise<TenantPerson[] | undefined>;
 };
 
 /**

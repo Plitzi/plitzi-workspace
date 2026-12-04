@@ -73,9 +73,15 @@ const notify: ActionTask<{ credential: string; subject: string; text: string; ro
     }
 
     const people = asked.length > 0 ? await tenants.people(id) : [];
+    if (people === undefined) {
+      ctx.log(
+        `This server's tenant store keeps none of a tenant's people (adapters.tenants.store.people): nobody holding ${asked.join(' or ')} in "${record.slug}" is written to`
+      );
+    }
+
     const kept = key === '' ? undefined : record.brand[key];
     const addresses = [
-      ...people.filter(person => asked.includes(person.role)).map(person => person.email.trim().toLowerCase()),
+      ...(people ?? []).filter(person => asked.includes(person.role)).map(person => person.email.trim().toLowerCase()),
       ...(typeof kept === 'string' && kept.trim() !== '' ? [kept.trim().toLowerCase()] : [])
     ];
     const recipients = [...new Set(addresses)].filter(address => isSingleEmailAddress(address));
@@ -101,15 +107,23 @@ const notify: ActionTask<{ credential: string; subject: string; text: string; ro
 
     // One message each: nobody of the tenant reads who else it went to.
     const unreached: string[] = [];
+    const reasons: string[] = [];
     for (const to of recipients) {
       try {
         await ctx.email.send(ctx.spaceId, reading.settings, { to, subject: title, text }, ctx.signal);
       } catch (error) {
         unreached.push(to);
-        ctx.log(
-          `Could not write to one of the tenant "${record.slug}": ${error instanceof Error ? error.message : String(error)}`
-        );
+        reasons.push(error instanceof Error ? error.message : String(error));
+        ctx.log(`Could not write to one of the tenant "${record.slug}": ${reasons.at(-1) ?? ''}`);
       }
+    }
+
+    // Reaching none of them is the step failing, retried as any is: a notice that "succeeded" delivering nothing was
+    // said nowhere a deployment looks.
+    if (unreached.length === recipients.length) {
+      throw new Error(
+        `The message reached none of the tenant "${record.slug}"'s ${String(recipients.length)} addresses, through credential "${identifier}": ${[...new Set(reasons)].join('; ')}`
+      );
     }
 
     return { sent: recipients.length - unreached.length, unreached };

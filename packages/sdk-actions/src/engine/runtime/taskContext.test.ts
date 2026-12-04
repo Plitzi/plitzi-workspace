@@ -223,7 +223,7 @@ describe('the tenants’ contract a run reads', () => {
     );
     await expect(tenants?.setPlan('lola', 'pro')).rejects.toThrow('`plans`');
     expect(await tenants?.secrets('t1')).toEqual({});
-    expect(await tenants?.people('t1')).toEqual([]);
+    expect(await tenants?.people('t1')).toBeUndefined();
   });
 
   /**

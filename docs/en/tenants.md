@@ -286,7 +286,9 @@ tenant, in that tenant — with `{ event, tenant: { id, slug, name }, … }` as 
 a sweep over every tenant included (`ActionTaskContext.laterIn`, the platform's tasks alone). Its `later` trigger declares the fields it reads (`event`, `tenant` as JSON, `reason`…): what it does not declare is dropped, as from any way in. A hook that cannot be set
 is said in the run's log; what happened stands. Its action writes to the tenant with `tenant.notify` — only ever the
 tenant's own people (`ActionTenantStore.people`: a deployment's own store says who holds a role, at which address;
-`createFileTenants` is given `emailOf`) — or does whatever else the space wants. A deployment's own console that
+`createFileTenants` is given `emailOf`; a store that keeps no `people` is said in the run, naming the group) — or does
+whatever else the space wants. A notice that reaches none of the addresses it wrote to fails its step, saying why: it
+is retried as any failed step, and set aside, it is reported in the server's console. A deployment's own console that
 changes a tenant outside any run starts the same hooks through the same queue (`tenantHooksOutside`, exported):
 Plitzi's builder does, as it stops a tenant or serves it again.
 

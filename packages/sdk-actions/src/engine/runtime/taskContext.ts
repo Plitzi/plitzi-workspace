@@ -184,7 +184,7 @@ const tenantsFor = (
       embedding
         ? embedding.setEmbedSites(scope, tenantId, sites)
         : Promise.reject(keepsNo('embedding', 'sites that frame the pages')),
-    people: tenantId => (people ? people.list(scope, tenantId) : Promise.resolve([]))
+    people: tenantId => (people ? people.list(scope, tenantId) : Promise.resolve(undefined))
   };
 };
 
