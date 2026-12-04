@@ -285,8 +285,8 @@ the space authors to the same documents.
   on the server's network in `outbound.privateOrigins`; or a native task, for what needs a package or `process.env` —
   and say that a space's function cannot call a native task. They named only the native one, which the space's own
   code could not reach.
-- **The builder's Functions panel lists what the code declares, however the list is written**: `tasks:
-  Object.values(tasks)`, `{ tasks }` and a spread of a constant (`...more`, in tasks, routes and jobs) are read as you
+- **The builder's Functions panel lists what the code declares, however the list is written**: tasks handed as
+  `Object.values(tasks)`, `{ tasks }` and a spread of a constant (`...more`, in tasks, routes and jobs) are read as you
   type. A list it cannot read without running the code (a call, a spread of one) is said, and its entries are listed as
   last saved — it read as none, and the panel went from the saved tasks to 0 as it opened. The editor checks an import
   that names its file (`./engagement.ts`), as the build resolves it; its text is smaller, and a ruler at its right edge
