@@ -51,6 +51,8 @@ const card = (title: string, body: string, href = '#'): ElementSpec =>
 export const sampleSpace: SpaceSpec = {
   name: 'Plitzi Example',
   permanentUrl: 'plitzi-example',
+  /** What a browser tab and a shared link call the site, and the language its pages say they are in. */
+  settings: { siteName: 'Plitzi Example', language: 'en' },
 
   /** Both halves of every colour, so a page reads in either scheme instead of only in the one it was written in. */
   variables: {

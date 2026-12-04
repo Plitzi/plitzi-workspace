@@ -988,6 +988,8 @@
     },
     "variables": [],
     "settings": {
+      "siteName": "Plitzi Example",
+      "language": "en",
       "customCss": ""
     },
     "rsc": {
@@ -2300,6 +2302,14 @@
       "saves": 15,
       "message": "5 links of 5 elements share one structure (\"link-1\", \"link-2\", \"link-3\" and 2 more) and differ only in what they say. Make it a component — `components: [{ id, props, root }]` — and place it with `component(id, { props })`: one tree to read and edit, and every copy changes with it. What a copy says or does differently is a prop: an attribute reads `{{ props.title }}`, and so does a flow's step; what it reads from the page is a prop the instance binds (`component(id, { bind: [{ to: prop, source }] })`). Counted from 3 copies of 4 elements or more (2 of 8 or more); a helper called once a copy still writes each into the document. Alike on purpose: `quiet: ['repeated-shape']` on them — or once, on the row copies side by side sit in — with a comment saying why.",
       "at": "space.ts:36"
+    },
+    {
+      "code": "share-image-missing",
+      "message": "`settings.shareImage` is not set, and 1 page anyone may open names no picture of its own: a link shows the one the server makes, if it makes one. Choose the site's own — `shareImage: '/og.png'`, about 1200×630 — or give a page its `seoImage`.",
+      "elementIds": [
+        "home"
+      ],
+      "saves": 0
     }
   ]
 }
