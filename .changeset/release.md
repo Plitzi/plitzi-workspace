@@ -150,3 +150,8 @@ the space authors to the same documents.
 - **The decompiler writes the shortest form** (`plitzi create --from`): an element's main attribute as `from`/`as`, and
   every shorthand `shorthandFolds` proves — the borders' sides, `inset`, `overflow` and a `calc()` among them.
 - **The welcome template writes its plugin's host with plain `css`**, and its theme with shorthands.
+
+## Elements
+
+- **DOMPurify 3.5** sanitizes the HTML an element renders: 3.4 let a nested `<form>` reassemble a template expression
+  under `SAFE_FOR_TEMPLATES` when its output was parsed again (GHSA-hrxw-jjj6-2g2j).
