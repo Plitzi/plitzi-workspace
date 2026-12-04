@@ -225,6 +225,9 @@ export default defineConfig(({ mode, command }) => {
       },
       rollupOptions: {
         treeshake: false,
+        // A library published module by module: a constant another module exports stays an import of it. Inlined, the
+        // import was left bare (`import "../actions/functions.mjs";`), and every project's build warned of it.
+        optimization: { inlineConst: false },
         output: [
           {
             format: 'es',
