@@ -53,6 +53,28 @@ describe('tenant.create', () => {
     );
   });
 
+  /**
+   * What the person signing up did wrong is theirs to read: a plain error never reaches the caller in production, and
+   * "pick another address" was answered as a failure with nothing said. What the space or the server lacks stays the
+   * run's record alone.
+   */
+  it('refuses the person, for them to read — and keeps what the server lacks to its own record', async () => {
+    const params = { slug: 'acme', name: 'Acme', role: 'owner' };
+    const refusal = (code: string) => expect.objectContaining({ name: 'ActionRefusal', code }) as unknown;
+    const { store } = fakeStore(CONTRACT, { taken: true });
+
+    await expect(task('create').run(params, context().ctx)).rejects.toEqual(refusal('unauthenticated'));
+    await expect(task('create').run(params, context({ user: user(), tenants: store }).ctx)).rejects.toEqual(
+      refusal('taken')
+    );
+    await expect(task('create').run({ ...params, name: ' ' }, context({ user: user() }).ctx)).rejects.toEqual(
+      refusal('invalid')
+    );
+    await expect(
+      task('create').run(params, context({ user: user(), tenants: undefined }).ctx)
+    ).rejects.not.toHaveProperty('name', 'ActionRefusal');
+  });
+
   it('says so where the server keeps no tenants, or the space serves none', async () => {
     const { ctx } = context({ user: user(), tenants: undefined });
     await expect(task('create').run({ slug: 'acme', name: 'Acme', role: 'owner' }, ctx)).rejects.toThrow(

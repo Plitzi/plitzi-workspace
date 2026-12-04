@@ -1481,11 +1481,11 @@ missing:
 
 | Of `accounts` | Needed for |
 |---|---|
-| `findById(id)`, `loadAccess(id)` | always: who a session is and what it holds, read as the session is made and renewed — `loadAccess` may add `tenants: { <slug>: roles }`, the roles held in each tenant, which its pages count as the space declares them |
+| `findById(id)`, `loadAccess(id)` | always: who a session is and what it holds, read as the session is made and renewed — its `roles` give what the space declares of them (`settings.visitorRoles`), and `loadAccess` may add `tenants: { <slug>: roles }`, the roles held in each tenant, which its pages count as the space declares them. A tenant a task creates is its owner's in their sessions at once |
 | `verifyCredentials(username, password)` | password sign-in said by the accounts themselves — a backend's own `POST /login` |
 | `password: { findByUsername, setPassword?, signInRefused?, hash?, verify? }` | password sign-in against a hash kept with the account, in the store's own format (`hash`/`verify`; scrypt when absent); `signInRefused`: an organization's own sign-on required, a 401 `sso-required` |
 | `findByEmail` | signing in with an address, recovery, codes, sign-up's uniqueness |
-| `signup: { createAccount, refused? }` | `/auth/signup` |
+| `signup: { createAccount \| register, refused? }` | `/auth/signup` — `createAccount` is handed the password's hash, for a store that keeps it (`password`); `register` the password as typed, for a backend that keeps its own (`verifyCredentials`), answering the account or `{ taken: 'username' \| 'email' }`. One of the two |
 | `recovery: { setResetToken, findByResetToken }` | password reset — needs `findByEmail`, `password.setPassword`, `mail` |
 | `verification: { setValidationToken, findByValidationToken, setVerified }` | confirming an address — needs `mail` |
 | `email: { setPendingEmail, findByPendingEmail, clearPendingEmail }` | a change of address confirmed before it is made — needs `profile`, `mail` |

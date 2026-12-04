@@ -96,10 +96,12 @@ Most integrations are one of these, and each is a seam that already exists — n
 | Your API signs people in | `adapters.users.accounts` as three calls to it: `verifyCredentials` (its login), `findById`, `loadAccess` |
 | Your backend tells what changed (webhooks) | `adapters.users.events`: `POST /auth/events`, signed — an account blocked there is signed out here at once, one changed keeps its session with what it holds now |
 | Roles and permissions are kept by your backend | `adapters.users.access` |
-| Your backend says who holds what in each tenant — a salon's owner, its staff | `accounts.loadAccess` answers `tenants: { <slug>: roles }`: kept in the session, counted on that tenant's pages as the space declares the roles (`settings.tenants.roles`), updated by `account.changed` |
+| Your backend keeps the passwords, and people sign up there | `accounts.signup.register(account)`: handed the password as typed, answers the account or `{ taken: 'username' \| 'email' }` (a 400 naming the field). `createAccount` instead where the server keeps the hash |
+| Your backend says who holds which of the space's roles — its support, its staff across every tenant | `accounts.loadAccess` answers `roles`: each gives what the space declares of it (`settings.visitorRoles`), as on Plitzi |
+| Your backend says who holds what in each tenant — a salon's owner, its staff | `accounts.loadAccess` answers `tenants: { <slug>: roles }`: kept in the session, counted on that tenant's pages as the space declares the roles (`settings.tenants.roles`), updated by `account.changed` — and by `tenant.create` for the owner it makes |
 | Your API holds the business data | A native task, with your HTTP client |
 | Your database holds it, and you query it directly | A native task, with its driver or ORM |
-| Tenants — the businesses a space serves — live in your backend | `adapters.tenants`: a `TenantDirectory`, an `ActionTenantStore`, their people's `access` |
+| Tenants — the businesses a space serves — live in your backend | `adapters.tenants`: a `TenantDirectory`, an `ActionTenantStore` — its core and the groups your backend keeps — and, only if the roles are not `loadAccess`'s, their people's `access` |
 | You keep the space's documents yourself | `adapters.space`: `document` and `resolve` |
 
 ## Which seam answers what

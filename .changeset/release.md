@@ -163,14 +163,42 @@ the space authors to the same documents.
   - **A tenant's own sites frame its pages, and no other tenant's**: `tenant.setEmbedSites { sites }` (`tenantManage`,
     each an origin, `https://` — `http` only on this machine) keeps them on the tenant (`embedSites`; the platform's
     `space_tenant.embed_sites`, a customer database's tenant table given the column), and they reach
-    `SSRTenant.frameAncestors`, added to the space's and the domain's `frame-ancestors`. `ActionTenantStore`
-    gains `setEmbedSites`: a store of a deployment's own writes it.
+    `SSRTenant.frameAncestors`, added to the space's and the domain's `frame-ancestors`. A store of a deployment's own
+    keeps them as its `embedding` group (`setEmbedSites`).
   - **A page an iframe asks for knows it** (`Sec-Fetch-Dest: iframe`, where some site may frame it): rendered and kept
     apart from a tab's, `server.embed.origins` names the sites that may frame it, and the page is `navigation.embedded`
     (`visible` leaves the space's own bar and banners out there). A page a tab asks for is the page it always was.
   - **It tells the site framing it how tall it is** as that changes, and **`hostAction` reaches that site** when no
     handler of the page's own answers it: `{ source: 'plitzi', type: 'resize' | 'action', … }`, posted only to a site
     the server lets frame the page (`@plitzi/sdk-shared/embed`).
+
+- **Tenants that sign themselves up, kept where the deployment keeps them** — its own database, a backend's API or the
+  platform — alike:
+  - **Breaking — `ActionTenantStore` is its core and the groups it keeps**: `create`, `get`, `find`, `list`,
+    `setStatus`, then `brand` (`setBrand`), `plans` (`setPlan`, `setSubscription`), `secrets` (`setSecrets`,
+    `secrets`), `people` (`list`), `invites` (`invite`), `domains` (`addDomain`) and `embedding` (`setEmbedSites`),
+    each optional. A backend that keeps a tenant's name, address and status is a store of the core alone; a task
+    needing a group it lacks is refused, naming it (`not-kept`). A store of a deployment's own moves its writes into
+    their groups (`store.brand.setBrand`…) and answers no `contract`: what the space declares (`settings.tenants`) is
+    read off its document at the run's revision (`ActionLookups.getTenantsContract`), and a declaration that does not
+    read is refused, saying what is wrong.
+  - **A backend that keeps its own passwords signs people up**: `accounts.signup.register({ username, email, password,
+    termsAccepted? })` is handed the password as typed and answers the account or `{ taken: 'username' | 'email' }` —
+    a 400 naming the field. One of `register` and `createAccount` (the hash, for a store that keeps it); both, or
+    neither, are refused at start.
+  - **The roles a deployment's accounts give are what the space declares of them**: `accounts.loadAccess`'s `roles`
+    give the permissions of `settings.visitorRoles`, and its `tenants` those of `settings.tenants.roles` on that
+    tenant's pages, read off the space's document, with no `access` of the deployment's own. Self-hosted, a declared
+    role gave nothing: a chain's support could not take a salon that signed up.
+  - **Its creator holds a tenant at once**: `tenant.create` tells the server of the account it made owner
+    (`adapters.users.accountChanged`, given by `createAuth` — `ssrIdentityAdapters.accountChanged`,
+    `workerIdentity`'s — and handed to the engine by `createPlatform` and `createWorker`), and its sessions read the
+    accounts again, as `account.changed` makes them. They kept what they held as they signed in, and the owner could
+    not manage the tenant until they signed in again.
+  - **The tenant tasks' refusals reach the caller**: not signed in, a permission missing, an address taken, a slug,
+    name, status or value that is not one, a tenant not there — `ActionRefusal`s with a `code` (`unauthenticated`,
+    `forbidden`, `taken`, `invalid`, `not-found`, `gone`). In production they were answered as a failure with nothing
+    said. What the space or the server lacks stays the run's record.
 
 ## Functions
 

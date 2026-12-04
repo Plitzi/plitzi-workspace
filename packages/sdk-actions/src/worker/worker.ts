@@ -89,7 +89,11 @@ export const createWorker = ({ identity, render, forward, ...config }: WorkerCon
     adapters: {
       ...config.adapters,
       space: withSpaceReads(config.adapters.space),
-      ...(identity ? { identity } : {})
+      ...(identity ? { identity } : {}),
+      // An owner a task made here holds it in the sessions the page servers read, as theirs would.
+      ...(identity?.accountChanged && !config.adapters.users?.accountChanged
+        ? { users: { ...config.adapters.users, accountChanged: identity.accountChanged } }
+        : {})
     },
     ...(pageOrigins.length > 0
       ? {

@@ -235,6 +235,16 @@ export interface AccountAdapters {
     /** The terms the person accepted as they signed up, when the deployment asks for them (`terms`). */
     termsAccepted?: { version: string; at: Date };
   }) => Promise<AccountRecord>;
+  /**
+   * An account made by a backend that keeps its own passwords (`verifyCredentials`), from the password as typed — this
+   * server's hash it could never check again — or which of the username and email is somebody's already.
+   */
+  registerAccount?: (account: {
+    username: string;
+    email: string;
+    password: string;
+    termsAccepted?: { version: string; at: Date };
+  }) => Promise<AccountRecord | { taken: 'username' | 'email' }>;
   findByEmail?: (email: string) => Promise<AccountRecord | undefined>;
   /**
    * Why no account may be made here now, if none may — a limit the deployment holds (a plan's accounts, a closed

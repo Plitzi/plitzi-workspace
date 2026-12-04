@@ -166,7 +166,7 @@ export const createAuthContext = ({
   const capabilities = {
     passwordLogin: !!adapters.findByUsername || !!adapters.verifyCredentials,
     refresh: !!adapters.findByRefreshToken,
-    signup: !!adapters.createAccount,
+    signup: !!adapters.createAccount || !!adapters.registerAccount,
     passwordReset: !!adapters.findByEmail && !!adapters.setResetToken,
     emailVerification: !!adapters.findByValidationToken && !!adapters.setVerified,
     exchange: !!adapters.exchangeCredential,

@@ -1,4 +1,5 @@
 import { isSingleEmailAddress } from '@plitzi/sdk-shared/actions';
+import { ActionRefusal } from '@plitzi/sdk-shared/functions';
 import {
   brandOf,
   checkTenantBrand,
@@ -73,8 +74,9 @@ export const tenantOf = (ctx: ActionTaskContext, task: string): RunTenant => {
 
 export const requirePermission = (ctx: ActionTaskContext, permission: string): void => {
   if (!holds(ctx, permission)) {
-    throw new Error(
-      ctx.user ? `Missing permissions: ${permission}` : `Not signed in: this step needs the permission ${permission}`
+    throw new ActionRefusal(
+      ctx.user ? `Missing permissions: ${permission}` : `Not signed in: this step needs the permission ${permission}`,
+      { code: ctx.user ? 'forbidden' : 'unauthenticated' }
     );
   }
 };
@@ -83,10 +85,11 @@ const declaredRole = (contract: TenantsContract, role: string): string => {
   const name = role.trim();
   if (!contract.roles || !Object.hasOwn(contract.roles, name)) {
     const declared = Object.keys(contract.roles ?? {});
-    throw new Error(
+    throw new ActionRefusal(
       declared.length > 0
         ? `"${name}" is not a role of the space's tenants; it declares ${declared.join(', ')}`
-        : `The space's tenants have no roles: declare them in \`settings.tenants.roles\``
+        : `The space's tenants have no roles: declare them in \`settings.tenants.roles\``,
+      { code: 'invalid' }
     );
   }
 
@@ -175,17 +178,19 @@ const create: ActionTask<{ slug: string; name: string; role: string }> = {
     }
 
     if (!ctx.user) {
-      throw new Error('Not signed in: a tenant is created by the account that will own it');
+      throw new ActionRefusal('Not signed in: a tenant is created by the account that will own it', {
+        code: 'unauthenticated'
+      });
     }
 
     const checked = checkTenantSlug(slug.trim().toLowerCase());
     if (!checked.ok) {
-      throw new Error(checked.problem);
+      throw new ActionRefusal(checked.problem, { code: 'invalid' });
     }
 
     const title = name.trim();
     if (title === '' || title.length > NAME_LENGTH) {
-      throw new Error(`The name must have 1 to ${String(NAME_LENGTH)} characters`);
+      throw new ActionRefusal(`The name must have 1 to ${String(NAME_LENGTH)} characters`, { code: 'invalid' });
     }
 
     const ownerRole = declaredRole(contract, role);
@@ -195,7 +200,7 @@ const create: ActionTask<{ slug: string; name: string; role: string }> = {
       { accountId: ctx.user.id, role: ownerRole }
     );
     if (created === 'taken') {
-      throw new Error(`The address "${checked.slug}" is taken: pick another`);
+      throw new ActionRefusal(`The address "${checked.slug}" is taken: pick another`, { code: 'taken' });
     }
 
     ctx.log(
@@ -218,7 +223,7 @@ const get: ActionTask<Record<string, never>> = {
     const { id } = tenantOf(ctx, 'tenant.get');
     const [contract, record] = await Promise.all([contractOf(tenants), tenants.get(id)]);
     if (!record) {
-      throw new Error('The tenant of this request is gone');
+      throw new ActionRefusal('The tenant of this request is gone', { code: 'gone' });
     }
 
     return { tenant: viewOf(contract, record, managing(ctx)) };
@@ -229,7 +234,9 @@ const get: ActionTask<Record<string, never>> = {
 const statusOf = (value: string): TenantStatus => {
   const status = TENANT_STATUSES.find(each => each === value.trim());
   if (!status) {
-    throw new Error(`${JSON.stringify(value.trim())} is not a tenant's status: ${TENANT_STATUSES.join(', ')}`);
+    throw new ActionRefusal(`${JSON.stringify(value.trim())} is not a tenant's status: ${TENANT_STATUSES.join(', ')}`, {
+      code: 'invalid'
+    });
   }
 
   return status;
@@ -258,7 +265,7 @@ const list: ActionTask<{ after: string; limit: string; status: string }> = {
 
     const count = Number(limit.trim() || '50');
     if (!Number.isInteger(count) || count < 1 || count > LIST_LIMIT) {
-      throw new Error(`The limit is a whole number from 1 to ${String(LIST_LIMIT)}`);
+      throw new ActionRefusal(`The limit is a whole number from 1 to ${String(LIST_LIMIT)}`, { code: 'invalid' });
     }
 
     const [contract, page] = await Promise.all([
@@ -301,7 +308,10 @@ const suspendOverdue: ActionTask<{ graceDays: string }> = {
 
     const grace = Number(graceDays.trim());
     if (!Number.isInteger(grace) || grace < 0 || grace > MOST_GRACE_DAYS) {
-      throw new Error(`The grace is a whole number of days from 0 to ${String(MOST_GRACE_DAYS)}, not "${graceDays}"`);
+      throw new ActionRefusal(
+        `The grace is a whole number of days from 0 to ${String(MOST_GRACE_DAYS)}, not "${graceDays}"`,
+        { code: 'invalid' }
+      );
     }
 
     const contract = await contractOf(tenants);
@@ -365,7 +375,10 @@ const setStatus: ActionTask<{ slug: string; status: string; note: string }> = {
     requirePermission(ctx, TENANT_PERMISSIONS.manage);
     const next = statusOf(status);
     if (next === 'pending') {
-      throw new Error('A tenant waits only once, when it signs itself up: take it (active) or turn it down (rejected)');
+      throw new ActionRefusal(
+        'A tenant waits only once, when it signs itself up: take it (active) or turn it down (rejected)',
+        { code: 'invalid' }
+      );
     }
 
     const written = note.trim().slice(0, NOTE_LENGTH);
@@ -376,7 +389,7 @@ const setStatus: ActionTask<{ slug: string; status: string; note: string }> = {
     const [contract, before] = await Promise.all([contractOf(tenants), tenants.find(slug.trim())]);
     const changed = before ? await tenants.setStatus(before.slug, next, suspension) : undefined;
     if (!before || !changed) {
-      throw new Error(`The space has no tenant "${slug.trim()}"`);
+      throw new ActionRefusal(`The space has no tenant "${slug.trim()}"`, { code: 'not-found' });
     }
 
     ctx.log(`The tenant "${changed.slug}" is ${next} now`);
@@ -408,7 +421,7 @@ const setBrand: ActionTask<{ brand: unknown }> = {
     requirePermission(ctx, TENANT_PERMISSIONS.brand);
     const [contract, record] = await Promise.all([contractOf(tenants), tenants.get(id)]);
     if (!record) {
-      throw new Error('The tenant of this request is gone');
+      throw new ActionRefusal('The tenant of this request is gone', { code: 'gone' });
     }
 
     let change: unknown = brand;
@@ -416,18 +429,20 @@ const setBrand: ActionTask<{ brand: unknown }> = {
       try {
         change = JSON.parse(brand) as unknown;
       } catch {
-        throw new Error('The brand is not valid JSON: write it as fields and their values');
+        throw new ActionRefusal('The brand is not valid JSON: write it as fields and their values', {
+          code: 'invalid'
+        });
       }
     }
 
     const checked = checkTenantBrand(contract, change, tenantFeaturesOf(contract, record.plan));
     if (!checked.ok) {
-      throw new Error(`Nothing was saved: ${checked.problems.join(' ')}`);
+      throw new ActionRefusal(`Nothing was saved: ${checked.problems.join(' ')}`, { code: 'invalid' });
     }
 
     const keys = Object.keys(checked.values);
     if (keys.length === 0) {
-      throw new Error('The brand change names no field: nothing was saved');
+      throw new ActionRefusal('The brand change names no field: nothing was saved', { code: 'invalid' });
     }
 
     const saved = await tenants.setBrand(id, checked.values, personalFieldsOf(contract));
@@ -453,7 +468,7 @@ const invite: ActionTask<{ email: string; role: string }> = {
     requirePermission(ctx, TENANT_PERMISSIONS.manage);
     const address = email.trim();
     if (!isSingleEmailAddress(address)) {
-      throw new Error('The invitation is for one email address, and this is not one');
+      throw new ActionRefusal('The invitation is for one email address, and this is not one', { code: 'invalid' });
     }
 
     const granted = declaredRole(await contractOf(tenants), role);
@@ -500,12 +515,14 @@ const addDomain: ActionTask<{ domain: string }> = {
     requirePermission(ctx, TENANT_PERMISSIONS.manage);
     const host = hostOf(domain);
     if (!host) {
-      throw new Error(`${JSON.stringify(domain.trim())} is not a domain: write it as shop.example.com`);
+      throw new ActionRefusal(`${JSON.stringify(domain.trim())} is not a domain: write it as shop.example.com`, {
+        code: 'invalid'
+      });
     }
 
     const added = await tenants.addDomain(id, host);
     if (added === 'taken') {
-      throw new Error(`${host} is already somebody's: a domain serves one site`);
+      throw new ActionRefusal(`${host} is already somebody's: a domain serves one site`, { code: 'taken' });
     }
 
     ctx.log(`Added ${host} to the tenant "${slug}"${added.verified ? '' : ', waiting for its proof'}`);
@@ -521,12 +538,14 @@ const objectOf = (value: unknown, what: string): Record<string, unknown> => {
     try {
       parsed = JSON.parse(value) as unknown;
     } catch {
-      throw new Error(`The ${what} is not valid JSON: write it as names and their values`);
+      throw new ActionRefusal(`The ${what} is not valid JSON: write it as names and their values`, { code: 'invalid' });
     }
   }
 
   if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) {
-    throw new Error(`The ${what} is names and their values; this is ${JSON.stringify(parsed)}`);
+    throw new ActionRefusal(`The ${what} is names and their values; this is ${JSON.stringify(parsed)}`, {
+      code: 'invalid'
+    });
   }
 
   return parsed as Record<string, unknown>; // An object that is neither null nor an array, checked just above.
@@ -559,12 +578,14 @@ const setPlan: ActionTask<{ slug: string; plan: string }> = {
 
     const asked = plan.trim();
     if (asked !== '' && !Object.hasOwn(plans, asked)) {
-      throw new Error(`"${asked}" is not a plan of the space's: it sells ${Object.keys(plans).join(', ')}`);
+      throw new ActionRefusal(`"${asked}" is not a plan of the space's: it sells ${Object.keys(plans).join(', ')}`, {
+        code: 'invalid'
+      });
     }
 
     const found = await tenants.find(slug.trim());
     if (!found) {
-      throw new Error(`The space has no tenant "${slug.trim()}"`);
+      throw new ActionRefusal(`The space has no tenant "${slug.trim()}"`, { code: 'not-found' });
     }
 
     // A plan paid by hand is its people's word on what the tenant paid for: given another, that word ends with it.
@@ -573,7 +594,7 @@ const setPlan: ActionTask<{ slug: string; plan: string }> = {
         ? await tenants.setSubscription(found.id, asked === '' ? null : asked, null)
         : await tenants.setPlan(found.slug, asked === '' ? null : asked);
     if (!changed) {
-      throw new Error(`The space has no tenant "${slug.trim()}"`);
+      throw new ActionRefusal(`The space has no tenant "${slug.trim()}"`, { code: 'not-found' });
     }
 
     const held = tenantPlanOf(contract, changed.plan) ?? '';
@@ -601,7 +622,7 @@ const setSecrets: ActionTask<{ secrets: unknown }> = {
     requirePermission(ctx, TENANT_PERMISSIONS.manage);
     const [contract, record] = await Promise.all([contractOf(tenants), tenants.get(id)]);
     if (!record) {
-      throw new Error('The tenant of this request is gone');
+      throw new ActionRefusal('The tenant of this request is gone', { code: 'gone' });
     }
 
     const declared = contract.secrets ?? {};
@@ -623,12 +644,12 @@ const setSecrets: ActionTask<{ secrets: unknown }> = {
     }
 
     if (problems.length > 0) {
-      throw new Error(`Nothing was saved: ${problems.join(' ')}`);
+      throw new ActionRefusal(`Nothing was saved: ${problems.join(' ')}`, { code: 'invalid' });
     }
 
     const keys = Object.keys(change);
     if (keys.length === 0) {
-      throw new Error('The change names no secret: nothing was saved');
+      throw new ActionRefusal('The change names no secret: nothing was saved', { code: 'invalid' });
     }
 
     const saved = await tenants.setSecrets(id, change);

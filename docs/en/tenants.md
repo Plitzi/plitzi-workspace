@@ -152,7 +152,8 @@ their emails go out through the SMTP credential the space names, in its name.
 On a tenant's page a person's permissions are those of the roles they hold **in that tenant** (`settings.tenants.roles`)
 plus the ones they hold across the space (`settings.visitorRoles`): the product company's support may act on every
 tenant; an owner of one is nobody at another. A role is given by address and claimed by the first verified account with
-it.
+it. Self-hosted, a deployment's accounts say both (`accounts.loadAccess`: `roles` across the space, `tenants` by slug),
+and the server gives each what the space declares of it, as the platform does.
 
 ## The tenant tasks
 
@@ -185,6 +186,35 @@ Every task but `tenant.setStatus`, `tenant.setPlan`, `tenant.renew` and `tenant.
 tenant; none takes a tenant's id, and those — the space's people's, never a tenant's own: a tenant does not take itself
 nor choose its plan — name one by its slug (`packages/sdk-actions/src/engine/tasks/tenant.ts`).
 They are offered where the deployment keeps tenants (`adapters.tenants.store`, an `ActionTenantStore`).
+
+### The store: its core and the groups it keeps
+
+A store answers the core every deployment has — `create`, `get`, `find`, `list`, `setStatus` — and only the groups its
+data has: `brand` (`setBrand`), `plans` (`setPlan`, `setSubscription`), `secrets` (`setSecrets`, `secrets`), `people`
+(`list`), `invites` (`invite`), `domains` (`addDomain`) and `embedding` (`setEmbedSites`). A backend that keeps a
+salon's name, address and status, and nothing more, is a store of the core alone. A task that needs a group the store
+does not keep is refused, naming it (`not-kept`: `its tenant store has no \`brand\``); a read of one it does not keep
+is none — no secrets, nobody to write to. The platform's store and `createFileTenants` keep every group.
+
+What the space declares of its tenants (`settings.tenants`: roles, brand, plans, `signup`) is read off the space's
+document at the run's revision (`ActionLookups.getTenantsContract`), never asked of the store: one source, whoever
+keeps the tenants. A declaration that does not read is refused, saying what is wrong — never taken as a space that
+serves none.
+
+### A tenant that signs itself up
+
+`tenant.create` makes the tenant in the store — the deployment's own database, a backend's API or the platform's — and
+gives its creator `role` there (`owner` unless said). `settings.tenants.signup` says what happens next: `true`, it is
+served at once; `'review'`, it is `pending` (its pages a 404) until someone holding `tenantManage` across the space —
+the product's support (`settings.visitorRoles`) — takes it with `tenant.setStatus` (`active`) or turns it down
+(`rejected`); `false`, nobody signs one up. The creator holds the tenant from that call on: the server tells their
+sessions (`adapters.users.accountChanged`), so they manage it without signing in again. A store refuses what its own
+rules forbid — one salon to an account — with an `ActionRefusal`, which the caller reads; a taken address is `'taken'`.
+
+Every refusal of these tasks that is the caller's to read — not signed in, a permission missing, an address taken, a
+slug or a name that is not one, a tenant not there — is an `ActionRefusal` with a `code` (`unauthenticated`,
+`forbidden`, `taken`, `invalid`, `not-found`, `gone`): a page reads it as `{{ step.error }}`. What the space or the
+server lacks stays in the run's record.
 
 ## Plans a tenant pays for
 

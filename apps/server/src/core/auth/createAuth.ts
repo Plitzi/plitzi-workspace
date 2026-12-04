@@ -180,6 +180,19 @@ export const createAuth = (config: AuthConfig) => {
         ...(held ? { revoked: (userId: number) => held.revoke({ userId }) } : {})
       })
     : undefined;
+  /**
+   * An account this deployment gave something to hold itself — the owner of a tenant a task created: the sessions it
+   * holds read its accounts again (`accounts.loadAccess`), as `account.changed` from the backend makes them, and every
+   * process forgets what it held of them. A session store of the deployment's own answers who a session is itself.
+   */
+  const accountChanged = async (userId: number): Promise<void> => {
+    if (!sessions) {
+      return;
+    }
+
+    await sessions.refreshAccount(userId);
+    await held?.revoke({ userId });
+  };
   const rateLimit = config.policy?.rateLimit ?? (config.redis ? redisRateLimit(config.redis) : undefined);
 
   // Both halves of the cookie contract from one source: the readers ask this for the name a credential arrives
@@ -254,6 +267,7 @@ export const createAuth = (config: AuthConfig) => {
    * is nowhere near where the mistake was made.
    */
   const ssrIdentityAdapters = {
+    accountChanged,
     getUser: async (req: CredentialCarrier, res?: CookieSink): Promise<SSRUser | undefined> => {
       const resolved = await identity.resolveActor(req);
       if (!resolved.ok) {

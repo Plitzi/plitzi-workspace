@@ -89,7 +89,9 @@ describe('tenants kept in a file', () => {
       throw new Error('taken');
     }
 
-    const saved = await store.setBrand(MAIN, created.id, { primary: '#0f766e', phone: '+34 600 000 000' }, ['phone']);
+    const saved = await store.brand.setBrand(MAIN, created.id, { primary: '#0f766e', phone: '+34 600 000 000' }, [
+      'phone'
+    ]);
     expect(saved.brand).toEqual({ primary: '#0f766e', phone: '+34 600 000 000' });
     expect(readFileSync(file, 'utf-8')).not.toContain('600 000 000');
     const found = await directory.find(1, 'acme', 'main');
@@ -110,8 +112,8 @@ describe('tenants kept in a file', () => {
       throw new Error('taken');
     }
 
-    await store.setBrand(MAIN, created.id, { phone: '+34 600 000 000' }, ['phone']);
-    await store.setBrand(MAIN, created.id, { phone: '+34 600 000 001' }, ['phone']);
+    await store.brand.setBrand(MAIN, created.id, { phone: '+34 600 000 000' }, ['phone']);
+    await store.brand.setBrand(MAIN, created.id, { phone: '+34 600 000 001' }, ['phone']);
     expect(log).toHaveBeenCalledTimes(1);
     expect(log.mock.calls[0]?.[0]).toContain('unsealed');
   });
@@ -127,7 +129,7 @@ describe('tenants kept in a file', () => {
       throw new Error('taken');
     }
 
-    await store.invite(MAIN, created.id, 'Staff@Example.com', 'staff');
+    await store.invites.invite(MAIN, created.id, 'Staff@Example.com', 'staff');
     expect((await access(person(11, 'staff@example.com', false), onTenant(created.id))).roles).toEqual([]);
     expect((await access(person(11, 'staff@example.com'), onTenant(created.id))).roles).toEqual(['staff']);
     expect((await access(person(12, 'staff@example.com'), onTenant(created.id))).roles).toEqual([]);
@@ -179,11 +181,11 @@ describe('tenants kept in a file', () => {
     expect(first).toMatchObject({ tenants: [{ slug: 'acme' }], next: 'acme' });
     expect(await store.list(MAIN, { limit: 1, after: 'acme' })).toMatchObject({ tenants: [{ slug: 'bolt' }] });
 
-    expect(await store.addDomain(MAIN, acme.id, 'acme.example.com')).toEqual({
+    expect(await store.domains.addDomain(MAIN, acme.id, 'acme.example.com')).toEqual({
       domain: 'acme.example.com',
       verified: false
     });
-    expect(await store.addDomain(MAIN, bolt.id, 'acme.example.com')).toBe('taken');
+    expect(await store.domains.addDomain(MAIN, bolt.id, 'acme.example.com')).toBe('taken');
   });
 
   it('keeps each environment’s tenants apart, and takes one that waits by its slug', async () => {
@@ -216,17 +218,17 @@ describe('tenants kept in a file', () => {
     }
 
     expect(created).toMatchObject({ plan: null, secrets: [] });
-    expect(await store.setPlan(MAIN, 'acme', 'standard')).toMatchObject({ plan: 'standard' });
+    expect(await store.plans.setPlan(MAIN, 'acme', 'standard')).toMatchObject({ plan: 'standard' });
     expect(await directory.find(1, 'acme', 'main')).toMatchObject({ plan: 'standard', version: '2' });
-    expect(await store.setPlan(MAIN, 'gone', 'standard')).toBeUndefined();
+    expect(await store.plans.setPlan(MAIN, 'gone', 'standard')).toBeUndefined();
 
-    const kept = await store.setSecrets(MAIN, created.id, { stripeKey: 'sk_test_acme_123456' });
+    const kept = await store.secrets.setSecrets(MAIN, created.id, { stripeKey: 'sk_test_acme_123456' });
     expect(kept.secrets).toEqual(['stripeKey']);
     expect(readFileSync(file, 'utf-8')).not.toContain('sk_test_acme_123456');
-    expect(await store.secrets(MAIN, created.id)).toEqual({ stripeKey: 'sk_test_acme_123456' });
+    expect(await store.secrets.secrets(MAIN, created.id)).toEqual({ stripeKey: 'sk_test_acme_123456' });
 
-    expect((await store.setSecrets(MAIN, created.id, { stripeKey: null })).secrets).toEqual([]);
-    expect(await store.secrets(MAIN, created.id)).toEqual({});
+    expect((await store.secrets.setSecrets(MAIN, created.id, { stripeKey: null })).secrets).toEqual([]);
+    expect(await store.secrets.secrets(MAIN, created.id)).toEqual({});
   });
 
   it('keeps the sites that may frame a tenant’s pages — its version renewed, the directory carrying them', async () => {
@@ -241,16 +243,16 @@ describe('tenants kept in a file', () => {
     }
 
     expect(created.embedSites).toEqual([]);
-    expect(await store.setEmbedSites(MAIN, created.id, ['https://acmenails.example'])).toMatchObject({
+    expect(await store.embedding.setEmbedSites(MAIN, created.id, ['https://acmenails.example'])).toMatchObject({
       embedSites: ['https://acmenails.example']
     });
     expect(await directory.find(1, 'acme', 'main')).toMatchObject({
       embedSites: ['https://acmenails.example'],
       version: '2'
     });
-    expect(await store.setEmbedSites(MAIN, created.id, [])).toMatchObject({ embedSites: [] });
+    expect(await store.embedding.setEmbedSites(MAIN, created.id, [])).toMatchObject({ embedSites: [] });
     expect(await directory.find(1, 'acme', 'main')).not.toHaveProperty('embedSites');
-    expect(await store.setEmbedSites(MAIN, 'gone', [])).toBeUndefined();
+    expect(await store.embedding.setEmbedSites(MAIN, 'gone', [])).toBeUndefined();
   });
 
   it('keeps a plan and the subscription paying for it together, and drops both at once', async () => {
@@ -266,11 +268,14 @@ describe('tenants kept in a file', () => {
 
     expect(created.billing).toBeNull();
     const billing = { provider: 'stripe', plan: 'pro', subscription: 'sub_1', status: 'active', renewsAt: 1 } as const;
-    expect(await store.setSubscription(MAIN, created.id, 'pro', billing)).toMatchObject({ plan: 'pro', billing });
+    expect(await store.plans.setSubscription(MAIN, created.id, 'pro', billing)).toMatchObject({ plan: 'pro', billing });
     expect(await directory.find(1, 'acme', 'main')).toMatchObject({ plan: 'pro', version: '2' });
 
-    expect(await store.setSubscription(MAIN, created.id, null, null)).toMatchObject({ plan: null, billing: null });
-    expect(await store.setSubscription(MAIN, 'gone', null, null)).toBeUndefined();
+    expect(await store.plans.setSubscription(MAIN, created.id, null, null)).toMatchObject({
+      plan: null,
+      billing: null
+    });
+    expect(await store.plans.setSubscription(MAIN, 'gone', null, null)).toBeUndefined();
   });
 });
 
@@ -289,10 +294,10 @@ describe("a file store's tenant people", () => {
     );
     const id = created === 'taken' ? '' : created.id;
 
-    expect(await store.people(MAIN, id)).toEqual([{ email: 'owner@acme.example', role: 'owner' }]);
+    expect(await store.people.list(MAIN, id)).toEqual([{ email: 'owner@acme.example', role: 'owner' }]);
     const logs: string[] = [];
     const blind = createFileTenants({ ...config, log: line => logs.push(line) });
-    expect(await blind.store.people(MAIN, id)).toEqual([]);
+    expect(await blind.store.people.list(MAIN, id)).toEqual([]);
     expect(logs[0]).toContain('given no `emailOf`');
   });
 });

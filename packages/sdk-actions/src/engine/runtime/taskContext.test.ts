@@ -8,8 +8,8 @@ import { createRunFetch, taskContextFor } from './taskContext';
 import { actionLookupsOf } from '../configSeam';
 
 import type { TaskContextDeps } from './taskContext';
-import type { ActionTenantStore } from '../types';
-import type { SpaceRevision } from '@plitzi/sdk-shared';
+import type { ActionTenantRecord, ActionTenantStore } from '../types';
+import type { OfflineDataRaw } from '@plitzi/sdk-shared';
 import type { TenantsContract } from '@plitzi/sdk-shared/tenants';
 
 /** A backend answering `bytes` bytes, in chunks of 64 KB, with no `Content-Length`: counted as it streams. */
@@ -78,7 +78,6 @@ describe('the tenant as a step’s credential', () => {
   };
   const store = (plan: string | null): ActionTenantStore =>
     ({
-      contract: () => Promise.resolve(contract),
       get: () =>
         Promise.resolve({
           id: 't1',
@@ -89,17 +88,22 @@ describe('the tenant as a step’s credential', () => {
           plan,
           secrets: [],
           domains: [],
+          embedSites: [],
           billing: null
         }),
-      secrets: () => Promise.resolve({ stripeKey: 'sk_test_acme', note: 'plain', gone: 'undeclared' })
-    }) as unknown as ActionTenantStore; // The three reads the tenant's credential makes; nothing else is called.
+      secrets: {
+        setSecrets: () => Promise.reject(new Error('not written here')),
+        secrets: () => Promise.resolve({ stripeKey: 'sk_test_acme', note: 'plain', gone: 'undeclared' })
+      }
+    }) as unknown as ActionTenantStore; // The reads the tenant's credential makes; nothing else is called.
   const contextOf = (tenants: ActionTenantStore, tenant?: { id: string; slug: string }) => {
     const redactor = createRedactor();
     const make = taskContextFor(
       {
         lookups: {
           getAction: () => Promise.resolve(undefined),
-          getCredential: () => Promise.resolve({ token: 'space' })
+          getCredential: () => Promise.resolve({ token: 'space' }),
+          getTenantsContract: () => Promise.resolve(contract)
         },
         adapters: { tenants: { store: tenants } }
       },
@@ -139,21 +143,27 @@ describe('the tenant as a step’s credential', () => {
 });
 
 describe('the tenants’ contract a run reads', () => {
-  const contractRead = (latest: number | undefined) => {
-    const asked: SpaceRevision[] = [];
-    const store = {
-      contract: (_spaceId: number, at: SpaceRevision) => {
-        asked.push(at);
-
-        return Promise.resolve(undefined);
-      }
-    } as unknown as ActionTenantStore; // The one read the contract makes; nothing else is called.
+  const contractRead = (
+    latest: number | undefined,
+    declared: unknown = { brand: {}, roles: { owner: ['tenantManage'] } },
+    {
+      store = {} as ActionTenantStore,
+      accountChanged
+    }: { store?: ActionTenantStore; accountChanged?: (accountId: number) => Promise<void> } = {}
+  ) => {
+    const asked: { environment: string; revision?: number }[] = [];
     const lookups = actionLookupsOf({
       latestRevision: () => Promise.resolve(latest),
-      action: () => Promise.resolve(undefined)
+      action: () => Promise.resolve(undefined),
+      // What the space declares, read off its document — no store says it.
+      document: (_spaceId, environment, revision) => {
+        asked.push({ environment, revision });
+
+        return Promise.resolve({ schema: { settings: { tenants: declared } } } as unknown as OfflineDataRaw); // The one part of a document the contract reads.
+      }
     });
     const make = taskContextFor(
-      { lookups, adapters: { tenants: { store } } },
+      { lookups, adapters: { tenants: { store }, ...(accountChanged ? { users: { accountChanged } } : {}) } },
       {
         redactor: createRedactor(),
         later: { queue: () => undefined, lookups: {}, maxAttempts: 1 }
@@ -173,11 +183,18 @@ describe('the tenants’ contract a run reads', () => {
     return { tenants: make({}).tenants, asked };
   };
 
-  it('is read at the revision every read of the space is: a followed environment’s latest', async () => {
+  it('is the space’s, read off its document at the revision every read of the space is', async () => {
     const { tenants, asked } = contractRead(5);
-    await tenants?.contract();
 
+    expect(await tenants?.contract()).toMatchObject({ roles: { owner: ['tenantManage'] } });
     expect(asked).toEqual([{ environment: 'production', revision: 5 }]);
+  });
+
+  // The space declares tenants, and wrongly: what to fix is said, never read as a space that serves none.
+  it('says what is wrong with a declaration that is not one', async () => {
+    const { tenants } = contractRead(5, { brand: 'colours' });
+
+    await expect(tenants?.contract()).rejects.toThrow('settings.tenants');
   });
 
   it('is not read where the environment has nothing published', async () => {
@@ -185,6 +202,47 @@ describe('the tenants’ contract a run reads', () => {
 
     expect(await tenants?.contract()).toBeUndefined();
     expect(asked).toEqual([]);
+  });
+
+  // A store that keeps what a backend keeps, and no more: the task that needs a group it has not got says so.
+  it('refuses the task of a group the store keeps none of, naming it, and reads none of its secrets', async () => {
+    const { tenants } = contractRead(5);
+
+    await expect(tenants?.setBrand('t1', { name: 'Lola' }, [])).rejects.toThrow(
+      'its tenant store has no `brand` (adapters.tenants.store.brand)'
+    );
+    await expect(tenants?.setPlan('lola', 'pro')).rejects.toThrow('`plans`');
+    expect(await tenants?.secrets('t1')).toEqual({});
+    expect(await tenants?.people('t1')).toEqual([]);
+  });
+
+  /**
+   * Who creates a tenant is its owner from then on — in the store. A deployment whose accounts say who holds what
+   * (`accounts.loadAccess`) answers a session with what they held when it began: told, it answers the owner now, not at
+   * their next sign-in.
+   */
+  it('tells the deployment of the account it made a tenant’s owner, and of nobody when the address was taken', async () => {
+    const told: number[] = [];
+    const accountChanged = (accountId: number) => {
+      told.push(accountId);
+
+      return Promise.resolve();
+    };
+    const created = { id: 't9', slug: 'ana' } as unknown as ActionTenantRecord; // What create answered; nothing of it is read here.
+    const answers: (ActionTenantRecord | 'taken')[] = [created, 'taken', created];
+    // Only `create` is reached.
+    const store = { create: () => Promise.resolve(answers.shift()) } as unknown as ActionTenantStore;
+    const { tenants } = contractRead(5, undefined, { store, accountChanged });
+
+    expect(
+      await tenants?.create({ slug: 'ana', name: 'Ana', status: 'pending' }, { accountId: 7, role: 'owner' })
+    ).toBe(created);
+    expect(
+      await tenants?.create({ slug: 'lola', name: 'Lola', status: 'pending' }, { accountId: 8, role: 'owner' })
+    ).toBe('taken');
+    await tenants?.create({ slug: 'north', name: 'North', status: 'pending' }, { accountId: '9', role: 'owner' });
+
+    expect(told).toEqual([7, 9]);
   });
 });
 

@@ -80,6 +80,29 @@ export const accountsFlows = ({
       return takenBefore;
     }
 
+    const termsAccepted = terms ? { termsAccepted: { version: terms.version, at: new Date() } } : {};
+    // A backend that keeps its own passwords makes the account from the password as typed, and says what is taken.
+    if (adapters.registerAccount) {
+      const registered = await adapters.registerAccount({ username, email, password, ...termsAccepted });
+      if ('taken' in registered) {
+        return {
+          ok: false,
+          status: 400,
+          body: {
+            error:
+              registered.taken === 'username'
+                ? 'That username is already taken'
+                : 'An account with that email already exists',
+            field: registered.taken
+          }
+        };
+      }
+
+      record({ type: 'signup', userId: registered.id });
+
+      return { ok: true, status: 201, body: { message: 'User created successfully', userId: registered.id } };
+    }
+
     // Both are guaranteed by `capabilities.signup`; asserting it here keeps that guarantee where it is decided.
     if (!adapters.createAccount) {
       return NOT_OFFERED;
@@ -95,7 +118,7 @@ export const accountsFlows = ({
       username,
       email,
       passwordHash,
-      ...(terms ? { termsAccepted: { version: terms.version, at: new Date() } } : {})
+      ...termsAccepted
     }).catch(async (error: unknown) => {
       const takenSince = await takenBy();
       if (takenSince) {

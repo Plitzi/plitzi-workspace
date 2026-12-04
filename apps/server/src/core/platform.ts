@@ -3,7 +3,7 @@ import { dataDirLookup } from '@plitzi/sdk-kernel/data';
 import { refuseLooseEngineConfig, withSpaceReads } from '@plitzi/sdk-kernel/deployment';
 
 import { publicAccountOf } from './auth/users';
-import { createServer } from './createServer';
+import { authOf, createServer } from './createServer';
 
 import type { UsersAdapter } from './auth/users';
 import type { ServerConfig } from './createServer';
@@ -49,6 +49,9 @@ export const createPlatform = (
   // parsed document, at the same revision.
   const space = withSpaceReads(pages.adapters.space);
   const served = { ...pages, adapters: { ...pages.adapters, space } };
+  // One auth for the pages and the engine: an owner a task makes is told to the sessions the pages read.
+  const auth = authOf(pages.adapters.users, pages.auth, pages.redis);
+  const accountChanged = auth?.ssrIdentityAdapters.accountChanged;
   // The page server's configuration, the engine's beside it: what the engine reads of the first — the space, its people
   // and tenants, the meter, the log, `outbound` — is the same object the pages are served with.
   const engine = createPageEngine({
@@ -56,12 +59,14 @@ export const createPlatform = (
     adapters: {
       ...served.adapters,
       space: engineSpace(space, pages.dataDir),
-      ...(people ? { users: { ...pages.adapters.users, ...people } } : {})
+      ...(people
+        ? { users: { ...pages.adapters.users, ...people, ...(accountChanged ? { accountChanged } : {}) } }
+        : {})
     },
     ...(action ? { action } : {}),
     ...(functions ? { functions } : {}),
     ...(realtime === undefined ? {} : { realtime })
   });
 
-  return createServer({ ...served, ...(engine ? { engine } : {}) }, extensions);
+  return createServer({ ...served, ...(engine ? { engine } : {}) }, extensions, { auth });
 };

@@ -57,6 +57,13 @@ export type EngineAdapters = {
      * answered is dropped before code sees it.
      */
     visitors?: { find: (spaceId: number, environment: string, who: string | number) => Promise<unknown> };
+    /**
+     * Told of an account a task gave something to hold — the owner of a tenant `tenant.create` made — so the sessions
+     * it holds answer it now rather than at its next sign-in: a deployment whose accounts say who holds what
+     * (`accounts.loadAccess`) reads them as a session begins. The server's own auth gives it; a session store that
+     * reads them on every request needs none.
+     */
+    accountChanged?: (accountId: number) => Promise<void>;
   };
   tenants?: {
     /**

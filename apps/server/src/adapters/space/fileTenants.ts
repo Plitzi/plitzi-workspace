@@ -58,7 +58,10 @@ type Stored = { next: number; spaces: Partial<Record<string, StoredSpace>> };
 export type FileTenantsConfig = {
   /** The JSON file: made on the first write. */
   file: string;
-  /** The space's `settings.tenants` as of a revision — what a run reads the roles and the brand's fields from. */
+  /**
+   * The space's `settings.tenants` as of a revision — what `access` reads the roles a person holds from. A run reads it
+   * off the space's document itself: the store never says it.
+   */
   contract: (spaceId: number, at?: SpaceRevision) => Promise<TenantsContract | undefined>;
   /** How a space serves its tenants when the file says nothing of it; none, the space serves none. */
   tenancy?: (spaceId: number) => Tenancy | undefined;
@@ -78,8 +81,8 @@ export type FileTenantsConfig = {
   taken?: { spaceId: number; environment: Environment; tenants: readonly TakenTenant[] };
 };
 
-/** The tenants kept in one file: `adapters.tenants`' shape (`TenantsAdapter`), all of it. */
-export type FileTenants = Required<TenantsAdapter>;
+/** The tenants kept in one file: `adapters.tenants`' shape (`TenantsAdapter`), all of it — every group of the store. */
+export type FileTenants = Required<Omit<TenantsAdapter, 'store'>> & { store: Required<ActionTenantStore> };
 
 const EMPTY: Stored = { next: 1, spaces: {} };
 
@@ -238,8 +241,7 @@ export const createFileTenants = ({
     open: (_spaceId, brand) => Promise.resolve(opened(brand))
   };
 
-  const store: ActionTenantStore = {
-    contract,
+  const store: Required<ActionTenantStore> = {
     create: (scope, { slug, name, status }, owner) =>
       Promise.resolve(
         write(stored => {
@@ -270,24 +272,6 @@ export const createFileTenants = ({
 
       return Promise.resolve(tenant ? recordOf(tenant) : undefined);
     },
-    people: async (scope, tenantId) => {
-      const tenant = tenantsOf(scope).find(entry => entry.id === tenantId);
-      if (!tenant) {
-        return [];
-      }
-
-      if (!emailOf) {
-        log?.('A tenant’s people were asked for, and this file store was given no `emailOf`: it knows no addresses');
-
-        return [];
-      }
-
-      const found = await Promise.all(
-        tenant.members.map(async member => ({ email: await emailOf(member.accountId), role: member.role }))
-      );
-
-      return found.flatMap(({ email, role }) => (email ? [{ email, role }] : []));
-    },
     find: (scope, slug) => {
       const tenant = tenantsOf(scope).find(entry => entry.slug === slug);
 
@@ -307,100 +291,6 @@ export const createFileTenants = ({
         ...(sorted.length > limit && last ? { next: last.slug } : {})
       });
     },
-    setBrand: (scope, tenantId, change, personal) =>
-      Promise.resolve(
-        write(stored => {
-          const tenant = tenantIn(stored, scope, tenantId);
-          const kept = new Set(personal);
-          const brand = { ...tenant.brand };
-          for (const [key, value] of Object.entries(change)) {
-            if (value === null) {
-              Reflect.deleteProperty(brand, key);
-            } else {
-              brand[key] = kept.has(key) ? sealed(value) : value;
-            }
-          }
-
-          tenant.brand = brand;
-          tenant.version += 1;
-
-          return recordOf(tenant);
-        })
-      ),
-    setEmbedSites: (scope, tenantId, sites) =>
-      Promise.resolve(
-        write(stored => {
-          const tenant = tenantsIn(stored, scope).find(entry => entry.id === tenantId);
-          if (!tenant) {
-            return undefined;
-          }
-
-          tenant.embedSites = [...sites];
-          tenant.version += 1;
-
-          return recordOf(tenant);
-        })
-      ),
-    setPlan: (scope, slug, plan) =>
-      Promise.resolve(
-        write(stored => {
-          const tenant = tenantsIn(stored, scope).find(entry => entry.slug === slug);
-          if (!tenant) {
-            return undefined;
-          }
-
-          tenant.plan = plan;
-          tenant.version += 1;
-
-          return recordOf(tenant);
-        })
-      ),
-    setSubscription: (scope, tenantId, plan, billing) =>
-      Promise.resolve(
-        write(stored => {
-          const tenant = tenantsIn(stored, scope).find(entry => entry.id === tenantId);
-          if (!tenant) {
-            return undefined;
-          }
-
-          tenant.plan = plan;
-          tenant.billing = billing;
-          // What its plan includes changed: the pages kept under the old version are not served again.
-          tenant.version += 1;
-
-          return recordOf(tenant);
-        })
-      ),
-    setSecrets: (scope, tenantId, change) =>
-      Promise.resolve(
-        write(stored => {
-          const tenant = tenantIn(stored, scope, tenantId);
-          const secrets = { ...tenant.secrets };
-          for (const [key, value] of Object.entries(change)) {
-            if (value === null) {
-              Reflect.deleteProperty(secrets, key);
-            } else {
-              secrets[key] = sealed(value);
-            }
-          }
-
-          tenant.secrets = secrets;
-
-          return recordOf(tenant);
-        })
-      ),
-    secrets: (scope, tenantId) => {
-      const tenant = tenantsOf(scope).find(entry => entry.id === tenantId);
-
-      return Promise.resolve(
-        Object.fromEntries(
-          Object.entries(tenant?.secrets ?? {}).map(([key, value]) => [
-            key,
-            sealing && isSealed(value) ? sealing.open(value) : value
-          ])
-        )
-      );
-    },
     setStatus: (scope, slug, status, suspension) =>
       Promise.resolve(
         write(stored => {
@@ -417,37 +307,163 @@ export const createFileTenants = ({
           return recordOf(tenant);
         })
       ),
-    invite: (scope, tenantId, email, role) => {
-      write(stored => {
-        const tenant = tenantIn(stored, scope, tenantId);
-        tenant.invites.push({ email: sealing ? sealing.index(email) : email.trim().toLowerCase(), role });
-      });
+    brand: {
+      setBrand: (scope, tenantId, change, personal) =>
+        Promise.resolve(
+          write(stored => {
+            const tenant = tenantIn(stored, scope, tenantId);
+            const kept = new Set(personal);
+            const brand = { ...tenant.brand };
+            for (const [key, value] of Object.entries(change)) {
+              if (value === null) {
+                Reflect.deleteProperty(brand, key);
+              } else {
+                brand[key] = kept.has(key) ? sealed(value) : value;
+              }
+            }
 
-      return Promise.resolve();
+            tenant.brand = brand;
+            tenant.version += 1;
+
+            return recordOf(tenant);
+          })
+        )
     },
-    addDomain: (scope, tenantId, domain) =>
-      Promise.resolve(
+    plans: {
+      setPlan: (scope, slug, plan) =>
+        Promise.resolve(
+          write(stored => {
+            const tenant = tenantsIn(stored, scope).find(entry => entry.slug === slug);
+            if (!tenant) {
+              return undefined;
+            }
+
+            tenant.plan = plan;
+            tenant.version += 1;
+
+            return recordOf(tenant);
+          })
+        ),
+      setSubscription: (scope, tenantId, plan, billing) =>
+        Promise.resolve(
+          write(stored => {
+            const tenant = tenantsIn(stored, scope).find(entry => entry.id === tenantId);
+            if (!tenant) {
+              return undefined;
+            }
+
+            tenant.plan = plan;
+            tenant.billing = billing;
+            // What its plan includes changed: the pages kept under the old version are not served again.
+            tenant.version += 1;
+
+            return recordOf(tenant);
+          })
+        )
+    },
+    secrets: {
+      setSecrets: (scope, tenantId, change) =>
+        Promise.resolve(
+          write(stored => {
+            const tenant = tenantIn(stored, scope, tenantId);
+            const secrets = { ...tenant.secrets };
+            for (const [key, value] of Object.entries(change)) {
+              if (value === null) {
+                Reflect.deleteProperty(secrets, key);
+              } else {
+                secrets[key] = sealed(value);
+              }
+            }
+
+            tenant.secrets = secrets;
+
+            return recordOf(tenant);
+          })
+        ),
+      secrets: (scope, tenantId) => {
+        const tenant = tenantsOf(scope).find(entry => entry.id === tenantId);
+
+        return Promise.resolve(
+          Object.fromEntries(
+            Object.entries(tenant?.secrets ?? {}).map(([key, value]) => [
+              key,
+              sealing && isSealed(value) ? sealing.open(value) : value
+            ])
+          )
+        );
+      }
+    },
+    people: {
+      list: async (scope, tenantId) => {
+        const tenant = tenantsOf(scope).find(entry => entry.id === tenantId);
+        if (!tenant) {
+          return [];
+        }
+
+        if (!emailOf) {
+          log?.('A tenant’s people were asked for, and this file store was given no `emailOf`: it knows no addresses');
+
+          return [];
+        }
+
+        const found = await Promise.all(
+          tenant.members.map(async member => ({ email: await emailOf(member.accountId), role: member.role }))
+        );
+
+        return found.flatMap(({ email, role }) => (email ? [{ email, role }] : []));
+      }
+    },
+    invites: {
+      invite: (scope, tenantId, email, role) => {
         write(stored => {
-          const owner = Object.values(stored.spaces)
-            .flatMap(space => Object.values(space?.environments ?? {}).flat())
-            .find(tenant => tenant.domains.some(entry => entry.domain === domain));
-          if (owner && owner.id !== tenantId) {
-            return 'taken' as const;
-          }
-
           const tenant = tenantIn(stored, scope, tenantId);
-          if (!owner) {
-            tenant.domains.push({ domain, verified: false });
-          }
+          tenant.invites.push({ email: sealing ? sealing.index(email) : email.trim().toLowerCase(), role });
+        });
 
-          const added = recordOf(tenant).domains.find(entry => entry.domain === domain);
-          if (!added) {
-            throw new Error('The domain was not kept');
-          }
+        return Promise.resolve();
+      }
+    },
+    domains: {
+      addDomain: (scope, tenantId, domain) =>
+        Promise.resolve(
+          write(stored => {
+            const owner = Object.values(stored.spaces)
+              .flatMap(space => Object.values(space?.environments ?? {}).flat())
+              .find(tenant => tenant.domains.some(entry => entry.domain === domain));
+            if (owner && owner.id !== tenantId) {
+              return 'taken' as const;
+            }
 
-          return added;
-        })
-      )
+            const tenant = tenantIn(stored, scope, tenantId);
+            if (!owner) {
+              tenant.domains.push({ domain, verified: false });
+            }
+
+            const added = recordOf(tenant).domains.find(entry => entry.domain === domain);
+            if (!added) {
+              throw new Error('The domain was not kept');
+            }
+
+            return added;
+          })
+        )
+    },
+    embedding: {
+      setEmbedSites: (scope, tenantId, sites) =>
+        Promise.resolve(
+          write(stored => {
+            const tenant = tenantsIn(stored, scope).find(entry => entry.id === tenantId);
+            if (!tenant) {
+              return undefined;
+            }
+
+            tenant.embedSites = [...sites];
+            tenant.version += 1;
+
+            return recordOf(tenant);
+          })
+        )
+    }
   };
 
   const access = async (user: SSRUser, req: Pick<SSRRequest, 'ctx'>): Promise<SSRUser> => {

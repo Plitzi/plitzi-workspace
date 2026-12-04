@@ -9,6 +9,7 @@ import {
 import { privateOriginsOf } from '@plitzi/sdk-kernel/outbound';
 
 import { createAuth } from './auth/createAuth';
+import { declaredAccessOf } from './auth/declaredAccess';
 import { identityOf } from './auth/identity';
 import { createSpaceAccountsStage } from './auth/spaceAccounts';
 import { connectorRscData } from '../modules/rsc/connectorRscData';
@@ -232,7 +233,7 @@ const withTenants = (
 };
 
 /** The auth of `adapters.users`, made with `auth`'s settings — refused when one is given without the other. */
-const authOf = (
+export const authOf = (
   users: UsersAdapter | undefined,
   settings: AuthSettings | undefined,
   redis: RedisConnection | undefined
@@ -253,7 +254,9 @@ const authOf = (
 
 export const createServer = (
   { auth: settings, engine, ...config }: ServerConfig,
-  given?: PipelineExtensions
+  given?: PipelineExtensions,
+  /** `createPlatform`'s: the auth it made of the same `users` and `auth`, whose sessions its engine tells of an owner. */
+  made?: { auth: ReturnType<typeof authOf> }
 ): SSRServer => {
   refuseLooseEngineConfig(config, 'createServer');
   refuseEngineConfig(config);
@@ -263,12 +266,12 @@ export const createServer = (
   // The space as every server reads it (`withSpaceReads`), shared with the engine reading the same.
   const space = withSpaceReads(declared);
   const spaceAdapters: SSRPageAdapters = { ...rest, space: { ...space, resolve: withTenants(space.resolve, tenants) } };
-  const auth = authOf(users, settings, config.redis);
+  const auth = made ? made.auth : authOf(users, settings, config.redis);
   // Who a request is: its session, a space's own people on their host (each a realm of its own, whose auth answers
-  // `/auth/*` there), and what each holds — a tenant's people's roles first, then `users.access`.
+  // `/auth/*` there), and what each holds — the roles the space declares first (`declaredAccessOf`), then `users.access`.
   const who =
     auth && users && settings
-      ? identityOf({ auth, users, settings, ...(tenants?.access ? { tenantsAccess: tenants.access } : {}) })
+      ? identityOf({ auth, users, settings, declaredAccess: declaredAccessOf(tenants, space) })
       : undefined;
   const access = who?.access;
   const spaceAccounts = who?.spaceAccounts;

@@ -579,3 +579,40 @@ describe('credentials that do not arrive as strings', () => {
     });
   });
 });
+
+/**
+ * A backend that keeps its own passwords (`verifyCredentials`) makes the account itself, from the password as typed:
+ * handed this server's hash, it could never check that password again. It says itself which of the two is somebody's.
+ */
+describe('a sign-up a backend makes itself', () => {
+  const registered = (answer: AccountRecord | { taken: 'username' | 'email' }) => {
+    const register = vi.fn(() => Promise.resolve(answer));
+    const api = build({ registerAccount: register }, { hashPassword: (p: string) => Promise.resolve(`${p}-hashed`) });
+
+    return { api, register };
+  };
+
+  it('hands the backend the password as typed, never a hash, and answers the account made', async () => {
+    const { api, register } = registered({ ...ada, id: 9, username: 'grace' });
+
+    expect(api.capabilities).toMatchObject({ signup: true });
+    expect(
+      await api.signup({ username: 'grace', email: 'grace@example.com', password: 'correct horse battery' })
+    ).toMatchObject({ ok: true, status: 201, body: { userId: 9 } });
+    expect(register).toHaveBeenCalledWith({
+      username: 'grace',
+      email: 'grace@example.com',
+      password: 'correct horse battery'
+    });
+  });
+
+  it('says which of the two the backend says is somebody’s, for the form to mark it', async () => {
+    expect(
+      await registered({ taken: 'email' }).api.signup({
+        username: 'grace',
+        email: 'ada@example.com',
+        password: 'correct horse battery'
+      })
+    ).toMatchObject({ ok: false, status: 400, body: { field: 'email' } });
+  });
+});

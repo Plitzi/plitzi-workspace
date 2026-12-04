@@ -1,5 +1,6 @@
 import { withAccess } from './access';
 import { createAuth } from './createAuth';
+import { declaredAccessOf } from './declaredAccess';
 import { spaceAccountsOf, withSpaceAccounts } from './spaceAccounts';
 
 import type { IdentityAnswers, UserAccess } from './access';
@@ -9,6 +10,7 @@ import type { UsersAdapter } from './users';
 import type { TenantsAdapter } from '../../adapters/space';
 import type { RequestIdentity } from '@plitzi/sdk-kernel/identity';
 import type { RedisConnection } from '@plitzi/sdk-kernel/redis';
+import type { SpaceAdapter } from '@plitzi/sdk-kernel/types';
 
 /** Two answers of who holds what, the first's before the second's. */
 export const chainedAccess = (first: UserAccess | undefined, then: UserAccess | undefined): UserAccess | undefined =>
@@ -16,24 +18,24 @@ export const chainedAccess = (first: UserAccess | undefined, then: UserAccess | 
 
 /**
  * Who a request is, as a deployment's people make it: its session read (`auth`), a space's own people on their host
- * (`users.spaces`), and what each holds — a tenant's people's roles first, then `users.access`. One composition, for a
+ * (`users.spaces`), and what each holds — the roles the space declares first (`declaredAccessOf`), then `users.access`. One composition, for a
  * page server and a worker alike, so the two never answer the same request differently.
  */
 export const identityOf = ({
   auth,
   users,
   settings,
-  tenantsAccess
+  declaredAccess
 }: {
   auth: Auth;
   users: UsersAdapter;
   settings: AuthSettings;
-  tenantsAccess?: UserAccess;
+  declaredAccess?: UserAccess;
 }) => {
   const spaceAccounts: SpaceAccountsConfig | undefined = users.spaces
     ? spaceAccountsOf(users.spaces, settings)
     : undefined;
-  const access = chainedAccess(tenantsAccess, auth.access);
+  const access = chainedAccess(declaredAccess, auth.access);
 
   return {
     spaceAccounts,
@@ -53,11 +55,12 @@ export const identityOf = ({
  * The worker is `@plitzi/sdk-actions`', which cannot make a deployment's auth itself; this is that half.
  */
 export const workerIdentity = ({
-  adapters: { users, tenants },
+  adapters: { users, tenants, space },
   auth: settings,
   redis
 }: {
-  adapters: { users: UsersAdapter; tenants?: TenantsAdapter };
+  /** `space` reads what the space declares of its roles — across it, and in its tenants when they have no `access`. */
+  adapters: { users: UsersAdapter; tenants?: TenantsAdapter; space?: Pick<SpaceAdapter, 'document'> };
   auth: AuthSettings;
   /** The deployment's Redis, as the page servers are given it: their session reads are held, and ended, alike. */
   redis?: RedisConnection;
@@ -67,8 +70,9 @@ export const workerIdentity = ({
     auth,
     users,
     settings,
-    ...(tenants?.access ? { tenantsAccess: tenants.access } : {})
+    declaredAccess: declaredAccessOf(tenants, space)
   }).through(auth.ssrIdentityAdapters);
 
-  return { getUser };
+  // An owner a task of the worker made holds it in the sessions the page servers read.
+  return { getUser, accountChanged: auth.ssrIdentityAdapters.accountChanged };
 };

@@ -12,4 +12,9 @@ export type RequestIdentity = {
    * `res`, a session cookie found over for good is cleared on it (`IdentityAdapter.getUser`).
    */
   getUser: (req: SSRRequest, res?: SSRResponseHelpers) => Promise<SSRUser | undefined>;
+  /**
+   * Told of an account given something to hold by what this process did — the owner of a tenant it created — so its
+   * sessions answer it now, not as they were when they began. `createAuth` gives it where it keeps the sessions.
+   */
+  accountChanged?: (accountId: number) => Promise<void>;
 };

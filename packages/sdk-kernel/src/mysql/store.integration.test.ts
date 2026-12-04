@@ -351,7 +351,7 @@ describe.skipIf(!available)('the MySQL store, against a real database', { timeou
     it('keeps no address in the clear, finds an account by it, and refuses a store whose sealing changed', async () => {
       const sealing = personalSealing(createSealingKey());
       const sealed = await createMysqlStore({ ...CONFIG, database: DATABASE, tablePrefix: `${BARE}sealed_`, sealing });
-      await sealed.users.accounts.signup?.createAccount({
+      await sealed.users.accounts.signup?.createAccount?.({
         username: 'Ada',
         email: 'ada@example.com',
         passwordHash: 'h'
@@ -367,7 +367,7 @@ describe.skipIf(!available)('the MySQL store, against a real database', { timeou
       );
 
       const clear = await createMysqlStore({ ...CONFIG, database: DATABASE, tablePrefix: `${BARE}clear_` });
-      await clear.users.accounts.signup?.createAccount({
+      await clear.users.accounts.signup?.createAccount?.({
         username: 'grace',
         email: 'grace@example.com',
         passwordHash: 'h'

@@ -77,12 +77,12 @@ describe.skipIf(!spaceStore)('a space that signs its own people in', { timeout: 
     }
 
     const passwordHash = await hashPassword(PASSWORD);
-    const ada = await platformStore.users.accounts.signup?.createAccount({
+    const ada = await platformStore.users.accounts.signup?.createAccount?.({
       username: 'ada',
       email: 'ada@example.com',
       passwordHash
     });
-    const bob = await spaceStore.users.accounts.signup?.createAccount({
+    const bob = await spaceStore.users.accounts.signup?.createAccount?.({
       username: 'bob',
       email: 'bob@example.com',
       passwordHash

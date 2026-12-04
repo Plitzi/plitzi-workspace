@@ -101,6 +101,18 @@ describe('the accounts’ backend telling this server what happened', () => {
     expect(await whoIs(auth, token)).toMatchObject({ ok: false });
   });
 
+  // What the deployment did itself — a tenant a task created, whose owner the accounts now say — needs no event.
+  it('tells the sessions of an account the deployment changed itself (`accountChanged`), as the event would', async () => {
+    const { accounts, roles } = backend();
+    const auth = build(accounts);
+    const token = await signIn(auth);
+
+    roles.current = ['owner', 'support'];
+    await auth.ssrIdentityAdapters.accountChanged(7);
+
+    expect(await whoIs(auth, token)).toMatchObject({ ok: true, actor: { roles: ['owner', 'support'] } });
+  });
+
   it('refuses an event not signed with the shared secret, before reading it', async () => {
     const { accounts } = backend();
     const auth = build(accounts);

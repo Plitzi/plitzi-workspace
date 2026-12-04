@@ -3,6 +3,7 @@ import { serverLog } from '@plitzi/sdk-kernel/log';
 import { isActionDocument, validateActionDocument } from '@plitzi/sdk-shared/actions';
 import { isConnectorManifestDraft, validateConnectorManifest } from '@plitzi/sdk-shared/connectors';
 import { isRecord } from '@plitzi/sdk-shared/helpers';
+import { checkTenantsContract } from '@plitzi/sdk-shared/tenants';
 
 import { credentialReader } from './credentials';
 
@@ -11,8 +12,10 @@ import type { ConnectorLookups } from '../connectors/resolver';
 import type { RevisionResolver } from '@plitzi/sdk-kernel/deployment';
 import type { SpaceAdapter } from '@plitzi/sdk-kernel/types';
 import type { ActionDocument, ActionEntry, ConnectorManifest, ConnectorManifestDraft } from '@plitzi/sdk-shared';
+import type { SpaceRevision } from '@plitzi/sdk-shared';
 import type { FunctionVisitor } from '@plitzi/sdk-shared/functions';
 import type { SpaceFunctions } from '@plitzi/sdk-shared/functions';
+import type { TenantsContract } from '@plitzi/sdk-shared/tenants';
 
 /*
  * The one seam where what the public config types as `unknown` becomes this package's own contract.
@@ -155,6 +158,23 @@ export const visitorOf = (found: unknown): FunctionVisitor | undefined => {
 const actionSeams = new WeakMap<SpaceAdapter, ActionLookups>();
 
 /**
+ * What a space declares of its tenants, checked: none where it declares none — and what is wrong said where it declares
+ * something that is not one, never read as a space that serves no tenants.
+ */
+const tenantsContractOf = (declared: unknown): TenantsContract | undefined => {
+  if (declared === undefined || declared === null) {
+    return undefined;
+  }
+
+  const checked = checkTenantsContract(declared);
+  if (!checked.ok) {
+    throw new Error(checked.problem);
+  }
+
+  return checked.contract;
+};
+
+/**
  * A space as a run reads it (`adapters.space`, at the revision the request resolves to: `withSpaceReads`), each document
  * checked as it is read. Asked for one, a document that is not one is refused; listed, it is left out and said, so one
  * broken action does not take its space's schedule down. None where the deployment gives no actions (`space.actions`,
@@ -200,10 +220,17 @@ const checkedLookups = (
     actions: listActions,
     flags
   } = space;
+  const { document } = space;
   const getCredential = credentialReader(space.credential, 'action');
   const getConnectorCredential = credentialReader(space.credential, 'connector');
 
   return {
+    ...(document
+      ? {
+          getTenantsContract: async (spaceId: number, at: SpaceRevision) =>
+            tenantsContractOf((await document(spaceId, at.environment, at.revision))?.schema.settings.tenants)
+        }
+      : {}),
     getAction: async (spaceId, actionId, at) => {
       const found = await findAction(spaceId, actionId, at ?? DRAFT_REVISION);
       if (found === undefined || found === null) {

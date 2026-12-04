@@ -1,6 +1,7 @@
 import { projectDataReader } from '@plitzi/sdk-kernel/data';
 import { DRAFT_REVISION } from '@plitzi/sdk-kernel/deployment';
 import { cappedResponse } from '@plitzi/sdk-kernel/outbound';
+import { ActionRefusal } from '@plitzi/sdk-shared/functions';
 import { featureIncluded, tenantFeaturesOf } from '@plitzi/sdk-shared/tenants';
 
 import { ActionRunError } from './errors';
@@ -15,6 +16,7 @@ import type { FunctionJobsService } from '../../functions/jobs';
 import type { LaterDeps } from '../jobs/later';
 import type {
   ActionCredential,
+  ActionLookups,
   ActionRunRequest,
   ActionsConfig,
   ActionTaskContext,
@@ -23,7 +25,6 @@ import type {
   ResolvedActionLimits,
   SpaceRevision
 } from '../types';
-import type { RevisionResolver } from '@plitzi/sdk-kernel/deployment';
 import type { Environment, RunTenant, RunUser } from '@plitzi/sdk-shared';
 import type { ActionKvStore, LaterRequest } from '@plitzi/sdk-shared/functions';
 
@@ -97,45 +98,78 @@ export const createRunFetch = (
   };
 };
 
+/** A task's refusal for a group of the store this deployment does not keep: said to whoever asked, naming it. */
+const keepsNo = (group: string, what: string): ActionRefusal =>
+  new ActionRefusal(
+    `This server keeps no ${what} of a tenant: its tenant store has no \`${group}\` (adapters.tenants.store.${group})`,
+    { code: 'not-kept' }
+  );
+
 /**
  * The deployment's tenant store, bound to the run's space, revision and environment: a run reads and writes the tenants
- * of the environment it was asked from, never another's.
+ * of the environment it was asked from, never another's. A group the store keeps none of refuses the task that needs
+ * it (`keepsNo`), naming the group; a read of what it keeps none of is none — no secrets, nobody to write to.
  */
 const tenantsFor = (
   store: ActionTenantStore | undefined,
   spaceId: number,
   environment: Environment,
   at: SpaceRevision | undefined,
-  revisionOf: RevisionResolver | undefined
+  lookups: Pick<ActionLookups, 'revisionOf' | 'getTenantsContract'>,
+  accountChanged: ((accountId: number) => Promise<void>) | undefined
 ): ActionTenants | undefined => {
   if (!store) {
     return undefined;
   }
 
   const scope = { spaceId, environment };
+  const { brand, plans, secrets, people, invites, domains, embedding } = store;
 
   return {
     // At the revision every read of the space is (`revisionOf`): none published there, and no tenants to read.
     contract: async () => {
-      const asked = at ?? DRAFT_REVISION;
-      const revision = revisionOf ? await revisionOf(spaceId, asked) : asked;
+      if (!lookups.getTenantsContract) {
+        throw new Error(
+          "The tenants' contract is read off the space's document, and this server reads none (adapters.space.document)"
+        );
+      }
 
-      return revision ? store.contract(spaceId, revision) : undefined;
+      const asked = at ?? DRAFT_REVISION;
+      const revision = lookups.revisionOf ? await lookups.revisionOf(spaceId, asked) : asked;
+
+      return revision ? lookups.getTenantsContract(spaceId, revision) : undefined;
     },
-    create: (tenant, owner) => store.create(scope, tenant, owner),
+    // Its owner holds it from now on: their sessions are told so, not left with what they held before.
+    create: async (tenant, owner) => {
+      const created = await store.create(scope, tenant, owner);
+      const accountId = Number(owner.accountId);
+      if (created !== 'taken' && accountChanged && Number.isInteger(accountId)) {
+        await accountChanged(accountId);
+      }
+
+      return created;
+    },
     get: tenantId => store.get(scope, tenantId),
     find: slug => store.find(scope, slug),
     list: page => store.list(scope, page),
-    setBrand: (tenantId, change, personal) => store.setBrand(scope, tenantId, change, personal),
     setStatus: (slug, status, suspension) => store.setStatus(scope, slug, status, suspension),
-    setPlan: (slug, plan) => store.setPlan(scope, slug, plan),
-    setSecrets: (tenantId, change) => store.setSecrets(scope, tenantId, change),
-    secrets: tenantId => store.secrets(scope, tenantId),
-    setSubscription: (tenantId, plan, billing) => store.setSubscription(scope, tenantId, plan, billing),
-    invite: (tenantId, email, role) => store.invite(scope, tenantId, email, role),
-    addDomain: (tenantId, domain) => store.addDomain(scope, tenantId, domain),
-    setEmbedSites: (tenantId, sites) => store.setEmbedSites(scope, tenantId, sites),
-    people: tenantId => store.people(scope, tenantId)
+    setBrand: (tenantId, change, personal) =>
+      brand ? brand.setBrand(scope, tenantId, change, personal) : Promise.reject(keepsNo('brand', 'brand')),
+    setPlan: (slug, plan) => (plans ? plans.setPlan(scope, slug, plan) : Promise.reject(keepsNo('plans', 'plan'))),
+    setSubscription: (tenantId, plan, billing) =>
+      plans ? plans.setSubscription(scope, tenantId, plan, billing) : Promise.reject(keepsNo('plans', 'plan')),
+    setSecrets: (tenantId, change) =>
+      secrets ? secrets.setSecrets(scope, tenantId, change) : Promise.reject(keepsNo('secrets', 'secrets')),
+    secrets: tenantId => (secrets ? secrets.secrets(scope, tenantId) : Promise.resolve({})),
+    invite: (tenantId, email, role) =>
+      invites ? invites.invite(scope, tenantId, email, role) : Promise.reject(keepsNo('invites', 'invitations')),
+    addDomain: (tenantId, domain) =>
+      domains ? domains.addDomain(scope, tenantId, domain) : Promise.reject(keepsNo('domains', 'domains')),
+    setEmbedSites: (tenantId, sites) =>
+      embedding
+        ? embedding.setEmbedSites(scope, tenantId, sites)
+        : Promise.reject(keepsNo('embedding', 'sites that frame the pages')),
+    people: tenantId => (people ? people.list(scope, tenantId) : Promise.resolve([]))
   };
 };
 
@@ -221,7 +255,8 @@ export const taskContextFor = (
     request.spaceId,
     request.environment,
     request.at,
-    config.lookups.revisionOf
+    config.lookups,
+    config.adapters?.users?.accountChanged
   );
   // The run's realtime topics are its tenant's, where it has one: a page of another tenant never hears them.
   const realtimeSpace = {

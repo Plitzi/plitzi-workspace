@@ -8,6 +8,7 @@ import { engineOnWorker } from './elsewhere';
 import { createWorker } from './worker';
 import { createRemoteRenderResolver } from '../render/remote';
 
+import type { ActionTenantStore } from '../engine/types';
 import type { HttpServer } from '@plitzi/sdk-kernel/http';
 import type { SSRRequest } from '@plitzi/sdk-kernel/types';
 import type { ActionEntry, Element, ElementInteraction, OfflineDataRaw, SSRUser } from '@plitzi/sdk-shared';
@@ -97,6 +98,76 @@ describe('a worker', () => {
     const answer = (await (await call(base)).json()) as { output: { who: string } };
 
     expect(answer.output.who).toBe('ada');
+  });
+
+  // The page servers read a session's roles as it began: a tenant created here is its owner's in them only if told.
+  it('tells the identity it is given of the account a task made a tenant’s owner', async () => {
+    const told: number[] = [];
+    const CREATE: ActionEntry = {
+      id: 'create',
+      document: {
+        name: 'Create',
+        output: { slug: { type: 'text' } },
+        nodes: {
+          start: node('start', { type: 'trigger', action: 'call', params: { access: 'session' }, afterNode: 'made' }),
+          made: node('made', { action: 'tenant.create', params: { slug: 'ana', name: 'Ana' }, afterNode: 'ret' }),
+          ret: node('ret', { action: 'flow.output', params: { values: '{"slug": "{{ made.tenant.slug }}"}' } })
+        }
+      }
+    };
+    const tenantsDocument = {
+      schema: {
+        pages: [],
+        flat: {},
+        settings: { tenants: { brand: {}, roles: { owner: ['tenantManage'] }, signup: 'review' } }
+      },
+      style: {}
+    } as unknown as OfflineDataRaw; // A space that serves tenants, and nothing else.
+    const port = await unusedPort();
+    worker = createWorker({
+      httpVersion: 1,
+      adapters: {
+        space: {
+          resolve: () => Promise.resolve({ spaceId: 1, environment: 'main', revision: 0 }),
+          document: () => Promise.resolve(tenantsDocument),
+          action: (_spaceId, actionId) => Promise.resolve(actionId === CREATE.id ? CREATE : undefined)
+        },
+        tenants: {
+          // Only `create` is reached.
+          store: {
+            create: (_scope: unknown, tenant: { slug: string; name: string; status: 'pending' }) =>
+              Promise.resolve({
+                id: 't1',
+                ...tenant,
+                brand: {},
+                plan: null,
+                secrets: [],
+                domains: [],
+                embedSites: [],
+                billing: null,
+                suspension: null
+              })
+          } as unknown as ActionTenantStore
+        }
+      },
+      identity: {
+        getUser: () => Promise.resolve(ADA),
+        accountChanged: accountId => {
+          told.push(accountId);
+
+          return Promise.resolve();
+        }
+      }
+    });
+    await worker.listen(port, '127.0.0.1');
+    const answer = await fetch(`http://127.0.0.1:${String(port)}/_action`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ actionId: CREATE.id, input: {} })
+    });
+
+    expect(await answer.json()).toMatchObject({ output: { slug: 'ana' } });
+    expect(told).toEqual([ADA.id]);
   });
 
   it('answers 404 for a page: it serves none', async () => {

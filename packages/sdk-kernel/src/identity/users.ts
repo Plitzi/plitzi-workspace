@@ -32,8 +32,14 @@ export interface UsersAccounts {
     hash?: (password: string) => Promise<string>;
     verify?: (password: string, hash: string) => Promise<boolean>;
   };
+  /**
+   * Making accounts, one of two ways: `createAccount`, handed the password's hash, where this store keeps the hashes
+   * (`password`); `register`, handed the password as typed, where a backend keeps its own and checks them
+   * (`verifyCredentials`) — answering the account, or `{ taken: 'username' | 'email' }`.
+   */
   signup?: {
-    createAccount: NonNullable<AccountAdapters['createAccount']>;
+    createAccount?: NonNullable<AccountAdapters['createAccount']>;
+    register?: NonNullable<AccountAdapters['registerAccount']>;
     /** Why no account may be made now, if none may: a 403 `signup-closed` with these words. */
     refused?: () => Promise<string | undefined>;
   };
@@ -105,7 +111,14 @@ export const accountsProblems = (accounts: UsersAccounts): string[] => {
       .filter((name): name is string => name !== false)
       .map(name => `accounts.${group} needs ${name}: ${flow} is not offered without it`);
 
+  const { signup } = accounts;
+
   return [
+    ...(signup && Boolean(signup.createAccount) === Boolean(signup.register)
+      ? [
+          `accounts.signup gives ${signup.createAccount ? 'both createAccount and register' : 'neither createAccount nor register'}: one — createAccount where this store keeps the passwords' hashes (accounts.password), register where a backend keeps its own (accounts.verifyCredentials)`
+        ]
+      : []),
     ...(accounts.recovery
       ? needs(
           'recovery',
@@ -160,7 +173,11 @@ export const flatAccounts = (
         }
       : {}),
     ...(signup
-      ? { createAccount: signup.createAccount, ...(signup.refused ? { signupRefused: signup.refused } : {}) }
+      ? {
+          ...(signup.createAccount ? { createAccount: signup.createAccount } : {}),
+          ...(signup.register ? { registerAccount: signup.register } : {}),
+          ...(signup.refused ? { signupRefused: signup.refused } : {})
+        }
       : {}),
     ...(recovery ? { setResetToken: recovery.setResetToken, findByResetToken: recovery.findByResetToken } : {}),
     ...(verification

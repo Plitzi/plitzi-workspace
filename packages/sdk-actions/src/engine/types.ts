@@ -146,11 +146,6 @@ export type TenantScope = { spaceId: number; environment: Environment };
 
 export type ActionTenantStore = {
   /**
-   * The space's `settings.tenants` at that revision — none, and the space serves no tenants. The revision is concrete,
-   * resolved as every read of the space is (`space.latestRevision`); asked not at all where nothing is published.
-   */
-  contract: (spaceId: number, at: SpaceRevision) => Promise<TenantsContract | undefined>;
-  /**
    * A new tenant in `status`, its first account given `role` in it — or `'taken'` when the slug is another tenant's or
    * a route of the space's own (`/orders` cannot be a tenant's path).
    */
@@ -167,13 +162,6 @@ export type ActionTenantStore = {
     scope: TenantScope,
     page: { after?: string; limit: number; status?: TenantStatus }
   ) => Promise<{ tenants: ActionTenantRecord[]; next?: string }>;
-  /** Writes the checked change — `null` drops a value back to the field's default — sealing the `personal` fields. */
-  setBrand: (
-    scope: TenantScope,
-    tenantId: string,
-    change: Readonly<Record<string, string | null>>,
-    personal: readonly string[]
-  ) => Promise<ActionTenantRecord>;
   /**
    * A tenant, named by its slug, in another status: taken, rejected, suspended — with why — or served again; the
    * suspension is kept with it while it is suspended, and dropped with any other status. Nothing when it is gone.
@@ -184,38 +172,66 @@ export type ActionTenantStore = {
     status: TenantStatus,
     suspension: TenantSuspension | null
   ) => Promise<ActionTenantRecord | undefined>;
-  /** A tenant, named by its slug, on another plan — `null`, the default. Nothing when it is gone. */
-  setPlan: (scope: TenantScope, slug: string, plan: string | null) => Promise<ActionTenantRecord | undefined>;
-  /**
-   * A tenant's plan and its subscription to it, at once — so the two never disagree: the plan a provider says it paid
-   * for, or `null` and no subscription when it stopped paying. Nothing when the tenant is gone.
-   */
-  setSubscription: (
-    scope: TenantScope,
-    tenantId: string,
-    plan: string | null,
-    billing: TenantBilling | null
-  ) => Promise<ActionTenantRecord | undefined>;
-  /** Seals the secrets given — `null` drops one — and keeps the rest as they are. */
-  setSecrets: (
-    scope: TenantScope,
-    tenantId: string,
-    change: Readonly<Record<string, string | null>>
-  ) => Promise<ActionTenantRecord>;
-  /** A tenant's secrets, opened: what a step that names the tenant as its credential reads, and nothing else does. */
-  secrets: (scope: TenantScope, tenantId: string) => Promise<Record<string, string>>;
-  /** A role in the tenant waiting for the address, claimed by the first verified account with it. */
-  invite: (scope: TenantScope, tenantId: string, email: string, role: string) => Promise<void>;
-  /** A domain for the tenant and the records that prove and route it — or `'taken'` when it is anybody else's. */
-  addDomain: (scope: TenantScope, tenantId: string, domain: string) => Promise<TenantDomainView | 'taken'>;
-  /** The sites that may frame its pages, all of them — `[]` none — renewing its version; nothing when it is gone. */
-  setEmbedSites: (
-    scope: TenantScope,
-    tenantId: string,
-    sites: readonly string[]
-  ) => Promise<ActionTenantRecord | undefined>;
-  /** The accounts that hold a role in the tenant — their address, opened, and the role — for the platform's tasks. */
-  people: (scope: TenantScope, tenantId: string) => Promise<TenantPerson[]>;
+  /** What a tenant brands — `tenant.setBrand`. Absent, a tenant's brand is what the store answers, unchanged here. */
+  brand?: {
+    /** Writes the checked change — `null` drops a value back to the field's default — sealing the `personal` fields. */
+    setBrand: (
+      scope: TenantScope,
+      tenantId: string,
+      change: Readonly<Record<string, string | null>>,
+      personal: readonly string[]
+    ) => Promise<ActionTenantRecord>;
+  };
+  /** The plans a tenant is on and pays for — `tenant.setPlan` and the `tenant.plan*` tasks. */
+  plans?: {
+    /** A tenant, named by its slug, on another plan — `null`, the default. Nothing when it is gone. */
+    setPlan: (scope: TenantScope, slug: string, plan: string | null) => Promise<ActionTenantRecord | undefined>;
+    /**
+     * A tenant's plan and its subscription to it, at once — so the two never disagree: the plan a provider says it
+     * paid for, or `null` and no subscription when it stopped paying. Nothing when the tenant is gone.
+     */
+    setSubscription: (
+      scope: TenantScope,
+      tenantId: string,
+      plan: string | null,
+      billing: TenantBilling | null
+    ) => Promise<ActionTenantRecord | undefined>;
+  };
+  /** A tenant's own secrets — `tenant.setSecrets`, and a step whose credential is `tenant`. */
+  secrets?: {
+    /** Seals the secrets given — `null` drops one — and keeps the rest as they are. */
+    setSecrets: (
+      scope: TenantScope,
+      tenantId: string,
+      change: Readonly<Record<string, string | null>>
+    ) => Promise<ActionTenantRecord>;
+    /** A tenant's secrets, opened: what a step that names the tenant as its credential reads, and nothing else does. */
+    secrets: (scope: TenantScope, tenantId: string) => Promise<Record<string, string>>;
+  };
+  /** The accounts holding a role in a tenant, for the platform's tasks to write to (`tenant.notify`). */
+  people?: {
+    /** Their address, opened, and the role. */
+    list: (scope: TenantScope, tenantId: string) => Promise<TenantPerson[]>;
+  };
+  /** A role waiting for an address — `tenant.invite`. */
+  invites?: {
+    /** A role in the tenant waiting for the address, claimed by the first verified account with it. */
+    invite: (scope: TenantScope, tenantId: string, email: string, role: string) => Promise<void>;
+  };
+  /** A tenant's own domains — `tenant.addDomain`. */
+  domains?: {
+    /** A domain for the tenant and the records that prove and route it — or `'taken'` when it is anybody else's. */
+    addDomain: (scope: TenantScope, tenantId: string, domain: string) => Promise<TenantDomainView | 'taken'>;
+  };
+  /** The sites that may frame a tenant's pages — `tenant.setEmbedSites`. */
+  embedding?: {
+    /** All of them — `[]` none — renewing its version; nothing when it is gone. */
+    setEmbedSites: (
+      scope: TenantScope,
+      tenantId: string,
+      sites: readonly string[]
+    ) => Promise<ActionTenantRecord | undefined>;
+  };
 };
 
 /** An account of a tenant's: where it is written to, and the role it holds there. */
@@ -313,6 +329,11 @@ export type ActionLookups = {
    * tenants' contract is read at, as every member of the space is. Absent, `at` as it is.
    */
   revisionOf?: RevisionResolver;
+  /**
+   * The space's `settings.tenants` at that revision — none, and the space serves no tenants: read off its document
+   * (`space.document`), so no store has to say what only the space declares.
+   */
+  getTenantsContract?: (spaceId: number, at: SpaceRevision) => Promise<TenantsContract | undefined>;
 };
 
 /**
