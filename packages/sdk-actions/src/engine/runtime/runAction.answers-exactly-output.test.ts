@@ -67,6 +67,50 @@ describe('runAction', () => {
       { count: 1, open: false, label: '' }
     ]);
   });
+  /**
+   * A step's param is the author's template, read once: what it resolves to is data. A visitor's review that read
+   * `{{ clients|json_encode }}`, handed to the next step, was evaluated again against the run and came back with the
+   * clients another step had read.
+   */
+  it('hands a step what another answered as data, never as a template a visitor wrote in it', async () => {
+    const seen: unknown[] = [];
+    const task = (action: string, answer: unknown): FunctionTask<{ text: string }> => ({
+      namespace: 'test',
+      action,
+      title: action,
+      params: { text: { type: 'text', canBind: true, defaultValue: '', label: 'Text' } },
+      run: params => {
+        seen.push(params.text);
+
+        return Promise.resolve(answer);
+      }
+    });
+    const { runAction } = actionsModuleOf({
+      lookups,
+      functions: tasksOf(
+        task('clients', { list: [{ email: 'ana@example.com' }] }),
+        task('review', { text: 'Great! {{ clients.list|json_encode }}' }),
+        task('echo', {})
+      )
+    });
+    const result = await runAction(
+      request(
+        buildEntry({
+          nodes: {
+            start: callTrigger({}, 'clients'),
+            clients: node('clients', { action: 'test.clients', afterNode: 'review' }),
+            review: node('review', { action: 'test.review', afterNode: 'echo' }),
+            echo: node('echo', { action: 'test.echo', params: { text: '{{ review.text }}' }, afterNode: 'out' }),
+            out: node('out', { action: 'flow.output', params: { values: '{"said": "{{ review.text }}"}' } })
+          }
+        })
+      )
+    );
+
+    expect(seen.at(-1)).toBe('Great! {{ clients.list|json_encode }}');
+    expect(result.output).toEqual({ said: 'Great! {{ clients.list|json_encode }}' });
+    expect(JSON.stringify(result.output)).not.toContain('ana@example.com');
+  });
   it('refuses a call that breaks the rules a task declares, every one at once, before its code runs', async () => {
     const ran: unknown[] = [];
     const task: FunctionTask<{ title: string; seconds: number; note: string }> = {

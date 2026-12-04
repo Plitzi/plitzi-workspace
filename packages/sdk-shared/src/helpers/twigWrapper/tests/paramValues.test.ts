@@ -136,23 +136,26 @@ describe('resolveStepParam', () => {
   const scope = { run: { id: 'r1', done: true }, next: '{{ run.id }}' };
 
   it('runs a template that is not a plain name — an object, a condition', () => {
-    expect(resolveStepParam('{{ { "id": run.id, "done": run.done }|json_encode }}', scope).value).toEqual({
+    expect(resolveStepParam('{{ { "id": run.id, "done": run.done }|json_encode }}', scope)).toEqual({
       id: 'r1',
       done: true
     });
-    expect(resolveStepParam("{{ run.done ? 'yes' : 'no' }}", scope).value).toBe('yes');
+    expect(resolveStepParam("{{ run.done ? 'yes' : 'no' }}", scope)).toBe('yes');
   });
 
-  it('reads a value that is itself a template again', () => {
-    expect(resolveStepParam('{{ next }}', scope)).toEqual({ value: 'r1', unresolved: false });
-  });
-
-  it('says so when a template keeps resolving to another', () => {
-    expect(resolveStepParam('{{ loop }}', { loop: '{{ loop }}' }).unresolved).toBe(true);
+  /**
+   * What a param resolves to is data, read once: a visitor's review that read `{{ clients.value|json_encode }}`, handed
+   * from one step to the next, was evaluated again against the run and came back with the clients another step had read.
+   */
+  it('reads what the scope holds as data, never as a template — a visitor’s token included', () => {
+    expect(resolveStepParam('{{ next }}', scope)).toBe('{{ run.id }}');
+    const typed = { review: 'Great! {{ clients|json_encode }}', clients: [{ email: 'ana@example.com' }] };
+    expect(resolveStepParam('{{ review }}', typed)).toBe('Great! {{ clients|json_encode }}');
+    expect(resolveStepParam('{"text": "{{ review }}"}', typed)).toEqual({ text: 'Great! {{ clients|json_encode }}' });
   });
 
   it('does not evaluate braces inside what it resolved when they are not a token', () => {
-    expect(resolveStepParam('{{ typed }}', { typed: 'see {% if x %}this{% endif %}' }).value).toBe(
+    expect(resolveStepParam('{{ typed }}', { typed: 'see {% if x %}this{% endif %}' })).toBe(
       'see {% if x %}this{% endif %}'
     );
   });

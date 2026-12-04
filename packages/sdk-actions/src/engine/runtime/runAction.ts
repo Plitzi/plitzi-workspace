@@ -96,9 +96,8 @@ const createCancelWatch = (store: ActionKvAdapter | undefined, runId: string): (
  * Resolves twig in a node's params against the flow scope.
  *
  * With `resolveStepParam`, the resolver the browser's flows use too, so a param means the same on both sides: any
- * template syntax is run, the expression's own type is kept, and a value that resolves to another template is read
- * again up to a ceiling. Unresolved tokens are left as-is and show up in the trace, which is how an author sees that
- * a step referenced something the flow never produced.
+ * template syntax is run once, the expression's own type is kept, and what it resolves to is data — never read as a
+ * template again, a visitor's text being in the scope.
  */
 const resolveParams = (
   params: Record<string, unknown>,
@@ -110,7 +109,7 @@ const resolveParams = (
   }
 
   return Object.entries(params).reduce<Record<string, unknown>>((acum, [key, param]) => {
-    acum[key] = typeof param === 'string' ? resolveStepParam(param, scope).value : param;
+    acum[key] = typeof param === 'string' ? resolveStepParam(param, scope) : param;
 
     return acum;
   }, {});

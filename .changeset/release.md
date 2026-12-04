@@ -151,6 +151,12 @@ the space authors to the same documents.
   was read as a document and sent as `[object Object]`. A name alone (`credential: 'stripe'`) is refused, saying how it
   is written now; `form` adds fields to a form body for a sign-in that takes a password. `FunctionCredential`
   (`@plitzi/sdk-runtime`, `@plitzi/sdk-shared/functions`). An action's `http.request` and connectors are unchanged.
+- **A step's param is read once**: what it resolves to is data, never read as a template again — on the server and in
+  the browser's flows alike (`resolveStepParam`). A value that held a well-formed token was evaluated again, up to five
+  times, and a visitor's text is in the scope: a review that read `{{ clients.value|json_encode }}`, handed from one step
+  to the next, came back with the clients another step had read, and a menu's name written as a token was blanked.
+  `resolveStepParam` answers the value (no `{ value, unresolved }`), and `MAX_PARAM_PASSES` is gone. A flow that kept a
+  template in its state to have a later step evaluate it now reads the template's text: write the template in the step.
 - **Migration** (`plitzi upgrade`, `fetchCredential`): every `credential: '<name>'` and `{{ credential.<key> }}` of a
   function's request is said with where it goes now — never rewritten: whether a value is a header, a query parameter
   or a form field is the author's.

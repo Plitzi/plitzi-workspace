@@ -4,7 +4,7 @@ import { evaluateRuleGroup } from '@plitzi/sdk-shared/conditions';
 import { ruleValuesOf } from '@plitzi/sdk-shared/conditions';
 import { pConsole } from '@plitzi/sdk-shared/devTools';
 import { flowStarted } from '@plitzi/sdk-shared/devTools/running';
-import { MAX_PARAM_PASSES, resolveStepParam } from '@plitzi/sdk-shared/helpers/twigWrapper';
+import { resolveStepParam } from '@plitzi/sdk-shared/helpers/twigWrapper';
 
 import { coerceDeclaredParams } from './helpers/coerceDeclaredParams';
 import utility from './utility';
@@ -50,21 +50,10 @@ const processParams = (
    * Written as an OBJECT instead, each value is its own string and nothing has to be escaped by hand; that only
    * works if the resolver goes in after them, which is what this does.
    */
-  const resolve = (value: unknown, param: string, depth: number): unknown => {
+  const resolve = (value: unknown, depth: number): unknown => {
     if (typeof value === 'string') {
       // The same resolver a server action's steps use — see `resolveStepParam`.
-      const { value: resolved, unresolved } = resolveStepParam(value, scope);
-      if (unresolved) {
-        pConsole.warning(
-          'interactions',
-          <span>
-            Twig token resolution exceeded {MAX_PARAM_PASSES} passes for <b>{param}</b>, leaving unresolved tokens
-          </span>,
-          { param, value: resolved }
-        );
-      }
-
-      return resolved;
+      return resolveStepParam(value, scope);
     }
 
     if (depth >= MAX_PARAM_DEPTH || value === null || typeof value !== 'object') {
@@ -72,16 +61,16 @@ const processParams = (
     }
 
     if (Array.isArray(value)) {
-      return value.map(entry => resolve(entry, param, depth + 1));
+      return value.map(entry => resolve(entry, depth + 1));
     }
 
     return Object.fromEntries(
-      Object.entries(value as Record<string, unknown>).map(([key, entry]) => [key, resolve(entry, param, depth + 1)])
+      Object.entries(value as Record<string, unknown>).map(([key, entry]) => [key, resolve(entry, depth + 1)])
     );
   };
 
   return Object.keys(params).reduce((acum, param) => {
-    const value = type === 'trigger' ? params[param] : resolve(params[param], param, 0);
+    const value = type === 'trigger' ? params[param] : resolve(params[param], 0);
 
     return { ...acum, [param]: value };
   }, {});

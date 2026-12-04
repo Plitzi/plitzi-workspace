@@ -254,6 +254,19 @@ describe('a param that is not a string', () => {
 
     expect(spy.mock.calls[0]?.[0]).toMatchObject({ echo: 'see {% if x %}this{% endif %}' });
   });
+
+  // A well-formed token too: read again, a visitor's `{{ trig|json_encode }}` printed the flow's values back to them.
+  it('does not evaluate a token a visitor typed', async () => {
+    const manager = new InteractionsManager('page1');
+    const spy = vi.fn<(context: Record<string, unknown>) => string>(() => 'ok');
+    manager.subscribe('el1', withParams({ echo: '{{trig.body}}' }), triggerDef, {
+      spy: { action: 'spy', title: 'Spy', type: 'callback', callback: spy, params: {} }
+    });
+
+    await manager.interactionTrigger('el1', 'click', { body: 'hi {{ trig|json_encode }}' });
+
+    expect(spy.mock.calls[0]?.[0]).toMatchObject({ echo: 'hi {{ trig|json_encode }}' });
+  });
 });
 /**
  * A step sees the page as it is when it runs. The sources are read again before every step, so a condition after a
