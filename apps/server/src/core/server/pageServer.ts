@@ -26,6 +26,7 @@ import { compileTemplate } from '../../modules/ssr/template';
 import { PluginManager } from '../../plugins/manager';
 import { watchPluginSources } from '../../plugins/watch';
 import { createRateLimit, RATE_LIMIT_METHODS } from '../auth/throttle';
+import { createCacheEventsStage } from '../http/stages/cacheEvents';
 import { createLivePages } from '../http/stages/livePages';
 import { buildPagePipeline } from '../services/registry';
 
@@ -143,7 +144,15 @@ export const createPageServer = (
         })
       : undefined;
   // First: a page listening for what changes under it asks before anything else is looked at, and holds its connection.
-  const stages = [...(livePages ? [livePages.stage] : []), ...buildPagePipeline(services, extensions, engine)];
+  // What the backend's data events reach: the cache every replica is told through, once the server says what it is.
+  const told: { cache: CacheManager | null } = { cache };
+  const cacheEvents = config.cache.events ? createCacheEventsStage(config.cache.events, () => told.cache) : undefined;
+  const pipeline = buildPagePipeline(
+    services,
+    cacheEvents ? { ...extensions, preAuth: [cacheEvents, ...(extensions?.preAuth ?? [])] } : extensions,
+    engine
+  );
+  const stages = [...(livePages ? [livePages.stage] : []), ...pipeline];
   const makeHandlerForPort = (port: number) => {
     const buildContext: BuildContext<SSRContext> = (raw, rawRes, req, res) => ({
       raw,
@@ -201,14 +210,15 @@ export const createPageServer = (
     }
   });
   const { channel } = server;
+  // What one process is told about its caches or its plugins reaches the fleet's others. Every process hears the bus
+  // itself, the workers of this host among them: relaying the cache between them too would only say each invalidation
+  // twice.
+  told.cache = channel && cache && !bus ? relayCache(cache, `${channel}.cache`) : cache;
 
   return {
     listen: server.listen,
     close: server.close,
-    // What one process is told about its caches or its plugins reaches the fleet's others. Every process hears the bus
-    // itself, the workers of this host among them: relaying the cache between them too would only say each
-    // invalidation twice.
-    cache: channel && cache && !bus ? relayCache(cache, `${channel}.cache`) : cache,
+    cache: told.cache,
     plugins: channel
       ? relayPlugins(
           plugins,

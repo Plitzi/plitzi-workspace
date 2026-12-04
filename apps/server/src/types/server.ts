@@ -73,6 +73,11 @@ export type CacheFilter = {
   spaceId?: number;
   environment?: string;
   hostname?: string;
+  /**
+   * One tenant's pages, by its slug — what its backend and its addresses name it by: a business whose data changed has
+   * its pages drawn again, every other's kept. The space they are rendered from is no tenant's, and stays.
+   */
+  tenant?: string;
 };
 
 export type CacheManager = {

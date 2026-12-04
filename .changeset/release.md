@@ -142,6 +142,22 @@ the space authors to the same documents.
   `spaceAccounts:` in a project is said with what replaces it — never rewritten, since an account store's functions move
   into groups its author names.
 
+- **Breaking — a project's space is served as `production` in production** (`start:prod`, `NODE_ENV=production`): what
+  `dist/` holds is a release, so its pages are kept as a published environment's are (`cache.ttlMs`). Served as the
+  draft (`main`), nothing was ever kept: every visit drew the page and asked every source again — ten visits, ten
+  renders and ten calls to the backend. `PLITZI_ENVIRONMENT` names another for a space held in the project too
+  (`staging`). Its kv, jobs and tenants are that environment's: what a deployed project kept under `main` is not read in
+  `production` — start it with `PLITZI_ENVIRONMENT=main` to serve it as before, or move that state. While developing
+  nothing changes. A project that shares a page store (`redis`, `cache.store`) drops what the build before kept as it
+  starts.
+- **`cache.events`**: the deployment's backend says its data changed — `POST /_plitzi/cache/events`, signed with a
+  secret both hold (`signature`, `read` as `adapters.users.events` take them), `{ type: 'pages.changed', tenant?,
+  hostname?, environment?, spaceId? }` — and what it names is dropped on every replica and drawn again for the next
+  visitor, rather than after the TTL. Each event is answered with what it dropped. `CacheEventsConfig`.
+- **`server.cache.invalidate({ tenant })`**: one tenant's pages and answers, by its slug — the space's document stays.
+  A key's tenant field carries the slug (`<slug>:<id>@<version>`), and the shared page store files each page under its
+  tenant: pages a Redis store kept before are read as no tenant's until they expire.
+
 ## Functions
 
 - **Breaking — `ctx.fetch` writes a credential only where `credential` says**: `credential: { name, headers, query,

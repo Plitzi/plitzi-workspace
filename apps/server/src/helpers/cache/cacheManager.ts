@@ -13,12 +13,14 @@ type ReadableCache = { store: ManagedCache; read: (key: string) => CacheKeyFacts
 /**
  * Whether an entry is one the filter names. An entry that is not any one host's (the space as read for a render) is
  * named by a filter on a host too: the page that host serves is rendered from it, and dropping the page while keeping
- * it would render the same page again.
+ * it would render the same page again. A filter on a tenant names only that tenant's pages and answers: the space is
+ * every tenant's, and a business's data changing changes none of it.
  */
 const matches = (facts: CacheKeyFacts, filter: CacheFilter): boolean =>
   (filter.spaceId === undefined || facts.spaceId === String(filter.spaceId)) &&
   (filter.environment === undefined || facts.environment === filter.environment) &&
-  (filter.hostname === undefined || facts.hostname === undefined || facts.hostname === filter.hostname);
+  (filter.hostname === undefined || facts.hostname === undefined || facts.hostname === filter.hostname) &&
+  (filter.tenant === undefined || facts.tenant === filter.tenant);
 
 const clearCounted = (store: ManagedCache): number => {
   const count = store.size;

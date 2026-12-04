@@ -9,6 +9,7 @@ import { createFileTenants } from '../../adapters/space';
 
 import type { AuthoredDocuments } from './watchSpace';
 import type { FileTenants } from '../../adapters/space';
+import type { Environment } from '@plitzi/sdk-shared';
 import type { TakenTenant, TenantsContract } from '@plitzi/sdk-shared/tenants';
 
 /**
@@ -64,11 +65,14 @@ export const readTakenTenants = (root: string, warn: (message: string) => void):
 export const projectTenants = ({
   stateDir,
   spaceId,
+  environment,
   documents,
   taken
 }: {
   stateDir: string;
   spaceId: number;
+  /** The environment the space is served as: the tenants taken out of Plitzi are that environment's. */
+  environment: Environment;
   documents: () => AuthoredDocuments | undefined;
   taken: readonly TakenTenant[];
 }): FileTenants =>
@@ -82,5 +86,5 @@ export const projectTenants = ({
       ? { sealing: personalSealing(Buffer.from(process.env.PLITZI_SEALING_KEY, 'base64')) }
       : {}),
     log: message => console.warn(message),
-    taken: { spaceId, environment: 'main', tenants: taken }
+    taken: { spaceId, environment, tenants: taken }
   });

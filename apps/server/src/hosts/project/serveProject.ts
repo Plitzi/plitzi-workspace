@@ -208,16 +208,23 @@ const SPACE_ID = 1;
  * browser states the origin it presents from. A server has no such statement to make, so it gets a key whose
  * protection is that it is secret: issued once, never committed, never shipped in a page, revocable on its own.
  */
+/** The environment `PLITZI_ENVIRONMENT` names — refused when it names none — or `fallback`. */
+const environmentFromEnv = (fallback: Environment): Environment => {
+  const environment = process.env.PLITZI_ENVIRONMENT ?? fallback;
+  if (!isEnvironment(environment)) {
+    throw new Error(`PLITZI_ENVIRONMENT is "${environment}": one of ${ENVIRONMENTS.join(', ')}.`);
+  }
+
+  return environment;
+};
+
 const cloudAdapters = (pluginNames: string[]): SSRPageAdapters => {
   const webKey = process.env.PLITZI_HOST_KEY ?? '';
   if (!webKey) {
     throw new Error('Set PLITZI_HOST_KEY in .env — Credentials, in the builder.');
   }
 
-  const environment = process.env.PLITZI_ENVIRONMENT ?? 'main';
-  if (!isEnvironment(environment)) {
-    throw new Error(`PLITZI_ENVIRONMENT is "${environment}": one of ${ENVIRONMENTS.join(', ')}.`);
-  }
+  const environment = environmentFromEnv('main');
 
   // `main` is what the builder is editing, read live; a published environment serves its latest release, and
   // `PLITZI_REVISION` pins one exact version.
@@ -323,12 +330,13 @@ const reachedBy = (addresses: string[], tls: ProjectTls | undefined): { names: s
  * The project's space, and on a sub-domain of `localhost` — which every browser sends to this machine — the tenant it
  * names: `acme.localhost:3000` is Acme's, as `acme--<space>.plitzi.app` is on the platform.
  */
-const localResolution = (hostname: string, pluginNames: string[]): SpaceResolution => {
+const localResolution = (hostname: string, pluginNames: string[], environment: Environment): SpaceResolution => {
   const [first, ...rest] = hostname.toLowerCase().split('.');
   const slug = rest.join('.') === 'localhost' && TENANT_SLUG.test(first) ? first : undefined;
 
   return {
     spaceId: SPACE_ID,
+    environment,
     pluginNames,
     ...(slug ? { tenantHint: { slug, addressedBy: 'subdomain' as const } } : {})
   };
@@ -396,6 +404,13 @@ const startProject = async (options: ServeProjectOptions): Promise<ServedProject
   const ownTenants = givenAdapters?.tenants;
   const root = projectRoot();
   const developing = process.env.NODE_ENV !== 'production';
+  /**
+   * The environment a space held in the project is served as: the draft (`main`) while it is being written, and in
+   * production a release (`production`) — what `dist/` holds changes only with a deploy, so its pages are kept as a
+   * published environment's are, and its kv, jobs and tenants are apart from development's. `PLITZI_ENVIRONMENT` names
+   * another (`staging`).
+   */
+  const environment = environmentFromEnv(developing ? 'main' : 'production');
   // Laid out where the server would read nothing — a plugin it cannot build, code in a misnamed folder, `.env` in
   // `src/` — it does not start: every error said at once, never a page short of a part, nor a boot that fails on the first.
   const layout = assertProjectLayout(root, { mode: 'server', space: options.space ? 'local' : 'cloud' });
@@ -460,7 +475,8 @@ const startProject = async (options: ServeProjectOptions): Promise<ServedProject
     );
   }
   const tenants = held
-    ? (ownTenants ?? projectTenants({ stateDir, spaceId: SPACE_ID, documents: () => held.documents, taken }))
+    ? (ownTenants ??
+      projectTenants({ stateDir, spaceId: SPACE_ID, environment, documents: () => held.documents, taken }))
     : undefined;
   if (!held && ownTenants && speaks) {
     console.warn(
@@ -479,7 +495,7 @@ const startProject = async (options: ServeProjectOptions): Promise<ServedProject
   const jsonAdapters = held
     ? createJsonAdapters({
         offlineData: () => held.documents ?? NOTHING_AUTHORED,
-        deployment: { spaceId: SPACE_ID, environment: 'main', revision: 0, pluginNames: plugins.names }
+        deployment: { spaceId: SPACE_ID, environment, revision: 0, pluginNames: plugins.names }
       })
     : undefined;
   const adapters = jsonAdapters
@@ -489,7 +505,7 @@ const startProject = async (options: ServeProjectOptions): Promise<ServedProject
           space: {
             ...jsonAdapters.space,
             resolve: createSpaceAdapters({
-              resolvers: [req => Promise.resolve(localResolution(req.hostname, plugins.names))]
+              resolvers: [req => Promise.resolve(localResolution(req.hostname, plugins.names, environment))]
             }).resolve
           }
         }
@@ -602,6 +618,15 @@ const startProject = async (options: ServeProjectOptions): Promise<ServedProject
   // Said once the port answers: a tool that waits for "pages on" — or reads `tmp/dev-server.json` — asks right away.
   await server.listen(port, host);
   reserved?.release();
+  if (held && environment !== 'main' && speaks) {
+    console.log(
+      `[space] served as ${environment}: its pages are kept (cache.ttlMs), and its kv, jobs and tenants are ${environment}'s — apart from what development (main) keeps`
+    );
+    // Pages another replica kept of the build before, in a store they share, are not this build's.
+    if (serverOptions.redis || serverOptions.cache?.store) {
+      server.cache?.invalidate({ spaceId: SPACE_ID, environment });
+    }
+  }
   if (speaks && onListening) {
     void Promise.resolve()
       .then(() => onListening({ url: localUrl, server }))

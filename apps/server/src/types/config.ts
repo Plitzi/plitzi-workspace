@@ -1,4 +1,5 @@
 import type { CacheFilter, SSRFontsConfig, SSRImagesConfig, SSRTemplateFn, ServerServices } from './server';
+import type { SignatureVerification } from '@plitzi/sdk-kernel/http';
 import type { SSRAuthCookie, SSRPageAdapters, SSRSecurityConfig, ServerBaseConfig } from '@plitzi/sdk-kernel/types';
 import type {
   DraftStore,
@@ -22,7 +23,13 @@ export type SharedPage = {
 };
 
 /** Where a shared page is filed: what `server.cache.invalidate` filters it by. */
-export type SharedPageFacts = { spaceId: number; environment: string; hostname: string };
+export type SharedPageFacts = {
+  spaceId: number;
+  environment: string;
+  hostname: string;
+  /** The slug of the tenant the page is of — none for a page no tenant's. */
+  tenant?: string;
+};
 
 /**
  * The pages every replica of a deployment shares, beside the copy each process keeps: a replica that never rendered a
@@ -70,6 +77,30 @@ export type SSRCacheConfig = {
   bus?: PubSubAdapter;
   /** The pages every replica shares. Without one, each process keeps its own. */
   store?: SharedPageStore;
+  /**
+   * What the deployment's backend tells this server of its data as it changes: `POST /_plitzi/cache/events`, signed
+   * with `secret`, `{ type: 'pages.changed', tenant?, hostname?, environment?, spaceId? }` — what it names is dropped on
+   * every replica and drawn again for the next visitor, rather than when its TTL runs out. Without it, data changed
+   * outside the space's own flows is on its pages within `cache.ttlMs`.
+   */
+  events?: CacheEventsConfig;
+};
+
+/** How the backend's data events are signed and read (`cache.events`). */
+export type CacheEventsConfig = {
+  /** What the backend signs each event's body with (an HMAC), and this server checks it by: at least 32 characters. */
+  secret: string;
+  /**
+   * How the backend signs: the header its signature travels in and the digest — `x-plitzi-signature` and `sha256` unless
+   * said, the signature as hex, base64, `sha256=<hex>` or Stripe's `t=…,v1=…`. A `timestampHeader` signs the moment
+   * too (`<timestamp>.<body>`), and `toleranceSeconds` refuses one older than that: a replay.
+   */
+  signature?: Partial<SignatureVerification>;
+  /**
+   * The backend's own payload, read as these events — for one that sends its own shape. None, and the body is
+   * `{ type, ...filter }` or a list of them. What it answers is checked as either.
+   */
+  read?: (body: unknown) => unknown;
 };
 
 /** What `paintedDefaults` is asked with: the space being drawn, the account the request proved, the keys it lacks. */

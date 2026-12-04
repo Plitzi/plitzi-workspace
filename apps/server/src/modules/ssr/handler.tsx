@@ -132,7 +132,12 @@ export const renderSSR = async (
         config,
         caches,
         buildHtmlCacheKey(req.ctx.user?.token, spaceId, environment, revision, req, ignored),
-        { spaceId: spaceId as number, environment, hostname: req.hostname },
+        {
+          spaceId: spaceId as number,
+          environment,
+          hostname: req.hostname,
+          ...(req.ctx.spaceDeployment?.tenant ? { tenant: req.ctx.spaceDeployment.tenant.slug } : {})
+        },
         req.ctx.user === undefined,
         compression
       )

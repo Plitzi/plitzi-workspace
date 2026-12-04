@@ -26,7 +26,8 @@ export const cacheFilterOf = (value: unknown): CacheFilter => {
   return {
     ...(typeof value.spaceId === 'number' ? { spaceId: value.spaceId } : {}),
     ...(typeof value.environment === 'string' ? { environment: value.environment } : {}),
-    ...(typeof value.hostname === 'string' ? { hostname: value.hostname } : {})
+    ...(typeof value.hostname === 'string' ? { hostname: value.hostname } : {}),
+    ...(typeof value.tenant === 'string' ? { tenant: value.tenant } : {})
   };
 };
 

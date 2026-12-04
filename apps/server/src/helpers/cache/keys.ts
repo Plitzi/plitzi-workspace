@@ -16,7 +16,11 @@ type CacheKeyRequest = {
   path: string;
   search: string;
   ctx?: {
-    spaceDeployment?: { flagsVersion?: string; draftVersion?: string; tenant?: { id: string; version: string } };
+    spaceDeployment?: {
+      flagsVersion?: string;
+      draftVersion?: string;
+      tenant?: { id: string; slug: string; version: string };
+    };
     audienceKey?: string;
   };
 };
@@ -27,13 +31,17 @@ const draftVersionOf = (req: CacheKeyRequest): string => req.ctx?.spaceDeploymen
 
 /**
  * The tenant a request resolved to, and what it is at: two tenants' pages are two pages on one path (`/acme/` is `/`
- * once its path is taken off), and a tenant that changed its brand is a new key — nothing to invalidate.
+ * once its path is taken off), and a tenant that changed its brand is a new key — nothing to invalidate. Its slug too,
+ * which an invalidation names it by (`tenant` of `server.cache.invalidate`): a slug holds no `@` nor `:`.
  */
 const tenantOf = (req: CacheKeyRequest): string => {
   const tenant = req.ctx?.spaceDeployment?.tenant;
 
-  return tenant ? `${tenant.id}@${tenant.version}` : '';
+  return tenant ? `${tenant.slug}:${tenant.id}@${tenant.version}` : '';
 };
+
+/** The slug a key's tenant field names, or none for a page no tenant's. */
+const tenantSlugOf = (field: string): string | undefined => (field === '' ? undefined : field.split(':')[0]);
 
 /** The fields of an HTML key, in the order they are joined. */
 const HTML_KEY_FIELDS = [
@@ -147,7 +155,7 @@ export const buildHtmlCacheKey = (
  * What a cached entry says about what it holds — the fields `server.cache.invalidate` filters on. `hostname` is absent
  * from an entry that is not any one host's: the space as read for a render serves every host the space is on.
  */
-export type CacheKeyFacts = { spaceId: string; environment: string; hostname?: string };
+export type CacheKeyFacts = { spaceId: string; environment: string; hostname?: string; tenant?: string };
 
 /** One field of a key joined from `fields`, read back by the same list: never by a position written down twice. */
 const fieldOf = <F extends string>(fields: readonly F[], key: string, field: F): string =>
@@ -161,7 +169,8 @@ const fieldOf = <F extends string>(fields: readonly F[], key: string, field: F):
 export const readHtmlCacheKey = (key: string): CacheKeyFacts => ({
   spaceId: fieldOf(HTML_KEY_FIELDS, key, 'spaceId'),
   environment: fieldOf(HTML_KEY_FIELDS, key, 'environment'),
-  hostname: fieldOf(HTML_KEY_FIELDS, key, 'hostname')
+  hostname: fieldOf(HTML_KEY_FIELDS, key, 'hostname'),
+  tenant: tenantSlugOf(fieldOf(HTML_KEY_FIELDS, key, 'tenant'))
 });
 
 const OFFLINE_DATA_KEY_FIELDS = ['spaceId', 'environment', 'revision', 'flags', 'draft'] as const;
@@ -271,5 +280,6 @@ export const buildRscCacheKey = (
 export const readRscCacheKey = (key: string): CacheKeyFacts => ({
   spaceId: fieldOf(RSC_KEY_FIELDS, key, 'spaceId'),
   environment: fieldOf(RSC_KEY_FIELDS, key, 'environment'),
-  hostname: fieldOf(RSC_KEY_FIELDS, key, 'hostname')
+  hostname: fieldOf(RSC_KEY_FIELDS, key, 'hostname'),
+  tenant: tenantSlugOf(fieldOf(RSC_KEY_FIELDS, key, 'tenant'))
 });

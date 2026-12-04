@@ -54,6 +54,7 @@ export type {
   CacheFilter,
   CacheManager,
   PluginRegistry,
+  CacheEventsConfig,
   SSRCacheConfig,
   SSRFontsConfig,
   SSRImagesConfig,

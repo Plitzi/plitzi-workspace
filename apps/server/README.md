@@ -287,7 +287,7 @@ what `serveProject` wires itself (see [Projects](#projects)).
 | `assetVersion` | `string` | the SDK files' content hash | Cache-buster appended as `?v=<assetVersion>` to all default SDK asset URLs. See [Asset versioning](#asset-versioning). |
 | `cache.ttlMs` | `number` | `300000` | TTL in milliseconds for the SSR render cache. Set to `0` to disable. |
 | `renderLimit` | `{ perSpace?: number; waitMs?: number }` | — | How many pages of ONE space this process renders at once, so one space's burst waits behind its own renders instead of taking every render from the others. A kept page takes no turn: what is held back is what costs — a visitor's own page, a draft drawn with its providers' answers, an address no kept page answers (a `?x=<random>` per request). `perSpace` is every space's unless its deployment says its own (`SSRSpaceDeployment.renderLimit`, its plan's); without either a space has no limit. A page past it waits `waitMs` (2000) for a turn, then is answered 503 with `Retry-After: 2` and "This site is busy right now"; the refusals are said once a minute per space, with how many. Per process: four workers render up to four times as many. |
-| `cache` | `SSRCacheConfig` | — | What is kept of rendered pages (`maxBytes`, `staleMs`, `ignoredQueryParams`) and how several replicas keep them in step (`bus`, `store`). See [Render cache](#render-cache). |
+| `cache` | `SSRCacheConfig` | — | What is kept of rendered pages (`maxBytes`, `staleMs`, `ignoredQueryParams`), how several replicas keep them in step (`bus`, `store`), and what a backend says changed (`events`). See [Render cache](#render-cache). |
 | `earlyHints` | `boolean` | `true` | Says what every page paints with — the SDK's stylesheets — in a `103 Early Hints` before a page is rendered (not before a kept page, answered at once), and as every page's `Link` header (for a CDN that turns it into one). Not the SDK's module: it is asked once the page has painted. `false` sends neither. |
 | `flags` | `Record<string, boolean> \| ({ spaceId, environment }) => Record<string, boolean>` | — | This deployment's say over the spaces' feature flags: above what a space declares, below the SDK's `flags` prop and a tester's dev tools, and only for flags the space declares. A function answers per space. Server actions and RSC resolve with it too. See `docs/en/feature-flags.md` in the workspace. |
 | `templateFn` | `SSRTemplateFn` | built-in EJS template | Custom render function. Receives all template params and returns an HTML string. |
@@ -957,8 +957,35 @@ The space read for a render is kept by the same rule, so a page served from the 
 | `spaceId` | `number` | Match entries for this space. |
 | `environment` | `string` | Match entries for this environment. |
 | `hostname` | `string` | Match entries for this hostname. |
+| `tenant` | `string` | Match the pages and RSC answers of this tenant, by its slug. |
 
-All fields are optional and combined with AND logic. Calling `invalidate()` with no filter (or an empty object) clears the entire cache. The schema data belongs to no one host, so a filter on `hostname` drops it too — the host's pages are rendered from it — and it is read again on the next miss.
+All fields are optional and combined with AND logic. Calling `invalidate()` with no filter (or an empty object) clears the entire cache. The schema data belongs to no one host, so a filter on `hostname` drops it too — the host's pages are rendered from it — and it is read again on the next miss. It is no tenant's either, so a filter on `tenant` keeps it: a business's data changing changes none of the space.
+
+#### What the backend says changed (`cache.events`)
+
+A page drawn from what a backend answers — a salon's menu, a shop's stock — is kept for `cache.ttlMs` like any other,
+and data changed in that backend's own tools reaches it when the TTL runs out. Given `cache.events`, the backend says
+it at once: `POST /_plitzi/cache/events`, its body signed with the secret both hold, and what it names is dropped on
+every replica and drawn again for the next visitor.
+
+```ts
+createServer({
+  cache: {
+    events: {
+      secret: process.env.BACKEND_EVENTS_SECRET, // at least 32 characters, the backend's too
+      // Optional: the backend's own header and digest, and its own payload read as these events.
+      signature: { header: 'x-salon-signature', algorithm: 'sha256' },
+      read: body => ({ type: 'pages.changed', tenant: (body as { salon: string }).salon })
+    }
+  },
+  adapters
+});
+```
+
+An event is `{ type: 'pages.changed' }` narrowed by any of `tenant`, `hostname`, `environment` and `spaceId` — the
+`CacheFilter` fields — or a list of them; one that narrows nothing drops every page this server keeps. The answer says
+what each did (`{ results: [{ …event, dropped, message }] }`). An event not signed with the secret is refused with 401
+before it is read; one that does not read — another type, a field that narrows nothing — with 400 naming what it takes.
 
 ## Plugins
 

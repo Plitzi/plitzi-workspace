@@ -104,7 +104,10 @@ the server's.
   **Tenants kept there**: `adapters.tenants`, in place of `state/tenants.json`.
 - **Who is asking**: a task reads `ctx.user` and `ctx.tenant`, never the visitor's cookie or token; it tells the backend
   with a token only the server holds and the acting user, or an assertion it signs. Both sides authorize.
-- A read the same for everyone runs while the page renders; one per visitor, and every write, is a `call`.
+- A read the same for everyone runs while the page renders; one per visitor, and every write, is a `call`. In
+  production its page is kept (`cache.ttlMs`): data changed in the backend's own tools is said with `cache.events` in
+  `src/config/serverOptions.ts` — the backend posts `{ type: 'pages.changed', tenant? }`, signed, to
+  `/_plitzi/cache/events`, and those pages are drawn again.
 - **Self-hosted only.** `space push` takes none of it: adapters stay on the server that has them. Taking the space to
   Plitzi's cloud means writing what they did again as the space's runtime or connectors, under the cloud's rules (the
   backend reached from Plitzi's network, secrets as runtime variables, the platform's sign-in and tenants). Every case:

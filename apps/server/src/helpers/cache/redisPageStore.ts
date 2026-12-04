@@ -140,17 +140,17 @@ end
 return 1
 `;
 
-// The pages of the spaces named (every one with pages when none is), kept to those of an environment and a host when the
-// filter names them.
+// The pages of the spaces named (every one with pages when none is), kept to those of an environment, a host and a
+// tenant when the filter names them. Where a page is: `<space>\n<environment>\n<host>\n<tenant>`.
 const INVALIDATE = `${LANES}
-local prefix, space, environment, host = KEYS[1], ARGV[1], ARGV[2], ARGV[3]
+local prefix, space, environment, host, tenant = KEYS[1], ARGV[1], ARGV[2], ARGV[3], ARGV[4]
 local spaces
 if space ~= '' then spaces = { space } else spaces = redis.call('SMEMBERS', prefix .. 'spaces') end
 local count = 0
 for _, id in ipairs(spaces) do
   for _, key in ipairs(redis.call('SMEMBERS', prefix .. 'space:' .. id)) do
-    local env, at = string.match(redis.call('HGET', prefix .. 'where', key) or '', '^[^\\n]*\\n([^\\n]*)\\n(.*)$')
-    if (environment == '' or env == environment) and (host == '' or at == host) then
+    local env, at, of = string.match(redis.call('HGET', prefix .. 'where', key) or '', '^[^\\n]*\\n([^\\n]*)\\n([^\\n]*)\\n?([^\\n]*)$')
+    if (environment == '' or env == environment) and (host == '' or at == host) and (tenant == '' or of == tenant) then
       count = count + evict(prefix, key)
     end
   end
@@ -210,7 +210,7 @@ export const createRedisPageStore = (
 
     return page;
   },
-  set: async (key, page, { spaceId, environment, hostname }, ttlMs) => {
+  set: async (key, page, { spaceId, environment, hostname, tenant }, ttlMs) => {
     const body = envelope(page);
     // A page larger than all the store may hold would push every other page out and still not fit.
     if (body.length > maxBytes) {
@@ -224,7 +224,7 @@ export const createRedisPageStore = (
       key,
       body,
       Math.max(1, Math.round(ttlMs)),
-      `${String(spaceId)}\n${environment}\n${hostname}`,
+      `${String(spaceId)}\n${environment}\n${hostname}\n${tenant ?? ''}`,
       Date.now(),
       maxBytes
     );
@@ -236,7 +236,8 @@ export const createRedisPageStore = (
       prefix,
       filter.spaceId === undefined ? '' : String(filter.spaceId),
       filter.environment ?? '',
-      filter.hostname ?? ''
+      filter.hostname ?? '',
+      filter.tenant ?? ''
     );
 
     return typeof count === 'number' ? count : 0;

@@ -200,7 +200,10 @@ What holds for every native task:
 - **A read that is the same for every visitor** — a salon's menu — goes in an action with a **While a page renders**
   trigger feeding a `runtime: 'server'` element, and the page arrives with it ([Server actions](./server-actions.md)
   § 7). **A read that depends on who is looking, and every write, go in a call**: a render's answer is shared by the
-  visitors arriving together, and a call is per request and never cached.
+  visitors arriving together, and a call is per request and never cached. A published page is kept for
+  `cache.ttlMs`: data your backend changes outside the space's flows — in its own tools — is said with `cache.events`
+  (`POST /_plitzi/cache/events`, signed, `{ type: 'pages.changed', tenant? }`), and those pages are drawn again at
+  once ([sdk-server](../../apps/server/README.md#what-the-backend-says-changed-cacheevents)).
 - **A refusal is an `ActionRefusal`**: its words reach the caller, in production too. Any other error is the run's
   failure, its message shown only while developing.
 - **Its network is its own.** A native task reaching your backend uses the client it already has.

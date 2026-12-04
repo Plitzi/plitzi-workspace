@@ -1,4 +1,5 @@
 export type {
+  CacheEventsConfig,
   SSRCacheConfig,
   SSRPageSecurityConfig,
   SSRPageServerConfig,

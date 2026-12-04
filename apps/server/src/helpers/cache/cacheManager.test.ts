@@ -107,6 +107,32 @@ describe('buildCacheManager', () => {
     expect(caches.offlineData?.size).toBe(0);
   });
 
+  /**
+   * A business's pages on a server that serves many — a salon of a booking site, on the site's own host: its backend
+   * says that salon's menu changed, and that salon's pages go, every other salon's staying. The space they are all
+   * rendered from is no tenant's, and stays too.
+   */
+  it('drops one tenant’s pages and answers by its slug, every other tenant’s and the space staying', () => {
+    const tenantRequest = (slug: string, path: string) => ({
+      ...request('salons.example'),
+      path,
+      ctx: { spaceDeployment: { tenant: { id: slug === 'lola' ? '2' : '3', slug, version: 'v1' } } }
+    });
+    const { caches, manager } = pagesOf([
+      buildHtmlCacheKey(undefined, 42, 'production', 1, tenantRequest('lola', '/'), []),
+      buildHtmlCacheKey(undefined, 42, 'production', 1, tenantRequest('lola', '/book'), []),
+      buildHtmlCacheKey(undefined, 42, 'production', 1, tenantRequest('north', '/'), []),
+      page(42, 'production', 'salons.example')
+    ]);
+    caches.rsc?.set(buildRscCacheKey(42, 'production', 1, undefined, 'menu', tenantRequest('lola', '/')), '{}');
+    caches.offlineData?.set(buildOfflineDataCacheKey(42, 'production', 1, ''), space);
+
+    expect(manager.invalidate({ spaceId: 42, tenant: 'lola' })).toBe(3);
+    expect(caches.html?.size).toBe(2);
+    expect(caches.rsc?.size).toBe(0);
+    expect(caches.offlineData?.size).toBe(1);
+  });
+
   it('clears and counts all three', () => {
     const { caches, manager } = pagesOf([page(42, 'production', 'a.example')]);
     caches.offlineData?.set(buildOfflineDataCacheKey(42, 'production', 0, ''), space);

@@ -72,6 +72,24 @@ describe.skipIf(!available)('the Redis page store', () => {
     expect(await store.get('prod-b')).toBeDefined();
   });
 
+  it('drops one tenant’s pages, by its slug, and leaves the other tenants’ and the pages of none', async () => {
+    const of = (tenant?: string) => ({
+      spaceId: 1,
+      environment: 'production',
+      hostname: 'salons.test',
+      ...(tenant ? { tenant } : {})
+    });
+    await store.set('lola-home', page('1'), of('lola'), 60_000);
+    await store.set('lola-book', page('2'), of('lola'), 60_000);
+    await store.set('north-home', page('3'), of('north'), 60_000);
+    await store.set('home', page('4'), of(), 60_000);
+
+    expect(await store.invalidate({ spaceId: 1, tenant: 'lola' })).toBe(2);
+    expect(await store.get('lola-home')).toBeUndefined();
+    expect(await store.get('north-home')).toBeDefined();
+    expect(await store.get('home')).toBeDefined();
+  });
+
   it('drops everything without a filter', async () => {
     await store.set('a', page('a'), { spaceId: 1, environment: 'production', hostname: 'a.test' }, 60_000);
     await store.set('b', page('b'), { spaceId: 2, environment: 'production', hostname: 'b.test' }, 60_000);

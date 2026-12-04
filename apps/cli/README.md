@@ -1386,7 +1386,10 @@ for a clone to copy and fill in. A server project's `.env` is read as each scrip
 before any of its modules is evaluated, so `src/config/serverOptions.ts` and the actions find their settings in
 `process.env` as they load. A change to it is read on the next start, and a deployment that sets its environment needs
 no file. `start:prod` also sets `NODE_ENV=production` itself — without it a deployed server is a development one, its
-dev tools on and every action's trace in what a visitor is answered (`doctor` says a `start:prod` that does not). A
+dev tools on and every action's trace in what a visitor is answered (`doctor` says a `start:prod` that does not). In
+production a space held in the project is served as a release, `production` (`PLITZI_ENVIRONMENT` names another): its
+pages are kept for `cache.ttlMs` as a published environment's are, and its kv, jobs and tenants are apart from what
+developing keeps under `main`. A backend whose data its pages show says when it changed with `cache.events`. A
 deployment started some other way says `devMode: false` in `src/config/serverOptions.ts`, which wins over `NODE_ENV`. A browser
 project's is Vite's: only `VITE_*` reaches the page, and ships in it.
 `create` gives each one a signing key there, made for it: `PLITZI_SIGNING_SECRET`, what `ctx.sign` and `ctx.verify`
