@@ -7,6 +7,7 @@ import JobItem from './components/JobItem';
 import NewTask from './components/NewTask';
 import RouteItem from './components/RouteItem';
 import TaskItem from './components/TaskItem';
+import UnreadableNote from './components/UnreadableNote';
 import { cpuOf, newFileName, routeParts, taskNameOf, usualNamespace } from '../../helpers';
 
 import type { NewTask as NewTaskSpec } from '../../editor/source';
@@ -18,14 +19,16 @@ export type FunctionsSidebarProps = {
   /** What every task gets unless it asks for its own, from `defineFunctions`. */
   sharedLimits?: FunctionAskedLimits;
   selectedTask: string;
-  /** Tasks the code builds by calling something: there, but only a save can say what they are. */
+  /** Tasks the code builds in a way only running it can tell — a call, a spread of one: listed as last saved. */
   unreadableTasks: number;
   /** Whether a new task can be written for you: the code has been read, and it calls `defineFunctions`. */
   canCreateTask: boolean;
   routes: ListedRoute[];
+  /** Routes the code builds in a way only running it can tell: listed as last saved. */
+  unreadableRoutes: number;
   jobs: ListedJob[];
   selectedJob: string;
-  /** Jobs the code builds by calling something, or spreads in: listed once saved. */
+  /** Jobs the code builds in a way only running it can tell — a call, a spread of one: listed as last saved. */
   unreadableJobs: number;
   files: string[];
   selectedFile: string;
@@ -51,6 +54,7 @@ const FunctionsSidebar = ({
   unreadableTasks,
   canCreateTask,
   routes,
+  unreadableRoutes,
   jobs,
   selectedJob,
   unreadableJobs,
@@ -104,7 +108,7 @@ const FunctionsSidebar = ({
         {isAddingTask && (
           <NewTask namespace={usualNamespace(tasks)} onCreate={handleCreateTask} onCancel={handleStopTask} />
         )}
-        {tasks.length === 0 && !isAddingTask && (
+        {tasks.length === 0 && unreadableTasks === 0 && !isAddingTask && (
           <span className="text-ui-fg-subtle px-1 text-xs">None yet. Each task is a step any action can run.</span>
         )}
         <div className="flex flex-col gap-0.5">
@@ -120,14 +124,10 @@ const FunctionsSidebar = ({
             />
           ))}
         </div>
-        {unreadableTasks > 0 && (
-          <span className="text-ui-fg-subtle px-1 text-[11px]">
-            {`+ ${String(unreadableTasks)} built by a call — listed once saved`}
-          </span>
-        )}
+        <UnreadableNote count={unreadableTasks} />
       </SidebarSection>
       <SidebarSection title="Routes" count={routes.length}>
-        {routes.length === 0 && (
+        {routes.length === 0 && unreadableRoutes === 0 && (
           <span className="text-ui-fg-subtle px-1 text-xs">
             {`None. Routes answer HTTP under ${FUNCTION_ROUTES_PREFIX}.`}
           </span>
@@ -142,6 +142,7 @@ const FunctionsSidebar = ({
             />
           ))}
         </div>
+        <UnreadableNote count={unreadableRoutes} />
       </SidebarSection>
       <SidebarSection title="Jobs" count={jobs.length}>
         {jobs.length === 0 && unreadableJobs === 0 && (
@@ -161,11 +162,7 @@ const FunctionsSidebar = ({
             />
           ))}
         </div>
-        {unreadableJobs > 0 && (
-          <span className="text-ui-fg-subtle px-1 text-[11px]">
-            {`+ ${String(unreadableJobs)} built by a call — listed once saved`}
-          </span>
-        )}
+        <UnreadableNote count={unreadableJobs} />
       </SidebarSection>
       <SidebarSection title="Files" count={files.length} actionTitle="New file" onAction={handleStartFile}>
         {isAddingFile && (

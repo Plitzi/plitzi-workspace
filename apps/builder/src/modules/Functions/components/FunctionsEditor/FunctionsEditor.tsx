@@ -5,6 +5,7 @@ import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 
 import { EDITOR_CLASS_NAME } from '@pmodules/FileTree';
 
+import { overviewRuler } from '../../editor/overviewRuler';
 import { lineRange } from '../../helpers';
 
 import type { EditorTarget } from '../../helpers';
@@ -62,7 +63,7 @@ const FunctionsEditor = ({
       }),
     [file]
   );
-  const allExtensions = useMemo(() => [...extensions, capture, follow], [capture, extensions, follow]);
+  const allExtensions = useMemo(() => [...extensions, overviewRuler, capture, follow], [capture, extensions, follow]);
 
   useEffect(() => {
     cursorListener.current = onCursor;
@@ -123,6 +124,7 @@ const FunctionsEditor = ({
           key={file}
           className={EDITOR_CLASS_NAME}
           mode="ts"
+          size="xs"
           theme={theme}
           value={value}
           extensions={allExtensions}

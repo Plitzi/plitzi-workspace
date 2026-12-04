@@ -93,18 +93,103 @@ describe('what the source declares, read as it is written', () => {
   });
 });
 
+describe('a list the source writes some other way', () => {
+  const OTHERS = `export const tasks = {
+  feed: { namespace: 'seismic', action: 'feed', title: 'Feed', params: {}, run: async () => 1 },
+  detail: { namespace: 'seismic', action: 'detail', title: 'Detail', params: {}, run: async () => 2 }
+};
+`;
+
+  it('reads the tasks of an object handed to Object.values, here or in another file, and the constant a shorthand names', () => {
+    const values = describeSource(
+      environmentWith({
+        'index.ts': `import { defineFunctions } from '@plitzi/sdk-runtime';
+import { tasks } from './tasks.ts';
+
+export default defineFunctions({ tasks: Object.values(tasks) });
+`,
+        'tasks.ts': OTHERS
+      })
+    );
+    const shorthand = describeSource(
+      environmentWith({
+        'index.ts': `import { defineFunctions } from '@plitzi/sdk-runtime';
+
+const tasks = [{ namespace: 'a', action: 'b', title: 'B', params: {}, run: async () => 1 }];
+
+export default defineFunctions({ tasks });
+`
+      })
+    );
+
+    expect(values.tasks.map(task => task.action)).toEqual(['feed', 'detail']);
+    expect(values.unreadable).toEqual([]);
+    expect(shorthand.tasks.map(task => task.action)).toEqual(['b']);
+  });
+
+  it('says a whole list it cannot read is there — never reads it as none', () => {
+    const read = describeSource(
+      environmentWith({
+        'index.ts': `import { defineFunctions } from '@plitzi/sdk-runtime';
+
+const build = () => [];
+const routesOf = () => ({});
+const jobsOf = () => ({});
+
+export default defineFunctions({ tasks: build(), routes: routesOf(), jobs: jobsOf() });
+`
+      })
+    );
+
+    expect(read).toMatchObject({ defined: true, tasks: [], routes: [], jobs: [] });
+    expect(read.unreadable.map(entry => [entry.of, entry.what])).toEqual([
+      ['tasks', 'build()'],
+      ['routes', 'routesOf()'],
+      ['jobs', 'jobsOf()']
+    ]);
+  });
+
+  it('follows a spread of an array or an object it can read, and says which one it cannot', () => {
+    const read = describeSource(
+      environmentWith({
+        'index.ts': `import { defineFunctions } from '@plitzi/sdk-runtime';
+
+const more = [{ namespace: 'a', action: 'more', title: 'More', params: {}, run: async () => 1 }];
+const moreRoutes = { 'GET /b': async () => new Response('b') };
+const built = () => [];
+const builtRoutes = () => ({});
+
+export default defineFunctions({
+  tasks: [...more, ...built()],
+  routes: { 'GET /a': async () => new Response('a'), ...moreRoutes, ...builtRoutes() }
+});
+`
+      })
+    );
+
+    expect(read.tasks.map(task => task.action)).toEqual(['more']);
+    expect(read.routes.map(route => route.key)).toEqual(['GET /a', 'GET /b']);
+    expect(read.unreadable.map(entry => [entry.of, entry.what])).toEqual([
+      ['tasks', '...built()'],
+      ['routes', '...builtRoutes()']
+    ]);
+  });
+});
+
 describe('the jobs the source declares', () => {
-  it('reads each by name, with how long it may run and who may watch it, and says which it cannot read', () => {
+  it('reads each by name — a spread one too — with how long it may run and who may watch it, and says which it cannot read', () => {
     const index = `import { defineFunctions } from '@plitzi/sdk-runtime';
 
 const WATCH = { mode: 'role', permissions: ['spaceView'] } as const;
-const more = {};
+const more = { nightly: { run: async () => 3 } };
+const built = () => ({});
 
 export default defineFunctions({
   jobs: {
     train: { maxSeconds: 3600, watch: WATCH, run: async () => 1 },
     'export-all': { run: async () => 2 },
-    ...more
+    ...more,
+    ...built()
   }
 });
 `;
@@ -115,12 +200,13 @@ export default defineFunctions({
         name: 'train',
         maxSeconds: 3600,
         watch: { mode: 'role', permissions: ['spaceView'] },
-        at: { file: 'index.ts', line: 8 }
+        at: { file: 'index.ts', line: 9 }
       },
-      { name: 'export-all', at: { file: 'index.ts', line: 9 } }
+      { name: 'export-all', at: { file: 'index.ts', line: 10 } },
+      { name: 'nightly', at: { file: 'index.ts', line: 4 } }
     ]);
     expect(read.jobs[1]).not.toHaveProperty('maxSeconds');
-    expect(read.unreadable).toMatchObject([{ what: '...more', of: 'jobs' }]);
+    expect(read.unreadable).toMatchObject([{ what: '...built()', of: 'jobs' }]);
   });
 });
 

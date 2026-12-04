@@ -1,8 +1,17 @@
 import { describe, expect, it } from 'vitest';
 
-import { durationLabel, jobControlsOf, setAsideAfterFailing, watchLabel } from './helpers';
+import {
+  durationLabel,
+  jobControlsOf,
+  listedJobs,
+  listedRoutes,
+  listedTasks,
+  setAsideAfterFailing,
+  watchLabel
+} from './helpers';
 
-import type { SpaceJob } from '@plitzi/sdk-shared';
+import type { SourceFunctions, SourcePlace } from './editor/source';
+import type { FunctionsManifest, SpaceJob } from '@plitzi/sdk-shared';
 
 const job = (over: Partial<SpaceJob>): SpaceJob => ({
   id: 'job:1',
@@ -58,5 +67,48 @@ describe('the words the panel says it in', () => {
     expect(watchLabel({ mode: 'role', permissions: ['spaceView', 'reports'] })).toBe(
       'Whoever holds spaceView, reports'
     );
+  });
+});
+
+describe('what the panel lists while the code is read as it is typed', () => {
+  const at: SourcePlace = { file: 'index.ts', line: 1, start: 0, end: 1 };
+  const manifest: FunctionsManifest = {
+    hosts: [],
+    tasks: [
+      { namespace: 'shop', action: 'read', title: 'Read', params: {} },
+      { namespace: 'shop', action: 'built', title: 'Built', params: {} }
+    ],
+    routes: ['GET /a', 'GET /built'],
+    jobs: { train: {}, built: {} }
+  };
+  const source = (unreadable: SourceFunctions['unreadable']): SourceFunctions => ({
+    defined: true,
+    tasks: [{ namespace: 'shop', action: 'read', title: 'Read', params: {}, at }],
+    routes: [{ key: 'GET /a', at }],
+    jobs: [{ name: 'train', at }],
+    hosts: [],
+    unreadable
+  });
+  const names = (read: SourceFunctions) => ({
+    tasks: listedTasks(read, manifest).map(task => task.action),
+    routes: listedRoutes(read, manifest).map(route => route.key),
+    jobs: listedJobs(read, manifest).map(job => job.name)
+  });
+
+  it('is the last save until the code is read, then the code', () => {
+    expect(listedTasks(undefined, manifest).map(task => task.action)).toEqual(['read', 'built']);
+    expect(names(source([]))).toEqual({ tasks: ['read'], routes: ['GET /a'], jobs: ['train'] });
+  });
+
+  it('keeps what was saved where the code cannot be read — never shows it gone', () => {
+    const unreadable = (['tasks', 'routes', 'jobs'] as const).map(of => ({ what: 'build()', of, at }));
+
+    expect(names(source(unreadable))).toEqual({
+      tasks: ['read', 'built'],
+      routes: ['GET /a', 'GET /built'],
+      jobs: ['train', 'built']
+    });
+    expect(listedTasks(source(unreadable), manifest).at(1)).toMatchObject({ saved: true });
+    expect(listedTasks(source(unreadable), manifest).at(1)).not.toHaveProperty('at');
   });
 });

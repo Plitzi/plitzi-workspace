@@ -20,6 +20,8 @@ const compilerOptions: ts.CompilerOptions = {
   lib: ['lib.es2022.d.ts', 'lib.webworker.d.ts'],
   strict: true,
   noEmit: true,
+  // What the bundler a space's functions are built with resolves: `./engagement.ts` is the file, as written.
+  allowImportingTsExtensions: true,
   skipLibCheck: true,
   types: [],
   paths: { '@plitzi/sdk-runtime': [CONTRACT_PATH] }

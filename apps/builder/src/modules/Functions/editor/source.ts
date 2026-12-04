@@ -39,8 +39,11 @@ export type SourceFunctions = {
   hosts: string[];
   /** What every task and route asks for, unless one asks for its own. */
   limits?: FunctionAskedLimits;
-  /** Entries that are there but cannot be read without running the code: what to look at, and where. */
-  unreadable: { what: string; of: 'tasks' | 'jobs'; at: SourcePlace }[];
+  /**
+   * Entries that are there but cannot be read without running the code — one built by a call, a spread of one, or a
+   * whole list written that way: what to look at, and where.
+   */
+  unreadable: { what: string; of: 'tasks' | 'routes' | 'jobs'; at: SourcePlace }[];
 };
 
 const ENTRY = `${FUNCTIONS_ROOT}index.ts`;
@@ -86,7 +89,11 @@ const resolved = (node: ts.Expression, checker: ts.TypeChecker): ts.Expression =
     return value;
   }
 
-  const symbol = checker.getSymbolAtLocation(value);
+  // `{ tasks }` names the constant `tasks`: its symbol where it is written is the property's, not the constant's.
+  const symbol =
+    ts.isShorthandPropertyAssignment(value.parent) && value.parent.name === value
+      ? checker.getShorthandAssignmentValueSymbol(value.parent)
+      : checker.getSymbolAtLocation(value);
   const target = symbol && symbol.flags & ts.SymbolFlags.Alias ? checker.getAliasedSymbol(symbol) : symbol;
   const declaration = target?.valueDeclaration ?? target?.declarations?.[0];
   if (declaration && ts.isVariableDeclaration(declaration) && declaration.initializer) {
@@ -132,11 +139,20 @@ const propertyName = (property: ts.ObjectLiteralElementLike): string | undefined
   return undefined;
 };
 
-/** A property's value, by its name — `undefined` when it is not there, or not written as `name: value`. */
+/** A member's value: `name: value`, or `name` alone for the constant of that name — `undefined` for anything else. */
+const propertyValue = (member: ts.ObjectLiteralElementLike): ts.Expression | undefined => {
+  if (ts.isPropertyAssignment(member)) {
+    return member.initializer;
+  }
+
+  return ts.isShorthandPropertyAssignment(member) ? member.name : undefined;
+};
+
+/** A property's value, by its name — `undefined` when it is not there, or not written with a value. */
 const propertyOf = (object: ts.ObjectLiteralExpression, name: string): ts.Expression | undefined => {
   const property = object.properties.find(candidate => propertyName(candidate) === name);
 
-  return property && ts.isPropertyAssignment(property) ? property.initializer : undefined;
+  return property ? propertyValue(property) : undefined;
 };
 
 /** A literal as the value it writes: text, a number, a boolean, a list or an object of them — anything else nothing. */
@@ -214,15 +230,57 @@ const limitsOf = (object: ts.ObjectLiteralExpression, checker: ts.TypeChecker): 
 };
 
 /** The elements of a list as written — a list spread into it read as its own elements. */
-const elementsOf = (node: ts.Expression, checker: ts.TypeChecker): ts.Expression[] => {
+/**
+ * An object's members as written, with the spread of another object literal (`...more`) taken in as its own members —
+ * one that cannot be followed stays, for its reader to say so. `undefined` when the value is no object literal.
+ */
+const membersOf = (node: ts.Expression, checker: ts.TypeChecker): ts.ObjectLiteralElementLike[] | undefined => {
   const value = resolved(node, checker);
-  if (!ts.isArrayLiteralExpression(value)) {
-    return [];
+  if (!ts.isObjectLiteralExpression(value)) {
+    return undefined;
   }
 
-  return value.elements.flatMap(element =>
-    ts.isSpreadElement(element) ? elementsOf(element.expression, checker) : [element]
+  return value.properties.flatMap(member =>
+    ts.isSpreadAssignment(member) ? (membersOf(member.expression, checker) ?? [member]) : [member]
   );
+};
+
+/** The object `Object.values(…)` is handed, when the value is that call. */
+const objectValuesArgument = (value: ts.Expression): ts.Expression | undefined => {
+  if (!ts.isCallExpression(value) || value.arguments.length !== 1 || !ts.isPropertyAccessExpression(value.expression)) {
+    return undefined;
+  }
+
+  const { expression: owner, name } = value.expression;
+
+  return ts.isIdentifier(owner) && owner.text === 'Object' && name.text === 'values' ? value.arguments[0] : undefined;
+};
+
+/** What each member of an object is: its value, the constant a shorthand names, or a spread it could not follow. */
+const memberValues = (members: ts.ObjectLiteralElementLike[]): ts.Expression[] | undefined => {
+  const values = members.map(member => (ts.isSpreadAssignment(member) ? member.expression : propertyValue(member)));
+
+  // A method or an accessor among them: what the list holds is whatever calling it gives.
+  return values.every(value => value !== undefined) ? values : undefined;
+};
+
+/**
+ * A list's elements as written: an array literal — its spreads followed — or `Object.values` of an object literal.
+ * `undefined` when the list itself cannot be read without running the code: its reader says so rather than read none.
+ * An element that cannot be followed (a spread of a call) stays, for the reader to say so too.
+ */
+const elementsOf = (node: ts.Expression, checker: ts.TypeChecker): ts.Expression[] | undefined => {
+  const value = resolved(node, checker);
+  if (ts.isArrayLiteralExpression(value)) {
+    return value.elements.flatMap(element =>
+      ts.isSpreadElement(element) ? (elementsOf(element.expression, checker) ?? [element]) : [element]
+    );
+  }
+
+  const object = objectValuesArgument(value);
+  const members = object ? membersOf(object, checker) : undefined;
+
+  return members ? memberValues(members) : undefined;
 };
 
 /** The definition `index.ts` exports by default, when it exports one. */
@@ -252,13 +310,25 @@ export const describeSource = (env: VirtualTypeScriptEnvironment): SourceFunctio
 
   const { checker } = found;
   const unreadable: SourceFunctions['unreadable'] = [];
-  const tasks = elementsOf(
-    propertyOf(definition, 'tasks') ?? ts.factory.createArrayLiteralExpression(),
-    checker
-  ).flatMap((element): SourceTask[] => {
+  const unreadableAs = (of: SourceFunctions['unreadable'][number]['of'], node: ts.Node) =>
+    unreadable.push({ what: node.getText(), of, at: placeOf(node) });
+  /** A list's or an object's members, or none — the whole of it said to be unreadable when it is there but is not one. */
+  const readList = <T>(
+    of: SourceFunctions['unreadable'][number]['of'],
+    read: (node: ts.Expression) => T[] | undefined
+  ) => {
+    const node = propertyOf(definition, of);
+    const members = node ? read(node) : [];
+    if (node && !members) {
+      unreadableAs(of, node);
+    }
+
+    return members ?? [];
+  };
+  const tasks = readList('tasks', node => elementsOf(node, checker)).flatMap((element): SourceTask[] => {
     const task = resolved(element, checker);
     if (!ts.isObjectLiteralExpression(task)) {
-      unreadable.push({ what: element.getText(), of: 'tasks', at: placeOf(element) });
+      unreadableAs('tasks', element);
 
       return [];
     }
@@ -281,42 +351,39 @@ export const describeSource = (env: VirtualTypeScriptEnvironment): SourceFunctio
       }
     ];
   });
-  const routesObject = resolved(
-    propertyOf(definition, 'routes') ?? ts.factory.createObjectLiteralExpression(),
-    checker
-  );
-  const routes = ts.isObjectLiteralExpression(routesObject)
-    ? routesObject.properties.flatMap(property => {
-        const key = propertyName(property);
+  const routes = readList('routes', node => membersOf(node, checker)).flatMap((property): SourceRoute[] => {
+    const key = propertyName(property);
+    if (key === undefined) {
+      unreadableAs('routes', property);
 
-        return key === undefined ? [] : [{ key, at: placeOf(property) }];
-      })
-    : [];
-  const jobsObject = resolved(propertyOf(definition, 'jobs') ?? ts.factory.createObjectLiteralExpression(), checker);
-  const jobs = ts.isObjectLiteralExpression(jobsObject)
-    ? jobsObject.properties.flatMap((property): SourceJob[] => {
-        const name = propertyName(property);
-        const spec = ts.isPropertyAssignment(property) ? resolved(property.initializer, checker) : undefined;
-        if (name === undefined || !spec || !ts.isObjectLiteralExpression(spec)) {
-          unreadable.push({ what: property.getText(), of: 'jobs', at: placeOf(property) });
+      return [];
+    }
 
-          return [];
-        }
+    return [{ key, at: placeOf(property) }];
+  });
+  const jobs = readList('jobs', node => membersOf(node, checker)).flatMap((property): SourceJob[] => {
+    const name = propertyName(property);
+    const value = propertyValue(property);
+    const spec = value ? resolved(value, checker) : undefined;
+    if (name === undefined || !spec || !ts.isObjectLiteralExpression(spec)) {
+      unreadableAs('jobs', property);
 
-        const maxSeconds = literalValue(propertyOf(spec, 'maxSeconds') ?? ts.factory.createNull(), checker);
-        const watchNode = propertyOf(spec, 'watch');
-        const watch = watchNode ? actionAccessOf(literalValue(watchNode, checker)) : undefined;
+      return [];
+    }
 
-        return [
-          {
-            name,
-            ...(typeof maxSeconds === 'number' ? { maxSeconds } : {}),
-            ...(watch ? { watch } : {}),
-            at: placeOf(property)
-          }
-        ];
-      })
-    : [];
+    const maxSeconds = literalValue(propertyOf(spec, 'maxSeconds') ?? ts.factory.createNull(), checker);
+    const watchNode = propertyOf(spec, 'watch');
+    const watch = watchNode ? actionAccessOf(literalValue(watchNode, checker)) : undefined;
+
+    return [
+      {
+        name,
+        ...(typeof maxSeconds === 'number' ? { maxSeconds } : {}),
+        ...(watch ? { watch } : {}),
+        at: placeOf(property)
+      }
+    ];
+  });
   const allow = propertyOf(definition, 'allow');
   const allowed = allow ? literalValue(allow, checker) : undefined;
   const listed = isRecord(allowed) ? allowed.hosts : undefined;

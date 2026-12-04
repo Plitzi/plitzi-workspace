@@ -108,17 +108,42 @@ export type ListedTask = FunctionTaskManifest & {
   saved: boolean;
 };
 
+type Unreadable = SourceFunctions['unreadable'][number]['of'];
+
+/**
+ * What the source declares, and — where some of it cannot be read without running it — the last save's entries it did
+ * not read: the code a panel cannot follow is listed as saved, never as gone.
+ */
+const withSaved = <T>(
+  source: SourceFunctions,
+  of: Unreadable,
+  read: readonly T[],
+  saved: readonly T[],
+  nameOf: (entry: T) => string
+): T[] => {
+  if (!source.unreadable.some(entry => entry.of === of)) {
+    return [...read];
+  }
+
+  const names = new Set(read.map(nameOf));
+
+  return [...read, ...saved.filter(entry => !names.has(nameOf(entry)))];
+};
+
 /**
  * The tasks to list: what the source declares as it is written — so the list follows the code — or, until the source
  * has been read, what the last save declared.
  */
 export const listedTasks = (source: SourceFunctions | undefined, manifest: FunctionsManifest | null): ListedTask[] => {
-  const savedNames = new Set((manifest?.tasks ?? []).map(taskNameOf));
+  const saved = (manifest?.tasks ?? []).map(task => ({ ...task, saved: true }));
   if (!source?.defined) {
-    return (manifest?.tasks ?? []).map(task => ({ ...task, saved: true }));
+    return saved;
   }
 
-  return source.tasks.map(task => ({ ...task, saved: savedNames.has(taskNameOf(task)) }));
+  const savedNames = new Set(saved.map(taskNameOf));
+  const read = source.tasks.map(task => ({ ...task, saved: savedNames.has(taskNameOf(task)) }));
+
+  return withSaved(source, 'tasks', read, saved, taskNameOf);
 };
 
 /** A time as the panel says it: milliseconds under a second, seconds from one. */
@@ -135,8 +160,14 @@ export const titleFromAction = (action: string): string =>
 export type ListedRoute = Pick<SourceRoute, 'key'> & { at?: SourcePlace };
 
 /** The routes to list: the source's as written, or — until it has been read — the last save's. */
-export const listedRoutes = (source: SourceFunctions | undefined, manifest: FunctionsManifest | null): ListedRoute[] =>
-  source?.defined ? source.routes : (manifest?.routes ?? []).map(key => ({ key }));
+export const listedRoutes = (
+  source: SourceFunctions | undefined,
+  manifest: FunctionsManifest | null
+): ListedRoute[] => {
+  const saved = (manifest?.routes ?? []).map(key => ({ key }));
+
+  return source?.defined ? withSaved(source, 'routes', source.routes, saved, route => route.key) : saved;
+};
 
 /** The hosts `ctx.fetch` may reach: the source's as written, or the last save's until it has been read. */
 export const listedHosts = (source: SourceFunctions | undefined, manifest: FunctionsManifest | null): string[] =>
@@ -237,16 +268,19 @@ export type ListedJob = Omit<SourceJob, 'at'> & {
 
 /** The jobs to list: the source's as written — so the list follows the code — or, until it has been read, the last save's. */
 export const listedJobs = (source: SourceFunctions | undefined, manifest: FunctionsManifest | null): ListedJob[] => {
-  const saved = manifest?.jobs ?? {};
+  const savedJobs = manifest?.jobs ?? {};
+  const saved = Object.entries(savedJobs).map(([name, job]) => ({ name, ...job, saved: true }));
   if (!source?.defined) {
-    return Object.entries(saved).map(([name, job]) => ({ name, ...job, saved: true }));
+    return saved;
   }
 
-  return source.jobs.map(job => ({ ...job, saved: Object.hasOwn(saved, job.name) }));
+  const read = source.jobs.map(job => ({ ...job, saved: Object.hasOwn(savedJobs, job.name) }));
+
+  return withSaved(source, 'jobs', read, saved, job => job.name);
 };
 
 /** How many entries of the source cannot be listed without running it, in one of the sidebar's sections. */
-export const unreadableIn = (source: SourceFunctions | undefined, of: 'tasks' | 'jobs'): number =>
+export const unreadableIn = (source: SourceFunctions | undefined, of: Unreadable): number =>
   source?.unreadable.filter(entry => entry.of === of).length ?? 0;
 
 /** A length of time as the panel says it: `45 s`, `20 min`, `1 h 30 min`. */

@@ -44,6 +44,15 @@ describe('the TypeScript a space’s functions are checked with', () => {
     ).toEqual([]);
   });
 
+  it('takes an import that names its file with the extension', () => {
+    expect(
+      lintsOf({
+        'index.ts': INDEX.replace("'./lib/label'", "'./lib/label.ts'"),
+        'lib/label.ts': 'export const label = (n: number): string => String(n);'
+      })
+    ).toEqual([]);
+  });
+
   it('underlines what the contract does not have', () => {
     const lints = lintsOf({
       'index.ts': INDEX.replace('ctx.kv.set(', 'ctx.kv.put('),

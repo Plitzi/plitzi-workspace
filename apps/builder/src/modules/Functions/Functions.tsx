@@ -383,6 +383,7 @@ const Functions = () => {
             unreadableTasks={unreadableIn(source, 'tasks')}
             canCreateTask={typescript.ready && source?.defined === true}
             routes={routes}
+            unreadableRoutes={unreadableIn(source, 'routes')}
             jobs={jobs}
             selectedJob={selectedJob?.name ?? ''}
             unreadableJobs={unreadableIn(source, 'jobs')}
