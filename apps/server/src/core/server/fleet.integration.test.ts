@@ -512,7 +512,12 @@ describe('workers — a server on several processes', () => {
 
       writeFileSync(marker, '');
       process.kill(victim, 'SIGKILL');
-      await sleep(1_500);
+      // Waited for, never slept on: a replacement starts in a second here and in several on a loaded CI runner, which
+      // had not said it yet when a fixed 1.5 s ran out.
+      const said = Date.now() + 30_000;
+      while (Date.now() < said && !/cannot start: the database is down/.test(run.output())) {
+        await sleep(100);
+      }
 
       // The replacement keeps failing, and the fleet neither stops nor stops serving.
       expect(run.child.exitCode).toBeNull();
