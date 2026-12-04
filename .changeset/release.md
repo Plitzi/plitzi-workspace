@@ -291,6 +291,12 @@ the space authors to the same documents.
   last saved — it read as none, and the panel went from the saved tasks to 0 as it opened. The editor checks an import
   that names its file (`./engagement.ts`), as the build resolves it; its text is smaller, and a ruler at its right edge
   marks every error and warning where it is in the file — a click goes there.
+- **A task param the code builds by a call** (`edit: json('The change')`) is listed as the last save has it, and one
+  neither read nor saved is not listed: the panel handed Try an `undefined` param, and opening such a task crashed it.
+  What a param is, is decided by one reader for the platform and the builder: `taskParamOf`
+  (`@plitzi/sdk-shared/functions`).
+- **The builder keeps its own type size and leading** (1rem, 1.5), as it keeps its colour: inside a host page it took the
+  host's — Plitzi's builder page set 24px lines, and every small label in the panels stood twice its height.
 
 ## Authoring
 

@@ -1,5 +1,11 @@
 import { FUNCTION_ASKED_KEYS, PLUGIN_ROUTES_SEGMENT, actionAccessOf } from '@plitzi/sdk-shared/actions';
-import { FUNCTION_SIZE_NAMES, FUNCTION_SIZES, functionSizesWithin, isFunctionSize } from '@plitzi/sdk-shared/functions';
+import {
+  FUNCTION_SIZE_NAMES,
+  FUNCTION_SIZES,
+  functionSizesWithin,
+  isFunctionSize,
+  taskParamOf
+} from '@plitzi/sdk-shared/functions';
 import { isRecord } from '@plitzi/sdk-shared/helpers';
 
 import { pluginTaskProblem } from './scope';
@@ -243,86 +249,6 @@ const oauthOf = (
 
 const stringOf = (value: unknown): string | undefined => (typeof value === 'string' ? value : undefined);
 
-const optionsOf = (value: unknown): { label: string; value: string }[] | undefined =>
-  Array.isArray(value)
-    ? value.flatMap(option => {
-        const label = isRecord(option) ? stringOf(option.label) : undefined;
-        const optionValue = isRecord(option) ? stringOf(option.value) : undefined;
-
-        return label !== undefined && optionValue !== undefined ? [{ label, value: optionValue }] : [];
-      })
-    : undefined;
-
-/**
- * One param, rebuilt from what the bundle said rather than trusted: only the serializable shapes a step editor draws.
- * A computed `type`, `when` or `options` is code, and a bundle's code runs in the sandbox, never in the builder.
- */
-const paramOf = (value: unknown): TaskParam | string => {
-  if (!isRecord(value)) {
-    return 'is not an object';
-  }
-
-  const base = {
-    ...(typeof value.canBind === 'boolean' ? { canBind: value.canBind } : {}),
-    ...(typeof value.label === 'string' ? { label: value.label } : {}),
-    ...(typeof value.when === 'boolean' ? { when: value.when } : {}),
-    ...(typeof value.required === 'boolean' ? { required: value.required } : {})
-  };
-  const bound = (key: 'maxLength' | 'min' | 'max') =>
-    typeof value[key] === 'number' && Number.isFinite(value[key]) ? { [key]: value[key] } : {};
-  const defaultValue = value.defaultValue;
-  switch (value.type) {
-    case 'text':
-    case 'textarea':
-      return {
-        ...base,
-        type: value.type,
-        ...(typeof defaultValue === 'string' || typeof defaultValue === 'number' ? { defaultValue } : {}),
-        ...bound('maxLength')
-      };
-    // Drawn as text, and handed to the task as a number (`withDefaults`), as a callback's `number` is in the browser.
-    case 'number':
-      return {
-        ...base,
-        type: 'number',
-        ...(typeof defaultValue === 'number' ? { defaultValue } : {}),
-        ...bound('min'),
-        ...bound('max')
-      };
-    case 'codemirror-text':
-    case 'codemirror-json':
-      return { ...base, type: value.type, ...(typeof defaultValue === 'string' ? { defaultValue } : {}) };
-    case 'boolean':
-      return { ...base, type: 'boolean', ...(typeof defaultValue === 'boolean' ? { defaultValue } : {}) };
-    case 'list':
-      return {
-        ...base,
-        type: 'list',
-        ...(Array.isArray(defaultValue) ? { defaultValue: defaultValue.filter(item => typeof item === 'string') } : {}),
-        ...(typeof value.maxItems === 'number' && Number.isInteger(value.maxItems) && value.maxItems > 0
-          ? { maxItems: value.maxItems }
-          : {})
-      };
-    case 'elements':
-      return {
-        ...base,
-        type: 'elements',
-        ...(Array.isArray(defaultValue) ? { defaultValue: defaultValue.filter(id => typeof id === 'string') } : {}),
-        ...(typeof value.elementType === 'string' ? { elementType: value.elementType } : {})
-      };
-    case 'select': {
-      const options = optionsOf(value.options);
-      if (!options?.length) {
-        return 'is a select with no options';
-      }
-
-      return { ...base, type: 'select', options, ...(typeof defaultValue === 'string' ? { defaultValue } : {}) };
-    }
-    default:
-      return `has a type the builder cannot draw ("${String(value.type)}"): text, number, textarea, codemirror-text, codemirror-json, boolean, elements, list or select`;
-  }
-};
-
 export type ManifestReading = { manifest: FunctionsManifest; problems: string[] };
 
 /** Each time a function may ask for, in the words a problem is written in. */
@@ -455,7 +381,7 @@ export const readManifest = (
 
     const params: Record<string, TaskParam> = {};
     Object.entries(isRecord(task.params) ? task.params : {}).forEach(([key, param]) => {
-      const read = paramOf(param);
+      const read = taskParamOf(param);
       if (typeof read === 'string') {
         problems.push(`${where}: param "${key}" ${read}`);
       } else {

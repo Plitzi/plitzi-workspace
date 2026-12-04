@@ -88,4 +88,5 @@ export {
   isFunctionSize,
   largerFunctionSize
 } from './sizes';
+export { taskParamOf } from './taskParams';
 export type { SpaceRuntime, SpaceRuntimeContext, SpaceRuntimeEndpoint, SpaceRuntimeParts } from './runtime';

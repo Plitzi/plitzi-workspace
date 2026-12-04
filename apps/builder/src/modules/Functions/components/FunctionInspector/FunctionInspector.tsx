@@ -82,7 +82,7 @@ const FunctionInspector = ({
       </InspectorSection>
       <InspectorSection title="Hosts it may reach" hint="Every task’s ctx.fetch: anything else is refused.">
         {hosts.length === 0 && <span className="text-ui-fg-subtle text-xs">None — no fetch leaves.</span>}
-        <div className="flex flex-wrap gap-1">
+        <div className="flex flex-wrap gap-1.5">
           {hosts.map(host => (
             <code key={host} className="bg-ui-raised text-ui-fg rounded-sm px-1.5 py-0.5 text-[11px]">
               {host}

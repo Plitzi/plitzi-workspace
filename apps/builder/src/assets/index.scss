@@ -25,6 +25,10 @@
     // its page, and the builder's lists read white on white in the light scheme).
     color: var(--color-ui-fg);
     font-family: var(--font-sans);
+    // Its own size and leading, the leading a ratio: inherited, the host's leaked in — Plitzi's builder page set 24px,
+    // and every `text-[11px]` without a `leading-*` took 24px lines (a task in the Functions list stood 62px tall).
+    font-size: 1rem;
+    line-height: 1.5;
   }
 
   body,

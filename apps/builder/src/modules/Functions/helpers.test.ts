@@ -100,6 +100,27 @@ describe('what the panel lists while the code is read as it is typed', () => {
     expect(names(source([]))).toEqual({ tasks: ['read'], routes: ['GET /a'], jobs: ['train'] });
   });
 
+  it('takes a param the code builds from the last save, and lists none it could not read', () => {
+    const edit = { type: 'codemirror-json' as const, label: 'The change' };
+    const name = { type: 'text' as const, label: 'Name' };
+    const saved: FunctionsManifest = {
+      ...manifest,
+      tasks: [{ namespace: 'shop', action: 'read', title: 'Read', params: { edit } }]
+    };
+    const withTask = (task: Partial<SourceFunctions['tasks'][number]>): SourceFunctions => ({
+      ...source([]),
+      tasks: [{ namespace: 'shop', action: 'read', title: 'Read', params: {}, at, ...task }]
+    });
+
+    expect(listedTasks(withTask({ params: { name }, unreadParams: ['edit'] }), saved)[0]?.params).toEqual({
+      name,
+      edit
+    });
+    expect(listedTasks(withTask({ unreadParams: 'all' }), saved)[0]?.params).toEqual({ edit });
+    expect(listedTasks(withTask({ action: 'new', unreadParams: 'all' }), saved)[0]?.params).toEqual({});
+    expect(listedTasks(withTask({ unreadParams: ['edit'] }), saved)[0]).not.toHaveProperty('unreadParams');
+  });
+
   it('keeps what was saved where the code cannot be read — never shows it gone', () => {
     const unreadable = (['tasks', 'routes', 'jobs'] as const).map(of => ({ what: 'build()', of, at }));
 

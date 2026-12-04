@@ -127,6 +127,32 @@ export default defineFunctions({ tasks });
     expect(shorthand.tasks.map(task => task.action)).toEqual(['b']);
   });
 
+  it('reads each param a step can draw, and names the ones built by a call — never hands on what it could not read', () => {
+    const read = describeSource(
+      environmentWith({
+        'index.ts': `import { defineFunctions } from '@plitzi/sdk-runtime';
+
+const json = (label: string) => ({ type: 'codemirror-json' as const, label, defaultValue: '' });
+const built = () => ({});
+
+export default defineFunctions({
+  tasks: [
+    { namespace: 'a', action: 'some', title: 'S', params: { edit: json('The change'), name: { type: 'text', label: 'Name' } }, run: async () => 1 },
+    { namespace: 'a', action: 'built', title: 'B', params: built(), run: async () => 2 },
+    { namespace: 'a', action: 'odd', title: 'O', params: { when: { type: 'calendar' } }, run: async () => 3 }
+  ]
+});
+`
+      })
+    );
+
+    expect(read.tasks.map(task => [task.action, task.params, task.unreadParams])).toEqual([
+      ['some', { name: { type: 'text', label: 'Name' } }, ['edit']],
+      ['built', {}, 'all'],
+      ['odd', {}, ['when']]
+    ]);
+  });
+
   it('says a whole list it cannot read is there — never reads it as none', () => {
     const read = describeSource(
       environmentWith({

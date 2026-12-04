@@ -81,7 +81,7 @@ const TimeLimit = ({ ms, asked, disabledReason = '', onChange }: TimeLimitProps)
         onKeyUp={handleCommit}
         onBlur={handleCommit}
       />
-      <div className="grid grid-cols-4 gap-1">
+      <div className="grid grid-cols-4 gap-1.5">
         {TIME_LIMIT.presets.map(preset => (
           <button
             key={preset}

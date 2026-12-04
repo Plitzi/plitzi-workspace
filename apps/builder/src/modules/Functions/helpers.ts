@@ -1,6 +1,6 @@
 import { DEFAULT_FUNCTION_ASKED_LIMITS, isTerminalJobStatus } from '@plitzi/sdk-shared/actions';
 
-import type { SourceFunctions, SourceJob, SourcePlace, SourceRoute } from './editor/source';
+import type { SourceFunctions, SourceJob, SourcePlace, SourceRoute, SourceTask } from './editor/source';
 import type { Text } from '@codemirror/state';
 import type {
   ActionAccess,
@@ -131,6 +131,28 @@ const withSaved = <T>(
 };
 
 /**
+ * A task's params as the code reads, with those it could not read as the last save has them — what the platform ran.
+ * One neither read nor saved is not listed: a task only written so far is not run until it is saved.
+ */
+const paramsWithSaved = (
+  params: SourceTask['params'],
+  unread: SourceTask['unreadParams'],
+  saved: FunctionTaskManifest | undefined
+): SourceTask['params'] => {
+  if (!unread || !saved) {
+    return params;
+  }
+
+  if (unread === 'all') {
+    return saved.params;
+  }
+
+  const kept = unread.flatMap(name => (Object.hasOwn(saved.params, name) ? [[name, saved.params[name]] as const] : []));
+
+  return { ...params, ...Object.fromEntries(kept) };
+};
+
+/**
  * The tasks to list: what the source declares as it is written — so the list follows the code — or, until the source
  * has been read, what the last save declared.
  */
@@ -140,8 +162,12 @@ export const listedTasks = (source: SourceFunctions | undefined, manifest: Funct
     return saved;
   }
 
-  const savedNames = new Set(saved.map(taskNameOf));
-  const read = source.tasks.map(task => ({ ...task, saved: savedNames.has(taskNameOf(task)) }));
+  const savedByName = new Map(saved.map(task => [taskNameOf(task), task]));
+  const read = source.tasks.map(({ unreadParams, ...task }): ListedTask => {
+    const savedTask = savedByName.get(taskNameOf(task));
+
+    return { ...task, params: paramsWithSaved(task.params, unreadParams, savedTask), saved: savedTask !== undefined };
+  });
 
   return withSaved(source, 'tasks', read, saved, taskNameOf);
 };

@@ -1,7 +1,7 @@
 import ts from 'typescript';
 
 import { FUNCTION_ASKED_KEYS, actionAccessOf } from '@plitzi/sdk-shared/actions';
-import { isFunctionSize } from '@plitzi/sdk-shared/functions';
+import { isFunctionSize, taskParamOf } from '@plitzi/sdk-shared/functions';
 import { isRecord } from '@plitzi/sdk-shared/helpers';
 
 import { FUNCTIONS_ROOT } from './paths';
@@ -22,6 +22,12 @@ export type SourcePlace = { file: string; line: number; start: number; end: numb
 
 export type SourceTask = Pick<FunctionTaskManifest, 'namespace' | 'action' | 'title' | 'description' | 'params'> & {
   limits?: FunctionAskedLimits;
+  /**
+   * The params this read could not take off the code — by name, or `all` when the params themselves are built: one
+   * written by a call (`json('The change')`), or in a shape no step draws. The last save has them as the platform ran
+   * them; the panel lists those.
+   */
+  unreadParams?: string[] | 'all';
   at: SourcePlace;
 };
 
@@ -299,6 +305,31 @@ const programOf = (env: VirtualTypeScriptEnvironment): { program: ts.Program; ch
   return program ? { program, checker: program.getTypeChecker() } : undefined;
 };
 
+/** A task's params as the code writes them: each one a step can draw, and the names of those it could not read. */
+const paramsOf = (
+  task: ts.ObjectLiteralExpression,
+  checker: ts.TypeChecker
+): Pick<SourceTask, 'params' | 'unreadParams'> => {
+  const node = propertyOf(task, 'params');
+  const written = node ? literalValue(node, checker) : {};
+  if (!isRecord(written)) {
+    return { params: {}, unreadParams: 'all' };
+  }
+
+  const params: SourceTask['params'] = {};
+  const unread: string[] = [];
+  Object.entries(written).forEach(([name, spec]) => {
+    const param = taskParamOf(spec);
+    if (typeof param === 'string') {
+      unread.push(name);
+    } else {
+      params[name] = param;
+    }
+  });
+
+  return { params, ...(unread.length > 0 ? { unreadParams: unread } : {}) };
+};
+
 const NONE: SourceFunctions = { defined: false, tasks: [], routes: [], jobs: [], hosts: [], unreadable: [] };
 
 export const describeSource = (env: VirtualTypeScriptEnvironment): SourceFunctions => {
@@ -333,7 +364,6 @@ export const describeSource = (env: VirtualTypeScriptEnvironment): SourceFunctio
       return [];
     }
 
-    const params = literalValue(propertyOf(task, 'params') ?? ts.factory.createObjectLiteralExpression(), checker);
     const description = textOf(task, 'description', checker);
     const limits = limitsOf(task, checker);
 
@@ -343,9 +373,7 @@ export const describeSource = (env: VirtualTypeScriptEnvironment): SourceFunctio
         action: textOf(task, 'action', checker) ?? '',
         title: textOf(task, 'title', checker) ?? '',
         ...(description ? { description } : {}),
-        // Read off the source as it is written, and shown as such: the platform checks each param's shape when the
-        // functions are saved, and refuses what the builder could not draw.
-        params: (isRecord(params) ? params : {}) as SourceTask['params'],
+        ...paramsOf(task, checker),
         ...(limits ? { limits } : {}),
         at: placeOf(task)
       }

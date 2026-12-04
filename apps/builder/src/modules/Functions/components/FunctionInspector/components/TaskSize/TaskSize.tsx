@@ -32,7 +32,7 @@ const TaskSize = ({ size, asked, allowed, disabledReason = '', onChange }: TaskS
 
   return (
     <div className="flex flex-col gap-2.5">
-      <div className="grid grid-cols-3 gap-1">
+      <div className="grid grid-cols-3 gap-1.5">
         {FUNCTION_SIZE_NAMES.map(name => {
           const included = allowed.includes(name);
 
