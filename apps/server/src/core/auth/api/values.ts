@@ -47,7 +47,51 @@ export const refuse = (status: number, error: string, reason?: AuthFailure): Aut
   body: reason ? { error, reason } : { error }
 });
 
-export const NOT_OFFERED = refuse(404, 'Not found');
+/** What each flow this deployment may not offer needs of its accounts (`adapters.users.accounts`), said when it is asked for. */
+const NOT_OFFERED_BECAUSE = {
+  signup:
+    'Signing up is not offered here: the accounts give neither `signup.createAccount` nor `signup.register` (adapters.users.accounts.signup)',
+  passwordLogin:
+    'Signing in with a password is not offered here: the accounts give neither `verifyCredentials` nor `password` (adapters.users.accounts)',
+  refresh: 'Renewing a session is not offered here: the session store keeps no refresh tokens',
+  passwordReset:
+    'Resetting a password is not offered here: the accounts keep no `recovery` (adapters.users.accounts.recovery, with findByEmail)',
+  emailVerification:
+    'Confirming an address is not offered here: the accounts keep no `verification` (adapters.users.accounts.verification)',
+  passwordless:
+    'Signing in with a mailed code is not offered here: the accounts keep no `codes` (adapters.users.accounts.codes, with findByEmail and mail)',
+  mfa: 'A second factor is not offered here: the accounts keep no `mfa` (adapters.users.accounts.mfa)',
+  profile: 'Changing a profile is not offered here: the accounts keep no `profile` (adapters.users.accounts.profile)',
+  emailChange:
+    'Changing an address is not offered here: the accounts keep no `email` (adapters.users.accounts.email, with profile and mail)',
+  passwordChange:
+    'Changing a password is not offered here: the accounts keep no `password.setPassword` (adapters.users.accounts.password)',
+  accountDeletion:
+    'Closing an account is not offered here: the accounts keep no `profile.deleteAccount` (adapters.users.accounts.profile)',
+  sessionList:
+    'Listing or ending one’s sessions is not offered here: the sessions are kept by a store of the deployment’s own that lists none',
+  administration:
+    'Administering accounts is not offered here: the accounts keep no `admin` (adapters.users.accounts.admin)',
+  impersonation: 'Acting as another account is not offered here: the deployment names no permission for it',
+  exchange:
+    'Exchanging a credential for a session is not offered here: there is no `providers.exchange` (adapters.users.providers)',
+  csrf: 'A CSRF token is not offered here: this deployment turned the check off (auth.csrf)'
+} as const;
+
+export type OfferedFlow = keyof typeof NOT_OFFERED_BECAUSE;
+
+/** Why a flow is not offered here, and what would offer it. */
+export const notOfferedBecause = (flow: OfferedFlow): string => NOT_OFFERED_BECAUSE[flow];
+
+/**
+ * A flow this deployment does not offer, asked for: a 404 that says which, and what its accounts lack to offer it. A
+ * bare "Not found" was read by a page as done — Turnero told a person a reset link was on its way that nobody sent.
+ */
+export const notOffered = (flow: OfferedFlow): AuthOutcome => ({
+  ok: false,
+  status: 404,
+  body: { error: NOT_OFFERED_BECAUSE[flow], reason: 'not-offered' }
+});
 
 /**
  * A secret a signed-in account got wrong — its current password, a second factor's code: a `403` that names which

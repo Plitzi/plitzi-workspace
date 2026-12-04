@@ -85,8 +85,9 @@ export const createAuthorizer =
         return { ok: false, status: 401, reason: actorResult.reason };
       }
 
+      // Resolved and unverified: said so — `inactive` told somebody whose address never answered that the account was off.
       if (!actor) {
-        return { ok: false, status: 401, reason: 'inactive' };
+        return { ok: false, status: 401, reason: 'unverified' };
       }
     }
 

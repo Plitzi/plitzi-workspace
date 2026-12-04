@@ -2,7 +2,7 @@ import { authFailureMessage } from '@plitzi/sdk-kernel/identity';
 import { userIdOf } from '@plitzi/sdk-kernel/tokens';
 
 import { totpStep } from '../totp';
-import { refuse, NOT_OFFERED, asText, asString, now, deniedReason, clientOf } from './values';
+import { refuse, notOffered, asText, asString, now, deniedReason, clientOf } from './values';
 
 import type { AuthContext } from './context';
 import type { AuthOutcome } from './types';
@@ -108,7 +108,7 @@ export const sessionFlows = ({
 
     login: async (credentials: Record<string, unknown>, carrier?: CredentialCarrier): Promise<AuthOutcome> => {
       if (!capabilities.passwordLogin) {
-        return NOT_OFFERED;
+        return notOffered('passwordLogin');
       }
 
       const username = asString(credentials.username);
@@ -194,7 +194,7 @@ export const sessionFlows = ({
      */
     completeMfa: async (mfaToken: string, code: string, carrier?: CredentialCarrier): Promise<AuthOutcome> => {
       if (!capabilities.mfa) {
-        return NOT_OFFERED;
+        return notOffered('mfa');
       }
 
       const verified = tokens.verifyMfaChallenge(mfaToken);
@@ -254,7 +254,7 @@ export const sessionFlows = ({
 
     refresh: async (refreshToken?: string, carrier?: CredentialCarrier): Promise<AuthOutcome> => {
       if (!capabilities.refresh) {
-        return NOT_OFFERED;
+        return notOffered('refresh');
       }
 
       if (!refreshToken) {
@@ -337,7 +337,7 @@ export const sessionFlows = ({
     exchange: async (provider: string, token: string, carrier: CredentialCarrier): Promise<AuthOutcome> => {
       const result = await exchangeAccount(provider, token, carrier);
       if (!result.ok) {
-        return result.offered ? refuse(result.status, result.error, result.reason) : NOT_OFFERED;
+        return result.offered ? refuse(result.status, result.error, result.reason) : notOffered('exchange');
       }
 
       const { account, access, session } = result;
@@ -351,7 +351,7 @@ export const sessionFlows = ({
      */
     issueCsrf: (sessionToken?: string): AuthOutcome => {
       if (!csrf) {
-        return NOT_OFFERED;
+        return notOffered('csrf');
       }
 
       const token = csrf.issue(sessionToken);

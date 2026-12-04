@@ -18,6 +18,12 @@ export interface UsersAccounts {
    * `POST /login` — in place of `password` and a hash checked here. Never throws for a wrong password.
    */
   verifyCredentials?: (username: string, password: string) => Promise<AccountRecord | undefined>;
+  /**
+   * A new password for an account, handed as typed to a backend that keeps its own (`verifyCredentials`): what a reset
+   * (`recovery`) and a change set, where a store of hashes is given one (`password.setPassword`). The current one is
+   * checked by `verifyCredentials` too.
+   */
+  changePassword?: (userId: number, password: string) => Promise<void>;
   /** Signing in with a password whose hash is kept with the account (`AccountRecord.passwordHash`). */
   password?: {
     findByUsername: (username: string) => Promise<AccountRecord | undefined>;
@@ -62,7 +68,14 @@ export interface UsersAccounts {
   };
   /** What a person changes of themselves. */
   profile?: {
-    updateAccount: (userId: number, changes: { username?: string; email?: string }) => Promise<AccountRecord>;
+    /**
+     * The account changed — or which of the two is somebody else's, as a backend that keeps its own accounts says it
+     * (`{ taken }`, a 409 naming the field): a store the server reads looks it up itself (`findByEmail`, `password`).
+     */
+    updateAccount: (
+      userId: number,
+      changes: { username?: string; email?: string }
+    ) => Promise<AccountRecord | { taken: 'username' | 'email' }>;
     deleteAccount?: (userId: number) => Promise<void>;
     /** What deleting the account would lose, in sentences its owner can act on: any, and it is refused. */
     deletionBlockers?: (userId: number) => Promise<string[]>;
@@ -119,12 +132,24 @@ export const accountsProblems = (accounts: UsersAccounts): string[] => {
           `accounts.signup gives ${signup.createAccount ? 'both createAccount and register' : 'neither createAccount nor register'}: one — createAccount where this store keeps the passwords' hashes (accounts.password), register where a backend keeps its own (accounts.verifyCredentials)`
         ]
       : []),
+    ...(accounts.changePassword && !accounts.verifyCredentials
+      ? [
+          'accounts.changePassword is for a backend that keeps its own passwords, which signs them in (accounts.verifyCredentials): give it, or set hashes with accounts.password.setPassword'
+        ]
+      : []),
+    ...(accounts.changePassword && accounts.password?.setPassword
+      ? [
+          "accounts gives both changePassword and password.setPassword: one — setPassword where this store keeps the passwords' hashes, changePassword where a backend keeps its own"
+        ]
+      : []),
     ...(accounts.recovery
       ? needs(
           'recovery',
           'password reset',
           !accounts.findByEmail && 'accounts.findByEmail',
-          !accounts.password?.setPassword && 'accounts.password.setPassword',
+          !accounts.password?.setPassword &&
+            !accounts.changePassword &&
+            'accounts.password.setPassword (or accounts.changePassword)',
           !accounts.mail && 'accounts.mail'
         )
       : []),
@@ -165,6 +190,7 @@ export const flatAccounts = (
     loadAccess,
     ...(findByEmail ? { findByEmail } : {}),
     ...(verifyCredentials ? { verifyCredentials } : {}),
+    ...(accounts.changePassword ? { setPasswordAsTyped: accounts.changePassword } : {}),
     ...(password
       ? {
           findByUsername: password.findByUsername,

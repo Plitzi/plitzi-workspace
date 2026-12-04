@@ -352,6 +352,14 @@ describe('serveProject — a space held in the project', { timeout: PROJECT_TEST
     expect(existsSync(path.join(root, 'state/jobs.json.lock'))).toBe(true);
   });
 
+  // A fleet of a project's servers over one Redis: each held `state/kv.json`, and the second was refused for a file the
+  // engine would have left for Redis.
+  it('holds no kv file of its own when the project names its Redis: the engine keeps the kv there', async () => {
+    await serve({ space: () => titled('a'), serverOptions: { redis: { client: () => undefined } } });
+
+    expect(existsSync(path.join(root, 'state/kv.json.lock'))).toBe(false);
+  });
+
   it('authors it again on a save and serves the new documents from memory, every open page handed them', async () => {
     const running = await serve({ space: () => titled('authored at boot') });
     const reload = await listen(running.url);

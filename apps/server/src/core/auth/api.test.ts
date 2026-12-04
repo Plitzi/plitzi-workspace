@@ -606,6 +606,34 @@ describe('a sign-up a backend makes itself', () => {
     });
   });
 
+  // Turnero's sign-up said "check your inbox" and nothing came: the backend's accounts could never be confirmed.
+  it('mails the address to confirm, as any sign-up, where confirming is offered', async () => {
+    const mailed: { to: string; template: string }[] = [];
+    const tokens: [number, string][] = [];
+    const api = build({
+      registerAccount: () =>
+        Promise.resolve({ ...ada, id: 9, username: 'grace', email: 'grace@example.com', verified: false }),
+      setValidationToken: (id: number, token: string) => {
+        tokens.push([id, token]);
+
+        return Promise.resolve();
+      },
+      findByValidationToken: () => Promise.resolve(undefined),
+      setVerified: () => Promise.resolve(),
+      sendMail: (message: { to: string; template: string }) => {
+        mailed.push(message);
+
+        return Promise.resolve();
+      }
+    });
+
+    await api.signup({ username: 'grace', email: 'grace@example.com', password: 'correct horse battery' });
+    await vi.waitFor(() => {
+      expect(mailed).toMatchObject([{ to: 'grace@example.com', template: 'validation' }]);
+    });
+    expect(tokens.map(([id]) => id)).toEqual([9]);
+  });
+
   it('says which of the two the backend says is somebody’s, for the form to mark it', async () => {
     expect(
       await registered({ taken: 'email' }).api.signup({

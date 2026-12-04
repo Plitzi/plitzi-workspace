@@ -173,7 +173,7 @@ export const createAuthContext = ({
     mfa: !!adapters.loadMfa && !!adapters.saveMfa,
     passwordless: !!adapters.saveOtp && !!adapters.findOtp && !!adapters.findByEmail && !!adapters.sendMail,
     profile: !!adapters.updateAccount,
-    passwordChange: !!adapters.findById && !!adapters.setPassword,
+    passwordChange: !!adapters.findById && (!!adapters.setPassword || !!adapters.setPasswordAsTyped),
     accountDeletion: !!adapters.deleteAccount,
     sessionList: !!adapters.listSessions,
     administration: !!adapters.listAccounts && !!adapters.findById,
@@ -301,10 +301,43 @@ export const createAuthContext = ({
     };
   };
 
+  /** A new password, kept as the accounts keep theirs: its hash where they keep hashes, as typed to a backend that keeps its own. */
+  const setNewPassword = async (userId: number, password: string): Promise<void> => {
+    if (adapters.setPassword) {
+      await adapters.setPassword(userId, await hashPassword(password));
+
+      return;
+    }
+
+    await adapters.setPasswordAsTyped?.(userId, password);
+  };
+
+  /**
+   * Whether `password` is the account's: against the hash kept with it, else asked of the backend that keeps it
+   * (`verifyCredentials`). `undefined` for an account that has none to check — one that signs in only through a
+   * provider, whose session alone is all it has.
+   */
+  const passwordMatches = async (
+    account: { id: number; username: string; passwordHash?: string },
+    password: string | undefined
+  ): Promise<boolean | undefined> => {
+    if (account.passwordHash) {
+      return !!password && verifyPassword(password, account.passwordHash);
+    }
+
+    if (adapters.verifyCredentials) {
+      return !!password && (await adapters.verifyCredentials(account.username, password))?.id === account.id;
+    }
+
+    return undefined;
+  };
+
   return {
     tokens,
     identity,
     adapters,
+    setNewPassword,
+    passwordMatches,
     verifyPassword,
     hashPassword,
     generateToken,

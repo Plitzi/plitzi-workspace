@@ -1,4 +1,4 @@
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 
@@ -186,6 +186,27 @@ describe('tenants kept in a file', () => {
       verified: false
     });
     expect(await store.domains.addDomain(MAIN, bolt.id, 'acme.example.com')).toBe('taken');
+  });
+
+  // A project deployed on its own domain served a tenant's own domain as nobody's: the file says which serves which.
+  it('resolves a tenant by its own domain once it is marked verified — never before', async () => {
+    const { store, directory, file } = fileTenants();
+    const acme = await store.create(
+      MAIN,
+      { slug: 'acme', name: 'Acme', status: 'active' },
+      { accountId: 7, role: 'owner' }
+    );
+    if (acme === 'taken') {
+      throw new Error('taken');
+    }
+
+    await store.domains.addDomain(MAIN, acme.id, 'acme.example.com');
+    expect(await directory.findByDomain?.(1, 'acme.example.com', 'main')).toBeUndefined();
+
+    // Whoever runs the deployment points the domain at it, and marks it so.
+    writeFileSync(file, readFileSync(file, 'utf8').replace(/"verified": false/, '"verified": true'));
+    expect(await directory.findByDomain?.(1, 'ACME.example.com', 'main')).toBe('acme');
+    expect(await directory.findByDomain?.(1, 'other.example.com', 'main')).toBeUndefined();
   });
 
   it('keeps each environment’s tenants apart, and takes one that waits by its slug', async () => {

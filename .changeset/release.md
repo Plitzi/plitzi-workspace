@@ -208,6 +208,10 @@ the space authors to the same documents.
     kept under it, and a backend that numbered its salons in memory handed a new salon, after a restart, the bookings
     and clients of an old one. The platform's store (UUIDs) and `createFileTenants` (a counter kept in its file) never
     reuse one.
+  - **A tenant is reached at its own domain on a project's server, and at a sub-domain of its address**: a project
+    deployed at `salons.example` answered `lola.localhost` alone — `lola.salons.example` was the space's front page.
+    `PUBLIC_URL`'s host now counts as `localhost` does, and `TenantDirectory.findByDomain(spaceId, host, environment)`
+    names the tenant a verified domain of its own serves (`createFileTenants` answers it from its file).
   - **`tenant.notify` says what kept a notice from going**: a store that keeps none of a tenant's people (no `people`
     group — `ActionTenants.people` answers `undefined`, not nobody) is said, naming `adapters.tenants.store.people`;
     and a notice that reached none of the addresses it wrote to fails its step, saying why, so it is retried and, set
@@ -220,6 +224,28 @@ the space authors to the same documents.
     name, status or value that is not one, a tenant not there — `ActionRefusal`s with a `code` (`unauthenticated`,
     `forbidden`, `taken`, `invalid`, `not-found`, `gone`). In production they were answered as a failure with nothing
     said. What the space or the server lacks stays the run's record.
+
+- **Accounts kept by a backend with its own passwords** (`verifyCredentials`), for every flow they need:
+  - **`accounts.changePassword(userId, password)`**: the new password handed as typed, to a backend that keeps its own,
+    by a reset and a change alike — `password.setPassword` hands a hash in this server's format, which such a backend
+    cannot read. One of the two; `changePassword` without `verifyCredentials` is refused at start.
+  - **The current password is checked by the backend** (`verifyCredentials`) to change it — read off a hash the
+    accounts never had, it was always "wrong" — and **closing an account asks for it**: a session alone closed one.
+  - **`profile.updateAccount` may answer `{ taken: 'username' | 'email' }`**: a 409 naming the field, where a backend
+    says a name is somebody's — the server, with no store to look it up, answered a 500.
+  - **A sign-up through `register` is mailed its confirmation**, as one through `createAccount` is: it returned before
+    the mail, and the backend's accounts could never be confirmed.
+  - **An account not confirmed is refused as `unverified`**, not `inactive`, where a flow needs a person.
+- **A flow this deployment does not offer says so**: a 404 with `reason: 'not-offered'` naming the flow and what the
+  accounts lack (`accounts.recovery`, `password.setPassword`…), in place of "Not found" — Turnero's "forgot your password"
+  page read that as sent, and told a person a link was on its way. And the server says, as it first reads a space, each
+  `/auth` address its pages ask for that it does not offer (`notOfferedBecause`, `authFlowOf`).
+- **`http.request` reaches the outside from a project's build**: `npm run build` bundled undici, CommonJS, into a chunk
+  whose only export was `default`, and every request to another host failed with "Agent is not a constructor" — a
+  Stripe checkout among them. The outbound guard reads undici however it was packaged (`loadUndici`).
+- **A project that names its Redis keeps the actions' kv there**: it held `state/kv.json` all the same, and a second
+  server of the project was refused for a file the engine would have left. The job queue is named apart
+  (`action.jobs.queue`): Redis holds none.
 
 ## Functions
 

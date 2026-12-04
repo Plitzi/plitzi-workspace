@@ -1,6 +1,7 @@
 import { carrierOf, csrfFailureMessage } from '@plitzi/sdk-kernel/identity';
 
 import type { AuthApi, AuthOutcome } from './api';
+import type { OfferedFlow } from './api/values';
 import type { AccountStatus } from '@plitzi/sdk-kernel/identity';
 import type { AuthPolicy, Requirement } from '@plitzi/sdk-kernel/identity';
 import type { CredentialCarrier } from '@plitzi/sdk-kernel/identity';
@@ -103,6 +104,8 @@ type CsrfPolicy = 'signIn' | 'grant' | 'none';
 const SUBJECT_OF: Record<Exclude<CsrfPolicy, 'none'>, CsrfSubject> = { signIn: 'signIn', grant: 'delegated' };
 
 type Flow = Omit<AuthRoute, 'handler'> & {
+  /** The flow it is, as a deployment offers it or not (`/auth/capabilities`): what a page asking for it relies on. */
+  needs?: OfferedFlow;
   csrf?: CsrfPolicy;
   run: (api: AuthApi, cookies: SessionCookies, req: AuthRequest) => Promise<AuthOutcome> | AuthOutcome;
 };
@@ -128,6 +131,7 @@ const FLOWS: Flow[] = [
   {
     method: 'GET',
     path: '/csrf',
+    needs: 'csrf',
     requirement: 'public',
     run: (api, cookies, req) => api.issueCsrf(cookies.resolveSessionToken(req))
   },
@@ -135,6 +139,7 @@ const FLOWS: Flow[] = [
   {
     method: 'POST',
     path: '/login',
+    needs: 'passwordLogin',
     requirement: 'public',
     csrf: 'signIn',
     run: (api, _cookies, req) => api.login(body(req), req)
@@ -142,6 +147,7 @@ const FLOWS: Flow[] = [
   {
     method: 'POST',
     path: '/refresh',
+    needs: 'refresh',
     requirement: 'public',
     csrf: 'none',
     run: (api, cookies, req) => api.refresh(cookies.resolveRefreshToken(req, req.body), req)
@@ -166,6 +172,7 @@ const FLOWS: Flow[] = [
   {
     method: 'POST',
     path: '/exchange',
+    needs: 'exchange',
     // A stranger — establishing a session is the point — but never an anonymous one: the exchange acts for a space,
     // and the space is what says which identity provider its credentials may come from.
     requirement: 'grant',
@@ -175,6 +182,7 @@ const FLOWS: Flow[] = [
   {
     method: 'POST',
     path: '/signup',
+    needs: 'signup',
     requirement: 'public',
     csrf: 'signIn',
     run: (api, _cookies, req) => api.signup(body(req))
@@ -182,6 +190,7 @@ const FLOWS: Flow[] = [
   {
     method: 'POST',
     path: '/forgot-password',
+    needs: 'passwordReset',
     requirement: 'public',
     csrf: 'signIn',
     run: (api, _cookies, req) => api.forgotPassword(field(req, 'email'))
@@ -189,6 +198,7 @@ const FLOWS: Flow[] = [
   {
     method: 'POST',
     path: '/reset-password',
+    needs: 'passwordReset',
     requirement: 'public',
     csrf: 'signIn',
     run: (api, _cookies, req) => api.resetPassword(field(req, 'token'), field(req, 'password'))
@@ -196,6 +206,7 @@ const FLOWS: Flow[] = [
   {
     method: 'POST',
     path: '/validate-account',
+    needs: 'emailVerification',
     requirement: 'public',
     csrf: 'signIn',
     run: (api, _cookies, req) => api.validateAccount(field(req, 'token'))
@@ -207,6 +218,7 @@ const FLOWS: Flow[] = [
      */
     method: 'POST',
     path: '/confirm-email',
+    needs: 'emailChange',
     requirement: 'public',
     csrf: 'signIn',
     run: (api, _cookies, req) => api.confirmEmailChange(field(req, 'token'))
@@ -214,6 +226,7 @@ const FLOWS: Flow[] = [
   {
     method: 'POST',
     path: '/resend-verification-email',
+    needs: 'emailVerification',
     requirement: 'public',
     csrf: 'signIn',
     run: (api, _cookies, req) => api.resendVerification(field(req, 'email'), field(req, 'redirect'))
@@ -224,31 +237,42 @@ const FLOWS: Flow[] = [
   {
     method: 'POST',
     path: '/profile',
+    needs: 'profile',
     requirement: 'actor',
     run: (api, _cookies, req) => api.updateProfile(req.actor, body(req))
   },
   {
     method: 'POST',
     path: '/password',
+    needs: 'passwordChange',
     requirement: 'actor',
     run: (api, _cookies, req) => api.changePassword(req.actor, field(req, 'currentPassword'), field(req, 'password'))
   },
   {
     method: 'POST',
     path: '/delete-account',
+    needs: 'accountDeletion',
     requirement: 'actor',
     run: (api, _cookies, req) => api.deleteSelf(req.actor, field(req, 'password'))
   },
-  { method: 'GET', path: '/sessions', requirement: 'actor', run: (api, _cookies, req) => api.listSessions(req.actor) },
+  {
+    method: 'GET',
+    path: '/sessions',
+    needs: 'sessionList',
+    requirement: 'actor',
+    run: (api, _cookies, req) => api.listSessions(req.actor)
+  },
   {
     method: 'POST',
     path: '/sessions/revoke-one',
+    needs: 'sessionList',
     requirement: 'actor',
     run: (api, _cookies, req) => api.revokeSession(req.actor, numberField(req, 'sessionId'))
   },
   {
     method: 'POST',
     path: '/sessions/revoke-others',
+    needs: 'sessionList',
     requirement: 'actor',
     run: (api, _cookies, req) => api.revokeOtherSessions(req.actor)
   },
@@ -258,6 +282,7 @@ const FLOWS: Flow[] = [
   {
     method: 'POST',
     path: '/passwordless/request',
+    needs: 'passwordless',
     requirement: 'public',
     csrf: 'signIn',
     run: (api, _cookies, req) => api.passwordless.request(field(req, 'email'), req)
@@ -265,6 +290,7 @@ const FLOWS: Flow[] = [
   {
     method: 'POST',
     path: '/passwordless/complete',
+    needs: 'passwordless',
     requirement: 'public',
     csrf: 'signIn',
     run: (api, _cookies, req) => api.passwordless.complete(field(req, 'email'), field(req, 'code'), req)
@@ -275,21 +301,36 @@ const FLOWS: Flow[] = [
   {
     method: 'POST',
     path: '/mfa/complete',
+    needs: 'mfa',
     requirement: 'public',
     csrf: 'signIn',
     run: (api, _cookies, req) => api.completeMfa(field(req, 'mfaToken'), field(req, 'code'), req)
   },
-  { method: 'GET', path: '/mfa', requirement: 'actor', run: (api, _cookies, req) => api.mfa.status(req.actor) },
-  { method: 'POST', path: '/mfa/begin', requirement: 'actor', run: (api, _cookies, req) => api.mfa.begin(req.actor) },
+  {
+    method: 'GET',
+    path: '/mfa',
+    needs: 'mfa',
+    requirement: 'actor',
+    run: (api, _cookies, req) => api.mfa.status(req.actor)
+  },
+  {
+    method: 'POST',
+    path: '/mfa/begin',
+    needs: 'mfa',
+    requirement: 'actor',
+    run: (api, _cookies, req) => api.mfa.begin(req.actor)
+  },
   {
     method: 'POST',
     path: '/mfa/confirm',
+    needs: 'mfa',
     requirement: 'actor',
     run: (api, _cookies, req) => api.mfa.confirm(req.actor, field(req, 'code'))
   },
   {
     method: 'POST',
     path: '/mfa/disable',
+    needs: 'mfa',
     requirement: 'actor',
     run: (api, _cookies, req) => api.mfa.disable(req.actor, field(req, 'password'))
   },
@@ -300,6 +341,7 @@ const FLOWS: Flow[] = [
   {
     method: 'GET',
     path: '/admin/accounts',
+    needs: 'administration',
     requirement: 'actor',
     run: (api, _cookies, req) =>
       api.admin.list(req.actor, {
@@ -312,12 +354,14 @@ const FLOWS: Flow[] = [
   {
     method: 'GET',
     path: '/admin/account',
+    needs: 'administration',
     requirement: 'actor',
     run: (api, _cookies, req) => api.admin.get(req.actor, queryNumber(req, 'id') ?? Number.NaN)
   },
   {
     method: 'POST',
     path: '/admin/account/status',
+    needs: 'administration',
     requirement: 'actor',
     run: (api, _cookies, req) =>
       api.admin.setStatus(req.actor, numberField(req, 'userId'), field(req, 'status') as AccountStatus)
@@ -325,18 +369,21 @@ const FLOWS: Flow[] = [
   {
     method: 'POST',
     path: '/admin/account/roles',
+    needs: 'administration',
     requirement: 'actor',
     run: (api, _cookies, req) => api.admin.setRoles(req.actor, numberField(req, 'userId'), rolesOf(req))
   },
   {
     method: 'POST',
     path: '/admin/account/delete',
+    needs: 'administration',
     requirement: 'actor',
     run: (api, _cookies, req) => api.admin.remove(req.actor, numberField(req, 'userId'))
   },
   {
     method: 'POST',
     path: '/admin/impersonate',
+    needs: 'impersonation',
     requirement: 'actor',
     run: (api, _cookies, req) => api.admin.impersonate(req.actor, numberField(req, 'userId'), req)
   }
@@ -442,3 +489,6 @@ export const applySessionOutcome = (
     csrf?.write(req, res, outcome.csrf);
   }
 };
+
+/** The flow an address under `/auth` is (`/forgot-password` → `passwordReset`), or none for one every deployment answers. */
+export const authFlowOf = (path: string): OfferedFlow | undefined => FLOWS.find(flow => flow.path === path)?.needs;

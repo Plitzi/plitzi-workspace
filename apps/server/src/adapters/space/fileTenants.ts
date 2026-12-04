@@ -220,6 +220,13 @@ export const createFileTenants = ({
 
   const directory: TenantDirectory = {
     tenancyOf: spaceId => Promise.resolve(read().spaces[String(spaceId)]?.tenancy ?? tenancy?.(spaceId)),
+    // A tenant's own domain serves it once whoever runs the deployment marked it `verified` — never on its word alone.
+    findByDomain: (spaceId, host, environment) =>
+      Promise.resolve(
+        tenantsOf({ spaceId, environment }).find(entry =>
+          entry.domains.some(domain => domain.verified && domain.domain === host.toLowerCase())
+        )?.slug
+      ),
     find: (spaceId, slug, environment) => {
       const tenant = tenantsOf({ spaceId, environment }).find(entry => entry.slug === slug);
 

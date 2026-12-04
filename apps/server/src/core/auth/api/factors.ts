@@ -1,7 +1,7 @@
 import { authFailureMessage } from '@plitzi/sdk-kernel/identity';
 
 import { generateRecoveryCodes, generateTotpSecret, randomCode, totpStep, totpUri } from '../totp';
-import { refuse, NOT_OFFERED, asString, now, LIFETIME, deniedReason, clientOf, wrongSecret } from './values';
+import { refuse, notOffered, asString, now, LIFETIME, deniedReason, clientOf, wrongSecret } from './values';
 
 import type { AuthContext } from './context';
 import type { AuthOutcome } from './types';
@@ -34,7 +34,7 @@ export const factorsFlows = ({
   passwordless: {
     request: async (email: string, carrier?: CredentialCarrier): Promise<AuthOutcome> => {
       if (!capabilities.passwordless) {
-        return NOT_OFFERED;
+        return notOffered('passwordless');
       }
 
       const address = asString(email).toLowerCase();
@@ -76,7 +76,7 @@ export const factorsFlows = ({
 
     complete: async (email: string, code: string, carrier?: CredentialCarrier): Promise<AuthOutcome> => {
       if (!capabilities.passwordless) {
-        return NOT_OFFERED;
+        return notOffered('passwordless');
       }
 
       const address = asString(email).toLowerCase();
@@ -135,7 +135,7 @@ export const factorsFlows = ({
   mfa: {
     status: async (actor: Actor | undefined): Promise<AuthOutcome> => {
       if (!capabilities.mfa) {
-        return NOT_OFFERED;
+        return notOffered('mfa');
       }
 
       if (!actor) {
@@ -156,7 +156,7 @@ export const factorsFlows = ({
 
     begin: async (actor: Actor | undefined): Promise<AuthOutcome> => {
       if (!capabilities.mfa) {
-        return NOT_OFFERED;
+        return notOffered('mfa');
       }
 
       if (!actor) {
@@ -185,7 +185,7 @@ export const factorsFlows = ({
     /** Proves the app was actually set up, and only then does the factor start being required. */
     confirm: async (actor: Actor | undefined, code: string): Promise<AuthOutcome> => {
       if (!capabilities.mfa) {
-        return NOT_OFFERED;
+        return notOffered('mfa');
       }
 
       if (!actor) {
@@ -226,7 +226,7 @@ export const factorsFlows = ({
     /** Removing a factor is a security downgrade, so it asks for the password the way deleting an account does. */
     disable: async (actor: Actor | undefined, password?: string): Promise<AuthOutcome> => {
       if (!capabilities.mfa || !adapters.deleteMfa) {
-        return NOT_OFFERED;
+        return notOffered('mfa');
       }
 
       if (!actor) {

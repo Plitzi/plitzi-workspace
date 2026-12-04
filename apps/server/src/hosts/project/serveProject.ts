@@ -43,12 +43,12 @@ import {
 import { RUN_REPORTS_ENV, RUN_STATUS_ENV } from '@plitzi/sdk-shared/runs';
 import { EMPTY_SCHEMA } from '@plitzi/sdk-shared/schema';
 import { EMPTY_STYLE_SCHEMA } from '@plitzi/sdk-shared/style';
-import { TENANT_SLUG } from '@plitzi/sdk-shared/tenants';
 
 import { runReportStage, runStatusStage, watchAgentRuns } from './agentRuns';
 import { projectAuthSettings, projectUsers } from './auth';
 import { watchLaterAsks } from './laterAsks';
 import { projectPlugins, watchProjectPlugins } from './plugins';
+import { PROJECT_SPACE_ID, projectResolution } from './resolution';
 import { createSpaceFailure } from './spaceFailure';
 import { projectTenants, readTakenTenants } from './tenants';
 import { watchSpace } from './watchSpace';
@@ -58,7 +58,6 @@ import { createSpaceAdapters } from '../../adapters/space';
 import { createPlatform } from '../../core/platform';
 
 import type { AuthoredDocuments } from './watchSpace';
-import type { SpaceResolution } from '../../adapters/space';
 import type { AuthSettings } from '../../core/auth/createAuth';
 import type { ServerAdapters } from '../../core/createServer';
 import type { PlatformConfig } from '../../core/platform';
@@ -200,7 +199,7 @@ const ENVIRONMENTS: readonly Environment[] = ['main', 'production', 'staging', '
 const isEnvironment = (value: string): value is Environment => ENVIRONMENTS.some(environment => environment === value);
 
 /** The one space a project's server serves, which is the one it runs the actions on a clock for. */
-const SPACE_ID = 1;
+const SPACE_ID = PROJECT_SPACE_ID;
 
 /**
  * The space's HOST key — not the public one a published page embeds. They are different credentials on purpose: the
@@ -323,22 +322,6 @@ const reachedBy = (addresses: string[], tls: ProjectTls | undefined): { names: s
     unnamed: addresses.filter(
       address => (isIP(address) ? certificate.checkIP(address) : certificate.checkHost(address)) === undefined
     )
-  };
-};
-
-/**
- * The project's space, and on a sub-domain of `localhost` — which every browser sends to this machine — the tenant it
- * names: `acme.localhost:3000` is Acme's, as `acme--<space>.plitzi.app` is on the platform.
- */
-const localResolution = (hostname: string, pluginNames: string[], environment: Environment): SpaceResolution => {
-  const [first, ...rest] = hostname.toLowerCase().split('.');
-  const slug = rest.join('.') === 'localhost' && TENANT_SLUG.test(first) ? first : undefined;
-
-  return {
-    spaceId: SPACE_ID,
-    environment,
-    pluginNames,
-    ...(slug ? { tenantHint: { slug, addressedBy: 'subdomain' as const } } : {})
   };
 };
 
@@ -505,7 +488,22 @@ const startProject = async (options: ServeProjectOptions): Promise<ServedProject
           space: {
             ...jsonAdapters.space,
             resolve: createSpaceAdapters({
-              resolvers: [req => Promise.resolve(localResolution(req.hostname, plugins.names, environment))]
+              // The tenant a host names: a sub-domain of this machine or of PUBLIC_URL's, or a tenant's own domain.
+              resolvers: [
+                req =>
+                  projectResolution({
+                    hostname: req.hostname,
+                    publicUrl: process.env.PUBLIC_URL,
+                    pluginNames: plugins.names,
+                    environment,
+                    ...(tenants.directory.findByDomain
+                      ? {
+                          findByDomain: (host: string) =>
+                            tenants.directory.findByDomain?.(SPACE_ID, host, environment) ?? Promise.resolve(undefined)
+                        }
+                      : {})
+                  })
+              ]
             }).resolve
           }
         }
@@ -532,14 +530,18 @@ const startProject = async (options: ServeProjectOptions): Promise<ServedProject
   const holder = `the server of "${name}", on port ${String(port)} (plitzi server stop --port ${String(port)} stops it)`;
   // Only what the project names no store for: a project with a sqlite `kv` still held `state/kv.json`, and a second
   // server in its folder was refused for a file neither used.
+  // A project that names its Redis keeps the kv there (the engine's own choice, `redis`): every server of the fleet
+  // reads one store, and none holds a file the others would be refused for.
   let keptKv: FileKv | undefined;
   const kv =
     serverOptions.action?.kv ??
-    fleetKv(() => {
-      keptKv = createFileKv({ file: path.join(stateDir, path.basename(KV_FILE)), owner: holder, serves: localUrl });
+    (serverOptions.redis
+      ? undefined
+      : fleetKv(() => {
+          keptKv = createFileKv({ file: path.join(stateDir, path.basename(KV_FILE)), owner: holder, serves: localUrl });
 
-      return keptKv;
-    });
+          return keptKv;
+        }));
   // What `ctx.later`, the schedules and the functions' jobs wait in, beside the `kv` and held the same way: a job due
   // while the server was down runs once it is back (`state/jobs.json`; the visual suite's in its own state). A
   // deployment that keeps it elsewhere says so (`action.jobs.queue`: `createSqliteJobQueue`, a database's).
@@ -598,7 +600,7 @@ const startProject = async (options: ServeProjectOptions): Promise<ServedProject
       // `kv` outlives a restart; a deployment with several processes names its own store (`action.kv`).
       action: {
         signingSecret: process.env.PLITZI_SIGNING_SECRET,
-        kv,
+        ...(kv ? { kv } : {}),
         ...serverOptions.action,
         jobs
       }

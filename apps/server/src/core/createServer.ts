@@ -12,13 +12,14 @@ import { createAuth } from './auth/createAuth';
 import { declaredAccessOf } from './auth/declaredAccess';
 import { identityOf } from './auth/identity';
 import { createSpaceAccountsStage } from './auth/spaceAccounts';
-import { connectorRscData } from '../modules/rsc/connectorRscData';
+import { sayingUnofferedFlows } from './auth/unofferedFlows';
 import { createAuthApiStage } from './http/stages/authApi';
 import { hostSessionStages } from './http/stages/authRoutes';
 import { createProvidersStage } from './http/stages/providers';
 import { createRenewalEndpointStage, createSessionRenewalStage } from './http/stages/sessionRenewal';
 import { createPageServer } from './server/pageServer';
 import { resolveServices } from './services/resolve';
+import { connectorRscData } from '../modules/rsc/connectorRscData';
 
 import type { SSRPageServerConfig, SSRServerConfig } from '../types';
 import type { SSRServer } from '../types';
@@ -264,9 +265,13 @@ export const createServer = (
   refuseIdentityAdapters(config.adapters);
   const { users, tenants, space: declared, ...rest } = config.adapters;
   // The space as every server reads it (`withSpaceReads`), shared with the engine reading the same.
-  const space = withSpaceReads(declared);
-  const spaceAdapters: SSRPageAdapters = { ...rest, space: { ...space, resolve: withTenants(space.resolve, tenants) } };
+  const read = withSpaceReads(declared);
   const auth = made ? made.auth : authOf(users, settings, config.redis);
+  // What its pages ask of the account flows, said where this server's operator looks when it does not offer one.
+  const space = auth
+    ? { ...read, document: sayingUnofferedFlows(read.document, auth.api.capabilities, auth.basePath) }
+    : read;
+  const spaceAdapters: SSRPageAdapters = { ...rest, space: { ...space, resolve: withTenants(space.resolve, tenants) } };
   // Who a request is: its session, a space's own people on their host (each a realm of its own, whose auth answers
   // `/auth/*` there), and what each holds — the roles the space declares first (`declaredAccessOf`), then `users.access`.
   const who =

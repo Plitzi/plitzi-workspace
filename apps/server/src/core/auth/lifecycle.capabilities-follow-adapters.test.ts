@@ -50,6 +50,28 @@ describe('capabilities follow the adapters', () => {
     expect(await api.deleteSelf(actorFor(ada))).toMatchObject({ ok: false, status: 404 });
     expect(await api.listSessions(actorFor(ada))).toMatchObject({ ok: false, status: 404 });
   });
+
+  /**
+   * Turnero's "forgot your password" page read a bare "Not found" as sent, and told a person a link was on its way
+   * that no server would ever send: a page that shows the answer shows what is missing, and whoever reads it, the fix.
+   */
+  it('says which flow is not offered, and which group of the accounts would offer it', async () => {
+    const api = build();
+
+    expect(await api.forgotPassword('ada@example.com')).toMatchObject({
+      status: 404,
+      body: { reason: 'not-offered', error: expect.stringContaining('accounts.recovery') as string }
+    });
+    expect(await api.changePassword(actorFor(ada), 'a', 'n3wPassw0rd')).toMatchObject({
+      body: { reason: 'not-offered', error: expect.stringContaining('password.setPassword') as string }
+    });
+    expect(await api.updateProfile(actorFor(ada), { username: 'x' })).toMatchObject({
+      body: { error: expect.stringContaining('accounts.profile') as string }
+    });
+    expect(await api.deleteSelf(actorFor(ada))).toMatchObject({
+      body: { error: expect.stringContaining('profile.deleteAccount') as string }
+    });
+  });
 });
 describe('updating a profile', () => {
   const updateAccount = (_userId: number, changes: { username?: string; email?: string }) =>

@@ -50,7 +50,9 @@ createPlatform({
   every integration in one place.
 - **An option is the server's**: how it behaves, and where it keeps what it makes itself (the actions' `kv`, the job
   queue, the realtime bus, `cache.store`) — written and read back with nothing outside asked. Several replicas share
-  them through one option, `redis`; each given on its own wins over it.
+  them through one option, `redis` — the kv, the bus, the pages, the sessions' revocations — but for the job queue,
+  which is named on its own (`action.jobs.queue`: a database's, or `createSqliteJobQueue` for one machine's
+  processes); each given on its own wins over it.
 - **A session sits on the line**: the server makes it, but a deployment may keep it beside its accounts, so
   `users.sessions` takes either a key-value store or a store of its own.
 - **Who a request is** is the server's own answer, made from `users` and `auth`; it is never given (`adapters.identity`
@@ -96,6 +98,7 @@ Most integrations are one of these, and each is a seam that already exists — n
 | Your API signs people in | `adapters.users.accounts` as three calls to it: `verifyCredentials` (its login), `findById`, `loadAccess` |
 | Your backend tells what changed (webhooks) | `adapters.users.events`: `POST /auth/events`, signed — an account blocked there is signed out here at once, one changed keeps its session with what it holds now |
 | Roles and permissions are kept by your backend | `adapters.users.access` |
+| Your backend keeps the passwords, and people reset or change them | `accounts.changePassword(userId, password)`: the new one as typed; the current one is checked by `verifyCredentials`, and closing the account asks for it |
 | Your backend keeps the passwords, and people sign up there | `accounts.signup.register(account)`: handed the password as typed, answers the account or `{ taken: 'username' \| 'email' }` (a 400 naming the field). `createAccount` instead where the server keeps the hash |
 | Your backend says who holds which of the space's roles — its support, its staff across every tenant | `accounts.loadAccess` answers `roles`: each gives what the space declares of it (`settings.visitorRoles`), as on Plitzi |
 | Your backend says who holds what in each tenant — a salon's owner, its staff | `accounts.loadAccess` answers `tenants: { <slug>: roles }`: kept in the session, counted on that tenant's pages as the space declares the roles (`settings.tenants.roles`), updated by `account.changed` — and by `tenant.create` for the owner it makes |

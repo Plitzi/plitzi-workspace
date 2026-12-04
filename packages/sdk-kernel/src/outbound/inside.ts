@@ -2,6 +2,8 @@ import { X509Certificate } from 'node:crypto';
 import net from 'node:net';
 import tls from 'node:tls';
 
+import { loadUndici } from './undici';
+
 import type { Dispatcher } from 'undici';
 
 type HeaderValue = string | number | string[] | undefined;
@@ -51,7 +53,7 @@ export const reachSpaceInside = async ({ publicUrl, insideUrl }: { publicUrl: st
     throw new Error(`A space is reached from inside over plain HTTP, not ${inside.protocol} (${insideUrl})`);
   }
 
-  const undici = await import('undici');
+  const undici = await loadUndici();
   const { Agent, setGlobalDispatcher } = undici;
   const port = Number(inside.port || 80);
   const protocol = outside.protocol.replace(':', '');
@@ -102,7 +104,7 @@ export const reachOwnServer = async ({ publicUrl, listener, cert }: OwnServer) =
   const outside = new URL(publicUrl);
   const outsidePort = outside.port || (outside.protocol === 'https:' ? '443' : '80');
   const own = new X509Certificate(cert).fingerprint256;
-  const undici = await import('undici');
+  const undici = await loadUndici();
   const { Agent, setGlobalDispatcher } = undici;
   const connect = elsewhere(undici);
   const agent = new Agent({

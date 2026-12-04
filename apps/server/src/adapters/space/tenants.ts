@@ -54,6 +54,11 @@ export interface TenantDirectory {
    */
   find: (spaceId: number, slug: string, environment: Environment) => Promise<TenantRecord | undefined>;
   /**
+   * The slug of the tenant a host is the own domain of — a verified one alone — for a deployment that resolves hosts
+   * itself (a project's server): absent, a tenant is reached by its path and its sub-domain only.
+   */
+  findByDomain?: (spaceId: number, host: string, environment: Environment) => Promise<string | undefined>;
+  /**
    * A tenant's brand as its pages read it, from the brand `find` kept — run on every request, after the cache: a store
    * that seals a person's data keeps it sealed in `find`'s answer, so the cache never holds it in the clear, and opens
    * it here. Absent, the brand is used as `find` gave it.

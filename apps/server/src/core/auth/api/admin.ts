@@ -1,6 +1,6 @@
 import { checkPermission } from '@plitzi/sdk-kernel/identity';
 
-import { refuse, NOT_OFFERED, LIFETIME, STATUSES, profileOf, clientOf } from './values';
+import { refuse, notOffered, LIFETIME, STATUSES, profileOf, clientOf } from './values';
 
 import type { AuthContext } from './context';
 import type { AuthOutcome } from './types';
@@ -26,7 +26,7 @@ export const adminFlows = ({
       }
 
       if (!adapters.listAccounts) {
-        return NOT_OFFERED;
+        return notOffered('administration');
       }
 
       const { accounts, total } = await adapters.listAccounts(query);
@@ -61,7 +61,7 @@ export const adminFlows = ({
       }
 
       if (!adapters.setStatus) {
-        return NOT_OFFERED;
+        return notOffered('administration');
       }
 
       if (!STATUSES.includes(status)) {
@@ -90,7 +90,7 @@ export const adminFlows = ({
       }
 
       if (!adapters.setRoles) {
-        return NOT_OFFERED;
+        return notOffered('administration');
       }
 
       if (!Array.isArray(roles) || roles.some(role => typeof role !== 'string')) {
@@ -116,7 +116,7 @@ export const adminFlows = ({
       }
 
       if (!adapters.deleteAccount) {
-        return NOT_OFFERED;
+        return notOffered('administration');
       }
 
       if (!(await adapters.findById?.(userId))) {
@@ -155,7 +155,7 @@ export const adminFlows = ({
       carrier?: CredentialCarrier
     ): Promise<AuthOutcome> => {
       if (!capabilities.impersonation || !impersonationPermission || !adapters.findById) {
-        return NOT_OFFERED;
+        return notOffered('impersonation');
       }
 
       const check = checkPermission(actor, impersonationPermission);

@@ -1,6 +1,8 @@
 import { lookup as dnsLookup } from 'node:dns/promises';
 import { BlockList, isIP } from 'node:net';
 
+import { loadUndici } from './undici';
+
 import type { LookupAddress, LookupAllOptions, LookupOneOptions } from 'node:dns';
 import type { Dispatcher } from 'undici';
 
@@ -245,7 +247,7 @@ let pinned: Promise<Dispatcher> | undefined;
  * (an answer over h2 reached it without its `content-encoding`, and nothing decoded it).
  */
 const pinnedDispatcher = (): Promise<Dispatcher> =>
-  (pinned ??= import('undici').then(
+  (pinned ??= loadUndici().then(
     ({ Agent, Dispatcher1Wrapper }) =>
       new Dispatcher1Wrapper(new Agent({ allowH2: false, connect: { lookup: connectLookup } }))
   ));

@@ -186,7 +186,10 @@ export interface AccountAdapters {
    * Change what an account says about itself. Only the keys present are touched — an absent `email` means "leave
    * it", never "clear it", which is what an implementation writing every column unconditionally would do.
    */
-  updateAccount?: (userId: number, changes: { username?: string; email?: string }) => Promise<AccountRecord>;
+  updateAccount?: (
+    userId: number,
+    changes: { username?: string; email?: string }
+  ) => Promise<AccountRecord | { taken: 'username' | 'email' }>;
   /**
    * Suspend, block or restore. Separate from `deleteAccount` because they are different acts with different
    * consequences: a suspension is reversible and keeps everything the account made.
@@ -259,6 +262,8 @@ export interface AccountAdapters {
    */
   passwordSignInRefused?: (account: AccountRecord) => Promise<string | undefined>;
   setPassword?: (userId: number, passwordHash: string) => Promise<void>;
+  /** A new password handed as typed, to a backend that keeps its own (`accounts.changePassword`). */
+  setPasswordAsTyped?: (userId: number, password: string) => Promise<void>;
   setResetToken?: (userId: number, token: string) => Promise<void>;
   findByResetToken?: (token: string) => Promise<AccountRecord | undefined>;
   setValidationToken?: (userId: number, token: string) => Promise<void>;

@@ -1,14 +1,21 @@
-import { refuse, NOT_OFFERED, asString, LIFETIME, profileOf, wrongSecret } from './values';
+import { refuse, notOffered, asString, LIFETIME, profileOf, wrongSecret } from './values';
 
 import type { AuthContext } from './context';
 import type { AuthOutcome } from './types';
 import type { Actor } from '@plitzi/sdk-kernel/identity';
 
 /** What a signed-in person does to their own account: the profile, the address, the password, the sessions. */
+/** A name or an address somebody else has, as the accounts said it: the field named, for the form to mark it. */
+const takenField = (field: 'username' | 'email'): AuthOutcome => ({
+  ok: false,
+  status: 409,
+  body: { error: field === 'username' ? 'That username is taken' : 'That email is taken', field }
+});
+
 export const profileFlows = ({
   adapters,
-  verifyPassword,
-  hashPassword,
+  setNewPassword,
+  passwordMatches,
   generateToken,
   record,
   mintLink,
@@ -27,7 +34,7 @@ export const profileFlows = ({
    */
   updateProfile: async (actor: Actor | undefined, fields: Record<string, unknown>): Promise<AuthOutcome> => {
     if (!capabilities.profile || !adapters.updateAccount) {
-      return NOT_OFFERED;
+      return notOffered('profile');
     }
 
     if (!actor) {
@@ -73,6 +80,9 @@ export const profileFlows = ({
       ...(username ? { username } : {}),
       ...(email && !parking ? { email } : {})
     });
+    if ('taken' in account) {
+      return takenField(account.taken);
+    }
 
     if (parking && adapters.setPendingEmail) {
       const confirmationToken = mintLink(generateToken(), LIFETIME.confirmLink);
@@ -125,7 +135,7 @@ export const profileFlows = ({
    */
   confirmEmailChange: async (token: string): Promise<AuthOutcome> => {
     if (!capabilities.emailChange || !adapters.findByPendingEmail || !adapters.clearPendingEmail) {
-      return NOT_OFFERED;
+      return notOffered('emailChange');
     }
 
     const confirmation = asString(token);
@@ -143,8 +153,13 @@ export const profileFlows = ({
       return refuse(409, 'That email is taken');
     }
 
-    const account = await adapters.updateAccount?.(pending.account.id, { email: pending.email });
+    const changed = await adapters.updateAccount?.(pending.account.id, { email: pending.email });
     await adapters.clearPendingEmail(pending.account.id);
+    if (changed && 'taken' in changed) {
+      return takenField(changed.taken);
+    }
+
+    const account = changed;
 
     if (adapters.setVerified) {
       await adapters.setVerified(pending.account.id, true);
@@ -176,7 +191,7 @@ export const profileFlows = ({
     newPassword: string
   ): Promise<AuthOutcome> => {
     if (!capabilities.passwordChange || !adapters.findById) {
-      return NOT_OFFERED;
+      return notOffered('passwordChange');
     }
 
     if (!actor) {
@@ -198,11 +213,11 @@ export const profileFlows = ({
     }
 
     const account = await adapters.findById(actor.id);
-    if (!account?.passwordHash || !(await verifyPassword(currentPassword, account.passwordHash))) {
+    if (!account || (await passwordMatches(account, currentPassword)) !== true) {
       return wrongSecret('password');
     }
 
-    await adapters.setPassword?.(actor.id, await hashPassword(newPassword));
+    await setNewPassword(actor.id, newPassword);
     await adapters.revokeOtherSessions?.(actor.id, actor.token);
     throttleSucceeded({ action: 'changePassword', key: String(actor.id) });
     record({ type: 'password.changed', userId: actor.id });
@@ -219,18 +234,17 @@ export const profileFlows = ({
    */
   deleteSelf: async (actor: Actor | undefined, password?: string): Promise<AuthOutcome> => {
     if (!capabilities.accountDeletion || !adapters.deleteAccount) {
-      return NOT_OFFERED;
+      return notOffered('accountDeletion');
     }
 
     if (!actor) {
       return refuse(401, 'Not authenticated', 'missing');
     }
 
+    // An account with a password — kept here or by its backend — is closed with it; one with none, by its session.
     const account = await adapters.findById?.(actor.id);
-    if (account?.passwordHash) {
-      if (!password || !(await verifyPassword(password, account.passwordHash))) {
-        return wrongSecret('password');
-      }
+    if (account && (await passwordMatches(account, password)) === false) {
+      return wrongSecret('password');
     }
 
     // After the password, so a borrowed session learns nothing about what the account owns without it.
@@ -252,7 +266,7 @@ export const profileFlows = ({
   /** The devices this account is signed in on, with the one asking marked. */
   listSessions: async (actor: Actor | undefined): Promise<AuthOutcome> => {
     if (!capabilities.sessionList || !adapters.listSessions) {
-      return NOT_OFFERED;
+      return notOffered('sessionList');
     }
 
     if (!actor) {
@@ -265,7 +279,7 @@ export const profileFlows = ({
   /** End one of them. Scoped to the caller's own account, or a session id would be an IDOR. */
   revokeSession: async (actor: Actor | undefined, sessionId: number): Promise<AuthOutcome> => {
     if (!adapters.revokeSession) {
-      return NOT_OFFERED;
+      return notOffered('sessionList');
     }
 
     if (!actor) {
@@ -284,7 +298,7 @@ export const profileFlows = ({
   /** "Sign out everywhere else" — the thing to do from a device you still hold after losing one you do not. */
   revokeOtherSessions: async (actor: Actor | undefined): Promise<AuthOutcome> => {
     if (!adapters.revokeOtherSessions) {
-      return NOT_OFFERED;
+      return notOffered('sessionList');
     }
 
     if (!actor) {
