@@ -37,6 +37,7 @@ const space = (contract: TenantsContract = CONTRACT) => {
     plan: null,
     secrets: [],
     domains: [],
+    embedSites: [],
     billing: null,
     suspension: null
   };

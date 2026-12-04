@@ -122,6 +122,11 @@ export type ActionTenantRecord = {
   /** Which of its secrets it keeps — their names, never their values. */
   secrets: readonly string[];
   domains: TenantDomainView[];
+  /**
+   * The sites that may put its pages in an iframe — its own website embedding its booking (`tenant.setEmbedSites`) —
+   * each an origin (`https://lolanails.example`).
+   */
+  embedSites: readonly string[];
   /** Its subscription to a priced plan (`tenant.planConfirm`), as its provider last said; none when it pays for none. */
   billing: TenantBilling | null;
   /** Why it is suspended, while it is; none otherwise. */
@@ -203,6 +208,12 @@ export type ActionTenantStore = {
   invite: (scope: TenantScope, tenantId: string, email: string, role: string) => Promise<void>;
   /** A domain for the tenant and the records that prove and route it — or `'taken'` when it is anybody else's. */
   addDomain: (scope: TenantScope, tenantId: string, domain: string) => Promise<TenantDomainView | 'taken'>;
+  /** The sites that may frame its pages, all of them — `[]` none — renewing its version; nothing when it is gone. */
+  setEmbedSites: (
+    scope: TenantScope,
+    tenantId: string,
+    sites: readonly string[]
+  ) => Promise<ActionTenantRecord | undefined>;
   /** The accounts that hold a role in the tenant — their address, opened, and the role — for the platform's tasks. */
   people: (scope: TenantScope, tenantId: string) => Promise<TenantPerson[]>;
 };
@@ -244,6 +255,7 @@ export type ActionTenants = {
   ) => Promise<ActionTenantRecord | undefined>;
   invite: (tenantId: string, email: string, role: string) => Promise<void>;
   addDomain: (tenantId: string, domain: string) => Promise<TenantDomainView | 'taken'>;
+  setEmbedSites: (tenantId: string, sites: readonly string[]) => Promise<ActionTenantRecord | undefined>;
   people: (tenantId: string) => Promise<TenantPerson[]>;
 };
 

@@ -52,6 +52,7 @@ export const record = (billing: TenantBilling | null = null, plan: string | null
   plan,
   secrets: [],
   domains: [],
+  embedSites: [],
   billing,
   suspension: null
 });

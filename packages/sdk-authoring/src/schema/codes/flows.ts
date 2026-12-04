@@ -122,6 +122,11 @@ export const FLOW_CODES = {
     means: 'two `setState` of one key, each under a `when` on that key — the second flips back what the first wrote',
     fix: '`toggleState({ key })`; for something shown by default, a key named for hiding it'
   },
+  'condition-operator-unknown': {
+    kind: 'refused',
+    means: "a `when` rule whose operator is none of Plitzi's — `equal` for `=` — so it holds for nothing",
+    fix: "an operator a rule compares with: `operator: '='`, `'!='`, `'notEmpty'`, `'contains'`…"
+  },
   'form-value-compared-to-blank': {
     kind: 'warned',
     means: 'a `when` comparing a submitted field to `""` — a field nobody typed in is not sent',

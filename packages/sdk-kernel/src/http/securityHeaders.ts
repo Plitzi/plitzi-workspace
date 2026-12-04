@@ -48,19 +48,20 @@ export const hstsFor = (
 
 /**
  * Who may put the page in a frame, as CSP `frame-ancestors`: the space's own list when its deployment names one — only
- * it knows the sites its owner allowed — and the sites its domain adds (`security.frameAncestors`), else the server's
- * `security.frameOptions`. One place, because the page's script policy is sent in the same header (`pagePolicies`) and a second
- * header would replace this one.
+ * it knows the sites its owner allowed — and the sites its domain adds (`security.frameAncestors`) and its tenant's
+ * (`tenant.frameAncestors`), else the server's `security.frameOptions`. One place, because the page's script policy is
+ * sent in the same header (`pagePolicies`) and a second header would replace this one.
  */
 export const frameAncestorsOf = (
   security: SSRSecurityConfig | undefined,
-  deployment?: Pick<SSRSpaceDeployment, 'frameAncestors' | 'security'>
+  deployment?: Pick<SSRSpaceDeployment, 'frameAncestors' | 'security' | 'tenant'>
 ): string | undefined => {
   const ofSpace = deployment?.frameAncestors ?? [];
-  const ofDomain = deployment?.security?.frameAncestors ?? [];
-  if (ofSpace.length > 0 || ofDomain.length > 0) {
-    // A domain's sites are added to the space's. Where the space names none, its own host still frames its pages.
-    const sources = [...(ofSpace.length > 0 ? ofSpace : ["'self'"]), ...ofDomain];
+  const added = [...(deployment?.security?.frameAncestors ?? []), ...(deployment?.tenant?.frameAncestors ?? [])];
+  if (ofSpace.length > 0 || added.length > 0) {
+    // A domain's and a tenant's sites are added to the space's. Where the space names none, its own host still frames
+    // its pages.
+    const sources = [...(ofSpace.length > 0 ? ofSpace : ["'self'"]), ...added];
 
     return `frame-ancestors ${[...new Set(sources)].join(' ')}`;
   }

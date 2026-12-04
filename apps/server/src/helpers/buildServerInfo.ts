@@ -1,6 +1,7 @@
 import { requestOrigin } from '@plitzi/sdk-kernel/http';
 import { sessionCookieParams, sessionHintCookieName } from '@plitzi/sdk-kernel/identity';
 
+import { embeddingOf } from './embedding';
 import { googleFontsUrlOf } from '../core/http/stages/googleFonts';
 import { scriptPolicyMode } from '../modules/ssr/scriptPolicy';
 
@@ -84,6 +85,7 @@ export const buildServerInfo = (
   const googleFontsUrl = googleFontsUrlOf(config);
   // Whether the SDK's Trusted Types policies clean what they are handed: only where the page's policy is enforced.
   const scriptPolicy = scriptPolicyMode(config.security, req.ctx.spaceDeployment);
+  const embed = embeddingOf(req, config.security, req.ctx.spaceDeployment, origin);
 
   return getEnvironment(config.environment, {
     basePath: basePath ?? '/',
@@ -136,6 +138,7 @@ export const buildServerInfo = (
     ...(googleFontsUrl === undefined ? {} : { googleFontsUrl }),
     ...(scriptPolicy === undefined ? {} : { scriptPolicy }),
     ...(tenant ? { tenant } : {}),
+    ...(embed ? { embed } : {}),
     ssr
   });
 };

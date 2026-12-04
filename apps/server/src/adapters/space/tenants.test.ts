@@ -83,6 +83,17 @@ describe('a tenant named by its path', () => {
     expect(deployment.spaceId).toBe(7);
   });
 
+  // Its own website frames its pages, and only its: what it keeps reaches the page's `frame-ancestors` through here.
+  it('carries the sites that may frame its pages', async () => {
+    const framed = adaptersFor(
+      directoryOf({ addressing: ['path'] }, [{ ...acme, embedSites: ['https://acmenails.example'] }])
+    );
+
+    expect((await framed.resolve(request('app.example.com', '/acme'))).tenant?.frameAncestors).toEqual([
+      'https://acmenails.example'
+    ]);
+  });
+
   it("is none on the space's own pages, asked once however many visit them", async () => {
     for (let visit = 0; visit < 3; visit += 1) {
       const deployment = await getSpaceDeployment(request('app.example.com', '/pricing'));

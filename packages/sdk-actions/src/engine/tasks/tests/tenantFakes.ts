@@ -25,6 +25,7 @@ export const record = (overrides: Partial<ActionTenantRecord> = {}): ActionTenan
   plan: null,
   secrets: [],
   domains: [{ domain: 'acme.example', verified: true }],
+  embedSites: [],
   billing: null,
   suspension: null,
   ...overrides
@@ -37,6 +38,7 @@ export type Calls = {
   branded: unknown[];
   invited: unknown[];
   domains: unknown[];
+  embedded: unknown[];
   statuses: unknown[];
   listed: unknown[];
 };
@@ -52,6 +54,7 @@ export const fakeStore = (
     branded: [],
     invited: [],
     domains: [],
+    embedded: [],
     statuses: [],
     listed: []
   };
@@ -117,6 +120,12 @@ export const fakeStore = (
         { email: 'owner@acme.example', role: 'owner' },
         { email: 'staff@acme.example', role: 'staff' }
       ]),
+    setEmbedSites: (tenantId, sites) => {
+      calls.embedded.push({ tenantId, sites });
+      held = { ...held, embedSites: sites };
+
+      return Promise.resolve(tenantId === held.id ? held : undefined);
+    },
     addDomain: (tenantId, domain) => {
       calls.domains.push({ tenantId, domain });
 

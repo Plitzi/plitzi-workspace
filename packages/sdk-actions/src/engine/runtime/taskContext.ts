@@ -134,6 +134,7 @@ const tenantsFor = (
     setSubscription: (tenantId, plan, billing) => store.setSubscription(scope, tenantId, plan, billing),
     invite: (tenantId, email, role) => store.invite(scope, tenantId, email, role),
     addDomain: (tenantId, domain) => store.addDomain(scope, tenantId, domain),
+    setEmbedSites: (tenantId, sites) => store.setEmbedSites(scope, tenantId, sites),
     people: tenantId => store.people(scope, tenantId)
   };
 };

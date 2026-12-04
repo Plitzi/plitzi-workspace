@@ -1,5 +1,7 @@
 import { render } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+
+import { connectEmbedHost } from '@plitzi/sdk-shared/embed';
 
 import HostInteractions from './HostInteractions';
 import InteractionsContext from '../../InteractionsContext';
@@ -78,5 +80,52 @@ describe('the bridge into the host', () => {
 
     expect(registered.hostAction).toBeDefined();
     expect(() => call({ action: 'openSpace' })).not.toThrow();
+  });
+});
+
+/**
+ * The application around a space may be another site, the page in its frame — a salon's booking in the salon's own
+ * website: an action no handler of this document answers goes to that site, and only one the server lets frame it.
+ */
+describe('the bridge into the site framing the page', () => {
+  const framedBy = (parent: string) => {
+    const postMessage = vi.fn();
+    const view = {
+      location: { ancestorOrigins: [parent] },
+      document: { referrer: '' },
+      parent: { postMessage }
+    } as unknown as Window; // What the embed connection reads of a window.
+
+    return { view, postMessage };
+  };
+
+  afterEach(() => {
+    connectEmbedHost(undefined);
+  });
+
+  it('tells the site what the action names, with its value, when no handler here answers it', () => {
+    const { view, postMessage } = framedBy('https://lolanails.example');
+    connectEmbedHost(['https://lolanails.example'], view);
+    const { call } = mount(undefined);
+
+    call({ action: 'booking.completed', value: { at: '19:30' } });
+
+    expect(postMessage).toHaveBeenCalledWith(
+      { source: 'plitzi', type: 'action', action: 'booking.completed', value: { at: '19:30' } },
+      'https://lolanails.example'
+    );
+  });
+
+  it('leaves to a handler of this document what it answers, and tells a page that is not framed nothing', () => {
+    const { view, postMessage } = framedBy('https://lolanails.example');
+    connectEmbedHost(['https://lolanails.example'], view);
+    const openSpace = vi.fn();
+    mount({ openSpace }).call({ action: 'openSpace', value: 'x' });
+
+    expect(openSpace).toHaveBeenCalledOnce();
+    expect(postMessage).not.toHaveBeenCalled();
+
+    connectEmbedHost(undefined);
+    expect(() => mount(undefined).call({ action: 'booking.completed' })).not.toThrow();
   });
 });

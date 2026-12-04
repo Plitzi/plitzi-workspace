@@ -5,6 +5,7 @@ import { WHILE_RUNNING_MODES } from '@plitzi/sdk-shared/types';
 
 import { STEP_TYPES, paramIssue } from '../guard';
 import { didYouMean } from '../suggest';
+import { conditionRules, refuseUnknownOperator } from './conditions';
 import { stringsIn } from './context';
 import { checkGlobalRead } from './globalReads';
 import { checkPageTarget } from './pages';
@@ -454,27 +455,6 @@ const conditionFields = (group: unknown): string[] => {
   return [...field, ...rules];
 };
 
-/** Every rule of a condition, in its nested groups as much as at its top level. */
-const conditionRules = (group: unknown): { field: string; operator: unknown; value: unknown }[] => {
-  if (typeof group !== 'object' || group === null) {
-    return [];
-  }
-
-  const rule =
-    'field' in group && typeof group.field === 'string'
-      ? [
-          {
-            field: group.field,
-            operator: 'operator' in group ? group.operator : undefined,
-            value: 'value' in group ? group.value : undefined
-          }
-        ]
-      : [];
-  const rules = 'rules' in group && Array.isArray(group.rules) ? group.rules.flatMap(conditionRules) : [];
-
-  return [...rule, ...rules];
-};
-
 /** A condition field read as a step's id and the key asked of it: `signedIn.errors.username` asks `signedIn` for `errors`. */
 const STEP_FIELD = /^([A-Za-z_][\w-]*)\.([^.[\]]+)/;
 
@@ -774,6 +754,7 @@ export const lintFlows = (ctx: LintContext): void => {
 
         warnStatePaths(ctx, node, where, host.id);
         warnBlankFormValue(ctx, node, where, host.id);
+        refuseUnknownOperator(ctx, node, where, host.id);
         refuseConditionTemplate(ctx, node, where, host.id);
         checkWhileRunning(ctx, node, where, host.id);
         checkConditionFields(ctx, node, steps, where, host.id);

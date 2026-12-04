@@ -75,6 +75,11 @@ export type SSRTenant = {
    * and put back in front of every link and every request the page makes.
    */
   basePath?: string;
+  /**
+   * The sites that may put this tenant's pages in an iframe (`https://lolanails.example`) — its own website embedding
+   * its booking — beside those its space and its domain allow. Another tenant's pages are not framed by them.
+   */
+  frameAncestors?: string[];
 };
 
 export type SSRSpaceDeployment = {

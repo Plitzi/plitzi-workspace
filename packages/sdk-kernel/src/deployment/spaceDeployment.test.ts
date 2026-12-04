@@ -76,6 +76,29 @@ describe('spaceDeploymentMiddleware — framing', () => {
     ).toBe("frame-ancestors 'self' https://acme.com https://shop.example");
   });
 
+  /**
+   * A tenant's own site frames its pages — a salon's booking in the salon's website — and no other tenant's: the sites
+   * it keeps are added to its space's and its domain's, for its pages alone.
+   */
+  it('adds the sites a tenant lets frame its pages, for its pages alone', async () => {
+    const tenant = {
+      id: '2',
+      slug: 'lola',
+      name: 'Lola',
+      version: 'v1',
+      brand: {},
+      addressedBy: 'path' as const,
+      frameAncestors: ['https://lolanails.example']
+    };
+
+    expect((await run({ spaceId: 42, tenant })).headers['Content-Security-Policy']).toBe(
+      "frame-ancestors 'self' https://lolanails.example"
+    );
+    expect(
+      (await run({ spaceId: 42, tenant: { ...tenant, frameAncestors: [] } })).headers['Content-Security-Policy']
+    ).toBe("frame-ancestors 'none'");
+  });
+
   it('leaves the default alone when the consumer resolves no policy', async () => {
     const { headers } = await run({ spaceId: 42 });
 

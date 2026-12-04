@@ -1,6 +1,7 @@
 import { use, useCallback, useMemo } from 'react';
 
 import { toInteractionCallbacks } from '@plitzi/sdk-shared/authoring';
+import { tellEmbedHost } from '@plitzi/sdk-shared/embed';
 
 import { hostCallbacks } from './callbacks';
 import InteractionsContext from '../../InteractionsContext';
@@ -29,6 +30,11 @@ const HostInteractions = ({ children, actions }: HostInteractionsProps) => {
       const { action, value } = params;
       const handler = action ? actions?.[action] : undefined;
       if (!handler) {
+        // The application around the page may be another site framing it: told, when the server lets it frame this page.
+        if (action) {
+          tellEmbedHost({ type: 'action', action, ...(value === undefined || value === '' ? {} : { value }) });
+        }
+
         return;
       }
 

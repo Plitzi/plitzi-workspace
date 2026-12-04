@@ -8,26 +8,33 @@ export type RuleValue = Date | string | number | boolean | undefined | null | ob
 
 export type Combinator = 'and' | 'or';
 
-export type Operator =
-  | ''
-  | '='
-  | '!='
-  | '<'
-  | '>'
-  | '<='
-  | '>='
-  | 'contains'
-  | 'doesNotContain'
-  | 'beginsWith'
-  | 'doesNotBeginWith'
-  | 'endsWith'
-  | 'doesNotEndWith'
-  | 'empty'
-  | 'notEmpty'
-  | 'in'
-  | 'notIn'
-  | 'between'
-  | 'notBetween';
+/**
+ * Every operator a rule compares with — the one list the evaluator decides and the authoring linter holds a rule to: an
+ * operator outside it (`equal` for `=`) holds for nothing, and nothing would say why.
+ */
+export const CONDITION_OPERATORS = [
+  '',
+  '=',
+  '!=',
+  '<',
+  '>',
+  '<=',
+  '>=',
+  'contains',
+  'doesNotContain',
+  'beginsWith',
+  'doesNotBeginWith',
+  'endsWith',
+  'doesNotEndWith',
+  'empty',
+  'notEmpty',
+  'in',
+  'notIn',
+  'between',
+  'notBetween'
+] as const;
+
+export type Operator = (typeof CONDITION_OPERATORS)[number];
 
 export type RuleGroup = {
   id?: string;

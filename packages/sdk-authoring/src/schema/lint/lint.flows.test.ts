@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { BUILTIN_GLOBAL_CALLBACKS, lintSpace } from '../../index';
 import { addElement, errorsOf, onClick, setFlow, step, warningsOf, withChange } from './tests/lintFixture';
 
-import type { Rule } from '@plitzi/sdk-shared/conditions';
+import type { Rule, RuleGroup } from '@plitzi/sdk-shared/conditions';
 
 /**
  * Every rule of the linter, pinned by its code.
@@ -207,6 +207,34 @@ describe('lintSpace', () => {
 
       expect(warningsOf(flagged).filter(code => code === 'form-value-compared-to-blank')).toHaveLength(2);
       expect(warningsOf(fine)).not.toContain('form-value-compared-to-blank');
+    });
+
+    // `operator: 'equal'` is no operator: the rule held for nothing — a booking's host was never told — and nothing said so.
+    it('condition-operator-unknown', () => {
+      const conditioned = (operator: string) =>
+        withChange(({ schema }) => {
+          setFlow(schema, 'go', [
+            onClick(),
+            step('note', 'globalCallback', 'addNotification', {
+              elementId: 'space',
+              params: { content: 'Booked' },
+              // A rule as the document keeps it, whatever its operator: the type refuses `equal`, a document does not.
+              when: JSON.parse(
+                JSON.stringify({
+                  combinator: 'and',
+                  rules: [{ combinator: 'or', rules: [{ field: 'state.ok', operator, value: true }] }]
+                })
+              ) as RuleGroup
+            })
+          ]);
+        });
+
+      const refused = lintSpace(conditioned('equal')).errors.filter(
+        issue => issue.code === 'condition-operator-unknown'
+      );
+      expect(refused).toHaveLength(1);
+      expect(refused[0]?.message).toContain("'='");
+      expect(lintSpace(conditioned('=')).errors.map(issue => issue.code)).not.toContain('condition-operator-unknown');
     });
 
     // `roomStatsData.locked` never held, and nothing said so — the source is `apiContainer_roomStatsData`.

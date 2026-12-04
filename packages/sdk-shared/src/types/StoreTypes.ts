@@ -194,6 +194,12 @@ export type CommonState = {
      */
     href: string;
     currentPageId: string;
+    /**
+     * Whether the page is embedded in another site — an iframe its server lets frame it (`server.embed`) — so a space
+     * that is a site of its own too leaves its own bar and banners out there:
+     * `visible: { source: 'navigation.embedded', template: '{{ not source }}' }`.
+     */
+    embedded: boolean;
     navigate: (url: string, how?: NavigateHow) => void;
     /**
      * Gets ready what following a link to `url` will need — the parts of the space its page is drawn from, when the

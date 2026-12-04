@@ -2,6 +2,7 @@ import { builtinTasks } from './builtins';
 import { dbTasks } from './db';
 import { taskName, taskNameProblem } from './names';
 import { tenantTasks } from './tenant';
+import { tenantEmbedTasks } from './tenantEmbed';
 import { tenantHookTasks } from './tenantHooks';
 import { tenantPlanTasks } from './tenantPlans';
 import { tenantReportTasks } from './tenantReports';
@@ -42,7 +43,9 @@ export const createTaskRegistry = (
   const shipped = [
     ...builtinTasks,
     ...(db ? dbTasks : []),
-    ...(tenants ? [...tenantTasks, ...tenantPlanTasks, ...tenantReportTasks, ...tenantHookTasks] : [])
+    ...(tenants
+      ? [...tenantTasks, ...tenantPlanTasks, ...tenantReportTasks, ...tenantHookTasks, ...tenantEmbedTasks]
+      : [])
   ];
   shipped.forEach(task => tasks.set(taskName(task), { ...task, name: taskName(task), origin: 'deployment' }));
 

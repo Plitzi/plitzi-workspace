@@ -42,6 +42,22 @@ describe('buildHtmlCacheKey', () => {
   });
 
   /** On a page that authorizes dev tools, the visitor who hid them is rendered without the panel. */
+  // A page an iframe asked for is drawn embedded; a tab's — however the browser says it, or says nothing — is the page.
+  it('separates a page drawn for an iframe, and splits nothing else by how the page was asked for', () => {
+    const asked = (dest?: string) =>
+      buildHtmlCacheKey(
+        undefined,
+        1,
+        'production',
+        3,
+        { ...req('/'), headers: { ...req('/').headers, ...(dest ? { 'sec-fetch-dest': dest } : {}) } },
+        []
+      );
+
+    expect(asked('iframe')).not.toBe(asked());
+    expect(asked('document')).toBe(asked());
+  });
+
   it('separates a visitor who hid the dev tools from one who did not', () => {
     expect(html('plitzi_debug=false')).not.toBe(html());
   });

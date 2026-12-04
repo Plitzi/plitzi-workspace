@@ -113,6 +113,7 @@ const tenant = (slug: string, extra: Partial<ActionTenantRecord> = {}): ActionTe
   plan: 'standard',
   secrets: [],
   domains: [],
+  embedSites: [],
   billing: null,
   suspension: null,
   ...extra

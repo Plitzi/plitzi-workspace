@@ -28,14 +28,16 @@ export type GlobalSourcesProps = {
 // Mounts the global data sources at the right tree depth (under the Navigation/Auth/RuntimeState providers).
 const GlobalSources = ({ children }: GlobalSourcesProps) => {
   // --- variables ---
-  const [[routeParams, queryParams, origin, href, currentPageId, pendingLocation = '']] = useCommonStore([
-    'navigation.routeParams',
-    'navigation.queryParams',
-    'navigation.origin',
-    'navigation.href',
-    'navigation.currentPageId',
-    'navigation.pendingLocation'
-  ]);
+  const [[routeParams, queryParams, origin, href, currentPageId, pendingLocation = '', embedded = false]] =
+    useCommonStore([
+      'navigation.routeParams',
+      'navigation.queryParams',
+      'navigation.origin',
+      'navigation.href',
+      'navigation.currentPageId',
+      'navigation.pendingLocation',
+      'navigation.embedded'
+    ]);
   // The same answer the SDK's stylesheet and the router resolve for themselves (`useResolvedVariables`): both need it
   // before this provider has published anything.
   const variablesValue = useResolvedVariables();
@@ -59,6 +61,8 @@ const GlobalSources = ({ children }: GlobalSourcesProps) => {
    * Without it the only way to write "send me back where I am" was a per-environment variable naming each host.
    * `href` is the page itself, whole: the link that shares it. `pending` is a navigation on its way: a link to a page
    * resolved on the server waits for that page's data before it goes, and `pendingLocation` is where it is going.
+   * `embedded` is a page in another site's frame (`server.embed`): a space that is a site of its own too leaves its
+   * own bar and banners out there.
    */
   const navigationValue = useMemo(
     () =>
@@ -69,9 +73,10 @@ const GlobalSources = ({ children }: GlobalSourcesProps) => {
         href,
         currentPageId,
         pending: pendingLocation !== '',
-        pendingLocation
+        pendingLocation,
+        embedded
       }) satisfies ShapedGlobalValue<'navigation'>,
-    [routeParams, queryParams, origin, href, currentPageId, pendingLocation]
+    [routeParams, queryParams, origin, href, currentPageId, pendingLocation, embedded]
   );
   const navigationFields = useCallback(() => {
     const fields = getPathsFromObject({ routeParams, queryParams }).map(path => ({
@@ -82,7 +87,8 @@ const GlobalSources = ({ children }: GlobalSourcesProps) => {
     const hrefField = { path: 'href', name: 'This page’s address' } as SourceField;
     const pendingFields = [
       { path: 'pending', name: 'A navigation is on its way' },
-      { path: 'pendingLocation', name: 'Where a navigation is going' }
+      { path: 'pendingLocation', name: 'Where a navigation is going' },
+      { path: 'embedded', name: 'Embedded in another site' }
     ] as SourceField[];
     const currentPageField =
       pages.length > 0

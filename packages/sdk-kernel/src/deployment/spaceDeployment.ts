@@ -21,7 +21,7 @@ export const spaceDeploymentMiddleware = (
     const deployment = req.ctx.spaceDeployment ?? (await adapters.space.resolve(req));
     req.ctx.spaceDeployment = deployment;
 
-    const { spaceId, error, frameAncestors, security } = deployment;
+    const { spaceId, error, frameAncestors, security, tenant } = deployment;
     if (spaceId == null || error) {
       res.setStatus(error?.code ?? 404);
       res.send(error?.message ?? 'Space not found');
@@ -33,7 +33,11 @@ export const spaceDeploymentMiddleware = (
     // default because it is strictly better informed. (CSP frame-ancestors supersedes X-Frame-Options wherever
     // both are understood, and a browser too old for it simply falls back to the stricter default — closed.) A page's
     // response writes it again, beside its script policy (`sendScriptPolicy`).
-    if ((frameAncestors?.length ?? 0) > 0 || (security?.frameAncestors?.length ?? 0) > 0) {
+    if (
+      (frameAncestors?.length ?? 0) > 0 ||
+      (security?.frameAncestors?.length ?? 0) > 0 ||
+      (tenant?.frameAncestors?.length ?? 0) > 0
+    ) {
       res.setHeader('Content-Security-Policy', frameAncestorsOf(serverSecurity, deployment) ?? '');
     }
 

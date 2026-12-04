@@ -88,7 +88,9 @@ const BUDGET = {
   // embed or a video that waits for its cookies drawn as the visitor decided. A tenant's billing stays out: its own entry
   // (`tenants/billing`), never read by a page server.
   // 176: the tenants a space was taken out of Plitzi with (`tenants/taken`), checked as a project's server starts.
-  '@plitzi/sdk-shared': 176,
+  // 177: the operators a condition compares with (`conditions/types`, `CONDITION_OPERATORS`), a value now — the flags'
+  // conditions are evaluated where the server draws a page.
+  '@plitzi/sdk-shared': 177,
   '@plitzi/nexus': 0,
   '@plitzi/plitzi-ui': 0,
   '@plitzi/plitzi-sdk': 1,

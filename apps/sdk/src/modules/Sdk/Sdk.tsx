@@ -17,6 +17,7 @@ import {
 import { processCssTokens } from '@plitzi/sdk-style/helpers';
 import { schemaVariablesToCss } from '@plitzi/sdk-variables';
 
+import useEmbedHost from './hooks/useEmbedHost';
 import IframeMode from './renderModes/IframeMode';
 import RawMode from './renderModes/RawMode';
 import ShadowMode from './renderModes/ShadowMode';
@@ -60,6 +61,7 @@ const Sdk = ({ externalStyle = '', sdkStylePath = './plitzi-sdk.css', server }: 
   useActionsSync(server?.ssr);
   useRealtimeSync(server?.ssr);
   useImagesSync(server?.ssr);
+  useEmbedHost(server?.embed);
 
   /**
    * What the space's declared families cost the document, resolved once for all three surfaces.

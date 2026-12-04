@@ -175,6 +175,7 @@ it.
 | `tenant.setSecrets`| `tenantManage`                                         | seals the secrets given (`null` drops one), its plan's alone; answers which it keeps |
 | `tenant.invite`    | `tenantManage`                                         | a role of the contract, waiting for the address                 |
 | `tenant.addDomain` | `tenantManage`                                         | the domain and the records that prove and route it              |
+| `tenant.setEmbedSites` | `tenantManage`                                     | the sites that may frame its pages — its own website embedding its booking — each an origin, its pages alone |
 | `tenant.planCheckout` | `tenantManage`                                      | the checkout of a priced `plan` and the `seats` bought on top at the provider; answers its `url`, back on `returnTo` (the same site) |
 | `tenant.planConfirm`  | `tenantManage`                                      | the return address's `query` seen at the provider: paid, this tenant's, this space's — it is on the plan |
 | `tenant.planCancel`   | `tenantManage`                                      | stops its subscription when what it paid for runs out; the plan holds until then |

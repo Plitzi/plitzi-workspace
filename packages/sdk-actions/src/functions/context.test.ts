@@ -33,6 +33,7 @@ const record = (overrides: Partial<ActionTenantRecord> = {}): ActionTenantRecord
   plan: null,
   secrets: [],
   domains: [],
+  embedSites: [],
   billing: null,
   suspension: null,
   ...overrides

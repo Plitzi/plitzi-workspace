@@ -229,6 +229,30 @@ describe('tenants kept in a file', () => {
     expect(await store.secrets(MAIN, created.id)).toEqual({});
   });
 
+  it('keeps the sites that may frame a tenant’s pages — its version renewed, the directory carrying them', async () => {
+    const { store, directory } = fileTenants();
+    const created = await store.create(
+      MAIN,
+      { slug: 'acme', name: 'Acme', status: 'active' },
+      { accountId: 7, role: 'owner' }
+    );
+    if (created === 'taken') {
+      throw new Error('taken');
+    }
+
+    expect(created.embedSites).toEqual([]);
+    expect(await store.setEmbedSites(MAIN, created.id, ['https://acmenails.example'])).toMatchObject({
+      embedSites: ['https://acmenails.example']
+    });
+    expect(await directory.find(1, 'acme', 'main')).toMatchObject({
+      embedSites: ['https://acmenails.example'],
+      version: '2'
+    });
+    expect(await store.setEmbedSites(MAIN, created.id, [])).toMatchObject({ embedSites: [] });
+    expect(await directory.find(1, 'acme', 'main')).not.toHaveProperty('embedSites');
+    expect(await store.setEmbedSites(MAIN, 'gone', [])).toBeUndefined();
+  });
+
   it('keeps a plan and the subscription paying for it together, and drops both at once', async () => {
     const { store, directory } = fileTenants();
     const created = await store.create(

@@ -158,6 +158,20 @@ the space authors to the same documents.
   A key's tenant field carries the slug (`<slug>:<id>@<version>`), and the shared page store files each page under its
   tenant: pages a Redis store kept before are read as no tenant's until they expire.
 
+- **A page embedded in another site** — a salon's booking in the salon's own website, in an iframe, while the space
+  stays a site of its own:
+  - **A tenant's own sites frame its pages, and no other tenant's**: `tenant.setEmbedSites { sites }` (`tenantManage`,
+    each an origin, `https://` — `http` only on this machine) keeps them on the tenant (`embedSites`; the platform's
+    `space_tenant.embed_sites`, a customer database's tenant table given the column), and they reach
+    `SSRTenant.frameAncestors`, added to the space's and the domain's `frame-ancestors`. `ActionTenantStore`
+    gains `setEmbedSites`: a store of a deployment's own writes it.
+  - **A page an iframe asks for knows it** (`Sec-Fetch-Dest: iframe`, where some site may frame it): rendered and kept
+    apart from a tab's, `server.embed.origins` names the sites that may frame it, and the page is `navigation.embedded`
+    (`visible` leaves the space's own bar and banners out there). A page a tab asks for is the page it always was.
+  - **It tells the site framing it how tall it is** as that changes, and **`hostAction` reaches that site** when no
+    handler of the page's own answers it: `{ source: 'plitzi', type: 'resize' | 'action', … }`, posted only to a site
+    the server lets frame the page (`@plitzi/sdk-shared/embed`).
+
 ## Functions
 
 - **Breaking — `ctx.fetch` writes a credential only where `credential` says**: `credential: { name, headers, query,
@@ -184,6 +198,9 @@ the space authors to the same documents.
 
 ## Authoring
 
+- **`condition-operator-unknown`** (refused): a `when` rule whose operator is none of Plitzi's — `equal` for `=` —
+  held for nothing and nothing said so; it is refused naming the one meant and every operator there is
+  (`CONDITION_OPERATORS`, `@plitzi/sdk-shared/conditions`, the one list the `Operator` type is made from).
 - **`shorthandFolds(rules)`, `longerStyleShape(spec)` and `shorterBindings(element, bindings)`** say how a rule set, a
   style and an element's bindings are written shortest with the document the same — each proven against the expansion
   and the binding order authoring writes with. `MAIN_ATTRIBUTES` is exported: the attribute `from` binds per type.

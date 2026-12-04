@@ -45,6 +45,8 @@ type StoredTenant = {
   suspension?: TenantSuspension | null;
   version: number;
   domains: { domain: string; verified: boolean }[];
+  /** The sites that may frame its pages (`tenant.setEmbedSites`); none, no site of its own. */
+  embedSites?: string[];
   members: { accountId: string; role: string }[];
   invites: { email: string; role: string }[];
 };
@@ -199,6 +201,7 @@ export const createFileTenants = ({
     // Proven by whoever runs the deployment, who points the domain at it and marks it `verified` here: a domain the
     // deployment already answers on — its own — is not a tenant's to claim by naming it.
     domains: tenant.domains.map((domain): TenantDomainView => ({ domain: domain.domain, verified: domain.verified })),
+    embedSites: tenant.embedSites ?? [],
     billing: tenant.billing ?? null,
     suspension: tenant.status === 'suspended' ? (tenant.suspension ?? null) : null
   });
@@ -226,6 +229,7 @@ export const createFileTenants = ({
               status: tenant.status,
               brand: tenant.brand,
               ...(tenant.plan ? { plan: tenant.plan } : {}),
+              ...(tenant.embedSites?.length ? { embedSites: tenant.embedSites } : {}),
               version: String(tenant.version)
             } satisfies TenantRecord)
           : undefined
@@ -318,6 +322,20 @@ export const createFileTenants = ({
           }
 
           tenant.brand = brand;
+          tenant.version += 1;
+
+          return recordOf(tenant);
+        })
+      ),
+    setEmbedSites: (scope, tenantId, sites) =>
+      Promise.resolve(
+        write(stored => {
+          const tenant = tenantsIn(stored, scope).find(entry => entry.id === tenantId);
+          if (!tenant) {
+            return undefined;
+          }
+
+          tenant.embedSites = [...sites];
           tenant.version += 1;
 
           return recordOf(tenant);

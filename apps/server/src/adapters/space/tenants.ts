@@ -16,7 +16,9 @@ export interface TenantRecord {
   brand: Record<string, unknown>;
   /** The plan it was given; none, the contract's default. */
   plan?: string | null;
-  /** Changes whenever the tenant does — its name, its brand, its status, its plan. */
+  /** The sites that may frame its pages — its own website embedding them; none, no site of its own. */
+  embedSites?: string[];
+  /** Changes whenever the tenant does — its name, its brand, its status, its plan, the sites that frame it. */
   version: string;
 }
 
@@ -145,7 +147,8 @@ export const createTenantStep = ({
     brand: directory.open ? await directory.open(spaceId, record.brand) : record.brand,
     ...(record.plan ? { plan: record.plan } : {}),
     addressedBy,
-    ...(basePath === undefined ? {} : { basePath })
+    ...(basePath === undefined ? {} : { basePath }),
+    ...(record.embedSites?.length ? { frameAncestors: record.embedSites } : {})
   });
 
   const step = async (resolution: SpaceResolution, req: SSRRequest): Promise<TenantStep> => {

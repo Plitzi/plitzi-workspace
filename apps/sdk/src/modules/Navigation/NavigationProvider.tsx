@@ -527,7 +527,8 @@ const NavigationCore = ({
       'navigation.href',
       'navigation.currentPageId',
       'navigation.navigate',
-      'navigation.prefetch'
+      'navigation.prefetch',
+      'navigation.embedded'
     ],
     [
       urlSearchParams,
@@ -538,7 +539,8 @@ const NavigationCore = ({
       href,
       shownPageId,
       handleNavigate,
-      handlePrefetch
+      handlePrefetch,
+      server.embed !== undefined
     ],
     { raw: true }
   );

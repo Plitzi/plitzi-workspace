@@ -7,5 +7,6 @@ export { evaluateRuleGroup, ruleValuesOf } from './evaluateRuleGroup';
 export * from './evaluator';
 export { isNumeric, isRuleGroup } from './rules';
 export { isDate, toUnixSeconds } from './dates';
+export { CONDITION_OPERATORS } from './types';
 
 export type { Combinator, Field, Operator, Rule, RuleGroup, RuleValue } from './types';

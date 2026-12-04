@@ -46,7 +46,8 @@ export const GLOBAL_SOURCE_FIELDS = {
     href: 'value',
     currentPageId: 'value',
     pending: 'value',
-    pendingLocation: 'value'
+    pendingLocation: 'value',
+    embedded: 'value'
   },
   auth: { isAuthenticated: 'value', status: 'value', accessToken: 'value', details: 'open' },
   theme: { mode: 'value', resolved: 'value' },

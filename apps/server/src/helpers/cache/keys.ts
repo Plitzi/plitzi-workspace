@@ -62,6 +62,7 @@ const HTML_KEY_FIELDS = [
   'debugHidden',
   'forcedFlags',
   'forcedExperiments',
+  'embedded',
   'hostname',
   'path',
   'search'
@@ -119,6 +120,7 @@ export const buildHtmlCacheKey = (
       host?: string;
       ':authority'?: string;
       'sec-ch-prefers-color-scheme'?: string | string[];
+      'sec-fetch-dest'?: string;
     };
   },
   ignoredQueryParams: readonly string[]
@@ -143,6 +145,8 @@ export const buildHtmlCacheKey = (
     debugHidden: readCookie(req.headers.cookie, debugCookieName(requestAuthority(req))) === 'false' ? 'debug-off' : '',
     forcedFlags: readCookie(req.headers.cookie, flagsCookieName(requestAuthority(req))) ?? '',
     forcedExperiments: readCookie(req.headers.cookie, forcedExperimentsCookieName(requestAuthority(req))) ?? '',
+    // A page drawn for an iframe is drawn embedded (`navigation.embedded`, `server.embed`): never a tab's page.
+    embedded: req.headers['sec-fetch-dest'] === 'iframe' ? 'iframe' : '',
     hostname: req.hostname,
     path: req.path,
     search: canonicalSearch(req.search, ignoredQueryParams)

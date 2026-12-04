@@ -251,7 +251,7 @@ Which tenants exist and how they are reached is the deployment's (Settings → T
   \`{{ tenant.brand.<field> }}\`, \`{{ tenant.plan }}\`, \`{{ "payments" in tenant.features }}\`.
 - **Act** through the tasks, each on the request's tenant and asking for its permission: \`tenant.create { slug, name }\`
   (\`signup\`), \`tenant.get\`, \`tenant.list\` (\`tenantManage\` across the space, or a schedule),
-  \`tenant.setBrand { brand }\` (\`tenantBrand\`), \`tenant.invite { email, role }\`, \`tenant.addDomain { domain }\` and
+  \`tenant.setBrand { brand }\` (\`tenantBrand\`), \`tenant.invite { email, role }\`, \`tenant.addDomain { domain }\`, \`tenant.setEmbedSites { sites }\` and
   \`tenant.setSecrets { secrets }\` (\`tenantManage\`); \`tenant.setPlan { slug, plan }\` is the space's people's
   (\`tenantManage\` across the space).
 - **A priced plan** (\`price: { amount, currency, interval }\`, billed through \`settings.tenants.billing: { provider,

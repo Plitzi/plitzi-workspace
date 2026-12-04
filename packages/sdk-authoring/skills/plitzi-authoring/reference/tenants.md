@@ -140,6 +140,7 @@ permission:
 | `tenant.planSync` | `event` — a provider's notification, or empty on a tenant's page | none: what it keeps is the provider's |
 | `tenant.invite` | `email`, `role` | `tenantManage` |
 | `tenant.addDomain` | `domain` | `tenantManage` |
+| `tenant.setEmbedSites` | `sites` — its own websites that may frame its pages, each `https://`; `[]` none | `tenantManage` |
 
 ```ts
 defineAction({

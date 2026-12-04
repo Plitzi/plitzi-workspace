@@ -164,7 +164,9 @@ export const clearState = (params: { key?: string } = {}): StepSpec => globalSte
  *
  * The only step that reaches outside the space, and it exists so an application SHELL can be authored rather than
  * written in the host's own code: a sidebar, a switcher, an account menu. `action` names a handler the host
- * registered; one it did not register does nothing, the same as any other callback that resolves to nothing.
+ * registered; one it did not register does nothing, the same as any other callback that resolves to nothing. A page
+ * embedded in another site's iframe tells that site instead — `hostAction({ action: 'booking.completed', value })` —
+ * only a site the server lets frame it; a page that is not framed tells nobody.
  */
 export const hostAction = (params: { action: string; value?: unknown }): StepSpec => globalStep('hostAction', params);
 

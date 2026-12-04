@@ -34,6 +34,12 @@ export type Server<T extends Record<string, unknown> = Record<string, unknown>> 
    * Types policies clean what an author or the data wrote before it is put in the page; anything else, they pass it on.
    */
   scriptPolicy?: 'report-only' | 'enforce';
+  /**
+   * Set by the server that rendered this page for an iframe (`Sec-Fetch-Dest: iframe`) it lets frame it: the sites that
+   * may (`frame-ancestors`, `'self'` as this page's origin). The page is `navigation.embedded`, tells the one framing it
+   * how tall it is, and `hostAction` tells it what happened — only a site of these. Absent, the page is a page.
+   */
+  embed?: { origins: string[] };
   websocketServer: string;
   subscriptionServer: string;
   /**
