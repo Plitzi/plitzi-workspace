@@ -1,6 +1,8 @@
 import { wireResponseOf } from '@plitzi/sdk-shared/functions';
 import { isRecord } from '@plitzi/sdk-shared/helpers';
 
+import { oldCredentialMessage } from './credential';
+
 import type { FunctionContext } from '@plitzi/sdk-shared/functions';
 import type { FunctionCall, WireFetchInit } from '@plitzi/sdk-shared/functions';
 import type { LaterRequest } from '@plitzi/sdk-shared/functions';
@@ -118,17 +120,37 @@ const kvCall = (kv: ActionKvStore, method: string, args: unknown[]): Promise<unk
   }
 };
 
+/** Strings by name — headers, a credential's templates — each one checked to be a string. */
+const stringsOf = (value: unknown, what: string): Record<string, string> =>
+  Object.fromEntries(
+    Object.entries(recordArg(value, what)).map(([name, template]) => [name, stringArg(template, `${what} "${name}"`)])
+  );
+
+/** Where a request's credential goes, as the code sent it — a name alone is the shape before this one, and refused. */
+const credentialOf = (value: unknown, headers: Record<string, string>): NonNullable<WireFetchInit['credential']> => {
+  if (typeof value === 'string') {
+    throw new CallError(oldCredentialMessage(value, headers));
+  }
+
+  const credential = recordArg(value, 'A credential');
+
+  return {
+    name: stringArg(credential.name, "A credential's name"),
+    ...(credential.headers === undefined ? {} : { headers: stringsOf(credential.headers, "A credential's header") }),
+    ...(credential.query === undefined ? {} : { query: stringsOf(credential.query, "A credential's query parameter") }),
+    ...(credential.form === undefined ? {} : { form: stringsOf(credential.form, "A credential's form field") })
+  };
+};
+
 const fetchInitOf = (value: unknown): WireFetchInit => {
   const init = recordArg(value, 'A request');
-  const headers = init.headers === undefined ? {} : recordArg(init.headers, 'Headers');
+  const headers = init.headers === undefined ? {} : stringsOf(init.headers, 'Header');
 
   return {
     ...(init.method === undefined ? {} : { method: stringArg(init.method, 'A method') }),
-    headers: Object.fromEntries(
-      Object.entries(headers).map(([name, header]) => [name, stringArg(header, `Header "${name}"`)])
-    ),
+    headers,
     ...(init.body === undefined || init.body === null ? {} : { body: stringArg(init.body, 'A body') }),
-    ...(init.credential === undefined ? {} : { credential: stringArg(init.credential, 'A credential') })
+    ...(init.credential === undefined ? {} : { credential: credentialOf(init.credential, headers) })
   };
 };
 

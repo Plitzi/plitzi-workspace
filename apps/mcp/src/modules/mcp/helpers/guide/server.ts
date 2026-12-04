@@ -161,8 +161,9 @@ any other (\`<namespace>.<action>\`), listed in \`plitzi://actions/{env}/tasks\`
 - **\`ctx\` is all a function reaches:** \`ctx.kv\` (the space's store), \`ctx.fetch(url, init)\` to the hosts
   \`allow.hosts\` names (\`*.example.com\` for subdomains), \`ctx.publish/grant/revoke\` (channels),
   \`ctx.data("products.json")\` (one file of the space's data, parsed — never imported), \`ctx.log\`, \`ctx.user\` (who
-  asked, never their session). A secret is NAMED, never read: \`ctx.fetch(url, { credential: "stripe",
-  headers: { authorization: "Bearer {{ credential.apiKey }}" } })\`. \`signal\` in the init cuts a slow request short
+  asked, never their session). A secret is NAMED, never read, and placed only by \`credential\`: \`ctx.fetch(url, { credential:
+  { name: "stripe", headers: { authorization: "Bearer {{ apiKey }}" } } })\` (or \`query\`, \`form\`); the URL, headers
+  and body are never a template. \`signal\` in the init cuts a slow request short
   (\`AbortSignal.timeout(12000)\`).
 - **Refuse with \`ActionRefusal\`** (from \`@plitzi/sdk-runtime\`): its message is written for whoever asked and
   reaches them (\`{{ step.error }}\`, a route's \`400 { error }\`); anything else thrown stays in the run's record.

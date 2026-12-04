@@ -1,8 +1,8 @@
 import { fetchOutbound } from '@plitzi/sdk-kernel/outbound';
-import { processTwigParam } from '@plitzi/sdk-shared/helpers/twigWrapper';
 import { tenantFeaturesOf, tenantPlanOf } from '@plitzi/sdk-shared/tenants';
 import { tenantSeatsOf } from '@plitzi/sdk-shared/tenants/billing';
 
+import { oldCredentialMessage, withFormFields, withValues } from './credential';
 import { noOAuth, oauthFor } from './oauth';
 import { pluginKvPrefix, pluginSigned } from './scope';
 import { prefixKv } from '../engine/runtime/namespaceKv';
@@ -45,26 +45,31 @@ const userOf = ({ id, username, email, verified, permissions, roles }: RunUser):
 
 /**
  * A function's `fetch`: only to the hosts the space declared, through the platform's outbound guard (the same rule and
- * the same run budget `http.request` goes through), and — naming a credential — with its values written in where the
- * request says `{{credential.<key>}}`. The value is resolved here and never handed to the code.
+ * the same run budget `http.request` goes through), and — with `credential` — its values written into the headers and
+ * query parameters it names. The value is resolved here and never handed to the code. Nothing else of the request is a
+ * template: a visitor's text is in it, and must reach the host as they typed it.
  */
 const functionFetch =
   (ctx: ActionTaskContext, hosts: readonly string[], scope?: FunctionScope): FunctionFetch =>
   async (input, init = {}) => {
+    const placement: unknown = init.credential;
+    if (typeof placement === 'string') {
+      throw new Error(oldCredentialMessage(placement, init.headers));
+    }
+
     // The space's credentials are the space's: a plugin it uses was trusted to draw, not to spend them.
     if (init.credential && scope) {
-      throw new Error(`A plugin's functions name no credential of the space's ("${init.credential}")`);
+      throw new Error(`A plugin's functions name no credential of the space's ("${init.credential.name}")`);
     }
 
-    const credential = init.credential ? await ctx.credential(init.credential) : undefined;
+    const credential = init.credential ? await ctx.credential(init.credential.name) : undefined;
     if (init.credential && !credential) {
-      throw new Error(`Credential "${init.credential}" is not available for this space`);
+      throw new Error(`Credential "${init.credential.name}" is not available for this space`);
     }
 
-    const render = (value: string): string => (credential ? String(processTwigParam(value, { credential })) : value);
     let url: URL;
     try {
-      url = new URL(render(typeof input === 'string' ? input : input.href));
+      url = new URL(typeof input === 'string' ? input : input.href);
     } catch {
       throw new Error('A function fetches an absolute URL');
     }
@@ -73,9 +78,31 @@ const functionFetch =
       throw new Error(`"${url.hostname}" is not among the hosts this space's functions may reach (allow.hosts)`);
     }
 
-    const headers = Object.fromEntries(
-      Object.entries(init.headers ?? {}).map(([name, value]) => [name, render(value)])
-    );
+    const headers: Record<string, string> = { ...init.headers };
+    let body = init.body;
+    if (init.credential && credential) {
+      const { name } = init.credential;
+      const written = new Set(Object.keys(headers).map(header => header.toLowerCase()));
+      for (const [header, template] of Object.entries(init.credential.headers ?? {})) {
+        if (written.has(header.toLowerCase())) {
+          throw new Error(`The header "${header}" is written by the request and by credential "${name}": keep one`);
+        }
+
+        headers[header] = withValues(template, name, credential);
+      }
+
+      for (const [parameter, template] of Object.entries(init.credential.query ?? {})) {
+        if (url.searchParams.has(parameter)) {
+          throw new Error(`The query parameter "${parameter}" is in the URL and in credential "${name}": keep one`);
+        }
+
+        url.searchParams.set(parameter, withValues(template, name, credential));
+      }
+
+      if (init.credential.form) {
+        body = withFormFields(body, headers, init.credential.form, name, credential);
+      }
+    }
 
     return fetchOutbound(
       ctx.fetch,
@@ -83,7 +110,7 @@ const functionFetch =
       {
         method: init.method ?? 'GET',
         headers,
-        body: init.body === undefined ? undefined : render(init.body),
+        body,
         signal: init.signal ? AbortSignal.any([ctx.signal, init.signal]) : ctx.signal
       },
       ctx.outbound

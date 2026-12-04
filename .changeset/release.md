@@ -142,6 +142,24 @@ the space authors to the same documents.
   `spaceAccounts:` in a project is said with what replaces it — never rewritten, since an account store's functions move
   into groups its author names.
 
+## Functions
+
+- **Breaking — `ctx.fetch` writes a credential only where `credential` says**: `credential: { name, headers, query,
+  form }`, each `{{ <key> }}` one of its values. The URL, the headers and the body are sent exactly as the code wrote
+  them. Before, the whole request was rendered as a template once a credential was named: a visitor's text in it that
+  read `{{ credential.token }}` sent the token (a backend that kept and showed it published the secret), and a JSON body
+  was read as a document and sent as `[object Object]`. A name alone (`credential: 'stripe'`) is refused, saying how it
+  is written now; `form` adds fields to a form body for a sign-in that takes a password. `FunctionCredential`
+  (`@plitzi/sdk-runtime`, `@plitzi/sdk-shared/functions`). An action's `http.request` and connectors are unchanged.
+- **Migration** (`plitzi upgrade`, `fetchCredential`): every `credential: '<name>'` and `{{ credential.<key> }}` of a
+  function's request is said with where it goes now — never rewritten: whether a value is a header, a query parameter
+  or a form field is the author's.
+- **A backend's API from the space's own functions**: the guides (`docs/en/backends.md`, the CLI skill's functions
+  reference, a project's `AGENTS.md`) give both ways — the space's functions with `ctx.fetch` and a credential, a backend
+  on the server's network in `outbound.privateOrigins`; or a native task, for what needs a package or `process.env` —
+  and say that a space's function cannot call a native task. They named only the native one, which the space's own
+  code could not reach.
+
 ## Authoring
 
 - **`shorthandFolds(rules)`, `longerStyleShape(spec)` and `shorterBindings(element, bindings)`** say how a rule set, a

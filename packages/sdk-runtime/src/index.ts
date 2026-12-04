@@ -18,6 +18,7 @@ export { defineRuntime } from './contract/runtime';
 export type {
   FunctionContext,
   FunctionFetch,
+  FunctionCredential,
   FunctionFetchInit,
   FunctionJob,
   FunctionJobHandle,

@@ -121,12 +121,22 @@ The worker answers who a request is from what the page servers are given
 (`createWorker({ identity: workerIdentity({ adapters: { users, tenants }, auth, redis }) })`): `adapters.users` written
 once answers both.
 
-## Business data: a native task is the intermediary
+## Business data: a task is the intermediary
 
-A space's pages and flows never name your backend. They call tasks — `salon.agenda`, `salon.cancelVisit` — and the
-deployment decides what a task does. A task written in the server's own code is **native**: trusted, run in the server's
-process with a function's `ctx`, free to import whatever the server imports. It is where a space's vocabulary is
-translated into your backend's.
+A space's pages and flows never name your backend. They call tasks — `salon.agenda`, `salon.cancelVisit` — and a task
+reaches it one of two ways, by who holds the code:
+
+- **The space's own functions, over its API.** When the space's code works on the data — composes a page from several
+  reads, checks an edit, decides a booking — it reaches the backend with `ctx.fetch`: the host in `allow.hosts`, the
+  service token placed by its credential (`credential: { name, headers }`, [Functions](./functions.md) § 2) and the
+  acting user from `ctx.user`. A backend on the server's own network is named in `outbound.privateOrigins`; nothing
+  else private is reached. It is the space's code, so it runs the same on Plitzi's cloud, the backend public there.
+- **A native task, in the server's code**, when it needs what a sandbox has not: a package (the backend's SDK, a
+  database's driver), `process.env`, a network only the server reaches. Trusted, run in the server's process with a
+  function's `ctx`, free to import whatever the server imports — and self-hosted only. A space's function cannot call
+  one: a flow runs it as a step beside the space's tasks, or the whole task is native.
+
+A native task:
 
 ```ts
 import { ActionRefusal, defineFunctions } from '@plitzi/sdk-runtime';
@@ -193,9 +203,9 @@ What holds for every native task:
   visitors arriving together, and a call is per request and never cached.
 - **A refusal is an `ActionRefusal`**: its words reach the caller, in production too. Any other error is the run's
   failure, its message shown only while developing.
-- **Its network is its own.** `ctx.fetch` is the sandbox's way out, held to `allow.hosts` and the outbound guard; a
-  native task reaching your backend uses the client it already has. `outbound.privateOrigins` governs what a space's
-  documents ask for — a provider's `query`, `http.request` — not your adapters.
+- **Its network is its own.** A native task reaching your backend uses the client it already has.
+  `outbound.privateOrigins` governs what the space asks for — a function's `ctx.fetch`, a provider's `query`,
+  `http.request` — not your adapters.
 
 ## How your backend learns who is asking
 

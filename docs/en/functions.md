@@ -93,7 +93,7 @@ Everything a function does besides computing goes through `ctx` — the same obj
 | `ctx.kv` | The space's key/value store: `get`, `set`, `delete`, `increment`, `swap` (compare-and-set), `change` (read, change and write back — again when somebody wrote first) and scored lists (`listPut`, `listRange`, `listRemove`, and `listSwap` / `listChange` — one entry, as `swap` / `change` do a key) — the same store the `kv.*` and `list.*` steps use |
 | `ctx.rateLimit(bucket, { most, perSeconds, per, refuse })` | Counts one more and answers `{ allowed, count, remaining }` — per caller, or `per: 'everyone'`. The same count as `flow.rateLimit` on that bucket. With `refuse`, past the limit it refuses the call with those words instead; without, what to answer is the code's |
 | `ctx.sign(value)`, `ctx.verify(value, signature)` | HMAC-SHA-256 with a key of the space's own that the platform keeps: a link, an invitation, a key handed to a page. The code never holds the key, and what one space or environment signed no other verifies |
-| `ctx.fetch(url, init)` | To the hosts in `allow.hosts` only (`*.example.com` is every subdomain of it, not `example.com` itself), through the platform's outbound guard: private and cluster addresses are refused whatever you declare. `init.signal` cuts the request short (`AbortSignal.timeout(12_000)`), as the run's end does |
+| `ctx.fetch(url, init)` | To the hosts in `allow.hosts` only (`*.example.com` is every subdomain of it, not `example.com` itself), through the platform's outbound guard: private and cluster addresses are refused whatever you declare — on a server of your own, but its own origins it names (`outbound.privateOrigins`: a backend on its network). `init.signal` cuts the request short (`AbortSignal.timeout(12_000)`), as the run's end does |
 | `ctx.publish`, `ctx.grant`, `ctx.revoke` | The space's realtime channels, as the server — see [Realtime channels](./realtime.md) |
 | `ctx.presence(topic)` | Who is on a topic of a `presence: true` channel now — `{ count, members: [{ from, user?, since }] }` — every page connected to it, on whichever replica (the server keeps the count in the actions' `kv`, a member gone when its replica stops seeing it). A room's listeners, never what pages report |
 | `ctx.visitors.get(username \| id)` | One of the space's people as another may read them: `{ id, username, name?, avatar? }`, never an email nor roles — and only someone who belongs to the space (on Plitzi its visitors and members; on a server of yours, its accounts; `adapters.users.visitors` says otherwise). `undefined` for anyone else |
@@ -146,17 +146,23 @@ await ctx.rateLimit(`open:${id}`, { most: 10, perSeconds: 300, refuse: 'Too many
 
 `ctx.kv.change` refuses the same way when others kept winning the value: `Many people are changing this at once`.
 
-**Secrets are named, never read.** A function cannot see a credential's value. It names the credential, and the
-platform writes its keys into the request where it says `{{ credential.<key> }}` — in the URL, a header or the body:
+**Secrets are named, never read.** A function cannot see a credential's value. It says where its keys go —
+`credential: { name, headers, query, form }`, each `{{ <key> }}` one of the credential's — and the platform writes them
+in:
 
 ```ts
 await ctx.fetch('https://api.stripe.com/v1/charges', {
   method: 'POST',
-  credential: 'stripe',
-  headers: { authorization: 'Bearer {{ credential.apiKey }}' },
-  body: 'amount=1000&currency=eur'
+  body: 'amount=1000&currency=eur',
+  credential: { name: 'stripe', headers: { authorization: 'Bearer {{ apiKey }}' } }
 });
 ```
+
+`query: { key: '{{ apiKey }}' }` adds a query parameter, `form: { password: '{{ password }}' }` a field to a form body
+(`application/x-www-form-urlencoded`, beside the fields the code sent) — a sign-in that takes a password. Nothing else of
+the request is a template: the URL, the headers and the body go out exactly as the code wrote them, because a visitor's
+text is in them, and a review that read `{{ credential.token }}` must reach the host as it was typed — never with the
+token in it. A name alone (`credential: 'stripe'`) is refused, saying how it is written now.
 
 The value never enters the code, and it is redacted from every trace and log.
 

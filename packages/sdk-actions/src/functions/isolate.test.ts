@@ -102,7 +102,7 @@ describe('a space’s task, run in an isolate', () => {
     const space = await spaceWith(
       sourceOf(
         `const response = await ctx.fetch('https://api.example.com/charges', {
-          credential: 'stripe', headers: { authorization: 'Bearer {{ credential.apiKey }}' }
+          credential: { name: 'stripe', headers: { authorization: 'Bearer {{ apiKey }}' } }
         });
         return { status: response.status, body: await response.json(), type: response.headers.get('content-type') };`,
         { hosts: ['api.example.com'] }
@@ -113,6 +113,24 @@ describe('a space’s task, run in an isolate', () => {
 
     expect(result.value).toEqual({ status: 200, body: { authorised: true }, type: 'application/json' });
     expect(JSON.stringify(result)).not.toContain(secret);
+  });
+
+  it('refuses a credential named the old way, saying where its values go now, and sends nothing', async () => {
+    const fetchImpl = vi.fn(() => Promise.resolve(new Response('{}')));
+    const space = await spaceWith(
+      sourceOf(
+        `return (await ctx.fetch('https://api.example.com/charges', {
+          credential: 'stripe', headers: { authorization: 'Bearer {{ credential.apiKey }}' }
+        })).status;`,
+        { hosts: ['api.example.com'] }
+      ),
+      { fetchImpl, credential: { apiKey: 'sk' } }
+    );
+
+    expect((await space.run()).error).toContain(
+      "credential: { name: 'stripe', headers: { authorization: 'Bearer {{ apiKey }}' } }"
+    );
+    expect(fetchImpl).not.toHaveBeenCalled();
   });
 
   it('cannot reach a host it did not declare', async () => {

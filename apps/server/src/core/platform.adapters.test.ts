@@ -76,8 +76,7 @@ const probe: FunctionsDefinition = {
     'GET /call': async (request, ctx) => {
       const credential = new URL(request.url).searchParams.get('credential') ?? '';
       const answer = await ctx.fetch(`${ECHO}/`, {
-        credential,
-        headers: { authorization: 'Bearer {{credential.token}}' }
+        credential: { name: credential, headers: { authorization: 'Bearer {{ token }}' } }
       });
 
       return new Response(await answer.text());

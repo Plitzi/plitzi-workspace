@@ -1,3 +1,4 @@
+import { fetchCredential } from './changes/fetchCredential';
 import { folderImports } from './changes/folderImports';
 import { groupedAdapters } from './changes/groupedAdapters';
 import { livePagesOption } from './changes/livePagesOption';
@@ -26,5 +27,6 @@ export const MIGRATIONS: readonly Migration[] = [
   livePagesOption,
   platformServer,
   usersAdapter,
-  groupedAdapters
+  groupedAdapters,
+  fetchCredential
 ];

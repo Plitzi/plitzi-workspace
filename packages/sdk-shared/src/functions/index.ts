@@ -4,6 +4,7 @@
 export type {
   FunctionContext,
   FunctionFetch,
+  FunctionCredential,
   FunctionFetchInit,
   FunctionJob,
   FunctionJobHandle,

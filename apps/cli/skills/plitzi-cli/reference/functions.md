@@ -88,10 +88,15 @@ the server's.
 
 - **A headless CMS** (Strapi, WordPress, Directus, Contentful) that hands the pages their content: a connector,
   resolved on the server with its credential. A read a manifest cannot express is a task.
-- **Their API or their database** for what pages show and flows change: a `defineFunctions` in **`src/adapters/`**,
-  handed over as `functions: { native: [...] }` in `src/config/serverOptions.ts` — trusted code of the server's, with
-  any package (their HTTP client, their driver) and `process.env`. Never `src/functions/` (built as the sandbox is) nor
-  `src/runtime/`: both are the space's.
+- **Their API** for what pages show and flows change — two ways, by who holds the code:
+  - **The space's own functions** (`src/functions/`) when they work on the data — compose it, check it, keep it:
+    `ctx.fetch` with the service token placed by its credential (`credential: { name, headers }`) and the acting user
+    from `ctx.user`, its host in `allow.hosts`; a backend on the server's own network is named in
+    `outbound.privateOrigins` (`src/config/serverOptions.ts`). The same code runs on Plitzi's cloud, the backend public.
+  - **A native task** when it needs what a sandbox has not — a package (their SDK, a database driver), `process.env`:
+    a `defineFunctions` in **`src/adapters/`**, handed over as `functions: { native: [...] }` — trusted, self-hosted
+    only. A space's function cannot call one: a flow runs it as a step beside theirs, or the whole task is native.
+- **Their database**: a native task, never `src/functions/` (built as the sandbox is) nor `src/runtime/`.
 - **Who signs in and what they may do** — `adapters: { users }` in `src/config/serverOptions.ts`: who they are
   (`accounts`: their table, or their API's sign-in, `verifyCredentials`), a customer's SSO (`providers`), **roles kept by
   their backend** (`access`, or per tenant: `accounts.loadAccess` answering `tenants: { <slug>: roles }`), its webhooks

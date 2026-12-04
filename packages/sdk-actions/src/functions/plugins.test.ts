@@ -140,7 +140,7 @@ describe('a plugin’s server half, shipped by the server', () => {
       functions: {
         plugins: {
           board: boardWith(ctx =>
-            ctx.fetch('https://api.example.com', { credential: 'stripe' }).then(
+            ctx.fetch('https://api.example.com', { credential: { name: 'stripe' } }).then(
               () => 'reached',
               (error: unknown) => (error instanceof Error ? error.message : String(error))
             )

@@ -39,15 +39,28 @@ export type FunctionUser = {
 };
 
 /**
- * A request a function makes: `fetch`'s own init, and `credential` — the id of one of the space's credentials, whose
- * values the platform writes into the request where it says `{{credential.<key>}}` (in the URL, a header or the
- * body). The code never holds the value; it names it.
+ * Where one of the space's credentials goes in a request: its id (`name`), and the headers, query parameters and form
+ * fields written with its values — `{ name: 'stripe', headers: { authorization: 'Bearer {{ apiKey }}' } }`, each
+ * `{{ <key> }}` one of the credential's. `form` adds its fields to a form body (`application/x-www-form-urlencoded`),
+ * beside the fields the code sent: a sign-in that takes a password. The platform writes them in; the code never holds
+ * a value, it names where it goes.
+ *
+ * Only these are written with its values: the request's URL, headers and body are sent exactly as the code wrote them,
+ * since a visitor's text is in them — rendered, a review that read `{{ credential.token }}` would have sent the token.
  */
+export type FunctionCredential = {
+  name: string;
+  headers?: Record<string, string>;
+  query?: Record<string, string>;
+  form?: Record<string, string>;
+};
+
+/** A request a function makes: `fetch`'s own init, and `credential` — where one of the space's secrets goes in it. */
 export type FunctionFetchInit = {
   method?: string;
   headers?: Record<string, string>;
   body?: string;
-  credential?: string;
+  credential?: FunctionCredential;
   /** Cuts the request short when it aborts (`AbortSignal.timeout(12_000)`); the run's own end cuts it regardless. */
   signal?: AbortSignal;
 };

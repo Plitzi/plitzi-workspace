@@ -50,6 +50,9 @@ const USER: SSRUser = {
 };
 
 /** Runs one task of a space's functions through a real actions module, and answers what it returned. */
+/** The address a fetch was asked for, whichever form it came in. */
+const addressOf = (url: string | URL | Request): string => (url instanceof Request ? url.url : url.toString());
+
 const runProbe = async (
   run: (ctx: FunctionContext) => unknown,
   {
@@ -165,8 +168,7 @@ describe('a function’s context', () => {
     const result = await runProbe(
       async ctx => {
         const response = await ctx.fetch('https://api.example.com/charges', {
-          credential: 'stripe',
-          headers: { authorization: 'Bearer {{ credential.apiKey }}' }
+          credential: { name: 'stripe', headers: { authorization: 'Bearer {{ apiKey }}' } }
         });
 
         return response.text();
@@ -176,6 +178,147 @@ describe('a function’s context', () => {
 
     expect(result.output.value).toBe('yes');
     expect(JSON.stringify(result)).not.toContain(secret);
+  });
+
+  it('writes a credential into the query parameters it names — and an answer that echoes it is redacted', async () => {
+    const asked: string[] = [];
+    const fetchImpl = vi.fn((url: string | URL | Request) => {
+      asked.push(addressOf(url));
+
+      return Promise.resolve(new Response(addressOf(url)));
+    });
+    const result = await runProbe(
+      async ctx =>
+        (
+          await ctx.fetch('https://maps.example.com/geocode?q=Lisbon', {
+            credential: { name: 'maps', query: { key: '{{ apiKey }}' } }
+          })
+        ).text(),
+      { hosts: ['maps.example.com'], fetchImpl, credential: { apiKey: 'maps-key' } }
+    );
+
+    expect(asked).toEqual(['https://maps.example.com/geocode?q=Lisbon&key=maps-key']);
+    expect(JSON.stringify(result)).not.toContain('maps-key');
+  });
+
+  it('writes a credential into the form fields it names, beside the form the code sent as it is', async () => {
+    const sent: { body?: unknown; type?: string | null }[] = [];
+    const fetchImpl = vi.fn((_url: string | URL | Request, init?: RequestInit) => {
+      sent.push({ body: init?.body, type: new Headers(init?.headers).get('content-type') });
+
+      return Promise.resolve(new Response('{}'));
+    });
+    const typed = '{{ credential.password }}';
+    await runProbe(
+      ctx =>
+        ctx.fetch('https://auth.example.com/token', {
+          method: 'POST',
+          body: `grant_type=password&note=${encodeURIComponent(typed)}`,
+          credential: { name: 'acled', form: { username: '{{ email }}', password: '{{ password }}' } }
+        }),
+      { hosts: ['auth.example.com'], fetchImpl, credential: { email: 'ana@example.com', password: 'p&ss=1' } }
+    );
+
+    expect(sent).toEqual([
+      {
+        body: `grant_type=password&note=${encodeURIComponent(typed)}&username=ana%40example.com&password=p%26ss%3D1`,
+        type: 'application/x-www-form-urlencoded'
+      }
+    ]);
+  });
+
+  it('refuses form fields on a body that is not a form', async () => {
+    const fetchImpl = vi.fn(() => Promise.resolve(new Response('{}')));
+    const result = await runProbe(
+      ctx =>
+        ctx.fetch('https://auth.example.com/token', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: '{}',
+          credential: { name: 'acled', form: { password: '{{ password }}' } }
+        }),
+      { hosts: ['auth.example.com'], fetchImpl, credential: { password: 'p' } }
+    );
+
+    expect(result.status).toBe('failed');
+    expect(JSON.stringify(result)).toContain('application/x-www-form-urlencoded');
+    expect(fetchImpl).not.toHaveBeenCalled();
+  });
+
+  /**
+   * The request is the code's text, and a visitor's text is in it: rendered as a template, a review that read
+   * `{{ credential.token }}` sent the token to the backend, which kept it and showed it on a public page; and a JSON body
+   * was read as a document and sent as `[object Object]`. Only what `credential` says is written with its values.
+   */
+  it('sends the URL, the headers and the body exactly as the code wrote them, whatever a visitor typed in them', async () => {
+    const sent: { url: string; init?: RequestInit }[] = [];
+    const fetchImpl = vi.fn((url: string | URL | Request, init?: RequestInit) => {
+      sent.push({ url: addressOf(url), init });
+
+      return Promise.resolve(new Response('{}'));
+    });
+    const typed = '{{ credential.token }}';
+    const body = JSON.stringify({ review: typed, stars: 5 });
+    await runProbe(
+      ctx =>
+        ctx.fetch(`https://api.example.com/reviews?q=${encodeURIComponent(typed)}`, {
+          method: 'POST',
+          headers: { 'x-note': typed },
+          body,
+          credential: { name: 'backend', headers: { authorization: 'Bearer {{ token }}' } }
+        }),
+      { hosts: ['api.example.com'], fetchImpl, credential: { token: 'SECRET' } }
+    );
+
+    expect(sent).toHaveLength(1);
+    expect(sent[0].url).not.toContain('SECRET');
+    expect(sent[0].init?.body).toBe(body);
+    const headers = new Headers(sent[0].init?.headers);
+    expect(headers.get('x-note')).toBe(typed);
+    expect(headers.get('authorization')).toBe('Bearer SECRET');
+  });
+
+  it('refuses a credential named the old way, saying where its values go now', async () => {
+    const fetchImpl = vi.fn(() => Promise.resolve(new Response('{}')));
+    const result = await runProbe(
+      ctx =>
+        ctx.fetch('https://api.example.com/charges', {
+          // The shape a function written before this release has: refused, never sent with the token unwritten.
+          credential: 'stripe' as never,
+          headers: { authorization: 'Bearer {{ credential.apiKey }}' }
+        }),
+      { hosts: ['api.example.com'], fetchImpl, credential: { apiKey: 'sk' } }
+    );
+
+    expect(result.status).toBe('failed');
+    expect(JSON.stringify(result)).toContain(
+      "credential: { name: 'stripe', headers: { authorization: 'Bearer {{ apiKey }}' } }"
+    );
+    expect(fetchImpl).not.toHaveBeenCalled();
+  });
+
+  it('refuses a value the credential does not hold, and a header both the request and the credential write', async () => {
+    const fetchImpl = vi.fn(() => Promise.resolve(new Response('{}')));
+    const missing = await runProbe(
+      ctx =>
+        ctx.fetch('https://api.example.com/', {
+          credential: { name: 'stripe', headers: { authorization: '{{ apiKy }}' } }
+        }),
+      { hosts: ['api.example.com'], fetchImpl, credential: { apiKey: 'sk' } }
+    );
+    const twice = await runProbe(
+      ctx =>
+        ctx.fetch('https://api.example.com/', {
+          headers: { Authorization: 'Basic x' },
+          credential: { name: 'stripe', headers: { authorization: 'Bearer {{ apiKey }}' } }
+        }),
+      { hosts: ['api.example.com'], fetchImpl, credential: { apiKey: 'sk' } }
+    );
+
+    expect(JSON.stringify(missing)).toContain('Credential \\"stripe\\" holds no \\"apiKy\\" (it holds apiKey)');
+    expect(JSON.stringify(twice)).toContain('authorization');
+    expect(twice.status).toBe('failed');
+    expect(fetchImpl).not.toHaveBeenCalled();
   });
 
   it('keeps the outbound guard even for a declared host', async () => {
