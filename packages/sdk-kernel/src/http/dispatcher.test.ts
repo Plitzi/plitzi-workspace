@@ -252,11 +252,26 @@ describe('dispatcher client IP', () => {
     expect(firstRequest(events).clientIp).toBe('203.0.113.7');
   });
 
-  it('takes the original client from the head of the x-forwarded-for chain', async () => {
-    const raw = fakeClientRequest({ 'x-forwarded-for': '203.0.113.7, 70.41.3.18, 150.172.238.178' }, '10.42.0.1');
-    const events = await run(raw, [answer(200)]);
+  /**
+   * The head of the chain is whatever the client wrote: one visitor, writing four addresses there, was four people who
+   * reported a salon — and hid it. The entry the deployment's own proxy added is the last one that is not a proxy of its.
+   */
+  it('takes from x-forwarded-for what the deployment’s proxy saw, never what the client wrote at its head', async () => {
+    const forged = fakeClientRequest({ 'x-forwarded-for': '198.51.100.66, 203.0.113.7' }, '10.42.0.1');
+    const twoHops = fakeClientRequest({ 'x-forwarded-for': '198.51.100.66, 203.0.113.7, 10.0.0.2' }, '127.0.0.1');
 
-    expect(firstRequest(events).clientIp).toBe('203.0.113.7');
+    expect(firstRequest(await run(forged, [answer(200)])).clientIp).toBe('203.0.113.7');
+    expect(firstRequest(await run(twoHops, [answer(200)])).clientIp).toBe('203.0.113.7');
+  });
+
+  // A server reached straight from the internet has no proxy in front: whatever headers a client sends are its own.
+  it('believes no forwarded header from a peer that is no proxy of the deployment’s own network', async () => {
+    const raw = fakeClientRequest(
+      { 'cf-connecting-ip': '203.0.113.7', 'x-real-ip': '203.0.113.8', 'x-forwarded-for': '203.0.113.9' },
+      '198.51.100.4'
+    );
+
+    expect(firstRequest(await run(raw, [answer(200)])).clientIp).toBe('198.51.100.4');
   });
 
   it('falls back to the socket peer, in its plain IPv4 form', async () => {
@@ -279,7 +294,7 @@ describe('dispatcher client IP', () => {
 
   it('reports the client of a request whose stage threw', async () => {
     vi.spyOn(serverLog, 'error').mockImplementation(() => {});
-    const events = await run(fakeClientRequest({ 'cf-connecting-ip': '203.0.113.7' }), [blowsUp]);
+    const events = await run(fakeClientRequest({ 'cf-connecting-ip': '203.0.113.7' }, '10.42.0.1'), [blowsUp]);
 
     expect(firstRequest(events).clientIp).toBe('203.0.113.7');
   });

@@ -225,6 +225,13 @@ the space authors to the same documents.
     `forbidden`, `taken`, `invalid`, `not-found`, `gone`). In production they were answered as a failure with nothing
     said. What the space or the server lacks stays the run's record.
 
+- **Security — a visitor's address is believed only from the deployment's own proxies**: `cf-connecting-ip`,
+  `x-real-ip` and `x-forwarded-for` are read when the request comes from this machine or a private network (a proxy
+  beside the server, an ingress); a server reached straight from the internet takes the socket's peer. Of
+  `x-forwarded-for`, the last entry that is not one of those proxies — what the nearest proxy saw — never the head, which
+  the client writes. An anonymous visitor writing four addresses there was four people: Turnero's reports, counted by
+  them, hid somebody else's salon. The same address names a guest's runs (`ip:…`): their rate limits, their single
+  flight, a report's reporter. `clientIpOf(peer, headers)` (`@plitzi/sdk-kernel/http`).
 - **Accounts kept by a backend with its own passwords** (`verifyCredentials`), for every flow they need:
   - **`accounts.changePassword(userId, password)`**: the new password handed as typed, to a backend that keeps its own,
     by a reset and a change alike — `password.setPassword` hands a hash in this server's format, which such a backend

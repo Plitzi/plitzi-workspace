@@ -27,6 +27,7 @@ export {
   requestAuthority,
   requestOrigin,
   clientIp,
+  clientIpOf,
   forwardedIp,
   readRawBytes,
   readRawBody

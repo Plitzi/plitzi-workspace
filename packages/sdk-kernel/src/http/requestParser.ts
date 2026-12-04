@@ -1,3 +1,7 @@
+import { isIP } from 'node:net';
+
+import { isBlockedHost } from '../outbound/outboundGuard';
+
 import type { SSRRequest, SSRHeaders } from '../types';
 import type { IncomingMessage } from 'node:http';
 
@@ -34,7 +38,7 @@ export const parseRequest = (raw: IncomingMessage): SSRRequest => {
 
   const method = (headers[':method'] ?? raw.method ?? 'GET').toUpperCase();
 
-  const ip = forwardedIp(headers) || unmapIpv4(raw.socket.remoteAddress ?? '');
+  const ip = clientIpOf(unmapIpv4(raw.socket.remoteAddress ?? ''), headers);
 
   return { method, path, search, url: rawUrl, hostname, protocol, headers, query, ...(ip ? { ip } : {}), ctx: {} };
 };
@@ -67,20 +71,43 @@ const headerValue = (value: string | string[] | undefined): string =>
 const unmapIpv4 = (address: string): string =>
   address.startsWith('::ffff:') && address.includes('.') ? address.slice(7) : address;
 
-/** The address the request came from, seen through the proxies a deployment sits behind: Cloudflare states the
- *  peer it accepted in `cf-connecting-ip`, the ingress in `x-real-ip`, and `x-forwarded-for` lists the chain with
- *  the original client first. All three are plain headers a direct client can forge, so this is log/diagnostic
- *  material — never an authorisation input. Falls back to the socket peer, which no client controls. */
+/**
+ * A peer that is a proxy of the deployment's own: this machine (a proxy beside the server) or its private network (an
+ * ingress, a load balancer). Only such a peer's forwarded headers are believed — a server reached straight from the
+ * internet has nothing in front of it, and every header a client sends is its own to write.
+ */
+const isProxyPeer = (address: string): boolean => address !== '' && isIP(address) !== 0 && isBlockedHost(address);
+
+/**
+ * The address the request came from: from a proxy of the deployment's own (`isProxyPeer`), the client it says it saw —
+ * the edge's own word (`cf-connecting-ip`, `x-real-ip`), else what the nearest proxy appended to `x-forwarded-for`, the
+ * last entry that is not one of its proxies; from anybody else, the socket's peer, which no client controls. The head of
+ * `x-forwarded-for` is what the client wrote: read as the client, one visitor writing four addresses was four people.
+ */
+export const clientIpOf = (peer: string, headers: Record<string, string | string[] | undefined>): string =>
+  isProxyPeer(peer) ? forwardedIp(headers) || peer : peer;
+
+/** The client a request carries — `clientIpOf` its socket's peer and its headers. */
 export const clientIp = (raw: IncomingMessage, req: SSRRequest): string =>
-  forwardedIp(req.headers) || unmapIpv4(raw.socket.remoteAddress ?? '');
+  clientIpOf(unmapIpv4(raw.socket.remoteAddress ?? ''), req.headers);
 
-/** The proxies' account of the client address, without the socket — for a caller that has headers and nothing else. */
+/**
+ * The proxies' account of the client address, without the socket: the edge's own word, else the last entry of
+ * `x-forwarded-for` that is not a proxy of the deployment's network. Believe it only from a proxy (`clientIpOf`) — a
+ * caller with headers alone has no peer to judge them by, and this is then a diagnostic, never an identity.
+ */
 export const forwardedIp = (headers: Record<string, string | string[] | undefined>): string => {
-  const forwardedFor = headerValue(headers['x-forwarded-for']).split(',')[0] ?? '';
+  const edge = headerValue(headers['cf-connecting-ip']) || headerValue(headers['x-real-ip']);
+  if (edge) {
+    return unmapIpv4(edge.trim());
+  }
 
-  return unmapIpv4(
-    headerValue(headers['cf-connecting-ip']) || headerValue(headers['x-real-ip']) || forwardedFor.trim()
-  );
+  const chain = headerValue(headers['x-forwarded-for'])
+    .split(',')
+    .map(entry => unmapIpv4(entry.trim()))
+    .filter(entry => entry !== '');
+
+  return chain.findLast(entry => !isProxyPeer(entry)) ?? chain.at(-1) ?? '';
 };
 
 const MAX_BODY_BYTES = 1024 * 1024; // 1 MB — login/logout payloads are tiny; cap guards against abuse.
