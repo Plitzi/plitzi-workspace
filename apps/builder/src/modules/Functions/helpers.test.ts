@@ -4,6 +4,7 @@ import {
   durationLabel,
   jobControlsOf,
   listedJobs,
+  listedHosts,
   listedRoutes,
   listedTasks,
   setAsideAfterFailing,
@@ -119,6 +120,16 @@ describe('what the panel lists while the code is read as it is typed', () => {
     expect(listedTasks(withTask({ unreadParams: 'all' }), saved)[0]?.params).toEqual({ edit });
     expect(listedTasks(withTask({ action: 'new', unreadParams: 'all' }), saved)[0]?.params).toEqual({});
     expect(listedTasks(withTask({ unreadParams: ['edit'] }), saved)[0]).not.toHaveProperty('unreadParams');
+  });
+
+  it('lists the saved hosts where the code works one out', () => {
+    const saved = { ...manifest, hosts: ['api.example.com'] };
+    const read = { ...source([]), hosts: [] };
+
+    expect(listedHosts(read, saved)).toEqual([]);
+    expect(listedHosts({ ...read, unreadable: [{ what: '{ hosts: [h] }', of: 'hosts', at }] }, saved)).toEqual([
+      'api.example.com'
+    ]);
   });
 
   it('keeps what was saved where the code cannot be read — never shows it gone', () => {

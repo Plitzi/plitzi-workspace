@@ -49,7 +49,7 @@ export type SourceFunctions = {
    * Entries that are there but cannot be read without running the code — one built by a call, a spread of one, or a
    * whole list written that way: what to look at, and where.
    */
-  unreadable: { what: string; of: 'tasks' | 'routes' | 'jobs'; at: SourcePlace }[];
+  unreadable: { what: string; of: 'tasks' | 'routes' | 'jobs' | 'hosts'; at: SourcePlace }[];
 };
 
 const ENTRY = `${FUNCTIONS_ROOT}index.ts`;
@@ -416,6 +416,14 @@ export const describeSource = (env: VirtualTypeScriptEnvironment): SourceFunctio
   const allowed = allow ? literalValue(allow, checker) : undefined;
   const listed = isRecord(allowed) ? allowed.hosts : undefined;
   const hosts = Array.isArray(listed) ? listed.filter((host): host is string => typeof host === 'string') : [];
+  // A host the code works out (`new URL(BACKEND).hostname`) is one it reaches all the same: never read as none.
+  const hostsRead =
+    !allow ||
+    (isRecord(allowed) &&
+      (!Object.hasOwn(allowed, 'hosts') || (Array.isArray(listed) && hosts.length === listed.length)));
+  if (allow && !hostsRead) {
+    unreadableAs('hosts', allow);
+  }
   const limits = limitsOf(definition, checker);
 
   return { defined: true, tasks, routes, jobs, hosts, ...(limits ? { limits } : {}), unreadable };

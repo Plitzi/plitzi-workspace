@@ -153,6 +153,24 @@ export default defineFunctions({
     ]);
   });
 
+  it('says the hosts are worked out when the code computes one — never reads them as none', () => {
+    const hostsOf = (allow: string) =>
+      describeSource(
+        environmentWith({
+          'index.ts': `import { defineFunctions } from '@plitzi/sdk-runtime';
+
+const BACKEND = 'https://api.example.com/v1';
+
+export default defineFunctions({ allow: ${allow} });
+`
+        })
+      );
+
+    expect(hostsOf(`{ hosts: ['api.example.com'] }`)).toMatchObject({ hosts: ['api.example.com'], unreadable: [] });
+    expect(hostsOf(`{ hosts: [new URL(BACKEND).hostname] }`).unreadable.map(entry => entry.of)).toEqual(['hosts']);
+    expect(hostsOf(`{}`).unreadable).toEqual([]);
+  });
+
   it('says a whole list it cannot read is there — never reads it as none', () => {
     const read = describeSource(
       environmentWith({

@@ -195,9 +195,12 @@ export const listedRoutes = (
   return source?.defined ? withSaved(source, 'routes', source.routes, saved, route => route.key) : saved;
 };
 
-/** The hosts `ctx.fetch` may reach: the source's as written, or the last save's until it has been read. */
-export const listedHosts = (source: SourceFunctions | undefined, manifest: FunctionsManifest | null): string[] =>
-  source?.defined ? source.hosts : (manifest?.hosts ?? []);
+/** The hosts `ctx.fetch` may reach: the source's as written — with the last save's where the code works them out. */
+export const listedHosts = (source: SourceFunctions | undefined, manifest: FunctionsManifest | null): string[] => {
+  const saved = manifest?.hosts ?? [];
+
+  return source?.defined ? withSaved(source, 'hosts', source.hosts, saved, host => host) : saved;
+};
 
 /** The namespace a new task is offered: the one the tasks already share, the first one's, or none. */
 export const usualNamespace = (tasks: readonly ListedTask[]): string => tasks[0]?.namespace ?? '';
