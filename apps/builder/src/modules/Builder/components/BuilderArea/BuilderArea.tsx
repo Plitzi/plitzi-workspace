@@ -30,6 +30,7 @@ import { useCanvasStudio } from '@pmodules/Tests';
 import BuilderAreaHeader from './BuilderAreaHeader';
 import BuilderAreaOverlay from './BuilderAreaOverlay';
 import BuilderAreaTracking from './BuilderAreaTracking';
+import { canvasEditCss } from './canvasEditCss';
 import { canvasMotionCss } from './canvasMotionCss';
 import { liveCanvas } from './liveCanvas';
 import styleFrame from '../../Assets/index-iframe.scss?inline';
@@ -116,7 +117,9 @@ const BuilderArea = ({
   // Apart from the space's own CSS, so turning the grid on or zooming does not process the whole stylesheet again.
   const frameCss = useMemo(
     () =>
-      [css, displayGrid && layoutGridCss(zoom), canvasMotionCss(previewMode, motionPlaying)].filter(Boolean).join('\n'),
+      [css, displayGrid && layoutGridCss(zoom), canvasMotionCss(previewMode, motionPlaying), canvasEditCss(previewMode)]
+        .filter(Boolean)
+        .join('\n'),
     [css, displayGrid, motionPlaying, previewMode, zoom]
   );
   const [iframeActive, setIframeActive] = useState(!multiPagesMode);
