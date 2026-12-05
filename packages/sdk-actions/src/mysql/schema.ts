@@ -138,7 +138,7 @@ const stepOne = (t: JobTables): string[] => {
 };
 
 /** The job queue's and the kv's schema under a prefix: its steps, where its version is kept, how it is asked for. */
-const jobSchema = (prefix: string): VersionedSchema => {
+export const jobSchema = (prefix: string): VersionedSchema => {
   const t = jobTables(prefix);
 
   return {
@@ -192,6 +192,16 @@ export const NOW_MS = 'CAST(ROUND(UNIX_TIMESTAMP(NOW(3)) * 1000) AS SIGNED)';
  * migrates them itself (`create: false`), checked to be there and refused, naming what to apply, when they are not. A
  * failure is retried by the next call rather than remembered.
  */
+/**
+ * The job tables brought to this build's version now — what the queue does as it opens, for a release step that migrates
+ * the database itself (`plitzi-server migrate apply`): the tables of a queue older than its target refused first.
+ */
+export const migrateJobTables = async (pool: Pool, prefix = ''): Promise<number> => {
+  await refuseLegacyJobs(pool, prefix);
+
+  return applySchema(pool, jobSchema(prefix), { where: prefix });
+};
+
 export const ensureJobTables = (pool: Pool, prefix: string, create: boolean): (() => Promise<void>) => {
   let ready: Promise<void> | undefined;
 

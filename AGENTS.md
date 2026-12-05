@@ -560,7 +560,8 @@ in `apps/cli/src/migrations/changes/`, one file each (`docs/en/releases.md` § A
 A release that changes a table a store makes — the account store's (`sdk-kernel/src/mysql/schema.ts`), the MySQL job
 queue's and kv's (`sdk-actions/src/mysql/schema.ts`) — adds a step, never edits a released one: append-only, versioned,
 each statement safe to run twice (`addColumn`, `addIndex`), and the package's `schemas` constant raised with it (the CLI
-reads it). The stores migrate as they open, or refuse behind their build naming what to apply; `/health` says where
+reads it). A step that only adds keeps older builds running against it; one that drops or renames what they read is
+released in two and marked `breaks` — a rollback past it is a restore, said in its release note. The stores migrate as they open, or refuse behind their build naming what to apply; `/health` says where
 each stands and `plitzi upgrade`/`doctor` read it, so an upgrade is a restart and never an "Unknown column".
 
 Before publishing, `plitzi-sdk-server`'s seeds are run against the unreleased packages (portaled): the docs' guides and

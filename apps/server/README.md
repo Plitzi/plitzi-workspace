@@ -310,6 +310,7 @@ what `serveProject` wires itself (see [Projects](#projects)).
 | `stats` | `StatsConfig` | none | `GET /_stats` behind `secret`: the process's pool, load, outcomes and health, read by `readPools` (see [Stats](#stats-and-every-process-at-once)). |
 | `adapters` | `ServerAdapters` | — | Required. What the server reads from outside it, one adapter per subject: `space`, `users`, `tenants`, `authoring`, `metering` — see [Adapters](#adapters). |
 | `redis` | `{ client: () => RedisClient \| undefined; prefix? }` | — | The Redis the deployment's processes share (`RedisConnection`, `@plitzi/sdk-kernel/redis`). Given, every store a single process keeps in memory is kept there unless given on its own: `action.kv`, `realtime.pubsub`, `cache.store` and `cache.bus`, `draftStore`, the sign-in rate limit, and the sessions' revocations — see [Several replicas](#several-replicas). |
+| `maintenance` | `false \| { file?, everyMs? }` | on | Whether it reads maintenance, and where: the deployment's `redis` (every replica the same), else `file` (`tmp/maintenance.json`). While it lasts every page and call is answered 503 — see [Releasing](#releasing-maintenance-migrations-and-rolling-back). `false` reads none. |
 | `logLevel` | `'silent' \| 'error' \| 'warn' \| 'info' \| 'debug'` | `info` with `devMode`, else `error` | How much the server says, for the whole process (see [Logging](#logging)). |
 | `logger` | `ServerLogger` | the console | Where it says it: one structured `ServerLogEvent` stream. `consoleLogger` prints each as one line. |
 | `onListenError` | `(error, { port, host, label }) => void` | exits non-zero | What to do when the server cannot take its port. By default it prints what went wrong and what to do about it, then exits — a process whose server never bound is not running. Supply this to keep it alive and decide yourself. |
@@ -2041,6 +2042,68 @@ Every process that runs a space's actions needs the runner — the page server t
 render with. One without it serves the deployment's own tasks, refuses a run that uses a space's code saying it has no
 runner and what to give it, and says so in its log once. `/health` and `/_stats` (`stats`) are each replica's, for an
 orchestrator's probes and an autoscaler.
+
+## Releasing: maintenance, migrations and rolling back
+
+A release that changes the databases runs as a deployment's operators expect one to: **maintenance on, the databases
+migrated, the new code deployed, maintenance off** — each a step a pipeline runs, with the same image the servers run.
+`@plitzi/sdk-server` ships the command for them, `plitzi-server`:
+
+```bash
+plitzi-server maintenance on --message "Back by 10:15 UTC" --until 2026-12-06T10:15:00Z --by release-pipeline
+plitzi-server migrate status --mysql "$PLITZI_MYSQL_URL" --auth --jobs   # exit 1 while a step is pending
+plitzi-server migrate plan   --mysql "$PLITZI_MYSQL_URL" --auth --jobs   # the SQL apply would run, for review
+plitzi-server migrate apply  --mysql "$PLITZI_MYSQL_URL" --auth --jobs
+# … deploy the release, check it through the operator's way in …
+plitzi-server maintenance off
+```
+
+`--auth` and `--jobs` are the schemas the deployment keeps (the account store's, `@plitzi/sdk-kernel/mysql`; the job
+queue's and kv's, `@plitzi/sdk-actions/mysql`), each with its prefix where it has one (`--auth-prefix acme_`). Every
+flag has its variable — `PLITZI_MYSQL_URL`, `PLITZI_AUTH_TABLE_PREFIX`, `PLITZI_JOBS_TABLE_PREFIX`, `PLITZI_REDIS_URL`,
+`PLITZI_REDIS_PREFIX` — and `--json` answers one object for a pipeline.
+
+**Maintenance.** Every server reads it by itself (`maintenance`, on unless `false`) from the store `plitzi-server`
+writes: the deployment's `redis` — give the command the same URL and prefix — or a file for a deployment of one.
+Within a couple of seconds every replica answers every page with a maintenance page and every call (`/_action`, `/fn`,
+`/_realtime`, an MCP request) with `503 { reason: 'maintenance', error, until }`, both with `Retry-After`; no job is
+claimed and no schedule swept (the fires held back are caught up after, as after a downtime). `/health` and `/_stats`
+keep answering — 200, with `maintenance: { on, since, until }` — so the balancer keeps the replicas in rotation and
+serves the page rather than nothing. `maintenance on` prints the **operator's token**, once: open the site with
+`?plitzi-maintenance=<token>` (it leaves a cookie) or send `x-plitzi-maintenance: <token>`, and the release is yours to
+try before it opens. A role of the deployment on Express mounts `maintenanceMiddleware()` from
+`@plitzi/sdk-kernel/maintenance` after starting `watchMaintenance(maintenanceStoreFor({ redis }))`.
+
+**Migrations.** `migrate apply` brings each schema to the build's version step by step under its advisory lock, the
+version recorded after each step: a failure stops there, names the statement, and running it again resumes at the
+step that failed — every step is written to survive running twice. A server that migrates its own tables
+(`autoMigrate`, `createTables`, both on by default) does the same as it starts, so `migrate apply` is the explicit step
+for a pipeline and the only one where the application's database user may not alter tables — give the step a user that
+may, and the servers one that may not (`autoMigrate: false`, `createTables: false`): they then refuse to start behind
+their build's version, naming what to apply. `migrate status` is the gate before maintenance comes off.
+
+**Rolling back.** Every step says whether a build before it can still run against what it leaves; one that only adds
+— a column, an index, a table — can, so **rolling the code back after a migration is a deploy**: the older build
+starts against the newer schema, says so once, and runs. A step that breaks what older builds read (a column dropped
+or renamed) is released in two: the first stops reading the old shape, the second removes it, marked (`breaks`) — and
+an older build refuses that database, naming the restore. So, for the release that carries such a step, and as a rule
+before any `migrate apply`, take a snapshot: an RDS or Aurora snapshot, a Cloud SQL backup, `mysqldump`. If the
+migration fails, stay under maintenance, fix and run `apply` again (it resumes), or restore the snapshot and deploy the
+previous release; if the release fails after migrating, deploy the previous release — the schema reads as its own.
+
+**On AWS, and any cloud.** Run the steps as one-off tasks of the server's own image, never from a server that serves:
+
+- **ECS**: `aws ecs run-task` with the task definition of the release and the command overridden
+  (`["npx", "plitzi-server", "migrate", "apply", "--auth", "--jobs"]`), in the VPC that reaches the database; wait for
+  it to stop and read its exit code. The service is updated after.
+- **EKS / Kubernetes**: a `Job` (or a Helm `pre-upgrade` hook) running the same command, `backoffLimit: 0`, with the
+  migration's database credentials from a Secret the servers do not mount.
+- **The order**: `maintenance on` → snapshot → `migrate apply` → deploy → try it with the operator's token →
+  `migrate status` (exit 0) → `maintenance off`. A pipeline that stops on the first non-zero exit leaves the
+  deployment under maintenance, never half-released in front of visitors.
+
+`plitzi upgrade` and `plitzi doctor` read the same versions from a project's running server (`/health`, `schemas`):
+what a restart migrates, or the SQL to apply first.
 
 ## Running it locally
 

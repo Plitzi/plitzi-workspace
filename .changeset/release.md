@@ -285,6 +285,17 @@ the space authors to the same documents.
   store says where it stands at `/health` (`schemas`, `@plitzi/sdk-kernel/schemas`), and `plitzi upgrade` and
   `plitzi doctor` read it against the release just installed: a restart, or the SQL first. Tables of a job queue
   older than 0.38.18 (`action_id`) are refused with what to do.
+- **Maintenance mode, and the release steps as a command** — every server reads maintenance by itself (`maintenance`,
+  on by default) from the deployment's `redis`, or a file for a deployment of one: while it lasts every page is a 503
+  page and every call a 503 `{ reason: 'maintenance' }`, both with `Retry-After`, no job is claimed nor schedule swept,
+  `/health` keeps answering (with `maintenance`), and the operator's token — printed once as it begins — lets them
+  through (`?plitzi-maintenance=`, then a cookie; or `x-plitzi-maintenance`). `@plitzi/sdk-kernel/maintenance` has the
+  state, the store, the stage and `maintenanceMiddleware()` for an Express role. `@plitzi/sdk-server` ships
+  `plitzi-server`: `maintenance on|off|status` and `migrate status|plan|apply` (exit codes for a pipeline), so a release
+  is maintenance on → snapshot → migrate → deploy → maintenance off, each a one-off task of the server's image.
+- **Rolling back after a migration is a deploy** — a schema step says whether builds before it can still run against
+  it (`breaks`), kept in the version table (`readable_from`): an older build starts against a newer schema where nothing
+  since breaks it, and refuses one that does, naming the restore. Every step shipped so far only adds.
 - **A server with no runner says so**: a run that uses a space's own functions (or a plugin's) on a process given no
   `functions.runner` is refused saying that, and what to give it — it read "No server task is registered" — and the
   process says it once in its log. Every process that runs a space's actions needs the runner, each worker included:

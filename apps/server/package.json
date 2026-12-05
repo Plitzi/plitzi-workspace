@@ -4,7 +4,8 @@
   "license": "AGPL-3.0",
   "files": [
     "dist",
-    "skills"
+    "skills",
+    "bin"
   ],
   "main": "dist/index.js",
   "module": "dist/index.js",
@@ -150,5 +151,8 @@
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
     "bench": "vitest bench --run"
+  },
+  "bin": {
+    "plitzi-server": "./bin/plitzi-server.mjs"
   }
 }

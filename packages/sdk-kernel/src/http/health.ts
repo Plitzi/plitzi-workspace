@@ -1,3 +1,5 @@
+import { maintenanceHealth } from '../maintenance/answer';
+
 import type { ServerResponse } from 'node:http';
 
 export type HealthCheckApp = {
@@ -54,7 +56,7 @@ export const registerHealthCheck = (
       }
 
       res.writeHead(live.healthy === false ? 503 : 200, { 'Content-Type': 'application/json' });
-      res.end(JSON.stringify({ ...payload, ...live }));
+      res.end(JSON.stringify({ ...payload, ...maintenanceHealth(), ...live }));
     })();
   });
 };

@@ -1,3 +1,4 @@
+import { maintenanceHealth } from '../../maintenance/answer';
 import { reportedSchemas } from '../../schemas/registry';
 import { buildHealthPayload } from '../health';
 import { isStopping } from '../stopping';
@@ -43,7 +44,11 @@ export const healthStage: Stage = async ctx => {
 
   ctx.res.setHeader('Content-Type', 'application/json');
   ctx.res.setStatus(live.healthy === false ? 503 : 200);
-  ctx.res.send(JSON.stringify({ ...payload, ...(schemas.length > 0 ? { schemas } : {}), ...live }));
+  // Under maintenance it still answers 200: the replicas serve the maintenance page, and a balancer that took them all
+  // out of rotation would answer nothing at all.
+  ctx.res.send(
+    JSON.stringify({ ...payload, ...(schemas.length > 0 ? { schemas } : {}), ...maintenanceHealth(), ...live })
+  );
 
   return true;
 };

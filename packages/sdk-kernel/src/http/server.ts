@@ -4,6 +4,8 @@ import { fleetRole, resolveWorkers } from './fleet/role';
 import { markStopping, shutdownOf } from './stopping';
 import { buildTransport, protoLabel } from './transports';
 import { serverLog } from '../log/serverLog';
+import { maintenanceStoreFor } from '../maintenance/state';
+import { watchMaintenance } from '../maintenance/watch';
 import { statsConfigProblem } from '../stats/stage';
 
 import type { FleetStores } from './fleet/link';
@@ -106,6 +108,8 @@ export const createHttpServer = (
   let h3: ReturnType<typeof buildTransport>['h3'];
   // Set on a primary that started workers instead of binding.
   let fleet: Fleet | undefined;
+  /** The maintenance this process reads, once it listens (`watchMaintenance`). */
+  let maintenance: { stop: () => void } | undefined;
   let closed = false;
   // The fork between one process and several (fleet/role.ts), decided once. A single server is exactly what it was
   // before workers existed; in a fleet, what one process is told about its caches reaches the others.
@@ -168,14 +172,26 @@ export const createHttpServer = (
       });
 
       const bound = primary;
+      // Read before the port opens: a replica started during a release answers its maintenance from the first request.
+      const watched =
+        config.maintenance === false
+          ? undefined
+          : watchMaintenance(maintenanceStoreFor({ redis: config.redis, file: config.maintenance?.file }), {
+              ...(config.maintenance?.everyMs === undefined ? {} : { everyMs: config.maintenance.everyMs })
+            });
+      maintenance = watched;
+      const known: Promise<void> = watched?.ready ?? Promise.resolve();
 
-      return new Promise<void>(resolve => {
-        bound.listen(port, host, () => {
-          serverLog.info(label, `${protoLabel(version, !!config.tls)} - listening on ${host}:${port}`);
-          parts.onListen?.();
-          resolve();
-        });
-      });
+      return known.then(
+        () =>
+          new Promise<void>(resolve => {
+            bound.listen(port, host, () => {
+              serverLog.info(label, `${protoLabel(version, !!config.tls)} - listening on ${host}:${port}`);
+              parts.onListen?.();
+              resolve();
+            });
+          })
+      );
     },
     // Tears down what the server owns whether or not it ever listened. A built-but-never-started server still
     // holds the caches and plugin manager onDestroy releases, and closing it must not depend on a socket
@@ -204,6 +220,8 @@ export const createHttpServer = (
       connections = undefined;
       h3 = undefined;
       parts.onClosing?.();
+      maintenance?.stop();
+      maintenance = undefined;
       await parts.onDestroy?.();
 
       await Promise.all([

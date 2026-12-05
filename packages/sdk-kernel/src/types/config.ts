@@ -55,6 +55,13 @@ export type ServerBaseConfig = {
    * a session read is held for a few seconds). Each of those given on its own wins over this.
    */
   redis?: RedisConnection;
+  /**
+   * Maintenance: whether this server reads it, and where. On by default — every replica watches the store an operator
+   * or a release pipeline writes (`plitzi-server maintenance on`), the deployment's `redis` where it has one, else
+   * `file` (`tmp/maintenance.json`) — and answers 503 with a page, or words to a page's calls, while it lasts, the
+   * operator's token passing. `false` reads none.
+   */
+  maintenance?: false | { file?: string; everyMs?: number };
   middlewares?: SSRMiddleware[];
   /**
    * What the requests a space's documents write may reach from inside this server. See {@link SSROutboundConfig}.

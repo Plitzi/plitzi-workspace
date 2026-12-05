@@ -4,7 +4,7 @@ import { resolveTables, tableNames } from './config';
 import { createIdentityStore } from './identities';
 import { createPool } from './pool';
 import { selectOne } from './query';
-import { SCHEMA_VERSION, assertMigrated, dropSchema, migrate, schemaStatements } from './schema';
+import { SCHEMA_VERSION, assertMigrated, authSchema, dropSchema, migrate, schemaStatements } from './schema';
 import { createSessionStore } from './sessions';
 import { createSpaceTokenStore } from './spaceTokens';
 import { mysqlUsers } from './users';
@@ -15,6 +15,7 @@ import type { IdentityStore } from './identities';
 import type { Queryable } from './query';
 import type { SessionStore } from './sessions';
 import type { MysqlUsers } from './users';
+import type { VersionedSchema } from './versioned';
 import type { SpaceTokenAdapters } from '../identity';
 import type { Pool } from 'mysql2/promise';
 
@@ -160,6 +161,13 @@ export { dropSchema };
  */
 export const mysqlSchemaStatements = (tablePrefix = '', fromVersion = 0): string[] =>
   schemaStatements(resolveTables(tablePrefix), fromVersion, tablePrefix);
+
+/**
+ * The account store's schema under a prefix, as the versioned machinery reads it — what a release step migrating the
+ * database itself (`plitzi-server migrate`) asks where it stands and what is left to apply.
+ */
+export const mysqlAuthSchema = (tablePrefix = ''): VersionedSchema =>
+  authSchema(resolveTables(tablePrefix), tablePrefix);
 
 export { TABLE_NAMES, tableNames } from './config';
 export { SCHEMA_VERSION } from './schema';

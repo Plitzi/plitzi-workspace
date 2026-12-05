@@ -1,4 +1,5 @@
 import { serverLog } from '@plitzi/sdk-kernel/log';
+import { maintenanceNow } from '@plitzi/sdk-kernel/maintenance';
 import { cronFiresBetween, cronNextFire } from '@plitzi/sdk-shared/actions';
 
 import { scheduleHold } from './endings';
@@ -253,7 +254,8 @@ export const createScheduler = ({
 
   /** One pass at a time per replica: a sweep that outlives its interval must not have a second one land on top. */
   const guarded = async (pass: () => Promise<unknown>, failures: FailureStreak): Promise<void> => {
-    if (running) {
+    // Under maintenance nothing is swept: the fires it holds back are caught up once it is over, as after a downtime.
+    if (running || maintenanceNow().on) {
       return;
     }
 

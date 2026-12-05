@@ -13,7 +13,8 @@ describe('the job tables’ schema', () => {
     const all = mysqlJobSchemaStatements('app_');
 
     expect(all[0]).toContain('CREATE TABLE IF NOT EXISTS `app_action_schema_version`');
-    expect(all.at(-1)).toContain(`VALUES ('sdk-actions-jobs', ${String(JOB_SCHEMA_VERSION)})`);
+    // Readable by every build before it: its one step only makes and adds.
+    expect(all.at(-1)).toContain(`VALUES ('sdk-actions-jobs', ${String(JOB_SCHEMA_VERSION)}, 0)`);
     expect(mysqlJobSchemaStatements('app_', JOB_SCHEMA_VERSION)).toEqual([]);
   });
 });

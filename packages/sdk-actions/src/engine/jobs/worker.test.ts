@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 
 import { serverLog } from '@plitzi/sdk-kernel/log';
+import { maintenanceNow, watchMaintenance } from '@plitzi/sdk-kernel/maintenance';
 import { ActionRefusal } from '@plitzi/sdk-shared/functions';
 
 import { keepCall, readKeptCall } from './calls';
@@ -22,6 +23,37 @@ describe('createJobWorker', () => {
     expect(job.status).toBe('succeeded');
     expect(job.runId).toBeTruthy();
     expect(job.history).toMatchObject([{ attempt: 1, status: 'succeeded' }]);
+  });
+
+  // A release changing the databases a job writes: nothing new is taken while it lasts, and what waits runs after.
+  it('takes no job under maintenance, and takes it once maintenance is over', async () => {
+    let on = true;
+    const watch = watchMaintenance(
+      {
+        where: 'test',
+        read: () => Promise.resolve(on ? { on: true, since: new Date().toISOString() } : { on: false }),
+        write: () => Promise.resolve()
+      },
+      { everyMs: 10 }
+    );
+    try {
+      await watch.ready;
+      const seen = vi.fn(() => ({ ok: true }));
+      const test = world(seen);
+      await test.job();
+      const worker = test.worker();
+
+      expect(maintenanceNow().on).toBe(true);
+      expect(await worker.poll()).toBe(0);
+      expect((await test.read()).status).toBe('pending');
+
+      on = false;
+      await vi.waitFor(() => expect(maintenanceNow().on).toBe(false));
+
+      expect(await worker.poll()).toBe(1);
+    } finally {
+      watch.stop();
+    }
   });
 
   it('hands a job to another worker when the one holding it stops reporting', async () => {

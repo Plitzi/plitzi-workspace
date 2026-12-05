@@ -3,6 +3,7 @@ import { crossSiteWritesStage } from '@plitzi/sdk-kernel/http';
 import { healthStage } from '@plitzi/sdk-kernel/http';
 import { createMiddlewaresStage } from '@plitzi/sdk-kernel/http';
 import { configStaticStage, publicDirStage, wellKnownStage } from '@plitzi/sdk-kernel/http';
+import { maintenanceStage } from '@plitzi/sdk-kernel/maintenance';
 import { statsStage } from '@plitzi/sdk-kernel/stats';
 
 import { iconFacesStage } from './iconFaces';
@@ -40,6 +41,8 @@ export const buildPagePipeline = (
   const stages: Stage<SSRContext>[] = [
     healthStage,
     statsStage,
+    // Under maintenance, a page and a call are answered 503 — the operator's token passing — before anything reads them.
+    maintenanceStage,
     // A tenant named by its path is taken off the request before anything reads it: whatever its page asks this host
     // for under `/acme` — a file, its sign-in, an action — is what the space answers at the root, for that tenant. The
     // platform's own paths (`/_plitzi`, `/_action`) begin with `_`, which no tenant's slug does.

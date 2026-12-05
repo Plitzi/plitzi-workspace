@@ -1,0 +1,116 @@
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+
+import { afterAll, describe, expect, it } from 'vitest';
+
+import { createPool, execute, selectRows } from '@plitzi/sdk-kernel/mysql';
+
+import { operate } from './operate';
+
+import type { OperateIo } from './operate';
+
+/** A run of the command, what it said and how it exited. */
+const run = async (argv: string[], env: NodeJS.ProcessEnv = {}) => {
+  const out: string[] = [];
+  const err: string[] = [];
+  const io: OperateIo = { out: line => out.push(line), err: line => err.push(line), env };
+  const code = await operate(argv, io);
+
+  return { code, out: out.join('\n'), err: err.join('\n') };
+};
+
+const folder = mkdtempSync(path.join(tmpdir(), 'plitzi-operate-'));
+afterAll(() => rmSync(folder, { recursive: true, force: true }));
+
+describe('plitzi-server maintenance', () => {
+  it('begins it with the operator’s way through, says it, and ends it', async () => {
+    const file = ['--file', path.join(folder, 'maintenance.json')];
+
+    const on = await run(['maintenance', 'on', '--message', 'Release 0.40', '--by', 'pipeline', ...file]);
+    expect(on.code).toBe(0);
+    expect(on.out).toMatch(/Under maintenance — file .*maintenance\.json/);
+    expect(on.out).toMatch(/\?plitzi-maintenance=[\w-]{20,}/);
+
+    const status = await run(['maintenance', 'status', '--json', ...file]);
+    const said = JSON.parse(status.out) as { state: Record<string, unknown> };
+    expect(said.state).toMatchObject({ on: true, message: 'Release 0.40', by: 'pipeline' });
+    // The operator's token is said once, as it began, and never again — not even hashed.
+    expect(said.state).not.toHaveProperty('bypass');
+
+    expect((await run(['maintenance', 'off', ...file])).code).toBe(0);
+    expect((await run(['maintenance', 'status', ...file])).out).toMatch(/^Not under maintenance/);
+  });
+
+  it('refuses an end that is no date, and a command it does not have', async () => {
+    const file = ['--file', path.join(folder, 'other.json')];
+
+    expect(await run(['maintenance', 'on', '--until', 'soon', ...file])).toMatchObject({ code: 1 });
+    expect(await run(['maintenance', 'pause', ...file])).toMatchObject({ code: 2 });
+    expect(await run([])).toMatchObject({ code: 2 });
+  });
+});
+
+const MYSQL = `mysql://${process.env.MYSQL_USER ?? 'user'}:${process.env.MYSQL_PASSWORD ?? 'password'}@${process.env.MYSQL_HOST ?? '127.0.0.1'}:${process.env.MYSQL_PORT ?? '33006'}/${process.env.MYSQL_TEST_DATABASE ?? 'plitzi_example'}`;
+const PREFIX = `itest_operate_${String(process.pid)}_`;
+
+const reachable = async (): Promise<boolean> => {
+  try {
+    const pool = await createPool({ url: MYSQL, tablePrefix: '' });
+    await execute(pool, 'SELECT 1');
+    await pool.end();
+
+    return true;
+  } catch {
+    return false;
+  }
+};
+
+describe.skipIf(!(await reachable()))('plitzi-server migrate, against a real database', () => {
+  const args = ['--mysql', MYSQL, '--auth-prefix', `${PREFIX}a_`, '--jobs-prefix', `${PREFIX}j_`];
+
+  afterAll(async () => {
+    const pool = await createPool({ url: MYSQL, tablePrefix: '' });
+    const tables = await selectRows<{ name: string }>(
+      pool,
+      'SELECT TABLE_NAME AS name FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME LIKE ?',
+      [`${PREFIX}%`]
+    );
+    await execute(pool, 'SET FOREIGN_KEY_CHECKS = 0');
+    for (const { name } of tables) {
+      await execute(pool, `DROP TABLE \`${name}\``);
+    }
+    await pool.end();
+  });
+
+  it('says what is pending (exit 1), shows the SQL, applies it, and is current after (exit 0)', async () => {
+    const before = await run(['migrate', 'status', '--json', ...args]);
+    expect(before.code).toBe(1);
+    expect(JSON.parse(before.out)).toMatchObject({
+      pending: true,
+      schemas: [
+        { schema: 'auth', version: 0 },
+        { schema: 'jobs', version: 0 }
+      ]
+    });
+
+    const plan = await run(['migrate', 'plan', ...args]);
+    expect(plan.code).toBe(0);
+    expect(plan.out).toContain(`CREATE TABLE IF NOT EXISTS \`${PREFIX}a_account\``);
+    expect(plan.out).toContain(`CREATE TABLE IF NOT EXISTS \`${PREFIX}j_action_jobs\``);
+
+    const apply = await run(['migrate', 'apply', ...args]);
+    expect(apply).toMatchObject({ code: 0 });
+    expect(apply.out).toMatch(/auth: migrated 0 → \d+/);
+    expect(apply.out).toMatch(/jobs: migrated 0 → \d+/);
+
+    expect((await run(['migrate', 'status', ...args])).code).toBe(0);
+    expect((await run(['migrate', 'apply', ...args])).out).toMatch(/auth: version \d+ — nothing to apply/);
+    expect((await run(['migrate', 'plan', ...args])).out).toContain('-- auth: nothing to apply');
+  });
+
+  it('asks for what it needs to know: the database, and which schemas', async () => {
+    expect(await run(['migrate', 'status', '--auth'])).toMatchObject({ code: 2 });
+    expect((await run(['migrate', 'status', '--mysql', MYSQL])).err).toContain('needs the schemas');
+  });
+});

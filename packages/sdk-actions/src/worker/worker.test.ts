@@ -1,8 +1,12 @@
+import { mkdtempSync, rmSync } from 'node:fs';
 import { request as httpRequest } from 'node:http';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
 
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { unusedPort } from '@plitzi/sdk-kernel/http';
+import { beginMaintenance, endMaintenance, fileMaintenance } from '@plitzi/sdk-kernel/maintenance';
 
 import { engineOnWorker } from './elsewhere';
 import { createWorker } from './worker';
@@ -211,6 +215,56 @@ describe('a worker', () => {
     expect(kept.status).toBe(404);
     expect(await kept.text()).toBe('');
     expect((await call(base)).status).toBe(200);
+  });
+
+  // A release that changes the databases: the worker answers its calls 503, in words a page shows, while it lasts —
+  // the operator's token passing to try the release — and serves again once it is over.
+  it('answers its calls 503 under maintenance, lets the operator through, and serves again once it ends', async () => {
+    const folder = mkdtempSync(path.join(tmpdir(), 'plitzi-worker-maintenance-'));
+    const file = path.join(folder, 'maintenance.json');
+    const store = fileMaintenance(file);
+    try {
+      const port = await unusedPort();
+      worker = createWorker({
+        httpVersion: 1,
+        maintenance: { file, everyMs: 20 },
+        adapters: {
+          space: {
+            resolve: () => Promise.resolve({ spaceId: 1, environment: 'main', revision: 0 }),
+            document: () => Promise.resolve(offlineData),
+            action: (_spaceId, actionId) => Promise.resolve(actionId === COUNT.id ? COUNT : undefined)
+          }
+        }
+      });
+      await worker.listen(port, '127.0.0.1');
+      const base = `http://127.0.0.1:${String(port)}`;
+      const settle = () => new Promise(resolve => setTimeout(resolve, 80));
+
+      const { token } = await beginMaintenance(store, { message: 'Moving to a bigger database' });
+      await settle();
+      const refused = await call(base);
+      const operator = await fetch(`${base}/_action`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', 'x-plitzi-maintenance': token },
+        body: JSON.stringify({ actionId: COUNT.id, input: {} })
+      });
+
+      expect(refused.status).toBe(503);
+      expect(refused.headers.get('retry-after')).toBe('300');
+      expect(await refused.json()).toEqual({ error: 'Moving to a bigger database', reason: 'maintenance' });
+      expect(operator.status).toBe(200);
+      // Still in rotation: the replicas answer the maintenance, a balancer must not take them all out.
+      const health = await fetch(`${base}/health`);
+      expect(health.status).toBe(200);
+      expect(await health.json()).toMatchObject({ maintenance: { on: true } });
+
+      await endMaintenance(store);
+      await settle();
+
+      expect((await call(base)).status).toBe(200);
+    } finally {
+      rmSync(folder, { recursive: true, force: true });
+    }
   });
 
   it('is given no realtime: said where it is, never taken quietly', () => {

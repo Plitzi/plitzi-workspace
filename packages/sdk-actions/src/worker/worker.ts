@@ -7,6 +7,7 @@ import {
   makeHandler
 } from '@plitzi/sdk-kernel/http';
 import { configureServerLog, defaultLogLevel, serverLog } from '@plitzi/sdk-kernel/log';
+import { createMaintenanceStage } from '@plitzi/sdk-kernel/maintenance';
 import { statsStage } from '@plitzi/sdk-kernel/stats';
 
 import { actionOriginProblem } from './origin';
@@ -138,6 +139,8 @@ export const createWorker = ({ identity, render, forward, ...config }: WorkerCon
   const stages: Stage<DeployedContext>[] = [
     healthStage,
     statsStage,
+    // Under maintenance, a call is answered 503 in words a page shows — the operator's token passing.
+    createMaintenanceStage({ json: true }),
     // A tenant named by its path (`/acme/_action`) is taken off the request before any route of the engine reads it.
     tenantPathStage,
     // A page server's server elements: the space and the visitor are said in the ask, so before the deployment's stage.

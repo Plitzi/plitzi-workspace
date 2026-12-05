@@ -58,11 +58,13 @@ describe('buildMCPPipeline (the dedicated MCP server)', () => {
   // The MCP catch-all answers every request that reaches it, so anything that must stay reachable — health probes,
   // static mounts, the widget resource endpoint, the OAuth grant endpoints — has to precede it. Draft-preview is
   // not among them: it renders, which a dedicated MCP server cannot do.
-  it('is the seven self-gating stages, health and stats first, and carries no draft-preview', () => {
+  it('is the eight self-gating stages, health and stats first, then maintenance, and carries no draft-preview', () => {
     const stages = buildMCPPipeline();
 
     expect(stages.slice(0, 2)).toEqual([healthStage, statsStage]);
-    expect(stages).toHaveLength(7);
+    // Third: under maintenance an agent's call is answered before anything reads it.
+    expect(stages[2]).toBeTypeOf('function');
+    expect(stages).toHaveLength(8);
     expect(stages).not.toContain(previewStage);
   });
 });

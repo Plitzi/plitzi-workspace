@@ -2,9 +2,10 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { createSealingKey, personalSealing } from '../sealing';
 import { resolveTables, tableNames } from './config';
+import { dropColumn } from './ddl';
 import { createPool } from './pool';
 import { execute, selectRows } from './query';
-import { dropColumn, dropSchema, migrate } from './schema';
+import { dropSchema, migrate } from './schema';
 import { createMysqlStore, mysqlSchemaStatements } from './store';
 import { reportedSchemas } from '../schemas/registry';
 import { dropTablesOfGoneRuns, dropTablesOfThisRun } from '../testing/goneRuns';
@@ -137,17 +138,43 @@ describe.skipIf(!available)('the MySQL store, against a real database', { timeou
      * The database is ahead of the code: an older process started against a schema a newer one migrated. Letting
      * it run would have it read and write rows shaped by rules it does not have.
      */
-    it('refuses a database newer than the build', async () => {
+    /**
+     * The code rolled back after a release migrated: a database ahead of this build, whose later steps only added. The
+     * older build runs against it — a rollback is a deploy, not a restore.
+     */
+    it('runs against a database a newer build migrated, where nothing since breaks what it reads', async () => {
       const tables = resolveTables(PREFIX);
-      await execute(store.pool, `UPDATE ${tables.schemaVersion} SET version = ? WHERE component = 'sdk-server-auth'`, [
-        store.schemaVersion + 5
-      ]);
+      await execute(
+        store.pool,
+        `UPDATE ${tables.schemaVersion} SET version = ?, readable_from = 0 WHERE component = 'sdk-server-auth'`,
+        [store.schemaVersion + 5]
+      );
 
-      await expect(migrate(store.pool, tables, { prefix: PREFIX })).rejects.toThrow(/only knows/);
+      expect(await migrate(store.pool, tables, { prefix: PREFIX })).toBe(store.schemaVersion + 5);
 
       await execute(store.pool, `UPDATE ${tables.schemaVersion} SET version = ? WHERE component = 'sdk-server-auth'`, [
         store.schemaVersion
       ]);
+    });
+
+    /** A newer build's step broke what this one reads: running would read and write rows by rules it does not have. */
+    it('refuses a database a newer build broke for it, naming the restore', async () => {
+      const tables = resolveTables(PREFIX);
+      await execute(
+        store.pool,
+        `UPDATE ${tables.schemaVersion} SET version = ?, readable_from = ? WHERE component = 'sdk-server-auth'`,
+        [store.schemaVersion + 5, store.schemaVersion + 3]
+      );
+
+      await expect(migrate(store.pool, tables, { prefix: PREFIX })).rejects.toThrow(
+        /may not run against.*restore the database/
+      );
+
+      await execute(
+        store.pool,
+        `UPDATE ${tables.schemaVersion} SET version = ?, readable_from = 0 WHERE component = 'sdk-server-auth'`,
+        [store.schemaVersion]
+      );
     });
   });
 
@@ -216,6 +243,27 @@ describe.skipIf(!available)('the MySQL store, against a real database', { timeou
 
       expect(opened.schemaVersion).toBe(store.schemaVersion);
       expect(await termsColumns()).toEqual(['terms_accepted_at', 'terms_version']);
+    });
+
+    // A version table an earlier kernel made, before builds said which of them may read it.
+    it('reads a version table from before builds said who may read it, and gives it the column as it migrates', async () => {
+      await dropSchema(store.pool, upgradeTables, { prefix: UPGRADE, force: true });
+      await migrate(store.pool, upgradeTables, { prefix: UPGRADE });
+      await execute(store.pool, `ALTER TABLE ${upgradeTables.schemaVersion} DROP COLUMN readable_from`);
+
+      // Read as it is by a store that migrates nothing — the deployment's tool has not given it the column yet.
+      await expect(
+        createMysqlStore({ pool: store.pool, tablePrefix: UPGRADE, autoMigrate: false })
+      ).resolves.toBeDefined();
+
+      await createMysqlStore({ pool: store.pool, tablePrefix: UPGRADE });
+      const columns = await selectRows<{ name: string }>(
+        store.pool,
+        `SELECT COLUMN_NAME AS name FROM information_schema.COLUMNS
+          WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ? AND COLUMN_NAME = 'readable_from'`,
+        [`${UPGRADE}schema_version`]
+      );
+      expect(columns).toHaveLength(1);
     });
 
     it('is made whole from nothing by the statements alone, as a deployment applying its own DDL makes it', async () => {

@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 
 import { serverLog } from '@plitzi/sdk-kernel/log';
+import { maintenanceNow } from '@plitzi/sdk-kernel/maintenance';
 import { overloaded, processLoad } from '@plitzi/sdk-kernel/stats';
 
 import { KEPT_CALL_MS } from './calls';
@@ -583,7 +584,9 @@ export const createJobWorker = ({
 
   const poll = async (): Promise<number> => {
     const free = workers - active.size;
-    if (stopping || free <= 0) {
+    // Under maintenance it takes nothing new: a release is changing the databases what a job would write. What it runs
+    // finishes; what waits stays queued for once it is over.
+    if (stopping || free <= 0 || maintenanceNow().on) {
       return 0;
     }
 

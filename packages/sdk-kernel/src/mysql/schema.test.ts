@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
 import { resolveTables, tableNames } from './config';
-import { SCHEMA_VERSION, addColumn, addIndex, dropColumn, schemaStatements } from './schema';
+import { addColumn, addIndex, dropColumn } from './ddl';
+import { SCHEMA_VERSION, schemaStatements } from './schema';
 
 describe('table naming', () => {
   it('prefixes every table, and quotes every name', () => {
