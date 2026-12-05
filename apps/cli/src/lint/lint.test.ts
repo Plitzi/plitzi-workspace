@@ -57,7 +57,7 @@ const SPACE_INDEX = `import { container } from '@plitzi/sdk-authoring';
 import { home } from './pages/home.ts';
 
 // The page for an address nothing answers, written — its content its \`main\`: authoring has none to add and suggest.
-const notFound = { name: 'Not found', slug: '*', body: [container({ subType: 'main' })] };
+const notFound = { name: 'Not found', type: 'notFound' as const, body: [container({ subType: 'main' })] };
 
 // Its name, language and share picture said: what a published space says before any page, so nothing is warned of it.
 const settings = { siteName: 'Lint', language: 'en', shareImage: '/og.png' };

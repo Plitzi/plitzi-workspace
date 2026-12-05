@@ -11,4 +11,7 @@ import { offlineData } from './space.ts';
  * so re-running this on an unchanged space rewrites the same bytes, and `space.test.ts` fails if what is checked
  * in stops matching what the declaration produces.
  */
-writeFileSync(fileURLToPath(new URL('./offline-data.json', import.meta.url)), `${JSON.stringify(offlineData(), null, 2)}\n`);
+writeFileSync(
+  fileURLToPath(new URL('./offline-data.json', import.meta.url)),
+  `${JSON.stringify(offlineData(), null, 2)}\n`
+);

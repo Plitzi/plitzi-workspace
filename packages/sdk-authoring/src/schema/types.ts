@@ -36,6 +36,7 @@ import type {
   SpaceTests
 } from '@plitzi/sdk-shared';
 import type { ParamSpec } from '@plitzi/sdk-shared/authoring';
+import type { PageType } from '@plitzi/sdk-shared/navigation';
 import type { ElementMotion, OgType } from '@plitzi/sdk-shared/schema';
 import type { PageTenant } from '@plitzi/sdk-shared/tenants';
 
@@ -286,15 +287,17 @@ export interface PageSpec {
   name: string;
   /** As {@link ElementSpec.id} — a page is an element, and its flows are targeted the same way. */
   id?: string;
-  /** Route, without a leading slash. Empty is the home page. */
-  slug: string;
-  isDefault?: boolean;
   /**
-   * The page the space's visitors are drawn while it is under maintenance — at every address, sent with status 503 —
-   * designed like any other. One per space, never the home nor a 404 page (`slug: '*'`); left out, the server's own
-   * page is drawn. It runs nothing of the space while it is shown: no server provider of its own.
+   * What the page is — left out, `'page'`: a page at an address of its own, its `slug`. `'notFound'` is the page of
+   * every address no other page answers in its place (the space, or its `folder`), sent with status 404 — one per
+   * place. `'maintenance'` is the page visitors are drawn at every address while the space is under maintenance, sent
+   * with status 503, and at none while it is open — one per space, and it runs nothing of the space while shown. Neither
+   * has an address of its own: no `slug`, no `nav`, never the home.
    */
-  maintenancePage?: boolean;
+  type?: PageType;
+  /** Route, without a leading slash. Empty is the home page. A page's, never a `notFound` or `maintenance` one's. */
+  slug?: string;
+  isDefault?: boolean;
   /**
    * The page's title and description in the head, for search engines and link previews. Either may be a template over
    * the page's server providers (`runtime: 'server'`, its layouts' too) and `navigation` — `'{{ apiContainer_post.title

@@ -140,7 +140,10 @@ const widgetOperations = [
 // Raised to 85.6k for a folder's and a layout's site (`upsertFolder`'s and `upsertLayout`'s `tenant`): a space
 // serving tenants keeps its own pages and theirs apart, which an agent could not file over the MCP before. Their
 // descriptions were cut first. Measured at 85.2k.
-const TOOLS_BUDGET_BYTES = 85_600;
+//
+// Raised to 85.7k for what a page is (`upsertPage`'s `pageType`: the 404 page, the maintenance page), which replaced
+// a slug of `*` and a flag of its own; its description was cut first. Measured at 85.6k.
+const TOOLS_BUDGET_BYTES = 85_700;
 
 // Close to the real size (~1.67 MB) on purpose: the page travels inline on every read, so growth must be
 // deliberate. What is left is mostly the SDK runtime and its stylesheet.

@@ -8,7 +8,13 @@ import TextArea from '@plitzi/plitzi-ui/TextArea';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 
 import { getPageFullPath } from '@plitzi/sdk-navigation';
-import { NOT_FOUND_SLUG, notFoundPageIn } from '@plitzi/sdk-shared/navigation';
+import {
+  attributesAsType,
+  isPageType,
+  maintenancePageOf,
+  notFoundPageIn,
+  pageTypeOf
+} from '@plitzi/sdk-shared/navigation';
 import { OG_TYPES, pageAccessOf } from '@plitzi/sdk-shared/schema';
 import { useCommonStore } from '@plitzi/sdk-shared/store';
 import { folderTenantOf, pageTenantOf } from '@plitzi/sdk-shared/tenants';
@@ -21,6 +27,8 @@ import {
   accessHelp,
   accessSummary,
   isRestricted,
+  PAGE_TYPE_LABELS,
+  pageTypeHelp,
   scrollOf,
   seoSummary,
   tenantHelp,
@@ -36,6 +44,10 @@ import type { ChangeEvent } from 'react';
 
 type SettingsProps = {
   id?: string;
+  /** What the page is (`pageType`): a page, the 404 page or the maintenance page. */
+  pageType?: string;
+  /** It is the home page. */
+  default?: boolean;
   seoEnabled?: boolean;
   enabled?: boolean;
   name?: string;
@@ -60,6 +72,8 @@ type SettingsProps = {
 
 const Settings = ({
   id = '',
+  pageType = '',
+  default: isHome = false,
   seoEnabled = false,
   enabled = true,
   name = '',
@@ -130,39 +144,68 @@ const Settings = ({
   );
 
   /**
-   * Why the last change that would have made a second 404 page in one place was not made: one per place — the space, or
-   * one folder —, or the router would pick one of two. Said beside the field it was typed in.
+   * Why the last change of what the page is — its type, or the folder of a 404 page — was not made: one 404 page per
+   * place (the space, or one folder) and one maintenance page per space, or the router and the server would pick one of
+   * two. Said beside the field it was asked in.
    */
-  const [notFoundRefusal, setNotFoundRefusal] = useState('');
-  const notFoundAlready = useCallback(
-    (inFolder: string): string | undefined => {
-      const other = notFoundPageIn({ flat, pages }, inFolder, id);
+  const [typeRefusal, setTypeRefusal] = useState('');
+  const type = pageTypeOf({ pageType });
+  /** A page's name as the panel says it, or its id when it has none; nothing for no page. */
+  const nameOfPage = useCallback(
+    (other: string | undefined): string | undefined => {
       const name: unknown = other !== undefined && Object.hasOwn(flat, other) ? flat[other].attributes.name : undefined;
 
       return other === undefined ? undefined : typeof name === 'string' && name !== '' ? name : other;
     },
-    [flat, pages, id]
+    [flat]
+  );
+
+  const notFoundAlready = useCallback(
+    (inFolder: string): string | undefined => nameOfPage(notFoundPageIn({ flat, pages }, inFolder, id)),
+    [nameOfPage, flat, pages, id]
   );
 
   const handleChangeSlug = useCallback(
     (value: string) => {
       const pattern = /^[a-zA-Z0-9:*/_-]+$/gim;
       if (pattern.test(value) || !value) {
-        const newSlug = value.replaceAll('//', '/');
-        const other = newSlug === NOT_FOUND_SLUG ? notFoundAlready(folder) : undefined;
-        if (other !== undefined) {
-          setNotFoundRefusal(
-            `"${other}" is already the 404 page ${folder ? 'of this folder' : 'of the space'}: one per place. Use "Use as 404 page" in the Pages panel to make this one it instead.`
-          );
-
-          return;
-        }
-
-        setNotFoundRefusal('');
-        onUpdate?.('slug', newSlug);
+        onUpdate?.('slug', value.replaceAll('//', '/'));
       }
     },
-    [onUpdate, notFoundAlready, folder]
+    [onUpdate]
+  );
+
+  /** What the page is, changed: one 404 page per place and one maintenance page per space, refused with the way. */
+  const handleChangeType = useCallback(
+    (value: string) => {
+      if (!isPageType(value) || value === type) {
+        return;
+      }
+
+      const other =
+        value === 'notFound'
+          ? notFoundAlready(folder)
+          : value === 'maintenance'
+            ? nameOfPage(maintenancePageOf({ flat, pages }, id))
+            : undefined;
+      if (other !== undefined) {
+        setTypeRefusal(
+          value === 'notFound'
+            ? `"${other}" is already the 404 page ${folder ? 'of this folder' : 'of the space'}: one per place. Use "Use as 404 page" in the Pages panel to make this one it instead.`
+            : `"${other}" is already the maintenance page: one per space. Use "Use as maintenance page" in the Pages panel to make this one it instead.`
+        );
+
+        return;
+      }
+
+      setTypeRefusal('');
+      const next = attributesAsType({ flat, pages }, id, value);
+      onUpdate?.('pageType', value === 'page' ? '' : value);
+      if (value === 'page' && typeof next.slug === 'string' && next.slug !== slug) {
+        onUpdate?.('slug', next.slug);
+      }
+    },
+    [type, notFoundAlready, folder, nameOfPage, flat, pages, id, onUpdate, slug]
   );
 
   const handleChangeAccessLevel = useCallback(
@@ -196,19 +239,19 @@ const Settings = ({
   const handleChangeFolder = useCallback(
     (option?: Exclude<Option, OptionGroup>) => {
       const into = option?.value ?? '';
-      const other = slug === NOT_FOUND_SLUG ? notFoundAlready(into) : undefined;
+      const other = type === 'notFound' ? notFoundAlready(into) : undefined;
       if (other !== undefined) {
-        setNotFoundRefusal(
-          `"${other}" is already the 404 page ${into ? 'of that folder' : 'of the space'}: one per place. Give one of them another slug first.`
+        setTypeRefusal(
+          `"${other}" is already the 404 page ${into ? 'of that folder' : 'of the space'}: one per place. Make one of them a page first.`
         );
 
         return;
       }
 
-      setNotFoundRefusal('');
+      setTypeRefusal('');
       onUpdate?.('folder', into);
     },
-    [onUpdate, notFoundAlready, slug]
+    [onUpdate, notFoundAlready, type]
   );
 
   const pageFolderOptions = useMemo(
@@ -240,7 +283,7 @@ const Settings = ({
       <SettingsSection
         id="page-page"
         title="Page"
-        summary={[slug === NOT_FOUND_SLUG ? '404 page' : fullpath, enabled ? '' : 'disabled']
+        summary={[type === 'page' ? fullpath : PAGE_TYPE_LABELS[type], enabled ? '' : 'disabled']
           .filter(Boolean)
           .join(' · ')}
         defaultOpen
@@ -252,24 +295,39 @@ const Settings = ({
           </Alert>
         )}
         <Input value={name} label="Page name" onChange={handleChangeName} size="xs" />
+        {/* What the page is, said rather than read off its slug. The home is a page; another is made it in Pages. */}
         <div className="flex flex-col gap-1">
-          <Input value={slug} onChange={handleChangeSlug} label="Slug / path" size="xs" />
-          <span className="text-ui-fg-subtle truncate text-xs" title={fullpath}>
-            Full path: <span className="text-ui-fg font-semibold">{fullpath}</span>
-          </span>
-          <span className="text-ui-fg-subtle text-xs">Letters, numbers and _ - : / *</span>
-          {slug === NOT_FOUND_SLUG && (
-            <span className="text-ui-fg-subtle text-xs">
-              The 404 page {folder ? 'of its folder' : 'of the space'}: every address{folder ? ' in it' : ''} no other
-              page answers lands here, sent with status 404.
+          {isHome && (
+            <span className="text-xs">
+              <span className="font-semibold">The home page</span> — at /. Make another page the home in the Pages panel
+              to make this one something else.
             </span>
           )}
-          {notFoundRefusal && (
+          {!isHome && (
+            <Select value={type} label="This page is" onChange={handleChangeType} size="xs">
+              {Object.entries(PAGE_TYPE_LABELS).map(([value, label]) => (
+                <option key={value} value={value}>
+                  {label}
+                </option>
+              ))}
+            </Select>
+          )}
+          {!isHome && <span className="text-ui-fg-subtle text-xs">{pageTypeHelp(type, folder !== '')}</span>}
+          {typeRefusal && (
             <Alert intent="warning" size="xs" solid={false}>
-              <span className="text-xs">{notFoundRefusal}</span>
+              <span className="text-xs">{typeRefusal}</span>
             </Alert>
           )}
         </div>
+        {type === 'page' && (
+          <div className="flex flex-col gap-1">
+            <Input value={slug} onChange={handleChangeSlug} label="Slug / path" size="xs" />
+            <span className="text-ui-fg-subtle truncate text-xs" title={fullpath}>
+              Full path: <span className="text-ui-fg font-semibold">{fullpath}</span>
+            </span>
+            <span className="text-ui-fg-subtle text-xs">Letters, numbers and _ - : / *</span>
+          </div>
+        )}
         <Select2
           label="Folder"
           value={folder}

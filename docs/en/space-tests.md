@@ -62,7 +62,7 @@ The seed `corner-bakery` (in `plitzi-sdk-server`) carries seven element checks a
 - **Records**: `sdk-shared` `types/TestTypes.ts`; `SpaceSpec.tests` is authored and decompiled with the rest of the
   spec.
 - **Read as written**: `unitTestProblems` / `e2eTestProblems`. They check ids, pages, elements, relations, widths and
-  clocks. A page answered by the space's own not-found page (`slug: '*'`) counts as answered. `lintSpace` raises each
+  clocks. A page answered by the space's own 404 page (`type: 'notFound'`) counts as answered. `lintSpace` raises each
   problem as the warning `test-unreadable`, so a test the space no longer answers is said wherever the space was
   changed.
 - **Played**: `runE2eTest` takes the page structurally (`E2ePage`): Playwright's page, or the builder's canvas

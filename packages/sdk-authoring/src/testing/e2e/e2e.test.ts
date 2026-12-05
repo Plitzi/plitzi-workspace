@@ -60,7 +60,7 @@ describe('the document’s e2e tests as written', () => {
       permanentUrl: 'shop',
       pages: [
         { name: 'Home', slug: '', body: [text('Welcome', { id: 'welcome' })] },
-        { name: 'Not found', slug: '*', body: [text('Not here', { id: 'lost' })] }
+        { name: 'Not found', type: 'notFound', body: [text('Not here', { id: 'lost' })] }
       ]
     });
     const lost = e2e.test({ id: 'lost', title: 'Lost', page: '/nowhere', steps: [e2e.expectShown('lost')] });

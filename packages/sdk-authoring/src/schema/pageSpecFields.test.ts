@@ -153,8 +153,8 @@ describe('the sites of a space that serves tenants', () => {
     expect(() =>
       sites({
         pages: [
-          { id: 'missing', name: 'Missing', slug: '*', tenant: 'none', body: [] },
-          { id: 'salon-missing', name: 'Salon missing', slug: '*', tenant: 'required', body: [] }
+          { id: 'missing', name: 'Missing', type: 'notFound', tenant: 'none', body: [] },
+          { id: 'salon-missing', name: 'Salon missing', type: 'notFound', tenant: 'required', body: [] }
         ]
       })
     ).not.toThrow();

@@ -144,12 +144,13 @@ Every page is now its content and nothing else, and every page is guaranteed the
 ## The page for an address nothing answers
 
 ```ts
-{ id: 'not-found', name: 'Not found', slug: '*', layout: { id: 'site', slot: 'site-main' }, body: [ … ] }
+{ id: 'not-found', name: 'Not found', type: 'notFound', layout: { id: 'site', slot: 'site-main' }, body: [ … ] }
 ```
 
-- **`slug: '*'`** is the page of every address no other page answers — a mistyped link, a page taken down — sent with
-  status 404, in the layout you give it, so the visitor is still on the site with a way back. Its own address answers
-  404 too.
+- **`type: 'notFound'`** is the page of every address no other page answers — a mistyped link, a page taken down —
+  sent with status 404, in the layout you give it, so the visitor is still on the site with a way back. What a page
+  is, is its `type` (`'page'` when left out); a 404 page has no `slug`, no `nav`, and is never the home
+  (`page-type-address`). A page at `slug: '*'` answers with a 200 (`page-slug-catch-all`).
 - **One per folder, if a section wants its own.** In a folder (`folder: 'docs'`) it answers that folder's unknown
   addresses; the deepest folder's wins, the space's takes the rest. A page whose `flag` is off shows it too. Never two
   in one place — the space, or one folder: the router would pick one, so `author` refuses it (`not-found-twice`).
@@ -165,12 +166,12 @@ Every page is now its content and nothing else, and every page is guaranteed the
 ## The page for maintenance
 
 ```ts
-{ id: 'maintenance', name: 'Maintenance', slug: 'maintenance', maintenancePage: true, layout: { id: 'site', slot: 'site-main' }, body: [ … ] }
+{ id: 'maintenance', name: 'Maintenance', type: 'maintenance', layout: { id: 'site', slot: 'site-main' }, body: [ … ] }
 ```
 
-- **`maintenancePage: true`** is the page visitors are drawn at every address, sent with status 503, while the space
-  (one environment of it) is under maintenance — designed like any other page. One per space (`maintenance-page-twice`),
-  never the home nor a 404 page (`maintenance-page-role`); a space with none is drawn the server's own page.
+- **`type: 'maintenance'`** is the page visitors are drawn at every address, sent with status 503 and never indexed,
+  while the space (one environment of it) is under maintenance — and at none while it is open: no page to visit, no
+  `slug`. One per space (`maintenance-page-twice`).
 - **Nothing of the space runs while it is shown**: give it no server provider, no form, no action — text, a picture, a
   way to reach you.
 

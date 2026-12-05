@@ -8,7 +8,7 @@ import { projectRun } from '../../../scaffold/packageManager';
 import { loadProjectSpace } from '../../project/projectSpace';
 
 import type { BrowserPage, Scheme } from '../../../browser';
-import type { SpaceHandles } from '@plitzi/sdk-authoring';
+import type { PageHandle, SpaceHandles } from '@plitzi/sdk-authoring';
 import type { Element as SchemaElement, Schema } from '@plitzi/sdk-shared';
 
 /**
@@ -103,10 +103,10 @@ export const meantPage = (handles: SpaceHandles, pathname: string): string => {
 };
 
 /**
- * The space's "not found" page: a page whose slug is `*`, the page of every address under its folder that no other
- * page answers. Not every path ending in `*` — `update/*` is a page of its own that answers a whole subtree.
+ * The space's "not found" page: a page of type `notFound`, the page of every address under its folder that no other
+ * page answers — never read off a slug: `update/*` is a page of its own that answers a whole subtree.
  */
-export const isNotFoundPage = (page: { slug: string }): boolean => page.slug === '*';
+export const isNotFoundPage = (page: Pick<PageHandle, 'pageType'>): boolean => page.pageType === 'notFound';
 
 /**
  * Whether no page of the space answers `pathname` — a guest nor a signed-in visitor — its not-found page read in its

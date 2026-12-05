@@ -2084,9 +2084,9 @@ the resolution and dropped when it is turned on or off; `space.maintenance(space
 no host is resolved, and `space.member(spaceId, user)` who are the space's own. While it lasts **nothing of that
 environment runs**, whoever asks — no call, function route, server element, webhook (answered 503, so the provider
 retries) nor job (handed back untouched, its attempt refunded); its schedules skip their fires, counted as missed and
-never piled up to run as it ends. Its visitors are drawn its **maintenance page** — the page marked
-`maintenancePage: true`, designed like any other — at whatever address, with a 503 nothing caches, or the server's own
-page where it has none; its own people, an author's preview and whoever holds the link (`?plitzi-maintenance=<token>`,
+never piled up to run as it ends. Its visitors are drawn its **maintenance page** — the page of type `maintenance`
+(`pageType`), designed like any other — at whatever address, with a 503 nothing caches and no index, or the server's
+own page where it has none; while the space is open that page has no address at all. Its own people, an author's preview and whoever holds the link (`?plitzi-maintenance=<token>`,
 then the `plitzi-space-maintenance` cookie) look at its pages as they are, running nothing either. `space.maintenance`
 is asked before every run: answer it from what the deployment keeps, never a database read per run.
 

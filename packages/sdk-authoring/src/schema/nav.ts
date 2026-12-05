@@ -73,7 +73,7 @@ export const assertPageNav = (page: PageSpec): void => {
     throw new AuthoringError('page-nav-invalid', `${where} has an order that is no number: \`order: 3\`, lowest first`);
   }
 
-  const params = getSlugParams(page.slug);
+  const params = getSlugParams(page.slug ?? '');
   if (params.length > 0) {
     throw new AuthoringError(
       'page-nav-invalid',

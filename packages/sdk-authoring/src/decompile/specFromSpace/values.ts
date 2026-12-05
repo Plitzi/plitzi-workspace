@@ -29,7 +29,7 @@ export const DEFINITION_FIELDS = new Set([
 export const PAGE_ATTRIBUTES = new Set([
   'slug',
   'default',
-  'maintenancePage',
+  'pageType',
   'name',
   'folder',
   'layout',

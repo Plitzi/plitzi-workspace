@@ -327,8 +327,14 @@ describe('the page an address is answered by', () => {
     pages: [
       { name: 'Home', id: 'home', slug: '', isDefault: true, body: [container({ id: 'home-box' })] },
       { name: 'Post', id: 'post', slug: 'p/{{slug}}', body: [container({ id: 'post-box' })] },
-      { name: 'Lost', id: 'lost', slug: '*', body: [container({ id: 'lost-box' })] },
-      { name: 'Docs lost', id: 'docsLost', slug: '*', folder: 'docs', body: [container({ id: 'docs-lost-box' })] },
+      { name: 'Lost', id: 'lost', type: 'notFound' as const, body: [container({ id: 'lost-box' })] },
+      {
+        name: 'Docs lost',
+        id: 'docsLost',
+        type: 'notFound' as const,
+        folder: 'docs',
+        body: [container({ id: 'docs-lost-box' })]
+      },
       { name: 'Docs', id: 'docs', slug: 'intro', folder: 'docs', body: [container({ id: 'docs-box' })] },
       // A page of its own that answers a whole subtree: not a "not found" page.
       { name: 'Editor', id: 'editor', slug: 'spaces/{{spaceId}}/update/*', body: [container({ id: 'editor-box' })] }

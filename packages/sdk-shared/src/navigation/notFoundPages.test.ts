@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
-import { freeSlugFor, isNotFoundPage, notFoundPageIn, slugOfName } from './notFoundPages';
+import { attributesAsType, freeSlugFor, notFoundPageIn, slugOfName } from './notFoundPages';
+import { isNotFoundPage } from './pageTypes';
 
 import type { Element } from '../types';
 
@@ -18,14 +19,16 @@ const space = (...list: Element[]) => ({
 describe('the page for the addresses nothing answers, one per place', () => {
   const pages = space(
     page('home', { name: 'Home', slug: '' }),
-    page('lost', { name: 'Not found', slug: '*' }),
-    page('docs-lost', { name: 'Docs not found', slug: '*', folder: 'docs' }),
+    page('lost', { name: 'Not found', pageType: 'notFound' }),
+    page('docs-lost', { name: 'Docs not found', pageType: 'notFound', folder: 'docs' }),
     page('not-found-old', { name: 'Old', slug: 'not-found' })
   );
 
-  it('is the page whose slug is *, in the place asked about', () => {
-    expect(isNotFoundPage({ slug: '*' })).toBe(true);
+  it('is the page of type notFound, in the place asked about — never read off a slug', () => {
+    expect(isNotFoundPage({ pageType: 'notFound' })).toBe(true);
+    expect(isNotFoundPage({ slug: '*' })).toBe(false);
     expect(isNotFoundPage({ slug: 'blog/*' })).toBe(false);
+    expect(isNotFoundPage({ pageType: 'lost' })).toBe(false);
     expect(notFoundPageIn(pages, '')).toBe('lost');
     expect(notFoundPageIn(pages, 'docs')).toBe('docs-lost');
     expect(notFoundPageIn(pages, 'blog')).toBeUndefined();
@@ -36,5 +39,29 @@ describe('the page for the addresses nothing answers, one per place', () => {
     expect(slugOfName(' Not   found! ')).toBe('not-found');
     expect(freeSlugFor(pages, 'lost')).toBe('not-found-2');
     expect(freeSlugFor(pages, 'docs-lost')).toBe('docs-not-found');
+  });
+});
+
+describe('a page made another type', () => {
+  const pages = space(
+    page('home', { name: 'Home', slug: '' }),
+    page('lost', { name: 'Not found', pageType: 'notFound' }),
+    page('about', { name: 'About', slug: 'about' }),
+    page('old', { name: 'Old', slug: '*' })
+  );
+
+  it('is a 404 or maintenance page with no home in it, its slug kept for if it is a page again', () => {
+    expect(attributesAsType(pages, 'about', 'maintenance')).toMatchObject({
+      pageType: 'maintenance',
+      default: false,
+      slug: 'about'
+    });
+  });
+
+  it('is a page again at its own slug, or at one of its name nobody beside it has', () => {
+    expect(attributesAsType(pages, 'lost', 'page')).toEqual({ name: 'Not found', slug: 'not-found' });
+    expect(attributesAsType(pages, 'old', 'page')).toMatchObject({ slug: 'old' });
+    expect(attributesAsType(pages, 'about', 'page')).toMatchObject({ slug: 'about' });
+    expect(attributesAsType(pages, 'about', 'page')).not.toHaveProperty('pageType');
   });
 });

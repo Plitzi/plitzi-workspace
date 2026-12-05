@@ -1,5 +1,5 @@
-import { isMaintenancePage } from './maintenancePage';
 import { matchPath } from './matchPath';
+import { pageTypeOf } from './pageTypes';
 import { pageWithheldOf } from '../schema/pageAccess';
 import { pageAudienceOf, pageServedFor } from '../tenants/pageTenant';
 
@@ -21,7 +21,7 @@ export type Path = {
   unauthorizedBehaviour?: NavigationAction;
   unauthorizedPageRedirect?: string;
   /**
-   * A path of the space's "not found" page — a page whose slug is `*`, the page of every address under its folder that
+   * A path of the space's "not found" page — a page of type `notFound`, the page of every address under its folder that
    * no other page answers — sent with status 404. Not every path ending in `*`: `update/*` is a page of its own that
    * answers a whole subtree.
    */
@@ -45,8 +45,11 @@ type PageAttributes = {
  */
 export const isAbsoluteUrl = (url: string): boolean => /^https?:\/\//i.test(url);
 
-/** The slug of the space's "not found" page: the page of every address under its folder that no other page answers. */
-export const NOT_FOUND_SLUG = '*';
+/**
+ * The route of a place's 404 page (`pageType: 'notFound'`) under its folder: every address there no other page answers.
+ * The router's own pattern, never a slug an author writes.
+ */
+export const NOT_FOUND_ROUTE = '*';
 
 /**
  * Is this a destination outside this space — either already absolute, or a token that will resolve to one?
@@ -122,15 +125,14 @@ function getPageFullPath(
 ): string | Record<string, string> {
   // A page id never starts with a slash, but a habit writes the page's path, `/play`, where its id goes.
   const id = pageId.replace(/^\/+/, '');
-  const {
-    slug: pageSlug = '',
-    folder: folderId,
-    default: defaultPage
-  } = ((pages[id] as Element | undefined)?.attributes ?? {
+  const attributes = ((pages[id] as Element | undefined)?.attributes ?? {
     slug: id,
     folder: '',
     default: false
   }) as PageAttributes;
+  const { folder: folderId, default: defaultPage } = attributes;
+  // A 404 page answers its folder's addresses nobody else does, whatever its slug says: its type is what it is.
+  const pageSlug = pageTypeOf(attributes) === 'notFound' ? NOT_FOUND_ROUTE : (attributes.slug ?? '');
   if (defaultPage && !asString) {
     return { '/': pageId, [`/${pageId}`]: pageId }; // '*': pageId
   }
@@ -247,9 +249,9 @@ const getPaths = (
       }
 
       // The maintenance page is no page to visit: drawn at every address while the space is under maintenance (in
-      // place of the page asked), and at none of its own while it is open — its address is the 404's then. The
-      // builder's canvas still opens it, to design it.
-      if (previewMode && isMaintenancePage(pages[pageId].attributes)) {
+      // place of the page asked), and at none of its own while it is open. The builder's canvas still opens it.
+      const type = pageTypeOf(pages[pageId].attributes);
+      if (previewMode && type === 'maintenance') {
         return acum;
       }
 
@@ -268,7 +270,7 @@ const getPaths = (
       }
 
       const subPaths = getPageFullPath(pages, pageFolders, pageId);
-      const notFound = pages[pageId].attributes.slug === NOT_FOUND_SLUG;
+      const notFound = type === 'notFound';
       const subPathsParsed = Object.keys(subPaths).map(subPath => {
         return {
           pageId,

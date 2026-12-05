@@ -88,15 +88,18 @@ describe('a page’s settings', () => {
   });
 });
 
-describe('a page’s settings and the 404 page', () => {
+describe('a page’s settings and what the page is', () => {
+  const lostPage = { ...page('lost', 'Not found', ''), attributes: { name: 'Not found', pageType: 'notFound' } };
+  const closedPage = { ...page('closed', 'Closed', ''), attributes: { name: 'Closed', pageType: 'maintenance' } };
   const withLost = {
     flat: {
       home: page('home', 'Home', ''),
-      lost: page('lost', 'Not found', '*'),
+      lost: lostPage,
+      closed: closedPage,
       about: page('about', 'About', 'about'),
       guide: page('guide', 'Guide', 'guide', 'docs')
     },
-    pages: ['home', 'lost', 'about', 'guide'],
+    pages: ['home', 'lost', 'closed', 'about', 'guide'],
     pageFolders: [{ id: 'docs', name: 'Docs', slug: 'docs' }]
   };
   const drawnIn = (props: Parameters<typeof Settings>[0]) =>
@@ -105,30 +108,61 @@ describe('a page’s settings and the 404 page', () => {
         <Settings {...props} />
       </StoreProvider>
     );
+  const typeField = () => screen.getByDisplayValue('A page, at its own address');
 
-  // One per place: a second `*` would leave the router to pick one of the two.
+  // One per place: a second would leave the router to pick one of the two.
   it('refuses a second 404 page in the same place, saying which one it is and how to swap them', () => {
     const onUpdate = vi.fn();
     drawnIn({ id: 'about', name: 'About', slug: 'about', onUpdate });
 
-    fireEvent.change(screen.getByDisplayValue('about'), { target: { value: '*' } });
+    fireEvent.change(typeField(), { target: { value: 'notFound' } });
 
-    expect(onUpdate).not.toHaveBeenCalledWith('slug', '*');
+    expect(onUpdate).not.toHaveBeenCalled();
     expect(screen.getByText(/"Not found" is already the 404 page of the space: one per place/)).toBeTruthy();
   });
 
-  it('takes one in a folder that has none, and says on the 404 page what it is', () => {
+  it('refuses a second maintenance page, naming the one there is', () => {
     const onUpdate = vi.fn();
-    drawnIn({ id: 'guide', name: 'Guide', slug: 'guide', folder: 'docs', onUpdate });
-    fireEvent.change(screen.getByDisplayValue('guide'), { target: { value: '*' } });
-    expect(onUpdate).toHaveBeenCalledWith('slug', '*');
+    drawnIn({ id: 'about', name: 'About', slug: 'about', onUpdate });
+
+    fireEvent.change(typeField(), { target: { value: 'maintenance' } });
+
+    expect(onUpdate).not.toHaveBeenCalled();
+    expect(screen.getByText(/"Closed" is already the maintenance page: one per space/)).toBeTruthy();
   });
 
-  it('says on the 404 page what it is, on its header too', () => {
-    drawnIn({ id: 'lost', name: 'Not found', slug: '*' });
+  it('makes a page the 404 page of a folder that has none, its address field gone', () => {
+    const onUpdate = vi.fn();
+    drawnIn({ id: 'guide', name: 'Guide', slug: 'guide', folder: 'docs', onUpdate });
 
-    expect(screen.getByText('404 page')).toBeTruthy();
-    expect(screen.getByText(/The 404 page of the space: every address no other page answers lands here/)).toBeTruthy();
+    fireEvent.change(typeField(), { target: { value: 'notFound' } });
+
+    expect(onUpdate).toHaveBeenCalledWith('pageType', 'notFound');
+  });
+
+  it('says on the 404 page what it is, on its header too, and asks no slug of it', () => {
+    drawnIn({ id: 'lost', name: 'Not found', pageType: 'notFound' });
+
+    expect(screen.getAllByText('The 404 page').length).toBeGreaterThan(0);
+    expect(screen.getByText(/Every address no other page answers lands here, sent with status 404/)).toBeTruthy();
+    expect(screen.queryByText('Slug / path')).toBeNull();
+  });
+
+  it('makes the 404 page a page again, at an address of its own', () => {
+    const onUpdate = vi.fn();
+    drawnIn({ id: 'lost', name: 'Not found', pageType: 'notFound', onUpdate });
+
+    fireEvent.change(screen.getByDisplayValue('The 404 page'), { target: { value: 'page' } });
+
+    expect(onUpdate).toHaveBeenCalledWith('pageType', '');
+    expect(onUpdate).toHaveBeenCalledWith('slug', 'not-found');
+  });
+
+  it('says the home is the home, and offers it no other type', () => {
+    drawnIn({ id: 'home', name: 'Home', slug: '', default: true });
+
+    expect(screen.getByText('The home page')).toBeTruthy();
+    expect(screen.queryByText('This page is')).toBeNull();
   });
 });
 

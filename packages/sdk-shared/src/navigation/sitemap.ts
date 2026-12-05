@@ -1,5 +1,5 @@
-import { isMaintenancePage } from './maintenancePage';
-import { getPageFullPath, getSlugParams, NOT_FOUND_SLUG } from './routes';
+import { pageTypeOf } from './pageTypes';
+import { getPageFullPath, getSlugParams } from './routes';
 import { pageAccessOf } from '../schema/pageAccess';
 import { pageServedFor } from '../tenants/pageTenant';
 
@@ -38,15 +38,12 @@ export const sitemapExclusion = (page: Element): SitemapExclusion | undefined =>
     return 'restricted';
   }
 
+  const type = pageTypeOf(attributes);
+  if (type !== 'page') {
+    return type;
+  }
+
   const slug = text(attributes.slug);
-  if (slug === NOT_FOUND_SLUG || slug.endsWith(`/${NOT_FOUND_SLUG}`)) {
-    return 'notFound';
-  }
-
-  if (isMaintenancePage(attributes)) {
-    return 'maintenance';
-  }
-
   if (getSlugParams(slug).length > 0 || slug.includes('*')) {
     return 'parameters';
   }

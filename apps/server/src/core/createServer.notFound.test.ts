@@ -16,7 +16,7 @@ import type { Element, Schema } from '@plitzi/sdk-shared';
 
 /**
  * An address that shows nothing answers 404, never a page that says "not found" with a 200 a crawler indexes: one no
- * page answers — with the space's own page for it, `slug: '*'` — and one whose server provider says its answer is
+ * page answers — with the space's own page for it, `pageType: 'notFound'` — and one whose server provider says its answer is
  * nothing (`notFound`). Neither is kept in the page cache, which an address asked for at random would fill.
  */
 
@@ -33,7 +33,10 @@ const schema: Schema = {
   ...EMPTY_SCHEMA.schema,
   flat: {
     home: { ...node('home', 'page', 'home'), attributes: { name: 'Home', slug: '', folder: '', default: true } },
-    lost: { ...node('lost', 'page', 'lost', ['lost-text']), attributes: { name: 'Lost', slug: '*', folder: '' } },
+    lost: {
+      ...node('lost', 'page', 'lost', ['lost-text']),
+      attributes: { name: 'Lost', pageType: 'notFound', folder: '' }
+    },
     'lost-text': { ...node('lost-text', 'text', 'lost', [], 'lost'), attributes: { content: 'Nothing on this shelf' } },
     post: { ...node('post', 'page', 'post', ['post-data']), attributes: { name: 'Post', slug: 'p/:slug', folder: '' } },
     'post-data': {

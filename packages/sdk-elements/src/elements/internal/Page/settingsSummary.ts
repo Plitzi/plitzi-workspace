@@ -1,4 +1,5 @@
 import type { DocumentScroll } from './declaration';
+import type { PageType } from '@plitzi/sdk-shared/navigation';
 import type { OgType } from '@plitzi/sdk-shared/schema';
 import type { PageTenant } from '@plitzi/sdk-shared/tenants';
 
@@ -126,4 +127,24 @@ export const OG_TYPE_LABELS: Readonly<Record<OgType, string>> = {
   'video.episode': 'An episode',
   'video.tv_show': 'A TV show',
   'video.other': 'A video'
+};
+
+/** What a page is, as the panel offers it: one line each, the 404 and maintenance pages saying what they answer. */
+export const PAGE_TYPE_LABELS: Readonly<Record<PageType, string>> = {
+  page: 'A page, at its own address',
+  notFound: 'The 404 page',
+  maintenance: 'The maintenance page'
+};
+
+/** What a page of this type does, under the field that chooses it. */
+export const pageTypeHelp = (type: PageType, inFolder: boolean): string => {
+  if (type === 'notFound') {
+    return `Every address${inFolder ? ' in its folder' : ''} no other page answers lands here, sent with status 404. It has no address of its own. One per ${inFolder ? 'folder' : 'place'}.`;
+  }
+
+  if (type === 'maintenance') {
+    return 'Drawn at every address while the space is under maintenance, sent with status 503, and at none while it is open: no address of its own, never indexed. Nothing of the space runs meanwhile — keep it to text, pictures and links. One per space.';
+  }
+
+  return 'Answers at its slug, below.';
 };

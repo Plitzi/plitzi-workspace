@@ -43,7 +43,7 @@ export const space: SpaceSpec = {
 - **Read with the space.** A test the space no longer answers — a page renamed, an element removed, a relation that is
   none — is the warning `test-unreadable` of `lintSpace` and `author`, wherever the space was changed: a `plitzi space
   lint`, an MCP batch ("This change leaves a test of the space unreadable…"), the builder. Fix the test, or the space.
-- **A journey may start on a wrong address** its space answers with its own not-found page (`slug: '*'`), to test it.
+- **A journey may start on a wrong address** its space answers with its own 404 page, to test it.
 - **Both kinds at once.** `e2e.expectCheck('<element check id>')` holds an element check where the journey has got to —
   its element resolved for the page's state then, not the check's own `given.state`: write a rule once as a check, hold
   it at each point a flow reaches. `given: { state: { … } }` starts a journey with a state, as the page opens: a case

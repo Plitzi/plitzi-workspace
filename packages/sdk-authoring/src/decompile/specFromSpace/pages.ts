@@ -1,6 +1,6 @@
 import { isDocumentScroll } from '@plitzi/sdk-elements/elements/declarations';
 import { isRecord } from '@plitzi/sdk-shared/helpers';
-import { isMaintenancePage } from '@plitzi/sdk-shared/navigation';
+import { pageTypeOf } from '@plitzi/sdk-shared/navigation';
 import { isOgType, notFoundWhenRefused, pageAccessOf } from '@plitzi/sdk-shared/schema';
 import { folderTenantOf, isPageTenant, pageTenantOf } from '@plitzi/sdk-shared/tenants';
 
@@ -222,6 +222,7 @@ export const readPage = (reader: SpecReader, page: Element, index: number): Page
   }
 
   const isDefault = attributes.default === true;
+  const type = pageTypeOf(attributes);
   const folder = folderOf(reader, attributes.folder, where);
   const layout = layoutRefOf(reader, attributes, where);
   const accessLevel =
@@ -265,9 +266,13 @@ export const readPage = (reader: SpecReader, page: Element, index: number): Page
   return {
     id: page.id,
     name: typeof attributes.name === 'string' ? attributes.name : page.id,
-    slug: typeof attributes.slug === 'string' ? attributes.slug : '',
-    ...(isDefault ? { isDefault: true } : index === 0 ? { isDefault: false } : {}),
-    ...(isMaintenancePage(attributes) ? { maintenancePage: true } : {}),
+    // A page has an address of its own; a 404 or maintenance page has its type instead, and is never the home.
+    ...(type === 'page'
+      ? {
+          slug: typeof attributes.slug === 'string' ? attributes.slug : '',
+          ...(isDefault ? { isDefault: true } : index === 0 ? { isDefault: false } : {})
+        }
+      : { type }),
     ...(seoTitle ? { seoTitle } : {}),
     ...(seoDescription ? { seoDescription } : {}),
     ...(robots ? { robots } : {}),

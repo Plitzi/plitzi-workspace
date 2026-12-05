@@ -2,7 +2,7 @@ import { DOCUMENT_SCROLLS, isDocumentScroll } from '@plitzi/sdk-elements/element
 import { FUNCTION_ROUTES_PREFIX, isFunctionRoutePath } from '@plitzi/sdk-shared/actions';
 import { getSourceName } from '@plitzi/sdk-shared/dataSource/helpers';
 import { hasTemplateSyntax, inspectTemplate } from '@plitzi/sdk-shared/helpers/twigWrapper';
-import { isMaintenancePage, isNotFoundPage, matchPath } from '@plitzi/sdk-shared/navigation';
+import { isPageType, matchPath, PAGE_TYPE_ATTRIBUTE, PAGE_TYPES, pageTypeOf } from '@plitzi/sdk-shared/navigation';
 import { collectServerElements, isDeferred } from '@plitzi/sdk-shared/schema';
 import { pageAudienceOf } from '@plitzi/sdk-shared/tenants';
 
@@ -58,10 +58,10 @@ export const checkPageTarget = (
   }
 };
 
-/** The path a page answers at: its folders' slugs, then its own. */
+/** The path a page answers at: its folders' slugs, then its own — none for a 404 or maintenance page. */
 const pagePath = (ctx: LintContext, pageId: string): string | undefined => {
   const page = ctx.element(pageId);
-  if (!page) {
+  if (!page || pageTypeOf(page.attributes) !== 'page') {
     return undefined;
   }
 
@@ -235,15 +235,36 @@ const checkLayoutSite = (ctx: LintContext, rootId: string, where: string): void 
   }
 };
 
-/** The maintenance page is a page of its own: the home and a 404 page are where visitors land when it is not shown. */
-const checkMaintenancePageRole = (ctx: LintContext, pageId: string, where: string): void => {
+/**
+ * What a page says it is (`pageType`), held to the types there are: a 404 or maintenance page is never the home, and a
+ * page at `*` is one at every address of its place with status 200 — the 404 page is a type now, never a slug.
+ */
+const checkPageType = (ctx: LintContext, pageId: string, where: string): void => {
   const attributes = ctx.element(pageId)?.attributes ?? {};
-  const role =
-    attributes.default === true ? 'the home page' : isNotFoundPage(attributes) ? "a 404 page (slug '*')" : '';
-  if (role) {
+  const said = attributes[PAGE_TYPE_ATTRIBUTE];
+  if (said !== undefined && said !== '' && !isPageType(said)) {
     ctx.error(
-      'maintenance-page-role',
-      `${where} is marked the maintenance page (\`maintenancePage\`) and is ${role}, which visitors land on while the space is not under maintenance. Give maintenance a page of its own, with a slug of its own.`,
+      'page-type',
+      `${where}: \`pageType\` is ${JSON.stringify(said)}, which no page is${(typeof said === 'string' && didYouMean(said, PAGE_TYPES)) || '.'} It is one of ${PAGE_TYPES.map(each => `'${each}'`).join(', ')} — or left out, for a page.`,
+      pageId
+    );
+
+    return;
+  }
+
+  const type = pageTypeOf(attributes);
+  if (type !== 'page' && attributes.default === true) {
+    ctx.error(
+      'page-type-address',
+      `${where} is the ${type === 'notFound' ? '404 page' : 'maintenance page'} and is marked the home, which visitors land on at /: a page of this type has no address of its own. Make another page the home.`,
+      pageId
+    );
+  }
+
+  if (type === 'page' && attributes.slug === '*') {
+    ctx.warn(
+      'page-slug-catch-all',
+      `${where} is at \`*\`: every address nothing else answers in its place is drawn it with status 200. If it is the page of unknown addresses, make it the 404 page — \`pageType: 'notFound'\` — and it is sent with 404.`,
       pageId
     );
   }
@@ -263,9 +284,9 @@ export const lintPages = (ctx: LintContext): void => {
     }
 
     const where = ctx.describe(pageId);
-    if (isMaintenancePage(page.attributes)) {
+    checkPageType(ctx, pageId, where);
+    if (pageTypeOf(page.attributes) === 'maintenance') {
       maintenancePages.push({ pageId, where });
-      checkMaintenancePageRole(ctx, pageId, where);
     }
 
     checkPageTemplates(ctx, pageId, where);
@@ -301,8 +322,13 @@ export const lintPages = (ctx: LintContext): void => {
       );
     }
 
-    // Every page answers at its own slug — the default one at `/` as well, which the structural validator watches.
-    const path = pagePath(ctx, pageId) ?? '/';
+    // Every page answers at its own slug — the default one at `/` as well, which the structural validator watches. A 404
+    // or maintenance page has no address of its own to take.
+    const path = pagePath(ctx, pageId);
+    if (path === undefined) {
+      continue;
+    }
+
     if (isFunctionRoutePath(path)) {
       ctx.error(
         'page-route-reserved',
@@ -332,7 +358,7 @@ export const lintPages = (ctx: LintContext): void => {
   for (const { pageId, where } of more) {
     ctx.error(
       'maintenance-page-twice',
-      `${where} is marked the maintenance page (\`maintenancePage\`), and so is ${first.where}: the server would draw whichever it found first. Keep it on one.`,
+      `${where} is the maintenance page (\`pageType: 'maintenance'\`), and so is ${first.where}: the server would draw whichever it found first. Keep one; make the other a page.`,
       pageId
     );
   }

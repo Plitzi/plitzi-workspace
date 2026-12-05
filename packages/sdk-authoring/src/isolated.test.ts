@@ -94,7 +94,7 @@ describe('authorIsolated', () => {
     const result = await authorIsolated(file);
     delete process.env.PLITZI_ISOLATED_SECRET;
 
-    expect(result.ok).toBe(true);
+    expect(result.ok ? 'ok' : result.message).toBe('ok');
     if (result.ok) {
       expect(result.space.handles.element('title').selector).toBe('[data-plitzi-el="title"]');
       expect(result.space.handles.page('').id).toBe('page-1');

@@ -13,7 +13,7 @@ const flat = {
   salons: page('admin-salons', { slug: '', folder: 'back-office' }),
   salon: page('a-salon', { slug: 'salon', folder: 'back-office' }),
   today: page('today', { slug: '', folder: 'dashboard' }),
-  missing: page('not-found', { slug: '*' })
+  missing: page('not-found', { pageType: 'notFound' })
 };
 const pageFolders: PageFolder[] = [
   { id: 'back-office', name: 'Back office', slug: 'admin' },

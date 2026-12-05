@@ -18,27 +18,33 @@ export const PAGE_CODES = {
     means: 'two pages at one address for the same visitors, of the same site',
     fix: "another slug — or `accessLevel` `'public'` on one and `'authenticated'` on the other; in a space that serves tenants, `tenant` `'none'` on the space's own and `'required'` on a tenant's"
   },
-  'page-catch-all-default': {
+  'page-type': {
     kind: 'refused',
-    means: "the page of every address no other answers (`slug: '*'`) marked the home",
-    fix: "`isDefault` on the page at `''`, or left out: the page at `''` is the home"
+    means: 'a page `type` that is no type of page',
+    fix: "`'page'` (or left out), `'notFound'` or `'maintenance'`"
+  },
+  'page-type-address': {
+    kind: 'refused',
+    means:
+      "a 404 page (`type: 'notFound'`) or the maintenance page (`type: 'maintenance'`) given what only a page with an address has: a `slug`, a `nav`, or the home (`isDefault`)",
+    fix: 'those left out: it is drawn where the router puts it, at no address of its own'
+  },
+  'page-slug-catch-all': {
+    kind: 'warned',
+    means:
+      "a page whose slug is `*`: it answers every address nothing else does in its place with status 200 — the 404 page is `type: 'notFound'`",
+    fix: "`type: 'notFound'` and no slug, for the page of unknown addresses; a slug of its own for any other"
   },
   'not-found-twice': {
     kind: 'refused',
     means:
-      "two pages answering every address nothing else does (`slug: '*'`) in the same place — the space, or one folder: the router would pick one, and an address land on whichever it picked",
-    fix: "one per place: the other given a slug of its own, or moved to the folder whose addresses it answers (a folder's answers its own, the space's the rest)"
+      "two 404 pages (`type: 'notFound'`) in the same place — the space, or one folder: the router would pick one, and an address land on whichever it picked",
+    fix: "one per place: the other made a page of its own (no `type`, a slug), or moved to the folder whose addresses it answers (a folder's answers its own, the space's the rest)"
   },
   'maintenance-page-twice': {
     kind: 'refused',
-    means: 'two pages marked the maintenance page (`maintenancePage`): the server would draw whichever it found first',
-    fix: '`maintenancePage` on one page of the space; the others left without it'
-  },
-  'maintenance-page-role': {
-    kind: 'refused',
-    means:
-      "the maintenance page (`maintenancePage`) is the home or a 404 page (`slug: '*'`), which visitors land on while it is not under maintenance",
-    fix: 'a page of its own for maintenance, with a slug of its own and no `isDefault`'
+    means: "two maintenance pages (`type: 'maintenance'`): the server would draw whichever it found first",
+    fix: "`type: 'maintenance'` on one page of the space; the others made pages of their own"
   },
   'page-route-reserved': {
     kind: 'refused',

@@ -326,34 +326,40 @@ describe('MCP page documentScroll', () => {
     expect(res.errors.some(error => error.message.includes('page-route-taken'))).toBe(true);
   });
 });
-describe('MCP maintenance page', () => {
+describe('MCP page types', () => {
   const skeleton = (space: Space, ref: string) =>
     readResource(space, 'main', `plitzi://schema/main/pages/${ref}`)?.data as AIPageSkeleton;
 
-  it('marks a page, reads it back, unmarks it with false — and refuses a second, held to the lint', async () => {
+  it('makes a page the maintenance page, reads it back, makes it a page again — and refuses a second', async () => {
     const cap = capturing(buildSpace());
     await apply(
-      { operations: [{ type: 'upsertPage', ref: 'closed', slug: 'closed', maintenancePage: true }] },
+      { operations: [{ type: 'upsertPage', ref: 'closed', label: 'Closed', pageType: 'maintenance' }] },
       buildSpace(),
       cap.persisters
     );
-    expect(skeleton(cap.saved(), 'closed').maintenancePage).toBe(true);
+    expect(skeleton(cap.saved(), 'closed').pageType).toBe('maintenance');
+    // No address of its own.
+    expect(cap.saved().schema.flat.closed.attributes).not.toHaveProperty('slug');
 
     const twice = checkBatch(
-      { operations: [{ type: 'upsertPage', ref: 'paused', slug: 'paused', maintenancePage: true }] },
+      { operations: [{ type: 'upsertPage', ref: 'paused', pageType: 'maintenance' }] },
       cap.saved()
     );
     expect(twice.errors.some(error => error.message.includes('maintenance-page-twice'))).toBe(true);
-    const home = checkBatch({ operations: [{ type: 'upsertPage', ref: 'home', maintenancePage: true }] }, buildSpace());
-    expect(home.errors.some(error => error.message.includes('maintenance-page-role'))).toBe(true);
-
-    await apply(
-      { operations: [{ type: 'upsertPage', ref: 'closed', maintenancePage: false }] },
-      cap.saved(),
-      cap.persisters
+    // The home is never one: the space would be left with none.
+    const home = checkBatch(
+      { operations: [{ type: 'upsertPage', ref: 'home', pageType: 'maintenance' }] },
+      buildSpace()
     );
-    expect(skeleton(cap.saved(), 'closed').maintenancePage).toBeUndefined();
-    expect(cap.saved().schema.flat.closed.attributes).not.toHaveProperty('maintenancePage');
+    expect(home.valid).toBe(false);
+
+    await apply({ operations: [{ type: 'upsertPage', ref: 'closed', pageType: 'page' }] }, cap.saved(), cap.persisters);
+    expect(skeleton(cap.saved(), 'closed').pageType).toBeUndefined();
+    expect(cap.saved().schema.flat.closed.attributes).toMatchObject({ slug: 'closed' });
+  });
+
+  it('refuses a type no page is', () => {
+    expect(upsertPageOp.safeParse({ type: 'upsertPage', ref: 'home', pageType: 'lost' }).success).toBe(false);
   });
 });
 describe('MCP page slug is relative (leading slash stripped)', () => {

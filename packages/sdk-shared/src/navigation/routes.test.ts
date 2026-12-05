@@ -96,8 +96,8 @@ describe('routes', () => {
 describe('the maintenance page', () => {
   const space: Record<string, Element> = {
     home: page('home', { slug: '', default: true }),
-    closed: page('closed', { slug: 'closed', maintenancePage: true }),
-    missing: page('missing', { slug: '*' })
+    closed: page('closed', { slug: 'closed', pageType: 'maintenance' }),
+    missing: page('missing', { pageType: 'notFound' })
   };
 
   it('is no page to visit where visitors are served: its address is answered as an unknown one', () => {
@@ -244,7 +244,7 @@ describe('the product and its tenants at one address', () => {
     signIn: page('signIn', { slug: 'sign-in', folder: 'account' }),
     salonSignIn: page('salonSignIn', { slug: 'sign-in', tenant: 'required' }),
     join: page('join', { slug: 'join', tenant: 'none' }),
-    notFound: page('notFound', { slug: '*' })
+    notFound: page('notFound', { pageType: 'notFound' })
   };
   const at = (address: string, underTenant: boolean) =>
     matchRoutePath(getPaths(twoSites, sites, false, true, underTenant), address, false);
@@ -285,8 +285,8 @@ describe('an address no page answers', () => {
 
   const withNotFound: Record<string, Element> = {
     ...pages,
-    notFound: page('notFound', { slug: '*' }),
-    reportsNotFound: page('reportsNotFound', { slug: '*', folder: 'reports' })
+    notFound: page('notFound', { pageType: 'notFound' }),
+    reportsNotFound: page('reportsNotFound', { pageType: 'notFound', folder: 'reports' })
   };
   const paths = getPaths(withNotFound, folders);
 

@@ -43,7 +43,7 @@ describe('the authoring surface', () => {
     expect(Object.values(schema.flat).filter(element => element.definition.rootId !== 'plitzi-not-found')).toHaveLength(
       3
     );
-    expect(schema.flat['plitzi-not-found'].attributes).toMatchObject({ slug: '*' });
+    expect(schema.flat['plitzi-not-found'].attributes).toMatchObject({ pageType: 'notFound' });
     expect(style.platform.desktop.card.attributes.base.default).toMatchObject({ 'padding-top': '24px' });
     expect(warnings).toEqual([]);
   });

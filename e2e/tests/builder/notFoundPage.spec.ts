@@ -4,7 +4,7 @@ import { describeTarget, expect, isMockBackend, test } from '../../fixtures';
 
 /**
  * The page for the addresses nothing answers, in the Pages tree: marked 404, and made of another page by its menu's "Use
- * as 404 page" — which gives the old one a slug of its own back, so there is never two in one place for the router to
+ * as 404 page" — which makes the old one a page again, at a slug of its own, so there is never two in one place for the router to
  * pick between.
  */
 const space = () =>
@@ -13,7 +13,7 @@ const space = () =>
     permanentUrl: 'site',
     pages: [
       { id: 'home', name: 'Home', slug: '', isDefault: true, body: [heading('Home', { id: 'home-title' })] },
-      { id: 'lost', name: 'Lost', slug: '*', body: [heading('Lost', { id: 'lost-title' })] },
+      { id: 'lost', name: 'Lost', type: 'notFound', body: [heading('Lost', { id: 'lost-title' })] },
       { id: 'gone', name: 'Gone', slug: 'gone', body: [heading('Gone', { id: 'gone-title' })] }
     ]
   });

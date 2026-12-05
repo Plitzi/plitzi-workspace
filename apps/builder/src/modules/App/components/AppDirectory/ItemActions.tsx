@@ -6,13 +6,7 @@ import clsx from 'clsx';
 import { useCallback, use } from 'react';
 
 import { EventBridgeContext } from '@plitzi/sdk-event-bridge';
-import {
-  freeSlugFor,
-  MAINTENANCE_PAGE_ATTRIBUTE,
-  maintenancePageOf,
-  notFoundPageIn,
-  pageFolderOf
-} from '@plitzi/sdk-shared/navigation';
+import { attributesAsType, maintenancePageOf, notFoundPageIn, pageFolderOf } from '@plitzi/sdk-shared/navigation';
 import { useBuilderStore } from '@plitzi/sdk-shared/store';
 
 import type { Element } from '@plitzi/sdk-shared';
@@ -23,9 +17,9 @@ export type PageActionsProps = {
   zoom?: boolean;
   type: string;
   defaultPage?: boolean;
-  /** It is its place's 404 page (`slug: '*'`). */
+  /** It is its place's 404 page (`pageType: 'notFound'`). */
   notFound?: boolean;
-  /** It is the space's maintenance page (`maintenancePage`). */
+  /** It is the space's maintenance page (`pageType: 'maintenance'`). */
   maintenance?: boolean;
   onZoom?: (e: MouseEvent) => void;
 };
@@ -33,10 +27,6 @@ export type PageActionsProps = {
 /** A page's name as the tree shows it, or its id when it has none. */
 const nameOf = (page: Element, fallback: string): string =>
   typeof page.attributes.name === 'string' && page.attributes.name !== '' ? page.attributes.name : fallback;
-
-/** A page's attributes without the maintenance mark: a page like any other again. */
-const unmarked = (attributes: Element['attributes']): Element['attributes'] =>
-  Object.fromEntries(Object.entries(attributes).filter(([key]) => key !== MAINTENANCE_PAGE_ATTRIBUTE));
 
 const ItemActions = ({
   id = '',
@@ -98,8 +88,9 @@ const ItemActions = ({
   );
 
   /**
-   * This page as its place's 404 — the space's, or its folder's: its slug becomes `*`, and the page that was the 404 there
-   * gets a slug of its name back. One per place: two would leave the router to pick one (`not-found-twice`).
+   * This page as its place's 404 — the space's, or its folder's: its type becomes `notFound`, and the page that was the
+   * 404 there a page again, at an address of its own. One per place: two would leave the router to pick one
+   * (`not-found-twice`).
    */
   const handleClickSetNotFound = useCallback(
     async (e: MouseEvent) => {
@@ -114,7 +105,9 @@ const ItemActions = ({
       const place = folder ? 'in its folder' : 'in the space';
       const previous = notFoundPageIn({ flat, pages }, folder, id);
       const previousPage = previous === undefined ? undefined : flat[previous];
-      const previousSlug = previous === undefined ? undefined : freeSlugFor({ flat, pages }, previous);
+      const previousAttributes =
+        previous === undefined ? undefined : attributesAsType({ flat, pages }, previous, 'page');
+      const previousSlug = typeof previousAttributes?.slug === 'string' ? previousAttributes.slug : undefined;
       const name = nameOf(page, id);
       const response = await showDialog(
         <Modal.Header>
@@ -144,14 +137,14 @@ const ItemActions = ({
       }
 
       // The old one first: for a moment there is none rather than two.
-      if (previousPage && previousSlug !== undefined) {
-        void eventBridge.emit('main', 'schemaUpdateElement', {
-          ...previousPage,
-          attributes: { ...previousPage.attributes, slug: previousSlug }
-        });
+      if (previousPage && previousAttributes) {
+        void eventBridge.emit('main', 'schemaUpdateElement', { ...previousPage, attributes: previousAttributes });
       }
 
-      void eventBridge.emit('main', 'schemaUpdateElement', { ...page, attributes: { ...page.attributes, slug: '*' } });
+      void eventBridge.emit('main', 'schemaUpdateElement', {
+        ...page,
+        attributes: attributesAsType({ flat, pages }, id, 'notFound')
+      });
       addToast(
         previousPage
           ? `"${name}" is the 404 page ${place}; "${nameOf(previousPage, previous ?? '')}" is at "${String(previousSlug)}" now`
@@ -188,7 +181,7 @@ const ItemActions = ({
               While the space is under maintenance, its visitors see &ldquo;{name}&rdquo; at every address, sent with
               status 503. Nothing of the space runs meanwhile: keep it to text, pictures and links.
             </p>
-            <p>To go under maintenance, publish it in the environment that does.</p>
+            <p>It has no address of its own, and is never indexed. To go under maintenance, publish it there.</p>
             {previousPage && (
               <p>
                 &ldquo;{nameOf(previousPage, previous ?? '')}&rdquo;, the maintenance page until now, goes back to being
@@ -207,16 +200,16 @@ const ItemActions = ({
       }
 
       // The old one first: for a moment there is none rather than two.
-      if (previousPage) {
+      if (previousPage && previous !== undefined) {
         void eventBridge.emit('main', 'schemaUpdateElement', {
           ...previousPage,
-          attributes: unmarked(previousPage.attributes)
+          attributes: attributesAsType({ flat, pages }, previous, 'page')
         });
       }
 
       void eventBridge.emit('main', 'schemaUpdateElement', {
         ...page,
-        attributes: { ...page.attributes, [MAINTENANCE_PAGE_ATTRIBUTE]: true }
+        attributes: attributesAsType({ flat, pages }, id, 'maintenance')
       });
       addToast(
         previousPage

@@ -10,7 +10,7 @@ const authored = authorSpace({
   pages: [
     { name: 'Home', slug: '', isDefault: true, body: [container({ id: 'home-box' })] },
     { name: 'Fight', slug: 'combate/{{slug}}', body: [container({ id: 'fight-box' })] },
-    { name: 'Lost', slug: '*', body: [container({ id: 'lost-box' })] }
+    { name: 'Lost', type: 'notFound' as const, body: [container({ id: 'lost-box' })] }
   ]
 });
 

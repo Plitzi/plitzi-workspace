@@ -24,8 +24,8 @@ const PAGES = [
   page('terms', { slug: 'terms' }),
   page('post', { slug: ':slug', folder: 'blog' }),
   page('blog', { slug: '', folder: 'blog' }),
-  page('missing', { slug: '*' }),
-  page('closed', { slug: 'closed', maintenancePage: true }),
+  page('missing', { pageType: 'notFound' }),
+  page('closed', { slug: 'closed', pageType: 'maintenance' }),
   page('test', { slug: 'test', seoEnabled: true, seoRobots: 'noindex, nofollow' }),
   page('admin', { slug: 'admin', access: { permissions: ['adminManage'] } }),
   page('beta', { slug: 'beta' }, { name: 'newPricing', is: true })

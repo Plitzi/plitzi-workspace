@@ -44,7 +44,7 @@ const withPage: Schema = {
   flat: {
     ...page('home', '', 'Welcome to the bakery', { default: true }),
     ...page('menu', 'menu', 'Today we bake rye'),
-    ...page('closed', 'closed', 'Back with fresh bread soon', { maintenancePage: true })
+    ...page('closed', 'closed', 'Back with fresh bread soon', { pageType: 'maintenance' })
   },
   pages: ['home', 'menu', 'closed']
 };

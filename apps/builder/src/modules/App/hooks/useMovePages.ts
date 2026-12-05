@@ -50,7 +50,7 @@ const useMovePages = () => {
       if (already !== undefined) {
         const name = Object.hasOwn(flat, already) ? flat[already].attributes.name : undefined;
         addToast(
-          `That folder already has its 404 page${typeof name === 'string' ? ` ("${name}")` : ''}: one per folder. Give one of them another slug first, or use "Use as 404 page" on it`,
+          `That folder already has its 404 page${typeof name === 'string' ? ` ("${name}")` : ''}: one per folder. Make one of them a page first, or use "Use as 404 page" on it`,
           { appeareance: 'warning', autoDismiss: true, placement: 'top-right' }
         );
 

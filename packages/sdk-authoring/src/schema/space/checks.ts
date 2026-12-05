@@ -1,6 +1,7 @@
 import { propNameProblem, isValidElementId } from '@plitzi/sdk-schema';
 import { checkVisitorRoles } from '@plitzi/sdk-shared/auth';
 import { BUILTIN_PARAM_TYPES } from '@plitzi/sdk-shared/authoring';
+import { isPageType, PAGE_TYPES } from '@plitzi/sdk-shared/navigation';
 import { channelProblems } from '@plitzi/sdk-shared/realtime';
 import { spaceIdentity, spaceIdentityProblems } from '@plitzi/sdk-shared/schema';
 import { checkTenantsContract } from '@plitzi/sdk-shared/tenants';
@@ -163,10 +164,30 @@ export const assertSpaceShape = (author: SpaceAuthor): void => {
     const where = `Page "${page.name}"`;
     assertKnownKeys(page, PAGE_SPEC_KEYS, where, pageFieldHint);
     assertId(page.id, where);
-    if (typeof page.slug !== 'string') {
+    const type: unknown = page.type ?? 'page';
+    if (!isPageType(type)) {
+      throw new AuthoringError(
+        'page-type',
+        `${where} is of type ${JSON.stringify(type)}, which no page is${(typeof type === 'string' && didYouMean(type, PAGE_TYPES)) || '.'} A page is one of ${PAGE_TYPES.map(each => `'${each}'`).join(', ')} — left out, 'page'.`
+      );
+    }
+
+    if (type !== 'page') {
+      const has = [
+        page.slug === undefined ? '' : '`slug`',
+        page.nav === undefined ? '' : '`nav`',
+        page.isDefault === true ? '`isDefault`' : ''
+      ].filter(Boolean);
+      if (has.length > 0) {
+        throw new AuthoringError(
+          'page-type-address',
+          `${where} is the ${type === 'notFound' ? '404 page' : 'maintenance page'} (\`type: '${type}'\`), which has no address of its own and is never the home: leave out ${has.join(', ')}.`
+        );
+      }
+    } else if (typeof page.slug !== 'string') {
       throw new AuthoringError(
         'page-without-slug',
-        `${where} has no \`slug\`. The home page's is '' and every other page's is its path: 'about', 'blog/{{slug}}'.`
+        `${where} has no \`slug\`. The home page's is '' and every other page's is its path: 'about', 'blog/{{slug}}' — or, for the page of unknown addresses, \`type: 'notFound'\` and no slug.`
       );
     }
   }

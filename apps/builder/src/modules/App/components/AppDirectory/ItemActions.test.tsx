@@ -59,7 +59,7 @@ describe('a page’s actions in the Pages panel', () => {
   });
 
   it('makes a page the maintenance page, the one before it a page like any other first — never two', async () => {
-    const flat = { closed: page('closed', { maintenancePage: true }), paused: page('paused') };
+    const flat = { closed: page('closed', { pageType: 'maintenance' }), paused: page('paused') };
     drawn('paused', flat);
 
     fireEvent.click(screen.getByRole('button', { name: 'Use as maintenance page' }));
@@ -69,8 +69,10 @@ describe('a page’s actions in the Pages panel', () => {
     });
     const [[, , before], [, , after]] = emit.mock.calls as unknown as [string, string, Element][];
     expect(before.id).toBe('closed');
-    expect(before.attributes).not.toHaveProperty('maintenancePage');
-    expect(after).toMatchObject({ id: 'paused', attributes: { maintenancePage: true } });
+    // A page again, at an address of its own.
+    expect(before.attributes).not.toHaveProperty('pageType');
+    expect(before.attributes).toMatchObject({ slug: 'closed' });
+    expect(after).toMatchObject({ id: 'paused', attributes: { pageType: 'maintenance', default: false } });
     expect(addToast).toHaveBeenCalledWith(
       '"paused" is the maintenance page; "closed" is a page like any other now',
       expect.anything()
@@ -78,7 +80,7 @@ describe('a page’s actions in the Pages panel', () => {
   });
 
   it('offers it to no home, no 404 page and not to the maintenance page itself', () => {
-    const flat = { home: page('home'), missing: page('missing'), closed: page('closed', { maintenancePage: true }) };
+    const flat = { home: page('home'), missing: page('missing'), closed: page('closed', { pageType: 'maintenance' }) };
     for (const [id, props] of [
       ['home', { defaultPage: true }],
       ['missing', { notFound: true }],

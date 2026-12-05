@@ -299,7 +299,7 @@ the space authors to the same documents.
   host is resolved and `space.member` who are its own. Nothing of that environment runs, whoever asks: every run is
   refused (`reason: 'maintenance'`, a 503), a function's route and a webhook answered 503, its jobs handed back with
   their attempt refunded, its schedules skip their fires (counted as missed, never piled up for the end). Its visitors
-  are drawn its maintenance page — the page marked `maintenancePage: true` — at any address with a 503 nothing caches,
+  are drawn its maintenance page — the page of type `maintenance` — at any address with a 503 nothing caches and no index,
   or the server's where it has none; its own people, an author's preview and the link's holder look at its pages as
   they are. The SDK draws the marked page while `render.maintenance` is set.
 - **Rolling back after a migration is a deploy** — a schema step says whether builds before it can still run against
@@ -361,6 +361,16 @@ the space authors to the same documents.
 
 ## Authoring
 
+- **What a page is, is its type** (`PageSpec.type`, the document's `pageType`): `'page'` (left out), `'notFound'` — the
+  page of every address no other page answers in its place, sent with 404, which was a page at `slug: '*'` — and
+  `'maintenance'`, the page drawn while the space is under maintenance (503, never indexed, no address while it is
+  open). Neither of the last two has a `slug` or a `nav`, nor is the home (`page-type-address`); a type that is none is
+  refused (`page-type`), and a page at `*` is warned (`page-slug-catch-all`): it answers unknown addresses with a 200.
+  The router, the sitemap, the builder's Pages panel and page settings ("This page is"), the MCP (`upsertPage`'s
+  `pageType`) and the CLI read the type, never the slug. `NOT_FOUND_SLUG` of `@plitzi/sdk-shared/navigation` is
+  `NOT_FOUND_ROUTE` — the router's own pattern — and `isNotFoundPage`, `attributesAsType`, `PAGE_TYPES` and
+  `pageTypeOf` are there. A project's source moves with `plitzi upgrade migrations` (`notFoundPageType`); a stored space
+  whose 404 page is at `*` is shown it by the linter, and is fixed in its settings or by authoring it again.
 - **`condition-operator-unknown`** (refused): a `when` rule whose operator is none of Plitzi's — `equal` for `=` —
   held for nothing and nothing said so; it is refused naming the one meant and every operator there is
   (`CONDITION_OPERATORS`, `@plitzi/sdk-shared/conditions`, the one list the `Operator` type is made from).

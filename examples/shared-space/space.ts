@@ -225,7 +225,7 @@ export const sampleSpace: SpaceSpec = {
     {
       name: 'Not found',
       id: 'not-found',
-      slug: '*',
+      type: 'notFound',
       body: [
         // The page's content is its `main`, and the page's look is the main's: a landmark a screen reader jumps to.
         container({

@@ -740,7 +740,7 @@
       "not-found": {
         "id": "not-found",
         "attributes": {
-          "slug": "*",
+          "pageType": "notFound",
           "default": false,
           "name": "Not found",
           "seoEnabled": false
@@ -753,7 +753,7 @@
             "container-10"
           ],
           "styleSelectors": {
-            "base": "page-aae0"
+            "base": "page-fc0c"
           }
         }
       },
@@ -833,7 +833,7 @@
           "parentId": "container-12",
           "items": [],
           "styleSelectors": {
-            "base": "heading-dfb8"
+            "base": "heading-817f"
           },
           "initialState": {
             "visibility": true,
@@ -933,7 +933,7 @@
           "parentId": "container-14",
           "items": [],
           "styleSelectors": {
-            "base": "heading-da54"
+            "base": "heading-3640"
           },
           "initialState": {
             "visibility": true,
@@ -978,7 +978,7 @@
           "parentId": "link-5",
           "items": [],
           "styleSelectors": {
-            "base": "paragraph-79c9"
+            "base": "paragraph-964b"
           },
           "initialState": {
             "visibility": true
@@ -1380,6 +1380,7 @@
         "pageId": "home",
         "selector": "[data-plitzi-el=\"home\"]",
         "named": true,
+        "pageType": "page",
         "slug": "",
         "path": "/",
         "params": [],
@@ -1609,7 +1610,8 @@
         "pageId": "not-found",
         "selector": "[data-plitzi-el=\"not-found\"]",
         "named": true,
-        "slug": "*",
+        "pageType": "notFound",
+        "slug": "",
         "path": "/*",
         "params": [],
         "elements": {
@@ -1694,6 +1696,7 @@
         "pageId": "home",
         "selector": "[data-plitzi-el=\"home\"]",
         "named": true,
+        "pageType": "page",
         "slug": "",
         "path": "/",
         "params": [],
@@ -2140,7 +2143,8 @@
         "pageId": "not-found",
         "selector": "[data-plitzi-el=\"not-found\"]",
         "named": true,
-        "slug": "*",
+        "pageType": "notFound",
+        "slug": "",
         "path": "/*",
         "params": [],
         "elements": {

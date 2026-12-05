@@ -7,7 +7,7 @@ import type { PageSpec } from '../../schema';
 export const notFound: PageSpec = {
   id: 'not-found',
   name: 'Not found',
-  slug: '*',
+  type: 'notFound',
   body: [
     container({
       id: 'not-found-main',

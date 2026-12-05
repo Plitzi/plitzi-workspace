@@ -69,7 +69,7 @@ describe('lintSpace', () => {
               layout: { id: 'frame', slot: 'frame-slot' },
               body: []
             },
-            { id: 'missing', name: 'Missing', slug: '*', body: [] }
+            { id: 'missing', name: 'Missing', type: 'notFound', body: [] }
           ]
         });
       const documents = sites('required');
@@ -89,31 +89,42 @@ describe('lintSpace', () => {
     });
 
     it('maintenance-page-twice', () => {
+      // The space's 404 page made its maintenance page: nothing links to it, so nothing else is said.
       const one = withChange(({ schema }) => {
-        schema.flat[schema.pages[1]].attributes.maintenancePage = true;
+        schema.flat[schema.pages[2]].attributes.pageType = 'maintenance';
       });
       const two = withChange(({ schema }) => {
-        schema.flat[schema.pages[1]].attributes.maintenancePage = true;
-        // The space's 404 page given an address of its own, so only the second mark is what is wrong.
-        schema.flat[schema.pages[2]].attributes.slug = 'gone';
-        schema.flat[schema.pages[2]].attributes.maintenancePage = true;
+        schema.flat[schema.pages[2]].attributes.pageType = 'maintenance';
+        schema.flat[schema.pages[1]].attributes.pageType = 'maintenance';
       });
 
       expect(lintSpace(one)).toEqual({ errors: [], warnings: [] });
       expect(errorsOf(two)).toEqual(['maintenance-page-twice']);
     });
 
-    it('maintenance-page-role', () => {
-      const home = withChange(({ schema }) => {
-        schema.flat[homeId(schema)].attributes.maintenancePage = true;
-      });
-      const notFound = withChange(({ schema }) => {
-        schema.flat[schema.pages[1]].attributes.slug = '*';
-        schema.flat[schema.pages[1]].attributes.maintenancePage = true;
+    it('page-type', () => {
+      const documents = withChange(({ schema }) => {
+        schema.flat[schema.pages[1]].attributes.pageType = 'notfound';
       });
 
-      expect(errorsOf(home)).toContain('maintenance-page-role');
-      expect(errorsOf(notFound)).toContain('maintenance-page-role');
+      expect(errorsOf(documents)).toEqual(['page-type']);
+    });
+
+    it('page-type-address', () => {
+      const home = withChange(({ schema }) => {
+        schema.flat[homeId(schema)].attributes.pageType = 'maintenance';
+      });
+
+      expect(errorsOf(home)).toContain('page-type-address');
+    });
+
+    // The 404 page is a type, never a slug: a page at `*` answers every unknown address with a 200.
+    it('page-slug-catch-all', () => {
+      const documents = withChange(({ schema }) => {
+        schema.flat[schema.pages[1]].attributes.slug = '*';
+      });
+
+      expect(warningsOf(documents)).toContain('page-slug-catch-all');
     });
 
     // `/api` is a space's own to use for a page now — its functions answer under `/fn`.

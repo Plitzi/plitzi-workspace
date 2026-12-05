@@ -13,12 +13,19 @@ import type { AuthContextValue, SdkState } from '@plitzi/sdk-shared';
 import type { RefObject } from 'react';
 import type { NavigateFunction } from 'react-router-dom';
 
-const page = (id: string, slug: string) => ({ id, definition: { type: 'page' }, attributes: { name: id, slug } });
+const page = (id: string, attributes: Record<string, unknown>) => ({
+  id,
+  definition: { type: 'page' },
+  attributes: { name: id, ...attributes }
+});
 
 /** A space's pages, as the router reads them: a sign-in, and its "not found" page. */
 const spaceStore = (settings: Record<string, unknown>) =>
   createStore<Partial<SdkState>>({
-    pageDefinitions: { 'sign-in': page('sign-in', 'sign-in'), missing: page('missing', '*') },
+    pageDefinitions: {
+      'sign-in': page('sign-in', { slug: 'sign-in' }),
+      missing: page('missing', { pageType: 'notFound' })
+    },
     schema: { pageFolders: [], variables: {}, flags: {}, settings }
   } as unknown as Partial<SdkState>); // The parts of the state the navigation reads.
 
@@ -120,7 +127,7 @@ const signedOutOn = (homeFor: 'everyone' | 'members', signIn = 'sign-in') => {
         definition: { type: 'page' },
         attributes: { name: 'account', slug: 'account', ...members, unauthorizedPageRedirect: signIn }
       },
-      'sign-in': page('sign-in', 'sign-in')
+      'sign-in': page('sign-in', { slug: 'sign-in' })
     },
     schema: { pageFolders: [], variables: {}, flags: {}, settings: {} }
   } as unknown as Partial<SdkState>); // The parts of the state the navigation reads.

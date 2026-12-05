@@ -123,7 +123,7 @@ export const SUGGESTION_CODES = {
     kind: 'suggested',
     means:
       'a space with no page of its own for an address no other page answers — a plain one was added, in the home page’s layout, sent with status 404',
-    fix: "a page whose slug is `'*'`: `{ id: 'not-found', name: 'Not found', slug: '*', layout: …, body: [...] }`",
+    fix: "a page of `type: 'notFound'`: `{ id: 'not-found', name: 'Not found', type: 'notFound', layout: …, body: [...] }`",
     authoringOnly: 'that the page was added: written, it is a page like any other'
   },
   'unused-plugin': {

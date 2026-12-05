@@ -83,7 +83,7 @@ const rich: SpaceSpec = {
       ]
     },
     { id: 'guide', name: 'Guide', slug: 'guide', folder: 'docs', body: [] },
-    { id: 'closed', name: 'Closed', slug: 'closed', maintenancePage: true, body: [text('Back soon')] }
+    { id: 'closed', name: 'Closed', type: 'maintenance', body: [text('Back soon')] }
   ]
 };
 const roundTrip = (spec: SpaceSpec): { first: SpaceDocuments; second: SpaceDocuments } => {

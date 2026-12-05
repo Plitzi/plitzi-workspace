@@ -1,5 +1,7 @@
 import { didYouMean } from './suggest';
 
+import type { PageType } from '@plitzi/sdk-shared/navigation';
+
 /**
  * How a test names what an author wrote.
  *
@@ -68,8 +70,14 @@ export interface ElementHandle {
 }
 
 export interface PageHandle extends ElementHandle {
+  /** What the page is (`PageSpec.type`): a page, the 404 page or the maintenance page. */
+  pageType: PageType;
+  /** Its own slug; `''` for a page of another type, which has none. */
   slug: string;
-  /** The route a test navigates to, leading slash included — `/` for the home page. */
+  /**
+   * The route a test navigates to, leading slash included — `/` for the home page; the router's `*` under its folder for
+   * a 404 page (any address there nothing else answers); `''` for the maintenance page, at no address of its own.
+   */
   path: string;
   /** Who the page is for, as declared. An `authenticated` page answers a visitor with no session with a 403 or a redirect. */
   accessLevel?: 'public' | 'authenticated';
@@ -142,7 +150,12 @@ export const buildHandles = (
     Object.assign(elements, root.elements);
   }
 
-  const bySlug = new Map(Object.values(pages).map(page => [page.slug, page]));
+  // Only a page has a slug of its own to be found by: a 404 or maintenance page is found by its id.
+  const bySlug = new Map(
+    Object.values(pages)
+      .filter(page => page.pageType === 'page')
+      .map(page => [page.slug, page])
+  );
 
   return {
     pages,

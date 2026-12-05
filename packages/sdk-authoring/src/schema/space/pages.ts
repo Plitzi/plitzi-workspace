@@ -1,4 +1,4 @@
-import { getSlugParams, MAINTENANCE_PAGE_ATTRIBUTE } from '@plitzi/sdk-shared/navigation';
+import { getSlugParams, NOT_FOUND_ROUTE, PAGE_TYPE_ATTRIBUTE } from '@plitzi/sdk-shared/navigation';
 import { NOT_FOUND_WHEN_REFUSED, pageAccessOf } from '@plitzi/sdk-shared/schema';
 import { PAGE_TENANTS } from '@plitzi/sdk-shared/tenants';
 
@@ -19,6 +19,7 @@ import type { SpaceAuthor } from './author';
 import type { PageHandle } from '../handles';
 import type { ComponentSpec, LayoutRef, LayoutSpec, PageFolderSpec, PageSpec } from '../types';
 import type { Element, PageFolder, SpaceComponent } from '@plitzi/sdk-shared';
+import type { PageType } from '@plitzi/sdk-shared/navigation';
 import type { PageTenant } from '@plitzi/sdk-shared/tenants';
 /**
  * Where a page's ids are derived from — its slug, unless another page already claimed it.
@@ -303,8 +304,14 @@ const routeFor = (author: SpaceAuthor, page: PageSpec): string => {
   return routeOf(page, author.folderPrefixes);
 };
 
+/** What a page spec is: its `type`, `'page'` when it says none. */
+export const pageSpecType = (page: PageSpec): PageType => page.type ?? 'page';
+
+/** A page's own slug — a page of another type has none. */
+const ownSlug = (page: PageSpec): string | undefined => (pageSpecType(page) === 'page' ? page.slug : undefined);
+
 const pathFor = (author: SpaceAuthor, page: PageSpec, index: number): string => {
-  const base = `${author.spec.permanentUrl}/${page.slug || 'home'}`;
+  const base = `${author.spec.permanentUrl}/${pageSpecType(page) === 'page' ? page.slug || 'home' : page.type}`;
   const path = author.pagePaths.has(base) ? `${base}#${index}` : base;
   author.pagePaths.add(path);
 
@@ -312,9 +319,9 @@ const pathFor = (author: SpaceAuthor, page: PageSpec, index: number): string => 
 };
 
 /**
- * Which page is the space's home when none says `isDefault`: the one at `''`, else the first that is not the page of
- * every address no other answers (`'*'`). Its 404 page, listed first, became the home — every unknown address
- * then answered a bare "Not Found", and author said nothing.
+ * Which page is the space's home when none says `isDefault`: the one at `''`, else the first page with an address of
+ * its own (`type` 'page'). Its 404 page, listed first, became the home — every unknown address then answered a bare
+ * "Not Found", and author said nothing.
  */
 export const homeIndexOf = (pages: readonly PageSpec[]): number => {
   const said = pages.findIndex(page => page.isDefault === true);
@@ -322,9 +329,9 @@ export const homeIndexOf = (pages: readonly PageSpec[]): number => {
     return said;
   }
 
-  const root = pages.findIndex(page => page.slug === '');
+  const root = pages.findIndex(page => ownSlug(page) === '');
 
-  return root !== -1 ? root : pages.findIndex(page => page.slug !== '*');
+  return root !== -1 ? root : pages.findIndex(page => pageSpecType(page) === 'page');
 };
 
 /**
@@ -348,7 +355,7 @@ export const homeIndexesOf = (
   const homes = new Set<number>();
   for (const indexes of sites.values()) {
     const home =
-      indexes.find(index => pages[index].isDefault === true) ?? indexes.find(index => pages[index].slug === '');
+      indexes.find(index => pages[index].isDefault === true) ?? indexes.find(index => ownSlug(pages[index]) === '');
     if (home !== undefined) {
       homes.add(home);
     }
@@ -359,7 +366,7 @@ export const homeIndexesOf = (
 
 /**
  * One page for the addresses nothing answers in each scope — the space's, and each folder's, for each site of a space
- * that serves tenants: two with `slug: '*'` in the same place would leave the router to pick one of them, and an
+ * that serves tenants: two of `type: 'notFound'` in the same place would leave the router to pick one of them, and an
  * address to land on whichever it picked. A folder's answers its own addresses, the space's the rest.
  */
 export const assertOneNotFoundPerScope = (
@@ -368,7 +375,7 @@ export const assertOneNotFoundPerScope = (
 ): void => {
   const byScope = new Map<string, string[]>();
   pages
-    .filter(page => page.slug === '*')
+    .filter(page => pageSpecType(page) === 'notFound')
     .forEach(page => {
       const scope = `${page.folder ?? ''}|${pageAudience(page, folders) ?? ''}`;
       byScope.set(scope, [...(byScope.get(scope) ?? []), page.name]);
@@ -379,19 +386,13 @@ export const assertOneNotFoundPerScope = (
     const folder = scope.split('|')[0];
     throw new AuthoringError(
       'not-found-twice',
-      `Pages ${names.map(name => `"${name}"`).join(' and ')} each answer every address nothing else does ${folder ? `in the folder "${folder}"` : 'in the space'} (slug '*'): keep one — give the other a slug of its own, or move it to the folder whose addresses it answers`
+      `Pages ${names.map(name => `"${name}"`).join(' and ')} each answer every address nothing else does ${folder ? `in the folder "${folder}"` : 'in the space'} (\`type: 'notFound'\`): keep one — make the other a page of its own (no \`type\`, a slug), or move it to the folder whose addresses it answers`
     );
   }
 };
 
 export const addPage = (author: SpaceAuthor, page: PageSpec, index: number, homes: ReadonlySet<number>): string => {
-  if (page.slug === '*' && page.isDefault === true) {
-    throw new AuthoringError(
-      'page-catch-all-default',
-      `Page "${page.name}" answers every address no other page does (slug '*'), and cannot be the home too: say isDefault on the page at '' (or leave it out — the page at '' is the home)`
-    );
-  }
-
+  const type = pageSpecType(page);
   const path = pathFor(author, page, index);
   const id = page.id ?? nextId(author, 'page');
   assertFlowShapes(page.flows, `Page "${page.name}"`);
@@ -410,10 +411,9 @@ export const addPage = (author: SpaceAuthor, page: PageSpec, index: number, home
   const element: Element = {
     id,
     attributes: {
-      slug: page.slug,
-      default: page.isDefault ?? homes.has(index),
+      ...(type === 'page' ? { slug: page.slug ?? '' } : { [PAGE_TYPE_ATTRIBUTE]: type }),
+      default: type === 'page' && (page.isDefault ?? homes.has(index)),
       name: page.name,
-      ...(page.maintenancePage ? { [MAINTENANCE_PAGE_ATTRIBUTE]: true } : {}),
       ...(page.folder === undefined ? {} : { folder: page.folder }),
       ...layoutAttributes(page.layout),
       ...(page.accessLevel ? { accessLevel: page.accessLevel } : {}),
@@ -456,11 +456,13 @@ export const addPage = (author: SpaceAuthor, page: PageSpec, index: number, home
     pageId: id,
     selector: selectorFor(id),
     named: page.id !== undefined,
-    slug: page.slug,
-    path: routeFor(author, page),
+    pageType: type,
+    slug: ownSlug(page) ?? '',
+    path:
+      type === 'maintenance' ? '' : routeFor(author, type === 'notFound' ? { ...page, slug: NOT_FOUND_ROUTE } : page),
     ...(page.accessLevel ? { accessLevel: page.accessLevel } : {}),
     ...(page.access ? { access: { permissions: [...page.access.permissions] } } : {}),
-    params: getSlugParams(page.slug),
+    params: getSlugParams(ownSlug(page) ?? ''),
     ...(page.layout ? { layout: page.layout.id } : {}),
     elements: {}
   };

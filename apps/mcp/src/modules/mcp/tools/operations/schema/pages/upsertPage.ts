@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
 import { DOCUMENT_SCROLLS, flagGateOf } from '@plitzi/sdk-authoring';
-import { MAINTENANCE_PAGE_ATTRIBUTE } from '@plitzi/sdk-shared/navigation';
+import { attributesAsType, PAGE_TYPES } from '@plitzi/sdk-shared/navigation';
 import { PAGE_TENANTS } from '@plitzi/sdk-shared/tenants';
 
 import {
@@ -45,10 +45,10 @@ export const upsertPageOp = z
       .optional()
       .describe('Ref of an existing folder to place this page in; "" or null moves it to the root. Unknown → error'),
     default: z.boolean().optional(),
-    maintenancePage: z
-      .boolean()
+    pageType: z
+      .enum(PAGE_TYPES)
       .optional()
-      .describe('true: drawn at every address (503) while the space is under maintenance; one, not home/404'),
+      .describe('"notFound" (404) or "maintenance" (503, while under maintenance): no slug'),
     layout: z
       .string()
       .nullable()
@@ -207,10 +207,19 @@ export const upsertPage = (space: Space, env: Env, op: UpsertPage): OpResult => 
       existing.attributes.tenant = op.tenant;
     }
 
-    if (op.maintenancePage === false) {
-      Reflect.deleteProperty(existing.attributes, MAINTENANCE_PAGE_ATTRIBUTE);
-    } else if (op.maintenancePage) {
-      existing.attributes[MAINTENANCE_PAGE_ATTRIBUTE] = true;
+    // A 404 or maintenance page is never the home: made one, the space would be left with none.
+    if (op.pageType !== undefined && op.pageType !== 'page' && existing.attributes.default === true) {
+      return fail(
+        'wrong-options',
+        'pageType',
+        `Page "${op.ref}" is the home: a ${op.pageType === 'notFound' ? '404' : 'maintenance'} page has no address of its own, and the space would be left with no home`,
+        'Make another page the home first (upsertPage with default: true), then this one'
+      );
+    }
+
+    // What the page is, as the Pages panel makes it: made a page again, it gets an address of its own.
+    if (op.pageType !== undefined) {
+      existing.attributes = attributesAsType(space.schema, op.ref, op.pageType);
     }
 
     if (op.documentScroll === null) {
@@ -243,15 +252,16 @@ export const upsertPage = (space: Space, env: Env, op: UpsertPage): OpResult => 
   }
 
   const id = op.ref;
+  const special = op.pageType !== undefined && op.pageType !== 'page';
   const attributes: Element['attributes'] = {
-    slug: slug ?? op.ref,
+    // A 404 or maintenance page has no address of its own, and is never the home.
+    ...(special ? { pageType: op.pageType } : { slug: slug ?? op.ref }),
     name: op.label ?? op.ref,
-    default: op.default ?? false,
+    default: !special && (op.default ?? false),
     enabled: op.enabled ?? true,
     folder: folderValue ?? '',
     layout: layoutValue ?? '',
     layoutContainer: slotValue ?? '',
-    ...(op.maintenancePage ? { [MAINTENANCE_PAGE_ATTRIBUTE]: true } : {}),
     ...(op.documentScroll ? { documentScroll: op.documentScroll } : {}),
     ...(op.tenant ? { tenant: op.tenant } : {})
   };

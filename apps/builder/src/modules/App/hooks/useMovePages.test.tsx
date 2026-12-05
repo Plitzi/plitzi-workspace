@@ -43,8 +43,8 @@ const FLAT = {
     }
   },
   book: page('book', { tenant: 'required', name: 'Book', layout: 'frame' }),
-  missing: page('missing', { slug: '*', folder: 'account' }),
-  lost: page('lost', { slug: '*' })
+  missing: page('missing', { pageType: 'notFound', folder: 'account' }),
+  lost: page('lost', { pageType: 'notFound' })
 };
 
 const moving = () => {

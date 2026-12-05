@@ -26,6 +26,7 @@ afterEach(async () => {
 
 const home = {
   id: 'home',
+  pageType: 'page' as const,
   type: 'page',
   pageId: 'home',
   selector: '[data-plitzi-el="home"]',

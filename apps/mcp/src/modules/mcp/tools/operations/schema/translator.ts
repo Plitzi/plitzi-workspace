@@ -1,6 +1,6 @@
 import { flagSpecOf, isDocumentScroll, splitNotificationsCss } from '@plitzi/sdk-authoring';
 import { descendants } from '@plitzi/sdk-schema';
-import { isMaintenancePage } from '@plitzi/sdk-shared/navigation';
+import { pageTypeOf } from '@plitzi/sdk-shared/navigation';
 import { pageAudienceOf } from '@plitzi/sdk-shared/tenants';
 
 import {
@@ -39,6 +39,7 @@ import type {
   AIStyleVariantSelection
 } from '../../../types';
 import type { Element, PageFolder, Schema, Style } from '@plitzi/sdk-shared';
+import type { PageType } from '@plitzi/sdk-shared/navigation';
 
 // Read projections of the ELEMENT schema: page summaries, per-page skeleton trees, element detail, and vars.
 
@@ -63,6 +64,13 @@ const slotClasses = (selectors: Record<string, string>): Record<string, string[]
 
 // --- Navigation (cheap): page summaries and per-page skeleton trees, no props/style. ---
 
+/** What a page is when it is not a page at its own address — the 404 or the maintenance page — or nothing. */
+const specialTypeOf = (attributes: Record<string, unknown>): { pageType?: Exclude<PageType, 'page'> } => {
+  const type = pageTypeOf(attributes);
+
+  return type === 'page' ? {} : { pageType: type };
+};
+
 export const pageSummariesToAI = (schema: Schema): AIPageSummary[] =>
   getPageElements(schema).map(page => {
     const tenant = pageAudienceOf(page.attributes, schema.pageFolders);
@@ -72,7 +80,7 @@ export const pageSummariesToAI = (schema: Schema): AIPageSummary[] =>
       label: nameOf(page),
       slug: strOr(page.attributes.slug) ?? '',
       default: page.attributes.default === true,
-      ...(isMaintenancePage(page.attributes) ? { maintenancePage: true as const } : {}),
+      ...specialTypeOf(page.attributes),
       // Defaults to enabled: only an explicit `false` disables the page.
       enabled: page.attributes.enabled !== false,
       // Stored as '' for a root-level page; surface that as no folder so the agent only ever sees a real folder id.
@@ -165,7 +173,7 @@ export const pageSkeletonToAI = (schema: Schema, pageEl: Element, style?: Style)
     label: nameOf(pageEl),
     slug,
     default: pageEl.attributes.default === true,
-    ...(isMaintenancePage(pageEl.attributes) ? { maintenancePage: true as const } : {}),
+    ...specialTypeOf(pageEl.attributes),
     enabled: pageEl.attributes.enabled !== false,
     ...(isDocumentScroll(pageEl.attributes.documentScroll) ? { documentScroll: pageEl.attributes.documentScroll } : {}),
     ...(tenant ? { tenant } : {}),

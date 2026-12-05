@@ -4,9 +4,6 @@ import { pageAudience } from './schema/space/pages';
 import type { Suggestion } from './schema/advice';
 import type { PageSpec, SpaceSpec } from './schema/types';
 
-/** The slug of the page an address no other page answers gets: sent with status 404. */
-export const NOT_FOUND_SLUG = '*';
-
 const NOT_FOUND_ID = 'plitzi-not-found';
 
 /**
@@ -16,7 +13,7 @@ const NOT_FOUND_ID = 'plitzi-not-found';
 const defaultNotFoundPage = (home: PageSpec | undefined): PageSpec => ({
   id: NOT_FOUND_ID,
   name: 'Not found',
-  slug: NOT_FOUND_SLUG,
+  type: 'notFound',
   seoTitle: 'Page not found',
   ...(home?.layout ? { layout: home.layout } : {}),
   body: [
@@ -42,7 +39,7 @@ const defaultNotFoundPage = (home: PageSpec | undefined): PageSpec => ({
   ]
 });
 
-const isTopLevelNotFound = (page: PageSpec): boolean => page.slug === NOT_FOUND_SLUG && !page.folder;
+const isTopLevelNotFound = (page: PageSpec): boolean => page.type === 'notFound' && !page.folder;
 
 /**
  * The space with a page for the addresses no page answers: its own, or — when it declares none — a plain one, said as a
@@ -54,7 +51,7 @@ export const withNotFoundPage = (spec: SpaceSpec): { spec: SpaceSpec; added?: Su
     return { spec };
   }
 
-  const found = spec.pages.find(page => page.slug === '' && !page.folder);
+  const found = spec.pages.find(page => (page.type ?? 'page') === 'page' && page.slug === '' && !page.folder);
   // Served at both sites of a space that serves tenants, it renders in the home's layout only when both share it.
   const shell = spec.layouts?.find(layout => layout.id === found?.layout?.id);
   const home =
@@ -67,7 +64,7 @@ export const withNotFoundPage = (spec: SpaceSpec): { spec: SpaceSpec; added?: Su
     spec: { ...spec, pages: [...spec.pages, page] },
     added: {
       code: 'not-found-page',
-      message: `No page answers an address nothing else does, so a plain one was added${home?.layout ? ` in the layout "${home.layout.id}"` : ''}, sent with status 404: write your own — a page whose slug is '*' — to say it in the space's words.`,
+      message: `No page answers an address nothing else does, so a plain one was added${home?.layout ? ` in the layout "${home.layout.id}"` : ''}, sent with status 404: write your own — a page of \`type: 'notFound'\` — to say it in the space's words.`,
       elementIds: [NOT_FOUND_ID],
       saves: 0
     }

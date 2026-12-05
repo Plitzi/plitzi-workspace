@@ -8,7 +8,7 @@ import type { PageSpec } from '@plitzi/sdk-authoring';
 export const notFound: PageSpec = {
   id: 'not-found',
   name: 'Not found',
-  slug: '*',
+  type: 'notFound',
   seoTitle: 'Page not found',
   layout: { id: 'site', slot: 'site-main' },
   body: [

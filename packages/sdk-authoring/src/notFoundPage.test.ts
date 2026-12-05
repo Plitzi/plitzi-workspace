@@ -21,7 +21,7 @@ describe('the page for an address no page answers', () => {
   it('is a plain one in the home page’s layout when the space declares none, and said', () => {
     const { schema, suggestions } = authorSpace(space([home]));
 
-    expect(schema.flat['plitzi-not-found'].attributes).toMatchObject({ slug: '*' });
+    expect(schema.flat['plitzi-not-found'].attributes).toMatchObject({ pageType: 'notFound' });
     expect(schema.flat['plitzi-not-found'].attributes).toMatchObject({ layout: 'site', layoutContainer: 'site-main' });
     expect(suggestions).toMatchObject([{ code: 'not-found-page', elementIds: ['plitzi-not-found'] }]);
     expect(suggestions[0].message).toContain('in the layout "site"');
@@ -45,14 +45,14 @@ describe('the page for an address no page answers', () => {
     const notFound: PageSpec = {
       id: 'lost',
       name: 'Lost',
-      slug: '*',
+      type: 'notFound',
       layout: { id: 'site', slot: 'site-main' },
       body: [heading('Lost', { id: 'lost-title' })]
     };
     const { schema, suggestions } = authorSpace(space([home, notFound]));
 
     expect(schema.flat['plitzi-not-found']).toBeUndefined();
-    expect(schema.flat.lost.attributes).toMatchObject({ slug: '*' });
+    expect(schema.flat.lost.attributes).toMatchObject({ pageType: 'notFound' });
     expect(suggestions).toEqual([]);
   });
 });
@@ -61,14 +61,14 @@ describe('one page for the addresses nothing answers, per place', () => {
   const lost = (id: string, folder?: string): PageSpec => ({
     id,
     name: id,
-    slug: '*',
+    type: 'notFound',
     ...(folder ? { folder } : {}),
     body: [heading(id, { id: `${id}-title` })]
   });
 
   it('is refused twice in the space, naming both and the fix', () => {
     expect(() => authorSpace(space([home, lost('lost'), lost('gone')]))).toThrow(
-      /Pages "lost" and "gone" each answer every address nothing else does in the space \(slug '\*'\)/
+      /Pages "lost" and "gone" each answer every address nothing else does in the space \(`type: 'notFound'`\)/
     );
   });
 
@@ -82,7 +82,11 @@ describe('one page for the addresses nothing answers, per place', () => {
     const { schema } = authorSpace(
       withDocs([home, lost('lost'), lost('docs-lost', 'docs'), lost('blog-lost', 'blog')])
     );
-    expect(['lost', 'docs-lost', 'blog-lost'].map(id => schema.flat[id].attributes.slug)).toEqual(['*', '*', '*']);
+    expect(['lost', 'docs-lost', 'blog-lost'].map(id => schema.flat[id].attributes.pageType)).toEqual([
+      'notFound',
+      'notFound',
+      'notFound'
+    ]);
   });
 });
 
@@ -91,7 +95,7 @@ describe('a provider whose answer is "not found"', () => {
   const post = (fields: Record<string, unknown>) =>
     space([
       home,
-      { id: 'lost', name: 'Lost', slug: '*', body: [] },
+      { id: 'lost', name: 'Lost', type: 'notFound', body: [] },
       {
         id: 'post',
         name: 'Post',

@@ -295,7 +295,12 @@ class SourceWriter {
     // A page's file is named as a person reads the page — `pages/monitor.ts` — never by its id: a space seeded from a
     // folder of panels came out as one `page-1.ts`.
     const pages = this.spec.pages.map(page =>
-      this.root(page, 'PageSpec', main, this.freePath(`pages/${slugify(page.name, '') || slugify(page.slug, 'home')}`))
+      this.root(
+        page,
+        'PageSpec',
+        main,
+        this.freePath(`pages/${slugify(page.name, '') || slugify(page.slug ?? page.type ?? '', 'home')}`)
+      )
     );
 
     const classes = this.classesField(named, main);
