@@ -1,3 +1,5 @@
+import clsx from 'clsx';
+
 import SpaceCredential from './SpaceCredential';
 
 import type { SpaceCredentialProvider, SpaceCredential as TSpaceCredential } from '@plitzi/sdk-shared';
@@ -10,6 +12,8 @@ export type SpaceCredentialsProps = {
   /** Offers replacing a credential's values. Left out, a row offers nothing but selecting and removing it. */
   onEdit?: (identifier: string) => void;
   onRemove?: (identifier: string) => void;
+  /** Held to a few rows' height and scrolled, as a picker in a dialog is; a page of its own lists them all. */
+  bounded?: boolean;
 };
 
 const SpaceCredentials = ({
@@ -18,10 +22,11 @@ const SpaceCredentials = ({
   selected = '',
   onSelect,
   onEdit,
-  onRemove
+  onRemove,
+  bounded = true
 }: SpaceCredentialsProps) => {
   return (
-    <div className="flex max-h-75 flex-col gap-2 overflow-y-auto">
+    <div className={clsx('flex flex-col gap-2', { 'max-h-75 overflow-y-auto': bounded })}>
       {credentials?.map(
         ({ name, identifier, provider, inUse, usedIn, createdAt, updatedAt }) => (
           <SpaceCredential

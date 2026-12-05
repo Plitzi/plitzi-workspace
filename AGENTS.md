@@ -525,6 +525,17 @@ After finishing any set of code changes, always run:
   raw `zinc-*`/`gray-*` is for what is deliberately one colour in both (a code block, a swatch). The builder's root sets
   its own text colour: it is mounted in a host page, whose colour would otherwise leak in.
 - An editor that shows several documents takes `key={document}` (own undo history).
+- **The builder sets its own type size and leading** (`assets/index.scss`, `1rem`/`1.5`), as it sets its colour: mounted
+  in a host page it took the host's — Plitzi's builder page set 24px lines, and every `text-[11px]` stood twice its
+  height. A label that needs other leading says it (`leading-*`); never fix one panel against an inherited value.
+- **Every code editor of the builder's panels is `size="xs"`** — plitzi-ui's `CodeMirror` defaults to its largest;
+  `apps/builder/src/editorSize.test.ts` fails one written without it (sdk-elements' and sdk-style's panels too).
+- **The Functions panel's lists are the code, read** (`editor/source.ts`, `describeSource`), never a store of their own:
+  what the reader cannot follow without running it (a call, a spread of one, a computed host) is said as unreadable
+  and listed as last saved — read as none, the panel went from the saved tasks to 0 as it opened.
+- **A space's data is `@data/<file>`** (`DATA_ALIAS`, `@plitzi/sdk-shared/project/paths`) beside its path
+  (`../data/<file>`), for what a type says: the project's tsconfig and the builder's editor map it; the functions' build
+  never resolves a type, and refuses importing the data's value either way, naming `ctx.data`.
 
 ## Local packages from other repos (portals)
 

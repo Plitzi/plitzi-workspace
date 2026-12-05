@@ -74,72 +74,68 @@ const SpaceCredential = ({
 
   return (
     <div
-      className={clsx('group relative flex flex-col gap-2 rounded-lg border px-4 py-3 transition-colors duration-150', {
-        'hover:border-primary-300 dark:hover:border-primary-400/40 border-ui-line bg-ui-panel':
-          !selected && isSupported,
-        'border-primary-500 bg-primary-50 dark:border-primary-400 dark:bg-primary-400/10': selected && isSupported,
-        'cursor-pointer': isSupported,
-        'border-ui-line bg-ui-raised cursor-not-allowed opacity-70': !isSupported
-      })}
+      className={clsx(
+        'group relative flex items-center gap-3 rounded-lg border py-3 pr-3 pl-4 transition-colors duration-150',
+        {
+          'hover:border-primary-300 dark:hover:border-primary-400/40 border-ui-line bg-ui-panel':
+            !selected && isSupported,
+          'border-primary-500 bg-primary-50 dark:border-primary-400 dark:bg-primary-400/10': selected && isSupported,
+          'cursor-pointer': isSupported,
+          'border-ui-line bg-ui-raised cursor-not-allowed opacity-70': !isSupported
+        }
+      )}
       onClick={handleClick}
     >
-      <div className="flex items-center justify-between">
-        <span className="text-ui-fg text-sm font-medium">{name}</span>
-        {selected && (
-          <div className="flex">
-            <Icon size="2xl" intent="primaryActive" icon="fa-solid fa-circle-check" className="cursor-default" />
-          </div>
-        )}
-      </div>
-      <div className="flex items-center gap-2">
-        <span className="text-ui-fg-subtle flex items-center gap-1.5 text-xs">
-          <Icon icon={CREDENTIAL_KINDS[provider].icon} />
-          {CREDENTIAL_KINDS[provider].label}
+      <span className="bg-ui-raised text-ui-fg-muted flex size-8 shrink-0 items-center justify-center rounded-md">
+        <Icon icon={CREDENTIAL_KINDS[provider].icon} />
+      </span>
+      <div className="flex min-w-0 grow flex-col gap-0.5">
+        <div className="flex items-center gap-2">
+          <span className="text-ui-fg truncate text-sm font-medium">{name}</span>
+          {inUse && (
+            <span title={usedInLabel}>
+              <Badge intent="info" solid={false} size="xs" icon="fa-solid fa-link">
+                In use
+              </Badge>
+            </span>
+          )}
+          {!isSupported && (
+            <span title="This credential belongs to a provider that cannot be used here.">
+              <Badge intent="warning" solid={false} size="xs">
+                Not supported
+              </Badge>
+            </span>
+          )}
+        </div>
+        <span className="text-ui-fg-subtle truncate text-xs">
+          {CREDENTIAL_KINDS[provider].label} · Created {createdAtParsed}
         </span>
-        {inUse && (
-          <span title={usedInLabel}>
-            <Badge intent="info" solid={false} size="xs" icon="fa-solid fa-link">
-              In Use
-            </Badge>
-          </span>
-        )}
-        {!isSupported && (
-          <span title="This credential belongs to a provider that cannot be used here.">
-            <Badge intent="warning" solid={false} size="xs">
-              Not Supported
-            </Badge>
-          </span>
-        )}
       </div>
-      <div className="text-ui-fg-subtle text-xs">Created {createdAtParsed}</div>
-
-      <div className="absolute right-2 bottom-2 flex">
+      {selected && <Icon size="xl" intent="primaryActive" icon="fa-solid fa-circle-check" className="cursor-default" />}
+      {/* What a row lets you do, at its right on hover: replacing its values, removing it — or why it cannot be removed. */}
+      <div className="flex shrink-0 items-center gap-1 opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100">
         {onEdit && (
           <Icon
             icon="fas fa-pen"
             title="Replace its values"
-            size="lg"
-            className="hover:bg-ui-hover hidden cursor-pointer rounded p-4 group-hover:flex"
+            className="hover:bg-ui-hover text-ui-fg-subtle hover:text-ui-fg cursor-pointer rounded-md p-2"
             onClick={handleClickEdit}
           />
         )}
-        {!inUse && (
+        {onRemove && !inUse && (
           <Icon
             intent="danger"
             icon="fas fa-trash-alt"
             title="Remove"
-            size="lg"
-            className="hidden cursor-pointer rounded p-4 group-hover:flex hover:bg-red-200 dark:hover:bg-red-900/40"
+            className="cursor-pointer rounded-md p-2 hover:bg-red-50 dark:hover:bg-red-500/15"
             onClick={handleClickRemove}
           />
         )}
-        {inUse && (
+        {onRemove && inUse && (
           <Icon
-            intent="tertiary"
-            icon="fa-solid fa-circle-exclamation"
-            size="lg"
-            title="This credential is currently in use and cannot be removed."
-            className="cursor-default p-4 hover:bg-transparent"
+            icon="fa-solid fa-lock"
+            title={`In use — remove it from ${usedInLabel || 'what uses it'} first`}
+            className="text-ui-fg-subtle cursor-default rounded-md p-2"
           />
         )}
       </div>

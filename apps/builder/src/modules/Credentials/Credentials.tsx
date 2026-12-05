@@ -147,7 +147,9 @@ const Credentials = () => {
               action={createButton}
             />
           )}
-          {data.length > 0 && <SpaceCredentials credentials={data} onEdit={handleEdit} onRemove={handleRemove} />}
+          {data.length > 0 && (
+            <SpaceCredentials bounded={false} credentials={data} onEdit={handleEdit} onRemove={handleRemove} />
+          )}
         </ViewPage>
       )}
     </>
