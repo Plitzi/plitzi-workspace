@@ -387,11 +387,12 @@ const AppHeader = () => {
                 Save version
               </button>
             </div>
-            <div className="flex items-stretch">
+            {/* As tall as the draft's control beside it (`h-8`): the button's own size stood two pixels taller. */}
+            <div className="flex h-8 items-stretch">
               <Button
                 id="header-publish"
-                size="sm"
-                className="rounded-r-none"
+                size="custom"
+                className="h-full items-center gap-1.5 rounded-l-md px-3 text-sm"
                 title="Publish: where your site is live, and what each of your domains shows."
                 onClick={() => void handleClickPublish()}
               >
