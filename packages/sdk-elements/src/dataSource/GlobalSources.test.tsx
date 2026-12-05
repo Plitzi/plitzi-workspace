@@ -151,3 +151,44 @@ describe('GlobalSources — the computed source', () => {
     expect(picked).toEqual(['a', 'c']);
   });
 });
+
+describe('GlobalSources — the maintenance source', () => {
+  const maintenanceOf = (render_: Record<string, unknown>) => {
+    // What GlobalSources writes, typed as the store keeps it: one entry per global.
+    const sources: Record<string, unknown> = {};
+    const store = createStore({
+      schema: { flat: {}, settings: {}, variables: [] },
+      pageDefinitions: {},
+      navigation,
+      render: render_,
+      runtime: { sources }
+    });
+    render(
+      <StoreProvider store={store}>
+        <AuthContext value={authValue}>
+          <GlobalSources>{null}</GlobalSources>
+        </AuthContext>
+      </StoreProvider>
+    );
+
+    return store.getPath('runtime.sources.maintenance');
+  };
+
+  it('says what the space’s owner told its visitors, and when it is expected back — and only that it is open, when it is', () => {
+    expect(
+      maintenanceOf({
+        maintenance: {
+          since: '2026-12-05T10:00:00.000Z',
+          until: '2026-12-05T11:00:00.000Z',
+          message: 'Moving the oven'
+        }
+      })
+    ).toEqual({
+      on: true,
+      since: '2026-12-05T10:00:00.000Z',
+      until: '2026-12-05T11:00:00.000Z',
+      message: 'Moving the oven'
+    });
+    expect(maintenanceOf({ maintenance: false })).toEqual({ on: false });
+  });
+});

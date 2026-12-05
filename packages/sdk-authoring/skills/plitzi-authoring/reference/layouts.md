@@ -173,7 +173,7 @@ Every page is now its content and nothing else, and every page is guaranteed the
   while the space (one environment of it) is under maintenance — and at none while it is open: no page to visit, no
   `slug`. One per space (`maintenance-page-twice`).
 - **Nothing of the space runs while it is shown**: give it no server provider, no form, no action — text, a picture, a
-  way to reach you.
+  way to reach you. Its words can be the owner's of the day: `{{ maintenance.message }}`, `{{ maintenance.until }}`.
 
 ## A screen that fills the window
 

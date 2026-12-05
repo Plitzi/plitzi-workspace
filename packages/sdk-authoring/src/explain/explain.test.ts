@@ -204,6 +204,7 @@ describe('explain, of what a template reads and calls', () => {
     expect(explainText('consent')).toContain(
       'Fields: decided, choice, necessary, preferences, analytics, marketing — no other'
     );
+    expect(explainText('maintenance')).toContain('Fields: on, since, until, message — no other');
     expect(explainList('source').map(entry => entry.name)).toEqual([
       'auth',
       'computed',
@@ -211,6 +212,7 @@ describe('explain, of what a template reads and calls', () => {
       'experiments',
       'flags',
       'host',
+      'maintenance',
       'navigation',
       'state',
       'tenant',

@@ -61,6 +61,11 @@ export const SOURCE_DOCS: Record<GlobalSource, SourceDoc> = {
       'What the visitor allowed of the site’s cookies, as its `cookieConsent` banner asked: whether they decided (decided), how (choice: all, necessary or custom), and each category — necessary (always), preferences, analytics, marketing',
     example: "{{ consent.analytics }} · {{ consent.decided ? '' : 'Choose your cookies' }}"
   },
+  maintenance: {
+    summary:
+      'The space’s maintenance while it lasts — what its maintenance page (a page of type maintenance) says: on, since, until (ISO), and the message its owner told visitors; on is false while it is open',
+    example: "{{ maintenance.message }} · Back by {{ maintenance.until|date('H:i') }}"
+  },
   computed: {
     summary: 'Values the space computes once over the others and every binding reads by name',
     example: '{{ computed.cartTotal }}'

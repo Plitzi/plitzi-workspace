@@ -308,6 +308,8 @@ the space authors to the same documents.
   they are. The SDK draws the marked page while `render.maintenance` is set. A deployment begins one with
   `openSpaceMaintenance` and `spaceMaintenanceRefusal` (`@plitzi/sdk-kernel/maintenance`) — only where every version the
   environment serves has its maintenance page — and offers it to agents with `AuthoringAdapter.maintenance`.
+- **`maintenance`, a global source**: `{{ maintenance.message }}`, `until`, `since` and `on` — what a space's maintenance
+  page says of the day, as its owner wrote it; `on` false while it is open.
 - **Rolling back after a migration is a deploy** — a schema step says whether builds before it can still run against
   it (`breaks`), kept in the version table (`readable_from`): an older build starts against a newer schema where nothing
   since breaks it, and refuses one that does, naming the restore. Every step shipped so far only adds.

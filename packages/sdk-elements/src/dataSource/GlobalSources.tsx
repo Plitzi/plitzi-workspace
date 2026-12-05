@@ -9,7 +9,7 @@ import { useFlagResolution } from '@plitzi/sdk-shared/flags/react';
 import { getPathsFromObject } from '@plitzi/sdk-shared/helpers';
 import { useStableValue } from '@plitzi/sdk-shared/hooks';
 import { NetworkContext } from '@plitzi/sdk-shared/network/react';
-import { useCommonStore, useCommonStoreSync } from '@plitzi/sdk-shared/store';
+import { useCommonStore, useCommonStoreSync, useRenderSettings } from '@plitzi/sdk-shared/store';
 import { useTheme, SPACE_THEME_AREA } from '@plitzi/sdk-shared/theme/react';
 
 import useExperiments from './useExperiments';
@@ -287,6 +287,37 @@ const GlobalSources = ({ children }: GlobalSourcesProps) => {
   );
   useRegisterSource({ id: 'global', source: 'consent', name: 'Cookie consent', fields: consentFields });
   useCommonStoreSync('runtime.sources.consent', consentValue);
+
+  /**
+   * --- maintenance
+   *
+   * The space's maintenance while it lasts, as the server that drew the page said it (`render.maintenance`): what its
+   * maintenance page shows — the message its owner wrote, when it is expected to end. `on` false while it is open.
+   */
+  const { maintenance } = useRenderSettings();
+  const maintenanceValue = useMemo(
+    () =>
+      (maintenance
+        ? {
+            on: true,
+            since: maintenance.since,
+            ...(maintenance.until ? { until: maintenance.until } : {}),
+            ...(maintenance.message ? { message: maintenance.message } : {})
+          }
+        : { on: false }) satisfies ShapedGlobalValue<'maintenance'>,
+    [maintenance]
+  );
+  const maintenanceFields = useCallback(
+    (): SourceField[] => [
+      { path: 'on', name: 'Under maintenance' },
+      { path: 'message', name: 'What visitors are told' },
+      { path: 'until', name: 'Expected back (ISO)' },
+      { path: 'since', name: 'Since (ISO)' }
+    ],
+    []
+  );
+  useRegisterSource({ id: 'global', source: 'maintenance', name: 'Maintenance', fields: maintenanceFields });
+  useCommonStoreSync('runtime.sources.maintenance', maintenanceValue);
 
   /**
    * --- computed

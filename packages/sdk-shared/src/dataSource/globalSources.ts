@@ -18,6 +18,7 @@ export const GLOBAL_SOURCES = [
   'time',
   'tenant',
   'consent',
+  'maintenance',
   'computed'
 ] as const;
 
@@ -63,7 +64,10 @@ export const GLOBAL_SOURCE_FIELDS = {
     preferences: 'value',
     analytics: 'value',
     marketing: 'value'
-  }
+  },
+  // The space's maintenance while it lasts (`render.maintenance`): what its owner told visitors, and when it is expected
+  // to end — what its maintenance page says. `on` false, and nothing else, while it is open.
+  maintenance: { on: 'value', since: 'value', until: 'value', message: 'value' }
 } as const satisfies Partial<Record<GlobalSource, Record<string, 'value' | 'open'>>>;
 
 export type ShapedGlobalSource = keyof typeof GLOBAL_SOURCE_FIELDS;
