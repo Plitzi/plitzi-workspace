@@ -7,7 +7,7 @@ import { useCallback, use, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 
 import { EventBridgeContext } from '@plitzi/sdk-event-bridge';
-import { isNotFoundPage } from '@plitzi/sdk-shared/navigation';
+import { isMaintenancePage, isNotFoundPage } from '@plitzi/sdk-shared/navigation';
 import AttentionMark from '@pmodules/App/components/AttentionMark';
 import BuilderAreaPreview from '@pmodules/Builder/components/BuilderAreaPreview/BuilderAreaPreview';
 
@@ -52,6 +52,7 @@ const DirectoryItem = ({ element, active = false, nestedLevel = 0, siteMark, pat
 
   // The page of every address nothing else answers in its place — the space, or its folder — sent with status 404.
   const notFound = type !== 'layoutContainer' && isNotFoundPage(element.attributes);
+  const maintenance = type !== 'layoutContainer' && isMaintenancePage(element.attributes);
   const mark = useMemo(() => pageMarkOf(type, element.attributes), [type, element.attributes]);
 
   const protection = useMemo(
@@ -125,6 +126,7 @@ const DirectoryItem = ({ element, active = false, nestedLevel = 0, siteMark, pat
             zoom={zoom}
             defaultPage={defaultPage}
             notFound={notFound}
+            maintenance={maintenance}
             onZoom={handleClickZoom}
           />
         </Flex>

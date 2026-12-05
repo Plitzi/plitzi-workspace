@@ -6,7 +6,13 @@ import clsx from 'clsx';
 import { useCallback, use } from 'react';
 
 import { EventBridgeContext } from '@plitzi/sdk-event-bridge';
-import { freeSlugFor, notFoundPageIn, pageFolderOf } from '@plitzi/sdk-shared/navigation';
+import {
+  freeSlugFor,
+  MAINTENANCE_PAGE_ATTRIBUTE,
+  maintenancePageOf,
+  notFoundPageIn,
+  pageFolderOf
+} from '@plitzi/sdk-shared/navigation';
 import { useBuilderStore } from '@plitzi/sdk-shared/store';
 
 import type { Element } from '@plitzi/sdk-shared';
@@ -19,6 +25,8 @@ export type PageActionsProps = {
   defaultPage?: boolean;
   /** It is its place's 404 page (`slug: '*'`). */
   notFound?: boolean;
+  /** It is the space's maintenance page (`maintenancePage`). */
+  maintenance?: boolean;
   onZoom?: (e: MouseEvent) => void;
 };
 
@@ -26,12 +34,17 @@ export type PageActionsProps = {
 const nameOf = (page: Element, fallback: string): string =>
   typeof page.attributes.name === 'string' && page.attributes.name !== '' ? page.attributes.name : fallback;
 
+/** A page's attributes without the maintenance mark: a page like any other again. */
+const unmarked = (attributes: Element['attributes']): Element['attributes'] =>
+  Object.fromEntries(Object.entries(attributes).filter(([key]) => key !== MAINTENANCE_PAGE_ATTRIBUTE));
+
 const ItemActions = ({
   id = '',
   type = '',
   zoom = false,
   defaultPage = false,
   notFound = false,
+  maintenance = false,
   onZoom
 }: PageActionsProps) => {
   const [[element, currentPageId, navigate, flat, pages]] = useBuilderStore([
@@ -149,6 +162,72 @@ const ItemActions = ({
     [element, notFound, flat, pages, id, showDialog, eventBridge, addToast]
   );
 
+  /**
+   * This page as the space's maintenance page: drawn at every address, with status 503, while the space is under
+   * maintenance. One per space (`maintenance-page-twice`): the page that was it goes back to being a page like any other.
+   */
+  const handleClickSetMaintenance = useCallback(
+    async (e: MouseEvent) => {
+      e.stopPropagation();
+      e.preventDefault();
+      const page = element as Element | undefined;
+      if (!page || maintenance) {
+        return;
+      }
+
+      const previous = maintenancePageOf({ flat, pages }, id);
+      const previousPage = previous === undefined ? undefined : flat[previous];
+      const name = nameOf(page, id);
+      const response = await showDialog(
+        <Modal.Header>
+          <h4>Use as maintenance page</h4>
+        </Modal.Header>,
+        <Modal.Body>
+          <div className="flex flex-col gap-2 px-4 py-2 text-sm">
+            <p>
+              While the space is under maintenance, its visitors see &ldquo;{name}&rdquo; at every address, sent with
+              status 503. Nothing of the space runs meanwhile: keep it to text, pictures and links.
+            </p>
+            <p>To go under maintenance, publish it in the environment that does.</p>
+            {previousPage && (
+              <p>
+                &ldquo;{nameOf(previousPage, previous ?? '')}&rdquo;, the maintenance page until now, goes back to being
+                a page like any other.
+              </p>
+            )}
+          </div>
+        </Modal.Body>,
+        undefined,
+        { size: 'sm' },
+        id
+      );
+
+      if (!response) {
+        return;
+      }
+
+      // The old one first: for a moment there is none rather than two.
+      if (previousPage) {
+        void eventBridge.emit('main', 'schemaUpdateElement', {
+          ...previousPage,
+          attributes: unmarked(previousPage.attributes)
+        });
+      }
+
+      void eventBridge.emit('main', 'schemaUpdateElement', {
+        ...page,
+        attributes: { ...page.attributes, [MAINTENANCE_PAGE_ATTRIBUTE]: true }
+      });
+      addToast(
+        previousPage
+          ? `"${name}" is the maintenance page; "${nameOf(previousPage, previous ?? '')}" is a page like any other now`
+          : `"${name}" is the maintenance page`,
+        { appeareance: 'success', autoDismiss: true, placement: 'top-right' }
+      );
+    },
+    [element, maintenance, flat, pages, id, showDialog, eventBridge, addToast]
+  );
+
   const handleClickRemove = useCallback(
     async (e: MouseEvent) => {
       e.stopPropagation();
@@ -201,8 +280,9 @@ const ItemActions = ({
       // Under the pointer only — the page open included: its bin at rest was the loudest thing in the panel.
       className={clsx({ 'hidden group-hover:flex': !zoom })}
     >
-      {/* The home cannot be the 404 page, nor the 404 the home (`page-catch-all-default`). */}
-      {!defaultPage && !notFound && type === 'page' && (
+      {/* The home, the 404 page and the maintenance page are three pages (`page-catch-all-default`,
+          `maintenance-page-role`): none is offered to become another. */}
+      {!defaultPage && !notFound && !maintenance && type === 'page' && (
         <Icon
           size="xs"
           cursor="pointer"
@@ -212,7 +292,7 @@ const ItemActions = ({
           onClick={handleClickSetHome}
         />
       )}
-      {!defaultPage && !notFound && type === 'page' && (
+      {!defaultPage && !notFound && !maintenance && type === 'page' && (
         <Icon
           size="xs"
           cursor="pointer"
@@ -222,6 +302,18 @@ const ItemActions = ({
           aria-label="Use as 404 page"
           role="button"
           onClick={handleClickSetNotFound}
+        />
+      )}
+      {!defaultPage && !notFound && !maintenance && type === 'page' && (
+        <Icon
+          size="xs"
+          cursor="pointer"
+          intent="primary"
+          icon="fa-solid fa-screwdriver-wrench"
+          title="Use as maintenance page"
+          aria-label="Use as maintenance page"
+          role="button"
+          onClick={handleClickSetMaintenance}
         />
       )}
       <Flex gap={2} items="center">
