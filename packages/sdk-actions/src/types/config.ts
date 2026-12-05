@@ -44,10 +44,12 @@ export type EngineConfig = ServerBaseConfig &
   EngineOptions & {
     adapters: EngineAdapters;
     /**
-     * Set by `createWorker`, never by a deployment: this process publishes on the channels — what its runs and jobs say,
-     * the grants they make, the presence they read — and serves no page them: the page servers do.
+     * Set by `createWorker`, never by a deployment: the engine as a worker runs it, which serves none of what the page
+     * servers serve their pages. It publishes on the channels — what its runs and jobs say, the grants they make, the
+     * presence they read — and serves them no page (`/_realtime`); nor does it keep the calls a page could not have run
+     * (`/_plitzi/queued`), which a page asks of its own host's page server when no worker answered.
      */
-    realtimePublisherOnly?: true;
+    asWorker?: true;
   };
 
 /** The engine's configuration where it answers for a space's host: the adapters that read a space are required. */

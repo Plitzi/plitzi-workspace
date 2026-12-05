@@ -107,7 +107,10 @@ export const redisPubSubOf = (redis: RedisConnection, name: string, what: string
   const prefix = `${redisPrefixOf(redis)}${name}`;
 
   return {
-    publish: async (topic, message) => pubsubOf(redisClientOf(redis, what), prefix).publish(topic, message),
+    // On the client itself: a process that only publishes — a worker — opens no listening connection it never uses.
+    publish: async (topic, message) => {
+      await redisClientOf(redis, what).publish(`${prefix}${topic}`, message);
+    },
     subscribe: async (topic, listener) => pubsubOf(redisClientOf(redis, what), prefix).subscribe(topic, listener)
   };
 };

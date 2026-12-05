@@ -14,13 +14,13 @@ const SPACE_WITH_SCORES = {
 };
 
 describe('the channels of a process that serves no page', () => {
-  it('publish through the pubsub all the same (a worker: `realtimePublisherOnly`) — what its page servers hear and pass on', async () => {
+  it('publish through the pubsub all the same (a worker: `asWorker`) — what its page servers hear and pass on', async () => {
     const publish = vi.fn<PubSubAdapter['publish']>(() => Promise.resolve());
     const pubsub: PubSubAdapter = { publish, subscribe: () => Promise.resolve(() => Promise.resolve()) };
     const realtime = realtimeModuleFor({
       adapters: { space: SPACE_WITH_SCORES },
       realtime: { pubsub },
-      realtimePublisherOnly: true
+      asWorker: true
     });
 
     await realtime?.publish({ spaceId: 1, environment: 'main' }, 'scores:1', 'score', { points: 4 });
@@ -34,7 +34,7 @@ describe('the channels of a process that serves no page', () => {
     const publishing = realtimeModuleFor({
       adapters: { space: SPACE_WITH_SCORES },
       realtime: { pubsub: pubsubOf() },
-      realtimePublisherOnly: true
+      asWorker: true
     });
     await publishing?.publish({ spaceId: 1, environment: 'main' }, 'scores:1', 'score', { points: 1 });
 

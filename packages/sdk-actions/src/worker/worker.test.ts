@@ -184,6 +184,35 @@ describe('a worker', () => {
     expect((await call(base)).status).toBe(200);
   });
 
+  it('keeps no call a page could not run — that is its page server’s — though it runs the jobs', async () => {
+    const port = await unusedPort();
+    worker = createWorker({
+      httpVersion: 1,
+      action: { jobs: {} },
+      adapters: {
+        space: {
+          resolve: () => Promise.resolve({ spaceId: 1, environment: 'main', revision: 0 }),
+          document: () => Promise.resolve(offlineData),
+          action: (_spaceId, actionId) => Promise.resolve(actionId === COUNT.id ? COUNT : undefined),
+          // Listed, so the engine runs jobs: what a page server keeps a call for.
+          actions: () => Promise.resolve([COUNT])
+        }
+      }
+    });
+    await worker.listen(port, '127.0.0.1');
+    const base = `http://127.0.0.1:${String(port)}`;
+    const kept = await fetch(`${base}/_plitzi/queued`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ actionId: COUNT.id, input: {}, key: 'one' })
+    });
+
+    // The worker's own 404, with nothing said: no stage of it answers there.
+    expect(kept.status).toBe(404);
+    expect(await kept.text()).toBe('');
+    expect((await call(base)).status).toBe(200);
+  });
+
   it('is given no realtime: said where it is, never taken quietly', () => {
     expect(() =>
       createWorker({

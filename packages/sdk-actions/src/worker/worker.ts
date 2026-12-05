@@ -30,7 +30,7 @@ import type { SSRPageAdapters } from '@plitzi/sdk-kernel/types';
  * No `realtime`: the page servers serve the channels. A worker publishes on them — what its runs and jobs say, the
  * grants they make, the presence they read — through its `redis`, shared with the page servers.
  */
-export type WorkerConfig = Omit<EngineServerConfig, 'adapters' | 'realtime' | 'realtimePublisherOnly'> & {
+export type WorkerConfig = Omit<EngineServerConfig, 'adapters' | 'realtime' | 'asWorker'> & {
   // The page servers' own adapters: the space, a space's people another of its functions reads, its tenants' store.
   adapters: Omit<SSRPageAdapters, 'identity'> & EngineAdapters;
   /** Who a request is, as the page servers answer it (`createAuth({ users, ... }).ssrIdentityAdapters`). Absent, every call is a guest's. */
@@ -104,7 +104,7 @@ export const createWorker = ({ identity, render, forward, ...config }: WorkerCon
   const pageOrigins = config.action?.origin ? (config.action.pageOrigins ?? []) : [];
   const served: EngineServerConfig = {
     ...config,
-    realtimePublisherOnly: true,
+    asWorker: true,
     // The space as a page server reads it (`withSpaceReads`): documents held by version, reads at a concrete revision.
     adapters: {
       ...config.adapters,

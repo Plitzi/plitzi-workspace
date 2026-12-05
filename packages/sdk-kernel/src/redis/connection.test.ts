@@ -84,6 +84,26 @@ describe('redisPubSubOf', () => {
     expect(duplicate).toHaveBeenCalledTimes(1);
   });
 
+  it('publishes on the client alone: a process that only publishes opens no listening connection', async () => {
+    const { client, duplicate } = fakeClient();
+    const published: string[] = [];
+    const publishing: RedisClient = {
+      ...client,
+      publish: async (channel, message) => {
+        published.push(`${channel} ${message}`);
+
+        return client.publish(channel, message);
+      }
+    };
+    const pubsub = redisPubSubOf({ client: () => publishing, prefix: 'plitzi:dev:' }, 'rt:', 'Realtime');
+
+    await pubsub.publish('board', 'moved');
+    await pubsub.publish('board', 'again');
+
+    expect(published).toEqual(['plitzi:dev:rt:board moved', 'plitzi:dev:rt:board again']);
+    expect(duplicate).not.toHaveBeenCalled();
+  });
+
   it('rejects while Redis is not connected — never a message only this process hears — and works once it is', async () => {
     const { client } = fakeClient();
     const connection: { client?: RedisClient } = {};

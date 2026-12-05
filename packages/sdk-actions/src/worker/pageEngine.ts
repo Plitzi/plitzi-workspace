@@ -42,8 +42,8 @@ export const createPageEngine = (declared: EngineServerConfig): PageEngine | und
 
   const actions = actionsModuleFor(config);
   const realtime = realtimeModuleFor(config);
-  // What pages connect to: none on a worker, which only publishes (`realtimePublisherOnly`) — the page servers serve.
-  const served = config.realtimePublisherOnly ? undefined : realtime;
+  // What pages connect to: none on a worker, which only publishes (`asWorker`) — the page servers serve.
+  const served = config.asWorker ? undefined : realtime;
   /** The job worker's stop, once: begun when the server is told to stop, awaited before its sockets close. */
   let jobsStopped: Promise<void> | undefined;
   const connectors = connectorLookupsOf(config.adapters.space);
@@ -69,8 +69,9 @@ export const createPageEngine = (declared: EngineServerConfig): PageEngine | und
   return {
     endpoints: [
       ...(actions || connectors ? [createActionStage(config, actions)] : []),
-      // Where a page keeps a call no worker answered: served wherever pages are, the moment workers are not.
-      ...(actions?.jobs ? [createQueuedCallsStage(config, actions)] : []),
+      // Where a page keeps a call no worker answered: served wherever pages are, the moment workers are not — so never
+      // on a worker, which no page reaches for it.
+      ...(actions?.jobs && !config.asWorker ? [createQueuedCallsStage(config, actions)] : []),
       ...(served ? [createRealtimeStage(served)] : [])
     ],
     routes: actions ? [createFunctionRoutesStage(actions)] : [],

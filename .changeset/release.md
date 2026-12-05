@@ -266,7 +266,10 @@ the space authors to the same documents.
   grant, revoke and read of presence goes through its `redis`, shared with the page servers. `engineOnWorker` serves
   the channels on the page server itself: give it `adapters.space` and `redis` (and `action.jobs.queue` for a job's
   progress), or `realtime: false`. Route `/_realtime` to the page servers, `/_action` and `/fn` to the worker.
-  Migration (`plitzi upgrade`, `workerRealtime`) flags a `createWorker({ realtime })` in a project's server.
+  Migration (`plitzi upgrade`, `workerRealtime`) flags a `createWorker({ realtime })` in a project's server. Nor does
+  a worker keep the calls a page could not run (`/_plitzi/queued`): that is the page server's, on the page's own host.
+  A process that only publishes on Redis opens no listening connection for it (`redisPubSubOf`): the first
+  `subscribe` does.
 
 ## Functions
 
