@@ -1929,6 +1929,7 @@ call is cheap in CPU, but one that reads a large answer holds the event loop eve
 20 MB takes ~100 ms — and jobs run beside pages.
 
 ```ts
+import { createRemoteRunner } from '@plitzi/sdk-actions/functions';
 import { createWorker } from '@plitzi/sdk-actions/worker';
 import { workerIdentity } from '@plitzi/sdk-server/auth';
 import { createPlatform } from '@plitzi/sdk-server/platform';
@@ -1936,7 +1937,12 @@ import { createPlatform } from '@plitzi/sdk-server/platform';
 // The Redis both share (`redis`): the actions' kv, the channels the worker publishes on and the page server serves, and
 // the session revocations, one for both.
 const redis = { client: () => client, prefix: 'myapp:' };
-const engine = { action: { jobs: { queue } } };
+// What both run the engine with: the queue they share, and where the spaces' own code runs — the runner service, which
+// every process that runs a space's actions is given, the page server and each worker alike.
+const engine = {
+  action: { jobs: { queue } },
+  functions: { runner: createRemoteRunner({ url: 'ws://runners:8790', secret: RUNNER_SECRET }) }
+};
 
 // The page server: renders, and runs the actions a page renders with. It sweeps schedules into the queue, but takes
 // no job from it.
@@ -1999,6 +2005,30 @@ const worker = createWorker({
 ```
 
 Both ways, as three processes and as two: [`examples/self-hosting/11-actions-on-a-worker`](../../examples/self-hosting/11-actions-on-a-worker).
+
+### Several workers and runners
+
+A worker keeps nothing of its own between requests, so it scales by replicas: as many as its load asks, behind whatever
+balances the routes above — any of them answers any call, and no session sticks to one. What they share is what makes
+that hold:
+
+- **The `redis`**: the actions' `kv` unless given one of its own, what they publish on the channels, the sessions they
+  hold and the revocations that end them.
+- **The job queue** (`action.jobs.queue`): one that outlives a replica — `createMongoJobQueue`, `createMysqlJobQueue`
+  ([Scheduled jobs across replicas](#scheduled-jobs-across-replicas)). Every replica claims jobs from it and sweeps the
+  schedules into it, and a schedule still fires once. Told to stop (`closeOnSignals`), a replica claims no more and
+  finishes the ones it runs; what waits stays in the queue for the others.
+- **The runners**: a service of their own (`startFunctionsRunnerService`, `@plitzi/sdk-runtime/runner`), scaled apart
+  from the workers by what the spaces' code spends. Every worker names one address for them, which resolves to all of
+  them (a headless Service, a DNS name with several addresses): `createRemoteRunner` tries one, and takes what one turns
+  away to the next — see [functions § for a deployment](../../docs/en/functions.md#9-for-a-deployment). Runners of
+  different sizes are another address each, chosen per space:
+  `url: spaceId => (large.has(spaceId) ? 'ws://runners-large:8790' : 'ws://runners:8790')`.
+
+Every process that runs a space's actions needs the runner — the page server too, when it runs the actions its pages
+render with. One without it serves the deployment's own tasks, refuses a run that uses a space's code saying it has no
+runner and what to give it, and says so in its log once. `/health` and `/_stats` (`stats`) are each replica's, for an
+orchestrator's probes and an autoscaler.
 
 ## Running it locally
 

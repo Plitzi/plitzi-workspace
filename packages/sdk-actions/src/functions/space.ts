@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 
+import { serverLog } from '@plitzi/sdk-kernel/log';
 import { ActionRefusal, FunctionFailure, invocationContextOf } from '@plitzi/sdk-shared/functions';
 
 import { buildFunctions, FunctionsBuildError } from './build';
@@ -146,49 +147,83 @@ export type SpaceRegistries = {
   ) => ActionTaskRegistry;
 };
 
+/** Whose functions they are, as a refusal names them. */
+const whoseFunctions = (scope?: FunctionScope): string =>
+  scope ? `plugin "${scope.plugin}"'s functions` : "the space's own functions";
+
+/** Why functions with no runner here cannot run, and what every server that runs the space's actions is given. */
+const noRunnerProblem = (scope?: FunctionScope): string =>
+  `this server has no runner for ${whoseFunctions(scope)}: give every server that runs the space's actions — the ` +
+  'page server, and each worker — `functions: { runner: createRemoteRunner({ url, secret }) }`';
+
+/**
+ * The tasks of functions this server has no runner for, kept under their names: a run that uses one is refused saying
+ * why — never "no such task", which sent a deployment that forgot a worker's runner looking for a typo.
+ */
+const unrunnableTasks = (functions: SpaceFunctions, scope?: FunctionScope): ActionTask<Record<string, unknown>>[] =>
+  functions.manifest.tasks.map(task => ({
+    namespace: task.namespace,
+    action: task.action,
+    title: task.title,
+    ...(task.description ? { description: task.description } : {}),
+    params: task.params,
+    run: () =>
+      Promise.reject(
+        new ActionRunError(
+          'failed',
+          `"${taskName(task)}" is one of ${whoseFunctions(scope)}, and ${noRunnerProblem(scope)}`
+        )
+      )
+  }));
+
 /**
  * Registries per space bundle, built once per bundle and limits — a space's functions change when they are saved, and
  * a saved bundle is a new id.
  */
 export const createSpaceRegistries = (base: ActionTaskRegistry, config: FunctionsConfig = {}): SpaceRegistries => {
   const cache = new Map<string, ActionTaskRegistry>();
+  /** The bundles said once to have no runner here: a deployment that forgot one hears it, not on every run. */
+  const saidUnrunnable = new Set<string>();
 
   return {
     registryFor: (functions, plugins = {}) => {
       // Each with the runner it names, else the deployment's: without one, its code has nowhere to run here.
-      const runnable = [
+      const found = [
         ...(functions ? [{ functions, scope: undefined }] : []),
         ...Object.entries(plugins).map(([plugin, own]) => ({ functions: own, scope: { plugin } }))
-      ].flatMap(({ functions: found, scope }) => {
-        const runner = found.runner ?? config.runner;
-
-        return runner ? [{ functions: found, runner, scope }] : [];
-      });
-      if (runnable.length === 0) {
+      ].map(({ functions: own, scope }) => ({ functions: own, scope, runner: own.runner ?? config.runner }));
+      if (found.length === 0) {
         return base;
       }
 
       // What each task asked is in its bundle; what bounds it is the space's plan and the deployment's.
-      const key = runnable
+      const key = found
         .map(
-          ({ functions: found, scope }) =>
-            `${scope?.plugin ?? ''}:${found.bundle.id}:${JSON.stringify(found.limits ?? {})}`
+          ({ functions: own, scope, runner }) =>
+            `${scope?.plugin ?? ''}:${own.bundle.id}:${runner ? JSON.stringify(own.limits ?? {}) : 'no runner'}`
         )
         .join('|');
-      const found = cache.get(key);
-      if (found) {
-        return found;
+      const cached = cache.get(key);
+      if (cached) {
+        return cached;
       }
 
       const registry = composeRegistry(
         base,
-        runnable.flatMap(({ functions: own, runner, scope }) => {
+        found.flatMap(({ functions: own, runner, scope }) => {
+          const origin = scope ? ('plugin' as const) : ('space' as const);
+          if (!runner) {
+            if (!saidUnrunnable.has(own.bundle.id)) {
+              saidUnrunnable.add(own.bundle.id);
+              serverLog.warn('Actions', `A run asked for ${whoseFunctions(scope)}, and ${noRunnerProblem(scope)}`);
+            }
+
+            return unrunnableTasks(own, scope).map(task => ({ task, origin }));
+          }
+
           const limitsFor = (asked: FunctionAskedLimits) => invocationLimitsFor(config.limits, own.limits, asked);
 
-          return spaceTasks(own, runner, limitsFor, config, scope).map(task => ({
-            task,
-            origin: scope ? ('plugin' as const) : ('space' as const)
-          }));
+          return spaceTasks(own, runner, limitsFor, config, scope).map(task => ({ task, origin }));
         })
       );
       cache.set(key, registry);

@@ -29,6 +29,7 @@ It runs in two ways:
 ## A worker
 
 ```ts
+import { createRemoteRunner } from '@plitzi/sdk-actions/functions';
 import { createWorker } from '@plitzi/sdk-actions/worker';
 import { workerIdentity } from '@plitzi/sdk-server/auth';
 
@@ -36,6 +37,8 @@ const worker = createWorker({
   adapters: { space, tenants },
   identity: workerIdentity({ adapters: { users, tenants }, auth }),
   action: { kv, jobs: { queue } },
+  // Where the spaces' own code runs: without it, a run that uses that code is refused, saying so.
+  functions: { runner: createRemoteRunner({ url: 'ws://runners:8790', secret: RUNNER_SECRET }) },
   redis
 });
 
@@ -45,7 +48,9 @@ await worker.listen(8892);
 It resolves which space a host is and who is calling with the same adapters a page server has (`identity` is
 `@plitzi/sdk-kernel/identity`'s `RequestIdentity`, which `workerIdentity` makes from what `createServer` is given: this
 package cannot make a deployment's auth itself), so a gateway sends those paths of a space's host to it and the
-browser sees one origin. Started with nothing of the engine to run, it refuses and says what to name.
+browser sees one origin. Started with nothing of the engine to run, it refuses and says what to name. It scales by
+replicas sharing the `redis`, the job queue and the runners: see sdk-server's
+[Several workers and runners](../../apps/server/README.md#several-workers-and-runners).
 
 The page servers beside it are told where their pages call (`engineOnWorker`), or run the engine for their own renders
 too (`createPlatform` with `action.jobs.workers: 0`). The guide is `@plitzi/sdk-server`'s README, *Actions apart from

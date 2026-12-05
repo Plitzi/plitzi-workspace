@@ -1,5 +1,6 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
+import { serverLog } from '@plitzi/sdk-kernel/log';
 import { defineFunctions } from '@plitzi/sdk-runtime';
 
 import { functionCeilings } from './config';
@@ -331,5 +332,32 @@ describe('a plugin’s server half, brought by a plugin the space uses', () => {
 
     expect(plugin.problems.join('\n')).toContain('namespace "board"');
     expect(space.problems.join('\n')).toContain('is under /plugins/');
+  });
+});
+
+// A worker given no runner started, and every run that used the space's code failed "No server task is registered as
+// …" — a typo to look for, while the deployment had only left the worker's `functions` out.
+describe('a space’s functions on a server with no runner', () => {
+  const saved = (): SpaceFunctions => ({
+    bundle: { id: 'shop-bundle', load: () => Promise.resolve('') },
+    manifest: { hosts: [], tasks: [{ namespace: 'shop', action: 'quote', title: 'Quote', params: {} }], routes: [] }
+  });
+
+  it('refuses a run that uses them saying so and what to give it — and says it once, not on every run', async () => {
+    const warn = vi.spyOn(serverLog, 'warn').mockImplementation(() => undefined);
+    try {
+      const module = moduleWith({
+        lookups: { getAction: () => Promise.resolve(undefined), getFunctions: () => Promise.resolve(saved()) }
+      });
+
+      expect((await module.registryFor(SPACE)).get('shop.quote')?.origin).toBe('space');
+      await expect(run(module, 'shop.quote')).rejects.toThrow(
+        /"shop\.quote" is one of the space's own functions, and this server has no runner .*createRemoteRunner/
+      );
+      await expect(run(module, 'shop.quote')).rejects.toThrow('this server has no runner');
+      expect(warn.mock.calls.filter(([, message]) => message.includes('no runner'))).toHaveLength(1);
+    } finally {
+      warn.mockRestore();
+    }
   });
 });
