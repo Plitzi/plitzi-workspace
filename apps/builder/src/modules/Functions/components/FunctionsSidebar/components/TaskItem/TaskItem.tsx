@@ -6,7 +6,7 @@ import { timeLabel } from '../../../../helpers';
 export type TaskItemProps = {
   name: string;
   title: string;
-  /** The CPU it runs with, and whether it asked for it or gets the default. */
+  /** The CPU it runs with, and whether it asked for it — shown only then — or gets the default. */
   cpu: { ms: number; asked: boolean };
   selected: boolean;
   /** Written, but not in the saved draft yet: nothing can run it until it is saved. */
@@ -14,7 +14,7 @@ export type TaskItemProps = {
   onSelect: (task: string) => void;
 };
 
-/** One task in the list: its title and its step's name, the time it asked for, and whether a save has it yet. */
+/** One task in the list: its title and its step's name, a time it asked for, and whether a save has it yet. */
 const TaskItem = ({ name, title, cpu, selected, unsaved, onSelect }: TaskItemProps) => {
   const handleSelect = useCallback(() => onSelect(name), [name, onSelect]);
 
@@ -29,15 +29,15 @@ const TaskItem = ({ name, title, cpu, selected, unsaved, onSelect }: TaskItemPro
     >
       <span className="flex items-center justify-between gap-2">
         <span className="text-ui-fg truncate text-xs font-medium">{title || name}</span>
-        <span
-          className={clsx('shrink-0 rounded-sm px-1 font-mono text-[11px]', {
-            'bg-primary-100 text-primary-800 dark:bg-primary-500/20 dark:text-primary-200': cpu.asked,
-            'bg-ui-raised text-ui-fg-subtle': !cpu.asked
-          })}
-          title={cpu.asked ? 'CPU it asked for' : 'Default CPU'}
-        >
-          {timeLabel(cpu.ms)}
-        </span>
+        {/* Only a time of its own: the default is every task's, said once in the inspector — 32 of it said nothing. */}
+        {cpu.asked && (
+          <span
+            className="bg-primary-100 text-primary-800 dark:bg-primary-500/20 dark:text-primary-200 shrink-0 rounded-sm px-1 font-mono text-[11px]"
+            title="CPU it asked for"
+          >
+            {timeLabel(cpu.ms)}
+          </span>
+        )}
       </span>
       <span className="flex items-center gap-1.5">
         <code className="text-ui-fg-subtle truncate text-[11px]">{name}</code>

@@ -161,8 +161,8 @@ const NodeHeader = ({
   const shownTitle = stepTitle(title, action, nodeDefinition?.title);
 
   return (
-    <div className={clsx('flex gap-2 p-2', className)}>
-      <div className="flex flex-col items-center justify-center">
+    <div className={clsx('flex gap-3 p-3', className)}>
+      <div className="flex flex-col items-center justify-center gap-1.5">
         <div
           className={clsx(
             'flex h-9 w-9 cursor-pointer items-center justify-center rounded-md text-sm transition-colors',
@@ -185,11 +185,11 @@ const NodeHeader = ({
         <Switch
           checked={enabled}
           size="sm"
-          className="mt-1 flex items-center justify-center"
+          className="flex items-center justify-center"
           onChange={handleChangeEnabled}
         />
       </div>
-      <div className="flex w-full flex-col justify-between overflow-hidden">
+      <div className="flex w-full min-w-0 flex-col gap-1.5">
         <div className="flex grow items-center">
           {!isOpened && (
             <div className="flex h-7 w-full items-center text-xs">

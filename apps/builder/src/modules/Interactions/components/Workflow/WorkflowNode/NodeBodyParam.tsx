@@ -15,6 +15,7 @@ import { templateProblem } from '@pmodules/Schema/helpers/templateProblem';
 
 import ParamBinding from './ParamBinding';
 import ParamElements from './ParamElements';
+import ParamJson from './ParamJson';
 
 import type { AutoComplete } from '@plitzi/plitzi-ui/CodeMirror';
 import type { Option, OptionGroup } from '@plitzi/plitzi-ui/Select2';
@@ -170,14 +171,10 @@ const NodeBodyParam = ({
           />
         )}
         {!isBinding && type === 'codemirror-json' && (
-          <CodeMirror
+          <ParamJson
             label={finalLabel}
-            className="min-h-20 w-full"
-            value={value as string}
-            theme={resolvedTheme}
-            mode="json"
+            value={value}
             autoComplete={fieldsKeys}
-            lineWrapping
             error={Boolean(problem)}
             onChange={handleChangeInput}
           />
@@ -186,6 +183,7 @@ const NodeBodyParam = ({
           <CodeMirror
             label={finalLabel}
             className="min-h-25 w-full"
+            size="xs"
             value={value as string}
             theme={resolvedTheme}
             mode="text"
