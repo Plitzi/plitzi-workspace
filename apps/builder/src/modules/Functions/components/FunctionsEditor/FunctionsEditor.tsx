@@ -33,8 +33,8 @@ export type FunctionsEditorProps = {
   selected: string;
   /** A mark in the gutter picked. */
   onPick: (kind: SourceMarkKind, name: string) => void;
-  /** A part of a task's lens picked. */
-  onLens: (name: string, part: LensPart) => void;
+  /** A part of a lens picked: what it is of, by name, and which part. */
+  onLens: (kind: SourceMarkKind, name: string, part: LensPart) => void;
 };
 
 /** The file being edited, under the path it is at — one editor per file, so each keeps its own undo history. */

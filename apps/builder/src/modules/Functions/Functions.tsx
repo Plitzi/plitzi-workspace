@@ -2,6 +2,7 @@ import useStorage from '@plitzi/plitzi-ui/hooks/useStorage';
 import Modal, { useModal } from '@plitzi/plitzi-ui/Modal';
 import { use, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
+import { FUNCTION_ROUTES_PREFIX } from '@plitzi/sdk-shared/actions';
 import { useTheme } from '@plitzi/sdk-shared/theme/react';
 import ActionsContext from '@pmodules/Actions/ActionsContext';
 import AppContext from '@pmodules/App/AppContext';
@@ -23,6 +24,7 @@ import { markKeyOf } from './editor/sourceMarks';
 import useFunctionsTypeScript from './editor/useFunctionsTypeScript';
 import {
   limitsBlockedBy,
+  routeParts,
   sourceMarksOf,
   usersByTask,
   listedHosts,
@@ -208,7 +210,19 @@ const Functions = () => {
     }
   }, []);
 
-  const handleLens = useCallback((name: string, part: LensPart) => {
+  const handleLens = useCallback((kind: SourceMarkKind, name: string, part: LensPart) => {
+    if (part === 'copy') {
+      void navigator.clipboard.writeText(routeParts(name, FUNCTION_ROUTES_PREFIX).path);
+
+      return;
+    }
+
+    if (kind === 'job') {
+      setPickedJob(name);
+
+      return;
+    }
+
     jumps.current += 1;
     setPicked(name);
     setPickedJob('');

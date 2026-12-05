@@ -26,7 +26,7 @@ const task: SourceMark = {
   title: 'Read',
   from: startOf('    {'),
   to: startOf('  ],') - 1,
-  lens: { cpu: '100 ms', cpuAsked: false, size: 'Small', usedBy: 2, saved: true }
+  lens: { of: 'task', cpu: '100 ms', cpuAsked: false, size: 'Small', usedBy: 2, saved: true }
 };
 const job: SourceMark = {
   kind: 'job',
@@ -34,6 +34,15 @@ const job: SourceMark = {
   title: 'train',
   from: startOf('train'),
   to: startOf('train') + 30
+};
+const lensedJob: SourceMark = { ...job, lens: { of: 'job', limit: 'Runs up to 1 h', saved: false } };
+const route: SourceMark = {
+  kind: 'route',
+  name: 'GET /a',
+  title: 'GET /a',
+  from: startOf('jobs'),
+  to: startOf('jobs') + 4,
+  lens: { of: 'route', address: 'GET /fn/a', path: '/fn/a' }
 };
 
 const views: EditorView[] = [];
@@ -93,12 +102,25 @@ describe('the code the Functions panel lists, shown in the editor', () => {
     expect(lenses).toHaveLength(1);
     expect(lenses[0]?.textContent).toBe('Try100 ms · defaultSmallUsed by 2 actions');
     lenses[0]?.querySelector<HTMLButtonElement>('.cm-sourceLens-usage')?.click();
-    expect(handlers.current.onLens).toHaveBeenCalledWith('shop.read', 'usage');
+    expect(handlers.current.onLens).toHaveBeenCalledWith('task', 'shop.read', 'usage');
+  });
+
+  it('puts a lens above a route — its address, copied — and above a job, shown in the panel', () => {
+    const { view, handlers } = editorWith([route, lensedJob]);
+    const lenses = [...view.dom.querySelectorAll<HTMLElement>('.cm-sourceLens')].map(lens => lens.textContent);
+
+    expect(lenses).toEqual(['GET /fn/a', 'OpenRuns up to 1 hNot saved']);
+    const copy = view.dom.querySelector<HTMLButtonElement>('.cm-sourceLens-copy');
+    copy?.click();
+    expect(handlers.current.onLens).toHaveBeenCalledWith('route', 'GET /a', 'copy');
+    expect(copy?.textContent).toBe('Copied');
+    view.dom.querySelector<HTMLButtonElement>('.cm-sourceLens-open')?.click();
+    expect(handlers.current.onLens).toHaveBeenCalledWith('job', 'train', 'open');
   });
 
   it('says a task no action runs, and one not saved yet', () => {
     const { view } = editorWith([
-      { ...task, lens: { cpu: '250 ms', cpuAsked: true, size: 'Large', usedBy: 0, saved: false } }
+      { ...task, lens: { of: 'task', cpu: '250 ms', cpuAsked: true, size: 'Large', usedBy: 0, saved: false } }
     ]);
 
     expect(view.dom.querySelector('.cm-sourceLens')?.textContent).toBe('Try250 msLargeNo action runs itNot saved');

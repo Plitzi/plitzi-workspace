@@ -204,12 +204,20 @@ describe('the code the panel lists, and who runs it', () => {
       ['route', 'GET /a', 60],
       ['job', 'train', 80]
     ]);
-    expect(marks[0]?.lens).toEqual({ cpu: '100 ms', cpuAsked: false, size: 'Small', usedBy: 1, saved: true });
+    expect(marks[0]?.lens).toEqual({
+      of: 'task',
+      cpu: '100 ms',
+      cpuAsked: false,
+      size: 'Small',
+      usedBy: 1,
+      saved: true
+    });
     expect(marks[1]).toMatchObject({
       title: 'shop.new',
       lens: { cpu: '300 ms', cpuAsked: true, usedBy: 0, saved: false }
     });
-    expect(marks[2]).not.toHaveProperty('lens');
+    expect(marks[2]?.lens).toEqual({ of: 'route', address: 'GET /fn/a', path: '/fn/a' });
+    expect(marks[3]?.lens).toEqual({ of: 'job', limit: 'Runs as long as the plan allows', saved: true });
     expect(placeLabel(at('lib/far.ts', 12))).toBe('lib/far.ts:12');
     expect(placeLabel(undefined)).toBeUndefined();
   });

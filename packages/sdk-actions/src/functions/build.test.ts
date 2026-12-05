@@ -89,6 +89,18 @@ describe('building a space’s functions', () => {
     ]);
   });
 
+  it('builds code that types its data by its path too, the alias’s equal: a type is never resolved', async () => {
+    const built = await buildFunctions({
+      'index.ts': `import { defineFunctions } from '@plitzi/sdk-runtime';
+import type { Count } from './lib/count';
+export default defineFunctions({ tasks: [{ namespace: 'blog', action: 'count', title: 'Count', params: {}, run: async (): Promise<Count> => 1 }] });
+`,
+      'lib/count.ts': `type Posts = typeof import('../../data/posts.json');\nexport type Count = Posts['length'];\n`
+    });
+
+    expect(built.code).not.toContain('posts.json');
+  });
+
   it('builds code that types its data by the alias: a type is never resolved, nor bundled', async () => {
     const built = await buildFunctions({
       'index.ts': `import { defineFunctions } from '@plitzi/sdk-runtime';

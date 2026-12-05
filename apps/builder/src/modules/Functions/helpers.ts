@@ -1,4 +1,4 @@
-import { DEFAULT_FUNCTION_ASKED_LIMITS, isTerminalJobStatus } from '@plitzi/sdk-shared/actions';
+import { DEFAULT_FUNCTION_ASKED_LIMITS, FUNCTION_ROUTES_PREFIX, isTerminalJobStatus } from '@plitzi/sdk-shared/actions';
 
 import type { SourceFunctions, SourceJob, SourcePlace, SourceRoute, SourceTask } from './editor/source';
 import type { SourceMark } from './editor/sourceMarks';
@@ -301,6 +301,7 @@ export const sourceMarksOf = ({
         from: task.at.start,
         to: task.at.end,
         lens: {
+          of: 'task',
           cpu: timeLabel(cpu.ms),
           cpuAsked: cpu.asked,
           size: SIZE_LABELS[sizeOf(task, sharedLimits).size],
@@ -310,13 +311,44 @@ export const sourceMarksOf = ({
       }
     ];
   }),
-  ...routes.flatMap((route): SourceMark[] =>
-    route.at?.file === file
-      ? [{ kind: 'route', name: route.key, title: route.key, from: route.at.start, to: route.at.end }]
-      : []
-  ),
+  ...routes.flatMap((route): SourceMark[] => {
+    if (route.at?.file !== file) {
+      return [];
+    }
+
+    const { method, path } = routeParts(route.key, FUNCTION_ROUTES_PREFIX);
+
+    return [
+      {
+        kind: 'route',
+        name: route.key,
+        title: route.key,
+        from: route.at.start,
+        to: route.at.end,
+        lens: { of: 'route', address: `${method} ${path}`, path }
+      }
+    ];
+  }),
   ...jobs.flatMap((job): SourceMark[] =>
-    job.at?.file === file ? [{ kind: 'job', name: job.name, title: job.name, from: job.at.start, to: job.at.end }] : []
+    job.at?.file === file
+      ? [
+          {
+            kind: 'job',
+            name: job.name,
+            title: job.name,
+            from: job.at.start,
+            to: job.at.end,
+            lens: {
+              of: 'job',
+              limit:
+                job.maxSeconds === undefined
+                  ? 'Runs as long as the plan allows'
+                  : `Runs up to ${durationLabel(job.maxSeconds)}`,
+              saved: job.saved
+            }
+          }
+        ]
+      : []
   )
 ];
 

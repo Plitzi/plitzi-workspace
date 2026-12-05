@@ -9,7 +9,15 @@ import type { DecorationSet } from '@codemirror/view';
 export type SourceMarkKind = 'task' | 'route' | 'job';
 
 /** What a task's lens says above it: its time and size, how many actions run it, and whether a save has it. */
-export type SourceLens = { cpu: string; cpuAsked: boolean; size: string; usedBy: number; saved: boolean };
+export type TaskLens = { of: 'task'; cpu: string; cpuAsked: boolean; size: string; usedBy: number; saved: boolean };
+
+/** A route's: the address it answers at, `GET /fn/visit.ics`, copied in a click. */
+export type RouteLens = { of: 'route'; address: string; path: string };
+
+/** A job's: how long a run of it may take, and whether a save has it. */
+export type JobLens = { of: 'job'; limit: string; saved: boolean };
+
+export type SourceLens = TaskLens | RouteLens | JobLens;
 
 /** One task, route or job where it is written in the file open: its name, and where its code starts and ends. */
 export type SourceMark = {
@@ -21,14 +29,17 @@ export type SourceMark = {
   lens?: SourceLens;
 };
 
-/** What a lens' part opens in the inspector: its test, its time, its size, or the actions that run it. */
-export type LensPart = 'try' | 'time' | 'size' | 'usage';
+/**
+ * What a lens' part does: a task's opens the inspector at its test, its time, its size or the actions that run it; a
+ * route's copies its address; a job's shows it in the panel.
+ */
+export type LensPart = 'try' | 'time' | 'size' | 'usage' | 'copy' | 'open';
 
 export type SourceMarksHandlers = {
   /** A mark in the gutter picked: the panel shows that task, route or job. */
   onPick: (kind: SourceMarkKind, name: string) => void;
-  /** A part of a task's lens picked: the panel shows that task, at that part of the inspector. */
-  onLens: (name: string, part: LensPart) => void;
+  /** A part of a lens picked: what it is of, by name, and which part. */
+  onLens: (kind: SourceMarkKind, name: string, part: LensPart) => void;
 };
 
 /** Which entry a mark is, across kinds: a task and a job may share a name. */
@@ -124,18 +135,23 @@ class KindMarker extends GutterMarker {
   }
 }
 
-const sameLens = (a: SourceLens, b: SourceLens): boolean =>
-  a.cpu === b.cpu && a.cpuAsked === b.cpuAsked && a.size === b.size && a.usedBy === b.usedBy && a.saved === b.saved;
+// A few flat fields: compared as they are written, one lens to the next.
+const sameLens = (a: SourceLens, b: SourceLens): boolean => JSON.stringify(a) === JSON.stringify(b);
+
+/** How long a word of a lens part says it did what was asked, before it says what it is again. */
+const DONE_MS = 1400;
 
 const usageLabel = (count: number): string =>
   count === 0 ? 'No action runs it' : `Used by ${String(count)} ${count === 1 ? 'action' : 'actions'}`;
 
 /**
- * Above a task's code, what the panel knows of it — as an editor's code lens: try it, its time, its size, the actions
- * that run it. Each part opens it in the inspector there: the code is where it is worked on, the lens a way into the rest.
+ * Above an entry's code, what the panel knows of it — as an editor's code lens. A task's: try it, its time, its size, the
+ * actions that run it, each opening the inspector there. A route's: its address, copied. A job's: how long it may run,
+ * shown in the panel. The code is where it is worked on, the lens a way into the rest.
  */
 class LensWidget extends WidgetType {
   constructor(
+    readonly kind: SourceMarkKind,
     readonly name: string,
     readonly lens: SourceLens,
     readonly handlers: { readonly current: SourceMarksHandlers }
@@ -144,7 +160,7 @@ class LensWidget extends WidgetType {
   }
 
   eq(other: LensWidget): boolean {
-    return other.name === this.name && sameLens(other.lens, this.lens);
+    return other.kind === this.kind && other.name === this.name && sameLens(other.lens, this.lens);
   }
 
   toDOM(view: EditorView): HTMLElement {
@@ -153,7 +169,7 @@ class LensWidget extends WidgetType {
     lens.className = 'cm-sourceLens';
     lens.setAttribute('role', 'toolbar');
     lens.setAttribute('aria-label', `${this.name} in the panel`);
-    const part = (label: string, which: LensPart, title: string, icon?: string) => {
+    const part = (label: string, which: LensPart, title: string, icon?: string, done?: string) => {
       const button = document.createElement('button');
       button.type = 'button';
       button.className = `cm-sourceLens-part cm-sourceLens-${which}`;
@@ -162,23 +178,48 @@ class LensWidget extends WidgetType {
         button.appendChild(iconOf(document, icon));
       }
 
-      button.appendChild(document.createTextNode(label));
+      const text = document.createTextNode(label);
+      button.appendChild(text);
       button.addEventListener('mousedown', event => event.preventDefault());
-      button.addEventListener('click', () => this.handlers.current.onLens(this.name, which));
+      button.addEventListener('click', () => {
+        this.handlers.current.onLens(this.kind, this.name, which);
+        // What it did, said in its place for a moment: a copy leaves nothing else to see.
+        if (done) {
+          text.textContent = done;
+          setTimeout(() => {
+            text.textContent = label;
+          }, DONE_MS);
+        }
+      });
 
       return button;
     };
-    lens.append(
-      part('Try', 'try', 'Try it in the sandbox, in the panel', 'fa-solid fa-play'),
-      part(
-        `${this.lens.cpu}${this.lens.cpuAsked ? '' : ' · default'}`,
-        'time',
-        'The CPU a run of it may use — change it in the panel'
-      ),
-      part(this.lens.size, 'size', 'The memory a run of it may hold — change it in the panel'),
-      part(usageLabel(this.lens.usedBy), 'usage', 'The actions with a step that runs it')
-    );
-    if (!this.lens.saved) {
+    const { lens: about } = this;
+    if (about.of === 'task') {
+      lens.append(
+        part('Try', 'try', 'Try it in the sandbox, in the panel', 'fa-solid fa-play'),
+        part(
+          `${about.cpu}${about.cpuAsked ? '' : ' · default'}`,
+          'time',
+          'The CPU a run of it may use — change it in the panel'
+        ),
+        part(about.size, 'size', 'The memory a run of it may hold — change it in the panel'),
+        part(usageLabel(about.usedBy), 'usage', 'The actions with a step that runs it')
+      );
+    }
+
+    if (about.of === 'route') {
+      lens.append(part(about.address, 'copy', 'Copy the address it answers at', 'fa-regular fa-copy', 'Copied'));
+    }
+
+    if (about.of === 'job') {
+      lens.append(
+        part('Open', 'open', 'Show it in the panel: its runs, and who may watch them', 'fa-solid fa-layer-group'),
+        part(about.limit, 'open', 'How long a run of it may take')
+      );
+    }
+
+    if (about.of !== 'route' && !about.saved) {
       const unsaved = document.createElement('span');
       unsaved.className = 'cm-sourceLens-unsaved';
       unsaved.textContent = 'Not saved';
@@ -201,9 +242,11 @@ const decorationsOf = (state: EditorState, handlers: { readonly current: SourceM
     const first = state.doc.lineAt(mark.from);
     if (mark.lens) {
       ranges.push(
-        Decoration.widget({ widget: new LensWidget(mark.name, mark.lens, handlers), block: true, side: -1 }).range(
-          first.from
-        )
+        Decoration.widget({
+          widget: new LensWidget(mark.kind, mark.name, mark.lens, handlers),
+          block: true,
+          side: -1
+        }).range(first.from)
       );
     }
 
@@ -267,13 +310,14 @@ const sourceTheme = EditorView.theme({
     outline: 'none'
   },
   '.cm-sourceLens-try': { color: '#8b5cf6', opacity: '0.9' },
+  '.cm-sourceLens-copy': { fontFamily: 'var(--font-mono, ui-monospace, monospace)' },
   '.cm-sourceLens-part i': { fontSize: '9px' },
   '.cm-sourceLens-unsaved': { marginLeft: '4px', color: '#d97706', fontWeight: '500' }
 });
 
 /**
  * The editor showing what the panel lists as the code it is: a mark in the gutter where each task, route and job
- * starts, the selected one's code banded, and a lens above every task. Handed the panel's callbacks through a ref, so
+ * starts, the selected one's code banded, and a lens above each. Handed the panel's callbacks through a ref, so
  * the extension stays the same while they change.
  */
 export const sourceMarks = (handlers: { readonly current: SourceMarksHandlers }) => [
