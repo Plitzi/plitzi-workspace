@@ -213,23 +213,6 @@ const siteWords = (tenant: PageTenant | undefined): string =>
   tenant === 'required' ? "a tenant's site" : tenant === 'none' ? "the space's own site" : 'both sites';
 
 /**
- * The maintenance page stands alone. It is drawn while nothing of the space runs, so whatever a layout brings — its
- * navigation, a sign-in, a search, the providers its sections read — is something a visitor can only click and fail.
- */
-const checkMaintenanceAlone = (ctx: LintContext, pageId: string, where: string): void => {
-  const layoutId = ctx.element(pageId)?.attributes.layout;
-  if (typeof layoutId !== 'string' || !layoutId) {
-    return;
-  }
-
-  ctx.warn(
-    'maintenance-page-layout',
-    `${where} is the maintenance page, and renders in layout "${layoutId}": its shell comes with it — the navigation, a sign-in, the providers its sections read — and while the space is under maintenance nothing of it runs, so whatever a visitor clicks there fails. Give the page no layout: it alone, with the space's mark and its own words.`,
-    pageId
-  );
-};
-
-/**
  * A page — or a layout — renders in a layout of its own site, or of both: a tenant's page in the space's own frame, or
  * a page both share in a frame only one site has, wears the other site's shell at its address.
  */
@@ -304,7 +287,6 @@ export const lintPages = (ctx: LintContext): void => {
     checkPageType(ctx, pageId, where);
     if (pageTypeOf(page.attributes) === 'maintenance') {
       maintenancePages.push({ pageId, where });
-      checkMaintenanceAlone(ctx, pageId, where);
     }
 
     checkPageTemplates(ctx, pageId, where);

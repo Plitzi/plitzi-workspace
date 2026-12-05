@@ -52,6 +52,18 @@ export const PAGE_CODES = {
       "the maintenance page (`type: 'maintenance'`) in a layout: its navigation, sign-in and providers come with it, and while the space is under maintenance nothing of it runs — whatever a visitor clicks there fails",
     fix: "the maintenance page with no `layout`: it alone, with the space's mark and its own words"
   },
+  'maintenance-page-server': {
+    kind: 'warned',
+    means:
+      "a server element (`runtime: 'server'`) on the maintenance page: nothing of the space runs while it is shown, so it is drawn without its data",
+    fix: 'its words on the page itself; `{{ maintenance.message }}` and `{{ maintenance.until }}` say what the owner told visitors'
+  },
+  'maintenance-page-action': {
+    kind: 'warned',
+    means:
+      'something on the maintenance page a visitor would press and fail with: a form, a flow that asks the server (`auth`, `actions`, `queries`, `webHook`), or a link to a page of the space — which shows the maintenance page again',
+    fix: 'left out: the page says what is happening and when it is back, with nothing to press (a link to another site is fine)'
+  },
   'page-route-reserved': {
     kind: 'refused',
     means: "a page under `/fn`, where the space's functions answer",

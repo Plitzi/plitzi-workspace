@@ -14,6 +14,7 @@ import { lintFlows } from './flows';
 import { lintSpaceIdentity } from './identity';
 import { lintKeptState } from './keptState';
 import { lintLinks } from './links';
+import { lintMaintenancePage } from './maintenance';
 import { lintMotion } from './motion';
 import { lintPages } from './pages';
 import { lintQuiet } from './quiet';
@@ -56,6 +57,7 @@ export const lintSpace = (
 ): LintResult => {
   const ctx = new LintContext(schema, style, catalogs);
   lintPages(ctx);
+  lintMaintenancePage(ctx);
   lintComputed(ctx);
   lintKeptState(ctx);
   lintSpaceIdentity(ctx);

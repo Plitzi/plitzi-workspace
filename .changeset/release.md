@@ -312,6 +312,9 @@ the space authors to the same documents.
   (`@plitzi/sdk-shared/maintenance`) — and an action refused for it is no longer kept for later. A deployment begins one with
   `openSpaceMaintenance` and `spaceMaintenanceRefusal` (`@plitzi/sdk-kernel/maintenance`) — only where the version in use in the
   environment serves has its maintenance page — and offers it to agents with `AuthoringAdapter.maintenance`.
+- **The builder says when the space is under maintenance**: a badge in its header names the environments (the draft,
+  production…) for as long as one is, with what its visitors are told; whoever may publish opens the Publish sheet's
+  Maintenance tab from it, to end it.
 - **`serverOptions.spaceMaintenance`** — `true`, `false` or `{ enabled, message?, until? }` — puts a self-hosted
   project's space under maintenance while it is on — its maintenance page at every address, nothing of it run — read
   from the environment to switch it with a restart (`enabled: process.env.MAINTENANCE === 'on'`). Refused at start where the space has no maintenance page, or is read from Plitzi.
@@ -385,8 +388,10 @@ the space authors to the same documents.
   `'maintenance'`, the page drawn while the space is under maintenance (503, never indexed, no address while it is
   open). Neither of the last two has a `slug` or a `nav`, nor is the home (`page-type-address`); a type that is none is
   refused (`page-type`), and a page at `*` is warned (`page-slug-catch-all`): it answers unknown addresses with a 200.
-  The maintenance page stands alone: one in a layout is warned (`maintenance-page-layout`) — its navigation, sign-in
-  and providers come with it, and while the space is under maintenance nothing of it runs.
+  The maintenance page stands alone, as it is drawn while nothing of the space runs: one in a layout is warned
+  (`maintenance-page-layout`) — its navigation, sign-in and providers come with it — a server element on it
+  (`maintenance-page-server`, drawn without its data), and a form, a flow that asks the server or a link to one of the
+  space's pages (`maintenance-page-action`: a visitor could only press it and fail).
   The router, the sitemap, the builder's Pages panel and page settings ("This page is"), the MCP (`upsertPage`'s
   `pageType`) and the CLI read the type, never the slug. `NOT_FOUND_SLUG` of `@plitzi/sdk-shared/navigation` is
   `NOT_FOUND_ROUTE` — the router's own pattern — and `isNotFoundPage`, `attributesAsType`, `PAGE_TYPES` and

@@ -25,6 +25,7 @@ import HeaderMenu from './HeaderMenu';
 import HeaderPopover from './HeaderPopover';
 import HistoryButtons from './HistoryButtons';
 import IssuesButton from './IssuesButton';
+import MaintenanceBadge from './MaintenanceBadge';
 import PageHeader from './PageHeader';
 import PlanBadge from './PlanBadge';
 import PreviewModeButtons from './PreviewModeButtons';
@@ -75,7 +76,12 @@ const AppHeader = () => {
    * says how it went itself.
    */
   const openPublish = useCallback(
-    async (initial?: { environment?: Environment; revision?: number; domain?: string; view?: 'history' }) => {
+    async (initial?: {
+      environment?: Environment;
+      revision?: number;
+      domain?: string;
+      view?: 'history' | 'maintenance';
+    }) => {
       await showModal(
         <Modal.Header>
           <h4>Publish</h4>
@@ -172,6 +178,11 @@ const AppHeader = () => {
     },
     [openPublish]
   );
+
+  const handleOpenMaintenance = useCallback(() => {
+    void openPublish({ view: 'maintenance' });
+  }, [openPublish]);
+
   const status = draftStatus(draft.newest, draft.changes);
 
   const handleClickExport = useCallback(async () => {
@@ -318,6 +329,8 @@ const AppHeader = () => {
           <PlanBadge />
           <RoleBadge />
         </div>
+        {/* Whoever may publish ends it in the Publish sheet; everyone else is told. */}
+        <MaintenanceBadge onOpen={publishes ? handleOpenMaintenance : undefined} />
         {/*
           The release cluster: the draft — what it is against the last snapshot, opened as a panel of its
           own with Snapshot as its next step — then Publish, the header's one primary, whose menu holds the rollbacks and
@@ -384,7 +397,8 @@ const AppHeader = () => {
                 onClick={() => void handleClickSnapshot()}
               >
                 {snapshotsLocked && <i className="fa-solid fa-lock text-xs" />}
-                Save version
+                {/* Trimmed to its capitals: the line box keeps room for descenders these words have none of. */}
+                <span className="[text-box:trim-both_cap_alphabetic]">Save version</span>
               </button>
             </div>
             {/* As tall as the draft's control beside it (`h-8`): the button's own size stood two pixels taller. */}
@@ -396,7 +410,8 @@ const AppHeader = () => {
                 title="Publish: where your site is live, and what each of your domains shows."
                 onClick={() => void handleClickPublish()}
               >
-                Publish
+                {/* Centred by its capitals, as Save version beside it: its line box sat it 2 px above the middle. */}
+                <span className="[text-box:trim-both_cap_alphabetic]">Publish</span>
               </Button>
               <HeaderMenu
                 id="header-publish-more"

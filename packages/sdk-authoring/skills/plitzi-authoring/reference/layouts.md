@@ -173,9 +173,11 @@ Every page is now its content and nothing else, and every page is guaranteed the
   while the space (one environment of it) is under maintenance — and at none while it is open: no page to visit, no
   `slug`. One per space (`maintenance-page-twice`).
 - **Nothing of the space runs while it is shown**, so it stands alone: no layout (`maintenance-page-layout` — a shell
-  brings its navigation, sign-in and providers, which a visitor could only click and fail), no server provider, no
-  form, no action — the space's mark, its words, a picture. Its words can be the owner's of the day:
-  `{{ maintenance.message }}`, `{{ maintenance.until }}`.
+  brings its navigation, sign-in and providers, which a visitor could only click and fail), no server element
+  (`maintenance-page-server`: drawn without its data), and nothing to press — no form, no flow that asks the server,
+  no link to the space's own pages, which show this page again (`maintenance-page-action`). The space's mark, its
+  words, a picture, a link to another site. Its words can be the owner's of the day: `{{ maintenance.message }}`,
+  `{{ maintenance.until }}`.
 
 ## A screen that fills the window
 

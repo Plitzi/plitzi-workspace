@@ -1,6 +1,18 @@
 import { describe, expect, it } from 'vitest';
 
-import { authorSpace, component, container, lintSpace, list, listItem, text } from '../../index';
+import {
+  authLogout,
+  authorSpace,
+  button,
+  component,
+  container,
+  link,
+  lintSpace,
+  list,
+  listItem,
+  onClick as clicked,
+  text
+} from '../../index';
 import {
   addElement,
   authored,
@@ -14,6 +26,7 @@ import {
 } from './tests/lintFixture';
 import { IDENTITY } from '../tests/space';
 
+import type { ElementSpec } from '../../index';
 import type { Schema } from '@plitzi/sdk-shared';
 
 /**
@@ -89,7 +102,7 @@ describe('lintSpace', () => {
     });
 
     it('maintenance-page-twice', () => {
-      // The space's 404 page made its maintenance page: nothing links to it, so nothing else is said.
+      // The space's 404 page made its maintenance page: one is no error — its link home is warned of, by its own rule.
       const one = withChange(({ schema }) => {
         schema.flat[schema.pages[2]].attributes.pageType = 'maintenance';
       });
@@ -98,7 +111,8 @@ describe('lintSpace', () => {
         schema.flat[schema.pages[1]].attributes.pageType = 'maintenance';
       });
 
-      expect(lintSpace(one)).toEqual({ errors: [], warnings: [] });
+      expect(errorsOf(one)).toEqual([]);
+      expect(warningsOf(one)).toEqual(['maintenance-page-action']);
       expect(errorsOf(two)).toEqual(['maintenance-page-twice']);
     });
 
@@ -123,6 +137,45 @@ describe('lintSpace', () => {
 
       expect(lintSpace(closed(false))).toEqual({ errors: [], warnings: [] });
       expect(warningsOf(closed(true))).toEqual(['maintenance-page-layout']);
+    });
+
+    it('maintenance-page-server', () => {
+      const documents = withChange(({ schema }) => {
+        schema.flat[schema.pages[1]].attributes.pageType = 'maintenance';
+        delete schema.flat[schema.pages[1]].attributes.slug;
+        schema.flat['about-text'].definition.runtime = 'server';
+      });
+
+      expect(warningsOf(documents)).toContain('maintenance-page-server');
+    });
+
+    it('maintenance-page-action', () => {
+      const closed = (body: ElementSpec[]) =>
+        authorSpace({
+          name: 'Closed',
+          permanentUrl: 'closed',
+          settings: IDENTITY,
+          pages: [
+            { id: 'home', name: 'Home', slug: '', body: [] },
+            { id: 'closed', name: 'Maintenance', type: 'maintenance', body }
+          ]
+        });
+      const words = text({ id: 'closed-words', content: 'Back soon' });
+
+      expect(
+        lintSpace(
+          closed([
+            words,
+            link({ id: 'status', href: 'https://status.example.com', mode: 'external', content: 'Status' })
+          ])
+        )
+      ).toEqual({ errors: [], warnings: [] });
+      expect(
+        warningsOf(closed([words, link({ id: 'home-link', href: '/', mode: 'internal', content: 'Home' })]))
+      ).toEqual(['maintenance-page-action']);
+      expect(
+        warningsOf(closed([words, button({ id: 'sign-in', content: 'Sign in', flows: [[clicked(), authLogout()]] })]))
+      ).toEqual(['maintenance-page-action']);
     });
 
     it('page-type', () => {

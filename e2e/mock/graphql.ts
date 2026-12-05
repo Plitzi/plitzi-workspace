@@ -293,6 +293,18 @@ const handlers: Record<string, ((space: OfflineDataRaw, variables: Record<string
   /** The header's draft status asks every environment's latest version at boot, and the publish sheet the list: a
    *  mocked space has kept none. The fallback's `true` has no `[0]`, and reading it took the whole header down. */
   SpaceSnapshotsQuery: () => ({ data: { SpaceSnapshots: [] } }),
+  /** The header's maintenance badge asks every environment at boot: none under maintenance. */
+  SpaceMaintenanceQuery: () => ({
+    data: {
+      SpaceMaintenance: ['main', 'development', 'staging', 'production'].map(environment => ({
+        environment,
+        since: null,
+        until: null,
+        message: null,
+        by: null
+      }))
+    }
+  }),
   /** The header's release cluster asks the space's targets at boot: none, no provider, an unlimited plan. */
   SpaceTargetsQuery: () => ({
     data: {

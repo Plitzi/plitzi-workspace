@@ -41,8 +41,8 @@ export type PublishSheetProps = {
   revision?: number;
   /** The domain to open on — one whose target asked for a look. */
   domain?: string;
-  /** Opened on the domain's history, from the header's Publish menu. */
-  view?: 'history';
+  /** Opened on the domain's history, from the header's Publish menu — or on the maintenance, from its badge. */
+  view?: 'history' | 'maintenance';
   onClose: () => void;
 };
 
@@ -111,7 +111,13 @@ const PublishSheet = ({
     [deployments]
   );
 
-  const [view, setView] = useState<View>(askedView === 'history' ? { name: 'history' } : { name: 'publish' });
+  const [view, setView] = useState<View>(
+    askedView === 'history'
+      ? { name: 'history' }
+      : askedView === 'maintenance'
+        ? { name: 'maintenance' }
+        : { name: 'publish' }
+  );
   const [pickedDomain, setPickedDomain] = useState<string>();
   const target = useMemo(
     () => domains.find(t => t.domain === pickedDomain) ?? firstDomain(domains, askedEnvironment, askedDomain),
