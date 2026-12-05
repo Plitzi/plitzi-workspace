@@ -47,6 +47,7 @@ import { EMPTY_STYLE_SCHEMA } from '@plitzi/sdk-shared/style';
 import { runReportStage, runStatusStage, watchAgentRuns } from './agentRuns';
 import { projectAuthSettings, projectUsers } from './auth';
 import { watchLaterAsks } from './laterAsks';
+import { maintainedSpace, projectMaintenance } from './maintenance';
 import { projectPlugins, watchProjectPlugins } from './plugins';
 import { PROJECT_SPACE_ID, projectResolution } from './resolution';
 import { unzonedSchedules } from './schedules';
@@ -58,6 +59,7 @@ import { createJsonAdapters } from '../../adapters/jsonAdapters';
 import { createSpaceAdapters } from '../../adapters/space';
 import { createPlatform } from '../../core/platform';
 
+import type { ProjectSpaceMaintenance } from './maintenance';
 import type { AuthoredDocuments } from './watchSpace';
 import type { AuthSettings } from '../../core/auth/createAuth';
 import type { ServerAdapters } from '../../core/createServer';
@@ -107,6 +109,16 @@ export type ProjectServerOptions = Partial<Omit<PlatformConfig, SetByProject | '
    * are the server's, not the space's: served beside `src/functions/` and the runtime's, never pushed to Plitzi.
    */
   functions?: Pick<FunctionsConfig, 'oauth' | 'native'>;
+  /**
+   * The project's space under maintenance while this is set: every page its maintenance page — the page of type
+   * `maintenance` — with a 503 nothing caches nor indexes, and nothing of it run (no action, function, job or schedule).
+   * `message` is what visitors read (`{{ maintenance.message }}`), `until` when it is expected to end (ISO, also
+   * `Retry-After`). Switched without a code change by reading it from the environment:
+   * `spaceMaintenance: process.env.MAINTENANCE ? { message: process.env.MAINTENANCE_MESSAGE } : undefined`, then a restart.
+   * Refused at start where the space has no maintenance page, or is read from Plitzi (which puts it under maintenance
+   * itself). Apart from `maintenance`, the deployment's own, which pages and calls answer with the server's page.
+   */
+  spaceMaintenance?: ProjectSpaceMaintenance;
   /**
    * Run once the server answers — `main.ts` is the CLI's, so this is where a project does something then: ask its home
    * once, so the first visitor does not wait for its sources to answer cold. Not awaited: the server is already up, and
@@ -384,7 +396,7 @@ const NOTHING_AUTHORED: AuthoredDocuments = { schema: EMPTY_SCHEMA.schema, style
 
 const startProject = async (options: ServeProjectOptions): Promise<ServedProject> => {
   const { actions, connectors = new Map<string, ConnectorManifest>(), serverOptions: given = {} } = options;
-  const { onListening, adapters: givenAdapters, auth: givenAuth, ...serverOptions } = given;
+  const { onListening, adapters: givenAdapters, auth: givenAuth, spaceMaintenance, ...serverOptions } = given;
   const ownTenants = givenAdapters?.tenants;
   const root = projectRoot();
   const developing = process.env.NODE_ENV !== 'production';
@@ -482,6 +494,17 @@ const startProject = async (options: ServeProjectOptions): Promise<ServedProject
       '[auth] auth in src/config/serverOptions.ts is not used: it says how the credentials of adapters.users are made, and there is no adapters.users.'
     );
   }
+  // The space under maintenance while the project says so — refused at start where it cannot be (`maintenance.ts`).
+  const maintenance = projectMaintenance(
+    spaceMaintenance,
+    held ? (held.documents ? { schema: held.documents.schema } : undefined) : 'cloud'
+  );
+  if (maintenance && speaks) {
+    console.warn(
+      `[maintenance] the space is under maintenance (spaceMaintenance in src/config/serverOptions.ts): every page its maintenance page, nothing of it run.`
+    );
+  }
+
   const jsonAdapters = held
     ? createJsonAdapters({
         offlineData: () => held.documents ?? NOTHING_AUTHORED,
@@ -588,7 +611,10 @@ const startProject = async (options: ServeProjectOptions): Promise<ServedProject
       ...(authSettings ? { auth: authSettings } : {}),
       adapters: {
         ...adapters,
-        space: { ...adapters.space, ...(actions ? projectRuns(actions, connectors, credentialsFromEnv()) : {}) },
+        space: maintainedSpace(
+          { ...adapters.space, ...(actions ? projectRuns(actions, connectors, credentialsFromEnv()) : {}) },
+          maintenance
+        ),
         ...(people ? { users: people } : {}),
         ...(tenants ? { tenants } : {})
       },

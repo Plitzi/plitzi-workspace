@@ -2091,6 +2091,13 @@ them. `space.maintenance` is asked before every run: answer it from what the dep
 per run. A deployment begins one with `openSpaceMaintenance`, only where `spaceMaintenanceRefusal` says nothing: the
 version the environment shows has its maintenance page.
 
+**A project's own space.** A project served by `serveProject` puts its space under maintenance with
+`serverOptions.spaceMaintenance: { message?, until? }` — the same maintenance, its page and nothing run, while it is set.
+Read it from the environment to switch it with a restart and no code change, as `devMode` follows `NODE_ENV`:
+`spaceMaintenance: process.env.MAINTENANCE ? { message: process.env.MAINTENANCE_MESSAGE, until: process.env.MAINTENANCE_UNTIL } : undefined`.
+The server refuses to start with it where the space has no maintenance page, or is read from Plitzi — which puts it
+under maintenance itself (`plitzi space maintenance on`).
+
 **When the server cannot be reached.** A space with a maintenance page keeps it for that too. Every page the server
 draws tells the browser (`offlineFallback`), and the SDK registers the offline worker (`/_plitzi/offline-sw.js`,
 allowed the whole site) unless the space runs a worker of its own — and takes it away once the space has none. The
