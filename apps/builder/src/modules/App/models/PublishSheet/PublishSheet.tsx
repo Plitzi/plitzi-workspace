@@ -10,7 +10,8 @@ import useSpaceIssues from '@pmodules/Space/hooks/useSpaceIssues';
 import AccessPicker from './AccessPicker';
 import DeployProgress from './DeployProgress';
 import DomainList from './DomainList';
-import { latestEnvironmentOf, versionName } from './helpers';
+import { errorOf, latestEnvironmentOf, versionName } from './helpers';
+import MaintenanceSheet from './MaintenanceSheet';
 import OwnAddressRow from './OwnAddressRow';
 import PublishDone from './PublishDone';
 import ReleaseHistory from './ReleaseHistory';
@@ -48,6 +49,7 @@ export type PublishSheetProps = {
 type View =
   | { name: 'publish' }
   | { name: 'history' }
+  | { name: 'maintenance' }
   | { name: 'settings' }
   | { name: 'deploy'; deployId: number; said: string }
   | { name: 'done'; said: string };
@@ -61,9 +63,6 @@ const firstDomain = (domains: readonly SpaceTarget[], environment: Environment |
   domains.at(0);
 
 const checkOf = (response: { SpacePublishCheck: SpacePublishCheck } | undefined) => response?.SpacePublishCheck;
-
-const errorOf = (error: unknown, fallback: string): string =>
-  error instanceof Error ? error.message : typeof error === 'string' && error ? error : fallback;
 
 /** A target's settings as the settings form reads them: its kept values, as text. */
 const configOf = (target: SpaceTarget): Record<string, string> =>
@@ -434,6 +433,7 @@ const PublishSheet = ({
   }, []);
   const handleShowPublish = useCallback(() => setView({ name: 'publish' }), []);
   const handleShowHistory = useCallback(() => setView({ name: 'history' }), []);
+  const handleShowMaintenance = useCallback(() => setView({ name: 'maintenance' }), []);
   const handleEnvironment = useCallback((value: Environment) => {
     setPickedEnvironment(value);
     setPickedRevision(undefined);
@@ -521,6 +521,11 @@ const PublishSheet = ({
 
   const publishing = view.name === 'publish';
 
+  // The space's maintenance, an environment at a time: nothing of a domain to choose, only the environments.
+  if (view.name === 'maintenance') {
+    return <MaintenanceSheet onPublish={handleShowPublish} onHistory={handleShowHistory} onClose={onClose} />;
+  }
+
   return (
     <SheetFrame
       footer={
@@ -549,7 +554,12 @@ const PublishSheet = ({
         />
       }
     >
-      <SheetTabs publishing={publishing} onPublish={handleShowPublish} onHistory={handleShowHistory} />
+      <SheetTabs
+        view={publishing ? 'publish' : 'history'}
+        onPublish={handleShowPublish}
+        onHistory={handleShowHistory}
+        onMaintenance={handleShowMaintenance}
+      />
 
       <DomainList
         own={

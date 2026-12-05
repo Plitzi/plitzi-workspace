@@ -31,6 +31,10 @@ import SpaceRemoveFunctionsMutation from './Space/functions/SpaceRemoveFunctions
 import SpaceSaveFunctionsMutation from './Space/functions/SpaceSaveFunctionsMutation';
 import SpaceTryFunctionMutation from './Space/functions/SpaceTryFunctionMutation';
 import SpaceControlJobMutation from './Space/jobs/SpaceControlJobMutation';
+import {
+  SpaceMaintenanceBeginMutation,
+  SpaceMaintenanceEndMutation
+} from './Space/maintenance/SpaceMaintenanceMutations';
 import SpaceAddPageMutation from './Space/pages/SpaceAddPageMutation';
 import SpaceHomePageMutation from './Space/pages/SpaceHomePageMutation';
 import SpaceRemovePageMutation from './Space/pages/SpaceRemovePageMutation';
@@ -130,6 +134,10 @@ import type { TSpaceRemoveFunctionsMutation } from './Space/functions/SpaceRemov
 import type { TSpaceSaveFunctionsMutation } from './Space/functions/SpaceSaveFunctionsMutation';
 import type { TSpaceTryFunctionMutation } from './Space/functions/SpaceTryFunctionMutation';
 import type { TSpaceControlJobMutation } from './Space/jobs/SpaceControlJobMutation';
+import type {
+  TSpaceMaintenanceBeginMutation,
+  TSpaceMaintenanceEndMutation
+} from './Space/maintenance/SpaceMaintenanceMutations';
 import type { TSpaceAddPageMutation } from './Space/pages/SpaceAddPageMutation';
 import type { TSpaceHomePageMutation } from './Space/pages/SpaceHomePageMutation';
 import type { TSpaceRemovePageMutation } from './Space/pages/SpaceRemovePageMutation';
@@ -242,6 +250,8 @@ export type BuilderMutationsMap = {
   SpaceRemoveRuntime: boolean;
   SpacePublish: TSpacePublishMutation;
   SpacePublishFlags: TSpacePublishFlagsMutation;
+  SpaceMaintenanceBegin: TSpaceMaintenanceBeginMutation;
+  SpaceMaintenanceEnd: TSpaceMaintenanceEndMutation;
   SpaceFixIssues: TSpaceFixIssuesMutation;
   SpaceDeploy: TSpaceDeployMutation;
   SpaceRollback: TSpaceRollbackMutation;
@@ -349,6 +359,8 @@ const BuilderMutations: Record<keyof BuilderMutationsMap, string> = {
   SpaceRemoveRuntime: SpaceRemoveRuntimeMutation,
   SpacePublish: SpacePublishMutation,
   SpacePublishFlags: SpacePublishFlagsMutation,
+  SpaceMaintenanceBegin: SpaceMaintenanceBeginMutation,
+  SpaceMaintenanceEnd: SpaceMaintenanceEndMutation,
   SpaceFixIssues: SpaceFixIssuesMutation,
   SpaceDeploy: SpaceDeployMutation,
   SpaceRollback: SpaceRollbackMutation,

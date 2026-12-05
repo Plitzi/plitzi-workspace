@@ -7,7 +7,6 @@ the space authors to the same documents.
 
 ## CLI
 
-
 - **`plitzi space maintenance [on | off]`** — one environment of the space under maintenance (`-e`, `-m`, `--until`):
   its visitors see its maintenance page with a 503, nothing of it runs; `on` answers the link that lets someone through,
   once, and is refused until every version the environment serves has its maintenance page. With neither, where each

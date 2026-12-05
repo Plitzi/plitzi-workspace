@@ -96,3 +96,17 @@ export const latestEnvironmentOf = (
 
   return [...preferred, ...[...PUBLISHED_ENVIRONMENTS].reverse()].find(environment => !isLocked(environment));
 };
+
+/** What went wrong, in the platform's words when it said any, else the words given. */
+export const errorOf = (error: unknown, fallback: string): string =>
+  error instanceof Error ? error.message : typeof error === 'string' && error ? error : fallback;
+
+/** A moment the person reads, in their own time: `5 Dec, 10:00`. */
+export const momentShort = (iso: string): string =>
+  new Date(iso).toLocaleString(undefined, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+
+/** What an environment under maintenance says on its row: since when, until when, who began it. */
+export const maintenanceWords = ({ since, until, by }: { since: string; until: string | null; by: string | null }) =>
+  [`Under maintenance since ${momentShort(since)}`, until ? `until ${momentShort(until)}` : '', by ? `by ${by}` : '']
+    .filter(Boolean)
+    .join(' · ');

@@ -14,6 +14,7 @@ import SpaceFunctionsQuery from './Space/SpaceFunctionsQuery';
 import SpaceIssuesQuery from './Space/SpaceIssuesQuery';
 import SpaceJobsQuery from './Space/SpaceJobsQuery';
 import SpaceLatestRevisionQuery from './Space/SpaceLatestRevisionQuery';
+import SpaceMaintenanceQuery from './Space/SpaceMaintenanceQuery';
 import SpacePublishCheckQuery from './Space/SpacePublishCheckQuery';
 import SpaceQuotaQuery from './Space/SpaceQuotaQuery';
 import SpaceReleasesQuery from './Space/SpaceReleasesQuery';
@@ -46,6 +47,7 @@ import type { TSpaceFunctionsQuery } from './Space/SpaceFunctionsQuery';
 import type { TSpaceIssuesQuery } from './Space/SpaceIssuesQuery';
 import type { TSpaceJobsQuery } from './Space/SpaceJobsQuery';
 import type { TSpaceLatestRevisionQuery } from './Space/SpaceLatestRevisionQuery';
+import type { TSpaceMaintenanceQuery } from './Space/SpaceMaintenanceQuery';
 import type { TSpacePublishCheckQuery } from './Space/SpacePublishCheckQuery';
 import type { TSpaceQuotaQuery } from './Space/SpaceQuotaQuery';
 import type { TSpaceReleasesQuery } from './Space/SpaceReleasesQuery';
@@ -67,6 +69,7 @@ export type { TQuotaPlane, TSpaceQuota } from './Space/SpaceQuotaQuery';
 export type { TSpaceIssue, TSpaceIssues, TSpaceSuggestion } from './Space/SpaceIssuesQuery';
 export type { TSpaceServerPlays, TSpaceTests, TSpaceUnitTestResult } from './Space/SpaceTestsQuery';
 export type { TSnapshotMarker, TSpaceChanges } from './Space/SpaceChangesQuery';
+export type { TSpaceMaintenanceEntry } from './Space/SpaceMaintenanceQuery';
 
 export type BuilderQueriesMap = {
   Init: TInitQuery;
@@ -91,6 +94,7 @@ export type BuilderQueriesMap = {
   SpaceVersionChanges: TSpaceVersionChangesQuery;
   SpaceSnapshots: TSpaceSnapshotsQuery;
   SpaceReleases: TSpaceReleasesQuery;
+  SpaceMaintenance: TSpaceMaintenanceQuery;
   SpaceTargets: TSpaceTargetsQuery;
   SpaceScheduledPublishes: TSpaceScheduledPublishesQuery;
   SpacePublishCheck: TSpacePublishCheckQuery;
@@ -125,6 +129,7 @@ const BuilderQueries: Record<keyof BuilderQueriesMap, string> = {
   SpaceVersionChanges: SpaceVersionChangesQuery,
   SpaceSnapshots: SpaceSnapshotsQuery,
   SpaceReleases: SpaceReleasesQuery,
+  SpaceMaintenance: SpaceMaintenanceQuery,
   SpaceTargets: SpaceTargetsQuery,
   SpaceScheduledPublishes: SpaceScheduledPublishesQuery,
   SpacePublishCheck: SpacePublishCheckQuery,
