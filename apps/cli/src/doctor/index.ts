@@ -8,6 +8,7 @@ import { isRecord } from '@plitzi/sdk-shared/helpers';
 import { checkBrowser } from './browser';
 import { checkConfig } from './config';
 import { checkData } from './data';
+import { checkDatabases } from './databases';
 import { checkFunctions } from './functions';
 import { checkLayout } from './layout';
 import { checkMachinery } from './machinery';
@@ -123,7 +124,8 @@ const CHECKS: readonly [DoctorArea, Check][] = [
   ['skills', checkSkills],
   ['team', checkTeam],
   ['plan', checkPlan],
-  ['browser', checkBrowser]
+  ['browser', checkBrowser],
+  ['databases', checkDatabases]
 ];
 
 /**

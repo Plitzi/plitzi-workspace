@@ -2,7 +2,9 @@ export { createMysqlStore, dropSchema, mysqlSchemaStatements, SCHEMA_VERSION, TA
 export { resolveTables } from './config';
 export { createPool } from './pool';
 export { execute, selectOne, selectRows } from './query';
-export { migrate } from './schema';
+export { addColumn, addIndex, migrate } from './schema';
+// The versioned-schema machinery the account store migrates with, for another store's tables (the job queue's).
+export { applySchema, assertSchemaCurrent, latestVersion, readSchemaVersion, versionedStatements } from './versioned';
 
 export type {
   MysqlStore,
@@ -17,3 +19,4 @@ export type {
   LinkedIdentity
 } from './store';
 export type { Queryable } from './query';
+export type { SchemaStep, VersionedSchema } from './versioned';

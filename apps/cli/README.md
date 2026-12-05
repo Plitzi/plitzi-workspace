@@ -1128,6 +1128,13 @@ agents, who wait meanwhile and are told to go on. A run's files read by a CLI ne
 held to by a test of every released version's; one that cannot be read is said as the other CLI's, with the command
 to go on with it.
 
+Last, the **databases**: a server of the project running says where each schema its stores keep stands (`/health`,
+`schemas` — the account store's, the MySQL job queue's), and the release just installed says what it needs (each
+package's `schemas`). Behind it, `upgrade` says what a restart migrates, where the server does it itself, or the SQL to
+apply first (`mysqlSchemaStatements(tablePrefix, 7)`), where the deployment migrates and the server would refuse to
+start. `doctor` checks the same (`databases`: a restart away is a warning, SQL to apply an error). With no server
+running there is nothing to read: the stores migrate as it starts, and say so at `/health`.
+
 ## `data describe`
 
 ```bash

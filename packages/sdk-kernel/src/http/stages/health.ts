@@ -1,3 +1,4 @@
+import { reportedSchemas } from '../../schemas/registry';
 import { buildHealthPayload } from '../health';
 import { isStopping } from '../stopping';
 
@@ -36,9 +37,13 @@ export const healthStage: Stage = async ctx => {
     live = { ...live, healthy: false, stopping: true, reason: 'stopping: finishing what it runs, taking nothing new' };
   }
 
+  // Where each database schema its stores keep stands — what an upgrade would migrate, and whether the server does it
+  // itself (`schemas`, `@plitzi/sdk-kernel/schemas`). Absent where no store keeps one.
+  const schemas = reportedSchemas();
+
   ctx.res.setHeader('Content-Type', 'application/json');
   ctx.res.setStatus(live.healthy === false ? 503 : 200);
-  ctx.res.send(JSON.stringify({ ...payload, ...live }));
+  ctx.res.send(JSON.stringify({ ...payload, ...(schemas.length > 0 ? { schemas } : {}), ...live }));
 
   return true;
 };

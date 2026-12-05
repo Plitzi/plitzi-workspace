@@ -5,6 +5,7 @@ import chalk from 'chalk';
 
 import { isRecord } from '@plitzi/sdk-shared/helpers';
 
+import { pendingSchemas, pendingText } from './databases';
 import { lockfileManager, projectHere, readPackageJson } from './existingProject';
 import { blockingLegacy } from './legacyLayout';
 import { localPackages } from './localPackages';
@@ -24,6 +25,7 @@ import { CLI_VERSION, packageJson } from '../../scaffold/project';
 import { SKILL_NAMES, skillFiles, skillVersion } from '../../scaffold/skills';
 import { fail, install, writeFiles } from '../shared/terminal';
 
+import type { PendingSchema } from './databases';
 import type { PlitziProject } from './existingProject';
 import type { LocalPackage } from './localPackages';
 import type { FileStatus } from './upgradeFiles';
@@ -318,6 +320,8 @@ interface UpgradeReport {
   migrations?: MigrationFinding[];
   /** `.plitzi/team.json`'s `about` — what its fields mean, the CLI's — out of date, and brought up with the files. */
   teamAbout?: true;
+  /** What the project's running servers' databases are at, against what the packages installed now need. */
+  databases?: { servers: number; pending: PendingSchema[] };
 }
 
 const statusLine: Record<FileStatus, (file: string) => string> = {
@@ -427,6 +431,20 @@ const reportText = (report: UpgradeReport, install: string): string => {
             : `  ~ ${skill.name}: ${skill.was ?? 'none'} → ${skill.now ?? '?'}`
         )
       )
+    );
+  }
+
+  if (report.databases) {
+    const { servers, pending } = report.databases;
+    lines.push(
+      servers === 0
+        ? chalk.dim(
+            'databases: no server of this project is running — its stores migrate their tables as it starts, and say where they stand at /health'
+          )
+        : pending.length === 0
+          ? chalk.green('databases: up to date')
+          : 'databases:',
+      ...pending.map(each => chalk.yellow(`  ! ${pendingText(each)}`))
     );
   }
 
@@ -636,6 +654,10 @@ export const upgrade = async (parts: readonly string[], options: UpgradeOptions)
   if (wanted.has('migrations')) {
     report.migrations = await runMigrations({ root, lastUpgraded: record?.cli }, MIGRATIONS, { write });
   }
+
+  // Last, against the packages installed now: what the stores of a server running from here would migrate as it
+  // restarts — or refuse to start over, where the deployment applies its own DDL.
+  report.databases = await pendingSchemas(root);
 
   console.log(options.json ? JSON.stringify(report) : reportText(report, installCommand(manager)));
   if (report.packages?.install === 'failed') {

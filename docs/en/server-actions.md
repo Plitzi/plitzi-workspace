@@ -986,7 +986,12 @@ createPlatform({ adapters, action: { kv: createMongoKv({ db }), jobs: { queue: c
 
 On MySQL a key is bytes (`VARBINARY`) — `Board` and `board` are two keys, as they are in Redis — and a value is a
 `MEDIUMTEXT`, so one past 64 KB is kept whole, and a job carries the `job_key` a run set for later is replaced by.
-With `createTables: false`, your own migrations create the tables from `mysqlJobSchemaStatements()`.
+Its tables keep a version (`action_schema_version`): the queue brings them to its build's as it opens, so an upgrade
+is a restart — tables an earlier release made, `@plitzi/sdk-server`'s 0.38 and 0.39 among them, included. With
+`createTables: false`, your own migrations apply `mysqlJobSchemaStatements(tablePrefix, version)`, the steps since that
+version, and the queue refuses tables behind its build, naming the version to apply from. Either way it says where they
+stand at the server's `/health` (`schemas`, `sdk-actions-jobs`), which `plitzi upgrade` and `plitzi doctor` read
+against the release just installed.
 
 Anything else — Postgres, Redis Streams, a managed queue — is the same seam written against that store: the
 `JobQueue` contract (`@plitzi/sdk-actions/types`), keeping the rules above. The stock queues' tests are what to hold one

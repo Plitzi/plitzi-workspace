@@ -274,6 +274,17 @@ the space authors to the same documents.
   longer subscribes to the page servers' relay, as a worker does not. Its options are the stores alone
   (`ActionRealtimeOptions`: `document`, `redis` or `pubsub` and `kv`); what only serving reads — `path`, `transport`,
   `allowedOrigins`, `admitSpace` — is the page servers' `realtime`.
+- **Databases upgrade themselves, and say so** — the MySQL job queue and kv keep a versioned schema now, as the
+  account store does (`action_schema_version`): brought to the build's version as the queue opens, tables
+  `@plitzi/sdk-server` 0.38–0.39 made included, so an upgrade is a restart; before, a column a release added never
+  reached tables already made, and the queue failed on its first job. With `createTables: false` (or the account
+  store's `autoMigrate: false`) the store refuses tables behind its build, naming what to apply —
+  `mysqlJobSchemaStatements(prefix, version)`, `mysqlSchemaStatements(prefix, version)` — where it used to open and
+  fail on its first query. Both now record their version, so DDL applied by hand reads as the store's own; and
+  `mysqlSchemaStatements` takes a prefix of `''` when given none (the documented call made `undefinedaccount`). Each
+  store says where it stands at `/health` (`schemas`, `@plitzi/sdk-kernel/schemas`), and `plitzi upgrade` and
+  `plitzi doctor` read it against the release just installed: a restart, or the SQL first. Tables of a job queue
+  older than 0.38.18 (`action_id`) are refused with what to do.
 - **A server with no runner says so**: a run that uses a space's own functions (or a plugin's) on a process given no
   `functions.runner` is refused saying that, and what to give it — it read "No server task is registered" — and the
   process says it once in its log. Every process that runs a space's actions needs the runner, each worker included:

@@ -4,7 +4,7 @@ import { resolveTables, tableNames } from './config';
 import { createIdentityStore } from './identities';
 import { createPool } from './pool';
 import { selectOne } from './query';
-import { SCHEMA_VERSION, dropSchema, migrate, schemaStatements } from './schema';
+import { SCHEMA_VERSION, assertMigrated, dropSchema, migrate, schemaStatements } from './schema';
 import { createSessionStore } from './sessions';
 import { createSpaceTokenStore } from './spaceTokens';
 import { mysqlUsers } from './users';
@@ -122,8 +122,12 @@ export const createMysqlStore = async (config: MysqlConfig): Promise<MysqlStore>
   const pool = await createPool(config);
   const owned = !config.pool;
 
+  // Migrated as it opens, or — its DDL applied by the deployment's own tool — checked to be at this build's version,
+  // and refused, naming what to apply, when it is not.
   if (autoMigrate) {
     await migrate(pool, tables, { prefix: tablePrefix, adoptExisting: config.adoptExisting, log });
+  } else {
+    await assertMigrated(pool, tables, tablePrefix);
   }
 
   await assertSealingKept(pool, tables, config.sealing !== undefined);
@@ -149,9 +153,13 @@ export const createMysqlStore = async (config: MysqlConfig): Promise<MysqlStore>
 
 export { dropSchema };
 
-/** The DDL, for a deployment whose database user may not run it — see `MysqlConfig.autoMigrate`. */
-export const mysqlSchemaStatements = (tablePrefix: string, fromVersion = 0): string[] =>
-  schemaStatements(resolveTables(tablePrefix), fromVersion);
+/**
+ * The DDL from `fromVersion` on — every step, its version recorded after each — for a deployment whose database user may
+ * not run it (`MysqlConfig.autoMigrate: false`): the store refuses to open behind this build's version, saying which
+ * version to apply from, and reads what these record.
+ */
+export const mysqlSchemaStatements = (tablePrefix = '', fromVersion = 0): string[] =>
+  schemaStatements(resolveTables(tablePrefix), fromVersion, tablePrefix);
 
 export { TABLE_NAMES, tableNames } from './config';
 export { SCHEMA_VERSION } from './schema';

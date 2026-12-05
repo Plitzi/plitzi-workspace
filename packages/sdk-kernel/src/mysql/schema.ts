@@ -1,8 +1,9 @@
 import { tableNames } from './config';
-import { execute, selectOne, selectRows } from './query';
+import { execute, selectRows } from './query';
+import { applySchema, assertSchemaCurrent, readSchemaVersion, versionedStatements } from './versioned';
 
 import type { TableKey, Tables } from './config';
-import type { Queryable } from './query';
+import type { VersionedSchema } from './versioned';
 import type { Pool } from 'mysql2/promise';
 
 /**
@@ -329,13 +330,8 @@ const step8 = (t: Tables): string[] => {
   ];
 };
 
-interface Step {
-  version: number;
-  statements: (tables: Tables) => string[];
-}
-
 /** Append only. A released version is never edited — the deployments that already ran it would never see the change. */
-const STEPS: Step[] = [
+const STEPS: { version: number; statements: (tables: Tables) => string[] }[] = [
   { version: 1, statements: step1 },
   { version: 2, statements: step2 },
   { version: 3, statements: step3 },
@@ -348,13 +344,26 @@ const STEPS: Step[] = [
 
 export const SCHEMA_VERSION = STEPS[STEPS.length - 1].version;
 
+/** The account store's schema, over a deployment's tables: its steps, where its version is kept, how it is asked for. */
+export const authSchema = (tables: Tables, prefix: string): VersionedSchema => ({
+  component: 'sdk-server-auth',
+  label: 'auth schema',
+  versionTable: tables.schemaVersion,
+  steps: STEPS.map(step => ({ version: step.version, statements: step.statements(tables) })),
+  statementsCall: fromVersion => `mysqlSchemaStatements('${prefix}', ${String(fromVersion)})`,
+  packageName: '@plitzi/sdk-server',
+  // The lock replicas already running take: one of an older build migrating beside this one waits on the same.
+  lockName: `${tables.schemaVersion.replace(/`/g, '')}_sdk_server`
+});
+
 /**
- * Every statement this schema is made of, in order — for a deployment that runs `autoMigrate: false` and applies
- * DDL through its own migration tool, which is the normal arrangement anywhere the application's database user is
- * not allowed to alter tables.
+ * Every statement this schema is made of from `fromVersion` on, its version recorded after each step — for a
+ * deployment that runs `autoMigrate: false` and applies DDL through its own migration tool, which is the normal
+ * arrangement anywhere the application's database user is not allowed to alter tables. The store then reads the
+ * version it would have written itself.
  */
-export const schemaStatements = (tables: Tables, fromVersion = 0): string[] =>
-  STEPS.filter(step => step.version > fromVersion).flatMap(step => step.statements(tables));
+export const schemaStatements = (tables: Tables, fromVersion = 0, prefix = ''): string[] =>
+  versionedStatements(authSchema(tables, prefix), fromVersion);
 
 /**
  * The order tables must be dropped in, children first. Foreign keys make the wrong order an error rather than a
@@ -389,15 +398,6 @@ const existingTables = async (pool: Pool, prefix: string): Promise<string[]> => 
   return rows.map(row => row.name);
 };
 
-const readVersion = async (db: Queryable, tables: Tables): Promise<number> => {
-  const row = await selectOne<{ version: number }>(
-    db,
-    `SELECT version FROM ${tables.schemaVersion} WHERE component = 'sdk-server-auth'`
-  );
-
-  return row?.version ?? 0;
-};
-
 /**
  * Brings the schema up to date, once.
  *
@@ -422,7 +422,9 @@ export const migrate = async (
    */
   if (!adoptExisting) {
     const present = await existingTables(pool, prefix);
-    const migrated = present.includes(tableNames(prefix).schemaVersion) && (await readVersion(pool, tables)) > 0;
+    const migrated =
+      present.includes(tableNames(prefix).schemaVersion) &&
+      (await readSchemaVersion(pool, authSchema(tables, prefix))) > 0;
 
     if (present.length > 0 && !migrated) {
       throw new Error(
@@ -433,83 +435,15 @@ export const migrate = async (
     }
   }
 
-  await execute(
-    pool,
-    `CREATE TABLE IF NOT EXISTS ${tables.schemaVersion} (
-      component VARCHAR(64) NOT NULL,
-      version INT UNSIGNED NOT NULL,
-      updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-      PRIMARY KEY (component)
-    ) ${CHARSET}`
-  );
-
-  const connection = await pool.getConnection();
-  const lockName = `${tables.schemaVersion.replace(/`/g, '')}_sdk_server`.slice(0, 64);
-
-  try {
-    const locked = await selectOne<{ acquired: number | null }>(connection, 'SELECT GET_LOCK(?, 30) AS acquired', [
-      lockName
-    ]);
-
-    if (locked?.acquired !== 1) {
-      throw new Error(
-        `@plitzi/sdk-kernel/mysql: timed out waiting for the schema lock "${lockName}". Another process is ` +
-          'migrating this database, or one died holding the lock.'
-      );
-    }
-
-    try {
-      // Through the connection that holds the lock, never the pool: asked of the pool while this one is held, it waited
-      // for a free connection that every store opening at once held too — as many stores as the pool's size hung.
-      const current = await readVersion(connection, tables);
-
-      /**
-       * The database is ahead of the code. That means an older process has been started against a schema a newer
-       * one migrated, and letting it run is worse than refusing: it would read and write rows shaped by rules it
-       * does not have. The usual cause is a rollback that rolled back the code and not the database.
-       */
-      if (current > SCHEMA_VERSION) {
-        throw new Error(
-          `@plitzi/sdk-kernel/mysql: this database is at auth schema version ${current} and this build only knows ` +
-            `${SCHEMA_VERSION}. Upgrade @plitzi/sdk-server, or point this process at a database it understands.`
-        );
-      }
-
-      if (current === SCHEMA_VERSION) {
-        return current;
-      }
-
-      /**
-       * One step at a time, with the version written after EACH.
-       *
-       * MySQL cannot roll back DDL, so a step that fails halfway leaves the database between two versions. Bumping
-       * once at the end would make the next run start over from `current` and re-apply the statements that had
-       * already succeeded — which is exactly when a non-idempotent `ADD COLUMN` turns a recoverable failure into a
-       * stuck deployment. Recording each step means a retry resumes at the one that failed.
-       */
-      for (const step of STEPS.filter(candidate => candidate.version > current)) {
-        for (const statement of step.statements(tables)) {
-          await execute(connection, statement);
-        }
-
-        await execute(
-          connection,
-          `INSERT INTO ${tables.schemaVersion} (component, version) VALUES ('sdk-server-auth', ?)
-           ON DUPLICATE KEY UPDATE version = VALUES(version)`,
-          [step.version]
-        );
-
-        log?.(`[mysql] auth schema migrated to version ${step.version}`);
-      }
-
-      return SCHEMA_VERSION;
-    } finally {
-      await connection.query('SELECT RELEASE_LOCK(?)', [lockName]);
-    }
-  } finally {
-    connection.release();
-  }
+  return applySchema(pool, authSchema(tables, prefix), { ...(log ? { log } : {}), where: prefix });
 };
+
+/**
+ * For a store given `autoMigrate: false`: the database must be at this build's version, or it refuses to open and says
+ * which statements to apply (`mysqlSchemaStatements(prefix, version)`).
+ */
+export const assertMigrated = (pool: Pool, tables: Tables, prefix: string): Promise<number> =>
+  assertSchemaCurrent(pool, authSchema(tables, prefix), { where: prefix });
 
 /**
  * Removes this schema and nothing else.

@@ -593,6 +593,18 @@ createServer({
 });
 ```
 
+A store that keeps a versioned schema — the account store (`@plitzi/sdk-kernel/mysql`), the MySQL job queue and kv
+(`@plitzi/sdk-actions/mysql`) — says where its tables stand, and `/health` answers it as `schemas`:
+
+```json
+{ "schemas": [{ "component": "sdk-server-auth", "version": 8, "latest": 8, "migrates": true, "stores": 1 }] }
+```
+
+`version` is the lowest any of its stores is at, `latest` what this build migrates to, `migrates` whether every store
+does it itself as it opens. A store that migrates brings its tables up on start — an upgrade is a restart — and one
+given its DDL by the deployment refuses to open behind its build, naming what to apply. `plitzi upgrade` and
+`plitzi doctor` read this against the release just installed: what a restart will migrate, or the SQL to apply first.
+
 ### Stats, and every process at once
 
 `/health` answers whether a process can serve; **`/_stats`** says how it is doing. Given `stats`, a page server, a worker

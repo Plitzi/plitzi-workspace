@@ -337,7 +337,7 @@ export const launchBrowser = async (root: string): Promise<Browser | { problem: 
 };
 
 /** What `npm start` wrote down when it took a port: the port, where it answers, and the name its `/health` answers with. */
-const recorded = async (root: string): Promise<{ port?: number; url?: string; name?: string }> => {
+export const recordedServer = async (root: string): Promise<{ port?: number; url?: string; name?: string }> => {
   try {
     const value: unknown = JSON.parse(await readFile(path.join(root, DEV_SERVER_FILE), 'utf8'));
     if (!isRecord(value)) {
@@ -430,7 +430,7 @@ export const projectOrigin = async (
     return givenOrigin(url);
   }
 
-  const server = await recorded(root);
+  const server = await recordedServer(root);
   const where = new URL(server.url ?? 'http://127.0.0.1');
   where.port = String(process.env.PORT ?? server.port ?? (project?.mode === 'client' ? 5173 : 8080));
   const { origin, port } = where;

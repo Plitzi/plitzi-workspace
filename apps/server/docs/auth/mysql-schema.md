@@ -27,7 +27,7 @@ The `/auth` flows add the account half — sign in, sign up, renew, reset, verif
 
 ## The tables
 
-Eight. Names are the kernel's vocabulary — an `AccountRecord` is stored in `account` — and every one of them takes
+Twelve. Names are the kernel's vocabulary — an `AccountRecord` is stored in `account` — and every one of them takes
 `tablePrefix` if this schema shares a database.
 
 ```
@@ -45,12 +45,13 @@ space_token      a space's own credentials — for published sites, and for agen
 schema_version   what version of this schema the database is at
 ```
 
-Get the full DDL from code rather than from this document, which can drift:
+Get the full DDL from code rather than from this document, which can drift — under your `tablePrefix`, from version
+0 (a database made from nothing), each step's version recorded after it:
 
 ```ts
 import { mysqlSchemaStatements } from '@plitzi/sdk-kernel/mysql';
 
-console.log(mysqlSchemaStatements().join(';\n\n'));
+console.log(mysqlSchemaStatements('acme_').join(';\n\n'));
 ```
 
 ### `account`
@@ -65,6 +66,8 @@ console.log(mysqlSchemaStatements().join(';\n\n'));
 | `reset_token`, `validation_token` | VARCHAR(191) NULL | Opaque, single-use. Deliberately VARCHAR: these are short strings this server generates, not JWTs. |
 | `terms_version`, `terms_accepted_at` | VARCHAR(32) NULL, DATETIME NULL | The terms the account was opened under and when they were accepted — written by `createAccount` when the deployment names its terms (`createAuth({ api: { terms: { version } } })`). Null for an account opened before that, or through another provider. |
 | `pending_email`, `pending_email_token` | VARCHAR(191) NULL | An address the account asked to move to, and what will confirm it. **Not** covered by the unique index on `email` and invisible to `findByEmail`: it is not a sign-in identifier until it is confirmed. |
+| `username_sealed`, `email_sealed`, `pending_email_sealed` | TEXT NULL | The same values sealed at rest, where the deployment asks (`MysqlConfig.sealing`): the columns above then hold what a lookup reads by, and these the value itself. Empty in a store that does not seal. |
+| `created_at`, `updated_at` | DATETIME | |
 
 **A suspended account resolves to nothing.** `findAccountByToken` filters on `status = 'active'`, so deactivating
 somebody ends the session they are already holding rather than only their next sign-in.
@@ -95,6 +98,13 @@ exclude, and the first one that forgets brings it back to life.
 **A renewal replaces a row; a sign-in adds one.** The pair itself cannot say which, so `saveSession` is told —
 see `SessionContext.replaces`. A store that inserts on renewal grows a row per refresh: a device list full of
 ghosts of one browser, and a revoked session that survives because the row meant to overwrite it is still there.
+
+### `account_mfa`, `account_otp`
+
+| Table | Columns | What it is |
+|---|---|---|
+| `account_mfa` | `account_id` PK, `secret`, `confirmed_at` BIGINT NULL, `recovery_codes` TEXT NULL, `last_used_step` BIGINT NULL, `created_at` | The second factor — see [The second factor](#the-second-factor). Not in force until `confirmed_at`; the recovery codes hashed. |
+| `account_otp` | `id`, `account_id` NULL, `purpose`, `identifier`, `code_hash`, `expires_at` BIGINT, `attempts`, `created_at` | One-time codes — see [Signing in by email](#signing-in-by-email): hashed, held to their expiry and a count of tries; `account_id` NULL for a code sent to an address with no account yet. |
 
 ### `role`, `permission`, `role_permission`, `account_role`
 
@@ -237,7 +247,7 @@ This module is meant to be pointed at a database that already has other tables i
 const dropped = await store.uninstall();
 ```
 
-Drops **only** the nine names above, children first so the foreign keys allow it, and returns what it dropped.
+Drops **only** the twelve names above, children first so the foreign keys allow it, and returns what it dropped.
 It refuses a database with no `schema_version` of ours in it — without that check, a typo in `tablePrefix` turns
 this into a tool that deletes somebody else's tables. `force: true` overrides, and should be rare.
 
@@ -257,6 +267,13 @@ It will change. Three things make that safe:
 A build older than the database is refused outright, naming both versions: an older process reading rows a newer
 schema wrote is worse than a process that will not start.
 
+**An upgrade is a restart.** A store that migrates (`autoMigrate`, the default) brings its tables to the build's
+version as it opens, under the lock. One that does not (`autoMigrate: false`) reads the version and refuses to open
+behind it, naming what to apply — `mysqlSchemaStatements('acme_', 7)`, the steps since 7, each safe to apply again —
+rather than serving until the first query meets a column that is not there. Either way the store says where it stands
+at the server's `/health` (`schemas`: `sdk-server-auth`, its version, the build's, whether it migrates), and
+`plitzi upgrade` and `plitzi doctor` read it against the release just installed: a restart, or the SQL first.
+
 ## Running it
 
 ```ts
@@ -268,9 +285,11 @@ const store = await createMysqlStore({
 });
 ```
 
-`autoMigrate` is on by default so a fresh database works with no step before it. **Turn it off in production** and
-apply `mysqlSchemaStatements()` through whatever you migrate with — an application that can alter its own tables is
-an application that can be made to.
+`autoMigrate` is on by default: a fresh database works with no step before it, and every upgrade after is a restart.
+Where the application's database user may not alter tables — a policy many production databases keep, since an
+application that can alter its own tables is one that can be made to — turn it off and apply
+`mysqlSchemaStatements(tablePrefix, version)` through whatever you migrate with: the store refuses to open until the
+database is at its version, and says which version to apply from.
 
 Migrations run under a MySQL advisory lock, because an all-in-one deployment starts several roles against one
 database at the same moment. `IF NOT EXISTS` survives that race; the version bump would not.

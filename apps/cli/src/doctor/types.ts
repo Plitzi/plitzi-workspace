@@ -21,7 +21,8 @@ export const DOCTOR_AREAS = [
   'skills',
   'team',
   'plan',
-  'browser'
+  'browser',
+  'databases'
 ] as const;
 
 export type DoctorArea = (typeof DOCTOR_AREAS)[number];

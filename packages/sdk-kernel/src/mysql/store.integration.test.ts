@@ -4,8 +4,9 @@ import { createSealingKey, personalSealing } from '../sealing';
 import { resolveTables, tableNames } from './config';
 import { createPool } from './pool';
 import { execute, selectRows } from './query';
-import { dropSchema, migrate } from './schema';
-import { createMysqlStore } from './store';
+import { dropColumn, dropSchema, migrate } from './schema';
+import { createMysqlStore, mysqlSchemaStatements } from './store';
+import { reportedSchemas } from '../schemas/registry';
 import { dropTablesOfGoneRuns, dropTablesOfThisRun } from '../testing/goneRuns';
 import { runName } from '../testing/runNames';
 
@@ -47,14 +48,10 @@ const CLASH = `${BARE}clash_`;
  */
 const reachable = async (): Promise<boolean> => {
   try {
-    const store = await createMysqlStore({
-      ...CONFIG,
-      database: DATABASE,
-      tablePrefix: PREFIX,
-      ensureDatabase: true,
-      autoMigrate: false
-    });
-    await store.close();
+    // The connection alone: a store that migrates nothing refuses a database behind its version — every fresh one.
+    const pool = await createPool({ ...CONFIG, database: DATABASE, tablePrefix: PREFIX, ensureDatabase: true });
+    await selectRows(pool, 'SELECT 1');
+    await pool.end();
 
     return true;
   } catch {
@@ -89,7 +86,6 @@ describe.skipIf(!available)('the MySQL store, against a real database', { timeou
       database: DATABASE,
       tablePrefix: PREFIX,
       ensureDatabase: true,
-      autoMigrate: false,
       // The flows that mail are offered only with something that sends it: an address change among them.
       mail: { send: () => Promise.resolve() }
     });
@@ -152,6 +148,88 @@ describe.skipIf(!available)('the MySQL store, against a real database', { timeou
       await execute(store.pool, `UPDATE ${tables.schemaVersion} SET version = ? WHERE component = 'sdk-server-auth'`, [
         store.schemaVersion
       ]);
+    });
+  });
+
+  /**
+   * What a deployment that upgrades the package meets: its database a few versions behind. Migrated as the store opens,
+   * or — its DDL its own tool's to apply — refused, naming the version to apply from; never an "Unknown column" on the
+   * first request that reads what the new code expects.
+   */
+  describe('upgrading a database a release behind', () => {
+    const UPGRADE = `${BARE}upgrade_`;
+    const upgradeTables = resolveTables(UPGRADE);
+
+    /** A database left at version 5, as one a release before terms were recorded: their columns not there yet. */
+    const atVersionFive = async (): Promise<void> => {
+      await dropSchema(store.pool, upgradeTables, { prefix: UPGRADE, force: true });
+      await migrate(store.pool, upgradeTables, { prefix: UPGRADE });
+      for (const statement of [
+        ...dropColumn(`${UPGRADE}account`, 'terms_version'),
+        ...dropColumn(`${UPGRADE}account`, 'terms_accepted_at')
+      ]) {
+        await execute(store.pool, statement);
+      }
+      await execute(
+        store.pool,
+        `UPDATE ${upgradeTables.schemaVersion} SET version = 5 WHERE component = 'sdk-server-auth'`
+      );
+    };
+
+    const termsColumns = async (): Promise<string[]> =>
+      (
+        await selectRows<{ name: string }>(
+          store.pool,
+          `SELECT COLUMN_NAME AS name FROM information_schema.COLUMNS
+            WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ? AND COLUMN_NAME LIKE 'terms_%' ORDER BY COLUMN_NAME`,
+          [`${UPGRADE}account`]
+        )
+      ).map(row => row.name);
+
+    it('is brought to this build as the store opens, and says so', async () => {
+      await atVersionFive();
+      const upgraded = await createMysqlStore({ pool: store.pool, tablePrefix: UPGRADE });
+
+      expect(upgraded.schemaVersion).toBe(store.schemaVersion);
+      expect(await termsColumns()).toEqual(['terms_accepted_at', 'terms_version']);
+      expect(reportedSchemas().find(schema => schema.component === 'sdk-server-auth')).toMatchObject({
+        version: store.schemaVersion,
+        latest: store.schemaVersion
+      });
+    });
+
+    it('is refused by a store that migrates nothing, naming the version to apply from', async () => {
+      await atVersionFive();
+
+      await expect(createMysqlStore({ pool: store.pool, tablePrefix: UPGRADE, autoMigrate: false })).rejects.toThrow(
+        `is at version 5 and this build needs ${String(store.schemaVersion)}. Apply mysqlSchemaStatements('${UPGRADE}', 5)`
+      );
+    });
+
+    it('opens once the statements it named are applied by hand — each safe to apply again', async () => {
+      await atVersionFive();
+      for (const statement of [...mysqlSchemaStatements(UPGRADE, 5), ...mysqlSchemaStatements(UPGRADE, 5)]) {
+        await execute(store.pool, statement);
+      }
+
+      const opened = await createMysqlStore({ pool: store.pool, tablePrefix: UPGRADE, autoMigrate: false });
+
+      expect(opened.schemaVersion).toBe(store.schemaVersion);
+      expect(await termsColumns()).toEqual(['terms_accepted_at', 'terms_version']);
+    });
+
+    it('is made whole from nothing by the statements alone, as a deployment applying its own DDL makes it', async () => {
+      await dropSchema(store.pool, upgradeTables, { prefix: UPGRADE, force: true });
+      for (const statement of mysqlSchemaStatements(UPGRADE)) {
+        await execute(store.pool, statement);
+      }
+
+      const opened = await createMysqlStore({ pool: store.pool, tablePrefix: UPGRADE, autoMigrate: false });
+
+      expect(opened.schemaVersion).toBe(store.schemaVersion);
+      // And a store that migrates finds it its own: no "tables not created by this schema".
+      await expect(createMysqlStore({ pool: store.pool, tablePrefix: UPGRADE })).resolves.toBeDefined();
+      await dropSchema(store.pool, upgradeTables, { prefix: UPGRADE, force: true });
     });
   });
 
