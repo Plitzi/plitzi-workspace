@@ -274,7 +274,8 @@ Without this, another site could open a `session` channel with a visitor's sessi
 
 **A worker beside the page servers publishes, and serves no page.** `createWorker({ realtime: { serve: false } })`:
 what its runs and jobs publish, grant, revoke and read of presence goes through the shared `pubsub` (the deployment's
-Redis), and the page servers — the ones `/_realtime` is routed to — pass it on to the pages. Left out, the worker
+Redis), and the page servers — the ones `/_realtime` is routed to — pass it on to the pages. It listens to nothing:
+holding no page's connection, it relays no publish between replicas and counts nobody on a topic. Left out, the worker
 serves `/_realtime` too; `realtime: false` leaves it no channels at all, and a run that publishes fails on it.
 
 ### Server-Sent Events

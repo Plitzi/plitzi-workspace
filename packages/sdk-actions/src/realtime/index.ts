@@ -102,17 +102,26 @@ export type RealtimeModuleOptions = {
   transport?: RealtimeTransport;
   allowedOrigins?: readonly string[];
   admitSpace?: (spaceId: number) => Promise<string | undefined>;
+  /** `false`: it serves no page (a worker beside page servers) — a publisher only, see `createRealtimeModule`. */
+  serve?: boolean;
 };
 
 export const createRealtimeModule = (options: RealtimeModuleOptions): RealtimeModule => {
   const kv = options.kv ?? (options.redis ? redisKvOf(options.redis) : createMemoryKv());
   const retained = createRealtimeRetained(kv);
   const presence = createRealtimePresence(kv);
-  // Answers a publish relayed from another replica as one of its own: a page's stream and its requests may reach two.
   const pubsub = options.pubsub ?? (options.redis ? redisRealtimeOf(options.redis) : createMemoryPubSub());
-  const hub: RealtimeHub = createRealtimeHub(pubsub, retained, presence, {
-    answer: (connection, publish) => publishFrom(hub, connection, publish)
-  });
+  // A process that serves no page is a publisher only: it holds no connection, so it relays nothing between replicas —
+  // listening for that, every page server's relayed publish would reach every worker to be dropped — and counts
+  // nobody on a topic. What it publishes, grants and reads of presence go through `pubsub` and `kv` all the same.
+  const serving = options.serve !== false;
+  const hub: RealtimeHub = createRealtimeHub(
+    pubsub,
+    retained,
+    serving ? presence : undefined,
+    // Answers a publish relayed from another replica as one of its own: a page's stream and its requests may reach two.
+    serving ? { answer: (connection, publish) => publishFrom(hub, connection, publish) } : undefined
+  );
   const resolveChannels = createChannelResolver(options.document);
   const grants = createRealtimeGrants(kv);
   let jobLookup: JobLookup | undefined;
@@ -235,7 +244,8 @@ export const realtimeModuleFor = (config: EngineConfig): RealtimeModule | undefi
     ...(config.realtime?.path ? { path: config.realtime.path } : {}),
     ...(config.realtime?.transport ? { transport: config.realtime.transport } : {}),
     ...(config.realtime?.allowedOrigins ? { allowedOrigins: config.realtime.allowedOrigins } : {}),
-    ...(config.realtime?.admitSpace ? { admitSpace: config.realtime.admitSpace } : {})
+    ...(config.realtime?.admitSpace ? { admitSpace: config.realtime.admitSpace } : {}),
+    ...(config.realtime?.serve === false ? { serve: false } : {})
   });
   modules.set(config, module);
 

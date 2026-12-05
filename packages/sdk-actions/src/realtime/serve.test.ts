@@ -26,4 +26,19 @@ describe('the channels of a process that serves no page', () => {
 
     expect(publish).toHaveBeenCalledWith(expect.stringContaining('scores:1'), expect.stringContaining('"points":4'));
   });
+
+  it('listen to nothing: a publisher holds no connection, so it relays nothing between replicas', async () => {
+    const subscribe = vi.fn<PubSubAdapter['subscribe']>(() => Promise.resolve(() => Promise.resolve()));
+    const pubsubOf = (): PubSubAdapter => ({ publish: () => Promise.resolve(), subscribe });
+    const publishing = realtimeModuleFor({
+      adapters: { space: SPACE_WITH_SCORES },
+      realtime: { serve: false, pubsub: pubsubOf() }
+    });
+    await publishing?.publish({ spaceId: 1, environment: 'main' }, 'scores:1', 'score', { points: 1 });
+
+    expect(subscribe).not.toHaveBeenCalled();
+    // A page server listens for the publishes another replica relays it — the stream it holds may be asked of either.
+    realtimeModuleFor({ adapters: { space: SPACE_WITH_SCORES }, realtime: { pubsub: pubsubOf() } });
+    expect(subscribe).toHaveBeenCalled();
+  });
 });
