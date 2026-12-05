@@ -93,6 +93,25 @@ describe('routes', () => {
  * It resolved the page's own slug and nothing else, so a page in a folder lost the folder — `/audience` rather than
  * `/analytics/audience` — and a folder's index page, whose slug is empty, went to the home page.
  */
+describe('the maintenance page', () => {
+  const space: Record<string, Element> = {
+    home: page('home', { slug: '', default: true }),
+    closed: page('closed', { slug: 'closed', maintenancePage: true }),
+    missing: page('missing', { slug: '*' })
+  };
+
+  it('is no page to visit where visitors are served: its address is answered as an unknown one', () => {
+    const served = getPaths(space, [], false, true);
+
+    expect(served.map(path => path.pageId)).not.toContain('closed');
+    expect(matchRoutePath(served, '/closed', false).pageId).toBe('missing');
+  });
+
+  it('is opened by the builder’s canvas, to be designed', () => {
+    expect(matchRoutePath(getPaths(space, [], false, false), '/closed', false).pageId).toBe('closed');
+  });
+});
+
 describe('navigationTarget', () => {
   it('goes to a page in a folder at its full path, as a link to it does', () => {
     expect(navigationTarget(pages, folders, 'audience')).toBe('/analytics/audience');

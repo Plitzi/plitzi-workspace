@@ -1,5 +1,6 @@
 import { resolveCompression } from '@plitzi/sdk-kernel/http';
 import { serverLog } from '@plitzi/sdk-kernel/log';
+import { maintenanceRetryAfter, spaceMaintenanceState } from '@plitzi/sdk-kernel/maintenance';
 
 import { applySSRResult, isReusable, renderParamsOf } from './applySSRResult';
 import { buildBody } from './buildBody';
@@ -115,12 +116,13 @@ export const renderSSR = async (
   }
 
   // A visitor the space's maintenance holds is answered its maintenance page with a 503, kept by nobody: not this
-  // server's page cache, not a proxy, not the browser — it ends when its owner says.
+  // server's page cache, not a proxy, not the browser — it ends when its owner says. Never indexed either, whatever the
+  // page's own robots say: it is no page of the space's, and a crawler comes back for the address after `Retry-After`.
   const held = req.ctx.spaceMaintenance;
   if (held) {
-    const until = held.until ? Date.parse(held.until) - Date.now() : Number.NaN;
     res.setHeader('Cache-Control', `no-store, ${PAGE_AS_SENT}`);
-    res.setHeader('Retry-After', String(Number.isFinite(until) && until > 0 ? Math.ceil(until / 1000) : 300));
+    res.setHeader('Retry-After', String(maintenanceRetryAfter(spaceMaintenanceState(held))));
+    res.setHeader('X-Robots-Tag', 'noindex, nofollow');
   }
 
   // Kept for a published revision, and for the draft (`main`, edited right then) only under the version every edit

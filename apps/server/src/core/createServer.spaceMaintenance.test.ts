@@ -130,6 +130,8 @@ describe('a space under maintenance', () => {
       expect(html).not.toContain('Today we bake rye');
       expect(answered.headers.get('retry-after')).toBe('300');
       expect(answered.headers.get('cache-control')).toContain('no-store');
+      // Never indexed, whatever the page's own robots say.
+      expect(answered.headers.get('x-robots-tag')).toBe('noindex, nofollow');
       // The browser is told it is under maintenance — never the link's token, not even hashed.
       expect(html).toContain('Moving the oven');
       expect(html).not.toContain(maintenance?.bypass ?? '');
@@ -203,6 +205,11 @@ describe('a space under maintenance', () => {
 
       expect(answered.status).toBe(200);
       expect(await answered.text()).toContain('Today we bake rye');
+
+      // Its maintenance page is no page to visit while it is open: its address is an unknown one's, a 404.
+      const own = await fetch(`${BASE}/closed`);
+      expect(own.status).toBe(404);
+      expect(await own.text()).not.toContain('Back with fresh bread soon');
     } finally {
       maintenance = was;
     }

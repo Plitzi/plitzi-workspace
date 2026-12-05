@@ -25,6 +25,7 @@ const PAGES = [
   page('post', { slug: ':slug', folder: 'blog' }),
   page('blog', { slug: '', folder: 'blog' }),
   page('missing', { slug: '*' }),
+  page('closed', { slug: 'closed', maintenancePage: true }),
   page('test', { slug: 'test', seoEnabled: true, seoRobots: 'noindex, nofollow' }),
   page('admin', { slug: 'admin', access: { permissions: ['adminManage'] } }),
   page('beta', { slug: 'beta' }, { name: 'newPricing', is: true })
@@ -54,6 +55,7 @@ describe('the sitemap of a space', () => {
       post: 'parameters',
       blog: undefined,
       missing: 'notFound',
+      closed: 'maintenance',
       test: 'noindex',
       admin: 'restricted',
       beta: 'flagged'

@@ -1,3 +1,4 @@
+import { isMaintenancePage } from './maintenancePage';
 import { matchPath } from './matchPath';
 import { pageWithheldOf } from '../schema/pageAccess';
 import { pageAudienceOf, pageServedFor } from '../tenants/pageTenant';
@@ -242,6 +243,13 @@ const getPaths = (
       let unauthorizedPageRedirect = pages[pageId].attributes.unauthorizedPageRedirect as string | undefined;
 
       if (!enabled && previewMode) {
+        return acum;
+      }
+
+      // The maintenance page is no page to visit: drawn at every address while the space is under maintenance (in
+      // place of the page asked), and at none of its own while it is open — its address is the 404's then. The
+      // builder's canvas still opens it, to design it.
+      if (previewMode && isMaintenancePage(pages[pageId].attributes)) {
         return acum;
       }
 
