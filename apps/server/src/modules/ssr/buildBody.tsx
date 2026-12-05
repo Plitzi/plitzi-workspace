@@ -1,5 +1,7 @@
 import { renderToString } from 'react-dom/server';
 
+import { maintenancePageHtml, spaceMaintenanceState } from '@plitzi/sdk-kernel/maintenance';
+
 import { withNotFound, withRefusal } from './applySSRResult';
 import Component from './Component';
 import { prepareRender } from './prepareRender';
@@ -49,6 +51,16 @@ export const buildBody = async (
     offlineDataOverride,
     published
   );
+
+  // Held by the space's maintenance in a space with no maintenance page of its own: the server's page, as its own.
+  if (prep.maintenanceUnpaged && req.ctx.spaceMaintenance) {
+    return {
+      body: maintenancePageHtml(spaceMaintenanceState(req.ctx.spaceMaintenance)),
+      result: { status: 503 },
+      cacheable: false,
+      nonce: ''
+    };
+  }
 
   const result: SSRRenderResult = {};
 

@@ -7,7 +7,7 @@ import {
   makeHandler
 } from '@plitzi/sdk-kernel/http';
 import { configureServerLog, defaultLogLevel, serverLog } from '@plitzi/sdk-kernel/log';
-import { createMaintenanceStage } from '@plitzi/sdk-kernel/maintenance';
+import { createMaintenanceStage, createSpaceMaintenanceStage } from '@plitzi/sdk-kernel/maintenance';
 import { statsStage } from '@plitzi/sdk-kernel/stats';
 
 import { actionOriginProblem } from './origin';
@@ -151,6 +151,8 @@ export const createWorker = ({ identity, render, forward, ...config }: WorkerCon
     crossSiteWritesStage,
     // Which deployment the host is, its basic auth, and who is calling — what the engine's stages read off the request.
     createMiddlewaresStage(),
+    // A space under maintenance runs nothing while it lasts: every call answered 503 in words, whoever makes it.
+    createSpaceMaintenanceStage({ pages: false }),
     // A space kept on workers of its own goes to them, its space known now.
     ...(forward ? [createForwardStage(forward)] : []),
     ...engine.endpoints,

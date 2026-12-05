@@ -22,6 +22,7 @@ import { pluginOfPath } from './scope';
 import type { FunctionsConfig } from './config';
 import type { RouteKey } from './manifest';
 import type { FunctionScope } from './scope';
+import type { MaintenanceRefusal } from '../engine/runtime/maintenance';
 import type { TaskContextSource } from '../engine/runtime/runAction';
 import type { RunEnd } from '@plitzi/sdk-kernel/stats';
 import type {
@@ -207,6 +208,11 @@ export type RouteSources = {
   taskContext: TaskContextSource;
   /** Told how each request to a route ended (`RouteRunRecord`): what the process's stats count. */
   onRoute?: (record: RouteRunRecord) => void;
+  /**
+   * Why nothing of a space's environment may run now — under maintenance, the deployment's or its own — or nothing: a
+   * route it has is then answered 503 in words, its code never started.
+   */
+  paused?: (spaceId: number, environment: Environment) => Promise<MaintenanceRefusal | undefined>;
 };
 
 type NativeRoute = {
@@ -238,7 +244,8 @@ export const createRoutes = ({
   getFunctions,
   getPluginFunctions,
   taskContext,
-  onRoute
+  onRoute,
+  paused
 }: RouteSources) => {
   /** Says how a request to a route ended, from when it started (`onRoute`). */
   const report = (visit: RouteVisit, name: string, startedAt: number, end?: RunEnd): void => {
@@ -469,40 +476,62 @@ export const createRoutes = ({
     return runnerRoute(brought, visit, method, path, scope);
   };
 
+  /** The route that answers `method path`, as the space has it, whether or not it may run now. */
+  const routeOf = async (visit: RouteVisit, method: string, path: string): Promise<RouteHandler | undefined> => {
+    // The visitor back from an OAuth provider: the platform's, whatever the space's code declared.
+    if (method === 'GET' && path === OAUTH_CALLBACK_PATH) {
+      return {
+        key: `GET ${OAUTH_CALLBACK_PATH}`,
+        handle: async request => {
+          const startedAt = performance.now();
+          const key = `GET ${OAUTH_CALLBACK_PATH}`;
+          const run = runOf(visit, key);
+          try {
+            const answer = whole(await oauthCallback(run, new URL(request.url).searchParams));
+            report(visit, key, startedAt);
+
+            return answer;
+          } catch (error) {
+            report(visit, key, startedAt, routeEndOf(error));
+
+            return whole(failed(visit, key, error));
+          }
+        }
+      };
+    }
+
+    const addressed = pluginOfPath(path);
+    if (addressed) {
+      return pluginRoute(visit, method, addressed);
+    }
+
+    return (
+      loadedRoute(native, visit, method, path) ??
+      runnerRoute(await getFunctions?.(visit.spaceId, visit.at), visit, method, path)
+    );
+  };
+
   return {
     /** The route that answers `method path` (the path after `/fn`), for this visit — or none. */
     routeFor: async (visit: RouteVisit, method: string, path: string): Promise<RouteHandler | undefined> => {
-      // The visitor back from an OAuth provider: the platform's, whatever the space's code declared.
-      if (method === 'GET' && path === OAUTH_CALLBACK_PATH) {
-        return {
-          key: `GET ${OAUTH_CALLBACK_PATH}`,
-          handle: async request => {
-            const startedAt = performance.now();
-            const key = `GET ${OAUTH_CALLBACK_PATH}`;
-            const run = runOf(visit, key);
-            try {
-              const answer = whole(await oauthCallback(run, new URL(request.url).searchParams));
-              report(visit, key, startedAt);
-
-              return answer;
-            } catch (error) {
-              report(visit, key, startedAt, routeEndOf(error));
-
-              return whole(failed(visit, key, error));
-            }
-          }
-        };
+      const route = await routeOf(visit, method, path);
+      const why = route ? await paused?.(visit.spaceId, visit.environment) : undefined;
+      if (!route || !why) {
+        return route;
       }
 
-      const addressed = pluginOfPath(path);
-      if (addressed) {
-        return pluginRoute(visit, method, addressed);
-      }
-
-      return (
-        loadedRoute(native, visit, method, path) ??
-        runnerRoute(await getFunctions?.(visit.spaceId, visit.at), visit, method, path)
-      );
+      return {
+        key: route.key,
+        handle: () =>
+          Promise.resolve(
+            whole(
+              Response.json(
+                { error: why.message, reason: 'maintenance' },
+                { status: 503, headers: { 'Retry-After': String(why.retryAfterSeconds) } }
+              )
+            )
+          )
+      };
     }
   };
 };

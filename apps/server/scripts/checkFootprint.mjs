@@ -50,7 +50,9 @@ const BUDGET = {
   // now that both `pubsub` and `redis` export it.
   // 28: the outbound guard's private networks, a chunk now that `http` reads them too — a visitor's address is believed
   // from a proxy of the deployment's own network alone (`clientIpOf`).
-  '@plitzi/sdk-kernel': 28,
+  // 32: maintenance — the deployment's, watched by every HTTP server before it listens (`maintenance/answer`, its state
+  // in Redis or a file), and a space's: its stage, its state and the server's page where the space has none.
+  '@plitzi/sdk-kernel': 32,
   // 147: a provider's `when`, read by the page server as the browser reads it (`providerWhen`, `providerAnswer`, and the
   // global sources' names it tells apart) — and its `input`, resolved with the browser's own bindings and transformers
   // (`serverInputOf`, `getBindingsDetails`, `dataSource/utility`): a date formatted in an input is the same on both.
@@ -94,7 +96,8 @@ const BUDGET = {
   // conditions are evaluated where the server draws a page.
   // 178: the addresses no tenant may be named after (`tenants/routes`), which `tenant.create` reads off the space — the
   // router's own reading of a page's path (`navigation/routes`) was loaded already.
-  '@plitzi/sdk-shared': 178,
+  // 179: a space's maintenance page, the one marked (`navigation/maintenancePage`), drawn while it is under maintenance.
+  '@plitzi/sdk-shared': 179,
   '@plitzi/nexus': 0,
   '@plitzi/plitzi-ui': 0,
   '@plitzi/plitzi-sdk': 1,

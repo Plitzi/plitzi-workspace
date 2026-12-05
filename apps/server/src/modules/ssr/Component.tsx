@@ -29,6 +29,8 @@ export type ComponentProps = {
   debugMode?: boolean;
   /** Set when the metering adapter degrades this render: the account behind this space is over its quota. */
   overQuota?: boolean;
+  /** The space's maintenance this visitor is held to: its maintenance page shown at whatever address. */
+  maintenance?: { since: string; until?: string; message?: string };
   /** Set when the metering adapter says the space has nearly spent its allowance. */
   quotaNear?: boolean;
   /** Set when the metering adapter keeps the deployment's badge on this render. */
@@ -71,6 +73,7 @@ const Component = ({
   sdkIconsStylePath,
   debugMode = false,
   overQuota,
+  maintenance,
   quotaNear,
   badge,
   theme,
@@ -102,6 +105,7 @@ const Component = ({
       sdkIconsStylePath={sdkIconsStylePath}
       debugMode={debugMode}
       {...(overQuota === undefined ? {} : { overQuota })}
+      {...(maintenance === undefined ? {} : { maintenance })}
       {...(quotaNear === undefined ? {} : { quotaNear })}
       {...(badge === undefined ? {} : { badge })}
       {...(theme === undefined ? {} : { theme })}

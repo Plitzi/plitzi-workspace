@@ -219,7 +219,7 @@ describe('a worker', () => {
 
   // A release that changes the databases: the worker answers its calls 503, in words a page shows, while it lasts —
   // the operator's token passing to try the release — and serves again once it is over.
-  it('answers its calls 503 under maintenance, lets the operator through, and serves again once it ends', async () => {
+  it('answers its calls 503 under maintenance, the operator’s too, and serves again once it ends', async () => {
     const folder = mkdtempSync(path.join(tmpdir(), 'plitzi-worker-maintenance-'));
     const file = path.join(folder, 'maintenance.json');
     const store = fileMaintenance(file);
@@ -252,7 +252,10 @@ describe('a worker', () => {
       expect(refused.status).toBe(503);
       expect(refused.headers.get('retry-after')).toBe('300');
       expect(await refused.json()).toEqual({ error: 'Moving to a bigger database', reason: 'maintenance' });
-      expect(operator.status).toBe(200);
+      // The operator passes the gate to look, but nothing of a space runs under the deployment's maintenance: a pause
+      // of every space, refused by the engine whoever asks.
+      expect(operator.status).toBe(503);
+      expect(await operator.json()).toMatchObject({ reason: 'maintenance', error: 'Moving to a bigger database' });
       // Still in rotation: the replicas answer the maintenance, a balancer must not take them all out.
       const health = await fetch(`${base}/health`);
       expect(health.status).toBe(200);

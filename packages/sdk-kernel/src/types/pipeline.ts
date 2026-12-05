@@ -1,5 +1,12 @@
 import type { SSRMeterDecision, SSRSpaceDeployment } from './adapters';
-import type { ActionRunSummary, FontHead, PluginEntry, SSRUser, SpaceScope } from '@plitzi/sdk-shared';
+import type {
+  ActionRunSummary,
+  FontHead,
+  PluginEntry,
+  SSRUser,
+  SpaceMaintenance,
+  SpaceScope
+} from '@plitzi/sdk-shared';
 import type { SpaceChange } from '@plitzi/sdk-shared/history';
 import type { PageHeadTags } from '@plitzi/sdk-shared/schema';
 import type { IncomingHttpHeaders } from 'node:http';
@@ -206,6 +213,11 @@ export type SSRMiddleware = (req: SSRRequest, res: SSRResponseHelpers, next: SSR
 export type SSRContext = {
   spaceDeployment?: SSRSpaceDeployment;
   user?: SSRUser;
+  /**
+   * The space's maintenance this visitor is held to — not one of its own, nor the link's holder: the page is answered
+   * with the space's maintenance page, or the server's, with a 503 (`createSpaceMaintenanceStage`).
+   */
+  spaceMaintenance?: SpaceMaintenance;
   /** What `adapters.metering.meter` answered for this request, so the render reads the decision instead of
    *  asking for it a second time. */
   meter?: SSRMeterDecision;

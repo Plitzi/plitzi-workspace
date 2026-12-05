@@ -228,6 +228,22 @@ export type SpaceDeployment = {
   updatedAt: number;
 };
 
+/**
+ * A space's environment under maintenance, as its owner put it: its visitors are shown its maintenance page (or the
+ * server's) with a 503 at every address, and its calls answered 503, while its own people — and whoever holds the link —
+ * see it as it is. `bypass` is the link's token, hashed.
+ */
+export type SpaceMaintenance = {
+  /** When it began, ISO. */
+  since: string;
+  /** When it is expected to end, ISO — said to visitors and in `Retry-After`; nothing ends it but its owner. */
+  until?: string;
+  /** What visitors are told, where the space has no maintenance page of its own. */
+  message?: string;
+  /** The token of the link that lets someone outside the space through, hashed. */
+  bypass?: string;
+};
+
 /** How a domain serves its space: Plitzi's page servers, an SPA, every page prerendered, or a server of
  *  the owner's own. */
 export type DeployMode = 'ssr' | 'spa' | 'static' | 'selfHosted';

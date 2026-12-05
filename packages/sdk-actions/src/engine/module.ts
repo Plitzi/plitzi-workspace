@@ -9,6 +9,7 @@ import { redisKvOf } from './redisStores';
 import { DEFAULT_GUARDS, createRunGuards } from './runtime/guards';
 import { createKvStore } from './runtime/kvStore';
 import { resolveLimits } from './runtime/limits';
+import { maintenanceRefusal } from './runtime/maintenance';
 import { createMemoryKv, KV_METHODS } from './runtime/memoryKv';
 import { namespaceKv, spaceKv } from './runtime/namespaceKv';
 import { createActionRunner } from './runtime/runAction';
@@ -227,7 +228,8 @@ export const actionsModuleOf = (given: ActionsConfig): ActionsModule => {
     ...(config.lookups.getFunctions ? { getFunctions: config.lookups.getFunctions } : {}),
     ...(config.lookups.getPluginFunctions ? { getPluginFunctions: config.lookups.getPluginFunctions } : {}),
     taskContext,
-    ...(config.onRoute ? { onRoute: config.onRoute } : {})
+    ...(config.onRoute ? { onRoute: config.onRoute } : {}),
+    paused: (spaceId, environment) => maintenanceRefusal(config.lookups, spaceId, environment)
   });
   /**
    * Single-flight over the store the deployment already gave the `kv` tasks — its own Redis, table or whatever it

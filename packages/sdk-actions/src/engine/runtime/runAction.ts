@@ -13,6 +13,7 @@ import { flagsForRun } from './flags';
 import { runCancelKey } from './guards';
 import { createKvStore } from './kvStore';
 import { resolveLimits } from './limits';
+import { maintenanceRefusal } from './maintenance';
 import { createMemoryKv } from './memoryKv';
 import { precheckRun } from './precheck';
 import { createRedactor, projectUser } from './scope';
@@ -397,6 +398,12 @@ export const createActionRunner = (
       user: request.user,
       lineage: request.lineage
     });
+
+    // Under maintenance — the deployment's, or this environment of the space's: nothing of it runs, whoever asks.
+    const paused = await maintenanceRefusal(config.lookups, request.spaceId, request.environment);
+    if (paused) {
+      throw new ActionRunError('maintenance', paused.message);
+    }
 
     // Its plan's allowance of runs for the period, spent: refused before anything runs (a page's render is its view's).
     if (request.trigger !== 'render') {

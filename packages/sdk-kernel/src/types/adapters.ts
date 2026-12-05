@@ -28,6 +28,7 @@ import type {
   Schema,
   SessionScope,
   SpaceDomainRelease,
+  SpaceMaintenance,
   SpaceReleaseOutcome,
   SpaceReleases,
   SpaceRevision,
@@ -100,6 +101,14 @@ export type SSRSpaceDeployment = {
   credentials?: SSRCredential[];
   spaceId?: number | null;
   revision?: number;
+  /**
+   * This environment of the space is under maintenance (`SpaceMaintenance`): nothing of it runs — no call, route,
+   * server element, webhook, job or schedule, whoever asks — and its visitors are served its maintenance page, or the
+   * server's, with a 503; its own people (`space.member`), an author's preview (`authoring`) and the link's holder look
+   * at its pages as they are, running nothing either. Resolved with the host, so it is read and kept with it: the
+   * deployment drops the host's resolution when it turns maintenance on or off.
+   */
+  maintenance?: SpaceMaintenance;
   /**
    * What this space's feature flags are at, for a deployment that keeps them apart from its revisions — a hash that
    * changes exactly when they do. Part of every cache key a render is kept under (the page, its server data, the space
@@ -275,6 +284,17 @@ export type SpaceAdapter = {
   data?: (spaceId: number, at: SpaceRevision) => Promise<unknown>;
   /** The feature flags it declares as of a revision — what a flow reads as `{{ flags.<name> }}`. */
   flags?: (spaceId: number, at: SpaceRevision) => Promise<Schema['flags']>;
+  /**
+   * Whether an environment of the space is under maintenance (`SSRSpaceDeployment.maintenance`), asked by the engine
+   * before every run, whatever started it — a job waits until it is over, a schedule skips its fires — so answer it
+   * from what the deployment keeps (a cache its toggle invalidates), never a database read per run.
+   */
+  maintenance?: (spaceId: number, environment: Environment) => Promise<SpaceMaintenance | undefined>;
+  /**
+   * Whether a signed-in person is one of the space's own — its owners, its editors — who look at its pages as they are
+   * while it is under maintenance (running nothing of it). Asked only then, of a page, and only of someone signed in.
+   */
+  member?: (spaceId: number, user: SSRUser) => Promise<boolean>;
 };
 
 /**

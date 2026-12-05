@@ -298,6 +298,47 @@ describe('createScheduler', () => {
     expect(await world.queue.listSchedules([1])).toHaveLength(1);
   });
 
+  // Its owner's pause while they change its data: nothing of it runs, and nothing piles up to run all at once after.
+  it('skips the fires of a space under maintenance — said once, counted — and fires as before once it is over', async () => {
+    const world = cluster([scheduled('* * * * *')]);
+    await seed(world);
+    const info = vi.spyOn(serverLog, 'info').mockImplementation(() => undefined);
+    let held = true;
+    const scheduler = createScheduler({
+      queue: world.queue,
+      lookups: {
+        ...world.lookups,
+        getMaintenance: (spaceId, environment) =>
+          Promise.resolve(
+            held && spaceId === 1 && environment === 'main' ? { since: '2026-03-01T00:00:00Z' } : undefined
+          )
+      }
+    });
+
+    // Seeded at midnight, its first fire is midnight's: 00:00 and 00:01, then 00:02, then 00:03 to 00:05.
+    for (const [minute, count] of [
+      ['01', 2],
+      ['02', 1],
+      ['05', 3]
+    ] as const) {
+      world.at(`2026-03-01T00:${minute}:00Z`);
+      const pass = await scheduler.sweep();
+      expect(pass.enqueued).toEqual([]);
+      expect(pass.paused).toEqual([{ spaceId: 1, actionId: 'digest', count }]);
+    }
+
+    expect((await world.queue.listJobs({ spaceIds: [1], limit: 100, offset: 0 })).total).toBe(0);
+    expect(info.mock.calls.filter(([, said]) => said.includes('under maintenance'))).toHaveLength(1);
+    const [schedule] = await world.queue.listSchedules([1]);
+    expect(schedule).toMatchObject({ missed: 6, nextRunAt: Date.parse('2026-03-01T00:06:00Z') });
+
+    held = false;
+    world.at('2026-03-01T00:06:00Z');
+    const after = await scheduler.sweep();
+    expect(after.enqueued).toEqual([`schedule:1:digest:${Date.parse('2026-03-01T00:06:00Z')}`]);
+    expect(after.paused).toEqual([]);
+  });
+
   it('produces one job however many replicas reach the same fire', async () => {
     const world = cluster([scheduled('30 0 * * *')]);
     await seed(world);

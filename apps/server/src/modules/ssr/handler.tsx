@@ -114,9 +114,18 @@ export const renderSSR = async (
     }
   }
 
+  // A visitor the space's maintenance holds is answered its maintenance page with a 503, kept by nobody: not this
+  // server's page cache, not a proxy, not the browser — it ends when its owner says.
+  const held = req.ctx.spaceMaintenance;
+  if (held) {
+    const until = held.until ? Date.parse(held.until) - Date.now() : Number.NaN;
+    res.setHeader('Cache-Control', `no-store, ${PAGE_AS_SENT}`);
+    res.setHeader('Retry-After', String(Number.isFinite(until) && until > 0 ? Math.ceil(until / 1000) : 300));
+  }
+
   // Kept for a published revision, and for the draft (`main`, edited right then) only under the version every edit
   // changes (`keepsVersion`); never for a draft-override render, a one-shot of unsaved edits.
-  const htmlCache = keepsVersion(req.ctx.spaceDeployment) && !offlineDataOverride ? caches.html : undefined;
+  const htmlCache = keepsVersion(req.ctx.spaceDeployment) && !offlineDataOverride && !held ? caches.html : undefined;
   const ignored = ignoredQueryParamsOf(config);
   // Rendered as it is keyed: a page kept without the analytics parameters of a link must not have been drawn with them.
   if (htmlCache) {

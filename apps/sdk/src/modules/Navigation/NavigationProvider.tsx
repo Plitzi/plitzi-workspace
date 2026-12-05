@@ -11,7 +11,7 @@ import { flagValues, passesFlagGate, resolveFlags, flagUserFrom } from '@plitzi/
 import { useRolloutBuckets } from '@plitzi/sdk-shared/flags/react';
 import { processTwig } from '@plitzi/sdk-shared/helpers/twigWrapper';
 import { useStableValue } from '@plitzi/sdk-shared/hooks';
-import { isAbsoluteUrl, navigationTarget } from '@plitzi/sdk-shared/navigation';
+import { isAbsoluteUrl, maintenancePageOf, navigationTarget } from '@plitzi/sdk-shared/navigation';
 import { NetworkContext } from '@plitzi/sdk-shared/network/react';
 import { pageWithheldOf } from '@plitzi/sdk-shared/schema';
 import { refreshRsc } from '@plitzi/sdk-shared/server';
@@ -125,12 +125,13 @@ const NavigationCore = ({
   const { renderMode, previewMode, environment } = useRenderSettings();
   // The visitor's places in the gradual rollouts, the same the `flags` source resolves with (`useRolloutBuckets`).
   const rollout = useRolloutBuckets();
-  const [[pageFolders, pageDefinitions, schemaVariables, schemaFlags, flagOverrides]] = useSdkStore([
+  const [[pageFolders, pageDefinitions, schemaVariables, schemaFlags, flagOverrides, maintenance]] = useSdkStore([
     'schema.pageFolders',
     'pageDefinitions',
     'schema.variables',
     'schema.flags',
-    'flags.overrides'
+    'flags.overrides',
+    'render.maintenance'
   ]);
   // Written by reference during the SSR render and read back by the server to shape the response; undefined in the
   // browser, where the page has already been sent.
@@ -450,8 +451,13 @@ const NavigationCore = ({
       )
     );
 
+  // A visitor the space's maintenance holds is shown its maintenance page at whatever address, as the server drew it.
+  const maintenancePageId = maintenance
+    ? maintenancePageOf({ flat: pageDefinitions, pages: Object.keys(pageDefinitions) })
+    : undefined;
   // What is shown for a page gated off is the space's "not found" page for its address, as for one nothing matches.
-  const shownPageId = pageGatedOff ? (notFoundPageFor(paths, location.pathname) ?? '') : currentPageId;
+  const shownPageId =
+    maintenancePageId ?? (pageGatedOff ? (notFoundPageFor(paths, location.pathname) ?? '') : currentPageId);
 
   /**
    * A page this document kept from the visitor it was sent for redirects to signing in — and the visitor has signed in
@@ -574,6 +580,16 @@ const NavigationCore = ({
   // do not come back for what arrives after.
   if (typeof window !== 'undefined' && shownPageId && spaceParts.need(shownPageId) === 'fetch') {
     return null;
+  }
+
+  // Under maintenance the address does not matter — found, missing, withheld or redirecting: the maintenance page is
+  // shown, with the 503 the server sends it under.
+  if (maintenancePageId !== undefined) {
+    if (ssrResult) {
+      ssrResult.status = 503;
+    }
+
+    return children;
   }
 
   if (action.type === 'notFound' || pageGatedOff) {

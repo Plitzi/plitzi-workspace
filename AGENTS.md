@@ -446,6 +446,10 @@ After finishing any set of code changes, always run:
   the seams that exist (connectors, `auth`/`access`, `TenantDirectory`, native tasks), never with a platform change:
   reach for those before proposing a new mechanism.
 
+- **Under maintenance nothing of a space runs** — the deployment's (every space) or a space's environment (its owner's):
+  looking at pages passes for whoever may, running never does. A new way to start a space's code goes through
+  `runAction` (which refuses it, `reason: 'maintenance'`) or asks `maintenanceRefusal` (`sdk-actions`
+  `engine/runtime/maintenance.ts`) before it starts — a function's route, a job and a schedule each do.
 - **A template is what an author wrote, run once; what it answers is data.** Never render text that holds a value read
   at run time — a visitor's text is in it, and a `{{ … }}` they typed then runs: `ctx.fetch` rendering a request sent
   a credential's token, and a step param read again printed other people's records. A secret is placed by a field of

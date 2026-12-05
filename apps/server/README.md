@@ -2054,7 +2054,7 @@ plitzi-server maintenance on --message "Back by 10:15 UTC" --until 2026-12-06T10
 plitzi-server migrate status --mysql "$PLITZI_MYSQL_URL" --auth --jobs   # exit 1 while a step is pending
 plitzi-server migrate plan   --mysql "$PLITZI_MYSQL_URL" --auth --jobs   # the SQL apply would run, for review
 plitzi-server migrate apply  --mysql "$PLITZI_MYSQL_URL" --auth --jobs
-# … deploy the release, check it through the operator's way in …
+# … deploy the release, look at it through the operator's way in …
 plitzi-server maintenance off
 ```
 
@@ -2066,13 +2066,29 @@ flag has its variable — `PLITZI_MYSQL_URL`, `PLITZI_AUTH_TABLE_PREFIX`, `PLITZ
 **Maintenance.** Every server reads it by itself (`maintenance`, on unless `false`) from the store `plitzi-server`
 writes: the deployment's `redis` — give the command the same URL and prefix — or a file for a deployment of one.
 Within a couple of seconds every replica answers every page with a maintenance page and every call (`/_action`, `/fn`,
-`/_realtime`, an MCP request) with `503 { reason: 'maintenance', error, until }`, both with `Retry-After`; no job is
-claimed and no schedule swept (the fires held back are caught up after, as after a downtime). `/health` and `/_stats`
-keep answering — 200, with `maintenance: { on, since, until }` — so the balancer keeps the replicas in rotation and
-serves the page rather than nothing. `maintenance on` prints the **operator's token**, once: open the site with
-`?plitzi-maintenance=<token>` (it leaves a cookie) or send `x-plitzi-maintenance: <token>`, and the release is yours to
-try before it opens. A role of the deployment on Express mounts `maintenanceMiddleware()` from
-`@plitzi/sdk-kernel/maintenance` after starting `watchMaintenance(maintenanceStoreFor({ redis }))`.
+`/_realtime`, an MCP request) with `503 { reason: 'maintenance', error, until }`, both with `Retry-After`. **Nothing
+of any space runs** while it lasts: the engine refuses every run whoever asks (`reason: 'maintenance'`), no job is
+claimed and no schedule swept (the fires held back are caught up after, as after a downtime) — nothing writes while the
+databases change. `/health` and `/_stats` keep answering — 200, with `maintenance: { on, since, until }` — so the
+balancer keeps the replicas in rotation and serves the page rather than nothing. `maintenance on` prints the
+**operator's token**, once: open the site with `?plitzi-maintenance=<token>` (it leaves a cookie) or send
+`x-plitzi-maintenance: <token>` to look at the release before it opens — its pages and the deployment's own API, never
+a space's actions, functions or jobs, which run once maintenance is off. A role of the deployment on Express mounts
+`maintenanceMiddleware()` from `@plitzi/sdk-kernel/maintenance` after starting
+`watchMaintenance(maintenanceStoreFor({ redis }))`.
+
+**A space's maintenance.** One environment of one space under maintenance — its owner's, the rest of the deployment
+serving as before — is the deployment's to keep and say: `adapters.space.resolve` answers it with the host
+(`SSRSpaceDeployment.maintenance`: `since`, `until`, `message`, and `bypass`, the sha256 of the link's token), kept with
+the resolution and dropped when it is turned on or off; `space.maintenance(spaceId, environment)` answers the same where
+no host is resolved, and `space.member(spaceId, user)` who are the space's own. While it lasts **nothing of that
+environment runs**, whoever asks — no call, function route, server element, webhook (answered 503, so the provider
+retries) nor job (handed back untouched, its attempt refunded); its schedules skip their fires, counted as missed and
+never piled up to run as it ends. Its visitors are drawn its **maintenance page** — the page marked
+`maintenancePage: true`, designed like any other — at whatever address, with a 503 nothing caches, or the server's own
+page where it has none; its own people, an author's preview and whoever holds the link (`?plitzi-maintenance=<token>`,
+then the `plitzi-space-maintenance` cookie) look at its pages as they are, running nothing either. `space.maintenance`
+is asked before every run: answer it from what the deployment keeps, never a database read per run.
 
 **Migrations.** `migrate apply` brings each schema to the build's version step by step under its advisory lock, the
 version recorded after each step: a failure stops there, names the statement, and running it again resumes at the
@@ -2098,7 +2114,7 @@ previous release; if the release fails after migrating, deploy the previous rele
   it to stop and read its exit code. The service is updated after.
 - **EKS / Kubernetes**: a `Job` (or a Helm `pre-upgrade` hook) running the same command, `backoffLimit: 0`, with the
   migration's database credentials from a Secret the servers do not mount.
-- **The order**: `maintenance on` → snapshot → `migrate apply` → deploy → try it with the operator's token →
+- **The order**: `maintenance on` → snapshot → `migrate apply` → deploy → look at it with the operator's token →
   `migrate status` (exit 0) → `maintenance off`. A pipeline that stops on the first non-zero exit leaves the
   deployment under maintenance, never half-released in front of visitors.
 

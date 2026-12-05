@@ -28,6 +28,7 @@ import type {
   RunTenant,
   RunUser,
   Schema,
+  SpaceMaintenance,
   SpaceRevision
 } from '@plitzi/sdk-shared';
 import type { ActionKvStore } from '@plitzi/sdk-shared/functions';
@@ -288,6 +289,11 @@ export type ActionTenants = {
  */
 export type ActionLookups = {
   getAction: (spaceId: number, actionId: string, at?: SpaceRevision) => Promise<ActionEntry | undefined>;
+  /**
+   * Whether an environment of the space is under maintenance (`space.maintenance`): asked before every run, which is
+   * refused (`maintenance`); its jobs wait, handed back untouched, and its schedules skip their fires until it is over.
+   */
+  getMaintenance?: (spaceId: number, environment: Environment) => Promise<SpaceMaintenance | undefined>;
   /** Only the builder's catalog, the MCP and the scheduler need the list; a page call never asks for it. */
   listActions?: (spaceId: number, at?: SpaceRevision) => Promise<ActionEntry[]>;
   /**

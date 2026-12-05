@@ -250,6 +250,12 @@ export type RenderSettings = {
    */
   overQuota?: boolean;
   /**
+   * This space is under maintenance for this visitor, as the SERVER decided — not one of its own, nor holding its link:
+   * the space's maintenance page is shown at whatever address (`isMaintenancePage`). Like `overQuota`, nothing an author
+   * writes can set it.
+   */
+  maintenance?: { since: string; until?: string; message?: string } | false;
+  /**
    * This space has nearly spent its plan's allowance, as the SERVER decided when it metered the render: the page says so
    * before `overQuota` would. Like `overQuota`, nothing an author writes can set it.
    */

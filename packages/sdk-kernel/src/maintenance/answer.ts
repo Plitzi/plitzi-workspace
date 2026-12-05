@@ -22,7 +22,7 @@ export interface MaintenanceAsk {
 }
 
 /** Paths whose callers read JSON: a page's calls, its routes, its channels — answered in words a page can show. */
-const CALLS = /^\/(?:[^/]+\/)?(?:_action|fn|_realtime|_render|_plitzi\/queued)(?:\/|$)/;
+export const MAINTENANCE_CALLS = /^\/(?:[^/]+\/)?(?:_action|fn|_realtime|_render|_plitzi\/queued)(?:\/|$)/;
 
 const cookieOf = (header: string | undefined, name: string): string | undefined => {
   for (const part of (header ?? '').split(';')) {
@@ -37,8 +37,11 @@ const cookieOf = (header: string | undefined, name: string): string | undefined 
 
 const DEFAULT_MESSAGE = 'We are making some improvements and will be back shortly.';
 
+/** What a visitor is told of a maintenance: its own message, or the default one. */
+export const maintenanceMessage = (state: MaintenanceState): string => (state.on && state.message) || DEFAULT_MESSAGE;
+
 /** Seconds until it is expected to end, or five minutes where it does not say: what `Retry-After` tells a client. */
-const retryAfter = (state: MaintenanceState): number => {
+export const maintenanceRetryAfter = (state: MaintenanceState): number => {
   const until = state.on && state.until ? Date.parse(state.until) - Date.now() : Number.NaN;
 
   return Number.isFinite(until) && until > 0 ? Math.ceil(until / 1000) : 300;
@@ -46,9 +49,9 @@ const retryAfter = (state: MaintenanceState): number => {
 
 const escape = (text: string): string => text.replace(/[&<>"']/g, character => `&#${String(character.charCodeAt(0))};`);
 
-/** The page a visitor sees: on its own, nothing loaded from anywhere, light and dark. */
-const page = (state: MaintenanceState): string => {
-  const message = (state.on && state.message) || DEFAULT_MESSAGE;
+/** The page a visitor sees: on its own, nothing loaded from anywhere, light and dark — a space's, where it has none. */
+export const maintenancePageHtml = (state: MaintenanceState): string => {
+  const message = maintenanceMessage(state);
   const until =
     state.on && state.until
       ? `<p class="until">Expected back by <time datetime="${escape(state.until)}">${escape(new Date(state.until).toUTCString())}</time>.</p>`
@@ -89,7 +92,8 @@ ${until}
  */
 export const maintenanceVerdict = (
   ask: MaintenanceAsk,
-  state: MaintenanceState = maintenanceNow()
+  state: MaintenanceState = maintenanceNow(),
+  cookie: string = MAINTENANCE_COOKIE
 ): MaintenanceVerdict => {
   if (!state.on) {
     return { pass: true };
@@ -99,24 +103,22 @@ export const maintenanceVerdict = (
   if (asked !== undefined && isBypass(state, asked)) {
     return {
       pass: true,
-      setCookie: `${MAINTENANCE_COOKIE}=${encodeURIComponent(asked)}; Path=/; HttpOnly; SameSite=Lax${ask.secure ? '; Secure' : ''}`
+      setCookie: `${cookie}=${encodeURIComponent(asked)}; Path=/; HttpOnly; SameSite=Lax${ask.secure ? '; Secure' : ''}`
     };
   }
 
-  if (
-    isBypass(state, ask.header(MAINTENANCE_HEADER)) ||
-    isBypass(state, cookieOf(ask.header('cookie'), MAINTENANCE_COOKIE))
-  ) {
+  if (isBypass(state, ask.header(MAINTENANCE_HEADER)) || isBypass(state, cookieOf(ask.header('cookie'), cookie))) {
     return { pass: true };
   }
 
   const headers = {
-    'Retry-After': String(retryAfter(state)),
+    'Retry-After': String(maintenanceRetryAfter(state)),
     'Cache-Control': 'no-store'
   };
-  const message = state.message ?? DEFAULT_MESSAGE;
+  const message = maintenanceMessage(state);
   const wantsJson =
-    CALLS.test(ask.path) || (/json/.test(ask.header('accept') ?? '') && !/html/.test(ask.header('accept') ?? ''));
+    MAINTENANCE_CALLS.test(ask.path) ||
+    (/json/.test(ask.header('accept') ?? '') && !/html/.test(ask.header('accept') ?? ''));
 
   return wantsJson
     ? {
@@ -129,7 +131,7 @@ export const maintenanceVerdict = (
         pass: false,
         status: 503,
         headers: { ...headers, 'Content-Type': 'text/html; charset=utf-8' },
-        body: page(state)
+        body: maintenancePageHtml(state)
       };
 };
 

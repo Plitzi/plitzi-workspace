@@ -2,6 +2,8 @@ import { Writable } from 'node:stream';
 
 import { renderToPipeableStream } from 'react-dom/server';
 
+import { maintenancePageHtml, spaceMaintenanceState } from '@plitzi/sdk-kernel/maintenance';
+
 import { applySSRResult, isReusable, renderParamsOf, withNotFound, withRefusal } from './applySSRResult';
 import Component from './Component';
 import { prepareRender } from './prepareRender';
@@ -48,6 +50,14 @@ export const streamBody = async (
     offlineDataOverride,
     published
   );
+  // Held by the space's maintenance in a space with no maintenance page of its own: the server's page, as its own.
+  if (prep.maintenanceUnpaged && req.ctx.spaceMaintenance) {
+    res.setStatus(503);
+    res.send(maintenancePageHtml(spaceMaintenanceState(req.ctx.spaceMaintenance)));
+
+    return;
+  }
+
   // Before a byte of the page: what was drawn for this visitor goes with it.
   if (prep.setCookies) {
     res.setHeader('Set-Cookie', prep.setCookies);

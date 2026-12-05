@@ -261,6 +261,14 @@ export const handleActionWebhook = async (deps: ActionWebhookDeps): Promise<void
     outcome = result;
     send(res, 200, { accepted: true, runId: result.runId, status: result.status });
   } catch (error) {
+    // Under maintenance nothing ran: refused as one, and the provider retries a 503 once it is over — never an error.
+    if (error instanceof ActionRunError && error.reason === 'maintenance') {
+      await reject('maintenance', error.message);
+      send(res, 503, { accepted: false, reason: 'maintenance' });
+
+      return;
+    }
+
     serverLog.error('Actions', 'webhook run failed', error);
     // 500 rather than a flat 200: most providers retry a 5xx, and a run that failed for a transient reason is
     // exactly the one worth retrying.

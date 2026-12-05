@@ -24,6 +24,7 @@ import { imagesStage } from '../http/stages/images';
 import { pluginAssetsStage } from '../http/stages/pluginAssets';
 import { sdkAssetsStage } from '../http/stages/sdkAssets';
 import { signInStage } from '../http/stages/signInRoute';
+import { spaceMaintenanceStage } from '../http/stages/spaceMaintenance';
 
 import type { ResolvedServices } from './resolve';
 import type { PipelineExtensions, SSRContext } from '../http/pageContext';
@@ -68,6 +69,9 @@ export const buildPagePipeline = (
   stages.push(crossSiteWritesStage);
 
   stages.push(createMiddlewaresStage());
+
+  // Once the host is resolved and the visitor known: a space under maintenance answers its visitors' pages and calls.
+  stages.push(spaceMaintenanceStage);
 
   if (services.rsc) {
     stages.push(rscStage);

@@ -85,3 +85,6 @@ export const claimsWithin = (queue: JobQueue, waiting: number, turn: 'codeAction
     return taken;
   };
 };
+
+/** How long a job of a space under maintenance waits before it is looked at again. */
+export const SPACE_MAINTENANCE_RETRY_MS = 60_000;

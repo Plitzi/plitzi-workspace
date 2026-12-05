@@ -287,12 +287,21 @@ the space authors to the same documents.
   older than 0.38.18 (`action_id`) are refused with what to do.
 - **Maintenance mode, and the release steps as a command** — every server reads maintenance by itself (`maintenance`,
   on by default) from the deployment's `redis`, or a file for a deployment of one: while it lasts every page is a 503
-  page and every call a 503 `{ reason: 'maintenance' }`, both with `Retry-After`, no job is claimed nor schedule swept,
-  `/health` keeps answering (with `maintenance`), and the operator's token — printed once as it begins — lets them
-  through (`?plitzi-maintenance=`, then a cookie; or `x-plitzi-maintenance`). `@plitzi/sdk-kernel/maintenance` has the
+  page and every call a 503 `{ reason: 'maintenance' }`, both with `Retry-After`, nothing of any space runs (the engine
+  refuses every run, `reason: 'maintenance'`), no job is claimed nor schedule swept, `/health` keeps answering (with
+  `maintenance`), and the operator's token — printed once as it begins — lets them look (`?plitzi-maintenance=`, then a
+  cookie; or `x-plitzi-maintenance`), running nothing of a space. `@plitzi/sdk-kernel/maintenance` has the
   state, the store, the stage and `maintenanceMiddleware()` for an Express role. `@plitzi/sdk-server` ships
   `plitzi-server`: `maintenance on|off|status` and `migrate status|plan|apply` (exit codes for a pipeline), so a release
   is maintenance on → snapshot → migrate → deploy → maintenance off, each a one-off task of the server's image.
+- **A space's maintenance** — one environment of one space under maintenance, its owner's, while the rest serves:
+  `adapters.space.resolve` answers it with the host (`SSRSpaceDeployment.maintenance`), `space.maintenance` where no
+  host is resolved and `space.member` who are its own. Nothing of that environment runs, whoever asks: every run is
+  refused (`reason: 'maintenance'`, a 503), a function's route and a webhook answered 503, its jobs handed back with
+  their attempt refunded, its schedules skip their fires (counted as missed, never piled up for the end). Its visitors
+  are drawn its maintenance page — the page marked `maintenancePage: true` — at any address with a 503 nothing caches,
+  or the server's where it has none; its own people, an author's preview and the link's holder look at its pages as
+  they are. The SDK draws the marked page while `render.maintenance` is set.
 - **Rolling back after a migration is a deploy** — a schema step says whether builds before it can still run against
   it (`breaks`), kept in the version table (`readable_from`): an older build starts against a newer schema where nothing
   since breaks it, and refuses one that does, naming the restore. Every step shipped so far only adds.

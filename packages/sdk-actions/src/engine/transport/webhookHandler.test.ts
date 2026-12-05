@@ -234,6 +234,29 @@ describe('handleActionWebhook', () => {
     expect(payload.accepted).toBe(true);
   });
 
+  // A delivery while its space is under maintenance: nothing runs, and the provider retries a 503 once it is over.
+  it('answers 503 under maintenance, running nothing and logging no error', async () => {
+    const onReject = vi.fn();
+    const module = actionsModuleOf({
+      lookups: {
+        getAction: () => Promise.resolve(entry()),
+        getMaintenance: () => Promise.resolve({ since: '2026-12-05T10:00:00Z' })
+      }
+    });
+    const body = '{"id":"evt_1"}';
+
+    const { sent, payload } = await post(
+      config(entry(), { onReject }),
+      body,
+      { 'x-signature': sign(body) },
+      { module }
+    );
+
+    expect(sent.status).toBe(503);
+    expect(payload).toEqual({ accepted: false, reason: 'maintenance' });
+    expect(onReject).toHaveBeenCalledWith(expect.objectContaining({ reason: 'maintenance' }));
+  });
+
   // A webhook URL belongs to the space, not to a published page: nothing about the sender says which revision it
   // means, and pinning one would leave a fixed flow answering an integration its author has since corrected.
   it('reads the LIVE action, not a published revision', async () => {

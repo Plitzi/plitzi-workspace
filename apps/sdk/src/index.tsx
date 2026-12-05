@@ -418,6 +418,9 @@ export type PlitziSdkProps = {
   /** Set by the server that metered this render: the account behind this space is over its quota, so the page says
    *  so. Never authored — a space cannot turn it off from its own settings. */
   overQuota?: boolean;
+  /** Set by the server for a visitor the space's maintenance holds: its maintenance page shown at every address.
+   *  Never authored. */
+  maintenance?: { since: string; until?: string; message?: string };
   /** Set by the server that metered this render: the space has nearly spent its allowance, so the page says so
    *  calmly before `overQuota` would. Never authored. */
   quotaNear?: boolean;

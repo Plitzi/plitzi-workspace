@@ -61,6 +61,8 @@ export type AppMainProps = {
   debugMode?: boolean;
   /** Set by the server that metered this render: the account behind this space is over its quota. */
   overQuota?: boolean;
+  /** The space's maintenance this visitor is held to — see `PlitziSdkProps`. */
+  maintenance?: { since: string; until?: string; message?: string };
   /** Set by the server that metered this render: the space has nearly spent its allowance. */
   quotaNear?: boolean;
   /** Set by the server that metered this render: the deployment's badge, on a plan that does not remove it. */
@@ -119,6 +121,7 @@ const AppMain = ({
   previewMode = true,
   debugMode = false,
   overQuota = false,
+  maintenance,
   quotaNear = false,
   badge,
   runStatus = false,
@@ -165,10 +168,11 @@ const AppMain = ({
       'render.isHydrating',
       'render.hydrated',
       'render.overQuota',
+      'render.maintenance',
       'render.quotaNear',
       'render.badge'
     ],
-    [previewMode, debugMode, renderMode, environment, isHydrating, hydrated, overQuota, quotaNear, badge]
+    [previewMode, debugMode, renderMode, environment, isHydrating, hydrated, overQuota, maintenance, quotaNear, badge]
   );
 
   /**

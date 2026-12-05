@@ -5,9 +5,13 @@ import { maintenanceNow, watchMaintenance } from '@plitzi/sdk-kernel/maintenance
 import { ActionRefusal } from '@plitzi/sdk-shared/functions';
 
 import { keepCall, readKeptCall } from './calls';
+import { SPACE_MAINTENANCE_RETRY_MS } from './notNow';
 import { MIDNIGHT, jobInput, node, settle, world } from './tests/jobWorld';
 
+import type { FunctionJobsService } from '../../functions/jobs';
 import type { ActionEntry } from '@plitzi/sdk-shared';
+
+const MIDNIGHT_ISO = new Date(MIDNIGHT).toISOString();
 
 describe('createJobWorker', () => {
   it('runs a job and records the attempt that did it', async () => {
@@ -54,6 +58,52 @@ describe('createJobWorker', () => {
     } finally {
       watch.stop();
     }
+  });
+
+  // One space's environment under maintenance — its owner's, not the deployment's: its jobs wait, the attempt
+  // refunded and nothing run; the rest of the queue goes on.
+  it('leaves a job of a space under maintenance waiting, unrun and its attempt refunded, until that is over', async () => {
+    const seen = vi.fn(() => ({ ok: true }));
+    const test = world(seen);
+    await test.job();
+    // A function's job too (`ctx.jobs`): not one slice of it starts.
+    await test.job({ id: 'train', target: { kind: 'function', name: 'train' } });
+    const slice = vi.fn(() => Promise.resolve({ kind: 'done' as const, result: {}, spentMs: 1 }));
+    const functionJobs: FunctionJobsService = {
+      forRun: () => {
+        throw new Error('not asked here');
+      },
+      slice,
+      announce: () => Promise.resolve()
+    };
+    let held = true;
+    const getMaintenance = vi.fn((spaceId: number, environment: string) =>
+      Promise.resolve(held && spaceId === 1 && environment === 'main' ? { since: MIDNIGHT_ISO } : undefined)
+    );
+    const worker = test.worker({ lookups: { ...test.lookups, getMaintenance }, functionJobs });
+
+    expect(await worker.poll()).toBe(2);
+    await settle();
+
+    expect(getMaintenance).toHaveBeenCalledWith(1, 'main');
+    expect(seen).not.toHaveBeenCalled();
+    expect(slice).not.toHaveBeenCalled();
+    expect((await test.read('train')).status).toBe('pending');
+    expect(await test.read()).toMatchObject({
+      status: 'pending',
+      attempts: 0,
+      runAt: MIDNIGHT + SPACE_MAINTENANCE_RETRY_MS,
+      error: 'Waiting: the space is under maintenance'
+    });
+
+    held = false;
+    test.advance(SPACE_MAINTENANCE_RETRY_MS);
+    expect(await worker.poll()).toBe(2);
+    await settle();
+
+    expect(seen).toHaveBeenCalledTimes(1);
+    expect(slice).toHaveBeenCalledTimes(1);
+    expect((await test.read()).status).toBe('succeeded');
   });
 
   it('hands a job to another worker when the one holding it stops reporting', async () => {

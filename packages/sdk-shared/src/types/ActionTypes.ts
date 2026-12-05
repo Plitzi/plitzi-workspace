@@ -345,6 +345,11 @@ export type ActionErrorReason =
    * grows, the refusal naming which. Never retried: it would be refused again.
    */
   | 'quota'
+  /**
+   * Under maintenance — the deployment's, or this environment of the space's (`SpaceMaintenance`): nothing of it runs,
+   * whoever asks, so no write lands while its data is being changed. A 503: asked again once it is over.
+   */
+  | 'maintenance'
   /** The run's lineage already names this action: a loop through the outside world. */
   | 'recursion'
   | 'timeout'

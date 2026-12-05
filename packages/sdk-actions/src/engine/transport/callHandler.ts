@@ -60,6 +60,7 @@ export const STATUS_BY_REASON: Record<ActionErrorReason, number> = {
   over_capacity: 429,
   // Payment Required: the plan's allowance for the period is spent — the refusal names the plan that has more.
   quota: 402,
+  maintenance: 503,
   recursion: 508,
   timeout: 504,
   aborted: 499,

@@ -267,6 +267,7 @@ const checkedLookups = (
         }
       : {}),
     ...(space.scheduled ? { listScheduledSpaces: space.scheduled } : {}),
+    ...(space.maintenance ? { getMaintenance: space.maintenance } : {}),
     ...(getCredential ? { getCredential } : {}),
     ...(getConnectorCredential ? { getConnectorCredential } : {}),
     ...(getConnector

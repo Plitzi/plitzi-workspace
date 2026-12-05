@@ -6,6 +6,7 @@ import { privateOriginsOf } from '@plitzi/sdk-kernel/outbound';
 import { debugCookieName } from '@plitzi/sdk-shared/devTools';
 import { flagUserFromSSR, flagValues, resolveFlags } from '@plitzi/sdk-shared/flags';
 import { requestFlagOverrides } from '@plitzi/sdk-shared/flags';
+import { maintenancePageOf } from '@plitzi/sdk-shared/navigation';
 import { pluginDeclarationOf, pluginTypesOf } from '@plitzi/sdk-shared/plugins';
 import {
   pageElementTypes,
@@ -66,6 +67,7 @@ import type {
   PluginDeclaration,
   PluginEntry,
   ServerTenant,
+  SpaceMaintenance,
   Style,
   Theme
 } from '@plitzi/sdk-shared';
@@ -120,7 +122,20 @@ export type RenderPrep = {
   setCookies?: string[];
   /** The page asked for was withheld from this visitor (`access`): sent with 401 or 403, its refusal drawn. */
   refused?: PageWithheld;
+  /**
+   * The space is under maintenance for this visitor (`req.ctx.spaceMaintenance`): its maintenance page drawn at this
+   * address with a 503 — or, where it has none (`maintenanceUnpaged`), the server's page sent in its place.
+   */
+  maintenance?: SpaceMaintenance;
+  maintenanceUnpaged?: true;
 };
+
+/** What the browser is told of a maintenance: never the link's token, not even hashed. */
+const publicMaintenance = ({ since, until, message }: SpaceMaintenance): Omit<SpaceMaintenance, 'bypass'> => ({
+  since,
+  ...(until === undefined ? {} : { until }),
+  ...(message === undefined ? {} : { message })
+});
 
 export const prepareRender = async (
   req: SSRRequest,
@@ -187,8 +202,17 @@ export const prepareRender = async (
   // The tenant this page was asked for, in a space that serves many: its brand read against the space's contract,
   // which only the document holds — every field, the tenant's value or its default.
   const deployedTenant = req.ctx.spaceDeployment?.tenant;
+  // A visitor the space's maintenance holds is drawn its maintenance page, whatever the address: the page the server
+  // reads for its head, its status and its server data is that one, as the one the browser shows (`maintenance`).
+  const held = req.ctx.spaceMaintenance;
+  const maintenancePage = held && schema ? maintenancePageOf(schema) : undefined;
   const pageMatch =
-    schema !== undefined ? matchRscPage(schema, req.path, req.ctx.user, deployedTenant !== undefined) : undefined;
+    maintenancePage !== undefined
+      ? { pageId: maintenancePage, routeParams: {} }
+      : schema !== undefined
+        ? matchRscPage(schema, req.path, req.ctx.user, deployedTenant !== undefined)
+        : undefined;
+  const shownMaintenance = held && maintenancePage !== undefined ? held : undefined;
   const tenantContract = schema?.settings.tenants;
   const tenantPlan = tenantContract ? tenantPlanOf(tenantContract, deployedTenant?.plan) : undefined;
   const tenantFeatures = tenantContract ? tenantFeaturesOf(tenantContract, deployedTenant?.plan) : [];
@@ -527,6 +551,7 @@ export const prepareRender = async (
       ...(paintedState ? { state: paintedState } : {}),
       ...(clientAnalytics ? { analytics: clientAnalytics } : {}),
       ...(overQuota ? { overQuota } : {}),
+      ...(shownMaintenance ? { maintenance: publicMaintenance(shownMaintenance) } : {}),
       ...(quotaNear ? { quotaNear } : {}),
       ...(badge ? { badge } : {}),
       ...(actionRuns ? { actionRuns } : {}),
@@ -645,6 +670,7 @@ export const prepareRender = async (
       sdkDevToolsStylePath,
       sdkIconsStylePath,
       overQuota,
+      ...(shownMaintenance ? { maintenance: publicMaintenance(shownMaintenance) } : {}),
       quotaNear,
       badge,
       theme,
@@ -731,8 +757,11 @@ export const prepareRender = async (
       !(environment === 'main' && hasTargets) &&
       setCookies.length === 0 &&
       !audienceUnkeyed &&
-      forcedExperiments === undefined,
+      forcedExperiments === undefined &&
+      held === undefined,
     notFound,
+    ...(shownMaintenance ? { maintenance: shownMaintenance } : {}),
+    ...(held && maintenancePage === undefined ? { maintenanceUnpaged: true as const } : {}),
     ...(setCookies.length > 0 ? { setCookies } : {}),
     ...(refused ? { refused } : {})
   };

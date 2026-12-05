@@ -54,6 +54,11 @@ export type SweepResult = {
   held: { spaceId: number; actionId: string; jobId: string; limit: ActionRunLimit }[];
   /** Jobs still set aside when their schedule fired again, cancelled: the new fire stands for them. */
   superseded: string[];
+  /**
+   * Fires skipped, by schedule: its space's environment was under maintenance (`space.maintenance`) — its owner's
+   * pause, so nothing is owed once it is over. Counted with the schedule's missed fires.
+   */
+  paused: { spaceId: number; actionId: string; count: number }[];
 };
 
 export type Scheduler = {
@@ -124,6 +129,46 @@ export const createScheduler = ({
   let running = false;
   /** The job each schedule was last said to wait on, so it is said once — not at every fire held back. */
   const waiting = new Map<string, string>();
+  /** The spaces said to be skipping their fires under maintenance, so it is said once, not at every fire. */
+  const paused = new Set<string>();
+
+  /**
+   * A space's environment under maintenance: this fire and any gone by since are skipped — never enqueued to wait, which
+   * would leave a minutely schedule a pile of runs to start the moment it is over — and the schedule goes on from its
+   * next fire after now, keeping its last real one.
+   */
+  const skipUnderMaintenance = async (schedule: ActionSchedule, at: Date, result: SweepResult): Promise<boolean> => {
+    const { spaceId, actionId, cron, timezone, environment, nextRunAt: fireAt } = schedule;
+    const where = `${String(spaceId)}:${environment}`;
+    if (!(await lookups.getMaintenance?.(spaceId, environment))) {
+      paused.delete(where);
+
+      return false;
+    }
+
+    if (!paused.has(where)) {
+      paused.add(where);
+      serverLog.info(
+        'Actions',
+        `space ${String(spaceId)} (${environment}) is under maintenance: its schedules skip their fires until it is over`
+      );
+    }
+
+    const lateness = Math.max(fireAt, at.getTime());
+    const skipped = 1 + cronFiresBetween(cron, new Date(fireAt), new Date(lateness), timezone);
+    const next = cronNextFire(cron, new Date(Math.floor(lateness / MINUTE_MS) * MINUTE_MS + MINUTE_MS), timezone);
+    await queue.advanceSchedule({
+      spaceId,
+      actionId,
+      from: fireAt,
+      to: next ? next.getTime() : lateness + PARK_MS,
+      missed: skipped,
+      held: true
+    });
+    result.paused.push({ spaceId, actionId, count: skipped });
+
+    return true;
+  };
 
   const produce = async (schedule: ActionSchedule, at: Date, result: SweepResult): Promise<void> => {
     const { spaceId, actionId, cron, timezone, nextRunAt: fireAt } = schedule;
@@ -131,6 +176,10 @@ export const createScheduler = ({
     if (await refusalOf(spaceId)) {
       await queue.putSchedules({ spaceId, schedules: [] });
 
+      return;
+    }
+
+    if (await skipUnderMaintenance(schedule, at, result)) {
       return;
     }
 
@@ -216,7 +265,7 @@ export const createScheduler = ({
   };
 
   const sweep = async (): Promise<SweepResult> => {
-    const result: SweepResult = { enqueued: [], duplicates: [], missed: [], held: [], superseded: [] };
+    const result: SweepResult = { enqueued: [], duplicates: [], missed: [], held: [], superseded: [], paused: [] };
     const at = await queue.now();
     for (const schedule of await queue.dueSchedules(batch)) {
       await produce(schedule, at, result);
