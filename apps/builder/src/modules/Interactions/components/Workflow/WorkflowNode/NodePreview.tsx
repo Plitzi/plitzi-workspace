@@ -75,6 +75,7 @@ const NodePreview = ({ preview, defaultPreview, onChange }: NodePreviewProps) =>
         <ContainerCollapsable.Header title="Preview" placement="right" />
         <ContainerCollapsable.Content>
           <CodeMirror
+            size="xs"
             className="min-h-20 pt-2"
             value={previewState}
             theme={resolvedTheme}

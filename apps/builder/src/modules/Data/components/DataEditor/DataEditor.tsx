@@ -34,6 +34,7 @@ const DataEditor = ({ file, value, modified, problem, theme, onChange }: DataEdi
     <div className="min-h-0 min-w-0 grow basis-0 overflow-hidden">
       {/* One editor per file: its own undo history, and nothing typed in one ever lands in another. */}
       <CodeMirror
+        size="xs"
         key={file}
         className={EDITOR_CLASS_NAME}
         mode="json"

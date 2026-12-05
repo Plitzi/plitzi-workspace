@@ -232,6 +232,7 @@ const Transform = () => {
                     <Accordion.Item.Header title={modeParsed} />
                     <Accordion.Item.Content className="p-0">
                       <CodeMirror
+                        size="xs"
                         ref={editorRef}
                         className={clsx('grow', {
                           'h-full': layoutMode === 'horizontal',
@@ -249,6 +250,7 @@ const Transform = () => {
                     <Accordion.Item.Header title="Custom Styles" />
                     <Accordion.Item.Content className="p-0">
                       <CodeMirror
+                        size="xs"
                         ref={editorRef}
                         mode="css"
                         className={clsx('grow', {

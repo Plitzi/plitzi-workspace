@@ -29,6 +29,7 @@ const ConnectorAdvancedEditor = ({ value, error, onChange }: ConnectorAdvancedEd
   return (
     <div className="flex min-h-80 grow flex-col gap-2">
       <CodeMirror
+        size="xs"
         value={value}
         theme={resolvedTheme}
         mode="json"

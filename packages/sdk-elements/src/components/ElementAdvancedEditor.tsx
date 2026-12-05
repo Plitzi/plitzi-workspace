@@ -58,7 +58,7 @@ const ElementAdvancedEditor = ({ className = '', value = '', mode = 'js', onChan
       <CodeMirror
         value={value}
         theme={resolvedTheme}
-        size="sm"
+        size="xs"
         className="h-full"
         lineWrapping
         onChange={handleChange}

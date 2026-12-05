@@ -291,6 +291,7 @@ const Settings = ({
           <div className="flex flex-col">
             <label>Query</label>
             <CodeMirror
+              size="xs"
               className="border-ui-line-strong min-h-6.5 basis-auto rounded-sm border px-1 text-xs"
               value={query}
               theme={resolvedTheme}
@@ -399,6 +400,7 @@ const Settings = ({
           <div className="flex min-h-50 grow flex-col">
             <label>Mock Data (Build Mode)</label>
             <CodeMirror
+              size="xs"
               value={mockData}
               theme={resolvedTheme}
               mode="json"

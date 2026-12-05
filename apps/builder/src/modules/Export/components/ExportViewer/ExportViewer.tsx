@@ -89,7 +89,7 @@ const ExportViewer = ({
               value={content ?? ''}
               mode={mode}
               theme={theme}
-              size="sm"
+              size="xs"
               readOnly
             />
           </div>

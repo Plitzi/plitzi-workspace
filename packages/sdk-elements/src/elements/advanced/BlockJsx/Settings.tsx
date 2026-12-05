@@ -90,7 +90,7 @@ const Settings = ({ content = '', props: componentProps = '{}', onUpdate }: Sett
         <div className="flex flex-col">
           <Heading as="h5">Properties</Heading>
           <CodeMirror
-            size="sm"
+            size="xs"
             className="min-h-40 p-0"
             value={componentProps}
             theme={resolvedTheme}
