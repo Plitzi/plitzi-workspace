@@ -46,6 +46,12 @@ export const PAGE_CODES = {
     means: "two maintenance pages (`type: 'maintenance'`): the server would draw whichever it found first",
     fix: "`type: 'maintenance'` on one page of the space; the others made pages of their own"
   },
+  'maintenance-page-layout': {
+    kind: 'warned',
+    means:
+      "the maintenance page (`type: 'maintenance'`) in a layout: its navigation, sign-in and providers come with it, and while the space is under maintenance nothing of it runs — whatever a visitor clicks there fails",
+    fix: "the maintenance page with no `layout`: it alone, with the space's mark and its own words"
+  },
   'page-route-reserved': {
     kind: 'refused',
     means: "a page under `/fn`, where the space's functions answer",

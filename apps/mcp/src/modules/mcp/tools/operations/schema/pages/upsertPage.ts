@@ -48,7 +48,7 @@ export const upsertPageOp = z
     pageType: z
       .enum(PAGE_TYPES)
       .optional()
-      .describe('"notFound" (404) or "maintenance" (503, while under maintenance): no slug'),
+      .describe('"notFound" (404) or "maintenance" (503, while under maintenance; it stands alone, in no layout): no slug'),
     layout: z
       .string()
       .nullable()

@@ -102,6 +102,29 @@ describe('lintSpace', () => {
       expect(errorsOf(two)).toEqual(['maintenance-page-twice']);
     });
 
+    it('maintenance-page-layout', () => {
+      const closed = (layout: boolean) =>
+        authorSpace({
+          name: 'Closed',
+          permanentUrl: 'closed',
+          settings: IDENTITY,
+          layouts: [{ id: 'frame', body: [container({ id: 'frame-slot' })] }],
+          pages: [
+            { id: 'home', name: 'Home', slug: '', layout: { id: 'frame', slot: 'frame-slot' }, body: [] },
+            {
+              id: 'closed',
+              name: 'Maintenance',
+              type: 'maintenance',
+              ...(layout ? { layout: { id: 'frame', slot: 'frame-slot' } } : {}),
+              body: []
+            }
+          ]
+        });
+
+      expect(lintSpace(closed(false))).toEqual({ errors: [], warnings: [] });
+      expect(warningsOf(closed(true))).toEqual(['maintenance-page-layout']);
+    });
+
     it('page-type', () => {
       const documents = withChange(({ schema }) => {
         schema.flat[schema.pages[1]].attributes.pageType = 'notfound';

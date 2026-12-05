@@ -166,14 +166,16 @@ Every page is now its content and nothing else, and every page is guaranteed the
 ## The page for maintenance
 
 ```ts
-{ id: 'maintenance', name: 'Maintenance', type: 'maintenance', layout: { id: 'site', slot: 'site-main' }, body: [ … ] }
+{ id: 'maintenance', name: 'Maintenance', type: 'maintenance', body: [ … ] }   // no layout: it stands alone
 ```
 
 - **`type: 'maintenance'`** is the page visitors are drawn at every address, sent with status 503 and never indexed,
   while the space (one environment of it) is under maintenance — and at none while it is open: no page to visit, no
   `slug`. One per space (`maintenance-page-twice`).
-- **Nothing of the space runs while it is shown**: give it no server provider, no form, no action — text, a picture, a
-  way to reach you. Its words can be the owner's of the day: `{{ maintenance.message }}`, `{{ maintenance.until }}`.
+- **Nothing of the space runs while it is shown**, so it stands alone: no layout (`maintenance-page-layout` — a shell
+  brings its navigation, sign-in and providers, which a visitor could only click and fail), no server provider, no
+  form, no action — the space's mark, its words, a picture. Its words can be the owner's of the day:
+  `{{ maintenance.message }}`, `{{ maintenance.until }}`.
 
 ## A screen that fills the window
 

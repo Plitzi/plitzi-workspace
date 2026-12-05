@@ -385,6 +385,8 @@ the space authors to the same documents.
   `'maintenance'`, the page drawn while the space is under maintenance (503, never indexed, no address while it is
   open). Neither of the last two has a `slug` or a `nav`, nor is the home (`page-type-address`); a type that is none is
   refused (`page-type`), and a page at `*` is warned (`page-slug-catch-all`): it answers unknown addresses with a 200.
+  The maintenance page stands alone: one in a layout is warned (`maintenance-page-layout`) — its navigation, sign-in
+  and providers come with it, and while the space is under maintenance nothing of it runs.
   The router, the sitemap, the builder's Pages panel and page settings ("This page is"), the MCP (`upsertPage`'s
   `pageType`) and the CLI read the type, never the slug. `NOT_FOUND_SLUG` of `@plitzi/sdk-shared/navigation` is
   `NOT_FOUND_ROUTE` — the router's own pattern — and `isNotFoundPage`, `attributesAsType`, `PAGE_TYPES` and
