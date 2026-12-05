@@ -44,7 +44,16 @@ const withPage: Schema = {
   flat: {
     ...page('home', '', 'Welcome to the bakery', { default: true }),
     ...page('menu', 'menu', 'Today we bake rye'),
-    ...page('closed', 'closed', 'Back with fresh bread soon', { pageType: 'maintenance' })
+    ...page('closed', 'closed', 'Back with fresh bread soon', { pageType: 'maintenance' }),
+    closed: {
+      ...node('closed', 'page', 'closed', ['closed-text', 'closed-said']),
+      attributes: { name: 'closed', folder: '', pageType: 'maintenance' }
+    },
+    // What this maintenance is about, as its owner began it: the page reads it as a global.
+    'closed-said': {
+      ...node('closed-said', 'text', 'closed', [], 'closed'),
+      attributes: { content: 'Today: {{ maintenance.message }}' }
+    }
   },
   pages: ['home', 'menu', 'closed']
 };
@@ -127,6 +136,7 @@ describe('a space under maintenance', () => {
 
       expect([address, answered.status]).toEqual([address, 503]);
       expect(html).toContain('Back with fresh bread soon');
+      expect(html).toContain('Today: Moving the oven');
       expect(html).not.toContain('Today we bake rye');
       expect(answered.headers.get('retry-after')).toBe('300');
       expect(answered.headers.get('cache-control')).toContain('no-store');
