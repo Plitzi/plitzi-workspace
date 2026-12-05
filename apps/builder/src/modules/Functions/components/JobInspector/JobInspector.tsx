@@ -23,8 +23,8 @@ const JobInspector = ({ job }: JobInspectorProps) => {
   const more = total - jobs.length;
 
   return (
-    <aside className="border-ui-line bg-ui-backdrop flex w-80 shrink-0 flex-col overflow-auto border-l">
-      <header className="border-ui-line flex flex-col gap-1 border-b px-4 py-4">
+    <aside className="border-ui-line bg-ui-backdrop flex w-88 shrink-0 flex-col overflow-auto border-l">
+      <header className="border-ui-line flex flex-col gap-1.5 border-b px-5 py-5">
         <div className="flex items-center gap-2">
           <span className="bg-primary-100 text-primary-700 dark:bg-primary-500/20 dark:text-primary-200 flex size-6 shrink-0 items-center justify-center rounded-md">
             <i className="fa-solid fa-layer-group text-[11px]" />

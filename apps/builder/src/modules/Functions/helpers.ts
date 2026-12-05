@@ -172,6 +172,20 @@ export const listedTasks = (source: SourceFunctions | undefined, manifest: Funct
   return withSaved(source, 'tasks', read, saved, taskNameOf);
 };
 
+const countOf = (count: number, noun: string): string =>
+  count === 0 ? `no ${noun}s` : `${String(count)} ${noun}${count === 1 ? '' : 's'}`;
+
+/** How many the code declares, as the header says it: `32 tasks · 1 route · no jobs`. */
+export const declaredLabel = ({ tasks, routes, jobs }: { tasks: number; routes: number; jobs: number }): string =>
+  [countOf(tasks, 'task'), countOf(routes, 'route'), countOf(jobs, 'job')].join(' · ');
+
+/** Whether any of an entry's names holds what was typed in the panel's search, case aside — every entry, for none. */
+export const matchesQuery = (query: string, ...names: string[]): boolean => {
+  const wanted = query.trim().toLowerCase();
+
+  return wanted === '' || names.some(name => name.toLowerCase().includes(wanted));
+};
+
 /** A time as the panel says it: milliseconds under a second, seconds from one. */
 export const timeLabel = (ms: number): string => (ms < 1000 ? `${String(ms)} ms` : `${String(ms / 1000)} s`);
 

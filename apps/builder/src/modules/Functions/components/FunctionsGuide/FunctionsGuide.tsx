@@ -5,7 +5,7 @@ export type FunctionsGuideProps = {
 
 /** The inspector's place with no task in it: how to get one there. */
 const FunctionsGuide = ({ hasTasks }: FunctionsGuideProps) => (
-  <aside className="border-ui-line bg-ui-backdrop flex w-80 shrink-0 flex-col items-center justify-center gap-3 border-l p-6 text-center">
+  <aside className="border-ui-line bg-ui-backdrop flex w-88 shrink-0 flex-col items-center justify-center gap-3 border-l p-6 text-center">
     <span className="bg-ui-raised text-ui-fg-subtle flex size-10 items-center justify-center rounded-full">
       <i className="fa-solid fa-bolt" />
     </span>

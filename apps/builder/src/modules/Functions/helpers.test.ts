@@ -1,12 +1,14 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  declaredLabel,
   durationLabel,
   jobControlsOf,
   listedJobs,
   listedHosts,
   listedRoutes,
   listedTasks,
+  matchesQuery,
   setAsideAfterFailing,
   watchLabel
 } from './helpers';
@@ -142,5 +144,18 @@ describe('what the panel lists while the code is read as it is typed', () => {
     });
     expect(listedTasks(source(unreadable), manifest).at(1)).toMatchObject({ saved: true });
     expect(listedTasks(source(unreadable), manifest).at(1)).not.toHaveProperty('at');
+  });
+});
+
+describe('the panel’s search and its header', () => {
+  it('finds an entry by any of its names, case aside, and every entry for nothing typed', () => {
+    expect(matchesQuery('MENU', 'Change the menu', 'turnero.editMenu')).toBe(true);
+    expect(matchesQuery('editmenu', 'Change the menu', 'turnero.editMenu')).toBe(true);
+    expect(matchesQuery('hours', 'Change the menu', 'turnero.editMenu')).toBe(false);
+    expect(matchesQuery('  ', 'anything')).toBe(true);
+  });
+
+  it('says how many the code declares, one and none said as words', () => {
+    expect(declaredLabel({ tasks: 32, routes: 1, jobs: 0 })).toBe('32 tasks · 1 route · no jobs');
   });
 });

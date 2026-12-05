@@ -49,23 +49,41 @@ const TimeLimit = ({ ms, asked, disabledReason = '', onChange }: TimeLimitProps)
   const handleDefault = useCallback(() => onChange(undefined), [onChange]);
 
   return (
-    <div className="flex flex-col gap-2.5">
-      <div className="flex items-end justify-between">
-        <div className="flex flex-col">
-          <span className="text-ui-fg text-2xl leading-none font-semibold tabular-nums">{timeLabel(shown)}</span>
-          <span className="text-ui-fg-subtle mt-1 text-[11px]">
-            {asked ? 'of CPU per run' : 'of CPU per run · the default'}
-          </span>
-        </div>
+    <div className="flex flex-col gap-3">
+      <div className="flex items-baseline justify-between gap-3">
+        <span className="text-ui-fg-subtle text-xs">
+          <span className="text-ui-fg text-sm font-semibold tabular-nums">{timeLabel(shown)}</span>
+          {asked ? ' of CPU per run' : ' of CPU per run · the default'}
+        </span>
         {asked && !disabledReason && (
           <button
             type="button"
-            className="text-ui-fg-subtle hover:text-ui-fg text-[11px] underline-offset-2 hover:underline"
+            className="text-ui-fg-subtle hover:text-ui-fg shrink-0 text-xs underline-offset-2 hover:underline"
             onClick={handleDefault}
           >
             Use default
           </button>
         )}
+      </div>
+      <div className="grid grid-cols-4 gap-2">
+        {TIME_LIMIT.presets.map(preset => (
+          <button
+            key={preset}
+            type="button"
+            disabled={Boolean(disabledReason)}
+            aria-pressed={shown === preset}
+            className={clsx(
+              'h-8 rounded-lg text-xs font-medium tabular-nums ring-1 transition-colors disabled:cursor-not-allowed disabled:opacity-50',
+              {
+                'bg-primary-500 ring-primary-500 text-white shadow-xs': shown === preset,
+                'bg-ui-panel text-ui-fg ring-ui-line hover:bg-ui-hover hover:ring-ui-line-strong': shown !== preset
+              }
+            )}
+            onClick={handlePreset(preset)}
+          >
+            {timeLabel(preset)}
+          </button>
+        ))}
       </div>
       <input
         type="range"
@@ -81,28 +99,12 @@ const TimeLimit = ({ ms, asked, disabledReason = '', onChange }: TimeLimitProps)
         onKeyUp={handleCommit}
         onBlur={handleCommit}
       />
-      <div className="grid grid-cols-4 gap-1.5">
-        {TIME_LIMIT.presets.map(preset => (
-          <button
-            key={preset}
-            type="button"
-            disabled={Boolean(disabledReason)}
-            className={clsx('rounded-md py-1 font-mono text-[11px] ring-1 transition-colors disabled:opacity-50', {
-              'bg-primary-500 ring-primary-500 text-white': shown === preset,
-              'bg-ui-panel text-ui-fg ring-ui-line hover:bg-ui-hover': shown !== preset
-            })}
-            onClick={handlePreset(preset)}
-          >
-            {timeLabel(preset)}
-          </button>
-        ))}
-      </div>
-      {disabledReason && <span className="text-[11px] text-amber-700 dark:text-amber-400">{disabledReason}</span>}
+      {disabledReason && <span className="text-xs text-amber-700 dark:text-amber-400">{disabledReason}</span>}
       {!disabledReason && beyond && (
-        <span className="text-ui-fg-subtle text-[11px]">Asked for in the code, above what the slider offers.</span>
+        <span className="text-ui-fg-subtle text-xs">Asked for in the code, above what the slider offers.</span>
       )}
       {!disabledReason && !beyond && (
-        <span className="text-ui-fg-subtle text-[11px] leading-relaxed">
+        <span className="text-ui-fg-subtle text-xs leading-relaxed">
           A run that uses more is stopped. Waiting on a fetch does not count — only the time your code computes.
         </span>
       )}

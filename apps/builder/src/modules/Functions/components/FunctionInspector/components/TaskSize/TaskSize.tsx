@@ -31,8 +31,8 @@ const TaskSize = ({ size, asked, allowed, disabledReason = '', onChange }: TaskS
   const locked = FUNCTION_SIZE_NAMES.some(name => !allowed.includes(name));
 
   return (
-    <div className="flex flex-col gap-2.5">
-      <div className="grid grid-cols-3 gap-1.5">
+    <div className="flex flex-col gap-3">
+      <div className="grid grid-cols-3 gap-2">
         {FUNCTION_SIZE_NAMES.map(name => {
           const included = allowed.includes(name);
 
@@ -43,12 +43,13 @@ const TaskSize = ({ size, asked, allowed, disabledReason = '', onChange }: TaskS
               disabled={Boolean(disabledReason) || !included}
               title={included ? undefined : 'Not included in this space’s plan'}
               className={clsx(
-                'flex flex-col items-center gap-0.5 rounded-md py-1.5 ring-1 transition-colors disabled:cursor-not-allowed disabled:opacity-50',
+                'flex flex-col items-center gap-0.5 rounded-lg py-2.5 ring-1 transition-colors disabled:cursor-not-allowed disabled:opacity-50',
                 {
-                  'bg-primary-500 ring-primary-500 text-white': size === name,
-                  'bg-ui-panel text-ui-fg ring-ui-line hover:bg-ui-hover': size !== name
+                  'bg-primary-500 ring-primary-500 text-white shadow-xs': size === name,
+                  'bg-ui-panel text-ui-fg ring-ui-line hover:bg-ui-hover hover:ring-ui-line-strong': size !== name
                 }
               )}
+              aria-pressed={size === name}
               onClick={handlePick(name)}
             >
               <span className="flex items-center gap-1 text-xs font-medium">
@@ -60,9 +61,9 @@ const TaskSize = ({ size, asked, allowed, disabledReason = '', onChange }: TaskS
           );
         })}
       </div>
-      {disabledReason && <span className="text-[11px] text-amber-700 dark:text-amber-400">{disabledReason}</span>}
+      {disabledReason && <span className="text-xs text-amber-700 dark:text-amber-400">{disabledReason}</span>}
       {!disabledReason && (
-        <span className="text-ui-fg-subtle text-[11px] leading-relaxed">
+        <span className="text-ui-fg-subtle text-xs leading-relaxed">
           {asked ? 'Memory per run, asked for in the code.' : 'Memory per run · the default.'} A run that holds more is
           stopped and says so; a larger size waits longer for room.
           {locked && largest && ` This space’s plan includes up to ${SIZE_LABELS[largest].toLowerCase()}.`}

@@ -9,10 +9,10 @@ export type InspectorSectionProps = {
 
 /** One part of the inspector: its title, what it is for, and what it holds. */
 const InspectorSection = ({ title, hint, children }: InspectorSectionProps) => (
-  <section className="border-ui-line flex flex-col gap-2.5 border-b px-4 py-4 last:border-b-0" aria-label={title}>
-    <div className="flex flex-col gap-0.5">
+  <section className="border-ui-line flex flex-col gap-3 border-b px-5 py-5 last:border-b-0" aria-label={title}>
+    <div className="flex flex-col gap-1">
       <span className="text-ui-fg-subtle text-[11px] font-semibold tracking-wide uppercase">{title}</span>
-      {hint && <span className="text-ui-fg-subtle text-[11px]">{hint}</span>}
+      {hint && <span className="text-ui-fg-subtle text-xs">{hint}</span>}
     </div>
     {children}
   </section>

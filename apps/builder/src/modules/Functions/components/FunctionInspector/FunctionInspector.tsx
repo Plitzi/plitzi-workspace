@@ -1,4 +1,5 @@
-import { useCallback } from 'react';
+import clsx from 'clsx';
+import { useCallback, useState } from 'react';
 
 import InspectorSection from '../InspectorSection';
 import TaskSize from './components/TaskSize';
@@ -44,13 +45,21 @@ const FunctionInspector = ({
   const cpu = cpuOf(task, sharedLimits);
   const size = sizeOf(task, sharedLimits);
 
+  // The name a step runs it by, copied: what an action's step is given. Said copied for that name only.
+  const [copied, setCopied] = useState('');
+
+  const handleCopy = useCallback(() => {
+    void navigator.clipboard.writeText(name);
+    setCopied(name);
+  }, [name]);
+
   const handleLimit = useCallback((cpuMs: number | undefined) => onLimitsChange(task, cpuMs), [onLimitsChange, task]);
 
   const handleSize = useCallback((picked: FunctionSize) => onSizeChange(task, picked), [onSizeChange, task]);
 
   return (
-    <aside className="border-ui-line bg-ui-backdrop flex w-80 shrink-0 flex-col overflow-auto border-l">
-      <header className="border-ui-line flex flex-col gap-1 border-b px-4 py-4">
+    <aside className="border-ui-line bg-ui-backdrop flex w-88 shrink-0 flex-col overflow-auto border-l">
+      <header className="border-ui-line flex flex-col gap-1.5 border-b px-5 py-5">
         <div className="flex items-center gap-2">
           <span className="bg-primary-100 text-primary-700 dark:bg-primary-500/20 dark:text-primary-200 flex size-6 shrink-0 items-center justify-center rounded-md">
             <i className="fa-solid fa-bolt text-[11px]" />
@@ -62,7 +71,21 @@ const FunctionInspector = ({
             </span>
           )}
         </div>
-        <code className="text-ui-fg-subtle text-xs">{name}</code>
+        <button
+          type="button"
+          className="text-ui-fg-subtle hover:text-ui-fg group flex w-fit items-center gap-1.5 text-xs"
+          title="Copy the name a step runs it by"
+          onClick={handleCopy}
+        >
+          <code>{name}</code>
+          <i
+            className={clsx('text-[11px]', {
+              'fa-solid fa-check text-green-600 dark:text-green-400': copied === name,
+              'fa-regular fa-copy opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100':
+                copied !== name
+            })}
+          />
+        </button>
         {task.description && <p className="text-ui-fg-muted mt-1 text-xs leading-relaxed">{task.description}</p>}
       </header>
       <InspectorSection title="Time limit">
@@ -84,7 +107,7 @@ const FunctionInspector = ({
         {hosts.length === 0 && <span className="text-ui-fg-subtle text-xs">None — no fetch leaves.</span>}
         <div className="flex flex-wrap gap-1.5">
           {hosts.map(host => (
-            <code key={host} className="bg-ui-raised text-ui-fg rounded-sm px-1.5 py-0.5 text-[11px]">
+            <code key={host} className="bg-ui-raised text-ui-fg rounded-md px-2 py-0.5 text-xs">
               {host}
             </code>
           ))}

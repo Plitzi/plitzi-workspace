@@ -1,6 +1,7 @@
 import { useCallback, useMemo, useState } from 'react';
 
 import { FUNCTION_ROUTES_PREFIX } from '@plitzi/sdk-shared/actions';
+import PanelSearch from '@pmodules/App/components/PanelSearch';
 import { FileItem, FolderItem, NewFile, SidebarSection, fileRows } from '@pmodules/FileTree';
 
 import JobItem from './components/JobItem';
@@ -8,7 +9,7 @@ import NewTask from './components/NewTask';
 import RouteItem from './components/RouteItem';
 import TaskItem from './components/TaskItem';
 import UnreadableNote from './components/UnreadableNote';
-import { cpuOf, newFileName, routeParts, taskNameOf, usualNamespace } from '../../helpers';
+import { cpuOf, matchesQuery, newFileName, routeParts, taskNameOf, usualNamespace } from '../../helpers';
 
 import type { NewTask as NewTaskSpec } from '../../editor/source';
 import type { ListedJob, ListedRoute, ListedTask } from '../../helpers';
@@ -71,7 +72,17 @@ const FunctionsSidebar = ({
 }: FunctionsSidebarProps) => {
   const [isAddingTask, setIsAddingTask] = useState(false);
   const [isAddingFile, setIsAddingFile] = useState(false);
-  const rows = useMemo(() => fileRows(files, 'index.ts'), [files]);
+  const [query, setQuery] = useState('');
+  const searching = query.trim() !== '';
+  const shownTasks = useMemo(
+    () => tasks.filter(task => matchesQuery(query, task.title, taskNameOf(task))),
+    [query, tasks]
+  );
+  const shownRoutes = useMemo(() => routes.filter(route => matchesQuery(query, route.key)), [query, routes]);
+  const shownJobs = useMemo(() => jobs.filter(job => matchesQuery(query, job.name)), [jobs, query]);
+  const shownFiles = useMemo(() => files.filter(file => matchesQuery(query, file)), [files, query]);
+  const rows = useMemo(() => fileRows(shownFiles, 'index.ts'), [shownFiles]);
+  const nothingFound = searching && shownTasks.length + shownRoutes.length + shownJobs.length + shownFiles.length === 0;
 
   const handleStartTask = useCallback(() => setIsAddingTask(true), []);
 
@@ -98,10 +109,12 @@ const FunctionsSidebar = ({
   );
 
   return (
-    <aside className="border-ui-line bg-ui-panel/60 flex w-64 shrink-0 flex-col gap-5 overflow-auto border-r p-2.5">
+    <aside className="border-ui-line bg-ui-panel/60 flex w-64 shrink-0 flex-col gap-5 overflow-auto border-r p-3">
+      <PanelSearch value={query} onChange={setQuery} placeholder="Find a task, route, job or file" />
+      {nothingFound && <span className="text-ui-fg-subtle px-1 text-xs">Nothing here is called that.</span>}
       <SidebarSection
         title="Tasks"
-        count={tasks.length}
+        count={searching ? shownTasks.length : tasks.length}
         actionTitle="New task"
         onAction={canCreateTask ? handleStartTask : undefined}
       >
@@ -111,8 +124,8 @@ const FunctionsSidebar = ({
         {tasks.length === 0 && unreadableTasks === 0 && !isAddingTask && (
           <span className="text-ui-fg-subtle px-1 text-xs">None yet. Each task is a step any action can run.</span>
         )}
-        <div className="flex flex-col gap-0.5">
-          {tasks.map(task => (
+        <div className="flex flex-col gap-1">
+          {shownTasks.map(task => (
             <TaskItem
               key={taskNameOf(task)}
               name={taskNameOf(task)}
@@ -126,14 +139,14 @@ const FunctionsSidebar = ({
         </div>
         <UnreadableNote count={unreadableTasks} />
       </SidebarSection>
-      <SidebarSection title="Routes" count={routes.length}>
+      <SidebarSection title="Routes" count={searching ? shownRoutes.length : routes.length}>
         {routes.length === 0 && unreadableRoutes === 0 && (
           <span className="text-ui-fg-subtle px-1 text-xs">
             {`None. Routes answer HTTP under ${FUNCTION_ROUTES_PREFIX}.`}
           </span>
         )}
-        <div className="flex flex-col gap-0.5">
-          {routes.map(route => (
+        <div className="flex flex-col gap-1">
+          {shownRoutes.map(route => (
             <RouteItem
               key={route.key}
               routeKey={route.key}
@@ -144,14 +157,14 @@ const FunctionsSidebar = ({
         </div>
         <UnreadableNote count={unreadableRoutes} />
       </SidebarSection>
-      <SidebarSection title="Jobs" count={jobs.length}>
+      <SidebarSection title="Jobs" count={searching ? shownJobs.length : jobs.length}>
         {jobs.length === 0 && unreadableJobs === 0 && (
           <span className="text-ui-fg-subtle px-1 text-xs">
             None. A job is long work the code starts, with progress a page can show.
           </span>
         )}
-        <div className="flex flex-col gap-0.5">
-          {jobs.map(job => (
+        <div className="flex flex-col gap-1">
+          {shownJobs.map(job => (
             <JobItem
               key={job.name}
               name={job.name}
@@ -164,11 +177,16 @@ const FunctionsSidebar = ({
         </div>
         <UnreadableNote count={unreadableJobs} />
       </SidebarSection>
-      <SidebarSection title="Files" count={files.length} actionTitle="New file" onAction={handleStartFile}>
+      <SidebarSection
+        title="Files"
+        count={searching ? shownFiles.length : files.length}
+        actionTitle="New file"
+        onAction={handleStartFile}
+      >
         {isAddingFile && (
           <NewFile placeholder="lib/feed.ts" nameOf={newFileName} onAdd={handleAddFile} onCancel={handleStopFile} />
         )}
-        <div className="flex flex-col gap-0.5">
+        <div className="flex flex-col gap-1">
           {rows.map(row => (
             <div key={`${row.kind}:${row.path}`}>
               {row.kind === 'folder' && <FolderItem name={row.path.split('/').pop() ?? row.path} depth={row.depth} />}

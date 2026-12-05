@@ -77,6 +77,10 @@ const Functions = () => {
   const routes = useMemo(() => listedRoutes(source, manifest), [source, manifest]);
   const jobs = useMemo(() => listedJobs(source, manifest), [source, manifest]);
   const hosts = useMemo(() => listedHosts(source, manifest), [source, manifest]);
+  const declared = useMemo(
+    () => ({ tasks: tasks.length, routes: routes.length, jobs: jobs.length }),
+    [jobs.length, routes.length, tasks.length]
+  );
   const sharedLimits = source?.defined ? source.limits : manifest?.limits;
   const selectedJob = pickedJob ? jobs.find(job => job.name === pickedJob) : undefined;
   const selectedTask = selectedJob ? undefined : (tasks.find(task => taskNameOf(task) === picked) ?? tasks.at(0));
@@ -351,6 +355,7 @@ const Functions = () => {
       {hasFiles && (
         <FunctionsHeader
           state={saveState(modified.length, problems.length, Boolean(manifest))}
+          declared={declared}
           canSave={canSave}
           isSaving={isSaving}
           canDiscard={!isSaving && modified.length > 0}
