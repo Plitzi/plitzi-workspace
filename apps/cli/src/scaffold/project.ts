@@ -1,4 +1,5 @@
 import { createRequire } from 'node:module';
+import path from 'node:path';
 
 import { formattedJson } from './formattedJson';
 import { installCommand, managerFiles, managerPackageFields, runCommand } from './packageManager';
@@ -11,6 +12,7 @@ import {
   BUILD_FILE,
   CLI_DIR,
   CLI_DIR_INCLUDE,
+  DATA_ALIAS,
   DATA_DIR,
   DEV_SERVER_FILE,
   FUNCTIONS_DIR,
@@ -292,6 +294,9 @@ export const tsconfigBase = ({ mode }: CreateAnswers): string =>
          * import and `import.meta.env`, both of which the entry point uses.
          */
         types: mode === 'client' ? ['node', 'vite/client'] : ['node'],
+        // `@data/posts.json` is `src/data/posts.json` from any folder — what a type of the space's data is written with
+        // (`typeof import('@data/posts.json')`). Relative to this file, which sits in the CLI's folder.
+        paths: { [`${DATA_ALIAS}*`]: [`${path.posix.relative(CLI_DIR, DATA_DIR)}/*`] },
         lib: ['ES2023', 'DOM', 'DOM.Iterable'],
         jsx: 'react-jsx'
       },

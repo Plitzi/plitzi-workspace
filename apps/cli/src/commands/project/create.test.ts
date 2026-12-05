@@ -444,7 +444,9 @@ describe('the scaffold', () => {
       expect(compilerOptions).toMatchObject({
         allowImportingTsExtensions: true,
         verbatimModuleSyntax: true,
-        erasableSyntaxOnly: true
+        erasableSyntaxOnly: true,
+        // The space's data by its alias, from the CLI's folder the base sits in.
+        paths: { '@data/*': ['../src/data/*'] }
       });
       expect(files['.plitzi/author.ts']).toContain('await projectSpace()');
     }

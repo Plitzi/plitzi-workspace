@@ -3,6 +3,7 @@ import path from 'node:path';
 import { esbuildBuild } from '@plitzi/sdk-kernel/build';
 import { exportsByDefault, isFunctionsDefinitionFile, isFunctionsSourcePath } from '@plitzi/sdk-shared/actions';
 import { ActionRefusal, defineFunctions } from '@plitzi/sdk-shared/functions';
+import { DATA_ALIAS } from '@plitzi/sdk-shared/project/paths';
 
 import type { FunctionsProblem } from '@plitzi/sdk-shared';
 import type { FunctionsDefinition } from '@plitzi/sdk-shared/functions';
@@ -177,6 +178,13 @@ const DATA_FROM_FUNCTIONS = '../data/';
  * Why an import that climbs out of `functions/` is refused, and what to do instead — the space's data is the one thing
  * outside it code reaches for, and it is read at run time (`ctx.data`), as of the run's version, not built in.
  */
+/** Why importing the data by its alias is refused: it is read at run time, and the alias is for what a type says. */
+const dataByAlias = (specifier: string): string => {
+  const file = specifier.slice(DATA_ALIAS.length);
+
+  return `"${specifier}" is the space's data: functions read it with ctx.data('${file}') — import it only for its type, typeof import('${specifier}')`;
+};
+
 const outsideFunctions = (specifier: string, wanted: string): string => {
   const file = wanted.startsWith(DATA_FROM_FUNCTIONS) ? wanted.slice(DATA_FROM_FUNCTIONS.length) : '<file>';
 
@@ -204,6 +212,10 @@ const sourcePlugin = (files: Map<string, string>): esbuild.Plugin => ({
 
       if (args.kind === 'entry-point' && args.path === ENTRY) {
         return { path: ENTRY, namespace: 'entry' };
+      }
+
+      if (args.path.startsWith(DATA_ALIAS)) {
+        return { errors: [{ text: dataByAlias(args.path) }] };
       }
 
       if (args.kind !== 'entry-point' && !args.path.startsWith('.')) {

@@ -90,6 +90,13 @@ export const PUBLIC_DIR = 'public';
 export const DATA_DIR = 'src/data';
 
 /**
+ * How code names a file of the project's data wherever it is written from: `@data/posts.json` is `src/data/posts.json`
+ * — mapped by the CLI's tsconfig and by the builder's editor. For what a type says (`typeof import('@data/posts.json')`):
+ * a function reads its data with `ctx.data`, and the functions' build refuses importing it.
+ */
+export const DATA_ALIAS = '@data/';
+
+/**
  * Where a project's own data answers: a provider whose `query` is `/data/<file>` reads `<file>` from the folder the
  * server keeps it in (`dataDir`), which is never served — so only a provider resolved on the server reads it. The
  * server's resolver and the authoring check that refuses a browser read hold the same prefix.

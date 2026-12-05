@@ -68,6 +68,18 @@ export const views = (analytics: Analytics): number => analytics.views;
     expect(lintsOf({ 'index.ts': code })[0]).toContain('analytics.json');
   });
 
+  it('reads it by its alias too, `@data/<file>.json`, from any folder of the functions', () => {
+    const code = `export type Analytics = typeof import('@data/analytics.json');
+export const views = (analytics: Analytics): number => analytics.views;
+`;
+    const env = environmentWith({ 'lib/deep/stats.ts': code, 'index.ts': 'export {};' });
+    env.createFile(dataPathOf('analytics.json'), '{ "views": 12 }');
+
+    expect(
+      getLints({ env, path: workerPathOf('lib/deep/stats.ts'), diagnosticCodesToIgnore: [] }).map(lint => lint.message)
+    ).toEqual([]);
+  });
+
   it('underlines what the contract does not have', () => {
     const lints = lintsOf({
       'index.ts': INDEX.replace('ctx.kv.set(', 'ctx.kv.put('),

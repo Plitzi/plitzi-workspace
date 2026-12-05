@@ -79,6 +79,29 @@ describe('building a space’s functions', () => {
     expect(problems[1]?.message).toMatch(/^"\.\.\/\.\.\/config" is outside functions\/: .* ctx\.data\('<file>'\)$/);
   });
 
+  it('refuses importing the data by its alias as it does by its path, naming ctx.data', async () => {
+    const problems = await problemsOf({
+      'index.ts': 'import posts from "@data/blog/posts.json";\nexport default { posts };'
+    });
+
+    expect(problems.map(problem => problem.message)).toEqual([
+      "\"@data/blog/posts.json\" is the space's data: functions read it with ctx.data('blog/posts.json') — import it only for its type, typeof import('@data/blog/posts.json')"
+    ]);
+  });
+
+  it('builds code that types its data by the alias: a type is never resolved, nor bundled', async () => {
+    const built = await buildFunctions({
+      'index.ts': `import { defineFunctions } from '@plitzi/sdk-runtime';
+type Posts = typeof import('@data/posts.json');
+const count = (posts: Posts): number => posts.length;
+export default defineFunctions({ tasks: [{ namespace: 'blog', action: 'count', title: 'Count', params: {}, run: async (_p, ctx) => count((await ctx.data('posts.json')) as Posts) }] });
+`
+    });
+
+    expect(built.code).not.toContain('@data');
+    expect(built.code).toContain('ctx.data("posts.json")');
+  });
+
   it('points at a syntax error in the file it is in', async () => {
     const problems = await problemsOf({
       'index.ts': 'import "./broken";\nexport default {};',

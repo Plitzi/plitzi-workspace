@@ -300,6 +300,10 @@ the space authors to the same documents.
 - **A public call is warned of only when nothing limits it**: a `call` trigger with `access: 'public'` and a
   `flow.rateLimit` step in its flow — the guide's way of writing a contact form or a newsletter — is no longer "to look
   at". One with no limit still is, and its hint names both ways out: the limit first, or `session` access.
+- **The space's data has an alias, `@data/<file>`**: a function types what it reads with
+  `typeof import('@data/posts.json')` from any folder — the project's tsconfig (`plitzi upgrade` writes its `paths`) and
+  the builder's editor map it to the data, which the editor now has. A relative `../data/posts.json` still works.
+  Importing the data's value either way is refused at build, naming `ctx.data`.
 
 ## Authoring
 

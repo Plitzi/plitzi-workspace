@@ -2,6 +2,9 @@ import { createSystem, createVirtualTypeScriptEnvironment } from '@typescript/vf
 import ts from 'typescript';
 
 import functionsApi from '@plitzi/sdk-runtime/functions-api.d.ts?raw';
+import { DATA_ALIAS } from '@plitzi/sdk-shared/project/paths';
+
+import { DATA_ROOT } from './paths';
 
 import type { VirtualTypeScriptEnvironment } from '@typescript/vfs';
 
@@ -24,7 +27,7 @@ const compilerOptions: ts.CompilerOptions = {
   allowImportingTsExtensions: true,
   skipLibCheck: true,
   types: [],
-  paths: { '@plitzi/sdk-runtime': [CONTRACT_PATH] }
+  paths: { '@plitzi/sdk-runtime': [CONTRACT_PATH], [`${DATA_ALIAS}*`]: [`${DATA_ROOT}*`] }
 };
 
 /**
