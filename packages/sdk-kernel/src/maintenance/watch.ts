@@ -3,9 +3,13 @@ import { serverLog } from '../log/serverLog';
 
 import type { MaintenanceState, MaintenanceStore } from './state';
 
+/** How often a process reads the deployment's maintenance: what `on` and `off` take to reach every replica. */
+const MAINTENANCE_WATCH_MS = 5000;
+
 /**
  * Whether this process is under maintenance, as last read: every request asks, so it is read in the background — every
- * `everyMs`, 2 s by default, which is how long `off` takes to reach every replica — never on a request's way.
+ * `everyMs`, 5 s by default, which is how long `on` and `off` take to reach every replica — one read of a few bytes per
+ * process, never on a request's way.
  *
  * One watch per process, whoever starts it: the servers that run in it (a page server, a worker, an Express role of the
  * same deployment) all read the same store.
@@ -75,7 +79,7 @@ export const watchMaintenance = (
 
   const timer = setInterval(() => {
     void read();
-  }, options.everyMs ?? 2000);
+  }, options.everyMs ?? MAINTENANCE_WATCH_MS);
   timer.unref();
   const ready = read();
   watching = {

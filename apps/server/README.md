@@ -2065,7 +2065,7 @@ flag has its variable — `PLITZI_MYSQL_URL`, `PLITZI_AUTH_TABLE_PREFIX`, `PLITZ
 
 **Maintenance.** Every server reads it by itself (`maintenance`, on unless `false`) from the store `plitzi-server`
 writes: the deployment's `redis` — give the command the same URL and prefix — or a file for a deployment of one.
-Within a couple of seconds every replica answers every page with a maintenance page and every call (`/_action`, `/fn`,
+Within five seconds every replica answers every page with a maintenance page and every call (`/_action`, `/fn`,
 `/_realtime`, an MCP request) with `503 { reason: 'maintenance', error, until }`, both with `Retry-After`. **Nothing
 of any space runs** while it lasts: the engine refuses every run whoever asks (`reason: 'maintenance'`), no job is
 claimed and no schedule swept (the fires held back are caught up after, as after a downtime) — nothing writes while the
