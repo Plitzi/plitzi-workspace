@@ -110,13 +110,13 @@ export type ProjectServerOptions = Partial<Omit<PlatformConfig, SetByProject | '
    */
   functions?: Pick<FunctionsConfig, 'oauth' | 'native'>;
   /**
-   * The project's space under maintenance while this is set: every page its maintenance page — the page of type
+   * The project's space under maintenance while this is on: every page its maintenance page — the page of type
    * `maintenance` — with a 503 nothing caches nor indexes, and nothing of it run (no action, function, job or schedule).
-   * `message` is what visitors read (`{{ maintenance.message }}`), `until` when it is expected to end (ISO, also
-   * `Retry-After`). Switched without a code change by reading it from the environment:
-   * `spaceMaintenance: process.env.MAINTENANCE ? { message: process.env.MAINTENANCE_MESSAGE } : undefined`, then a restart.
-   * Refused at start where the space has no maintenance page, or is read from Plitzi (which puts it under maintenance
-   * itself). Apart from `maintenance`, the deployment's own, which pages and calls answer with the server's page.
+   * `true` or `false`, or `{ enabled, message, until }`: `message` what visitors read (`{{ maintenance.message }}`),
+   * `until` when it is expected to end (ISO, also `Retry-After`). Read from the environment, it switches with a restart:
+   * `spaceMaintenance: { enabled: process.env.MAINTENANCE === 'on', message: process.env.MAINTENANCE_MESSAGE }` — an
+   * empty value is unsaid. Refused at start where the space has no maintenance page, or is read from Plitzi (which puts
+   * it under maintenance itself). Apart from `maintenance`, the deployment's own, answered with the server's page.
    */
   spaceMaintenance?: ProjectSpaceMaintenance;
   /**

@@ -2092,9 +2092,10 @@ per run. A deployment begins one with `openSpaceMaintenance`, only where `spaceM
 version the environment shows has its maintenance page.
 
 **A project's own space.** A project served by `serveProject` puts its space under maintenance with
-`serverOptions.spaceMaintenance: { message?, until? }` — the same maintenance, its page and nothing run, while it is set.
-Read it from the environment to switch it with a restart and no code change, as `devMode` follows `NODE_ENV`:
-`spaceMaintenance: process.env.MAINTENANCE ? { message: process.env.MAINTENANCE_MESSAGE, until: process.env.MAINTENANCE_UNTIL } : undefined`.
+`serverOptions.spaceMaintenance` — the same maintenance, its page and nothing run, while it is on: `true` or `false`, or
+`{ enabled, message?, until? }`. Read from the environment, it switches with a restart and no code change, as `devMode`
+follows `NODE_ENV`: `spaceMaintenance: { enabled: process.env.MAINTENANCE === 'on', message:
+process.env.MAINTENANCE_MESSAGE, until: process.env.MAINTENANCE_UNTIL }` — a variable left empty is unsaid.
 The server refuses to start with it where the space has no maintenance page, or is read from Plitzi — which puts it
 under maintenance itself (`plitzi space maintenance on`).
 

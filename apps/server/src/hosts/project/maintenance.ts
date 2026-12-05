@@ -4,8 +4,16 @@ import { maintenancePageOf } from '@plitzi/sdk-shared/navigation';
 import type { SpaceAdapter, SSRRequest } from '@plitzi/sdk-kernel/types';
 import type { Schema, SpaceMaintenance } from '@plitzi/sdk-shared';
 
-/** What a project says of its space's maintenance (`serverOptions.spaceMaintenance`): what visitors read, and when. */
-export type ProjectSpaceMaintenance = { message?: string; until?: string };
+/**
+ * What a project says of its space's maintenance (`serverOptions.spaceMaintenance`): on or off — `true`, `false` — or
+ * with what visitors read and when it is expected back, `enabled` saying whether it is on. Made to be read from the
+ * environment: `{ enabled: process.env.MAINTENANCE === 'on', message: process.env.MAINTENANCE_MESSAGE }`, a value left
+ * empty (`MAINTENANCE_UNTIL=`) read as unsaid.
+ */
+export type ProjectSpaceMaintenance = boolean | { enabled: boolean; message?: string; until?: string };
+
+/** What is said, an empty value as nothing: an environment's variable set to nothing is unsaid. */
+const said = (value: string | undefined): string | undefined => (value?.trim() ? value.trim() : undefined);
 
 /**
  * The project's space under maintenance, as its server starts — or nothing, where the project asks none. Refused, so
@@ -16,9 +24,12 @@ export const projectMaintenance = (
   asked: ProjectSpaceMaintenance | undefined,
   space: { schema: Pick<Schema, 'flat' | 'pages'> } | 'cloud' | undefined
 ): SpaceMaintenance | undefined => {
-  if (!asked) {
+  if (asked === undefined || asked === false || (typeof asked === 'object' && !asked.enabled)) {
     return undefined;
   }
+
+  const message = typeof asked === 'object' ? said(asked.message) : undefined;
+  const until = typeof asked === 'object' ? said(asked.until) : undefined;
 
   const where = '[maintenance] spaceMaintenance in src/config/serverOptions.ts';
   if (space === 'cloud') {
@@ -34,7 +45,7 @@ export const projectMaintenance = (
   }
 
   try {
-    return openSpaceMaintenance(asked);
+    return openSpaceMaintenance({ ...(message ? { message } : {}), ...(until ? { until } : {}) });
   } catch (error) {
     throw new Error(`${where}: ${error instanceof Error ? error.message : String(error)}`, { cause: error });
   }

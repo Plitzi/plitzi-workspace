@@ -16,13 +16,27 @@ const space = (...pages: Element[]) => ({
 });
 
 describe('a project’s space under maintenance (serverOptions.spaceMaintenance)', () => {
-  it('is none where the project asks none', () => {
-    expect(projectMaintenance(undefined, space(page('home', { slug: '' })))).toBeUndefined();
+  it('is none where the project asks none, or says it is off', () => {
+    const plain = space(page('home', { slug: '' }));
+
+    expect(projectMaintenance(undefined, plain)).toBeUndefined();
+    expect(projectMaintenance(false, plain)).toBeUndefined();
+    // Off, said as the environment says it: nothing else is read, nor refused.
+    expect(projectMaintenance({ enabled: false, until: 'soon' }, plain)).toBeUndefined();
+  });
+
+  it('is on with `true` alone, and reads a value the environment left empty as unsaid', () => {
+    const withPage = space(page('closed', { pageType: 'maintenance' }));
+
+    expect(projectMaintenance(true, withPage)).toEqual({ since: expect.any(String) as string });
+    expect(projectMaintenance({ enabled: true, message: ' ', until: '' }, withPage)).toEqual({
+      since: expect.any(String) as string
+    });
   });
 
   it('begins as the server starts, saying what visitors read and when it is expected back', () => {
     const maintenance = projectMaintenance(
-      { message: 'Moving the oven', until: '2026-12-06T18:00:00Z' },
+      { enabled: true, message: 'Moving the oven', until: '2026-12-06T18:00:00Z' },
       space(page('home', { slug: '' }), page('closed', { pageType: 'maintenance' }))
     );
 
@@ -30,13 +44,13 @@ describe('a project’s space under maintenance (serverOptions.spaceMaintenance)
   });
 
   it('refuses to start without the space’s maintenance page, on a space read from Plitzi, and on an end that is no date', () => {
-    expect(() => projectMaintenance({}, space(page('home', { slug: '' })))).toThrow(
+    expect(() => projectMaintenance(true, space(page('home', { slug: '' })))).toThrow(
       /the space has no maintenance page/
     );
-    expect(() => projectMaintenance({}, 'cloud')).toThrow(/plitzi space maintenance on/);
-    expect(() => projectMaintenance({ until: 'soon' }, space(page('closed', { pageType: 'maintenance' })))).toThrow(
-      /is a date and time/
-    );
+    expect(() => projectMaintenance(true, 'cloud')).toThrow(/plitzi space maintenance on/);
+    expect(() =>
+      projectMaintenance({ enabled: true, until: 'soon' }, space(page('closed', { pageType: 'maintenance' })))
+    ).toThrow(/is a date and time/);
   });
 
   it('is said by every resolution and to every run, the resolution keeping what it carries besides', async () => {

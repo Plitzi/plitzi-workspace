@@ -308,9 +308,9 @@ the space authors to the same documents.
   empty — and only an author's preview draws its pages. The SDK draws the marked page while `render.maintenance` is set. A deployment begins one with
   `openSpaceMaintenance` and `spaceMaintenanceRefusal` (`@plitzi/sdk-kernel/maintenance`) — only where the version in use in the
   environment serves has its maintenance page — and offers it to agents with `AuthoringAdapter.maintenance`.
-- **`serverOptions.spaceMaintenance: { message?, until? }`** puts a self-hosted project's space under maintenance while
-  it is set — its maintenance page at every address, nothing of it run — read from the environment to switch it with a
-  restart (`process.env.MAINTENANCE`). Refused at start where the space has no maintenance page, or is read from Plitzi.
+- **`serverOptions.spaceMaintenance`** — `true`, `false` or `{ enabled, message?, until? }` — puts a self-hosted
+  project's space under maintenance while it is on — its maintenance page at every address, nothing of it run — read
+  from the environment to switch it with a restart (`enabled: process.env.MAINTENANCE === 'on'`). Refused at start where the space has no maintenance page, or is read from Plitzi.
 - **A space's maintenance page when its server cannot be reached**: a page the server drew registers the offline
   worker (`/_plitzi/offline-sw.js`) where the space has a maintenance page — never over a worker of the space's own —
   which keeps the page's copy (`/_plitzi/maintenance`) and its stylesheets and draws it while the server answers nothing
