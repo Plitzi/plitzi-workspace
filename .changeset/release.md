@@ -270,6 +270,10 @@ the space authors to the same documents.
   a worker keep the calls a page could not run (`/_plitzi/queued`): that is the page server's, on the page's own host.
   A process that only publishes on Redis opens no listening connection for it (`redisPubSubOf`): the first
   `subscribe` does.
+- **An actions runner's channels publish and listen to nothing** (`createActionRealtime`): it serves no page, so it no
+  longer subscribes to the page servers' relay, as a worker does not. Its options are the stores alone
+  (`ActionRealtimeOptions`: `document`, `redis` or `pubsub` and `kv`); what only serving reads — `path`, `transport`,
+  `allowedOrigins`, `admitSpace` — is the page servers' `realtime`.
 - **A server with no runner says so**: a run that uses a space's own functions (or a plugin's) on a process given no
   `functions.runner` is refused saying that, and what to give it — it read "No server task is registered" — and the
   process says it once in its log. Every process that runs a space's actions needs the runner, each worker included:

@@ -364,7 +364,8 @@ environment before they reach the adapter.
 **An actions runner that serves no pages** — one a deployment makes with `createActionsModule` (`@plitzi/sdk-actions`):
 a queue consumer, an API process answering test runs — has no channels of its own, and a job it takes that publishes
 (`ctx.publish`, `realtime.publish`) fails there on every attempt. Give it the page servers' own: the same `redis` (or
-the same `pubsub` and `kv`), so what it says reaches every page they hold open.
+the same `pubsub` and `kv`), so what it says reaches every page they hold open. It is a publisher only, as a worker is:
+it serves no page, so it listens to nothing — what it publishes, grants and reads of presence go through those stores.
 
 ```ts
 import { createActionRealtime, createActionsModule } from '@plitzi/sdk-actions';

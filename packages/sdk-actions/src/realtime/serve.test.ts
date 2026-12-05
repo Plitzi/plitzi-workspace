@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import { realtimeModuleFor } from '.';
+import { createActionRealtime, realtimeModuleFor } from '.';
 
 import type { OfflineDataRaw, PubSubAdapter } from '@plitzi/sdk-shared';
 
@@ -42,5 +42,18 @@ describe('the channels of a process that serves no page', () => {
     // A page server listens for the publishes another replica relays it — the stream it holds may be asked of either.
     realtimeModuleFor({ adapters: { space: SPACE_WITH_SCORES }, realtime: { pubsub: pubsubOf() } });
     expect(subscribe).toHaveBeenCalled();
+  });
+
+  // An API answering test runs, a queue consumer: neither serves a page, and each listened to every replica's relayed
+  // publishes, to drop them.
+  it('are an actions runner’s too (`createActionRealtime`): it publishes, and listens to nothing', async () => {
+    const publish = vi.fn<PubSubAdapter['publish']>(() => Promise.resolve());
+    const subscribe = vi.fn<PubSubAdapter['subscribe']>(() => Promise.resolve(() => Promise.resolve()));
+    const realtime = createActionRealtime({ document: SPACE_WITH_SCORES.document, pubsub: { publish, subscribe } });
+
+    await realtime.publish({ spaceId: 1, environment: 'main' }, 'scores:1', 'score', { points: 2 });
+
+    expect(publish).toHaveBeenCalledWith(expect.stringContaining('scores:1'), expect.stringContaining('"points":2'));
+    expect(subscribe).not.toHaveBeenCalled();
   });
 });

@@ -211,12 +211,17 @@ export const createRealtimeModule = (options: RealtimeModuleOptions): RealtimeMo
   return module;
 };
 
+/** What an actions runner's channels are made of: the space's document and the page servers' stores. */
+export type ActionRealtimeOptions = Pick<RealtimeModuleOptions, 'document' | 'pubsub' | 'kv' | 'redis'>;
+
 /**
  * The channels an actions runner that serves no pages publishes on (`createActionsModule({ realtime })`): a job's
- * `ctx.publish`, a flow's `realtime.publish`, a function job's `$job:<id>`. Without them a job that publishes fails on
- * that runner — handed the same `pubsub` and `kv` as the page servers, it reaches every page they hold open.
+ * `ctx.publish`, a flow's `realtime.publish`, a function job's `$job:<id>`, its grants and its reads of presence.
+ * Without them a job that publishes fails on that runner — handed the same `pubsub` and `kv` as the page servers, it
+ * reaches every page they hold open. A publisher only, as a worker's are: it serves no page, so it listens to nothing.
  */
-export const createActionRealtime = (options: RealtimeModuleOptions): ActionRealtime => createRealtimeModule(options);
+export const createActionRealtime = (options: ActionRealtimeOptions): ActionRealtime =>
+  createRealtimeModule({ ...options, serve: false });
 
 /** What the channels are made of a server's configuration: the space's document, the stores, and how it serves them. */
 export type RealtimeHost = Pick<EngineConfig, 'realtime' | 'redis' | 'action' | 'asWorker'> & {

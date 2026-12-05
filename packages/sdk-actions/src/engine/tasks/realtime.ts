@@ -3,7 +3,7 @@ import { DEFAULT_GRANT_SECONDS, MAX_GRANT_SECONDS } from '../../realtime/grants'
 import type { ActionTask } from '../types';
 
 export const NO_REALTIME =
-  "This runner has no realtime channels: one made with `createActionsModule` publishes when it is given `realtime: createActionRealtime({ getOfflineData, pubsub, kv })`, with the page servers' own pubsub and kv";
+  "This runner has no realtime channels: one made with `createActionsModule` publishes when it is given `realtime: createActionRealtime({ document, redis })`, with the page servers' own `redis` (or `pubsub` and `kv`)";
 
 const parse = (value: unknown): unknown => {
   if (typeof value !== 'string') {

@@ -71,4 +71,4 @@ export type {
   ResolvedConnector
 } from './engine/types';
 export type { JobControl, JobControlOptions } from './functions/jobControl';
-export type { RealtimeModuleOptions as ActionRealtimeOptions } from './realtime/index';
+export type { ActionRealtimeOptions } from './realtime/index';

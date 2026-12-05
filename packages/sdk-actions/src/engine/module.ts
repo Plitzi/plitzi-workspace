@@ -288,7 +288,7 @@ export const actionsModuleOf = (given: ActionsConfig): ActionsModule => {
     if (!realtime && config.jobs?.workers !== 0) {
       serverLog.warn(
         'Actions',
-        "This runner takes jobs and has no realtime channels: a job that publishes (`ctx.publish`, `realtime.publish`) fails on it. Give it `realtime: createActionRealtime({ getOfflineData, pubsub, kv })` with the page servers' own, or `jobs: { workers: 0 }` to leave the jobs to them"
+        "This runner takes jobs and has no realtime channels: a job that publishes (`ctx.publish`, `realtime.publish`) fails on it. Give it `realtime: createActionRealtime({ document, redis })` with the page servers' own, or `jobs: { workers: 0 }` to leave the jobs to them"
       );
     }
 
