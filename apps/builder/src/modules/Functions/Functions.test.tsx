@@ -300,14 +300,16 @@ describe('the Functions panel', () => {
     };
     typescript.setTaskLimits.mockResolvedValue({ file: 'index.ts', code: 'limits written' });
     renderPanel();
+    // The inspector's choices — the editor's lens above the task names its size too.
+    const sizes = within(screen.getByRole('region', { name: 'Size' }));
 
-    expect(screen.getByText('Large').closest('button')?.disabled).toBe(true);
-    expect(screen.getByText(/This space’s plan includes up to medium/)).toBeDefined();
+    expect(sizes.getByText('Large').closest('button')?.disabled).toBe(true);
+    expect(sizes.getByText(/This space’s plan includes up to medium/)).toBeDefined();
 
-    fireEvent.click(screen.getByText('Medium'));
+    fireEvent.click(sizes.getByText('Medium'));
     await waitFor(() => expect(typescript.setTaskLimits).toHaveBeenCalledWith(at, { cpuMs: 300, size: 'medium' }));
 
-    fireEvent.click(screen.getByText('Small'));
+    fireEvent.click(sizes.getByText('Small'));
     await waitFor(() => expect(typescript.setTaskLimits).toHaveBeenLastCalledWith(at, { cpuMs: 300 }));
   });
 

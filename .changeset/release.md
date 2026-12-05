@@ -304,6 +304,11 @@ the space authors to the same documents.
   `typeof import('@data/posts.json')` from any folder — the project's tsconfig (`plitzi upgrade` writes its `paths`) and
   the builder's editor map it to the data, which the editor now has. A relative `../data/posts.json` still works.
   Importing the data's value either way is refused at build, naming `ctx.data`.
+- **The builder's Functions editor shows the code the panel lists**: a mark in the gutter where each task, route and job
+  starts (a click shows it in the panel), the selected one's code banded, and above every task a lens — try it, its
+  time, its size, the actions that run it — each part opening the inspector there. The inspector says which actions run
+  the task, each a click from Actions; the list names how many, says it is what the code declares, folds by section, and
+  says where each entry is written on hover.
 
 ## Authoring
 

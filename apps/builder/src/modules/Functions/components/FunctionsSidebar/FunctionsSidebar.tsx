@@ -9,14 +9,16 @@ import NewTask from './components/NewTask';
 import RouteItem from './components/RouteItem';
 import TaskItem from './components/TaskItem';
 import UnreadableNote from './components/UnreadableNote';
-import { cpuOf, matchesQuery, newFileName, routeParts, taskNameOf, usualNamespace } from '../../helpers';
+import { cpuOf, matchesQuery, newFileName, placeLabel, routeParts, taskNameOf, usualNamespace } from '../../helpers';
 
 import type { NewTask as NewTaskSpec } from '../../editor/source';
-import type { ListedJob, ListedRoute, ListedTask } from '../../helpers';
+import type { ListedJob, ListedRoute, ListedTask, TaskUser } from '../../helpers';
 import type { FunctionAskedLimits } from '@plitzi/sdk-shared';
 
 export type FunctionsSidebarProps = {
   tasks: ListedTask[];
+  /** The actions that run each task, by its step's name. */
+  users: ReadonlyMap<string, readonly TaskUser[]>;
   /** What every task gets unless it asks for its own, from `defineFunctions`. */
   sharedLimits?: FunctionAskedLimits;
   selectedTask: string;
@@ -50,6 +52,7 @@ export type FunctionsSidebarProps = {
  */
 const FunctionsSidebar = ({
   tasks,
+  users,
   sharedLimits,
   selectedTask,
   unreadableTasks,
@@ -111,8 +114,13 @@ const FunctionsSidebar = ({
   return (
     <aside className="border-ui-line bg-ui-panel/60 flex w-64 shrink-0 flex-col gap-5 overflow-auto border-r p-3">
       <PanelSearch value={query} onChange={setQuery} placeholder="Find a task, route, job or file" />
+      {/* The lists are the code, read: they move as it is typed, and nothing in them is kept anywhere else. */}
+      <p className="text-ui-fg-subtle -mt-2 px-1 text-[11px] leading-relaxed">
+        What your code declares, read as you type — pick one to go to its code.
+      </p>
       {nothingFound && <span className="text-ui-fg-subtle px-1 text-xs">Nothing here is called that.</span>}
       <SidebarSection
+        collapsible
         title="Tasks"
         count={searching ? shownTasks.length : tasks.length}
         actionTitle="New task"
@@ -131,6 +139,8 @@ const FunctionsSidebar = ({
               name={taskNameOf(task)}
               title={task.title}
               cpu={cpuOf(task, sharedLimits)}
+              usedBy={users.get(taskNameOf(task))?.length ?? 0}
+              place={placeLabel(task.at)}
               selected={taskNameOf(task) === selectedTask}
               unsaved={!task.saved}
               onSelect={onSelectTask}
@@ -139,7 +149,7 @@ const FunctionsSidebar = ({
         </div>
         <UnreadableNote count={unreadableTasks} />
       </SidebarSection>
-      <SidebarSection title="Routes" count={searching ? shownRoutes.length : routes.length}>
+      <SidebarSection collapsible title="Routes" count={searching ? shownRoutes.length : routes.length}>
         {routes.length === 0 && unreadableRoutes === 0 && (
           <span className="text-ui-fg-subtle px-1 text-xs">
             {`None. Routes answer HTTP under ${FUNCTION_ROUTES_PREFIX}.`}
@@ -150,6 +160,7 @@ const FunctionsSidebar = ({
             <RouteItem
               key={route.key}
               routeKey={route.key}
+              place={placeLabel(route.at)}
               {...routeParts(route.key, FUNCTION_ROUTES_PREFIX)}
               onSelect={onSelectRoute}
             />
@@ -157,7 +168,7 @@ const FunctionsSidebar = ({
         </div>
         <UnreadableNote count={unreadableRoutes} />
       </SidebarSection>
-      <SidebarSection title="Jobs" count={searching ? shownJobs.length : jobs.length}>
+      <SidebarSection collapsible title="Jobs" count={searching ? shownJobs.length : jobs.length}>
         {jobs.length === 0 && unreadableJobs === 0 && (
           <span className="text-ui-fg-subtle px-1 text-xs">
             None. A job is long work the code starts, with progress a page can show.
@@ -169,6 +180,7 @@ const FunctionsSidebar = ({
               key={job.name}
               name={job.name}
               maxSeconds={job.maxSeconds}
+              place={placeLabel(job.at)}
               selected={job.name === selectedJob}
               unsaved={!job.saved}
               onSelect={onSelectJob}
@@ -178,6 +190,7 @@ const FunctionsSidebar = ({
         <UnreadableNote count={unreadableJobs} />
       </SidebarSection>
       <SidebarSection
+        collapsible
         title="Files"
         count={searching ? shownFiles.length : files.length}
         actionTitle="New file"

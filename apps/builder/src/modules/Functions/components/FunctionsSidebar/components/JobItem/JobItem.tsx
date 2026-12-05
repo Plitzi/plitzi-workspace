@@ -7,6 +7,8 @@ export type JobItemProps = {
   name: string;
   /** How long it may run, every slice together — none when it runs as long as the plan allows. */
   maxSeconds?: number;
+  /** Where it is written (`index.ts:12`), said on hover — none until the source has been read. */
+  place?: string;
   selected: boolean;
   /** Written, but not in the saved draft yet: nothing can start it until it is saved. */
   unsaved: boolean;
@@ -14,7 +16,7 @@ export type JobItemProps = {
 };
 
 /** One job in the list: its name, how long it may run, and whether a save has it yet. */
-const JobItem = ({ name, maxSeconds, selected, unsaved, onSelect }: JobItemProps) => {
+const JobItem = ({ name, maxSeconds, place, selected, unsaved, onSelect }: JobItemProps) => {
   const handleSelect = useCallback(() => onSelect(name), [name, onSelect]);
   const limit = maxSeconds === undefined ? 'plan' : durationLabel(maxSeconds);
   const limitTitle = maxSeconds === undefined ? 'Runs as long as the plan allows' : 'How long it may run';
@@ -26,6 +28,7 @@ const JobItem = ({ name, maxSeconds, selected, unsaved, onSelect }: JobItemProps
         'bg-ui-raised ring-ui-line shadow-xs ring-1': selected,
         'hover:bg-ui-hover': !selected
       })}
+      title={place && `Go to its code, ${place}`}
       onClick={handleSelect}
     >
       <span className="flex items-center justify-between gap-2">

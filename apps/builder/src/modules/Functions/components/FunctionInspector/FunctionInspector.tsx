@@ -1,13 +1,15 @@
 import clsx from 'clsx';
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 import InspectorSection from '../InspectorSection';
+import ActionLink from './components/ActionLink';
 import TaskSize from './components/TaskSize';
 import TaskTest from './components/TaskTest';
 import TimeLimit from './components/TimeLimit';
 import { cpuOf, sizeOf, taskNameOf } from '../../helpers';
 
-import type { ListedTask } from '../../helpers';
+import type { LensPart } from '../../editor/sourceMarks';
+import type { ListedTask, TaskUser } from '../../helpers';
 import type { ActionRunReport, FunctionAskedLimits, FunctionSize } from '@plitzi/sdk-shared';
 
 export type FunctionInspectorProps = {
@@ -24,7 +26,15 @@ export type FunctionInspectorProps = {
   onLimitsChange: (task: ListedTask, cpuMs: number | undefined) => void;
   onSizeChange: (task: ListedTask, size: FunctionSize) => void;
   onRun: (task: string, params: Record<string, unknown>) => Promise<ActionRunReport | undefined>;
+  /** The actions with a step that runs it. */
+  usedBy: readonly TaskUser[];
+  onOpenAction: (identifier: string) => void;
+  /** A part to bring into view and say for a moment — a new `key` asks again, for the same part too. */
+  focus?: { part: LensPart; key: number };
 };
+
+/** How long a part opened from the editor stays said: long enough for the eye to land on it. */
+const HIGHLIGHT_MS = 1600;
 
 /**
  * The selected task: what it is as a step, how much CPU and memory a run of it may use — written into its code — and a
@@ -39,11 +49,30 @@ const FunctionInspector = ({
   sizes,
   onLimitsChange,
   onSizeChange,
-  onRun
+  onRun,
+  usedBy,
+  onOpenAction,
+  focus
 }: FunctionInspectorProps) => {
   const name = taskNameOf(task);
   const cpu = cpuOf(task, sharedLimits);
   const size = sizeOf(task, sharedLimits);
+
+  const panel = useRef<HTMLElement>(null);
+  const [highlighted, setHighlighted] = useState<LensPart | undefined>(undefined);
+
+  // A part asked for from the editor's lens: brought into view and said for a moment.
+  useEffect(() => {
+    if (!focus) {
+      return undefined;
+    }
+
+    panel.current?.querySelector(`[data-part="${focus.part}"]`)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    setHighlighted(focus.part);
+    const timer = setTimeout(() => setHighlighted(undefined), HIGHLIGHT_MS);
+
+    return () => clearTimeout(timer);
+  }, [focus]);
 
   // The name a step runs it by, copied: what an action's step is given. Said copied for that name only.
   const [copied, setCopied] = useState('');
@@ -58,7 +87,7 @@ const FunctionInspector = ({
   const handleSize = useCallback((picked: FunctionSize) => onSizeChange(task, picked), [onSizeChange, task]);
 
   return (
-    <aside className="border-ui-line bg-ui-backdrop flex w-88 shrink-0 flex-col overflow-auto border-l">
+    <aside ref={panel} className="border-ui-line bg-ui-backdrop flex w-88 shrink-0 flex-col overflow-auto border-l">
       <header className="border-ui-line flex flex-col gap-1.5 border-b px-5 py-5">
         <div className="flex items-center gap-2">
           <span className="bg-primary-100 text-primary-700 dark:bg-primary-500/20 dark:text-primary-200 flex size-6 shrink-0 items-center justify-center rounded-md">
@@ -88,10 +117,10 @@ const FunctionInspector = ({
         </button>
         {task.description && <p className="text-ui-fg-muted mt-1 text-xs leading-relaxed">{task.description}</p>}
       </header>
-      <InspectorSection title="Time limit">
+      <InspectorSection title="Time limit" part="time" highlighted={highlighted === 'time'}>
         <TimeLimit ms={cpu.ms} asked={cpu.asked} disabledReason={limitsDisabledReason} onChange={handleLimit} />
       </InspectorSection>
-      <InspectorSection title="Size">
+      <InspectorSection title="Size" part="size" highlighted={highlighted === 'size'}>
         <TaskSize
           size={size.size}
           asked={size.asked}
@@ -100,8 +129,32 @@ const FunctionInspector = ({
           onChange={handleSize}
         />
       </InspectorSection>
-      <InspectorSection title="Test" hint="Runs in the sandbox as you: its fetches and writes are real.">
+      <InspectorSection
+        title="Test"
+        hint="Runs in the sandbox as you: its fetches and writes are real."
+        part="try"
+        highlighted={highlighted === 'try'}
+      >
         <TaskTest key={name} task={task} needsSave={modified || !task.saved} onRun={onRun} />
+      </InspectorSection>
+      <InspectorSection
+        title="Used by"
+        hint={usedBy.length > 0 ? 'The actions with a step that runs it.' : undefined}
+        part="usage"
+        highlighted={highlighted === 'usage'}
+      >
+        {usedBy.length === 0 && (
+          <span className="text-ui-fg-subtle text-xs leading-relaxed">
+            No action runs it yet: a step of an action names it <code className="text-ui-fg">{name}</code>.
+          </span>
+        )}
+        {usedBy.length > 0 && (
+          <div className="flex flex-col gap-1.5">
+            {usedBy.map(user => (
+              <ActionLink key={user.identifier} identifier={user.identifier} name={user.name} onOpen={onOpenAction} />
+            ))}
+          </div>
+        )}
       </InspectorSection>
       <InspectorSection title="Hosts it may reach" hint="Every task’s ctx.fetch: anything else is refused.">
         {hosts.length === 0 && <span className="text-ui-fg-subtle text-xs">None — no fetch leaves.</span>}

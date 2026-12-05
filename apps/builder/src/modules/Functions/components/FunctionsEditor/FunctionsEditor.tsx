@@ -6,8 +6,10 @@ import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import { EDITOR_CLASS_NAME } from '@pmodules/FileTree';
 
 import { overviewRuler } from '../../editor/overviewRuler';
+import { setSourceMarks, sourceMarks } from '../../editor/sourceMarks';
 import { lineRange } from '../../helpers';
 
+import type { LensPart, SourceMark, SourceMarkKind, SourceMarksHandlers } from '../../editor/sourceMarks';
 import type { EditorTarget } from '../../helpers';
 import type { Extension } from '@codemirror/state';
 
@@ -25,6 +27,14 @@ export type FunctionsEditorProps = {
   onChange: (code: string) => void;
   /** Where the cursor is when the person moves it: the panel follows it to the task it is in. */
   onCursor: (file: string, offset: number) => void;
+  /** The tasks, routes and jobs written in this file, as the source was last read: marked, and a lens above each task. */
+  marks: SourceMark[];
+  /** The selected entry's key (`markKeyOf`), its code banded — none for nothing selected. */
+  selected: string;
+  /** A mark in the gutter picked. */
+  onPick: (kind: SourceMarkKind, name: string) => void;
+  /** A part of a task's lens picked. */
+  onLens: (name: string, part: LensPart) => void;
 };
 
 /** The file being edited, under the path it is at — one editor per file, so each keeps its own undo history. */
@@ -37,11 +47,18 @@ const FunctionsEditor = ({
   checking,
   target,
   onChange,
-  onCursor
+  onCursor,
+  marks,
+  selected,
+  onPick,
+  onLens
 }: FunctionsEditorProps) => {
   const [editor, setEditor] = useState<{ view: EditorView; file: string } | undefined>(undefined);
   const reached = useRef<number | undefined>(undefined);
   const cursorListener = useRef(onCursor);
+  const marksHandlers = useRef<SourceMarksHandlers>({ onPick, onLens });
+  // One extension for the panel's life: what it calls is read through the ref, so a new callback reconfigures nothing.
+  const marking = useMemo(() => sourceMarks(marksHandlers), []);
   const segments = useMemo(() => ['functions', ...file.split('/')], [file]);
 
   // The editor's view, known with the file it shows: a jump waits for the one its file opens in.
@@ -63,11 +80,25 @@ const FunctionsEditor = ({
       }),
     [file]
   );
-  const allExtensions = useMemo(() => [...extensions, overviewRuler, capture, follow], [capture, extensions, follow]);
+  const allExtensions = useMemo(
+    () => [...extensions, overviewRuler, marking, capture, follow],
+    [capture, extensions, follow, marking]
+  );
 
   useEffect(() => {
     cursorListener.current = onCursor;
   }, [onCursor]);
+
+  useEffect(() => {
+    marksHandlers.current = { onPick, onLens };
+  }, [onLens, onPick]);
+
+  // The marks of the file open, as last read — again for each editor a file opens in, and never into the one it leaves.
+  useEffect(() => {
+    if (editor?.file === file) {
+      editor.view.dispatch({ effects: setSourceMarks.of({ marks, selected }) });
+    }
+  }, [editor, file, marks, selected]);
 
   useEffect(() => {
     if (!editor || !target || editor.file !== target.file || reached.current === target.key) {

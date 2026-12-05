@@ -1,7 +1,9 @@
+import useStorage from '@plitzi/plitzi-ui/hooks/useStorage';
 import Modal, { useModal } from '@plitzi/plitzi-ui/Modal';
 import { use, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { useTheme } from '@plitzi/sdk-shared/theme/react';
+import ActionsContext from '@pmodules/Actions/ActionsContext';
 import AppContext from '@pmodules/App/AppContext';
 import Notice from '@pmodules/App/components/Notice';
 import useData from '@pmodules/Data/useData';
@@ -17,9 +19,12 @@ import FunctionsProblems from './components/FunctionsProblems';
 import FunctionsSidebar from './components/FunctionsSidebar';
 import FunctionsWelcome from './components/FunctionsWelcome';
 import JobInspector from './components/JobInspector';
+import { markKeyOf } from './editor/sourceMarks';
 import useFunctionsTypeScript from './editor/useFunctionsTypeScript';
 import {
   limitsBlockedBy,
+  sourceMarksOf,
+  usersByTask,
   listedHosts,
   listedJobs,
   listedRoutes,
@@ -34,7 +39,8 @@ import {
 import useFunctions from './useFunctions';
 
 import type { NewTask, SourceEdit, SourcePlace } from './editor/source';
-import type { EditorTarget, ListedTask } from './helpers';
+import type { LensPart, SourceMarkKind } from './editor/sourceMarks';
+import type { EditorTarget, ListedTask, TaskUser } from './helpers';
 import type {
   ActionRunReport,
   FunctionAskedLimits,
@@ -45,6 +51,7 @@ import type {
 } from '@plitzi/sdk-shared';
 
 const EMPTY_FILES: Record<string, string> = {};
+const NO_USERS: readonly TaskUser[] = [];
 
 /**
  * The space's own server code: its tasks, routes and jobs as the code declares them — listed as it is typed — its files,
@@ -72,6 +79,13 @@ const Functions = () => {
   const [isSaving, setIsSaving] = useState(false);
   const [isInstalling, setIsInstalling] = useState(false);
   const jumps = useRef(0);
+  // A part of the inspector a task's lens opened: a new key each time, for the same part too.
+  const [inspectorFocus, setInspectorFocus] = useState<{ part: LensPart; key: number } | undefined>(undefined);
+  const { actions } = use(ActionsContext);
+  const users = useMemo(() => usersByTask(actions), [actions]);
+  // Opening an action is the Server view's to do: its section and the action it edits, kept where Actions reads them.
+  const [, setServerSection] = useStorage<string>('builder-state.panelSections.server', '');
+  const [, setEditingAction] = useStorage<string>('builder-state.actions.editing', '');
   // The space's data, for code that types what it reads: `typeof import('../data/posts.json')` resolves as in a project.
   const { draft: dataDraft } = useData();
   const typescript = useFunctionsTypeScript(functionsWorkerUrl, files, dataDraft?.files ?? EMPTY_FILES);
@@ -87,6 +101,17 @@ const Functions = () => {
   const sharedLimits = source?.defined ? source.limits : manifest?.limits;
   const selectedJob = pickedJob ? jobs.find(job => job.name === pickedJob) : undefined;
   const selectedTask = selectedJob ? undefined : (tasks.find(task => taskNameOf(task) === picked) ?? tasks.at(0));
+  const selectedMark = useMemo(() => {
+    if (selectedJob) {
+      return markKeyOf({ kind: 'job', name: selectedJob.name });
+    }
+
+    return selectedTask ? markKeyOf({ kind: 'task', name: taskNameOf(selectedTask) }) : '';
+  }, [selectedJob, selectedTask]);
+  const marks = useMemo(
+    () => sourceMarksOf({ file: selectedFile, tasks, routes, jobs, sharedLimits, users }),
+    [jobs, routes, selectedFile, sharedLimits, tasks, users]
+  );
 
   // The saved files are the starting point every time they change underneath — a save of ours, or one from elsewhere.
   useEffect(() => {
@@ -169,6 +194,33 @@ const Functions = () => {
       }
     },
     [applyEdit, typescript]
+  );
+
+  // A mark in the gutter is at its code already: it is shown in the panel, and the code stays where it is.
+  const handlePick = useCallback((kind: SourceMarkKind, name: string) => {
+    if (kind === 'task') {
+      setPicked(name);
+      setPickedJob('');
+    }
+
+    if (kind === 'job') {
+      setPickedJob(name);
+    }
+  }, []);
+
+  const handleLens = useCallback((name: string, part: LensPart) => {
+    jumps.current += 1;
+    setPicked(name);
+    setPickedJob('');
+    setInspectorFocus({ part, key: jumps.current });
+  }, []);
+
+  const handleOpenAction = useCallback(
+    (identifier: string) => {
+      setEditingAction(identifier);
+      setServerSection('actions');
+    },
+    [setEditingAction, setServerSection]
   );
 
   const handleSelectRoute = useCallback(
@@ -386,6 +438,7 @@ const Functions = () => {
         <div className="flex grow basis-0 overflow-hidden">
           <FunctionsSidebar
             tasks={tasks}
+            users={users}
             sharedLimits={sharedLimits}
             selectedTask={selectedTask ? taskNameOf(selectedTask) : ''}
             unreadableTasks={unreadableIn(source, 'tasks')}
@@ -417,6 +470,10 @@ const Functions = () => {
               target={target}
               onChange={handleChange}
               onCursor={handleCursor}
+              marks={marks}
+              selected={selectedMark}
+              onPick={handlePick}
+              onLens={handleLens}
             />
             {problems.length > 0 && <FunctionsProblems problems={problems} onSelect={handleSelectProblem} />}
           </div>
@@ -431,6 +488,9 @@ const Functions = () => {
               onLimitsChange={handleLimitsChange}
               onSizeChange={handleSizeChange}
               onRun={handleRun}
+              usedBy={users.get(taskNameOf(selectedTask)) ?? NO_USERS}
+              onOpenAction={handleOpenAction}
+              focus={inspectorFocus}
             />
           )}
           {selectedJob && <JobInspector job={selectedJob} />}

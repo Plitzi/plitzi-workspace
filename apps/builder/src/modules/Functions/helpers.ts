@@ -1,6 +1,7 @@
 import { DEFAULT_FUNCTION_ASKED_LIMITS, isTerminalJobStatus } from '@plitzi/sdk-shared/actions';
 
 import type { SourceFunctions, SourceJob, SourcePlace, SourceRoute, SourceTask } from './editor/source';
+import type { SourceMark } from './editor/sourceMarks';
 import type { Text } from '@codemirror/state';
 import type {
   ActionAccess,
@@ -10,6 +11,7 @@ import type {
   FunctionAskedLimits,
   FunctionSize,
   JobControlAction,
+  SpaceAction,
   SpaceJob
 } from '@plitzi/sdk-shared';
 
@@ -245,6 +247,85 @@ export const sizeOf = (
 
   return { size: shared?.size ?? DEFAULT_FUNCTION_ASKED_LIMITS.size, asked: false };
 };
+
+/** A size as the panel names it. */
+export const SIZE_LABELS: Record<FunctionSize, string> = { small: 'Small', medium: 'Medium', large: 'Large' };
+
+/** An action with a step that runs a task, as the panel links to it. */
+export type TaskUser = { identifier: string; name: string };
+
+/** The actions that run each task, by its step's name (`shop.read`): a step of theirs names it, once or more. */
+export const usersByTask = (actions: Readonly<Record<string, SpaceAction>>): Map<string, TaskUser[]> => {
+  const users = new Map<string, TaskUser[]>();
+  Object.values(actions).forEach(({ identifier, name, document }) => {
+    const run = new Set(
+      Object.values(document.nodes)
+        .filter(node => node.type === 'task')
+        .map(node => node.action)
+    );
+    run.forEach(task => users.set(task, [...(users.get(task) ?? []), { identifier, name }]));
+  });
+
+  return users;
+};
+
+/** `index.ts:12`: where an entry is written, as its row says it on hover — none until the source has been read. */
+export const placeLabel = (at: SourcePlace | undefined): string | undefined =>
+  at ? `${at.file}:${String(at.line)}` : undefined;
+
+/**
+ * What the editor marks in the file open: every task, route and job written there — the tasks with their lens (time,
+ * size, the actions that run them, whether a save has them).
+ */
+export const sourceMarksOf = ({
+  file,
+  tasks,
+  routes,
+  jobs,
+  sharedLimits,
+  users
+}: {
+  file: string;
+  tasks: readonly ListedTask[];
+  routes: readonly ListedRoute[];
+  jobs: readonly ListedJob[];
+  sharedLimits: FunctionAskedLimits | undefined;
+  users: ReadonlyMap<string, readonly TaskUser[]>;
+}): SourceMark[] => [
+  ...tasks.flatMap((task): SourceMark[] => {
+    if (task.at?.file !== file) {
+      return [];
+    }
+
+    const name = taskNameOf(task);
+    const cpu = cpuOf(task, sharedLimits);
+
+    return [
+      {
+        kind: 'task',
+        name,
+        title: task.title || name,
+        from: task.at.start,
+        to: task.at.end,
+        lens: {
+          cpu: timeLabel(cpu.ms),
+          cpuAsked: cpu.asked,
+          size: SIZE_LABELS[sizeOf(task, sharedLimits).size],
+          usedBy: users.get(name)?.length ?? 0,
+          saved: task.saved
+        }
+      }
+    ];
+  }),
+  ...routes.flatMap((route): SourceMark[] =>
+    route.at?.file === file
+      ? [{ kind: 'route', name: route.key, title: route.key, from: route.at.start, to: route.at.end }]
+      : []
+  ),
+  ...jobs.flatMap((job): SourceMark[] =>
+    job.at?.file === file ? [{ kind: 'job', name: job.name, title: job.name, from: job.at.start, to: job.at.end }] : []
+  )
+];
 
 /** What the run button says: running, or whether it saves first. */
 export const runLabel = (isRunning: boolean, needsSave: boolean): string => {

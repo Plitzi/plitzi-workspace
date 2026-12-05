@@ -3,6 +3,8 @@ import { useCallback } from 'react';
 
 import { FUNCTION_SIZE_NAMES, FUNCTION_SIZES } from '@plitzi/sdk-shared/functions';
 
+import { SIZE_LABELS } from '../../../../helpers';
+
 import type { FunctionSize } from '@plitzi/sdk-shared';
 
 export type TaskSizeProps = {
@@ -17,8 +19,6 @@ export type TaskSizeProps = {
   /** A size, written into the task's code. */
   onChange: (size: FunctionSize) => void;
 };
-
-const SIZE_LABELS: Record<FunctionSize, string> = { small: 'Small', medium: 'Medium', large: 'Large' };
 
 /**
  * How much memory one run of the task has, by size, written into the task as `limits: { size }`. The runner keeps it

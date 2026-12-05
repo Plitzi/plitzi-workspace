@@ -9,12 +9,15 @@ import {
   listedRoutes,
   listedTasks,
   matchesQuery,
+  placeLabel,
   setAsideAfterFailing,
+  sourceMarksOf,
+  usersByTask,
   watchLabel
 } from './helpers';
 
 import type { SourceFunctions, SourcePlace } from './editor/source';
-import type { FunctionsManifest, SpaceJob } from '@plitzi/sdk-shared';
+import type { FunctionsManifest, SpaceAction, SpaceJob } from '@plitzi/sdk-shared';
 
 const job = (over: Partial<SpaceJob>): SpaceJob => ({
   id: 'job:1',
@@ -157,5 +160,65 @@ describe('the panel’s search and its header', () => {
 
   it('says how many the code declares, one and none said as words', () => {
     expect(declaredLabel({ tasks: 32, routes: 1, jobs: 0 })).toBe('32 tasks · 1 route · no jobs');
+  });
+});
+
+describe('the code the panel lists, and who runs it', () => {
+  const step = (action: string) => ({ type: 'task', action });
+  const actionOf = (identifier: string, name: string, steps: string[]) =>
+    ({
+      identifier,
+      name,
+      document: { nodes: Object.fromEntries(steps.map((each, index) => [`s${String(index)}`, step(each)])) }
+    }) as unknown as SpaceAction; // Only what `usersByTask` reads: a document's steps.
+
+  it('finds the actions with a step that runs each task, each once', () => {
+    const users = usersByTask({
+      book: actionOf('book', 'Book a visit', ['shop.reserve', 'shop.reserve', 'shop.mail']),
+      cancel: actionOf('cancel', 'Cancel', ['shop.release'])
+    });
+
+    expect(users.get('shop.reserve')).toEqual([{ identifier: 'book', name: 'Book a visit' }]);
+    expect(users.get('shop.mail')).toEqual([{ identifier: 'book', name: 'Book a visit' }]);
+    expect(users.get('shop.missing')).toBeUndefined();
+  });
+
+  it('marks what is written in the file open — tasks with their lens — and says where each is', () => {
+    const at = (file: string, start: number) => ({ file, line: start, start, end: start + 10 });
+    const marks = sourceMarksOf({
+      file: 'index.ts',
+      tasks: [
+        { namespace: 'shop', action: 'read', title: 'Read', params: {}, saved: true, at: at('index.ts', 5) },
+        { namespace: 'shop', action: 'far', title: 'Far', params: {}, saved: true, at: at('lib/far.ts', 1) },
+        {
+          namespace: 'shop',
+          action: 'new',
+          title: '',
+          params: {},
+          limits: { cpuMs: 300 },
+          saved: false,
+          at: at('index.ts', 40)
+        }
+      ],
+      routes: [{ key: 'GET /a', at: at('index.ts', 60) }],
+      jobs: [{ name: 'train', saved: true, at: at('index.ts', 80) }],
+      sharedLimits: undefined,
+      users: new Map([['shop.read', [{ identifier: 'a', name: 'A' }]]])
+    });
+
+    expect(marks.map(mark => [mark.kind, mark.name, mark.from])).toEqual([
+      ['task', 'shop.read', 5],
+      ['task', 'shop.new', 40],
+      ['route', 'GET /a', 60],
+      ['job', 'train', 80]
+    ]);
+    expect(marks[0]?.lens).toEqual({ cpu: '100 ms', cpuAsked: false, size: 'Small', usedBy: 1, saved: true });
+    expect(marks[1]).toMatchObject({
+      title: 'shop.new',
+      lens: { cpu: '300 ms', cpuAsked: true, usedBy: 0, saved: false }
+    });
+    expect(marks[2]).not.toHaveProperty('lens');
+    expect(placeLabel(at('lib/far.ts', 12))).toBe('lib/far.ts:12');
+    expect(placeLabel(undefined)).toBeUndefined();
   });
 });

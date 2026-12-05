@@ -8,6 +8,10 @@ export type TaskItemProps = {
   title: string;
   /** The CPU it runs with, and whether it asked for it — shown only then — or gets the default. */
   cpu: { ms: number; asked: boolean };
+  /** How many actions have a step that runs it. */
+  usedBy: number;
+  /** Where it is written (`index.ts:12`), said on hover — none until the source has been read. */
+  place?: string;
   selected: boolean;
   /** Written, but not in the saved draft yet: nothing can run it until it is saved. */
   unsaved: boolean;
@@ -15,7 +19,7 @@ export type TaskItemProps = {
 };
 
 /** One task in the list: its title and its step's name, a time it asked for, and whether a save has it yet. */
-const TaskItem = ({ name, title, cpu, selected, unsaved, onSelect }: TaskItemProps) => {
+const TaskItem = ({ name, title, cpu, usedBy, place, selected, unsaved, onSelect }: TaskItemProps) => {
   const handleSelect = useCallback(() => onSelect(name), [name, onSelect]);
 
   return (
@@ -25,6 +29,7 @@ const TaskItem = ({ name, title, cpu, selected, unsaved, onSelect }: TaskItemPro
         'bg-ui-raised ring-ui-line shadow-xs ring-1': selected,
         'hover:bg-ui-hover': !selected
       })}
+      title={place && `Go to its code, ${place}`}
       onClick={handleSelect}
     >
       <span className="flex items-center justify-between gap-2">
@@ -41,6 +46,11 @@ const TaskItem = ({ name, title, cpu, selected, unsaved, onSelect }: TaskItemPro
       </span>
       <span className="flex items-center gap-1.5">
         <code className="text-ui-fg-subtle truncate text-[11px]">{name}</code>
+        {usedBy > 0 && (
+          <span className="text-ui-fg-subtle shrink-0 text-[11px]" title="Actions with a step that runs it">
+            {`· ${String(usedBy)} ${usedBy === 1 ? 'action' : 'actions'}`}
+          </span>
+        )}
         {unsaved && (
           <span
             className="shrink-0 text-[11px] font-medium text-amber-700 dark:text-amber-400"
