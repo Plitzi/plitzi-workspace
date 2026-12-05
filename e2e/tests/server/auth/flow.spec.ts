@@ -71,13 +71,13 @@ describeTarget('auth-server', subject => {
     });
 
     await step('sign out', async () => {
-      // Members-only page: losing the session moves them off it the same way gaining one did — by the page's own
-      // redirect rule, not by anything the button knows.
+      // Members-only page: losing the session moves them off it — home, a guest, since this home is a guest's too.
+      // The page's own redirect (its sign-in) is for a guest who asked for it, and would send the visitor who just
+      // signed out to sign in again (`signedOutHere`, NavigationProvider).
       await page.getByRole('button', { name: 'Sign out' }).click();
 
-      // Told nowhere: the page they signed out on is the one they left, and a sign-in sending them back to it would
-      // only send them to sign in again (`signedOutHere`).
-      await expect(page).toHaveURL(`${subject.origin}/login`);
+      await expect(page).toHaveURL(`${subject.origin}/`);
+      await expect(page.getByRole('heading', { name: 'Welcome, guest' })).toBeVisible();
       await expect(page.getByText(editor.email)).toBeHidden();
     });
 
