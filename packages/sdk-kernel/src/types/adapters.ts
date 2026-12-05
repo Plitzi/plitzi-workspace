@@ -421,7 +421,7 @@ export type AuthoringAdapter = {
    * data in its words. When omitted, the MCP offers no `plitzi_releases`, `plitzi_publish` nor `plitzi_rollback`.
    */
   /**
-   * A space's maintenance, one environment at a time: where each stands, begun — refused unless every version the
+   * A space's maintenance, one environment at a time: where each stands, begun — refused unless the version the
    * environment serves has its maintenance page (`spaceMaintenanceRefusal`) — and ended, each held to the deployment's
    * rules (who may publish). When omitted, the MCP offers no `plitzi_maintenance`.
    */

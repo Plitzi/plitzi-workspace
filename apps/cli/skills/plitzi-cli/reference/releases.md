@@ -29,7 +29,7 @@ npx plitzi space maintenance on -e production -m "Back by 10:15 UTC"   # visitor
 npx plitzi space maintenance off -e production                          # open again
 ```
 
-Refused until every version the environment serves has its maintenance page (a page of type `maintenance`): make one,
+Refused until the version the environment shows has its maintenance page (a page of type `maintenance`): make one,
 snapshot and publish, then turn it on. `on` answers a link, once, for whoever should see the space meanwhile.
 
 ## A copy on a provider

@@ -164,7 +164,7 @@ When you do hold several refs to open (e.g. from a skeleton), read them together
   the answer's \`deployId\` is the deploy it queued.
 - \`plitzi_maintenance { action?, environment?, message?, until? }\` — where each environment stands; \`on\` puts one under
   maintenance: its visitors see its maintenance page (a page of type \`maintenance\`) at every address with a 503,
-  and nothing of it runs — no action, function, job or schedule. Refused unless every version served there has that
+  and nothing of it runs — no action, function, job or schedule. Refused unless the version shown there has that
   page; the link that lets someone through is answered once (\`link\`). \`off\` opens it again. Only when asked.
 - \`plitzi_render\` — a different job: show the user a self-contained widget built offline. It never touches the space.
 

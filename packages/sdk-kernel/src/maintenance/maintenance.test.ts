@@ -238,7 +238,7 @@ describe('a space’s maintenance, begun', () => {
     expect(() => openSpaceMaintenance({ until: 'soon' })).toThrow('is a date and time');
   });
 
-  it('waits until every version the environment serves has its maintenance page, naming those that have none', () => {
+  it('waits until the version the environment shows has its maintenance page, naming those that have none', () => {
     expect(spaceMaintenanceRefusal('production', [])).toMatch(/Nothing is served in production yet/);
     expect(
       spaceMaintenanceRefusal('production', [

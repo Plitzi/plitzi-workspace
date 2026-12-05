@@ -703,7 +703,7 @@ One environment of the space under maintenance, the rest of Plitzi serving as be
 maintenance page — the page whose type is `maintenance` — at every address with a 503 that nothing caches nor indexes,
 and nothing of the space runs there: no action, function, webhook, job or schedule (a schedule's fires are skipped).
 Its own people, an author's preview and whoever opens the link `on` answers — said once — look at its pages as they
-are. `on` is refused unless every version the environment serves has its maintenance page; while it lasts, a snapshot
+are. `on` is refused unless the version in use there — what its connected domains show — has its maintenance page; while it lasts, a snapshot
 or a publish without one is refused. Held to the right to publish; the MCP's `plitzi_maintenance` does the same.
 
 ## `space targets`, `space deploy`, `space deploys` and `space download`

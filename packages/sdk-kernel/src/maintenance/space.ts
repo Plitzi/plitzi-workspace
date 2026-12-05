@@ -106,10 +106,10 @@ export const createSpaceMaintenanceStage =
 export type ServedVersion = { name: string; hasMaintenancePage: boolean };
 
 /**
- * Why an environment of a space may not go under maintenance yet, or nothing: every version it serves — its latest, one
- * a domain stays on, the draft its own address shows — has to have its maintenance page (`pageType: 'maintenance'`),
- * or its visitors would be drawn the server's plain page, or nothing the space's owner designed. Nothing served there
- * is refused too: there is nobody to hold.
+ * Why an environment of a space may not go under maintenance yet, or nothing: the version in use — what its connected
+ * domains show (its latest, or one a domain stays on), the draft its own address shows — has to have its maintenance
+ * page (`pageType: 'maintenance'`), or its visitors would be drawn the server's plain page, nothing the space's owner
+ * designed. A version kept and shown nowhere is not asked. Nothing served there is refused too: nobody to hold.
  */
 export const spaceMaintenanceRefusal = (environment: string, served: readonly ServedVersion[]): string | undefined => {
   if (served.length === 0) {

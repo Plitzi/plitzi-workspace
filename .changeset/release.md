@@ -9,7 +9,7 @@ the space authors to the same documents.
 
 - **`plitzi space maintenance [on | off]`** — one environment of the space under maintenance (`-e`, `-m`, `--until`):
   its visitors see its maintenance page with a 503, nothing of it runs; `on` answers the link that lets someone through,
-  once, and is refused until every version the environment serves has its maintenance page. With neither, where each
+  once, and is refused until the version in use there has its maintenance page. With neither, where each
   environment stands. The MCP's `plitzi_maintenance` does the same, held to the right to publish.
 - **Four new codes in `plitzi space lint`**, each fixable: `longhand-css` (the longhands one shorthand writes, spelled
   one by one in its order), `longer-style-shape` (`{ css: rules }` or `{ desktop: rules }` alone), `main-attribute-in-bind`
@@ -306,7 +306,7 @@ the space authors to the same documents.
   are drawn its maintenance page — the page of type `maintenance` — at any address with a 503 nothing caches and no index,
   or the server's where it has none; its own people, an author's preview and the link's holder look at its pages as
   they are. The SDK draws the marked page while `render.maintenance` is set. A deployment begins one with
-  `openSpaceMaintenance` and `spaceMaintenanceRefusal` (`@plitzi/sdk-kernel/maintenance`) — only where every version the
+  `openSpaceMaintenance` and `spaceMaintenanceRefusal` (`@plitzi/sdk-kernel/maintenance`) — only where the version in use in the
   environment serves has its maintenance page — and offers it to agents with `AuthoringAdapter.maintenance`.
 - **A space's maintenance page when its server cannot be reached**: a page the server drew registers the offline
   worker (`/_plitzi/offline-sw.js`) where the space has a maintenance page — never over a worker of the space's own —

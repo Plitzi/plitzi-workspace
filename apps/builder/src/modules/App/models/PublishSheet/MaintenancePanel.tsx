@@ -18,7 +18,7 @@ const isEnvironment = (value: string): value is Environment =>
 
 /**
  * The space's maintenance, one environment at a time: its visitors see its maintenance page with a 503 and nothing of
- * it runs — no action, function, job or schedule — while its own people see it as it is. Begun only where every version
+ * it runs — no action, function, job or schedule — while its own people see it as it is. Begun only where the version
  * the environment serves has its maintenance page; the platform says which do not, and the link is said once.
  */
 const MaintenancePanel = () => {

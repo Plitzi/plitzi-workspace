@@ -8,7 +8,7 @@ export type TSpaceMaintenanceEndMutation = { environment: string };
 
 /**
  * Puts an environment of the space under maintenance: its visitors drawn its maintenance page, nothing of it run.
- * Refused unless every version the environment serves has its maintenance page.
+ * Refused unless the version the environment shows its visitors has its maintenance page.
  */
 export const SpaceMaintenanceBeginMutation = /* GraphQL */ `
   mutation SpaceMaintenanceBeginMutation($environment: String!, $message: String, $until: String) {

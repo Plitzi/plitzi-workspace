@@ -6,8 +6,8 @@ import type { ToolContext } from './shared/tool';
 
 /**
  * A space's maintenance, for an agent as for a person: where each environment stands, put under maintenance — its
- * visitors drawn its maintenance page, nothing of it run — and opened again. Begun only where every version the
- * environment serves has its maintenance page; the link's token is said once, as it begins.
+ * visitors drawn its maintenance page, nothing of it run — and opened again. Begun only where the version the
+ * environment shows its visitors has its maintenance page; the link's token is said once, as it begins.
  */
 
 const notWired = { done: false, reason: 'This deployment keeps no maintenance for its spaces' } as const;
@@ -17,7 +17,7 @@ export const maintenanceTool = defineTool({
   title: 'Space maintenance',
   description:
     'Each environment’s maintenance — or `on`: its visitors see its maintenance page (503) and nothing of it runs; ' +
-    'refused unless every version served there has one. `off` opens it. Live at once: only when asked.',
+    'refused unless the version shown there has one. `off` opens it. Live at once: only when asked.',
   inputShape: {
     action: z.enum(['on', 'off']).optional().describe('Left out: the status'),
     environment: z.enum(['main', 'development', 'staging', 'production']).optional().describe('For `on`/`off`'),
