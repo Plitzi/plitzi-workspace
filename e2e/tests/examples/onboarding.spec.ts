@@ -385,6 +385,20 @@ const pressesOnAWorker = (
       expect(calls).toEqual([callsAt(subject), callsAt(subject)]);
     });
 
+    // The space's own code: its step runs on the runner, and what it reads of the kv the worker holding the run answers.
+    test('a function of the space runs on the runner, its ctx answered by the worker', async ({ request }) => {
+      const asked = await request.post(callsAt(subject), {
+        headers: { origin: subject.origin },
+        data: { actionId: 'report', input: {} }
+      });
+
+      expect(asked.status()).toBe(200);
+      expect(await asked.json()).toMatchObject({
+        status: 'completed',
+        output: { said: expect.stringMatching(/^Pressed (once|\d+ times)$/) }
+      });
+    });
+
     alsoOnIt?.(subject);
   });
 };

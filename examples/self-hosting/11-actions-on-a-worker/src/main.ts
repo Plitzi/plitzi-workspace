@@ -6,12 +6,14 @@ import { actionsOrigin } from './addresses.ts';
 import type { ChildProcess } from 'node:child_process';
 
 /**
- * All of it on this machine, each part a process of its own — as each would be on a machine of its own: the worker,
- * the page server and, when both are on one origin, the gateway in front. `--elsewhere` puts the worker on its own
+ * All of it on this machine, each part a process of its own — as each would be on a machine of its own: the runner, the
+ * worker, the page server and, when both are on one origin, the gateway in front. `--elsewhere` puts the worker on its own
  * origin instead, and there is no gateway. Each starts once the one behind it listens, so nothing takes a visitor
  * before what answers them is up; one that stops stops the rest, and says which.
  */
-const parts = ['worker.ts', 'pages.ts', ...(actionsOrigin ? [] : ['gateway.ts'])];
+const parts = ['runner.ts', 'worker.ts', 'pages.ts', ...(actionsOrigin ? [] : ['gateway.ts'])];
+/** The runner's isolates crash beside Node's startup snapshot, so it starts without one. */
+const NODE_FLAGS: Record<string, string[]> = { 'runner.ts': ['--no-node-snapshot'] };
 const env = { ...process.env, ...(actionsOrigin ? { ACTIONS_ORIGIN: actionsOrigin } : {}) };
 const children: ChildProcess[] = [];
 
@@ -31,7 +33,7 @@ const start = (part: string): Promise<void> =>
       return;
     }
 
-    const child = spawn(process.execPath, [path.join(import.meta.dirname, part)], {
+    const child = spawn(process.execPath, [...(NODE_FLAGS[part] ?? []), path.join(import.meta.dirname, part)], {
       env,
       stdio: ['inherit', 'inherit', 'inherit', 'ipc']
     });

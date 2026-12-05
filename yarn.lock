@@ -2559,6 +2559,7 @@ __metadata:
     "@plitzi/sdk-actions": "workspace:*"
     "@plitzi/sdk-authoring": "workspace:*"
     "@plitzi/sdk-kernel": "workspace:*"
+    "@plitzi/sdk-runtime": "workspace:*"
     "@plitzi/sdk-server": "workspace:*"
     "@plitzi/sdk-shared": "workspace:*"
     "@types/node": "npm:^26.6.6"

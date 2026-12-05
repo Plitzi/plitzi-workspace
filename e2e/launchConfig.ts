@@ -29,6 +29,8 @@ export const PORTS = {
   worker: at(22),
   elsewherePages: at(23),
   elsewhereWorker: at(24),
+  workerRunner: at(25),
+  elsewhereRunner: at(26),
   harness: at(20),
   server: at(30),
   authServer: at(31),

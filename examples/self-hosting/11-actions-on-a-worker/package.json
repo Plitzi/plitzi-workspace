@@ -8,6 +8,7 @@
     "start": "node src/main.ts",
     "start:elsewhere": "node src/main.ts --elsewhere",
     "start:pages": "node src/pages.ts",
+    "start:runner": "node --no-node-snapshot src/runner.ts",
     "start:worker": "node src/worker.ts",
     "start:gateway": "node src/gateway.ts",
     "typecheck": "tsc -p tsconfig.json --noEmit",
@@ -17,6 +18,7 @@
     "@plitzi/sdk-actions": "workspace:*",
     "@plitzi/sdk-authoring": "workspace:*",
     "@plitzi/sdk-kernel": "workspace:*",
+    "@plitzi/sdk-runtime": "workspace:*",
     "@plitzi/sdk-server": "workspace:*",
     "@plitzi/sdk-shared": "workspace:*"
   },
