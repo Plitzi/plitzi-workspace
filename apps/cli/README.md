@@ -691,6 +691,21 @@ never refused by plan nor re-judged by tests: it puts back what was live. Featur
 environment's, not the snapshot's, and stay as they are. The MCP's `plitzi_publish`, `plitzi_rollback` and
 `plitzi_releases` do the same.
 
+## `space maintenance`
+
+```bash
+plitzi space maintenance                                       # each environment under maintenance, a line each
+plitzi space maintenance on -e production -m "Back by 10:15 UTC" --until 2026-12-06T10:15Z
+plitzi space maintenance off -e production                     # open again
+```
+
+One environment of the space under maintenance, the rest of Plitzi serving as before: its visitors see its
+maintenance page — the page whose type is `maintenance` — at every address with a 503 that nothing caches nor indexes,
+and nothing of the space runs there: no action, function, webhook, job or schedule (a schedule's fires are skipped).
+Its own people, an author's preview and whoever opens the link `on` answers — said once — look at its pages as they
+are. `on` is refused unless every version the environment serves has its maintenance page; while it lasts, a snapshot
+or a publish without one is refused. Held to the right to publish; the MCP's `plitzi_maintenance` does the same.
+
 ## `space targets`, `space deploy`, `space deploys` and `space download`
 
 ```bash

@@ -4,10 +4,12 @@ import { API_OPTION } from './options';
 import { positiveInteger } from '../../options';
 import { activity } from '../space/activity';
 import { deploy, deploys, download, targets } from '../space/deploys';
+import { MAINTENANCE_ENVIRONMENTS, maintenance } from '../space/maintenance';
 import { PUBLISHED_ENVIRONMENTS, publish, releases, rollback, snapshot } from '../space/releases';
 
 import type { ActivityOptions } from '../space/activity';
 import type { DeployOptions, DownloadOptions } from '../space/deploys';
+import type { MaintenanceOptions } from '../space/maintenance';
 import type { PublishOptions, ReleaseOptions, RollbackOptions, SnapshotOptions } from '../space/releases';
 import type { Command } from 'commander';
 
@@ -73,6 +75,23 @@ export const registerSpace = (space: Command): void => {
     .option('--json', 'The answer as one object')
     .option(...API_OPTION)
     .action((domain: string | undefined, options: ReleaseOptions) => releases(domain, options));
+
+  space
+    .command('maintenance')
+    .argument('[action]', 'on, or off; left out, where each environment stands')
+    .description(
+      'Put an environment under maintenance — its visitors see its maintenance page, nothing of it runs — or open it again'
+    )
+    .addOption(
+      new Option('-e, --environment <environment>', 'The environment')
+        .choices([...MAINTENANCE_ENVIRONMENTS])
+        .default('production')
+    )
+    .option('-m, --message <words>', 'on: what visitors and refused calls are told')
+    .option('--until <moment>', 'on: when it is expected to end, an ISO 8601 moment — told as Retry-After')
+    .option('--json', 'The answer as one object')
+    .option(...API_OPTION)
+    .action((action: string | undefined, options: MaintenanceOptions) => maintenance(action, options));
 
   space
     .command('targets')

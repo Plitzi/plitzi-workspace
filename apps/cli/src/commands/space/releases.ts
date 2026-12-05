@@ -55,14 +55,14 @@ export const parseVersion = (asked: string): Served | undefined => {
 };
 
 /** What the platform said when it refused, in its own words. */
-const refusalOf = (data: unknown, status: number): string =>
+export const refusalOf = (data: unknown, status: number): string =>
   isRecord(data) && typeof data.error === 'string' ? data.error : `The platform answered ${String(status)}.`;
 
 /** A request on the connected space, its answer when it is the one expected, and the platform's refusal said when not. */
-const ask = async (
+export const ask = async (
   connection: Connection,
   path: string,
-  init: { method?: 'POST'; body?: unknown } = {}
+  init: { method?: 'POST' | 'DELETE'; body?: unknown } = {}
 ): Promise<{ status: number; data: unknown } | undefined> => {
   const spaceId = connection.space?.id;
   if (spaceId === undefined) {

@@ -7,6 +7,11 @@ the space authors to the same documents.
 
 ## CLI
 
+
+- **`plitzi space maintenance [on | off]`** — one environment of the space under maintenance (`-e`, `-m`, `--until`):
+  its visitors see its maintenance page with a 503, nothing of it runs; `on` answers the link that lets someone through,
+  once, and is refused until every version the environment serves has its maintenance page. With neither, where each
+  environment stands. The MCP's `plitzi_maintenance` does the same, held to the right to publish.
 - **Four new codes in `plitzi space lint`**, each fixable: `longhand-css` (the longhands one shorthand writes, spelled
   one by one in its order), `longer-style-shape` (`{ css: rules }` or `{ desktop: rules }` alone), `main-attribute-in-bind`
   (an element's `content`, `src` or `href` bound in `bind` where `from` and `as` say it) and `plain-bind-array` (the
@@ -301,7 +306,9 @@ the space authors to the same documents.
   their attempt refunded, its schedules skip their fires (counted as missed, never piled up for the end). Its visitors
   are drawn its maintenance page — the page of type `maintenance` — at any address with a 503 nothing caches and no index,
   or the server's where it has none; its own people, an author's preview and the link's holder look at its pages as
-  they are. The SDK draws the marked page while `render.maintenance` is set.
+  they are. The SDK draws the marked page while `render.maintenance` is set. A deployment begins one with
+  `openSpaceMaintenance` and `spaceMaintenanceRefusal` (`@plitzi/sdk-kernel/maintenance`) — only where every version the
+  environment serves has its maintenance page — and offers it to agents with `AuthoringAdapter.maintenance`.
 - **Rolling back after a migration is a deploy** — a schema step says whether builds before it can still run against
   it (`breaks`), kept in the version table (`readable_from`): an older build starts against a newer schema where nothing
   since breaks it, and refuses one that does, naming the restore. Every step shipped so far only adds.

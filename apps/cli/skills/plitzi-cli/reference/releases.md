@@ -22,6 +22,16 @@ npx plitzi space rollback example.com --to production@9 # a version of its histo
   tests fail is refused either way, with the failures.
 - **The own address takes no revision.** Publishing one there is refused: it shows the draft.
 
+## Maintenance
+
+```bash
+npx plitzi space maintenance on -e production -m "Back by 10:15 UTC"   # visitors see its maintenance page; nothing runs
+npx plitzi space maintenance off -e production                          # open again
+```
+
+Refused until every version the environment serves has its maintenance page (a page of type `maintenance`): make one,
+snapshot and publish, then turn it on. `on` answers a link, once, for whoever should see the space meanwhile.
+
 ## A copy on a provider
 
 A domain's site may be a copy a provider holds — GitHub Pages, AWS (S3 + CloudFront, Amplify), Cloudflare (R2, Pages),
