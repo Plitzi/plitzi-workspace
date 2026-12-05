@@ -2,7 +2,7 @@ import { getAutocompletion, getLints } from '@valtown/codemirror-ts';
 import { describe, expect, it } from 'vitest';
 
 import { createFunctionsEnvironment } from './functionsEnvironment';
-import { workerPathOf } from './paths';
+import { dataPathOf, workerPathOf } from './paths';
 
 const INDEX = `import { defineFunctions } from '@plitzi/sdk-runtime';
 import { label } from './lib/label';
@@ -51,6 +51,21 @@ describe('the TypeScript a space’s functions are checked with', () => {
         'lib/label.ts': 'export const label = (n: number): string => String(n);'
       })
     ).toEqual([]);
+  });
+
+  it('reads the space’s data as a project does: `../data/<file>.json` is its data, typed off what it holds', () => {
+    const code = `import type {} from '@plitzi/sdk-runtime';
+type Analytics = typeof import('../data/analytics.json');
+export const views = (analytics: Analytics): number => analytics.views;
+`;
+    const env = environmentWith({ 'index.ts': code });
+    env.createFile(dataPathOf('analytics.json'), '{ "views": 12 }');
+    const lints = getLints({ env, path: workerPathOf('index.ts'), diagnosticCodesToIgnore: [] }).map(
+      lint => lint.message
+    );
+
+    expect(lints).toEqual([]);
+    expect(lintsOf({ 'index.ts': code })[0]).toContain('analytics.json');
   });
 
   it('underlines what the contract does not have', () => {

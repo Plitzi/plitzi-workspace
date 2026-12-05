@@ -4,6 +4,7 @@ import { use, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTheme } from '@plitzi/sdk-shared/theme/react';
 import AppContext from '@pmodules/App/AppContext';
 import Notice from '@pmodules/App/components/Notice';
+import useData from '@pmodules/Data/useData';
 import { isSaveKey, saveState } from '@pmodules/FileTree';
 import PlanNotice from '@pmodules/Space/components/PlanNotice';
 
@@ -71,7 +72,9 @@ const Functions = () => {
   const [isSaving, setIsSaving] = useState(false);
   const [isInstalling, setIsInstalling] = useState(false);
   const jumps = useRef(0);
-  const typescript = useFunctionsTypeScript(functionsWorkerUrl, files);
+  // The space's data, for code that types what it reads: `typeof import('../data/posts.json')` resolves as in a project.
+  const { draft: dataDraft } = useData();
+  const typescript = useFunctionsTypeScript(functionsWorkerUrl, files, dataDraft?.files ?? EMPTY_FILES);
   const { source } = typescript;
   const tasks = useMemo(() => listedTasks(source, manifest), [source, manifest]);
   const routes = useMemo(() => listedRoutes(source, manifest), [source, manifest]);

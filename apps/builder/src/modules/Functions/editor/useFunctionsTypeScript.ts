@@ -9,7 +9,7 @@ import {
 import { wrap } from 'comlink';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 
-import { workerPathOf } from './paths';
+import { dataPathOf, workerPathOf } from './paths';
 
 import type { NewTask, SourceEdit, SourceFunctions, SourcePlace } from './source';
 import type { FunctionsWorker } from './typescriptWorker';
@@ -25,7 +25,12 @@ const DESCRIBE_DELAY_MS = 250;
  * their imports of each other resolve, and turned into the editor extensions for the file being edited. Without a
  * worker URL, or before it is ready, there are no extensions — the editor still edits, and a save still checks.
  */
-const useFunctionsTypeScript = (workerUrl: string, files: Record<string, string>) => {
+const useFunctionsTypeScript = (
+  workerUrl: string,
+  files: Record<string, string>,
+  /** The space's data files, by name: what a function that types its `ctx.data` imports, as `../data/<file>`. */
+  data: Record<string, string>
+) => {
   const [worker, setWorker] = useState<Remote<FunctionsWorker> | undefined>(undefined);
   const [source, setSource] = useState<SourceFunctions | undefined>(undefined);
 
@@ -58,6 +63,9 @@ const useFunctionsTypeScript = (workerUrl: string, files: Record<string, string>
     Object.entries(files).forEach(([file, code]) => {
       void worker.updateFile({ path: workerPathOf(file), code });
     });
+    Object.entries(data).forEach(([file, code]) => {
+      void worker.updateFile({ path: dataPathOf(file), code });
+    });
     // What the source declares, read again once typing pauses: the list follows the code without being saved.
     let current = true;
     const timer = setTimeout(() => {
@@ -72,7 +80,7 @@ const useFunctionsTypeScript = (workerUrl: string, files: Record<string, string>
       current = false;
       clearTimeout(timer);
     };
-  }, [worker, files]);
+  }, [worker, files, data]);
 
   const setTaskLimits = useCallback(
     (place: SourcePlace, limits: FunctionAskedLimits): Promise<SourceEdit | undefined> =>
