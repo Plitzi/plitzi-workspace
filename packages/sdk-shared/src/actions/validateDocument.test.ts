@@ -12,8 +12,8 @@ const trigger = (action: string, params: Record<string, unknown> = {}, afterNode
 });
 
 /** Flat and stringy, as the flow editor writes them: a select for access, JSON for the input contract. */
-const callTrigger = (params: Record<string, unknown> = {}) =>
-  trigger('call', { access: 'session', input: '{"amount":{"type":"number","required":true}}', ...params });
+const callTrigger = (params: Record<string, unknown> = {}, afterNode = 'ret') =>
+  trigger('call', { access: 'session', input: '{"amount":{"type":"number","required":true}}', ...params }, afterNode);
 
 const document = (overrides: Record<string, unknown> = {}) => ({
   name: 'Send quote',
@@ -372,17 +372,62 @@ describe('validateActionDocument', () => {
     expect(messages(report.warnings)).toContain('expires nothing');
   });
 
-  it('warns that a public call is reachable by signed-out visitors', () => {
-    const report = validateActionDocument(
-      document({
-        nodes: {
-          start: callTrigger({ access: 'public' }),
-          ret: { id: 'ret', type: 'task', action: 'flow.output', params: {} }
-        }
-      })
-    );
+  describe('a call anyone may make, signed out included', () => {
+    it('is warned of while nothing limits how often it runs, saying the two ways out', () => {
+      const report = validateActionDocument(
+        document({
+          nodes: {
+            start: callTrigger({ access: 'public' }),
+            ret: { id: 'ret', type: 'task', action: 'flow.output', params: {} }
+          }
+        })
+      );
 
-    expect(messages(report.warnings)).toContain('signed-out visitors');
+      expect(report.warnings).toMatchObject([
+        {
+          path: 'nodes.start.params.access',
+          message: expect.stringContaining('nothing limits how often') as string,
+          hint: expect.stringContaining('flow.rateLimit') as string
+        }
+      ]);
+      expect(report.warnings[0]?.hint).toContain('session');
+    });
+
+    it('is a public action as the guide writes one once a flow.rateLimit step runs in its flow', () => {
+      const report = validateActionDocument(
+        document({
+          nodes: {
+            start: callTrigger({ access: 'public' }, 'limit'),
+            limit: {
+              id: 'limit',
+              type: 'task',
+              action: 'flow.rateLimit',
+              params: { bucket: 'contact', limit: '5', windowSeconds: '60', per: 'caller' },
+              afterNode: 'ret'
+            },
+            ret: { id: 'ret', type: 'task', action: 'flow.output', params: {} }
+          }
+        })
+      );
+
+      expect(report.warnings).toEqual([]);
+    });
+
+    it('counts only a limit in its own flow: another trigger’s does not hold it back', () => {
+      const report = validateActionDocument(
+        document({
+          nodes: {
+            start: callTrigger({ access: 'public' }),
+            ret: { id: 'ret', type: 'task', action: 'flow.output', params: {} },
+            hook: { id: 'hook', type: 'trigger', action: 'webhook', params: { access: 'public' }, afterNode: 'limit' },
+            limit: { id: 'limit', type: 'task', action: 'flow.rateLimit', params: {}, afterNode: 'done' },
+            done: { id: 'done', type: 'task', action: 'flow.output', params: {} }
+          }
+        })
+      );
+
+      expect(messages(report.warnings)).toContain('nothing limits how often');
+    });
   });
 
   it('warns when the output step is not the last one', () => {

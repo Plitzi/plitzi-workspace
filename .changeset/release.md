@@ -297,6 +297,9 @@ the space authors to the same documents.
   (`@plitzi/sdk-shared/functions`).
 - **The builder keeps its own type size and leading** (1rem, 1.5), as it keeps its colour: inside a host page it took the
   host's — Plitzi's builder page set 24px lines, and every small label in the panels stood twice its height.
+- **A public call is warned of only when nothing limits it**: a `call` trigger with `access: 'public'` and a
+  `flow.rateLimit` step in its flow — the guide's way of writing a contact form or a newsletter — is no longer "to look
+  at". One with no limit still is, and its hint names both ways out: the limit first, or `session` access.
 
 ## Authoring
 

@@ -393,7 +393,8 @@ own key.
 
 **`flow.rateLimit`** refuses the run once a caller has asked too often: at most `limit` runs every `windowSeconds`,
 counted **per person** (the signed-in account, or the address of someone who is not) or for everyone together. The
-refusal is its `message`, which the caller sees as the run's `error`. Put it first, for a public action that writes:
+refusal is its `message`, which the caller sees as the run's `error`. Put it first, for a public action that writes —
+a `call` trigger with `access: 'public'` and no `flow.rateLimit` in its flow is warned of, wherever the action is read:
 
 ```ts
 steps: [

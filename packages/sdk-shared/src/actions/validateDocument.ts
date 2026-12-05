@@ -228,17 +228,12 @@ const validateTrigger = (
       });
     }
   }
-
-  if (kind === 'call' && params.access === 'public') {
-    warnings.push({
-      path: `${path}.params.access`,
-      message: 'anyone can run this action, including signed-out visitors',
-      hint: 'use session access unless the page needs it before anyone signs in'
-    });
-  }
 };
 
 type NodeShape = { id?: unknown; type?: unknown; action?: unknown; afterNode?: unknown; flowId?: unknown };
+
+/** The step that refuses a run once a caller has asked too often — what makes a public call safe to leave open. */
+const RATE_LIMIT_TASK = 'flow.rateLimit';
 
 /**
  * The flows themselves: every one starts at a trigger, and every step can actually run on a server.
@@ -374,6 +369,22 @@ const validateNodes = (
     }
 
     chains.push(chain);
+  });
+  // A call anyone may make is how a page works before anyone signs in — a contact form, a newsletter — and the guide
+  // writes it with a `flow.rateLimit` step first. What is warned of is one with nothing holding it back: a visitor can
+  // run it as often as they like, and a write or a mail with it.
+  chains.forEach(chain => {
+    const [start = ''] = chain;
+    const trigger = nodes[start] as NodeShape & { params?: unknown };
+    const params = isRecord(trigger.params) ? trigger.params : {};
+    const limited = chain.some(key => (nodes[key] as NodeShape | undefined)?.action === RATE_LIMIT_TASK);
+    if (trigger.action === 'call' && params.access === 'public' && !limited) {
+      warnings.push({
+        path: `nodes.${start}.params.access`,
+        message: 'anyone can run this action, signed-out visitors included, and nothing limits how often',
+        hint: 'put a flow.rateLimit step first, or use session access unless the page needs it before anyone signs in'
+      });
+    }
   });
   looping.forEach(key => {
     errors.push({
