@@ -261,6 +261,10 @@ the space authors to the same documents.
 - **A project that names its Redis keeps the actions' kv there**: it held `state/kv.json` all the same, and a second
   server of the project was refused for a file the engine would have left. The job queue is named apart
   (`action.jobs.queue`): Redis holds none.
+- **A worker that only publishes**: `realtime: { serve: false }` keeps a worker's channels for what it runs —
+  publishing, granting, revoking, presence, a job's progress, through the shared `pubsub` — and mounts no `/_realtime`
+  nor its socket upgrade: the page servers beside it serve the pages. Left out, a worker serves `/_realtime` as before,
+  and `realtime: false` still leaves it none, its runs that publish failing.
 
 ## Functions
 

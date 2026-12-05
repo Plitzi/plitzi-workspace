@@ -49,6 +49,8 @@ export const createPageEngine = (declared: EngineServerConfig): PageEngine | und
 
   const actions = actionsModuleFor(config);
   const realtime = realtimeModuleFor(config);
+  // What pages connect to: none where this process only publishes (`realtime.serve: false`) — its page servers serve.
+  const served = config.realtime !== false && config.realtime?.serve !== false ? realtime : undefined;
   /** The job worker's stop, once: begun when the server is told to stop, awaited before its sockets close. */
   let jobsStopped: Promise<void> | undefined;
   const connectors = connectorLookupsOf(config.adapters.space);
@@ -76,16 +78,16 @@ export const createPageEngine = (declared: EngineServerConfig): PageEngine | und
       ...(actions || connectors ? [createActionStage(config, actions)] : []),
       // Where a page keeps a call no worker answered: served wherever pages are, the moment workers are not.
       ...(actions?.jobs ? [createQueuedCallsStage(config, actions)] : []),
-      ...(realtime ? [createRealtimeStage(realtime)] : [])
+      ...(served ? [createRealtimeStage(served)] : [])
     ],
     routes: actions ? [createFunctionRoutesStage(actions)] : [],
     // Its own path, or under a tenant's (`/acme/_realtime`): the tenant's path is taken off before the stage reads it.
-    ...(realtime ? { upgrades: (path: string) => path === realtime.path || underTenantPath(path, realtime.path) } : {}),
+    ...(served ? { upgrades: (path: string) => path === served.path || underTenantPath(path, served.path) } : {}),
     resolveElement,
     ...(lookups?.getData ? { data: lookups.getData } : {}),
     published: {
       ...(actions || connectors ? { actionPath: publishedActionEndpoint(config.action) } : {}),
-      ...(realtime ? { realtimePath: realtime.path, realtimeTransport: realtime.transport } : {})
+      ...(served ? { realtimePath: served.path, realtimeTransport: served.transport } : {})
     },
     // With workers, only the one that carries the fleet's jobs starts them.
     listening: () => {

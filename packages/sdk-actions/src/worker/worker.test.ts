@@ -8,6 +8,7 @@ import { engineOnWorker } from './elsewhere';
 import { createWorker } from './worker';
 import { createRemoteRenderResolver } from '../render/remote';
 
+import type { WorkerConfig } from './worker';
 import type { ActionTenantStore } from '../engine/types';
 import type { HttpServer } from '@plitzi/sdk-kernel/http';
 import type { SSRRequest } from '@plitzi/sdk-kernel/types';
@@ -56,10 +57,11 @@ afterEach(async () => {
 });
 
 /** A worker of one space, on a port of its own; answers where to reach it. */
-const start = async (signedIn?: SSRUser): Promise<string> => {
+const start = async (signedIn?: SSRUser, realtime?: WorkerConfig['realtime']): Promise<string> => {
   const port = await unusedPort();
   worker = createWorker({
     httpVersion: 1,
+    ...(realtime === undefined ? {} : { realtime }),
     adapters: {
       space: {
         resolve: () => Promise.resolve({ spaceId: 1, environment: 'main', revision: 0 }),
@@ -174,6 +176,18 @@ describe('a worker', () => {
     const base = await start();
 
     expect((await fetch(`${base}/about`)).status).toBe(404);
+  });
+
+  it('serves pages their channels unless told it only publishes — its page servers serve them', async () => {
+    const serving = await start();
+    const served = await fetch(`${serving}/_realtime`);
+    await worker?.close();
+    const publishing = await start(undefined, { serve: false });
+
+    expect(served.status).not.toBe(404);
+    expect((await fetch(`${publishing}/_realtime`)).status).toBe(404);
+    // Publishing only, it still runs what publishes: the call answers as it does anywhere.
+    expect((await call(publishing)).status).toBe(200);
   });
 
   it('refuses to start with nothing of the engine to run', () => {

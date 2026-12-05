@@ -121,6 +121,12 @@ export type SSRRealtimeConfig =
       pubsub?: PubSubAdapter;
       /** Where pages connect. `/_realtime` when absent. */
       path?: string;
+      /**
+       * Whether this process serves pages their channels at `path`. `false` publishes only — a worker beside page
+       * servers: its runs and jobs publish, grant, revoke and read presence through `pubsub`, and the page servers
+       * serve the pages. Served when absent. (`realtime: false` is no channels at all: nothing it runs may publish.)
+       */
+      serve?: boolean;
       /** How pages connect. `sse` when absent; both are always served, this is what pages are told to use. */
       transport?: RealtimeTransport;
       /**
