@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 import { DOCUMENT_SCROLLS, flagGateOf } from '@plitzi/sdk-authoring';
+import { MAINTENANCE_PAGE_ATTRIBUTE } from '@plitzi/sdk-shared/navigation';
 import { PAGE_TENANTS } from '@plitzi/sdk-shared/tenants';
 
 import {
@@ -44,6 +45,10 @@ export const upsertPageOp = z
       .optional()
       .describe('Ref of an existing folder to place this page in; "" or null moves it to the root. Unknown → error'),
     default: z.boolean().optional(),
+    maintenancePage: z
+      .boolean()
+      .optional()
+      .describe('true: drawn at every address (503) while the space is under maintenance; one, not home/404'),
     layout: z
       .string()
       .nullable()
@@ -202,6 +207,12 @@ export const upsertPage = (space: Space, env: Env, op: UpsertPage): OpResult => 
       existing.attributes.tenant = op.tenant;
     }
 
+    if (op.maintenancePage === false) {
+      Reflect.deleteProperty(existing.attributes, MAINTENANCE_PAGE_ATTRIBUTE);
+    } else if (op.maintenancePage) {
+      existing.attributes[MAINTENANCE_PAGE_ATTRIBUTE] = true;
+    }
+
     if (op.documentScroll === null) {
       Reflect.deleteProperty(existing.attributes, 'documentScroll');
     } else if (op.documentScroll !== undefined) {
@@ -240,6 +251,7 @@ export const upsertPage = (space: Space, env: Env, op: UpsertPage): OpResult => 
     folder: folderValue ?? '',
     layout: layoutValue ?? '',
     layoutContainer: slotValue ?? '',
+    ...(op.maintenancePage ? { [MAINTENANCE_PAGE_ATTRIBUTE]: true } : {}),
     ...(op.documentScroll ? { documentScroll: op.documentScroll } : {}),
     ...(op.tenant ? { tenant: op.tenant } : {})
   };

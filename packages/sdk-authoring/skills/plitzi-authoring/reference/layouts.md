@@ -162,6 +162,18 @@ Every page is now its content and nothing else, and every page is guaranteed the
   by name — `"{{ not (apiContainer_feed.products|find('slug', navigation.routeParams.slug)) }}"`. The page renders as
   written: show its "not found" part with `visible`.
 
+## The page for maintenance
+
+```ts
+{ id: 'maintenance', name: 'Maintenance', slug: 'maintenance', maintenancePage: true, layout: { id: 'site', slot: 'site-main' }, body: [ … ] }
+```
+
+- **`maintenancePage: true`** is the page visitors are drawn at every address, sent with status 503, while the space
+  (one environment of it) is under maintenance — designed like any other page. One per space (`maintenance-page-twice`),
+  never the home nor a 404 page (`maintenance-page-role`); a space with none is drawn the server's own page.
+- **Nothing of the space runs while it is shown**: give it no server provider, no form, no action — text, a picture, a
+  way to reach you.
+
 ## A screen that fills the window
 
 A dashboard or a board — one screen whose panels scroll on their own — says so on its page: `documentScroll:

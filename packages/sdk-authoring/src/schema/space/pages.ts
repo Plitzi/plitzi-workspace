@@ -1,4 +1,4 @@
-import { getSlugParams } from '@plitzi/sdk-shared/navigation';
+import { getSlugParams, MAINTENANCE_PAGE_ATTRIBUTE } from '@plitzi/sdk-shared/navigation';
 import { NOT_FOUND_WHEN_REFUSED, pageAccessOf } from '@plitzi/sdk-shared/schema';
 import { PAGE_TENANTS } from '@plitzi/sdk-shared/tenants';
 
@@ -413,6 +413,7 @@ export const addPage = (author: SpaceAuthor, page: PageSpec, index: number, home
       slug: page.slug,
       default: page.isDefault ?? homes.has(index),
       name: page.name,
+      ...(page.maintenancePage ? { [MAINTENANCE_PAGE_ATTRIBUTE]: true } : {}),
       ...(page.folder === undefined ? {} : { folder: page.folder }),
       ...layoutAttributes(page.layout),
       ...(page.accessLevel ? { accessLevel: page.accessLevel } : {}),

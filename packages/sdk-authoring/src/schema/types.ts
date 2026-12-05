@@ -290,6 +290,12 @@ export interface PageSpec {
   slug: string;
   isDefault?: boolean;
   /**
+   * The page the space's visitors are drawn while it is under maintenance — at every address, sent with status 503 —
+   * designed like any other. One per space, never the home nor a 404 page (`slug: '*'`); left out, the server's own
+   * page is drawn. It runs nothing of the space while it is shown: no server provider of its own.
+   */
+  maintenancePage?: boolean;
+  /**
    * The page's title and description in the head, for search engines and link previews. Either may be a template over
    * the page's server providers (`runtime: 'server'`, its layouts' too) and `navigation` — `'{{ apiContainer_post.title
    * }} — Blog'` — which the server evaluates as it writes the head.

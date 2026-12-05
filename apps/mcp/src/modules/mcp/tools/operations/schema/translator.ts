@@ -1,5 +1,6 @@
 import { flagSpecOf, isDocumentScroll, splitNotificationsCss } from '@plitzi/sdk-authoring';
 import { descendants } from '@plitzi/sdk-schema';
+import { isMaintenancePage } from '@plitzi/sdk-shared/navigation';
 import { pageAudienceOf } from '@plitzi/sdk-shared/tenants';
 
 import {
@@ -71,6 +72,7 @@ export const pageSummariesToAI = (schema: Schema): AIPageSummary[] =>
       label: nameOf(page),
       slug: strOr(page.attributes.slug) ?? '',
       default: page.attributes.default === true,
+      ...(isMaintenancePage(page.attributes) ? { maintenancePage: true as const } : {}),
       // Defaults to enabled: only an explicit `false` disables the page.
       enabled: page.attributes.enabled !== false,
       // Stored as '' for a root-level page; surface that as no folder so the agent only ever sees a real folder id.
@@ -163,6 +165,7 @@ export const pageSkeletonToAI = (schema: Schema, pageEl: Element, style?: Style)
     label: nameOf(pageEl),
     slug,
     default: pageEl.attributes.default === true,
+    ...(isMaintenancePage(pageEl.attributes) ? { maintenancePage: true as const } : {}),
     enabled: pageEl.attributes.enabled !== false,
     ...(isDocumentScroll(pageEl.attributes.documentScroll) ? { documentScroll: pageEl.attributes.documentScroll } : {}),
     ...(tenant ? { tenant } : {}),

@@ -30,6 +30,8 @@ export interface AIPageSummary {
   label: string;
   slug: string;
   default: boolean;
+  /** The page visitors are drawn while the space is under maintenance (`upsertPage`'s `maintenancePage`). */
+  maintenancePage?: true;
   /** Whether the page is served by the published SDK runtime. A disabled page (`false`) is not routable/accessible
    *  to end users, but stays fully editable here. Defaults to true. */
   enabled: boolean;
@@ -119,6 +121,8 @@ export interface AIPageSkeleton {
   label: string;
   slug: string;
   default: boolean;
+  /** The page visitors are drawn while the space is under maintenance (`upsertPage`'s `maintenancePage`). */
+  maintenancePage?: true;
   /** Whether the page is served by the published SDK runtime. A disabled page (`false`) is not routable/accessible
    *  to end users, but stays fully editable here. Defaults to true. */
   enabled: boolean;

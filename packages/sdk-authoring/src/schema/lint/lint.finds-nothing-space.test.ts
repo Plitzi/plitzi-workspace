@@ -88,6 +88,34 @@ describe('lintSpace', () => {
       expect(errorsOf(documents)).toContain('page-route-reserved');
     });
 
+    it('maintenance-page-twice', () => {
+      const one = withChange(({ schema }) => {
+        schema.flat[schema.pages[1]].attributes.maintenancePage = true;
+      });
+      const two = withChange(({ schema }) => {
+        schema.flat[schema.pages[1]].attributes.maintenancePage = true;
+        // The space's 404 page given an address of its own, so only the second mark is what is wrong.
+        schema.flat[schema.pages[2]].attributes.slug = 'gone';
+        schema.flat[schema.pages[2]].attributes.maintenancePage = true;
+      });
+
+      expect(lintSpace(one)).toEqual({ errors: [], warnings: [] });
+      expect(errorsOf(two)).toEqual(['maintenance-page-twice']);
+    });
+
+    it('maintenance-page-role', () => {
+      const home = withChange(({ schema }) => {
+        schema.flat[homeId(schema)].attributes.maintenancePage = true;
+      });
+      const notFound = withChange(({ schema }) => {
+        schema.flat[schema.pages[1]].attributes.slug = '*';
+        schema.flat[schema.pages[1]].attributes.maintenancePage = true;
+      });
+
+      expect(errorsOf(home)).toContain('maintenance-page-role');
+      expect(errorsOf(notFound)).toContain('maintenance-page-role');
+    });
+
     // `/api` is a space's own to use for a page now — its functions answer under `/fn`.
     it('lets a page be at /api', () => {
       const documents = withChange(({ schema }) => {

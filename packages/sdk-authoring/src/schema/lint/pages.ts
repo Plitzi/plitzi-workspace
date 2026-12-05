@@ -2,7 +2,7 @@ import { DOCUMENT_SCROLLS, isDocumentScroll } from '@plitzi/sdk-elements/element
 import { FUNCTION_ROUTES_PREFIX, isFunctionRoutePath } from '@plitzi/sdk-shared/actions';
 import { getSourceName } from '@plitzi/sdk-shared/dataSource/helpers';
 import { hasTemplateSyntax, inspectTemplate } from '@plitzi/sdk-shared/helpers/twigWrapper';
-import { matchPath } from '@plitzi/sdk-shared/navigation';
+import { isMaintenancePage, isNotFoundPage, matchPath } from '@plitzi/sdk-shared/navigation';
 import { collectServerElements, isDeferred } from '@plitzi/sdk-shared/schema';
 import { pageAudienceOf } from '@plitzi/sdk-shared/tenants';
 
@@ -235,12 +235,27 @@ const checkLayoutSite = (ctx: LintContext, rootId: string, where: string): void 
   }
 };
 
+/** The maintenance page is a page of its own: the home and a 404 page are where visitors land when it is not shown. */
+const checkMaintenancePageRole = (ctx: LintContext, pageId: string, where: string): void => {
+  const attributes = ctx.element(pageId)?.attributes ?? {};
+  const role =
+    attributes.default === true ? 'the home page' : isNotFoundPage(attributes) ? "a 404 page (slug '*')" : '';
+  if (role) {
+    ctx.error(
+      'maintenance-page-role',
+      `${where} is marked the maintenance page (\`maintenancePage\`) and is ${role}, which visitors land on while the space is not under maintenance. Give maintenance a page of its own, with a slug of its own.`,
+      pageId
+    );
+  }
+};
+
 export const lintPages = (ctx: LintContext): void => {
   for (const layoutId of ctx.layoutIds) {
     checkLayoutSite(ctx, layoutId, ctx.describe(layoutId));
   }
 
   const routes = new Map<string, string>();
+  const maintenancePages: { pageId: string; where: string }[] = [];
   for (const pageId of ctx.pageIds) {
     const page = ctx.element(pageId);
     if (!page) {
@@ -248,6 +263,11 @@ export const lintPages = (ctx: LintContext): void => {
     }
 
     const where = ctx.describe(pageId);
+    if (isMaintenancePage(page.attributes)) {
+      maintenancePages.push({ pageId, where });
+      checkMaintenancePageRole(ctx, pageId, where);
+    }
+
     checkPageTemplates(ctx, pageId, where);
     checkLayoutSite(ctx, pageId, where);
     const { accessLevel, documentScroll } = page.attributes;
@@ -305,5 +325,15 @@ export const lintPages = (ctx: LintContext): void => {
     } else {
       routes.set(key, where);
     }
+  }
+
+  // Said on each page marked after the first, so whoever wrote it — a builder's page, an agent's op — is told.
+  const [first, ...more] = maintenancePages;
+  for (const { pageId, where } of more) {
+    ctx.error(
+      'maintenance-page-twice',
+      `${where} is marked the maintenance page (\`maintenancePage\`), and so is ${first.where}: the server would draw whichever it found first. Keep it on one.`,
+      pageId
+    );
   }
 };

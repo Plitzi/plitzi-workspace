@@ -326,6 +326,36 @@ describe('MCP page documentScroll', () => {
     expect(res.errors.some(error => error.message.includes('page-route-taken'))).toBe(true);
   });
 });
+describe('MCP maintenance page', () => {
+  const skeleton = (space: Space, ref: string) =>
+    readResource(space, 'main', `plitzi://schema/main/pages/${ref}`)?.data as AIPageSkeleton;
+
+  it('marks a page, reads it back, unmarks it with false — and refuses a second, held to the lint', async () => {
+    const cap = capturing(buildSpace());
+    await apply(
+      { operations: [{ type: 'upsertPage', ref: 'closed', slug: 'closed', maintenancePage: true }] },
+      buildSpace(),
+      cap.persisters
+    );
+    expect(skeleton(cap.saved(), 'closed').maintenancePage).toBe(true);
+
+    const twice = checkBatch(
+      { operations: [{ type: 'upsertPage', ref: 'paused', slug: 'paused', maintenancePage: true }] },
+      cap.saved()
+    );
+    expect(twice.errors.some(error => error.message.includes('maintenance-page-twice'))).toBe(true);
+    const home = checkBatch({ operations: [{ type: 'upsertPage', ref: 'home', maintenancePage: true }] }, buildSpace());
+    expect(home.errors.some(error => error.message.includes('maintenance-page-role'))).toBe(true);
+
+    await apply(
+      { operations: [{ type: 'upsertPage', ref: 'closed', maintenancePage: false }] },
+      cap.saved(),
+      cap.persisters
+    );
+    expect(skeleton(cap.saved(), 'closed').maintenancePage).toBeUndefined();
+    expect(cap.saved().schema.flat.closed.attributes).not.toHaveProperty('maintenancePage');
+  });
+});
 describe('MCP page slug is relative (leading slash stripped)', () => {
   it('strips a leading slash so the slug persists relative on create', async () => {
     const cap = capturing(buildSpace());

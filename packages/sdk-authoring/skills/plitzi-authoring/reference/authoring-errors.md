@@ -111,6 +111,8 @@ The space is not written until these are fixed.
 | `list-items-ignored` | a list whose items nothing reads — `source: 'none'` renders its children once | `source: 'controlled'` |
 | `list-without-items` | a controlled list with nothing to render | `items: [ … ]` or `bind: { items: 'provider.data.rows' }` |
 | `loading-slot-unknown` | an `apiContainer`'s `loadingSlot` that is not the id of one of its children | the id of the child to show until the first answer — `loadingSlot: 'catalog-skeleton'` beside that child |
+| `maintenance-page-role` | the maintenance page (`maintenancePage`) is the home or a 404 page (`slug: '*'`), which visitors land on while it is not under maintenance | a page of its own for maintenance, with a slug of its own and no `isDefault` |
+| `maintenance-page-twice` | two pages marked the maintenance page (`maintenancePage`): the server would draw whichever it found first | `maintenancePage` on one page of the space; the others left without it |
 | `modifier-count` | more than one set of rules in a class list | one set, after the classes: `class: [card, { opacity: '0.5', 'margin-top': '8px' }]` |
 | `motion-invalid` | a `motion` with a preset, a trigger or a timing the page cannot play | `motion: { enter: 'fade-up', on: 'view' }` — the message lists the presets |
 | `motion-no-tag` | a `motion` on an element with no tag of its own — nothing to move | the motion on what it wraps, or a `subType` on it |

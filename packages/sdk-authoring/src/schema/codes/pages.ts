@@ -29,6 +29,17 @@ export const PAGE_CODES = {
       "two pages answering every address nothing else does (`slug: '*'`) in the same place — the space, or one folder: the router would pick one, and an address land on whichever it picked",
     fix: "one per place: the other given a slug of its own, or moved to the folder whose addresses it answers (a folder's answers its own, the space's the rest)"
   },
+  'maintenance-page-twice': {
+    kind: 'refused',
+    means: 'two pages marked the maintenance page (`maintenancePage`): the server would draw whichever it found first',
+    fix: '`maintenancePage` on one page of the space; the others left without it'
+  },
+  'maintenance-page-role': {
+    kind: 'refused',
+    means:
+      "the maintenance page (`maintenancePage`) is the home or a 404 page (`slug: '*'`), which visitors land on while it is not under maintenance",
+    fix: 'a page of its own for maintenance, with a slug of its own and no `isDefault`'
+  },
   'page-route-reserved': {
     kind: 'refused',
     means: "a page under `/fn`, where the space's functions answer",

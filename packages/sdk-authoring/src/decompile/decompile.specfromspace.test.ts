@@ -82,7 +82,8 @@ const rich: SpaceSpec = {
         })
       ]
     },
-    { id: 'guide', name: 'Guide', slug: 'guide', folder: 'docs', body: [] }
+    { id: 'guide', name: 'Guide', slug: 'guide', folder: 'docs', body: [] },
+    { id: 'closed', name: 'Closed', slug: 'closed', maintenancePage: true, body: [text('Back soon')] }
   ]
 };
 const roundTrip = (spec: SpaceSpec): { first: SpaceDocuments; second: SpaceDocuments } => {
@@ -450,6 +451,7 @@ describe('specToSource', () => {
     expect(Object.keys(files).sort()).toEqual([
       'index.ts',
       'layouts/shell.ts',
+      'pages/closed.ts',
       'pages/guide.ts',
       'pages/home.ts',
       // The page authoring gave the space for an unknown address, the project's own from here on — by its name.

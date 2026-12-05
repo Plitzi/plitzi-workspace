@@ -1,5 +1,6 @@
 import { isDocumentScroll } from '@plitzi/sdk-elements/elements/declarations';
 import { isRecord } from '@plitzi/sdk-shared/helpers';
+import { isMaintenancePage } from '@plitzi/sdk-shared/navigation';
 import { isOgType, notFoundWhenRefused, pageAccessOf } from '@plitzi/sdk-shared/schema';
 import { folderTenantOf, isPageTenant, pageTenantOf } from '@plitzi/sdk-shared/tenants';
 
@@ -266,6 +267,7 @@ export const readPage = (reader: SpecReader, page: Element, index: number): Page
     name: typeof attributes.name === 'string' ? attributes.name : page.id,
     slug: typeof attributes.slug === 'string' ? attributes.slug : '',
     ...(isDefault ? { isDefault: true } : index === 0 ? { isDefault: false } : {}),
+    ...(isMaintenancePage(attributes) ? { maintenancePage: true } : {}),
     ...(seoTitle ? { seoTitle } : {}),
     ...(seoDescription ? { seoDescription } : {}),
     ...(robots ? { robots } : {}),
