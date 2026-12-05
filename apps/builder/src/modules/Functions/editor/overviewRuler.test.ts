@@ -3,8 +3,9 @@ import { EditorState } from '@codemirror/state';
 import { EditorView } from '@codemirror/view';
 import { afterEach, describe, expect, it } from 'vitest';
 
-import { overviewRuler, rulerMarks } from './overviewRuler';
+import { overviewRuler, rulerEntries, rulerMarks } from './overviewRuler';
 
+import type { RulerEntry } from './overviewRuler';
 import type { Diagnostic } from '@codemirror/lint';
 
 const LINES = 200;
@@ -14,10 +15,13 @@ const doc = Array.from({ length: LINES }, (_, index) => `const line${String(inde
 
 const views: EditorView[] = [];
 
-const editorWith = (diagnostics: Diagnostic[]) => {
+const editorWith = (diagnostics: Diagnostic[], entries: RulerEntry[] = []) => {
   const parent = document.createElement('div');
   document.body.appendChild(parent);
-  const view = new EditorView({ state: EditorState.create({ doc, extensions: [overviewRuler] }), parent });
+  const view = new EditorView({
+    state: EditorState.create({ doc, extensions: [overviewRuler, rulerEntries.of(() => entries)] }),
+    parent
+  });
   view.dispatch(setDiagnostics(view.state, diagnostics));
   views.push(view);
 
@@ -76,6 +80,31 @@ describe('the overview ruler of the functions editor', () => {
     expect(marksOf(view)).toHaveLength(1);
     view.dispatch(setDiagnostics(view.state, []));
     expect(marksOf(view)).toHaveLength(0);
+  });
+
+  it('marks the code’s entries in a lane of their own, beside the problems, the picked one brighter', () => {
+    const view = editorWith(
+      [{ from: at(100), to: at(100) + 3, severity: 'warning', message: 'unused' }],
+      [
+        { from: at(100), kind: 'task', title: 'Read', selected: true },
+        { from: at(150), kind: 'job', title: 'train', selected: false }
+      ]
+    );
+    const entries = [...view.dom.querySelectorAll<HTMLElement>('.cm-overviewRuler-entry')];
+
+    expect(entries.map(entry => [entry.className, entry.title])).toEqual([
+      ['cm-overviewRuler-entry cm-overviewRuler-job', 'Job train'],
+      ['cm-overviewRuler-entry cm-overviewRuler-task cm-overviewRuler-selected', 'Task Read']
+    ]);
+    // A problem on the same line as a task is still drawn: the lanes never cover each other.
+    expect(marksOf(view)).toHaveLength(1);
+  });
+
+  it('goes to an entry’s code when its mark is clicked', () => {
+    const view = editorWith([], [{ from: at(120), kind: 'route', title: 'GET /a', selected: false }]);
+    view.dom.querySelector('.cm-overviewRuler-entry')?.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
+
+    expect(view.state.selection.main.head).toBe(at(120));
   });
 
   it('leaves the editor as it found it when it goes', () => {

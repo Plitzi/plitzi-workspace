@@ -2,6 +2,7 @@ import { EditorState } from '@codemirror/state';
 import { EditorView } from '@codemirror/view';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import { overviewRuler } from './overviewRuler';
 import { markKeyOf, setSourceMarks, sourceMarks } from './sourceMarks';
 
 import type { SourceMark, SourceMarksHandlers } from './sourceMarks';
@@ -42,7 +43,7 @@ const editorWith = (marks: SourceMark[], selected = '') => {
   const parent = document.createElement('div');
   document.body.appendChild(parent);
   const view = new EditorView({
-    state: EditorState.create({ doc: CODE, extensions: [sourceMarks(handlers)] }),
+    state: EditorState.create({ doc: CODE, extensions: [overviewRuler, sourceMarks(handlers)] }),
     parent
   });
   view.dispatch({ effects: setSourceMarks.of({ marks, selected }) });
@@ -113,6 +114,17 @@ describe('the code the Functions panel lists, shown in the editor', () => {
     const moved = editorWith([task], markKeyOf(task)).view;
     moved.dispatch({ changes: { from: 0, insert: '// a note\n' } });
     expect([...moved.dom.querySelectorAll('.cm-line.cm-sourceSelected')][0]?.textContent).toBe('    {');
+  });
+
+  it('marks each on the editor’s ruler too, the selected one said apart', () => {
+    const { view } = editorWith([task, job], markKeyOf(task));
+
+    expect(
+      [...view.dom.querySelectorAll<HTMLElement>('.cm-overviewRuler-entry')].map(entry => entry.className)
+    ).toEqual([
+      'cm-overviewRuler-entry cm-overviewRuler-job',
+      'cm-overviewRuler-entry cm-overviewRuler-task cm-overviewRuler-selected'
+    ]);
   });
 
   it('holds a mark read a moment ago inside the document, however much was deleted since', () => {

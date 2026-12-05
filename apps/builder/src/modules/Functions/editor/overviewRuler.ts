@@ -1,7 +1,9 @@
-import { forEachDiagnostic, setDiagnosticsEffect } from '@codemirror/lint';
+import { forEachDiagnostic } from '@codemirror/lint';
+import { Facet } from '@codemirror/state';
 import { EditorView, ViewPlugin } from '@codemirror/view';
 
 import type { Diagnostic } from '@codemirror/lint';
+import type { EditorState } from '@codemirror/state';
 import type { PluginValue, ViewUpdate } from '@codemirror/view';
 
 type Severity = Diagnostic['severity'];
@@ -48,17 +50,41 @@ export const rulerMarks = (view: EditorView): RulerMark[] => {
   return marks.sort((a, b) => RANK[a.severity] - RANK[b.severity]);
 };
 
-const diagnosticsChanged = (update: ViewUpdate): boolean =>
-  update.transactions.some(transaction => transaction.effects.some(effect => effect.is(setDiagnosticsEffect)));
+export type RulerEntryKind = 'task' | 'route' | 'job';
 
-const goTo = (view: EditorView, position: number) => {
-  view.dispatch({ selection: { anchor: position }, effects: EditorView.scrollIntoView(position, { y: 'center' }) });
-  view.focus();
-};
+/** Something of the code marked on the ruler's left lane: where it starts, what kind it is, its name, whether picked. */
+export type RulerEntry = { from: number; kind: RulerEntryKind; title: string; selected: boolean };
 
 /**
- * A column at the editor's right edge with a mark for every error and warning, where it is in the whole file — as an
- * editor's overview ruler: in a long file, what is wrong is seen without scrolling to it, and a click goes there.
+ * What other parts of the editor mark on the ruler beside its diagnostics — the panel's tasks, routes and jobs: where
+ * each is in a long file, seen without scrolling to it, and a click away.
+ */
+export const rulerEntries = Facet.define<(state: EditorState) => readonly RulerEntry[]>();
+
+/** Every entry the editor's parts mark, where each is along the document: one a line, the picked one last, on top. */
+export const rulerEntriesOf = (view: EditorView): (RulerEntry & { top: number })[] =>
+  view.state
+    .facet(rulerEntries)
+    .flatMap(read => read(view.state))
+    .map(entry => ({ ...entry, top: offsetOf(view, entry.from) }))
+    .sort((a, b) => Number(a.selected) - Number(b.selected));
+
+// Effects are what the diagnostics and the marked entries arrive by; anything else about the document is said above.
+const marksChanged = (update: ViewUpdate): boolean =>
+  update.transactions.some(transaction => transaction.effects.length > 0);
+
+/** Focused first, then moved: what follows the cursor (the panel showing the entry it is in) sees an editor in use. */
+const goTo = (view: EditorView, position: number) => {
+  view.focus();
+  view.dispatch({ selection: { anchor: position }, effects: EditorView.scrollIntoView(position, { y: 'center' }) });
+};
+
+const KIND_NAMES: Record<RulerEntryKind, string> = { task: 'Task', route: 'Route', job: 'Job' };
+
+/**
+ * A column at the editor's right edge, as an editor's overview ruler: its left lane marks where each task, route and job
+ * is in the whole file — the picked one brighter — its right lane every error and warning. In a long file both are seen
+ * without scrolling to them, and a click goes there.
  */
 class OverviewRuler implements PluginValue {
   private readonly ruler: HTMLElement;
@@ -72,7 +98,7 @@ class OverviewRuler implements PluginValue {
   }
 
   update(update: ViewUpdate) {
-    if (update.docChanged || update.heightChanged || update.geometryChanged || diagnosticsChanged(update)) {
+    if (update.docChanged || update.heightChanged || update.geometryChanged || marksChanged(update)) {
       this.draw();
     }
   }
@@ -83,26 +109,38 @@ class OverviewRuler implements PluginValue {
 
   private draw() {
     const document = this.view.dom.ownerDocument;
+    const at = (element: HTMLElement, top: number, from: number) => {
+      // Never past the ruler's foot: a mark on the last line is drawn just above it.
+      element.style.top = `min(${String(top)}%, calc(100% - 4px))`;
+      element.addEventListener('mousedown', event => {
+        event.preventDefault();
+        goTo(this.view, from);
+      });
+
+      return element;
+    };
+    const entries = rulerEntriesOf(this.view).map(entry => {
+      const element = document.createElement('div');
+      element.className = `cm-overviewRuler-entry cm-overviewRuler-${entry.kind}${entry.selected ? ' cm-overviewRuler-selected' : ''}`;
+      element.title = `${KIND_NAMES[entry.kind]} ${entry.title}`;
+
+      return at(element, entry.top, entry.from);
+    });
     this.ruler.replaceChildren(
+      ...entries,
       ...rulerMarks(this.view).map(mark => {
         const element = document.createElement('div');
         element.className = `cm-overviewRuler-mark cm-overviewRuler-${mark.severity}`;
-        // Never past the ruler's foot: a mark on the last line is drawn just above it.
-        element.style.top = `min(${String(mark.top)}%, calc(100% - 3px))`;
         element.title = mark.messages.join('\n');
-        element.addEventListener('mousedown', event => {
-          event.preventDefault();
-          goTo(this.view, mark.from);
-        });
 
-        return element;
+        return at(element, mark.top, mark.from);
       })
     );
   }
 }
 
 /** The ruler's column is the scroller's margin: it never covers the scrollbar, nor the end of a long line. */
-const RULER_WIDTH = '10px';
+const RULER_WIDTH = '12px';
 
 const rulerTheme = EditorView.theme({
   '.cm-scroller': { marginRight: RULER_WIDTH },
@@ -115,9 +153,25 @@ const rulerTheme = EditorView.theme({
     boxSizing: 'border-box',
     borderLeft: '1px solid rgb(127 127 127 / 0.2)'
   },
+  // Two lanes: the code's entries on the left, what is wrong with it on the right — never one hiding the other.
+  '.cm-overviewRuler-entry': {
+    position: 'absolute',
+    left: '1px',
+    width: '4px',
+    height: '3px',
+    cursor: 'pointer',
+    borderRadius: '1px',
+    opacity: '0.55'
+  },
+  '.cm-overviewRuler-entry:hover': { opacity: '1' },
+  '.cm-overviewRuler-selected': { opacity: '1', height: '4px', left: '0', width: '5px' },
+  // The gutter's hues: a task violet, a route sky, a job teal — none an error's or a warning's colour.
+  '.cm-overviewRuler-task': { backgroundColor: '#8b5cf6' },
+  '.cm-overviewRuler-route': { backgroundColor: '#0ea5e9' },
+  '.cm-overviewRuler-job': { backgroundColor: '#14b8a6' },
   '.cm-overviewRuler-mark': {
     position: 'absolute',
-    left: '2px',
+    left: '6px',
     right: '1px',
     height: '3px',
     cursor: 'pointer',

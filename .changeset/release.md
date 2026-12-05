@@ -308,7 +308,8 @@ the space authors to the same documents.
   starts (a click shows it in the panel), the selected one's code banded, and above every task a lens — try it, its
   time, its size, the actions that run it — each part opening the inspector there. The inspector says which actions run
   the task, each a click from Actions; the list names how many, says it is what the code declares, folds by section, and
-  says where each entry is written on hover.
+  says where each entry is written on hover. The editor's right-hand ruler marks them too, in a lane beside its errors
+  and warnings — where each is in the whole file, the picked one brighter, a click away.
 
 ## Authoring
 

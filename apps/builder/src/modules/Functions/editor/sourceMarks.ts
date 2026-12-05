@@ -1,6 +1,8 @@
 import { RangeSet, StateEffect, StateField } from '@codemirror/state';
 import { Decoration, EditorView, GutterMarker, WidgetType, gutter } from '@codemirror/view';
 
+import { rulerEntries } from './overviewRuler';
+
 import type { EditorState, Range } from '@codemirror/state';
 import type { DecorationSet } from '@codemirror/view';
 
@@ -231,10 +233,10 @@ const sourceTheme = EditorView.theme({
     opacity: '0.7'
   },
   '.cm-sourceMarker:hover, .cm-sourceMarker-selected': { opacity: '1' },
-  // One colour per kind, readable on a light and a dark editor alike — the same hues the panel's lists use.
+  // One colour per kind, readable on a light and a dark editor alike — the ruler's hues, none an error's or a warning's.
   '.cm-sourceMarker-task': { color: '#8b5cf6' },
   '.cm-sourceMarker-route': { color: '#0ea5e9' },
-  '.cm-sourceMarker-job': { color: '#f59e0b' },
+  '.cm-sourceMarker-job': { color: '#14b8a6' },
   '.cm-sourceMarker-selected': { backgroundColor: 'rgb(139 92 246 / 0.18)' },
   '.cm-sourceSelected': { backgroundColor: 'rgb(139 92 246 / 0.07)' },
   '.cm-sourceLens': {
@@ -277,6 +279,17 @@ const sourceTheme = EditorView.theme({
 export const sourceMarks = (handlers: { readonly current: SourceMarksHandlers }) => [
   marksField,
   EditorView.decorations.compute([marksField], state => decorationsOf(state, handlers)),
+  // On the ruler too: where each is in the whole file, the picked one brighter.
+  rulerEntries.of(state => {
+    const { marks, selected } = state.field(marksField);
+
+    return marks.map(mark => ({
+      from: mark.from,
+      kind: mark.kind,
+      title: mark.title,
+      selected: markKeyOf(mark) === selected
+    }));
+  }),
   gutter({
     class: 'cm-sourceGutter',
     markers: view => {
