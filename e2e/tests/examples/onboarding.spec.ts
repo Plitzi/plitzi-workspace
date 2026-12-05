@@ -353,8 +353,16 @@ describeTarget('runtime', subject => {
 
 /** The README's promise, both ways round: the page is the page server's, the press is the worker's — and the page
  *  server runs none of it. Which process answered is read off where the browser sent the call. */
-const pressesOnAWorker = (id: string, callsAt: (subject: { origin: string }) => string) => {
+const pressesOnAWorker = (
+  id: string,
+  callsAt: (subject: { origin: string }) => string,
+  alsoOnIt?: (subject: { origin: string }) => void
+) => {
   describeTarget(id, subject => {
+    // One worker, one counter: another test pressing beside this one was counted in it ("2" read "3"), so the tests
+    // of a target run one after another.
+    test.describe.configure({ mode: 'serial' });
+
     test('a press runs on the worker, and the page shows what it answered', async ({ page }) => {
       const calls: string[] = [];
       page.on('request', request => {
@@ -376,26 +384,30 @@ const pressesOnAWorker = (id: string, callsAt: (subject: { origin: string }) => 
       await expect(count).toHaveText(`Presses so far: ${String(first + 1)}`);
       expect(calls).toEqual([callsAt(subject), callsAt(subject)]);
     });
+
+    alsoOnIt?.(subject);
   });
 };
 
 pressesOnAWorker('actions-on-a-worker', subject => `${subject.origin}/_action`);
-pressesOnAWorker('actions-on-another-origin', () => `http://127.0.0.1:${String(PORTS.elsewhereWorker)}/_action`);
+pressesOnAWorker(
+  'actions-on-another-origin',
+  () => `http://127.0.0.1:${String(PORTS.elsewhereWorker)}/_action`,
+  () => {
+    test('the worker answers its pages’ origin alone', async ({ request }) => {
+      const worker = `http://127.0.0.1:${String(PORTS.elsewhereWorker)}/_action`;
+      const from = (origin: string) =>
+        request.post(worker, {
+          headers: { origin, 'sec-fetch-site': 'cross-site' },
+          data: { actionId: 'press', input: {} }
+        });
 
-describeTarget('actions-on-another-origin', () => {
-  test('the worker answers its pages’ origin alone', async ({ request }) => {
-    const worker = `http://127.0.0.1:${String(PORTS.elsewhereWorker)}/_action`;
-    const from = (origin: string) =>
-      request.post(worker, {
-        headers: { origin, 'sec-fetch-site': 'cross-site' },
-        data: { actionId: 'press', input: {} }
-      });
+      const own = await from(`http://127.0.0.1:${String(PORTS.elsewherePages)}`);
+      const foreign = await from('https://elsewhere.example');
 
-    const own = await from(`http://127.0.0.1:${String(PORTS.elsewherePages)}`);
-    const foreign = await from('https://elsewhere.example');
-
-    expect(own.status()).toBe(200);
-    expect(own.headers()['access-control-allow-origin']).toBe(`http://127.0.0.1:${String(PORTS.elsewherePages)}`);
-    expect(foreign.status()).toBe(403);
-  });
-});
+      expect(own.status()).toBe(200);
+      expect(own.headers()['access-control-allow-origin']).toBe(`http://127.0.0.1:${String(PORTS.elsewherePages)}`);
+      expect(foreign.status()).toBe(403);
+    });
+  }
+);
