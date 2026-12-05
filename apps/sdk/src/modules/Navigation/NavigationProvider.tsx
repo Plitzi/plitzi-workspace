@@ -123,7 +123,7 @@ const NavigationCore = ({
   const { server } = use(NetworkContext);
   // The root store, for the prefetch below: `refreshRsc` writes what it fetched where every element reads it.
   const store = useStoreById<CommonState>();
-  const { renderMode, previewMode, environment } = useRenderSettings();
+  const { renderMode, previewMode, environment, builder, enclosed } = useRenderSettings();
   // The visitor's places in the gradual rollouts, the same the `flags` source resolves with (`useRolloutBuckets`).
   const rollout = useRolloutBuckets();
   const [[pageFolders, pageDefinitions, schemaVariables, schemaFlags, flagOverrides, maintenance]] = useSdkStore([
@@ -179,8 +179,12 @@ const NavigationCore = ({
     sessionChangedHere === true && visitorNow !== undefined && visitorNow !== documentVisitor.current;
   const visitorChangedRef = useRef(visitorChanged);
   visitorChangedRef.current = visitorChanged;
-  // Only a page that owns its address loads itself again: never the builder's canvas, a widget, nor an application's.
-  useMaintenanceReload({ enabled: !previewMode && renderMode !== 'widget' && server.embed === undefined, store });
+  /**
+   * Whether the page owns the browser's address — never in the builder's canvas, a widget, a space drawn inside another
+   * nor an application's: only such a page loads itself again, or moves its address, for a maintenance.
+   */
+  const ownsAddress = !builder && !enclosed && renderMode !== 'widget' && server.embed === undefined;
+  useMaintenanceReload({ enabled: ownsAddress, store });
   const routerNavigate = router?.navigate;
   /**
    * The router's `navigate`, reached through a ref: it is a new function whenever the location changes, and the one
@@ -303,11 +307,10 @@ const NavigationCore = ({
 
       const target = resolveTarget(url);
       const ticket = ++latestNavigation.current;
-      // Under maintenance every address shows the maintenance page, already here: nothing of the page the address names
-      // is fetched — its parts, its server data — and the router just moves.
+      // Under maintenance every address shows the maintenance page, already here, at the home's address: nothing of the
+      // page a link names is fetched — its parts, its server data — and the address stays where it is.
       if (store.get('render.maintenance')) {
         store.set('navigation.pendingLocation', '');
-        goTo(target, replace);
 
         return;
       }
@@ -467,6 +470,20 @@ const NavigationCore = ({
   const maintenancePageId = maintenance
     ? maintenancePageOf({ flat: pageDefinitions, pages: Object.keys(pageDefinitions) })
     : undefined;
+  /**
+   * Under maintenance the page is at the home's address, whatever was asked: the maintenance page belongs to none, and
+   * a visitor keeps no deep link to a page that is not there now. Moved in the browser, without a history entry — the
+   * server answers every address with the page and a 503, as a crawler should be told of a maintenance, never with a
+   * redirect it could take for the page having moved. Only where the page owns its address (`ownsAddress`).
+   */
+  const awayFromHome = location.pathname !== '/' || location.search !== '' || location.hash !== '';
+  const movesHome = maintenancePageId !== undefined && awayFromHome && ownsAddress;
+  useEffect(() => {
+    if (movesHome && typeof window !== 'undefined') {
+      void navigateRef.current?.('/', { replace: true });
+    }
+  }, [movesHome]);
+
   // What is shown for a page gated off is the space's "not found" page for its address, as for one nothing matches.
   const shownPageId =
     maintenancePageId ?? (pageGatedOff ? (notFoundPageFor(paths, location.pathname) ?? '') : currentPageId);

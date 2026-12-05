@@ -306,7 +306,8 @@ the space authors to the same documents.
   are drawn its maintenance page — the page of type `maintenance` — at any address with a 503 nothing caches and no index,
   or the server's where it has none; its own people see that page too — a page that runs nothing would show them
   empty — and only an author's preview draws its pages. The SDK draws the marked page while `render.maintenance` is
-  set, its server elements without data (the page is given no RSC endpoint), and a link there only moves the address.
+  set, its server elements without data (the page is given no RSC endpoint), at the home's address (`/`, moved in
+  the browser with no history entry — the server keeps a 503 at every address), and a link there moves nothing.
   A page drawn before the maintenance began loads itself again at its first call refused for it — the RSC refresh, an
   action, a provider, a webhook to its host report `503 { reason: 'maintenance' }` to `onSpaceMaintenance`
   (`@plitzi/sdk-shared/maintenance`) — and an action refused for it is no longer kept for later. A deployment begins one with

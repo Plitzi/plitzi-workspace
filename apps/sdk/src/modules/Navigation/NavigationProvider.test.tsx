@@ -98,6 +98,9 @@ describe('an address this router has no page for', () => {
   });
 });
 
+/** Where a test opens the space, and what it does there. */
+type VisitAt = { from?: string; follow?: string; builder?: boolean };
+
 /** Where the router is: what the visitor sees in the address bar. */
 const Where = ({ at }: { at: { path: string } }) => {
   const { pathname } = useLocation();
@@ -183,8 +186,9 @@ describe('a visitor who signs out on a page for members', () => {
  * A space sent in parts, under maintenance: a link followed on its maintenance page fetched the parts and the server
  * data of the page it names — refused, nothing of the space runs — and drew the maintenance page without its data.
  */
-describe('a link followed while the space is under maintenance', () => {
-  const follow = (maintenance: boolean) => {
+describe('a space under maintenance', () => {
+  /** The space opened at `from`, under maintenance or not; `follow` is a link followed once it is on screen. */
+  const visitAt = (maintenance: boolean, { from = '/', follow, builder = false } = {} as VisitAt) => {
     const at = { path: '' };
     // Only the maintenance page is held, as a page server sends it: every other page's parts are fetched first.
     const held = new Set(['closed']);
@@ -201,11 +205,11 @@ describe('a link followed while the space is under maintenance', () => {
         closed: page('closed', { pageType: 'maintenance' })
       },
       schema: { pageFolders: [], variables: {}, flags: {}, settings: {} },
-      render: maintenance ? { maintenance: { since: '2026-12-05T10:00:00.000Z' } } : {},
+      render: { builder, ...(maintenance ? { maintenance: { since: '2026-12-05T10:00:00.000Z' } } : {}) },
       rsc: { enabled: false }
     } as unknown as Partial<SdkState>); // The parts of the state the navigation reads.
     render(
-      <MemoryRouter initialEntries={['/']}>
+      <MemoryRouter initialEntries={[from]}>
         <StoreProvider store={store}>
           <SpacePartsContext value={parts}>
             <NavigationProvider>
@@ -215,20 +219,39 @@ describe('a link followed while the space is under maintenance', () => {
         </StoreProvider>
       </MemoryRouter>
     );
-    act(() => {
-      (store.get('navigation.navigate') as (url: string) => void)('/sign-in');
-    });
+    if (follow) {
+      act(() => {
+        (store.get('navigation.navigate') as (url: string) => void)(follow);
+      });
+    }
 
-    return { at: at.path, ensure, shown: store.get('navigation.currentPageId') };
+    return { at: at.path, where: at, ensure, shown: store.get('navigation.currentPageId') };
   };
 
-  it('moves the address and keeps the maintenance page, fetching nothing of the page it names', () => {
-    expect(follow(true)).toMatchObject({ at: '/sign-in', shown: 'closed' });
-    expect(follow(true).ensure).not.toHaveBeenCalled();
+  it('is drawn at the home’s address, whatever address was asked', () => {
+    expect(visitAt(true, { from: '/sign-in?next=%2Faccount#form' })).toMatchObject({ at: '/', shown: 'closed' });
   });
 
-  it('fetches the page’s parts before it goes, out of maintenance', async () => {
-    const { ensure } = follow(false);
+  it('keeps the address where it is when a link is followed, fetching nothing of the page it names', () => {
+    const followed = visitAt(true, { follow: '/sign-in' });
+
+    expect(followed).toMatchObject({ at: '/', shown: 'closed' });
+    expect(followed.ensure).not.toHaveBeenCalled();
+  });
+
+  // The builder draws every page to work on them, at their own addresses.
+  it('moves nothing in the builder’s canvas', () => {
+    expect(visitAt(true, { from: '/sign-in', builder: true }).at).toBe('/sign-in');
+  });
+
+  it('out of maintenance, opens where it was asked and fetches a page’s parts before it goes', async () => {
+    // Drawn once its parts arrived: the address is read then.
+    const { where } = visitAt(false, { from: '/sign-in' });
+    await act(() => Promise.resolve());
+
+    expect(where.path).toBe('/sign-in');
+
+    const { ensure } = visitAt(false, { follow: '/sign-in' });
     await act(() => Promise.resolve());
 
     expect(ensure).toHaveBeenCalledWith('sign-in');
