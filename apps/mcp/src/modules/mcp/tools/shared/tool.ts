@@ -10,6 +10,8 @@ import type {
   ActionRunReport,
   Environment,
   SpaceDomainRelease,
+  SpaceMaintenanceOutcome,
+  SpaceMaintenanceStatus,
   SpaceReleaseOutcome,
   SpaceReleases
 } from '@plitzi/sdk-shared';
@@ -40,6 +42,13 @@ export interface ToolContext {
   renderCredential?: () => Promise<string | undefined>;
   /** What happened on the space after a cursor, waited for — when the host wired it. Only plitzi_activity uses it. */
   activity?: (query: SpaceActivityQuery) => Promise<SpaceActivityPage>;
+  /** The space's maintenance, bound to it and to the member the agent acts for — when the host wired it. Only
+   *  plitzi_maintenance uses it. */
+  maintenance?: {
+    status: () => Promise<SpaceMaintenanceStatus[]>;
+    begin: (asked: { environment: Environment; message?: string; until?: string }) => Promise<SpaceMaintenanceOutcome>;
+    end: (environment: Environment) => Promise<SpaceMaintenanceOutcome>;
+  };
   /** The space's releases, bound to it and to the member the agent acts for — when the host wired them. Only
    *  plitzi_releases, plitzi_publish and plitzi_rollback use them. */
   releases?: {

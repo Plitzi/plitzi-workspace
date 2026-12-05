@@ -5,6 +5,7 @@ import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { maintenanceHealth, maintenanceMiddleware, maintenanceVerdict } from './answer';
+import { openSpaceMaintenance, spaceMaintenanceRefusal, spaceMaintenanceState } from './space';
 import { beginMaintenance, endMaintenance, fileMaintenance, isBypass, redisMaintenance } from './state';
 import { maintenanceNow, watchMaintenance } from './watch';
 
@@ -224,5 +225,29 @@ describe('maintenance on an Express role', () => {
       () => undefined
     );
     expect(answered).toBe('application/json; charset=utf-8');
+  });
+});
+
+describe('a space’s maintenance, begun', () => {
+  it('keeps the link’s token hashed and says it once, and refuses an end that is no date', () => {
+    const { maintenance, token } = openSpaceMaintenance({ message: 'Moving the oven', by: 'ana' });
+
+    expect(maintenance).toMatchObject({ message: 'Moving the oven', by: 'ana' });
+    expect(JSON.stringify(maintenance)).not.toContain(token);
+    expect(isBypass(spaceMaintenanceState(maintenance), token)).toBe(true);
+    expect(() => openSpaceMaintenance({ until: 'soon' })).toThrow('is a date and time');
+  });
+
+  it('waits until every version the environment serves has its maintenance page, naming those that have none', () => {
+    expect(spaceMaintenanceRefusal('production', [])).toMatch(/Nothing is served in production yet/);
+    expect(
+      spaceMaintenanceRefusal('production', [
+        { name: 'production r12', hasMaintenancePage: true },
+        { name: 'shop.example (r9)', hasMaintenancePage: false }
+      ])
+    ).toMatch(/^shop\.example \(r9\) has no maintenance page, so production's visitors would see none/);
+    expect(spaceMaintenanceRefusal('production', [{ name: 'production r12', hasMaintenancePage: true }])).toBe(
+      undefined
+    );
   });
 });

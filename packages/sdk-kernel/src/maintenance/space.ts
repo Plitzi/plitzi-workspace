@@ -1,7 +1,8 @@
 import { MAINTENANCE_CALLS, maintenanceVerdict } from './answer';
+import { openMaintenance } from './state';
 
 import type { MaintenanceVerdict } from './answer';
-import type { MaintenanceState } from './state';
+import type { MaintenanceDetails, MaintenanceState } from './state';
 import type { Stage } from '../http/types';
 import type { SpaceMaintenance, SSRUser } from '@plitzi/sdk-shared';
 
@@ -97,3 +98,40 @@ export const createSpaceMaintenanceStage =
 
     return false;
   };
+
+/**
+ * One version an environment of a space serves — its name as a person reads it — and whether it has its maintenance
+ * page (`maintenancePageOf` of `@plitzi/sdk-shared/navigation`, read by whoever reads its schema).
+ */
+export type ServedVersion = { name: string; hasMaintenancePage: boolean };
+
+/**
+ * Why an environment of a space may not go under maintenance yet, or nothing: every version it serves — its latest, one
+ * a domain stays on, the draft its own address shows — has to have its maintenance page (`pageType: 'maintenance'`),
+ * or its visitors would be drawn the server's plain page, or nothing the space's owner designed. Nothing served there
+ * is refused too: there is nobody to hold.
+ */
+export const spaceMaintenanceRefusal = (environment: string, served: readonly ServedVersion[]): string | undefined => {
+  if (served.length === 0) {
+    return `Nothing is served in ${environment} yet, so there is nobody to put under maintenance. Publish the space there first.`;
+  }
+
+  const missing = served.filter(version => !version.hasMaintenancePage).map(version => version.name);
+  if (missing.length === 0) {
+    return undefined;
+  }
+
+  return `${missing.join(', ')} ${missing.length === 1 ? 'has' : 'have'} no maintenance page, so ${environment}'s visitors would see none of the space's own. Make a page its maintenance page ("This page is" in its settings, or "Use as maintenance page" in Pages), and publish it in ${environment}.`;
+};
+
+/**
+ * An environment of a space put under maintenance: what the deployment keeps (`SpaceMaintenance`, the token hashed in
+ * it) and the link's token — said once, as it begins, for whoever should see the space as it is meanwhile.
+ */
+export const openSpaceMaintenance = (
+  details: MaintenanceDetails = {}
+): { maintenance: SpaceMaintenance; token: string } => {
+  const { opened, token } = openMaintenance(details);
+
+  return { maintenance: opened, token };
+};

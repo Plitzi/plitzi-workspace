@@ -165,6 +165,7 @@ export const createMcpServer = async ({
   const getActivity = authoring?.activity;
   const getRenderCredential = authoring?.renderCredential;
   const releases = authoring?.releases;
+  const maintenance = authoring?.maintenance;
   // A stateless server builds itself per request, and a request is one tool call: everything it writes is one batch.
   const write: SSRWriteContext = {
     userId: grant?.userId,
@@ -232,6 +233,16 @@ export const createMcpServer = async ({
       : {}),
     // Publishing and rolling back are writes: a read-only connection is refused before the platform is asked, and the
     // platform holds the member the agent acts for to its own rule of who may publish.
+    // Maintenance's status is read; beginning and ending it are writes, held as publishing is.
+    ...(maintenance
+      ? {
+          maintenance: {
+            status: () => maintenance.status(requireSpaceId()),
+            begin: asked => maintenance.begin(requireWritableSpaceId(), asked, write),
+            end: environment => maintenance.end(requireWritableSpaceId(), environment, write)
+          }
+        }
+      : {}),
     ...(releases
       ? {
           releases: {

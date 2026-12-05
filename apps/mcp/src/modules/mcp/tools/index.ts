@@ -3,6 +3,7 @@ import { applyTool } from './apply';
 import { describeOperationTool } from './describeOperation';
 import { addPageTool, bindAttributeTool, placeComponentTool, setAttributesTool, setClassesTool } from './intents';
 import { lookTool } from './look';
+import { maintenanceTool } from './maintenance';
 import { readTool } from './read';
 import { publishTool, releasesTool, rollbackTool } from './releases';
 import { renderTool } from './render';
@@ -37,7 +38,8 @@ export const tools: ToolDef[] = [
   activityTool,
   releasesTool,
   publishTool,
-  rollbackTool
+  rollbackTool,
+  maintenanceTool
 ];
 
 export type { ToolContext, ToolDef } from './shared/tool';

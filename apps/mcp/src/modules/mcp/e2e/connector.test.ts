@@ -143,7 +143,10 @@ const widgetOperations = [
 //
 // Raised to 85.7k for what a page is (`upsertPage`'s `pageType`: the 404 page, the maintenance page), which replaced
 // a slug of `*` and a flag of its own; its description was cut first. Measured at 85.6k.
-const TOOLS_BUDGET_BYTES = 85_700;
+//
+// Raised to 86.3k for plitzi_maintenance: an environment of the space put under maintenance and opened again, its
+// status read — what an agent could not do over the MCP before. Its descriptions were cut first. Measured at 86.25k.
+const TOOLS_BUDGET_BYTES = 86_300;
 
 // Close to the real size (~1.67 MB) on purpose: the page travels inline on every read, so growth must be
 // deliberate. What is left is mostly the SDK runtime and its stylesheet.

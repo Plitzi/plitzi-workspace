@@ -238,8 +238,10 @@ export type SpaceMaintenance = {
   since: string;
   /** When it is expected to end, ISO — said to visitors and in `Retry-After`; nothing ends it but its owner. */
   until?: string;
-  /** What visitors are told, where the space has no maintenance page of its own. */
+  /** What visitors are told: on the server's own page, in a call's refusal, and to the space's maintenance page. */
   message?: string;
+  /** Who began it, for its owner's own record. */
+  by?: string;
   /** The token of the link that lets someone outside the space through, hashed. */
   bypass?: string;
 };
@@ -450,6 +452,21 @@ export type SpaceDomainRelease = {
 };
 
 /** How a publish or a rollback went: the release it recorded, or the platform's refusal in its own words. */
+/** Where an environment of a space stands, as its owner reads it: under maintenance since when, or not — never the token. */
+export type SpaceMaintenanceStatus = {
+  environment: Environment;
+  maintenance?: Omit<SpaceMaintenance, 'bypass'>;
+};
+
+/**
+ * A space's maintenance begun or ended. Begun, the link that lets someone outside the space through, said once
+ * (`link`, the page's address with `?plitzi-maintenance=<token>`; `token` alone where the space has no address); a
+ * refusal in the deployment's words — no maintenance page published there, nothing served — as data.
+ */
+export type SpaceMaintenanceOutcome =
+  | { done: true; status: SpaceMaintenanceStatus; token?: string; link?: string }
+  | { done: false; reason: string; code?: string };
+
 export type SpaceReleaseOutcome =
   | {
       done: true;

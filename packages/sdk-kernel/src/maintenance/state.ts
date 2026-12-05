@@ -135,23 +135,40 @@ export const isBypass = (state: MaintenanceState, token: string | undefined): bo
  * Puts the deployment under maintenance and answers the operator's token — said once, kept only hashed — that lets
  * them through (`?plitzi-maintenance=<token>`, then a cookie; or the `x-plitzi-maintenance` header).
  */
-export const beginMaintenance = async (
-  store: MaintenanceStore,
-  details: { message?: string; until?: string; by?: string } = {}
-): Promise<{ state: MaintenanceState; token: string }> => {
+/** What a maintenance is told as it begins: what visitors read, when it is expected to end, and who began it. */
+export type MaintenanceDetails = { message?: string; until?: string; by?: string };
+
+/**
+ * A maintenance begun now, as it is kept — the deployment's or a space's — and the token that lets someone through,
+ * said once and kept only hashed. Refuses an end that is no date and time, saying the form it takes.
+ */
+export const openMaintenance = (
+  details: MaintenanceDetails = {}
+): { opened: { since: string; until?: string; message?: string; by?: string; bypass: string }; token: string } => {
   if (details.until !== undefined && Number.isNaN(Date.parse(details.until))) {
     throw new Error(`Maintenance's end is a date and time (ISO, 2026-12-06T10:00:00Z), not "${details.until}"`);
   }
 
   const token = randomBytes(24).toString('base64url');
-  const state: MaintenanceState = {
-    on: true,
-    since: new Date().toISOString(),
-    ...(details.until ? { until: new Date(details.until).toISOString() } : {}),
-    ...(details.message ? { message: details.message } : {}),
-    ...(details.by ? { by: details.by } : {}),
-    bypass: hashed(token)
+
+  return {
+    opened: {
+      since: new Date().toISOString(),
+      ...(details.until ? { until: new Date(details.until).toISOString() } : {}),
+      ...(details.message ? { message: details.message } : {}),
+      ...(details.by ? { by: details.by } : {}),
+      bypass: hashed(token)
+    },
+    token
   };
+};
+
+export const beginMaintenance = async (
+  store: MaintenanceStore,
+  details: MaintenanceDetails = {}
+): Promise<{ state: MaintenanceState; token: string }> => {
+  const { opened, token } = openMaintenance(details);
+  const state: MaintenanceState = { on: true, ...opened };
   await store.write(state);
 
   return { state, token };

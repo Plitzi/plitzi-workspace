@@ -29,6 +29,8 @@ import type {
   SessionScope,
   SpaceDomainRelease,
   SpaceMaintenance,
+  SpaceMaintenanceOutcome,
+  SpaceMaintenanceStatus,
   SpaceReleaseOutcome,
   SpaceReleases,
   SpaceRevision,
@@ -418,6 +420,20 @@ export type AuthoringAdapter = {
    * each held to the deployment's own rules (who may publish, the plan, the revision's tests), a refusal answered as
    * data in its words. When omitted, the MCP offers no `plitzi_releases`, `plitzi_publish` nor `plitzi_rollback`.
    */
+  /**
+   * A space's maintenance, one environment at a time: where each stands, begun — refused unless every version the
+   * environment serves has its maintenance page (`spaceMaintenanceRefusal`) — and ended, each held to the deployment's
+   * rules (who may publish). When omitted, the MCP offers no `plitzi_maintenance`.
+   */
+  maintenance?: {
+    status: (spaceId: number) => Promise<SpaceMaintenanceStatus[]>;
+    begin: (
+      spaceId: number,
+      asked: { environment: Environment; message?: string; until?: string },
+      write: SSRWriteContext
+    ) => Promise<SpaceMaintenanceOutcome>;
+    end: (spaceId: number, environment: Environment, write: SSRWriteContext) => Promise<SpaceMaintenanceOutcome>;
+  };
   releases?: {
     domains: (spaceId: number) => Promise<SpaceDomainRelease[]>;
     history: (spaceId: number, domain: string) => Promise<SpaceReleases>;
