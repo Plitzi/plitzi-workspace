@@ -486,6 +486,9 @@ After finishing any set of code changes, always run:
 - **Runtime contexts use `sharedContext(name, default)`** (`@plitzi/sdk-shared/react`), never
   `createContext`: the builder bundles its own runtime while remote plugins import `@plitzi/plitzi-sdk` through the
   import map, and only a shared registry lets both see the same context.
+- **`previewMode` is on for every published page** — off only while the builder edits. Whether a page is the builder's
+  canvas is `render.builder`; whether it owns the browser's address, also `enclosed`, the render mode and an embed
+  (`ownsAddress` in the SDK's `NavigationProvider`). Read as "the builder", `!previewMode` held nothing on a live page.
 - **Plugins must behave in the builder**: inert outside preview (`settings.previewMode`), and never the global
   `window`/`document` (plugin JS runs in the builder's realm, its DOM in the canvas iframe) — use the node's
   `ownerDocument.defaultView` or `utils.getWindow()`.
