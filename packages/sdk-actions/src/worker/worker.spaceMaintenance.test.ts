@@ -1,5 +1,3 @@
-import { createHash } from 'node:crypto';
-
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { unusedPort } from '@plitzi/sdk-kernel/http';
@@ -11,14 +9,12 @@ import type { ActionEntry, OfflineDataRaw, SpaceMaintenance, SSRUser } from '@pl
 
 /**
  * One space's environment under maintenance, on a worker — which serves its calls alone: nothing of it runs while it
- * lasts, whoever asks — a visitor, its own people, the link's holder — so no write lands while its data is being changed.
+ * lasts, whoever asks — a visitor or its own people — so no write lands while its data is being changed.
  */
 
-const TOKEN = 'the-link-a-designer-was-sent';
 const MAINTENANCE: SpaceMaintenance = {
   since: '2026-12-05T10:00:00.000Z',
-  message: 'Moving the oven',
-  bypass: createHash('sha256').update(TOKEN).digest('hex')
+  message: 'Moving the oven'
 };
 
 const PING: ActionEntry = {
@@ -86,8 +82,7 @@ const start = async (signedIn?: SSRUser, maintenance: SpaceMaintenance | false =
         resolve: () =>
           Promise.resolve({ spaceId: 1, environment: 'main', revision: 0, ...(maintenance ? { maintenance } : {}) }),
         document: () => Promise.resolve(offlineData),
-        action: (_spaceId, actionId) => Promise.resolve(actionId === PING.id ? PING : undefined),
-        member: (spaceId, user) => Promise.resolve(spaceId === 1 && user.id === OWNER.id)
+        action: (_spaceId, actionId) => Promise.resolve(actionId === PING.id ? PING : undefined)
       }
     },
     ...(signedIn ? { identity: { getUser: () => Promise.resolve(signedIn) } } : {})
@@ -117,12 +112,11 @@ describe('a worker, for a space under maintenance', () => {
     expect([page.status, page.headers.get('content-type')]).toEqual([503, 'application/json; charset=utf-8']);
   });
 
-  it('runs the call of nobody who could look at its pages: the link’s holder, its own people', async () => {
+  it('runs the call of its own people no more than a visitor’s, and lets nobody through by a link', async () => {
     const base = await start();
-    const linked = await call(base, `?plitzi-maintenance=${TOKEN}`);
+    const linked = await call(base, '?plitzi-maintenance=anything');
     expect(linked.status).toBe(503);
     expect(linked.headers.get('set-cookie')).toBeNull();
-    expect((await call(base, '', { cookie: `plitzi-space-maintenance=${TOKEN}` })).status).toBe(503);
     await worker?.close();
 
     const owned = await start(OWNER);

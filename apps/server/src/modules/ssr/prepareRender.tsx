@@ -130,8 +130,8 @@ export type RenderPrep = {
   maintenanceUnpaged?: true;
 };
 
-/** What the browser is told of a maintenance: never the link's token, not even hashed. */
-const publicMaintenance = ({ since, until, message }: SpaceMaintenance): Omit<SpaceMaintenance, 'bypass'> => ({
+/** What the browser is told of a maintenance: when, until when and what it says — never who began it. */
+const publicMaintenance = ({ since, until, message }: SpaceMaintenance): Omit<SpaceMaintenance, 'by'> => ({
   since,
   ...(until === undefined ? {} : { until }),
   ...(message === undefined ? {} : { message })

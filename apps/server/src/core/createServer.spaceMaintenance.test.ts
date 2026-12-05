@@ -1,5 +1,3 @@
-import { createHash } from 'node:crypto';
-
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { unusedPort } from '@plitzi/sdk-kernel/http';
@@ -13,15 +11,13 @@ import type { SSRServer } from '../types';
 import type { Element, Schema, SpaceMaintenance, SSRUser } from '@plitzi/sdk-shared';
 
 /**
- * A space's environment under maintenance: its visitors are drawn its maintenance page — the one marked, designed like
- * any other — at whatever address, with a 503 nothing keeps; its own people, an author's preview and whoever holds the
- * link see its pages as they are; every call is answered 503 in words, theirs too — nothing of it runs; and a space
- * with no maintenance page gets the server's.
+ * A space's environment under maintenance: its visitors and its own people are drawn its maintenance page — the one
+ * marked, designed like any other — at whatever address, with a 503 nothing keeps; every call is answered 503 in words
+ * — nothing of it runs; and a space with no maintenance page gets the server's.
  */
 
 const PORT = await unusedPort();
 const BASE = `http://127.0.0.1:${PORT}`;
-const TOKEN = 'the-link-a-designer-was-sent';
 
 const node = (id: string, type: string, rootId: string, items: string[] = [], parentId?: string): Element => ({
   id,
@@ -98,8 +94,7 @@ beforeAll(async () => {
             environment: 'production',
             revision,
             ...(maintenance ? { maintenance } : {})
-          }),
-        member: (spaceId, user) => Promise.resolve(spaceId === 1 && user.id === OWNER.id)
+          })
       }
     },
     // Who a request is, for the test: the owner by a header — as a session would make them.
@@ -119,8 +114,7 @@ beforeAll(async () => {
   });
   maintenance = {
     since: '2026-12-05T10:00:00.000Z',
-    message: 'Moving the oven',
-    bypass: createHash('sha256').update(TOKEN).digest('hex')
+    message: 'Moving the oven'
   };
 });
 
@@ -144,25 +138,20 @@ describe('a space under maintenance', () => {
       expect(answered.headers.get('x-robots-tag')).toBe('noindex, nofollow');
       // A maintenance the server answers itself: the offline worker leaves it as it is.
       expect(answered.headers.get('x-plitzi-maintenance')).toBe('space');
-      // The browser is told it is under maintenance — never the link's token, not even hashed.
+      // The browser is told it is under maintenance, in its owner's words.
       expect(html).toContain('Moving the oven');
-      expect(html).not.toContain(maintenance?.bypass ?? '');
     }
   });
 
-  it('lets the link’s holder through — leaving a cookie — and the space’s own people', async () => {
-    const linked = await fetch(`${BASE}/menu?plitzi-maintenance=${TOKEN}`);
-    expect(linked.status).toBe(200);
-    expect(await linked.text()).toContain('Today we bake rye');
-    const cookie = linked.headers.get('set-cookie') ?? '';
-    expect(cookie).toContain(`plitzi-space-maintenance=${TOKEN}`);
-
-    const withCookie = await fetch(`${BASE}/menu`, { headers: { cookie: `plitzi-space-maintenance=${TOKEN}` } });
-    expect(withCookie.status).toBe(200);
-
+  // A page that runs nothing would draw them empty: its own people are drawn the maintenance page too, and nothing passes.
+  it('draws its own people its maintenance page too, and lets nobody through by a link', async () => {
     const owner = await fetch(`${BASE}/menu`, { headers: { 'x-test-user': 'owner' } });
-    expect(owner.status).toBe(200);
-    expect(await owner.text()).toContain('Today we bake rye');
+    expect(owner.status).toBe(503);
+    expect(await owner.text()).toContain('Back with fresh bread soon');
+
+    const linked = await fetch(`${BASE}/menu?plitzi-maintenance=anything`);
+    expect(linked.status).toBe(503);
+    expect(linked.headers.get('set-cookie')).toBeNull();
   });
 
   it('answers its calls 503 in words a page shows', async () => {
@@ -176,23 +165,15 @@ describe('a space under maintenance', () => {
     expect(await call.json()).toEqual({ error: 'Moving the oven', reason: 'maintenance' });
   });
 
-  // Looking is not running: who sees its pages as they are runs nothing of it either, while its data is being changed.
-  it('runs no call of its own people nor of the link’s holder', async () => {
-    const ask = (headers: Record<string, string>, query = '') =>
-      fetch(`${BASE}/_action${query}`, {
-        method: 'POST',
-        headers: { 'content-type': 'application/json', ...headers },
-        body: JSON.stringify({ actionId: 'order', input: {} })
-      });
+  it('runs no call of its own people either', async () => {
+    const answered = await fetch(`${BASE}/_action`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'x-test-user': 'owner' },
+      body: JSON.stringify({ actionId: 'order', input: {} })
+    });
 
-    for (const answered of [
-      await ask({ 'x-test-user': 'owner' }),
-      await ask({}, `?plitzi-maintenance=${TOKEN}`),
-      await ask({ cookie: `plitzi-space-maintenance=${TOKEN}` })
-    ]) {
-      expect(answered.status).toBe(503);
-      expect(await answered.json()).toMatchObject({ reason: 'maintenance' });
-    }
+    expect(answered.status).toBe(503);
+    expect(await answered.json()).toMatchObject({ reason: 'maintenance' });
   });
 
   it('is the server’s page in a space with no maintenance page of its own', async () => {

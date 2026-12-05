@@ -229,12 +229,12 @@ describe('maintenance on an Express role', () => {
 });
 
 describe('a space’s maintenance, begun', () => {
-  it('keeps the link’s token hashed and says it once, and refuses an end that is no date', () => {
-    const { maintenance, token } = openSpaceMaintenance({ message: 'Moving the oven', by: 'ana' });
+  it('keeps what visitors are told and who began it — no way through, which would lead to pages that run nothing', () => {
+    const maintenance = openSpaceMaintenance({ message: 'Moving the oven', by: 'ana' });
 
     expect(maintenance).toMatchObject({ message: 'Moving the oven', by: 'ana' });
-    expect(JSON.stringify(maintenance)).not.toContain(token);
-    expect(isBypass(spaceMaintenanceState(maintenance), token)).toBe(true);
+    expect(maintenance).not.toHaveProperty('bypass');
+    expect(isBypass(spaceMaintenanceState(maintenance), 'anything')).toBe(false);
     expect(() => openSpaceMaintenance({ until: 'soon' })).toThrow('is a date and time');
   });
 

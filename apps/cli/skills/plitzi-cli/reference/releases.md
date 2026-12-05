@@ -30,7 +30,7 @@ npx plitzi space maintenance off -e production                          # open a
 ```
 
 Refused until the version the environment shows has its maintenance page (a page of type `maintenance`): make one,
-snapshot and publish, then turn it on. `on` answers a link, once, for whoever should see the space meanwhile.
+snapshot and publish, then turn it on. Its own people see that page too; the builder still draws every page.
 
 ## A copy on a provider
 

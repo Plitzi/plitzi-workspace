@@ -7,7 +7,7 @@ import type { ToolContext } from './shared/tool';
 /**
  * A space's maintenance, for an agent as for a person: where each environment stands, put under maintenance — its
  * visitors drawn its maintenance page, nothing of it run — and opened again. Begun only where the version the
- * environment shows its visitors has its maintenance page; the link's token is said once, as it begins.
+ * environment shows its visitors has its maintenance page; its own people are drawn it too.
  */
 
 const notWired = { done: false, reason: 'This deployment keeps no maintenance for its spaces' } as const;

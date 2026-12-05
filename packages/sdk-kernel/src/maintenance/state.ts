@@ -139,28 +139,35 @@ export const isBypass = (state: MaintenanceState, token: string | undefined): bo
 export type MaintenanceDetails = { message?: string; until?: string; by?: string };
 
 /**
- * A maintenance begun now, as it is kept — the deployment's or a space's — and the token that lets someone through,
- * said once and kept only hashed. Refuses an end that is no date and time, saying the form it takes.
+ * A maintenance begun now, as it is kept — the deployment's or a space's: since now, until when it is expected to
+ * end, what it says and who began it. Refuses an end that is no date and time, saying the form it takes.
  */
-export const openMaintenance = (
+export const maintenanceBegun = (
   details: MaintenanceDetails = {}
-): { opened: { since: string; until?: string; message?: string; by?: string; bypass: string }; token: string } => {
+): { since: string; until?: string; message?: string; by?: string } => {
   if (details.until !== undefined && Number.isNaN(Date.parse(details.until))) {
     throw new Error(`Maintenance's end is a date and time (ISO, 2026-12-06T10:00:00Z), not "${details.until}"`);
   }
 
+  return {
+    since: new Date().toISOString(),
+    ...(details.until ? { until: new Date(details.until).toISOString() } : {}),
+    ...(details.message ? { message: details.message } : {}),
+    ...(details.by ? { by: details.by } : {})
+  };
+};
+
+/**
+ * The deployment's maintenance begun now, with the operator's token — said once and kept only hashed — that lets them
+ * look at the release before it opens.
+ */
+export const openMaintenance = (
+  details: MaintenanceDetails = {}
+): { opened: ReturnType<typeof maintenanceBegun> & { bypass: string }; token: string } => {
+  const begun = maintenanceBegun(details);
   const token = randomBytes(24).toString('base64url');
 
-  return {
-    opened: {
-      since: new Date().toISOString(),
-      ...(details.until ? { until: new Date(details.until).toISOString() } : {}),
-      ...(details.message ? { message: details.message } : {}),
-      ...(details.by ? { by: details.by } : {}),
-      bypass: hashed(token)
-    },
-    token
-  };
+  return { opened: { ...begun, bypass: hashed(token) }, token };
 };
 
 export const beginMaintenance = async (

@@ -10,16 +10,13 @@ import Notice from '../../components/Notice';
 import type { Environment } from '@plitzi/sdk-shared';
 import type { TSpaceMaintenanceEntry } from '@plitzi/sdk-shared/network';
 
-/** The link a maintenance just begun answered: said this once, for whoever should see the space meanwhile. */
-type Opened = { environment: string; link: string | undefined; token: string | undefined };
-
 const isEnvironment = (value: string): value is Environment =>
   value === 'main' || value === 'development' || value === 'staging' || value === 'production';
 
 /**
  * The space's maintenance, one environment at a time: its visitors see its maintenance page with a 503 and nothing of
- * it runs — no action, function, job or schedule — while its own people see it as it is. Begun only where the version
- * the environment serves has its maintenance page; the platform says which do not, and the link is said once.
+ * it runs — no action, function, job or schedule; its own people see that page too. Begun only where the version the
+ * environment shows has its maintenance page; the platform says which does not.
  */
 const MaintenancePanel = () => {
   const { mutate } = useBuilderNetwork();
@@ -30,13 +27,13 @@ const MaintenancePanel = () => {
   } = useGraphQL('SpaceMaintenance', data => data?.SpaceMaintenance, undefined, { revalidateOnMount: true });
   const [working, setWorking] = useState<Environment>();
   const [failure, setFailure] = useState<string>();
-  const [opened, setOpened] = useState<Opened>();
+  const [begun, setBegun] = useState<Environment>();
 
   const handleBegin = useCallback(
     async (environment: Environment, message: string, until: string | undefined) => {
       setWorking(environment);
       setFailure(undefined);
-      setOpened(undefined);
+      setBegun(undefined);
       const { result, error } = await mutate(
         'SpaceMaintenanceBegin',
         { environment, ...(message ? { message } : {}), ...(until ? { until } : {}) },
@@ -49,7 +46,7 @@ const MaintenancePanel = () => {
         return;
       }
 
-      setOpened({ environment, link: result.link ?? undefined, token: result.token ?? undefined });
+      setBegun(environment);
       await refresh();
     },
     [mutate, refresh]
@@ -67,13 +64,13 @@ const MaintenancePanel = () => {
         return;
       }
 
-      setOpened(undefined);
+      setBegun(undefined);
       await refresh();
     },
     [mutate, refresh]
   );
 
-  const handleCloseOpened = useCallback(() => setOpened(undefined), []);
+  const handleCloseBegun = useCallback(() => setBegun(undefined), []);
 
   const shown = entries.filter((entry): entry is TSpaceMaintenanceEntry & { environment: Environment } =>
     isEnvironment(entry.environment)
@@ -83,19 +80,13 @@ const MaintenancePanel = () => {
     <div className="flex flex-col gap-3">
       <p className="text-ui-fg-subtle text-xs">
         Under maintenance, an environment&rsquo;s visitors see its maintenance page at every address, sent with 503 and
-        never indexed, and nothing of the space runs there — no action, function, job or schedule. You and its other
-        people see it as it is. It needs a page whose type is &ldquo;The maintenance page&rdquo;, published there.
+        never indexed, and nothing of the space runs there — no action, function, job or schedule. Its own people see
+        that page too; the builder still draws every page, to work on. It needs a page whose type is &ldquo;The
+        maintenance page&rdquo;, published there.
       </p>
-      {opened && (
-        <Notice tone="success" onClose={handleCloseOpened}>
-          <span className="flex flex-col gap-1">
-            <span>{opened.environment} is under maintenance. Whoever should see it as it is meanwhile opens:</span>
-            {opened.link && <code className="break-all select-all">{opened.link}</code>}
-            {!opened.link && opened.token && (
-              <code className="break-all select-all">?plitzi-maintenance={opened.token}</code>
-            )}
-            <span>It is shown this once.</span>
-          </span>
+      {begun && (
+        <Notice tone="success" onClose={handleCloseBegun}>
+          {begun} is under maintenance: every visitor sees its maintenance page — you too, outside the builder.
         </Notice>
       )}
       {failure && <Notice tone="danger">{failure}</Notice>}

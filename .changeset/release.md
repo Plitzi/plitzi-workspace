@@ -8,8 +8,8 @@ the space authors to the same documents.
 ## CLI
 
 - **`plitzi space maintenance [on | off]`** — one environment of the space under maintenance (`-e`, `-m`, `--until`):
-  its visitors see its maintenance page with a 503, nothing of it runs; `on` answers the link that lets someone through,
-  once, and is refused until the version in use there has its maintenance page. With neither, where each
+  its visitors and its own people see its maintenance page with a 503, nothing of it runs; refused until the version in
+  use there has its maintenance page. With neither, where each
   environment stands. The MCP's `plitzi_maintenance` does the same, held to the right to publish.
 - **Four new codes in `plitzi space lint`**, each fixable: `longhand-css` (the longhands one shorthand writes, spelled
   one by one in its order), `longer-style-shape` (`{ css: rules }` or `{ desktop: rules }` alone), `main-attribute-in-bind`
@@ -304,8 +304,8 @@ the space authors to the same documents.
   refused (`reason: 'maintenance'`, a 503), a function's route and a webhook answered 503, its jobs handed back with
   their attempt refunded, its schedules skip their fires (counted as missed, never piled up for the end). Its visitors
   are drawn its maintenance page — the page of type `maintenance` — at any address with a 503 nothing caches and no index,
-  or the server's where it has none; its own people, an author's preview and the link's holder look at its pages as
-  they are. The SDK draws the marked page while `render.maintenance` is set. A deployment begins one with
+  or the server's where it has none; its own people see that page too — a page that runs nothing would show them
+  empty — and only an author's preview draws its pages. The SDK draws the marked page while `render.maintenance` is set. A deployment begins one with
   `openSpaceMaintenance` and `spaceMaintenanceRefusal` (`@plitzi/sdk-kernel/maintenance`) — only where the version in use in the
   environment serves has its maintenance page — and offers it to agents with `AuthoringAdapter.maintenance`.
 - **A space's maintenance page when its server cannot be reached**: a page the server drew registers the offline

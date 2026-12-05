@@ -15,8 +15,7 @@ describe('plitzi_maintenance', () => {
     begin: vi.fn(() =>
       Promise.resolve({
         done: true as const,
-        status: { environment: 'production' as const, maintenance: { since: '2026-12-05T10:00:00Z' } },
-        link: 'https://shop.example/?plitzi-maintenance=t0ken'
+        status: { environment: 'production' as const, maintenance: { since: '2026-12-05T10:00:00Z' } }
       })
     ),
     end: vi.fn(() => Promise.resolve({ done: true as const, status: { environment: 'production' as const } }))
@@ -29,7 +28,7 @@ describe('plitzi_maintenance', () => {
     expect(await maintenanceTool.execute({}, ctx)).toEqual({ environments: [{ environment: 'production' }] });
     expect(
       await maintenanceTool.execute({ action: 'on', environment: 'production', message: 'Moving the oven' }, ctx)
-    ).toMatchObject({ done: true, link: 'https://shop.example/?plitzi-maintenance=t0ken' });
+    ).toMatchObject({ done: true, status: { environment: 'production' } });
     expect(maintenance.begin).toHaveBeenCalledWith({ environment: 'production', message: 'Moving the oven' });
     expect(await maintenanceTool.execute({ action: 'off', environment: 'production' }, ctx)).toMatchObject({
       done: true

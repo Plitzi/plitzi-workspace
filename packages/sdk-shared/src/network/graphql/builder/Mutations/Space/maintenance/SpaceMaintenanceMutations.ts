@@ -1,7 +1,7 @@
 import type { TSpaceMaintenanceEntry } from '../../../Queries/Space/SpaceMaintenanceQuery';
 
-/** An environment put under maintenance: its maintenance, and the link that lets someone through — said this once. */
-export type TSpaceMaintenanceBeginMutation = TSpaceMaintenanceEntry & { link: string | null; token: string | null };
+/** An environment put under maintenance: its maintenance as it begins. */
+export type TSpaceMaintenanceBeginMutation = TSpaceMaintenanceEntry;
 
 /** An environment opened again. */
 export type TSpaceMaintenanceEndMutation = { environment: string };
@@ -18,8 +18,6 @@ export const SpaceMaintenanceBeginMutation = /* GraphQL */ `
       until
       message
       by
-      link
-      token
     }
   }
 `;

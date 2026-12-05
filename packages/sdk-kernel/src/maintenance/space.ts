@@ -1,24 +1,15 @@
 import { MAINTENANCE_CALLS, maintenanceVerdict } from './answer';
-import { openMaintenance } from './state';
+import { maintenanceBegun } from './state';
 
 import type { MaintenanceVerdict } from './answer';
 import type { MaintenanceDetails, MaintenanceState } from './state';
 import type { Stage } from '../http/types';
-import type { SpaceMaintenance, SSRUser } from '@plitzi/sdk-shared';
-
-/** The cookie the link of a space's maintenance leaves, apart from the deployment's. */
-export const SPACE_MAINTENANCE_COOKIE = 'plitzi-space-maintenance';
+import type { SpaceMaintenance } from '@plitzi/sdk-shared';
 
 export const spaceMaintenanceState = (maintenance: SpaceMaintenance): MaintenanceState => ({
   on: true,
   ...maintenance
 });
-
-const headerOf = (headers: Record<string, string | string[] | undefined>, name: string): string | undefined => {
-  const value = headers[name];
-
-  return Array.isArray(value) ? value[0] : value;
-};
 
 /** A response the stage answers with: a refusal's status, headers and body. */
 const answer = (res: Parameters<Stage>[0]['res'], verdict: Exclude<MaintenanceVerdict, { pass: true }>): true => {
@@ -32,26 +23,23 @@ const answer = (res: Parameters<Stage>[0]['res'], verdict: Exclude<MaintenanceVe
 };
 
 /**
- * A space's environment under maintenance (`SSRSpaceDeployment.maintenance`), after the deployment is resolved and the
- * visitor known. Nothing of it runs while it lasts, whoever asks: every call — an action, a function's route, a server
- * element, a channel — is answered 503 in words, its own people's, the link's holder's and an author's preview's too
- * (the engine refuses any run that reaches it the same way, `maintenance`). Its pages are looked at, not run: an
- * author's preview, the link's holder (`?plitzi-maintenance=<token>`, then a cookie) and the space's own people
- * (`member`) see them as they are; anyone else's — on a server that serves pages (`pages`) — is left to it to answer
- * with the space's maintenance page, `req.ctx.spaceMaintenance` set. A server of calls alone answers everything in words.
+ * A space's environment under maintenance (`SSRSpaceDeployment.maintenance`), once the deployment is resolved. Nothing
+ * of it runs while it lasts, whoever asks: every call — an action, a function's route, a server element, a channel — is
+ * answered 503 in words (the engine refuses any run that reaches it the same way, `maintenance`). Every page is its
+ * maintenance page — a visitor's, its own people's: a page that runs nothing would draw them empty — left to a server
+ * that serves pages (`pages`) to draw, `req.ctx.spaceMaintenance` set. Only an author's preview draws its pages, to
+ * design them. A server of calls alone answers everything in words.
  */
 export const createSpaceMaintenanceStage =
-  (options: { pages: boolean; member?: (spaceId: number, user: SSRUser) => Promise<boolean> }): Stage =>
-  async ({ req, res }) => {
+  (options: { pages: boolean }): Stage =>
+  ({ req, res }) => {
     const deployment = req.ctx.spaceDeployment;
     const maintenance = deployment?.maintenance;
     if (!maintenance) {
       return false;
     }
 
-    const state = spaceMaintenanceState(maintenance);
     if (!options.pages || MAINTENANCE_CALLS.test(req.path)) {
-      // Asked with no way through: a call passes for nobody.
       const refused = maintenanceVerdict(
         {
           path: req.path,
@@ -59,42 +47,15 @@ export const createSpaceMaintenanceStage =
           header: name => (name === 'accept' ? 'application/json' : undefined),
           secure: false
         },
-        state,
-        SPACE_MAINTENANCE_COOKIE
+        spaceMaintenanceState(maintenance)
       );
 
       return refused.pass ? false : answer(res, refused);
     }
 
-    if (deployment.authoring) {
-      return false;
+    if (!deployment.authoring) {
+      req.ctx.spaceMaintenance = maintenance;
     }
-
-    const verdict = maintenanceVerdict(
-      {
-        path: req.path,
-        query: req.query,
-        header: name => headerOf(req.headers, name),
-        secure: req.protocol === 'https'
-      },
-      state,
-      SPACE_MAINTENANCE_COOKIE
-    );
-    if (verdict.pass) {
-      if (verdict.setCookie) {
-        res.setHeader('Set-Cookie', verdict.setCookie);
-      }
-
-      return false;
-    }
-
-    // Its own people see it as it is: asked only now, of someone signed in.
-    const { user } = req.ctx;
-    if (user && typeof deployment.spaceId === 'number' && (await options.member?.(deployment.spaceId, user))) {
-      return false;
-    }
-
-    req.ctx.spaceMaintenance = maintenance;
 
     return false;
   };
@@ -124,14 +85,5 @@ export const spaceMaintenanceRefusal = (environment: string, served: readonly Se
   return `${missing.join(', ')} ${missing.length === 1 ? 'has' : 'have'} no maintenance page, so ${environment}'s visitors would see none of the space's own. Make a page its maintenance page ("This page is" in its settings, or "Use as maintenance page" in Pages), and publish it in ${environment}.`;
 };
 
-/**
- * An environment of a space put under maintenance: what the deployment keeps (`SpaceMaintenance`, the token hashed in
- * it) and the link's token — said once, as it begins, for whoever should see the space as it is meanwhile.
- */
-export const openSpaceMaintenance = (
-  details: MaintenanceDetails = {}
-): { maintenance: SpaceMaintenance; token: string } => {
-  const { opened, token } = openMaintenance(details);
-
-  return { maintenance: opened, token };
-};
+/** An environment of a space put under maintenance now: what the deployment keeps (`SpaceMaintenance`). */
+export const openSpaceMaintenance = (details: MaintenanceDetails = {}): SpaceMaintenance => maintenanceBegun(details);

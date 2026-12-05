@@ -46,10 +46,8 @@ describe('the publish sheet’s maintenance', () => {
     expect(within(screen.getByRole('region', { name: 'Draft maintenance' })).getByText('Open')).toBeTruthy();
   });
 
-  it('puts one under maintenance with what visitors are told, and shows its link this once', async () => {
-    mutate.mockResolvedValue({
-      result: { environment: 'main', link: 'https://bakery.plitzi.app/?plitzi-maintenance=t0ken', token: 't0ken' }
-    });
+  it('puts one under maintenance with what visitors are told, and says so', async () => {
+    mutate.mockResolvedValue({ result: { environment: 'main', ...OPEN, since: '2026-12-05T10:00:00.000Z' } });
     render(<MaintenancePanel />);
     const draft = screen.getByRole('region', { name: 'Draft maintenance' });
 
@@ -57,7 +55,7 @@ describe('the publish sheet’s maintenance', () => {
     fireEvent.click(within(draft).getByRole('button', { name: 'Put under maintenance' }));
 
     await waitFor(() => {
-      expect(screen.getByText('https://bakery.plitzi.app/?plitzi-maintenance=t0ken')).toBeTruthy();
+      expect(screen.getByText(/main is under maintenance: every visitor sees its maintenance page/)).toBeTruthy();
     });
     expect(mutate).toHaveBeenCalledWith(
       'SpaceMaintenanceBegin',

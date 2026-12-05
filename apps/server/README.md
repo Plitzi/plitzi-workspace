@@ -2079,16 +2079,17 @@ a space's actions, functions or jobs, which run once maintenance is off. A role 
 
 **A space's maintenance.** One environment of one space under maintenance — its owner's, the rest of the deployment
 serving as before — is the deployment's to keep and say: `adapters.space.resolve` answers it with the host
-(`SSRSpaceDeployment.maintenance`: `since`, `until`, `message`, and `bypass`, the sha256 of the link's token), kept with
-the resolution and dropped when it is turned on or off; `space.maintenance(spaceId, environment)` answers the same where
-no host is resolved, and `space.member(spaceId, user)` who are the space's own. While it lasts **nothing of that
-environment runs**, whoever asks — no call, function route, server element, webhook (answered 503, so the provider
-retries) nor job (handed back untouched, its attempt refunded); its schedules skip their fires, counted as missed and
-never piled up to run as it ends. Its visitors are drawn its **maintenance page** — the page of type `maintenance`
+(`SSRSpaceDeployment.maintenance`: `since`, `until`, `message`, `by`), kept with the resolution and dropped when it is
+turned on or off; `space.maintenance(spaceId, environment)` answers the same where no host is resolved. While it lasts
+**nothing of that environment runs**, whoever asks — no call, function route, server element, webhook (answered 503, so
+the provider retries) nor job (handed back untouched, its attempt refunded); its schedules skip their fires, counted as
+missed and never piled up to run as it ends. Every page is its **maintenance page** — the page of type `maintenance`
 (`pageType`), designed like any other — at whatever address, with a 503 nothing caches and no index, or the server's
-own page where it has none; while the space is open that page has no address at all. Its own people, an author's preview and whoever holds the link (`?plitzi-maintenance=<token>`,
-then the `plitzi-space-maintenance` cookie) look at its pages as they are, running nothing either. `space.maintenance`
-is asked before every run: answer it from what the deployment keeps, never a database read per run.
+own page where it has none; while the space is open that page has no address at all. Its own people are drawn it too:
+a page that runs nothing would show them empty. Only an author's preview (`authoring`) draws its pages, to work on
+them. `space.maintenance` is asked before every run: answer it from what the deployment keeps, never a database read
+per run. A deployment begins one with `openSpaceMaintenance`, only where `spaceMaintenanceRefusal` says nothing: the
+version the environment shows has its maintenance page.
 
 **When the server cannot be reached.** A space with a maintenance page keeps it for that too. Every page the server
 draws tells the browser (`offlineFallback`), and the SDK registers the offline worker (`/_plitzi/offline-sw.js`,

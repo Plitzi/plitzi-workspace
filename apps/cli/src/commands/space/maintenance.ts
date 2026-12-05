@@ -118,16 +118,9 @@ export const maintenance = async (action: string | undefined, options: Maintenan
     return;
   }
 
-  const link = isRecord(answer.data) && typeof answer.data.link === 'string' ? answer.data.link : undefined;
-  const token = isRecord(answer.data) && typeof answer.data.token === 'string' ? answer.data.token : undefined;
   console.log(
     [
-      `${chalk.bold(environment)} is under maintenance: its visitors see its maintenance page, and nothing of it runs.`,
-      ...(link
-        ? [`Whoever should see it as it is meanwhile opens ${link} — said this once.`]
-        : token
-          ? [`The link's token, for whoever should see it as it is: ?plitzi-maintenance=${token} — said this once.`]
-          : []),
+      `${chalk.bold(environment)} is under maintenance: every visitor — and its own people — sees its maintenance page, and nothing of it runs.`,
       `Open it again: plitzi space maintenance off --environment ${environment}`
     ].join('\n')
   );

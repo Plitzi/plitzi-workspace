@@ -5,6 +5,7 @@ export {
   isBypass,
   MAINTENANCE_FILE,
   maintenanceStoreFor,
+  maintenanceBegun,
   NOT_UNDER_MAINTENANCE,
   openMaintenance,
   redisMaintenance
@@ -13,7 +14,6 @@ export { maintenanceNow, watchMaintenance } from './watch';
 export {
   createSpaceMaintenanceStage,
   openSpaceMaintenance,
-  SPACE_MAINTENANCE_COOKIE,
   spaceMaintenanceRefusal,
   spaceMaintenanceState
 } from './space';
