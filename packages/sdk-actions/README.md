@@ -9,8 +9,9 @@ It runs in two ways:
 
 - **Beside the pages, in one process.** `createPlatform` (`@plitzi/sdk-server/platform`) builds the engine and hands it to
   the page server.
-- **As a worker of its own.** `createWorker` serves `/_action`, webhooks, `/fn/`, `/_realtime` and the jobs on
-  `@plitzi/sdk-kernel` alone, beside the page servers or on another machine.
+- **As a worker of its own.** `createWorker` serves `/_action`, webhooks, `/fn/` and the jobs on `@plitzi/sdk-kernel`
+  alone, beside the page servers or on another machine. It publishes on the channels — what its runs and jobs say —
+  through its `redis`, and serves none: the page servers do.
 
 ## Entries
 
@@ -35,7 +36,7 @@ const worker = createWorker({
   adapters: { space, tenants },
   identity: workerIdentity({ adapters: { users, tenants }, auth }),
   action: { kv, jobs: { queue } },
-  realtime: { pubsub }
+  redis
 });
 
 await worker.listen(8892);

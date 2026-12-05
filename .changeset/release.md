@@ -261,11 +261,12 @@ the space authors to the same documents.
 - **A project that names its Redis keeps the actions' kv there**: it held `state/kv.json` all the same, and a second
   server of the project was refused for a file the engine would have left. The job queue is named apart
   (`action.jobs.queue`): Redis holds none.
-- **A worker that only publishes**: `realtime: { serve: false }` keeps a worker's channels for what it runs —
-  publishing, granting, revoking, presence, a job's progress, through the shared `pubsub` — and mounts no `/_realtime`
-  nor its socket upgrade, and listens to nothing on the `pubsub` (no relay between replicas, no presence heartbeat):
-  the page servers beside it serve the pages. Left out, a worker serves `/_realtime` as before,
-  and `realtime: false` still leaves it none, its runs that publish failing.
+- **Breaking — the channels are the page servers'; a worker publishes**: `createWorker` takes no `realtime` (it is
+  refused, saying where it is now), mounts no `/_realtime` and listens to nothing — what its runs and jobs publish,
+  grant, revoke and read of presence goes through its `redis`, shared with the page servers. `engineOnWorker` serves
+  the channels on the page server itself: give it `adapters.space` and `redis` (and `action.jobs.queue` for a job's
+  progress), or `realtime: false`. Route `/_realtime` to the page servers, `/_action` and `/fn` to the worker.
+  Migration (`plitzi upgrade`, `workerRealtime`) flags a `createWorker({ realtime })` in a project's server.
 
 ## Functions
 

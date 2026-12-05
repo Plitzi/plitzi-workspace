@@ -40,7 +40,15 @@ export type EngineOptions = {
 };
 
 /** The actions engine's configuration: the server's, and the engine's own. */
-export type EngineConfig = ServerBaseConfig & EngineOptions & { adapters: EngineAdapters };
+export type EngineConfig = ServerBaseConfig &
+  EngineOptions & {
+    adapters: EngineAdapters;
+    /**
+     * Set by `createWorker`, never by a deployment: this process publishes on the channels — what its runs and jobs say,
+     * the grants they make, the presence they read — and serves no page them: the page servers do.
+     */
+    realtimePublisherOnly?: true;
+  };
 
 /** The engine's configuration where it answers for a space's host: the adapters that read a space are required. */
 export type EngineServerConfig = EngineConfig & { adapters: SSRPageAdapters };

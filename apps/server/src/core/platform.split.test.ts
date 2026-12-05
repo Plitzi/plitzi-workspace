@@ -48,8 +48,8 @@ const COUNT: ActionEntry = {
   }
 };
 
-/** The paths of a space's host that are the worker's (the hosted platform's `WORKER_PATHS`). */
-const WORKER_PATHS = ['/_action', '/fn', '/_realtime'];
+/** The paths of a space's host that are the worker's (the hosted platform's `WORKER_PATHS`): `/_realtime` is the pages'. */
+const WORKER_PATHS = ['/_action', '/fn'];
 
 const adapters = withSpace(
   createJsonAdapters({ offlineData: offlineDataOf(), deployment: { spaceId: 1, environment: 'main', revision: 0 } }),
@@ -63,7 +63,7 @@ let origin = '';
 
 beforeAll(async () => {
   const [pagesPort, workerPort, gatewayPort] = [await unusedPort(), await unusedPort(), await unusedPort()];
-  pages = createServer({ httpVersion: 1, adapters, engine: engineOnWorker() });
+  pages = createServer({ httpVersion: 1, adapters, engine: engineOnWorker({ adapters }) });
   worker = createWorker({ httpVersion: 1, adapters });
   await Promise.all([pages.listen(pagesPort, '127.0.0.1'), worker.listen(workerPort, '127.0.0.1')]);
 
@@ -93,6 +93,20 @@ describe('pages on one server, actions on a worker', () => {
     const html = await (await fetch(`${origin}/`)).text();
 
     expect(html).toContain('"actionPath":"/_action"');
+    // And where its channels are: on its own server, which serves them.
+    expect(html).toContain('"realtimePath":"/_realtime"');
+  });
+
+  it('serves the page its channels on the page server — the worker serves none', async () => {
+    const stream = new AbortController();
+    const answer = await fetch(`${origin}/_realtime?topics=nothing`, {
+      headers: { accept: 'text/event-stream' },
+      signal: stream.signal
+    });
+    stream.abort();
+
+    // Answered by the page server (the worker's own address answers the path 404): a stream, or a refusal of a topic.
+    expect(answer.status).not.toBe(404);
   });
 
   it('answers the call from the worker, on the page’s own origin', async () => {

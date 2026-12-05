@@ -48,8 +48,9 @@ below hold it.
 - **D6 — One direction** (above).
 - **D7 — `sdk-actions` is named for the engine, not a process**: the worker, the API and a one-process deployment all
   use it.
-- **D8 — The worker is `sdk-actions`' own server, `createWorker()`, on the kernel**: `/_action`, webhooks, `/fn/`,
-  realtime and the job queue, and nothing of pages. "Runner" means no access: the worker never runs an author's code,
+- **D8 — The worker is `sdk-actions`' own server, `createWorker()`, on the kernel**: `/_action`, webhooks, `/fn/` and
+  the job queue, and nothing of pages — their channels included: it publishes on them through `redis`, and the page
+  servers serve them. "Runner" means no access: the worker never runs an author's code,
   and lint rules keep `sdk-runtime` from credentials and stores and `sdk-actions` from the sandbox.
 - **D9 — Secrets stay in the trusted plane; the egress proxy waits for its trigger** (below).
 - **D10 — No compatibility layer**: the imports changed in one change, everywhere; no package re-exports another's.

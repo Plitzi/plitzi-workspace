@@ -38,8 +38,7 @@ const worker = createWorker({
     jobs: false,
     onRun: createRunLogger(consoleLogger),
     onReject: createRejectLogger(consoleLogger)
-  },
-  realtime: false
+  }
 });
 
 await worker.listen(addresses.worker.port, addresses.host);

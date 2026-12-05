@@ -304,7 +304,7 @@ what `serveProject` wires itself (see [Projects](#projects)).
 | `streaming` | `boolean` | `false` | Stream HTML to the browser incrementally to reduce TTFB. See [Streaming](#streaming). |
 | `middlewares` | `SSRMiddleware[]` | — | Array of custom middleware functions executed before the SSR renderer on every request (see [Custom middlewares](#custom-middlewares)). |
 | `rsc` | `SSRRscConfig` | — | React Server Components endpoint configuration — and `visitorCredentials`, the deployment's own APIs a server provider may ask as the visitor (see [RSC](#react-server-components-rsc) and [Asked as the visitor](#asked-as-the-visitor)). |
-| `realtime` | `{ pubsub?, path?, transport?, allowedOrigins?, serve? } \| false` | in memory, at `/_realtime`, `sse` | Realtime channels the space declares. `transport` is what pages connect with: `sse` (a stream, publishes over `POST`) or `websocket` (one socket both ways, HTTP/1.1 only; pages fall back to the stream where a socket cannot open). `allowedOrigins` lists the other origins whose pages may open a socket. `pubsub` is how messages reach other processes — `createMemoryPubSub()` (the default, across workers), the deployment's `redis`, or `createRedisPubSub({ publisher, subscriber })` for several replicas. `serve: false` publishes only — a worker beside page servers: what it runs publishes, grants, revokes and reads presence through `pubsub`, and it serves no endpoint. `false` is no channels at all: nothing it runs may publish. See [`docs/en/realtime.md`](../../docs/en/realtime.md). |
+| `realtime` | `{ pubsub?, path?, transport?, allowedOrigins? } \| false` | in memory, at `/_realtime`, `sse` | Realtime channels the space declares. `transport` is what pages connect with: `sse` (a stream, publishes over `POST`) or `websocket` (one socket both ways, HTTP/1.1 only; pages fall back to the stream where a socket cannot open). `allowedOrigins` lists the other origins whose pages may open a socket. `pubsub` is how messages reach other processes — `createMemoryPubSub()` (the default, across workers), the deployment's `redis`, or `createRedisPubSub({ publisher, subscriber })` for several replicas. `false` serves no channel. A worker takes no `realtime`: it publishes through its `redis`, and the page servers serve the channels. See [`docs/en/realtime.md`](../../docs/en/realtime.md). |
 | `compression` | `SSRCompressionConfig \| false` | Brotli, then gzip | Response compression (see [Compression](#compression)). `false` never compresses. |
 | `health` | `SSRHealthConfig` | identity payload | The `/health` endpoint. `check` adds live state per probe and turns it into a readiness probe (see [Health](#health)). |
 | `stats` | `StatsConfig` | none | `GET /_stats` behind `secret`: the process's pool, load, outcomes and health, read by `readPools` (see [Stats](#stats-and-every-process-at-once)). |
@@ -1933,7 +1933,8 @@ import { createWorker } from '@plitzi/sdk-actions/worker';
 import { workerIdentity } from '@plitzi/sdk-server/auth';
 import { createPlatform } from '@plitzi/sdk-server/platform';
 
-// The Redis both share (`redis`): the actions' kv, the realtime channels and the session revocations, one for both.
+// The Redis both share (`redis`): the actions' kv, the channels the worker publishes on and the page server serves, and
+// the session revocations, one for both.
 const redis = { client: () => client, prefix: 'myapp:' };
 const engine = { action: { jobs: { queue } } };
 
@@ -1941,24 +1942,27 @@ const engine = { action: { jobs: { queue } } };
 // no job from it.
 const pages = createPlatform({ adapters, auth, redis, ...engine, action: { ...engine.action, jobs: { queue, workers: 0 } } });
 
-// The worker: `/_action` (calls, webhooks, cancels), `/fn` routes, `/_realtime`, and the jobs. Who a request is comes
-// from the same `adapters.users`, `adapters.tenants` and `auth` the page server is given.
+// The worker: `/_action` (calls, webhooks, cancels), `/fn` routes and the jobs — what they say on a channel published
+// through `redis`, for the page server to pass on. Who a request is comes from the same `adapters.users`,
+// `adapters.tenants` and `auth` the page server is given.
 const identity = workerIdentity({ adapters, auth, redis });
 const worker = createWorker({ adapters, identity, redis, ...engine });
 ```
 
-In front of both, route a space's host by path: `/_action`, `/fn` and `/_realtime` (and what is under them) to the
-worker, everything else to the page server. The browser sees one origin, so the visitor's session and its CSRF token
-work unchanged. Give both the same `redis` (or the same `realtime.pubsub` and stores, one by one).
+In front of both, route a space's host by path: `/_action` and `/fn` (and what is under them) to the worker,
+everything else — `/_realtime` among it — to the page server. The browser sees one origin, so the visitor's session and
+its CSRF token work unchanged. Give both the same `redis`: what the worker publishes reaches the page server through
+it.
 
 A page server whose pages render no server element naming an action needs no engine at all. It is told where its pages
-call theirs, and runs nothing of it:
+call theirs, runs nothing of it, and serves the channels — given the space it reads and the `redis` the worker
+publishes through (or `realtime: false`); a job's progress is watched through `action.jobs.queue`:
 
 ```ts
 import { engineOnWorker } from '@plitzi/sdk-actions/worker';
 import { createServer } from '@plitzi/sdk-server';
 
-const pages = createServer({ adapters, auth, engine: engineOnWorker(engine) });
+const pages = createServer({ adapters, auth, redis, engine: engineOnWorker({ ...engine, adapters, redis }) });
 ```
 
 A page that renders a server element naming an action or a connector can have it resolved on the worker too, so the
@@ -1972,7 +1976,7 @@ const worker = createWorker({ adapters, identity, ...engine, render: { secret: R
 const pages = createServer({
   adapters,
   auth,
-  engine: engineOnWorker({ ...engine, render: { url: 'http://worker:8892', secret: RENDER_SECRET } })
+  engine: engineOnWorker({ ...engine, adapters, redis, render: { url: 'http://worker:8892', secret: RENDER_SECRET } })
 });
 ```
 

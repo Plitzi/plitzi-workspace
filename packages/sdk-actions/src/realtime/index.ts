@@ -218,7 +218,12 @@ export const createRealtimeModule = (options: RealtimeModuleOptions): RealtimeMo
  */
 export const createActionRealtime = (options: RealtimeModuleOptions): ActionRealtime => createRealtimeModule(options);
 
-export const realtimeModuleFor = (config: EngineConfig): RealtimeModule | undefined => {
+/** What the channels are made of a server's configuration: the space's document, the stores, and how it serves them. */
+export type RealtimeHost = Pick<EngineConfig, 'realtime' | 'redis' | 'action' | 'realtimePublisherOnly'> & {
+  adapters: Pick<EngineConfig['adapters'], 'space'>;
+};
+
+export const realtimeModuleFor = (config: RealtimeHost): RealtimeModule | undefined => {
   const document = config.adapters.space?.document;
   if (config.realtime === false || !document) {
     return undefined;
@@ -245,7 +250,7 @@ export const realtimeModuleFor = (config: EngineConfig): RealtimeModule | undefi
     ...(config.realtime?.transport ? { transport: config.realtime.transport } : {}),
     ...(config.realtime?.allowedOrigins ? { allowedOrigins: config.realtime.allowedOrigins } : {}),
     ...(config.realtime?.admitSpace ? { admitSpace: config.realtime.admitSpace } : {}),
-    ...(config.realtime?.serve === false ? { serve: false } : {})
+    ...(config.realtimePublisherOnly ? { serve: false } : {})
   });
   modules.set(config, module);
 

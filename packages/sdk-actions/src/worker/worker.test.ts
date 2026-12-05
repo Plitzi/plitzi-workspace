@@ -57,11 +57,10 @@ afterEach(async () => {
 });
 
 /** A worker of one space, on a port of its own; answers where to reach it. */
-const start = async (signedIn?: SSRUser, realtime?: WorkerConfig['realtime']): Promise<string> => {
+const start = async (signedIn?: SSRUser): Promise<string> => {
   const port = await unusedPort();
   worker = createWorker({
     httpVersion: 1,
-    ...(realtime === undefined ? {} : { realtime }),
     adapters: {
       space: {
         resolve: () => Promise.resolve({ spaceId: 1, environment: 'main', revision: 0 }),
@@ -178,23 +177,30 @@ describe('a worker', () => {
     expect((await fetch(`${base}/about`)).status).toBe(404);
   });
 
-  it('serves pages their channels unless told it only publishes — its page servers serve them', async () => {
-    const serving = await start();
-    const served = await fetch(`${serving}/_realtime`);
-    await worker?.close();
-    const publishing = await start(undefined, { serve: false });
+  it('serves no page its channels — the page servers do — and still runs what publishes on them', async () => {
+    const base = await start();
 
-    expect(served.status).not.toBe(404);
-    expect((await fetch(`${publishing}/_realtime`)).status).toBe(404);
-    // Publishing only, it still runs what publishes: the call answers as it does anywhere.
-    expect((await call(publishing)).status).toBe(200);
+    expect((await fetch(`${base}/_realtime`)).status).toBe(404);
+    expect((await call(base)).status).toBe(200);
+  });
+
+  it('is given no realtime: said where it is, never taken quietly', () => {
+    expect(() =>
+      createWorker({
+        httpVersion: 1,
+        adapters: {
+          space: { resolve: () => Promise.resolve({ spaceId: 1 }), document: () => Promise.resolve(offlineData) }
+        },
+        // A deployment written for the worker that served channels, in JavaScript: what the type now refuses.
+        ...({ realtime: { transport: 'websocket' } } as unknown as Partial<WorkerConfig>)
+      })
+    ).toThrow("createWorker does not take realtime: realtime is the page servers'");
   });
 
   it('refuses to start with nothing of the engine to run', () => {
     expect(() =>
       createWorker({
         httpVersion: 1,
-        realtime: false,
         adapters: {
           space: { resolve: () => Promise.resolve({ spaceId: 1 }), document: () => Promise.resolve(offlineData) }
         }
@@ -309,9 +315,9 @@ describe('a page server’s server elements, resolved on a worker', () => {
   });
 
   it('is handed to a page server that runs nothing', () => {
-    expect(engineOnWorker({ render: { url: 'http://worker:8892', secret: SECRET } }).resolveElement).toBeTypeOf(
-      'function'
-    );
+    expect(
+      engineOnWorker({ render: { url: 'http://worker:8892', secret: SECRET }, realtime: false }).resolveElement
+    ).toBeTypeOf('function');
   });
 });
 
@@ -440,16 +446,32 @@ describe('a worker on another origin than its pages', () => {
 });
 
 describe('a page server whose actions run on a worker', () => {
-  it('tells its pages where to call them, and runs nothing', () => {
-    const engine = engineOnWorker({ action: { path: '/_calls' }, realtime: { transport: 'websocket' } });
+  const space = { resolve: () => Promise.resolve({ spaceId: 1 }), document: () => Promise.resolve(offlineData) };
+
+  it('tells its pages where to call them, runs no action, and serves them their channels itself', () => {
+    const engine = engineOnWorker({
+      action: { path: '/_calls' },
+      realtime: { transport: 'websocket' },
+      adapters: { space }
+    });
 
     expect(engine.published).toEqual({
       actionPath: '/_calls',
       realtimePath: '/_realtime',
       realtimeTransport: 'websocket'
     });
-    expect([...engine.endpoints, ...engine.routes]).toEqual([]);
+    // The channels' stage, and nothing that runs an action: those paths are the worker's.
+    expect(engine.endpoints).toHaveLength(1);
+    expect(engine.routes).toEqual([]);
+    expect(engine.upgrades?.('/_realtime')).toBe(true);
+    expect(engine.upgrades?.('/acme/_realtime')).toBe(true);
+    expect(engine.upgrades?.('/_action')).toBe(false);
+  });
+
+  it('is told the space to serve channels of, or that it serves none — never left serving nothing quietly', () => {
+    expect(() => engineOnWorker({})).toThrow('engineOnWorker serves the pages their channels');
     expect(engineOnWorker({ realtime: false }).published).toEqual({ actionPath: '/_action' });
+    expect(engineOnWorker({ realtime: false }).endpoints).toEqual([]);
     expect(
       engineOnWorker({ action: { origin: 'https://actions.example.com' }, realtime: false }).published.actionPath
     ).toBe('https://actions.example.com/_action');

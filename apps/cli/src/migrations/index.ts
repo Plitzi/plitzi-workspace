@@ -5,6 +5,7 @@ import { livePagesOption } from './changes/livePagesOption';
 import { movedExports } from './changes/movedExports';
 import { platformServer } from './changes/platformServer';
 import { usersAdapter } from './changes/usersAdapter';
+import { workerRealtime } from './changes/workerRealtime';
 
 import type { Migration } from './types';
 
@@ -28,5 +29,6 @@ export const MIGRATIONS: readonly Migration[] = [
   platformServer,
   usersAdapter,
   groupedAdapters,
-  fetchCredential
+  fetchCredential,
+  workerRealtime
 ];

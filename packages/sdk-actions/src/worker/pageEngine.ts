@@ -1,7 +1,6 @@
 import { refuseLooseEngineConfig, withSpaceReads } from '@plitzi/sdk-kernel/deployment';
 import { runsFleetJobs } from '@plitzi/sdk-kernel/http';
 import { privateOriginsOf } from '@plitzi/sdk-kernel/outbound';
-import { TENANT_SLUG } from '@plitzi/sdk-shared/tenants';
 
 import { ACTIONS_FLEET_STORES } from '../engine/fleet';
 import { actionsModuleFor } from '../engine/moduleFor';
@@ -11,6 +10,7 @@ import { createActionStage } from './stages/action';
 import { createFunctionRoutesStage } from './stages/functionRoutes';
 import { createQueuedCallsStage } from './stages/queuedCalls';
 import { createRealtimeStage } from './stages/realtime';
+import { underTenantPath } from './tenantPath';
 import { createConnectorResolver } from '../connectors/connectors';
 import { actionLookupsOf, connectorLookupsOf } from '../engine/configSeam';
 import { createActionResolver } from '../engine/runtime/renderResolver';
@@ -28,13 +28,6 @@ import type { PageEngine, RscElementResolver } from '@plitzi/sdk-kernel/engine';
  * a page server and in a worker.
  */
 
-/** `/<slug><path>`: a path the page of a tenant named by its path asks its host for. */
-const underTenantPath = (asked: string, path: string): boolean => {
-  const slug = asked.endsWith(path) ? asked.slice(1, asked.length - path.length) : '';
-
-  return slug !== '' && TENANT_SLUG.test(slug);
-};
-
 export const createPageEngine = (declared: EngineServerConfig): PageEngine | undefined => {
   refuseLooseEngineConfig(declared, 'The actions engine');
   // The space as the page server beside it reads it (`withSpaceReads`): documents held by version, reads at a revision.
@@ -49,12 +42,12 @@ export const createPageEngine = (declared: EngineServerConfig): PageEngine | und
 
   const actions = actionsModuleFor(config);
   const realtime = realtimeModuleFor(config);
-  // What pages connect to: none where this process only publishes (`realtime.serve: false`) — its page servers serve.
-  const served = config.realtime !== false && config.realtime?.serve !== false ? realtime : undefined;
+  // What pages connect to: none on a worker, which only publishes (`realtimePublisherOnly`) — the page servers serve.
+  const served = config.realtimePublisherOnly ? undefined : realtime;
   /** The job worker's stop, once: begun when the server is told to stop, awaited before its sockets close. */
   let jobsStopped: Promise<void> | undefined;
   const connectors = connectorLookupsOf(config.adapters.space);
-  if (!actions && !realtime && !connectors) {
+  if (!actions && !served && !connectors) {
     return undefined;
   }
 

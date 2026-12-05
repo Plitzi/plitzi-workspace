@@ -272,11 +272,11 @@ address's cookies, and CORS does not apply to it. So a socket whose page is on a
 `foreign`), unless the deployment lists that origin: `realtime: { allowedOrigins: ['https://app.example.com'] }`.
 Without this, another site could open a `session` channel with a visitor's session and read it.
 
-**A worker beside the page servers publishes, and serves no page.** `createWorker({ realtime: { serve: false } })`:
-what its runs and jobs publish, grant, revoke and read of presence goes through the shared `pubsub` (the deployment's
-Redis), and the page servers — the ones `/_realtime` is routed to — pass it on to the pages. It listens to nothing:
-holding no page's connection, it relays no publish between replicas and counts nobody on a topic. Left out, the worker
-serves `/_realtime` too; `realtime: false` leaves it no channels at all, and a run that publishes fails on it.
+**A worker publishes, and serves no page.** The channels are the page servers' (`createServer`, `createPlatform`,
+`engineOnWorker`): a worker (`createWorker`) takes no `realtime`, and what its runs and jobs publish, grant, revoke and
+read of presence goes through its `redis`, shared with the page servers, which pass it on to the pages. It listens to
+nothing: holding no page's connection, it relays no publish between replicas and counts nobody on a topic. Without a
+`redis` it says so as it starts — what it publishes then reaches only page servers of its own fleet, on its machine.
 
 ### Server-Sent Events
 

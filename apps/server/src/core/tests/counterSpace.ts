@@ -39,6 +39,27 @@ const action = (id: string, trigger: 'call' | 'render', task: string): ActionEnt
 
 export const actions = [action('bump', 'call', 'kv.increment'), action('count', 'render', 'kv.get')];
 
+/** The channel `announce` speaks on: one the server alone publishes on, any page may hear. */
+export const CHANNELS = { 'scores:{id}': { access: { mode: 'public' }, publish: 'server' } } as const;
+
+/** A call that says something on a channel — what proves a run's publish reaches the pages, wherever it runs. */
+export const announce: ActionEntry = {
+  id: 'announce',
+  document: {
+    name: 'announce',
+    nodes: {
+      start: node('start', { type: 'trigger', action: 'call', params: { access: 'public' }, afterNode: 'say' }),
+      say: node('say', {
+        action: 'realtime.publish',
+        params: { topic: 'scores:1', type: 'score', data: '{"points": 7}' },
+        beforeNode: 'start',
+        afterNode: 'out'
+      }),
+      out: node('out', { action: 'flow.output', params: { values: '{}' }, beforeNode: 'say' })
+    }
+  }
+};
+
 export const schema: Schema = {
   flat: {
     home: {

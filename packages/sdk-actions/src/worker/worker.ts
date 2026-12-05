@@ -6,7 +6,7 @@ import {
   healthStage,
   makeHandler
 } from '@plitzi/sdk-kernel/http';
-import { configureServerLog, defaultLogLevel } from '@plitzi/sdk-kernel/log';
+import { configureServerLog, defaultLogLevel, serverLog } from '@plitzi/sdk-kernel/log';
 import { statsStage } from '@plitzi/sdk-kernel/stats';
 
 import { actionOriginProblem } from './origin';
@@ -22,11 +22,15 @@ import type { RequestIdentity } from '@plitzi/sdk-kernel/identity';
 import type { SSRPageAdapters } from '@plitzi/sdk-kernel/types';
 
 /**
- * A worker's configuration: the engine's (`action`, `functions`, `realtime`), the server's (port, TLS, `workers`,
+ * A worker's configuration: the engine's (`action`, `functions`), the server's (port, TLS, `workers`, `redis`,
  * `health`, the log), what it reads from outside (`adapters`: the space — which deployment a host is, its documents, its
  * actions, connectors and credentials — its people and its tenants), and who a request is (`identity`).
  */
-export type WorkerConfig = Omit<EngineServerConfig, 'adapters'> & {
+/**
+ * No `realtime`: the page servers serve the channels. A worker publishes on them — what its runs and jobs say, the
+ * grants they make, the presence they read — through its `redis`, shared with the page servers.
+ */
+export type WorkerConfig = Omit<EngineServerConfig, 'adapters' | 'realtime' | 'realtimePublisherOnly'> & {
   // The page servers' own adapters: the space, a space's people another of its functions reads, its tenants' store.
   adapters: Omit<SSRPageAdapters, 'identity'> & EngineAdapters;
   /** Who a request is, as the page servers answer it (`createAuth({ users, ... }).ssrIdentityAdapters`). Absent, every call is a guest's. */
@@ -53,8 +57,9 @@ const notFoundStage: Stage<DeployedContext> = ({ res }) => {
 };
 
 /**
- * The actions engine as a server of its own (docs/en/server-packages.md, D8): `/_action` and its webhooks, `/fn/` routes, `/_realtime` and
- * the job queue — `/_realtime` not where page servers beside it serve it (`realtime.serve: false`: it publishes only), on `@plitzi/sdk-kernel` alone — nothing of pages, RSC or signing in. It resolves the host's
+ * The actions engine as a server of its own (docs/en/server-packages.md, D8): `/_action` and its webhooks, `/fn/` routes and
+ * the job queue — and what they say on a channel, published through its `redis` for the page servers to pass on: it
+ * serves no page its channels, on `@plitzi/sdk-kernel` alone — nothing of pages, RSC or signing in. It resolves the host's
  * deployment and who is calling with the same adapters a page server is given, so a gateway may send those paths of a
  * space's host here, beside the page servers or on another machine.
  *
@@ -62,8 +67,14 @@ const notFoundStage: Stage<DeployedContext> = ({ res }) => {
  * every call with nothing said. Refused too on another origin (`action.origin`) with no `action.pageOrigins`, whose
  * pages its CORS answers with credentials and its cross-site check takes as its own.
  */
+/** What a worker is not given, and where it is now: the channels are the page servers'. */
+const NOT_A_WORKERS = {
+  realtime:
+    "the page servers' (`createServer`, `createPlatform`, `engineOnWorker`): a worker serves no page its channels, and publishes what it runs through its `redis`"
+};
+
 export const createWorker = ({ identity, render, forward, ...config }: WorkerConfig): HttpServer => {
-  refuseMovedOptions(config, MOVED_BASE_OPTIONS, 'createWorker');
+  refuseMovedOptions(config, { ...MOVED_BASE_OPTIONS, ...NOT_A_WORKERS }, 'createWorker');
   const problem = actionOriginProblem(config.action, 'worker');
   if (problem) {
     throw new Error(`createWorker: ${problem}`);
@@ -82,9 +93,18 @@ export const createWorker = ({ identity, render, forward, ...config }: WorkerCon
     ...(config.slowRunMs === undefined ? {} : { slowRunMs: config.slowRunMs })
   });
 
+  // Said once, at start: with no shared Redis what it publishes stays in its own fleet, where a page server may not be.
+  if (!config.redis) {
+    serverLog.warn(
+      'Actions',
+      "This worker has no `redis`: what its runs publish on a channel (`ctx.publish`, a job's progress) reaches only page servers of its own fleet, on this machine. Give it the page servers' `redis`."
+    );
+  }
+
   const pageOrigins = config.action?.origin ? (config.action.pageOrigins ?? []) : [];
-  const served: WorkerConfig = {
+  const served: EngineServerConfig = {
     ...config,
+    realtimePublisherOnly: true,
     // The space as a page server reads it (`withSpaceReads`): documents held by version, reads at a concrete revision.
     adapters: {
       ...config.adapters,
@@ -111,7 +131,7 @@ export const createWorker = ({ identity, render, forward, ...config }: WorkerCon
   if (!engine) {
     throw new Error(
       'createWorker runs the actions engine, and was given none of it: give `adapters.space.actions` (and ' +
-        '`space.connector`, `functions` or `realtime` as the deployment has them)'
+        '`space.connector` or `functions` as the deployment has them)'
     );
   }
 
