@@ -58,3 +58,10 @@ export const saveState = (modified: number, problems: number, saved: boolean): S
 
   return saved ? { label: 'Saved', tone: 'saved' } : undefined;
 };
+
+/** Whether any of an entry's names holds what was typed in a panel's search, case aside — every entry, for none. */
+export const matchesQuery = (query: string, ...names: string[]): boolean => {
+  const wanted = query.trim().toLowerCase();
+
+  return wanted === '' || names.some(name => name.toLowerCase().includes(wanted));
+};

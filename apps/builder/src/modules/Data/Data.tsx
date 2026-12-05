@@ -132,6 +132,7 @@ const Data = () => {
       {(hasFiles || hasSaved) && (
         <DataHeader
           state={saveState(modified.length, problems.length, hasSaved)}
+          files={names.length}
           canSave={canSave}
           isSaving={isSaving}
           canDiscard={!isSaving && modified.length > 0}

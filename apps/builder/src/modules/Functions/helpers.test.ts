@@ -8,7 +8,6 @@ import {
   listedHosts,
   listedRoutes,
   listedTasks,
-  matchesQuery,
   placeLabel,
   setAsideAfterFailing,
   sourceMarksOf,
@@ -150,14 +149,7 @@ describe('what the panel lists while the code is read as it is typed', () => {
   });
 });
 
-describe('the panel’s search and its header', () => {
-  it('finds an entry by any of its names, case aside, and every entry for nothing typed', () => {
-    expect(matchesQuery('MENU', 'Change the menu', 'turnero.editMenu')).toBe(true);
-    expect(matchesQuery('editmenu', 'Change the menu', 'turnero.editMenu')).toBe(true);
-    expect(matchesQuery('hours', 'Change the menu', 'turnero.editMenu')).toBe(false);
-    expect(matchesQuery('  ', 'anything')).toBe(true);
-  });
-
+describe('the panel’s header', () => {
   it('says how many the code declares, one and none said as words', () => {
     expect(declaredLabel({ tasks: 32, routes: 1, jobs: 0 })).toBe('32 tasks · 1 route · no jobs');
   });

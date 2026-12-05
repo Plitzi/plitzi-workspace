@@ -2,14 +2,14 @@ import { useCallback, useMemo, useState } from 'react';
 
 import { FUNCTION_ROUTES_PREFIX } from '@plitzi/sdk-shared/actions';
 import PanelSearch from '@pmodules/App/components/PanelSearch';
-import { FileItem, FolderItem, NewFile, SidebarSection, fileRows } from '@pmodules/FileTree';
+import { FileItem, FolderItem, NewFile, SidebarSection, fileRows, matchesQuery } from '@pmodules/FileTree';
 
 import JobItem from './components/JobItem';
 import NewTask from './components/NewTask';
 import RouteItem from './components/RouteItem';
 import TaskItem from './components/TaskItem';
 import UnreadableNote from './components/UnreadableNote';
-import { cpuOf, matchesQuery, newFileName, placeLabel, routeParts, taskNameOf, usualNamespace } from '../../helpers';
+import { cpuOf, newFileName, placeLabel, routeParts, taskNameOf, usualNamespace } from '../../helpers';
 
 import type { NewTask as NewTaskSpec } from '../../editor/source';
 import type { ListedJob, ListedRoute, ListedTask, TaskUser } from '../../helpers';

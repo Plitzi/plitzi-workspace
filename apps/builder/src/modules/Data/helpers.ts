@@ -28,3 +28,7 @@ export const jsonProblemOf = (text: string): string | undefined => {
 
 /** The query a provider reads a file by. */
 export const queryOf = (file: string): string => `/data/${file}`;
+
+/** How many files the data holds, as its header says it: `7 files`, `1 file`, `no files`. */
+export const filesLabel = (count: number): string =>
+  count === 0 ? 'no files' : `${String(count)} ${count === 1 ? 'file' : 'files'}`;

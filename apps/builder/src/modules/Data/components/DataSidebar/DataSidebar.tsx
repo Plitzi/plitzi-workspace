@@ -1,6 +1,7 @@
 import { useCallback, useMemo, useState } from 'react';
 
-import { FileItem, FolderItem, NewFile, SidebarSection, fileRows } from '@pmodules/FileTree';
+import PanelSearch from '@pmodules/App/components/PanelSearch';
+import { FileItem, FolderItem, NewFile, SidebarSection, fileRows, matchesQuery } from '@pmodules/FileTree';
 
 import { dataFileName } from '../../helpers';
 
@@ -26,7 +27,10 @@ const DataSidebar = ({
   onRemoveFile
 }: DataSidebarProps) => {
   const [isAdding, setIsAdding] = useState(false);
-  const rows = useMemo(() => fileRows(files), [files]);
+  const [query, setQuery] = useState('');
+  const searching = query.trim() !== '';
+  const shownFiles = useMemo(() => files.filter(file => matchesQuery(query, file)), [files, query]);
+  const rows = useMemo(() => fileRows(shownFiles), [shownFiles]);
 
   const handleStart = useCallback(() => setIsAdding(true), []);
 
@@ -41,12 +45,22 @@ const DataSidebar = ({
   );
 
   return (
-    <aside className="border-ui-line bg-ui-panel/60 flex w-64 shrink-0 flex-col gap-5 overflow-auto border-r p-2.5">
-      <SidebarSection title="Files" count={files.length} actionTitle="New file" onAction={handleStart}>
+    <aside className="border-ui-line bg-ui-panel/60 flex w-64 shrink-0 flex-col gap-5 overflow-auto border-r p-3">
+      <PanelSearch value={query} onChange={setQuery} placeholder="Find a file" />
+      {searching && shownFiles.length === 0 && (
+        <span className="text-ui-fg-subtle px-1 text-xs">No file is called that.</span>
+      )}
+      <SidebarSection
+        collapsible
+        title="Files"
+        count={searching ? shownFiles.length : files.length}
+        actionTitle="New file"
+        onAction={handleStart}
+      >
         {isAdding && (
           <NewFile placeholder="shop/products.json" nameOf={dataFileName} onAdd={handleAdd} onCancel={handleStop} />
         )}
-        <div className="flex flex-col gap-0.5">
+        <div className="flex flex-col gap-1">
           {rows.map(row => (
             <div key={`${row.kind}:${row.path}`}>
               {row.kind === 'folder' && <FolderItem name={row.path.split('/').pop() ?? row.path} depth={row.depth} />}
@@ -68,7 +82,8 @@ const DataSidebar = ({
       </SidebarSection>
       <p className="text-ui-fg-subtle px-1 text-[11px] leading-relaxed">
         A provider reads a file as <code>/data/&lt;path&gt;</code> on the server; what it reads is in the page it
-        renders. Data a page must not carry belongs in a server action.
+        renders. Data a page must not carry belongs in a server action: a function reads it with{' '}
+        <code>ctx.data(&apos;&lt;path&gt;&apos;)</code>, typed by <code>@data/&lt;path&gt;</code>.
       </p>
     </aside>
   );
