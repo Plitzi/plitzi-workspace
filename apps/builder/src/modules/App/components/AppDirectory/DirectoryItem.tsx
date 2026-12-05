@@ -7,13 +7,14 @@ import { useCallback, use, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 
 import { EventBridgeContext } from '@plitzi/sdk-event-bridge';
-import { isNotFoundPage, pageFolderOf } from '@plitzi/sdk-shared/navigation';
+import { isNotFoundPage } from '@plitzi/sdk-shared/navigation';
 import AttentionMark from '@pmodules/App/components/AttentionMark';
 import BuilderAreaPreview from '@pmodules/Builder/components/BuilderAreaPreview/BuilderAreaPreview';
 
 import { startDrag } from './dragPages';
 import ItemActions from './ItemActions';
 import { PageIssuesContext } from './pageIssues';
+import { pageMarkOf } from './pageMark';
 import { pageProtection } from './protection';
 import SiteMark from './SiteMark';
 
@@ -51,9 +52,7 @@ const DirectoryItem = ({ element, active = false, nestedLevel = 0, siteMark, pat
 
   // The page of every address nothing else answers in its place — the space, or its folder — sent with status 404.
   const notFound = type !== 'layoutContainer' && isNotFoundPage(element.attributes);
-  const notFoundSays = pageFolderOf(element.attributes)
-    ? 'The 404 page of its folder: every address in it no other page answers lands here, sent with status 404'
-    : 'The 404 page: every address no other page answers lands here, sent with status 404';
+  const mark = useMemo(() => pageMarkOf(type, element.attributes), [type, element.attributes]);
 
   const protection = useMemo(
     () => (type === 'layoutContainer' ? undefined : pageProtection(element.attributes)),
@@ -86,24 +85,16 @@ const DirectoryItem = ({ element, active = false, nestedLevel = 0, siteMark, pat
       >
         <Flex basis={0} grow gap={2} items="center" justify="between">
           <Flex grow items="center" basis={0} gap={2} className="overflow-hidden" style={styleMemo}>
-            {/* What the page is, in its icon: a layout, the space's home, the page of every address nobody answers, a page. */}
+            {/* What the page is, in its icon: a layout, the home, the 404, the maintenance page, a page. */}
             <Icon
               size="sm"
               cursor="pointer"
               active={active}
               intent={active ? 'primary' : 'custom'}
-              icon={
-                type === 'layoutContainer'
-                  ? 'fa-solid fa-border-all'
-                  : defaultPage
-                    ? 'fas fa-home'
-                    : notFound
-                      ? 'fa-solid fa-file-circle-question'
-                      : 'fa-solid fa-file'
-              }
-              {...(notFound && !active ? { className: 'text-amber-600 dark:text-amber-400' } : {})}
-              title={type === 'layoutContainer' ? 'Layout' : notFound ? notFoundSays : 'Page'}
-              {...(notFound ? { role: 'img', 'aria-label': notFoundSays } : {})}
+              icon={mark.icon}
+              {...(mark.className && !active ? { className: mark.className } : {})}
+              title={mark.title}
+              {...(mark.special ? { role: 'img', 'aria-label': mark.title } : {})}
             />
             <Text size="sm" isTruncated active={active}>
               {name ? name : label ? label : type}

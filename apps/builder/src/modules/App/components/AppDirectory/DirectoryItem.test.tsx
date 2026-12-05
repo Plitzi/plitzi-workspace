@@ -34,3 +34,24 @@ describe('a page in the Pages panel of a space that serves tenants', () => {
     expect(screen.queryByRole('img', { name: /served only|Shared/ })).toBeNull();
   });
 });
+
+describe('a page of its own kind in the Pages panel', () => {
+  it('says the 404 page, and the maintenance page, apart from any other', () => {
+    drawn(page({ slug: '*' }));
+    expect(screen.getByRole('img', { name: /^The 404 page: every address/ })).toBeTruthy();
+    expect(screen.queryByRole('img', { name: /maintenance page/ })).toBeNull();
+  });
+
+  it('says the maintenance page in its own icon and words', () => {
+    const { container } = drawn(page({ maintenancePage: true }));
+    const icon = screen.getByRole('img', { name: /^The maintenance page: while the space is under maintenance/ });
+
+    expect(icon).toBeTruthy();
+    expect(container.querySelector('.fa-screwdriver-wrench')).toBeTruthy();
+  });
+
+  it('says nothing more of a page that is neither', () => {
+    drawn(page({}));
+    expect(screen.queryByRole('img', { name: /404 page|maintenance page/ })).toBeNull();
+  });
+});
