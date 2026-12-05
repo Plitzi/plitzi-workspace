@@ -1,4 +1,5 @@
 import { authFailureFromResponse, reportAuthFailure } from '../../auth';
+import { maintenanceAnswered, reportSpaceMaintenance } from '../../maintenance';
 import { getPaths, matchRoutePath } from '../../navigation';
 import {
   awaitedServerElements,
@@ -441,7 +442,16 @@ export const refreshRsc = async (
       // own are ignored on the other side.
       // Renewed because of it, the refresh is asked again, once: a section refreshed as the tab came back is not left
       // stale over a credential that had only expired.
-      const reason = authFailureFromResponse(res.status, await res.json().catch(() => undefined));
+      const body: unknown = await res.json().catch(() => undefined);
+      // Its space went under maintenance since the page was drawn: the page is told, and loads its maintenance page.
+      if (maintenanceAnswered(res.status, body)) {
+        reportSpaceMaintenance({ url });
+        store.set('rsc.stale', true);
+
+        return;
+      }
+
+      const reason = authFailureFromResponse(res.status, body);
       if (reason && (await reportAuthFailure({ reason, url: endpoint })) && !retried) {
         return ask(true);
       }

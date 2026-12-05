@@ -2,6 +2,7 @@ import { useCallback } from 'react';
 
 import { authFailureFromResponse, reportAuthFailure } from '@plitzi/sdk-shared/auth';
 import { csrfFetch } from '@plitzi/sdk-shared/csrf';
+import { maintenanceAnswered, reportSpaceMaintenance } from '@plitzi/sdk-shared/maintenance';
 import { invalidateQueries } from '@plitzi/sdk-shared/queries';
 import { useCommonStore } from '@plitzi/sdk-shared/store';
 
@@ -50,7 +51,13 @@ const useProviderWrite = ({ elementId, enabled, onDone }: UseProviderWriteProps)
       if (!response.ok) {
         // A write is where an expired session hurts most, so the refusal is passed to auth before it is thrown: it
         // renews and the retry succeeds, or the visitor is signed out now instead of on the next timer.
-        const reason = authFailureFromResponse(response.status, await response.json().catch(() => undefined));
+        const body: unknown = await response.json().catch(() => undefined);
+        // The space went under maintenance since the page was drawn: the page is told, and loads that page.
+        if (maintenanceAnswered(response.status, body)) {
+          reportSpaceMaintenance({ url: endpoint });
+        }
+
+        const reason = authFailureFromResponse(response.status, body);
         if (reason) {
           void reportAuthFailure({ reason, url: endpoint });
         }

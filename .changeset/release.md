@@ -300,12 +300,16 @@ the space authors to the same documents.
   is maintenance on → snapshot → migrate → deploy → maintenance off, each a one-off task of the server's image.
 - **A space's maintenance** — one environment of one space under maintenance, its owner's, while the rest serves:
   `adapters.space.resolve` answers it with the host (`SSRSpaceDeployment.maintenance`), `space.maintenance` where no
-  host is resolved and `space.member` who are its own. Nothing of that environment runs, whoever asks: every run is
-  refused (`reason: 'maintenance'`, a 503), a function's route and a webhook answered 503, its jobs handed back with
+  host is resolved. Nothing of that environment runs, whoever asks: every run is refused (`reason: 'maintenance'`, a
+  503), a server element's data (`/_rsc`), a function's route and a webhook answered 503, its jobs handed back with
   their attempt refunded, its schedules skip their fires (counted as missed, never piled up for the end). Its visitors
   are drawn its maintenance page — the page of type `maintenance` — at any address with a 503 nothing caches and no index,
   or the server's where it has none; its own people see that page too — a page that runs nothing would show them
-  empty — and only an author's preview draws its pages. The SDK draws the marked page while `render.maintenance` is set. A deployment begins one with
+  empty — and only an author's preview draws its pages. The SDK draws the marked page while `render.maintenance` is
+  set, its server elements without data (the page is given no RSC endpoint), and a link there only moves the address.
+  A page drawn before the maintenance began loads itself again at its first call refused for it — the RSC refresh, an
+  action, a provider, a webhook to its host report `503 { reason: 'maintenance' }` to `onSpaceMaintenance`
+  (`@plitzi/sdk-shared/maintenance`) — and an action refused for it is no longer kept for later. A deployment begins one with
   `openSpaceMaintenance` and `spaceMaintenanceRefusal` (`@plitzi/sdk-kernel/maintenance`) — only where the version in use in the
   environment serves has its maintenance page — and offers it to agents with `AuthoringAdapter.maintenance`.
 - **`serverOptions.spaceMaintenance`** — `true`, `false` or `{ enabled, message?, until? }` — puts a self-hosted

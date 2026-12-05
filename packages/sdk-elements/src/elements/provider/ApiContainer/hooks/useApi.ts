@@ -4,6 +4,7 @@ import { authFailureFromResponse, reportAuthFailure } from '@plitzi/sdk-shared/a
 import { csrfFetch } from '@plitzi/sdk-shared/csrf';
 import { emptyObject } from '@plitzi/sdk-shared/helpers';
 import { hasValidToken } from '@plitzi/sdk-shared/helpers/twigWrapper';
+import { isPageHost, maintenanceAnswered, reportSpaceMaintenance } from '@plitzi/sdk-shared/maintenance';
 import { requestKey, useQuery } from '@plitzi/sdk-shared/queries';
 
 export type ApiResponse = { status: number; data: unknown };
@@ -88,6 +89,11 @@ const request = async (
     // backends that are not its own, so pointing this element at a third-party API costs nothing. Renewed because of
     // it — a tab back after its credential's life — it is asked again, once, rather than showing a refusal a reload
     // would not have.
+    // A route of the space's own, refused for its maintenance since the page was drawn: the page loads that page.
+    if (maintenanceAnswered(res.status, data) && isPageHost(url)) {
+      reportSpaceMaintenance({ url });
+    }
+
     const reason = authFailureFromResponse(res.status, data);
     if (reason && (await reportAuthFailure({ reason, url })) && !retried && !signal.aborted) {
       return await request(url, method, credentials, customHeaders, signal, true);

@@ -7,6 +7,7 @@ import { StoreProvider } from '@plitzi/nexus/react';
 import refreshRsc, { cancelRsc, currentRscLocation, noteRscFailures } from './refreshRsc';
 import useRscRefresh from './useRscRefresh';
 import useRscSync from './useRscSync';
+import { onSpaceMaintenance } from '../../maintenance';
 
 import type { CommonState, Element, SchemaRsc, ServerSSR } from '../../types';
 import type { StoreApi } from '@plitzi/nexus';
@@ -330,6 +331,38 @@ describe('refreshRsc', () => {
     await refreshRsc(store, ['a'], { page: '2' });
 
     expect(fetchMock.mock.calls[0][0] as string).toContain('page=2');
+  });
+
+  // A page drawn before its space went under maintenance: the refresh is refused, and the page is told so it loads its
+  // maintenance page — never left with its sections as they were and no word of why nothing comes.
+  it('tells the page its space went under maintenance, keeping what is on screen until it goes', async () => {
+    const store = liveStore();
+    const heard = vi.fn();
+    const stop = onSpaceMaintenance(heard);
+    fetchMock.mockResolvedValue({
+      ok: false,
+      status: 503,
+      json: () => Promise.resolve({ error: 'Back soon', reason: 'maintenance' })
+    });
+
+    await refreshRsc(store, ['a']);
+    stop();
+
+    expect(heard).toHaveBeenCalledWith({ url: '/_rsc?location=%2F&ids=a' });
+    expect(store.get('rsc.data')).toEqual({ a: 1, b: 2 });
+    expect(store.get('rsc.stale')).toBe(true);
+  });
+
+  it('tells it nothing of a 503 that is no maintenance — a proxy with no server behind it', async () => {
+    const store = liveStore();
+    const heard = vi.fn();
+    const stop = onSpaceMaintenance(heard);
+    fetchMock.mockResolvedValue({ ok: false, status: 503, json: () => Promise.reject(new Error('not JSON')) });
+
+    await refreshRsc(store, ['a']);
+    stop();
+
+    expect(heard).not.toHaveBeenCalled();
   });
 
   it('leaves the payload untouched when the endpoint answers with an error', async () => {

@@ -21,8 +21,11 @@ export interface MaintenanceAsk {
   secure: boolean;
 }
 
-/** Paths whose callers read JSON: a page's calls, its routes, its channels — answered in words a page can show. */
-export const MAINTENANCE_CALLS = /^\/(?:[^/]+\/)?(?:_action|fn|_realtime|_render|_plitzi\/queued)(?:\/|$)/;
+/**
+ * Paths whose callers read JSON: a page's calls, its server data, its routes, its channels — answered in words a page
+ * can show.
+ */
+export const MAINTENANCE_CALLS = /^\/(?:[^/]+\/)?(?:_action|_rsc|fn|_realtime|_render|_plitzi\/queued)(?:\/|$)/;
 
 const cookieOf = (header: string | undefined, name: string): string | undefined => {
   for (const part of (header ?? '').split(';')) {

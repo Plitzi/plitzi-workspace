@@ -5,12 +5,18 @@ import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { maintenanceHealth, maintenanceMiddleware, maintenanceVerdict } from './answer';
-import { openSpaceMaintenance, spaceMaintenanceRefusal, spaceMaintenanceState } from './space';
+import {
+  createSpaceMaintenanceStage,
+  openSpaceMaintenance,
+  spaceMaintenanceRefusal,
+  spaceMaintenanceState
+} from './space';
 import { beginMaintenance, endMaintenance, fileMaintenance, isBypass, redisMaintenance } from './state';
 import { maintenanceNow, watchMaintenance } from './watch';
 
 import type { MaintenanceAsk } from './answer';
 import type { MaintenanceState, MaintenanceStore } from './state';
+import type { BaseContext } from '../http/types';
 import type { RedisClient } from '../redis/connection';
 
 const folders: string[] = [];
@@ -249,5 +255,42 @@ describe('a space’s maintenance, begun', () => {
     expect(spaceMaintenanceRefusal('production', [{ name: 'production r12', hasMaintenancePage: true }])).toBe(
       undefined
     );
+  });
+});
+
+describe('a space’s maintenance, on a request', () => {
+  /** What the stage reads of a request to a space under maintenance, and what it answered. */
+  const asked = (path: string, authoring = false) => {
+    const answered: { status?: number; body?: string } = {};
+    const ctx = {
+      req: {
+        path,
+        ctx: { spaceDeployment: { spaceId: 1, environment: 'main', authoring, maintenance: { since: UNDER.since } } }
+      },
+      res: {
+        setStatus: (status: number) => (answered.status = status),
+        setHeader: () => undefined,
+        send: (body: string) => (answered.body = body)
+      }
+    };
+    // Only what the stage reads of a context: the request's path and deployment, and how it answers.
+    const took = createSpaceMaintenanceStage({ pages: true })(ctx as unknown as BaseContext);
+
+    return { took, answered, held: (ctx.req.ctx as { spaceMaintenance?: unknown }).spaceMaintenance };
+  };
+
+  it('refuses every call, a server element’s data included, in words — nothing of the space runs', () => {
+    for (const path of ['/_action', '/_rsc', '/fn/orders', '/acme/_rsc']) {
+      const { took, answered } = asked(path);
+
+      expect(took).toBe(true);
+      expect(answered.status).toBe(503);
+      expect(JSON.parse(answered.body ?? '')).toMatchObject({ reason: 'maintenance' });
+    }
+  });
+
+  it('leaves a page to be drawn as the maintenance page, except an author’s preview', () => {
+    expect(asked('/login')).toMatchObject({ took: false, held: { since: UNDER.since } });
+    expect(asked('/login', true)).toMatchObject({ took: false, held: undefined });
   });
 });

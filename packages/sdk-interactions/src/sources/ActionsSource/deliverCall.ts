@@ -1,3 +1,5 @@
+import { maintenanceAnswered } from '@plitzi/sdk-shared/maintenance';
+
 import type { ActionRunStep } from '@plitzi/sdk-shared';
 
 /**
@@ -49,6 +51,13 @@ const receiptOf = (status: number, payload: unknown): Receipt | undefined =>
   typeof payload.ticket === 'string'
     ? { jobId: payload.jobId, ticket: payload.ticket }
     : undefined;
+
+/**
+ * A proxy's answer that found no worker (502, 503). A 503 that says the space is under maintenance is the space's own
+ * answer instead: nothing of it runs meanwhile, so the call is not kept for later either.
+ */
+const noWorkerAnswered = ({ status, payload }: { status: number; payload: ActionResponse }): boolean =>
+  (status === 502 || status === 503) && !maintenanceAnswered(status, payload);
 
 // The endpoint's own answer, read as it writes it — the shape above; the page only ever reads its fields back out.
 const answerOf = (value: unknown): ActionResponse => (isRecord(value) ? value : {});
@@ -159,7 +168,7 @@ export const deliverCall = async ({
     }
   }
 
-  if (!answered || answered.status === 502 || answered.status === 503) {
+  if (!answered || noWorkerAnswered(answered)) {
     const unanswered = answered;
     try {
       const kept = await post(QUEUED_CALLS_PATH, JSON.stringify(keyed), signal, keepalive);

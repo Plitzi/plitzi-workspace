@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { onAuthFailure } from '@plitzi/sdk-shared/auth';
+import { onSpaceMaintenance } from '@plitzi/sdk-shared/maintenance';
 import { queryCache } from '@plitzi/sdk-shared/queries';
 
 import webHook from './webHook';
@@ -100,6 +101,24 @@ describe('webHook', () => {
     expect((await call(base)).response).toMatchObject({ status: 401 });
     expect(fetchMock).toHaveBeenCalledTimes(4);
     stop();
+  });
+
+  // A route of the space's own, refused since the page was drawn: the page is told, to load its maintenance page.
+  it('tells the page of a maintenance its own host answered, and nothing of another site’s', async () => {
+    const heard = vi.fn();
+    const stop = onSpaceMaintenance(heard);
+    const refusal = {
+      ok: false,
+      status: 503,
+      json: () => Promise.resolve({ error: 'Back soon', reason: 'maintenance' })
+    };
+    fetchMock.mockResolvedValue(refusal);
+
+    await call({ ...base, url: '/fn/orders' });
+    await call({ ...base, url: 'https://elsewhere.test/fn/orders' });
+    stop();
+
+    expect(heard.mock.calls).toEqual([[{ url: '/fn/orders' }]]);
   });
 
   it('hands on any answer, an error status included, for the next step to read', async () => {

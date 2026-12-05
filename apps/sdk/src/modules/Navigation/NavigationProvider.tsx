@@ -18,6 +18,7 @@ import { refreshRsc } from '@plitzi/sdk-shared/server';
 import { useSdkStore, useSdkStoreSync, useRenderSettings } from '@plitzi/sdk-shared/store';
 
 import { currentUrl, offSiteTarget, returnTo, withRedirect } from './redirects';
+import useMaintenanceReload from './useMaintenanceReload';
 import useScrollOnNavigation from './useScrollOnNavigation';
 import useScrollToHash from './useScrollToHash';
 import { browserHost, moveDrawn } from './viewTransition';
@@ -178,6 +179,8 @@ const NavigationCore = ({
     sessionChangedHere === true && visitorNow !== undefined && visitorNow !== documentVisitor.current;
   const visitorChangedRef = useRef(visitorChanged);
   visitorChangedRef.current = visitorChanged;
+  // Only a page that owns its address loads itself again: never the builder's canvas, a widget, nor an application's.
+  useMaintenanceReload({ enabled: !previewMode && renderMode !== 'widget' && server.embed === undefined, store });
   const routerNavigate = router?.navigate;
   /**
    * The router's `navigate`, reached through a ref: it is a new function whenever the location changes, and the one
@@ -300,6 +303,15 @@ const NavigationCore = ({
 
       const target = resolveTarget(url);
       const ticket = ++latestNavigation.current;
+      // Under maintenance every address shows the maintenance page, already here: nothing of the page the address names
+      // is fetched — its parts, its server data — and the router just moves.
+      if (store.get('render.maintenance')) {
+        store.set('navigation.pendingLocation', '');
+        goTo(target, replace);
+
+        return;
+      }
+
       const pageId = pageAt.current(target);
       const need = pageId ? spaceParts.need(pageId) : 'held';
       if (pageId && visitorChangedRef.current && keptFromVisitor(pageDefinitionsRef.current[pageId])) {
@@ -396,11 +408,11 @@ const NavigationCore = ({
       }
 
       const pageId = pageAt.current(resolveTarget(url));
-      if (pageId && spaceParts.need(pageId) === 'fetch') {
+      if (pageId && !store.get('render.maintenance') && spaceParts.need(pageId) === 'fetch') {
         spaceParts.ensure(pageId).catch(() => undefined);
       }
     },
-    [resolveTarget, spaceParts]
+    [resolveTarget, spaceParts, store]
   );
 
   const routeParamsValue = useMemo<RouteParams>(() => {

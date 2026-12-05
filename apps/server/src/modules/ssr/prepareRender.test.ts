@@ -117,6 +117,8 @@ type Options = {
   settings?: Record<string, unknown>;
   /** The account the request proved. */
   userId?: number;
+  /** The space is under maintenance for this visitor: its maintenance page, which holds a server element, drawn. */
+  maintenance?: boolean;
 };
 
 const render = async (
@@ -135,13 +137,19 @@ const render = async (
     fontsConfig,
     defaultTheme,
     settings,
-    userId
+    userId,
+    maintenance
   }: Options = {}
 ) => {
   const getRscData = vi.fn().mockResolvedValue({ serverData: { resolved: true } });
-  const getOfflineData = vi
-    .fn()
-    .mockResolvedValue(offlineData(rsc, homeRuntime, fonts, spaceDebugMode, defaultTheme, settings));
+  const data = offlineData(rsc, homeRuntime, fonts, spaceDebugMode, defaultTheme, settings);
+  if (maintenance) {
+    data.schema.flat.closed = { ...page('closed', 'closed', ['closedApi']), attributes: { pageType: 'maintenance' } };
+    data.schema.flat.closedApi = element('closedApi', [], 'server');
+    data.schema.pages.push('closed');
+  }
+
+  const getOfflineData = vi.fn().mockResolvedValue(data);
   const metrics = new RequestMetrics();
   const config = {
     environment: 'production',
@@ -162,6 +170,10 @@ const render = async (
   const req = request(path, query, cookie);
   if (degrade !== undefined) {
     (req.ctx as { meter?: { degrade: boolean } }).meter = { degrade };
+  }
+
+  if (maintenance) {
+    req.ctx.spaceMaintenance = { since: '2026-12-05T10:00:00.000Z' };
   }
 
   if (userId !== undefined) {
@@ -249,6 +261,17 @@ describe('prepareRender / the RSC gate', () => {
     expect(ssr?.rscPath).toBeUndefined();
     // Nothing to seed and nothing to fetch: the client is told the feature has no server behind it.
     expect(ssr?.rscData).toBeUndefined();
+  });
+
+  // Nothing of a space under maintenance runs, its server elements' providers included: the maintenance page is drawn
+  // without their data, and the browser is given no endpoint to ask for it after.
+  it('never reaches the adapter while the space is under maintenance, and gives the page no endpoint', async () => {
+    const { getRscData, ssr, componentProps } = await render('/blog/hello', { maintenance: true });
+
+    expect(getRscData).not.toHaveBeenCalled();
+    expect(ssr?.rscPath).toBeUndefined();
+    expect(ssr?.rscData).toBeUndefined();
+    expect(componentProps.maintenance).toEqual({ since: '2026-12-05T10:00:00.000Z' });
   });
 
   it('renders a space that configured no adapter at all', async () => {

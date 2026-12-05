@@ -2065,8 +2065,8 @@ flag has its variable — `PLITZI_MYSQL_URL`, `PLITZI_AUTH_TABLE_PREFIX`, `PLITZ
 
 **Maintenance.** Every server reads it by itself (`maintenance`, on unless `false`) from the store `plitzi-server`
 writes: the deployment's `redis` — give the command the same URL and prefix — or a file for a deployment of one.
-Within five seconds every replica answers every page with a maintenance page and every call (`/_action`, `/fn`,
-`/_realtime`, an MCP request) with `503 { reason: 'maintenance', error, until }`, both with `Retry-After`. **Nothing
+Within five seconds every replica answers every page with a maintenance page and every call (`/_action`, `/_rsc`,
+`/fn`, `/_realtime`, an MCP request) with `503 { reason: 'maintenance', error, until }`, both with `Retry-After`. **Nothing
 of any space runs** while it lasts: the engine refuses every run whoever asks (`reason: 'maintenance'`), no job is
 claimed and no schedule swept (the fires held back are caught up after, as after a downtime) — nothing writes while the
 databases change. `/health` and `/_stats` keep answering — 200, with `maintenance: { on, since, until }` — so the
@@ -2086,8 +2086,12 @@ the provider retries) nor job (handed back untouched, its attempt refunded); its
 missed and never piled up to run as it ends. Every page is its **maintenance page** — the page of type `maintenance`
 (`pageType`), designed like any other — at whatever address, with a 503 nothing caches and no index, or the server's
 own page where it has none; while the space is open that page has no address at all. Its own people are drawn it too:
-a page that runs nothing would show them empty. Only an author's preview (`authoring`) draws its pages, to work on
-them. `space.maintenance` is asked before every run: answer it from what the deployment keeps, never a database read
+a page that runs nothing would show them empty. Its server elements are drawn without their data: the page is given
+no RSC endpoint and `/_rsc` is refused, so a maintenance page is designed to read none. A page drawn before the
+maintenance began learns it from its first call refused for it — `503 { reason: 'maintenance' }` from the space's own
+server, reported to `onSpaceMaintenance` (`@plitzi/sdk-shared/maintenance`) by the RSC refresh, an action, a provider
+or a webhook to the page's host — and loads itself again, once a minute at most per address; under maintenance a link
+only moves the address. Only an author's preview (`authoring`) draws its pages, to work on them. `space.maintenance` is asked before every run: answer it from what the deployment keeps, never a database read
 per run. A deployment begins one with `openSpaceMaintenance`, only where `spaceMaintenanceRefusal` says nothing: the
 version the environment shows has its maintenance page.
 

@@ -8,7 +8,9 @@ import { StoreProvider } from '@plitzi/nexus/react';
 import { AuthContext } from '@plitzi/sdk-auth';
 
 import NavigationProvider from './NavigationProvider';
+import { SpacePartsContext } from '../Network/spaceParts';
 
+import type { SpaceParts } from '../Network/spaceParts';
 import type { AuthContextValue, SdkState } from '@plitzi/sdk-shared';
 import type { RefObject } from 'react';
 import type { NavigateFunction } from 'react-router-dom';
@@ -174,5 +176,61 @@ describe('a visitor who signs out on a page for members', () => {
 
   it('is sent where the page says when the home is for members too', () => {
     expect(signedOutOn('members')).toBe('/sign-in');
+  });
+});
+
+/**
+ * A space sent in parts, under maintenance: a link followed on its maintenance page fetched the parts and the server
+ * data of the page it names — refused, nothing of the space runs — and drew the maintenance page without its data.
+ */
+describe('a link followed while the space is under maintenance', () => {
+  const follow = (maintenance: boolean) => {
+    const at = { path: '' };
+    // Only the maintenance page is held, as a page server sends it: every other page's parts are fetched first.
+    const held = new Set(['closed']);
+    const ensure = vi.fn((pageId: string) => {
+      held.add(pageId);
+
+      return Promise.resolve(true);
+    });
+    const parts: SpaceParts = { need: pageId => (held.has(pageId) ? 'held' : 'fetch'), ensure };
+    const store = createStore<Partial<SdkState>>({
+      pageDefinitions: {
+        home: page('home', { slug: '', default: true }),
+        'sign-in': page('sign-in', { slug: 'sign-in' }),
+        closed: page('closed', { pageType: 'maintenance' })
+      },
+      schema: { pageFolders: [], variables: {}, flags: {}, settings: {} },
+      render: maintenance ? { maintenance: { since: '2026-12-05T10:00:00.000Z' } } : {},
+      rsc: { enabled: false }
+    } as unknown as Partial<SdkState>); // The parts of the state the navigation reads.
+    render(
+      <MemoryRouter initialEntries={['/']}>
+        <StoreProvider store={store}>
+          <SpacePartsContext value={parts}>
+            <NavigationProvider>
+              <Where at={at} />
+            </NavigationProvider>
+          </SpacePartsContext>
+        </StoreProvider>
+      </MemoryRouter>
+    );
+    act(() => {
+      (store.get('navigation.navigate') as (url: string) => void)('/sign-in');
+    });
+
+    return { at: at.path, ensure, shown: store.get('navigation.currentPageId') };
+  };
+
+  it('moves the address and keeps the maintenance page, fetching nothing of the page it names', () => {
+    expect(follow(true)).toMatchObject({ at: '/sign-in', shown: 'closed' });
+    expect(follow(true).ensure).not.toHaveBeenCalled();
+  });
+
+  it('fetches the page’s parts before it goes, out of maintenance', async () => {
+    const { ensure } = follow(false);
+    await act(() => Promise.resolve());
+
+    expect(ensure).toHaveBeenCalledWith('sign-in');
   });
 });

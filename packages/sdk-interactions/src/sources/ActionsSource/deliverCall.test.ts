@@ -50,6 +50,19 @@ describe('delivering a call', () => {
     expect(onQueued).not.toHaveBeenCalled();
   });
 
+  // The space went under maintenance since the page was drawn: its own answer, kept by nobody — nothing of it runs.
+  it('answers a refusal for the space’s maintenance as it came, never keeping the call for later', async () => {
+    const refusal = { error: 'Back soon', reason: 'maintenance' };
+    const asked = answering(json(503, refusal));
+    const onQueued = vi.fn();
+
+    const delivered = await deliverCall({ endpoint: '/_action', call, signal: new AbortController().signal, onQueued });
+
+    expect(delivered).toEqual({ status: 503, payload: refusal });
+    expect(asked.map(each => each.url)).toEqual(['/_action']);
+    expect(onQueued).not.toHaveBeenCalled();
+  });
+
   // No worker behind the proxy: the page server keeps it, under a key of its own, and the page reads it once it ran.
   it('hands a call no worker answered to the page server, and waits for it to have run', async () => {
     const asked = answering(

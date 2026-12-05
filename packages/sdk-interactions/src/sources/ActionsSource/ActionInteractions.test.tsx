@@ -1,6 +1,8 @@
 import { render } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { onSpaceMaintenance } from '@plitzi/sdk-shared/maintenance';
+
 import ActionInteractions from './ActionInteractions';
 import InteractionsContext from '../../InteractionsContext';
 
@@ -265,6 +267,22 @@ describe('ActionInteractions', () => {
 
     expect(result).toMatchObject({ status: 'failed', reason: 'duplicate' });
     expect(warning).toHaveBeenCalled();
+  });
+
+  // A page drawn before its space went under maintenance: the run is refused, and the page told, to load that page.
+  it('tells the page its space went under maintenance when a run is refused for it', async () => {
+    const heard = vi.fn();
+    const stop = onSpaceMaintenance(heard);
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => Promise.resolve(jsonResponse(503, { error: 'Back soon', reason: 'maintenance' })))
+    );
+
+    const result = await mount().run({ actionId: 'quote', input: '{}', mode: 'await' });
+    stop();
+
+    expect(result).toMatchObject({ status: 'failed', reason: 'maintenance' });
+    expect(heard).toHaveBeenCalledWith({ url: '/_action' });
   });
 
   it('reports a refused awaited run to the element that launched it, as every other mode does', async () => {

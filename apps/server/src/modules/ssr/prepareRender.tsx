@@ -190,21 +190,23 @@ export const prepareRender = async (
   const offlineData =
     rawOfflineData && withholding ? offlineDataWith(rawOfflineData, withholding.schema) : rawOfflineData;
 
+  // A visitor the space's maintenance holds is drawn its maintenance page, whatever the address: the page the server
+  // reads for its head and its status is that one, as the one the browser shows (`maintenance`). Nothing of the space
+  // runs meanwhile, its server elements' providers included: the page is given no RSC endpoint, so none is resolved
+  // here nor asked by the browser after (the endpoint refuses them too, `createSpaceMaintenanceStage`).
+  const held = req.ctx.spaceMaintenance;
   // The adapter is asked only when this page has somewhere to put the answer. A space is normally a mix — one page
   // backed by a CMS, the next one static — and resolving is what costs: the providers of THIS page's server
   // elements, each an API call or a connector read. A page holding none of them would pay them for a payload no
   // element ever reads, so it is not asked at all. `{ serverData: {} }` rather than nothing, because that is what
   // the read itself would have returned, and the client treats a missing payload as one still to fetch.
-  const rscPath = resolveRscEndpoint(config);
+  const rscPath = held ? undefined : resolveRscEndpoint(config);
   const schema = offlineData?.schema;
   // Which page this URL addresses is now needed whatever the RSC settings say — the document's own title and
   // description come from it — so the match runs first and the RSC gates below read its answer.
   // The tenant this page was asked for, in a space that serves many: its brand read against the space's contract,
   // which only the document holds — every field, the tenant's value or its default.
   const deployedTenant = req.ctx.spaceDeployment?.tenant;
-  // A visitor the space's maintenance holds is drawn its maintenance page, whatever the address: the page the server
-  // reads for its head, its status and its server data is that one, as the one the browser shows (`maintenance`).
-  const held = req.ctx.spaceMaintenance;
   const maintenancePage = held && schema ? maintenancePageOf(schema) : undefined;
   const pageMatch =
     maintenancePage !== undefined

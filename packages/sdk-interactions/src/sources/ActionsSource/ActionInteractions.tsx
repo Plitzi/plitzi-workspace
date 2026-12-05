@@ -3,6 +3,7 @@ import { useCallback, use, useMemo } from 'react';
 import { authFailureFromResponse, reportAuthFailure } from '@plitzi/sdk-shared/auth';
 import { toBuilderParams, toInteractionCallbacks } from '@plitzi/sdk-shared/authoring';
 import { pConsole } from '@plitzi/sdk-shared/devTools';
+import { maintenanceAnswered, reportSpaceMaintenance } from '@plitzi/sdk-shared/maintenance';
 import { invalidateAfterWrite } from '@plitzi/sdk-shared/queries';
 import {
   recordActionProgress,
@@ -158,6 +159,13 @@ const aborted = (controller: AbortController, error: unknown) =>
  * one permission, which is the opposite of helpful.
  */
 const reportRefusal = (status: number, payload: ActionResponse, url: string) => {
+  // Its space went under maintenance since the page was drawn: the page is told, and loads its maintenance page.
+  if (maintenanceAnswered(status, payload)) {
+    reportSpaceMaintenance({ url });
+
+    return;
+  }
+
   if (status !== 401) {
     return;
   }

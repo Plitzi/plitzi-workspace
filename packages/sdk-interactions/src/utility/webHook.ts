@@ -1,6 +1,7 @@
 import { authFailureFromResponse, reportAuthFailure } from '@plitzi/sdk-shared/auth';
 import { toInteractionCallback } from '@plitzi/sdk-shared/authoring';
 import { csrfFetch } from '@plitzi/sdk-shared/csrf';
+import { isPageHost, maintenanceAnswered, reportSpaceMaintenance } from '@plitzi/sdk-shared/maintenance';
 import { invalidateAfterWrite, queryCache, requestKey } from '@plitzi/sdk-shared/queries';
 
 import { webHookSpec } from './webHookSpec';
@@ -121,6 +122,11 @@ const send = async (
   // renewal later was good. Renewed because of it, a request whose credential is the session's cookie is asked again,
   // once, with the cookie the renewal set; one that carries its own token (`authorizationToken`) carries the same one
   // again, so it is answered as it was. A refused request never ran: asking it again repeats nothing.
+  // A route of the space's own, refused for its maintenance since the page was drawn: the page loads that page.
+  if (maintenanceAnswered(res.status, data) && isPageHost(url)) {
+    reportSpaceMaintenance({ url });
+  }
+
   const reason = authFailureFromResponse(res.status, data);
   if (reason && (await reportAuthFailure({ reason, url })) && !retried && !authorizationToken && !signal?.aborted) {
     return send(params, method, signal, true);
