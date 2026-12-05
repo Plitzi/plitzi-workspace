@@ -552,6 +552,8 @@ export const prepareRender = async (
       ...(clientAnalytics ? { analytics: clientAnalytics } : {}),
       ...(overQuota ? { overQuota } : {}),
       ...(shownMaintenance ? { maintenance: publicMaintenance(shownMaintenance) } : {}),
+      // Its maintenance page kept for when this server cannot be reached: where the space has one (`offline.ts`).
+      ...(schema && maintenancePageOf(schema) !== undefined ? { offlineFallback: true } : {}),
       ...(quotaNear ? { quotaNear } : {}),
       ...(badge ? { badge } : {}),
       ...(actionRuns ? { actionRuns } : {}),

@@ -1,6 +1,7 @@
 import { resolveCompression } from '@plitzi/sdk-kernel/http';
 import { serverLog } from '@plitzi/sdk-kernel/log';
 import { maintenanceRetryAfter, spaceMaintenanceState } from '@plitzi/sdk-kernel/maintenance';
+import { MAINTENANCE_RESPONSE_HEADER } from '@plitzi/sdk-shared/navigation';
 
 import { applySSRResult, isReusable, renderParamsOf } from './applySSRResult';
 import { buildBody } from './buildBody';
@@ -123,6 +124,8 @@ export const renderSSR = async (
     res.setHeader('Cache-Control', `no-store, ${PAGE_AS_SENT}`);
     res.setHeader('Retry-After', String(maintenanceRetryAfter(spaceMaintenanceState(held))));
     res.setHeader('X-Robots-Tag', 'noindex, nofollow');
+    // A maintenance the server answers itself, which the offline worker leaves as it is (`offline.ts`).
+    res.setHeader(MAINTENANCE_RESPONSE_HEADER, 'space');
   }
 
   // Kept for a published revision, and for the draft (`main`, edited right then) only under the version every edit

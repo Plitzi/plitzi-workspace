@@ -46,6 +46,7 @@ import useServerAction from './modules/Actions/useServerAction';
 import { track } from './modules/Analytics';
 import { deferredPlugin } from './modules/Sdk/deferredPlugins';
 import { createHotPlugins } from './modules/Sdk/hotPlugins';
+import { keepOfflineFallback } from './modules/Sdk/offlineFallback';
 import useNotify from './modules/Space/useNotify';
 
 // SDK Style
@@ -293,6 +294,14 @@ export function render(
     root.render(<Widget />);
   }
 
+  // A page the server drew keeps the space's maintenance page for when that server cannot be reached — only there, and
+  // never where the server says the space has none (`offlineFallback`).
+  if (ssrMode && !renderParams.previewMode) {
+    keepOfflineFallback(renderParams.offlineFallback === true).catch((error: unknown) => {
+      console.warn('[Plitzi] The maintenance page was not kept for when the server cannot be reached:', error);
+    });
+  }
+
   /**
    * How to take it down again.
    *
@@ -421,6 +430,9 @@ export type PlitziSdkProps = {
   /** Set by the server for a visitor the space's maintenance holds: its maintenance page shown at every address.
    *  Never authored. */
   maintenance?: { since: string; until?: string; message?: string };
+  /** Set by the server that drew this page: the space has a maintenance page, kept in the browser for when that server
+   *  cannot be reached (`keepOfflineFallback`). Never authored. */
+  offlineFallback?: boolean;
   /** Set by the server that metered this render: the space has nearly spent its allowance, so the page says so
    *  calmly before `overQuota` would. Never authored. */
   quotaNear?: boolean;

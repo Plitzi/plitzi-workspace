@@ -1,0 +1,14 @@
+/**
+ * A space's maintenance page when its server cannot be reached — as a video site keeps a page of its own for when it is
+ * down. The page server answers a copy of the page at `MAINTENANCE_COPY_PATH` (a 503, whatever the space's state) and
+ * a service worker at `OFFLINE_WORKER_PATH`, which a page it rendered registers where the space has a maintenance page:
+ * it keeps the copy and its stylesheets, and draws it for a page asked while the server answers nothing, or a proxy's
+ * error in its place. A 503 the server sends of a maintenance itself says so (`MAINTENANCE_HEADER`) and is left as it
+ * is. A CDN or an ingress in front of the server can keep the same copy as its error page, for a first visit too.
+ */
+export const OFFLINE_WORKER_PATH = '/_plitzi/offline-sw.js';
+
+export const MAINTENANCE_COPY_PATH = '/_plitzi/maintenance';
+
+/** Said on a page the server drew of a space's maintenance: no failure to stand in for. */
+export const MAINTENANCE_RESPONSE_HEADER = 'X-Plitzi-Maintenance';

@@ -96,8 +96,9 @@ const BUDGET = {
   // conditions are evaluated where the server draws a page.
   // 178: the addresses no tenant may be named after (`tenants/routes`), which `tenant.create` reads off the space — the
   // router's own reading of a page's path (`navigation/routes`) was loaded already.
-  // 179: a space's maintenance page, the one marked (`navigation/maintenancePage`), drawn while it is under maintenance.
-  '@plitzi/sdk-shared': 179,
+  // 179: a page's type (`navigation/pageTypes`): its maintenance page, drawn while the space is under maintenance.
+  // 180: where that page is kept for when the server cannot be reached (`navigation/offline`): its copy and the worker.
+  '@plitzi/sdk-shared': 180,
   '@plitzi/nexus': 0,
   '@plitzi/plitzi-ui': 0,
   '@plitzi/plitzi-sdk': 1,

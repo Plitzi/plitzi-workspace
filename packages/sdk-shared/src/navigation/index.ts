@@ -1,4 +1,5 @@
 export { matchPath } from './matchPath';
+export { MAINTENANCE_COPY_PATH, MAINTENANCE_RESPONSE_HEADER, OFFLINE_WORKER_PATH } from './offline';
 export { attributesAsType, freeSlugFor, notFoundPageIn, pageFolderOf, slugOfName } from './notFoundPages';
 export {
   isMaintenancePage,

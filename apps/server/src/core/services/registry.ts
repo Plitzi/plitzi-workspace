@@ -8,6 +8,7 @@ import { statsStage } from '@plitzi/sdk-kernel/stats';
 
 import { iconFacesStage } from './iconFaces';
 import { llmsTxtStage } from './llmsTxt';
+import { maintenanceCopyStage, offlineWorkerStage } from './offline';
 import { robotsTxtStage } from './robotsTxt';
 import { rscStage } from './rsc';
 import { securityTxtStage } from './securityTxt';
@@ -60,7 +61,9 @@ export const buildPagePipeline = (
     imagesStage,
     signInStage,
     configStaticStage,
-    sdkAssetsStage
+    sdkAssetsStage,
+    // The worker that keeps the space's maintenance page for when the server cannot be reached.
+    ...(services.ssr ? [offlineWorkerStage] : [])
   ];
 
   stages.push(...(extensions.preAuth ?? []));
@@ -72,6 +75,11 @@ export const buildPagePipeline = (
 
   // Once the host is resolved and the visitor known: a space under maintenance answers its visitors' pages and calls.
   stages.push(spaceMaintenanceStage);
+
+  // The copy of the space's maintenance page that worker keeps, drawn by the page renderer as a maintenance is.
+  if (services.ssr) {
+    stages.push(maintenanceCopyStage);
+  }
 
   if (services.rsc) {
     stages.push(rscStage);

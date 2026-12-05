@@ -142,6 +142,8 @@ describe('a space under maintenance', () => {
       expect(answered.headers.get('cache-control')).toContain('no-store');
       // Never indexed, whatever the page's own robots say.
       expect(answered.headers.get('x-robots-tag')).toBe('noindex, nofollow');
+      // A maintenance the server answers itself: the offline worker leaves it as it is.
+      expect(answered.headers.get('x-plitzi-maintenance')).toBe('space');
       // The browser is told it is under maintenance — never the link's token, not even hashed.
       expect(html).toContain('Moving the oven');
       expect(html).not.toContain(maintenance?.bypass ?? '');
@@ -204,6 +206,28 @@ describe('a space under maintenance', () => {
       expect(html).toContain('Moving the oven');
     } finally {
       revision = 0;
+    }
+  });
+
+  // For when the server cannot be reached: the page renderer draws the copy a browser and a CDN keep.
+  it('answers the copy of its maintenance page and the worker that keeps it, whatever its state', async () => {
+    const worker = await fetch(`${BASE}/_plitzi/offline-sw.js`);
+    expect(worker.headers.get('content-type')).toContain('application/javascript');
+    expect(worker.headers.get('service-worker-allowed')).toBe('/');
+    expect(await worker.text()).toContain("const COPY = '/_plitzi/maintenance'");
+
+    const was = maintenance;
+    maintenance = undefined;
+    try {
+      const copy = await fetch(`${BASE}/_plitzi/maintenance`);
+      expect(copy.status).toBe(503);
+      expect(copy.headers.get('x-plitzi-maintenance')).toBe('space');
+      expect(await copy.text()).toContain('Back with fresh bread soon');
+
+      // A page the server drew says the space has one to keep.
+      expect(await (await fetch(`${BASE}/menu`)).text()).toContain('"offlineFallback":true');
+    } finally {
+      maintenance = was;
     }
   });
 

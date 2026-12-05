@@ -2090,6 +2090,17 @@ own page where it has none; while the space is open that page has no address at 
 then the `plitzi-space-maintenance` cookie) look at its pages as they are, running nothing either. `space.maintenance`
 is asked before every run: answer it from what the deployment keeps, never a database read per run.
 
+**When the server cannot be reached.** A space with a maintenance page keeps it for that too. Every page the server
+draws tells the browser (`offlineFallback`), and the SDK registers the offline worker (`/_plitzi/offline-sw.js`,
+allowed the whole site) unless the space runs a worker of its own — and takes it away once the space has none. The
+worker keeps the copy of the page (`/_plitzi/maintenance`: the space's maintenance page as a held visitor is drawn it,
+whatever its state, a 503) and its stylesheets, refreshes them hourly while the server answers, and draws the copy for a
+page asked while the server answers nothing, or a proxy's 502, 504 or 503 in its place; a maintenance the server answers
+itself says `X-Plitzi-Maintenance` and is left as it is. A visitor's first visit has no worker yet: a CDN or an ingress
+in front of the servers keeps the same copy as its error page — fetch `/_plitzi/maintenance` of each host on every
+publish (and on a schedule), store it where the CDN serves from, and map 502, 503 and 504 to it (CloudFront's custom
+error responses, nginx's `error_page 502 503 504`, ingress-nginx's default backend).
+
 **Migrations.** `migrate apply` brings each schema to the build's version step by step under its advisory lock, the
 version recorded after each step: a failure stops there, names the statement, and running it again resumes at the
 step that failed — every step is written to survive running twice. A server that migrates its own tables
