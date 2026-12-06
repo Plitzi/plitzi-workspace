@@ -10,14 +10,20 @@ import { operate } from './operate';
 
 import type { OperateIo } from './operate';
 
-/** A run of the command, what it said and how it exited. */
-const run = async (argv: string[], env: NodeJS.ProcessEnv = {}) => {
+/** A run of the command, what it said and how it exited — `answers`, what a person types, each in turn, when asked. */
+const run = async (argv: string[], env: NodeJS.ProcessEnv = {}, answers?: string[]) => {
   const out: string[] = [];
   const err: string[] = [];
-  const io: OperateIo = { out: line => out.push(line), err: line => err.push(line), env };
+  const asked: string[] = [];
+  const io: OperateIo = {
+    out: line => out.push(line),
+    err: line => err.push(line),
+    env,
+    ...(answers ? { ask: question => (asked.push(question), Promise.resolve(answers.shift() ?? '')) } : {})
+  };
   const code = await operate(argv, io);
 
-  return { code, out: out.join('\n'), err: err.join('\n') };
+  return { code, out: out.join('\n'), err: err.join('\n'), asked };
 };
 
 const folder = mkdtempSync(path.join(tmpdir(), 'plitzi-operate-'));
@@ -40,6 +46,48 @@ describe('plitzi-server maintenance', () => {
 
     expect((await run(['maintenance', 'off', ...file])).code).toBe(0);
     expect((await run(['maintenance', 'status', ...file])).out).toMatch(/^Not under maintenance/);
+  });
+
+  it('asks a person step by step — what visitors read, until when, by whom — and writes nothing until they agree', async () => {
+    const file = ['--file', path.join(folder, 'asked.json')];
+
+    const declined = await run(['maintenance', ...file], { USER: 'ana' }, ['Moving the oven', 'soon', '2h', '', 'n']);
+    expect(declined.out).toMatch(/^Not under maintenance/);
+    expect(declined.err).toMatch(/or a while from now \(30m, 2h, 1d\), not "soon"/);
+    expect(declined.asked.at(-1)).toMatch(/"Moving the oven", until .*, by ana\?/);
+    expect(declined.out).toMatch(/Nothing changed\.$/);
+    expect((await run(['maintenance', 'status', ...file])).out).toMatch(/^Not under maintenance/);
+
+    const begun = await run(['maintenance', ...file], {}, ['Moving the oven', '30m', 'pipeline', 'y']);
+    expect(begun.out).toMatch(/\?plitzi-maintenance=[\w-]{20,}/);
+    expect((await run(['maintenance', 'status', ...file])).out).toMatch(/until .*, by pipeline — "Moving the oven"/);
+
+    const kept = await run(['maintenance', ...file], {}, ['']);
+    expect(kept.out).toMatch(/Left under maintenance\.$/);
+    expect((await run(['maintenance', ...file], {}, ['yes'])).out).toMatch(/Out of maintenance/);
+  });
+
+  it('asks nothing where nobody can answer, saying what to write', async () => {
+    expect(await run(['maintenance', '--file', path.join(folder, 'pipeline.json')])).toMatchObject({
+      code: 2,
+      err: expect.stringMatching(/needs on, off or status/) as string
+    });
+  });
+
+  it('says a maintenance the environment set, which neither the command nor a person ends', async () => {
+    const env = { PLITZI_MAINTENANCE: 'on', PLITZI_MAINTENANCE_MESSAGE: 'Release 0.41' };
+    const file = ['--file', path.join(folder, 'env.json')];
+
+    expect((await run(['maintenance', 'status', ...file], env)).out).toMatch(
+      /^Under maintenance since .*by PLITZI_MAINTENANCE — "Release 0.41" \(environment variable PLITZI_MAINTENANCE\)/
+    );
+    expect(await run(['maintenance', 'off', ...file], env)).toMatchObject({
+      code: 1,
+      err: expect.stringMatching(/set PLITZI_MAINTENANCE=off, or remove it, and deploy again/) as string
+    });
+    const asked = await run(['maintenance', ...file], env, []);
+    expect(asked.asked).toEqual([]);
+    expect(asked.out).toMatch(/Set by the deployment's environment/);
   });
 
   it('refuses an end that is no date, and a command it does not have', async () => {

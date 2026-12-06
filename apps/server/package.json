@@ -41,6 +41,12 @@
       "import": "./dist/ssr.js",
       "default": "./dist/ssr.js"
     },
+    "./operate": {
+      "@plitzi/source": "./src/operate.ts",
+      "types": "./dist/operate.d.ts",
+      "import": "./dist/operate.js",
+      "default": "./dist/operate.js"
+    },
     "./platform": {
       "@plitzi/source": "./src/platform.ts",
       "types": "./dist/platform.d.ts",

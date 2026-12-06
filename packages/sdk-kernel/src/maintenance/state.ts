@@ -36,6 +36,8 @@ export interface MaintenanceStore {
   where: string;
   read: () => Promise<MaintenanceState>;
   write: (state: MaintenanceState) => Promise<void>;
+  /** Why it cannot be written, where it cannot: set by the deployment's environment (`maintenanceFromEnv`). */
+  fixed?: string;
 }
 
 /** The file a deployment of one keeps it in, under the folder it runs from. */
@@ -113,11 +115,92 @@ export const fileMaintenance = (file: string = MAINTENANCE_FILE): MaintenanceSto
   }
 });
 
-/** The deployment's: its Redis where it has one — every replica reads it — else a file beside it. */
-export const maintenanceStoreFor = (options: { redis?: RedisConnection; file?: string }): MaintenanceStore =>
-  options.redis ? redisMaintenance(options.redis) : fileMaintenance(options.file);
-
 const hashed = (token: string): string => createHash('sha256').update(token).digest('hex');
+
+/**
+ * The environment variables that put a deployment under maintenance as it starts, whatever its store says: what a
+ * deployment with no way to reach its Redis from outside does — an ECS task, a Cloud Run service, a Kubernetes
+ * Deployment — set, and every role restarted. `PLITZI_MAINTENANCE` is `on` or `off`; the rest is optional.
+ */
+export const MAINTENANCE_ENV = {
+  on: 'PLITZI_MAINTENANCE',
+  message: 'PLITZI_MAINTENANCE_MESSAGE',
+  /** An ISO date and time: a while from now (`2h`) would be counted again from each replica's start. */
+  until: 'PLITZI_MAINTENANCE_UNTIL',
+  /** The operator's way through — none, where it is left out. */
+  token: 'PLITZI_MAINTENANCE_TOKEN'
+} as const;
+
+const SAID_ON = new Set(['on', 'true', '1', 'yes']);
+const SAID_OFF = new Set(['', 'off', 'false', '0', 'no']);
+
+/**
+ * The maintenance a deployment's environment sets (`MAINTENANCE_ENV`), or nothing. A value that is neither on nor off is
+ * refused, naming what to write: a deployment told something it cannot read must not start as though told nothing.
+ */
+export const maintenanceFromEnv = (
+  env: Readonly<Record<string, string | undefined>>
+): (MaintenanceState & { on: true }) | undefined => {
+  const said = (name: string): string | undefined => {
+    const value = env[name]?.trim();
+
+    return value ? value : undefined;
+  };
+  const asked = said(MAINTENANCE_ENV.on)?.toLowerCase() ?? '';
+  if (SAID_OFF.has(asked)) {
+    return undefined;
+  }
+
+  if (!SAID_ON.has(asked)) {
+    throw new Error(
+      `${MAINTENANCE_ENV.on} is "${env[MAINTENANCE_ENV.on] ?? ''}": write on, or off — or leave it unset — for the deployment to start`
+    );
+  }
+
+  const message = said(MAINTENANCE_ENV.message);
+  const until = said(MAINTENANCE_ENV.until);
+  const token = said(MAINTENANCE_ENV.token);
+
+  return {
+    on: true,
+    ...maintenanceBegun({
+      ...(message ? { message } : {}),
+      ...(until ? { until } : {}),
+      by: MAINTENANCE_ENV.on
+    }),
+    ...(token ? { bypass: hashed(token) } : {})
+  };
+};
+
+/** A maintenance the environment set: read as it is, and never written — it ends when the roles restart without it. */
+export const fixedMaintenance = (state: MaintenanceState & { on: true }): MaintenanceStore => {
+  const fixed = `Set by the deployment's environment (${MAINTENANCE_ENV.on}=on): it ends when every role restarts without it — set ${MAINTENANCE_ENV.on}=off, or remove it, and deploy again.`;
+
+  return {
+    where: `environment variable ${MAINTENANCE_ENV.on}`,
+    fixed,
+    read: () => Promise.resolve(state),
+    write: () => Promise.reject(new Error(fixed))
+  };
+};
+
+/**
+ * The deployment's: what its environment sets (`MAINTENANCE_ENV`) above all — else its Redis where it has one, every
+ * replica reading it, else a file beside it.
+ */
+export const maintenanceStoreFor = (options: {
+  redis?: RedisConnection;
+  file?: string;
+  /** Where `PLITZI_MAINTENANCE` is read: the process's own environment unless given. */
+  env?: Readonly<Record<string, string | undefined>>;
+}): MaintenanceStore => {
+  const fixed = maintenanceFromEnv(options.env ?? process.env);
+  if (fixed) {
+    return fixedMaintenance(fixed);
+  }
+
+  return options.redis ? redisMaintenance(options.redis) : fileMaintenance(options.file);
+};
 
 /** Whether `token` is the operator's of this maintenance. */
 export const isBypass = (state: MaintenanceState, token: string | undefined): boolean => {
@@ -135,6 +218,30 @@ export const isBypass = (state: MaintenanceState, token: string | undefined): bo
  * Puts the deployment under maintenance and answers the operator's token — said once, kept only hashed — that lets
  * them through (`?plitzi-maintenance=<token>`, then a cookie; or the `x-plitzi-maintenance` header).
  */
+const A_WHILE = /^(\d+)\s*(m|min|h|d)$/i;
+const UNIT_MS: Record<string, number> = { m: 60_000, min: 60_000, h: 3_600_000, d: 86_400_000 };
+
+/**
+ * When a maintenance is expected to end, ISO: a date and time (`2026-12-06T10:00:00Z`) or a while from `now` — `30m`,
+ * `2h`, `1d`. Refused otherwise, saying both forms.
+ */
+export const maintenanceEndOf = (said: string, now: number = Date.now()): string => {
+  const text = said.trim();
+  const awhile = A_WHILE.exec(text);
+  if (awhile) {
+    return new Date(now + Number(awhile[1]) * UNIT_MS[awhile[2].toLowerCase()]).toISOString();
+  }
+
+  const at = Date.parse(text);
+  if (Number.isNaN(at)) {
+    throw new Error(
+      `Maintenance's end is a date and time (ISO, 2026-12-06T10:00:00Z) or a while from now (30m, 2h, 1d), not "${said}"`
+    );
+  }
+
+  return new Date(at).toISOString();
+};
+
 /** What a maintenance is told as it begins: what visitors read, when it is expected to end, and who began it. */
 export type MaintenanceDetails = { message?: string; until?: string; by?: string };
 
@@ -145,13 +252,12 @@ export type MaintenanceDetails = { message?: string; until?: string; by?: string
 export const maintenanceBegun = (
   details: MaintenanceDetails = {}
 ): { since: string; until?: string; message?: string; by?: string } => {
-  if (details.until !== undefined && Number.isNaN(Date.parse(details.until))) {
-    throw new Error(`Maintenance's end is a date and time (ISO, 2026-12-06T10:00:00Z), not "${details.until}"`);
-  }
+  const now = Date.now();
+  const until = details.until ? maintenanceEndOf(details.until, now) : undefined;
 
   return {
-    since: new Date().toISOString(),
-    ...(details.until ? { until: new Date(details.until).toISOString() } : {}),
+    since: new Date(now).toISOString(),
+    ...(until ? { until } : {}),
     ...(details.message ? { message: details.message } : {}),
     ...(details.by ? { by: details.by } : {})
   };

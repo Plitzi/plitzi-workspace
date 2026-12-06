@@ -22,7 +22,7 @@ export const maintenanceTool = defineTool({
     action: z.enum(['on', 'off']).optional().describe('Left out: the status'),
     environment: z.enum(['main', 'development', 'staging', 'production']).optional().describe('For `on`/`off`'),
     message: z.string().optional().describe('`on`: what visitors are told'),
-    until: z.string().optional().describe('`on`: expected end, ISO 8601')
+    until: z.string().optional().describe('`on`: expected end: ISO 8601, or 30m, 2h')
   },
   access: 'write',
   documents: false,

@@ -298,6 +298,12 @@ the space authors to the same documents.
   state, the store, the stage and `maintenanceMiddleware()` for an Express role. `@plitzi/sdk-server` ships
   `plitzi-server`: `maintenance on|off|status` and `migrate status|plan|apply` (exit codes for a pipeline), so a release
   is maintenance on → snapshot → migrate → deploy → maintenance off, each a one-off task of the server's image.
+  `plitzi-server maintenance` with no action asks step by step in a terminal (`runMaintenance`, exported from
+  `@plitzi/sdk-server/operate` for a deployment's own store), and `--until` takes a while from now (`30m`, `2h`, `1d`).
+  Where the store is out of reach — an ECS task, Cloud Run, a managed cluster — `PLITZI_MAINTENANCE=on` on every role
+  (`PLITZI_MAINTENANCE_MESSAGE`, `_UNTIL`, `_TOKEN`) starts it under maintenance whatever the store says, until a
+  deploy without it (`maintenanceFromEnv`, read by `maintenanceStoreFor`). The MCP refuses every agent write
+  meanwhile (`UNDER_MAINTENANCE`), the operator's token included.
 - **A space's maintenance** — one environment of one space under maintenance, its owner's, while the rest serves:
   `adapters.space.resolve` answers it with the host (`SSRSpaceDeployment.maintenance`), `space.maintenance` where no
   host is resolved. Nothing of that environment runs, whoever asks: every run is refused (`reason: 'maintenance'`, a
@@ -305,7 +311,8 @@ the space authors to the same documents.
   their attempt refunded, its schedules skip their fires (counted as missed, never piled up for the end). Its visitors
   are drawn its maintenance page — the page of type `maintenance` — at any address with a 503 nothing caches and no index,
   or the server's where it has none; its own people see that page too — a page that runs nothing would show them
-  empty — and only an author's preview draws its pages. The SDK draws the marked page while `render.maintenance` is
+  empty — and only an author's preview draws its pages. An agent writes nothing of the space over the MCP while any of
+  its environments is under maintenance but ending it (`UNDER_MAINTENANCE`); a person in the builder still edits. The SDK draws the marked page while `render.maintenance` is
   set, its server elements without data (the page is given no RSC endpoint), at the home's address (`/`, moved in
   the browser with no history entry — the server keeps a 503 at every address), and a link there moves nothing.
   A page drawn before the maintenance began loads itself again at its first call refused for it — the RSC refresh, an

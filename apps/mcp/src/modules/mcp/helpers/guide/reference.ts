@@ -165,7 +165,8 @@ When you do hold several refs to open (e.g. from a skeleton), read them together
 - \`plitzi_maintenance { action?, environment?, message?, until? }\` — where each environment stands; \`on\` puts one under
   maintenance: its visitors see its maintenance page (a page of type \`maintenance\`) at every address with a 503,
   and nothing of it runs — no action, function, job or schedule. Refused unless the version shown there has that
-  page; its own people see that page too. \`off\` opens it again. Only when asked.
+  page; its own people see that page too. \`off\` opens it again. Only when asked. While any environment is under
+  maintenance, or Plitzi is, every write is refused (\`UNDER_MAINTENANCE\`) but \`off\` — read, and say so.
 - \`plitzi_render\` — a different job: show the user a self-contained widget built offline. It never touches the space.
 
 ## Suggestions — the same page with fewer elements

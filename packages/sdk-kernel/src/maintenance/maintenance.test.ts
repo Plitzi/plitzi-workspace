@@ -11,7 +11,16 @@ import {
   spaceMaintenanceRefusal,
   spaceMaintenanceState
 } from './space';
-import { beginMaintenance, endMaintenance, fileMaintenance, isBypass, redisMaintenance } from './state';
+import {
+  beginMaintenance,
+  endMaintenance,
+  fileMaintenance,
+  isBypass,
+  maintenanceEndOf,
+  maintenanceFromEnv,
+  maintenanceStoreFor,
+  redisMaintenance
+} from './state';
 import { maintenanceNow, watchMaintenance } from './watch';
 
 import type { MaintenanceAsk } from './answer';
@@ -292,5 +301,67 @@ describe('a space’s maintenance, on a request', () => {
   it('leaves a page to be drawn as the maintenance page, except an author’s preview', () => {
     expect(asked('/login')).toMatchObject({ took: false, held: { since: UNDER.since } });
     expect(asked('/login', true)).toMatchObject({ took: false, held: undefined });
+  });
+});
+
+describe('maintenance set by the deployment’s environment', () => {
+  it('is none where the environment says off, or nothing', () => {
+    expect(maintenanceFromEnv({})).toBeUndefined();
+    expect(maintenanceFromEnv({ PLITZI_MAINTENANCE: 'off' })).toBeUndefined();
+    expect(maintenanceFromEnv({ PLITZI_MAINTENANCE: ' ', PLITZI_MAINTENANCE_MESSAGE: 'ignored' })).toBeUndefined();
+  });
+
+  it('is on with what it says, the operator’s token kept only hashed', () => {
+    const state = maintenanceFromEnv({
+      PLITZI_MAINTENANCE: 'ON',
+      PLITZI_MAINTENANCE_MESSAGE: 'Moving to a bigger database',
+      PLITZI_MAINTENANCE_UNTIL: '2026-12-06T18:00:00Z',
+      PLITZI_MAINTENANCE_TOKEN: 'let-me-in'
+    });
+
+    expect(state).toMatchObject({
+      on: true,
+      message: 'Moving to a bigger database',
+      until: '2026-12-06T18:00:00.000Z',
+      by: 'PLITZI_MAINTENANCE'
+    });
+    expect(state?.bypass).not.toBe('let-me-in');
+    expect(state && isBypass(state, 'let-me-in')).toBe(true);
+  });
+
+  it('refuses to start on a value it cannot read, naming what to write', () => {
+    expect(() => maintenanceFromEnv({ PLITZI_MAINTENANCE: 'maybe' })).toThrow(/write on, or off/);
+    expect(() => maintenanceFromEnv({ PLITZI_MAINTENANCE: 'on', PLITZI_MAINTENANCE_UNTIL: 'soon' })).toThrow(
+      /a date and time .* or a while from now/
+    );
+  });
+
+  it('wins over the store, which it never writes: ending it is a restart without it', async () => {
+    const store = maintenanceStoreFor({ file: '/nowhere/maintenance.json', env: { PLITZI_MAINTENANCE: 'on' } });
+
+    expect(store.where).toBe('environment variable PLITZI_MAINTENANCE');
+    expect(await store.read()).toMatchObject({ on: true });
+    await expect(endMaintenance(store)).rejects.toThrow(/set PLITZI_MAINTENANCE=off, or remove it, and deploy again/);
+    expect(store.fixed).toMatch(/Set by the deployment's environment/);
+    expect(maintenanceStoreFor({ file: '/nowhere/maintenance.json', env: {} }).where).toBe(
+      'file /nowhere/maintenance.json'
+    );
+  });
+});
+
+describe('when a maintenance is expected to end', () => {
+  const now = Date.parse('2026-12-06T10:00:00Z');
+
+  it('is a while from now, or a date and time', () => {
+    expect(maintenanceEndOf('30m', now)).toBe('2026-12-06T10:30:00.000Z');
+    expect(maintenanceEndOf('2h', now)).toBe('2026-12-06T12:00:00.000Z');
+    expect(maintenanceEndOf(' 1d ', now)).toBe('2026-12-07T10:00:00.000Z');
+    expect(maintenanceEndOf('2026-12-06T18:00:00Z', now)).toBe('2026-12-06T18:00:00.000Z');
+  });
+
+  it('is refused otherwise, saying both forms', () => {
+    expect(() => maintenanceEndOf('later', now)).toThrow(
+      '(ISO, 2026-12-06T10:00:00Z) or a while from now (30m, 2h, 1d)'
+    );
   });
 });

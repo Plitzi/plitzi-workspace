@@ -16,9 +16,11 @@ import {
   serverInstructions,
   widgetsOnlyInstructions
 } from './helpers';
+import { MAINTENANCE_FREEZE_CODE, platformFreeze, writeFreeze } from './maintenanceFreeze';
 import { proxyForTool } from './proxy';
 import { registerResources } from './resources';
 import { tools } from './tools';
+import { maintenanceTool } from './tools/maintenance';
 
 import type { Space } from './helpers';
 import type { ResourceProxy } from './proxy';
@@ -186,6 +188,11 @@ export const createMcpServer = async ({
     tests: saveSchema ? schema => saveSchema(requireTestableSpaceId(), MCP_ENV, schema, write) : undefined
   };
 
+  // Under maintenance an agent writes nothing (`maintenanceFreeze`): asked once per request, before its first write.
+  let freeze: Promise<string | undefined> | undefined;
+  const frozen = (): Promise<string | undefined> =>
+    (freeze ??= writeFreeze(spaceId !== undefined && maintenance ? () => maintenance.status(spaceId) : undefined));
+
   // Load the space at most once per request, and only on first read/write — never for the handshake.
   let spacePromise: Promise<Space> | undefined;
   const getSpace = (): Promise<Space> => (spacePromise ??= loadSpace());
@@ -294,6 +301,16 @@ export const createMcpServer = async ({
     const run = async (args: unknown, { signal }: { signal: AbortSignal }) => {
       const start = performance.now();
       try {
+        // Ending a space's maintenance is the one write its own maintenance lets through; the deployment's lets none.
+        if (tool.access === 'write' && hasSpace) {
+          const refused = tool.name === maintenanceTool.name ? platformFreeze() : await frozen();
+          if (refused !== undefined) {
+            log.toolCall(tool.name, args, performance.now() - start);
+
+            return asText({ error: MAINTENANCE_FREEZE_CODE, message: refused });
+          }
+        }
+
         const result = await behavior(args, signal);
         log.toolCall(tool.name, args, performance.now() - start);
 

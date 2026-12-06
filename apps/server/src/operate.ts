@@ -1,8 +1,14 @@
 import { parseArgs } from 'node:util';
 
-import { beginMaintenance, endMaintenance, maintenanceStoreFor } from '@plitzi/sdk-kernel/maintenance';
+import {
+  beginMaintenance,
+  endMaintenance,
+  MAINTENANCE_ENV,
+  maintenanceEndOf,
+  maintenanceStoreFor
+} from '@plitzi/sdk-kernel/maintenance';
 
-import type { MaintenanceStore } from '@plitzi/sdk-kernel/maintenance';
+import type { MaintenanceState, MaintenanceStore } from '@plitzi/sdk-kernel/maintenance';
 import type { SchemaStanding, VersionedSchema } from '@plitzi/sdk-kernel/mysql';
 import type { RedisConnection } from '@plitzi/sdk-kernel/redis';
 import type { Pool } from 'mysql2/promise';
@@ -14,6 +20,7 @@ import type { Pool } from 'mysql2/promise';
  *   plitzi-server maintenance on --message "…" --until 2026-12-06T10:00Z
  *   plitzi-server migrate status | plan | apply
  *   plitzi-server maintenance off
+ *   plitzi-server maintenance          asked step by step, in a terminal
  *
  * Where things are is said by flags or the environment, as the servers are told it: `--mysql` (`PLITZI_MYSQL_URL`), the
  * schemas the deployment keeps there (`--auth-prefix` / `PLITZI_AUTH_TABLE_PREFIX`, `--jobs-prefix` /
@@ -25,7 +32,8 @@ import type { Pool } from 'mysql2/promise';
 
 const USAGE = `plitzi-server — a deployment's release steps
 
-  maintenance on [--message <text>] [--until <ISO date>] [--by <who>]
+  maintenance           asked step by step, in a terminal: where it stands, then on or off
+  maintenance on [--message <text>] [--until <ISO date | 30m | 2h>] [--by <who>]
   maintenance off
   maintenance status
   migrate status        each schema's version against this build's; exit 1 if any is pending
@@ -39,12 +47,18 @@ const USAGE = `plitzi-server — a deployment's release steps
   --redis-prefix <p>    PLITZI_REDIS_PREFIX    the deployment's Redis prefix (default plitzi:)
   --file <path>         without Redis: the maintenance file (default tmp/maintenance.json)
   --json                one object, for a pipeline
+
+  ${MAINTENANCE_ENV.on}=on, set on every role, puts the deployment under maintenance as it starts, whatever the
+  store says (${MAINTENANCE_ENV.message}, ${MAINTENANCE_ENV.until}, ${MAINTENANCE_ENV.token}): where the store cannot be
+  reached from outside — an ECS task, a Cloud Run service, a Kubernetes Deployment. It ends with a deploy without it.
 `;
 
 export interface OperateIo {
   out: (line: string) => void;
   err: (line: string) => void;
   env: NodeJS.ProcessEnv;
+  /** Asks a person and answers what they typed: given where the command runs in a terminal, for `maintenance` alone. */
+  ask?: (question: string) => Promise<string>;
 }
 
 class AskedWrongly extends Error {}
@@ -240,55 +254,178 @@ const migrateCommand = async (action: string, values: Values, io: OperateIo): Pr
   }
 };
 
+/** What `maintenance on` is told: what visitors read, when it is expected to end, who began it, and how to answer. */
+export type MaintenanceAsked = { message?: string; until?: string; by?: string; json?: boolean };
+
+const statusLine = (state: MaintenanceState, store: MaintenanceStore): string =>
+  state.on
+    ? `Under maintenance since ${state.since}${state.until ? `, until ${state.until}` : ''}${state.by ? `, by ${state.by}` : ''}${state.message ? ` — "${state.message}"` : ''} (${store.where})`
+    : `Not under maintenance (${store.where})`;
+
+const begin = async (store: MaintenanceStore, asked: MaintenanceAsked, io: OperateIo): Promise<number> => {
+  const { state, token } = await beginMaintenance(store, {
+    ...(asked.message === undefined ? {} : { message: asked.message }),
+    ...(asked.until === undefined ? {} : { until: asked.until }),
+    ...(asked.by === undefined ? {} : { by: asked.by })
+  });
+  if (asked.json) {
+    io.out(JSON.stringify({ state: { ...state, bypass: undefined }, token, where: store.where }));
+  } else {
+    io.out(`Under maintenance — ${store.where}. Every replica answers 503 within a few seconds.`);
+    io.out(`Your way through, to try the release before it opens: ?plitzi-maintenance=${token}`);
+    io.out(`(or the header x-plitzi-maintenance: ${token}). It is said once: keep it.`);
+  }
+
+  return 0;
+};
+
+const end = async (store: MaintenanceStore, asked: MaintenanceAsked, io: OperateIo): Promise<number> => {
+  await endMaintenance(store);
+  io.out(
+    asked.json
+      ? JSON.stringify({ state: { on: false }, where: store.where })
+      : `Out of maintenance — ${store.where}. Every replica serves again within a few seconds.`
+  );
+
+  return 0;
+};
+
+const yes = (answer: string): boolean => /^(y|yes|s|si|sí)$/i.test(answer.trim());
+
+/** Asked until it is a date and time, a while from now, or nothing — each wrong answer said, never taken as none. */
+const askUntil = async (ask: (question: string) => Promise<string>, io: OperateIo): Promise<string | undefined> => {
+  for (;;) {
+    const answer = (
+      await ask('When is it expected to end? A while from now (30m, 2h) or a date (ISO); Enter for none: ')
+    ).trim();
+    if (!answer) {
+      return undefined;
+    }
+
+    try {
+      return maintenanceEndOf(answer);
+    } catch (error) {
+      io.err(error instanceof Error ? error.message : String(error));
+    }
+  }
+};
+
+/**
+ * The command asked step by step, for a person at a terminal: where it stands, then — under maintenance — whether to
+ * end it, or what visitors are told, until when and by whom, each said back before anything is written.
+ */
+const interactive = async (
+  store: MaintenanceStore,
+  ask: (question: string) => Promise<string>,
+  io: OperateIo
+): Promise<number> => {
+  const state = await store.read();
+  io.out(statusLine(state, store));
+  if (store.fixed) {
+    io.out(store.fixed);
+
+    return 0;
+  }
+
+  if (state.on) {
+    if (!yes(await ask('End it now? Every replica serves again within a few seconds. [y/N] '))) {
+      io.out('Left under maintenance.');
+
+      return 0;
+    }
+
+    return end(store, {}, io);
+  }
+
+  const message = (await ask('What are visitors told? Enter for the platform’s own words: ')).trim();
+  const until = await askUntil(ask, io);
+  const fallbackBy = io.env.USER ?? 'an operator';
+  const by = (await ask(`Who begins it? [${fallbackBy}] `)).trim() || fallbackBy;
+  const told = [
+    message ? `"${message}"` : 'the platform’s own words',
+    until ? `until ${until}` : 'no end said',
+    `by ${by}`
+  ];
+  if (
+    !yes(
+      await ask(
+        `Put ${store.where} under maintenance — ${told.join(', ')}? Every replica answers 503 within a few seconds. [y/N] `
+      )
+    )
+  ) {
+    io.out('Nothing changed.');
+
+    return 0;
+  }
+
+  return begin(store, { ...(message ? { message } : {}), ...(until ? { until } : {}), by }, io);
+};
+
+/**
+ * `maintenance on | off | status` — or, with no action, asked step by step where a person can answer (`io.ask`) —
+ * against a store the caller chose: what `plitzi-server` reads from its flags, and what a deployment with its own
+ * (Plitzi's `yarn maintenance`) hands it.
+ */
+export const runMaintenance = async (
+  store: MaintenanceStore,
+  action: string,
+  asked: MaintenanceAsked,
+  io: OperateIo
+): Promise<number> => {
+  if (action === '') {
+    if (!io.ask) {
+      throw new AskedWrongly('maintenance needs on, off or status where nobody can be asked (no terminal)');
+    }
+
+    return interactive(store, io.ask, io);
+  }
+
+  if (action === 'on') {
+    return begin(store, asked, io);
+  }
+
+  if (action === 'off') {
+    return end(store, asked, io);
+  }
+
+  if (action !== 'status') {
+    throw new AskedWrongly(`maintenance ${action} is none of on, off, status — or nothing, to be asked`);
+  }
+
+  const state = await store.read();
+  io.out(
+    asked.json
+      ? JSON.stringify({ state: state.on ? { ...state, bypass: undefined } : state, where: store.where })
+      : statusLine(state, store)
+  );
+
+  return 0;
+};
+
 const maintenanceCommand = async (action: string, values: Values, io: OperateIo): Promise<number> => {
   const url = option(values.redis, io.env.PLITZI_REDIS_URL);
   const connected = url
     ? await connectRedis(url, option(values['redis-prefix'], io.env.PLITZI_REDIS_PREFIX) ?? 'plitzi:')
     : undefined;
   const file = option(values.file, undefined);
-  const store: MaintenanceStore = maintenanceStoreFor({
-    ...(connected ? { redis: connected.redis } : {}),
-    ...(file ? { file } : {})
-  });
   try {
-    if (action === 'on') {
-      const { state, token } = await beginMaintenance(store, {
+    const store: MaintenanceStore = maintenanceStoreFor({
+      ...(connected ? { redis: connected.redis } : {}),
+      ...(file ? { file } : {}),
+      env: io.env
+    });
+
+    return await runMaintenance(
+      store,
+      action,
+      {
         ...(values.message === undefined ? {} : { message: values.message }),
         ...(values.until === undefined ? {} : { until: values.until }),
-        ...(values.by === undefined ? {} : { by: values.by })
-      });
-      if (values.json) {
-        io.out(JSON.stringify({ state: { ...state, bypass: undefined }, token, where: store.where }));
-      } else {
-        io.out(`Under maintenance — ${store.where}. Every replica answers 503 within a few seconds.`);
-        io.out(`Your way through, to try the release before it opens: ?plitzi-maintenance=${token}`);
-        io.out(`(or the header x-plitzi-maintenance: ${token}). It is said once: keep it.`);
-      }
-
-      return 0;
-    }
-
-    if (action === 'off') {
-      await endMaintenance(store);
-      io.out(
-        values.json
-          ? JSON.stringify({ state: { on: false }, where: store.where })
-          : `Out of maintenance — ${store.where}. Every replica serves again within a few seconds.`
-      );
-
-      return 0;
-    }
-
-    const state = await store.read();
-    io.out(
-      values.json
-        ? JSON.stringify({ state: state.on ? { ...state, bypass: undefined } : state, where: store.where })
-        : state.on
-          ? `Under maintenance since ${state.since}${state.until ? `, until ${state.until}` : ''}${state.message ? ` — "${state.message}"` : ''} (${store.where})`
-          : `Not under maintenance (${store.where})`
+        ...(values.by === undefined ? {} : { by: values.by }),
+        ...(values.json ? { json: true } : {})
+      },
+      io
     );
-
-    return 0;
   } finally {
     connected?.close();
   }
@@ -319,7 +456,7 @@ export const operate = async (argv: string[], io: OperateIo): Promise<number> =>
       return await migrateCommand(action, values, io);
     }
 
-    if (command === 'maintenance' && ['on', 'off', 'status'].includes(action)) {
+    if (command === 'maintenance') {
       return await maintenanceCommand(action, values, io);
     }
 

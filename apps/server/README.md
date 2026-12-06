@@ -2061,7 +2061,17 @@ plitzi-server maintenance off
 `--auth` and `--jobs` are the schemas the deployment keeps (the account store's, `@plitzi/sdk-kernel/mysql`; the job
 queue's and kv's, `@plitzi/sdk-actions/mysql`), each with its prefix where it has one (`--auth-prefix acme_`). Every
 flag has its variable — `PLITZI_MYSQL_URL`, `PLITZI_AUTH_TABLE_PREFIX`, `PLITZI_JOBS_TABLE_PREFIX`, `PLITZI_REDIS_URL`,
-`PLITZI_REDIS_PREFIX` — and `--json` answers one object for a pipeline.
+`PLITZI_REDIS_PREFIX` — and `--json` answers one object for a pipeline. `--until` takes a date and time or a while from
+now (`30m`, `2h`, `1d`). In a terminal, `plitzi-server maintenance` with no action asks step by step: where it stands,
+then whether to end it — or what visitors are told, until when and by whom, said back before anything is written.
+
+**Maintenance from the environment.** Where the store cannot be reached from outside — an ECS task, a Cloud Run
+service, a Kubernetes Deployment with no way into its Redis — `PLITZI_MAINTENANCE=on` set on every role puts the
+deployment under maintenance as each starts, whatever the store says: `PLITZI_MAINTENANCE_MESSAGE`,
+`PLITZI_MAINTENANCE_UNTIL` (a date and time: a while from now would be counted again from each replica's start) and
+`PLITZI_MAINTENANCE_TOKEN` (the operator's way through; none where it is left out). It ends with a deploy without it
+(`off`, or unset) — `plitzi-server maintenance off` says so rather than writing a store nobody reads. A value that is
+neither on nor off stops the server at start, naming what to write.
 
 **Maintenance.** Every server reads it by itself (`maintenance`, on unless `false`) from the store `plitzi-server`
 writes: the deployment's `redis` — give the command the same URL and prefix — or a file for a deployment of one.
@@ -2073,7 +2083,8 @@ databases change. `/health` and `/_stats` keep answering — 200, with `maintena
 balancer keeps the replicas in rotation and serves the page rather than nothing. `maintenance on` prints the
 **operator's token**, once: open the site with `?plitzi-maintenance=<token>` (it leaves a cookie) or send
 `x-plitzi-maintenance: <token>` to look at the release before it opens — its pages and the deployment's own API, never
-a space's actions, functions or jobs, which run once maintenance is off. A role of the deployment on Express mounts
+a space's actions, functions or jobs, which run once maintenance is off. Nor does an agent write through it: the MCP
+refuses every write meanwhile (`UNDER_MAINTENANCE`) and reads as before. A role of the deployment on Express mounts
 `maintenanceMiddleware()` from `@plitzi/sdk-kernel/maintenance` after starting
 `watchMaintenance(maintenanceStoreFor({ redis }))`.
 
@@ -2093,7 +2104,9 @@ server, reported to `onSpaceMaintenance` (`@plitzi/sdk-shared/maintenance`) by t
 a webhook to the page's host or its realtime connection — a page's publish is refused and its socket closed in
 `MAINTENANCE_CLOSE_CODE` — and loads itself again, once a minute at most per address. Drawn, the maintenance page moves the
 browser's address to the home's (`/`, a tenant's base) without a history entry, and a link there moves nothing: the
-server keeps answering every address with the page and a 503 — never a redirect a crawler could take for a move. Only an author's preview (`authoring`) draws its pages, to work on them. `space.maintenance` is asked before every run: answer it from what the deployment keeps, never a database read
+server keeps answering every address with the page and a 503 — never a redirect a crawler could take for a move. Only an author's preview (`authoring`) draws its pages, to work on them;
+an agent writes nothing of the space while any of its environments is under maintenance — its draft, its data, its
+releases (the MCP's `UNDER_MAINTENANCE`) — but ending it, and a person in the builder still edits the draft. `space.maintenance` is asked before every run: answer it from what the deployment keeps, never a database read
 per run. A deployment begins one with `openSpaceMaintenance`, only where `spaceMaintenanceRefusal` says nothing: the
 version the environment shows has its maintenance page.
 
