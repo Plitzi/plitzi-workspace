@@ -300,10 +300,15 @@ export const createRemoteRunner = ({
 
             return;
           case 'call':
-            answer(message.call).then(
-              value => send({ type: 'answer', id: message.id, answer: { ok: true, value: value ?? null } }),
-              (error: unknown) => send({ type: 'answer', id: message.id, answer: failedAnswerOf(error) })
-            );
+            // Called inside the chain, never before it: an `answer` that throws before it returns a promise (a call
+            // the platform refuses as it reads it) is the invocation's failed call — thrown here, it escaped the
+            // socket's listener and ended the process.
+            Promise.resolve()
+              .then(() => answer(message.call))
+              .then(
+                value => send({ type: 'answer', id: message.id, answer: { ok: true, value: value ?? null } }),
+                (error: unknown) => send({ type: 'answer', id: message.id, answer: failedAnswerOf(error) })
+              );
 
             return;
           case 'head': {

@@ -279,6 +279,31 @@ describe('the runner service, through the remote runner', () => {
     ]);
   });
 
+  // The platform may refuse a call as it reads it, before any promise: that is the code's failed call, never a throw
+  // out of the socket's listener — it ended the worker (2026-12-06).
+  it('carries back a call the platform refused before answering as a failed call', async () => {
+    const bundle = {
+      id: 'bundle-that-calls',
+      load: () =>
+        Promise.resolve(
+          'export default { tasks: [{ namespace: "probe", action: "run", run: async (_p, ctx) => {\n' +
+            '  try { await ctx.kv.get("x"); return { refused: false }; } catch (error) { return { refused: error.message }; }\n' +
+            '} }] };'
+        )
+    };
+    const result = await remote.invoke({
+      bundle,
+      invocation,
+      limits: LIMITS,
+      answer: () => {
+        throw new Error('Refused as read');
+      },
+      signal: new AbortController().signal
+    });
+
+    expect(result).toEqual({ refused: expect.stringContaining('Refused as read') as string });
+  });
+
   it('stops an invocation the run aborted', async () => {
     const controller = new AbortController();
     const bundle = {
