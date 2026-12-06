@@ -1,6 +1,7 @@
 type Segment = 'probation' | 'protected';
 
-type Entry<T> = { value: T; storedAt: number; bytes: number; segment: Segment };
+/** `ttlMs` is an entry's own, shorter than the cache's: one kept only briefly (`set`). */
+type Entry<T> = { value: T; storedAt: number; bytes: number; segment: Segment; ttlMs?: number };
 
 /** A segment's entries, least recently used first (a Map keeps the order of insertion; a use re-inserts). */
 type Lane = { keys: Map<string, true>; bytes: number };
@@ -74,7 +75,8 @@ export class TtlCache<T> {
     }
 
     const age = Date.now() - entry.storedAt;
-    if (age > this.ttlMs + this.staleMs) {
+    const { ttl, stale } = this.windowOf(entry);
+    if (age > ttl + stale) {
       this.remove(key, entry);
 
       return undefined;
@@ -83,14 +85,15 @@ export class TtlCache<T> {
     this.place(key, entry, 'protected');
     this.keepProtectedToShare(key);
 
-    return { value: entry.value, stale: age > this.ttlMs, storedAt: entry.storedAt };
+    return { value: entry.value, stale: age > ttl, storedAt: entry.storedAt };
   }
 
   /**
    * `storedAt` for an entry that was made before it reached this cache — read from a store several processes share.
-   * An entry stored again (rendered again once it expired) keeps the standing it had.
+   * An entry stored again (rendered again once it expired) keeps the standing it had. `ttlMs` keeps this one for less
+   * than the cache's own TTL — never more — and its stale window is no longer than it.
    */
-  set(key: string, value: T, storedAt = Date.now()): void {
+  set(key: string, value: T, storedAt = Date.now(), ttlMs?: number): void {
     const previous = this.store.get(key);
     if (previous) {
       this.remove(key, previous);
@@ -102,7 +105,13 @@ export class TtlCache<T> {
       return;
     }
 
-    const entry: Entry<T> = { value, storedAt, bytes, segment: previous?.segment ?? 'probation' };
+    const entry: Entry<T> = {
+      value,
+      storedAt,
+      bytes,
+      segment: previous?.segment ?? 'probation',
+      ...(ttlMs !== undefined && ttlMs < this.ttlMs ? { ttlMs: Math.max(0, ttlMs) } : {})
+    };
     this.store.set(key, entry);
     this.place(key, entry, entry.segment);
     this.keepProtectedToShare(key);
@@ -213,10 +222,20 @@ export class TtlCache<T> {
     }
   }
 
+  /** How long an entry is fresh, and how long past that it is still handed out stale: its own TTL, or the cache's. */
+  private windowOf(entry: Entry<T>): { ttl: number; stale: number } {
+    if (entry.ttlMs === undefined) {
+      return { ttl: this.ttlMs, stale: this.staleMs };
+    }
+
+    return { ttl: entry.ttlMs, stale: Math.min(this.staleMs, entry.ttlMs) };
+  }
+
   private sweep(): void {
-    const oldest = Date.now() - this.ttlMs - this.staleMs;
+    const now = Date.now();
     for (const [key, entry] of this.store) {
-      if (entry.storedAt < oldest) {
+      const { ttl, stale } = this.windowOf(entry);
+      if (now - entry.storedAt > ttl + stale) {
         this.remove(key, entry);
       }
     }

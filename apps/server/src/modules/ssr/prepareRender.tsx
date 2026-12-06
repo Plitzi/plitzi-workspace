@@ -37,7 +37,7 @@ import { pageAssets, resolveSdkAssetsDir } from '../../core/sdkAssets';
 import { resolveRscEndpoint } from '../../core/services/resolve';
 import { requestVisitorFacts, spaceAudiences } from '../../helpers/audiences';
 import { buildServerInfo } from '../../helpers/buildServerInfo';
-import { offlineDataCacheKeyOf } from '../../helpers/cache';
+import { DEFAULT_TTL_MS, offlineDataCacheKeyOf } from '../../helpers/cache';
 import { spaceReadsTheClock } from '../../helpers/clock';
 import { requestConsent } from '../../helpers/consentCookie';
 import { pageSchemaOf, sentInParts } from '../../helpers/documentParts';
@@ -113,6 +113,11 @@ export type RenderPrep = {
    * what a provider read with the visitor's own cookies.
    */
   cacheable: boolean;
+  /**
+   * Kept only this long, not the cache's TTL: a draft's (`main`) page drawn with what its server providers answered
+   * (`cache.draftDataTtlMs`). Absent for a page kept the cache's whole TTL.
+   */
+  keepForMs?: number;
   /** A server provider of the page said its address shows nothing (`notFound`): sent with status 404. */
   notFound: boolean;
   /**
@@ -308,6 +313,9 @@ export const prepareRender = async (
   const serverElements =
     rscEnabled && pageMatch !== undefined ? awaitedServerElements(schema, pageMatch.pageId, pageFlags) : [];
   const hasTargets = serverElements.length > 0;
+  // A draft's page with its server providers' data: kept for seconds, not for the cache's TTL (`keepForMs`).
+  const draftData = environment === 'main' && hasTargets;
+  const draftDataTtl = config.cache?.draftDataTtlMs ?? DEFAULT_TTL_MS.draftData;
   // Timed around the adapter alone, and from after the schema is in hand. An RSC read opens by joining that read —
   // the whole point of sharing the loader — and those milliseconds are already billed to `schema`; timing from the
   // call would report one read under two names and make a page that resolved nothing look like it cost a pass.
@@ -752,17 +760,18 @@ export const prepareRender = async (
     // Neither a render carrying this request's runs nor one drawn with a tester's forced flags is anybody else's page;
     // one read with the visitor's cookies is not even theirs a minute later; nor one drawing a visitor's variants, which
     // the next visitor with no cookie must be drawn for themselves, nor one showing the variants a tester forced.
-    // Nor is a draft's page drawn with what its server providers answered: the draft is being developed, and its data
-    // is never kept (the RSC refresh of the draft is never cached either) — a page of it is kept only for its schema.
+    // A draft's page drawn with what its server providers answered is kept only for seconds (`keepForMs`): its edits
+    // change the version it is kept under, its data changes with no edit — and `0` keeps none of them.
     cacheable:
       actionRuns === undefined &&
       forcedFlags === undefined &&
       req.ctx.readAsVisitor !== true &&
-      !(environment === 'main' && hasTargets) &&
+      !(draftData && draftDataTtl <= 0) &&
       setCookies.length === 0 &&
       !audienceUnkeyed &&
       forcedExperiments === undefined &&
       held === undefined,
+    ...(draftData && draftDataTtl > 0 ? { keepForMs: draftDataTtl } : {}),
     notFound,
     ...(shownMaintenance ? { maintenance: shownMaintenance } : {}),
     ...(held && maintenancePage === undefined ? { maintenanceUnpaged: true as const } : {}),

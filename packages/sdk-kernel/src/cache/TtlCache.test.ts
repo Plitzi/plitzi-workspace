@@ -128,4 +128,38 @@ describe('TtlCache', () => {
 
     expect(pages.read('home')).toMatchObject({ stale: true });
   });
+
+  // A draft's page with the data its server providers answered is kept for seconds, beside pages kept for minutes.
+  it('keeps an entry for its own shorter TTL, with a stale window no longer than it, beside the others', () => {
+    vi.useFakeTimers();
+    const pages = cache(60_000, 10, { staleMs: 30_000 });
+    pages.set('published', 'a');
+    pages.set('draft', 'b', Date.now(), 5_000);
+
+    vi.advanceTimersByTime(6_000);
+    expect(pages.read('draft')).toMatchObject({ value: 'b', stale: true });
+    expect(pages.get('published')).toBe('a');
+
+    vi.advanceTimersByTime(5_000);
+    expect(pages.read('draft')).toBeUndefined();
+    expect(pages.get('published')).toBe('a');
+  });
+
+  it('never keeps an entry longer than the cache itself, whatever TTL it is given', () => {
+    vi.useFakeTimers();
+    const pages = cache(1_000, 10);
+    pages.set('home', 'a', Date.now(), 60_000);
+
+    vi.advanceTimersByTime(1_500);
+    expect(pages.read('home')).toBeUndefined();
+  });
+
+  it('sweeps an entry once its own TTL and stale window are past', () => {
+    vi.useFakeTimers();
+    const pages = cache(60_000, 10, { sweepIntervalMs: 1_000 });
+    pages.set('draft', 'b', Date.now(), 2_000);
+
+    vi.advanceTimersByTime(3_000);
+    expect(pages.size).toBe(0);
+  });
 });

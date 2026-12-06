@@ -50,6 +50,20 @@ describe.skipIf(!available)('the Redis page store', () => {
     expect(await store.get('nowhere')).toBeUndefined();
   });
 
+  // A draft's page with its providers' data is kept for seconds: every replica reads how long with the page.
+  it('hands back how long a briefly kept page is kept', async () => {
+    await store.set('draft', { ...page('draft'), ttlMs: 5_000 }, { spaceId: 1, environment: 'main', hostname: 'a.test' }, 10_000);
+
+    expect(await store.get('draft')).toEqual({ ...page('draft'), ttlMs: 5_000 });
+  });
+
+  // An older replica's value, mid-rollout, is not one this store wrote: a miss, and the page rendered — never misread.
+  it('reads a value in another envelope as no page', async () => {
+    await redis.set(`${PREFIX}page:old`, Buffer.concat([Buffer.from('br:1000:n0nce:'), Buffer.from('body')]));
+
+    expect(await store.get('old')).toBeUndefined();
+  });
+
   it('drops a space’s pages and leaves another’s', async () => {
     await store.set('a', page('a'), { spaceId: 1, environment: 'production', hostname: 'a.test' }, 60_000);
     await store.set('b', page('b'), { spaceId: 2, environment: 'production', hostname: 'b.test' }, 60_000);

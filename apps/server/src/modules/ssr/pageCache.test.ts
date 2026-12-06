@@ -11,7 +11,14 @@ import type { SharedPage, SharedPageStore, SSRPageServerConfig } from '../../typ
 import type { SSRRequest, SSRResponseHelpers } from '@plitzi/sdk-kernel/types';
 import type { SSRRenderResult, SSRUser } from '@plitzi/sdk-shared';
 
-type Rendered = { body?: string; result: SSRRenderResult; cacheable: boolean; nonce: string; setCookies?: string[] };
+type Rendered = {
+  body?: string;
+  result: SSRRenderResult;
+  cacheable: boolean;
+  nonce: string;
+  setCookies?: string[];
+  keepForMs?: number;
+};
 
 const buildBody = vi.fn<(req: SSRRequest) => Promise<Rendered>>();
 
@@ -124,6 +131,26 @@ describe('the page cache for the draft', () => {
     expect(same.sent).toEqual(['<html>v1</html>']);
     expect(edited.sent).toEqual(['<html>v2</html>']);
     expect(buildBody).toHaveBeenCalledTimes(2);
+  });
+
+  // Its providers' data changes with no edit: such a page is kept for seconds, not for the cache's TTL.
+  it('keeps a page drawn with its providers’ data only as long as it says, then draws it again', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    buildBody
+      .mockResolvedValueOnce({ ...page('<html>data 1</html>'), keepForMs: 200 })
+      .mockResolvedValueOnce({ ...page('<html>data 2</html>'), keepForMs: 200 });
+    const pages = caches();
+    await render(draft('v1'), response().res, pages);
+    const soon = response();
+    await render(draft('v1'), soon.res, pages);
+
+    vi.setSystemTime(Date.now() + 500);
+    const later = response();
+    await render(draft('v1'), later.res, pages);
+
+    expect(soon.headers['X-Cache']).toBe('HIT');
+    expect(later.headers['X-Cache']).toBe('MISS');
+    expect(later.sent).toEqual(['<html>data 2</html>']);
   });
 });
 
@@ -312,6 +339,32 @@ describe('the page store every replica shares', () => {
 
     expect(res.sent).toEqual(['<html>home</html>']);
     warn.mockRestore();
+  });
+
+  it('is given a briefly kept page for as long as it is kept, and says how long to the replicas', async () => {
+    const set = vi.fn<SharedPageStore['set']>(() => Promise.resolve());
+    const store = { ...shared(), set };
+    buildBody.mockResolvedValueOnce({ ...page('<html>data</html>'), keepForMs: 200 });
+    await render(request(), response().res, caches(), { cache: { store } });
+
+    await vi.waitFor(() => {
+      expect(set).toHaveBeenCalledOnce();
+    });
+    // 200 fresh, and stale for no longer than that.
+    expect(set.mock.calls[0]?.[1]).toMatchObject({ ttlMs: 200 });
+    expect(set.mock.calls[0]?.[3]).toBe(400);
+  });
+
+  it('does not serve a briefly kept page past its own TTL, whatever the store’s', async () => {
+    const store = shared();
+    const kept = keepPage('<html>old data</html>', DEFAULT_COMPRESSION, '');
+    buildBody.mockResolvedValueOnce(page('<html>new data</html>'));
+    vi.spyOn(store, 'get').mockResolvedValue({ ...toSharedPage(kept, Date.now() - 500), ttlMs: 200 });
+    const res = response();
+
+    await render(request(), res.res, caches(), { cache: { store } });
+
+    expect(res.sent).toEqual(['<html>new data</html>']);
   });
 
   it('serves a page the store kept from an older render as stale', async () => {

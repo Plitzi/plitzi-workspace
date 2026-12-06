@@ -24,6 +24,8 @@ export type BuildBodyResult = {
   nonce: string;
   /** What the page is sent with for this visitor alone (`RenderPrep.setCookies`). */
   setCookies?: string[];
+  /** Kept only this long, not the cache's TTL (`RenderPrep.keepForMs`). */
+  keepForMs?: number;
 };
 
 export const buildBody = async (
@@ -88,6 +90,7 @@ export const buildBody = async (
     result,
     cacheable: prep.cacheable,
     nonce: prep.templateParams.nonce ?? '',
-    ...(prep.setCookies ? { setCookies: prep.setCookies } : {})
+    ...(prep.setCookies ? { setCookies: prep.setCookies } : {}),
+    ...(prep.keepForMs === undefined ? {} : { keepForMs: prep.keepForMs })
   };
 };

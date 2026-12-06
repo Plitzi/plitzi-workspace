@@ -2,7 +2,8 @@ export const DEFAULT_TTL_MS = {
   html: 5 * 60 * 1000, // 5 min — SSR HTML pages
   rsc: 30_000, // 30 s  — RSC endpoint responses
   offlineData: 5 * 60 * 1000, // 5 min — schema + styles (expires with html cache)
-  stale: 60_000 // 1 min — how long past its TTL a page is served while it is rendered again
+  stale: 60_000, // 1 min — how long past its TTL a page is served while it is rendered again
+  draftData: 5_000 // 5 s — a draft's page drawn with its server providers' data (`cache.draftDataTtlMs`)
 };
 
 /**

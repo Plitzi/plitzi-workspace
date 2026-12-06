@@ -104,7 +104,11 @@ export const streamBody = async (
         res.end();
 
         if (chunks && keep && isReusable(result)) {
-          keep({ html: head + Buffer.concat(chunks).toString('utf-8') + tail, nonce });
+          keep({
+            html: head + Buffer.concat(chunks).toString('utf-8') + tail,
+            nonce,
+            ...(prep.keepForMs === undefined ? {} : { ttlMs: prep.keepForMs })
+          });
         }
 
         resolve();

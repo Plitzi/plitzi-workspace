@@ -136,7 +136,8 @@ export const renderSSR = async (
   }
 
   // Kept for a published revision, and for the draft (`main`, edited right then) only under the version every edit
-  // changes (`keepsVersion`); never for a draft-override render, a one-shot of unsaved edits.
+  // changes (`keepsVersion`) — with its providers' data, only seconds (`RenderPrep.keepForMs`); never for a
+  // draft-override render, a one-shot of unsaved edits.
   const htmlCache = keepsVersion(req.ctx.spaceDeployment) && !offlineDataOverride && !held ? caches.html : undefined;
   const ignored = ignoredQueryParamsOf(config);
   // Rendered as it is keyed: a page kept without the analytics parameters of a link must not have been drawn with them.
@@ -178,8 +179,10 @@ export const renderSSR = async (
       offlineDataOverride,
       published
     );
-  const keepable = ({ body, result, cacheable, nonce }: BuildBodyResult): RenderedPage | undefined =>
-    body !== undefined && cacheable && isReusable(result) ? { html: body, nonce } : undefined;
+  const keepable = ({ body, result, cacheable, nonce, keepForMs }: BuildBodyResult): RenderedPage | undefined =>
+    body !== undefined && cacheable && isReusable(result)
+      ? { html: body, nonce, ...(keepForMs === undefined ? {} : { ttlMs: keepForMs }) }
+      : undefined;
 
   /**
    * A kept page, served — and counted: a space that stopped being metered the moment it got popular enough to hit the

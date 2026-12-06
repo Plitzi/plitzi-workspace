@@ -67,28 +67,42 @@ export const readPage = async ({ caches, key, shared, ttlMs, staleMs }: PageSlot
     return undefined;
   });
   const age = found ? Date.now() - found.renderedAt : Infinity;
-  if (!found || age > ttlMs + staleMs) {
+  const window = found ? keptWindow(ttlMs, staleMs, found.ttlMs) : { ttl: 0, stale: 0 };
+  if (!found || age > window.ttl + window.stale) {
     return undefined;
   }
 
   const page = fromSharedPage(found);
-  caches.html?.set(key, page, found.renderedAt);
+  caches.html?.set(key, page, found.renderedAt, found.ttlMs);
 
-  return { page, stale: age > ttlMs };
+  return { page, stale: age > window.ttl };
 };
+
+/**
+ * How long a page is fresh and then served stale: the slot's, or the page's own shorter TTL (a draft's page with its
+ * providers' data), whose stale window is no longer than it — as the process's cache keeps it (`TtlCache`).
+ */
+const keptWindow = (ttlMs: number, staleMs: number, own: number | undefined): { ttl: number; stale: number } =>
+  own === undefined || own >= ttlMs ? { ttl: ttlMs, stale: staleMs } : { ttl: own, stale: Math.min(staleMs, own) };
 
 /** Keeps a page just rendered, here and in the shared store, and hands back what was kept. */
 const storePage = (
   { caches, key, shared, ttlMs, staleMs, compression }: PageSlot,
-  { html, nonce }: RenderedPage
+  { html, nonce, ttlMs: own }: RenderedPage
 ): CachedPage => {
   const page = keepPage(html, compression, nonce);
   const renderedAt = Date.now();
-  caches.html?.set(key, page, renderedAt);
+  caches.html?.set(key, page, renderedAt, own);
+  const window = keptWindow(ttlMs, staleMs, own);
 
   if (shared) {
     shared.store
-      .set(shared.key, toSharedPage(page, renderedAt), shared.facts, ttlMs + staleMs)
+      .set(
+        shared.key,
+        { ...toSharedPage(page, renderedAt), ...(own === undefined || own >= ttlMs ? {} : { ttlMs: own }) },
+        shared.facts,
+        window.ttl + window.stale
+      )
       .catch((error: unknown) => {
         serverLog.warn(LABEL, 'A page could not be put in the shared page store; the other replicas render it', error);
       });
@@ -97,8 +111,11 @@ const storePage = (
   return page;
 };
 
-/** A page just rendered: its document, and the nonce its scripts were rendered with (`newScriptNonce`). */
-export type RenderedPage = { html: string; nonce: string };
+/**
+ * A page just rendered: its document, the nonce its scripts were rendered with (`newScriptNonce`), and — for one kept
+ * less than the cache's TTL (`RenderPrep.keepForMs`) — how long.
+ */
+export type RenderedPage = { html: string; nonce: string; ttlMs?: number };
 
 /** A render this request took on: what the requests for the same page wait on instead of rendering it too. */
 export type RenderClaim = {

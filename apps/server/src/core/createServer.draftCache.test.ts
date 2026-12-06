@@ -15,8 +15,8 @@ import type { Server } from 'node:http';
 
 /**
  * The draft (`main`) over real HTTP, for a deployment that says what it is at (`draftVersion`): a page of it is kept under
- * that version — the next visitor is handed it — but never one drawn with what its server providers answered, which
- * the draft, being developed, never keeps.
+ * that version — the next visitor is handed it — and one drawn with what its server providers answered only for
+ * `cache.draftDataTtlMs`, since its data changes with no edit.
  */
 
 const PORT = await unusedPort();
@@ -64,7 +64,9 @@ beforeAll(async () => {
       deployment: { spaceId: 1, environment: 'main', revision: 0, draftVersion: 'v1' }
     }),
     // The provider's API is on this machine: reached as a deployment's own would be.
-    outbound: { privateOrigins: [API] }
+    outbound: { privateOrigins: [API] },
+    // A draft's page with its providers' data, kept this long (5 s by default): short, so the test sees it go.
+    cache: { draftDataTtlMs: 300 }
   });
   await server.listen(PORT, '127.0.0.1');
   await vi.waitFor(async () => {
@@ -85,12 +87,20 @@ describe('a draft whose version the deployment says', () => {
     expect(again.headers.get('x-cache')).toBe('HIT');
   });
 
-  it('never keeps a page drawn with what its server providers answered', async () => {
+  it('keeps a page drawn with what its server providers answered for seconds, then asks them again', async () => {
     const first = await fetch(`${BASE}/data`);
+    const asked = answered;
     const again = await fetch(`${BASE}/data`);
 
     expect(first.status).toBe(200);
-    expect(again.headers.get('x-cache')).toBe('MISS');
-    expect(answered).toBeGreaterThanOrEqual(2);
+    expect(again.headers.get('x-cache')).toBe('HIT');
+    expect(answered).toBe(asked);
+
+    // Past its 300 ms and the stale window no longer than them: drawn again, with the provider asked again.
+    await new Promise(resolve => setTimeout(resolve, 700));
+    const later = await fetch(`${BASE}/data`);
+
+    expect(later.headers.get('x-cache')).toBe('MISS');
+    expect(answered).toBeGreaterThan(asked);
   });
 });
