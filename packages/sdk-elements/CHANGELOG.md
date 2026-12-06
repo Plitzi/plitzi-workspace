@@ -1,5 +1,19 @@
 # @plitzi/sdk-elements
 
+## 0.39.30
+
+### Patch Changes
+
+- 5eb40ee: Released with every `@plitzi` package at this version. What changed in each, and what to do when you upgrade, is in
+  `@plitzi/cli`'s `CHANGELOG.md`: one copy of the notes, not one per package.
+- Updated dependencies [5eb40ee]
+  - @plitzi/sdk-auth@0.39.30
+  - @plitzi/sdk-event-bridge@0.39.30
+  - @plitzi/sdk-interactions@0.39.30
+  - @plitzi/sdk-navigation@0.39.30
+  - @plitzi/sdk-schema@0.39.30
+  - @plitzi/sdk-shared@0.39.30
+
 ## 0.39.29
 
 ### Patch Changes

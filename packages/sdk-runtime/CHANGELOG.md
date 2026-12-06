@@ -1,5 +1,15 @@
 # @plitzi/sdk-runtime
 
+## 0.39.30
+
+### Patch Changes
+
+- 5eb40ee: Released with every `@plitzi` package at this version. What changed in each, and what to do when you upgrade, is in
+  `@plitzi/cli`'s `CHANGELOG.md`: one copy of the notes, not one per package.
+- Updated dependencies [5eb40ee]
+  - @plitzi/sdk-kernel@0.39.30
+  - @plitzi/sdk-shared@0.39.30
+
 ## 0.39.29
 
 ### Patch Changes
