@@ -179,7 +179,8 @@ const ItemActions = ({
           <div className="flex flex-col gap-2 px-4 py-2 text-sm">
             <p>
               While the space is under maintenance, its visitors see &ldquo;{name}&rdquo; at every address, sent with
-              status 503. Nothing of the space runs meanwhile: keep it to text, pictures and links.
+              status 503. Nothing of the space runs meanwhile, so it stands alone: no layout, form or action — text,
+              pictures and links to other sites.
             </p>
             <p>It has no address of its own, and is never indexed. To go under maintenance, publish it there.</p>
             {previousPage && (
