@@ -159,7 +159,8 @@ export const lookAt = async (ctx: ToolContext, request: LookRequest): Promise<Lo
     token: rendered.token,
     viewports,
     fullPage: request.fullPage,
-    views: CAPTURES[request.view]
+    views: CAPTURES[request.view],
+    subject: `space ${String(ctx.spaceId)} (${ctx.env}), agent look`
   });
   if (!shot.ok) {
     // The HTML was skipped above, so the fallback renders it now — the cost lands on the failing call rather than on

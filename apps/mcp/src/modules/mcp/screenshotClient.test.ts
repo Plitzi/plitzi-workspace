@@ -37,6 +37,18 @@ describe('mcp/screenshotClient', () => {
     expect(JSON.parse(typeof body === 'string' ? body : '')).toMatchObject({ colorScheme: 'dark' });
   });
 
+  // The page's address names only the renderer: what it is of travels beside it, for the service's log.
+  it('tells the browser service what the capture is of', async () => {
+    const { client, fetchImpl } = clientAnswering(
+      respond(200, { images: [{ label: 'desktop', mimeType: 'image/png', data: 'AA==' }] })
+    );
+
+    await client.capture({ ...input, subject: 'space 22 (main)' });
+
+    const body = fetchImpl.mock.calls[0]?.[1]?.body;
+    expect(JSON.parse(typeof body === 'string' ? body : '')).toMatchObject({ subject: 'space 22 (main)' });
+  });
+
   /** An error page paints like any other, so the caller has to be told the render failed — and must not keep it. */
   it('reports a page the service refused as a failed render, not as a failed service', async () => {
     const { client } = clientAnswering(respond(502, { error: 'RENDER_FAILED', status: 404 }));

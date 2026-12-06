@@ -40,6 +40,12 @@ export type ScreenshotInput = {
   format?: 'png' | 'webp';
   /** WebP's quality, 1–100. Default 80. */
   quality?: number;
+  /**
+   * What the capture is of, for the browser service's log — `space 22 (main)`, `space 22 (main), agent look`. The page's
+   * address names only the renderer (`app-sdk-ssr:4000`), the same for every space, so a log line without it could not
+   * say whose capture was slow or re-taken. Left out, the log names the address's host. Never shown to anyone else.
+   */
+  subject?: string;
 };
 
 /** How a look reaches the headless-browser service. The consumer injects an implementation (an HTTP

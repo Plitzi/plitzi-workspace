@@ -59,7 +59,8 @@ export const createHttpScreenshotClient = ({
     colorScheme,
     views = ['image'],
     format,
-    quality
+    quality,
+    subject
   }: ScreenshotInput): Promise<ScreenshotResult> {
     const url = composeUrl(renderBaseUrl, pagePath, token);
 
@@ -68,7 +69,7 @@ export const createHttpScreenshotClient = ({
       res = await fetchImpl(serviceUrl, {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ url, viewports, fullPage, colorScheme, views, format, quality })
+        body: JSON.stringify({ url, viewports, fullPage, colorScheme, views, format, quality, subject })
       });
     } catch (err) {
       return { ok: false, error: 'SCREENSHOT_UNREACHABLE', message: `Browser service unreachable: ${String(err)}` };
