@@ -1,5 +1,24 @@
 # @plitzi/plitzi-sdk
 
+## 0.39.31
+
+### Patch Changes
+
+- 0244097: Released with every `@plitzi` package at this version. What changed in each, and what to do when you upgrade, is in
+  `@plitzi/cli`'s `CHANGELOG.md`: one copy of the notes, not one per package.
+- Updated dependencies [0244097]
+  - @plitzi/sdk-auth@0.39.31
+  - @plitzi/sdk-dev-tools@0.39.31
+  - @plitzi/sdk-elements@0.39.31
+  - @plitzi/sdk-event-bridge@0.39.31
+  - @plitzi/sdk-interactions@0.39.31
+  - @plitzi/sdk-navigation@0.39.31
+  - @plitzi/sdk-plugins@0.39.31
+  - @plitzi/sdk-schema@0.39.31
+  - @plitzi/sdk-shared@0.39.31
+  - @plitzi/sdk-style@0.39.31
+  - @plitzi/sdk-variables@0.39.31
+
 ## 0.39.30
 
 ### Patch Changes
