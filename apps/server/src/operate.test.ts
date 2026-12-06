@@ -99,6 +99,23 @@ describe('plitzi-server maintenance', () => {
   });
 });
 
+describe('plitzi-server edge purge', () => {
+  it('says what it needs — the hosts, and the layers the environment names — before it asks any', async () => {
+    expect(await run(['edge', 'purge'])).toMatchObject({
+      code: 2,
+      err: expect.stringMatching(/needs the hosts whose copies to drop/) as string
+    });
+    expect(await run(['edge', 'purge', 'shop.example'])).toMatchObject({
+      code: 2,
+      err: expect.stringMatching(/No edge is named: set PLITZI_EDGE_PURGE/) as string
+    });
+    expect(await run(['edge', 'purge', 'shop.example'], { PLITZI_EDGE_PURGE: 'cloudflare' })).toMatchObject({
+      code: 1,
+      err: expect.stringMatching(/needs PLITZI_EDGE_CLOUDFLARE_ZONE/) as string
+    });
+  });
+});
+
 const MYSQL = `mysql://${process.env.MYSQL_USER ?? 'user'}:${process.env.MYSQL_PASSWORD ?? 'password'}@${process.env.MYSQL_HOST ?? '127.0.0.1'}:${process.env.MYSQL_PORT ?? '33006'}/${process.env.MYSQL_TEST_DATABASE ?? 'plitzi_example'}`;
 const PREFIX = `itest_operate_${String(process.pid)}_`;
 

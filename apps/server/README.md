@@ -2144,6 +2144,9 @@ since nginx serves what it keeps however long the server is gone.
 # http {}
 proxy_cache_path /var/cache/nginx/plitzi keys_zone=plitzi_copy:1m max_size=64m inactive=30d use_temp_path=off;
 proxy_set_header Host $host;  # the space is told by its host — an ingress controller sets it already
+# A refresh asked from inside the network replaces a host's copy (`plitzi-server edge purge`, PLITZI_EDGE_PURGE=nginx).
+geo $plitzi_inside { default 0; 10.0.0.0/8 1; 172.16.0.0/12 1; 192.168.0.0/16 1; 127.0.0.0/8 1; }
+map "$plitzi_inside:$http_x_plitzi_refresh" $plitzi_refresh { default 0; "~^1:.+" 1; }
 
 # the spaces' server {}
 location = /_plitzi/maintenance {
@@ -2152,6 +2155,7 @@ location = /_plitzi/maintenance {
   proxy_cache plitzi_copy;
   proxy_cache_key $host;
   proxy_cache_valid 200 10m;
+  proxy_cache_bypass $plitzi_refresh;
   proxy_cache_use_stale error timeout http_502 http_504 updating;
 }
 location / {
@@ -2160,6 +2164,11 @@ location / {
   error_page 502 504 =503 @plitzi_unreachable;
 }
 location @plitzi_unreachable {
+  # A page's call reads JSON: told the server cannot be reached, never handed a page.
+  default_type application/json;
+  if ($http_accept !~* "text/html") {
+    return 503 '{"error":"The server cannot be reached right now","reason":"unreachable"}';
+  }
   rewrite ^ /_plitzi/maintenance break;
   proxy_pass http://plitzi_ssr;
   proxy_method GET;

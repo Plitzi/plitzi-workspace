@@ -8,6 +8,8 @@ import {
   maintenanceStoreFor
 } from '@plitzi/sdk-kernel/maintenance';
 
+import { edgePurgersFromEnv, purgeMaintenanceCopies } from './core/edge/purge';
+
 import type { MaintenanceState, MaintenanceStore } from '@plitzi/sdk-kernel/maintenance';
 import type { SchemaStanding, VersionedSchema } from '@plitzi/sdk-kernel/mysql';
 import type { RedisConnection } from '@plitzi/sdk-kernel/redis';
@@ -36,6 +38,8 @@ const USAGE = `plitzi-server — a deployment's release steps
   maintenance on [--message <text>] [--until <ISO date | 30m | 2h>] [--by <who>]
   maintenance off
   maintenance status
+  edge purge <host...>  the copy of each host's maintenance page dropped where the edge keeps it
+                        (PLITZI_EDGE_PURGE=nginx,cloudflare,cloudfront,gcp — README § When the server cannot be reached)
   migrate status        each schema's version against this build's; exit 1 if any is pending
   migrate plan          the SQL that apply would run, for review
   migrate apply         migrate each schema now, step by step, under the schema lock
@@ -431,6 +435,35 @@ const maintenanceCommand = async (action: string, values: Values, io: OperateIo)
   }
 };
 
+/** `edge purge <host...>`: every layer the environment names told to drop the hosts' copies; exit 1 if one failed. */
+const edgeCommand = async (hosts: string[], values: Values, io: OperateIo): Promise<number> => {
+  if (hosts.length === 0) {
+    throw new AskedWrongly('edge purge needs the hosts whose copies to drop: plitzi-server edge purge shop.example');
+  }
+
+  const purgers = edgePurgersFromEnv(io.env);
+  if (purgers.length === 0) {
+    throw new AskedWrongly(
+      'No edge is named: set PLITZI_EDGE_PURGE (nginx, cloudflare, cloudfront, gcp) and what each needs'
+    );
+  }
+
+  const outcome = await purgeMaintenanceCopies(purgers, hosts);
+  if (values.json) {
+    io.out(JSON.stringify({ hosts, ...outcome }));
+  } else {
+    for (const name of outcome.purged) {
+      io.out(`${name}: dropped the copy of ${hosts.join(', ')}`);
+    }
+
+    for (const { name, error } of outcome.failed) {
+      io.err(`${name}: ${error}`);
+    }
+  }
+
+  return outcome.failed.length > 0 ? 1 : 0;
+};
+
 /** Runs one command; answers its exit code. */
 export const operate = async (argv: string[], io: OperateIo): Promise<number> => {
   let parsed: ReturnType<typeof parse>;
@@ -458,6 +491,10 @@ export const operate = async (argv: string[], io: OperateIo): Promise<number> =>
 
     if (command === 'maintenance') {
       return await maintenanceCommand(action, values, io);
+    }
+
+    if (command === 'edge' && action === 'purge') {
+      return await edgeCommand(parsed.positionals.slice(2), values, io);
     }
 
     io.err(`Not a command: ${[command, action].filter(Boolean).join(' ')}\n\n${USAGE}`);

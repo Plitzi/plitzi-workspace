@@ -107,6 +107,9 @@ export default defineConfig(({ mode }) => {
           // A release's steps — maintenance on and off, the schemas migrated — run by `plitzi-server` (`bin/`), apart
           // from every server: nothing that serves loads it.
           operate: path.resolve(root, 'src/operate.ts'),
+          // The copy of a space's maintenance page dropped where an edge keeps it, on a publish or a release: what a
+          // deployment and `plitzi-server edge purge` load, never a page server.
+          edge: path.resolve(root, 'src/edge.ts'),
           // Ready-made request handlers for the auth flows. Depends on no framework — see src/handlers.ts —
           // but keeping it out of the barrels is what makes it opt-in rather than something a page server drags in.
           handlers: path.resolve(root, 'src/handlers.ts')

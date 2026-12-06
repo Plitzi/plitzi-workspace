@@ -334,7 +334,10 @@ the space authors to the same documents.
   the same copy: `/_plitzi/maintenance` answers 200 while the space is open, cacheable per host
   (`s-maxage=600, stale-if-error=2592000`, `X-Plitzi-Maintenance: copy`), the live 503 while a maintenance lasts — and
   the README gives the edge's rule (the origin's 502 and 504, never its 503, answered with the copy and a 503) for nginx,
-  CloudFront, Google Cloud, Cloudflare and Azure.
+  CloudFront, Google Cloud, Cloudflare and Azure. The copy is dropped where it is kept on a publish or a release:
+  `@plitzi/sdk-server/edge` builds the deployment's purgers from `PLITZI_EDGE_PURGE` (`nginx` — refreshed through the
+  controller —, `cloudflare`, `cloudfront`, `gcp`, each SDK loaded only where it is used) and `plitzi-server edge purge
+  <host...>` runs them from a pipeline.
 - **`maintenance`, a global source**: `{{ maintenance.message }}`, `until`, `since` and `on` — what a space's maintenance
   page says of the day, as its owner wrote it; `on` false while it is open.
 - **Rolling back after a migration is a deploy** — a schema step says whether builds before it can still run against
