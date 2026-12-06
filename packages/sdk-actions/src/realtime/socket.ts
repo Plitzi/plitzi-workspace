@@ -1,5 +1,6 @@
 import { requestOrigin } from '@plitzi/sdk-kernel/http';
 import { frameText } from '@plitzi/sdk-kernel/http';
+import { MAINTENANCE_CLOSE_CODE } from '@plitzi/sdk-shared/realtime';
 
 import { warnRealtime } from './failure';
 import { admit, answer, connectionFor, publishFrom } from './handlers';
@@ -158,6 +159,14 @@ export const handleRealtimeSocket = async ({
 
       const id = ackId(message.id);
       void publishFrom(hub, connection, message).then(result => {
+        // The space went under maintenance: closed in its own code, which the page reads as that and loads its
+        // maintenance page — never as a server going away to reconnect to.
+        if (result.reason === 'maintenance') {
+          socket.close(MAINTENANCE_CLOSE_CODE, 'maintenance');
+
+          return;
+        }
+
         if (id !== undefined) {
           send('ack', {
             id,

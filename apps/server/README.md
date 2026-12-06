@@ -2089,8 +2089,9 @@ own page where it has none; while the space is open that page has no address at 
 a page that runs nothing would show them empty. Its server elements are drawn without their data: the page is given
 no RSC endpoint and `/_rsc` is refused, so a maintenance page is designed to read none. A page drawn before the
 maintenance began learns it from its first call refused for it — `503 { reason: 'maintenance' }` from the space's own
-server, reported to `onSpaceMaintenance` (`@plitzi/sdk-shared/maintenance`) by the RSC refresh, an action, a provider
-or a webhook to the page's host — and loads itself again, once a minute at most per address. Drawn, the maintenance page moves the
+server, reported to `onSpaceMaintenance` (`@plitzi/sdk-shared/maintenance`) by the RSC refresh, an action, a provider,
+a webhook to the page's host or its realtime connection — a page's publish is refused and its socket closed in
+`MAINTENANCE_CLOSE_CODE` — and loads itself again, once a minute at most per address. Drawn, the maintenance page moves the
 browser's address to the home's (`/`, a tenant's base) without a history entry, and a link there moves nothing: the
 server keeps answering every address with the page and a 503 — never a redirect a crawler could take for a move. Only an author's preview (`authoring`) draws its pages, to work on them. `space.maintenance` is asked before every run: answer it from what the deployment keeps, never a database read
 per run. A deployment begins one with `openSpaceMaintenance`, only where `spaceMaintenanceRefusal` says nothing: the

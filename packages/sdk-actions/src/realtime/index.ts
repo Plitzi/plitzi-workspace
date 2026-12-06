@@ -10,6 +10,7 @@ import { publishJobView } from './jobs';
 import { createRealtimePresence } from './presence';
 import { createRealtimeRetained } from './retained';
 import { redisKvOf, redisRealtimeOf } from '../engine/redisStores';
+import { maintenanceRefusal } from '../engine/runtime/maintenance';
 import { createMemoryKv, KV_METHODS } from '../engine/runtime/memoryKv';
 
 import type { ChannelResolver } from './declarations';
@@ -17,11 +18,12 @@ import type { RealtimeGrants } from './grants';
 import type { RealtimeHub, RealtimeSpace } from './hub';
 import type { JobLookup } from './jobs';
 import type { RealtimePresenceMember } from './presence';
+import type { MaintenanceRefusal } from '../engine/runtime/maintenance';
 import type { ActionKvAdapter, ActionRealtime } from '../engine/types';
 import type { EngineConfig } from '../types';
 import type { RedisConnection } from '@plitzi/sdk-kernel/redis';
 import type { SpaceAdapter } from '@plitzi/sdk-kernel/types';
-import type { FunctionJobView, PubSubAdapter, RealtimeTransport } from '@plitzi/sdk-shared';
+import type { Environment, FunctionJobView, PubSubAdapter, RealtimeTransport } from '@plitzi/sdk-shared';
 
 export { handleRealtimePublish, handleRealtimeSubscribe } from './handlers';
 export { handleRealtimeSocket } from './socket';
@@ -104,7 +106,22 @@ export type RealtimeModuleOptions = {
   admitSpace?: (spaceId: number) => Promise<string | undefined>;
   /** `false`: it serves no page (a worker beside page servers) — a publisher only, see `createRealtimeModule`. */
   serve?: boolean;
+  /** A space's environment under maintenance (`adapters.space.maintenance`): what its pages publish is refused. */
+  maintenance?: SpaceAdapter['maintenance'];
 };
+
+const ENVIRONMENTS: readonly Environment[] = ['main', 'development', 'staging', 'production'];
+
+/** Why nothing of a connection's space may run now, or nothing: its environment read as one of the four. */
+const maintenanceOfSpace =
+  (maintenance: SpaceAdapter['maintenance']) =>
+  (space: RealtimeSpace): Promise<MaintenanceRefusal | undefined> => {
+    const environment = ENVIRONMENTS.find(each => each === space.environment);
+
+    return environment
+      ? maintenanceRefusal(maintenance ? { getMaintenance: maintenance } : {}, space.spaceId, environment)
+      : Promise.resolve(undefined);
+  };
 
 export const createRealtimeModule = (options: RealtimeModuleOptions): RealtimeModule => {
   const kv = options.kv ?? (options.redis ? redisKvOf(options.redis) : createMemoryKv());
@@ -120,7 +137,9 @@ export const createRealtimeModule = (options: RealtimeModuleOptions): RealtimeMo
     retained,
     serving ? presence : undefined,
     // Answers a publish relayed from another replica as one of its own: a page's stream and its requests may reach two.
-    serving ? { answer: (connection, publish) => publishFrom(hub, connection, publish) } : undefined
+    serving ? { answer: (connection, publish) => publishFrom(hub, connection, publish) } : undefined,
+    // The deployment's maintenance, or the space's: asked of every page's publish, as every run asks it.
+    maintenanceOfSpace(options.maintenance)
   );
   const resolveChannels = createChannelResolver(options.document);
   const grants = createRealtimeGrants(kv);
@@ -255,6 +274,7 @@ export const realtimeModuleFor = (config: RealtimeHost): RealtimeModule | undefi
     ...(config.realtime?.transport ? { transport: config.realtime.transport } : {}),
     ...(config.realtime?.allowedOrigins ? { allowedOrigins: config.realtime.allowedOrigins } : {}),
     ...(config.realtime?.admitSpace ? { admitSpace: config.realtime.admitSpace } : {}),
+    ...(config.adapters.space?.maintenance ? { maintenance: config.adapters.space.maintenance } : {}),
     ...(config.asWorker ? { serve: false } : {})
   });
   modules.set(config, module);

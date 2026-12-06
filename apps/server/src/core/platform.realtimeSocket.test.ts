@@ -2,12 +2,13 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { WebSocket } from 'ws';
 
 import { unusedPort } from '@plitzi/sdk-kernel/http';
+import { MAINTENANCE_CLOSE_CODE } from '@plitzi/sdk-shared/realtime';
 
 import { createPlatform } from './platform';
 import { createJsonAdapters } from '../adapters/jsonAdapters';
 
 import type { SSRServer } from '../types';
-import type { ChannelDeclarations, OfflineDataRaw } from '@plitzi/sdk-shared';
+import type { ChannelDeclarations, OfflineDataRaw, SpaceMaintenance } from '@plitzi/sdk-shared';
 
 /**
  * The WebSocket transport through the server a deployment gets: an upgrade on a listening port, through the same
@@ -16,6 +17,7 @@ import type { ChannelDeclarations, OfflineDataRaw } from '@plitzi/sdk-shared';
 
 const PORT = await unusedPort();
 const FAILING_PORT = await unusedPort();
+const MAINTAINED_PORT = await unusedPort();
 const BASE = `127.0.0.1:${PORT}`;
 
 const channels: ChannelDeclarations = {
@@ -201,5 +203,44 @@ describe('realtime over a WebSocket, while the pub/sub under it fails', () => {
 
     expect(rejected).toEqual([]);
     expect((await fetch(`http://127.0.0.1:${FAILING_PORT}/health`)).status).toBeLessThan(500);
+  });
+});
+
+/**
+ * A page open since before its space went under maintenance: its next publish is refused, and its socket closed in the
+ * code a page reads as the maintenance — never a drop it would reconnect from.
+ */
+describe('realtime over a WebSocket, when the space goes under maintenance', () => {
+  let maintained: SSRServer;
+  let held: SpaceMaintenance | undefined;
+
+  beforeAll(async () => {
+    const adapters = createJsonAdapters({ offlineData, deployment: { spaceId: 1, environment: 'main', revision: 0 } });
+    maintained = createPlatform({
+      port: MAINTAINED_PORT,
+      adapters: { ...adapters, space: { ...adapters.space, maintenance: () => Promise.resolve(held) } },
+      realtime: { transport: 'websocket' }
+    });
+    await maintained.listen(MAINTAINED_PORT, '127.0.0.1');
+    await vi.waitFor(async () => {
+      expect((await fetch(`http://127.0.0.1:${MAINTAINED_PORT}/health`)).status).toBeLessThan(500);
+    });
+  });
+
+  afterAll(async () => {
+    await maintained.close();
+  });
+
+  it('closes the page’s socket in the maintenance code at its next publish', async () => {
+    const socket = new WebSocket(`ws://127.0.0.1:${MAINTAINED_PORT}/_realtime?topics=room%3A1`);
+    await new Promise(resolve => socket.once('message', resolve));
+    const closed = new Promise<{ code: number; reason: string }>(resolve =>
+      socket.once('close', (code: number, reason: Buffer) => resolve({ code, reason: reason.toString('utf8') }))
+    );
+
+    held = { since: '2026-12-06T10:00:00.000Z', message: 'Moving the oven' };
+    socket.send(JSON.stringify({ id: 1, topic: 'room:1', type: 'cursor', data: 1 }));
+
+    expect(await closed).toEqual({ code: MAINTENANCE_CLOSE_CODE, reason: 'maintenance' });
   });
 });

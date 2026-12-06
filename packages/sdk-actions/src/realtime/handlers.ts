@@ -233,6 +233,13 @@ export const publishFrom = async (
     return { status: 403, error: `Only the server publishes on "${name}"`, reason: 'server_only' };
   }
 
+  // Under maintenance nothing of the space runs, what its pages say to each other included: refused in words, and the
+  // page that hears it loads its maintenance page (`reportSpaceMaintenance`).
+  const held = await hub.maintenanceOf(connection.space);
+  if (held) {
+    return { status: 503, error: held.message, reason: 'maintenance' };
+  }
+
   // Taken and never said: a page that watches goes on as a page would — announcing itself, sending what a click sends
   // — and nobody on the topic hears any of it.
   if (connection.observer) {

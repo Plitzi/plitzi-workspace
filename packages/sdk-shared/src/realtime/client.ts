@@ -1,5 +1,6 @@
-import { REVOKED_TYPE } from './topics';
+import { MAINTENANCE_CLOSE_CODE, REVOKED_TYPE } from './topics';
 import { pConsole } from '../devTools/utils/PlitziConsole';
+import { maintenanceAnswered, reportSpaceMaintenance } from '../maintenance';
 
 import type { LogRealtime, LogType } from '../types/DevToolsTypes';
 import type { RealtimeMessage, RealtimePublishOptions, RealtimeTransport } from '../types/RealtimeTypes';
@@ -265,6 +266,21 @@ export const createRealtimeClient = (
     retry = setTimeout(open, wait);
   };
 
+  /**
+   * Whether a 503 the endpoint answered says its space went under maintenance — told to the page, which loads its
+   * maintenance page, rather than tried again as a server that is away.
+   */
+  const saidUnderMaintenance = async (response: Response): Promise<boolean> => {
+    const body: unknown = await response.json().catch(() => undefined);
+    if (!maintenanceAnswered(response.status, body)) {
+      return false;
+    }
+
+    reportSpaceMaintenance({ url: endpoint });
+
+    return true;
+  };
+
   const openStream = (topics: string, query: string): Connection => {
     const controller = new AbortController();
     let token: string | undefined;
@@ -286,6 +302,10 @@ export const createRealtimeClient = (
         if (response?.status === 401 && current === connection) {
           // The server no longer knows this connection — it restarted, or dropped it. A new one gets a new secret.
           open();
+        }
+
+        if (response?.status === 503) {
+          await saidUnderMaintenance(response);
         }
 
         return response?.ok ?? false;
@@ -328,6 +348,13 @@ export const createRealtimeClient = (
       signal: controller.signal
     })
       .then(async response => {
+        if (response.status === 503 && (await saidUnderMaintenance(response))) {
+          letGoOfPrevious();
+          setStatus('closed');
+
+          return;
+        }
+
         if (!response.ok) {
           // Refused — undeclared topics, no access. Asking again with the same topics would be refused again.
           refusals = new Map();
@@ -404,9 +431,18 @@ export const createRealtimeClient = (
       }
     };
 
-    socket.onclose = () => {
+    socket.onclose = event => {
       settleAll();
       if (closedByUs || current !== connection) {
+        return;
+      }
+
+      // Its space went under maintenance: the page loads its maintenance page, and nothing is opened again meanwhile.
+      if (event.code === MAINTENANCE_CLOSE_CODE) {
+        reportSpaceMaintenance({ url: endpoint });
+        letGoOfPrevious();
+        setStatus('closed');
+
         return;
       }
 

@@ -10,6 +10,7 @@ import { realtimeScope } from './scope';
 import type { RealtimePresence } from './presence';
 import type { RealtimeRetained } from './retained';
 import type { RealtimeSpace } from './scope';
+import type { MaintenanceRefusal } from '../engine/runtime/maintenance';
 import type { ChannelDeclaration, PubSubAdapter, RealtimeMessage, RealtimeSender } from '@plitzi/sdk-shared';
 
 export type { RealtimeSpace } from './scope';
@@ -143,7 +144,9 @@ export const createRealtimeHub = (
   pubsub: PubSubAdapter,
   retained: RealtimeRetained,
   presence?: RealtimePresence,
-  relay?: HubRelay
+  relay?: HubRelay,
+  /** Why the space may run nothing now (`maintenanceRefusal`): what its pages say is refused meanwhile. */
+  maintenance?: (space: RealtimeSpace) => Promise<MaintenanceRefusal | undefined>
 ) => {
   const byToken = new Map<string, RealtimeConnection>();
   const instance = randomUUID();
@@ -298,6 +301,9 @@ export const createRealtimeHub = (
   return {
     publish,
     from,
+    /** Why nothing of `space` may run now, or nothing — always nothing where the hub was given no way to ask. */
+    maintenanceOf: (space: RealtimeSpace): Promise<MaintenanceRefusal | undefined> =>
+      maintenance ? maintenance(space) : Promise.resolve(undefined),
     find: (token: string): RealtimeConnection | undefined => byToken.get(token),
 
     /**

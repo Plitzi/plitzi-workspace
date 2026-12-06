@@ -1,6 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { createRealtimeClient } from './client';
+import { MAINTENANCE_CLOSE_CODE } from './topics';
+import { onSpaceMaintenance } from '../maintenance';
 import { trackPresence } from './presence';
 import { pConsole } from '../devTools/utils/PlitziConsole';
 
@@ -301,7 +303,7 @@ const fakeSockets = () => {
     readyState = 0;
     sent: Record<string, unknown>[] = [];
     onmessage: ((event: { data: string }) => void) | null = null;
-    onclose: (() => void) | null = null;
+    onclose: ((event: { code: number }) => void) | null = null;
 
     readonly url: string;
 
@@ -327,9 +329,10 @@ const fakeSockets = () => {
       this.onmessage?.({ data: JSON.stringify({ event, data }) });
     }
 
-    drop() {
+    /** 1006 — gone with no word — unless the server closed it in a code of its own. */
+    drop(code = 1006) {
       this.readyState = 3;
-      this.onclose?.();
+      this.onclose?.({ code });
     }
   }
 
@@ -378,6 +381,60 @@ describe('createRealtimeClient over a WebSocket', () => {
 
     expect(server.streams).toHaveLength(1);
     expect(client.transport).toBe('sse');
+  });
+
+  // The space went under maintenance while the page was open: told, so it loads its maintenance page, never reopened.
+  it('tells the page of a maintenance its socket was closed for, and opens nothing again', async () => {
+    const heard = vi.fn();
+    stops.push(onSpaceMaintenance(heard));
+    const sockets = fakeSockets();
+    const client = createRealtimeClient('/_realtime', { transport: 'websocket', WebSocketImpl: sockets.WebSocketImpl });
+    stops.push(client.subscribe('room:1', () => undefined));
+    await wait();
+    const [socket] = sockets.opened;
+    socket.open();
+    socket.push('ready', { connection: 'me', topics: ['room:1'], refused: [] });
+
+    socket.drop(MAINTENANCE_CLOSE_CODE);
+    await wait(700);
+
+    expect(heard).toHaveBeenCalledWith({ url: '/_realtime' });
+    expect(client.status).toBe('closed');
+    expect(sockets.opened).toHaveLength(1);
+  });
+});
+
+describe('createRealtimeClient over the stream, under maintenance', () => {
+  const underMaintenance = () =>
+    new Response(JSON.stringify({ error: 'Back soon', reason: 'maintenance' }), { status: 503 });
+
+  it('tells the page when it is refused for a maintenance, and asks nothing again', async () => {
+    const heard = vi.fn();
+    stops.push(onSpaceMaintenance(heard));
+    const fetchImpl = vi.fn<typeof fetch>(() => Promise.resolve(underMaintenance()));
+    const client = createRealtimeClient('/_realtime', { fetchImpl });
+    stops.push(client.subscribe('board:1', () => undefined));
+    await wait(700);
+
+    expect(heard).toHaveBeenCalledWith({ url: '/_realtime' });
+    expect(client.status).toBe('closed');
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
+  });
+
+  it('tells it too of a publish refused for one, on a stream opened before it began', async () => {
+    const heard = vi.fn();
+    stops.push(onSpaceMaintenance(heard));
+    const server = fakeServer();
+    const fetchImpl: typeof fetch = (input, init) =>
+      init?.method === 'POST' ? Promise.resolve(underMaintenance()) : server.fetchImpl(input, init);
+    const client = createRealtimeClient('/_realtime', { fetchImpl });
+    stops.push(client.subscribe('board:1', () => undefined));
+    await wait();
+    server.streams[0].push('ready', { connection: 'me', token: 't', topics: ['board:1'], refused: [] });
+    await wait(10);
+
+    expect(await client.publish('board:1', 'cursor', { x: 1 })).toBe(false);
+    expect(heard).toHaveBeenCalledWith({ url: '/_realtime' });
   });
 });
 

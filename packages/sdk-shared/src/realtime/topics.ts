@@ -137,6 +137,11 @@ export const LEAVE_TYPE = '$leave';
 /** A member arrived: the others answer with their `$presence`, so the newcomer sees everyone at once. */
 export const JOIN_TYPE = '$join';
 /**
+ * The code a page's socket is closed in when its space went under maintenance: never a drop to reconnect from — the
+ * page loads its maintenance page (`reportSpaceMaintenance`). In the range a WebSocket leaves to applications.
+ */
+export const MAINTENANCE_CLOSE_CODE = 4503;
+/**
  * What a page hears on a topic when the grant it opened it with is revoked (`realtime.revoke`): it is let go of the
  * topic, and hears nothing more on it until a new grant opens it again.
  */
