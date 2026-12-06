@@ -330,7 +330,11 @@ the space authors to the same documents.
 - **A space's maintenance page when its server cannot be reached**: a page the server drew registers the offline
   worker (`/_plitzi/offline-sw.js`) where the space has a maintenance page — never over a worker of the space's own —
   which keeps the page's copy (`/_plitzi/maintenance`) and its stylesheets and draws it while the server answers nothing
-  or a proxy answers an error in its place; a CDN or an ingress can keep the same copy as its error page.
+  or a proxy answers an error in its place, with a 503. For a first visit, a reverse proxy, an ingress or a CDN keeps
+  the same copy: `/_plitzi/maintenance` answers 200 while the space is open, cacheable per host
+  (`s-maxage=600, stale-if-error=2592000`, `X-Plitzi-Maintenance: copy`), the live 503 while a maintenance lasts — and
+  the README gives the edge's rule (the origin's 502 and 504, never its 503, answered with the copy and a 503) for nginx,
+  CloudFront, Google Cloud, Cloudflare and Azure.
 - **`maintenance`, a global source**: `{{ maintenance.message }}`, `until`, `since` and `on` — what a space's maintenance
   page says of the day, as its owner wrote it; `on` false while it is open.
 - **Rolling back after a migration is a deploy** — a schema step says whether builds before it can still run against

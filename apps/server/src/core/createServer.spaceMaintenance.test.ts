@@ -197,12 +197,21 @@ describe('a space under maintenance', () => {
     expect(worker.headers.get('service-worker-allowed')).toBe('/');
     expect(await worker.text()).toContain("const COPY = '/_plitzi/maintenance'");
 
+    // Under maintenance: the live page, kept by nobody.
+    const live = await fetch(`${BASE}/_plitzi/maintenance`);
+    expect(live.status).toBe(503);
+    expect(live.headers.get('cache-control')).toMatch(/^no-store/);
+    expect(live.headers.get('x-plitzi-maintenance')).toBe('space');
+
     const was = maintenance;
     maintenance = undefined;
     try {
+      // Open: the copy a CDN keeps — 200, for ten minutes and a month past them while the server answers nothing.
       const copy = await fetch(`${BASE}/_plitzi/maintenance`);
-      expect(copy.status).toBe(503);
-      expect(copy.headers.get('x-plitzi-maintenance')).toBe('space');
+      expect(copy.status).toBe(200);
+      expect(copy.headers.get('cache-control')).toMatch(/^public, max-age=0, s-maxage=600, stale-if-error=2592000/);
+      expect(copy.headers.get('x-plitzi-maintenance')).toBe('copy');
+      expect(copy.headers.get('x-robots-tag')).toBe('noindex, nofollow');
       expect(await copy.text()).toContain('Back with fresh bread soon');
 
       // A page the server drew says the space has one to keep.

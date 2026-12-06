@@ -35,6 +35,7 @@ const workerWith = (server: (url: string) => Promise<Response>) => {
     caches,
     fetch: (url: string | { url: string }) => server(typeof url === 'string' ? url : url.url),
     Response,
+    Headers,
     URL,
     Date
   });
@@ -99,6 +100,24 @@ describe('the offline worker', () => {
     expect(await (await worker.navigate('https://bakery.example/menu')).text()).toBe('today');
     answer = () => Promise.resolve(new Response('Today we bake rye', { status: 200 }));
     expect(await (await worker.navigate('https://bakery.example/menu')).text()).toBe('Today we bake rye');
+  });
+
+  // While the space is open the copy is answered 200, for a CDN to keep too: drawn for a page, it is still a 503.
+  it('draws the copy it kept as answered while the space was open with a 503, kept by nobody', async () => {
+    const open = new Response('<p>Back with fresh bread soon</p>', {
+      status: 200,
+      headers: { 'X-Plitzi-Maintenance': 'copy', 'Cache-Control': 'public, s-maxage=600' }
+    });
+    let answer: () => Promise<Response> = () => Promise.resolve(new Response('Today we bake rye', { status: 200 }));
+    const worker = workerWith(url => (url.endsWith('/_plitzi/maintenance') ? Promise.resolve(open.clone()) : answer()));
+    await worker.install();
+
+    answer = () => Promise.resolve(new Response('Gateway timeout', { status: 504 }));
+    const drawn = await worker.navigate('https://bakery.example/menu');
+
+    expect(drawn.status).toBe(503);
+    expect(drawn.headers.get('Cache-Control')).toBe('no-store');
+    expect(await drawn.text()).toContain('Back with fresh bread soon');
   });
 
   it('keeps nothing the server did not answer as its maintenance page', async () => {

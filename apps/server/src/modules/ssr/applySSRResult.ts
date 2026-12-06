@@ -90,3 +90,14 @@ export const withRefusal = (result: SSRRenderResult, refused: 'unauthenticated' 
     result.status = refused === 'unauthenticated' ? 401 : 403;
   }
 };
+
+/**
+ * The space's maintenance page asked as a copy to keep while the space is open (`req.ctx.maintenanceCopy`) answers
+ * 200, which a CDN keeps — the navigation drew it with a 503, as a page under maintenance — and is served with a 503 by
+ * whoever stands it in for a server that cannot be reached.
+ */
+export const withKeptCopy = (result: SSRRenderResult, copy: boolean): void => {
+  if (copy && result.redirect === undefined && result.status === 503) {
+    result.status = 200;
+  }
+};

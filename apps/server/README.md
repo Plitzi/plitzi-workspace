@@ -2118,16 +2118,108 @@ process.env.MAINTENANCE_MESSAGE, until: process.env.MAINTENANCE_UNTIL }` — a v
 The server refuses to start with it where the space has no maintenance page, or is read from Plitzi — which puts it
 under maintenance itself (`plitzi space maintenance on`).
 
-**When the server cannot be reached.** A space with a maintenance page keeps it for that too. Every page the server
-draws tells the browser (`offlineFallback`), and the SDK registers the offline worker (`/_plitzi/offline-sw.js`,
-allowed the whole site) unless the space runs a worker of its own — and takes it away once the space has none. The
-worker keeps the copy of the page (`/_plitzi/maintenance`: the space's maintenance page as a held visitor is drawn it,
-whatever its state, a 503) and its stylesheets, refreshes them hourly while the server answers, and draws the copy for a
-page asked while the server answers nothing, or a proxy's 502, 504 or 503 in its place; a maintenance the server answers
-itself says `X-Plitzi-Maintenance` and is left as it is. A visitor's first visit has no worker yet: a CDN or an ingress
-in front of the servers keeps the same copy as its error page — fetch `/_plitzi/maintenance` of each host on every
-publish (and on a schedule), store it where the CDN serves from, and map 502, 503 and 504 to it (CloudFront's custom
-error responses, nginx's `error_page 502 503 504`, ingress-nginx's default backend).
+**When the server cannot be reached.** A space with a maintenance page keeps it for that too, at two layers.
+
+- **The browser** (built in): every page the server draws says so (`offlineFallback`), and the SDK registers the offline
+  worker (`/_plitzi/offline-sw.js`, allowed the whole site) unless the space runs a worker of its own. It keeps the copy
+  and its stylesheets, refreshes them hourly, and draws the copy — with a 503 — for a page asked while the server
+  answers nothing, or a proxy's 502, 504 or 503 in its place; the server's own maintenance (`X-Plitzi-Maintenance`) is
+  left as it is. It covers whoever visited before.
+- **What stands in front** — a reverse proxy, an ingress, a CDN — covers a first visit, with the same copy. The server
+  answers `/_plitzi/maintenance` on each space's host as the space's maintenance page: while the space is open
+  **200**, `Cache-Control: public, max-age=0, s-maxage=600, stale-if-error=2592000`, `X-Plitzi-Maintenance: copy`
+  (a CDN keeps no 503); while a maintenance lasts the live page, 503 and `no-store`. The rule for any layer: keep that
+  path **per host** (the `Host` in the cache key) as its headers say, and answer the origin's **502 and 504** — and a
+  connection that fails — with the kept copy and **status 503**. Never the origin's 503: it is the server's own
+  maintenance, and a page's calls read its JSON (`reason: 'maintenance'`) to load the maintenance page.
+
+Each layer keeps a host's copy once it was asked — by the browser's worker as a visitor passes, or by a request of
+the deployment's own: ask `/_plitzi/maintenance` of every host after each publish and on a schedule, and a host never
+asked answers the layer's own error instead.
+
+**nginx** — a VM, ingress-nginx, F5 NGINX Ingress (as snippets, which its controller must allow): the most dependable,
+since nginx serves what it keeps however long the server is gone.
+
+```nginx
+# http {}
+proxy_cache_path /var/cache/nginx/plitzi keys_zone=plitzi_copy:1m max_size=64m inactive=30d use_temp_path=off;
+proxy_set_header Host $host;  # the space is told by its host — an ingress controller sets it already
+
+# the spaces' server {}
+location = /_plitzi/maintenance {
+  proxy_pass http://plitzi_ssr;
+  proxy_buffering on;
+  proxy_cache plitzi_copy;
+  proxy_cache_key $host;
+  proxy_cache_valid 200 10m;
+  proxy_cache_use_stale error timeout http_502 http_504 updating;
+}
+location / {
+  proxy_pass http://plitzi_ssr;
+  proxy_intercept_errors on;
+  error_page 502 504 =503 @plitzi_unreachable;
+}
+location @plitzi_unreachable {
+  rewrite ^ /_plitzi/maintenance break;
+  proxy_pass http://plitzi_ssr;
+  proxy_method GET;
+  proxy_buffering on;
+  proxy_cache plitzi_copy;
+  proxy_cache_key $host;
+  proxy_cache_use_stale error timeout http_502 http_504 updating;
+  proxy_hide_header Cache-Control;
+  add_header Cache-Control no-store always;
+}
+```
+
+**AWS CloudFront** — a cache behaviour for `/_plitzi/maintenance` whose cache policy keeps the origin's headers and
+puts `Host` in the cache key, and custom error responses for 502 and 504 to that path with response code 503; give 503
+an error caching TTL of 0 so the server's own maintenance pages and their end pass straight through (CloudFront caches
+every 503 otherwise, `no-store` or not). CloudFront honours `stale-if-error`, but it can serve an error page from the
+failing origin only while its edge holds the copy: AWS's advice is error pages on another origin — where a first visit
+at a cold edge must be covered too, keep each host's copy in S3 (fetched on every publish) behind that behaviour.
+
+**Google Cloud** (external Application Load Balancer with Cloud CDN) — a `customErrorResponsePolicy` on the URL map:
+`matchResponseCodes: ["502", "504"]`, `path: "/_plitzi/maintenance"`, `overrideResponseCode: 503`, its `errorService`
+the spaces' backend service with Cloud CDN on (`cacheMode: USE_ORIGIN_HEADERS`, `serveWhileStale`). It is not offered on
+internal or regional load balancers, and an error service that cannot answer gives a plain Not Found: Google advises a
+backend bucket — the same S3-style copy per host — where that matters.
+
+**Cloudflare** — a Worker on the spaces' routes, which keeps the copy in its data centre as it passes and answers with
+it for the origin's 502 and 504 and Cloudflare's own 520–526 (the origin unreachable):
+
+```js
+const COPY = '/_plitzi/maintenance';
+const DOWN = new Set([502, 504, 520, 521, 522, 523, 524, 525, 526]);
+export default {
+  async fetch(request, env, ctx) {
+    const url = new URL(request.url);
+    const key = new Request(`${url.origin}${COPY}`);
+    const response = await fetch(request).catch(() => undefined);
+    if (url.pathname === COPY && response?.status === 200) {
+      const kept = new Response(response.clone().body, response);
+      kept.headers.set('Cache-Control', 'public, max-age=2592000');
+      ctx.waitUntil(caches.default.put(key, kept));
+      return response;
+    }
+    const page = request.method === 'GET' && (request.headers.get('accept') ?? '').includes('text/html');
+    if ((response && !DOWN.has(response.status)) || !page) {
+      return response ?? new Response('Service Unavailable', { status: 503 });
+    }
+    const copy = await caches.default.match(key);
+    if (!copy) {
+      return response ?? new Response('Service Unavailable', { status: 503 });
+    }
+    const headers = new Headers(copy.headers);
+    headers.set('Cache-Control', 'no-store');
+    return new Response(copy.body, { status: 503, headers });
+  }
+};
+```
+
+**Azure** — Front Door draws no page of its own for an origin's errors: put nginx (above) or a CDN that can in front,
+or let Application Gateway's custom 502 page stand for the deployment as a whole, and the browser's worker for a
+returning visitor.
 
 **Migrations.** `migrate apply` brings each schema to the build's version step by step under its advisory lock, the
 version recorded after each step: a failure stops there, names the statement, and running it again resumes at the

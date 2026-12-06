@@ -3,7 +3,7 @@ import { serverLog } from '@plitzi/sdk-kernel/log';
 import { maintenanceRetryAfter, spaceMaintenanceState } from '@plitzi/sdk-kernel/maintenance';
 import { MAINTENANCE_RESPONSE_HEADER } from '@plitzi/sdk-shared/navigation';
 
-import { applySSRResult, isReusable, renderParamsOf } from './applySSRResult';
+import { applySSRResult, isReusable, renderParamsOf, withKeptCopy } from './applySSRResult';
 import { buildBody } from './buildBody';
 import { pageHints } from './earlyHints';
 import { meterPage } from './meterPage';
@@ -120,7 +120,14 @@ export const renderSSR = async (
   // server's page cache, not a proxy, not the browser — it ends when its owner says. Never indexed either, whatever the
   // page's own robots say: it is no page of the space's, and a crawler comes back for the address after `Retry-After`.
   const held = req.ctx.spaceMaintenance;
-  if (held) {
+  if (held && req.ctx.maintenanceCopy) {
+    // The copy to keep, while the space is open: a CDN's for ten minutes, and past them for a month while the server
+    // answers nothing (`stale-if-error`) — the browser's never, it asks the server first. Said as the server's own, so
+    // the offline worker keeps it (`offline.ts`).
+    res.setHeader('Cache-Control', `public, max-age=0, s-maxage=600, stale-if-error=2592000, ${PAGE_AS_SENT}`);
+    res.setHeader('X-Robots-Tag', 'noindex, nofollow');
+    res.setHeader(MAINTENANCE_RESPONSE_HEADER, 'copy');
+  } else if (held) {
     res.setHeader('Cache-Control', `no-store, ${PAGE_AS_SENT}`);
     res.setHeader('Retry-After', String(maintenanceRetryAfter(spaceMaintenanceState(held))));
     res.setHeader('X-Robots-Tag', 'noindex, nofollow');
@@ -261,6 +268,7 @@ export const renderSSR = async (
       res.setHeader('Set-Cookie', rendered.setCookies);
     }
 
+    withKeptCopy(rendered.result, req.ctx.maintenanceCopy === true);
     if (applySSRResult(res, rendered.result, renderParamsOf(req.query))) {
       return;
     }

@@ -218,6 +218,12 @@ export type SSRContext = {
    * with the space's maintenance page, or the server's, with a 503 (`createSpaceMaintenanceStage`).
    */
   spaceMaintenance?: SpaceMaintenance;
+  /**
+   * The request asks for the space's maintenance page as a copy to keep (`/_plitzi/maintenance`) while the space is
+   * open: drawn as under maintenance, answered 200 and cacheable — what a CDN or an ingress keeps, and serves with a
+   * 503 when the server cannot be reached. Never set while a maintenance lasts: that page is the live one.
+   */
+  maintenanceCopy?: true;
   /** What `adapters.metering.meter` answered for this request, so the render reads the decision instead of
    *  asking for it a second time. */
   meter?: SSRMeterDecision;

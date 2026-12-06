@@ -4,7 +4,7 @@ import { renderToPipeableStream } from 'react-dom/server';
 
 import { maintenancePageHtml, spaceMaintenanceState } from '@plitzi/sdk-kernel/maintenance';
 
-import { applySSRResult, isReusable, renderParamsOf, withNotFound, withRefusal } from './applySSRResult';
+import { applySSRResult, isReusable, renderParamsOf, withKeptCopy, withNotFound, withRefusal } from './applySSRResult';
 import Component from './Component';
 import { prepareRender } from './prepareRender';
 import { sendScriptPolicy } from './scriptPolicy';
@@ -126,6 +126,7 @@ export const streamBody = async (
         // Redirects/status are decided during the shell render — apply them before any byte is flushed.
         withNotFound(result, prep.notFound);
         withRefusal(result, prep.refused);
+        withKeptCopy(result, req.ctx.maintenanceCopy === true);
         if (applySSRResult(res, result, renderParamsOf(req.query))) {
           abort();
           resolve();

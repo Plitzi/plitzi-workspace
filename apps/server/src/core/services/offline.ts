@@ -48,7 +48,18 @@ const refresh = async () => {
 const down = response =>
   response.status === 502 || response.status === 504 || (response.status === 503 && !response.headers.get(HEADER));
 
-const copyOr = async response => (await caches.match(COPY)) || response || Response.error();
+// The copy is kept as answered — a 200 while the space is open, for a CDN to keep too — and drawn with a 503.
+const copyOr = async response => {
+  const kept = await caches.match(COPY);
+  if (!kept) {
+    return response || Response.error();
+  }
+
+  const headers = new Headers(kept.headers);
+  headers.set('Cache-Control', 'no-store');
+
+  return new Response(kept.body, { status: 503, statusText: 'Service Unavailable', headers });
+};
 
 self.addEventListener('install', event => {
   event.waitUntil(refresh().catch(() => undefined).then(() => self.skipWaiting()));
@@ -111,8 +122,9 @@ export const offlineWorkerStage: Stage<SSRContext> = ctx => {
 /**
  * `/_plitzi/maintenance`: the space's maintenance page as a visitor under maintenance is drawn it — its own, or the
  * server's where it has none — whatever the space's state: what the worker keeps, and what a CDN or an ingress keeps as
- * its error page. Drawn by the page renderer, held as a maintenance is (`req.ctx.spaceMaintenance`): its own when one
- * lasts, an untold one otherwise.
+ * its error page. Drawn by the page renderer, held as a maintenance is (`req.ctx.spaceMaintenance`): its own, live, with
+ * a 503 while one lasts; an untold one otherwise, answered 200 and cacheable (`maintenanceCopy`) — a CDN keeps no 503 —
+ * for it to be served with a 503 when the server cannot be reached.
  */
 export const maintenanceCopyStage: Stage<SSRContext> = ({ req }) => {
   if (req.method !== 'GET' || req.path !== MAINTENANCE_COPY_PATH) {
@@ -120,13 +132,19 @@ export const maintenanceCopyStage: Stage<SSRContext> = ({ req }) => {
   }
 
   const lasting = req.ctx.spaceDeployment?.maintenance;
-  req.ctx.spaceMaintenance = lasting
-    ? {
-        since: lasting.since,
-        ...(lasting.until ? { until: lasting.until } : {}),
-        ...(lasting.message ? { message: lasting.message } : {})
-      }
-    : { since: new Date().toISOString() };
+  if (lasting) {
+    req.ctx.spaceMaintenance = {
+      since: lasting.since,
+      ...(lasting.until ? { until: lasting.until } : {}),
+      ...(lasting.message ? { message: lasting.message } : {})
+    };
+
+    return false;
+  }
+
+  // Open: the copy a CDN or an ingress keeps for when the server is gone (`maintenanceCopy`), 200 and cacheable.
+  req.ctx.spaceMaintenance = { since: new Date().toISOString() };
+  req.ctx.maintenanceCopy = true;
 
   return false;
 };
