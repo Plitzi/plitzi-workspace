@@ -206,7 +206,9 @@ describe('redisRenderStoreOf', () => {
 
       return Promise.resolve('OK');
     });
-    const store = redisRenderStoreOf(connection({ get: (key: string) => Promise.resolve(values.get(key) ?? null), set }));
+    const store = redisRenderStoreOf(
+      connection({ get: (key: string) => Promise.resolve(values.get(key) ?? null), set })
+    );
 
     await store.set('abc', { stars: 3 }, 1_500);
     expect(set).toHaveBeenCalledWith(expect.stringMatching(/render:abc$/), expect.any(String), 'EX', 2);
@@ -220,4 +222,3 @@ describe('redisRenderStoreOf', () => {
     expect(await store.get('abc')).toBeUndefined();
   });
 });
-

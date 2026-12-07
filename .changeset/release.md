@@ -10,8 +10,8 @@ sdk-server resizes no picture any more: `images`, `/_plitzi/img` and the image e
   pictures of the hosts it was given, with `sharp`. Plitzi never served it, and a deployment that wants pictures
   resized does it better before them: ask the picture's host for the size it is drawn at (`w=` on most image hosts), or
   put an image CDN in front. `SSRImagesConfig` and `sharp` (an optional peer) went with it. **To do:** remove `images`
-  from `src/config/serverOptions.ts`, and `sharp` from the project if nothing else uses it — `plitzi upgrade
-  migrations` names each place.
+  from `src/config/serverOptions.ts`, and `sharp` from the project if nothing else uses it; each place is named by
+  `plitzi upgrade migrations`.
 
 ## Elements
 

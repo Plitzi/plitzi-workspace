@@ -52,7 +52,12 @@ describe.skipIf(!available)('the Redis page store', () => {
 
   // A draft's page with its providers' data is kept for seconds: every replica reads how long with the page.
   it('hands back how long a briefly kept page is kept', async () => {
-    await store.set('draft', { ...page('draft'), ttlMs: 5_000 }, { spaceId: 1, environment: 'main', hostname: 'a.test' }, 10_000);
+    await store.set(
+      'draft',
+      { ...page('draft'), ttlMs: 5_000 },
+      { spaceId: 1, environment: 'main', hostname: 'a.test' },
+      10_000
+    );
 
     expect(await store.get('draft')).toEqual({ ...page('draft'), ttlMs: 5_000 });
   });

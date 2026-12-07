@@ -63,7 +63,9 @@ beforeAll(async () => {
         style: {
           ...plain.style,
           cache: '.hero { color: red; }',
-          fonts: [{ family: 'Inter', fallback: 'sans-serif', source: 'google', weights: [400, 700], styles: ['normal'] }]
+          fonts: [
+            { family: 'Inter', fallback: 'sans-serif', source: 'google', weights: [400, 700], styles: ['normal'] }
+          ]
         }
       },
       deployment: { spaceId: 1, environment: 'production', revision: 1 }

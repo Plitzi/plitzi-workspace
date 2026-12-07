@@ -187,7 +187,12 @@ const unwrap = (value: Buffer): SharedPage | undefined => {
   const encoding = ENCODINGS.find(name => name === encodingField);
   const renderedAt = Number(renderedAtField);
   const ttlMs = ttlField === '' ? undefined : Number(ttlField);
-  if (version !== VERSION || !encoding || !Number.isFinite(renderedAt) || (ttlMs !== undefined && !Number.isFinite(ttlMs))) {
+  if (
+    version !== VERSION ||
+    !encoding ||
+    !Number.isFinite(renderedAt) ||
+    (ttlMs !== undefined && !Number.isFinite(ttlMs))
+  ) {
     return undefined;
   }
 

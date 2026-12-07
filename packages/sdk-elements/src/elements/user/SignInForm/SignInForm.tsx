@@ -187,7 +187,10 @@ const SignInForm = ({
           {mfaToken
             ? field('code', codeLabel, { type: 'text', inputMode: 'numeric', autoComplete: 'one-time-code' })
             : [
-                field('username', usernameLabel, { type: usernameType === 'text' ? 'text' : 'email', autoComplete: 'username' }),
+                field('username', usernameLabel, {
+                  type: usernameType === 'text' ? 'text' : 'email',
+                  autoComplete: 'username'
+                }),
                 field('password', passwordLabel, { type: 'password', autoComplete: 'current-password' })
               ]}
           <button type="submit" className={submitClass} disabled={busy || unset}>

@@ -42,8 +42,7 @@ export const textGrounds = (): TextGround[] => {
     const colour = style.backgroundColor;
     // The alpha of `rgba(r, g, b, a)` or `rgb(r g b / a)`. A three-channel `rgb()` is opaque: its last number is the
     // blue, and an orange (`rgb(239, 108, 0)`) read as transparent measured its white words against the card under it.
-    const alpha =
-      /^rgba\([^)]*,\s*([\d.]+%?)\s*\)$/.exec(colour)?.[1] ?? /\/\s*([\d.]+%?)\s*\)$/.exec(colour)?.[1];
+    const alpha = /^rgba\([^)]*,\s*([\d.]+%?)\s*\)$/.exec(colour)?.[1] ?? /\/\s*([\d.]+%?)\s*\)$/.exec(colour)?.[1];
 
     return style.backgroundImage !== 'none' || (colour !== 'transparent' && alpha !== '0' && alpha !== '0%');
   };

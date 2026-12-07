@@ -7,7 +7,12 @@ import type { SSRPageServerConfig } from '../../types';
 import type { SSRRequest } from '@plitzi/sdk-kernel/types';
 import type { Element, Environment, OfflineDataRaw } from '@plitzi/sdk-shared';
 
-const element = (id: string, items: string[] = [], attributes: Record<string, unknown> = {}, runtime?: 'server'): Element => ({
+const element = (
+  id: string,
+  items: string[] = [],
+  attributes: Record<string, unknown> = {},
+  runtime?: 'server'
+): Element => ({
   id,
   attributes,
   definition: { type: id, label: id, rootId: 'home', items, styleSelectors: { base: '' }, runtime }
@@ -18,9 +23,15 @@ const space = (): OfflineDataRaw =>
   ({
     schema: {
       flat: {
-        home: { ...element('home', ['latest'], { slug: '', folder: '', default: true }), definition: { ...element('home', ['latest']).definition, type: 'page' } },
+        home: {
+          ...element('home', ['latest'], { slug: '', folder: '', default: true }),
+          definition: { ...element('home', ['latest']).definition, type: 'page' }
+        },
         latest: element('latest', [], {}, 'server'),
-        about: { ...element('about', ['text'], { slug: 'about', folder: '' }), definition: { ...element('about', ['text']).definition, type: 'page' } },
+        about: {
+          ...element('about', ['text'], { slug: 'about', folder: '' }),
+          definition: { ...element('about', ['text']).definition, type: 'page' }
+        },
         text: element('text')
       },
       pages: ['home', 'about'],
