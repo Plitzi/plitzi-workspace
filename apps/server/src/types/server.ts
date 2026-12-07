@@ -3,25 +3,6 @@ import type { OfflineDataRaw, PluginSource } from '@plitzi/sdk-shared';
 import type { FC } from 'react';
 
 /**
- * Remote pictures this server fetches, resizes and keeps, at `/_plitzi/img`.
- *
- * A picture from a dozen other sites, some 1500 px wide for a 360 px card, is the heaviest part of most pages; with
- * this on, an `image` whose `src` is another site's offers the browser a `srcset` of sizes this server makes — in
- * AVIF or WebP when the browser takes them, and with `sharp` installed (without it the picture is passed through,
- * still cached).
- */
-export type SSRImagesConfig = {
-  /**
-   * The hosts a picture may come from: `images.example.com`, or `*.example.com` for every subdomain. Nothing else is
-   * fetched — the endpoint is otherwise a way to make this server download anything — and each address is also held
-   * to the rule every outbound request is (no private network, every redirect judged).
-   */
-  domains: readonly string[];
-  /** Where the resized files are kept. Default: `tmp/images` under the working directory. */
-  cacheDir?: string;
-};
-
-/**
  * How a store-relative font path becomes a URL a browser can fetch.
  *
  * A space's manifest stores paths, never absolute URLs: the same space is rendered by Plitzi's cloud from a CDN,

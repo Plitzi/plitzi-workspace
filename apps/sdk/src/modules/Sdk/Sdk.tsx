@@ -4,7 +4,7 @@ import { use, useCallback, useEffect, useMemo, useRef } from 'react';
 import { useResolvedVariables } from '@plitzi/sdk-elements/dataSource';
 import { PluginAssetsContext } from '@plitzi/sdk-shared/plugins/react';
 import { startMarkupPolicies } from '@plitzi/sdk-shared/security';
-import { useActionsSync, useImagesSync, useRealtimeSync, useRscSync } from '@plitzi/sdk-shared/server';
+import { useActionsSync, useRealtimeSync, useRscSync } from '@plitzi/sdk-shared/server';
 import { useRenderSettings, useSdkStore } from '@plitzi/sdk-shared/store';
 import {
   fontLinkAssets,
@@ -60,7 +60,6 @@ const Sdk = ({ externalStyle = '', sdkStylePath = './plitzi-sdk.css', server }: 
   useRscSync(server?.ssr);
   useActionsSync(server?.ssr);
   useRealtimeSync(server?.ssr);
-  useImagesSync(server?.ssr);
   useEmbedHost(server?.embed);
 
   /**

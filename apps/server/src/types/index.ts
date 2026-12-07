@@ -20,7 +20,6 @@ export type {
   CacheManager,
   PluginRegistry,
   SSRFontsConfig,
-  SSRImagesConfig,
   SSRPlugin,
   SSRServer,
   SSRTemplateFn,

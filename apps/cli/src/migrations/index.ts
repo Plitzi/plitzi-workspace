@@ -4,6 +4,7 @@ import { groupedAdapters } from './changes/groupedAdapters';
 import { livePagesOption } from './changes/livePagesOption';
 import { movedExports } from './changes/movedExports';
 import { notFoundPageType } from './changes/notFoundPageType';
+import { picturesNotResized } from './changes/picturesNotResized';
 import { platformServer } from './changes/platformServer';
 import { usersAdapter } from './changes/usersAdapter';
 import { workerRealtime } from './changes/workerRealtime';
@@ -32,5 +33,6 @@ export const MIGRATIONS: readonly Migration[] = [
   groupedAdapters,
   fetchCredential,
   workerRealtime,
-  notFoundPageType
+  notFoundPageType,
+  picturesNotResized
 ];

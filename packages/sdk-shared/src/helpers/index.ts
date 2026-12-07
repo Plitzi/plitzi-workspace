@@ -17,7 +17,6 @@ export * from './security';
 export { fetchManifest, syntaxHighlight };
 export * from './canonicalJson';
 export * from './spaceRoot';
-export * from './images';
 export * from './keys';
 export * from './scroll';
 export * from './clipboard';

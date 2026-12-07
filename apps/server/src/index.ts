@@ -57,7 +57,6 @@ export type {
   CacheEventsConfig,
   SSRCacheConfig,
   SSRFontsConfig,
-  SSRImagesConfig,
   SSRPageServerConfig,
   SSRPaintedDefaults,
   SSRPaintedDefaultsContext,

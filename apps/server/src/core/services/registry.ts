@@ -21,7 +21,6 @@ import { cspReportStage } from '../http/stages/cspReport';
 import { defaultFaviconStage } from '../http/stages/defaultFavicon';
 import { fontAssetsStage } from '../http/stages/fontAssets';
 import { googleFontsStage } from '../http/stages/googleFonts';
-import { imagesStage } from '../http/stages/images';
 import { pluginAssetsStage } from '../http/stages/pluginAssets';
 import { sdkAssetsStage } from '../http/stages/sdkAssets';
 import { signInStage } from '../http/stages/signInRoute';
@@ -58,7 +57,6 @@ export const buildPagePipeline = (
     pluginAssetsStage,
     fontAssetsStage,
     googleFontsStage,
-    imagesStage,
     signInStage,
     configStaticStage,
     sdkAssetsStage,

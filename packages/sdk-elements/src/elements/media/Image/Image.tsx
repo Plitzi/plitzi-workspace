@@ -1,9 +1,7 @@
 import clsx from 'clsx';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
-import { imageSrcSet, imageUrl, isResizableImage } from '@plitzi/sdk-shared/helpers';
 import { usePlitzi } from '@plitzi/sdk-shared/hooks';
-import { useCommonStore } from '@plitzi/sdk-shared/store';
 
 import { getFallbackSVGBase64 } from './ImageHelper';
 import withElement from '../../../Element/hocs/withElement';
@@ -35,26 +33,11 @@ export type ImageProps = {
   fetchPriority?: 'high' | 'low' | 'auto';
   /** `auto` leaves the choice to the browser — what the builder offers first. */
   loadMode?: 'auto' | 'eager' | 'lazy';
-  /**
-   * How wide the picture is drawn, for the browser to pick a size by before the layout exists: `'100vw'`, or
-   * `'(max-width: 48rem) 100vw, 360px'` for a card. Read when the page server resizes pictures (`images` in its
-   * configuration) and the `src` is another site's.
-   */
-  sizes?: string;
   /** The picture's own width and height, in pixels (0 for not given): the browser keeps its space before it arrives,
    *  so nothing jumps. */
   width?: number;
   height?: number;
-  /**
-   * Whether the page server may make sizes of the picture, when it does (`images` in its configuration). `false` keeps
-   * this one as it is — a picture already sized for where it sits, or one its host must serve itself. A vector (SVG) is
-   * never resized.
-   */
-  resize?: boolean;
 };
-
-/** The size a resized picture falls back to, for a browser that reads no `srcset`. */
-const FALLBACK_WIDTH = 1280;
 
 /**
  * What an image draws when there is no picture to draw — none given yet, or the one given failed. Drawn from the SDK
@@ -72,10 +55,8 @@ const Image = ({
   decorative = false,
   fetchPriority = 'auto',
   loadMode,
-  sizes = '100vw',
   width,
-  height,
-  resize = true
+  height
 }: ImageProps) => {
   const {
     settings: { previewMode }
@@ -122,13 +103,6 @@ const Image = ({
   // `auto` is the browser's own choice, which is what leaving the attribute out asks for.
   const loading = loadMode === 'auto' ? undefined : loadMode;
 
-  // Another site's picture, resized by the page server when it says it does: the builder and a project with no page
-  // server publish no endpoint, and keep the picture as it is.
-  const [endpoint] = useCommonStore('images.endpoint');
-  const resized =
-    previewMode && endpoint && resize && !ownPlaceholder && isResizableImage(src)
-      ? { src: imageUrl(endpoint, src, FALLBACK_WIDTH), srcSet: imageSrcSet(endpoint, src), sizes }
-      : { src };
   const dimensions = { ...(width ? { width } : {}), ...(height ? { height } : {}) };
 
   if (!previewMode) {
@@ -153,7 +127,7 @@ const Image = ({
       draggable={false}
       ref={nodeRef}
       className={clsx('plitzi-component__image', className)}
-      {...resized}
+      src={src}
       {...dimensions}
       alt={alt}
       loading={loading}

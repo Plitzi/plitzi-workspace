@@ -51,7 +51,7 @@ const readOptions = async (root: string): Promise<{ options?: Record<string, unk
 type Budget = { option: string; asked: number | undefined; there: number; unit: string; without: string };
 
 /** The options that only shape this project's own server, said apart: the host serves with its own. */
-const HOST_OWN = ['images', 'devMode', 'livePages', 'onListening', 'compression', 'cache', 'streaming', 'workers'];
+const HOST_OWN = ['devMode', 'livePages', 'onListening', 'compression', 'cache', 'streaming', 'workers'];
 
 export const hostedOptionsFindings = async (root: string, spaceName: string, runs: TSpaceRuns): Promise<Finding[]> => {
   const { options, error } = await readOptions(root);

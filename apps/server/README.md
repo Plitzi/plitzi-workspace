@@ -222,7 +222,7 @@ a plugin with no `declaration.ts`, no `.env.example` — is printed while develo
 | `space` | The space held in the project: a function that authors it — `authorProjectSpace` — called once the project's layout is checked (a save while developing is authored again by `.plitzi/author.ts`, in a process of its own). Served from memory; its `warnings` are printed at boot. |
 | `cloud` | Instead of `space`: `{ name }` — the space stays in Plitzi and is read with `createCloudAdapters`, from `PLITZI_HOST_KEY` (required), `PLITZI_ENVIRONMENT` (`main` by default), `PLITZI_REVISION` and `PLITZI_SERVER_URL`. `name` is what `/health` answers with. |
 | `actions`, `connectors` | The space's server actions, found by their id, and the connectors they call. Left out, the server runs no actions. |
-| `serverOptions` | The project's `src/config/serverOptions.ts`, typed `ProjectServerOptions`: what `createServer` takes but for what `serveProject` wires, spread before it — `logLevel` and `logger` (`warn`, to the console; `--verbose` on the command line: `info`), `images`, `rsc`, `action.limits`, `action.kv` are the project's to set. So is what it brings from outside (`src/adapters/` by convention, self-hosted only — never pushed to Plitzi): `adapters.users`, its people — the server keeps their sessions in `state/sessions.db` and makes their credentials' keys and secret (`state/auth-keys.json`, `PLITZI_SIGNING_SECRET`; `auth` says otherwise); `adapters.tenants` (`createFileTenants`'s shape) in place of `state/tenants.json`; and `functions.native`, its own tasks and routes, served beside `src/functions/` and the runtime's. See `docs/en/backends.md` in the workspace. |
+| `serverOptions` | The project's `src/config/serverOptions.ts`, typed `ProjectServerOptions`: what `createServer` takes but for what `serveProject` wires, spread before it — `logLevel` and `logger` (`warn`, to the console; `--verbose` on the command line: `info`), `rsc`, `action.limits`, `action.kv` are the project's to set. So is what it brings from outside (`src/adapters/` by convention, self-hosted only — never pushed to Plitzi): `adapters.users`, its people — the server keeps their sessions in `state/sessions.db` and makes their credentials' keys and secret (`state/auth-keys.json`, `PLITZI_SIGNING_SECRET`; `auth` says otherwise); `adapters.tenants` (`createFileTenants`'s shape) in place of `state/tenants.json`; and `functions.native`, its own tasks and routes, served beside `src/functions/` and the runtime's. See `docs/en/backends.md` in the workspace. |
 
 What it wires from the project:
 
@@ -299,7 +299,6 @@ what `serveProject` wires itself (see [Projects](#projects)).
 | `publicDir` | `string` | — | Absolute path to a directory served at the root URL level (e.g. `favicon.png`, a verification file). Files are checked before `static` prefix routes. **Everything in it is public:** served to anyone who asks, with no check. A `robots.txt` or `sitemap.xml` there shadows the space's own — see [Search engines](#search-engines). |
 | `dataDir` | `string` | — | The project's own data, never served: a provider resolved on the server (`runtime: 'server'`) whose `query` is `/data/<file>` reads `<dataDir>/<file>`, and a function reads it with `ctx.data(file)` — the space's `getData` when the deployment gives none. See [Project data](#project-data). |
 | `static` | `Record<string, string>` | — | URL prefix → filesystem path mappings for static file serving. |
-| `images` | `{ domains, cacheDir? }` | — | Pictures from other sites resized at `/_plitzi/img`, for an `image` to offer as a `srcset` (see [Images](#images)). |
 | `ssrOnly` | `boolean` | `false` | Omit client-side JS from the rendered page. Useful for verifying SSR HTML without hydration. |
 | `streaming` | `boolean` | `false` | Stream HTML to the browser incrementally to reduce TTFB. See [Streaming](#streaming). |
 | `middlewares` | `SSRMiddleware[]` | — | Array of custom middleware functions executed before the SSR renderer on every request (see [Custom middlewares](#custom-middlewares)). |
@@ -652,23 +651,6 @@ createServer({
 ```
 
 Static responses include `ETag`, `Last-Modified`, and `Cache-Control` headers. Subsequent requests with `If-None-Match` receive `304 Not Modified` when the file has not changed. Under a versioned URL — the SDK bundle, the plugins, `static` mounts, fonts — JS, CSS and font files are served `immutable` and everything else with a 1-hour max-age. `publicDir` is the project's files by name, which it may rewrite while it runs: `no-cache`, asked about every time and answered `304` while unchanged.
-
-### Images
-
-```ts
-createServer({ images: { domains: ['images.example.com', '*.cdn.example.com'] }, adapters: { ... } });
-```
-
-An `image` whose `src` is another site's then offers the browser a `srcset` of widths this server makes (320 to 1920
-px) at `/_plitzi/img?url=…&w=…`, in AVIF or WebP when the browser takes them. Everything is kept on disk (`cacheDir`,
-default `tmp/images`): each original is downloaded once, and each size is made once from it. A week on, the kept
-files keep answering while the original is asked for with its `ETag` / `Last-Modified` — unchanged, nothing is resized
-again; changed, its sizes are made anew. A picture that could not be fetched is not asked for again for five minutes.
-Only the listed hosts are fetched, every redirect is held to the same
-list and to the rule every outbound request follows (no private network). An SVG is never resized nor served from
-this origin: the proxy answers it with a redirect to its own address (`307`), so the picture still shows. An `image`
-with `resize: false` keeps its `src` as written. Resizing needs `sharp`
-(an optional peer): without it pictures are passed through and kept, and the server says so once.
 
 ### Public directory
 

@@ -191,7 +191,7 @@ plugin folder with no `index.ts`, code in `src/plugin/`, `.env` in `src/` — na
 with its fix). A plugin is declared by its folder: the server, `author` and `page check` find every
 `src/plugins/<Name>/declaration.ts` (`pluginDeclarations` from `@plitzi/sdk-authoring/node`). What the server does
 besides serving the space is the project's own, in files it reads: `src/config/serverOptions.ts` (handed to `serveProject` —
-what it brings from outside, `adapters: { users, tenants }`, and its options: `images`, `security`, `cache`,
+what it brings from outside, `adapters: { users, tenants }`, and its options: `security`, `cache`,
 `action.limits`, `action.kv`, `rsc`) and, with `--source local`, `src/actions/index.ts` (the space's server
 actions, one `defineAction` each — `taskAction(task, { trigger })` for one that only runs a task — a file per domain:
 `actionsIn` from `@plitzi/sdk-authoring/node` reads every file of `src/actions/` and what each exports, so nothing

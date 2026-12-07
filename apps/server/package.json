@@ -119,13 +119,7 @@
   },
   "peerDependencies": {
     "react": "^19",
-    "react-dom": "^19",
-    "sharp": "^0.34.0"
-  },
-  "peerDependenciesMeta": {
-    "sharp": {
-      "optional": true
-    }
+    "react-dom": "^19"
   },
   "devDependencies": {
     "@plitzi/sdk-runtime": "workspace:*",
@@ -142,7 +136,6 @@
     "ioredis": "^6.0.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "sharp": "^0.35.5",
     "tsx": "^4.23.15",
     "typescript": "^6.0.3",
     "vite": "^8.3.8",

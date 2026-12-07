@@ -98,7 +98,7 @@ const BUDGET = {
   // router's own reading of a page's path (`navigation/routes`) was loaded already.
   // 179: a page's type (`navigation/pageTypes`): its maintenance page, drawn while the space is under maintenance.
   // 180: where that page is kept for when the server cannot be reached (`navigation/offline`): its copy and the worker.
-  '@plitzi/sdk-shared': 180,
+  '@plitzi/sdk-shared': 179,
   '@plitzi/nexus': 0,
   '@plitzi/plitzi-ui': 0,
   '@plitzi/plitzi-sdk': 1,

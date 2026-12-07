@@ -100,7 +100,7 @@ const ACTION_OPTIONS_DOC = ` * - \`action: { limits: { maxRequests, timeoutMs } 
 
 /**
  * What the project's server does besides serving the space, in a file of the project's own: `src/main.ts` is the CLI's
- * — `plitzi upgrade` keeps it current — and a server that needed its images, its actions' limits or its `kv` had to edit
+ * — `plitzi upgrade` keeps it current — and a server that needed its users, its actions' limits or its `kv` had to edit
  * it, and port the edit by hand at every upgrade.
  */
 const serverOptionsModule = (
@@ -114,7 +114,6 @@ const serverOptionsModule = (
  * The ones a project reaches for:
  *
  * - \`adapters: { users }\` — who signs in: their accounts (\`src/adapters/\`, any backend), sessions kept here.
- * - \`images: { domains: ['images.example.com'] }\` — pictures from those hosts resized here, with \`sharp\` installed.
 ${local ? ACTION_OPTIONS_DOC : ''} * - \`rsc: { elementTimeoutMs }\` — how long a section resolved on the server is waited for: 5 s by default.
  * - \`devMode\` — the development build, the dev tools, a public action's trace: on unless \`NODE_ENV\` is \`production\`.
  *   \`devMode: false\` keeps them off wherever the server is started, \`NODE_ENV\` or not. \`livePages\` follows it.

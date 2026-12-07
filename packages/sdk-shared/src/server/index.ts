@@ -7,5 +7,4 @@ export * from './rsc/refreshRsc';
 
 export { refreshRsc, useActionsSync, useRscRefresh, useRscSync };
 export { default as usePluginRoute } from './usePluginRoute';
-export { default as useImagesSync } from './actions/useImagesSync';
 export { default as useRealtimeSync } from './actions/useRealtimeSync';

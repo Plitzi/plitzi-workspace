@@ -9,14 +9,6 @@ vi.mock('../../../Element/hocs/withElement', () => ({
   default: (element: unknown) => element
 }));
 
-// What the page server published: a test sets it, and `undefined` is a render with no page server.
-const published = vi.hoisted((): { endpoint?: string } => ({}));
-
-vi.mock('@plitzi/sdk-shared/store', async importOriginal => ({
-  ...(await importOriginal<typeof import('@plitzi/sdk-shared/store')>()),
-  useCommonStore: (path: string) => [path === 'images.endpoint' ? published.endpoint : undefined]
-}));
-
 vi.mock('@plitzi/sdk-shared/hooks', async importOriginal => ({
   ...(await importOriginal<typeof import('@plitzi/sdk-shared/hooks')>()),
   usePlitzi: () => ({
@@ -135,62 +127,17 @@ describe('Image Tests', () => {
     width.mockRestore();
   });
 
-  it('offers another site’s picture at the sizes the page server makes, when it makes them', () => {
-    published.endpoint = '/_plitzi/img';
+  it('draws its picture from its own src, keeping the room its width and height say', () => {
     const { container } = render(
       <ElementContext value={skipHocEntry()}>
-        <Image src="https://cdn.test/fox.jpg" alt="A fox" sizes="360px" width={1200} height={800} />
+        <Image src="https://cdn.test/fox.jpg" alt="A fox" width={1200} height={800} />
       </ElementContext>
     );
     const image = container.querySelector('img');
 
-    expect(image?.getAttribute('src')).toBe('/_plitzi/img?url=https%3A%2F%2Fcdn.test%2Ffox.jpg&w=1280');
-    expect(image?.getAttribute('srcset')).toContain('&w=320 320w');
-    expect(image?.getAttribute('sizes')).toBe('360px');
+    expect(image?.getAttribute('src')).toBe('https://cdn.test/fox.jpg');
+    expect(image?.hasAttribute('srcset')).toBe(false);
     expect(image?.getAttribute('width')).toBe('1200');
-    published.endpoint = undefined;
-  });
-
-  /** A vector is the same at any width, and a picture marked `resize: false` is kept as its author sized it. */
-  it('keeps a vector and a picture marked not to be resized as they are, with a page server that resizes', () => {
-    published.endpoint = '/_plitzi/img';
-    const { container, rerender } = render(
-      <ElementContext value={skipHocEntry()}>
-        <Image src="https://cdn.test/logo.svg" />
-      </ElementContext>
-    );
-
-    expect(container.querySelector('img')?.getAttribute('src')).toBe('https://cdn.test/logo.svg');
-
-    rerender(
-      <ElementContext value={skipHocEntry()}>
-        <Image src="https://cdn.test/fox.jpg" resize={false} />
-      </ElementContext>
-    );
-
-    expect(container.querySelector('img')?.getAttribute('src')).toBe('https://cdn.test/fox.jpg');
-    expect(container.querySelector('img')?.hasAttribute('srcset')).toBe(false);
-    published.endpoint = undefined;
-  });
-
-  it('keeps its own src with no page server, and for a picture of the site itself', () => {
-    const { container, rerender } = render(
-      <ElementContext value={skipHocEntry()}>
-        <Image src="https://cdn.test/fox.jpg" />
-      </ElementContext>
-    );
-
-    expect(container.querySelector('img')?.getAttribute('src')).toBe('https://cdn.test/fox.jpg');
-    expect(container.querySelector('img')?.hasAttribute('srcset')).toBe(false);
-
-    published.endpoint = '/_plitzi/img';
-    rerender(
-      <ElementContext value={skipHocEntry()}>
-        <Image src="/hero.jpg" />
-      </ElementContext>
-    );
-
-    expect(container.querySelector('img')?.getAttribute('src')).toBe('/hero.jpg');
-    published.endpoint = undefined;
+    expect(image?.getAttribute('height')).toBe('800');
   });
 });

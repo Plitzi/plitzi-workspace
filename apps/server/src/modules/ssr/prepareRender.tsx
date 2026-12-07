@@ -32,7 +32,6 @@ import { resolvePageSeo } from './resolvePageSeo';
 import { scriptTemplateParams } from './scriptPolicy';
 import { publishSpaceDocument } from './spaceDocument';
 import { googleFontsUrlOf } from '../../core/http/stages/googleFonts';
-import { imagesPathOf } from '../../core/http/stages/images';
 import { pageAssets, resolveSdkAssetsDir } from '../../core/sdkAssets';
 import { resolveRscEndpoint } from '../../core/services/resolve';
 import { requestVisitorFacts, spaceAudiences } from '../../helpers/audiences';
@@ -362,8 +361,7 @@ export const prepareRender = async (
       rscData,
       actionPath: underTenant(published.actionPath),
       realtimePath: underTenant(published.realtimePath),
-      realtimeTransport: published.realtimeTransport,
-      imagePath: imagesPathOf(config)
+      realtimeTransport: published.realtimeTransport
     },
     serverTenant
   );

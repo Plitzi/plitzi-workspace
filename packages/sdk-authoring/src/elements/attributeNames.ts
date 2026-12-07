@@ -145,7 +145,7 @@ export const elementAttributeNames = {
     'subType'
   ],
   heading: ['content', 'subType'],
-  image: ['alt', 'decorative', 'fallbackSrc', 'fetchPriority', 'height', 'loadMode', 'resize', 'sizes', 'src', 'width'],
+  image: ['alt', 'decorative', 'fallbackSrc', 'fetchPriority', 'height', 'loadMode', 'src', 'width'],
   layoutContainer: ['layout', 'layoutContainer', 'subType'],
   link: ['content', 'contentPlacement', 'current', 'hash', 'href', 'icon', 'iconPlacement', 'label', 'mode', 'target'],
   list: ['itemKey', 'items', 'label', 'source', 'subType'],

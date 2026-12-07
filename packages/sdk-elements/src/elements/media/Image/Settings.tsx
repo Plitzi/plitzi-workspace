@@ -16,7 +16,6 @@ type SettingsProps = {
   decorative?: boolean;
   fetchPriority?: 'high' | 'low' | 'auto';
   loadMode?: 'auto' | 'lazy' | 'eager';
-  sizes?: string;
   width?: number;
   height?: number;
   variables?: Record<string, string>;
@@ -31,7 +30,6 @@ const Settings = ({
   variables,
   fetchPriority = 'auto',
   loadMode = 'auto',
-  sizes = '100vw',
   width,
   height,
   onUpdate
@@ -96,13 +94,6 @@ const Settings = ({
         <option value="lazy">Lazy</option>
         <option value="eager">Eager</option>
       </Select>
-      <Input
-        value={sizes}
-        label="Sizes"
-        placeholder="(max-width: 48rem) 100vw, 360px"
-        onChange={update.text('sizes')}
-        size="xs"
-      />
       <div className="flex gap-2">
         <Input
           type="number"

@@ -147,10 +147,6 @@ last space that did: `/health` says why (`spaceStale`), and every page command s
 any visitor. So `page check` and `page shot` set the `theme` cookie a visitor's toggle writes (`openProjectPage`) when a scheme is
 asked for, and otherwise picture the space's default and name the file by the theme the page was painted in.
 
-**The image proxy serves only declared hosts.** `/_plitzi/img` resizes and converts pictures of the domains a deployment
-lists in `createServer({ images: { domains } })`, with the same guards as every other outbound request of the server,
-and keeps the originals and the variants on disk — a picture is never resized twice for the same width and format.
-
 **Shorter authoring changes nothing in the documents.** Breakpoints per property, camelCase CSS keys, `tw()`, `tokens()`,
 typed sources (`source()`), `scope()` for helpers that run more than once — each is accepted beside the form it
 shortens and writes the same document. A compound element is written with its parts (`carousel()` writes its own

@@ -1,4 +1,4 @@
-import type { CacheFilter, SSRFontsConfig, SSRImagesConfig, SSRTemplateFn, ServerServices } from './server';
+import type { CacheFilter, SSRFontsConfig, SSRTemplateFn, ServerServices } from './server';
 import type { SignatureVerification } from '@plitzi/sdk-kernel/http';
 import type { SSRAuthCookie, SSRPageAdapters, SSRSecurityConfig, ServerBaseConfig } from '@plitzi/sdk-kernel/types';
 import type {
@@ -235,8 +235,6 @@ export type SSRServerConfig = ServerBaseConfig & {
   plugins?: SSRPluginsConfig;
   /** Where this deployment serves the font files a space uploaded — see {@link SSRFontsConfig}. */
   fonts?: SSRFontsConfig;
-  /** Remote pictures resized by this server — see {@link SSRImagesConfig}. Absent, images keep their own `src`. */
-  images?: SSRImagesConfig;
   /** Omit client-side JS from the rendered page — useful for verifying SSR HTML without hydration. Default: false. */
   ssrOnly?: boolean;
   /** Stream HTML to the client as React renders, reducing TTFB. Default: false. */
