@@ -12,7 +12,7 @@ import type {
 } from '@plitzi/sdk-shared';
 
 // Where a remote URL can sit in an authored widget. `src`/`poster`/`fallbackSrc` are the props the media elements read;
-// `content`/`html` are the markup elements (svg, markdown), where a URL is embedded in text.
+// `content`/`html` are the raw-markup elements (blockHtml, markdown), where a URL is embedded in text.
 const URL_ATTRIBUTES = ['src', 'poster', 'fallbackSrc'];
 const MARKUP_ATTRIBUTES = ['content', 'html'];
 

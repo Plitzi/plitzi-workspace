@@ -26,6 +26,7 @@ import type { AttributesOf } from '@plitzi/sdk-shared/authoring';
  */
 
 export const apiContainer = defineElement(elementDeclarations.ApiContainer);
+export const blockHtml = defineElement(elementDeclarations.BlockHtml);
 export const blockJsx = defineElement(elementDeclarations.BlockJsx);
 export const button = defineElement(elementDeclarations.Button);
 type CarouselAttributes = AttributesOf<typeof elementDeclarations.Carousel>;
@@ -190,6 +191,7 @@ export function table(props?: TableProps | TypedTableProps<unknown>): ElementSpe
 export const tableColumn = defineElement(elementDeclarations.TableColumn);
 export const markdown = defineElement(elementDeclarations.Markdown);
 export const modalContainer = defineElement(elementDeclarations.ModalContainer);
+export const nodeHtml = defineElement(elementDeclarations.NodeHtml);
 export const pagination = defineElement(elementDeclarations.Pagination);
 export const paragraph = defineElement(elementDeclarations.Paragraph);
 /** Another space drawn inside this one, as a widget: `plitziSdk({ id: 'card', bind: { offlineData: 'view.data' } })`. */

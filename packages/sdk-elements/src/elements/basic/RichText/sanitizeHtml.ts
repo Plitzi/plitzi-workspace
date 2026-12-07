@@ -14,8 +14,9 @@ const DANGEROUS_URLS =
 /**
  * Strips everything executable out of third-party HTML.
  *
- * A body field arrives from a CMS, where the author of the content and the author of the site are, by design,
- * different people: nothing of it runs.
+ * This exists because `BlockHtml` deliberately does the opposite: it extracts `<script>` tags and runs them, which
+ * is correct for an embed the site's own author pasted in and unacceptable for a body field that arrives from a
+ * CMS — where the author of the content and the author of the site are, by design, different people.
  *
  * Deny-list sanitizing in a regex is not equivalent to parsing, and it is not claimed to be: it is the last line,
  * not the only one. The provider is trusted (the site owner connected it), the content is not, and the markup a

@@ -491,8 +491,8 @@ describe('render element types (the widget catalog)', () => {
     (readPublicResource('main', RENDER_TYPES_URI) as { data: { types: Record<string, { description?: string }> } })
       .data;
 
-  it('offers the svg element, the route a widget has to an inline drawing', () => {
-    expect(catalog().types.svg.description).toContain('<svg>');
+  it('offers blockHtml, the only route a widget has to an inline svg', () => {
+    expect(catalog().types.blockHtml.description).toContain('<svg>');
   });
 
   it('keeps the rest of the escape hatches out, since a widget cannot run their code', () => {

@@ -13,7 +13,7 @@
    What does land on your elements is the BROWSER's own defaults: `heading` and `paragraph` keep their UA margins
    (zero them, space with the parent's `gap`), `list` a 40px `padding-left`, `button` its native chrome. Borders
    start at `0 solid`, so `border-color` alone paints nothing — give `border-width` too.
-4. **Draw with inline SVG, on a budget.** A logo, a sparkline, a badge or a decorative shape goes in an `svg`
+4. **Draw with inline SVG, on a budget.** A logo, a sparkline, a badge or a decorative shape goes in a `blockHtml`
    element whose `props.content` is an `<svg>` — keep a `viewBox` with `width`/`height` `100%` so the element's
    class sizes it, and `fill`/`stroke` `currentColor` so it follows the theme. A handful of paths, drawn once and
    reused. Never a `data:` URI, and never a full illustration or a photo-real scene: that costs more than the rest

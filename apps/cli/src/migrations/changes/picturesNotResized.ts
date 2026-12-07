@@ -27,8 +27,7 @@ const placesOf = (text: string, start: number, body: string, key: string, what: 
 
 /**
  * sdk-server resizes no picture any more: `images` is gone from its options, and the `image` element takes no `sizes`
- * nor `resize` — each was read only by that resizing. And the raw-markup elements (`blockHtml`, `nodeHtml`) are gone:
- * no import writes them, and the linter could read neither. Whether a picture is asked of its host at the size it is drawn
+ * nor `resize` — each was read only by that resizing. Whether a picture is asked of its host at the size it is drawn
  * (`w=` on most image hosts) or an image CDN goes in front is the author's, so each place is said and none written.
  */
 export const picturesNotResized: Migration = {
@@ -44,11 +43,6 @@ export const picturesNotResized: Migration = {
             what: "the server resizes no picture any more: remove `images` (and `sharp`, if nothing else uses it) — ask the picture's host for the size it is drawn at (`w=` on most image hosts), or put an image CDN in front"
           }))
         : [];
-      // The raw-markup elements are gone with the import that wrote them: what each drew is the space's own elements.
-      const raw = [...text.matchAll(/\b(blockHtml|nodeHtml)\s*\(/g)].map((match): MigrationPlace => ({
-        line: lineOf(text, match.index),
-        what: `${match[1]} is no element any more: a drawing is an \`svg\` (its \`<svg>…</svg>\`), an iframe an \`embed\`, and markup the space's own elements — a \`container\`, a \`text\`, a \`link\` — with a class each`
-      }));
       const images = callsOf(text, 'image').flatMap(({ start, body }) => [
         ...placesOf(
           text,
@@ -66,6 +60,6 @@ export const picturesNotResized: Migration = {
         )
       ]);
 
-      return Promise.resolve([...options, ...raw, ...images].sort((a, b) => a.line - b.line));
+      return Promise.resolve([...options, ...images].sort((a, b) => a.line - b.line));
     }
 };

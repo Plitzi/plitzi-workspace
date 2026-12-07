@@ -1,0 +1,20 @@
+@use 'placeholder';
+
+@mixin styles {
+  // .plitzi-component__block-html {
+  // }
+
+  .builder-iframe.builder--display-component-border {
+    .plitzi-component__block-html {
+      &.block-html--empty {
+        @include placeholder.empty;
+      }
+
+      &.plitzi-component {
+        > * {
+          pointer-events: none;
+        }
+      }
+    }
+  }
+}

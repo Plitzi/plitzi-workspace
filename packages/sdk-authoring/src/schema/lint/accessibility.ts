@@ -51,7 +51,7 @@ const WORDY_DEFAULTS: Readonly<Partial<Record<string, Readonly<Record<string, st
 };
 
 /** Built-in types whose markup is somebody else's to say — a component of the project's, raw HTML or JSX. */
-const OPAQUE_TYPES = new Set(['custom', 'blockJsx', 'reference']);
+const OPAQUE_TYPES = new Set(['custom', 'blockHtml', 'blockJsx', 'nodeHtml', 'reference']);
 
 /** What the linter cannot read words in: those, and any type not built in — a plugin's, which may well say something. */
 export const isOpaque = (type: string): boolean =>

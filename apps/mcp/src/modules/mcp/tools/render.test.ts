@@ -99,9 +99,9 @@ describe('plitzi_render', () => {
     expect(withoutIcon.structuredContent.iconCss).toBeUndefined();
   });
 
-  // Vector graphics are the one thing a widget cannot fake with CSS, and the svg element is the route to them — so
-  // the type has to survive validation intact, markup and all.
-  it('renders an inline svg authored in an svg element', () => {
+  // Vector graphics are the one thing a widget cannot fake with CSS, and blockHtml is the only route to them —
+  // so the type has to survive validation intact, markup and all.
+  it('renders an inline svg authored in a blockHtml element', () => {
     const result = render({
       operations: [
         {
@@ -113,7 +113,7 @@ describe('plitzi_render', () => {
           pageRef: 'render',
           element: {
             ref: 'trend',
-            type: 'svg',
+            type: 'blockHtml',
             style: { base: ['mark'] },
             props: {
               content:
@@ -144,7 +144,7 @@ describe('plitzi_render', () => {
     ['a javascript: url', '<svg><a href="javascript:alert(1)"><rect/></a></svg>']
   ])('refuses %s in a widget’s raw markup', (_case, content) => {
     const operations = [
-      { type: 'upsertElement', pageRef: 'render', element: { ref: 'mark', type: 'svg', props: { content } } }
+      { type: 'upsertElement', pageRef: 'render', element: { ref: 'mark', type: 'blockHtml', props: { content } } }
     ] as Operation[];
     const result = render({ operations });
 

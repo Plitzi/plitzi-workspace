@@ -25,7 +25,7 @@ const ElementAdvancedEditor = ({ className = '', value = '', mode = 'js', onChan
   const pluginsAvailables = useMemo(
     () =>
       Object.keys(componentDefinitions.current).filter(
-        type => !['page', 'notFound', 'loading', 'custom', 'blockJsx'].includes(type)
+        type => !['page', 'notFound', 'loading', 'custom', 'blockJsx', 'blockHtml'].includes(type)
       ),
     [componentDefinitions]
   );

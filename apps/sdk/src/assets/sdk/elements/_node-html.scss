@@ -1,0 +1,15 @@
+@use 'placeholder';
+
+@mixin styles {
+  .plitzi-component__node-html-hr {
+    border-top-width: 1px;
+  }
+
+  .builder-iframe.builder--display-component-border {
+    .plitzi-component__node-html {
+      &.container--empty {
+        @include placeholder.empty;
+      }
+    }
+  }
+}

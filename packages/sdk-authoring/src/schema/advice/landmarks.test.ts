@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { apiContainer, authorSpace, blockJsx, component, container, heading } from '../../index';
+import { apiContainer, authorSpace, blockHtml, component, container, heading } from '../../index';
 
 import type { PageSpec, SpaceSpec } from '../../index';
 
@@ -76,13 +76,13 @@ describe('page-without-main, a suggestion', () => {
     ).toEqual([]);
   });
 
-  // Code the linter cannot read may draw one: nothing is said rather than something wrong.
-  it('says nothing of a page drawing what it cannot read', () => {
+  // Markup the linter cannot read may hold one: nothing is said rather than something wrong.
+  it('says nothing of a page drawing markup it cannot read', () => {
     expect(
       offered({
         name: 'Raw',
         permanentUrl: 'raw',
-        pages: [page('home', [blockJsx({ id: 'raw', content: '' })])]
+        pages: [page('home', [blockHtml({ id: 'raw', content: '<main><h1>Hi</h1></main>' })])]
       })
     ).toEqual([]);
   });

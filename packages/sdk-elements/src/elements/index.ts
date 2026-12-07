@@ -1,6 +1,8 @@
 // Advanced
+import BlockHtml from './advanced/BlockHtml';
 import BlockJsx from './advanced/BlockJsx';
 import Custom from './advanced/Custom';
+import NodeHtml from './advanced/NodeHtml';
 import Reference from './advanced/Reference';
 // Basic
 import Button from './basic/Button';
@@ -49,9 +51,11 @@ import Avatar from './user/Avatar';
 import CookieConsent from './user/CookieConsent';
 import SignInForm from './user/SignInForm';
 
+export * from './advanced/BlockHtml';
 export * from './advanced/BlockJsx';
 export * from './advanced/Custom';
 export * from './advanced/Reference';
+export * from './advanced/NodeHtml';
 export * from './basic/Button';
 export * from './basic/Countdown';
 export * from './basic/Dropdown';
@@ -93,11 +97,13 @@ export * from './user/CookieConsent';
 export * from './user/SignInForm';
 
 export {
+  NodeHtml,
   Dropdown,
   NotFound,
   Loading,
   Custom,
   Reference,
+  BlockHtml,
   BlockJsx,
   Page,
   Container,

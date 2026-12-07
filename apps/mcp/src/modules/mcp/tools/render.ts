@@ -164,7 +164,7 @@ export const renderTool = defineTool({
     '2. STYLE — declare ALL the classes in ONE upsertDefinitions { definitions: { "<class>": { desktop:{ …CSS in ' +
     'kebab-case… } }, … } }, then attach via the element style:{ base:["<class ref>"] }. Lay containers out with ' +
     'flex/grid. Keep the call small: one class per look, not per property.\n' +
-    '2a. GRAPHICS — a logo, a sparkline, a badge, a decorative shape: draw it as an INLINE <svg> in an svg ' +
+    '2a. GRAPHICS — a logo, a sparkline, a badge, a decorative shape: draw it as an INLINE <svg> in a blockHtml ' +
     'element (props.content), keeping a viewBox with width/height "100%" so its class sizes it, and fill/stroke ' +
     '"currentColor" so it follows the host theme. Budget it: a handful of paths, drawn once and reused, never a ' +
     'data: URI and never a full illustration — a photo-real scene costs more than the whole widget, so use an ' +

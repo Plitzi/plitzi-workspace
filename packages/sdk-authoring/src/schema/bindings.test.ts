@@ -76,7 +76,7 @@ describe('withVisibility', () => {
   });
 
   /**
-   * One field with a `!` rather than a `visible`/`hidden` pair: `hidden` is a real HTML attribute (an element may carry
+   * One field with a `!` rather than a `visible`/`hidden` pair: `hidden` is a real HTML attribute (NodeHtml carries
    * it), and in this surface the attribute keeps a name it shares with anything else. A type test fails the build
    * if an authoring field ever collides with one — which is how this design was settled.
    */

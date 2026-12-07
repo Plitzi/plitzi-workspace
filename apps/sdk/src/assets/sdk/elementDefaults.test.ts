@@ -99,6 +99,7 @@ const FORM_CONTROL_FIELDS: Partial<Record<string, string>> = {
  */
 const STYLESHEET: Record<string, SlotRules> = {
   apiContainer: root('.plitzi-component__api-container'),
+  blockHtml: root('.plitzi-component__block-html'),
   blockJsx: root('.plitzi-component__block-jsx'),
   button: root('.plitzi-component__button', { icon: [] }),
   carousel: root('.plitzi-component__carousel'),
@@ -217,6 +218,9 @@ const STYLESHEET: Record<string, SlotRules> = {
     headerTitle: ['.modal-container__header__title'],
     headerCloseButton: ['.modal-container__header .modal-container__close'],
     bodyContainer: ['.modal-container__body']
+  }),
+  nodeHtml: subType => ({
+    base: ['.plitzi-component__node-html', ...(subType ? [`.plitzi-component__node-html-${subType}`] : [])]
   }),
   notFound: root('.plitzi-component__not-found'),
   page: root('.plitzi-component__page'),

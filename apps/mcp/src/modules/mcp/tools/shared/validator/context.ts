@@ -9,9 +9,9 @@ import type { Style } from '@plitzi/sdk-shared';
 const VAR_REF = /\{\{\s*([A-Za-z_][\w.-]*)\s*\}\}/g;
 const CSS_VAR = /var\(\s*--([A-Za-z_][\w-]*)\s*\)/g;
 
-// Types whose props carry raw markup or code — an `svg`'s drawing, JSX — where `{{ ... }}` is not a Plitzi variable
-// reference: their props are skipped by the {{name}} check, and held to inert markup in a widget.
-export const RAW_CODE_TYPES = new Set(['blockJsx', 'svg', 'custom']);
+// Types whose props carry raw JSX/HTML/JS, where `{{ ... }}` is code (e.g. JSX object shorthand), not a Plitzi
+// variable reference. Their props are skipped by the {{name}} check to avoid false positives.
+export const RAW_CODE_TYPES = new Set(['blockJsx', 'blockHtml', 'custom']);
 
 /** What the batch is authoring. A `widget` (plitzi_render) is embedded in a host's chat UI we do not own, so its
  *  raw markup is held to a stricter rule than a space the account owns. */

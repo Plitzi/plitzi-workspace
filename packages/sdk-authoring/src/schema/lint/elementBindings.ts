@@ -13,7 +13,7 @@ import type { LintContext } from './context';
 import type { Element, ElementBinding } from '@plitzi/sdk-shared';
 
 /** Types whose content is prose, where a `{{ }}` is far more often a sample of code than a template. */
-export const PROSE_TYPES = new Set(['markdown', 'richText', 'blockJsx']);
+export const PROSE_TYPES = new Set(['markdown', 'richText', 'blockHtml', 'blockJsx', 'nodeHtml']);
 
 /**
  * Sources already known on the first render — what a flow wrote, the route, the space's variables, the theme, what the
