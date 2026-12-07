@@ -268,7 +268,8 @@ answers by a mark of its folder, `Instance`). `--url` points them at the project
 and `page check --space <module>` holds the pages to that space instead of the project's: what that other server
 serves, a page an agent wrote (authored in a process of its own, `authorIsolated` of `@plitzi/sdk-authoring/node`). They wait for the page to settle — loaded, then half a second with nothing asked for — counting no
 stream that stays open, so a page with a realtime `channel` is checked like any other (`openPage` of
-`@plitzi/sdk-authoring`, which the generated `npm run visual` uses too). `page check` reports every element the space owes the page that is missing or hidden (with why) — and, under a plugin
+`@plitzi/sdk-authoring`, which the generated `npm run visual` uses too). `page check` reads the page held still, as a visitor who asked for less motion — an animation at its end, a
+`video` with `autoPlay` on its poster, a flow chained to `onVideoEnd` already run — and reports every element the space owes the page that is missing or hidden (with why) — and, under a plugin
 that chooses its children (`choosesChildren`), each it draws and what is named inside it — broken
 images, sideways scroll, a link or words cut off at the screen's edge (an ancestor hiding them, nothing scrolling to
 them), words that cannot be told from what is behind them (under 2:1 — the space's elements and what a plugin draws

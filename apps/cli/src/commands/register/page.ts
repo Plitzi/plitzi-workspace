@@ -28,7 +28,7 @@ export const registerPage = (pageGroup: Command): void => {
       .command('check')
       .argument('[paths...]', 'The pages: /about /writers, in one browser. The home page when left out', pagePathList)
       .description(
-        'Whether a page of the running project is whole, in text: every element on screen, no broken image, no console error, no failed flow'
+        'Whether a page of the running project is whole, in text: every element on screen, no broken image, no console error, no failed flow — read held still, as a visitor who asked for less motion'
       )
       .addOption(widthsOption('The widths to check it at, separated by commas', [1440, 390]))
       .addOption(schemeOption())
