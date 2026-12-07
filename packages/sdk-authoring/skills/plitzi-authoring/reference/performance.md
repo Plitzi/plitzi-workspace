@@ -44,12 +44,12 @@ What Lighthouse weighs most on a published page is how soon its largest picture 
 
 ```ts
 image({ src: hero, alt: '…', width: 1600, height: 1000, fetchPriority: 'high', loadMode: 'eager' }) // above the fold, once a page
-image({ class: 'thumb', width: 400, height: 300, sizes: '96px', loadMode: 'lazy', from: r.item.cover }) // every other one
+image({ class: 'thumb', width: 400, height: 300, loadMode: 'lazy', from: r.item.cover }) // every other one
 ```
 
-The picture's own `width`/`height` (or an `aspect-ratio` in its class) keep its room; `sizes` says the width it is
-drawn at, read when the page server resizes pictures. `author` suggests each one a page misses
-(`first-image-not-prioritized`, `images-not-lazy`, `image-without-size`, `image-sizes-default`).
+The picture's own `width`/`height` (or an `aspect-ratio` in its class) keep its room. Ask for it at the size it is
+drawn — a 96px thumbnail is not a 1600px photo: most image hosts make the size the address asks for (`w=`).
+`author` suggests each one a page misses (`first-image-not-prioritized`, `images-not-lazy`, `image-without-size`).
 
 ## Measuring it: `inspectRenders`
 

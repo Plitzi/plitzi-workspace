@@ -1,11 +1,9 @@
-import { displayModeWidthRem } from '@plitzi/sdk-shared/style';
-
 import type { Suggestion } from './types';
 import type { Element, Schema, Style, StyleObject, StyleValue } from '@plitzi/sdk-shared';
 
 /**
  * How a page's pictures load, read as Lighthouse reads them: the picture a visitor waits for most asked for first, the
- * rest left until they scroll near, each holding its room before it arrives, and each fetched at the size it is drawn.
+ * rest left until they scroll near, and each holding its room before it arrives.
  * Nothing here is wrong — the page renders as written; it arrives later, or moves as it arrives.
  *
  * Read off what the document says. Which picture is the largest a visitor sees first (Lighthouse's "Largest Contentful
@@ -43,8 +41,7 @@ type Picture = {
   repeated: boolean;
   /** The width its classes fix at the desktop, in px. */
   drawnPx: number | undefined;
-  /** What a `mobile` rule draws it at instead: a width in px, or `100vw` for one fluid there (`100%`). */
-  drawnOnPhone: string | undefined;
+  /** The width a `mobile` rule fixes instead, in px. */
   drawnMobilePx: number | undefined;
   /**
    * Its classes hold its room before it arrives: an `aspect-ratio`, or a width and a height neither of them `auto`
@@ -77,33 +74,17 @@ const decides = (value: StyleValue | undefined): boolean => {
   return text !== '' && text !== 'auto';
 };
 
-/** What a `mobile` rule draws a picture at instead of `desktopPx`: a width in px, or `100vw` for one fluid there. */
-const phoneWidthOf = (rule: StyleValue | undefined, desktopPx: number | undefined): string | undefined => {
-  if (rule === undefined) {
-    return undefined;
-  }
-
-  const px = pixels(rule);
-  if (px === undefined) {
-    return '100vw';
-  }
-
-  return px === desktopPx ? undefined : `${String(px)}px`;
-};
-
 const pictureOf = (element: Element, repeated: boolean, style: Style): Picture => {
   const classes = textOf(element.definition.styleSelectors.base).split(/\s+/).filter(Boolean);
   const { desktop, mobile } = style.platform;
   const width = readClasses(desktop, classes, 'width');
   const drawnPx = pixels(width);
-  const mobileRule = readClasses(mobile, classes, 'width');
-  const mobilePx = pixels(mobileRule);
+  const mobilePx = pixels(readClasses(mobile, classes, 'width'));
 
   return {
     element,
     repeated,
     drawnPx,
-    drawnOnPhone: phoneWidthOf(mobileRule, drawnPx),
     drawnMobilePx: mobilePx !== drawnPx ? mobilePx : undefined,
     boxed:
       decides(readClasses(desktop, classes, 'aspect-ratio')) ||
@@ -239,56 +220,8 @@ const unsized = (pictures: Picture[]): Picture[] =>
   );
 
 /**
- * A picture its classes draw at a fixed width with `sizes` left `100vw`: when the page server resizes pictures (`images`
- * in its configuration), the browser picks the size it fetches by `sizes` before any layout exists — a 96 px thumbnail
- * is fetched as wide as the phone's screen at its density. Lighthouse: "Improve image delivery". One kept as it is
- * (`resize: false`) or a vector picks nothing.
- */
-const wideSizes = (pictures: Picture[]): Picture[] =>
-  pictures.filter(
-    ({ element, drawnPx }) =>
-      drawnPx !== undefined &&
-      element.attributes.resize !== false &&
-      !isVector(element) &&
-      (textOf(element.attributes.sizes).trim() || '100vw') === '100vw'
-  );
-
-/** The phone's width first, where a `mobile` rule draws it otherwise: a phone's rules apply up to the tablet's start. */
-const sizesFor = ({ drawnPx, drawnOnPhone }: Picture): string =>
-  drawnOnPhone === undefined
-    ? `${String(drawnPx)}px`
-    : `(max-width: ${displayModeWidthRem('tablet')}) ${drawnOnPhone}, ${String(drawnPx)}px`;
-
-/**
- * The pictures drawn at a fixed width with `sizes` left `100vw`, one suggestion for each `sizes` they should say: the
- * avatars of a feed are one, whatever pages draw them.
- */
-const sizesSuggestions = (pictures: Picture[]): Suggestion[] => {
-  const bySizes = new Map<string, Picture[]>();
-  pictures.forEach(picture => {
-    const sizes = sizesFor(picture);
-    const alike = bySizes.get(sizes) ?? [];
-    if (!alike.some(({ element }) => element.id === picture.element.id)) {
-      bySizes.set(sizes, [...alike, picture]);
-    }
-  });
-
-  return [...bySizes].map(([sizes, alike]): Suggestion => {
-    const ids = alike.map(({ element }) => element.id);
-    const one = ids.length === 1;
-
-    return {
-      code: 'image-sizes-default',
-      elementIds: ids,
-      saves: 0,
-      message: `${named(ids)} ${one ? 'is' : 'are'} drawn ${String(alike[0].drawnPx)}px wide by ${one ? 'its' : 'their'} class, with \`sizes\` left \`100vw\`: where the page server resizes pictures, the browser fetches ${one ? 'it' : 'each'} as wide as the whole screen. Give ${one ? 'it' : 'each'} \`sizes: '${sizes}'\`.`
-    };
-  });
-};
-
-/**
- * How a space's pages load their pictures (`first-image-not-prioritized`, `images-not-lazy`, `image-without-size`,
- * `image-sizes-default`), read page by page as each draws them. A picture a component holds is said once, however many
+ * How a space's pages load their pictures (`first-image-not-prioritized`, `images-not-lazy`, `image-without-size`), read
+ * page by page as each draws them. A picture a component holds is said once, however many
  * pages place it — and never told to wait on one page when it is the one asked for first on another.
  */
 export const suggestImages = (schema: Schema, style: Style): Suggestion[] => {
@@ -336,5 +269,5 @@ export const suggestImages = (schema: Schema, style: Style): Suggestion[] => {
     ];
   });
 
-  return [...perPage, ...sizesSuggestions(pages.flatMap(({ pictures }) => wideSizes(pictures)))];
+  return perPage;
 };

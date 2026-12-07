@@ -35,12 +35,6 @@ export const SUGGESTION_CODES = {
       'a picture that keeps no room before it arrives — no `width` and `height` of its own, and no class holding its box: what is under it jumps when it loads (Lighthouse: "Image elements do not have explicit width and height", Cumulative Layout Shift)',
     fix: "the picture's own `width` and `height` in px (`width: 1600, height: 1000`: the browser keeps their ratio at the width its class draws it), or an `aspect-ratio` in its class"
   },
-  'image-sizes-default': {
-    kind: 'suggested',
-    means:
-      'a picture its class draws at a fixed width, with `sizes` left `100vw`: where the page server resizes pictures (`images` in its configuration), the browser fetches it as wide as the screen (Lighthouse: "Improve image delivery")',
-    fix: "`sizes` saying the width it is drawn at — `sizes: '96px'`, or `'(max-width: 48rem) 72px, 96px'` when the phone draws it otherwise"
-  },
   'repeated-on-pages': {
     kind: 'suggested',
     means: 'the same block — a header, a footer, a side panel — written into several pages',

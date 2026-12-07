@@ -1,13 +1,11 @@
 import { describe, expect, it } from 'vitest';
 
-import { authorSpace, component, container, image, list, styles, text } from '../../index';
+import { authorSpace, component, container, image, list, styles } from '../../index';
 
 import type { ElementSpec, SpaceSpec } from '../../index';
 
 const thumb = styles('thumb', { css: { desktop: { width: '96px', height: '96px' } } });
-const card = styles('card', { css: { desktop: { width: '320px' }, mobile: { width: '100%' } } });
 const framed = styles('framed', { css: { desktop: { 'aspect-ratio': '16 / 9' } } });
-const small = styles('small', { css: { desktop: { width: '320px' }, mobile: { width: '160px' } } });
 const filling = styles('filling', { css: { desktop: { position: 'absolute', width: '100%', height: '100%' } } });
 const autoHeight = styles('autoHeight', { css: { desktop: { width: '100%', height: 'auto' } } });
 
@@ -18,7 +16,7 @@ const photo = (id: string, more: Parameters<typeof image>[0] = {}): ElementSpec 
 const space = (pages: Record<string, ElementSpec[]>, extra: Partial<SpaceSpec> = {}): SpaceSpec => ({
   name: 'Gallery',
   permanentUrl: 'gallery',
-  classes: { thumb, card, framed, small, filling, autoHeight },
+  classes: { thumb, framed, filling, autoHeight },
   pages: Object.entries(pages).map(([id, body], index) => ({
     id,
     name: id,
@@ -179,53 +177,5 @@ describe('image-without-size, a suggestion', () => {
 
     expect(found.map(suggestion => suggestion.elementIds)).toEqual([['loose'], ['half'], ['auto']]);
     expect(found[0].message).toContain('aspect-ratio');
-  });
-});
-
-describe('image-sizes-default, a suggestion', () => {
-  it('offers the width its class draws it at, and the phone’s when a mobile rule sets another', () => {
-    const found = offered(
-      space({
-        home: [
-          photo('hero', { fetchPriority: 'high' }),
-          photo('fixed', { class: thumb, loadMode: 'lazy' }),
-          photo('narrower', { class: small, loadMode: 'lazy' }),
-          photo('fluid-on-phone', { class: card, loadMode: 'lazy' })
-        ]
-      }),
-      'image-sizes-default'
-    );
-
-    expect(found.map(suggestion => suggestion.elementIds[0])).toEqual(['fixed', 'narrower', 'fluid-on-phone']);
-    expect(found[0].message).toContain("sizes: '96px'");
-    expect(found[1].message).toContain("sizes: '(max-width: 48rem) 160px, 320px'");
-    expect(found[2].message).toContain("sizes: '(max-width: 48rem) 100vw, 320px'");
-  });
-
-  it('says the pictures that should say the same sizes once, whatever pages draw them', () => {
-    const avatar = (id: string) => image({ id, src: `/${id}.jpg`, alt: id, class: thumb, width: 96, height: 96 });
-    const found = offered(
-      space({ home: [photo('hero', { fetchPriority: 'high' }), avatar('a')], about: [avatar('b'), avatar('c')] }),
-      'image-sizes-default'
-    );
-
-    expect(found.map(suggestion => suggestion.elementIds)).toEqual([['a', 'b', 'c']]);
-    expect(found[0].message).toContain("Give each `sizes: '96px'`");
-  });
-
-  it('leaves one that says its sizes, one kept as it is, and one with no fixed width', () => {
-    expect(
-      offered(
-        space({
-          home: [
-            photo('hero', { fetchPriority: 'high', class: framed }),
-            photo('said', { class: thumb, sizes: '96px', loadMode: 'lazy' }),
-            photo('kept', { class: thumb, resize: false, loadMode: 'lazy' }),
-            text('Done', { id: 'done' })
-          ]
-        }),
-        'image-sizes-default'
-      )
-    ).toEqual([]);
   });
 });
