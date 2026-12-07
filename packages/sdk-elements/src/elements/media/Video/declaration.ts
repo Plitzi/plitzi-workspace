@@ -10,9 +10,13 @@ export type VideoAttributes = AuthorableAttributes<VideoProps>;
 const declaration = elementDeclaration<VideoAttributes>()({
   type: 'video',
   contentAttributes: ['src'],
+  triggers: {
+    onVideoEnd: { action: 'onVideoEnd', title: 'On Video End', type: 'trigger', params: {}, preview: {} }
+  },
   content: {
     attributes: {
       src: '',
+      poster: '',
       autoPlay: false,
       playsInline: false,
       loop: false,
@@ -22,8 +26,10 @@ const declaration = elementDeclaration<VideoAttributes>()({
     definition: {
       label: 'Video',
       description:
-        'Embeds a video from a URL. One served by a site that sets cookies names their kind in `consent` and waits for ' +
-        'the visitor to allow it in the site’s `cookieConsent` (`consentMessage`, `consentAction`, its `consent` slot).',
+        'Embeds a video from a URL, with a `poster` shown until its first frame. At its end (never when it loops) ' +
+        '`onVideoEnd` runs a flow — an intro that gives way to what follows. One served by a site that sets cookies ' +
+        'names their kind in `consent` and waits for the visitor to allow it in the site’s `cookieConsent` ' +
+        '(`consentMessage`, `consentAction`, its `consent` slot).',
       styleSelectors: { consent: '' }
     },
     market: {

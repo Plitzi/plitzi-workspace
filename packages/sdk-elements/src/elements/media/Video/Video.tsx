@@ -1,5 +1,7 @@
 import clsx from 'clsx';
+import { use, useCallback } from 'react';
 
+import { InteractionsContext } from '@plitzi/sdk-interactions';
 import { usePlitzi } from '@plitzi/sdk-shared/hooks';
 
 import withElement from '../../../Element/hocs/withElement';
@@ -7,12 +9,15 @@ import useElement from '../../../Element/hooks/useElement';
 import RootElement from '../../../Element/RootElement';
 import { ConsentPlaceholder, useConsentGate } from '../ConsentPlaceholder';
 
+import type { InteractionsContextValue } from '@plitzi/sdk-interactions';
 import type { OptionalConsentCategory } from '@plitzi/sdk-shared/consent';
 import type { RefObject } from 'react';
 
 export type VideoProps = {
   ref?: RefObject<HTMLElement>;
   src?: string;
+  /** A picture shown until the video has its first frame: what a slow connection sees instead of an empty box. */
+  poster?: string;
   autoPlay?: boolean;
   playsInline?: boolean;
   loop?: boolean;
@@ -33,6 +38,7 @@ export type VideoProps = {
 const Video = ({
   ref,
   src,
+  poster = '',
   autoPlay = false,
   playsInline = false,
   loop = false,
@@ -46,14 +52,28 @@ const Video = ({
     settings: { previewMode }
   } = usePlitzi();
   const {
+    id,
     definition: { styleSelectors }
   } = useElement();
   const gate = useConsentGate(consent);
+  const { interactionsManager } = use<InteractionsContextValue>(InteractionsContext);
+
+  // The end of an intro is what a flow waits for: a delay set to the clip's length broke when the clip changed.
+  const handleEnded = useCallback(() => {
+    void interactionsManager.interactionTrigger(id, 'onVideoEnd', {});
+  }, [interactionsManager, id]);
 
   if (!previewMode) {
     return (
       <RootElement ref={ref} className={clsx('plitzi-component__video video--edit-mode', className)}>
-        <video src={src} autoPlay={autoPlay} playsInline={playsInline} loop={loop} muted={muted}>
+        <video
+          src={src}
+          poster={poster || undefined}
+          autoPlay={autoPlay}
+          playsInline={playsInline}
+          loop={loop}
+          muted={muted}
+        >
           <track kind="captions" />
         </video>
       </RootElement>
@@ -82,10 +102,12 @@ const Video = ({
       ref={ref}
       className={clsx('plitzi-component__video', className)}
       src={src}
+      poster={poster || undefined}
       autoPlay={autoPlay}
       playsInline={playsInline}
       loop={loop}
       muted={muted}
+      onEnded={handleEnded}
     />
   );
 };

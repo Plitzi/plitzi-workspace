@@ -16,6 +16,11 @@ export type SignInFormProps = {
   ref?: RefObject<HTMLElement | null>;
   className?: string;
   usernameLabel?: string;
+  /**
+   * What a visitor signs in with: an email (`email`, the browser holds it to an address), or a user name the space's
+   * own accounts go by (`text`) — what an `adapters.users` whose accounts are not addresses needs.
+   */
+  usernameType?: 'email' | 'text';
   passwordLabel?: string;
   /** The second factor's field, asked for once the password was right and the account has one. */
   codeLabel?: string;
@@ -77,6 +82,7 @@ const SignInForm = ({
   ref,
   className = '',
   usernameLabel = 'Email',
+  usernameType = 'email',
   passwordLabel = 'Password',
   codeLabel = 'Code',
   submitLabel = 'Sign in',
@@ -181,7 +187,7 @@ const SignInForm = ({
           {mfaToken
             ? field('code', codeLabel, { type: 'text', inputMode: 'numeric', autoComplete: 'one-time-code' })
             : [
-                field('username', usernameLabel, { type: 'email', autoComplete: 'username' }),
+                field('username', usernameLabel, { type: usernameType === 'text' ? 'text' : 'email', autoComplete: 'username' }),
                 field('password', passwordLabel, { type: 'password', autoComplete: 'current-password' })
               ]}
           <button type="submit" className={submitClass} disabled={busy || unset}>

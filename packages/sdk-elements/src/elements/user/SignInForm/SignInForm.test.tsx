@@ -7,6 +7,7 @@ import { SignInForm } from './SignInForm';
 import ElementContext from '../../../Element/ElementContext';
 import { elementEntry } from '../../../tests/elementTestUtils';
 
+import type { SignInFormProps } from './SignInForm';
 import type { AuthContextValue, LoginResult } from '@plitzi/sdk-shared';
 
 vi.mock('../../../Element/hocs/withElement', () => ({
@@ -36,12 +37,12 @@ const login = vi.fn<(params: Record<string, unknown>) => Promise<LoginResult>>()
 
 const SIGNED_IN: LoginResult = { ok: true, accessToken: 't', expiresAt: null, refreshToken: null };
 
-const drawn = (provider = 'basic', redirectTo = '') =>
+const drawn = (provider = 'basic', redirectTo = '', props: Partial<SignInFormProps> = {}) =>
   render(
     // The provider's whole value is never needed here: the form reads these two.
     <AuthContext value={{ login, provider } as unknown as AuthContextValue}>
       <ElementContext value={entry}>
-        <SignInForm redirectTo={redirectTo} />
+        <SignInForm redirectTo={redirectTo} {...props} />
       </ElementContext>
     </AuthContext>
   );
@@ -73,6 +74,19 @@ describe('SignInForm', () => {
 
     expect(login).toHaveBeenCalledWith({ username: 'ada@example.com', password: 'secret' });
     expect(navigate).toHaveBeenCalledWith('/billing');
+  });
+
+  // An `adapters.users` whose accounts go by a name (`admin`) could not sign in: the browser held the field to an email.
+  it('takes a user name where the space’s accounts are not addresses', async () => {
+    login.mockResolvedValue(SIGNED_IN);
+    drawn('basic', '', { usernameType: 'text', usernameLabel: 'User' });
+
+    expect(screen.getByLabelText('User').getAttribute('type')).toBe('text');
+    expect(screen.getByLabelText('User').getAttribute('autocomplete')).toBe('username');
+
+    await submit({ User: 'admin', Password: 'secret' });
+
+    expect(login).toHaveBeenCalledWith(expect.objectContaining({ username: 'admin' }));
   });
 
   it('never follows a ?redirect= to another site', async () => {

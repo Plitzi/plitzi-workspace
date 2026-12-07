@@ -9,7 +9,7 @@ const SHAPE: unique symbol = Symbol.for('plitzi.sourceShape');
 /** What every path to a source's value is, whatever it leads to. */
 export interface SourceBrand {
   readonly [PATH]: string;
-  /** The full name: `String(site.data.total)`. */
+  /** The full name: `String(site.data.total)` — in a template, written with `twig` (see {@link SourcePath}). */
   toString(): string;
 }
 
@@ -19,8 +19,10 @@ export type SourceName = string | SourceBrand;
 /**
  * A path into a source, typed by a sample of what it holds: `site.data.hero.title` is the name
  * `apiContainer_site.data.hero.title`. A field the sample does not have is a type error where it is written. It is
- * the full name, so it reads the same in `from`, `items`, `bind` and a template (`` `{{ ${site.data.total} }}` ``); an
- * item of a list is `.0`, `.1` — `site.data.sections[1]`.
+ * the full name, so it reads the same in `from`, `items`, `bind` and a template written with `twig`
+ * (`` twig`{{ ${site.data.total} }}` ``) — a plain template literal is refused by the project's lint
+ * (`restrict-template-expressions`), which takes no path for a string; an item of a list is `.0`, `.1` —
+ * `site.data.sections[1]`.
  */
 export type SourcePath<T> = SourceBrand &
   (T extends readonly (infer Item)[]
@@ -148,6 +150,15 @@ export const sourceName = (value: SourceName): string => {
     return value[PATH];
   }
 
+  // An object where a name goes is most often a binding written whole in `bind`'s object form, which names a source per
+  // attribute and nothing else: what it held — a template, a `to` — is the array form's.
+  if (typeof value === 'object' && (value as unknown) !== null) {
+    throw new AuthoringError(
+      'source-name-missing',
+      `A source was named by an object (${JSON.stringify(value)}), not by a name. \`bind\`'s object form takes a source's name for each attribute (\`bind: { src: 'catalog.data.cover' }\`); a binding with a template is the array form's: \`bind: [bindTemplate('<attribute>', source, '{{ source }} …')]\`.`
+    );
+  }
+
   throw new AuthoringError(
     'source-name-missing',
     `A source was named by ${String(value)}, not by a name: a field read off a row with no types (\`r.item.petId\`) is undefined. A list's row is typed only when its \`items\` is a typed source's path (\`items: site.data.rows\`); with \`from\` + \`as\` (a sorted or filtered list) or items written out, the row's names are text — write \`\${r.item}.petId\`.`
@@ -156,7 +167,7 @@ export const sourceName = (value: SourceName): string => {
 
 /**
  * The row of a list fed by a typed source: its item as the sample's item, its position as a number — both already the
- * full names a template reads (`` `{{ ${r.item.slug} }}` ``).
+ * full names a template reads (`` twig`{{ ${r.item.slug} }}` ``).
  */
 export interface SourceRow<Item> {
   item: SourcePath<Item>;

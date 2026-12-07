@@ -250,6 +250,10 @@ const styleConstants = {
   // How a highlight or a padding behaves across the lines an inline element wraps over; Safari reads it prefixed.
   BOX_DECORATION_BREAK: 'box-decoration-break',
   WEBKIT_BOX_DECORATION_BREAK: '-webkit-box-decoration-break',
+  // How macOS draws a face: a thin one on a dark ground reads heavier unless smoothed in grayscale, and only the
+  // prefixed properties say it — Safari and Chromium the first, Firefox on macOS the second.
+  WEBKIT_FONT_SMOOTHING: '-webkit-font-smoothing',
+  MOZ_OSX_FONT_SMOOTHING: '-moz-osx-font-smoothing',
   // SVG
   FILL: 'fill',
   STROKE: 'stroke',
@@ -501,6 +505,8 @@ export const baseDefaultValue: Record<StyleCategory, StyleValue> = {
   [styleConstants.WEBKIT_BACKGROUND_CLIP]: 'border-box',
   [styleConstants.BOX_DECORATION_BREAK]: 'slice',
   [styleConstants.WEBKIT_BOX_DECORATION_BREAK]: 'slice',
+  [styleConstants.WEBKIT_FONT_SMOOTHING]: 'auto',
+  [styleConstants.MOZ_OSX_FONT_SMOOTHING]: 'auto',
   // SVG
   [styleConstants.FILL]: 'currentColor',
   [styleConstants.STROKE]: 'none',

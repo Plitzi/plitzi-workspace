@@ -8,6 +8,7 @@ import type { OptionalConsentCategory } from '@plitzi/sdk-shared/consent';
 
 type SettingsProps = {
   src?: string;
+  poster?: string;
   autoPlay?: boolean;
   playsInline?: boolean;
   loop?: boolean;
@@ -20,6 +21,7 @@ type SettingsProps = {
 
 const Settings = ({
   src = '',
+  poster = '',
   autoPlay = false,
   playsInline = false,
   loop = false,
@@ -46,6 +48,12 @@ const Settings = ({
           </div>
         )}
       </div>
+      <Input
+        value={poster}
+        label="Poster"
+        placeholder="A picture shown until its first frame"
+        onChange={update.text('poster')}
+      />
       <Checkbox checked={autoPlay} onChange={update.checked('autoPlay')} label="Auto play" />
       <Checkbox checked={playsInline} onChange={update.checked('playsInline')} label="Plays inline" />
       <Checkbox label="Loop" checked={loop} onChange={update.checked('loop')} />

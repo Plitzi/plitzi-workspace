@@ -31,4 +31,22 @@ describe('the words page check judges for contrast', () => {
 
     expect(textGrounds().map(ground => ground.text)).toEqual(['panel-words']);
   });
+
+  // A badge's white words on an opaque orange were measured against the white card under it: 1.0:1.
+  it('takes a three-channel rgb() ground as opaque, whatever its blue, and a transparent one as not painting', () => {
+    laidOut();
+    document.body.innerHTML = `
+      <div data-plitzi-el="card" style="background-color: rgb(255, 255, 255)">
+        <div data-plitzi-el="badge" style="background-color: rgb(239, 108, 0)">
+          <span data-plitzi-el="badge-words" style="color: rgb(255, 255, 255)">A</span>
+        </div>
+        <div data-plitzi-el="clear" style="background-color: rgba(239, 108, 0, 0)">
+          <span data-plitzi-el="clear-words">B</span>
+        </div>
+      </div>`;
+    const grounds = Object.fromEntries(textGrounds().map(ground => [ground.text, ground.ground]));
+
+    expect(grounds['badge-words']).toBe('badge');
+    expect(grounds['clear-words']).toBe('card');
+  });
 });

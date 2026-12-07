@@ -44,32 +44,38 @@ const startsHidden = (element: Element): boolean => element.definition.initialSt
  * written out (one bound to data says nothing here). A decorative container is skipped with what it holds: assistive
  * technology is told to.
  */
-const outlineOf = (flat: Schema['flat'], pageId: string): OutlineHeading[] => {
+const outlineOf = (schema: Schema, pageId: string): OutlineHeading[] => {
   const outline: OutlineHeading[] = [];
-  walkDrawn<{ hiddenBy: string | undefined }>(flat, pageId, { hiddenBy: undefined }, (element, { hiddenBy }) => {
-    if (element.definition.type === 'container' && element.attributes.decorative === true) {
-      return undefined;
-    }
+  walkDrawn<{ hiddenBy: string | undefined }>(
+    schema.flat,
+    pageId,
+    { hiddenBy: undefined },
+    (element, { hiddenBy }) => {
+      if (element.definition.type === 'container' && element.attributes.decorative === true) {
+        return undefined;
+      }
 
-    const hidden = hiddenBy ?? (startsHidden(element) ? element.id : undefined);
-    const level = headingLevel(element);
-    if (level !== undefined) {
-      outline.push({ id: element.id, level, hiddenBy: hidden });
-    }
+      const hidden = hiddenBy ?? (startsHidden(element) ? element.id : undefined);
+      const level = headingLevel(element);
+      if (level !== undefined) {
+        outline.push({ id: element.id, level, hiddenBy: hidden });
+      }
 
-    const { content } = element.attributes;
-    if (
-      element.definition.type === 'markdown' &&
-      typeof content === 'string' &&
-      !boundAttributes(element).has('content')
-    ) {
-      markdownHeadings(content).forEach(heading =>
-        outline.push({ id: element.id, level: heading.level, text: heading.text, hiddenBy: hidden })
-      );
-    }
+      const { content } = element.attributes;
+      if (
+        element.definition.type === 'markdown' &&
+        typeof content === 'string' &&
+        !boundAttributes(element).has('content')
+      ) {
+        markdownHeadings(content).forEach(heading =>
+          outline.push({ id: element.id, level: heading.level, text: heading.text, hiddenBy: hidden })
+        );
+      }
 
-    return { hiddenBy: hidden };
-  });
+      return { hiddenBy: hidden };
+    },
+    schema.components
+  );
 
   return outline;
 };
@@ -108,7 +114,7 @@ export const suggestHeadingOrder = (schema: Schema): Suggestion[] => {
   };
 
   for (const pageId of schema.pages) {
-    const outline = outlineOf(schema.flat, pageId);
+    const outline = outlineOf(schema, pageId);
     const always = skipsIn(outline);
     always.forEach(({ heading, previous }) => {
       offer(

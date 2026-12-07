@@ -22,6 +22,7 @@ import { CHECK_SUBTYPES, INPUT_SUBTYPES } from './subTypes';
 import withElement from '../../../Element/hocs/withElement';
 import useElement from '../../../Element/hooks/useElement';
 import RootElement from '../../../Element/RootElement';
+import { anchorInRows, RowAnchorContext } from '../../../Element/RowAnchor';
 
 import type { AutofillField } from './helpers/autofill';
 import type { FormControlSubType } from './subTypes';
@@ -177,12 +178,16 @@ const FormControl = ({
   // Every time it is shown — a search bar opened a second time takes the focus again — and never in the builder.
   const focusWhenShown = autoFocus && previewMode && visible;
   const labelHidden = hideLabel && previewMode;
-  const errorId = error && previewMode ? `${rootId}_${id}_error` : undefined;
+  // One id a control, in the page: a list draws its row once per item, every control with the same element id, and every
+  // row's label then named the first row's input. Inside a row the row's name follows (`…_price-luna`), as an anchor's.
+  const rows = use(RowAnchorContext);
+  const controlId = anchorInRows(`${rootId}_${id}`, rows);
+  const errorId = error && previewMode ? `${controlId}_error` : undefined;
   const text = fieldText(value);
   const checkControl = isCheck && (
     <Checkbox
       variant={subType === 'switch' ? 'switch' : 'checkbox'}
-      id={`${rootId}_${id}`}
+      id={controlId}
       name={name}
       checked={isChecked(value)}
       className={styleSelectors.input}
@@ -216,7 +221,7 @@ const FormControl = ({
     >
       {!isCheck && !isHidden && label && (
         <Label
-          targetInput={`${rootId}_${id}`}
+          targetInput={controlId}
           previewMode={previewMode}
           className={styleSelectors.label}
           requiredClassName={styleSelectors.requiredMark}
@@ -229,7 +234,7 @@ const FormControl = ({
       )}
       {isCheck && label && (
         <Label
-          targetInput={`${rootId}_${id}`}
+          targetInput={controlId}
           previewMode={previewMode}
           className={styleSelectors.label}
           requiredClassName={styleSelectors.requiredMark}
@@ -244,7 +249,7 @@ const FormControl = ({
       {isCheck && !label && checkControl}
       {INPUT_SUBTYPES.includes(subType) && (
         <Input
-          id={`${rootId}_${id}`}
+          id={controlId}
           name={name}
           value={text}
           type={subType}
@@ -268,7 +273,7 @@ const FormControl = ({
       )}
       {subType === 'hidden' && (
         <Hidden
-          id={`${rootId}_${id}`}
+          id={controlId}
           name={name}
           value={text}
           required={required}
@@ -278,7 +283,7 @@ const FormControl = ({
       )}
       {subType === 'select' && (
         <Select
-          id={`${rootId}_${id}`}
+          id={controlId}
           name={name}
           onChange={handleChangeInteraction}
           onValidate={handleValidate}
@@ -295,7 +300,7 @@ const FormControl = ({
       )}
       {subType === 'textarea' && (
         <Textarea
-          id={`${rootId}_${id}`}
+          id={controlId}
           name={name}
           value={text}
           className={styleSelectors.input}
@@ -312,7 +317,7 @@ const FormControl = ({
       )}
       {subType === 'file' && (
         <FileInput
-          id={`${rootId}_${id}`}
+          id={controlId}
           name={name}
           accept={accept}
           chosen={value instanceof File ? value : undefined}

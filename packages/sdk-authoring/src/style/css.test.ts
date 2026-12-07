@@ -86,6 +86,14 @@ describe('css', () => {
     });
   });
 
+  // A thin face on a dark ground reads heavier on macOS unless it is smoothed: only the prefixed properties say it.
+  it('takes the font smoothing properties, as a React style object writes them', () => {
+    expect(css({ WebkitFontSmoothing: 'antialiased', MozOsxFontSmoothing: 'grayscale' })).toEqual({
+      '-webkit-font-smoothing': 'antialiased',
+      '-moz-osx-font-smoothing': 'grayscale'
+    });
+  });
+
   it('refuses one property written twice under its two spellings', () => {
     expect(() => css({ paddingTop: '8px', 'padding-top': '4px' })).toThrow(/`padding-top` is written twice/);
   });

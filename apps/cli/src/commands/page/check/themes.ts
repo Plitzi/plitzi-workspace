@@ -39,9 +39,13 @@ export const textGrounds = (): TextGround[] => {
   const named = (node: Element): string => node.getAttribute('data-plitzi-el') ?? node.tagName.toLowerCase();
   const paints = (node: Element): boolean => {
     const style = getComputedStyle(node);
-    const alpha = /rgba?\([^)]*?,\s*([\d.]+)\)$/.exec(style.backgroundColor)?.[1];
+    const colour = style.backgroundColor;
+    // The alpha of `rgba(r, g, b, a)` or `rgb(r g b / a)`. A three-channel `rgb()` is opaque: its last number is the
+    // blue, and an orange (`rgb(239, 108, 0)`) read as transparent measured its white words against the card under it.
+    const alpha =
+      /^rgba\([^)]*,\s*([\d.]+%?)\s*\)$/.exec(colour)?.[1] ?? /\/\s*([\d.]+%?)\s*\)$/.exec(colour)?.[1];
 
-    return style.backgroundImage !== 'none' || (style.backgroundColor !== 'transparent' && alpha !== '0');
+    return style.backgroundImage !== 'none' || (colour !== 'transparent' && alpha !== '0' && alpha !== '0%');
   };
   // The page's own ground: the first of the body, the document and the root of the space that is not transparent.
   const page =

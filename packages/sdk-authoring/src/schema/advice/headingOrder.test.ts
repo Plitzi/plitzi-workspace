@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { authorSpace, container, heading, markdown } from '../../index';
+import { authorSpace, component, container, heading, markdown } from '../../index';
 
 import type { PageSpec, SpaceSpec } from '../../index';
 
@@ -31,6 +31,29 @@ describe('heading-level-skipped, a suggestion', () => {
     });
 
     expect(found.map(suggestion => suggestion.elementIds)).toEqual([['fine-print', 'title']]);
+  });
+
+  // A section header is a component, and its h2 stands where the page places it: the h3 after it skips nothing.
+  it('reads the headings a component draws where the page places it', () => {
+    const intro = {
+      id: 'intro',
+      root: container({ id: 'intro-root', children: [heading('Section', { id: 'intro-title', subType: 'h2' })] })
+    };
+    const found = offered({
+      name: 'Steps',
+      permanentUrl: 'steps',
+      components: [intro],
+      pages: [
+        page('home', [
+          heading('Title', { id: 'hero' }),
+          component('intro', { id: 'intro-home' }),
+          heading('Step', { id: 'step', subType: 'h3' })
+        ]),
+        page('about', [heading('About', { id: 'about-title' }), heading('Detail', { id: 'detail', subType: 'h3' })])
+      ]
+    });
+
+    expect(found.map(suggestion => suggestion.elementIds)).toEqual([['detail', 'about-title']]);
   });
 
   // A page is drawn inside its shell: the shell's h1 and the page's first heading are one outline, as a browser reads it.

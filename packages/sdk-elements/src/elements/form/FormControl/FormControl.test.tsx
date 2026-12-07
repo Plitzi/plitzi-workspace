@@ -6,6 +6,7 @@ import { StoreProvider } from '@plitzi/nexus/react';
 import declaration from './declaration';
 import { FormControl } from './FormControl';
 import ElementContext from '../../../Element/ElementContext';
+import { RowAnchorContext } from '../../../Element/RowAnchor';
 import { elementEntry } from '../../../tests/elementTestUtils';
 
 import type { FormControlProps } from './FormControl';
@@ -48,44 +49,46 @@ const ENTRY = elementEntry('field', {
   }
 });
 
-const renderControl = (subType: FormControlProps['subType']) =>
+const renderControl = (subType: FormControlProps['subType'], rows: string[] = []) =>
   render(
     <StoreProvider value={STORE}>
-      <ElementContext value={ENTRY}>
-        <FormControl
-          ref={{ current: document.createElement('div') }}
-          className=""
-          subType={subType}
-          name="secret"
-          label="Secret"
-          hideLabel={false}
-          placeholder=""
-          accept=""
-          autoComplete={false}
-          autoFocus={false}
-          disabled={false}
-          options={[{ label: 'One', value: '1' }]}
-          required
-          requiredMessage=""
-          minLength={0}
-          minLengthMessage=""
-          maxLength={0}
-          maxLengthMessage=""
-          min=""
-          minMessage=""
-          max=""
-          maxMessage=""
-          step=""
-          formatMessage=""
-          pattern=""
-          patternMessage=""
-          matches=""
-          matchesMessage=""
-          readOnly={false}
-          value=""
-          error=""
-        />
-      </ElementContext>
+      <RowAnchorContext value={rows}>
+        <ElementContext value={ENTRY}>
+          <FormControl
+            ref={{ current: document.createElement('div') }}
+            className=""
+            subType={subType}
+            name="secret"
+            label="Secret"
+            hideLabel={false}
+            placeholder=""
+            accept=""
+            autoComplete={false}
+            autoFocus={false}
+            disabled={false}
+            options={[{ label: 'One', value: '1' }]}
+            required
+            requiredMessage=""
+            minLength={0}
+            minLengthMessage=""
+            maxLength={0}
+            maxLengthMessage=""
+            min=""
+            minMessage=""
+            max=""
+            maxMessage=""
+            step=""
+            formatMessage=""
+            pattern=""
+            patternMessage=""
+            matches=""
+            matchesMessage=""
+            readOnly={false}
+            value=""
+            error=""
+          />
+        </ElementContext>
+      </RowAnchorContext>
     </StoreProvider>
   );
 
@@ -146,5 +149,19 @@ describe('FormControl required', () => {
       expect([subType, container.querySelector(tag)?.required]).toEqual([subType, true]);
       unmount();
     }
+  });
+});
+
+/** A list draws its row once per item: every row's label named the first row's input, and the page held one id twice. */
+describe('FormControl in a list', () => {
+  it("gives its input an id of its own in each row, and its label points at its own row's", () => {
+    const luna = renderControl('text', ['luna']);
+    const sol = renderControl('text', ['sol']);
+    const ids = [luna, sol].map(({ container }) => container.querySelector('input')?.id);
+    const labels = [luna, sol].map(({ container }) => container.querySelector('label')?.htmlFor);
+
+    expect(new Set(ids).size).toBe(2);
+    expect(labels).toEqual(ids);
+    expect(ids[0]).toMatch(/-luna$/);
   });
 });

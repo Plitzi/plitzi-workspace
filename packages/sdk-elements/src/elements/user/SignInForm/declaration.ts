@@ -1,5 +1,5 @@
 /** Static declaration for SignInForm: type, default attributes and builder metadata. Data only, no React. */
-import { elementDeclaration } from '@plitzi/sdk-shared/authoring';
+import { elementDeclaration, valuesOf } from '@plitzi/sdk-shared/authoring';
 
 import type { SignInFormProps } from './SignInForm';
 import type { AuthorableAttributes } from '@plitzi/sdk-shared/authoring';
@@ -16,9 +16,13 @@ const DANGER = 'light-dark(oklch(0.505 0.213 27.518), oklch(0.704 0.191 22.216))
 const declaration = elementDeclaration<SignInFormAttributes>()({
   type: 'signInForm',
   contentAttributes: ['usernameLabel', 'passwordLabel', 'codeLabel', 'submitLabel'],
+  attributeValues: {
+    usernameType: valuesOf<NonNullable<SignInFormProps['usernameType']>>()(['email', 'text'])
+  },
   content: {
     attributes: {
       usernameLabel: 'Email',
+      usernameType: 'email',
       passwordLabel: 'Password',
       codeLabel: 'Code',
       submitLabel: 'Sign in',
@@ -33,8 +37,8 @@ const declaration = elementDeclaration<SignInFormAttributes>()({
       label: 'Sign-in Form',
       description:
         'The space’s sign-in. Through a provider that signs in by going out and back (`userProvider: "server"` — ' +
-        '"Sign in with Plitzi" on the platform), one button; against the space’s own (`basic`), an email and a ' +
-        'password, then the code of a second factor when the account has one. Each refusal says what it is — a wrong ' +
+        '"Sign in with Plitzi" on the platform), one button; against the space’s own (`basic`), an email — or a user name, `usernameType: "text"`, ' +
+        'for accounts that are not addresses — and a password, then the code of a second factor when the account has one. Each refusal says what it is — a wrong ' +
         'password, an address not confirmed, a blocked account, single sign-on, no network — in words of its own ' +
         '(`wrongMessage`…), and once in, a visitor goes to `redirectTo`, or back to the `?redirect=` of this site they ' +
         'were sent with. Its slots style each part: `field`, `label`, `input`, `submit`, `problem`.',

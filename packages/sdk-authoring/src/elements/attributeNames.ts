@@ -473,6 +473,7 @@ export const elementAttributeNames = {
     'submitLabel',
     'unverifiedMessage',
     'usernameLabel',
+    'usernameType',
     'wrongMessage'
   ],
   svg: ['content', 'label'],
@@ -487,5 +488,5 @@ export const elementAttributeNames = {
   timeWindow: ['endsAt', 'startsAt'],
   variantItem: ['weight', 'when'],
   variants: ['builderVariant', 'chooseBy', 'experiment'],
-  video: ['autoPlay', 'consent', 'consentAction', 'consentMessage', 'loop', 'muted', 'playsInline', 'src']
+  video: ['autoPlay', 'consent', 'consentAction', 'consentMessage', 'loop', 'muted', 'playsInline', 'poster', 'src']
 } as const satisfies Readonly<Record<string, readonly string[] | null>>;

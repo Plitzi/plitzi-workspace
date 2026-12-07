@@ -199,4 +199,17 @@ describe('a read of `.data` on an action’s provider', () => {
       Reflect.apply(twig, undefined, [['{{ ', ' }}'], undefined]);
     }).toThrow(/\[source-name-missing\].*typed source's path/s);
   });
+
+  // A binding written whole in `bind`'s object form was refused as an untyped row's field: the array form is what it is.
+  it('refuses a binding written whole in bind’s object form, naming the array form', () => {
+    expect(() =>
+      text({
+        content: '',
+        bind: { alt: { source: 'catalog.data.name', template: '{{ source }} — x' } } as unknown as Record<
+          string,
+          string
+        >
+      })
+    ).toThrow(/\[source-name-missing\].*bindTemplate\('<attribute>'/s);
+  });
 });

@@ -1,9 +1,11 @@
 import Input from '@plitzi/plitzi-ui/Input';
+import Select from '@plitzi/plitzi-ui/Select';
 
 import useSettingsUpdate from '../../useSettingsUpdate';
 
 type SettingsProps = {
   usernameLabel?: string;
+  usernameType?: 'email' | 'text';
   passwordLabel?: string;
   codeLabel?: string;
   submitLabel?: string;
@@ -29,6 +31,7 @@ const MESSAGES = [
 const Settings = (props: SettingsProps) => {
   const {
     usernameLabel = 'Email',
+    usernameType = 'email',
     passwordLabel = 'Password',
     codeLabel = 'Code',
     submitLabel = 'Sign in',
@@ -39,7 +42,11 @@ const Settings = (props: SettingsProps) => {
 
   return (
     <div className="flex flex-col gap-4 py-2">
-      <Input label="Email label" size="xs" value={usernameLabel} onChange={update.text('usernameLabel')} />
+      <Select label="Signs in with" size="xs" value={usernameType} onChange={update.text('usernameType')}>
+        <option value="email">An email</option>
+        <option value="text">A user name</option>
+      </Select>
+      <Input label="Its label" size="xs" value={usernameLabel} onChange={update.text('usernameLabel')} />
       <Input label="Password label" size="xs" value={passwordLabel} onChange={update.text('passwordLabel')} />
       <Input label="Code label" size="xs" value={codeLabel} onChange={update.text('codeLabel')} />
       <Input label="Button" size="xs" value={submitLabel} onChange={update.text('submitLabel')} />

@@ -29,6 +29,18 @@ sdk-server resizes no picture any more: `images`, `/_plitzi/img` and the image e
   `src`, with no `srcset`. The builder's image panel has no Sizes field. **To do:** remove both from `image(…)` in a
   project's source (`plitzi upgrade migrations` names each); a stored space that holds them is told by its lint.
 
+- **A `signInForm` signs in with a username as well as an email.** `usernameType: 'text'` makes its first field a
+  text field, for a backend whose accounts are names; `'email'`, the default, stays what it was. The builder's panel
+  has "Signs in with".
+
+- **A form control in a list row has an id of its own.** Each row drew the same `id` (and the same `for` on its label,
+  `aria-describedby` on its error), so a label in the second row focused the first row's field. The id now takes the
+  row's anchor, as a list's other anchors do.
+
+- **A `video` takes a `poster`, and says when it ended.** `poster` is the picture drawn before it plays; the
+  `onVideoEnd` trigger (`onVideoEnd()` in sdk-authoring's steps) runs an interaction when it finishes. The builder's
+  panel has the Poster field.
+
 ## Workspace
 
 - The desktop app (`apps/desktop`) is removed: frozen until the web product has traction, it moved with every change
@@ -41,3 +53,23 @@ sdk-server resizes no picture any more: `images`, `/_plitzi/img` and the image e
   formats (`GET /utils/import/providers` — HTML, HTML + Tailwind, HTML + Bootstrap, Markdown, Webflow) after "Detect
   the format", the preview draws the snippet sdk-authoring wrote, what was left behind and what the linter says are
   shown under it before anything is inserted, and the families its style names are added to the space's fonts.
+
+## Authoring
+
+- **The heading order is read through components.** A component's headings were skipped where a page placed it, so a
+  card's `h3` right under the page's `h1` passed. `heading-order` now reads them in place; the `catalog` template's
+  card title is an `h2`.
+
+- **A source named by an object is refused, saying the binding's array form.** A `bind` written in its object form
+  with a template where a name goes was refused as "undefined"; `source-name-missing` now says what it held and to
+  write `bind: [bindTemplate('<attribute>', source, '{{ source }} …')]`. The JSDoc of a source's path writes its
+  templates with `twig`, as the project's lint requires.
+
+- **`-webkit-font-smoothing` and `-moz-osx-font-smoothing` are style properties**, so `css` takes them instead of
+  refusing them as unknown.
+
+## CLI
+
+- **`plitzi page check` reads an `rgb()` ground as painted.** A badge with `background-color: rgb(239, 108, 0)` was
+  taken as transparent — the alpha was read off any last number — so its text was checked against the ground behind
+  it. Only `rgba()` and the slash form carry an alpha now.

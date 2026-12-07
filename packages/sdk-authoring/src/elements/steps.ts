@@ -164,6 +164,8 @@ export const onThemeChange = (): StepSpec => on('onThemeChange');
 export const onPageChange = (): StepSpec => on('onPageChange');
 /** A countdown reached zero — while somebody watched, or before the page opened: once per page. */
 export const onCountdownEnd = (): StepSpec => on('onCountdownEnd');
+/** A video played to its end — never one that loops: an intro that gives way to what follows. */
+export const onVideoEnd = (): StepSpec => on('onVideoEnd');
 export const onModalOpen = (): StepSpec => on('onModalOpen');
 export const onModalClose = (): StepSpec => on('onModalClose');
 export const onDialogOpen = (): StepSpec => on('onDialogOpen');

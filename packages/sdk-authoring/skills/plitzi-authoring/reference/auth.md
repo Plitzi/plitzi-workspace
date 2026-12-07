@@ -25,7 +25,8 @@ Three elements say who is visiting, in the builder's User category — use them 
 - `signInForm({ redirectTo: '/dashboard' })` — the sign-in itself: one button through a provider that signs in out and
   back (`server`, Plitzi's), an email and a password against the space's own (`basic`), then the code of a second factor
   when the account has one. Each refusal is said for what it is (`wrongMessage`, `unverifiedMessage`…); signed in, the
-  visitor goes to `redirectTo`, or back to the `?redirect=` of this site they were sent with.
+  visitor goes to `redirectTo`, or back to the `?redirect=` of this site they were sent with. Accounts that go by a name,
+  not an address (an `adapters.users` of its own), take `usernameType: 'text'`: the field is an email otherwise.
 - `account({ signInHref: '/sign-in', children: [link({ href: '/profile', content: 'Profile' })] })` — a top bar's
   corner: "Sign in" for a guest (to `signInHref` with `?redirect=`, or the provider's own when empty — a `basic` space
   needs the page: `account-sign-in-unreachable`), and for somebody signed in their initials opening a menu with their

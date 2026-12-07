@@ -55,7 +55,7 @@ export const productCard: ComponentSpec = {
           text({ id: 'card-badge', class: badge, from: 'props.item.badge', visible: 'props.item.badge' }),
           heading({
             id: 'card-title',
-            subType: 'h3',
+            subType: 'h2',
             from: 'props.item.title',
             css: { margin: '0px', fontSize: '18px' }
           }),
