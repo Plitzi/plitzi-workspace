@@ -2,39 +2,43 @@ import Button from '@plitzi/plitzi-ui/Button';
 import Select2 from '@plitzi/plitzi-ui/Select2';
 import { useMemo } from 'react';
 
+import { AUTO_PROVIDER } from './helpers';
+
+import type { ImportProviderOption } from './helpers';
 import type { Option, OptionGroup } from '@plitzi/plitzi-ui/Select2';
 
 export type TransformActionsProps = {
-  mode?: 'html-tailwind' | 'webflow' | 'html';
+  provider?: string;
+  providers?: ImportProviderOption[];
   loading?: boolean;
   disabled?: boolean;
   compileDisabled?: boolean;
   warning?: boolean;
-  onChangeMode?: (mode?: Exclude<Option, OptionGroup>) => void;
+  onChangeProvider?: (provider?: Exclude<Option, OptionGroup>) => void;
   onClickEraser?: () => void;
   onTransform?: () => void;
   onImport?: () => void;
 };
 
 const TransformActions = ({
-  mode = 'html-tailwind',
+  provider = AUTO_PROVIDER,
+  providers = [],
   loading = false,
   compileDisabled,
   disabled,
   warning = false,
-  onChangeMode,
+  onChangeProvider,
   onClickEraser,
   onTransform,
   onImport
 }: TransformActionsProps) => {
+  // The server's formats, after "detect it": what is pasted is recognised unless one is named.
   const options = useMemo(
     () => [
-      { value: 'html', label: 'Html' },
-      { value: 'html-tailwind', label: 'Html + Tailwind' },
-      // { value: 'json', label: 'Json' },
-      { value: 'webflow', label: 'Webflow' }
+      { value: AUTO_PROVIDER, label: 'Detect the format' },
+      ...providers.map(({ id, label }) => ({ value: id, label }))
     ],
-    []
+    [providers]
   );
 
   return (
@@ -43,11 +47,11 @@ const TransformActions = ({
         <i className="fa-solid fa-eraser" />
       </Button>
       <Select2
-        className={{ trigger: 'min-w-[150px]' }}
+        className={{ trigger: 'min-w-[170px]' }}
         size="sm"
-        placeholder="Select mode"
-        value={mode}
-        onChange={onChangeMode}
+        placeholder="Format"
+        value={provider}
+        onChange={onChangeProvider}
         options={options}
         isSearchable={false}
         clearable={false}

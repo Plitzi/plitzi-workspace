@@ -2,10 +2,10 @@ import Accordion from '@plitzi/plitzi-ui/Accordion';
 import CodeMirror from '@plitzi/plitzi-ui/CodeMirror';
 import ContainerResizable from '@plitzi/plitzi-ui/ContainerResizable';
 import { ContainerRootContext } from '@plitzi/plitzi-ui/ContainerRoot';
-import { get, set, pick } from '@plitzi/plitzi-ui/helpers';
+import { set, pick } from '@plitzi/plitzi-ui/helpers';
 import { useToast } from '@plitzi/plitzi-ui/Toast';
 import clsx from 'clsx';
-import { useCallback, use, useMemo, useRef, useState } from 'react';
+import { useCallback, use, useEffect, useMemo, useRef, useState } from 'react';
 
 import { BuilderContext } from '@plitzi/sdk-shared/builder/contexts';
 import { nodeOf } from '@plitzi/sdk-shared/helpers';
@@ -16,13 +16,15 @@ import { useTheme } from '@plitzi/sdk-shared/theme/react';
 import Notice from '@pmodules/App/components/Notice';
 import useBuilderNetwork from '@pmodules/Network/hooks/useBuilderNetwork';
 
+import { AUTO_PROVIDER, editorModeOf, previewOf } from './helpers';
 import TransformActions from './TransformActions';
 import TransformLayout from './TransformLayout';
 import TransformPreview from './TransformPreview';
+import TransformReport from './TransformReport';
 
+import type { ImportAnswer, ImportProviderOption, ImportResult } from './helpers';
 import type { ResizeHandle } from '@plitzi/plitzi-ui/ContainerResizable';
 import type { Option, OptionGroup } from '@plitzi/plitzi-ui/Select2';
-import type { Schema, Style } from '@plitzi/sdk-shared';
 import type { ClipboardEvent } from 'react';
 
 const Transform = () => {
@@ -34,9 +36,11 @@ const Transform = () => {
     builderHandler,
     baseContext: { baseElementId }
   } = use(BuilderContext);
-  const [[styleMode, elementSelected]] = useBuilderStore(['style.mode', 'elementSelected']);
+  const [[styleMode, elementSelected, fonts = []]] = useBuilderStore(['style.mode', 'elementSelected', 'style.fonts']);
   const { rootRef } = use(ContainerRootContext);
-  const [mode, setMode] = useState<'html-tailwind' | 'webflow' | 'html'>('html-tailwind');
+  const [provider, setProvider] = useState(AUTO_PROVIDER);
+  const [providers, setProviders] = useState<ImportProviderOption[]>([]);
+  const [result, setResult] = useState<ImportResult | undefined>(undefined);
   const [isEditorVisible, setEditorVisible] = useState(true);
   const [layoutMode, setLayoutMode] = useState<'horizontal' | 'vertical'>('horizontal');
   const { networkQuery, networkLoading } = useNetwork({ initLoading: false, server, webKey });
@@ -45,26 +49,29 @@ const Transform = () => {
   const [customCss, setCustomCss] = useState<string>('');
   const [hideAlert, setHideAlert] = useState(false);
 
-  const transformQuery = useCallback(
-    async (content: string, customCss: string) => {
-      const response = await networkQuery<{
-        data: { definition: { rootId: string }; schema: Schema; style: Style };
-      }>('/utils/transform-to-schema', { body: content, mode, 'custom-css': customCss }, 'post');
-      const data = get(response, 'data', undefined);
-      if (!data) {
-        return EMPTY_SCHEMA;
-      }
-
-      return data;
-    },
-    [networkQuery, mode]
-  );
+  // The formats the server reads: its list, so a provider it adds is offered here with no change to the builder.
+  useEffect(() => {
+    void networkQuery<{ providers?: ImportProviderOption[] }>('/utils/import/providers').then(answer =>
+      setProviders(answer?.providers ?? [])
+    );
+  }, [networkQuery]);
 
   const handleClickTransform = useCallback(async () => {
-    const data = await transformQuery(content, customCss);
-    setPreview(data);
+    const answer = await networkQuery<ImportAnswer>('/utils/import', { content, customCss, provider }, 'post');
+    if (!answer || 'error' in answer) {
+      addToast(answer?.error ?? 'The import could not be read.', {
+        appeareance: 'warning',
+        autoDismiss: true,
+        placement: 'top-right'
+      });
+
+      return;
+    }
+
+    setResult(answer);
+    setPreview(previewOf(answer.snippet));
     setHideAlert(false);
-  }, [content, customCss, transformQuery]);
+  }, [networkQuery, content, customCss, provider, addToast]);
 
   const handleClickImport = useCallback(() => {
     if (!elementSelected) {
@@ -77,11 +84,12 @@ const Transform = () => {
       return;
     }
 
-    const rootId = get(preview, 'definition.rootId');
-    const baseElement = get(preview, `schema.flat.${rootId}`, undefined);
-    const elements = get(preview, 'schema.flat', undefined);
-    const stylePlatform = get(preview, 'style.platform', undefined);
-    if (!rootId || !baseElement || !elements || !stylePlatform) {
+    const snippet = result?.snippet;
+    const rootId = snippet?.definition.baseElementId;
+    // A copy: inserting re-roots it under the selected element, and the preview keeps the snippet as it came.
+    const elements = snippet ? structuredClone(snippet.schema.flat) : undefined;
+    const baseElement = rootId ? elements?.[rootId] : undefined;
+    if (!snippet || !rootId || !baseElement || !elements) {
       addToast('Nothing to import: the result is empty or incomplete', {
         appeareance: 'info',
         autoDismiss: true,
@@ -104,9 +112,16 @@ const Transform = () => {
       pick(baseElement, ['id', 'definition', 'attributes']),
       'inside',
       elements,
-      stylePlatform
+      { platform: snippet.style.platform, variables: snippet.style.variables },
+      snippet.schema.variables
     );
-  }, [elementSelected, preview, baseElementId, builderHandler, addToast]);
+
+    // The families its style names that the space does not load yet, declared as the Fonts panel declares them.
+    const declared = new Set(fonts.map(font => font.family.toLowerCase()));
+    result.fonts
+      .filter(font => !declared.has(font.family.toLowerCase()))
+      .forEach(font => builderHandler('styleAddFont', font));
+  }, [elementSelected, result, fonts, baseElementId, builderHandler, addToast]);
 
   const handleChangeContent = useCallback((value: string) => setContent(value), [setContent]);
 
@@ -133,13 +148,11 @@ const Transform = () => {
     return ['n'];
   }, [layoutMode]);
 
-  const handleChangeMode = useCallback(
-    (option?: Exclude<Option, OptionGroup>) => {
-      setMode((option?.value ?? 'html-tailwind') as typeof mode);
-      setPreview(EMPTY_SCHEMA);
-    },
-    [setMode]
-  );
+  const handleChangeProvider = useCallback((option?: Exclude<Option, OptionGroup>) => {
+    setProvider(typeof option?.value === 'string' ? option.value : AUTO_PROVIDER);
+    setPreview(EMPTY_SCHEMA);
+    setResult(undefined);
+  }, []);
 
   const handleChangeLayoutMode = useCallback(
     (option?: Exclude<Option, OptionGroup>) => setLayoutMode((option?.value ?? 'horizontal') as typeof layoutMode),
@@ -151,54 +164,31 @@ const Transform = () => {
   const handleClickEraser = useCallback(() => {
     setContent('');
     setPreview(EMPTY_SCHEMA);
+    setResult(undefined);
   }, []);
 
-  const cmMode = useMemo(() => {
-    switch (mode) {
-      case 'webflow':
-        return 'json';
-
-      case 'html-tailwind':
-      default:
-        return 'html';
-    }
-  }, [mode]);
+  const cmMode = useMemo(() => editorModeOf(provider, content), [provider, content]);
 
   const warning = styleMode !== preview.style.mode && !!preview.definition.rootId;
 
-  const modeParsed = useMemo(() => {
-    if (mode === 'html-tailwind') {
-      return 'Html + Tailwind';
-    }
-
-    if (mode === 'webflow') {
-      return 'Webflow';
-    }
-
-    return 'Html';
-  }, [mode]);
+  const editorTitle = useMemo(
+    () => providers.find(each => each.id === (result?.provider ?? provider))?.label ?? 'What to import',
+    [providers, provider, result]
+  );
 
   return (
     <div className="flex h-full flex-col">
       <div className={clsx('flex h-full overflow-y-auto', { 'flex-col': layoutMode === 'vertical' })}>
         <div className="relative flex grow basis-0 flex-col overflow-y-auto">
           <TransformPreview preview={preview} previewMode />
+          {result && <TransformReport dropped={result.dropped} warnings={result.warnings} />}
           {warning && !hideAlert && (
             <div className="absolute right-1 bottom-1 left-1">
               <Notice tone="caution" onClose={handleClickCloseAlert}>
-                {mode === 'html-tailwind' && (
-                  <p className="inline gap-1">
-                    {'Tailwind uses a mobile-first breakpoint system, '}
-                    <a
-                      href="https://tailwindcss.com/docs/responsive-design"
-                      target="_blank"
-                      className="font-bold underline"
-                    >
-                      Click Here
-                    </a>
-                    {' for more information or update your settings'}
-                  </p>
-                )}
+                <p>
+                  The import is written desktop-first and this space is {styleMode}: its breakpoints may read
+                  differently here.
+                </p>
               </Notice>
             </div>
           )}
@@ -229,7 +219,7 @@ const Transform = () => {
               >
                 <Accordion grow multi size="xs" gap={0}>
                   <Accordion.Item className={{ itemDivider: 'translate-y-0' }}>
-                    <Accordion.Item.Header title={modeParsed} />
+                    <Accordion.Item.Header title={editorTitle} />
                     <Accordion.Item.Content className="p-0">
                       <CodeMirror
                         size="xs"
@@ -278,12 +268,13 @@ const Transform = () => {
           onClickEditorVisible={handleClickEditorVisible}
         />
         <TransformActions
-          mode={mode}
+          provider={provider}
+          providers={providers}
           loading={networkLoading}
           compileDisabled={content === '' || networkLoading}
           disabled={networkLoading || !preview.definition.rootId}
           warning={warning}
-          onChangeMode={handleChangeMode}
+          onChangeProvider={handleChangeProvider}
           onClickEraser={handleClickEraser}
           onTransform={handleClickTransform}
           onImport={handleClickImport}

@@ -23,3 +23,11 @@ sdk-server resizes no picture any more: `images`, `/_plitzi/img` and the image e
 
 - The desktop app (`apps/desktop`) is removed: frozen until the web product has traction, it moved with every change
   it consumed. The guides are in English alone (`docs/es` and `README.es.md` removed).
+
+## Builder
+
+- **Transform And Import reads every format the server does, and inserts what sdk-authoring wrote.** It asks
+  `POST /utils/import` (plitzi-sdk-server) instead of `/utils/transform-to-schema`: the picker lists the server's
+  formats (`GET /utils/import/providers` — HTML, HTML + Tailwind, HTML + Bootstrap, Markdown, Webflow) after "Detect
+  the format", the preview draws the snippet sdk-authoring wrote, what was left behind and what the linter says are
+  shown under it before anything is inserted, and the families its style names are added to the space's fonts.
