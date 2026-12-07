@@ -1,4 +1,4 @@
-import { fireEvent, render } from '@testing-library/react';
+import { fireEvent, render, within } from '@testing-library/react';
 import { describe, it, expect, vi } from 'vitest';
 
 import { StoreProvider } from '@plitzi/nexus/react';
@@ -31,6 +31,11 @@ const navigation = {
 // `pageDefinitions` and `schema.pageFolders` are what a link resolves its href against: the component reads both
 // unconditionally, so an empty store is not a smaller case of the real one, it is a crash.
 const storeValue = { navigation, pageDefinitions: {}, schema: { pageFolders: [] } };
+
+/** What a control inside a link does with a click that is its own: an element's flow cancels it the same way. */
+const cancel = (e: { preventDefault: () => void }): void => {
+  e.preventDefault();
+};
 
 describe('Link Tests', () => {
   it('Render Component', () => {
@@ -261,6 +266,51 @@ describe('Link Tests', () => {
     it('leaves a click held with ⌘ or Ctrl to the browser: a new tab', () => {
       expect(clickWith({}, { metaKey: true }).navigate).not.toHaveBeenCalled();
       expect(clickWith({}, { ctrlKey: true }).navigate).not.toHaveBeenCalled();
+    });
+
+    // A card that is a link with a menu in it: its "Remove" opened the space instead of asking to delete it.
+    it('goes nowhere when a control inside it cancelled the click, as the browser would not follow it', () => {
+      const navigate = vi.fn();
+      const { getByText } = render(
+        <StoreProvider value={{ ...storeValue, navigation: { ...navigation, navigate } }}>
+          <ElementContext value={skipHocEntry()}>
+            <Link mode="internal" href="/agents">
+              <button type="button" onClick={cancel}>
+                Remove
+              </button>
+            </Link>
+          </ElementContext>
+        </StoreProvider>
+      );
+      fireEvent.click(getByText('Remove'), { button: 0 });
+
+      expect(navigate).not.toHaveBeenCalled();
+    });
+
+    const withControl = (onClick: (e: { preventDefault: () => void }) => void, init: MouseEventInit = {}) => {
+      const navigate = vi.fn();
+      const { container } = render(
+        <StoreProvider value={{ ...storeValue, navigation: { ...navigation, navigate } }}>
+          <ElementContext value={skipHocEntry()}>
+            <Link mode="internal" href="/agents">
+              <span onClick={onClick}>Open</span>
+            </Link>
+          </ElementContext>
+        </StoreProvider>
+      );
+      fireEvent.click(within(container).getByText('Open'), { button: 0, ...init });
+
+      return navigate;
+    };
+
+    // What a card holds that only listens — its title, a picture, a counter — never stops the card leading somewhere.
+    it('still navigates in place when a control inside it leaves the click alone', () => {
+      expect(withControl(() => undefined)).toHaveBeenCalledWith('/agents');
+    });
+
+    it('leaves a ⌘-click on what it holds to the browser, cancelled or not: a new tab', () => {
+      expect(withControl(() => undefined, { metaKey: true })).not.toHaveBeenCalled();
+      expect(withControl(cancel, { metaKey: true })).not.toHaveBeenCalled();
     });
   });
 });

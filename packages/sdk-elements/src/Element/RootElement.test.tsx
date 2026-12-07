@@ -378,6 +378,51 @@ describe('RootElement', () => {
           expect(click.defaultPrevented).toBe(true);
         });
       });
+
+      // A card that is a link, with a button of its own in it: the button's flow answers the click for the card, so the
+      // card's link is not followed — the Link element reads `defaultPrevented` and navigates nowhere.
+      describe('a button with a click flow inside a link', () => {
+        const cardWithButton = (innerPropagates: boolean) =>
+          render(
+            <StoreProvider value={{ runtime: { sources: {} } }}>
+              <ElementContext
+                value={fullContext({ id: 'card', traceId: 'card', definition: clickable('card', false) })}
+              >
+                <RootElement tag="a" href="/spaces/demo">
+                  <ElementContext
+                    value={fullContext({
+                      id: 'remove',
+                      traceId: 'remove',
+                      definition: clickable('remove', innerPropagates)
+                    })}
+                  >
+                    <RootElement>Remove</RootElement>
+                  </ElementContext>
+                </RootElement>
+              </ElementContext>
+            </StoreProvider>
+          );
+
+        it('cancels the link when its flow answers the click, and runs only its own flow', () => {
+          const { getByText } = cardWithButton(false);
+          const click = createEvent.click(getByText('Remove'));
+
+          fireEvent(getByText('Remove'), click);
+
+          expect(click.defaultPrevented).toBe(true);
+          expect(clicked()).toEqual(['remove']);
+        });
+
+        it('leaves the link to be followed when its flow propagates, both flows run', () => {
+          const { getByText } = cardWithButton(true);
+          const click = createEvent.click(getByText('Remove'));
+
+          fireEvent(getByText('Remove'), click);
+
+          expect(click.defaultPrevented).toBe(false);
+          expect(clicked()).toEqual(['remove', 'card']);
+        });
+      });
     });
   });
 });

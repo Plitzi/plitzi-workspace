@@ -137,6 +137,12 @@ const Link = ({
     }
 
     e.stopPropagation();
+    // A click a control inside the link cancelled — a button's flow, a card's menu — is that control's: the browser
+    // would not follow the link, so neither does the router.
+    if (e.defaultPrevented) {
+      return;
+    }
+
     // A page of the site is navigated to in place — unless the link, or the person, asked for somewhere else: a
     // `target` of its own, or a click held with ⌘, Ctrl or Shift, or not the main button. The browser opens those.
     const elsewhere = target !== 'self' || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0;

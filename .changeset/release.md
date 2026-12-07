@@ -22,6 +22,13 @@ A project's server says which `@plitzi/sdk-server` it is when it starts.
   `page shot <path> --compare <url>` at 1440 and 390 px shows no section worse than the original — `verify` knows
   nothing of the original.
 
+## Elements
+
+- **A link no longer navigates when a control inside it cancelled the click.** A card that is a link with a button in
+  it — a "Remove" in its menu — opened the page it leads to: the button's flow cancelled the click, the browser did
+  not follow it, and the link's own handler navigated in place anyway. It now reads `defaultPrevented`, as
+  react-router's own `Link` does; a control whose flow propagates (`propagateEvent: true`) leaves the link followed.
+
 ## Authoring
 
 - **`css-property-unknown` no longer promises a property "until it is" in the vocabulary.** The vocabulary is what the
