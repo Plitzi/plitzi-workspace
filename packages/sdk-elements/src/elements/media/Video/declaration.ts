@@ -27,7 +27,9 @@ const declaration = elementDeclaration<VideoAttributes>()({
       label: 'Video',
       description:
         'Embeds a video from a URL, with a `poster` shown until its first frame. At its end (never when it loops) ' +
-        '`onVideoEnd` runs a flow — an intro that gives way to what follows. One served by a site that sets cookies ' +
+        '`onVideoEnd` runs a flow — an intro that gives way to what follows. `autoPlay` starts it muted, never for a ' +
+        'visitor who asked for less motion: theirs stays on its poster with its controls, and `onVideoEnd` runs at once. ' +
+        'One served by a site that sets cookies ' +
         'names their kind in `consent` and waits for the visitor to allow it in the site’s `cookieConsent` ' +
         '(`consentMessage`, `consentAction`, its `consent` slot).',
       styleSelectors: { consent: '' }

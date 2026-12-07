@@ -58,6 +58,7 @@ import { createCloudAdapters } from '../../adapters/cloudAdapters';
 import { createJsonAdapters } from '../../adapters/jsonAdapters';
 import { createSpaceAdapters } from '../../adapters/space';
 import { createPlatform } from '../../core/platform';
+import { ownVersion } from '../../helpers/ownVersion';
 
 import type { ProjectSpaceMaintenance } from './maintenance';
 import type { AuthoredDocuments } from './watchSpace';
@@ -607,7 +608,9 @@ const startProject = async (options: ServeProjectOptions): Promise<ServedProject
       port,
       devMode: serverOptions.devMode ?? developing,
       livePages: serverOptions.livePages ?? serverOptions.devMode ?? developing,
-      health: { name, instance: projectMark(root), check: spaceFailure.health },
+      // `version`, the packages this process runs: `plitzi upgrade` and `doctor` set it beside the ones installed since,
+      // and say to restart one that kept the old in memory.
+      health: { name, version: ownVersion(), instance: projectMark(root), check: spaceFailure.health },
       ...(authSettings ? { auth: authSettings } : {}),
       adapters: {
         ...adapters,

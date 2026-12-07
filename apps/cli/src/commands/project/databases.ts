@@ -5,6 +5,7 @@ import { pathToFileURL } from 'node:url';
 import { isRecord } from '@plitzi/sdk-shared/helpers';
 import { projectMark } from '@plitzi/sdk-shared/project';
 
+import { installedOf } from './installed';
 import { readHealth, recordedServer } from '../../browser';
 import { markOf } from '../../browser/health';
 
@@ -150,11 +151,43 @@ const answerOf = (origin: string): Promise<unknown> =>
   ]);
 
 /**
- * The schemas this project's running server keeps, against the packages installed now. Found where its last start
- * recorded it (`tmp/dev-server.json`) and asked once, briefly — and only if it says it serves this folder: no record,
- * no answer or another folder's server is no server to read.
+ * A running server started before the packages under it changed: what it runs is in its memory, and stays there until
+ * it restarts — its pages drawn with the old packages and hydrated by the new ones the browser loads, which fails as
+ * if a fix were half done. `runs` and `installed` are `@plitzi/sdk-server`'s versions (every `@plitzi` package
+ * releases at one).
  */
-export const pendingSchemas = async (root: string): Promise<{ servers: number; pending: PendingSchema[] }> => {
+export type StaleServer = { port: number; runs: string; installed: string };
+
+/** The version a `/health` answer says its server runs (`v0.39.35`) — none from a server that does not say. */
+export const runningVersionOf = (health: unknown): string | undefined => {
+  const version = isRecord(health) && typeof health.Version === 'string' ? health.Version : undefined;
+
+  return version && version !== 'unknown' ? version.replace(/^v/, '') : undefined;
+};
+
+/** The server is stale when it says a version and the project now holds another. */
+export const staleServerOf = (
+  port: number,
+  health: unknown,
+  installed: string | undefined
+): StaleServer | undefined => {
+  const runs = runningVersionOf(health);
+
+  return runs !== undefined && installed !== undefined && runs !== installed ? { port, runs, installed } : undefined;
+};
+
+/** What to do about a stale server, in a line. */
+export const staleText = ({ port, runs, installed }: StaleServer): string =>
+  `the server on :${String(port)} runs ${runs} and ${installed} is installed: restart it — until then it draws its pages with the old packages, and a page the browser hydrates with the new ones fails`;
+
+/**
+ * The schemas this project's running server keeps, against the packages installed now — and whether it runs those
+ * packages at all (`stale`). Found where its last start recorded it (`tmp/dev-server.json`) and asked once, briefly —
+ * and only if it says it serves this folder: no record, no answer or another folder's server is no server to read.
+ */
+export const pendingSchemas = async (
+  root: string
+): Promise<{ servers: number; pending: PendingSchema[]; stale?: StaleServer }> => {
   const server = await recordedServer(root);
   const origin = server.url ?? (server.port === undefined ? undefined : `http://127.0.0.1:${String(server.port)}`);
   if (origin === undefined) {
@@ -167,10 +200,12 @@ export const pendingSchemas = async (root: string): Promise<{ servers: number; p
   }
 
   const port = server.port ?? Number(new URL(origin).port);
+  const stale = staleServerOf(port, health, (await installedOf(root, '@plitzi/sdk-server'))?.version);
 
   return {
     servers: 1,
-    pending: pendingFrom([{ port, schemas: schemasOf(health) }], await installedSchemaVersions(root))
+    pending: pendingFrom([{ port, schemas: schemasOf(health) }], await installedSchemaVersions(root)),
+    ...(stale ? { stale } : {})
   };
 };
 

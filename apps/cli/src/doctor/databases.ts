@@ -1,5 +1,5 @@
 import { sayer } from './types';
-import { pendingSchemas, pendingText } from '../commands/project/databases';
+import { pendingSchemas, pendingText, staleText } from '../commands/project/databases';
 
 import type { Check } from './types';
 
@@ -12,7 +12,11 @@ const say = sayer('databases');
  * they stand at `/health` once one is.
  */
 export const checkDatabases: Check = async ({ root }) => {
-  const { servers, pending } = await pendingSchemas(root);
+  const { servers, pending, stale } = await pendingSchemas(root);
+  // Said first: until it restarts, what the server draws is the old packages' — a schema read off it says the same.
+  const restart = stale
+    ? [say.warning('server-runs-older', staleText(stale), { fix: `restart the server on :${String(stale.port)}` })]
+    : [];
   if (servers === 0) {
     return [
       say.info(
@@ -22,20 +26,22 @@ export const checkDatabases: Check = async ({ root }) => {
     ];
   }
 
-  return pending.length === 0
-    ? [
-        say.info(
-          'databases-current',
-          'Every database a server of this project keeps is at what the packages installed need.'
+  return restart.concat(
+    pending.length === 0
+      ? [
+          say.info(
+            'databases-current',
+            'Every database a server of this project keeps is at what the packages installed need.'
+          )
+        ]
+      : pending.map(each =>
+          each.migrates
+            ? say.warning('database-migrates-on-restart', pendingText(each), {
+                fix: `restart the server on :${String(each.port)}`
+              })
+            : say.error('database-behind', pendingText(each), {
+                fix: `apply ${each.apply ?? ''}, then restart the server`
+              })
         )
-      ]
-    : pending.map(each =>
-        each.migrates
-          ? say.warning('database-migrates-on-restart', pendingText(each), {
-              fix: `restart the server on :${String(each.port)}`
-            })
-          : say.error('database-behind', pendingText(each), {
-              fix: `apply ${each.apply ?? ''}, then restart the server`
-            })
-      );
+  );
 };

@@ -18,6 +18,7 @@ import { flushEdgesInPage, missedExpectations, sightSaid, textsInPage, wrappedLa
 import { listRows } from './lists';
 import { notAuthoredReport } from './notAuthored';
 import { splitRefusals } from './refusals';
+import { namedHydration, serverHtml } from './serverDrawn';
 import { serverFailedIssues } from './serverFailures';
 import {
   contentBound,
@@ -182,63 +183,6 @@ export const throttledImage = (
   const host = /^\d+ images from (\S+) did not load/.exec(issue.message)?.[1];
 
   return host !== undefined && [...throttled].some(url => hostOf(url) === host) ? host : undefined;
-};
-
-/** React's word for a page whose server markup the browser drew otherwise: its message, or its minified number. */
-const HYDRATION = /hydrat|Minified React error #(418|423|425)/i;
-
-/**
- * Run in the page: each element whose words the server's HTML (`served`) drew otherwise than the page does now — the
- * innermost, as a parent differs because its child does. Self-contained: it is sent to the browser as it is.
- */
-export const drawnOtherwise = (served: string): string[] => {
-  const words = (node: Element): string => node.textContent.replace(/\s+/g, ' ').trim();
-  const before = new Map(
-    Array.from(new DOMParser().parseFromString(served, 'text/html').querySelectorAll('[data-plitzi-el]'), node => [
-      node.getAttribute('data-plitzi-el') ?? '',
-      words(node)
-    ])
-  );
-  const differs = (node: Element): boolean => {
-    const there = before.get(node.getAttribute('data-plitzi-el') ?? '');
-
-    return there !== undefined && there !== words(node);
-  };
-
-  return Array.from(document.querySelectorAll('[data-plitzi-el]')).flatMap(node =>
-    differs(node) && !Array.from(node.querySelectorAll('[data-plitzi-el]')).some(differs)
-      ? [
-          `${node.getAttribute('data-plitzi-el') ?? ''} ("${(before.get(node.getAttribute('data-plitzi-el') ?? '') ?? '').slice(0, 40)}" from the server → "${words(node).slice(0, 40)}" in the browser)`
-        ]
-      : []
-  );
-};
-
-/**
- * The HTML the server sends for `address`, asked as the page is — its cookies: a signed-in page's read as a guest's
- * missed every provider only an account sees (a run's scout read six of them "not in the HTML the server sent").
- */
-export const serverHtml = async (page: Pick<BrowserPage, 'request'>, address: string): Promise<string> =>
-  (await page.request.get(address)).text();
-
-/**
- * A hydration error, said with the elements whose text the server and the browser drew differently — React names none
- * in a build ("Hydration failed" for the hero's time, found by reading the diff). The server's HTML is
- * asked again as the page is (its cookies), and each named element's text set beside the page's now.
- */
-const namedHydration = async (page: BrowserPage, address: string, errors: readonly string[]): Promise<string[]> => {
-  if (!errors.some(error => HYDRATION.test(error))) {
-    return [...errors];
-  }
-
-  const html = await serverHtml(page, address).catch(() => undefined);
-  const differ = html === undefined ? [] : await page.evaluate(drawnOtherwise, html).catch(() => []);
-
-  return errors.map(error =>
-    HYDRATION.test(error) && differ.length > 0
-      ? `${error} — drawn otherwise by the server and the browser: ${differ.slice(0, 5).join('; ')}${differ.length > 5 ? `; ${String(differ.length - 5)} more` : ''}. A text the browser computes (a visitor's time, its zone) is drawn after hydration, never on the server`
-      : error
-  );
 };
 
 /** What the page open in `page` is checked for, as it stands: what `checkAt` asks of its first page and `--then` of each next. */

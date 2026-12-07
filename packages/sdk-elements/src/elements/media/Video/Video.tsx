@@ -1,9 +1,11 @@
 import clsx from 'clsx';
-import { use, useCallback } from 'react';
+import { use, useCallback, useEffect, useRef } from 'react';
 
 import { InteractionsContext } from '@plitzi/sdk-interactions';
 import { usePlitzi } from '@plitzi/sdk-shared/hooks';
 
+import { videoOf } from './helpers';
+import useReducedMotion from '../../../canvas/useReducedMotion';
 import withElement from '../../../Element/hocs/withElement';
 import useElement from '../../../Element/hooks/useElement';
 import RootElement from '../../../Element/RootElement';
@@ -18,6 +20,10 @@ export type VideoProps = {
   src?: string;
   /** A picture shown until the video has its first frame: what a slow connection sees instead of an empty box. */
   poster?: string;
+  /**
+   * Starts on its own, muted, once the page is in the browser — never for a visitor who asked for less motion: theirs
+   * stays on its `poster` with its controls, and `onVideoEnd` runs at once, as the page's animations end at once.
+   */
   autoPlay?: boolean;
   playsInline?: boolean;
   loop?: boolean;
@@ -57,15 +63,39 @@ const Video = ({
   } = useElement();
   const gate = useConsentGate(consent);
   const { interactionsManager } = use<InteractionsContextValue>(InteractionsContext);
+  const reducedMotion = useReducedMotion();
+  const ownRef = useRef<HTMLElement | null>(null);
+  const nodeRef = ref ?? ownRef;
+  const waiting = consent !== '' && !gate.allowed;
 
   // The end of an intro is what a flow waits for: a delay set to the clip's length broke when the clip changed.
   const handleEnded = useCallback(() => {
     void interactionsManager.interactionTrigger(id, 'onVideoEnd', {});
   }, [interactionsManager, id]);
 
+  // Started here rather than by its markup's `autoplay`, which the browser obeys as it reads the page — before
+  // anything could ask what the visitor prefers. A visitor who asked for less motion is shown it still, and what waited
+  // for its end goes on: a flow chained to `onVideoEnd` would otherwise keep them watching the whole clip.
+  useEffect(() => {
+    const video = videoOf(nodeRef.current);
+    if (!previewMode || !autoPlay || waiting || !video) {
+      return;
+    }
+
+    if (reducedMotion) {
+      video.pause();
+      void interactionsManager.interactionTrigger(id, 'onVideoEnd', {});
+
+      return;
+    }
+
+    // Refused only where the browser blocks a start it was not given (a video with sound): what the attribute met too.
+    video.play().catch(() => undefined);
+  }, [nodeRef, previewMode, autoPlay, waiting, reducedMotion, interactionsManager, id, src]);
+
   if (!previewMode) {
     return (
-      <RootElement ref={ref} className={clsx('plitzi-component__video video--edit-mode', className)}>
+      <RootElement ref={nodeRef} className={clsx('plitzi-component__video video--edit-mode', className)}>
         <video
           src={src}
           poster={poster || undefined}
@@ -81,9 +111,9 @@ const Video = ({
   }
 
   // Waiting for the visitor to allow the cookies it sets: the video is not asked for until then.
-  if (consent && !gate.allowed) {
+  if (waiting) {
     return (
-      <RootElement ref={ref} className={clsx('plitzi-component__video video--waiting-consent', className)}>
+      <RootElement ref={nodeRef} className={clsx('plitzi-component__video video--waiting-consent', className)}>
         <ConsentPlaceholder
           category={consent}
           message={consentMessage}
@@ -99,11 +129,11 @@ const Video = ({
     <RootElement
       tag="video"
       draggable={false}
-      ref={ref}
+      ref={nodeRef}
       className={clsx('plitzi-component__video', className)}
       src={src}
       poster={poster || undefined}
-      autoPlay={autoPlay}
+      controls={autoPlay && reducedMotion ? true : undefined}
       playsInline={playsInline}
       loop={loop}
       muted={muted}

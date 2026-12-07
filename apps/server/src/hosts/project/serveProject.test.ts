@@ -15,6 +15,7 @@ import { projectMark } from '@plitzi/sdk-shared/project';
 import { alreadyServed, isStartupReport, serveProject } from './serveProject';
 import { clearProjectEnv, kept, titled, writeProject } from './tests/project';
 import { LIVE_PAGES_PATH } from '../../core/http/stages/livePages';
+import { ownVersion } from '../../helpers/ownVersion';
 
 import type { ServedProject } from './serveProject';
 
@@ -259,8 +260,10 @@ describe('serveProject — a space held in the project', { timeout: PROJECT_TEST
     expect(page.status).toBe(200);
     expect(await page.text()).toContain('<title>authored at boot</title>');
     expect(await (await fetch(`${running.url}/hello.txt`)).text()).toBe('hello from public\n');
+    // With the packages it runs: `plitzi upgrade` tells a server started before an install by it.
     expect(await (await fetch(`${running.url}/health`)).json()).toMatchObject({
       Server: 'shop',
+      Version: `v${ownVersion()}`,
       Instance: projectMark(root)
     });
     expect(JSON.parse(await fs.readFile(path.join(root, 'tmp/dev-server.json'), 'utf-8'))).toEqual({

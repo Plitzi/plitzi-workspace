@@ -8,6 +8,7 @@ import { editManifest, keepFolder } from './repairs';
 import { sayer } from './types';
 import { compareVersions, floorOf, floorOnLine, satisfies, versionOf, versionText } from './versions';
 import { readBehind } from '../account/behind';
+import { installedOf, readManifest } from '../commands/project/installed';
 import { localPackages } from '../commands/project/localPackages';
 import { planPackages } from '../commands/project/upgrade';
 import { installCommand, LOCKFILES } from '../scaffold';
@@ -15,6 +16,7 @@ import { projectDlx } from '../scaffold/packageManager';
 import { CLI_VERSION, NODE_ENGINES, SDK_VERSION, packageJson } from '../scaffold/project';
 
 import type { Check, DoctorContext, Finding } from './types';
+import type { InstalledPackage } from '../commands/project/installed';
 
 /**
  * `package.json` and what it installed: the packages the project's own code and the CLI's need, declared and installed
@@ -41,33 +43,6 @@ const stringsOf = (value: unknown): Record<string, string> =>
         Object.entries(value).filter((entry): entry is [string, string] => typeof entry[1] === 'string')
       )
     : {};
-
-type Installed = { dir: string; version: string };
-
-const readManifest = async (dir: string): Promise<Record<string, unknown> | undefined> => {
-  try {
-    const parsed: unknown = JSON.parse(await fs.readFile(path.join(dir, 'package.json'), 'utf-8'));
-
-    return isRecord(parsed) ? parsed : undefined;
-  } catch {
-    return undefined;
-  }
-};
-
-/** Where Node finds a package from the project's root, and its version: the nearest `node_modules` holding it. */
-const installedOf = async (root: string, name: string): Promise<Installed | undefined> => {
-  for (let dir = root; ; dir = path.dirname(dir)) {
-    const candidate = path.join(dir, 'node_modules', name);
-    const manifest = await readManifest(candidate);
-    if (manifest && typeof manifest.version === 'string') {
-      return { dir: await fs.realpath(candidate), version: manifest.version };
-    }
-
-    if (path.dirname(dir) === dir) {
-      return undefined;
-    }
-  }
-};
 
 /** Whether anything is installed for the project at all: a `node_modules` here or in a workspace above. */
 const hasNodeModules = async (root: string): Promise<boolean> => {
@@ -127,7 +102,7 @@ export const nodeFindings = (version: string): Finding[] => {
  * A second copy of a package a page must hold once, installed inside another: a second React breaks every hook, and a
  * second SDK a second runtime that the first never sees.
  */
-const nestedCopies = async (installed: Installed, singletons: readonly string[]): Promise<string[]> =>
+const nestedCopies = async (installed: InstalledPackage, singletons: readonly string[]): Promise<string[]> =>
   (
     await Promise.all(
       singletons.map(async name => ((await readManifest(path.join(installed.dir, 'node_modules', name))) ? [name] : []))
@@ -460,7 +435,7 @@ const installChecks = async (context: DoctorContext, sdk: readonly string[]): Pr
   const findings: Finding[] = [];
   const declared = declaredRanges(context);
   const singletons = [...sdk, 'react', 'react-dom'];
-  const installed = new Map<string, Installed>();
+  const installed = new Map<string, InstalledPackage>();
   // Installed by hand, linked or overridden: the project's choice, which an install would undo — said, never refused.
   // Packages that came the same way are one line — eighteen tarballs of one folder are one fact, not eighteen.
   const local = new Map((await localPackages(context.root)).map(entry => [entry.name, entry.from]));

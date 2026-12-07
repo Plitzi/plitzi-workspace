@@ -7,7 +7,15 @@ import { afterEach, describe, expect, it } from 'vitest';
 
 import { projectMark } from '@plitzi/sdk-shared/project';
 
-import { installedSchemaVersions, pendingFrom, pendingSchemas, pendingText, schemasOf } from './databases';
+import {
+  installedSchemaVersions,
+  pendingFrom,
+  pendingSchemas,
+  pendingText,
+  schemasOf,
+  staleServerOf,
+  staleText
+} from './databases';
 
 import type { Server } from 'node:http';
 
@@ -149,6 +157,29 @@ describe('the databases of a project’s servers', () => {
     );
 
     expect(await pendingSchemas(root)).toMatchObject({ servers: 1, pending: [{ at: 8, needs: 9, migrates: true }] });
+  });
+
+  // A run upgraded with its server running: pages drawn by the old packages, hydrated by the new — said nowhere.
+  it('say a running server keeps the packages it started with, against the ones installed since', async () => {
+    const root = projectWith({ kernel: 9 });
+    const server = path.join(root, 'node_modules', '@plitzi', 'sdk-server');
+    mkdirSync(server, { recursive: true });
+    writeFileSync(
+      path.join(server, 'package.json'),
+      JSON.stringify({ name: '@plitzi/sdk-server', version: '0.39.35' })
+    );
+    const port = await listening({ Instance: projectMark(root), Version: 'v0.39.33', schemas: [] });
+    recordServer(root, port);
+
+    const { stale } = await pendingSchemas(root);
+    expect(stale).toEqual({ port, runs: '0.39.33', installed: '0.39.35' });
+    expect(staleText({ port: 3000, runs: '0.39.33', installed: '0.39.35' })).toContain(
+      'the server on :3000 runs 0.39.33 and 0.39.35 is installed: restart it'
+    );
+    expect(staleServerOf(3000, { Version: 'v0.39.35' }, '0.39.35')).toBeUndefined();
+    // An older server that says no version, or nothing installed to set it beside: nothing to tell.
+    expect(staleServerOf(3000, { Version: 'unknown' }, '0.39.35')).toBeUndefined();
+    expect(staleServerOf(3000, { Version: 'v0.39.33' }, undefined)).toBeUndefined();
   });
 
   it('are nobody’s to read with no record, another folder’s server, or one that never answers — never waited out', async () => {

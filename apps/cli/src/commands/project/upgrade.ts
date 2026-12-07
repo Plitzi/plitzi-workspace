@@ -5,7 +5,7 @@ import chalk from 'chalk';
 
 import { isRecord } from '@plitzi/sdk-shared/helpers';
 
-import { pendingSchemas, pendingText } from './databases';
+import { pendingSchemas, pendingText, staleText } from './databases';
 import { lockfileManager, projectHere, readPackageJson } from './existingProject';
 import { blockingLegacy } from './legacyLayout';
 import { localPackages } from './localPackages';
@@ -25,7 +25,7 @@ import { CLI_VERSION, packageJson } from '../../scaffold/project';
 import { SKILL_NAMES, skillFiles, skillVersion } from '../../scaffold/skills';
 import { fail, install, writeFiles } from '../shared/terminal';
 
-import type { PendingSchema } from './databases';
+import type { PendingSchema, StaleServer } from './databases';
 import type { PlitziProject } from './existingProject';
 import type { LocalPackage } from './localPackages';
 import type { FileStatus } from './upgradeFiles';
@@ -321,7 +321,7 @@ interface UpgradeReport {
   /** `.plitzi/team.json`'s `about` — what its fields mean, the CLI's — out of date, and brought up with the files. */
   teamAbout?: true;
   /** What the project's running servers' databases are at, against what the packages installed now need. */
-  databases?: { servers: number; pending: PendingSchema[] };
+  databases?: { servers: number; pending: PendingSchema[]; stale?: StaleServer };
 }
 
 const statusLine: Record<FileStatus, (file: string) => string> = {
@@ -446,6 +446,9 @@ const reportText = (report: UpgradeReport, install: string): string => {
           : 'databases:',
       ...pending.map(each => chalk.yellow(`  ! ${pendingText(each)}`))
     );
+    if (report.databases.stale) {
+      lines.push(chalk.yellow(`server: ${staleText(report.databases.stale)}`));
+    }
   }
 
   if (report.migrations) {
