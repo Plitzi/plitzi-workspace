@@ -1,5 +1,14 @@
 # @plitzi/sdk-variables
 
+## 0.39.34
+
+### Patch Changes
+
+- 0ce8a22: Released with every `@plitzi` package at this version. What changed in each, and what to do when you upgrade, is in
+  `@plitzi/cli`'s `CHANGELOG.md`: one copy of the notes, not one per package.
+- Updated dependencies [0ce8a22]
+  - @plitzi/sdk-shared@0.39.34
+
 ## 0.39.33
 
 ### Patch Changes
