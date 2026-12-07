@@ -1,5 +1,16 @@
 # @plitzi/sdk-interactions
 
+## 0.39.33
+
+### Patch Changes
+
+- d46db95: Released with every `@plitzi` package at this version. What changed in each, and what to do when you upgrade, is in
+  `@plitzi/cli`'s `CHANGELOG.md`: one copy of the notes, not one per package.
+- Updated dependencies [d46db95]
+  - @plitzi/sdk-auth@0.39.33
+  - @plitzi/sdk-event-bridge@0.39.33
+  - @plitzi/sdk-shared@0.39.33
+
 ## 0.39.32
 
 ### Patch Changes
