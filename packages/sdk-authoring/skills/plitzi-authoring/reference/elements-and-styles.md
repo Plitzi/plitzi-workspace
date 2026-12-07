@@ -72,6 +72,10 @@ indented with space below it: `{ margin: '0px', padding: '0px' }` on its class t
 children sit in the parent's layout and a `class` on it styles nothing (`STYLE_WITHOUT_TAG`). Put the layout on the
 parent, or give it `attributes: { subType: 'div' }`.
 
+**A third party's snippet is a `blockHtml`** — a tag, a widget, what no element draws: `blockHtml({ content, consent:
+'analytics' })`. Its `<script>`s run once on the page, never in the builder; with `consent` they wait for the visitor
+to allow that kind of cookie. A domain whose script policy is enforced runs none (`data-plitzi-scripts` says so).
+
 A plugin's type is authored the same way: `defineElement(declaration)` — see [plugins](plugins.md).
 
 **What a type takes:** `npx @plitzi/cli explain formControl`, or the exported catalogues ([validation.md](validation.md)).

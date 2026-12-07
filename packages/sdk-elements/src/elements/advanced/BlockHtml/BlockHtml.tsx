@@ -1,104 +1,81 @@
 import clsx from 'clsx';
-import { useCallback, useEffect } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 
 import { usePlitzi } from '@plitzi/sdk-shared/hooks';
+import { scriptPolicyEnforced } from '@plitzi/sdk-shared/security';
 
+import { runScripts, splitScripts } from './scripts';
 import withElement from '../../../Element/hocs/withElement';
 import RootElement from '../../../Element/RootElement';
 import { authorHtml } from '../../../Element/security/authorHtml';
+import { useConsentGate } from '../../media/ConsentPlaceholder';
 
+import type { OptionalConsentCategory } from '@plitzi/sdk-shared/consent';
 import type { RefObject } from 'react';
 
 export type BlockHtmlProps = {
   ref?: RefObject<HTMLElement>;
   className?: string;
+  /**
+   * Markup written as it is — a third party's snippet, a widget, anything no element of the space draws. Its
+   * `<script>`s run once, when the block is on the page, in the order written; never in the builder.
+   */
   content?: string;
+  /**
+   * The kind of cookies its scripts set (`analytics`, `marketing`, `preferences`): they wait for the visitor to allow it
+   * in the site's `cookieConsent`. Left empty, they run at once. The markup is drawn either way.
+   */
+  consent?: OptionalConsentCategory | '';
 };
 
-const BlockHtml = ({ ref, content = '', className = '' }: BlockHtmlProps) => {
+const BlockHtml = ({ ref, content = '', className = '', consent = '' }: BlockHtmlProps) => {
   const {
     settings: { previewMode }
   } = usePlitzi();
-
-  const insertScript = useCallback(
-    (sourceScript: HTMLScriptElement) =>
-      new Promise((resolve, reject) => {
-        if (typeof document === 'undefined') {
-          reject(new Error('Document is not available'));
-
-          return;
-        }
-
-        const script = document.createElement('script');
-        const hasSrc = sourceScript.hasAttribute('src');
-
-        // Set all attributes from original script tag.
-        for (const { name, value } of sourceScript.attributes) {
-          script.setAttribute(name, value);
-        }
-
-        if (hasSrc) {
-          script.addEventListener('load', () => resolve(script));
-          script.addEventListener('error', reject);
-        } else {
-          script.textContent = sourceScript.innerText;
-        }
-
-        sourceScript.replaceWith(script);
-
-        // Run the callback immediately for inline scripts.
-        if (!hasSrc) {
-          resolve(script);
-        }
-      }),
-    []
-  );
-
-  const execute = useCallback(
-    async (container?: HTMLElement) => {
-      if (!container) {
-        return;
-      }
-
-      const scripts = container.querySelectorAll('script');
-      const syncTasks: (() => Promise<unknown>)[] = [];
-      const asyncTasks: (() => Promise<unknown>)[] = [];
-      scripts.forEach(script => {
-        const tasks = script.hasAttribute('async') ? asyncTasks : syncTasks;
-        tasks.push(() => insertScript(script));
-      });
-
-      if (!scripts.length) {
-        return;
-      }
-
-      // Insert the script tags in parallel.
-      for (const task of asyncTasks) {
-        void task();
-      }
-
-      // Insert the script tags sequentially to preserve execution order.
-      for (const task of syncTasks) {
-        await task();
-      }
-    },
-    [insertScript]
-  );
+  const ownRef = useRef<HTMLElement | null>(null);
+  const nodeRef = ref ?? ownRef;
+  const { markup, scripts } = useMemo(() => splitScripts(content), [content]);
+  // One trusted value for one markup: a new one each render would have React write the block again, wiping what a
+  // script drew into it.
+  const html = useMemo(() => ({ __html: authorHtml(markup) }), [markup]);
+  const gate = useConsentGate(consent);
 
   useEffect(() => {
-    const containerDOM = ref?.current;
-    if (containerDOM && previewMode && typeof window !== 'undefined' && typeof document !== 'undefined') {
-      void execute(containerDOM);
+    const container = nodeRef.current;
+    if (!container || !previewMode || scripts.length === 0) {
+      return;
     }
-  }, [execute, previewMode, ref]);
+
+    // Said on the block, where a test or whoever inspects it finds why its scripts have not run: set here, after the
+    // page hydrated, since only the browser knows the visitor's consent and the policy it holds.
+    delete container.dataset.plitziScripts;
+    if (!gate.allowed) {
+      container.dataset.plitziScripts = 'waiting-consent';
+
+      return;
+    }
+
+    // The page's script policy runs only the page's own scripts: a block's are never among them. Said, since the block
+    // still draws and nothing else would tell why the third party never loaded.
+    if (scriptPolicyEnforced()) {
+      container.dataset.plitziScripts = 'blocked-by-policy';
+      console.warn(
+        `[Plitzi] An HTML block's ${String(scripts.length)} script(s) did not run: this domain's script policy is enforced, and runs only the page's own scripts.`
+      );
+
+      return;
+    }
+
+    void runScripts(container, scripts);
+  }, [nodeRef, previewMode, scripts, gate.allowed]);
 
   return (
     <RootElement
-      ref={ref}
+      ref={nodeRef}
       className={clsx('plitzi-component__block-html', className, {
-        'block-html--empty': content === '' || !content
+        'block-html--empty': content === ''
       })}
-      dangerouslySetInnerHTML={{ __html: authorHtml(content) }}
+      dangerouslySetInnerHTML={html}
     />
   );
 };

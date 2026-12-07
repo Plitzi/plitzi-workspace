@@ -37,7 +37,7 @@ export const elementAttributeNames = {
     'when'
   ],
   avatar: ['decorative', 'name', 'src'],
-  blockHtml: ['content'],
+  blockHtml: ['consent', 'content'],
   blockJsx: ['allowEmptyRender', 'content', 'contentCache', 'props'],
   button: [
     'ariaExpanded',
