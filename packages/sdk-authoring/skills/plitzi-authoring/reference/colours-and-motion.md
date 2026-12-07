@@ -14,6 +14,9 @@
 - Keep motion for meaning. Whoever asks their machine for less motion gets it without a word from you: the SDK cuts
   every animation and transition to an instant for them. Write a `prefers-reduced-motion` rule only for what that does
   not cover — a hover that moves a card (`transform: none`), a decoration better not shown at all.
+- **A `video` with `autoPlay`** stays on its `poster`, with its controls, for that visitor, and `onVideoEnd` runs at
+  once — a flow chained to it goes on. `reducedMotion: 'play'` starts it anyway: only for a video that is the content
+  itself (a demo), never a backdrop or an intro.
 
 ## Motion — good practices
 

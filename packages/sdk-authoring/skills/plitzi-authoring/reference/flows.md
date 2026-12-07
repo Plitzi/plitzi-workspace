@@ -94,7 +94,8 @@ Every element fires `onClick`, `onPointerDown` (the press, before it is a click 
 `onLoad`, `onHover`, `onMouseEnter`/`onMouseLeave`, `onFocus`/`onBlur` and the ends of a
 server action it started (`onFlowEnd`, `onFlowError`, `onFlowProgress`). A `page` fires `onPageLoad`, a `form`
 `onSubmit`, a `formControl` `onChange`, an `apiContainer` `onApiSuccess`/`onApiError` (each answer, either runtime,
-each refresh), a `modalContainer` `onModalOpen`/`onModalClose`, a `pagination` `onPageChange`. A flow on an element
+each refresh), a `modalContainer` `onModalOpen`/`onModalClose`, a `pagination` `onPageChange`, a `video`
+`onVideoEnd` (an intro's end — never a delay of the clip's length; at once for reduced motion). A flow on an element
 that never fires its trigger is refused, naming the type that does.
 
 **Keyboard shortcuts** are a trigger every element has: `onKey('f')`, `onKey('shift+f')`, `onKey('mod+k')` (⌘ on a
@@ -143,10 +144,9 @@ the submit, and the browser says which.
 ## Notifications
 
 `addNotification({ content: 'Saved', appearance: 'success' })` — `appearance` is `success`, `danger`, `warning` or
-`info`. They follow the page's theme; how they look is the space's `notifications` — colours (`background`, `text`,
-`success`, `danger`, `warning`, `info`), shape (`radius`, `font`, `fontSize`, `fontWeight`, `lineHeight`, `minHeight`,
-`border`, `shadow`, `padding`) and the parts inside (`iconSize`, `iconGap`, `closeColor`, `closeOpacity`,
-`progressHeight`), one CSS value each: `notifications: { background: 'var(--card)', radius: '12px', iconSize: '18px' }`.
+`info`. They follow the page's theme; how they look is the space's `notifications` — its colours, shape and the parts
+inside, one CSS value each (`NotificationsSpec` lists them): `notifications: { background: 'var(--card)', radius:
+'12px', iconSize: '18px' }`.
 The toast carries no class of the space's, so this — not a `.Toastify__*` rule in `customCss` — is where it is
 dressed.
 
