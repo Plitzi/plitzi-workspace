@@ -65,8 +65,10 @@ describe("an invocation's limits", () => {
 
     // Measured 300 ms against a 100 ms limit, charged 30: it ran its share of a crowded core, and finishes.
     expect(await invoke(crowded, bundleOf(spinFor(300)), { cpuMs: 100 })).toEqual({ value: 'done' });
-    // Measured 30 ms, charged 300: stopped by what it was charged.
-    expect(messageOf(await invoke(charged, bundleOf(spinFor(30)), { cpuMs: 100 }))).toBe('Stopped after 100 ms of CPU');
+    // Measured under 100 ms, charged ten times it: stopped by what it was charged. 60 ms of the clock, not 30: charged
+    // 100 at 10 ms of CPU, it must still be spinning when the watchdog looks — on a busy machine the isolate gets less
+    // than the clock as CPU and the watchdog looks late, and a run that ends between looks answers (a full suite did).
+    expect(messageOf(await invoke(charged, bundleOf(spinFor(60)), { cpuMs: 100 }))).toBe('Stopped after 100 ms of CPU');
   });
 
   // The other half: code that takes a few ms beside spinners on one core is never charged the core it waited for — a
