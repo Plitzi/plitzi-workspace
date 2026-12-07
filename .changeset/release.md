@@ -18,5 +18,6 @@ A project's server says which `@plitzi/sdk-server` it is when it starts.
 - **`page check` says that it reads a page held still**, as a visitor who asked for less motion — an animation at its
   end, a `video` with `autoPlay` on its poster, a flow chained to `onVideoEnd` already run — in its help, the README and
   the skill. It always did; a run wrote a Playwright script of its own to check that case.
-- **A project's `AGENTS.md` says when a page rebuilt from another site is done:** `page shot <path> --compare <url>
---width 1440,390` shows no section worse than the original — `verify` knows nothing of the original.
+- **A project's `AGENTS.md` says when a page rebuilt from another site is done:** once
+  `page shot <path> --compare <url>` at 1440 and 390 px shows no section worse than the original — `verify` knows
+  nothing of the original.
