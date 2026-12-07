@@ -8,6 +8,7 @@ import TypographyClamp from './TypographyClamp';
 import { weights } from './TypographyConstants';
 import TypographyFigures from './TypographyFigures';
 import TypographyFont from './TypographyFont';
+import TypographySmoothing from './TypographySmoothing';
 import TypographyStyle from './TypographyStyle';
 import TypographyTextShadow from './TypographyTextShadow';
 import TypographyTransform from './TypographyTransform';
@@ -61,7 +62,8 @@ const Typography = ({ replaceTokens = false, isCollapsed = true, onCollapse }: T
     direction,
     'font-variant-numeric': fontVariantNumeric,
     'font-feature-settings': fontFeatureSettings,
-    '-webkit-text-fill-color': textFillColor
+    '-webkit-text-fill-color': textFillColor,
+    '-webkit-font-smoothing': fontSmoothing
   } = useInspectorValues({ keys: TYPOGRAPHY_KEYS.dot, asValue: true, replaceTokens });
 
   const handleCollapse = useCallback((isCollapsed: boolean) => onCollapse?.('typography', isCollapsed), [onCollapse]);
@@ -75,7 +77,8 @@ const Typography = ({ replaceTokens = false, isCollapsed = true, onCollapse }: T
 
   const handleChange = usePropertyChange();
 
-  const handleChangeClamp = useCallback((values: StyleObject) => setValue(undefined, values), [setValue]);
+  // What writes several properties at once: a line clamp's display and box, a smoothing's pair.
+  const handleChangeMany = useCallback((values: StyleObject) => setValue(undefined, values), [setValue]);
 
   return (
     <CategoryContainer
@@ -173,7 +176,7 @@ const Typography = ({ replaceTokens = false, isCollapsed = true, onCollapse }: T
           <option value="initial">Initial</option>
           <option value="inherit">Inherit</option>
         </CategoryOption>
-        <TypographyClamp value={lineClamp} onChange={handleChangeClamp} />
+        <TypographyClamp value={lineClamp} onChange={handleChangeMany} />
       </CategorySection>
       <CategoryAdvanced>
         <TypographyTextShadow value={textShadow} onChange={handleChange('text-shadow')} />
@@ -183,6 +186,9 @@ const Typography = ({ replaceTokens = false, isCollapsed = true, onCollapse }: T
           textFillColor={textFillColor}
           onChange={handleChange}
         />
+        <CategorySection label="">
+          <TypographySmoothing value={fontSmoothing} onChange={handleChangeMany} />
+        </CategorySection>
       </CategoryAdvanced>
     </CategoryContainer>
   );

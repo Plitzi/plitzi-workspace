@@ -74,6 +74,48 @@ describe('Typography', () => {
     expect(onChange).toHaveBeenCalledWith('text-transform', 'uppercase');
   });
 
+  // Safari and Chromium on macOS thicken light text on a dark ground unless told `antialiased`; Firefox there reads a
+  // property of its own. One choice writes both, as Tailwind's `antialiased` does.
+  describe('smoothing', () => {
+    // Opened once, the advanced rows stay open (kept in the browser): opened here only when closed.
+    const advanced = () => {
+      const show = screen.queryByTitle('Show advanced properties');
+      if (show) {
+        fireEvent.click(show);
+      }
+    };
+
+    it('shows the pair the selector holds by its name', () => {
+      typography({ '-webkit-font-smoothing': 'antialiased', '-moz-osx-font-smoothing': 'grayscale' });
+      advanced();
+
+      expect(selectOf('Smoothing (macOS)').value).toBe('antialiased');
+    });
+
+    it('writes both properties for one choice, and Auto takes both away', () => {
+      const onChange = typography({ color: 'red' });
+      advanced();
+      fireEvent.change(selectOf('Smoothing (macOS)'), { target: { value: 'antialiased' } });
+
+      expect(onChange).toHaveBeenLastCalledWith(undefined, {
+        color: 'red',
+        '-webkit-font-smoothing': 'antialiased',
+        '-moz-osx-font-smoothing': 'grayscale'
+      });
+
+      fireEvent.change(selectOf('Smoothing (macOS)'), { target: { value: '' } });
+
+      expect(onChange).toHaveBeenLastCalledWith(undefined, { color: 'red' });
+    });
+
+    it('reads a value no choice names as Auto, never as a choice it is not', () => {
+      typography({ '-webkit-font-smoothing': 'none' });
+      advanced();
+
+      expect(selectOf('Smoothing (macOS)').value).toBe('');
+    });
+  });
+
   it('says when it is opened, by its name', () => {
     const onCollapse = vi.fn();
     typography({}, { isCollapsed: true, onCollapse });

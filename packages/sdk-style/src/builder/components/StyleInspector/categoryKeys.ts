@@ -122,7 +122,9 @@ export const TYPOGRAPHY_KEYS: CategoryKeys = {
     'line-clamp',
     'font-variant-numeric',
     'font-feature-settings',
-    '-webkit-text-fill-color'
+    '-webkit-text-fill-color',
+    '-webkit-font-smoothing',
+    '-moz-osx-font-smoothing'
   ],
   advanced: [
     'text-decoration-thickness',
@@ -134,7 +136,9 @@ export const TYPOGRAPHY_KEYS: CategoryKeys = {
     'text-shadow',
     'font-variant-numeric',
     'font-feature-settings',
-    '-webkit-text-fill-color'
+    '-webkit-text-fill-color',
+    '-webkit-font-smoothing',
+    '-moz-osx-font-smoothing'
   ]
 };
 

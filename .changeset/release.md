@@ -22,6 +22,14 @@ A project's server says which `@plitzi/sdk-server` it is when it starts.
   `page shot <path> --compare <url>` at 1440 and 390 px shows no section worse than the original — `verify` knows
   nothing of the original.
 
+## Builder
+
+- **Typography's advanced rows have Smoothing (macOS).** Safari and Chromium on macOS thicken light text on a dark
+  ground unless told `antialiased`, and Firefox there reads a property of its own: one choice writes both
+  (`-webkit-font-smoothing` and `-moz-osx-font-smoothing`, as Tailwind's `antialiased` and `subpixel-antialiased` do),
+  and Auto takes both away. Elsewhere neither does anything. The two were in the style vocabulary with no control that
+  edits them; the vocabulary is what the inspector edits.
+
 ## Elements
 
 - **A link no longer navigates when a control inside it cancelled the click.** A card that is a link with a button in
