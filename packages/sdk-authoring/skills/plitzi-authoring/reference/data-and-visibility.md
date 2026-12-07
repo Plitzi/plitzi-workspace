@@ -14,11 +14,12 @@ text({ bind: [{ to: 'content', source: 'posts.title', when: { … } }] })       
 `from` binds what the type shows — a text's, heading's, paragraph's or button's `content`, an image's `src`, a link's
 `href`, a list's `items` — and leaves it empty until the data answers. `as` shows it through a template (`source` is
 the value), or a format the space names once in `formats: { price: "{{ source|currency('USD') }}" }` (the
-`currency` and `percent` filters). `bind` is for every other attribute;
+`currency` and `percent` filters). `bind` is for every other attribute. **Its map takes a source's name, nothing else**
+(`bind: { alt: 'posts.title' }`): a template is `bindTemplate` in the array — `{ source, template }` is `visible`'s.
 `bindTemplate(to, source, template, { category?, returns? })` is the computed attribute — a template over the value
 at `source`. `returns: 'value'` hands over what a single `{{ expression }}` evaluates to instead of its text: a list's
-`items`, a number, a flag (see [lists](lists.md)). The main attribute bound in `bind`, and the array where the map says
-it, are said by `plitzi space lint` (`main-attribute-in-bind`, `plain-bind-array`) and written by `--fix`.
+`items`, a number, a flag (see [lists](lists.md)). `plitzi space lint --fix` moves the main attribute out of `bind`,
+and a plain array into the map.
 A colour from data binds a custom property — `[{ to: '--who', source, category: 'style' }]` — that the class reads
 (`var(--who, var(--muted))`); a value with `;` or braces is not written.
 

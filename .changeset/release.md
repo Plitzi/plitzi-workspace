@@ -21,3 +21,12 @@ A project's server says which `@plitzi/sdk-server` it is when it starts.
 - **A project's `AGENTS.md` says when a page rebuilt from another site is done:** once
   `page shot <path> --compare <url>` at 1440 and 390 px shows no section worse than the original — `verify` knows
   nothing of the original.
+
+## Authoring
+
+- **`css-property-unknown` no longer promises a property "until it is" in the vocabulary.** The vocabulary is what the
+  builder's style inspector edits, and a property joins it only with its control there: standard CSS outside it is
+  written in the space's `customCss`, under the element's class — the refusal and `authoring-errors.md` say so.
+- **The skill says plainly that `bind`'s map takes a source's name and nothing else**: a binding with a template is
+  `bindTemplate` in the array, and `{ source, template }` is `visible`'s object form only — a run wrote it in `bind`
+  after using it in `visible`.

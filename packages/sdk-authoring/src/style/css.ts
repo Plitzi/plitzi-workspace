@@ -158,7 +158,7 @@ export const css = (input: CssProps): StyleRules => {
         })
         .join(
           ', '
-        )}. Plitzi's style vocabulary is a closed list of kebab-case properties — a shorthand is expanded into them. One that is standard CSS and not a typo is not in it yet: write it in the space's \`customCss\`, under the element's class, until it is.`
+        )}. Plitzi's style vocabulary is the properties the builder's style inspector edits, in kebab-case — a shorthand is expanded into them. Standard CSS outside it, not a typo, is written in the space's \`customCss\`, under the element's class.`
     );
   }
 

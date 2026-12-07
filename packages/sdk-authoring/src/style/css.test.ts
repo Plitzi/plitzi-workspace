@@ -106,9 +106,12 @@ describe('css', () => {
     });
   });
 
-  it('refuses a property outside the vocabulary, and says what to do with a standard one meanwhile', () => {
+  // The vocabulary is what the style inspector edits: standard CSS outside it is customCss, never "not in it yet".
+  it('refuses a property outside the vocabulary, and says where standard CSS outside it goes', () => {
     expect(() => css({ 'font-smoothing': 'antialiased' })).toThrow(/Unknown CSS property: "font-smoothing"/);
-    expect(() => css({ 'font-smoothing': 'antialiased' })).toThrow(/write it in the space's `customCss`/);
+    expect(() => css({ 'font-smoothing': 'antialiased' })).toThrow(
+      /the properties the builder's style inspector edits.*written in the space's `customCss`, under the element's class/
+    );
   });
 
   /** A container query's `cqw` units measure an element that says it is a container. */

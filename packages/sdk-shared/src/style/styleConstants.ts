@@ -12,6 +12,11 @@ export const EMPTY_STYLE_SCHEMA: Style = {
   cache: ''
 };
 
+/**
+ * Plitzi's style vocabulary: what a class may hold, and what the builder's style inspector edits. A property joins it
+ * only with its control in the inspector — one no person can edit back is a property kept up by hand, and standard CSS
+ * it does not edit is written in the space's `customCss`, under the class (`css-property-unknown` says so).
+ */
 const styleConstants = {
   // Display
   DISPLAY: 'display',

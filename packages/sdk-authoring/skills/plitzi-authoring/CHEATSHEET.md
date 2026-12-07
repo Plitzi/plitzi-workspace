@@ -82,7 +82,7 @@ from `desktop` alone. States: `hover`, `focus`, `focus-visible`, `active`, `disa
 from: 'p.data.title'  // the main attribute: content, src, href, items
 from: 'rows.item.price', as: 'price'  // shown as a format (space `formats`) or a template
 from: site.data.title  // const site = source('p', sampleJson): typed, checked
-bind: { alt: 'p.data.title' }  // other attributes; short source names
+bind: { alt: 'p.data.title' }  // other attributes: a source's name each — a template is bindTemplate, never { source, template }
 bind: [bindTemplate('content', 'p.data.items', '{{ source|length }} items')]
 bind: [bindTemplate('items', 'p.data.rows', '{{ source|filter(r => r.on) }}', { returns: 'value' })]
 bind: [variantFrom(pill, 'rows.item.status')]  // a variant chosen by the data

@@ -14,8 +14,9 @@ export const CSS_CODES = {
   },
   'css-property-unknown': {
     kind: 'refused',
-    means: 'a CSS property that does not exist',
-    fix: 'the property it suggests; a custom property starts with `--`'
+    means:
+      "a CSS property outside Plitzi's style vocabulary — the properties the builder's style inspector edits: a typo, or standard CSS it does not edit",
+    fix: "the property it suggests; standard CSS outside the vocabulary in the space's `customCss`, under the class; a custom property starts with `--`"
   },
   UNKNOWN_CSS_PROPERTY: {
     kind: 'refused',

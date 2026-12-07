@@ -512,6 +512,9 @@ After finishing any set of code changes, always run:
 - **The MCP shows the agent everything it can write.** A new capability goes into the op schema + guide even if the
   token budget test fails (raise it and say so; trim redundancy, never what is missing). `tests/guide.test.ts` fails
   when an op, resource or global source is missing from the guide.
+- **The style vocabulary is what the StyleInspector edits** (`styleConstants`, `@plitzi/sdk-shared/style`): a property
+  joins it only with its control in the inspector — never because a run asked for standard CSS the list lacks, which
+  is the space's `customCss` (`css-property-unknown` says so). A list no person can edit back is kept up by hand.
 - **StyleInspector** (`packages/sdk-style`) is where users spend their time: a redesign changes presentation, never the
   surface — inventory every control per category before, and walk the inventory after.
 - The builder loads **Font Awesome 7** (FA6 names render empty). A builder notice is `Notice`
