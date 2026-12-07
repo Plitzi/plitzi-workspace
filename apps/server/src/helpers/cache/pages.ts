@@ -16,6 +16,8 @@ export type CachedPage = {
   html?: string;
   /** The nonce the page was rendered with (`newScriptNonce`), which every response of it names. */
   nonce: string;
+  /** What the page paints with beyond the SDK's (`renderedLinks`), said again on every response of it. */
+  links?: string[];
 };
 
 export const keepPage = (html: string, compression: ResolvedCompression, nonce: string): CachedPage => {

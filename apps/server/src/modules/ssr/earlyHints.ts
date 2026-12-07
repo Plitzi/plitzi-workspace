@@ -2,6 +2,7 @@ import { pageAssets } from '../../core/sdkAssets';
 
 import type { SSRPageServerConfig } from '../../types';
 import type { SSRResponseHelpers } from '@plitzi/sdk-kernel/types';
+import type { FontHead } from '@plitzi/sdk-shared';
 
 /**
  * What every page this server renders paints with, as `Link` values: the SDK's stylesheets. Only what is the same
@@ -13,6 +14,38 @@ export const pageLinks = (config: Pick<SSRPageServerConfig, 'assetVersion'>): st
   const { cssPath, iconsCssPath } = pageAssets(config.assetVersion);
 
   return [`<${cssPath}>; rel=preload; as=style`, `<${iconsCssPath}>; rel=preload; as=style`];
+};
+
+/**
+ * What THIS page paints with beyond the SDK's, known once its space is read: the space's stylesheet — on a large space
+ * most of what the first paint waits for (Plitzi's site: 572 KB) — and its fonts, whose stylesheet and files the browser
+ * otherwise finds only once the head is parsed. Said on the page's response (and kept with it), where a CDN in front
+ * learns it and hints the next visitor with all of it before the server has answered at all.
+ */
+export const renderedLinks = ({ styleSheetPath, fonts }: { styleSheetPath?: string; fonts?: FontHead }): string[] => {
+  const links: string[] = [];
+  if (styleSheetPath) {
+    links.push(`<${styleSheetPath}>; rel=preload; as=style`);
+  }
+
+  for (const link of fonts?.links ?? []) {
+    const as = link.rel === 'stylesheet' ? 'style' : link.as;
+    if (as) {
+      const type = link.type ? `; type="${link.type}"` : '';
+      links.push(`<${link.href}>; rel=preload; as=${as}${type}${link.crossorigin ? '; crossorigin' : ''}`);
+    }
+  }
+
+  return [...new Set(links)];
+};
+
+/** The `Link` a page's response says: the SDK's, then the page's own (`renderedLinks`). Nothing with hints off. */
+export const sayPageLinks = (config: SSRPageServerConfig, res: SSRResponseHelpers, own: readonly string[]): void => {
+  if (config.earlyHints === false || own.length === 0) {
+    return;
+  }
+
+  res.setHeader('Link', [...new Set([...pageLinks(config), ...own])].join(', '));
 };
 
 /**

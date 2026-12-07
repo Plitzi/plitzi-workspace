@@ -21,3 +21,10 @@ page's deferred sections are asked for in one request.
   refreshing from the moment it asked; a refresh of another kind, or a cancel, sends or drops what was queued first,
   so the newer question still wins.
 
+## Server
+
+- **A page's `Link` says the space's stylesheet and its fonts, not only the SDK's.** The space's stylesheet is most of
+  what a large space's first paint waits for (Plitzi's site: 572 KB), and the fonts' stylesheet and files were found
+  only once the head was parsed. Known once the space is read, they are said on the page's response and kept with it,
+  where a CDN that turns `Link` into `103 Early Hints` (Cloudflare's Early Hints) hints the next visitor with all of it.
+

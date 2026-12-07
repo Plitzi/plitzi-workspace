@@ -5,7 +5,7 @@ import { MAINTENANCE_RESPONSE_HEADER } from '@plitzi/sdk-shared/navigation';
 
 import { applySSRResult, isReusable, renderParamsOf, withKeptCopy } from './applySSRResult';
 import { buildBody } from './buildBody';
-import { pageHints } from './earlyHints';
+import { pageHints, sayPageLinks } from './earlyHints';
 import { meterPage } from './meterPage';
 import { claimRender, pageSlot, readPage, renderingNow } from './pageCache';
 import { draftSessionCookie, takeDraftOverride } from './preview';
@@ -179,9 +179,9 @@ export const renderSSR = async (
       offlineDataOverride,
       published
     );
-  const keepable = ({ body, result, cacheable, nonce, keepForMs }: BuildBodyResult): RenderedPage | undefined =>
+  const keepable = ({ body, result, cacheable, nonce, keepForMs, links }: BuildBodyResult): RenderedPage | undefined =>
     body !== undefined && cacheable && isReusable(result)
-      ? { html: body, nonce, ...(keepForMs === undefined ? {} : { ttlMs: keepForMs }) }
+      ? { html: body, nonce, ...(keepForMs === undefined ? {} : { ttlMs: keepForMs }), ...(links ? { links } : {}) }
       : undefined;
 
   /**
@@ -191,6 +191,7 @@ export const renderSSR = async (
    */
   const serveKept = async (page: CachedPage, cacheState: 'HIT' | 'STALE'): Promise<SSRMeterDecision | undefined> => {
     res.setHeader('X-Cache', cacheState);
+    sayPageLinks(config, res, page.links ?? []);
     if (devMode) {
       res.setHeader('Server-Timing', `html;desc="cache-${cacheState.toLowerCase()}";dur=0`);
     }
@@ -260,6 +261,7 @@ export const renderSSR = async (
 
     const rendered = await renderPage(metrics)();
     const page = claim?.keep(keepable(rendered));
+    sayPageLinks(config, res, rendered.links ?? []);
 
     if (metrics) {
       res.setHeader('Server-Timing', metrics.toServerTimingHeader());

@@ -6,6 +6,7 @@ import { maintenancePageHtml, spaceMaintenanceState } from '@plitzi/sdk-kernel/m
 
 import { applySSRResult, isReusable, renderParamsOf, withKeptCopy, withNotFound, withRefusal } from './applySSRResult';
 import Component from './Component';
+import { renderedLinks, sayPageLinks } from './earlyHints';
 import { prepareRender } from './prepareRender';
 import { sendScriptPolicy } from './scriptPolicy';
 
@@ -62,6 +63,9 @@ export const streamBody = async (
   if (prep.setCookies) {
     res.setHeader('Set-Cookie', prep.setCookies);
   }
+  // And what it paints with beyond the SDK's (`renderedLinks`), said on its response and kept with it.
+  const links = renderedLinks(prep.templateParams);
+  sayPageLinks(config, res, links);
 
   // Render the template with a sentinel in place of React HTML, then split it.
   // This lets us flush <head> + scripts to the browser before React renders.
@@ -107,7 +111,8 @@ export const streamBody = async (
           keep({
             html: head + Buffer.concat(chunks).toString('utf-8') + tail,
             nonce,
-            ...(prep.keepForMs === undefined ? {} : { ttlMs: prep.keepForMs })
+            ...(prep.keepForMs === undefined ? {} : { ttlMs: prep.keepForMs }),
+            links
           });
         }
 

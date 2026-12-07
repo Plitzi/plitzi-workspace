@@ -4,6 +4,7 @@ import { maintenancePageHtml, spaceMaintenanceState } from '@plitzi/sdk-kernel/m
 
 import { withNotFound, withRefusal } from './applySSRResult';
 import Component from './Component';
+import { renderedLinks } from './earlyHints';
 import { prepareRender } from './prepareRender';
 
 import type { TtlCache } from '../../helpers/cache';
@@ -26,6 +27,8 @@ export type BuildBodyResult = {
   setCookies?: string[];
   /** Kept only this long, not the cache's TTL (`RenderPrep.keepForMs`). */
   keepForMs?: number;
+  /** What the page paints with beyond the SDK's (`renderedLinks`): its response's `Link`. */
+  links?: string[];
 };
 
 export const buildBody = async (
@@ -91,6 +94,7 @@ export const buildBody = async (
     cacheable: prep.cacheable,
     nonce: prep.templateParams.nonce ?? '',
     ...(prep.setCookies ? { setCookies: prep.setCookies } : {}),
-    ...(prep.keepForMs === undefined ? {} : { keepForMs: prep.keepForMs })
+    ...(prep.keepForMs === undefined ? {} : { keepForMs: prep.keepForMs }),
+    links: renderedLinks(prep.templateParams)
   };
 };

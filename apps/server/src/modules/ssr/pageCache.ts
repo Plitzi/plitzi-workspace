@@ -88,9 +88,9 @@ const keptWindow = (ttlMs: number, staleMs: number, own: number | undefined): { 
 /** Keeps a page just rendered, here and in the shared store, and hands back what was kept. */
 const storePage = (
   { caches, key, shared, ttlMs, staleMs, compression }: PageSlot,
-  { html, nonce, ttlMs: own }: RenderedPage
+  { html, nonce, ttlMs: own, links }: RenderedPage
 ): CachedPage => {
-  const page = keepPage(html, compression, nonce);
+  const page = { ...keepPage(html, compression, nonce), ...(links?.length ? { links } : {}) };
   const renderedAt = Date.now();
   caches.html?.set(key, page, renderedAt, own);
   const window = keptWindow(ttlMs, staleMs, own);
@@ -115,7 +115,7 @@ const storePage = (
  * A page just rendered: its document, the nonce its scripts were rendered with (`newScriptNonce`), and — for one kept
  * less than the cache's TTL (`RenderPrep.keepForMs`) — how long.
  */
-export type RenderedPage = { html: string; nonce: string; ttlMs?: number };
+export type RenderedPage = { html: string; nonce: string; ttlMs?: number; links?: string[] };
 
 /** A render this request took on: what the requests for the same page wait on instead of rendering it too. */
 export type RenderClaim = {
