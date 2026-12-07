@@ -1,6 +1,6 @@
 import { render, waitFor } from '@testing-library/react';
 import { renderToString } from 'react-dom/server';
-import { afterEach, describe, it, expect, vi } from 'vitest';
+import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest';
 
 import { BlockHtml } from './BlockHtml';
 import { splitScripts } from './scripts';
@@ -30,17 +30,26 @@ vi.mock('../../media/ConsentPlaceholder', async importOriginal => ({
   useConsentGate: (category: string) => ({ allowed: !category || state.allowed, grant: () => undefined })
 }));
 
-const SNIPPET = '<div id="widget">Widget</div><script>first()</script>' + "<script type='module'>second()</script>";
+const FIRST = "document.body.dataset.ran += 'first;'";
+const SECOND = "document.body.dataset.ran += 'second;'";
+const SNIPPET = `<div id="widget">Widget</div><script>${FIRST}</script><script type='module'>${SECOND}</script>`;
 
-/** What the block inserted to run, in order — the test's DOM runs no script, so what it was handed is what counts. */
+/** What the block inserted to run, in order. */
 const inserted = (container: HTMLElement): string[] =>
   [...container.querySelectorAll('script')].map(script => script.textContent);
+
+/** What actually ran: jsdom runs a classic script inserted into the page, never a module. */
+const ran = (): string | undefined => document.body.dataset.ran;
 
 const block = (props: Parameters<typeof BlockHtml>[0]) => (
   <ElementContext value={skipHocEntry()}>
     <BlockHtml {...props} />
   </ElementContext>
 );
+
+beforeEach(() => {
+  document.body.dataset.ran = '';
+});
 
 afterEach(() => {
   state.enforced = false;
@@ -71,10 +80,11 @@ describe('BlockHtml', () => {
     expect(renderToString(block({ content: SNIPPET }))).not.toContain('<script');
 
     const { container, rerender } = render(block({ content: SNIPPET }));
-    await waitFor(() => expect(inserted(container)).toEqual(['first()', 'second()']));
+    await waitFor(() => expect(inserted(container)).toEqual([FIRST, SECOND]));
     rerender(block({ content: SNIPPET }));
 
-    expect(inserted(container)).toEqual(['first()', 'second()']);
+    expect(inserted(container)).toEqual([FIRST, SECOND]);
+    expect(ran()).toBe('first;');
     expect(container.querySelector('script[type="module"]')).not.toBeNull();
     expect(container.querySelector('#widget')?.textContent).toBe('Widget');
   });
@@ -84,13 +94,15 @@ describe('BlockHtml', () => {
     const { container, rerender } = render(block({ content: SNIPPET, consent: 'analytics' }));
 
     expect(inserted(container)).toEqual([]);
+    expect(ran()).toBe('');
     expect(container.querySelector('[data-plitzi-scripts]')?.getAttribute('data-plitzi-scripts')).toBe(
       'waiting-consent'
     );
 
     state.allowed = true;
     rerender(block({ content: SNIPPET, consent: 'marketing' }));
-    await waitFor(() => expect(inserted(container)).toEqual(['first()', 'second()']));
+    await waitFor(() => expect(inserted(container)).toEqual([FIRST, SECOND]));
+    expect(ran()).toBe('first;');
   });
 
   it('runs none where the script policy is enforced, and says so', () => {
@@ -99,6 +111,7 @@ describe('BlockHtml', () => {
     const { container } = render(block({ content: SNIPPET }));
 
     expect(inserted(container)).toEqual([]);
+    expect(ran()).toBe('');
     expect(container.querySelector('[data-plitzi-scripts]')?.getAttribute('data-plitzi-scripts')).toBe(
       'blocked-by-policy'
     );
