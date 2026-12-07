@@ -46,6 +46,7 @@ import { EMPTY_STYLE_SCHEMA } from '@plitzi/sdk-shared/style';
 
 import { runReportStage, runStatusStage, watchAgentRuns } from './agentRuns';
 import { projectAuthSettings, projectUsers } from './auth';
+import { startupBanner } from './banner';
 import { watchLaterAsks } from './laterAsks';
 import { maintainedSpace, projectMaintenance } from './maintenance';
 import { projectPlugins, watchProjectPlugins } from './plugins';
@@ -653,9 +654,37 @@ const startProject = async (options: ServeProjectOptions): Promise<ServedProject
     }
   );
 
-  // Said once the port answers: a tool that waits for "pages on" — or reads `tmp/dev-server.json` — asks right away.
+  // Said once the port answers: a tool that waits for the banner — or reads `tmp/dev-server.json` — asks right away.
   await server.listen(port, host);
   reserved?.release();
+  if (speaks) {
+    mkdirSync(path.join(root, PROJECT_TMP), { recursive: true });
+    // The visual suite's own server records itself apart (`SERVER_RECORD_ENV`): the record a person's server wrote stays.
+    const record = process.env[SERVER_RECORD_ENV] || DEV_SERVER_FILE;
+    mkdirSync(path.dirname(path.join(root, record)), { recursive: true });
+    writeFileSync(
+      path.join(root, record),
+      `${JSON.stringify({ name, port, url: localUrl, network, publicUrl }, null, 2)}\n`
+    );
+    const served = held ? ` · served as ${environment === 'main' ? 'the draft (main)' : environment}` : '';
+    const banner = startupBanner({
+      version: ownVersion(),
+      space: name,
+      mode: `${developing ? 'development' : 'production'}${served}`,
+      local: localUrl,
+      network,
+      host,
+      // Open past this machine — a tablet on the same Wi-Fi: where to point it, and that anyone on that network can too.
+      ...(developing && LOOPBACK.has(host)
+        ? {
+            networkHint:
+              'only this machine opens it: HOST=0.0.0.0 in .env opens it to your network (a phone on the Wi-Fi)'
+          }
+        : {}),
+      readyMs: process.uptime() * 1000
+    });
+    console.log(banner.join('\n'));
+  }
   if (held && environment !== 'main' && speaks) {
     console.log(
       `[space] served as ${environment}: its pages are kept (cache.ttlMs), and its kv, jobs and tenants are ${environment}'s — apart from what development (main) keeps`
@@ -675,24 +704,6 @@ const startProject = async (options: ServeProjectOptions): Promise<ServedProject
       });
   }
   if (speaks) {
-    mkdirSync(path.join(root, PROJECT_TMP), { recursive: true });
-    // The visual suite's own server records itself apart (`SERVER_RECORD_ENV`): the record a person's server wrote stays.
-    const record = process.env[SERVER_RECORD_ENV] || DEV_SERVER_FILE;
-    mkdirSync(path.dirname(path.join(root, record)), { recursive: true });
-    writeFileSync(
-      path.join(root, record),
-      `${JSON.stringify({ name, port, url: localUrl, network, publicUrl }, null, 2)}\n`
-    );
-    console.log(`pages on ${localUrl}/`);
-    // Open past this machine — a tablet on the same Wi-Fi: where to point it, and that anyone on that network can too.
-    if (network.length > 0) {
-      console.log(
-        `also on ${network.map(address => `${address}/`).join(', ')} — anyone on this network can open it (HOST=${host})`
-      );
-    } else if (developing && LOOPBACK.has(host)) {
-      console.log('only this machine opens it: HOST=0.0.0.0 in .env opens it to your network (a phone on the Wi-Fi)');
-    }
-
     if ([...functions, ...(runtime?.native ?? [])].some(definition => Object.keys(definition.oauth ?? {}).length > 0)) {
       console.log(
         callbackOrigin === undefined
