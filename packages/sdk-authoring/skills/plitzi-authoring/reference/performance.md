@@ -38,6 +38,19 @@ An element renders again when something it READS changes, and only then:
   subtrees that start hidden.
 - **Every list row is a subtree.** Filter the items the list is given; a row hidden by a condition is still a row.
 
+## What a page loads first: its pictures
+
+What Lighthouse weighs most on a published page is how soon its largest picture shows and whether anything jumps:
+
+```ts
+image({ src: hero, alt: '…', width: 1600, height: 1000, fetchPriority: 'high', loadMode: 'eager' }) // above the fold, once a page
+image({ class: 'thumb', width: 400, height: 300, sizes: '96px', loadMode: 'lazy', from: r.item.cover }) // every other one
+```
+
+The picture's own `width`/`height` (or an `aspect-ratio` in its class) keep its room; `sizes` says the width it is
+drawn at, read when the page server resizes pictures. `author` suggests each one a page misses
+(`first-image-not-prioritized`, `images-not-lazy`, `image-without-size`, `image-sizes-default`).
+
 ## Measuring it: `inspectRenders`
 
 Render the space with `debugMode` (the SDK profiles every element then), and ask what an interaction rendered:

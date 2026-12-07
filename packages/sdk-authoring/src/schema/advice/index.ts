@@ -6,6 +6,7 @@ import { suggestElementColours } from './elementColors';
 import { suggestHeadingOrder } from './headingOrder';
 import { suggestHeavyLayouts, suggestHeavyPages, suggestManyElements } from './heavyPages';
 import { suggestShareImage } from './identity';
+import { suggestImages } from './images';
 import { suggestMain } from './landmarks';
 import { suggestMotion } from './motion';
 import { suggestPluginHosts, suggestUnusedPlugins } from './pluginHosts';
@@ -85,6 +86,7 @@ export const suggestSpace = (
     ...suggestElementColours(style),
     ...suggestHeadingOrder(schema),
     ...suggestMain(schema),
+    ...suggestImages(schema, style),
     ...suggestHeavyPages(schema, style),
     ...suggestHeavyLayouts(schema),
     ...suggestManyElements(schema),

@@ -35,8 +35,14 @@ export const recipe: SpaceSpec = {
               flows: [[onClick(), setState({ key: 'plan', type: 'text', value: 'pro' })]]
             }),
             formControl({ name: 'q', label: 'Search the docs', hideLabel: true, placeholder: 'Search…' }),
-            image({ src: '/team.jpg', alt: 'The team at the 2026 offsite' }),
-            image({ src: '/grain.png', decorative: true })
+            image({
+              src: '/team.jpg',
+              alt: 'The team at the 2026 offsite',
+              width: 1200,
+              height: 800,
+              fetchPriority: 'high'
+            }),
+            image({ src: '/grain.png', decorative: true, width: 64, height: 64 })
           ]
         })
       ]

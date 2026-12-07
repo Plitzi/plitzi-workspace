@@ -3,7 +3,7 @@
 ---
 
 A server provider's action answer reused for its `cacheSeconds` is kept once for every replica, not once a process; a
-page's deferred sections are asked for in one request.
+page's deferred sections are asked for in one request; authoring suggests how a page should load its pictures.
 
 ## Actions
 
@@ -28,3 +28,17 @@ page's deferred sections are asked for in one request.
   only once the head was parsed. Known once the space is read, they are said on the page's response and kept with it,
   where a CDN that turns `Link` into `103 Early Hints` (Cloudflare's Early Hints) hints the next visitor with all of it.
 
+
+## Authoring
+
+- **Authoring suggests how a page loads its pictures**, as Lighthouse weighs them:
+  - `first-image-not-prioritized`: a page's first sizeable picture with nothing on the page asked for first, or one
+    loaded lazily.
+  - `images-not-lazy`: the pictures after it still fetched as the page opens.
+  - `image-without-size`: a picture that keeps no room before it arrives (no `width`/`height`, no `aspect-ratio` or
+    sized box in its class).
+  - `image-sizes-default`: a picture drawn at a fixed width with `sizes` left `100vw`, one suggestion per `sizes` to
+    write.
+
+  Avatars, icons, vectors and what starts hidden are left out. Like every suggestion, these are advice: they reach
+  `author`, the MCP and the builder's Space Issues, and `quiet` silences one.

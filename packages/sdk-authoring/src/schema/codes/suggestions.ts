@@ -17,6 +17,30 @@ export const SUGGESTION_CODES = {
       'a page that draws no `main` landmark — neither it nor its layouts: a screen reader skipping to the content and a browser agent find no place where the page\'s own content starts (Lighthouse: "Document does not have a main landmark")',
     fix: "the container holding the page's content drawn as `main` (`container({ subType: 'main', children })`) — in the layout's slot when its pages share the shell — once a page"
   },
+  'first-image-not-prioritized': {
+    kind: 'suggested',
+    means:
+      "the first picture a page draws of its own — likely the largest a visitor sees first (Lighthouse's Largest Contentful Paint) — with nothing on the page asked for first (`fetchPriority: 'high'`), or waiting for the layout (`loadMode: 'lazy'`): the browser fetches it after the stylesheets and scripts (Lighthouse: \"fetchpriority=high should be applied\", \"Largest Contentful Paint image was lazily loaded\"). An avatar, an icon, a vector and a picture in a list's rows are never the one",
+    fix: "`fetchPriority: 'high'` (and `loadMode: 'eager'`) on the picture above the fold — once a page"
+  },
+  'images-not-lazy': {
+    kind: 'suggested',
+    means:
+      'the pictures a page draws after its first, fetched as it opens all the same (`loadMode` left `auto`): they compete with what the visitor sees first (Lighthouse: "Defer offscreen images")',
+    fix: "`loadMode: 'lazy'` on each — `'eager'`, said, on one that shows above the fold"
+  },
+  'image-without-size': {
+    kind: 'suggested',
+    means:
+      'a picture that keeps no room before it arrives — no `width` and `height` of its own, and no class holding its box: what is under it jumps when it loads (Lighthouse: "Image elements do not have explicit width and height", Cumulative Layout Shift)',
+    fix: "the picture's own `width` and `height` in px (`width: 1600, height: 1000`: the browser keeps their ratio at the width its class draws it), or an `aspect-ratio` in its class"
+  },
+  'image-sizes-default': {
+    kind: 'suggested',
+    means:
+      'a picture its class draws at a fixed width, with `sizes` left `100vw`: where the page server resizes pictures (`images` in its configuration), the browser fetches it as wide as the screen (Lighthouse: "Improve image delivery")',
+    fix: "`sizes` saying the width it is drawn at — `sizes: '96px'`, or `'(max-width: 48rem) 72px, 96px'` when the phone draws it otherwise"
+  },
   'repeated-on-pages': {
     kind: 'suggested',
     means: 'the same block — a header, a footer, a side panel — written into several pages',
