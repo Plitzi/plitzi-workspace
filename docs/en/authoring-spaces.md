@@ -175,8 +175,8 @@ every element:
 Nothing collides: no element in the catalogue has an attribute called `class`, `css`, `bind` or any of the others,
 and a test fails the build if one ever declares one. Two names would otherwise overlap. `label` — which a link and
 a form control both carry — belongs to the **attribute**, because that is the one an author means; the tree name is
-`meta.label`. And `id`: `nodeHtml` spreads the DOM attributes, so its `id` is excluded from what it can be authored
-with — the element's own name has to win, since it is what a binding reads it by.
+`meta.label`. And `id` is never an attribute: the element's own name has to win, since it is what a binding reads it
+by.
 
 Two shorthands, for the two things a page is mostly made of:
 

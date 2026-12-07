@@ -119,7 +119,7 @@ export const ELEMENT_CODES = {
   'svg-not-svg': {
     kind: 'refused',
     means: 'an `svg` whose `content` is not one `<svg>…</svg>` — it draws nothing',
-    fix: 'the SVG markup alone; HTML around it goes in a `blockHtml`'
+    fix: "the SVG markup alone; what is around it is the space's own elements — a `container`, a `text`"
   },
   'row-component': {
     kind: 'refused',

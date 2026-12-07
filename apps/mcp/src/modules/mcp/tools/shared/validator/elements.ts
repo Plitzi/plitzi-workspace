@@ -68,10 +68,9 @@ export const checkVariantApplication = (
   }
 };
 
-// A raw-markup prop is injected verbatim (blockHtml renders it with dangerouslySetInnerHTML, and the SDK's
-// previewMode defaults on), so a <script>, a javascript: URL or an inline on* handler in it RUNS. In a space that
-// is the point of the escape hatch; in a WIDGET the markup lands inside the host's chat UI, where the only thing
-// worth authoring raw is inert markup — an inline <svg>. Behaviour there has its own ops (upsertInteractionFlow).
+// A raw-markup prop is injected verbatim (an `svg` draws its markup as written, and the SDK's previewMode defaults
+// on), so a <script>, a javascript: URL or an inline on* handler in it RUNS. In a WIDGET the markup lands inside the
+// host's chat UI, where the only thing worth authoring raw is inert markup — an inline <svg>. Behaviour there has its own ops (upsertInteractionFlow).
 const EXECUTABLE_MARKUP = /<script\b|\son[a-z]+\s*=|javascript:/i;
 
 export const checkRawMarkup = (

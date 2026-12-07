@@ -58,6 +58,18 @@ describe('picturesNotResized', () => {
     expect(await read('src/space/pages/home.ts')).toBe(page);
   });
 
+  it('says each raw-markup element a project still writes', async () => {
+    await write(
+      'src/space/pages/home.ts',
+      "export const logo = blockHtml({ content: '<svg/>' });\nconst x = nodeHtml({});\n"
+    );
+
+    const said = await runMigrations({ root, lastUpgraded: undefined }, [picturesNotResized], { write: true });
+
+    expect(said.map(({ line }) => line)).toEqual([1, 2]);
+    expect(said[0]?.what).toContain('an `svg`');
+  });
+
   it('leaves an `images` that is not a server’s option, and a style’s `sizes`', async () => {
     await write('src/data/gallery.ts', "export const gallery = { images: ['a.jpg', 'b.jpg'] };\n");
     await write(

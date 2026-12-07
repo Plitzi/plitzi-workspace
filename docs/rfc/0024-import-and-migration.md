@@ -1,6 +1,7 @@
 # RFC 0024 — Import and migration: UI in, sites over
 
-- **Status:** Proposal — wanted, not scheduled; no work started
+- **Status:** Proposal — the UI-in half partly built (`plitzi-sdk-server` `services/importers`, see § 2); the
+  migration of whole sites not started
 - **Author:** Plitzi
 - **Date:** 2026-10-07
 - **Scope:** a new import engine in a workspace package (`packages/sdk-authoring`, or a package of its own), its four
@@ -31,10 +32,10 @@ runs no model for this.
 
 | Piece | Where | What it gives this |
 | --- | --- | --- |
-| HTML / HTML+Tailwind / Webflow clipboard / JSON → schema | `plitzi-sdk-server` `src/services/transformers/helpers/naturalToSchema` (~3,000 lines: `HtmlParser` over `xmldom`, `CssParser` over `postcss` and `@csstools/css-calc`, one mode per source) | The converters themselves: elements, classes per breakpoint, keyframes, Google Fonts declared through `googleFontLookup` |
-| `POST /utils/transform-to-schema` | same folder, `endpoints/transformToSchema.ts` | The one way in today: `{ body, mode, custom-css, style-mode }` → `{ schema, style }` |
-| The Transform panel | `apps/builder/src/modules/Transformers` | Paste, preview, insert into the selected element |
-| Fixtures | `naturalToSchema/fixtures`: 19 HTML+Tailwind, 8 Webflow, 7 JSON, 1 HTML | A starting corpus — asserted today as whole-schema equality (`naturalToSchema.test.ts`) |
+| HTML, HTML + Tailwind, HTML + Bootstrap, Markdown and Webflow's clipboard → a snippet | `plitzi-sdk-server` `src/services/importers`: a provider per format (`IMPORT_PROVIDERS`) reads it into markup and CSS; one pipeline matches the CSS against the tree and writes the elements and classes, which `authorSnippet` (sdk-authoring) writes and checks | The converters, held to authoring's rules: never raw markup, every rule left behind said (`dropped`), Tailwind compiled by Tailwind itself, Google Fonts declared through the catalog. Kept in the platform on purpose — its parsers stay out of the packages every consumer loads |
+| `POST /utils/import`, `GET /utils/import/providers` | same folder, `routes.ts` | The way in: `{ content, provider: 'auto' \| <id>, customCss }` → `{ snippet, warnings, dropped, fonts }` |
+| The Transform panel | `apps/builder/src/modules/Transformers` | Paste, pick a format or let it detect one, preview, see what was left behind, insert into the selected element |
+| Fixtures | `importers/tests/fixtures/<provider>/` | A corpus per provider, held by a contract test every provider passes (`registry.test.ts`) |
 | Schema → authoring code | `POST /utils/transform-to-authoring`, `helpers/authoringExport.ts`; `specFromSpace` in `sdk-authoring/decompile` | The other half of `plitzi page import`: documents written out as `src/space/` TypeScript |
 | `plitzi page import <url>` | `apps/cli` (`importPage`) | A page of a site the person verified, measured in the CLI's browser at three widths: its tokens, an outline of its blocks per breakpoint, its repeated blocks as `data/*.json` — a place to start writing from, deliberately never its words nor a copy |
 | `compareSpaces` | `sdk-authoring/decompile/compareSpaces.ts` | Proof that a round trip changed nothing observable |
@@ -127,7 +128,7 @@ token the person gives. Which plans offer which is the first thing to settle (§
 | Assets | The space's CDN | Responsive `srcset` variants dropped: the image service makes its own |
 | Interactions (IX2) | Motion where it maps (scroll reveals, hover transitions); reported where it does not | Never dropped in silence |
 | Forms | `formControl`s and a server action that sends what the form sent | The destination (Webflow's form inbox) is the person's to choose |
-| Embeds and custom code | `nodeHtml`, or reported | Analytics and tag-manager snippets become the space's settings where they have one |
+| Embeds and custom code | An `embed` for an iframe; the rest reported | Analytics and tag-manager snippets become the space's settings where they have one |
 | SEO and Open Graph, 301 redirects | Page settings; the space's redirects | |
 
 **The migration report.** Like `plitzi page check`'s: every page with what came over and what did not — an interaction

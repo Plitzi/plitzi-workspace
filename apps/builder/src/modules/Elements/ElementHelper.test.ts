@@ -93,7 +93,7 @@ describe('the elements panel’s catalog', () => {
     text: definitionOf('text', { label: 'Text', category: 'basic' }),
     button: definitionOf('button', { label: 'Button', category: 'basic' }),
     container: definitionOf('container', { label: 'Container', category: 'structure' }),
-    blockHtml: definitionOf('blockHtml', { label: 'HTML', category: 'advanced' }),
+    blockJsx: definitionOf('blockJsx', { label: 'JSX', category: 'advanced' }),
     seats: definitionOf('seats', { label: 'Seat picker', category: 'Tickets' }),
     page: definitionOf('page', { label: 'Page', category: 'structure', canDragDrop: false })
   };
@@ -110,7 +110,7 @@ describe('the elements panel’s catalog', () => {
     expect(
       definitionsByCategory(definitions, '  SEAT ').flatMap(([, list]) => list.map(({ definition }) => definition.type))
     ).toEqual(['seats']);
-    expect(definitionsByCategory(definitions, 'blockhtml')[0][1][0].definition.type).toBe('blockHtml');
+    expect(definitionsByCategory(definitions, 'blockjsx')[0][1][0].definition.type).toBe('blockJsx');
     expect(definitionsByCategory(definitions, 'nothing like it')).toEqual([]);
   });
 

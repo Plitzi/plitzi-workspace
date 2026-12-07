@@ -21,7 +21,6 @@
 @use './sign-in-form' as signInForm;
 @use './custom' as custom;
 @use './paragraph' as paragraph;
-@use './block-html' as blockHtml;
 @use './plitzi-sdk' as plitziSdk;
 @use './block-jsx' as blockJsx;
 @use './form' as form;
@@ -40,7 +39,6 @@
 @use './dropdown' as dropdown;
 @use './markdown' as markdown;
 @use './rich-text' as richText;
-@use './node-html' as nodeHtml;
 
 @mixin styles {
   @include image.styles;
@@ -66,7 +64,6 @@
   @include signInForm.styles;
   @include custom.styles;
   @include paragraph.styles;
-  @include blockHtml.styles;
   @include plitziSdk.styles;
   @include blockJsx.styles;
   @include form.styles;
@@ -85,5 +82,4 @@
   @include dropdown.styles;
   @include markdown.styles;
   @include richText.styles;
-  @include nodeHtml.styles;
 }

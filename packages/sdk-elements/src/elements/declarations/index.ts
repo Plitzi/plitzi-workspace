@@ -6,10 +6,8 @@
  * importing the element itself throws, because the component and the element catalogue reference each other.
  */
 
-import BlockHtmlDeclaration from '../advanced/BlockHtml/declaration';
 import BlockJsxDeclaration from '../advanced/BlockJsx/declaration';
 import CustomDeclaration from '../advanced/Custom/declaration';
-import NodeHtmlDeclaration from '../advanced/NodeHtml/declaration';
 import PlitziSdkDeclaration from '../advanced/PlitziSdk/declaration';
 import ReferenceDeclaration from '../advanced/Reference/declaration';
 import ButtonDeclaration from '../basic/Button/declaration';
@@ -67,7 +65,6 @@ import SignInFormDeclaration from '../user/SignInForm/declaration';
 
 export const elementDeclarations = {
   ApiContainer: ApiContainerDeclaration,
-  BlockHtml: BlockHtmlDeclaration,
   BlockJsx: BlockJsxDeclaration,
   Button: ButtonDeclaration,
   Countdown: CountdownDeclaration,
@@ -97,7 +94,6 @@ export const elementDeclarations = {
   Loading: LoadingDeclaration,
   Markdown: MarkdownDeclaration,
   ModalContainer: ModalContainerDeclaration,
-  NodeHtml: NodeHtmlDeclaration,
   NotFound: NotFoundDeclaration,
   Page: PageDeclaration,
   Pagination: PaginationDeclaration,
@@ -130,7 +126,6 @@ export type ElementDeclarationName = keyof typeof elementDeclarations;
 
 export {
   ApiContainerDeclaration,
-  BlockHtmlDeclaration,
   BlockJsxDeclaration,
   ButtonDeclaration,
   CountdownDeclaration,
@@ -160,7 +155,6 @@ export {
   LoadingDeclaration,
   MarkdownDeclaration,
   ModalContainerDeclaration,
-  NodeHtmlDeclaration,
   NotFoundDeclaration,
   PageDeclaration,
   PaginationDeclaration,

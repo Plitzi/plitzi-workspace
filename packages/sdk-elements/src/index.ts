@@ -10,8 +10,6 @@ export const defaultElements = {
   loading: elements.Loading,
   custom: elements.Custom,
   reference: elements.Reference,
-  blockHtml: elements.BlockHtml,
-  nodeHtml: elements.NodeHtml,
   blockJsx: elements.BlockJsx,
   page: elements.Page,
   container: elements.Container,

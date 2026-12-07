@@ -27,16 +27,15 @@ const RENDER_TYPE_CATEGORIES = new Set(['structure', 'basic', 'media', 'form', '
 // or by what the visit says (its campaign, its language) — and a widget in a chat has no visit of a site.
 const RENDER_EXCLUDED_TYPES = new Set(['variants', 'variantItem']);
 
-// The one 'advanced' type a widget is offered, and only for what it is good at here: an inline <svg>. Vector marks,
-// sparklines and background shapes are what a widget cannot draw any other way, and every other route to one (a
-// data: URI, a stack of styled containers) costs more and themes worse. Its description is overridden because the
-// catalog's — a general-purpose escape hatch — invites exactly the raw scripting the widget validator rejects.
-const RENDER_RAW_HTML_TYPE = 'blockHtml';
+// A widget's route to vector graphics: one inline <svg>. Vector marks, sparklines and background shapes are what a
+// widget cannot draw any other way, and every other route to one (a data: URI, a stack of styled containers) costs
+// more and themes worse. Its description is the widget's, which says what the validator holds the markup to.
+const RENDER_SVG_TYPE = 'svg';
 
-const rawHtmlDescription =
-  'Renders a raw HTML string (props.content) — in a widget, the way to draw an inline <svg>: a logo, an icon, a ' +
-  'sparkline, a decorative shape. Use fill/stroke "currentColor" so it takes the host theme. Markup only: ' +
-  '<script>, javascript: URLs and inline on* handlers are rejected.';
+const svgDescription =
+  'Draws one inline <svg>…</svg> (props.content) — in a widget, the way to draw a logo, an icon, a sparkline, a ' +
+  'decorative shape. Use fill/stroke "currentColor" so it takes the host theme. Markup only: <script>, ' +
+  'javascript: URLs and inline on* handlers are rejected.';
 
 const renderTypesNote =
   'The built-in element types you can put in a plitzi_render widget, grouped by category. Pick by `description`. ' +
@@ -53,13 +52,9 @@ const renderTypes = (): { note: string; types: Record<string, RenderTypeInfo> } 
     }
   }
 
-  if (Object.hasOwn(elementCatalog, RENDER_RAW_HTML_TYPE)) {
-    const rawHtml = elementCatalog[RENDER_RAW_HTML_TYPE];
-    types[RENDER_RAW_HTML_TYPE] = {
-      label: rawHtml.label,
-      category: rawHtml.category,
-      description: rawHtmlDescription
-    };
+  if (Object.hasOwn(elementCatalog, RENDER_SVG_TYPE)) {
+    const drawing = elementCatalog[RENDER_SVG_TYPE];
+    types[RENDER_SVG_TYPE] = { label: drawing.label, category: drawing.category, description: svgDescription };
   }
 
   return { note: renderTypesNote, types };
@@ -299,7 +294,7 @@ The host publishes its palette as CSS variables on the page, so use them for eve
 | \`video\` | embedded video | \`props.src\` |
 | \`list\` / \`listItem\` | \`<ul>\` / \`<li>\` | nesting only |
 | \`markdown\` | rendered markdown | \`props.content\` |
-| \`blockHtml\` | a raw HTML string, as written | \`props.content\` — how you draw an inline \`<svg>\`, see below |
+| \`svg\` | one inline \`<svg>\` | \`props.content\` — how you draw a vector graphic, see below |
 
 \`subType\` is an element-level field (not a prop). Guessing is safe: an unknown prop for a type comes back as a
 **warning naming the right one**, not an error. This table covers the everyday types; the resource
@@ -330,8 +325,8 @@ What it cannot do is guess:
 
 A widget can draw its own graphics, and it is often the difference between a plain block of text and something
 worth showing: a brand mark, a sparkline or donut, a badge, an empty-state glyph, a wave or blob behind a header,
-an arrow between two steps. Put the SVG **inline** in a \`blockHtml\` element — its \`props.content\` is rendered as
-written, so the markup needs no escaping, and the element is styled and laid out like any other box.
+an arrow between two steps. Put the SVG **inline** in an \`svg\` element — its \`props.content\` is the one
+\`<svg>…</svg>\` it draws, and the element is styled and laid out like any other box.
 
 \`\`\`json
 {
@@ -340,14 +335,14 @@ written, so the markup needs no escaping, and the element is styled and laid out
         "mark": { "desktop": { "display": "flex", "width": "32px", "height": "32px", "color": "var(--color-text-primary, light-dark(#0f172a, #e8eaed))" } }
     } },
     { "type": "upsertElement", "pageRef": "render", "element": {
-        "ref": "trend", "type": "blockHtml", "style": { "base": ["mark"] },
+        "ref": "trend", "type": "svg", "style": { "base": ["mark"] },
         "props": { "content": "<svg viewBox='0 0 24 24' width='100%' height='100%' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round'><path d='M3 17l6-6 4 4 8-8'/><path d='M21 7v6h-6'/></svg>" }
     } }
   ]
 }
 \`\`\`
 - **Size from the class, not the drawing**: keep a \`viewBox\` and set \`width\`/\`height\` to \`100%\`, then the
-  \`blockHtml\`'s own \`width\`/\`height\` decide how big it renders — one drawing, any size.
+  \`svg\` element's own \`width\`/\`height\` decide how big it renders — one drawing, any size.
 - **Colour with \`currentColor\`** (\`fill\` and/or \`stroke\`) and set \`color\` on the class from a host variable. A hex
   buried inside the path is the same mistake as a hardcoded light palette: it cannot follow the theme.
 - **Single quotes inside the markup** keep the JSON free of \`\\"\` escapes, as above.

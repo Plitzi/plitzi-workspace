@@ -250,7 +250,7 @@ const checkSvgMarkup = (ctx: LintContext, element: Element, where: string): void
 
   ctx.error(
     'svg-not-svg',
-    `${where} is an \`svg\` whose \`content\` is not one \`<svg>…</svg>\` (${JSON.stringify(shorten(content))}), so it draws nothing. Give it the SVG markup alone; HTML around it belongs in a \`blockHtml\`.`,
+    `${where} is an \`svg\` whose \`content\` is not one \`<svg>…</svg>\` (${JSON.stringify(shorten(content))}), so it draws nothing. Give it the SVG markup alone; what is around it is the space's own elements — a \`container\`, a \`text\`.`,
     element.id
   );
 };
