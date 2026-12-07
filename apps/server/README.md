@@ -309,7 +309,7 @@ what `serveProject` wires itself (see [Projects](#projects)).
 | `health` | `SSRHealthConfig` | identity payload | The `/health` endpoint. `check` adds live state per probe and turns it into a readiness probe (see [Health](#health)). |
 | `stats` | `StatsConfig` | none | `GET /_stats` behind `secret`: the process's pool, load, outcomes and health, read by `readPools` (see [Stats](#stats-and-every-process-at-once)). |
 | `adapters` | `ServerAdapters` | — | Required. What the server reads from outside it, one adapter per subject: `space`, `users`, `tenants`, `authoring`, `metering` — see [Adapters](#adapters). |
-| `redis` | `{ client: () => RedisClient \| undefined; prefix? }` | — | The Redis the deployment's processes share (`RedisConnection`, `@plitzi/sdk-kernel/redis`). Given, every store a single process keeps in memory is kept there unless given on its own: `action.kv`, `realtime.pubsub`, `cache.store` and `cache.bus`, `draftStore`, the sign-in rate limit, and the sessions' revocations — see [Several replicas](#several-replicas). |
+| `redis` | `{ client: () => RedisClient \| undefined; prefix? }` | — | The Redis the deployment's processes share (`RedisConnection`, `@plitzi/sdk-kernel/redis`). Given, every store a single process keeps in memory is kept there unless given on its own: `action.kv`, `realtime.pubsub`, `cache.store` and `cache.bus`, `draftStore`, the renders' reused answers (`cacheSeconds`), the sign-in rate limit, and the sessions' revocations — see [Several replicas](#several-replicas). |
 | `maintenance` | `false \| { file?, everyMs? }` | on | Whether it reads maintenance, and where: the deployment's `redis` (every replica the same), else `file` (`tmp/maintenance.json`). While it lasts every page and call is answered 503 — see [Releasing](#releasing-maintenance-migrations-and-rolling-back). `false` reads none. |
 | `logLevel` | `'silent' \| 'error' \| 'warn' \| 'info' \| 'debug'` | `info` with `devMode`, else `error` | How much the server says, for the whole process (see [Logging](#logging)). |
 | `logger` | `ServerLogger` | the console | Where it says it: one structured `ServerLogEvent` stream. `consoleLogger` prints each as one line. |
@@ -895,6 +895,7 @@ With it the server keeps there what one process keeps in memory:
 | --- | --- | --- |
 | The pages they share (`cache.store`) and the bus that drops them (`cache.bus`) | `<prefix>{pages}:`, `<prefix>cache:` | a page not shared, an invalidation that reached this process — said in the log |
 | The actions' `kv` (`action.kv`) | `<prefix>kv:` | the step that reads it fails: a rate limit that stopped limiting is what a silent miss would be |
+| What a server provider's action answered, reused for its render trigger's `cacheSeconds` | `<prefix>render:` | computed in the process that was asked, as with no Redis — never a render refused over its cache |
 | Realtime channels (`realtime.pubsub`) | `<prefix>rt:` | refused, never delivered to this process alone |
 | The drafts a preview shows (`draftStore`) | `<prefix>draft:` | the preview is refused rather than minted to show nothing |
 | The sign-in rate limit (`auth.policy.rateLimit`) | `<prefix>{auth-throttle}:` | counted in this process's memory, said once |

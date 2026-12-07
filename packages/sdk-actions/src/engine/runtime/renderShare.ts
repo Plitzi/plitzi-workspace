@@ -19,8 +19,11 @@ import { onAbort } from '@plitzi/sdk-kernel/http';
  * A failure is never kept. The joiners of a failed run fail with it — they would have failed too — but the next
  * request tries again rather than being told for a minute about a request that was already over.
  *
- * In-process, and that is honest here in a way it is not for a lock: two replicas each keeping their own copy is
- * two computations instead of one, while two replicas each keeping their own LOCK is no lock at all.
+ * The in-flight join is in-process, and that is honest here in a way it is not for a lock: two replicas each running
+ * one is two computations instead of one, while two replicas each keeping their own LOCK is no lock at all. The reuse
+ * may be shared (`store`, the deployment's Redis): kept per process, an answer authored for an hour was computed once
+ * a process — eight page servers asked GitHub eight times an hour for the same star count, again after every release,
+ * against its sixty unauthenticated calls an hour. Shared, a replica that never ran it reads the one another kept.
  */
 
 type Entry = {
@@ -33,6 +36,21 @@ type Entry = {
   /** What it answered, and until when it may be handed to somebody else. */
   value?: unknown;
   expiresAt?: number;
+};
+
+/**
+ * Where a reused answer is kept for every replica: what it answered, and until when (epoch ms). Best-effort — a store
+ * that cannot answer is no answer kept, and the run happens here; never a render refused over a cache.
+ */
+export type RenderShareStore = {
+  get: (key: string) => Promise<{ value: unknown; expiresAt: number } | undefined>;
+  set: (key: string, value: unknown, ttlMs: number) => Promise<void>;
+};
+
+export type RenderShareOptions = {
+  now?: () => number;
+  /** The reuse every replica shares; without one each process keeps its own. */
+  store?: RenderShareStore;
 };
 
 export type RenderShare = {
@@ -101,7 +119,18 @@ const wait = (entry: Entry, inFlight: Promise<unknown>, signal: AbortSignal | un
   });
 };
 
-export const createRenderShare = (now: () => number = Date.now): RenderShare => {
+/** A kept answer still good now, or nothing — a store that failed included. */
+const readShared = async (
+  store: RenderShareStore,
+  key: string,
+  now: () => number
+): Promise<{ value: unknown; expiresAt: number } | undefined> => {
+  const kept = await store.get(key).catch(() => undefined);
+
+  return kept && kept.expiresAt > now() ? kept : undefined;
+};
+
+export const createRenderShare = ({ now = Date.now, store }: RenderShareOptions = {}): RenderShare => {
   const entries = new Map<string, Entry>();
 
   const run: RenderShare['run'] = async (key, ttlMs, produce, signal) => {
@@ -115,7 +144,26 @@ export const createRenderShare = (now: () => number = Date.now): RenderShare => 
     }
 
     const controller = new AbortController();
-    const inFlight = produce(controller.signal);
+    // Until when what this answers may be reused here: the shared copy's own end when it came from the store, so a
+    // replica that read it late never keeps it longer than the one that ran it.
+    let keptUntil: number | undefined;
+    const shared = store && ttlMs > 0 ? store : undefined;
+    const inFlight = shared
+      ? (async () => {
+          const kept = await readShared(shared, key, now);
+          if (kept) {
+            keptUntil = kept.expiresAt;
+
+            return kept.value;
+          }
+
+          const value = await produce(controller.signal);
+          // Not waited for: the answer is this request's whether or not the others could be given it.
+          void shared.set(key, value, ttlMs).catch(() => undefined);
+
+          return value;
+        })()
+      : produce(controller.signal);
     const entry: Entry = { inFlight, controller, waiting: 0 };
     entries.set(key, entry);
     // Settled once, whoever is still waiting: what is kept afterwards is the run's tenant, not a caller's.
@@ -125,7 +173,7 @@ export const createRenderShare = (now: () => number = Date.now): RenderShare => 
         // Kept only if the author asked for it. Without a TTL the entry exists for the length of the run and no
         // longer, which is the whole of "join what is already happening".
         if (ttlMs > 0) {
-          entries.set(key, { value, expiresAt: now() + ttlMs, waiting: 0 });
+          entries.set(key, { value, expiresAt: keptUntil ?? now() + ttlMs, waiting: 0 });
         } else if (entries.get(key) === entry) {
           entries.delete(key);
         }

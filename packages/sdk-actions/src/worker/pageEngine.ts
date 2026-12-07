@@ -13,6 +13,7 @@ import { createRealtimeStage } from './stages/realtime';
 import { underTenantPath } from './tenantPath';
 import { createConnectorResolver } from '../connectors/connectors';
 import { actionLookupsOf, connectorLookupsOf } from '../engine/configSeam';
+import { redisRenderStoreOf } from '../engine/redisStores';
 import { createActionResolver } from '../engine/runtime/renderResolver';
 import { isFunctionsDefinition } from '../functions/load';
 
@@ -55,7 +56,11 @@ export const createPageEngine = (declared: EngineServerConfig): PageEngine | und
     ? createConnectorResolver(connectors, { privateOrigins: privateOriginsOf(config.outbound?.privateOrigins) })
     : undefined;
   const lookups = actionLookupsOf(config.adapters.space);
-  const resolveAction = actions && lookups ? createActionResolver(lookups, actions) : undefined;
+  // The reused answers (`cacheSeconds`) every replica's, in the deployment's Redis when it has one.
+  const resolveAction =
+    actions && lookups
+      ? createActionResolver(lookups, actions, config.redis ? { store: redisRenderStoreOf(config.redis) } : {})
+      : undefined;
   // An element names ONE producer: a connector stays the default, an action the read a manifest cannot express.
   const resolveElement: RscElementResolver = context => {
     const attributes = context.element.attributes as { connector?: string; action?: string };

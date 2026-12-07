@@ -13,6 +13,7 @@ import { findTriggerNode, triggerParams } from './triggers';
 
 import type { ActionsModule } from '../module';
 import type { ActionLookups } from '../types';
+import type { RenderShareStore } from './renderShare';
 import type { RscElementResolver } from '@plitzi/sdk-kernel/engine';
 import type { ActionRunSummary } from '@plitzi/sdk-shared';
 
@@ -50,9 +51,14 @@ const shareKey = (parts: unknown[]): string =>
  * `reloadApi` or a bound `input` asked for) come last and win. The action's own input contract still drops everything
  * it did not declare.
  */
-export const createActionResolver = (lookups: ActionLookups, module: ActionsModule): RscElementResolver => {
-  // One per server, so every render of every page shares the same in-flight map and the same reuse window.
-  const share = createRenderShare();
+export const createActionResolver = (
+  lookups: ActionLookups,
+  module: ActionsModule,
+  { store }: { store?: RenderShareStore } = {}
+): RscElementResolver => {
+  // One per server, so every render of every page shares the same in-flight map and the same reuse window — the reuse
+  // every replica's, given the deployment's Redis (`redisRenderStoreOf`).
+  const share = createRenderShare({ store });
 
   return async ({ element, input: resolved, routeParams, queryParams, spaceId, environment, user, req, signal }) => {
     /**

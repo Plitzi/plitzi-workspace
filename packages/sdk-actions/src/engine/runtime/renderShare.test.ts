@@ -1,6 +1,10 @@
 import { describe, expect, it, vi } from 'vitest';
 
 import { createRenderShare } from './renderShare';
+import { redisRenderStoreOf } from '../redisStores';
+
+import type { RenderShareStore } from './renderShare';
+import type { RedisConnection } from '@plitzi/sdk-kernel/redis';
 
 const deferred = () => {
   let resolve!: (value: unknown) => void;
@@ -84,7 +88,7 @@ describe('createRenderShare', () => {
 
   it('reuses the answer for as long as the TTL allows, and runs again after', async () => {
     let now = 1_000;
-    const share = createRenderShare(() => now);
+    const share = createRenderShare({ now: () => now });
     const produce = vi.fn(() => Promise.resolve({ at: now }));
 
     expect(await share.run('k', 500, produce)).toEqual({ at: 1_000 });
@@ -122,3 +126,98 @@ describe('createRenderShare', () => {
     expect(produce).toHaveBeenCalledTimes(1);
   });
 });
+
+/** A store in memory, as the deployment's Redis would keep it: each answer with its own end. */
+const memoryStore = (): RenderShareStore & { kept: Map<string, { value: unknown; expiresAt: number }> } => {
+  const kept = new Map<string, { value: unknown; expiresAt: number }>();
+
+  return {
+    kept,
+    get: key => Promise.resolve(kept.get(key)),
+    set: (key, value, ttlMs) => {
+      kept.set(key, { value, expiresAt: Date.now() + ttlMs });
+
+      return Promise.resolve();
+    }
+  };
+};
+
+/**
+ * Kept per process, an answer authored for an hour was computed once a process: eight page servers asked GitHub eight
+ * times an hour for one star count (2026-12-06). Shared, a replica that never ran it reads the one another kept.
+ */
+describe('createRenderShare with a store every replica shares', () => {
+  it('reads the answer another replica kept, and runs nothing', async () => {
+    const store = memoryStore();
+    const first = createRenderShare({ store });
+    const second = createRenderShare({ store });
+    const produce = vi.fn(() => Promise.resolve({ stars: 1200 }));
+
+    expect(await first.run('stars', 3_600_000, produce)).toEqual({ stars: 1200 });
+    await vi.waitFor(() => {
+      expect(store.kept.has('stars')).toBe(true);
+    });
+    expect(await second.run('stars', 3_600_000, produce)).toEqual({ stars: 1200 });
+    expect(produce).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps a shared answer here only until its own end, not a fresh window of its own', async () => {
+    let now = 10_000;
+    const store = memoryStore();
+    store.kept.set('k', { value: 'kept', expiresAt: 12_000 });
+    const share = createRenderShare({ store, now: () => now });
+
+    expect(await share.run('k', 60_000, () => Promise.resolve('fresh'))).toBe('kept');
+    now = 12_500;
+    store.kept.delete('k');
+    expect(await share.run('k', 60_000, () => Promise.resolve('fresh'))).toBe('fresh');
+  });
+
+  it('runs here when the store cannot answer, and never keeps a failure there', async () => {
+    const set = vi.fn(() => Promise.resolve());
+    const share = createRenderShare({ store: { get: () => Promise.reject(new Error('Redis down')), set } });
+
+    expect(await share.run('k', 60_000, () => Promise.resolve('here'))).toBe('here');
+    await expect(share.run('broken', 60_000, () => Promise.reject(new Error('no route')))).rejects.toThrow('no route');
+    await vi.waitFor(() => {
+      expect(set).toHaveBeenCalledTimes(1);
+    });
+    expect(set).toHaveBeenCalledWith('k', 'here', 60_000);
+  });
+
+  it('leaves the store alone for an answer the author did not ask to reuse', async () => {
+    const store = { get: vi.fn(() => Promise.resolve(undefined)), set: vi.fn(() => Promise.resolve()) };
+    const share = createRenderShare({ store });
+
+    await share.run('k', 0, () => Promise.resolve('once'));
+    expect(store.get).not.toHaveBeenCalled();
+    expect(store.set).not.toHaveBeenCalled();
+  });
+});
+
+describe('redisRenderStoreOf', () => {
+  const connection = (client: object | undefined): RedisConnection =>
+    ({ client: () => client, prefix: 'plitzi:' }) as unknown as RedisConnection; // The two members the store reads.
+
+  it('keeps an answer with its end under the render prefix, in whole seconds, and reads it back', async () => {
+    const values = new Map<string, string>();
+    const set = vi.fn((key: string, value: string) => {
+      values.set(key, value);
+
+      return Promise.resolve('OK');
+    });
+    const store = redisRenderStoreOf(connection({ get: (key: string) => Promise.resolve(values.get(key) ?? null), set }));
+
+    await store.set('abc', { stars: 3 }, 1_500);
+    expect(set).toHaveBeenCalledWith(expect.stringMatching(/render:abc$/), expect.any(String), 'EX', 2);
+    expect(await store.get('abc')).toMatchObject({ value: { stars: 3 }, expiresAt: expect.any(Number) as number });
+  });
+
+  it('answers nothing, and keeps nothing, while Redis is not connected', async () => {
+    const store = redisRenderStoreOf(connection(undefined));
+
+    await store.set('abc', 1, 1_000);
+    expect(await store.get('abc')).toBeUndefined();
+  });
+});
+
