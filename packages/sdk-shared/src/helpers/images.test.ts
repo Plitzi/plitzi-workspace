@@ -1,6 +1,14 @@
 import { describe, expect, it } from 'vitest';
 
-import { IMAGE_PATH, imageSrcSet, imageUrl, isImageWidth, isRemoteImage } from './images';
+import {
+  IMAGE_PATH,
+  imageSrcSet,
+  imageUrl,
+  isAllowedImageHost,
+  isImageWidth,
+  isRemoteImage,
+  isResizableImage
+} from './images';
 
 describe('images', () => {
   it('addresses a remote picture at one of the widths the server makes', () => {
@@ -16,5 +24,24 @@ describe('images', () => {
     expect(isRemoteImage('https://x.test/p.png')).toBe(true);
     expect(isRemoteImage('/hero.jpg')).toBe(false);
     expect(isRemoteImage('data:image/png;base64,AA')).toBe(false);
+  });
+
+  it('takes pictures only from the hosts it is given', () => {
+    expect(isAllowedImageHost(['images.example.com'], 'images.example.com')).toBe(true);
+    expect(isAllowedImageHost(['images.example.com'], 'IMAGES.example.com.')).toBe(true);
+    expect(isAllowedImageHost(['*.example.com'], 'a.b.example.com')).toBe(true);
+    expect(isAllowedImageHost(['*.example.com'], 'example.com')).toBe(false);
+    expect(isAllowedImageHost(['*.example.com'], 'badexample.com')).toBe(false);
+    expect(isAllowedImageHost(['images.example.com'], 'images.example.com.evil.test')).toBe(false);
+  });
+
+  it('sends to the endpoint only another site’s picture from a host it takes, never a vector', () => {
+    const domains = ['images.example.com'];
+
+    expect(isResizableImage('https://images.example.com/a.jpg?w=1600', domains)).toBe(true);
+    expect(isResizableImage('https://avatars.example.org/a.jpg', domains)).toBe(false);
+    expect(isResizableImage('https://images.example.com/logo.svg', domains)).toBe(false);
+    expect(isResizableImage('/hero.jpg', domains)).toBe(false);
+    expect(isResizableImage('https://images.example.com/a.jpg', [])).toBe(false);
   });
 });

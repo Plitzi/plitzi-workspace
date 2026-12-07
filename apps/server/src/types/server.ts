@@ -3,12 +3,13 @@ import type { OfflineDataRaw, PluginSource } from '@plitzi/sdk-shared';
 import type { FC } from 'react';
 
 /**
- * Remote pictures this server fetches, resizes and keeps, at `/_plitzi/img`.
+ * Remote pictures resized for the width a page draws them at: by this server, which fetches and keeps them at
+ * `/_plitzi/img`, or by another service (`endpoint`).
  *
  * A picture from a dozen other sites, some 1500 px wide for a 360 px card, is the heaviest part of most pages; with
- * this on, an `image` whose `src` is another site's offers the browser a `srcset` of sizes this server makes — in
- * AVIF or WebP when the browser takes them, and with `sharp` installed (without it the picture is passed through,
- * still cached).
+ * this on, an `image` whose `src` is from one of `domains` offers the browser a `srcset` of sizes — made here in AVIF
+ * or WebP when the browser takes them, and with `sharp` installed (without it the picture is passed through, still
+ * cached). A picture from any other host keeps its own `src`.
  */
 export type SSRImagesConfig = {
   /**
@@ -19,6 +20,12 @@ export type SSRImagesConfig = {
   domains: readonly string[];
   /** Where the resized files are kept. Default: `tmp/images` under the working directory. */
   cacheDir?: string;
+  /**
+   * Another service that resizes them: its address (`https://img.example.com/img.webp`), asked as this server's own
+   * (`?url=<picture>&w=<width>`, a width of `IMAGE_WIDTHS`). Given, this server only publishes it — it fetches, resizes
+   * and keeps nothing, and `cacheDir` is not read. That service holds `domains` itself too.
+   */
+  endpoint?: string;
 };
 
 /**

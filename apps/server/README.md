@@ -299,7 +299,7 @@ what `serveProject` wires itself (see [Projects](#projects)).
 | `publicDir` | `string` | — | Absolute path to a directory served at the root URL level (e.g. `favicon.png`, a verification file). Files are checked before `static` prefix routes. **Everything in it is public:** served to anyone who asks, with no check. A `robots.txt` or `sitemap.xml` there shadows the space's own — see [Search engines](#search-engines). |
 | `dataDir` | `string` | — | The project's own data, never served: a provider resolved on the server (`runtime: 'server'`) whose `query` is `/data/<file>` reads `<dataDir>/<file>`, and a function reads it with `ctx.data(file)` — the space's `getData` when the deployment gives none. See [Project data](#project-data). |
 | `static` | `Record<string, string>` | — | URL prefix → filesystem path mappings for static file serving. |
-| `images` | `{ domains, cacheDir? }` | — | Pictures from other sites resized at `/_plitzi/img`, for an `image` to offer as a `srcset` (see [Images](#images)). |
+| `images` | `{ domains, cacheDir?, endpoint? }` | — | Pictures from other sites resized at `/_plitzi/img`, or by another service (`endpoint`), for an `image` to offer as a `srcset` (see [Images](#images)). |
 | `ssrOnly` | `boolean` | `false` | Omit client-side JS from the rendered page. Useful for verifying SSR HTML without hydration. |
 | `streaming` | `boolean` | `false` | Stream HTML to the browser incrementally to reduce TTFB. See [Streaming](#streaming). |
 | `middlewares` | `SSRMiddleware[]` | — | Array of custom middleware functions executed before the SSR renderer on every request (see [Custom middlewares](#custom-middlewares)). |
@@ -659,7 +659,7 @@ Static responses include `ETag`, `Last-Modified`, and `Cache-Control` headers. S
 createServer({ images: { domains: ['images.example.com', '*.cdn.example.com'] }, adapters: { ... } });
 ```
 
-An `image` whose `src` is another site's then offers the browser a `srcset` of widths this server makes (320 to 1920
+An `image` whose `src` is from one of `domains` then offers the browser a `srcset` of widths this server makes (320 to 1920
 px) at `/_plitzi/img?url=…&w=…`, in AVIF or WebP when the browser takes them. Everything is kept on disk (`cacheDir`,
 default `tmp/images`): each original is downloaded once, and each size is made once from it. A week on, the kept
 files keep answering while the original is asked for with its `ETag` / `Last-Modified` — unchanged, nothing is resized
@@ -667,8 +667,18 @@ again; changed, its sizes are made anew. A picture that could not be fetched is 
 Only the listed hosts are fetched, every redirect is held to the same
 list and to the rule every outbound request follows (no private network). An SVG is never resized nor served from
 this origin: the proxy answers it with a redirect to its own address (`307`), so the picture still shows. An `image`
-with `resize: false` keeps its `src` as written. Resizing needs `sharp`
-(an optional peer): without it pictures are passed through and kept, and the server says so once.
+with `resize: false` keeps its `src` as written, and so does a picture from any host not in `domains`. Resizing needs
+`sharp` (an optional peer): without it pictures are passed through and kept, and the server says so once.
+
+Another service can do the resizing instead — one of its own, or an image CDN that answers the same question:
+
+```ts
+createServer({ images: { domains: ['images.example.com'], endpoint: 'https://img.example.com/img.webp' }, adapters: { ... } });
+```
+
+Each picture is then asked of `endpoint` as it would be of this server (`?url=<picture>&w=<width>`, one of the widths
+above), and this server only publishes the address: it fetches, resizes and keeps nothing, needs no `sharp`, and
+`cacheDir` is not read. The service holds its own list of hosts; `domains` here is which pictures pages send to it.
 
 ### Public directory
 

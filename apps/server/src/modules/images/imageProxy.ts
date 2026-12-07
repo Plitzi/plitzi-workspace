@@ -4,9 +4,7 @@ import path from 'node:path';
 
 import { writeFileAtomic } from '@plitzi/sdk-kernel/files';
 import { fetchOutbound } from '@plitzi/sdk-kernel/outbound';
-import { IMAGE_WIDTHS, isImageWidth } from '@plitzi/sdk-shared/helpers';
-
-import { isAllowedImageHost } from './allowlist';
+import { IMAGE_WIDTHS, isAllowedImageHost, isImageWidth } from '@plitzi/sdk-shared/helpers';
 
 import type { ImageFormat, ImageTransform } from './transform';
 import type { OutboundOptions } from '@plitzi/sdk-kernel/outbound';

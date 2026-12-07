@@ -13,9 +13,10 @@ import type { SSRServerConfig } from '../../../types';
 import type { SSRContext } from '../pageContext';
 import type { Stage } from '@plitzi/sdk-kernel/http';
 
-/** Where pictures are resized, when this server resizes them: published to the SDK, which builds every `srcset` on it. */
+/** Where pictures are resized — here, or another service's `endpoint`: published to the SDK, which builds every
+ *  `srcset` on it. */
 export const imagesPathOf = (config: Pick<SSRServerConfig, 'images'>): string | undefined =>
-  config.images && config.images.domains.length > 0 ? IMAGE_PATH : undefined;
+  config.images && config.images.domains.length > 0 ? (config.images.endpoint ?? IMAGE_PATH) : undefined;
 
 /** One proxy per configuration, made on the first request: `sharp` is looked for once, and said once when missing. */
 const proxies = new WeakMap<SSRImagesConfig, Promise<(request: ImageRequest) => Promise<ImageAnswer>>>();
@@ -53,7 +54,7 @@ const proxyFor = (
 /** `/_plitzi/img?url=…&w=…` — a remote picture at one of the widths the SDK asks for. See `SSRImagesConfig`. */
 export const imagesStage: Stage<SSRContext> = async ctx => {
   const { images } = ctx.config;
-  if (!images || imagesPathOf(ctx.config) === undefined || ctx.req.path !== IMAGE_PATH) {
+  if (!images || images.endpoint || imagesPathOf(ctx.config) === undefined || ctx.req.path !== IMAGE_PATH) {
     return false;
   }
 

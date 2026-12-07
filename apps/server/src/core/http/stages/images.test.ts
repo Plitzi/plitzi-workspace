@@ -39,7 +39,13 @@ beforeAll(async () => {
     images: { domains: ['images.example.com'], cacheDir },
     adapters: createJsonAdapters({ offlineData })
   });
-  bare = createServer({ port: BARE_PORT, devMode: true, adapters: createJsonAdapters({ offlineData }) });
+  // Another service resizes for this one: it publishes the address and answers none of it itself.
+  bare = createServer({
+    port: BARE_PORT,
+    devMode: true,
+    images: { domains: ['images.example.com'], endpoint: 'https://img.test/img.webp' },
+    adapters: createJsonAdapters({ offlineData })
+  });
   await server.listen(PORT, '127.0.0.1');
   await bare.listen(BARE_PORT, '127.0.0.1');
 
@@ -55,9 +61,12 @@ afterAll(async () => {
 });
 
 describe('core/http/stages/images', () => {
-  it('is published, and answers, only where the deployment configured it', async () => {
+  it('is published where the deployment configured it, and answers only when no other service resizes', async () => {
     expect(imagesPathOf({ images: { domains: ['images.example.com'] } })).toBe('/_plitzi/img');
     expect(imagesPathOf({ images: { domains: [] } })).toBeUndefined();
+    expect(imagesPathOf({ images: { domains: ['images.example.com'], endpoint: 'https://img.test/img.webp' } })).toBe(
+      'https://img.test/img.webp'
+    );
     expect(imagesPathOf({})).toBeUndefined();
     expect(
       (await image('url=https%3A%2F%2Fimages.example.com%2Fa.jpg&w=640', BARE_PORT)).headers.get('content-type')
