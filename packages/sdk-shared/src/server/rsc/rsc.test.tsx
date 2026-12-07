@@ -466,12 +466,45 @@ describe('refreshRsc', () => {
 
     const whole = refreshRsc(store);
     const own = refreshRsc(store, ['b']);
+    // An element's own ask goes out at the end of the turn, with whatever else asked in it.
+    await vi.waitFor(() => {
+      expect(answers).toHaveLength(2);
+    });
     answers[1]({ ok: true, json: () => Promise.resolve({ serverData: { b: 'new' } }) });
     await own;
     answers[0]({ ok: true, json: () => Promise.resolve({ serverData: { a: 'whole', b: 'old' } }) });
     await whole;
 
     expect(store.get('rsc.data')).toEqual({ a: 'whole', b: 'new' });
+  });
+
+  // A page's deferred sections each ask as they mount, in one turn: four on Plitzi's home were four requests for one
+  // answer (2026-12-07). Asked together, they are one.
+  it('asks for the elements that ask in one turn in one request, and says each is refreshing from the start', async () => {
+    const store = liveStore();
+    fetchMock.mockResolvedValue({ ok: true, json: () => Promise.resolve({ serverData: { a: 1, b: 2 } }) });
+
+    const asked = [refreshRsc(store, ['a']), refreshRsc(store, ['b'])];
+    expect(store.get('rsc.refreshing')).toMatchObject({ a: true, b: true });
+    await Promise.all(asked);
+
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    const [[url]] = fetchMock.mock.calls as [string][];
+    expect(new URL(url, 'https://x.test').searchParams.get('ids')?.split(',').sort()).toEqual(['a', 'b']);
+    expect(store.get('rsc.data')).toMatchObject({ a: 1, b: 2 });
+    expect(store.get('rsc.refreshing')).toEqual({});
+  });
+
+  it('sends nothing for an element cancelled before its turn ended', async () => {
+    const store = liveStore();
+    fetchMock.mockResolvedValue({ ok: true, json: () => Promise.resolve({ serverData: {} }) });
+
+    const asked = refreshRsc(store, ['a']);
+    cancelRsc(store, ['a']);
+    await asked;
+
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(store.get('rsc.refreshing')).toEqual({});
   });
 
   /**

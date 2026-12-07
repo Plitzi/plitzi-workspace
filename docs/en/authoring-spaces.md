@@ -736,7 +736,8 @@ So the page waits for a server provider for a while, and no longer. `defer` says
 What the page's head or status reads — a provider its title, picture, JSON-LD or `notFound` names, and one with a
 `notFound` of its own (`headServerElements`) — is always waited for: the server writes them before the page leaves.
 A deferred one, either way, is still resolved on the server — its secrets and its action's `cacheSeconds` are where they
-were — but by the browser's own request, `/_rsc?ids=<id>`, made once the page is up; a request by id is never deferred:
+were — but by the browser's own request, `/_rsc?ids=<id>`, made once the page is up (the deferred elements that ask in
+one turn — a page's, as it mounts — in one request, `ids=<a>,<b>`); a request by id is never deferred:
 
 - **What the page waits for** is one definition, `awaitedServerElements` (`sdk-shared` `schema/serverElements.ts`): the
   page render, a whole-payload refresh (`resolveRscData` with no `ids`) and every template the server writes before

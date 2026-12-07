@@ -97,6 +97,19 @@ type RscRequests = {
   asked: Map<string, number>;
   /** The address the last whole payload was asked about. */
   wholeTarget?: string;
+  /**
+   * Elements asking for their own answer in this same turn, sent together once it ends (`batched`): already said to be
+   * refreshing, so an element marks itself asking in the render that asked.
+   */
+  queued?: QueuedAsk;
+};
+
+/** Elements waiting to be asked together, and how their one request is handed to everyone who asked. */
+type QueuedAsk = {
+  ids: Set<string>;
+  promise: Promise<void>;
+  /** Hands the request sent for them — or nothing to wait for — to everyone waiting on `promise`. */
+  settle: (sent: Promise<void>) => void;
 };
 
 /**
@@ -158,6 +171,9 @@ const requestsOf = (store: StoreApi<CommonState>): RscRequests => {
 /** The elements a refresh in flight is refreshing right now, for the page on screen — published as `rsc.refreshing`. */
 const publishRefreshing = (store: StoreApi<CommonState>, requests: RscRequests) => {
   const refreshing: Record<string, boolean> = {};
+  requests.queued?.ids.forEach(id => {
+    refreshing[id] = true;
+  });
   requests.inFlight.forEach(request => {
     if (!request.here) {
       return;
@@ -208,6 +224,18 @@ const covers = (
  */
 export const cancelRsc = (store: StoreApi<CommonState>, ids?: readonly string[]): void => {
   const requests = requestsOf(store);
+  // What has not been sent yet is simply not sent.
+  const queued = requests.queued;
+  if (queued) {
+    (ids ?? [...queued.ids]).forEach(id => queued.ids.delete(id));
+    if (queued.ids.size === 0) {
+      requests.queued = undefined;
+      queued.settle(Promise.resolve());
+    }
+
+    publishRefreshing(store, requests);
+  }
+
   requests.inFlight.forEach(request => {
     if (!ids || request.ids?.some(id => ids.includes(id))) {
       request.controller.abort();
@@ -328,7 +356,70 @@ export type RscRefreshOptions = {
  * again, an element asked for again — is aborted, here and on the server. Before this a click on a link asked twice
  * (its prefetch, then the route change), and a slow answer could land over a newer one.
  */
-export const refreshRsc = async (
+export const refreshRsc = (
+  from: StoreApi<CommonState>,
+  requestedIds?: string[],
+  params?: Record<string, string>,
+  options: RscRefreshOptions = {}
+): Promise<void> => {
+  // Elements asking for their own answer about where the visitor is, with nothing of their own to say, are asked
+  // together: a page's deferred sections each ask as they mount, in one turn — four of them on Plitzi's home were four
+  // requests for one answer, and four runs of its action on whichever page servers they reached (2026-12-07).
+  if (requestedIds?.length && !params && options.location === undefined && !options.fresh) {
+    return batched(rootOf(from), requestedIds);
+  }
+
+  // Anything else is asked after what was queued before it, never ahead of it: the newer question is the one that wins.
+  sendQueued(rootOf(from));
+
+  return refreshNow(from, requestedIds, params, options);
+};
+
+/** Sends the elements queued in this turn now, as one request — the turn's end, or a question that must come after. */
+const sendQueued = (store: StoreApi<CommonState>): void => {
+  const requests = requestsOf(store);
+  const queued = requests.queued;
+  if (!queued) {
+    return;
+  }
+
+  requests.queued = undefined;
+  const sent = refreshNow(store, [...queued.ids]);
+  // What was said to be refreshing while it waited is said again as it stands: sent, or nothing to ask.
+  publishRefreshing(store, requests);
+  queued.settle(sent);
+};
+
+/** Joins the elements asking in this turn, and sends them as one request once it ends. */
+const batched = (store: StoreApi<CommonState>, ids: string[]): Promise<void> => {
+  const requests = requestsOf(store);
+  if (requests.queued) {
+    ids.forEach(id => requests.queued?.ids.add(id));
+    publishRefreshing(store, requests);
+
+    return requests.queued.promise;
+  }
+
+  let settle: (sent: Promise<void>) => void = () => undefined;
+  const promise = new Promise<void>(resolve => {
+    settle = sent => {
+      void sent.finally(resolve);
+    };
+  });
+  const queued: QueuedAsk = { ids: new Set(ids), promise, settle };
+  requests.queued = queued;
+  publishRefreshing(store, requests);
+  queueMicrotask(() => {
+    if (requests.queued === queued) {
+      sendQueued(store);
+    }
+  });
+
+  return promise;
+};
+
+/** One refresh, sent now — see {@link refreshRsc}. */
+const refreshNow = async (
   from: StoreApi<CommonState>,
   requestedIds?: string[],
   params?: Record<string, string>,
