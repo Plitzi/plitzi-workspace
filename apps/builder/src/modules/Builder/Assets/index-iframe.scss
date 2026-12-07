@@ -4,10 +4,13 @@
 @layer theme, base, plitzi-builder-base, plitzi-sdk-base, components, utilities, plitzi-builder-runtime, plitzi-sdk-plugin, plitzi-sdk-runtime;
 
 @layer plitzi-builder-base {
+  // The browser's own ground and text for the scheme the frame declares (the space's theme): what a published page in
+  // that scheme draws under a space that paints neither. A fixed white held under `.builder-iframe`'s `color: initial`
+  // drew a dark space's unstyled text white on white.
   body {
     margin: 0;
-    background-color: #fff;
-    color: #333;
+    background-color: Canvas;
+    color: CanvasText;
     font-weight: 400;
     line-height: 24px;
     font-family: Arial, sans-serif;
