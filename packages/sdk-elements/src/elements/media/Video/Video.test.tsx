@@ -93,6 +93,14 @@ describe('Video', () => {
     expect(play).not.toHaveBeenCalled();
     expect(pause).toHaveBeenCalled();
     expect(still.container.querySelector('video')?.hasAttribute('controls')).toBe(true);
+    still.unmount();
+
+    // The video that is the content itself, chosen by its author: it plays for them too.
+    interactionTrigger.mockClear();
+    render(onPage(<Video src="https://cdn.test/demo.mp4" autoPlay reducedMotion="play" />));
+
+    await waitFor(() => expect(play).toHaveBeenCalledTimes(1));
+    expect(interactionTrigger).not.toHaveBeenCalled();
   });
 
   it('waits for the cookies its site sets to be allowed', () => {

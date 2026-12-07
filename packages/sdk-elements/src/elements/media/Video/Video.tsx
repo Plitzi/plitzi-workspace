@@ -21,10 +21,16 @@ export type VideoProps = {
   /** A picture shown until the video has its first frame: what a slow connection sees instead of an empty box. */
   poster?: string;
   /**
-   * Starts on its own, muted, once the page is in the browser — never for a visitor who asked for less motion: theirs
-   * stays on its `poster` with its controls, and `onVideoEnd` runs at once, as the page's animations end at once.
+   * Starts on its own, muted, once the page is in the browser. For a visitor who asked for less motion, what
+   * `reducedMotion` says.
    */
   autoPlay?: boolean;
+  /**
+   * What an `autoPlay` video does for a visitor who asked for less motion. `poster`, the default: it stays on its
+   * poster with its controls, and `onVideoEnd` runs at once, as the page's animations end at once. `play`: it starts
+   * as for anyone — for a video that is the content itself, never a backdrop.
+   */
+  reducedMotion?: 'poster' | 'play';
   playsInline?: boolean;
   loop?: boolean;
   muted?: boolean;
@@ -46,6 +52,7 @@ const Video = ({
   src,
   poster = '',
   autoPlay = false,
+  reducedMotion = 'poster',
   playsInline = false,
   loop = false,
   muted = true,
@@ -63,7 +70,7 @@ const Video = ({
   } = useElement();
   const gate = useConsentGate(consent);
   const { interactionsManager } = use<InteractionsContextValue>(InteractionsContext);
-  const reducedMotion = useReducedMotion();
+  const held = useReducedMotion() && reducedMotion === 'poster';
   const ownRef = useRef<HTMLElement | null>(null);
   const nodeRef = ref ?? ownRef;
   const waiting = consent !== '' && !gate.allowed;
@@ -74,15 +81,16 @@ const Video = ({
   }, [interactionsManager, id]);
 
   // Started here rather than by its markup's `autoplay`, which the browser obeys as it reads the page — before
-  // anything could ask what the visitor prefers. A visitor who asked for less motion is shown it still, and what waited
-  // for its end goes on: a flow chained to `onVideoEnd` would otherwise keep them watching the whole clip.
+  // anything could ask what the visitor prefers. A visitor who asked for less motion is shown it still (unless
+  // `reducedMotion: 'play'`), and what waited for its end goes on: a flow chained to `onVideoEnd` would otherwise keep
+  // them watching the whole clip.
   useEffect(() => {
     const video = videoOf(nodeRef.current);
     if (!previewMode || !autoPlay || waiting || !video) {
       return;
     }
 
-    if (reducedMotion) {
+    if (held) {
       video.pause();
       void interactionsManager.interactionTrigger(id, 'onVideoEnd', {});
 
@@ -91,7 +99,7 @@ const Video = ({
 
     // Refused only where the browser blocks a start it was not given (a video with sound): what the attribute met too.
     video.play().catch(() => undefined);
-  }, [nodeRef, previewMode, autoPlay, waiting, reducedMotion, interactionsManager, id, src]);
+  }, [nodeRef, previewMode, autoPlay, waiting, held, interactionsManager, id, src]);
 
   if (!previewMode) {
     return (
@@ -133,7 +141,7 @@ const Video = ({
       className={clsx('plitzi-component__video', className)}
       src={src}
       poster={poster || undefined}
-      controls={autoPlay && reducedMotion ? true : undefined}
+      controls={autoPlay && held ? true : undefined}
       playsInline={playsInline}
       loop={loop}
       muted={muted}

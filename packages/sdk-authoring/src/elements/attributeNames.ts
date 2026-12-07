@@ -488,5 +488,16 @@ export const elementAttributeNames = {
   timeWindow: ['endsAt', 'startsAt'],
   variantItem: ['weight', 'when'],
   variants: ['builderVariant', 'chooseBy', 'experiment'],
-  video: ['autoPlay', 'consent', 'consentAction', 'consentMessage', 'loop', 'muted', 'playsInline', 'poster', 'src']
+  video: [
+    'autoPlay',
+    'consent',
+    'consentAction',
+    'consentMessage',
+    'loop',
+    'muted',
+    'playsInline',
+    'poster',
+    'reducedMotion',
+    'src'
+  ]
 } as const satisfies Readonly<Record<string, readonly string[] | null>>;

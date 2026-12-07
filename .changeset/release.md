@@ -32,4 +32,6 @@
   that visitor watching the whole clip. It now starts itself once the page is in the browser (muted, as before) —
   never from its markup's `autoplay`, which the browser obeys before anything can ask the visitor's preference — and
   for a visitor who asked for less motion it stays on its `poster` with its controls, and `onVideoEnd` runs at once, as
-  the page's animations end at once. A published page's video therefore starts once the page hydrates.
+  the page's animations end at once. `reducedMotion: 'play'` starts it anyway, for a video that is the content itself
+  (the builder's panel: "For visitors who ask for less motion", shown with Auto play). A published page's video
+  therefore starts once the page hydrates.

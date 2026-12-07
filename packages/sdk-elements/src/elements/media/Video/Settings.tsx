@@ -1,5 +1,6 @@
 import Checkbox from '@plitzi/plitzi-ui/Checkbox';
 import Input from '@plitzi/plitzi-ui/Input';
+import Select from '@plitzi/plitzi-ui/Select';
 
 import useSettingsUpdate from '../../useSettingsUpdate';
 import ConsentSettings from '../ConsentSettings';
@@ -10,6 +11,7 @@ type SettingsProps = {
   src?: string;
   poster?: string;
   autoPlay?: boolean;
+  reducedMotion?: 'poster' | 'play';
   playsInline?: boolean;
   loop?: boolean;
   muted?: boolean;
@@ -23,6 +25,7 @@ const Settings = ({
   src = '',
   poster = '',
   autoPlay = false,
+  reducedMotion = 'poster',
   playsInline = false,
   loop = false,
   muted = true,
@@ -55,6 +58,17 @@ const Settings = ({
         onChange={update.text('poster')}
       />
       <Checkbox checked={autoPlay} onChange={update.checked('autoPlay')} label="Auto play" />
+      {autoPlay && (
+        <Select
+          label="For visitors who ask for less motion"
+          size="xs"
+          value={reducedMotion}
+          onChange={update.text('reducedMotion')}
+        >
+          <option value="poster">Stays on its poster — what waits for its end goes on</option>
+          <option value="play">Plays anyway — the video is the content</option>
+        </Select>
+      )}
       <Checkbox checked={playsInline} onChange={update.checked('playsInline')} label="Plays inline" />
       <Checkbox label="Loop" checked={loop} onChange={update.checked('loop')} />
       <Checkbox checked={muted} onChange={update.checked('muted')} label="Muted" />

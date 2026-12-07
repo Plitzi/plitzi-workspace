@@ -1,5 +1,5 @@
 /** Static declaration for Video: type, default attributes and builder metadata. Data only, no React. */
-import { elementDeclaration } from '@plitzi/sdk-shared/authoring';
+import { elementDeclaration, valuesOf } from '@plitzi/sdk-shared/authoring';
 
 import type { VideoProps } from './Video';
 import type { AuthorableAttributes } from '@plitzi/sdk-shared/authoring';
@@ -13,11 +13,15 @@ const declaration = elementDeclaration<VideoAttributes>()({
   triggers: {
     onVideoEnd: { action: 'onVideoEnd', title: 'On Video End', type: 'trigger', params: {}, preview: {} }
   },
+  attributeValues: {
+    reducedMotion: valuesOf<NonNullable<VideoProps['reducedMotion']>>()(['poster', 'play'])
+  },
   content: {
     attributes: {
       src: '',
       poster: '',
       autoPlay: false,
+      reducedMotion: 'poster',
       playsInline: false,
       loop: false,
       muted: true,
@@ -27,8 +31,9 @@ const declaration = elementDeclaration<VideoAttributes>()({
       label: 'Video',
       description:
         'Embeds a video from a URL, with a `poster` shown until its first frame. At its end (never when it loops) ' +
-        '`onVideoEnd` runs a flow — an intro that gives way to what follows. `autoPlay` starts it muted, never for a ' +
-        'visitor who asked for less motion: theirs stays on its poster with its controls, and `onVideoEnd` runs at once. ' +
+        '`onVideoEnd` runs a flow — an intro that gives way to what follows. `autoPlay` starts it muted; for a visitor ' +
+        'who asked for less motion it stays on its poster with its controls and `onVideoEnd` runs at once ' +
+        '(`reducedMotion: "play"` starts it anyway, for a video that is the content itself). ' +
         'One served by a site that sets cookies ' +
         'names their kind in `consent` and waits for the visitor to allow it in the site’s `cookieConsent` ' +
         '(`consentMessage`, `consentAction`, its `consent` slot).',
