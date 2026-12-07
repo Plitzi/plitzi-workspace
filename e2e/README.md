@@ -50,7 +50,6 @@ It is a setup project rather than a `globalSetup` for one reason: only the setup
 | Category | App | Sub-categories | Runs against |
 |---|---|---|---|
 | `sdk` | `@plitzi/plitzi-sdk` | `rendering`, `viewports`, `theme` | harness |
-| `desktop` | `@plitzi/plitzi-desktop` | `theme` | the renderer's Vite server on 5180 |
 | `server` | `@plitzi/sdk-server` | `ssr`, `rsc`, `preview`, `auth`, `actions`, `flags`, `workers`, `plugins`, `fromSpace` | e2e server + auth server + action server + mail sink + the CLI's projects |
 | `mcp` | `@plitzi/sdk-mcp` | `endpoint` | e2e server |
 | `builder` | `@plitzi/plitzi-builder` | `boot` | its own builder on 47180 (mocked backend unless a token is exported) |

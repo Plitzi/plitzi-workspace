@@ -9,11 +9,6 @@
     "any": 0,
     "unknownAs": 1
   },
-  "apps/desktop": {
-    "disable": 0,
-    "any": 0,
-    "unknownAs": 0
-  },
   "apps/mcp": {
     "disable": 1,
     "any": 0,

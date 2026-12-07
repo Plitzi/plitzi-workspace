@@ -9,8 +9,7 @@ plitzi-workspace/
 │   ├── sdk/         # Plitzi SDK app (@plitzi/plitzi-sdk)
 │   ├── server/      # Page server: SSR / RSC (@plitzi/sdk-server)
 │   ├── mcp/         # AI surface: MCP server (@plitzi/sdk-mcp)
-│   ├── cli/         # Scaffold projects and plugins, ship code to a space, take a space out (@plitzi/cli)
-│   └── desktop/     # Desktop client: sign in, browse your spaces, open one
+│   └── cli/         # Scaffold projects and plugins, ship code to a space, take a space out (@plitzi/cli)
 ├── packages/
 │   ├── sdk-actions/     # The actions engine and its worker: actions, the host side of functions, realtime, jobs
 │   ├── sdk-auth/

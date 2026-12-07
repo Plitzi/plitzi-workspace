@@ -5,7 +5,7 @@ Versions are managed with [Changesets](https://github.com/changesets/changesets)
 **Every public package moves together.** `.changeset/config.json` puts `@plitzi/*` in one `fixed` group, so a
 release bumps all of them to the same version — whichever packages a changeset names. The packages depend on each
 other at `workspace:*` and are published as a set; one version number is what makes "which sdk-server goes with
-which sdk" a question nobody has to ask. Private workspaces (examples, e2e, the desktop app) are not versioned.
+which sdk" a question nobody has to ask. Private workspaces (examples, e2e) are not versioned.
 
 A release has **two changesets**, and every note goes in the first:
 

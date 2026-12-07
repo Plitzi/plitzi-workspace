@@ -62,13 +62,6 @@ export const categories: Category[] = [
     ]
   },
   {
-    name: 'desktop',
-    app: '@plitzi/plitzi-desktop',
-    what: 'The desktop window, its renderer driven in a browser',
-    targets: ['desktop'],
-    subcategories: [{ name: 'theme', what: 'The window’s theme, and the spaces it embeds keeping out of it' }]
-  },
-  {
     name: 'server',
     app: '@plitzi/sdk-server',
     what: 'The page server: what it renders, and who it renders it for',

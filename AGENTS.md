@@ -26,7 +26,7 @@ Five repositories, one product (siblings in one parent folder):
 
 | Repo                      | What it is                                                                                    | Relation                                                             |
 | ------------------------- | --------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
-| `plitzi-workspace` (here) | Builder, SDK, sdk-server, MCP, CLI, desktop, the `@plitzi/sdk-*` packages                     | Publishes every `@plitzi/*` package at one version                   |
+| `plitzi-workspace` (here) | Builder, SDK, sdk-server, MCP, CLI, the `@plitzi/sdk-*` packages                              | Publishes every `@plitzi/*` package at one version                   |
 | `plitzi-sdk-server`       | Plitzi's own deployment: MySQL/Mongo/Redis, accounts, workspaces, billing, seeds, the website | **Consumes** `@plitzi/sdk-server` and the rest from npm (or portals) |
 | `nexus`                   | `@plitzi/nexus`, the state store the SDK and builder run on                                   | Consumed from npm (or a portal)                                      |
 | `plitzi-ui`               | `@plitzi/plitzi-ui`, the React component library + design tokens of the builder/dashboard     | Consumed from npm (or a portal)                                      |
@@ -157,7 +157,6 @@ apps/
   server/           # @plitzi/sdk-server: SSR/RSC, signing in, and the composition (`createPlatform`, a project's server)
   mcp/              # @plitzi/sdk-mcp: MCP server for AI agents (tools, plitzi:// resources, the guide)
   cli/              # @plitzi/cli: projects, plugins, push/pull, doctor/lint/check; owns the project scaffold + skills
-  desktop/          # Desktop client (frozen with RFC 0017 until the web product has traction)
 bench/              # Benchmarks of the self-hosted servers under hardware limits (`yarn bench`)
 e2e/                # Playwright suites (builder, SDK, examples); lint/typecheck run from e2e/
 examples/           # browser/ and self-hosting/ examples (each lints with examples/eslint.config.mjs)
@@ -558,8 +557,8 @@ repo the same way: after changing a package it consumes, `yarn build:dev` (and `
 All public `@plitzi/*` packages release together at one version (`.changeset/config.json` `fixed`). Add notes to the
 pending `.changeset/release.md` (`@plitzi/cli` alone, every package's notes) under the right `## <area>` heading — never
 a new changeset file per change; `.changeset/release-packages.md` names the other packages and points at the CLI's
-`CHANGELOG.md`. After a release, create both again. Private workspaces (examples, e2e,
-desktop) are never versioned. See `docs/en/releases.md`.
+`CHANGELOG.md`. After a release, create both again. Private workspaces (examples, e2e) are
+never versioned. See `docs/en/releases.md`.
 
 A release that changes something a project's own source counts on — a name, an import, a default — ships its migration
 in `apps/cli/src/migrations/changes/`, one file each (`docs/en/releases.md` § A change a project's source has to follow).
@@ -583,7 +582,6 @@ Academy lessons are seeds, and fail there first (`docs/en/releases.md` § Publis
   number nor `listen(0)`'s — another worker's outgoing connection takes ports from that range, and the listen then
   fails `EADDRINUSE` (a server without `onListenError` ends the process).
 - A sleep is safe only where lateness helps (TTL past expiry); where an upper bound must hold, wait on the event.
-- Whole-app renders (desktop) take `{ timeout: 10_000 }`.
 - `e2e/mock/graphql.ts` answers `true` to unknown operations: a new query the builder reads on boot needs a handler.
 - `--repeat-each` on specs whose `beforeAll` runs a skip-mode action needs `--workers=1`.
 - A process a test starts through a shell (`spawn(cmd, { shell: true })`) is the shell's CHILD on Linux — `sh` is dash,

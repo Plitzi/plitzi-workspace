@@ -13,8 +13,7 @@ import type { AddressInfo } from 'node:net';
  * for the person's session. It never sees a password — so it cannot store one or leak one; MFA and social sign-in work
  * without it knowing they exist; and a session revoked from the account's device list is revoked here.
  *
- * The same flow the desktop app runs (`apps/desktop/electron/signIn.ts`), against the same authorization server: the
- * platform's auth is the one place credentials are granted. Choosing a space is part of it too — asked with the `space`
+ * The platform's native authorization server (OAuth 2.1 with PKCE): its auth is the one place credentials are granted. Choosing a space is part of it too — asked with the `space`
  * scope, the choice is made on the grant screen and comes back beside the session as the grant's `target`.
  */
 

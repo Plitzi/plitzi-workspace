@@ -119,7 +119,7 @@ jobs:
         part:
           - name: builder
             filter: >-
-              --filter=@plitzi/plitzi-builder --filter=@plitzi/plitzi-desktop --filter=@plitzi/plitzi-sdk
+              --filter=@plitzi/plitzi-builder --filter=@plitzi/plitzi-sdk
               --filter=@plitzi/e2e
           - name: platform
             filter: >-
@@ -127,7 +127,7 @@ jobs:
               --filter=@plitzi/sdk-schema --filter=@plitzi/sdk-interactions
           - name: rest
             filter: >-
-              --filter=!@plitzi/plitzi-builder --filter=!@plitzi/plitzi-desktop --filter=!@plitzi/plitzi-sdk
+              --filter=!@plitzi/plitzi-builder --filter=!@plitzi/plitzi-sdk
               --filter=!@plitzi/e2e --filter=!@plitzi/sdk-server --filter=!@plitzi/sdk-shared --filter=!@plitzi/cli
               --filter=!@plitzi/sdk-auth --filter=!@plitzi/sdk-schema --filter=!@plitzi/sdk-interactions
               --filter=!./examples/**

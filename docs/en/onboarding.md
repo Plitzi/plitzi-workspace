@@ -45,7 +45,6 @@ apps/
   server/    @plitzi/sdk-server       page server: SSR, RSC, plugins, connectors
   mcp/       @plitzi/sdk-mcp          the AI surface, depending on apps/server's narrow entries
   cli/       @plitzi/cli              scaffold a project or a plugin package; ship plugins, functions, runtimes; take a space out (create --from, pull)
-  desktop/   @plitzi/plitzi-desktop   the desktop client
 packages/
   sdk-*                               shared libraries, consumed by the apps and by each other
 ```
