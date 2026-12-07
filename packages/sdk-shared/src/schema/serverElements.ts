@@ -289,6 +289,21 @@ export const rscFailureOf = (data: unknown): string | undefined =>
   isRecord(data) && typeof data[RSC_FAILURE] === 'string' ? data[RSC_FAILURE] : undefined;
 
 /**
+ * The HTTP status a server element's address answered when it failed — a provider's `query` answered 404 — said to the
+ * page in every deployment, as a browser provider's request says it: `onApiError` hands it to its flow. The status
+ * alone: the answer's body stays on the server, where a deployment's own errors are not the visitor's to read.
+ */
+export const RSC_FAILED_STATUS = '$status';
+
+/** The status a failed server element's address answered — or nothing. */
+export const rscFailedStatusOf = (data: unknown): number | undefined =>
+  isRecord(data) && typeof data[RSC_FAILED_STATUS] === 'number' ? data[RSC_FAILED_STATUS] : undefined;
+
+/** Whether a server element's slice is a failure the page server said — why, or the status its address answered. */
+export const isRscFailure = (data: unknown): boolean =>
+  rscFailureOf(data) !== undefined || rscFailedStatusOf(data) !== undefined;
+
+/**
  * How long a page waits for a server element with no `defer` of its own, in ms, before it is sent without it: a page
  * server's `rsc.deferAfterMs` unless it sets one. Past it, a page measured 600 ms waiting on one count read from GitHub.
  */

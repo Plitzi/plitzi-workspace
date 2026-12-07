@@ -15,6 +15,7 @@ import {
   pageAccessOf,
   pageAccessRefusal,
   RSC_DEFERRED,
+  RSC_FAILED_STATUS,
   RSC_FAILURE,
   serverInputOf,
   serverProviderSource,
@@ -25,6 +26,7 @@ import {
   withholdPages
 } from '@plitzi/sdk-shared/schema';
 
+import { ExternalAnswerError } from './externalQueryReader';
 import { matchRscPage } from './matchRscPage';
 import { requestPaintedStateWithDefaults } from '../../helpers/paintedCookie';
 
@@ -369,11 +371,14 @@ export const resolveRscData = async ({
         // Anything else only while developing — the provider shows why, not "could not be reached".
         const said =
           reason instanceof Error && 'said' in reason && typeof reason.said === 'string' ? reason.said : undefined;
-        if (said !== undefined) {
-          acum[targets[index].id] = { [RSC_FAILURE]: said };
-        } else if (sayFailures) {
+        const why =
+          said ?? (sayFailures ? `${reason instanceof Error ? reason.message : String(reason)}${itsInput}` : undefined);
+        // The status an address answered is said everywhere, as the browser's request says it: never its body.
+        const status = reason instanceof ExternalAnswerError ? reason.status : undefined;
+        if (why !== undefined || status !== undefined) {
           acum[targets[index].id] = {
-            [RSC_FAILURE]: `${reason instanceof Error ? reason.message : String(reason)}${itsInput}`
+            ...(why !== undefined ? { [RSC_FAILURE]: why } : {}),
+            ...(status !== undefined ? { [RSC_FAILED_STATUS]: status } : {})
           };
         }
       }

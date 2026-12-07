@@ -9,7 +9,15 @@ import { emptyObject } from '@plitzi/sdk-shared/helpers';
 import { replaceEqualDeep } from '@plitzi/sdk-shared/helpers/replaceEqualDeep';
 import { usePlitzi } from '@plitzi/sdk-shared/hooks';
 import { useServerQuery } from '@plitzi/sdk-shared/queries';
-import { browserServerInput, isEmptyAnswer, rscFailureOf, whenOf, whenPaths } from '@plitzi/sdk-shared/schema';
+import {
+  browserServerInput,
+  isEmptyAnswer,
+  isRscFailure,
+  rscFailedStatusOf,
+  rscFailureOf,
+  whenOf,
+  whenPaths
+} from '@plitzi/sdk-shared/schema';
 import { currentRscLocation, useRscRefresh } from '@plitzi/sdk-shared/server';
 import { useCommonStore, useSdkStore } from '@plitzi/sdk-shared/store';
 
@@ -295,7 +303,10 @@ const ApiContainer = ({
   // payload for somewhere else is neither: nobody has answered for this element yet.
   // Why the page server could not resolve it, said while developing: the provider shows it, not "could not be reached".
   const rscFailure = rscFailureOf(rscElementData);
-  const elementData = rscFailure === undefined ? rscElementData : null;
+  // The status its address answered, said in every deployment: its answer holds it, as a browser request's does —
+  // `onApiError` hands it to its flow and a binding reads it.
+  const rscFailedStatus = rscFailedStatusOf(rscElementData);
+  const elementData = isRscFailure(rscElementData) ? null : rscElementData;
   // Left out by the page server while its `when` did not hold: waiting, not failed.
   const hasError = serverMode && rscResolved && !rscPending && elementData === null && whenHolds;
 
@@ -313,11 +324,11 @@ const ApiContainer = ({
     }
 
     if (rscResolved) {
-      return emptyObject;
+      return rscFailedStatus === undefined ? emptyObject : { status: rscFailedStatus };
     }
 
     return serverMock(mockData, queryShaped);
-  }, [serverMode, apiData, elementData, rscResolved, mockData, queryShaped]);
+  }, [serverMode, apiData, elementData, rscResolved, rscFailedStatus, mockData, queryShaped]);
   /**
    * The answer, with what is equal to the last one kept as it was (`replaceEqualDeep`): every answer is a new object,
    * the same data or not — a refresh, the page's payload published again — and whatever is drawn from it drew again for
@@ -522,13 +533,30 @@ const ApiContainer = ({
       isLoading: isLoading || isLoadingMore,
       isEmpty: isEmptyAnswer(slice, records, singleRecord),
       hasError,
-      errorMessage: hasError ? (rscFailure ?? 'The data provider could not be reached') : '',
+      errorMessage: hasError
+        ? (rscFailure ??
+          (rscFailedStatus === undefined
+            ? 'The data provider could not be reached'
+            : `The data provider answered ${String(rscFailedStatus)}`))
+        : '',
       // A refresh that could not reach the server leaves what is on screen standing, which is the right thing to
       // do and a lie if nobody can say it: this is how a page tells its visitor the numbers are from before.
       isStale: serverMode && rscStale
     }),
     // `slice` is `data`, read as a provider's answer: the same object, so it changes when the answer does.
-    [data, slice, records, isLoading, isLoadingMore, singleRecord, hasError, rscFailure, serverMode, rscStale]
+    [
+      data,
+      slice,
+      records,
+      isLoading,
+      isLoadingMore,
+      singleRecord,
+      hasError,
+      rscFailure,
+      rscFailedStatus,
+      serverMode,
+      rscStale
+    ]
   );
 
   const sourceFields = useCallback(() => pathFields(publishedData), [publishedData]);

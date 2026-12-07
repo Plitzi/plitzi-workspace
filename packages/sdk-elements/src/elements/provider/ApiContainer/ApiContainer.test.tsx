@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest';
 import { createStore } from '@plitzi/nexus';
 import { StoreProvider, createStoreHook } from '@plitzi/nexus/react';
 import { invalidateAfterWrite, invalidateQueries } from '@plitzi/sdk-shared/queries';
-import { RSC_FAILURE } from '@plitzi/sdk-shared/schema';
+import { RSC_FAILED_STATUS, RSC_FAILURE } from '@plitzi/sdk-shared/schema';
 
 import { ApiContainer } from './ApiContainer';
 import ElementContext from '../../../Element/ElementContext';
@@ -26,6 +26,11 @@ vi.mock('@plitzi/sdk-shared/hooks', async importOriginal => ({
   })
 }));
 
+/** What the provider says to its flows — `onApiSuccess` and `onApiError`, with what each carries. */
+const interactionTrigger = vi.hoisted(() =>
+  vi.fn<(id: string, action: string, payload: unknown) => Promise<void>>(() => Promise.resolve())
+);
+
 vi.mock('@plitzi/sdk-interactions', async importOriginal => {
   const { createContext } = await import('react');
 
@@ -33,7 +38,7 @@ vi.mock('@plitzi/sdk-interactions', async importOriginal => {
     ...(await importOriginal<typeof import('@plitzi/sdk-interactions')>()),
     InteractionsContext: createContext({
       useInteractions: () => ({}),
-      interactionsManager: { interactionTrigger: () => Promise.resolve() }
+      interactionsManager: { interactionTrigger }
     })
   };
 });
@@ -210,6 +215,51 @@ describe('ApiContainer — a server provider refreshed by a write', () => {
     });
 
     expect(view.queryByText('Action "orders" has no "render" trigger')).not.toBeNull();
+    view.unmount();
+  });
+
+  // A dashboard's space page asks its space on the server: deleted, the address answered 404 and the flow that cleans
+  // up after one never knew — `onApiError` said no status, where a browser request says it.
+  it('says the status its address answered when it failed, to its flow, its bindings and its message', () => {
+    const { useStore } = createStoreHook<{
+      runtime?: { sources?: { apiContainer_orders?: { errorMessage?: string; status?: number } } };
+    }>();
+    const Said = () => {
+      const [message = ''] = useStore('runtime.sources.apiContainer_orders.errorMessage');
+      const [status] = useStore('runtime.sources.apiContainer_orders.status');
+
+      return <span>{`${message} · ${String(status)}`}</span>;
+    };
+    const { store, view } = renderProvider(true, 0, <Said />);
+    interactionTrigger.mockClear();
+
+    act(() => {
+      store.set('rsc.data', { orders: { [RSC_FAILED_STATUS]: 404 } });
+    });
+
+    expect(interactionTrigger).toHaveBeenCalledWith('orders', 'onApiError', expect.objectContaining({ status: 404 }));
+    expect(interactionTrigger).not.toHaveBeenCalledWith('orders', 'onApiSuccess', expect.anything());
+    expect(view.queryByText('The data provider answered 404 · 404')).not.toBeNull();
+    view.unmount();
+  });
+
+  // Why, while developing, and the status, everywhere: both said, why first.
+  it('says why before the status when the page server said both', () => {
+    const { useStore } = createStoreHook<{
+      runtime?: { sources?: { apiContainer_orders?: { errorMessage?: string } } };
+    }>();
+    const Said = () => {
+      const [message = ''] = useStore('runtime.sources.apiContainer_orders.errorMessage');
+
+      return <span>{message}</span>;
+    };
+    const { store, view } = renderProvider(true, 0, <Said />);
+
+    act(() => {
+      store.set('rsc.data', { orders: { [RSC_FAILURE]: '/orders answered 404', [RSC_FAILED_STATUS]: 404 } });
+    });
+
+    expect(view.queryByText('/orders answered 404')).not.toBeNull();
     view.unmount();
   });
 

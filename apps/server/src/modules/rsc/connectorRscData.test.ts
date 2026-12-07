@@ -1,8 +1,11 @@
+import { createServer } from 'node:http';
+
 import { describe, expect, it } from 'vitest';
 
 import { createActionsModule } from '@plitzi/sdk-actions';
 import { createActionResolver } from '@plitzi/sdk-actions/render';
-import { RSC_DEFERRED, RSC_FAILURE } from '@plitzi/sdk-shared/schema';
+import { unusedPort } from '@plitzi/sdk-kernel/http';
+import { RSC_DEFERRED, RSC_FAILED_STATUS, RSC_FAILURE } from '@plitzi/sdk-shared/schema';
 
 import { connectorRscData } from './connectorRscData';
 
@@ -170,6 +173,41 @@ describe('connectorRscData', () => {
     expect(await read({ query: '/hours.json' })).toEqual({
       gallery: { [RSC_FAILURE]: "no file of this server's answers /hours.json" }
     });
+  });
+
+  // A dashboard's space page asked its space on the server and drew nothing for one deleted: `onApiError` said no
+  // status, as a browser request does, and the flow that cleans up after a 404 never ran. The status, never the body.
+  it('says the status a query answered when it failed, in every deployment — with why while developing', async () => {
+    const port = await unusedPort();
+    const api = createServer((_req, res) => {
+      res.writeHead(404, { 'Content-Type': 'application/json' }).end('{"error":"Space not found","secret":"x"}');
+    });
+    await new Promise<void>(resolve => api.listen(port, '127.0.0.1', resolve));
+    const origin = `http://127.0.0.1:${String(port)}`;
+    const read = async (sayFailures: boolean) => {
+      const getRscData = connectorRscData({ sayFailures, outbound: { privateOrigins: [origin] } });
+
+      return (
+        await getRscData({
+          req,
+          spaceId: 1,
+          environment: 'main',
+          user: undefined,
+          ids: undefined,
+          loadOfflineData: () =>
+            Promise.resolve({ schema: schema({ query: `${origin}/spaces/gone` }, { enabled: true }) })
+        } as unknown as Parameters<typeof getRscData>[0])
+      ).serverData;
+    };
+
+    try {
+      expect(await read(false)).toEqual({ gallery: { [RSC_FAILED_STATUS]: 404 } });
+      expect(await read(true)).toEqual({
+        gallery: { [RSC_FAILURE]: `${origin}/spaces/gone answered 404`, [RSC_FAILED_STATUS]: 404 }
+      });
+    } finally {
+      await new Promise(resolve => api.close(resolve));
+    }
   });
 
   // `{{ dataPath }}` is the space's variable as this host resolves it — the same value the browser would have read.

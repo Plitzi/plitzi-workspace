@@ -129,7 +129,8 @@ const declaration = elementDeclaration<ApiContainerAttributes>()({
         'An `action` or a `connector` is resolved only by the page server: a provider naming one needs ' +
         '`runtime: "server"` — in the browser it never asks; a browser flow that changes data calls the action with ' +
         'the `runServerAction` step, then `performQuery` or `invalidateQueries` reads it again. `onApiSuccess` and ' +
-        '`onApiError` say `url`, `method`, `status` and `data` (the answer) to their flow. ' +
+        "`onApiError` say `url`, `method`, `status` and `data` (the answer) to their flow — a server provider's " +
+        'error says the `status` its address answered and no `data`: the body stays on the server. ' +
         'A server provider (`runtime: "server"`) whose answer means the address shows nothing — a record not found — ' +
         'says so in `notFound`, a template against its answer (`{{ source.found == false }}`): the page is sent with ' +
         'status 404, rendered as written. ' +

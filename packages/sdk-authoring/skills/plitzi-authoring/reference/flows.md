@@ -54,7 +54,7 @@ Name the trigger (`named('changed', on('onChange'))`) and read its payload as `{
 | `onChange` (formControl)                                                                               | `value` (a boolean for a checkbox or switch, the `File` for a file), `name` |
 | `onSubmit` (form)                                                                                      | `values` (by control `name`), `actionUrl`, `method`                         |
 | `onPageLoad` (page)                                                                                    | `pageId`, `routeParams`, `queryParams`                                      |
-| `onApiSuccess` / `onApiError` (apiContainer)                                                           | `url`, `method`, `status`, `data`                                           |
+| `onApiSuccess` / `onApiError` (apiContainer)                                                           | `url`, `method`, `status`, `data` (a server one's error: `status` alone)    |
 | `onModalOpen` / `onModalClose`, `onDialogOpen` / `onDialogClose` / `onDialogAccept` / `onDialogReject` | `metadata` — what `openModal` / `openDialog` was handed                     |
 | `onPageChange` (pagination)                                                                            | `page`                                                                      |
 | `onThemeChange` (themeToggle)                                                                          | `theme`                                                                     |

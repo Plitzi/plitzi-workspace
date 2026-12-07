@@ -237,7 +237,8 @@ modes**, chosen in Settings with **Data source** (`definition.runtime`):
 4. **Paging** — `useProviderPagination` handles the `url`/`append`/`none` modes (see section 6).
 5. **Interactions** — callbacks `performQuery`, `loadMore`, `goToPage`; in server mode also `writeRecord` (params
    `action` + `recordId`, it does `POST /_action`; when it finishes it invalidates the cached browser requests).
-   Triggers `onApiSuccess` / `onApiError`. In client mode, with `cache: true` (off by default), the response lives in
+   Triggers `onApiSuccess` / `onApiError` — a server provider whose `query` answered no success says the status
+   (`RSC_FAILED_STATUS` beside `RSC_FAILURE` in the payload, in every deployment), never the body. In client mode, with `cache: true` (off by default), the response lives in
    the `@plitzi/sdk-shared/queries` cache for `staleTime` seconds (30 by default); `performQuery` always asks again —
    see "Cached requests" in [Authoring spaces](./authoring-spaces.md). A server-driven provider's `performQuery`
    takes an `input` — `reloadApi(id, { q: '{{ state.search }}' })` in authoring — handed to what resolves it beside

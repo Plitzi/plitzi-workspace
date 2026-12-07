@@ -123,6 +123,11 @@ describe('externalQueryReader', () => {
     await expect(read({ query: 'https://api.example.com/x' }, answering('{}', 404).base)).rejects.toThrow(
       'https://api.example.com/x answered 404'
     );
+    // The status travels with it, to the page: `onApiError` says it as a browser request's does.
+    await expect(read({ query: 'https://api.example.com/x' }, answering('{}', 404).base)).rejects.toMatchObject({
+      name: 'ExternalAnswerError',
+      status: 404
+    });
     await expect(read({ query: 'https://api.example.com/x' }, answering('<html>').base)).rejects.toThrow(
       'did not answer JSON'
     );

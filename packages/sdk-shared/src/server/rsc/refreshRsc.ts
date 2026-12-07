@@ -6,6 +6,7 @@ import {
   collectServerElements,
   hasServerElements,
   isDeferred,
+  rscFailedStatusOf,
   rscFailureOf
 } from '../../schema/serverElements';
 // The recorder itself rather than the barrel, which also exports a React hook this module has no business loading.
@@ -253,7 +254,8 @@ export const releaseRscRequests = (instance: string): void => {
 /** Each element of a payload the page server could not resolve, kept with why — its first failure, not overwritten. */
 export const noteRscFailures = (store: StoreApi<CommonState>, serverData: Record<string, unknown>): void => {
   const failed = Object.entries(serverData).flatMap(([id, value]) => {
-    const why = rscFailureOf(value);
+    const status = rscFailedStatusOf(value);
+    const why = rscFailureOf(value) ?? (status === undefined ? undefined : `its address answered ${String(status)}`);
 
     return why === undefined ? [] : [[id, why] as const];
   });

@@ -144,6 +144,20 @@ const cookieOf = (header: string | undefined, names: ReadonlySet<string> | undef
 };
 
 /**
+ * An address that answered, but not with a success: the provider's error state, and its status said to the page
+ * (`RSC_FAILED_STATUS`) as a browser request's is — a flow's condition on `status` holds in either runtime.
+ */
+export class ExternalAnswerError extends Error {
+  readonly status: number;
+
+  constructor(message: string, status: number) {
+    super(message);
+    this.name = 'ExternalAnswerError';
+    this.status = status;
+  }
+}
+
+/**
  * A server provider whose `query` is another site's address, asked by the page server while the page is built — so
  * the page arrives with it, as it does with a connector's or an action's answer, rather than drawing empty and
  * filling in once the browser has asked.
@@ -227,7 +241,7 @@ export const externalQueryReader = ({
     );
     const text = await cappedResponse(response, maxBytes, message => new Error(`${query.url.href}: ${message}`)).text();
     if (!response.ok) {
-      throw new Error(`${query.url.href} answered ${String(response.status)}`);
+      throw new ExternalAnswerError(`${query.url.href} answered ${String(response.status)}`, response.status);
     }
 
     let data: unknown;
