@@ -363,8 +363,7 @@ export const prepareRender = async (
       actionPath: underTenant(published.actionPath),
       realtimePath: underTenant(published.realtimePath),
       realtimeTransport: published.realtimeTransport,
-      imagePath: imagesPathOf(config),
-      imageDomains: imagesPathOf(config) === undefined ? undefined : config.images?.domains
+      imagePath: imagesPathOf(config)
     },
     serverTenant
   );

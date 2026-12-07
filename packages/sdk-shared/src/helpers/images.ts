@@ -5,7 +5,7 @@
  * so a free width would let anybody fill its disk one request at a time.
  */
 
-/** Where a page server that resizes images itself answers. */
+/** Where a page server that resizes images answers. */
 export const IMAGE_PATH = '/_plitzi/img';
 
 /** Every width a picture is offered at, narrowest first. */
@@ -19,38 +19,10 @@ export const isImageWidth = (width: number): width is ImageWidth => IMAGE_WIDTHS
 export const isRemoteImage = (src: string): boolean => /^https?:\/\//i.test(src);
 
 /**
- * Whether a host is one a picture may come from: named exactly (`images.example.com`), or under a wildcard
- * (`*.example.com` — its subdomains, not `example.com` itself, which is named on its own when it is meant).
+ * Whether the page server makes sizes of a picture: another site's, and not a vector — an SVG is the same at any width,
+ * and the endpoint sends one back to where it is.
  */
-export const isAllowedImageHost = (domains: readonly string[], hostname: string): boolean => {
-  const host = hostname.toLowerCase().replace(/\.$/, '');
-
-  return domains.some(entry => {
-    const domain = entry.toLowerCase().trim();
-    if (domain.startsWith('*.')) {
-      return host.endsWith(domain.slice(1));
-    }
-
-    return host === domain;
-  });
-};
-
-/**
- * Whether the endpoint makes sizes of a picture: another site's, from one of the hosts it takes pictures from, and not
- * a vector — an SVG is the same at any width, and the endpoint sends one back to where it is. A picture from any other
- * host keeps its own `src`: sent to the endpoint, it would be refused, and the page would show it broken.
- */
-export const isResizableImage = (src: string, domains: readonly string[]): boolean => {
-  if (!isRemoteImage(src) || /\.svgz?(?:[?#]|$)/i.test(src)) {
-    return false;
-  }
-
-  try {
-    return isAllowedImageHost(domains, new URL(src).hostname);
-  } catch {
-    return false;
-  }
-};
+export const isResizableImage = (src: string): boolean => isRemoteImage(src) && !/\.svgz?(?:[?#]|$)/i.test(src);
 
 /** The address of `src` at `width` on the endpoint. */
 export const imageUrl = (endpoint: string, src: string, width: ImageWidth): string =>

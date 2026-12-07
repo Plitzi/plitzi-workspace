@@ -4,6 +4,7 @@ import path from 'node:path';
 
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import { isAllowedImageHost } from './allowlist';
 import { createImageProxy } from './imageProxy';
 
 import type { ImageTransform } from './transform';
@@ -35,6 +36,13 @@ const proxyWith = (fetch: typeof globalThis.fetch, transform?: ImageTransform) =
   });
 
 describe('the image endpoint', () => {
+  it('takes pictures only from the hosts it is given', () => {
+    expect(isAllowedImageHost(['images.example.com'], 'images.example.com')).toBe(true);
+    expect(isAllowedImageHost(['*.example.com'], 'a.b.example.com')).toBe(true);
+    expect(isAllowedImageHost(['*.example.com'], 'example.com')).toBe(false);
+    expect(isAllowedImageHost(['images.example.com'], 'images.example.com.evil.test')).toBe(false);
+  });
+
   it('resizes to the width asked, in the best format the browser takes, and keeps it', async () => {
     const fetch = vi.fn(() => Promise.resolve(picture()));
     const transform = vi.fn<ImageTransform>((_input, width, format) =>

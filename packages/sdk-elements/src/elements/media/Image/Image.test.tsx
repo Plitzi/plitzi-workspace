@@ -10,13 +10,11 @@ vi.mock('../../../Element/hocs/withElement', () => ({
 }));
 
 // What the page server published: a test sets it, and `undefined` is a render with no page server.
-const published = vi.hoisted((): { endpoint?: string; domains?: readonly string[] } => ({ domains: ['cdn.test'] }));
+const published = vi.hoisted((): { endpoint?: string } => ({}));
 
 vi.mock('@plitzi/sdk-shared/store', async importOriginal => ({
   ...(await importOriginal<typeof import('@plitzi/sdk-shared/store')>()),
-  useCommonStore: (path: string) => [
-    path === 'images.endpoint' ? published.endpoint : path === 'images.domains' ? published.domains : undefined
-  ]
+  useCommonStore: (path: string) => [path === 'images.endpoint' ? published.endpoint : undefined]
 }));
 
 vi.mock('@plitzi/sdk-shared/hooks', async importOriginal => ({
@@ -172,29 +170,6 @@ describe('Image Tests', () => {
 
     expect(container.querySelector('img')?.getAttribute('src')).toBe('https://cdn.test/fox.jpg');
     expect(container.querySelector('img')?.hasAttribute('srcset')).toBe(false);
-    published.endpoint = undefined;
-  });
-
-  it('keeps its own src for a picture from a host the endpoint does not take, as another service’s', () => {
-    published.endpoint = 'https://img.test/img.webp';
-    const { container, rerender } = render(
-      <ElementContext value={skipHocEntry()}>
-        <Image src="https://uploads.example.org/fox.jpg" />
-      </ElementContext>
-    );
-
-    expect(container.querySelector('img')?.getAttribute('src')).toBe('https://uploads.example.org/fox.jpg');
-    expect(container.querySelector('img')?.hasAttribute('srcset')).toBe(false);
-
-    rerender(
-      <ElementContext value={skipHocEntry()}>
-        <Image src="https://cdn.test/fox.jpg" />
-      </ElementContext>
-    );
-
-    expect(container.querySelector('img')?.getAttribute('src')).toBe(
-      'https://img.test/img.webp?url=https%3A%2F%2Fcdn.test%2Ffox.jpg&w=1280'
-    );
     published.endpoint = undefined;
   });
 

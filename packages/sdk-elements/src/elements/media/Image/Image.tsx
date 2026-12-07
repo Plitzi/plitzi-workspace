@@ -122,12 +122,11 @@ const Image = ({
   // `auto` is the browser's own choice, which is what leaving the attribute out asks for.
   const loading = loadMode === 'auto' ? undefined : loadMode;
 
-  // Another site's picture, resized where the page server says, when the host is one it takes pictures from: the
-  // builder and a project with no page server publish no endpoint, and keep the picture as it is.
+  // Another site's picture, resized by the page server when it says it does: the builder and a project with no page
+  // server publish no endpoint, and keep the picture as it is.
   const [endpoint] = useCommonStore('images.endpoint');
-  const [domains] = useCommonStore('images.domains');
   const resized =
-    previewMode && endpoint && resize && !ownPlaceholder && isResizableImage(src, domains ?? [])
+    previewMode && endpoint && resize && !ownPlaceholder && isResizableImage(src)
       ? { src: imageUrl(endpoint, src, FALLBACK_WIDTH), srcSet: imageSrcSet(endpoint, src), sizes }
       : { src };
   const dimensions = { ...(width ? { width } : {}), ...(height ? { height } : {}) };
