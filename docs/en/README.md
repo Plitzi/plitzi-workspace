@@ -45,15 +45,11 @@ Some packages maintain their own README next to the source:
 | SSR server | [apps/server/README.md](../../apps/server/README.md) |
 | Store (Nexus) | Its own repository: [Plitzi/nexus](https://github.com/Plitzi/nexus) |
 
-## Other languages
-
-- [Documentación en español](../es/README.md)
-
 ## Related files (repository root)
 
-| English | Español |
-|---------|---------|
-| [README.md](../../README.md) | [README.es.md](../../README.es.md) |
+| File | Also in Spanish |
+|------|-----------------|
+| [README.md](../../README.md) | — |
 | [AGENTS.md](../../AGENTS.md) | — |
 | [CODE_OF_CONDUCT.md](../../CODE_OF_CONDUCT.md) | — |
 | [CONTRIBUTOR_TOS.md](../../CONTRIBUTOR_TOS.md) | [CONTRIBUTOR_TOS.es.md](../../CONTRIBUTOR_TOS.es.md) |

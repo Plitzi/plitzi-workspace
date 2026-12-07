@@ -157,8 +157,8 @@ no publish step while developing. Two consequences:
 
 ## Conventions
 
-Code and comments are written in **English**; team discussion may be in Spanish. Documentation defaults to
-English, and RFCs are always English.
+Code and comments are written in **English**; team discussion may be in Spanish. Documentation is
+English, RFCs included.
 
 The rules that matter — formatting, imports, TypeScript strictness, component layout — are in
 [AGENTS.md](../../AGENTS.md) at the repository root, summarised in [Development](./development.md). Each

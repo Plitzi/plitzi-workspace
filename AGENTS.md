@@ -13,7 +13,7 @@ This block is written and re-added by `turbo` before repository-scoped commands 
 
 Turborepo monorepo with every Plitzi frontend app, the self-hostable server and the shared packages. This file is
 for any agent (Claude Code, OpenCode, Codex…) working here; `claude.md` only imports it. Human guides:
-[docs/en/](./docs/en/README.md) · [docs/es/](./docs/es/README.md).
+[docs/en/](./docs/en/README.md).
 
 ## What Plitzi is
 
@@ -113,7 +113,7 @@ the four `AGENTS.md` in the same change. The person you work with is the maintai
 **Process**
 
 - RFCs (`docs/rfc/`) are always English. A shipped RFC is **deleted**: first move what stays true into a `docs/en`
-  guide (and `docs/es` if translated) and the why of each rule next to the code; remove "RFC NNNN §x" citations.
+  guide and the why of each rule next to the code; remove "RFC NNNN §x" citations.
 - After finishing, add new durable learnings to this file when they apply to whoever works here next.
 
 ## Stack
@@ -161,7 +161,7 @@ apps/
 bench/              # Benchmarks of the self-hosted servers under hardware limits (`yarn bench`)
 e2e/                # Playwright suites (builder, SDK, examples); lint/typecheck run from e2e/
 examples/           # browser/ and self-hosting/ examples (each lints with examples/eslint.config.mjs)
-docs/               # en/ (contributor guides), es/ (8 translated), rfc/ (only NOT-yet-implemented proposals)
+docs/               # en/ (contributor guides), rfc/ (only NOT-yet-implemented proposals)
 packages/
   sdk-shared/       # Shared configs, the document types (its root: types only), conditions, sharedContext (`react`), the runtime's shared areas
   sdk-auth/
@@ -623,7 +623,7 @@ generated from it.
 | `AGENTS.md` of a repo                            | an agent working on Plitzi itself                  | how we work and that repo's traps                                                        | this file (owner of § How we work) and the other four repos'                                                                                                |
 | CLI README                                       | a person                                           | every command and option                                                                 | `apps/cli/README.md`                                                                                                                                        |
 | MCP guide                                        | an agent editing a live space through JSON ops     | the ops and their JSON shapes                                                            | `apps/mcp/src/modules/mcp/helpers/guide.ts`                                                                                                                 |
-| `docs/en`                                        | a contributor                                      | why it is built the way it is, internals                                                 | `docs/en/*.md`; `docs/es` translates 8 of them — change both                                                                                                |
+| `docs/en`                                        | a contributor                                      | why it is built the way it is, internals                                                 | `docs/en/*.md`                                                                                                                                              |
 | Package READMEs                                  | someone configuring a package                      | its configuration (`createServer` options…)                                              | `apps/server/README.md` and the rest                                                                                                                        |
 | Docs reference (`docs.plitzi.com/reference`)     | a public user of Plitzi                            | the product, explained                                                                   | `plitzi-sdk-server/prisma/seeds/spaces/platform/docs/pages/docs-*.ts`                                                                                       |
 | Docs guides and architecture (`docs.plitzi.com`) | a person getting Plitzi running, or deciding on it | nothing: the order, the picture, the checks — each fact a link to its owner              | `…/platform/docs/pages/docs-guide-*.ts`, `docs-architecture.ts`                                                                                             |

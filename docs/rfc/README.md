@@ -17,8 +17,7 @@ argue for work that is already in `main`.
 So when an RFC is implemented, it is removed, and what it knew moves to where it
 stays true:
 
-- **How to use the thing** → a guide in [`docs/en`](../en) (and `docs/es` where it
-  is translated).
+- **How to use the thing** → a guide in [`docs/en`](../en).
 - **Why a rule is the way it is** → a comment next to the code that enforces it.
 - **What was deliberately left open** → a section of the guide, not a phase table.
 

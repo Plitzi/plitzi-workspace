@@ -6,8 +6,6 @@
 [![npm version](https://img.shields.io/npm/v/@plitzi/plitzi-sdk.svg)](https://www.npmjs.com/package/@plitzi/plitzi-sdk)
 [![Community Chat](https://img.shields.io/badge/chat-on%20discord-7289da.svg)](https://discord.gg/3mXw4grnmp)
 
-**Español:** [README.es.md](./README.es.md)
-
 ---
 
 ## About Plitzi
@@ -21,7 +19,7 @@ Plitzi is an open-source **web application builder** designed to empower develop
 - 🔧 **Modular SDK & Builder:** Fully open and extensible toolkit to design and customize web apps.
 - 🌐 **Cloud & Self-Hosting:** Deploy on official Plitzi cloud or your own infrastructure.
 - 🤝 **Community-Driven:** Contributions and improvements are encouraged and welcomed.
-- 📚 **Documentation:** Guides in [English](./docs/en/README.md) and [Spanish](./docs/es/README.md).
+- 📚 **Documentation:** Guides in [docs/en](./docs/en/README.md).
 - 🛠 **Developer Tools:** Built-in debugging and dev utilities for rapid iteration.
 
 ---
@@ -51,10 +49,10 @@ Plitzi is an open-source **web application builder** designed to empower develop
 │  ├─ sdk-style/        # Styling system
 │  └─ sdk-variables/    # Variable management
 ├─ docs/
-│  ├─ en/               # English documentation
-│  └─ es/               # Spanish documentation
+│  ├─ en/               # The guides
+│  └─ rfc/              # Proposals not yet built
 ├─ LICENSE              # AGPL-3.0 License
-├─ README.md / README.es.md
+├─ README.md
 ├─ AGENTS.md / claude.md
 ├─ CODE_OF_CONDUCT.md
 ├─ CONTRIBUTOR_TOS.md / CONTRIBUTOR_TOS.es.md
@@ -65,15 +63,12 @@ Plitzi is an open-source **web application builder** designed to empower develop
 
 ## Documentation
 
-| Language | Guide                                    |
-| -------- | ---------------------------------------- |
-| English  | [docs/en/README.md](./docs/en/README.md) |
-| Español  | [docs/es/README.md](./docs/es/README.md) |
+The guides are in [docs/en](./docs/en/README.md).
 
 **New to the project?** Start with [Onboarding](./docs/en/onboarding.md) — the map of how the repositories fit
 together and how to get a stack running end to end.
 
-Quick links: [Getting started (EN)](./docs/en/getting-started.md) · [Primeros pasos (ES)](./docs/es/getting-started.md) · [Local setup](./docs/en/local-setup.md) · [Configuración local](./docs/es/local-setup.md)
+Quick links: [Getting started](./docs/en/getting-started.md) · [Local setup](./docs/en/local-setup.md)
 
 ---
 
@@ -100,7 +95,7 @@ yarn start
 
 4. **Explore and contribute**
 
-See [docs/en/getting-started.md](./docs/en/getting-started.md) or [docs/es/getting-started.md](./docs/es/getting-started.md). Source lives under `apps/sdk`, `apps/builder`, and `apps/server`.
+See [docs/en/getting-started.md](./docs/en/getting-started.md). Source lives under `apps/sdk`, `apps/builder`, and `apps/server`.
 
 ---
 
@@ -122,7 +117,7 @@ const app = new PlitziApp({
 app.start();
 ``` -->
 
-For more details, see [docs/en/](./docs/en/README.md), [docs/es/](./docs/es/README.md), or the [GitHub wiki](https://github.com/plitzi/plitzi-workspace/wiki).
+For more details, see [docs/en/](./docs/en/README.md) or the [GitHub wiki](https://github.com/plitzi/plitzi-workspace/wiki).
 
 ---
 
@@ -152,7 +147,7 @@ Join our community to discuss ideas, get help, or contribute:
 
 ### Getting Help
 
-- **Read the docs:** [English](./docs/en/README.md) · [Español](./docs/es/README.md)
+- **Read the docs:** [docs/en](./docs/en/README.md)
 - **Browse the [Wiki](https://github.com/plitzi/plitzi-workspace/wiki)** for additional guides and FAQs.
 - **Open a [GitHub Issue](https://github.com/plitzi/plitzi-workspace/issues)** for bugs or feature requests.
 - **Ask questions in [Discussions](https://github.com/plitzi/plitzi-workspace/discussions)** or on [Discord](https://discord.gg/3mXw4grnmp).

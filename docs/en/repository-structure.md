@@ -28,8 +28,8 @@ plitzi-workspace/
 │   ├── sdk-style/
 │   └── sdk-variables/
 ├── docs/
-│   ├── en/            # English documentation
-│   └── es/            # Spanish documentation
+│   ├── en/            # The guides
+│   └── rfc/           # Proposals not yet built
 ├── AGENTS.md / claude.md
 ├── CODE_OF_CONDUCT.md
 ├── CONTRIBUTOR_TOS.md / CONTRIBUTOR_TOS.es.md
@@ -55,7 +55,7 @@ Packages under `packages/sdk-*` are workspace libraries imported by apps and by 
 
 | Topic | Location |
 |-------|----------|
-| Monorepo guides | `docs/en/` or `docs/es/` — new here? [Onboarding](./onboarding.md) |
+| Monorepo guides | `docs/en/` — new here? [Onboarding](./onboarding.md) |
 | Design decisions | `docs/rfc/` |
 | SSR server API | `apps/server/README.md` |
 | MCP / AI surface | `apps/mcp/README.md` |
