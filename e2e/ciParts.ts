@@ -6,7 +6,7 @@ import { categories } from './categories';
  *  One is named and `server` is the rest, so a category added to `categories.ts` runs in CI without anybody adding it
  *  here. A category run only on request is in neither. */
 const NAMED: Record<string, string[]> = {
-  apps: ['sdk', 'desktop', 'builder']
+  apps: ['sdk', 'builder']
 };
 
 const named = new Set(Object.values(NAMED).flat());
