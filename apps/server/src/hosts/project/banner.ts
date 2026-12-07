@@ -5,6 +5,8 @@ export type StartupFacts = {
   /** `@plitzi/sdk-server`'s own version (`ownVersion`): the first thing asked of a server that misbehaves. */
   version: string;
   space: string;
+  /** Where the space is read from: the project's own source (`local`), or Plitzi (`cloud`) and what of it. */
+  source: string;
   mode: string;
   /** This machine's address, with no trailing slash. */
   local: string;
@@ -38,6 +40,7 @@ export const startupBanner = (facts: StartupFacts): string[] => {
     '',
     `  ${paint(['magenta', 'bold'], '▲')} ${paint('bold', '@plitzi/sdk-server')} ${facts.version}`,
     row('Space', facts.space),
+    row('Source', facts.source),
     row('Mode', facts.mode),
     row('Local', `${facts.local}/`),
     ...(network ? [row('Network', network)] : []),

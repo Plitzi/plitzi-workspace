@@ -7,6 +7,7 @@ import type { StartupFacts } from './banner';
 const facts = (given: Partial<StartupFacts> = {}): StartupFacts => ({
   version: '0.39.36',
   space: 'cafe-lumen',
+  source: 'local · src/space',
   mode: 'development · served as the draft (main)',
   local: 'http://127.0.0.1:8080',
   network: [],
@@ -22,6 +23,7 @@ describe('what a project server says once it answers', () => {
       '',
       '  ▲ @plitzi/sdk-server 0.39.36',
       '  - Space:    cafe-lumen',
+      '  - Source:   local · src/space',
       '  - Mode:     development · served as the draft (main)',
       '  - Local:    http://127.0.0.1:8080/',
       '',

@@ -251,6 +251,19 @@ const cloudAdapters = (pluginNames: string[]): SSRPageAdapters => {
   });
 };
 
+const environmentText = (environment: Environment): string =>
+  environment === 'main' ? 'the draft (main)' : environment;
+
+/** What a cloud project reads, as `cloudAdapters` reads it: the environment, a pinned revision, another server. */
+const cloudSource = (): string => {
+  const environment = environmentFromEnv('main');
+  const read = environment === 'main' ? 'the draft (main), live' : `${environment}'s latest release`;
+  const revision = process.env.PLITZI_REVISION ? ` · revision ${process.env.PLITZI_REVISION}` : '';
+  const server = process.env.PLITZI_SERVER_URL ? ` · ${process.env.PLITZI_SERVER_URL}` : '';
+
+  return `cloud · Plitzi${server} · ${process.env.PLITZI_REVISION ? environment : read}${revision}`;
+};
+
 const LOOPBACK = new Set(['127.0.0.1', '::1', 'localhost']);
 const ANY_ADDRESS = new Set(['0.0.0.0', '::']);
 
@@ -666,11 +679,11 @@ const startProject = async (options: ServeProjectOptions): Promise<ServedProject
       path.join(root, record),
       `${JSON.stringify({ name, port, url: localUrl, network, publicUrl }, null, 2)}\n`
     );
-    const served = held ? ` · served as ${environment === 'main' ? 'the draft (main)' : environment}` : '';
     const banner = startupBanner({
       version: ownVersion(),
       space: name,
-      mode: `${developing ? 'development' : 'production'}${served}`,
+      source: held ? 'local · src/space' : cloudSource(),
+      mode: `${developing ? 'development' : 'production'}${held ? ` · served as ${environmentText(environment)}` : ''}`,
       local: localUrl,
       network,
       host,

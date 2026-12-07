@@ -523,7 +523,9 @@ describe('serveProject — on this machine and on its network', { timeout: PROJE
     const said = vi.spyOn(console, 'log').mockImplementation(() => undefined);
     await serve({ space: () => titled('a') });
 
-    expect(said.mock.calls.flat().join('\n')).toContain('HOST=0.0.0.0 in .env opens it to your network');
+    const lines = said.mock.calls.flat().join('\n');
+    expect(lines).toContain('HOST=0.0.0.0 in .env opens it to your network');
+    expect(lines).toContain('  - Source:   local · src/space');
   });
 
   it('serves HTTPS from the certificate .env names, and records it', async () => {
@@ -664,10 +666,15 @@ describe('serveProject — a space read from Plitzi', () => {
   it('answers /health with the project’s name, the space being Plitzi’s', async () => {
     process.env.PLITZI_HOST_KEY = 'host-key';
     process.env.PLITZI_SERVER_URL = 'http://127.0.0.1:9';
+    const said = vi.spyOn(console, 'log').mockImplementation(() => undefined);
     const running = await serve({ cloud: { name: 'shop-cloud' } });
 
     expect(await (await fetch(`${running.url}/health`)).json()).toMatchObject({ Server: 'shop-cloud' });
     expect(existsSync(path.join(root, 'runs'))).toBe(false);
+    // Its banner says the space is Plitzi's, and which of it: no document here to tell.
+    expect(said.mock.calls.flat().join('\n')).toContain(
+      '  - Source:   cloud · Plitzi · http://127.0.0.1:9 · the draft (main), live'
+    );
   });
 });
 
