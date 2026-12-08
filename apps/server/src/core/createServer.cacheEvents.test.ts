@@ -120,3 +120,25 @@ describe('a backend telling the server its data changed', () => {
     expect(await visit()).toBe('HIT');
   });
 });
+
+// "Pages: response time" said how slow, never which space nor why: a page drawn says where its time went on every
+// server — the proxy logs it per space — and one kept says nothing of a render it did not do.
+describe('where a page’s time went', () => {
+  it('is said by every page drawn, in production too: the middlewares, the render’s phases and the total', async () => {
+    await event({ type: 'pages.changed', hostname: '127.0.0.1' });
+    const drawn = await fetch(`${BASE}/`);
+    await drawn.text();
+    const timing = drawn.headers.get('server-timing') ?? '';
+
+    expect(drawn.headers.get('x-cache')).toBe('MISS');
+    expect(timing).toMatch(/(^|, )deployment;dur=\d+/);
+    expect(timing).toMatch(/(^|, )rsc;dur=\d+/);
+    expect(timing).toMatch(/(^|, )total;dur=\d+$/);
+
+    const kept = await fetch(`${BASE}/`);
+    await kept.text();
+
+    expect(kept.headers.get('x-cache')).toBe('HIT');
+    expect(kept.headers.get('server-timing') ?? '').not.toMatch(/total;dur=/);
+  });
+});

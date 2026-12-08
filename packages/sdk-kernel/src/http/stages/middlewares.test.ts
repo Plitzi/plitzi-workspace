@@ -13,7 +13,8 @@ vi.mock('../middlewares/auth', () => ({ authMiddleware: () => (built.auth++, pas
 
 const { createMiddlewaresStage } = await import('./middlewares');
 
-const context = (config: object) => ({ config, req: {}, res: { status: 200 } }) as unknown as DeployedContext;
+// A request as the pipeline hands it on: its `ctx` already there — each middleware's time is kept in it.
+const context = (config: object) => ({ config, req: { ctx: {} }, res: { status: 200 } }) as unknown as DeployedContext;
 
 /**
  * Middlewares hold state across requests. Built per request, `basicAuthMiddleware` left a cache and its sweep timer
@@ -33,5 +34,17 @@ describe('core/http/stages/middlewares', () => {
 
   it('lets the request through when no middleware answered', async () => {
     expect(await createMiddlewaresStage()(context({ adapters: {} }))).toBe(false);
+  });
+
+  // Every server, not only a developing one: a page's Server-Timing says them, and the platform logs it per space.
+  it('keeps how long each middleware took, by its name, on every server', async () => {
+    const asked = context({ adapters: {}, devMode: false });
+    await createMiddlewaresStage()(asked);
+
+    expect((asked.req as { ctx: { timings?: { name: string }[] } }).ctx.timings?.map(({ name }) => name)).toEqual([
+      'deployment',
+      'basicAuth',
+      'auth'
+    ]);
   });
 });

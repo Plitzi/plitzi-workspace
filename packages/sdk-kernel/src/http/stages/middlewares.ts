@@ -40,16 +40,10 @@ export const createMiddlewaresStage = (): Stage<DeployedContext> => {
     }
 
     const { names } = built;
-    const stopped = await runMiddlewares(
-      built.chain,
-      req,
-      res,
-      config.devMode
-        ? (index, ms) => {
-            req.ctx.timings = [...(req.ctx.timings ?? []), { name: names[index], dur: Math.round(ms) }];
-          }
-        : undefined
-    );
+    // Timed on every server: a page's `Server-Timing` says them beside the render's own phases.
+    const stopped = await runMiddlewares(built.chain, req, res, (index, ms) => {
+      req.ctx.timings = [...(req.ctx.timings ?? []), { name: names[index], dur: Math.round(ms) }];
+    });
 
     return stopped || res.status !== 200;
   };

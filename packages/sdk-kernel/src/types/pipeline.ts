@@ -261,8 +261,8 @@ export type SSRContext = {
    */
   audienceKey?: string;
   /**
-   * What this request spent before the page was rendered — each middleware, the metering — in ms, kept only by a
-   * development server: it goes out in the page's `Server-Timing` beside the render's own phases.
+   * What this request spent before the page was rendered — each middleware, the metering — in ms: it goes out in the
+   * page's `Server-Timing` beside the render's own phases.
    */
   timings?: { name: string; dur: number }[];
   /**

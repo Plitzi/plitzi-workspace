@@ -232,8 +232,10 @@ export const renderSSR = async (
       }
     }
 
-    // Allocate metrics after the cache-hit early return — never wasted on hits.
-    const metrics = devMode ? new RequestMetrics(req.ctx.timings) : undefined;
+    // After the cache-hit early return — never spent on hits. Every page rendered says where its time went
+    // (`Server-Timing`): a proxy logs it beside the request — the platform's dashboard reads it per space — and may hide
+    // it from visitors. A few clock reads; the summary line is logged only while developing.
+    const metrics = new RequestMetrics(req.ctx.timings);
 
     if (slot) {
       res.setHeader('X-Cache', 'MISS');
@@ -263,8 +265,8 @@ export const renderSSR = async (
     const page = claim?.keep(keepable(rendered));
     sayPageLinks(config, res, rendered.links ?? []);
 
-    if (metrics) {
-      res.setHeader('Server-Timing', metrics.toServerTimingHeader());
+    res.setHeader('Server-Timing', metrics.toServerTimingHeader());
+    if (devMode) {
       metrics.log(`${req.method} ${req.path}`);
     }
 

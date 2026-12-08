@@ -129,7 +129,9 @@ export const streamBody = async (
         // Flush headers + head HTML — browser starts loading scripts from here.
         if (metrics) {
           res.setHeader('Server-Timing', metrics.toServerTimingHeader());
-          metrics.log(`${req.method} ${req.path}`);
+          if (config.devMode) {
+            metrics.log(`${req.method} ${req.path}`);
+          }
         }
 
         // Redirects/status are decided during the shell render — apply them before any byte is flushed.
