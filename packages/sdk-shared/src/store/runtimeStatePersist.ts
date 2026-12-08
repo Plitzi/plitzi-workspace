@@ -1,6 +1,7 @@
 import { persistMiddleware } from '@plitzi/nexus';
 
 import { pConsole } from '../devTools/utils/PlitziConsole';
+import { deepEqual } from '../helpers/deepEqual';
 import { isRecord } from '../helpers/isRecord';
 import {
   accountOwner,
@@ -343,54 +344,66 @@ const browserSync = <TState extends CommonState>(
 //
 // Nor is anything restored before auth has settled, for the same reason from the other side: until it knows who this
 // is, what was kept cannot be told apart from what somebody else kept (see `ownedStorage`).
-export const runtimeStatePersist = <TState extends CommonState>(webId: number): StoreMiddleware<TState> => {
-  const persist = persistMiddleware<TState>({
-    key: `plitzi_${webId}_state`,
-    // `runtime.state` is valid for any CommonState; TS can't prove it through the generic `TState`, so cast.
-    paths: [KEPT_PATH] as PathOf<TState>[],
-    /**
-     * The keys a space does not keep (`keptKey`) stay out of what is written — and out of what is read back, so an entry
-     * kept before a key was left out does not bring it back — while the values they hold now survive the restore, which
-     * lands late (after hydration, once auth settles) and would otherwise put `runtime.state` back whole over them.
-     */
-    partializePath: (_path, value, state) => {
-      const kept = ownedKey(schemaSettings(state));
-
-      return isRecord(value) ? keysWhere(value, kept) : value;
-    },
-    // What was kept wins where it holds a key; what the page holds before the restore landed stays where it holds
-    // none. Read as "the kept keys come from storage alone", a page's own default written on load (the runs filter, by
-    // `onPageLoad`) was dropped whenever the visit had started on another page — its entry kept nothing of it yet — and
-    // so was a key the space added to its start after the entry was kept.
-    mergePath: (_path, persisted, current, state) => {
-      const kept = ownedKey(schemaSettings(state));
-
-      return isRecord(persisted) ? { ...keysWhere(current, () => true), ...keysWhere(persisted, kept) } : persisted;
-    },
-    storage: (state: CommonState) => {
-      const { render } = state;
-      // Only a render that came from SSR waits: a client-only one (the builder, an embed) has no markup to match and
-      // restores as soon as the setting says to.
-      if (render?.isHydrating && !render.hydrated) {
-        return false;
-      }
-
-      const settings = schemaSettings(state);
-      const owner = stateOwner(state);
-      if (!settings?.keepState || owner === undefined) {
-        return false;
-      }
-
-      const storage = browserStorage(settings.stateStorage === 'sessionStorage' ? 'session' : 'local');
-
-      return storage ? ownedStorage(storage, ownerKey(owner)) : false;
-    }
-  });
-
-  // The store's context goes on to the persist inside: a write it fails after returning is reported through it.
-  return (api, context) => {
-    const handlers = persist(api, context);
+export const runtimeStatePersist =
+  <TState extends CommonState>(webId: number): StoreMiddleware<TState> =>
+  (api, context) => {
     const initial = api.getState().runtime?.state;
+    const persist = persistMiddleware<TState>({
+      key: `plitzi_${webId}_state`,
+      // `runtime.state` is valid for any CommonState; TS can't prove it through the generic `TState`, so cast.
+      paths: [KEPT_PATH] as PathOf<TState>[],
+      /**
+       * The keys a space does not keep (`keptKey`) stay out of what is written — and out of what is read back, so an entry
+       * kept before a key was left out does not bring it back — while the values they hold now survive the restore, which
+       * lands late (after hydration, once auth settles) and would otherwise put `runtime.state` back whole over them.
+       */
+      partializePath: (_path, value, state) => {
+        const kept = ownedKey(schemaSettings(state));
+
+        return isRecord(value) ? keysWhere(value, kept) : value;
+      },
+      // What was kept wins where it holds a key; what the page holds before the restore landed stays where it holds
+      // none. Read as "the kept keys come from storage alone", a page's own default written on load (the runs filter, by
+      // `onPageLoad`) was dropped whenever the visit had started on another page — its entry kept nothing of it yet — and
+      // so was a key the space added to its start after the entry was kept.
+      //
+      // Except a key the page STARTED with as it was kept — a painted one, which the page server drew from the cookie the
+      // entry is written beside: the restore has nothing to bring for it, and what the page holds now is newer. A flow
+      // that changed it as the page loaded — the dashboard forgetting a space that answered 404 — was undone by the
+      // restore landing after it, on a full load only: a link inside the app, restored long before, kept the change.
+      mergePath: (_path, persisted, current, state) => {
+        if (!isRecord(persisted)) {
+          return persisted;
+        }
+
+        const kept = ownedKey(schemaSettings(state));
+        const startedAsKept = (key: string) =>
+          isRecord(initial) && key in initial && deepEqual(initial[key], persisted[key]);
+
+        return { ...keysWhere(current, () => true), ...keysWhere(persisted, key => kept(key) && !startedAsKept(key)) };
+      },
+      storage: (state: CommonState) => {
+        const { render } = state;
+        // Only a render that came from SSR waits: a client-only one (the builder, an embed) has no markup to match and
+        // restores as soon as the setting says to.
+        if (render?.isHydrating && !render.hydrated) {
+          return false;
+        }
+
+        const settings = schemaSettings(state);
+        const owner = stateOwner(state);
+        if (!settings?.keepState || owner === undefined) {
+          return false;
+        }
+
+        const storage = browserStorage(settings.stateStorage === 'sessionStorage' ? 'session' : 'local');
+
+        return storage ? ownedStorage(storage, ownerKey(owner)) : false;
+      }
+    });
+
+    // The store's context goes on to the persist inside: a write it fails after returning is reported through it.
+    const handlers = persist(api, context);
     let owner = stateOwner(api.getState());
     const painted = paintedSync(api, webId);
     const browser = browserSync(api, webId);
@@ -436,4 +449,3 @@ export const runtimeStatePersist = <TState extends CommonState>(webId: number): 
       }
     };
   };
-};

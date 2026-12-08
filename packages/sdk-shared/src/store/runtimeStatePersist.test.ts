@@ -283,6 +283,58 @@ describe('runtimeStatePersist', () => {
       });
     });
 
+    // The page server draws the painted keys from the cookie the entry is written beside, so the page starts with what
+    // was kept. The dashboard's space page, answered 404 as it loaded, took the space out of the recent ones — and the
+    // restore landing after it put the space back, on a full load only.
+    describe('a key the page started with as it was kept', () => {
+      const recent = [
+        { id: 7, name: 'Gone' },
+        { id: 3, name: 'Here' }
+      ];
+
+      const startedWith = (state: Record<string, unknown>) =>
+        build({
+          runtime: { sources: { auth: {} }, state },
+          schema: settings(true, undefined, ['demo']),
+          render: { isHydrating: true, hydrated: false }
+        });
+
+      beforeEach(() => {
+        localStorage.setItem(KEY, entry('', { ...kept, recent }));
+      });
+
+      it('keeps what a flow changed it to before the restore', () => {
+        const store = startedWith({ ...kept, recent });
+        store.setState('runtime.state', { ...kept, recent: [{ id: 3, name: 'Here' }] });
+        store.hydrate?.();
+
+        store.setState('render.hydrated', true);
+
+        expect(store.getState().runtime?.state).toEqual({ ...kept, recent: [{ id: 3, name: 'Here' }] });
+        expect(stored()).toEqual({ ...kept, recent: [{ id: 3, name: 'Here' }] });
+      });
+
+      it('keeps it gone when a flow removed it before the restore', () => {
+        const store = startedWith({ ...kept, recent });
+        store.setState('runtime.state', { ...kept });
+        store.hydrate?.();
+
+        store.setState('render.hydrated', true);
+
+        expect(store.getState().runtime?.state).toEqual(kept);
+      });
+
+      it('restores it when the page started with something else', () => {
+        const store = startedWith({ ...kept, recent: [] });
+        store.setState('runtime.state', { ...kept, recent: [{ id: 9, name: 'New' }] });
+        store.hydrate?.();
+
+        store.setState('render.hydrated', true);
+
+        expect(store.getState().runtime?.state).toEqual({ ...kept, recent });
+      });
+    });
+
     it('keeps everything else as before', () => {
       localStorage.setItem(KEY, entry('', { ...kept, other: 1 }));
       const store = transient();

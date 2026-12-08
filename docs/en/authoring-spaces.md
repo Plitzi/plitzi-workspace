@@ -800,7 +800,8 @@ settings: { keepState: true, paintedState: ['toolPick', 'name'], transientState:
 ```
 
 They are kept in a cookie as well. The server renders with them and hands the page the same values as its starting
-state, so nothing is swapped; the HTML cache is keyed by that cookie. Small values only — it travels with every
+state, so nothing is swapped — and a flow that changes one as the page loads keeps its change; the HTML cache is keyed
+by that cookie. Small values only — it travels with every
 request, and past a few kilobytes it is not written (the dev-tools say so). Never a secret, and never a key that is
 also transient. The cookie carries its owner like the kept state does: written by another account, the page drops
 what it rendered with it as soon as auth has settled — and the server does not draw it when the request proved another
