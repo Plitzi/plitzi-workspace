@@ -43,8 +43,8 @@
       // The space is fetched at runtime, not compiled in — swap the URL for your own export.
       const offlineData = await fetch('/offline-data.json').then(res => res.json());
 
-      // `renderMode: 'raw'` renders into this document. Without it the SDK uses its default, an iframe —
-      // the safe choice when a space lands on a page it knows nothing about, but here the page is ours.
+      // `renderMode: 'raw'`, the default, said so it reads: into this document. `iframe` (a frame of its own) or
+      // `shadow` (a shadow root) keep a space apart from a page it knows nothing about; here the page is ours.
       //
       // `debugMode` is the page AUTHORIZING the dev tools — the badge in the corner, and shift+alt+D (or
       // shift+F12) to open the panel: logs, the store, the elements, the variables, what the server rendered.

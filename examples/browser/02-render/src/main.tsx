@@ -12,9 +12,9 @@ import '@plitzi/plitzi-sdk/plitzi-sdk-icons.css';
  *  `offlineData` at your own export and this renders that instead. */
 render('plitzi-root', {
   offlineMode: true,
-  // Without this the SDK renders the space inside an IFRAME — its default, because a space dropped into an
-  // unknown page is safest isolated from it. Here the page is ours, so render straight into the DOM: one
-  // document, one stylesheet, no frame borders and no scroll traps.
+  // The default, said so it reads: straight into the DOM — one document, one stylesheet, no frame borders and no
+  // scroll traps. `iframe` (a frame of its own) or `shadow` (a shadow root) keep a space dropped into an unknown page
+  // apart from it; here the page is ours.
   renderMode: 'raw',
   offlineData,
   environment: 'main',

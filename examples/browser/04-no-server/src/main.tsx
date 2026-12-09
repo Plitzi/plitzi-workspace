@@ -19,8 +19,8 @@ import '@plitzi/plitzi-sdk/plitzi-sdk-icons.css';
  */
 render('plitzi-root', {
   offlineMode: true,
-  // Without this the SDK renders inside an IFRAME — its default, and the safe one for a space dropped into a page
-  // it knows nothing about. This page is ours.
+  // The default, said so it reads: into this document. `iframe` or `shadow` keep a space apart from a page it knows
+  // nothing about. This page is ours.
   renderMode: 'raw',
   debugMode: true,
   offlineData,

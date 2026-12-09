@@ -19,9 +19,10 @@ failure mode being avoided.
 
 Both are the same decision: the SDK assumes nothing about the page it lands on, so the page states what it wants.
 
-**`renderMode: 'raw'`** — without it the SDK renders inside an **iframe**, which is its default and the safe choice
-when a space is dropped into a page it knows nothing about. When the page is yours, `raw` renders into your document:
-one stylesheet, no frame, no scroll trap.
+**`renderMode`** — `raw`, the default, renders into your document: one stylesheet, no frame, no scroll trap. Said
+anyway in every example, so it reads. `iframe` draws the space in a frame of its own and `shadow` in a shadow root:
+the choice when a space is dropped into a page it knows nothing about, whose CSS should not reach it — nor its CSS the
+page's.
 
 **A page reset** — the SDK ships no global CSS on purpose, so dropping a space into an existing site cannot restyle
 that site. The browser's default margins survive unless the host clears them. Each example imports Tailwind's

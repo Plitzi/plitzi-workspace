@@ -40,8 +40,8 @@ const App = () => {
         </aside>
 
         <section style={styles.canvas}>
-          {/* `renderMode="raw"` (the default, said here so it reads) renders into this tree. `iframe` isolates the
-              space completely — the choice for a page you do not control, pointless when the page is yours. */}
+          {/* `renderMode="raw"` (the default, said here so it reads) renders into this tree. `iframe` and `shadow`
+              keep the space apart — the choice for a page you do not control, pointless when the page is yours. */}
           {/* `debugMode` is this page authorizing the dev tools — the badge, and shift+alt+D for the panel. */}
           {visible && (
             <PlitziSdk offlineMode offlineData={offlineData} environment={environment} renderMode="raw" debugMode />
