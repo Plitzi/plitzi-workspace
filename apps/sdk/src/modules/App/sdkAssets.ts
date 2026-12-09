@@ -11,7 +11,20 @@ import styleOnDevServer from '../../assets/plitzi-sdk.scss?url';
  * are (`sdkIconsStylePath`, `sdkDevToolsStylePath`), as a page server does.
  */
 const besideTheSdk = (file: string, onDevServer: string): string =>
-  import.meta.hot ? onDevServer : new URL(file, import.meta.url).href;
+  import.meta.hot ? onDevServer : addressBeside(file, import.meta.url);
+
+/**
+ * A file's address beside a module's. Bundled into a script with no address of its own — an inline one, a widget's
+ * sandbox (`about:srcdoc`, `blob:`) — it is the page's root, as it was before: asked as the module loads, a throw here
+ * kept the whole SDK from starting (the MCP's widget).
+ */
+export const addressBeside = (file: string, moduleUrl: string): string => {
+  try {
+    return new URL(file, moduleUrl).href;
+  } catch {
+    return `/${file}`;
+  }
+};
 
 /** The SDK's stylesheet, for the render modes that draw in a document of their own (`iframe`, `shadow`). */
 export const SDK_STYLE_URL = besideTheSdk('plitzi-sdk.css', styleOnDevServer);
