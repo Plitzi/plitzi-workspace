@@ -242,4 +242,46 @@ describeTarget('bundle', subject => {
     await page.waitForLoadState('networkidle');
     expect(watched.failures).toEqual([]);
   });
+
+  // A page that renders the space itself with a key asks the server for it (`/_plitzi/space.json`) — the SDK's own
+  // index.html. Its state before the answer was read as a space with no schema, and it threw as it mounted: nothing
+  // drawn, ever, from November 2026 until this was written.
+  test('renders a space it asks a server for', async ({ page }) => {
+    const watched = watchPage(page, subject.origin);
+    await answerProviders(page);
+    const asked: string[] = [];
+    await page.route('**/_plitzi/space.json*', route => {
+      const request = route.request();
+      asked.push(`${new URL(request.url()).search} ${request.headers().authorization ?? ''}`);
+
+      return route.fulfill({ json: { space: documentsOf(space), visit: {} } });
+    });
+    await open(page, subject.origin);
+    const rendered = await page.evaluate(
+      origin =>
+        window.plitziBundle?.render('plitzi', {
+          webKey: 'a-render-key',
+          environment: 'main',
+          revision: 0,
+          renderMode: 'raw',
+          server: {
+            basePath: '/',
+            // No analytics derived from it: nothing here collects them.
+            apiServer: '',
+            ssrServer: origin,
+            serverUrl: origin,
+            websocketServer: '',
+            subscriptionServer: ''
+          }
+        }),
+      subject.origin
+    );
+
+    expect(rendered).toBe(true);
+    await expect(shown(page, space, CLIENT_ONLY_IDS.heading)).toHaveText('Rendered in the browser');
+    await expect(shown(page, space, CLIENT_ONLY_IDS.stockCount)).toHaveText('12');
+    expect(asked).toEqual(['?environment=main Bearer a-render-key']);
+    // Answered by this test, nothing else: what a key's page asks of a server it would ask here, and fail.
+    expect(watched.failures).toEqual([]);
+  });
 });

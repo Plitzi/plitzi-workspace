@@ -48,6 +48,11 @@ seconds in every environment.
 
 ## SDK
 
+- **A page rendered with `render()` and a `webKey` draws its space again.** Its state before the server answered was
+  said as a space with no schema, and since the space in parts (0.39.x) every page that asked for its space threw as it
+  mounted (`Cannot read properties of undefined (reading 'parts')`) and drew nothing. Until there is a space there is
+  none, and nothing reads one.
+
 - **The SDK finds its own files beside it.** The stylesheets of the `iframe` and `shadow` render modes, the icons and
   the dev tools' panel were asked at the page's root (`/plitzi-sdk.css`): a page loading the SDK from a CDN or a
   sub-path drew them unstyled, and `sdkStylePath` was never read. They resolve beside the running `plitzi-sdk.js` now

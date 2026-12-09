@@ -57,13 +57,14 @@ const NetworkContextProvider = ({
   const [loading, setLoading] = useState(!(offlineMode && !!offlineData));
   const [error, setError] = useState<ReactNode | undefined>(undefined);
   const { components } = use(ComponentContext);
-  const [internalData, setInternalData] = useState<NetworkInternalContextValue>(() => {
-    if (offlineDataAvailable && offlineDataType === 'json') {
-      return { ...offlineData, plugins: {} };
-    }
-
-    return { plugins: {} } as NetworkInternalContextValue;
-  });
+  /**
+   * The space this page draws, and the plugins it names — none until there is one: a page that asks the server for its
+   * space has nothing before the answer. Said as a space with no schema, every read of it before the answer threw, and
+   * a page rendered with `render()` and a `webKey` drew nothing at all.
+   */
+  const [internalData, setInternalData] = useState<NetworkInternalContextValue | undefined>(() =>
+    offlineDataAvailable && offlineDataType === 'json' ? { ...offlineData, plugins: {} } : undefined
+  );
 
   /**
    * The space as it is now, from the page server (`askSpace`): the document a page drawn there is handed, and the
@@ -100,7 +101,9 @@ const NetworkContextProvider = ({
     // No plugin to add is no new registry: an empty one replacing the empty one drew every container of the page again,
     // right after it hydrated, for nothing.
     setInternalData(state =>
-      Object.keys(plugins).length === 0 && Object.keys(state.plugins).length === 0 ? state : { ...state, plugins }
+      !state || (Object.keys(plugins).length === 0 && Object.keys(state.plugins).length === 0)
+        ? state
+        : { ...state, plugins }
     );
     setLoading(false);
   };
@@ -162,8 +165,9 @@ const NetworkContextProvider = ({
   const latest = useRef(internalData);
   latest.current = internalData;
   const waiting = useRef<{ roots: string[]; resolve: () => void }[]>([]);
+  const schema = internalData?.schema;
   useEffect(() => {
-    const parts = internalData.schema.parts ?? {};
+    const parts = schema?.parts ?? {};
     waiting.current = waiting.current.filter(each => {
       if (each.roots.some(root => Object.hasOwn(parts, root))) {
         return true;
@@ -173,24 +177,25 @@ const NetworkContextProvider = ({
 
       return false;
     });
-  }, [internalData.schema]);
+  }, [schema]);
+  // Asked only of a page that is drawn, which there is a space for: with none, nothing is missing from it.
   const need = useCallback((pageId: string): PartsNeed => {
-    const { schema } = latest.current;
-    const roots = missingParts(schema, pageId);
-    if (roots.length === 0) {
+    const held = latest.current?.schema;
+    const roots = held ? missingParts(held, pageId) : [];
+    if (!held || roots.length === 0) {
       return 'held';
     }
 
-    return roots.some(root => !schema.parts?.[root]) ? 'server' : 'fetch';
+    return roots.some(root => !held.parts?.[root]) ? 'server' : 'fetch';
   }, []);
   const ensure = useCallback(async (pageId: string): Promise<boolean> => {
-    const { schema } = latest.current;
-    const roots = missingParts(schema, pageId);
-    if (roots.length === 0) {
+    const drawn = latest.current?.schema;
+    const roots = drawn ? missingParts(drawn, pageId) : [];
+    if (!drawn || roots.length === 0) {
       return true;
     }
 
-    const names = roots.map(root => schema.parts?.[root] ?? '');
+    const names = roots.map(root => drawn.parts?.[root] ?? '');
     if (names.includes('')) {
       return false;
     }
@@ -199,7 +204,7 @@ const NetworkContextProvider = ({
     const held = new Promise<void>(resolve => {
       waiting.current.push({ roots, resolve });
     });
-    setInternalData(state => ({ ...state, schema: withParts(state.schema, parts) }));
+    setInternalData(state => state && { ...state, schema: withParts(state.schema, parts) });
     await held;
 
     return true;
@@ -215,7 +220,7 @@ const NetworkContextProvider = ({
     return <div>{error}</div>;
   }
 
-  if (loading) {
+  if (loading || !internalData) {
     return null;
   }
 
