@@ -75,9 +75,14 @@ describe.skipIf(!available)('the pages the replicas share', () => {
     const b = redisCacheSharing(replicaB);
     const heard: string[] = [];
     await b.bus?.subscribe('ssr.cache', message => heard.push(message));
-    await a.store?.set('home', page('home'), { spaceId: 7, environment: 'production', hostname: 'a.test' }, 60_000);
+    await a.store?.set(
+      'home',
+      { ...page('home'), drawnWith: 'b4dge' },
+      { spaceId: 7, environment: 'production', hostname: 'a.test' },
+      60_000
+    );
 
-    expect(await b.store?.get('home')).toMatchObject({ body: Buffer.from('home') });
+    expect(await b.store?.get('home')).toMatchObject({ body: Buffer.from('home'), drawnWith: 'b4dge', nonce: 'n0nce' });
 
     await createCacheInvalidator({ redis: replicaA }).invalidate({ spaceId: 7 });
 

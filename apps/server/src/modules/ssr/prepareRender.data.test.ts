@@ -46,7 +46,7 @@ const space = (): OfflineDataRaw =>
     style: { cache: '', variables: [], fonts: [] }
   }) as unknown as OfflineDataRaw; // A fixture of the fields a render reads, not a whole stored space.
 
-const prepared = (path: string, environment: Environment, draftDataTtlMs?: number) =>
+const prepared = (path: string, environment: Environment, dataTtlMs?: number) =>
   prepareRender(
     {
       method: 'GET',
@@ -63,7 +63,7 @@ const prepared = (path: string, environment: Environment, draftDataTtlMs?: numbe
       environment,
       assetVersion: '1',
       plugins: { autoLoad: false },
-      ...(draftDataTtlMs === undefined ? {} : { cache: { draftDataTtlMs } }),
+      ...(dataTtlMs === undefined ? {} : { cache: { dataTtlMs } }),
       adapters: {
         space: {
           document: vi.fn().mockResolvedValue(space()),
@@ -78,27 +78,34 @@ const prepared = (path: string, environment: Environment, draftDataTtlMs?: numbe
     { getEntries: () => Promise.resolve([]), getComponents: () => ({}), ensure: () => '' } as unknown as PluginManager
   );
 
-describe('prepareRender / a draft page drawn with its providers’ data', () => {
+describe('prepareRender / a page drawn with its providers’ data', () => {
   // A burst of visits to a free sub-domain (`main`) rendered every page with its providers: ~200 a second on four page
   // servers, each visit a whole render (the load test of 2026-12-06). Kept for seconds, the burst renders it once.
-  it('is kept, for the seconds `cache.draftDataTtlMs` says — 5 by default', async () => {
+  it('is kept, for the seconds `cache.dataTtlMs` says — 15 by default', async () => {
     const prep = await prepared('/', 'main');
 
     expect(prep.cacheable).toBe(true);
-    expect(prep.keepForMs).toBe(5_000);
+    expect(prep.keepForMs).toBe(15_000);
     expect((await prepared('/', 'main', 2_000)).keepForMs).toBe(2_000);
   });
 
+  // The space of a published revision never changes; what its providers answer does, and was kept the cache's whole
+  // TTL — minutes of somebody's old data.
+  it('is kept the same seconds when published', async () => {
+    expect((await prepared('/', 'production')).keepForMs).toBe(15_000);
+    expect((await prepared('/', 'production', 2_000)).keepForMs).toBe(2_000);
+  });
+
   it('is never kept with `0`: every visit renders it', async () => {
-    const prep = await prepared('/', 'main', 0);
+    const prep = await prepared('/', 'production', 0);
 
     expect(prep.cacheable).toBe(false);
     expect(prep.keepForMs).toBeUndefined();
   });
 
-  it('leaves a draft page with no provider, and a published one with providers, to the cache’s own TTL', async () => {
+  it('leaves a page with no provider to the cache’s own TTL, draft or published', async () => {
     expect(await prepared('/about', 'main')).toMatchObject({ cacheable: true });
     expect((await prepared('/about', 'main')).keepForMs).toBeUndefined();
-    expect((await prepared('/', 'production')).keepForMs).toBeUndefined();
+    expect((await prepared('/about', 'production')).keepForMs).toBeUndefined();
   });
 });

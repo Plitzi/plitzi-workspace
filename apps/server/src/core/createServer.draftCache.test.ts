@@ -16,7 +16,7 @@ import type { Server } from 'node:http';
 /**
  * The draft (`main`) over real HTTP, for a deployment that says what it is at (`draftVersion`): a page of it is kept under
  * that version — the next visitor is handed it — and one drawn with what its server providers answered only for
- * `cache.draftDataTtlMs`, since its data changes with no edit.
+ * `cache.dataTtlMs`, since its data changes with no edit.
  */
 
 const PORT = await unusedPort();
@@ -66,7 +66,7 @@ beforeAll(async () => {
     // The provider's API is on this machine: reached as a deployment's own would be.
     outbound: { privateOrigins: [API] },
     // A draft's page with its providers' data, kept this long (5 s by default): short, so the test sees it go.
-    cache: { draftDataTtlMs: 300 }
+    cache: { dataTtlMs: 300 }
   });
   await server.listen(PORT, '127.0.0.1');
   await vi.waitFor(async () => {

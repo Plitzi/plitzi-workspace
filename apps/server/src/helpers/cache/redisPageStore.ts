@@ -161,19 +161,26 @@ return count
 const ENCODINGS: readonly SharedPage['encoding'][] = ['br', 'gzip', 'identity'];
 
 /** The envelope's version, first: a value of another — an older replica's, mid-rollout — reads as no page. */
-const VERSION = 'v2';
+const VERSION = 'v3';
+
+/** The fields before the body. */
+const FIELDS = 6;
 
 /**
- * `v2:<encoding>:<renderedAt>:<ttlMs>:<script nonce>:` and the body's bytes, as they are: one value, no base64 on a
- * page of a hundred KB. `ttlMs` is empty for a page kept the store's whole TTL. The nonce is base64, which has no `:`.
+ * `v3:<encoding>:<renderedAt>:<ttlMs>:<script nonce>:<drawnWith>:` and the body's bytes, as they are: one value, no
+ * base64 on a page of a hundred KB. `ttlMs` is empty for a page kept the store's whole TTL, `drawnWith` for a page the
+ * deployment drew nothing into. The nonce and `drawnWith` are base64url, which has no `:`.
  */
-const envelope = ({ encoding, body, renderedAt, nonce, ttlMs }: SharedPage): Buffer =>
-  Buffer.concat([Buffer.from(`${VERSION}:${encoding}:${renderedAt}:${ttlMs ?? ''}:${nonce}:`, 'utf-8'), body]);
+const envelope = ({ encoding, body, renderedAt, nonce, ttlMs, drawnWith }: SharedPage): Buffer =>
+  Buffer.concat([
+    Buffer.from(`${VERSION}:${encoding}:${renderedAt}:${ttlMs ?? ''}:${nonce}:${drawnWith ?? ''}:`, 'utf-8'),
+    body
+  ]);
 
 const unwrap = (value: Buffer): SharedPage | undefined => {
   const fields: string[] = [];
   let at = 0;
-  for (let i = 0; i < 5; i++) {
+  for (let i = 0; i < FIELDS; i++) {
     const next = value.indexOf(':', at);
     if (next < 0) {
       return undefined;
@@ -183,7 +190,7 @@ const unwrap = (value: Buffer): SharedPage | undefined => {
     at = next + 1;
   }
 
-  const [version, encodingField, renderedAtField, ttlField, nonce] = fields;
+  const [version, encodingField, renderedAtField, ttlField, nonce, drawnWith] = fields;
   const encoding = ENCODINGS.find(name => name === encodingField);
   const renderedAt = Number(renderedAtField);
   const ttlMs = ttlField === '' ? undefined : Number(ttlField);
@@ -196,7 +203,14 @@ const unwrap = (value: Buffer): SharedPage | undefined => {
     return undefined;
   }
 
-  return { encoding, renderedAt, nonce, body: value.subarray(at), ...(ttlMs === undefined ? {} : { ttlMs }) };
+  return {
+    encoding,
+    renderedAt,
+    nonce,
+    body: value.subarray(at),
+    ...(ttlMs === undefined ? {} : { ttlMs }),
+    ...(drawnWith === '' ? {} : { drawnWith })
+  };
 };
 
 /**

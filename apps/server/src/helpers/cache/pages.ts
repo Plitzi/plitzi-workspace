@@ -18,6 +18,8 @@ export type CachedPage = {
   nonce: string;
   /** What the page paints with beyond the SDK's (`renderedLinks`), said again on every response of it. */
   links?: string[];
+  /** What the deployment drew into it beside the space (`SharedPage.drawnWith`). */
+  drawnWith?: string;
 };
 
 export const keepPage = (html: string, compression: ResolvedCompression, nonce: string): CachedPage => {
@@ -53,18 +55,22 @@ export const sizeOfPage = (page: CachedPage): number =>
 
 export const toSharedPage = (page: CachedPage, renderedAt: number): SharedPage => {
   const { nonce } = page;
+  const drawn = page.drawnWith === undefined ? {} : { drawnWith: page.drawnWith };
   if (page.compressed.br) {
-    return { encoding: 'br', body: page.compressed.br, renderedAt, nonce };
+    return { encoding: 'br', body: page.compressed.br, renderedAt, nonce, ...drawn };
   }
 
   if (page.compressed.gzip) {
-    return { encoding: 'gzip', body: page.compressed.gzip, renderedAt, nonce };
+    return { encoding: 'gzip', body: page.compressed.gzip, renderedAt, nonce, ...drawn };
   }
 
-  return { encoding: 'identity', body: Buffer.from(page.html ?? '', 'utf-8'), renderedAt, nonce };
+  return { encoding: 'identity', body: Buffer.from(page.html ?? '', 'utf-8'), renderedAt, nonce, ...drawn };
 };
 
-export const fromSharedPage = ({ encoding, body, nonce }: SharedPage): CachedPage =>
-  encoding === 'identity'
-    ? { html: body.toString('utf-8'), compressed: {}, nonce }
-    : { compressed: { [encoding]: body }, nonce };
+export const fromSharedPage = ({ encoding, body, nonce, drawnWith }: SharedPage): CachedPage => ({
+  ...(encoding === 'identity'
+    ? { html: body.toString('utf-8'), compressed: {} }
+    : { compressed: { [encoding]: body } }),
+  nonce,
+  ...(drawnWith === undefined ? {} : { drawnWith })
+});

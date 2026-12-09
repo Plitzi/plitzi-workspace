@@ -113,8 +113,8 @@ export type RenderPrep = {
    */
   cacheable: boolean;
   /**
-   * Kept only this long, not the cache's TTL: a draft's (`main`) page drawn with what its server providers answered
-   * (`cache.draftDataTtlMs`). Absent for a page kept the cache's whole TTL.
+   * Kept only this long, not the cache's TTL: a page drawn with what its server providers answered (`cache.dataTtlMs`).
+   * Absent for a page kept the cache's whole TTL.
    */
   keepForMs?: number;
   /** A server provider of the page said its address shows nothing (`notFound`): sent with status 404. */
@@ -312,9 +312,8 @@ export const prepareRender = async (
   const serverElements =
     rscEnabled && pageMatch !== undefined ? awaitedServerElements(schema, pageMatch.pageId, pageFlags) : [];
   const hasTargets = serverElements.length > 0;
-  // A draft's page with its server providers' data: kept for seconds, not for the cache's TTL (`keepForMs`).
-  const draftData = environment === 'main' && hasTargets;
-  const draftDataTtl = config.cache?.draftDataTtlMs ?? DEFAULT_TTL_MS.draftData;
+  // A page with its server providers' data, in any environment: kept for seconds, not for the cache's TTL (`keepForMs`).
+  const dataTtl = config.cache?.dataTtlMs ?? DEFAULT_TTL_MS.data;
   // Timed around the adapter alone, and from after the schema is in hand. An RSC read opens by joining that read —
   // the whole point of sharing the loader — and those milliseconds are already billed to `schema`; timing from the
   // call would report one read under two names and make a page that resolved nothing look like it cost a pass.
@@ -758,18 +757,18 @@ export const prepareRender = async (
     // Neither a render carrying this request's runs nor one drawn with a tester's forced flags is anybody else's page;
     // one read with the visitor's cookies is not even theirs a minute later; nor one drawing a visitor's variants, which
     // the next visitor with no cookie must be drawn for themselves, nor one showing the variants a tester forced.
-    // A draft's page drawn with what its server providers answered is kept only for seconds (`keepForMs`): its edits
-    // change the version it is kept under, its data changes with no edit — and `0` keeps none of them.
+    // A page drawn with what its server providers answered is kept only for seconds (`keepForMs`): the space under it
+    // is kept the cache's TTL, its data changes with no edit — and `0` keeps none of them.
     cacheable:
       actionRuns === undefined &&
       forcedFlags === undefined &&
       req.ctx.readAsVisitor !== true &&
-      !(draftData && draftDataTtl <= 0) &&
+      !(hasTargets && dataTtl <= 0) &&
       setCookies.length === 0 &&
       !audienceUnkeyed &&
       forcedExperiments === undefined &&
       held === undefined,
-    ...(draftData && draftDataTtl > 0 ? { keepForMs: draftDataTtl } : {}),
+    ...(hasTargets && dataTtl > 0 ? { keepForMs: dataTtl } : {}),
     notFound,
     ...(shownMaintenance ? { maintenance: shownMaintenance } : {}),
     ...(held && maintenancePage === undefined ? { maintenanceUnpaged: true as const } : {}),

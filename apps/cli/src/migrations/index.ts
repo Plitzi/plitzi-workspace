@@ -1,3 +1,4 @@
+import { dataTtlOption } from './changes/dataTtlOption';
 import { fetchCredential } from './changes/fetchCredential';
 import { folderImports } from './changes/folderImports';
 import { groupedAdapters } from './changes/groupedAdapters';
@@ -34,5 +35,6 @@ export const MIGRATIONS: readonly Migration[] = [
   fetchCredential,
   workerRealtime,
   notFoundPageType,
-  picturesNotResized
+  picturesNotResized,
+  dataTtlOption
 ];

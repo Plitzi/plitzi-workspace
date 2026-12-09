@@ -59,7 +59,7 @@ const SDK_FILES = [
  */
 let cachedVersion: string | undefined;
 
-const sdkAssetVersion = (): string => {
+export const sdkAssetVersion = (): string => {
   // Read once: it cannot change while this process runs, and the alternative is reading the files on every render.
   if (cachedVersion !== undefined) {
     return cachedVersion;

@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
+import { buildBody } from './buildBody';
 import { renderSSR } from './handler';
 import { createRenderTurns } from './renderTurns';
 import { TtlCache } from '../../helpers/cache';
@@ -12,7 +13,7 @@ import type { MeteredKind, SSRMeterDecision, SSRRequest, SSRResponseHelpers } fr
 // The render pipeline is not what these tests are about: they are about WHEN the metering adapter is called
 // and what it is told, so everything past it is stubbed down to a body.
 vi.mock('./buildBody', () => ({
-  buildBody: () => Promise.resolve({ body: '<html>fresh</html>', result: {}, cacheable: true, nonce: '' })
+  buildBody: vi.fn(() => Promise.resolve({ body: '<html>fresh</html>', result: {}, cacheable: true, nonce: '' }))
 }));
 vi.mock('./preview', () => ({
   takeDraftOverride: () => Promise.resolve(undefined),
@@ -93,6 +94,41 @@ describe('SSR page metering', () => {
     expect(second.sent[0]).toBe(sent[0]);
     expect(meter).toHaveBeenCalledTimes(2);
     expect(callAt(1)).toMatchObject({ kind: 'page_view', cached: true });
+  });
+
+  // The badge, the quota's notices and the analytics key are drawn into the page, and change with no write to the space:
+  // a plan that removes the badge, a quota spent or reset, a key rotated. A page kept with the old ones was served until
+  // its TTL ran out.
+  it('draws a kept page again when the deployment would draw it otherwise now, counting the visit once', async () => {
+    const cache = new TtlCache<CachedPage>(60_000, 10);
+    const badge = { madeWith: 'https://plitzi.test', report: 'https://plitzi.test/report' };
+    meter.mockResolvedValue({ badge });
+    await render(request(), response().res, caches(cache));
+
+    meter.mockResolvedValue({});
+    const redrawn = response();
+    await render(request(), redrawn.res, caches(cache));
+
+    expect(redrawn.headers['X-Cache']).toBe('MISS');
+    expect(buildBody).toHaveBeenCalledTimes(2);
+    expect(meter).toHaveBeenCalledTimes(2);
+
+    const kept = response();
+    await render(request(), kept.res, caches(cache));
+
+    expect(kept.headers['X-Cache']).toBe('HIT');
+    expect(buildBody).toHaveBeenCalledTimes(2);
+  });
+
+  it('serves a kept page drawn with what the deployment still says', async () => {
+    const cache = new TtlCache<CachedPage>(60_000, 10);
+    meter.mockResolvedValue({ degrade: true, analytics: { endpoint: 'https://api.test/v1/collect', key: 'k' } });
+    await render(request(), response().res, caches(cache));
+    const again = response();
+    await render(request(), again.res, caches(cache));
+
+    expect(again.headers['X-Cache']).toBe('HIT');
+    expect(buildBody).toHaveBeenCalledTimes(1);
   });
 
   it('publishes the adapter decision to the render', async () => {

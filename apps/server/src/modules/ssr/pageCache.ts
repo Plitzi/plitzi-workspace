@@ -2,11 +2,13 @@ import { createHash } from 'node:crypto';
 
 import { serverLog } from '@plitzi/sdk-kernel/log';
 
+import { sdkAssetVersion } from '../../core/sdkAssets';
 import { DEFAULT_TTL_MS, fromSharedPage, keepPage, toSharedPage } from '../../helpers/cache';
 
 import type { CachedPage, ServerCaches } from '../../helpers/cache';
 import type { SharedPageFacts, SharedPageStore, SSRPageServerConfig } from '../../types';
 import type { ResolvedCompression } from '@plitzi/sdk-kernel/http';
+import type { SSRMeterDecision } from '@plitzi/sdk-kernel/types';
 
 /** Where one request's page is kept: this process's copy, and — for a page rendered for nobody in particular — the
  *  copy every replica shares. */
@@ -24,8 +26,13 @@ export type KeptPage = { page: CachedPage; stale: boolean };
 
 const LABEL = 'SSR cache';
 
-/** The key a page is shared under: a digest, so the visitor's token a key holds is never written to a store. */
-const sharedKeyOf = (key: string): string => createHash('sha256').update(key).digest('base64url');
+/**
+ * The key a page is shared under: a digest, so the visitor's token a key holds is never written to a store — with the
+ * SDK the page loads (`assetVersion`): a replica of the build before, still finishing a rollout, keeps its pages where
+ * the new build never reads them, rather than one drawn for the old SDK being served with the new for a whole TTL.
+ */
+const sharedKeyOf = (key: string, assetVersion: string): string =>
+  createHash('sha256').update(`${assetVersion}\0${key}`).digest('base64url');
 
 export const pageSlot = (
   config: SSRPageServerConfig,
@@ -40,7 +47,9 @@ export const pageSlot = (
   return {
     caches,
     key,
-    ...(store && anonymous ? { shared: { store, key: sharedKeyOf(key), facts } } : {}),
+    ...(store && anonymous
+      ? { shared: { store, key: sharedKeyOf(key, config.assetVersion ?? sdkAssetVersion()), facts } }
+      : {}),
     ttlMs: config.cache?.ttlMs ?? DEFAULT_TTL_MS.html,
     staleMs: config.cache?.staleMs ?? DEFAULT_TTL_MS.stale,
     compression
@@ -88,9 +97,13 @@ const keptWindow = (ttlMs: number, staleMs: number, own: number | undefined): { 
 /** Keeps a page just rendered, here and in the shared store, and hands back what was kept. */
 const storePage = (
   { caches, key, shared, ttlMs, staleMs, compression }: PageSlot,
-  { html, nonce, ttlMs: own, links }: RenderedPage
+  { html, nonce, ttlMs: own, links, drawnWith }: RenderedPage
 ): CachedPage => {
-  const page = { ...keepPage(html, compression, nonce), ...(links?.length ? { links } : {}) };
+  const page = {
+    ...keepPage(html, compression, nonce),
+    ...(links?.length ? { links } : {}),
+    ...(drawnWith ? { drawnWith } : {})
+  };
   const renderedAt = Date.now();
   caches.html?.set(key, page, renderedAt, own);
   const window = keptWindow(ttlMs, staleMs, own);
@@ -115,7 +128,27 @@ const storePage = (
  * A page just rendered: its document, the nonce its scripts were rendered with (`newScriptNonce`), and — for one kept
  * less than the cache's TTL (`RenderPrep.keepForMs`) — how long.
  */
-export type RenderedPage = { html: string; nonce: string; ttlMs?: number; links?: string[] };
+export type RenderedPage = { html: string; nonce: string; ttlMs?: number; links?: string[]; drawnWith?: string };
+
+/**
+ * What the deployment draws into a page beside the space — its badge, its quota's notices, its analytics key (the meter's
+ * decision) — as one short digest, `''` for nothing. Kept with the page, and asked again of every page served from the
+ * cache: a plan that removes the badge, a quota spent or reset, a key rotated, all change it with no write to the space,
+ * and a page kept under the old one was served until its TTL ran out.
+ */
+export const drawnWithOf = (decision: SSRMeterDecision | undefined): string => {
+  if (!decision) {
+    return '';
+  }
+
+  const { degrade, badge, quotaNear, analytics } = decision;
+  const drawn = [degrade === true, quotaNear === true && degrade !== true, badge ?? null, analytics ?? null];
+  if (drawn.every(value => value === false || value === null)) {
+    return '';
+  }
+
+  return createHash('sha256').update(JSON.stringify(drawn)).digest('base64url').slice(0, 22);
+};
 
 /** A render this request took on: what the requests for the same page wait on instead of rendering it too. */
 export type RenderClaim = {

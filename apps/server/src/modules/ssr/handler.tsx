@@ -7,7 +7,7 @@ import { applySSRResult, isReusable, renderParamsOf, withKeptCopy } from './appl
 import { buildBody } from './buildBody';
 import { pageHints, sayPageLinks } from './earlyHints';
 import { meterPage } from './meterPage';
-import { claimRender, pageSlot, readPage, renderingNow } from './pageCache';
+import { claimRender, drawnWithOf, pageSlot, readPage, renderingNow } from './pageCache';
 import { draftSessionCookie, takeDraftOverride } from './preview';
 import { DEFAULT_RENDER_WAIT_MS, renderLimitFor } from './renderTurns';
 import { sendScriptPolicy } from './scriptPolicy';
@@ -136,7 +136,7 @@ export const renderSSR = async (
   }
 
   // Kept for a published revision, and for the draft (`main`, edited right then) only under the version every edit
-  // changes (`keepsVersion`) — with its providers' data, only seconds (`RenderPrep.keepForMs`); never for a
+  // changes (`keepsVersion`) — either with its providers' data only seconds (`RenderPrep.keepForMs`); never for a
   // draft-override render, a one-shot of unsaved edits.
   const htmlCache = keepsVersion(req.ctx.spaceDeployment) && !offlineDataOverride && !held ? caches.html : undefined;
   const ignored = ignoredQueryParamsOf(config);
@@ -181,7 +181,13 @@ export const renderSSR = async (
     );
   const keepable = ({ body, result, cacheable, nonce, keepForMs, links }: BuildBodyResult): RenderedPage | undefined =>
     body !== undefined && cacheable && isReusable(result)
-      ? { html: body, nonce, ...(keepForMs === undefined ? {} : { ttlMs: keepForMs }), ...(links ? { links } : {}) }
+      ? {
+          html: body,
+          nonce,
+          drawnWith: drawnWithOf(req.ctx.meter),
+          ...(keepForMs === undefined ? {} : { ttlMs: keepForMs }),
+          ...(links ? { links } : {})
+        }
       : undefined;
 
   /**
@@ -189,18 +195,26 @@ export const renderSSR = async (
    * cache would be metered backwards. What the meter is told is that this one was cheap to serve, the same fact
    * `X-Cache` puts on the wire.
    */
-  const serveKept = async (page: CachedPage, cacheState: 'HIT' | 'STALE'): Promise<SSRMeterDecision | undefined> => {
-    res.setHeader('X-Cache', cacheState);
-    sayPageLinks(config, res, page.links ?? []);
-    if (devMode) {
-      res.setHeader('Server-Timing', `html;desc="cache-${cacheState.toLowerCase()}";dur=0`);
-    }
-
+  const serveKept = async (
+    page: CachedPage,
+    cacheState: 'HIT' | 'STALE'
+  ): Promise<{ decision: SSRMeterDecision | undefined; served: boolean }> => {
     const decision = await meterPage(req, config, spaceId as number, environment, revision, true);
     if (decision?.unavailable !== undefined) {
       sendUnavailable(res, decision.unavailable);
 
-      return decision;
+      return { decision, served: true };
+    }
+
+    // Drawn with another badge, notice or analytics key than the deployment says now: drawn again, not served.
+    if (drawnWithOf(decision) !== (page.drawnWith ?? '')) {
+      return { decision, served: false };
+    }
+
+    res.setHeader('X-Cache', cacheState);
+    sayPageLinks(config, res, page.links ?? []);
+    if (devMode) {
+      res.setHeader('Server-Timing', `html;desc="cache-${cacheState.toLowerCase()}";dur=0`);
     }
 
     if (decision?.noindex) {
@@ -212,14 +226,15 @@ export const renderSSR = async (
     // behind the cache's back, where its bytes would go uncounted.
     res.send(() => pageHtml(page), { compressed: { ...page.compressed }, ownEncoding: true });
 
-    return decision;
+    return { decision, served: true };
   };
 
   /** The page rendered for this request — kept for the others when `claim` says this render is the one they wait on. */
-  const renderFresh = async (claim: RenderClaim | undefined): Promise<void> => {
+  const renderFresh = async (claim: RenderClaim | undefined, metered?: SSRMeterDecision): Promise<void> => {
     // A draft preview is not a visit: it is the author looking at their own unsaved edits, and it is never cached.
     if (!offlineDataOverride) {
-      req.ctx.meter = await meterPage(req, config, spaceId as number, environment, revision, false);
+      // A kept page found drawn with what no longer holds was counted as it was looked at: not counted again.
+      req.ctx.meter = metered ?? (await meterPage(req, config, spaceId as number, environment, revision, false));
       if (req.ctx.meter?.unavailable !== undefined) {
         sendUnavailable(res, req.ctx.meter.unavailable);
 
@@ -252,7 +267,7 @@ export const renderSSR = async (
         renderFn,
         pluginManager,
         caches.offlineData,
-        claim ? page => claim.keep(page) : undefined,
+        claim ? page => claim.keep({ ...page, drawnWith: drawnWithOf(req.ctx.meter) }) : undefined,
         metrics,
         offlineDataOverride,
         published
@@ -284,49 +299,63 @@ export const renderSSR = async (
     res.send(rendered.body ?? '', { ...(page ? { compressed: { ...page.compressed } } : {}), ownEncoding: true });
   };
 
+  // A kept page found drawn with what no longer holds (`drawnWithOf`): what was decided as it was looked at, which the
+  // render it is drawn again by reuses — the visit is counted once.
+  let metered: SSRMeterDecision | undefined;
   if (slot) {
     const kept = await readPage(slot);
     if (kept) {
-      const decision = await serveKept(kept.page, kept.stale ? 'STALE' : 'HIT');
-      // Served as it was, and rendered again behind it for whoever asks next — once, however many ask meanwhile.
-      // Only on a turn free right now: past its space's limit the stale page is served again, and drawn later.
-      const turn =
-        kept.stale && decision?.unavailable === undefined && !renderingNow(slot)
-          ? limit === undefined
-            ? noTurn
-            : caches.turns.tryTake(spaceId as number, limit)
-          : undefined;
-      if (turn) {
-        const claim = claimRender(slot);
-        req.ctx.meter = decision;
-        renderPage()()
-          .then(rendered => {
-            if (!claim.keep(keepable(rendered))) {
+      const { decision, served } = await serveKept(kept.page, kept.stale ? 'STALE' : 'HIT');
+      if (served) {
+        // Served as it was, and rendered again behind it for whoever asks next — once, however many ask meanwhile.
+        // Only on a turn free right now: past its space's limit the stale page is served again, and drawn later.
+        const turn =
+          kept.stale && decision?.unavailable === undefined && !renderingNow(slot)
+            ? limit === undefined
+              ? noTurn
+              : caches.turns.tryTake(spaceId as number, limit)
+            : undefined;
+        if (turn) {
+          const claim = claimRender(slot);
+          req.ctx.meter = decision;
+          renderPage()()
+            .then(rendered => {
+              if (!claim.keep(keepable(rendered))) {
+                caches.html?.delete(slot.key);
+              }
+            })
+            .catch((error: unknown) => {
               caches.html?.delete(slot.key);
-            }
-          })
-          .catch((error: unknown) => {
-            caches.html?.delete(slot.key);
-            serverLog.warn('SSR cache', `${req.path} could not be rendered again; the next request renders it`, error);
-          })
-          .finally(() => {
-            claim.release();
-            turn();
-          });
+              serverLog.warn(
+                'SSR cache',
+                `${req.path} could not be rendered again; the next request renders it`,
+                error
+              );
+            })
+            .finally(() => {
+              claim.release();
+              turn();
+            });
+        }
+
+        return;
       }
 
-      return;
+      metered = decision ?? {};
     }
 
     // Another request is rendering this very page: this one is served what that render keeps.
-    const waiting = renderingNow(slot);
+    const waiting = metered === undefined ? renderingNow(slot) : undefined;
     if (waiting) {
       hint();
       const waited = await waiting;
       if (waited) {
-        await serveKept(waited, 'HIT');
+        const { decision, served } = await serveKept(waited, 'HIT');
+        if (served) {
+          return;
+        }
 
-        return;
+        metered = decision ?? {};
       }
     }
   }
@@ -350,7 +379,7 @@ export const renderSSR = async (
     }
 
     try {
-      await renderFresh(claim);
+      await renderFresh(claim, metered);
     } finally {
       turn();
     }

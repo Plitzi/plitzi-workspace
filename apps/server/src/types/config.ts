@@ -20,8 +20,13 @@ export type SharedPage = {
   renderedAt: number;
   /** The nonce the page was rendered with, which its script policy names (`scriptPolicy`); empty without one. */
   nonce: string;
-  /** Kept for less than `cache.ttlMs`: a draft's page with its server providers' data (`cache.draftDataTtlMs`). */
+  /** Kept for less than `cache.ttlMs`: a page with its server providers' data (`cache.dataTtlMs`). */
   ttlMs?: number;
+  /**
+   * What the deployment drew into the page beside the space (`drawnWithOf`: its badge, its quota notice, its analytics
+   * key): a page drawn with other than what the deployment says now is drawn again, not served.
+   */
+  drawnWith?: string;
 };
 
 /** Where a shared page is filed: what `server.cache.invalidate` filters it by. */
@@ -64,13 +69,14 @@ export type SSRCacheConfig = {
    */
   staleMs?: number;
   /**
-   * How long a page of the draft (`main`) drawn with what its server providers answered is kept, in ms. The draft's
-   * pages are kept under the version every edit changes, so an edit is on its next visit at once; what a provider
-   * answers changes with no edit, and is kept only this long — a burst of visits renders a page once every few
-   * seconds, not on every request. Default 5 000; `0` never keeps one (each visit renders it). Never longer than
-   * `cache.ttlMs`. The draft's RSC refresh is never kept either way.
+   * How long a page drawn with what its server providers answered is kept, in ms — in every environment. The space is
+   * kept the cache's TTL: a published revision never changes, and the draft's pages are kept under the version every
+   * edit changes. What a provider answers changes with no edit, so a page holding it is kept only this long — a burst
+   * of visits renders it once every few seconds, not on every request. Default 15 000; `0` never keeps one (each visit
+   * renders it). Never longer than `cache.ttlMs`. A deferred server element is not the page's: the browser asks it
+   * after. The draft's RSC refresh is never kept either way.
    */
-  draftDataTtlMs?: number;
+  dataTtlMs?: number;
   /**
    * Query parameters a page is rendered as if absent, and cached as if absent: the ones a link carries for analytics
    * (`utm_*`, `fbclid`, `gclid`…), which a page has no business drawing differently. The browser still has them —
