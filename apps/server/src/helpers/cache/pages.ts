@@ -60,7 +60,10 @@ export const sizeOfPage = (page: CachedPage): number =>
 
 export const toSharedPage = (page: CachedPage, renderedAt: number): SharedPage => {
   const { nonce } = page;
-  const drawn = page.drawnWith === undefined ? {} : { drawnWith: page.drawnWith };
+  const drawn = {
+    ...(page.drawnWith === undefined ? {} : { drawnWith: page.drawnWith }),
+    ...(page.postponed === undefined ? {} : { postponed: page.postponed })
+  };
   if (page.compressed.br) {
     return { encoding: 'br', body: page.compressed.br, renderedAt, nonce, ...drawn };
   }
@@ -72,10 +75,11 @@ export const toSharedPage = (page: CachedPage, renderedAt: number): SharedPage =
   return { encoding: 'identity', body: Buffer.from(page.html ?? '', 'utf-8'), renderedAt, nonce, ...drawn };
 };
 
-export const fromSharedPage = ({ encoding, body, nonce, drawnWith }: SharedPage): CachedPage => ({
+export const fromSharedPage = ({ encoding, body, nonce, drawnWith, postponed }: SharedPage): CachedPage => ({
   ...(encoding === 'identity'
     ? { html: body.toString('utf-8'), compressed: {} }
     : { compressed: { [encoding]: body } }),
   nonce,
-  ...(drawnWith === undefined ? {} : { drawnWith })
+  ...(drawnWith === undefined ? {} : { drawnWith }),
+  ...(postponed === undefined ? {} : { postponed })
 });

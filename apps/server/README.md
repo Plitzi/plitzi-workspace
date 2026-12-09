@@ -954,12 +954,13 @@ server, a project of the CLI developing its space — the draft is never kept, a
 the draft or published — waiting for its server providers is kept as a shell without them (`cache.postponeData`, on by
 default): React's partial prerender draws the page with each provider left out, keeps that shell and a few hundred
 bytes of state the whole TTL, and every visit — a hit included — draws only the providers' branches with what they
-answer then (`resume`), their answers sent beside the page for the browser to hydrate them with. So no provider's
-answer is ever kept, and the rest of the page is drawn once per TTL. A page whose head or status reads a provider
-(its title, its `notFound`) cannot wait for a visit's answer, nor can a page streamed (`streaming`) or one with
-`postponeData: false`: it is kept with its answers, for `cache.dataTtlMs` only (15 s by default, never more than
-`cache.ttlMs`; `0` keeps none). A shell is kept in its process alone for now — the shared store (`cache.store`) keeps
-whole pages. A deferred server element is not the page's, so a page whose data is all deferred is kept the whole TTL.
+answer then (`resume`), their answers sent beside the page for the browser to hydrate them with — what a visit drew
+reused for `cache.dataTtlMs` (15 s by default; `0` asks the providers on every visit), one draw at a time. So the shell
+holds no provider's answer, and the rest of the page is drawn once per TTL; the shell, its tail and its state go in
+the shared store (`cache.store`) like a whole page, and any replica resumes it. A page whose head or status reads a
+provider (its title, its `notFound`) cannot wait for a visit's answer, nor can a page streamed (`streaming`) or one
+with `postponeData: false`: it is kept with its answers, for `cache.dataTtlMs` only (never more than `cache.ttlMs`).
+A page with no provider is the same shell with nothing left out: kept compressed, and served as it is. A deferred server element is not the page's, so a page whose data is all deferred is kept the whole TTL.
 The draft's RSC refresh is never kept.
 The space itself is held once per process by its version (`space.version`, `withHeldDocuments` — a byte budget, those
 read longest ago giving way first): every render, the RSC reads, the stylesheet and the icons share it, and a page

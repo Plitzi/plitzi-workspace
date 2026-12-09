@@ -102,6 +102,17 @@ describe('a page whose server provider is drawn on each visit', () => {
     expect(shellOf(second.html)).toBe(shellOf(first.html));
   });
 
+  // A burst of visits asked the providers once each: what a visit drew is reused for `cache.dataTtlMs` (15 s here).
+  it('reuses what a visit drew for the seconds the data is kept, asking the provider no more meanwhile', async () => {
+    const drawn = await visit();
+    const askedThen = asked;
+    const again = await visit();
+
+    expect(again.cache).toBe('HIT');
+    expect(asked).toBe(askedThen);
+    expect(again.html).toBe(drawn.html);
+  });
+
   it('keeps no answer in the shell: its payload says the provider was drawn apart', async () => {
     const { html } = await visit();
     const payload = html.slice(

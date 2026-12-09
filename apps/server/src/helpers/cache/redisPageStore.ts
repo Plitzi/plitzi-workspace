@@ -161,21 +161,30 @@ return count
 const ENCODINGS: readonly SharedPage['encoding'][] = ['br', 'gzip', 'identity'];
 
 /** The envelope's version, first: a value of another — an older replica's, mid-rollout — reads as no page. */
-const VERSION = 'v3';
+const VERSION = 'v4';
 
 /** The fields before the body. */
-const FIELDS = 6;
+const FIELDS = 8;
 
 /**
- * `v3:<encoding>:<renderedAt>:<ttlMs>:<script nonce>:<drawnWith>:` and the body's bytes, as they are: one value, no
- * base64 on a page of a hundred KB. `ttlMs` is empty for a page kept the store's whole TTL, `drawnWith` for a page the
- * deployment drew nothing into. The nonce and `drawnWith` are base64url, which has no `:`.
+ * `v4:<encoding>:<renderedAt>:<ttlMs>:<script nonce>:<drawnWith>:<tail bytes>:<state bytes>:` and the bytes, as they are:
+ * the body, then — for a shell kept without its server elements (`postponed`) — its tail and its state, each as many
+ * bytes as its field says. One value, no base64 on a page of a hundred KB. `ttlMs` is empty for a page kept the store's
+ * whole TTL, `drawnWith` for a page the deployment drew nothing into, the last two for a page kept whole. The nonce and
+ * `drawnWith` are base64url, and the rest numbers: none has a `:`.
  */
-const envelope = ({ encoding, body, renderedAt, nonce, ttlMs, drawnWith }: SharedPage): Buffer =>
-  Buffer.concat([
-    Buffer.from(`${VERSION}:${encoding}:${renderedAt}:${ttlMs ?? ''}:${nonce}:${drawnWith ?? ''}:`, 'utf-8'),
-    body
+const envelope = ({ encoding, body, renderedAt, nonce, ttlMs, drawnWith, postponed }: SharedPage): Buffer => {
+  const tail = Buffer.from(postponed?.tail ?? '', 'utf-8');
+  const state = Buffer.from(postponed?.state ?? '', 'utf-8');
+  const sizes = postponed ? `${String(tail.length)}:${String(state.length)}` : ':';
+
+  return Buffer.concat([
+    Buffer.from(`${VERSION}:${encoding}:${renderedAt}:${ttlMs ?? ''}:${nonce}:${drawnWith ?? ''}:${sizes}:`, 'utf-8'),
+    body,
+    tail,
+    state
   ]);
+};
 
 const unwrap = (value: Buffer): SharedPage | undefined => {
   const fields: string[] = [];
@@ -190,16 +199,24 @@ const unwrap = (value: Buffer): SharedPage | undefined => {
     at = next + 1;
   }
 
-  const [version, encodingField, renderedAtField, ttlField, nonce, drawnWith] = fields;
+  const [version, encodingField, renderedAtField, ttlField, nonce, drawnWith, tailField, stateField] = fields;
   const encoding = ENCODINGS.find(name => name === encodingField);
   const renderedAt = Number(renderedAtField);
   const ttlMs = ttlField === '' ? undefined : Number(ttlField);
+  const postponedSizes = tailField === '' ? undefined : [Number(tailField), Number(stateField)];
   if (
     version !== VERSION ||
     !encoding ||
     !Number.isFinite(renderedAt) ||
-    (ttlMs !== undefined && !Number.isFinite(ttlMs))
+    (ttlMs !== undefined && !Number.isFinite(ttlMs)) ||
+    (postponedSizes !== undefined && !postponedSizes.every(size => Number.isInteger(size) && size >= 0))
   ) {
+    return undefined;
+  }
+
+  const [tailSize, stateSize] = postponedSizes ?? [0, 0];
+  const bodyEnd = value.length - tailSize - stateSize;
+  if (bodyEnd < at) {
     return undefined;
   }
 
@@ -207,9 +224,17 @@ const unwrap = (value: Buffer): SharedPage | undefined => {
     encoding,
     renderedAt,
     nonce,
-    body: value.subarray(at),
+    body: value.subarray(at, bodyEnd),
     ...(ttlMs === undefined ? {} : { ttlMs }),
-    ...(drawnWith === '' ? {} : { drawnWith })
+    ...(drawnWith === '' ? {} : { drawnWith }),
+    ...(postponedSizes === undefined
+      ? {}
+      : {
+          postponed: {
+            tail: value.subarray(bodyEnd, bodyEnd + tailSize).toString('utf-8'),
+            state: value.subarray(bodyEnd + tailSize).toString('utf-8')
+          }
+        })
   };
 };
 

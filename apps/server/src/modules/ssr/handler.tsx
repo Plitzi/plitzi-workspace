@@ -7,13 +7,20 @@ import { applySSRResult, isReusable, renderParamsOf, withKeptCopy } from './appl
 import { buildBody, resumeKept } from './buildBody';
 import { pageHints, sayPageLinks } from './earlyHints';
 import { meterPage } from './meterPage';
-import { claimRender, drawnWithOf, pageSlot, readPage, renderingNow } from './pageCache';
+import { claimRender, drawnWithOf, freshFor, pageSlot, readPage, renderingNow } from './pageCache';
 import { draftSessionCookie, takeDraftOverride } from './preview';
 import { DEFAULT_RENDER_WAIT_MS, renderLimitFor } from './renderTurns';
 import { sendScriptPolicy } from './scriptPolicy';
 import { streamBody } from './streamBody';
 import { audienceKeyFor } from '../../helpers/audiences';
-import { buildHtmlCacheKey, ignoredQueryParamsOf, keepsVersion, pageHtml, renderedQuery } from '../../helpers/cache';
+import {
+  buildHtmlCacheKey,
+  DEFAULT_TTL_MS,
+  ignoredQueryParamsOf,
+  keepsVersion,
+  pageHtml,
+  renderedQuery
+} from '../../helpers/cache';
 import { escapeHtml } from '../../helpers/escapeHtml';
 import { RequestMetrics } from '../../helpers/metrics';
 import { SCHEME_HINT_HEADER } from '../../helpers/visitorScheme';
@@ -228,20 +235,25 @@ export const renderSSR = async (
     // cannot resume it, the page drawn whole.
     let resumed: string | undefined;
     if (page.postponed) {
+      const { postponed } = page;
       req.ctx.meter = decision;
-      resumed = await resumeKept(
-        req,
-        config,
-        spaceId as number,
-        environment,
-        revision,
-        pluginManager,
-        { before: pageHtml(page), ...page.postponed, nonce: page.nonce },
-        published
+      const fresh = await freshFor(page, config.cache?.dataTtlMs ?? DEFAULT_TTL_MS.data, () =>
+        resumeKept(
+          req,
+          config,
+          spaceId as number,
+          environment,
+          revision,
+          pluginManager,
+          { state: postponed.state, nonce: page.nonce },
+          published
+        )
       );
-      if (resumed === undefined) {
+      if (fresh === undefined) {
         return { decision, served: false };
       }
+
+      resumed = pageHtml(page) + fresh + postponed.tail;
     }
 
     res.setHeader('X-Cache', cacheState);

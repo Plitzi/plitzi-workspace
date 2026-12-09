@@ -27,6 +27,11 @@ export type SharedPage = {
    * key): a page drawn with other than what the deployment says now is drawn again, not served.
    */
   drawnWith?: string;
+  /**
+   * A shell kept without its server elements (`postponed.tsx`): the body is what comes before their branches, `tail`
+   * what after them, and `state` what a visit resumes them from — on any replica, the one that drew it or not.
+   */
+  postponed?: { tail: string; state: string };
 };
 
 /** Where a shared page is filed: what `server.cache.invalidate` filters it by. */
@@ -69,20 +74,21 @@ export type SSRCacheConfig = {
    */
   staleMs?: number;
   /**
-   * How long a page drawn with what its server providers answered is kept, in ms — in every environment. The space is
-   * kept the cache's TTL: a published revision never changes, and the draft's pages are kept under the version every
-   * edit changes. What a provider answers changes with no edit, so a page holding it is kept only this long — a burst
-   * of visits renders it once every few seconds, not on every request. Default 15 000; `0` never keeps one (each visit
-   * renders it). Never longer than `cache.ttlMs`. A deferred server element is not the page's: the browser asks it
-   * after. The draft's RSC refresh is never kept either way.
+   * How long what a page's server providers answered is used, in ms, in every environment: a page kept with their
+   * answers in it (its head or status reads one, `postponeData` off) is kept this long; a page kept as a shell without
+   * them reuses the branches a visit drew with them this long — a burst of visits asks the providers once every few
+   * seconds, not on every request. Default 15 000; `0` keeps none (each visit asks them). Never longer than
+   * `cache.ttlMs`. A deferred server element is not the page's: the browser asks it after. The draft's RSC refresh is
+   * never kept either way.
    */
   dataTtlMs?: number;
   /**
-   * Whether a page waiting for its server providers is kept as a shell without them (`prerender`), each visit drawing
-   * only their branches with what they answer then (`resume`) — the rest of the page kept the cache's whole TTL, and no
-   * answer of a provider ever kept. Default true. Not where the page's head or status reads a provider: the server writes
-   * those before the page leaves, so that page is kept `dataTtlMs`. Only for a page rendered whole (`streaming` off);
-   * the providers' answers must be read within their own branches — what reads one elsewhere is drawn without it.
+   * Whether a page waiting for its server providers is kept as a shell without them (`prerender`), shared by every
+   * replica through `cache.store`, each visit drawing only their branches with what they answer (`resume`, reused
+   * `dataTtlMs`) — the rest of the page kept the cache's whole TTL, and no answer of a provider ever kept in it.
+   * Default true. Not where the page's head or status reads a provider: the server writes those before the page
+   * leaves, so that page is kept whole for `dataTtlMs`. Only for a page rendered whole (`streaming` off); a provider's
+   * answer is read within its own branch.
    */
   postponeData?: boolean;
   /**

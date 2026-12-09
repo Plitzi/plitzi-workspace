@@ -99,8 +99,9 @@ const storePage = (
   { caches, key, shared, ttlMs, staleMs, compression }: PageSlot,
   { html, nonce, ttlMs: own, links, drawnWith, postponed }: RenderedPage
 ): CachedPage => {
+  // A shell is joined to what each visit draws, so it is kept as its text: compressed, every hit unpacked it first.
   const page = {
-    ...keepPage(html, compression, nonce),
+    ...(postponed ? { html, compressed: {}, nonce } : keepPage(html, compression, nonce)),
     ...(links?.length ? { links } : {}),
     ...(drawnWith ? { drawnWith } : {}),
     ...(postponed ? { postponed } : {})
@@ -109,8 +110,8 @@ const storePage = (
   caches.html?.set(key, page, renderedAt, own);
   const window = keptWindow(ttlMs, staleMs, own);
 
-  // A shell is this process's alone for now: the shared store keeps a whole page, and holds no state to resume.
-  if (shared && !postponed) {
+  // A shell goes with its tail and state (`SharedPage.postponed`): any replica resumes it.
+  if (shared) {
     shared.store
       .set(
         shared.key,
@@ -199,3 +200,39 @@ export const claimRender = (slot: PageSlot): RenderClaim => {
 /** The render another request started for this page, which this one may wait on rather than render it too. */
 export const renderingNow = (slot: PageSlot): Promise<CachedPage | undefined> | undefined =>
   slot.caches.rendering.get(slot.key);
+
+/** What a kept shell's visits drew between it and its tail lately: reused for `cache.dataTtlMs`, shared while drawn. */
+const drawnLately = new WeakMap<CachedPage, { at: number; fresh: Promise<string | undefined> }>();
+
+/**
+ * What goes between a kept shell and its tail for this visit — its providers' branches and answers (`resumeKept`) —
+ * drawn by `draw`, or what a visit drew less than `reuseMs` ago: a burst of visits asks the providers once every few
+ * seconds, not on every request, and the visits that arrive while it is drawn wait for that one draw. A draw that could
+ * not resume the shell is not reused.
+ */
+export const freshFor = (
+  page: CachedPage,
+  reuseMs: number,
+  draw: () => Promise<string | undefined>
+): Promise<string | undefined> => {
+  const lately = drawnLately.get(page);
+  if (lately && Date.now() - lately.at < reuseMs) {
+    return lately.fresh;
+  }
+
+  const fresh = draw();
+  const entry = { at: Date.now(), fresh };
+  drawnLately.set(page, entry);
+  const forget = () => {
+    if (drawnLately.get(page) === entry) {
+      drawnLately.delete(page);
+    }
+  };
+  fresh.then(drawn => {
+    if (drawn === undefined) {
+      forget();
+    }
+  }, forget);
+
+  return fresh;
+};

@@ -1,3 +1,5 @@
+import { createServer as createHttpServer } from 'node:http';
+
 import { Redis } from 'ioredis';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
@@ -19,7 +21,7 @@ import type { SSRServer } from '../types';
 import type { SessionAdapters } from './auth/heldSessions';
 import type { Actor } from '@plitzi/sdk-kernel/identity';
 import type { RedisConnection } from '@plitzi/sdk-kernel/redis';
-import type { OfflineDataRaw, Schema } from '@plitzi/sdk-shared';
+import type { Element, OfflineDataRaw, Schema } from '@plitzi/sdk-shared';
 
 /**
  * What a deployment's processes share through `redis`, against a real Redis: two processes are two clients on it, as
@@ -77,12 +79,17 @@ describe.skipIf(!available)('the pages the replicas share', () => {
     await b.bus?.subscribe('ssr.cache', message => heard.push(message));
     await a.store?.set(
       'home',
-      { ...page('home'), drawnWith: 'b4dge' },
+      { ...page('home'), drawnWith: 'b4dge', postponed: { tail: '</body></html>', state: '{"a":1}' } },
       { spaceId: 7, environment: 'production', hostname: 'a.test' },
       60_000
     );
 
-    expect(await b.store?.get('home')).toMatchObject({ body: Buffer.from('home'), drawnWith: 'b4dge', nonce: 'n0nce' });
+    expect(await b.store?.get('home')).toMatchObject({
+      body: Buffer.from('home'),
+      drawnWith: 'b4dge',
+      nonce: 'n0nce',
+      postponed: { tail: '</body></html>', state: '{"a":1}' }
+    });
 
     await createCacheInvalidator({ redis: replicaA }).invalidate({ spaceId: 7 });
 
@@ -140,6 +147,76 @@ describe.skipIf(!available)('a page the replicas share', () => {
     } finally {
       await drawing.close();
       await blind.close();
+    }
+  });
+});
+
+// A shell kept without its server provider was its replica's alone: every other replica drew the whole page once more.
+describe.skipIf(!available)('a shell the replicas share', () => {
+  it('is resumed by another replica with what the provider answers there', async () => {
+    let answered = 0;
+    const api = createHttpServer((_req, res) => {
+      answered++;
+      res.setHeader('Content-Type', 'application/json');
+      res.end(JSON.stringify({ served: `answer-${String(answered)}` }));
+    });
+    const apiPort = await unusedPort();
+    await new Promise<void>(resolve => api.listen(apiPort, '127.0.0.1', resolve));
+    const node = (id: string, type: string, items: string[] = [], parentId?: string): Element => ({
+      id,
+      attributes: {},
+      definition: {
+        type,
+        label: id,
+        rootId: 'home',
+        items,
+        styleSelectors: { base: '' },
+        ...(parentId ? { parentId } : {})
+      }
+    });
+    const providers: Schema = {
+      ...EMPTY_SCHEMA.schema,
+      flat: {
+        home: { ...node('home', 'page', ['feed']), attributes: { name: 'Home', slug: '', folder: '', default: true } },
+        feed: {
+          ...node('feed', 'apiContainer', ['line'], 'home'),
+          attributes: { query: `http://127.0.0.1:${String(apiPort)}/feed` },
+          definition: { ...node('feed', 'apiContainer', ['line'], 'home').definition, runtime: 'server' }
+        },
+        line: { ...node('line', 'text', [], 'feed'), attributes: { content: 'A line' } }
+      },
+      pages: ['home'],
+      rsc: { enabled: true }
+    };
+    const published = {
+      offlineData: { schema: providers, style: EMPTY_STYLE_SCHEMA },
+      deployment: { spaceId: 2, environment: 'production' as const, revision: 1 }
+    };
+    const options = { outbound: { privateOrigins: [`http://127.0.0.1:${String(apiPort)}`] } };
+    const drawing = createServer({ redis: replicaA, adapters: createJsonAdapters(published), ...options });
+    const other = createServer({ redis: replicaB, adapters: createJsonAdapters(published), ...options });
+    const [portA, portB] = [await unusedPort(), await unusedPort()];
+    await drawing.listen(portA, '127.0.0.1');
+    await other.listen(portB, '127.0.0.1');
+    try {
+      const drawn = await fetch(`http://127.0.0.1:${String(portA)}/`);
+      await drawn.text();
+
+      expect(drawn.headers.get('x-cache')).toBe('MISS');
+
+      await vi.waitFor(async () => {
+        const resumed = await fetch(`http://127.0.0.1:${String(portB)}/`);
+        const html = await resumed.text();
+
+        expect(resumed.headers.get('x-cache')).toBe('HIT');
+        expect(html).toContain('<div hidden id="S:0">');
+        expect(html).toContain(`"served":"answer-${String(answered)}"`);
+      });
+      expect(answered).toBeGreaterThanOrEqual(2);
+    } finally {
+      await drawing.close();
+      await other.close();
+      await new Promise(resolve => api.close(resolve));
     }
   });
 });

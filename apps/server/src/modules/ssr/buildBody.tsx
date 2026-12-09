@@ -154,9 +154,10 @@ const buildPostponed = async (
 };
 
 /**
- * A kept page's postponed branches drawn for this visit, between its kept shell and tail — or nothing when this visit
- * cannot resume it (the page no longer waits for the same elements, or is not to be kept for this visitor), and it is
- * drawn whole instead. The shell's nonce, which the response's script policy names.
+ * A kept shell's postponed branches drawn for this visit with what its providers answer now, and their answers for the
+ * browser to hydrate them with — what goes between the shell and its tail — or nothing when this visit cannot resume
+ * it (the page no longer waits for the same elements, or is not to be kept for this visitor), and it is drawn whole
+ * instead. The shell's nonce, which the response's script policy names.
  */
 export const resumeKept = async (
   req: SSRRequest,
@@ -165,7 +166,7 @@ export const resumeKept = async (
   environment: Environment,
   revision: number,
   pluginManager: PluginManager,
-  kept: { before: string; tail: string; state: string; nonce: string },
+  kept: { state: string; nonce: string },
   published?: PageEngine['published']
 ): Promise<string | undefined> => {
   const prep = await prepareRender(
@@ -188,5 +189,5 @@ export const resumeKept = async (
       ? ''
       : await resumeBranches(<Component {...prep.componentProps} ssrResult={{}} />, kept.state, kept.nonce);
 
-  return kept.before + branches + answersScript(prep.postponed.answers) + kept.tail;
+  return branches + answersScript(prep.postponed.answers);
 };
