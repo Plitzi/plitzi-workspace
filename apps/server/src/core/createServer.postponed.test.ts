@@ -16,6 +16,7 @@ import type { Server } from 'node:http';
 
 const PORT = await unusedPort();
 const API_PORT = await unusedPort();
+const WHOLE_PORT = await unusedPort();
 const BASE = `http://127.0.0.1:${PORT}`;
 const API = `http://127.0.0.1:${API_PORT}`;
 
@@ -38,9 +39,35 @@ const schema: Schema = {
       attributes: { query: `${API}/dishes` },
       definition: { ...node('dishes', 'apiContainer', ['dish'], 'menu', 'menu').definition, runtime: 'server' }
     },
-    dish: { ...node('dish', 'text', [], 'menu', 'dishes'), attributes: { content: 'A dish' } }
+    dish: { ...node('dish', 'text', [], 'menu', 'dishes'), attributes: { content: 'A dish' } },
+    // A provider in another's branch, asking with what the outer one answered.
+    venue: {
+      ...node('venue', 'page', ['outer']),
+      attributes: { name: 'Venue', slug: 'venue', folder: '' }
+    },
+    outer: {
+      ...node('outer', 'apiContainer', ['inner'], 'venue', 'venue'),
+      attributes: { query: `${API}/outer` },
+      definition: { ...node('outer', 'apiContainer', ['inner'], 'venue', 'venue').definition, runtime: 'server' }
+    },
+    inner: {
+      ...node('inner', 'apiContainer', ['seat'], 'venue', 'outer'),
+      attributes: { query: `${API}/inner` },
+      definition: {
+        ...node('inner', 'apiContainer', ['seat'], 'venue', 'outer').definition,
+        runtime: 'server',
+        bindings: { attributes: [{ id: 'b0', to: 'input.id', source: 'apiContainer_outer.id' }] }
+      }
+    },
+    seat: {
+      ...node('seat', 'text', [], 'venue', 'inner'),
+      definition: {
+        ...node('seat', 'text', [], 'venue', 'inner').definition,
+        bindings: { attributes: [{ id: 'b1', to: 'content', source: 'apiContainer_inner.data.served' }] }
+      }
+    }
   },
-  pages: ['menu'],
+  pages: ['menu', 'venue'],
   rsc: { enabled: true }
 };
 
@@ -49,10 +76,16 @@ let server: SSRServer;
 let asked = 0;
 
 beforeAll(async () => {
-  api = createHttpServer((_req, res) => {
+  api = createHttpServer((req, res) => {
     asked++;
     res.setHeader('Content-Type', 'application/json');
-    res.end(JSON.stringify({ served: `serving-${String(asked)}` }));
+    res.end(
+      JSON.stringify(
+        req.url === '/outer'
+          ? { id: 'o7' }
+          : { served: req.url?.startsWith('/inner') ? `seat-${req.url}-${String(asked)}` : `serving-${String(asked)}` }
+      )
+    );
   });
   await new Promise<void>(resolve => api.listen(API_PORT, '127.0.0.1', resolve));
   server = createServer({
@@ -159,5 +192,50 @@ describe('a page whose server provider is drawn on each visit', () => {
     expect(body).toContain('data-plitzi-el="dish"');
     expect(body).toContain('id="plitzi-rsc-answers"');
     expect(body).toContain('</html>');
+  });
+
+  // A provider in another's branch, asking with what the outer one answered: both left out of the shell, both drawn on
+  // each visit — the page the same as one drawn whole by a server that keeps no shell.
+  it('draws a provider inside another as a server drawing the page whole does', async () => {
+    const whole = createServer({
+      port: WHOLE_PORT,
+      adapters: createJsonAdapters({
+        offlineData: { schema, style: EMPTY_STYLE_SCHEMA },
+        deployment: { spaceId: 1, environment: 'production', revision: 1 }
+      }),
+      outbound: { privateOrigins: [API] },
+      cache: { postponeData: false }
+    });
+    await whole.listen(WHOLE_PORT, '127.0.0.1');
+    try {
+      const drawnHere = await (await fetch(`${BASE}/venue`)).text();
+      const drawnWhole = await (await fetch(`http://127.0.0.1:${String(WHOLE_PORT)}/venue`)).text();
+      const body = (html: string) =>
+        html
+          .slice(
+            html.indexOf('data-plitzi-el="venue"'),
+            html.indexOf('<script', html.indexOf('data-plitzi-el="venue"'))
+          )
+          // Where the page ends: the answers travel inside the root, read and removed before it hydrates.
+          .replace(/(<\/div>|\s)+$/, '')
+          .replace(/-\d+/g, '-N');
+
+      expect(drawnHere).not.toContain('<template id="B:');
+      expect((drawnHere.match(/data-plitzi-el="seat"/g) ?? []).length).toBe(1);
+      expect(body(drawnHere)).toContain('seat-/inner');
+      expect(body(drawnHere)).toBe(body(drawnWhole));
+
+      const answers = JSON.parse(
+        drawnHere.slice(
+          drawnHere.indexOf('>', drawnHere.indexOf('id="plitzi-rsc-answers"')) + 1,
+          drawnHere.indexOf('</script>', drawnHere.indexOf('id="plitzi-rsc-answers"'))
+        )
+      ) as Record<string, { data?: Record<string, unknown> } | null>;
+
+      expect(answers.outer?.data).toEqual({ id: 'o7' });
+      expect(String(answers.inner?.data?.served)).toMatch(/^seat-\/inner/);
+    } finally {
+      await whole.close();
+    }
   });
 });
