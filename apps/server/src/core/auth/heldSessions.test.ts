@@ -25,8 +25,9 @@ const fakeRedis = () => {
 
         return Promise.resolve();
       },
-      on: (event: string, listener: Listener) => {
-        connection.listeners.set(event, [...(connection.listeners.get(event) ?? []), listener]);
+      // Each event's listener takes its own arguments (`error` an Error); the fake calls them with what each event says.
+      on: (event: string, listener: (...args: never[]) => void) => {
+        connection.listeners.set(event, [...(connection.listeners.get(event) ?? []), listener as Listener]);
       }
     };
     const client: RedisClient = {
