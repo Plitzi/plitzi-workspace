@@ -75,7 +75,12 @@ const render = (
   renderSSR(
     req,
     res,
-    { adapters: {}, devMode: false, cache: { ttlMs: 1_000, ...cache }, ...config } as unknown as SSRPageServerConfig,
+    {
+      adapters: { space: {} },
+      devMode: false,
+      cache: { ttlMs: 1_000, ...cache },
+      ...config
+    } as unknown as SSRPageServerConfig,
     () => '',
     new PluginManager({}),
     serverCaches

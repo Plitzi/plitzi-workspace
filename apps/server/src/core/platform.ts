@@ -47,7 +47,7 @@ export const createPlatform = (
   const people = withVisitors(pages.adapters.users);
   // One reader of the space for the pages and the engine (`withSpaceReads`): a page and the call it makes read the same
   // parsed document, at the same revision.
-  const space = withSpaceReads(pages.adapters.space);
+  const space = withSpaceReads(pages.adapters.space, { redis: pages.redis });
   const served = { ...pages, adapters: { ...pages.adapters, space } };
   // One auth for the pages and the engine: an owner a task makes is told to the sessions the pages read.
   const auth = authOf(pages.adapters.users, pages.auth, pages.redis);

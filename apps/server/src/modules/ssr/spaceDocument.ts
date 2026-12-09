@@ -2,15 +2,13 @@ import { SPACE_TOKEN_PARAM } from '@plitzi/sdk-kernel/identity';
 import { mayReceive, withholdPages } from '@plitzi/sdk-shared/schema';
 
 import { meterPage } from './meterPage';
-import { offlineDataCacheKeyOf } from '../../helpers/cache';
 import { pageSchemaOf, partTextOf, sentInParts } from '../../helpers/documentParts';
 import { digest, offlineDataWith, spaceDocument } from '../../helpers/hydrationPayload';
 
-import type { TtlCache } from '../../helpers/cache';
 import type { SpaceDocument } from '../../helpers/hydrationPayload';
 import type { SSRPageServerConfig } from '../../types';
 import type { SSRRequest, SSRResponseHelpers } from '@plitzi/sdk-kernel/types';
-import type { BadgeLinks, Environment, OfflineDataRaw } from '@plitzi/sdk-shared';
+import type { BadgeLinks, Environment } from '@plitzi/sdk-shared';
 import type { PageAccess } from '@plitzi/sdk-shared/schema';
 
 /**
@@ -102,20 +100,15 @@ const sendNoData = (res: SSRResponseHelpers, spaceId: number, environment: Envir
 const documentNow = async (
   req: SSRRequest,
   config: SSRPageServerConfig,
-  offlineDataCache: TtlCache<OfflineDataRaw> | undefined,
   { linkStyle, pageId }: { linkStyle: boolean; pageId?: string }
 ): Promise<{ document: SpaceDocument; cached: boolean } | undefined> => {
   const { environment = 'main', revision = 0 } = req.ctx.spaceDeployment ?? {};
   const spaceId = req.ctx.spaceDeployment?.spaceId ?? 1;
-  const cacheKey = offlineDataCacheKeyOf(req.ctx.spaceDeployment);
-  const held = cacheKey ? offlineDataCache?.get(cacheKey) : undefined;
+  // Held at the version it is at (`space.held`): the cheaper visit, as a page served from the cache is.
+  const held = await config.adapters.space.held?.(spaceId, environment, revision).catch(() => undefined);
   const offlineData = held ?? (await config.adapters.space.document(spaceId, environment, revision));
   if (!offlineData) {
     return undefined;
-  }
-
-  if (cacheKey && !held) {
-    offlineDataCache?.set(cacheKey, offlineData);
   }
 
   const { schema, kept, withheld } = withholdPages(offlineData.schema, req.ctx.user);
@@ -140,12 +133,11 @@ const documentNow = async (
 export const handleSpaceDocument = async (
   req: SSRRequest,
   res: SSRResponseHelpers,
-  config: SSRPageServerConfig,
-  offlineDataCache?: TtlCache<OfflineDataRaw>
+  config: SSRPageServerConfig
 ): Promise<void> => {
   const part = PART_PATH.exec(req.path)?.[1];
   if (part) {
-    await handleSpacePart(req, res, config, part, offlineDataCache);
+    await handleSpacePart(req, res, config, part);
 
     return;
   }
@@ -167,7 +159,7 @@ export const handleSpaceDocument = async (
   if (json === undefined) {
     // In the form the page was given it: a page that named its space by a token carries its stylesheet (`prepareRender`).
     const pageId = req.query[PAGE_PARAM];
-    const found = await documentNow(req, config, offlineDataCache, {
+    const found = await documentNow(req, config, {
       linkStyle: !req.query[SPACE_TOKEN_PARAM],
       ...(typeof pageId === 'string' ? { pageId } : {})
     });
@@ -200,22 +192,17 @@ const handleSpacePart = async (
   req: SSRRequest,
   res: SSRResponseHelpers,
   config: SSRPageServerConfig,
-  name: string,
-  offlineDataCache?: TtlCache<OfflineDataRaw>
+  name: string
 ): Promise<void> => {
   const { environment = 'main', revision = 0 } = req.ctx.spaceDeployment ?? {};
   const spaceId = req.ctx.spaceDeployment?.spaceId ?? 1;
-  const cacheKey = offlineDataCacheKeyOf(req.ctx.spaceDeployment);
-  const held = cacheKey ? offlineDataCache?.get(cacheKey) : undefined;
+  // Held at the version it is at (`space.held`): the cheaper visit, as a page served from the cache is.
+  const held = await config.adapters.space.held?.(spaceId, environment, revision).catch(() => undefined);
   const offlineData = held ?? (await config.adapters.space.document(spaceId, environment, revision));
   if (!offlineData) {
     sendNoData(res, spaceId, environment);
 
     return;
-  }
-
-  if (cacheKey && !held) {
-    offlineDataCache?.set(cacheKey, offlineData);
   }
 
   const { schema, withheld } = withholdPages(offlineData.schema, req.ctx.user);
@@ -291,8 +278,7 @@ export const answerCurrentSpacePreflight = (req: SSRRequest, res: SSRResponseHel
 export const handleCurrentSpace = async (
   req: SSRRequest,
   res: SSRResponseHelpers,
-  config: SSRPageServerConfig,
-  offlineDataCache?: TtlCache<OfflineDataRaw>
+  config: SSRPageServerConfig
 ): Promise<void> => {
   const deployment = req.ctx.spaceDeployment;
   const { environment = 'main', revision = 0 } = deployment ?? {};
@@ -317,7 +303,7 @@ export const handleCurrentSpace = async (
 
   // Carried when a credential chose the space, or the page asks: one drawn where the page's stylesheet does not reach.
   const linkStyle = !deployment?.grantOrigins && req.query.style !== 'carried';
-  const found = await documentNow(req, config, offlineDataCache, { linkStyle });
+  const found = await documentNow(req, config, { linkStyle });
   if (!found) {
     sendNoData(res, spaceId, environment);
 

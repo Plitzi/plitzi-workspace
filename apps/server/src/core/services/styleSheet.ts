@@ -13,7 +13,7 @@ export const styleSheetStage: Stage<SSRContext> = async ctx => {
   }
 
   ctx.operation = 'style';
-  await handleStyleSheet(req, ctx.res, config, ctx.caches.offlineData);
+  await handleStyleSheet(req, ctx.res, config);
 
   return true;
 };

@@ -7,7 +7,6 @@ import Component from './Component';
 import { renderedLinks } from './earlyHints';
 import { prepareRender } from './prepareRender';
 
-import type { TtlCache } from '../../helpers/cache';
 import type { RequestMetrics } from '../../helpers/metrics';
 import type { PluginManager } from '../../plugins/manager';
 import type { SSRPageServerConfig } from '../../types';
@@ -39,7 +38,6 @@ export const buildBody = async (
   revision: number,
   renderFn: SSRTemplateFn,
   pluginManager: PluginManager,
-  offlineDataCache?: TtlCache<OfflineDataRaw>,
   metrics?: RequestMetrics,
   offlineDataOverride?: OfflineDataRaw,
   published?: PageEngine['published']
@@ -51,7 +49,6 @@ export const buildBody = async (
     environment,
     revision,
     pluginManager,
-    offlineDataCache,
     metrics,
     offlineDataOverride,
     published

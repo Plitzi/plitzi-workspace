@@ -2,8 +2,9 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { EMPTY_SCHEMA } from '@plitzi/sdk-shared/schema';
 
-import { HELD_DOCUMENTS, withHeldDocuments } from './heldDocuments';
+import { withHeldDocuments } from './heldDocuments';
 
+import type { RedisClient, RedisConnection } from '../redis';
 import type { SpaceAdapter } from '../types';
 import type { OfflineDataRaw } from '@plitzi/sdk-shared';
 
@@ -114,21 +115,41 @@ describe('withHeldDocuments', () => {
     await expect(withHeldDocuments(space).document(1, 'production')).rejects.toThrow('the store is down');
   });
 
-  it(`holds at most ${String(HELD_DOCUMENTS)} documents, dropping the one read longest ago`, async () => {
+  it('holds at most its bytes, dropping the document read longest ago', async () => {
     const { space, document } = spaceOf();
-    const held = withHeldDocuments(space);
+    const size = JSON.stringify(documentOf('first:1:production:0')).length;
+    // Room for three documents of this size.
+    const held = withHeldDocuments(space, { maxBytes: size * 3 + 10 });
 
-    for (let spaceId = 1; spaceId <= HELD_DOCUMENTS; spaceId++) {
+    for (const spaceId of [1, 2, 3]) {
       await held.document(spaceId, 'production');
     }
     // The first is read again, so the second is now the one read longest ago.
     await held.document(1, 'production');
-    await held.document(HELD_DOCUMENTS + 1, 'production');
+    await held.document(4, 'production');
     document.mockClear();
 
     await held.document(1, 'production');
     expect(document).not.toHaveBeenCalled();
     await held.document(2, 'production');
+    expect(document).toHaveBeenCalledTimes(1);
+  });
+
+  // What a request asks before it knows it renders — the audiences a page is kept by: never a read, never a document of
+  // another version.
+  it('answers what it holds at the version the space is at, reading none', async () => {
+    const { space, state, document } = spaceOf();
+    const held: SpaceAdapter = withHeldDocuments(space);
+
+    expect(await held.held?.(1, 'production')).toBeUndefined();
+
+    const first = await held.document?.(1, 'production');
+
+    expect(await held.held?.(1, 'production')).toBe(first);
+
+    state.version = 'v2';
+
+    expect(await held.held?.(1, 'production')).toBeUndefined();
     expect(document).toHaveBeenCalledTimes(1);
   });
 
@@ -147,5 +168,50 @@ describe('withHeldDocuments', () => {
     const space: SpaceAdapter = { document };
 
     expect(withHeldDocuments(space)).toBe(space);
+  });
+
+  // Each process held its own: a replica just started — a deploy, the autoscaler — read every document from the store
+  // again, and one started while the store was gone had none.
+  describe('shared through the deployment’s Redis', () => {
+    const redisOf = (): RedisConnection & { kept: Map<string, string> } => {
+      const kept = new Map<string, string>();
+      const client = {
+        get: (key: string) => Promise.resolve(kept.get(key) ?? null),
+        set: (key: string, value: string) => Promise.resolve(void kept.set(key, value))
+      } as unknown as RedisClient; // The two calls the holder makes of a client.
+
+      return { kept, client: () => client, prefix: 'test:' };
+    };
+
+    it('is read from the store once for every process, by its version', async () => {
+      const redis = redisOf();
+      const one = spaceOf();
+      const read = await withHeldDocuments(one.space, { redis }).document(1, 'production');
+      await vi.waitFor(() => {
+        expect([...redis.kept.keys()]).toEqual(['test:space-document:1:production:0:v1']);
+      });
+
+      const other = spaceOf();
+      other.document.mockRejectedValue(new Error('the store is gone'));
+
+      expect(await withHeldDocuments(other.space, { redis }).document(1, 'production')).toEqual(read);
+      expect(other.document).not.toHaveBeenCalled();
+    });
+
+    it('is read from the store when Redis holds none of this version, or is not connected', async () => {
+      const redis = redisOf();
+      const { space, state, document } = spaceOf();
+      const held = withHeldDocuments(space, { redis });
+      await held.document(1, 'production');
+      state.version = 'v2';
+      await held.document(1, 'production');
+
+      expect(document).toHaveBeenCalledTimes(2);
+
+      const unconnected = spaceOf();
+      await withHeldDocuments(unconnected.space, { redis: { client: () => undefined } }).document(1, 'production');
+
+      expect(unconnected.document).toHaveBeenCalledTimes(1);
+    });
   });
 });

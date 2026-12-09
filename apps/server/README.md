@@ -308,7 +308,7 @@ what `serveProject` wires itself (see [Projects](#projects)).
 | `health` | `SSRHealthConfig` | identity payload | The `/health` endpoint. `check` adds live state per probe and turns it into a readiness probe (see [Health](#health)). |
 | `stats` | `StatsConfig` | none | `GET /_stats` behind `secret`: the process's pool, load, outcomes and health, read by `readPools` (see [Stats](#stats-and-every-process-at-once)). |
 | `adapters` | `ServerAdapters` | — | Required. What the server reads from outside it, one adapter per subject: `space`, `users`, `tenants`, `authoring`, `metering` — see [Adapters](#adapters). |
-| `redis` | `{ client: () => RedisClient \| undefined; prefix? }` | — | The Redis the deployment's processes share (`RedisConnection`, `@plitzi/sdk-kernel/redis`). Given, every store a single process keeps in memory is kept there unless given on its own: `action.kv`, `realtime.pubsub`, `cache.store` and `cache.bus`, `draftStore`, the renders' reused answers (`cacheSeconds`), the sign-in rate limit, and the sessions' revocations — see [Several replicas](#several-replicas). |
+| `redis` | `{ client: () => RedisClient \| undefined; prefix? }` | — | The Redis the deployment's processes share (`RedisConnection`, `@plitzi/sdk-kernel/redis`). Given, every store a single process keeps in memory is kept there unless given on its own: `action.kv`, `realtime.pubsub`, `cache.store` and `cache.bus`, `draftStore`, the renders' reused answers (`cacheSeconds`), the sign-in rate limit, the sessions' revocations, and the spaces' documents by their version (`space.version`: the store is asked once per version for every replica, and a replica started while it is gone takes them from Redis) — see [Several replicas](#several-replicas). |
 | `maintenance` | `false \| { file?, everyMs? }` | on | Whether it reads maintenance, and where: the deployment's `redis` (every replica the same), else `file` (`tmp/maintenance.json`). While it lasts every page and call is answered 503 — see [Releasing](#releasing-maintenance-migrations-and-rolling-back). `false` reads none. |
 | `logLevel` | `'silent' \| 'error' \| 'warn' \| 'info' \| 'debug'` | `info` with `devMode`, else `error` | How much the server says, for the whole process (see [Logging](#logging)). |
 | `logger` | `ServerLogger` | the console | Where it says it: one structured `ServerLogEvent` stream. `consoleLogger` prints each as one line. |
@@ -955,7 +955,9 @@ the draft or published — drawn with what its server providers answered is kept
 never more than `cache.ttlMs`; `0` keeps none): its data changes with no edit, and a burst of visits renders it once
 every few seconds instead of on every request. A deferred server element is not the page's, so a page whose data is
 all deferred is kept the whole TTL. The draft's RSC refresh is never kept.
-The space read for a render is kept by the same rule, so a page served from the cache reads nothing.
+The space itself is held once per process by its version (`space.version`, `withHeldDocuments` — a byte budget, those
+read longest ago giving way first): every render, the RSC reads, the stylesheet and the icons share it, and a page
+served from the cache reads no document.
 
 #### `CacheFilter`
 

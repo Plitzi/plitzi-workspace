@@ -1,25 +1,130 @@
+import { promisify } from 'node:util';
+import { brotliCompress, brotliDecompress, constants } from 'node:zlib';
+
+import { redisPrefixOf } from '../redis';
+
+import type { RedisConnection } from '../redis';
 import type { SpaceAdapter } from '../types';
 import type { OfflineDataRaw } from '@plitzi/sdk-shared';
 
-/** Documents held at once, by space, environment and revision: the ones being served, a handful at a time. */
-export const HELD_DOCUMENTS = 32;
+const compress = promisify(brotliCompress);
+const decompress = promisify(brotliDecompress);
 
-type Held = { version: string; data: Promise<OfflineDataRaw | undefined> };
+/**
+ * What one process holds of space documents at most, in bytes — measured as the text a document is: the ones being
+ * served, those read longest ago giving way first. A space's document is ten kilobytes or several megabytes, so a count
+ * held either too few of the small or too much of the large.
+ */
+export const HELD_BYTES = 64 * 1024 * 1024;
+
+/**
+ * How long a document stays in the deployment's Redis, in seconds. Kept by version, so a copy is never one of another;
+ * the time only gives back the memory of the versions nobody asks for any more — and of a shape a new build reads
+ * otherwise, which a deployment drops as it starts.
+ */
+export const SHARED_DOCUMENT_TTL_S = 3600;
+
+export type HeldDocumentsOptions = {
+  /** What one process holds at most, in bytes. Default {@link HELD_BYTES}. */
+  maxBytes?: number;
+  /**
+   * The deployment's Redis: a document read here is put there by its version, and a process that does not hold it —
+   * a replica just started, one the autoscaler added — takes it from there before asking the space's store. So the
+   * store is asked once per version for the whole deployment, and a replica started while it is gone still has what
+   * Redis keeps.
+   */
+  redis?: RedisConnection;
+};
+
+type Held = { version: string; data: Promise<OfflineDataRaw | undefined>; bytes: number };
+
+/** The document's text in Redis, compressed: brotli as base64, a client that writes strings. */
+const sharedRead = async (redis: RedisConnection, key: string): Promise<OfflineDataRaw | undefined> => {
+  const stored = await redis.client()?.get(key);
+  if (!stored) {
+    return undefined;
+  }
+
+  return JSON.parse((await decompress(Buffer.from(stored, 'base64'))).toString('utf-8')) as OfflineDataRaw;
+};
+
+const sharedWrite = async (redis: RedisConnection, key: string, data: OfflineDataRaw): Promise<void> => {
+  const client = redis.client();
+  if (!client) {
+    return;
+  }
+
+  const packed = await compress(Buffer.from(JSON.stringify(data), 'utf-8'), {
+    params: { [constants.BROTLI_PARAM_QUALITY]: 5 }
+  });
+  await client.set(key, packed.toString('base64'), 'EX', SHARED_DOCUMENT_TTL_S);
+};
 
 /** Each space's holder, so every part of a server reading the same space shares what it holds. */
 const holders = new WeakMap<SpaceAdapter, SpaceAdapter>();
 /** The documents already held: a space copied from a holder (`{ ...held, data }`) keeps holding through them. */
 const heldReads = new WeakSet<NonNullable<SpaceAdapter['document']>>();
 
-const heldDocument = (
-  read: NonNullable<SpaceAdapter['document']>,
-  versionOf: NonNullable<SpaceAdapter['version']>
-): NonNullable<SpaceAdapter['document']> => {
+const keyOf = (spaceId: number, environment: string, revision?: number): string =>
+  `${String(spaceId)}:${environment}:${String(revision ?? 0)}`;
+
+const heldDocuments = (
+  readStore: NonNullable<SpaceAdapter['document']>,
+  versionOf: NonNullable<SpaceAdapter['version']>,
+  { maxBytes = HELD_BYTES, redis }: HeldDocumentsOptions
+): Required<Pick<SpaceAdapter, 'document' | 'held'>> => {
+  /**
+   * The document at `version`: what the deployment's Redis keeps of it, else the space's store — put in Redis for the
+   * next process. Redis is a cache: one that does not answer, or answers what cannot be read, is asked past.
+   */
+  const read = async (
+    spaceId: number,
+    environment: string,
+    revision: number | undefined,
+    version: string
+  ): Promise<OfflineDataRaw | undefined> => {
+    if (!redis) {
+      return readStore(spaceId, environment, revision);
+    }
+
+    const sharedKey = `${redisPrefixOf(redis)}space-document:${keyOf(spaceId, environment, revision)}:${version}`;
+    const shared = await sharedRead(redis, sharedKey).catch(() => undefined);
+    if (shared) {
+      return shared;
+    }
+
+    const data = await readStore(spaceId, environment, revision);
+    if (data) {
+      void sharedWrite(redis, sharedKey, data).catch(() => undefined);
+    }
+
+    return data;
+  };
+
   // Most recently used last, so the first key is the one read longest ago.
   const held = new Map<string, Held>();
+  let bytes = 0;
 
-  const answer: NonNullable<SpaceAdapter['document']> = async (spaceId, environment, revision) => {
-    const key = `${String(spaceId)}:${environment}:${String(revision ?? 0)}`;
+  const drop = (key: string): void => {
+    const entry = held.get(key);
+    if (entry) {
+      bytes -= entry.bytes;
+      held.delete(key);
+    }
+  };
+
+  const trim = (): void => {
+    for (const key of held.keys()) {
+      if (bytes <= maxBytes || held.size <= 1) {
+        return;
+      }
+
+      drop(key);
+    }
+  };
+
+  const document: NonNullable<SpaceAdapter['document']> = async (spaceId, environment, revision) => {
+    const key = keyOf(spaceId, environment, revision);
     let version: string | undefined;
     try {
       version = await versionOf(spaceId, environment, revision);
@@ -35,52 +140,70 @@ const heldDocument = (
     }
 
     if (version === undefined) {
-      held.delete(key);
+      drop(key);
 
       return undefined;
     }
 
     const current = held.get(key);
-    held.delete(key);
     if (current?.version === version) {
+      held.delete(key);
       held.set(key, current);
 
       return current.data;
     }
 
-    const data = read(spaceId, environment, revision);
-    const entry: Held = { version, data };
+    drop(key);
+    const data = read(spaceId, environment, revision, version);
+    const entry: Held = { version, data, bytes: 0 };
     held.set(key, entry);
-    if (held.size > HELD_DOCUMENTS) {
-      const [oldest] = held.keys();
-      held.delete(oldest);
-    }
-
-    // A read that failed is not kept: the next request reads again rather than being handed the failure.
-    data.catch(() => {
-      if (held.get(key) === entry) {
-        held.delete(key);
+    data.then(
+      read => {
+        if (held.get(key) === entry) {
+          entry.bytes = read ? JSON.stringify(read).length : 0;
+          bytes += entry.bytes;
+          trim();
+        }
+      },
+      // A read that failed is not kept: the next request reads again rather than being handed the failure.
+      () => {
+        if (held.get(key) === entry) {
+          held.delete(key);
+        }
       }
-    });
+    );
 
     return data;
   };
-  heldReads.add(answer);
+  heldReads.add(document);
 
-  return answer;
+  const heldNow: NonNullable<SpaceAdapter['held']> = async (spaceId, environment, revision) => {
+    const current = held.get(keyOf(spaceId, environment, revision));
+    if (!current) {
+      return undefined;
+    }
+
+    const version = await versionOf(spaceId, environment, revision).catch(() => undefined);
+
+    return version === current.version ? current.data : undefined;
+  };
+
+  return { document, held: heldNow };
 };
 
 /**
  * The space with its documents held in this process by what they were at (`space.version`): a request asks only whether
  * the document changed and is answered the object already parsed — the same object across requests, never mutated by
  * whoever reads it. A change is read through `document`, and the requests that arrive meanwhile wait for that one read.
- * A version that cannot be read — the store gone — answers the document held, when there is one.
+ * Given the deployment's Redis, a document is shared there by its version (`HeldDocumentsOptions.redis`).
+ * A version that cannot be read — the store gone — answers the document held, when there is one. `held` answers what is
+ * held now, at the version the space is at, and reads nothing: what a request asks before it knows it renders.
  *
  * A space without `version` (or without `document`) is answered as it is. The same space always gets the same holder,
  * and a holder — or a copy of one — is held no further, so the page server, the actions engine and whatever else reads
  * it share one.
  */
-export const withHeldDocuments = <S extends SpaceAdapter>(space: S): S => {
+export const withHeldDocuments = <S extends SpaceAdapter>(space: S, options: HeldDocumentsOptions = {}): S => {
   const { document, version } = space;
   if (!document || !version || heldReads.has(document)) {
     return space;
@@ -92,7 +215,7 @@ export const withHeldDocuments = <S extends SpaceAdapter>(space: S): S => {
     return existing as S;
   }
 
-  const held: S = { ...space, document: heldDocument(document, version) };
+  const held: S = { ...space, ...heldDocuments(document, version, options) };
   holders.set(space, held);
 
   return held;

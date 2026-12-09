@@ -19,6 +19,15 @@ seconds in every environment.
   its server providers' data was kept the cache's whole TTL — minutes of old data; it is kept these seconds now, as the
   draft's were. A page whose data is all deferred is the space alone, kept the whole TTL.
 
+- **One copy of a space's document per process, and one per deployment.** The page server kept the space twice — the
+  holder by `space.version` (`withHeldDocuments`) and its own TTL cache (`caches.offlineData`, gone with its keys) —
+  and a replica that did not hold it asked the space's store, however many held it already. The holder is the one
+  copy: by a byte budget (`HELD_BYTES`, 64 MB) rather than 32 documents, read by every render, RSC read, stylesheet and
+  icon face; `space.held` answers what it holds at the current version without reading (what a page served from the
+  cache asks for its audiences). Given `redis`, each document is shared there by its version
+  (`SHARED_DOCUMENT_TTL_S`), so the store is asked once per version for the whole deployment, and a replica started
+  while it is gone renders what Redis keeps. `withSpaceReads` takes `{ redis }` for it.
+
 ## Migrations
 
 - `dataTtlOption`: renames `draftDataTtlMs` to `dataTtlMs` where a file imports `@plitzi/sdk-server`

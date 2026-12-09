@@ -62,12 +62,11 @@ const response = () => {
   };
 };
 
-const config = { adapters: {}, devMode: false } as unknown as SSRPageServerConfig;
+const config = { adapters: { space: {} }, devMode: false } as unknown as SSRPageServerConfig;
 
 const caches = (html?: TtlCache<CachedPage>): ServerCaches => ({
   html,
   rsc: undefined,
-  offlineData: undefined,
   rendering: new Map(),
   turns: createRenderTurns()
 });

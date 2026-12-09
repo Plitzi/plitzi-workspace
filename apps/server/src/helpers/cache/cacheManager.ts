@@ -1,4 +1,4 @@
-import { readHtmlCacheKey, readOfflineDataCacheKey, readRscCacheKey } from './keys';
+import { readHtmlCacheKey, readRscCacheKey } from './keys';
 
 import type { CacheKeyFacts } from './keys';
 import type { ServerCaches } from './serverCaches';
@@ -36,11 +36,10 @@ const clearCounted = (store: ManagedCache): number => {
  * from, and the next request rendered the page that had just been dropped from it — an invalidation that cleared
  * every page and changed none of them.
  */
-export const buildCacheManager = ({ html, rsc, offlineData }: ServerCaches): CacheManager => {
+export const buildCacheManager = ({ html, rsc }: ServerCaches): CacheManager => {
   const caches: ReadableCache[] = [
     ...(html ? [{ store: html, read: readHtmlCacheKey }] : []),
-    ...(rsc ? [{ store: rsc, read: readRscCacheKey }] : []),
-    ...(offlineData ? [{ store: offlineData, read: readOfflineDataCacheKey }] : [])
+    ...(rsc ? [{ store: rsc, read: readRscCacheKey }] : [])
   ];
 
   return {

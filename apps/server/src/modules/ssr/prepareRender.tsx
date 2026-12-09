@@ -36,7 +36,7 @@ import { pageAssets, resolveSdkAssetsDir } from '../../core/sdkAssets';
 import { resolveRscEndpoint } from '../../core/services/resolve';
 import { requestVisitorFacts, spaceAudiences } from '../../helpers/audiences';
 import { buildServerInfo } from '../../helpers/buildServerInfo';
-import { DEFAULT_TTL_MS, offlineDataCacheKeyOf } from '../../helpers/cache';
+import { DEFAULT_TTL_MS } from '../../helpers/cache';
 import { spaceReadsTheClock } from '../../helpers/clock';
 import { requestConsent } from '../../helpers/consentCookie';
 import { pageSchemaOf, sentInParts } from '../../helpers/documentParts';
@@ -53,7 +53,6 @@ import { iconFacesCss, spaceIconsOf } from '../icons/spaceIcons';
 import { matchRscPage } from '../rsc/matchRscPage';
 
 import type { ComponentProps } from './Component';
-import type { TtlCache } from '../../helpers/cache';
 import type { RequestMetrics } from '../../helpers/metrics';
 import type { PluginManager } from '../../plugins/manager';
 import type { SSRPageServerConfig } from '../../types';
@@ -148,7 +147,6 @@ export const prepareRender = async (
   environment: Environment,
   revision: number,
   pluginManager: PluginManager,
-  offlineDataCache?: TtlCache<OfflineDataRaw>,
   metrics?: RequestMetrics,
   offlineDataOverride?: OfflineDataRaw,
   /** What the engine this server was handed tells a page (`PageEngine.published`); none, it runs no actions. */
@@ -157,32 +155,15 @@ export const prepareRender = async (
   const m = <T,>(name: string, fn: () => T | Promise<T>): Promise<T> =>
     metrics ? metrics.measure(name, fn) : Promise.resolve(fn());
 
-  const offlineCacheKey = offlineDataCacheKeyOf({
-    spaceId,
-    environment,
-    revision,
-    flagsVersion: req.ctx.spaceDeployment?.flagsVersion,
-    draftVersion: req.ctx.spaceDeployment?.draftVersion
-  });
-  // A draft override (an unsaved preview) never touches the adapters or the shared offline-data cache — it is a
-  // one-shot render of in-memory edits, so it must not read from nor pollute the persisted-state cache.
-  // The object itself, shared and never written to: parsed again per render, each one also serialised and hashed the
-  // space again (`spaceDocument` keeps its text per object) — megabytes of work for the space that had not changed.
-  const cachedOfflineData =
-    offlineDataOverride === undefined && offlineCacheKey ? offlineDataCache?.get(offlineCacheKey) : undefined;
-
+  // A draft override (an unsaved preview) never touches the adapters — a one-shot render of in-memory edits. The space
+  // is otherwise the object the server holds by its version (`withHeldDocuments`): the same across renders, never
+  // written to, so it is parsed, serialised and hashed once per version rather than per render.
   // Shared with the RSC read that runs alongside this one, so the space is fetched once however many of them ask.
-  const loadOfflineData = createOfflineDataLoader(() => {
-    if (offlineDataOverride !== undefined) {
-      return Promise.resolve<OfflineDataRaw | undefined>(offlineDataOverride);
-    }
-
-    if (cachedOfflineData) {
-      return Promise.resolve<OfflineDataRaw | undefined>(cachedOfflineData);
-    }
-
-    return m('schema', () => config.adapters.space.document(spaceId, environment, revision));
-  });
+  const loadOfflineData = createOfflineDataLoader(() =>
+    offlineDataOverride !== undefined
+      ? Promise.resolve<OfflineDataRaw | undefined>(offlineDataOverride)
+      : m('schema', () => config.adapters.space.document(spaceId, environment, revision))
+  );
 
   const rawOfflineData = await loadOfflineData();
   /**
@@ -364,10 +345,6 @@ export const prepareRender = async (
     },
     serverTenant
   );
-
-  if (offlineDataOverride === undefined && !cachedOfflineData && offlineCacheKey && rawOfflineData !== undefined) {
-    offlineDataCache?.set(offlineCacheKey, rawOfflineData);
-  }
 
   const assets = pageAssets(config.assetVersion);
   const sdkDevToolsStylePath = assets.devToolsCssPath;

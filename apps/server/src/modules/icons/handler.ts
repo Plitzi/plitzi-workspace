@@ -3,13 +3,10 @@ import path from 'node:path';
 
 import { iconGlyphsAt } from './glyphs';
 import { ICONS_PATH, spaceIconsOf } from './spaceIcons';
-import { offlineDataCacheKeyOf } from '../../helpers/cache';
 
 import type { SpaceIconFace } from './spaceIcons';
-import type { TtlCache } from '../../helpers/cache';
 import type { SSRPageServerConfig } from '../../types';
 import type { SSRRequest, SSRResponseHelpers } from '@plitzi/sdk-kernel/types';
-import type { OfflineDataRaw } from '@plitzi/sdk-shared';
 
 const FACE_PATH = new RegExp(`^${ICONS_PATH.replace(/\//g, '\\/')}([\\w-]{16})-(solid|regular|brands)\\.woff2$`);
 
@@ -59,8 +56,7 @@ export const handleIconFace = async (
   req: SSRRequest,
   res: SSRResponseHelpers,
   config: SSRPageServerConfig,
-  sdkDir: string | undefined,
-  offlineDataCache?: TtlCache<OfflineDataRaw>
+  sdkDir: string | undefined
 ): Promise<void> => {
   const asked = FACE_PATH.exec(req.path);
   if (!asked || !sdkDir) {
@@ -72,10 +68,7 @@ export const handleIconFace = async (
   const [, hash, key] = asked;
   const { environment = 'main', revision = 0 } = req.ctx.spaceDeployment ?? {};
   const spaceId = req.ctx.spaceDeployment?.spaceId ?? 1;
-  const cacheKey = offlineDataCacheKeyOf(req.ctx.spaceDeployment);
-  const offlineData =
-    (cacheKey ? offlineDataCache?.get(cacheKey) : undefined) ??
-    (await config.adapters.space.document(spaceId, environment, revision));
+  const offlineData = await config.adapters.space.document(spaceId, environment, revision);
   const icons = offlineData ? spaceIconsOf(offlineData, iconGlyphsAt(sdkDir)) : undefined;
   const face = icons?.faces.find(candidate => candidate.key === key);
   if (!icons || !face) {

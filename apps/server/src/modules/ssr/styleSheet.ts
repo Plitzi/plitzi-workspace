@@ -1,12 +1,9 @@
 import { STYLE_SHEET_PATH } from '@plitzi/sdk-shared/style';
 
-import { offlineDataCacheKeyOf } from '../../helpers/cache';
 import { styleSheetOf } from '../../helpers/hydrationPayload';
 
-import type { TtlCache } from '../../helpers/cache';
 import type { SSRPageServerConfig } from '../../types';
 import type { SSRRequest, SSRResponseHelpers } from '@plitzi/sdk-kernel/types';
-import type { OfflineDataRaw } from '@plitzi/sdk-shared';
 
 const SHEET_PATH = new RegExp(`^${STYLE_SHEET_PATH.replace(/\//g, '\\/')}([\\w-]{1,64})\\.css$`);
 
@@ -23,18 +20,13 @@ const SHEET_PATH = new RegExp(`^${STYLE_SHEET_PATH.replace(/\//g, '\\/')}([\\w-]
 export const handleStyleSheet = async (
   req: SSRRequest,
   res: SSRResponseHelpers,
-  config: SSRPageServerConfig,
-  offlineDataCache?: TtlCache<OfflineDataRaw>
+  config: SSRPageServerConfig
 ): Promise<void> => {
   const hash = SHEET_PATH.exec(req.path)?.[1];
   const { environment = 'main', revision = 0 } = req.ctx.spaceDeployment ?? {};
   const spaceId = req.ctx.spaceDeployment?.spaceId ?? 1;
-  const cacheKey = offlineDataCacheKeyOf(req.ctx.spaceDeployment);
   const offlineData =
-    hash === undefined
-      ? undefined
-      : ((cacheKey ? offlineDataCache?.get(cacheKey) : undefined) ??
-        (await config.adapters.space.document(spaceId, environment, revision)));
+    hash === undefined ? undefined : await config.adapters.space.document(spaceId, environment, revision);
   const sheet = offlineData ? styleSheetOf(offlineData) : undefined;
   if (!sheet) {
     res.setStatus(404);

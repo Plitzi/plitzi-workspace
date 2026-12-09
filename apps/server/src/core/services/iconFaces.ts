@@ -13,7 +13,7 @@ export const iconFacesStage: Stage<SSRContext> = async ctx => {
   }
 
   ctx.operation = 'icons';
-  await handleIconFace(req, ctx.res, config, resolveSdkAssetsDir(), ctx.caches.offlineData);
+  await handleIconFace(req, ctx.res, config, resolveSdkAssetsDir());
 
   return true;
 };

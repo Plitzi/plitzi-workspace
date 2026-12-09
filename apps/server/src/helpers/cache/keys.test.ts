@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { buildHtmlCacheKey, buildRscCacheKey, keepsVersion, offlineDataCacheKeyOf } from './keys';
+import { buildHtmlCacheKey, buildRscCacheKey, keepsVersion } from './keys';
 
 const req = (path: string, search = '', hostname = 'site.example.com', cookie?: string, host = hostname) => ({
   hostname,
@@ -247,16 +247,12 @@ describe('what a space is kept under', () => {
     expect(keepsVersion({ environment: 'main', revision: 0 })).toBe(false);
     expect(keepsVersion(undefined)).toBe(false);
     expect(keepsVersion({ environment: 'main', revision: 0, draftVersion: 'v1' })).toBe(true);
-    expect(offlineDataCacheKeyOf({ spaceId: 4, environment: 'main', revision: 0 })).toBeUndefined();
   });
 
-  it('keys the draft by its version, and the page too', () => {
-    const v1 = offlineDataCacheKeyOf({ spaceId: 4, environment: 'main', revision: 0, draftVersion: 'v1' });
-    const v2 = offlineDataCacheKeyOf({ spaceId: 4, environment: 'main', revision: 0, draftVersion: 'v2' });
+  it('keys the draft’s page by its version', () => {
     const page = (draftVersion: string) =>
       buildHtmlCacheKey(undefined, 4, 'main', 0, { ...req('/'), ctx: { spaceDeployment: { draftVersion } } }, []);
 
-    expect(v1).not.toBe(v2);
     expect(page('v1')).not.toBe(page('v2'));
   });
 });

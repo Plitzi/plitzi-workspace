@@ -10,7 +10,7 @@ import { draftBatch } from '../modules/mcp/tools/shared/draftBatch';
 import type { PreviewRequestBody, PreviewResult } from '../modules/mcp/types';
 import type { SSRRequest } from '@plitzi/sdk-kernel/types';
 import type { SSRPageServerConfig, SSRTemplateFn } from '@plitzi/sdk-server';
-import type { PluginManager, ServerCaches } from '@plitzi/sdk-server/ssr';
+import type { PluginManager } from '@plitzi/sdk-server/ssr';
 import type { Environment, Schema } from '@plitzi/sdk-shared';
 
 /** A route parameter, as a slug spells it: `:spaceId` or `{{spaceId}}`. */
@@ -87,8 +87,7 @@ export const createPreview = async (
   body: PreviewRequestBody,
   config: SSRPageServerConfig,
   renderFn: SSRTemplateFn,
-  pluginManager: PluginManager,
-  caches: ServerCaches
+  pluginManager: PluginManager
 ): Promise<PreviewResult> => {
   const env = (body.env ?? 'main') as Environment;
   const revision = env === 'main' ? 0 : (body.revision ?? 0);
@@ -145,7 +144,6 @@ export const createPreview = async (
       revision,
       renderFn,
       pluginManager,
-      caches.offlineData,
       undefined,
       draftOffline
     ));

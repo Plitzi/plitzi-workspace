@@ -13,14 +13,7 @@ import { DEFAULT_RENDER_WAIT_MS, renderLimitFor } from './renderTurns';
 import { sendScriptPolicy } from './scriptPolicy';
 import { streamBody } from './streamBody';
 import { audienceKeyFor } from '../../helpers/audiences';
-import {
-  buildHtmlCacheKey,
-  ignoredQueryParamsOf,
-  keepsVersion,
-  offlineDataCacheKeyOf,
-  pageHtml,
-  renderedQuery
-} from '../../helpers/cache';
+import { buildHtmlCacheKey, ignoredQueryParamsOf, keepsVersion, pageHtml, renderedQuery } from '../../helpers/cache';
 import { escapeHtml } from '../../helpers/escapeHtml';
 import { RequestMetrics } from '../../helpers/metrics';
 import { SCHEME_HINT_HEADER } from '../../helpers/visitorScheme';
@@ -143,9 +136,10 @@ export const renderSSR = async (
   // Rendered as it is keyed: a page kept without the analytics parameters of a link must not have been drawn with them.
   if (htmlCache) {
     req.query = renderedQuery(req.query, ignored);
-    // What the space's audiences draw the page by, keyed with it — known only from the space this server holds already.
-    const held = caches.offlineData?.get(offlineDataCacheKeyOf(req.ctx.spaceDeployment) ?? '');
-    req.ctx.audienceKey = audienceKeyFor(req, held?.schema);
+    // What the space's audiences draw the page by, keyed with it — known only from the space this server holds already
+    // (`space.held`, which reads none): a page served from the cache reads no document.
+    const kept = await config.adapters.space.held?.(spaceId as number, environment, revision).catch(() => undefined);
+    req.ctx.audienceKey = audienceKeyFor(req, kept?.schema);
   }
 
   const compression = resolveCompression(config.compression);
@@ -174,7 +168,6 @@ export const renderSSR = async (
       revision,
       renderFn,
       pluginManager,
-      caches.offlineData,
       metrics,
       offlineDataOverride,
       published
@@ -266,7 +259,6 @@ export const renderSSR = async (
         revision,
         renderFn,
         pluginManager,
-        caches.offlineData,
         claim ? page => claim.keep({ ...page, drawnWith: drawnWithOf(req.ctx.meter) }) : undefined,
         metrics,
         offlineDataOverride,

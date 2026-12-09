@@ -157,7 +157,7 @@ export const buildHtmlCacheKey = (
 
 /**
  * What a cached entry says about what it holds — the fields `server.cache.invalidate` filters on. `hostname` is absent
- * from an entry that is not any one host's: the space as read for a render serves every host the space is on.
+ * from an entry that is not any one host's.
  */
 export type CacheKeyFacts = { spaceId: string; environment: string; hostname?: string; tenant?: string };
 
@@ -177,30 +177,6 @@ export const readHtmlCacheKey = (key: string): CacheKeyFacts => ({
   tenant: tenantSlugOf(fieldOf(HTML_KEY_FIELDS, key, 'tenant'))
 });
 
-const OFFLINE_DATA_KEY_FIELDS = ['spaceId', 'environment', 'revision', 'flags', 'draft'] as const;
-
-/**
- * The space as read for a render: its revision, what its flags are at when they change apart from it, and — for the
- * draft — what the draft is at.
- */
-export const buildOfflineDataCacheKey = (
-  spaceId: number,
-  environment: string,
-  revision: number,
-  flagsVersion: string | undefined,
-  draftVersion?: string
-): string => {
-  const fields: Record<(typeof OFFLINE_DATA_KEY_FIELDS)[number], string> = {
-    spaceId: String(spaceId),
-    environment,
-    revision: String(revision),
-    flags: flagsVersion ?? '',
-    draft: draftVersion ?? ''
-  };
-
-  return OFFLINE_DATA_KEY_FIELDS.map(field => fields[field]).join('\0');
-};
-
 /** What a resolved deployment says of the version a request renders — the part the caches of a space are keyed by. */
 type DeploymentVersion = {
   spaceId?: number | null;
@@ -217,23 +193,6 @@ type DeploymentVersion = {
  */
 export const keepsVersion = (deployment: DeploymentVersion | undefined): boolean =>
   (deployment?.environment ?? 'main') !== 'main' || deployment?.draftVersion !== undefined;
-
-/** Where the space a request resolves to is kept between renders, or nothing when it may not be (`keepsVersion`). */
-export const offlineDataCacheKeyOf = (deployment: DeploymentVersion | undefined): string | undefined =>
-  keepsVersion(deployment)
-    ? buildOfflineDataCacheKey(
-        deployment?.spaceId ?? 1,
-        deployment?.environment ?? 'main',
-        deployment?.revision ?? 0,
-        deployment?.flagsVersion,
-        deployment?.draftVersion
-      )
-    : undefined;
-
-export const readOfflineDataCacheKey = (key: string): CacheKeyFacts => ({
-  spaceId: fieldOf(OFFLINE_DATA_KEY_FIELDS, key, 'spaceId'),
-  environment: fieldOf(OFFLINE_DATA_KEY_FIELDS, key, 'environment')
-});
 
 const RSC_KEY_FIELDS = [
   'spaceId',

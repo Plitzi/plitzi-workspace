@@ -1,6 +1,7 @@
 import { withHeldDocuments } from './heldDocuments';
 import { isRecord } from '../data/isRecord';
 
+import type { HeldDocumentsOptions } from './heldDocuments';
 import type { SpaceAdapter } from '../types';
 import type { SpaceRevision } from '@plitzi/sdk-shared';
 
@@ -93,7 +94,7 @@ const actionFromList =
 /**
  * The space as the server reads it — one rule for every server, so a deployment says only where its data is:
  *
- * - its documents held by version (`withHeldDocuments`);
+ * - its documents held by version (`withHeldDocuments`), and shared through the deployment's Redis when given (`held`);
  * - what a run reads of it — `action`, `actions`, `connector`, `functions`, `pluginFunctions`, `data` — read at a
  *   concrete revision (`revisionResolverOf`), and not read at all where the environment has nothing published;
  * - one action found in `actions` when the space gives no `action` of its own; given, it is read alone (a store that
@@ -101,14 +102,14 @@ const actionFromList =
  *
  * The same space always gets the same reader, and a reader — or a copy of one — is read through no further.
  */
-export const withSpaceReads = <S extends SpaceAdapter>(declared: S): S => {
+export const withSpaceReads = <S extends SpaceAdapter>(declared: S, held: HeldDocumentsOptions = {}): S => {
   const existing = readers.get(declared);
   if (existing) {
     // The reader made of this very space, which has the same members, read through.
     return existing as S;
   }
 
-  const space = withHeldDocuments(declared);
+  const space = withHeldDocuments(declared, held);
   const revisionOf = revisionResolverOf(declared);
   const { action, actions, connector, functions, pluginFunctions, data } = space;
   /** Whether a member is the space's own, not yet read through a resolver. */

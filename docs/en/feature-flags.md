@@ -119,7 +119,8 @@ The draft (`main`) applies its flags at once. A published environment keeps its 
 
 **How a change reaches the pages.** The revision does not move, so every cache a render is kept under is keyed by the
 flags' hash too: `SSRSpaceDeployment.flagsVersion` (set per request by the deployment's `decorate`, never cached with
-the resolution), the HTML, RSC and `offlineData` cache keys in `apps/server`, and the stamp `space.document` compares.
+the resolution), the HTML and RSC cache keys in `apps/server`, and the stamp `space.version` answers — what the server
+holds each document by (`withHeldDocuments`).
 A self-hosted server on `createCloudAdapters` asks `SpaceLatestRevision` on its window — which now also answers
 `flagsHash` — and fetches `SpaceFlags(environment)` only when that hash moved, for a pinned revision as well.
 

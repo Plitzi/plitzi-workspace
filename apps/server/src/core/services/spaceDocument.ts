@@ -25,7 +25,7 @@ export const spaceDocumentStage: Stage<SSRContext> = async ctx => {
     }
 
     ctx.operation = 'space';
-    await handleCurrentSpace(req, ctx.res, config, ctx.caches.offlineData);
+    await handleCurrentSpace(req, ctx.res, config);
 
     return true;
   }
@@ -35,7 +35,7 @@ export const spaceDocumentStage: Stage<SSRContext> = async ctx => {
   }
 
   ctx.operation = 'space';
-  await handleSpaceDocument(req, ctx.res, config, ctx.caches.offlineData);
+  await handleSpaceDocument(req, ctx.res, config);
 
   return true;
 };

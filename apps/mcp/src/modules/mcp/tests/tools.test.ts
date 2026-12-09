@@ -82,10 +82,9 @@ describe('MCP createPreview (draft build, pre-render error paths)', () => {
   const unusedRender = (() => '') as unknown as Parameters<typeof createPreview>[2];
   // A page that loads no plugins: these paths are refused before any plugin is asked for.
   const unusedPlugins = new PluginManager({});
-  const unusedCaches = {} as Parameters<typeof createPreview>[4];
 
   it('refuses with missing when the space has no offline data', async () => {
-    const res = await createPreview({ spaceId: 1 }, configWith(undefined), unusedRender, unusedPlugins, unusedCaches);
+    const res = await createPreview({ spaceId: 1 }, configWith(undefined), unusedRender, unusedPlugins);
     expect(res.ok).toBe(false);
     expect(res).toMatchObject({ error: 'missing' });
   });
@@ -99,8 +98,7 @@ describe('MCP createPreview (draft build, pre-render error paths)', () => {
       },
       configWith(offline),
       unusedRender,
-      unusedPlugins,
-      unusedCaches
+      unusedPlugins
     );
     expect(res.ok).toBe(false);
     if (!res.ok) {
@@ -112,13 +110,7 @@ describe('MCP createPreview (draft build, pre-render error paths)', () => {
   // A look at "dashboard" on a space without one rendered its home — "/" — and answered it as the page asked for.
   it('refuses a page the space does not have, naming the nearest, before any render', async () => {
     const offline = { schema: buildSpace().schema, style: buildSpace().style };
-    const res = await createPreview(
-      { spaceId: 1, pageRef: 'hom' },
-      configWith(offline),
-      unusedRender,
-      unusedPlugins,
-      unusedCaches
-    );
+    const res = await createPreview({ spaceId: 1, pageRef: 'hom' }, configWith(offline), unusedRender, unusedPlugins);
 
     expect(res).toEqual({ ok: false, error: 'missing', message: 'The space has no page "hom" — did you mean "home"?' });
   });
@@ -139,7 +131,7 @@ describe('MCP createPreview (draft build, pre-render error paths)', () => {
       return { schema: space.schema, style: space.style };
     };
     const previewOf = (body: Parameters<typeof createPreview>[0]) =>
-      createPreview(body, configWith(withRecordPage()), unusedRender, unusedPlugins, unusedCaches);
+      createPreview(body, configWith(withRecordPage()), unusedRender, unusedPlugins);
 
     it('refuses a parameter not given, naming it', async () => {
       expect(await previewOf({ spaceId: 1, pageRef: 'record', includeHtml: false })).toEqual({
@@ -186,7 +178,7 @@ describe('MCP createPreview (draft build, pre-render error paths)', () => {
       throw new Error('the page must not be rendered when the caller did not ask for the HTML');
     }) as unknown as Parameters<typeof createPreview>[2];
 
-    const res = await createPreview({ spaceId: 1, includeHtml: false }, config, render, unusedPlugins, unusedCaches);
+    const res = await createPreview({ spaceId: 1, includeHtml: false }, config, render, unusedPlugins);
 
     expect(res.ok).toBe(true);
     if (res.ok) {

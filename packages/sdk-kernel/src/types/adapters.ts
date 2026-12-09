@@ -239,6 +239,13 @@ export type SpaceAdapter = {
    */
   version?: (spaceId: number, environment: string, revision?: number) => Promise<string | undefined>;
   /**
+   * The document this process holds now, at the version the space is at (`version`), reading none: undefined when it
+   * holds none, or one of another version. Set by the server on a space with both `document` and `version`
+   * (`withHeldDocuments`) — a deployment gives none. What a request asks before it knows it renders: a page served
+   * from the cache reads no document.
+   */
+  held?: (spaceId: number, environment: string, revision?: number) => Promise<OfflineDataRaw | undefined>;
+  /**
    * The picture this deployment makes of a space for a shared link — what a page shows when neither it nor the space
    * names one (`settings.shareImage`). Given, a page with none names `DEFAULT_SHARE_IMAGE` on its own host, and this
    * answers it; undefined there is a 404. Left out, such a page names no picture, and a link to it is a bare card.

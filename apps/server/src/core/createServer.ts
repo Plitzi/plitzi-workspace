@@ -265,7 +265,7 @@ export const createServer = (
   refuseIdentityAdapters(config.adapters);
   const { users, tenants, space: declared, ...rest } = config.adapters;
   // The space as every server reads it (`withSpaceReads`), shared with the engine reading the same.
-  const read = withSpaceReads(declared);
+  const read = withSpaceReads(declared, { redis: config.redis });
   const auth = made ? made.auth : authOf(users, settings, config.redis);
   // What its pages ask of the account flows, said where this server's operator looks when it does not offer one.
   const space = auth

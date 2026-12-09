@@ -1,4 +1,5 @@
-export { HELD_DOCUMENTS, withHeldDocuments } from './heldDocuments';
+export { HELD_BYTES, SHARED_DOCUMENT_TTL_S, withHeldDocuments } from './heldDocuments';
+export type { HeldDocumentsOptions } from './heldDocuments';
 export { DRAFT_REVISION, revisionResolverOf, withSpaceReads } from './spaceReads';
 export type { RevisionResolver } from './spaceReads';
 export { knowHostDeployment } from './hostDeployment';

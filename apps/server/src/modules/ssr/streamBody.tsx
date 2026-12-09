@@ -11,7 +11,6 @@ import { prepareRender } from './prepareRender';
 import { sendScriptPolicy } from './scriptPolicy';
 
 import type { RenderedPage } from './pageCache';
-import type { TtlCache } from '../../helpers/cache';
 import type { RequestMetrics } from '../../helpers/metrics';
 import type { PluginManager } from '../../plugins/manager';
 import type { SSRPageServerConfig } from '../../types';
@@ -32,7 +31,6 @@ export const streamBody = async (
   revision: number,
   renderFn: SSRTemplateFn,
   pluginManager: PluginManager,
-  offlineDataCache?: TtlCache<OfflineDataRaw>,
   /** Keeps the page once it is all out — given only when it may be kept. */
   keep?: (page: RenderedPage) => void,
   metrics?: RequestMetrics,
@@ -46,7 +44,6 @@ export const streamBody = async (
     environment,
     revision,
     pluginManager,
-    offlineDataCache,
     metrics,
     offlineDataOverride,
     published

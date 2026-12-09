@@ -1,7 +1,6 @@
 export const DEFAULT_TTL_MS = {
   html: 5 * 60 * 1000, // 5 min — SSR HTML pages
   rsc: 30_000, // 30 s  — RSC endpoint responses
-  offlineData: 5 * 60 * 1000, // 5 min — schema + styles (expires with html cache)
   stale: 60_000, // 1 min — how long past its TTL a page is served while it is rendered again
   data: 15_000 // 15 s — a page drawn with its server providers' data, in every environment (`cache.dataTtlMs`)
 };
@@ -14,8 +13,7 @@ export const DEFAULT_CACHE_BYTES = {
   html: 128 * 1024 * 1024,
   /** The pages every replica shares (`createRedisPageStore`). */
   store: 128 * 1024 * 1024,
-  rsc: 16 * 1024 * 1024,
-  offlineData: 32 * 1024 * 1024
+  rsc: 16 * 1024 * 1024
 };
 
 /**

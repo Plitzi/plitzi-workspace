@@ -52,12 +52,11 @@ const response = () => {
 };
 
 const config = (): SSRPageServerConfig =>
-  ({ adapters: { metering: { meter: meter } }, devMode: false }) as unknown as SSRPageServerConfig;
+  ({ adapters: { metering: { meter: meter }, space: {} }, devMode: false }) as unknown as SSRPageServerConfig;
 
 const caches = (html?: TtlCache<CachedPage>): ServerCaches => ({
   html,
   rsc: undefined,
-  offlineData: undefined,
   rendering: new Map(),
   turns: createRenderTurns()
 });

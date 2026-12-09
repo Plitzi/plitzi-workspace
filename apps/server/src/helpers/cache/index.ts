@@ -1,13 +1,7 @@
 export { DEFAULT_CACHE_BYTES, DEFAULT_IGNORED_QUERY_PARAMS, DEFAULT_TTL_MS } from './defaults';
 export { TtlCache } from '@plitzi/sdk-kernel/cache';
 export type { CacheRead, TtlCacheOptions } from '@plitzi/sdk-kernel/cache';
-export {
-  buildHtmlCacheKey,
-  buildOfflineDataCacheKey,
-  buildRscCacheKey,
-  keepsVersion,
-  offlineDataCacheKeyOf
-} from './keys';
+export { buildHtmlCacheKey, buildRscCacheKey, keepsVersion } from './keys';
 export { buildCacheManager } from './cacheManager';
 export { fromSharedPage, keepPage, pageHtml, sizeOfPage, toSharedPage } from './pages';
 export type { CachedPage } from './pages';

@@ -109,7 +109,7 @@ export const createWorker = ({ identity, render, forward, ...config }: WorkerCon
     // The space as a page server reads it (`withSpaceReads`): documents held by version, reads at a concrete revision.
     adapters: {
       ...config.adapters,
-      space: withSpaceReads(config.adapters.space),
+      space: withSpaceReads(config.adapters.space, { redis: config.redis }),
       ...(identity ? { identity } : {}),
       // An owner a task made here holds it in the sessions the page servers read, as theirs would.
       ...(identity?.accountChanged && !config.adapters.users?.accountChanged
