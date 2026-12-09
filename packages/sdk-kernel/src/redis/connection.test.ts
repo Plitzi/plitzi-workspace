@@ -6,9 +6,13 @@ import type { RedisClient, RedisConnection, RedisSubscriber } from './connection
 
 /** A Redis in miniature: one bus, every listening connection made of the client, and how many were made. */
 const fakeClient = () => {
-  const listening: { channels: Set<string>; listeners: ((channel: string, message: string) => void)[] }[] = [];
+  const listening: {
+    channels: Set<string>;
+    listeners: ((channel: string, message: string) => void)[];
+    errorListeners: number;
+  }[] = [];
   const duplicate = vi.fn((): RedisSubscriber => {
-    const connection: (typeof listening)[number] = { channels: new Set(), listeners: [] };
+    const connection: (typeof listening)[number] = { channels: new Set(), listeners: [], errorListeners: 0 };
     listening.push(connection);
 
     return {
@@ -22,9 +26,15 @@ const fakeClient = () => {
 
         return Promise.resolve();
       },
-      on: (event: string, listener: (channel: string, message: string) => void) => {
+      // One function for every event, as an emitter's `on` is: what it hands each listener is the event's own.
+      on: (event: string, listener: (...args: never[]) => void) => {
         if (event === 'message') {
-          connection.listeners.push(listener);
+          // A `message` listener is handed the channel and the message: the overload of `on` this event takes.
+          connection.listeners.push(listener as (channel: string, message: string) => void);
+        }
+
+        if (event === 'error') {
+          connection.errorListeners += 1;
         }
       }
     };
@@ -65,6 +75,15 @@ describe('the Redis a deployment shares', () => {
 
     expect(redisSubscriberOf(client)).toBe(redisSubscriberOf(client));
     expect(duplicate).toHaveBeenCalledTimes(1);
+  });
+
+  // With no listener, `ioredis` printed "Unhandled error event" for every attempt while Redis was gone.
+  it('listens to its listening connection’s errors', () => {
+    const { client, listening } = fakeClient();
+
+    redisSubscriberOf(client);
+
+    expect(listening[0].errorListeners).toBe(1);
   });
 });
 

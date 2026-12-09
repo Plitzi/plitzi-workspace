@@ -13,6 +13,7 @@ export type RedisSubscriber = {
   on: {
     (event: 'message', listener: (channel: string, message: string) => void): unknown;
     (event: 'close' | 'reconnecting' | 'ready', listener: () => void): unknown;
+    (event: 'error', listener: (error: Error) => void): unknown;
   };
 };
 
@@ -77,6 +78,10 @@ export const redisSubscriberOf = (client: RedisClient): RedisSubscriber => {
   }
 
   const subscriber = client.duplicate();
+  // Listened to, so a Redis that goes is no "Unhandled error event" printed by `ioredis` on every attempt to reconnect
+  // — nor, on an emitter that throws an error nobody listens to, the end of the process. The outage is the client's
+  // own connection's to say, once; what listens here reads `close`, `reconnecting` and `ready`.
+  subscriber.on('error', () => undefined);
   subscribers.set(client, subscriber);
 
   return subscriber;
