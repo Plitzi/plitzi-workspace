@@ -239,8 +239,8 @@ export type SpaceAdapter = {
    */
   version?: (spaceId: number, environment: string, revision?: number) => Promise<string | undefined>;
   /**
-   * The document this process holds now, at the version the space is at (`version`), reading none: undefined when it
-   * holds none, or one of another version. Set by the server on a space with both `document` and `version`
+   * The document this process holds, its version (`version`) asked within the last few seconds, asking nothing:
+   * undefined when it holds none, or none asked lately. Set by the server on a space with both `document` and `version`
    * (`withHeldDocuments`) — a deployment gives none. What a request asks before it knows it renders: a page served
    * from the cache reads no document.
    */

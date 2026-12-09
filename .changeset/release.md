@@ -23,8 +23,9 @@ seconds in every environment.
   holder by `space.version` (`withHeldDocuments`) and its own TTL cache (`caches.offlineData`, gone with its keys) —
   and a replica that did not hold it asked the space's store, however many held it already. The holder is the one
   copy: by a byte budget (`HELD_BYTES`, 64 MB) rather than 32 documents, read by every render, RSC read, stylesheet and
-  icon face; `space.held` answers what it holds at the current version without reading (what a page served from the
-  cache asks for its audiences). Given `redis`, each document is shared there by its version
+  icon face; `space.held` answers what it holds, its version asked within `HELD_CHECKED_MS` (5 s), asking nothing (what
+  a page served from the cache asks for its audiences: it asked the store on every hit, and waited its whole timeout
+  while the store was gone). Given `redis`, each document is shared there by its version
   (`SHARED_DOCUMENT_TTL_S`), so the store is asked once per version for the whole deployment, and a replica started
   while it is gone renders what Redis keeps. `withSpaceReads` takes `{ redis }` for it.
 
@@ -38,6 +39,7 @@ seconds in every environment.
   one draw at a time. No answer is ever kept in the shell; the rest of the page is drawn once per TTL.
   What React writes beside a branch for the browser to fetch early (an image's `<link rel="preload">`) goes in the head;
   anything else it does not read, and the page is prepared again postponing nothing and drawn whole, said in the log.
+  A visit whose branches cannot be drawn (a store the providers read gone) is served the last page drawn for the shell.
   `cache.postponeData` (default true) turns it off; a page whose head or status reads a provider, or one streamed, is
   kept with its answers for `cache.dataTtlMs` as before.
 

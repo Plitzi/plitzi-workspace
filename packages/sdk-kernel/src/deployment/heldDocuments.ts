@@ -36,7 +36,13 @@ export type HeldDocumentsOptions = {
   redis?: RedisConnection;
 };
 
-type Held = { version: string; data: Promise<OfflineDataRaw | undefined>; bytes: number };
+/**
+ * How long a document's version, once asked, is taken for the version the space is at without asking again — by what
+ * reads none (`held`): what a page served from the cache asks for its audiences, which asked the store on every hit.
+ */
+export const HELD_CHECKED_MS = 5000;
+
+type Held = { version: string; data: Promise<OfflineDataRaw | undefined>; bytes: number; checkedAt: number };
 
 /** The document's text in Redis, compressed: brotli as base64, a client that writes strings. */
 const sharedRead = async (redis: RedisConnection, key: string): Promise<OfflineDataRaw | undefined> => {
@@ -147,6 +153,7 @@ const heldDocuments = (
 
     const current = held.get(key);
     if (current?.version === version) {
+      current.checkedAt = Date.now();
       held.delete(key);
       held.set(key, current);
 
@@ -155,7 +162,7 @@ const heldDocuments = (
 
     drop(key);
     const data = read(spaceId, environment, revision, version);
-    const entry: Held = { version, data, bytes: 0 };
+    const entry: Held = { version, data, bytes: 0, checkedAt: Date.now() };
     held.set(key, entry);
     data.then(
       read => {
@@ -177,15 +184,11 @@ const heldDocuments = (
   };
   heldReads.add(document);
 
-  const heldNow: NonNullable<SpaceAdapter['held']> = async (spaceId, environment, revision) => {
+  // Asks nothing: a document whose version was asked lately, or none.
+  const heldNow: NonNullable<SpaceAdapter['held']> = (spaceId, environment, revision) => {
     const current = held.get(keyOf(spaceId, environment, revision));
-    if (!current) {
-      return undefined;
-    }
 
-    const version = await versionOf(spaceId, environment, revision).catch(() => undefined);
-
-    return version === current.version ? current.data : undefined;
+    return current && Date.now() - current.checkedAt < HELD_CHECKED_MS ? current.data : Promise.resolve(undefined);
   };
 
   return { document, held: heldNow };
@@ -197,7 +200,7 @@ const heldDocuments = (
  * whoever reads it. A change is read through `document`, and the requests that arrive meanwhile wait for that one read.
  * Given the deployment's Redis, a document is shared there by its version (`HeldDocumentsOptions.redis`).
  * A version that cannot be read — the store gone — answers the document held, when there is one. `held` answers what is
- * held now, at the version the space is at, and reads nothing: what a request asks before it knows it renders.
+ * held, its version asked within `HELD_CHECKED_MS`, and asks nothing: what a request asks before it knows it renders.
  *
  * A space without `version` (or without `document`) is answered as it is. The same space always gets the same holder,
  * and a holder — or a copy of one — is held no further, so the page server, the actions engine and whatever else reads

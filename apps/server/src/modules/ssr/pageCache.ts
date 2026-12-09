@@ -201,14 +201,17 @@ export const claimRender = (slot: PageSlot): RenderClaim => {
 export const renderingNow = (slot: PageSlot): Promise<CachedPage | undefined> | undefined =>
   slot.caches.rendering.get(slot.key);
 
-/** What a kept shell's visits drew of the page lately: reused for `cache.dataTtlMs`, shared while drawn. */
-const drawnLately = new WeakMap<CachedPage, { at: number; fresh: Promise<string | undefined> }>();
+/**
+ * What a kept shell's visits drew of the page: the last draw, reused for `cache.dataTtlMs` and shared while drawn, and
+ * the last that came out — served when a draw fails (a store its providers read gone), rather than no page.
+ */
+const drawnLately = new WeakMap<CachedPage, { at: number; fresh: Promise<string | undefined>; lastDrawn?: string }>();
 
 /**
  * The page a kept shell is for this visit — its providers' branches put in place, their answers, its tail
- * (`resumeKept`) — drawn by `draw`, or what a visit drew less than `reuseMs` ago: a burst of visits asks the providers once every few
- * seconds, not on every request, and the visits that arrive while it is drawn wait for that one draw. A draw that could
- * not resume the shell is not reused.
+ * (`resumeKept`) — drawn by `draw`, or what a visit drew less than `reuseMs` ago: a burst of visits asks the providers
+ * once every few seconds, not on every request, and the visits that arrive while it is drawn wait for that one draw. A
+ * draw that could not resume the shell is not reused; one that failed serves the last page drawn, when there is one.
  */
 export const freshFor = (
   page: CachedPage,
@@ -220,19 +223,40 @@ export const freshFor = (
     return lately.fresh;
   }
 
-  const fresh = draw();
-  const entry = { at: Date.now(), fresh };
-  drawnLately.set(page, entry);
-  const forget = () => {
-    if (drawnLately.get(page) === entry) {
-      drawnLately.delete(page);
-    }
+  const lastDrawn = lately?.lastDrawn;
+  const entry: { at: number; fresh: Promise<string | undefined>; lastDrawn?: string } = {
+    at: Date.now(),
+    fresh: Promise.resolve(undefined),
+    ...(lastDrawn === undefined ? {} : { lastDrawn })
   };
-  fresh.then(drawn => {
-    if (drawn === undefined) {
-      forget();
-    }
-  }, forget);
+  entry.fresh = draw().then(
+    drawn => {
+      if (drawn === undefined) {
+        drawnLately.delete(page);
+      } else {
+        entry.lastDrawn = drawn;
+      }
 
-  return fresh;
+      return drawn;
+    },
+    (error: unknown) => {
+      drawnLately.delete(page);
+      if (lastDrawn === undefined) {
+        throw error;
+      }
+
+      serverLog.warn(
+        LABEL,
+        'A kept page could not be drawn for this visit: the last one drawn is served instead',
+        error
+      );
+      // Kept to be served again until a draw comes out — never reused as a fresh one.
+      drawnLately.set(page, { at: 0, fresh: Promise.resolve(lastDrawn), lastDrawn });
+
+      return lastDrawn;
+    }
+  );
+  drawnLately.set(page, entry);
+
+  return entry.fresh;
 };

@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { EMPTY_SCHEMA } from '@plitzi/sdk-shared/schema';
 
-import { withHeldDocuments } from './heldDocuments';
+import { HELD_CHECKED_MS, withHeldDocuments } from './heldDocuments';
 
 import type { RedisClient, RedisConnection } from '../redis';
 import type { SpaceAdapter } from '../types';
@@ -137,20 +137,26 @@ describe('withHeldDocuments', () => {
 
   // What a request asks before it knows it renders — the audiences a page is kept by: never a read, never a document of
   // another version.
-  it('answers what it holds at the version the space is at, reading none', async () => {
-    const { space, state, document } = spaceOf();
+  // It asked the store what the space was at on every page served from the cache: two reads a hit, and every hit
+  // waited the store's whole timeout while it was gone.
+  it('answers what it holds, its version asked lately, asking nothing', async () => {
+    vi.useFakeTimers();
+    const { space, version, document } = spaceOf();
     const held: SpaceAdapter = withHeldDocuments(space);
 
     expect(await held.held?.(1, 'production')).toBeUndefined();
 
     const first = await held.document?.(1, 'production');
+    const asked = version.mock.calls.length;
 
     expect(await held.held?.(1, 'production')).toBe(first);
 
-    state.version = 'v2';
+    vi.advanceTimersByTime(HELD_CHECKED_MS + 1);
 
     expect(await held.held?.(1, 'production')).toBeUndefined();
+    expect(version).toHaveBeenCalledTimes(asked);
     expect(document).toHaveBeenCalledTimes(1);
+    vi.useRealTimers();
   });
 
   it('is the same holder for the same space, and holds a holder no further', () => {

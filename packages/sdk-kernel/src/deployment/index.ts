@@ -1,4 +1,4 @@
-export { HELD_BYTES, SHARED_DOCUMENT_TTL_S, withHeldDocuments } from './heldDocuments';
+export { HELD_BYTES, HELD_CHECKED_MS, SHARED_DOCUMENT_TTL_S, withHeldDocuments } from './heldDocuments';
 export type { HeldDocumentsOptions } from './heldDocuments';
 export { DRAFT_REVISION, revisionResolverOf, withSpaceReads } from './spaceReads';
 export type { RevisionResolver } from './spaceReads';
