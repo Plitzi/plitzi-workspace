@@ -1014,6 +1014,11 @@ never after.
 
 ### The `kv` store
 
+**`kv` is working state, not a database.** Counters, claims, a run's progress, a short-lived value: what a deployment
+may lose whole — a Redis restarted empty, a key evicted — with nothing breaking when it does. A space's records
+(bookings, orders, what a person saved) go to a database the space reaches — a connector, `db.query` — never to `kv`
+alone. A demo or an example keeps its records there to need nothing else; a real space does not.
+
 `kv` falls back to an in-process Map, which is honest for one replica and a rate limit that multiplies by however
 many you run. **Four things need it to be shared**, and each of them degrades silently without it: single-flight
 (the same double click on two replicas runs twice), cancellation (a `DELETE` never reaches the replica holding the

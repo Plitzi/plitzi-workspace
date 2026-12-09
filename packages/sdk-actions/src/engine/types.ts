@@ -87,6 +87,10 @@ export type ActionDbDriver = {
  *
  * Making it a seam at all is what keeps rate limiting and idempotency across replicas a deployment's decision
  * rather than a silent no-op: the in-process default counts only its own replica, and honestly says so.
+ *
+ * What it holds is working state — counters, claims, a run's progress, a short-lived value — never a space's records:
+ * a deployment may lose it whole (a cache restarted empty, a key evicted), and nothing may break when it does.
+ * Bookings, orders, what a person saved go to a database the space reaches (a connector, `db.query`).
  */
 export type ActionKvAdapter = {
   /** The stored string, or undefined when the key is absent OR has expired. */

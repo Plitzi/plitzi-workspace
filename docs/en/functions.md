@@ -90,7 +90,7 @@ Everything a function does besides computing goes through `ctx` — the same obj
 
 | | |
 |---|---|
-| `ctx.kv` | The space's key/value store: `get`, `set`, `delete`, `increment`, `swap` (compare-and-set), `change` (read, change and write back — again when somebody wrote first) and scored lists (`listPut`, `listRange`, `listRemove`, and `listSwap` / `listChange` — one entry, as `swap` / `change` do a key) — the same store the `kv.*` and `list.*` steps use |
+| `ctx.kv` | The space's key/value store — working state, never its records ([§ The `kv` store](./server-actions.md#the-kv-store)): `get`, `set`, `delete`, `increment`, `swap` (compare-and-set), `change` (read, change and write back — again when somebody wrote first) and scored lists (`listPut`, `listRange`, `listRemove`, and `listSwap` / `listChange` — one entry, as `swap` / `change` do a key) — the same store the `kv.*` and `list.*` steps use |
 | `ctx.rateLimit(bucket, { most, perSeconds, per, refuse })` | Counts one more and answers `{ allowed, count, remaining }` — per caller, or `per: 'everyone'`. The same count as `flow.rateLimit` on that bucket. With `refuse`, past the limit it refuses the call with those words instead; without, what to answer is the code's |
 | `ctx.sign(value)`, `ctx.verify(value, signature)` | HMAC-SHA-256 with a key of the space's own that the platform keeps: a link, an invitation, a key handed to a page. The code never holds the key, and what one space or environment signed no other verifies |
 | `ctx.fetch(url, init)` | To the hosts in `allow.hosts` only (`*.example.com` is every subdomain of it, not `example.com` itself), through the platform's outbound guard: private and cluster addresses are refused whatever you declare — on a server of your own, but its own origins it names (`outbound.privateOrigins`: a backend on its network). `init.signal` cuts the request short (`AbortSignal.timeout(12_000)`), as the run's end does |
@@ -511,8 +511,9 @@ answers why one may not start — `{ limit: 'cpuBudget', message }` for a busy m
 paywall for runs: refused before any step (402 at `/_action`), a render never asked.
 
 **What a runner keeps, and what it does not.** A function is stateless, like a Lambda: everything it needs comes in its
-params and `ctx`, and anything that must outlive the invocation goes to `ctx.kv` — so any runner, any replica, can run
-any invocation. What a runner keeps is only what makes the next start cheap:
+params and `ctx`, and what the next invocation needs goes to `ctx.kv` — working state the deployment may lose, never a
+space's records ([Server actions § The `kv` store](./server-actions.md#the-kv-store)) — so any runner, any replica, can
+run any invocation. What a runner keeps is only what makes the next start cheap:
 
 - the web-API prelude as a V8 snapshot, made before the service listens — the first request does not pay for it;
 - each bundle's compiled code, by size (`cacheBytes`, 32 MB), least recently used out. A run carries its bundle by
