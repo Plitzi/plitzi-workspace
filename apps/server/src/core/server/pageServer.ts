@@ -5,6 +5,7 @@ import { fleetRole, resolveWorkers } from '@plitzi/sdk-kernel/http';
 import { makeHandler } from '@plitzi/sdk-kernel/http';
 import { configureServerLog, defaultLogLevel, isLogged, logLevelOf } from '@plitzi/sdk-kernel/log';
 
+import { followDataChanges } from './dataChanges';
 import { relayCache, relayPlugins } from './relay';
 import { reportCacheSharing } from './reportCacheSharing';
 import {
@@ -150,6 +151,8 @@ export const createPageServer = (
   // First: a page listening for what changes under it asks before anything else is looked at, and holds its connection.
   // What the backend's data events reach: the cache every replica is told through, once the server says what it is.
   const told: { cache: CacheManager | null } = { cache };
+  // What a run writes of a space's data drops its pages: through the cache every process is told, once it is said below.
+  const dataChanges = followDataChanges({ engine, local, cache: () => told.cache, bus, store });
   const cacheEvents = config.cache.events ? createCacheEventsStage(config.cache.events, () => told.cache) : undefined;
   const pipeline = buildPagePipeline(
     services,
@@ -208,6 +211,7 @@ export const createPageServer = (
       // rolling deploy costs no retries. Nothing else is waited for — what is still pending stays in the shared
       // queue, for whichever replica is running next.
       await engine?.destroy?.();
+      await dataChanges.close();
       await shared?.close();
       destroyServerCaches(caches);
       pluginManager.destroy();

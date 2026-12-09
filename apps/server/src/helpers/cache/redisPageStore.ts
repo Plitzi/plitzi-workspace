@@ -1,5 +1,6 @@
+import { pageCacheBusOf } from '@plitzi/sdk-kernel/engine';
 import { serverLog } from '@plitzi/sdk-kernel/log';
-import { redisClientOf, redisPrefixOf, redisPubSubOf } from '@plitzi/sdk-kernel/redis';
+import { redisClientOf, redisPrefixOf } from '@plitzi/sdk-kernel/redis';
 
 import { DEFAULT_CACHE_BYTES } from './defaults';
 import { bytesFromEnvironment, CACHE_ENV } from './limits';
@@ -307,7 +308,7 @@ export const redisCacheSharing = (redis: RedisConnection): CacheSharing => {
   const client = () => redisClientOf(redis, 'The shared page cache');
 
   return {
-    bus: redisPubSubOf(redis, 'cache:', 'The page cache bus'),
+    bus: pageCacheBusOf(redis),
     store: createRedisPageStore(
       {
         getBuffer: key => client().getBuffer(key),

@@ -18,7 +18,7 @@ import { createActionResolver } from '../engine/runtime/renderResolver';
 import { isFunctionsDefinition } from '../functions/load';
 
 import type { EngineServerConfig } from '../types';
-import type { PageEngine, RscElementResolver } from '@plitzi/sdk-kernel/engine';
+import type { PageEngine, RscElementResolver, SpaceDataChange } from '@plitzi/sdk-kernel/engine';
 
 /**
  * The actions engine as a page server is handed it (docs/en/server-packages.md, D11): the actions module, the realtime channels and the
@@ -31,10 +31,22 @@ import type { PageEngine, RscElementResolver } from '@plitzi/sdk-kernel/engine';
 
 export const createPageEngine = (declared: EngineServerConfig): PageEngine | undefined => {
   refuseLooseEngineConfig(declared, 'The actions engine');
+  /** Who hears of the space's data written by a run (`dataChanged`): the server this engine is mounted in. */
+  const dataListeners = new Set<(change: SpaceDataChange) => void>();
+  const ownOnDataChanged = declared.action?.onDataChanged;
   // The space as the page server beside it reads it (`withSpaceReads`): documents held by version, reads at a revision.
   const config: EngineServerConfig = {
     ...declared,
-    adapters: { ...declared.adapters, space: withSpaceReads(declared.adapters.space) }
+    adapters: { ...declared.adapters, space: withSpaceReads(declared.adapters.space) },
+    action: {
+      ...declared.action,
+      onDataChanged: change => {
+        ownOnDataChanged?.(change);
+        dataListeners.forEach(listener => {
+          listener(change);
+        });
+      }
+    }
   };
   const problem = actionOriginProblem(config.action, 'pages');
   if (problem) {
@@ -105,6 +117,9 @@ export const createPageEngine = (declared: EngineServerConfig): PageEngine | und
       await (jobsStopped ??= actions?.jobs?.stop());
     },
     fleetStores: ACTIONS_FLEET_STORES,
+    dataChanged: listener => {
+      dataListeners.add(listener);
+    },
     setPluginFunctions: (plugin, definition) => {
       if (!actions) {
         throw new Error(

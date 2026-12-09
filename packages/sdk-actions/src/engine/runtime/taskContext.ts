@@ -1,10 +1,12 @@
 import { projectDataReader } from '@plitzi/sdk-kernel/data';
 import { DRAFT_REVISION } from '@plitzi/sdk-kernel/deployment';
+import { serverLog } from '@plitzi/sdk-kernel/log';
 import { cappedResponse } from '@plitzi/sdk-kernel/outbound';
 import { ActionRefusal } from '@plitzi/sdk-shared/functions';
 import { featureIncluded, tenantFeaturesOf } from '@plitzi/sdk-shared/tenants';
 
 import { ActionRunError } from './errors';
+import { notingWrites } from './kvWrites';
 import { namespaceKv } from './namespaceKv';
 import { visitorOf } from '../configSeam';
 import { laterFor } from '../jobs/later';
@@ -262,6 +264,29 @@ export const taskContextFor = (
 ): ((scope: Record<string, unknown>) => Omit<ActionTaskContext, 'log'>) => {
   const { realtime } = config;
   const oauthCallbackOrigin = config.functions?.oauth?.callbackOrigin;
+  /**
+   * The run's store, telling what it wrote (`onDataChanged`) — of a tenant's keys, or the space's — save a render's: what
+   * a page shows is what it read, and a page that counted its views would drop itself on every one.
+   */
+  const { onDataChanged } = config;
+  const noted = (store: ActionKvStore, tenant?: string): ActionKvStore =>
+    onDataChanged && request.trigger !== 'render'
+      ? notingWrites(store, () => {
+          try {
+            onDataChanged({
+              spaceId: request.spaceId,
+              environment: request.environment,
+              ...(tenant === undefined ? {} : { tenant })
+            });
+          } catch (error) {
+            serverLog.error(
+              'Actions',
+              'a data change could not be told: the pages drawn from it are kept until their TTL',
+              error
+            );
+          }
+        })
+      : store;
   // Made once for the run, not per step: every read of one run sees one version of the data, looked up once.
   const readData = projectDataReader(config.lookups.getData, request.spaceId, request.at);
   const visitors = config.adapters?.users?.visitors;
@@ -330,8 +355,9 @@ export const taskContextFor = (
     },
     fetch: runFetch,
     ...(config.outbound ? { outbound: config.outbound } : {}),
-    kv: namespaceKv(kv, request.spaceId, request.environment, request.tenant?.id),
-    spaceKv: namespaceKv(kv, request.spaceId, request.environment),
+    kv: noted(namespaceKv(kv, request.spaceId, request.environment, request.tenant?.id), request.tenant?.slug),
+    // The space's keys, every tenant's: a write there is every tenant's page.
+    spaceKv: noted(namespaceKv(kv, request.spaceId, request.environment)),
     ...(tenants ? { tenants } : {}),
     ...(request.tenant ? { tenant: request.tenant } : {}),
     dbDrivers: config.dbDrivers ?? [],

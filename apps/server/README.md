@@ -977,6 +977,14 @@ served from the cache reads no document.
 
 All fields are optional and combined with AND logic. Calling `invalidate()` with no filter (or an empty object) clears the entire cache. The schema data belongs to no one host, so a filter on `hostname` drops it too — the host's pages are rendered from it — and it is read again on the next miss. It is no tenant's either, so a filter on `tenant` keeps it: a business's data changing changes none of the space.
 
+#### What a run wrote of the space's data
+
+What one of the space's runs writes of its own data — its `kv`, the tenant's keys or the space's — drops the pages and
+answers kept of that space (that tenant's, for a tenant's run) on every replica, so what an action saved is on its page
+from the next visit. A worker (`createWorker`), which serves no pages, says it on the page cache bus in the deployment's
+`redis` (`SPACE_DATA_TOPIC`), and every page server given the same `redis` drops them. A render's own writes are not
+said: what a page shows is what it read. `action.onDataChanged` hears each one too, for a deployment that keeps more.
+
 #### What the backend says changed (`cache.events`)
 
 A page drawn from what a backend answers — a salon's menu, a shop's stock — is kept for `cache.ttlMs` like any other,

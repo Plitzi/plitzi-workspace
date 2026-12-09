@@ -1,4 +1,5 @@
 import { MOVED_BASE_OPTIONS, refuseMovedOptions, tenantPathStage, withSpaceReads } from '@plitzi/sdk-kernel/deployment';
+import { gatherDataChanges, pageCacheBusOf, SPACE_DATA_TOPIC } from '@plitzi/sdk-kernel/engine';
 import {
   createHttpServer,
   createMiddlewaresStage,
@@ -98,7 +99,7 @@ export const createWorker = ({ identity, render, forward, ...config }: WorkerCon
   if (!config.redis) {
     serverLog.warn(
       'Actions',
-      "This worker has no `redis`: what its runs publish on a channel (`ctx.publish`, a job's progress) reaches only page servers of its own fleet, on this machine. Give it the page servers' `redis`."
+      "This worker has no `redis`: what its runs publish on a channel (`ctx.publish`, a job's progress) reaches only page servers of its own fleet, on this machine, and what they write of a space's data drops none of its pages. Give it the page servers' `redis`."
     );
   }
 
@@ -133,6 +134,23 @@ export const createWorker = ({ identity, render, forward, ...config }: WorkerCon
     throw new Error(
       'createWorker runs the actions engine, and was given none of it: give `adapters.space.actions` (and ' +
         '`space.connector` or `functions` as the deployment has them)'
+    );
+  }
+
+  // What its runs write of a space's data, said to the page servers, which drop what they keep of it — the pages are
+  // theirs: with no `redis` they keep them until their TTL (said above).
+  if (config.redis) {
+    const bus = pageCacheBusOf(config.redis);
+    engine.dataChanged?.(
+      gatherDataChanges(change => {
+        bus.publish(SPACE_DATA_TOPIC, JSON.stringify(change)).catch((error: unknown) => {
+          serverLog.warn(
+            'Actions',
+            `Space ${String(change.spaceId)}'s data changed and the page servers were not told: its pages keep what they drew until their TTL`,
+            error
+          );
+        });
+      })
     );
   }
 

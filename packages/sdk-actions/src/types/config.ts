@@ -1,5 +1,6 @@
 import type { JobClaimMemory, JobQueue, JobSpaces, JobWake } from './jobs';
 import type { ActionTenantStore } from '../engine/types';
+import type { SpaceDataChange } from '@plitzi/sdk-kernel/engine';
 import type { SSRPageAdapters, ServerBaseConfig } from '@plitzi/sdk-kernel/types';
 import type {
   ActionEmailConfig,
@@ -158,6 +159,13 @@ export type SSRActionConfig = {
    * A refused request is not a run and is not reported here; it goes to {@link SSRActionConfig.onReject}.
    */
   onRun?: (record: ActionRunRecord) => void | Promise<void>;
+  /**
+   * Called after every write a run makes to its space's own data (`kv`): which space, environment and tenant (its
+   * slug). The page server beside the engine drops what it keeps of those pages and answers by itself
+   * (`PageEngine.dataChanged`); this is for a deployment that keeps more of the space elsewhere. A render's run is not
+   * told: what a page shows is what it read.
+   */
+  onDataChanged?: (change: SpaceDataChange) => void;
   /**
    * Called once per request that was REFUSED before it became a run — a webhook whose signature did not verify, a
    * caller over the rate limit, an action nobody may start. Shaped as `ActionRejectRecord`.

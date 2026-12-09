@@ -55,6 +55,7 @@ export const actionsModuleFor = (config: EngineConfig): ActionsModule | undefine
     email: config.action?.email,
     outbound: { privateOrigins: privateOriginsOf(config.outbound?.privateOrigins) },
     onRun: stats ? recordedRun(stats, config.action?.onRun) : config.action?.onRun,
+    ...(config.action?.onDataChanged ? { onDataChanged: config.action.onDataChanged } : {}),
     ...(stats ? { onRoute: recordedRoute(stats) } : {}),
     realtime: realtimeModuleFor(config)
   });

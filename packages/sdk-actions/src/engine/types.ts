@@ -5,6 +5,7 @@ import type { FunctionsConfig } from '../functions/config';
 import type { ActionJobsConfig, EngineAdapters, EngineConfig } from '../types';
 import type { ProjectDataLookup } from '@plitzi/sdk-kernel/data';
 import type { RevisionResolver } from '@plitzi/sdk-kernel/deployment';
+import type { SpaceDataChange } from '@plitzi/sdk-kernel/engine';
 import type { OutboundOptions } from '@plitzi/sdk-kernel/outbound';
 import type { RedisConnection } from '@plitzi/sdk-kernel/redis';
 import type {
@@ -601,6 +602,12 @@ export type ActionsConfig = {
    * action down, which is the same rule metering follows.
    */
   onRun?: (record: ActionRunRecord) => void | Promise<void>;
+  /**
+   * Called after every write a run makes to its space's own data (`kv`, the space's or its tenant's): what a page server
+   * drops of that space's pages and answers. Not for a render's run — what a page shows is what it read, and a page that
+   * counted its views would drop itself on every one. Never allowed to fail the run.
+   */
+  onDataChanged?: (change: SpaceDataChange) => void;
   /** Called once per request a space's route (`/fn/…`) answered or failed: what the process's stats count it by. */
   onRoute?: (record: RouteRunRecord) => void;
   /**

@@ -59,6 +59,13 @@ seconds in every environment.
   sub-path drew them unstyled, and `sdkStylePath` was never read. They resolve beside the running `plitzi-sdk.js` now
   (`modules/App/sdkAssets.ts`); `sdkIconsStylePath` and `sdkDevToolsStylePath` still say where when a bundler moved it.
 
+- **What a run writes of the space's data is on its pages from the next visit.** A write to the space's `kv` — the
+  tenant's keys, or the space's — dropped nothing: the pages and answers kept of it showed the old data until their TTL,
+  though the action said "on your page from the next visit" (Turnero's menu). The run tells the page server
+  (`PageEngine.dataChanged`, `action.onDataChanged`), which drops that space's — that tenant's — on every replica; a
+  worker says it on the page cache bus (`SPACE_DATA_TOPIC`, `pageCacheBusOf` in `@plitzi/sdk-kernel/engine`). A render's
+  own writes are not said: a page counting its views would drop itself on every one.
+
 ## Migrations
 
 - `dataTtlOption`: renames `draftDataTtlMs` to `dataTtlMs` where a file imports `@plitzi/sdk-server`
