@@ -150,7 +150,7 @@ const buildPostponed = async (
   const branches =
     state === undefined
       ? ''
-      : await resumeBranches(<Component {...prep.componentProps} ssrResult={{}} />, state, nonce);
+      : await resumeBranches(<Component {...postponed.resumeProps} ssrResult={{}} />, state, nonce);
   metrics?.record('react', Math.round(performance.now() - reactStart));
 
   const { head, tail } = templateAround(renderFn, {
@@ -217,7 +217,7 @@ export const resumeKept = async (
       ? kept.before
       : spliceBranches(
           kept.before,
-          await resumeBranches(<Component {...prep.componentProps} ssrResult={{}} />, kept.state, kept.nonce)
+          await resumeBranches(<Component {...prep.postponed.resumeProps} ssrResult={{}} />, kept.state, kept.nonce)
         );
 
   return drawn === undefined ? undefined : drawn + answersScript(prep.postponed.answers) + kept.tail;

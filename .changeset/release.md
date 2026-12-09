@@ -37,6 +37,9 @@ seconds in every environment.
   page React draws in one pass (`spliceBranches`), never streamed after it for a script to move — their answers beside the page
   (`#plitzi-rsc-answers`) for the browser to hydrate with. What a visit drew is reused for `cache.dataTtlMs` (15 s),
   one draw at a time. No answer is ever kept in the shell; the rest of the page is drawn once per TTL.
+  Each provider drawn apart is in a boundary of its own on the page server alone (`SSRRscData.drawnApart`, the outermost
+  only), and the page leaves without it: what the browser hydrates is the page as one render, with no boundary — one
+  there hydrated its content after the rest of the page, whose effects had moved the stores it read (#418).
   What React writes beside a branch for the browser to fetch early (an image's `<link rel="preload">`) goes in the head;
   anything else it does not read, and the page is prepared again postponing nothing and drawn whole, said in the log.
   A visit whose branches cannot be drawn (a store the providers read gone) is served the last page drawn for the shell.

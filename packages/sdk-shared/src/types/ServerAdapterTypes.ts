@@ -3,6 +3,13 @@ import type { Environment } from './CommonTypes';
 export type SSRRscData = {
   /** Per-element server data keyed by schema element ID. Each element reads its own slice via its id prop. */
   serverData?: Record<string, unknown>;
+  /**
+   * The page server's alone, never sent to a browser: the server elements a kept shell is drawn without, each inside a
+   * boundary of its own while the shell is drawn and each visit resumes it — React leaves at the nearest boundary what
+   * waits. What leaves the server is the page as one render without them (`spliceBranches`): a boundary in the browser
+   * hydrated its content after the rest of the page, whose effects had moved the stores it reads by then.
+   */
+  drawnApart?: string[];
 };
 
 /**

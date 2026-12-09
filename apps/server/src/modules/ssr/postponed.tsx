@@ -58,8 +58,8 @@ const RESOURCE_HINTS = /<link rel="(?:preload|modulepreload|preconnect|dns-prefe
 const PLACED = /\$RC\("(B:\d+)","(S:\d+)"\)/g;
 
 /**
- * The shell with each branch where it left room for it — what React draws a page as in one pass (`<!--$-->` … `<!--/$-->`),
- * byte for byte — or nothing when what was drawn is not what it reads: the page is then drawn whole.
+ * The shell with each branch where it left room for it, its boundary gone — what React draws the page as in one pass
+ * with none, byte for byte — or nothing when what was drawn is not what it reads: the page is then drawn whole.
  *
  * React streams a resumed branch hidden after the page (`<div hidden id="S:n">`), and a script of its own moves it into
  * its hole once the page has painted — a few hundred ms later, to reveal several at once. The page's own scripts
@@ -81,8 +81,8 @@ export const spliceBranches = (shell: string, resumed: string): string | undefin
       return undefined;
     }
 
-    const branch = resumed.slice(start + opening.length, close);
-    page = page.replace(hole, `<!--$-->${branch}<!--/$-->`);
+    // The branch alone, without its boundary: the browser hydrates the page as one render, with none.
+    page = page.replace(hole, resumed.slice(start + opening.length, close));
     rest = rest.replace(resumed.slice(start, resumed.indexOf('</script>', call) + '</script>'.length), '');
   }
 

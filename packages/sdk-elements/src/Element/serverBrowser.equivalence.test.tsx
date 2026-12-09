@@ -74,7 +74,10 @@ const settings = { previewMode: true, debugMode: false } as const;
  * The page drawn by a fresh copy of the package: as the page server loads it (no `window`), or as a browser does. The
  * choice between the two is made when a module is loaded, so each draw loads every module again.
  */
-const draw = async (inBrowser: boolean): Promise<string> => {
+const draw = async (
+  inBrowser: boolean,
+  page: { flat: Record<string, Element>; rsc?: Record<string, unknown> } = { flat }
+): Promise<string> => {
   vi.resetModules();
   if (inBrowser) {
     vi.stubGlobal('window', globalThis);
@@ -106,7 +109,8 @@ const draw = async (inBrowser: boolean): Promise<string> => {
       StoreProvider,
       {
         value: {
-          schema: { flat },
+          schema: { flat: page.flat },
+          ...(page.rsc ? { rsc: page.rsc } : {}),
           runtime: {
             sources: { props: { name: 'Ana' }, variables: { headline: 'Bound headline' } },
             elements: { kept: { className: 'from-state' } }
@@ -145,5 +149,48 @@ describe('an element on the server and in the browser', () => {
     expect(onServer).toContain('data-plitzi-el="leaf"');
     expect(onServer).toContain('<ol');
     expect(inBrowser).toBe(onServer);
+  });
+});
+
+/** A page with a server provider and one inside it: each drawn by the page server, and hydrated by the browser. */
+const withProviders: Record<string, Element> = {
+  box: { id: 'box', attributes: {}, definition: definition('container', ['before', 'outer', 'after']) },
+  before: { id: 'before', attributes: { content: 'before' }, definition: { ...definition('text'), parentId: 'box' } },
+  outer: {
+    id: 'outer',
+    attributes: {},
+    definition: { ...definition('container', ['inner']), parentId: 'box', runtime: 'server' }
+  },
+  inner: {
+    id: 'inner',
+    attributes: {},
+    definition: { ...definition('container', ['leaf']), parentId: 'outer', runtime: 'server' }
+  },
+  leaf: { id: 'leaf', attributes: { content: 'leaf' }, definition: { ...definition('text'), parentId: 'inner' } },
+  after: { id: 'after', attributes: { content: 'after' }, definition: { ...definition('text'), parentId: 'box' } }
+};
+
+describe('a server provider on the server and in the browser', () => {
+  // A boundary around every server element, on both sides: the browser hydrated what was in it after the rest of the
+  // page, whose effects had moved the stores it read by then — Meridian's live word said "Live" where the server had
+  // drawn "Polling" (#418), and React drew the whole provider again.
+  it('is drawn with no boundary, as the browser hydrates it', { timeout: 120_000 }, async () => {
+    const page = { flat: withProviders, rsc: { enabled: true } };
+    const onServer = await draw(false, page);
+
+    expect(onServer).toContain('data-plitzi-el="leaf"');
+    expect(onServer).not.toContain('<!--$');
+    expect(await draw(true, page)).toBe(onServer);
+  });
+
+  // The page server draws a kept shell without its providers, each in a boundary where it waits — the outermost alone:
+  // the resume draws what is inside it whole, and what leaves the server is the page with none (`spliceBranches`).
+  it('is in a boundary of its own when the page server draws it apart, and the outermost only', async () => {
+    const apart = await draw(false, { flat: withProviders, rsc: { enabled: true, drawnApart: ['outer', 'inner'] } });
+
+    expect(apart.match(/<!--\$-->/g)).toHaveLength(1);
+    expect(apart.replace('<!--$-->', '').replace('<!--/$-->', '')).toBe(
+      await draw(false, { flat: withProviders, rsc: { enabled: true } })
+    );
   });
 });

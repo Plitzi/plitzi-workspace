@@ -38,8 +38,8 @@ const useRscSync = (ssr?: ServerSSR) => {
   // Mount-only: what the server handed over is the starting payload, and every later write belongs to `refreshRsc`.
   // Re-syncing it would replay the initial payload over refreshed data.
   useCommonStoreSync(
-    ['rsc.data', 'rsc.loaded', 'rsc.location'],
-    [rscData?.serverData ?? {}, rscData !== undefined, currentRscLocation()],
+    ['rsc.data', 'rsc.loaded', 'rsc.location', 'rsc.drawnApart'],
+    [rscData?.serverData ?? {}, rscData !== undefined, currentRscLocation(), rscData?.drawnApart ?? []],
     { mode: 'mount' }
   );
 

@@ -373,6 +373,8 @@ export type RscState = {
    * of its own — are known to each other: one request per question, the newest question winning.
    */
   instance?: string;
+  /** The page server's, while it draws a kept shell and resumes it: `SSRRscData.drawnApart`. */
+  drawnApart?: string[];
 };
 
 export type BuilderState = CommonState & {

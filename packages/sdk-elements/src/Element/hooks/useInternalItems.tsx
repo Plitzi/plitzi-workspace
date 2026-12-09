@@ -6,6 +6,7 @@ import { passesFlagGate } from '@plitzi/sdk-shared/flags';
 import { ElementRegistryContext, PluginsContext } from '@plitzi/sdk-shared/plugins/react';
 import { useCommonStore } from '@plitzi/sdk-shared/store';
 
+import DrawnApartContext from '../DrawnApartContext';
 import pluginSelector, { getRemoteSettings } from '../helpers/pluginSelector';
 import { useLayoutBody } from '../LayoutBody';
 import ServerStaticShell from '../ServerStaticShell';
@@ -16,6 +17,8 @@ import type { ElementRegistry, ElementRegistrySnapshot } from '@plitzi/sdk-share
 import type { ReactNode } from 'react';
 
 const isServer = typeof window === 'undefined';
+
+const NO_IDS: readonly string[] = [];
 
 /**
  * Keys for what joins the items' list without being an item. By position, the page body was remounted whenever the
@@ -147,6 +150,8 @@ type ItemsDrawn = {
   layoutBody: ReactNode;
   registered: ElementRegistrySnapshot['components'];
   installed: ElementRegistrySnapshot['plugins'];
+  /** The server elements here drawn apart from a kept shell (`SSRRscData.drawnApart`): the page server's alone. */
+  drawnApart: readonly string[];
 };
 
 /** The element's items as React nodes, with the layout's body in a slot and the children handed to the element. */
@@ -163,7 +168,8 @@ const drawItems = ({
   isSlot,
   layoutBody,
   registered,
-  installed
+  installed,
+  drawnApart
 }: ItemsDrawn): ReactNode | undefined => {
   // Process items
   const itemsParsed: ReactNode[] = (items ?? [])
@@ -238,19 +244,21 @@ const drawItems = ({
       // itself right after, its markup was thrown away and built again — the same nodes to the eye, but new ones: every
       // animation under a provider started twice on every load, every image in it was decoded again.
       //
-      // And a boundary of its own, on both sides alike: the page server keeps a page's shell without its server
-      // elements (`RSC_POSTPONED`) and draws each one on every visit inside it — React leaves what suspends at the
-      // nearest boundary, and the browser hydrates the same boundaries the server drew.
-      if (rscEnabled && runtime === 'server' && previewMode) {
+      if (rscEnabled && runtime === 'server' && previewMode && !isServer) {
+        return (
+          <ServerStaticShell key={itemId} id={itemId} frozen={!renderable}>
+            {item}
+          </ServerStaticShell>
+        );
+      }
+
+      // Drawn apart from a kept shell (`SSRRscData.drawnApart`): a boundary of its own on the page server alone, where
+      // the shell is drawn without it and each visit resumes it — never one inside another's, which the resume draws
+      // whole. The page leaves without it (`spliceBranches`), and the browser hydrates the element with the rest.
+      if (drawnApart.includes(itemId)) {
         return (
           <Suspense key={itemId} fallback={null}>
-            {isServer ? (
-              item
-            ) : (
-              <ServerStaticShell id={itemId} frozen={!renderable}>
-                {item}
-              </ServerStaticShell>
-            )}
+            <DrawnApartContext value>{item}</DrawnApartContext>
           </Suspense>
         );
       }
@@ -367,7 +375,9 @@ const useInternalItemsInBrowser = ({
       isSlot,
       layoutBody,
       registered,
-      installed
+      installed,
+      // A browser draws no boundary of the page server's: it hydrates the page as one render.
+      drawnApart: NO_IDS
     });
     // The registries are read through `registryRef`; what of them these items depend on is `*Dependency`.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -410,6 +420,7 @@ const useInternalItemsOnServer = ({
   const { components, componentDefinitions, plugins } = useRegistries(previewMode === true ? kept : undefined);
   const isSlot = plitziElementLayout?.slots.includes(id) ?? false;
   const layoutBody = useLayoutBody(isSlot ? id : undefined);
+  const withinDrawnApart = use(DrawnApartContext);
   const hasItems = plitziElementLayout || children || items?.length;
   // Drawn once: an element is revealed on this render if it is visible on it.
   if (!hasItems || !mountsItems(definition, componentDefinitions, previewMode, visible, visible)) {
@@ -429,7 +440,8 @@ const useInternalItemsOnServer = ({
     isSlot,
     layoutBody,
     registered: components,
-    installed: plugins
+    installed: plugins,
+    drawnApart: withinDrawnApart ? [] : (store.getPath('rsc.drawnApart') ?? [])
   });
 };
 

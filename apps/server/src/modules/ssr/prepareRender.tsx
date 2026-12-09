@@ -140,7 +140,13 @@ export type RenderPrep = {
    * and sends beside the page (`answers`) for the browser to hydrate them. Absent when the page waits for none, or the
    * head or the status reads one.
    */
-  postponed?: { ids: string[]; shellProps: ComponentProps; answers: Record<string, unknown> };
+  postponed?: {
+    ids: string[];
+    shellProps: ComponentProps;
+    /** What each visit resumes the shell with: the page's props, its providers drawn apart as in the shell. */
+    resumeProps: ComponentProps;
+    answers: Record<string, unknown>;
+  };
 };
 
 /** What the browser is told of a maintenance: when, until when and what it says — never who began it. */
@@ -575,6 +581,12 @@ export const prepareRender = async (
         }
       : server;
 
+  /** The page server's word, for the shell and its resume, of what it draws apart: never in the browser's payload. */
+  const drawnApart = (props: typeof server): typeof server =>
+    props.ssr?.rscData
+      ? { ...props, ssr: { ...props.ssr, rscData: { ...props.ssr.rscData, drawnApart: postponedIds } } }
+      : props;
+
   const offlineDataStr = hydrationPayload(
     offlineData,
     {
@@ -804,7 +816,8 @@ export const prepareRender = async (
       ? {
           postponed: {
             ids: postponedIds,
-            shellProps: { ...componentProps, server: shellServer },
+            shellProps: { ...componentProps, server: drawnApart(shellServer) },
+            resumeProps: { ...componentProps, server: drawnApart(server) },
             // Only what answered: one left out (its `when` said no) is absent here, as it is from a page drawn whole.
             answers: Object.fromEntries(
               postponedIds

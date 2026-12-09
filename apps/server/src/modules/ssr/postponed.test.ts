@@ -10,6 +10,8 @@ type Answers = Record<string, string[] | 'postponed'>;
 
 const NEVER = new Promise<never>(() => undefined);
 const AnswersContext = createContext<Answers>({});
+/** Whether the page server draws its providers apart, as the SDK's `drawnApart`; and whether inside one already. */
+const ApartContext = createContext<'apart' | 'whole' | 'within'>('whole');
 
 /** A provider as the SDK draws one: in a boundary of its own, suspending on the server while it is postponed. */
 const Provider = ({ id, children }: { id: string; children?: ReactNode }) => {
@@ -21,17 +23,35 @@ const Provider = ({ id, children }: { id: string; children?: ReactNode }) => {
   return h('ul', { id }, ...(Array.isArray(answer) ? answer : []).map(item => h('li', { key: item }, item)), children);
 };
 
-const branch = (id: string, children?: ReactNode) => h(Suspense, { fallback: null }, h(Provider, { id }, children));
+/** A provider in the page: in a boundary of its own while drawn apart — the outermost only, as `drawItems` does. */
+const Branch = ({ id, children }: { id: string; children?: ReactNode }) =>
+  use(ApartContext) === 'apart'
+    ? h(Suspense, { fallback: null }, h(ApartContext, { value: 'within' }, h(Provider, { id }, children)))
+    : h(Provider, { id }, children);
 
-const page = (answers: Answers) =>
+const branch = (id: string, children?: ReactNode) => h(Branch, { id }, children);
+
+const page = (answers: Answers, drawn: 'apart' | 'whole' = 'apart') =>
   h(
-    AnswersContext,
-    { value: answers },
-    h('main', null, h('h1', null, 'Menu'), branch('dishes', branch('sides')), h('p', null, 'Between'), branch('drinks'))
+    ApartContext,
+    { value: drawn },
+    h(
+      AnswersContext,
+      { value: answers },
+      h(
+        'main',
+        null,
+        h('h1', null, 'Menu'),
+        branch('dishes', branch('sides')),
+        h('p', null, 'Between'),
+        branch('drinks')
+      )
+    )
   );
 
-// A shell and its branches put together are the page React draws in one pass, byte for byte: what the browser
-// hydrates is a page like any other, with no branch streamed after it for a script to move.
+// A shell and its branches put together are the page React draws in one pass with no boundary, byte for byte: what the
+// browser hydrates is a page like any other — no branch streamed after it for a script to move, and no boundary whose
+// content it would hydrate after the rest (Meridian's live word, moved by then by the channel above it).
 describe('a kept shell, drawn for a visit', () => {
   it('is, its branches put in place, what one render of the page draws', async () => {
     const answers: Answers = { dishes: ['soup'], sides: ['bread'], drinks: ['water', 'wine'] };
@@ -45,7 +65,10 @@ describe('a kept shell, drawn for a visit', () => {
 
     const resumed = await resumeBranches(page(answers), state ?? '', undefined);
 
-    expect(spliceBranches(shell, resumed)).toBe(renderToString(page(answers)));
+    const drawn = spliceBranches(shell, resumed);
+
+    expect(drawn).toBe(renderToString(page(answers, 'whole')));
+    expect(drawn).not.toContain('<!--$');
   });
 
   it('is nothing when what was drawn is not what it reads: the page is drawn whole instead', () => {
@@ -64,7 +87,7 @@ describe('a kept shell, drawn for a visit', () => {
       h(
         AnswersContext,
         { value: answers },
-        h('main', null, h(Suspense, { fallback: null }, h(Provider, { id: 'gallery' }, h('img', { src: '/a.png' }))))
+        h('main', null, h(ApartContext, { value: 'apart' }, branch('gallery', h('img', { src: '/a.png' }))))
       );
     const { shell, state } = await prerenderShell(withPicture({ gallery: 'postponed' }), undefined);
     const resumed = await resumeBranches(withPicture({ gallery: ['one'] }), state ?? '', undefined);
