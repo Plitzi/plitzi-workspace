@@ -185,7 +185,10 @@
       if (__plitziAnswers) {
         const __plitziRsc = __plitziParams.server?.ssr?.rscData;
         if (__plitziRsc) {
-          __plitziRsc.serverData = { ...__plitziRsc.serverData, ...JSON.parse(__plitziAnswers.textContent) };
+          const __plitziAnswered = JSON.parse(__plitziAnswers.textContent);
+          // One left out (its `when` said no) has no answer: its word goes, as a page drawn whole never had it.
+          const __plitziKept = Object.fromEntries(Object.entries(__plitziRsc.serverData ?? {}).filter(([id, slice]) => !(slice && slice.$postponed === true && !(id in __plitziAnswered))));
+          __plitziRsc.serverData = { ...__plitziKept, ...__plitziAnswered };
         }
 
         __plitziAnswers.remove();

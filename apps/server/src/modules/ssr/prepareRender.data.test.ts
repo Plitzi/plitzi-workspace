@@ -55,7 +55,8 @@ const prepared = (
   path: string,
   environment: Environment,
   cache?: { dataTtlMs?: number; postponeData?: boolean },
-  homeTitle?: string
+  homeTitle?: string,
+  serverData: Record<string, unknown> = { latest: ['a story'] }
 ) =>
   prepareRender(
     {
@@ -78,7 +79,7 @@ const prepared = (
         space: {
           document: vi.fn().mockResolvedValue(space(homeTitle)),
           resolve: () => Promise.resolve(undefined),
-          rscData: vi.fn().mockResolvedValue({ serverData: { latest: ['a story'] } })
+          rscData: vi.fn().mockResolvedValue({ serverData })
         }
       }
     } as unknown as SSRPageServerConfig, // The config a render reads.
@@ -147,6 +148,14 @@ describe('prepareRender / a page whose providers are postponed', () => {
     // The payload the shell is kept with says what the shell was drawn with: never the answer.
     expect(prep.templateParams.offlineData).toContain('"$postponed":true');
     expect(prep.templateParams.offlineData).not.toContain('a story');
+  });
+
+  // A provider left out (its `when` said no) is absent from a page drawn whole: its answer is absent too, never `null`,
+  // which the browser read as an element with an empty answer, and drew otherwise than the server.
+  it('sends no answer for a provider that answered nothing', async () => {
+    const prep = await prepared('/', 'production', undefined, undefined, {});
+
+    expect(prep.postponed?.answers).toEqual({});
   });
 
   it('is kept even with `dataTtlMs: 0`: no answer is kept', async () => {

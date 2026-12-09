@@ -51,6 +51,9 @@ const REACT_SHELL_SCRIPT = '<script>requestAnimationFrame(function(){$RT=perform
 /** Where the shell left room for a branch: its boundary, pending, with no fallback (`drawItems`'s is `null`). */
 const holeOf = (boundary: string): string => `<!--$?--><template id="${boundary}"></template><!--/$-->`;
 
+/** What React writes of a branch for the browser to fetch early (`<link rel="preload" … as="image">`): a hint, no content. */
+const RESOURCE_HINTS = /<link rel="(?:preload|modulepreload|preconnect|dns-prefetch)"[^>]*\/?>/g;
+
 /** A branch React drew for a hole, and the call that would put it there in the browser: `$RC("B:n","S:n")`. */
 const PLACED = /\$RC\("(B:\d+)","(S:\d+)"\)/g;
 
@@ -83,9 +86,21 @@ export const spliceBranches = (shell: string, resumed: string): string | undefin
     rest = rest.replace(resumed.slice(start, resumed.indexOf('</script>', call) + '</script>'.length), '');
   }
 
-  // Anything React drew besides the branches and their calls is not what this reads: drawn whole instead.
-  return rest.trim() === '' && !page.includes('<template id="B:') ? page : undefined;
+  // What React asks the browser to fetch early for a branch (an image in it): in the head, where one render puts it.
+  const hints = rest.match(RESOURCE_HINTS) ?? [];
+  const left = rest.replace(RESOURCE_HINTS, '').trim();
+  // Anything else React drew besides the branches and their calls is not what this reads: drawn whole instead.
+  if (left !== '' || page.includes('<template id="B:')) {
+    return undefined;
+  }
+
+  const head = page.indexOf('</head>');
+
+  return hints.length === 0 || head < 0 ? page : page.slice(0, head) + hints.join('') + page.slice(head);
 };
+
+/** What `spliceBranches` reads of what it could not put in place, for the log: the start of it. */
+export const leftOverOf = (resumed: string): string => resumed.replace(/\s+/g, ' ').slice(0, 160);
 
 /** What stops the prerender: not an error of the page's, and said by nobody. */
 const STOPPED = new Error('the shell is drawn: what is left is postponed');

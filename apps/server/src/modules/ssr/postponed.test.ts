@@ -56,4 +56,23 @@ describe('a kept shell, drawn for a visit', () => {
       spliceBranches('<main></main>', '<div hidden id="S:0">x</div><script>$RC("B:0","S:0")</script>')
     ).toBeUndefined();
   });
+
+  // An image in a branch: React asks the browser to fetch it early (`<link rel="preload" as="image">`), beside the
+  // branch — read as something it did not know, the shell was given up on, and the page drawn whole every time.
+  it('puts the hints React writes for a branch in the head, and the branch in its place', async () => {
+    const withPicture = (answers: Answers) =>
+      h(
+        AnswersContext,
+        { value: answers },
+        h('main', null, h(Suspense, { fallback: null }, h(Provider, { id: 'gallery' }, h('img', { src: '/a.png' }))))
+      );
+    const { shell, state } = await prerenderShell(withPicture({ gallery: 'postponed' }), undefined);
+    const resumed = await resumeBranches(withPicture({ gallery: ['one'] }), state ?? '', undefined);
+    const page = spliceBranches(`<html><head></head><body>${shell}`, resumed);
+
+    expect(page).toBeDefined();
+    expect(page).toContain('<img src="/a.png"/>');
+    expect(page).not.toContain('<template id="B:');
+    expect(page?.indexOf('rel="preload"') ?? -1).toBeLessThan(page?.indexOf('</head>') ?? -1);
+  });
 });

@@ -805,7 +805,12 @@ export const prepareRender = async (
           postponed: {
             ids: postponedIds,
             shellProps: { ...componentProps, server: shellServer },
-            answers: Object.fromEntries(postponedIds.map(id => [id, rscData?.serverData?.[id] ?? null]))
+            // Only what answered: one left out (its `when` said no) is absent here, as it is from a page drawn whole.
+            answers: Object.fromEntries(
+              postponedIds
+                .filter(id => rscData?.serverData !== undefined && id in rscData.serverData)
+                .map(id => [id, rscData?.serverData?.[id]])
+            )
           }
         }
       : {})

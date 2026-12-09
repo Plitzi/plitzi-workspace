@@ -1,11 +1,12 @@
 import { renderToString } from 'react-dom/server';
 
+import { serverLog } from '@plitzi/sdk-kernel/log';
 import { maintenancePageHtml, spaceMaintenanceState } from '@plitzi/sdk-kernel/maintenance';
 
 import { withNotFound, withRefusal } from './applySSRResult';
 import Component from './Component';
 import { renderedLinks } from './earlyHints';
-import { answersScript, prerenderShell, resumeBranches, spliceBranches, templateAround } from './postponed';
+import { answersScript, leftOverOf, prerenderShell, resumeBranches, spliceBranches, templateAround } from './postponed';
 import { prepareRender } from './prepareRender';
 
 import type { RequestMetrics } from '../../helpers/metrics';
@@ -70,11 +71,26 @@ export const buildBody = async (
     };
   }
 
-  // Drawn as a shell and its branches, or — what was drawn not what `spliceBranches` reads — whole, as below.
-  const asShell =
-    prep.postponed && prep.cacheable ? await buildPostponed(prep, prep.postponed, renderFn, metrics) : undefined;
-  if (asShell) {
-    return asShell;
+  // Drawn as a shell and its branches — or, what was drawn not what `spliceBranches` reads, prepared again as a page
+  // that postpones nothing, whose payload carries its providers' answers, and drawn whole.
+  if (prep.postponed && prep.cacheable) {
+    const asShell = await buildPostponed(prep, prep.postponed, renderFn, metrics);
+    if (asShell) {
+      return asShell;
+    }
+
+    return buildBody(
+      req,
+      { ...config, cache: { ...config.cache, postponeData: false } },
+      spaceId,
+      environment,
+      revision,
+      renderFn,
+      pluginManager,
+      metrics,
+      offlineDataOverride,
+      published
+    );
   }
 
   const result: SSRRenderResult = {};
@@ -144,6 +160,11 @@ const buildPostponed = async (
   const before = head + shell;
   const drawn = spliceBranches(before, branches);
   if (drawn === undefined) {
+    serverLog.warn(
+      'SSR cache',
+      `A page's providers could not be put in its shell, so it is drawn whole: React drew besides them ${leftOverOf(branches)}`
+    );
+
     return undefined;
   }
 

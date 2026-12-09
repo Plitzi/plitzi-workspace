@@ -36,6 +36,8 @@ seconds in every environment.
   page React draws in one pass (`spliceBranches`), never streamed after it for a script to move — their answers beside the page
   (`#plitzi-rsc-answers`) for the browser to hydrate with. What a visit drew is reused for `cache.dataTtlMs` (15 s),
   one draw at a time. No answer is ever kept in the shell; the rest of the page is drawn once per TTL.
+  What React writes beside a branch for the browser to fetch early (an image's `<link rel="preload">`) goes in the head;
+  anything else it does not read, and the page is prepared again postponing nothing and drawn whole, said in the log.
   `cache.postponeData` (default true) turns it off; a page whose head or status reads a provider, or one streamed, is
   kept with its answers for `cache.dataTtlMs` as before.
 
