@@ -2,10 +2,12 @@ import { Redis } from 'ioredis';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { unusedPort } from '@plitzi/sdk-kernel/http';
+import { EMPTY_SCHEMA } from '@plitzi/sdk-shared/schema';
 import { EMPTY_STYLE_SCHEMA } from '@plitzi/sdk-shared/style';
 
 import { holdSessions } from './auth/heldSessions';
 import { redisRateLimit } from './auth/throttle';
+import { createServer } from './createServer';
 import { createPlatform } from './platform';
 import { actions, schema } from './tests/counterSpace';
 import { createJsonAdapters } from '../adapters/jsonAdapters';
@@ -17,7 +19,7 @@ import type { SSRServer } from '../types';
 import type { SessionAdapters } from './auth/heldSessions';
 import type { Actor } from '@plitzi/sdk-kernel/identity';
 import type { RedisConnection } from '@plitzi/sdk-kernel/redis';
-import type { OfflineDataRaw } from '@plitzi/sdk-shared';
+import type { OfflineDataRaw, Schema } from '@plitzi/sdk-shared';
 
 /**
  * What a deployment's processes share through `redis`, against a real Redis: two processes are two clients on it, as
@@ -83,6 +85,57 @@ describe.skipIf(!available)('the pages the replicas share', () => {
     await vi.waitFor(() => {
       expect(heard).toHaveLength(1);
     });
+  });
+});
+
+// Given `redis` alone, each process kept its pages to itself — reported as shared, never written to Redis: a replica
+// started while the space's database was gone failed every page another had just drawn.
+describe.skipIf(!available)('a page the replicas share', () => {
+  const home: Schema = {
+    ...EMPTY_SCHEMA.schema,
+    flat: {
+      home: {
+        id: 'home',
+        attributes: { name: 'Home', slug: '', folder: '', default: true },
+        definition: { type: 'page', label: 'home', rootId: 'home', items: [], styleSelectors: { base: '' } }
+      }
+    },
+    pages: ['home']
+  };
+  const space: OfflineDataRaw = { schema: home, style: EMPTY_STYLE_SCHEMA };
+  const gone = () => Promise.reject(new Error('the database is gone'));
+
+  it('is served by another replica from Redis, though that one cannot read the space', async () => {
+    // A published revision: what a page is kept by.
+    const published = {
+      offlineData: space,
+      deployment: { spaceId: 1, environment: 'production' as const, revision: 1 }
+    };
+    const drawing = createServer({ redis: replicaA, adapters: createJsonAdapters(published) });
+    const adapters = createJsonAdapters(published);
+    const blind = createServer({
+      redis: replicaB,
+      adapters: { ...adapters, space: { ...adapters.space, document: gone, version: gone } }
+    });
+    const [portA, portB] = [await unusedPort(), await unusedPort()];
+    await drawing.listen(portA, '127.0.0.1');
+    await blind.listen(portB, '127.0.0.1');
+    try {
+      const drawn = await fetch(`http://127.0.0.1:${String(portA)}/`);
+      await drawn.text();
+
+      expect([drawn.status, drawn.headers.get('x-cache')]).toEqual([200, 'MISS']);
+
+      await vi.waitFor(async () => {
+        const kept = await fetch(`http://127.0.0.1:${String(portB)}/`);
+        await kept.text();
+
+        expect([kept.status, kept.headers.get('x-cache')]).toEqual([200, 'HIT']);
+      });
+    } finally {
+      await drawing.close();
+      await blind.close();
+    }
   });
 });
 

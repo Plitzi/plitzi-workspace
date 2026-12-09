@@ -20,7 +20,20 @@ const heldDocument = (
 
   const answer: NonNullable<SpaceAdapter['document']> = async (spaceId, environment, revision) => {
     const key = `${String(spaceId)}:${environment}:${String(revision ?? 0)}`;
-    const version = await versionOf(spaceId, environment, revision);
+    let version: string | undefined;
+    try {
+      version = await versionOf(spaceId, environment, revision);
+    } catch (error) {
+      // The store that says what the document is at cannot answer: the one held is served as it was, and asked about
+      // again on the next request. Failing, a space whose database was gone failed every page it had already drawn.
+      const kept = held.get(key);
+      if (kept) {
+        return kept.data;
+      }
+
+      throw error;
+    }
+
     if (version === undefined) {
       held.delete(key);
 
@@ -61,6 +74,7 @@ const heldDocument = (
  * The space with its documents held in this process by what they were at (`space.version`): a request asks only whether
  * the document changed and is answered the object already parsed — the same object across requests, never mutated by
  * whoever reads it. A change is read through `document`, and the requests that arrive meanwhile wait for that one read.
+ * A version that cannot be read — the store gone — answers the document held, when there is one.
  *
  * A space without `version` (or without `document`) is answered as it is. The same space always gets the same holder,
  * and a holder — or a copy of one — is held no further, so the page server, the actions engine and whatever else reads

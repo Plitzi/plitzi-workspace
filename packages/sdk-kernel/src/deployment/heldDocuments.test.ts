@@ -93,6 +93,27 @@ describe('withHeldDocuments', () => {
     expect(document).toHaveBeenCalledTimes(2);
   });
 
+  // The version is asked of the space's store on every request: that store gone, a space failed every page it had
+  // already drawn, though the document was right here.
+  it('answers the document it holds while its version cannot be read, and asks again on the next request', async () => {
+    const { space, version, document } = spaceOf();
+    const held = withHeldDocuments(space);
+    const first = await held.document(1, 'production');
+    version.mockRejectedValueOnce(new Error('the store is down'));
+
+    expect(await held.document(1, 'production')).toBe(first);
+    expect(await held.document(1, 'production')).toBe(first);
+    expect(version).toHaveBeenCalledTimes(3);
+    expect(document).toHaveBeenCalledTimes(1);
+  });
+
+  it('fails as its version does when it holds nothing for it', async () => {
+    const { space, version } = spaceOf();
+    version.mockRejectedValueOnce(new Error('the store is down'));
+
+    await expect(withHeldDocuments(space).document(1, 'production')).rejects.toThrow('the store is down');
+  });
+
   it(`holds at most ${String(HELD_DOCUMENTS)} documents, dropping the one read longest ago`, async () => {
     const { space, document } = spaceOf();
     const held = withHeldDocuments(space);

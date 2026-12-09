@@ -91,6 +91,10 @@ export const createPageServer = (
   const fromRedis = config.redis ? redisCacheSharing(config.redis) : undefined;
   const bus = config.cache.bus ?? fromRedis?.bus;
   const store = config.cache.store ?? fromRedis?.store;
+  // Set on the config, where a request's page slot reads them (`pageSlot`): resolved here alone, the Redis store was
+  // reported as shared and never written — a page server given only `redis` kept each page in its own process, and one
+  // started while the space's database was gone had nothing to serve.
+  config.cache = { ...config.cache, ...(bus ? { bus } : {}), ...(store ? { store } : {}) };
   const shared = local && (bus || store) ? shareCache(local, { bus, store }) : undefined;
   const cache = shared?.cache ?? local;
   const role = fleetRole(resolveWorkers(config.workers));
