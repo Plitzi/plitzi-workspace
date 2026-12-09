@@ -1,7 +1,8 @@
 import { knowHostDeployment } from '@plitzi/sdk-kernel/deployment';
 import { sessionCookieParams } from '@plitzi/sdk-kernel/identity';
+import { serverLog } from '@plitzi/sdk-kernel/log';
 
-import { createAuth } from './createAuth';
+import { createAuth, DEFAULT_AUTH_BASE_PATH } from './createAuth';
 import { createAuthApiStage } from '../http/stages/authApi';
 import { createRenewalEndpointStage } from '../http/stages/sessionRenewal';
 
@@ -66,6 +67,28 @@ export const spaceAccountsOf = (
   };
 };
 
+/** Whether `path` is `base` or under it. */
+const underPath = (path: string, base: string): boolean => path === base || path.startsWith(`${base}/`);
+
+/** How often a space whose people cannot be reached is said in the log: an outage is a line a minute, not a request. */
+const UNREACHABLE_SAID_EVERY_MS = 60_000;
+const unreachableSaid = new Map<number, number>();
+
+/**
+ * The space's people cannot be reached — where the deployment keeps them does not answer — and this request goes on
+ * without them: said once a minute while it lasts, naming the space and why.
+ */
+const sayUnreachable = (req: Pick<SSRRequest, 'ctx'>, error: unknown, going: string): void => {
+  const spaceId = req.ctx.spaceDeployment?.spaceId ?? 0;
+  const now = Date.now();
+  if (now - (unreachableSaid.get(spaceId) ?? 0) < UNREACHABLE_SAID_EVERY_MS) {
+    return;
+  }
+
+  unreachableSaid.set(spaceId, now);
+  serverLog.warn('Auth', `Space ${String(spaceId)}'s people cannot be reached: ${going}`, error);
+};
+
 /** The auth of the space the request resolved to, when it signs its own people in. */
 export const spaceAuthOf = async (
   config: SpaceAccountsConfig,
@@ -81,12 +104,37 @@ export const spaceAuthOf = async (
  * The `/auth/*` flows of a space that signs its own people in, answered by its own auth, in front of the platform's:
  * on its host, signing up, in and out, renewing and every other flow is its own.
  */
-export const createSpaceAccountsStage = (config: SpaceAccountsConfig): Stage<SSRContext> => {
+export const createSpaceAccountsStage = (
+  config: SpaceAccountsConfig,
+  basePath = DEFAULT_AUTH_BASE_PATH
+): Stage<SSRContext> => {
   const stages = new WeakMap<Auth, Stage<SSRContext>[]>();
 
   return async ctx => {
     await knowHostDeployment(ctx);
-    const auth = await spaceAuthOf(config, ctx.req);
+    let auth: Auth | undefined;
+    try {
+      auth = await spaceAuthOf(config, ctx.req);
+    } catch (error) {
+      // Its flows wait for its people — signing in, up, out — and say so; its pages go on, for nobody signed in.
+      if (!underPath(ctx.req.path, basePath)) {
+        return false;
+      }
+
+      sayUnreachable(ctx.req, error, 'its sign-in flows answer 503 until they are back');
+      ctx.res.setStatus(503);
+      ctx.res.setHeader('Content-Type', 'application/json; charset=utf-8');
+      ctx.res.setHeader('Retry-After', '30');
+      ctx.res.send(
+        JSON.stringify({
+          error: "This site's accounts are not answering right now: try signing in again in a moment",
+          reason: 'accounts_unavailable'
+        })
+      );
+
+      return true;
+    }
+
     if (!auth) {
       return false;
     }
@@ -111,7 +159,16 @@ export const createSpaceAccountsStage = (config: SpaceAccountsConfig): Stage<SSR
 export const withSpaceAccounts = <T extends IdentityAnswers>(adapters: T, config: SpaceAccountsConfig): T => ({
   ...adapters,
   getUser: async (req: SSRRequest, res?: SSRResponseHelpers) => {
-    const auth = await spaceAuthOf(config, req);
+    let auth: Auth | undefined;
+    try {
+      auth = await spaceAuthOf(config, req);
+    } catch (error) {
+      // Its people cannot be reached: the page is drawn for nobody signed in — never as the deployment's, a realm apart —
+      // rather than failing for every visitor of the space while its store is gone.
+      sayUnreachable(req, error, 'its pages are drawn for nobody signed in until they are back');
+
+      return undefined;
+    }
 
     if (!auth) {
       return adapters.getUser?.(req, res);

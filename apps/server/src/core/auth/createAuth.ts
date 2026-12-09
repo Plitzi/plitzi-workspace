@@ -38,6 +38,9 @@ const SESSION_OVER: ReadonlySet<AuthFailure> = new Set<AuthFailure>([
   'issuer-not-allowed'
 ]);
 
+/** Where a server serves its people's flows — signing in, up, out — when its settings name no other (`basePath`). */
+export const DEFAULT_AUTH_BASE_PATH = '/auth';
+
 /**
  * How this deployment makes credentials — settings, not data: its keys and issuer, the secret its CSRF tokens are signed
  * with, its cookies' names, its own hosts, the password policy. Who its people are is `users` (`adapters.users`).
@@ -235,7 +238,7 @@ export const createAuth = (config: AuthConfig) => {
     }
   });
 
-  const basePath = config.basePath ?? '/auth';
+  const basePath = config.basePath ?? DEFAULT_AUTH_BASE_PATH;
 
   const pageAuth: Omit<ServerAuth, 'sessionHintCookie'> = config.pages ?? {
     userProvider: 'basic',

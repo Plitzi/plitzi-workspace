@@ -286,7 +286,7 @@ export const createServer = (
     ? {
         ...given,
         preAuth: [
-          ...(spaceAccounts ? [createSpaceAccountsStage(spaceAccounts)] : []),
+          ...(spaceAccounts ? [createSpaceAccountsStage(spaceAccounts, auth.basePath)] : []),
           ...hostSessionStages(auth.basePath, { flows: settings?.flows !== false }),
           ...(given?.preAuth ?? [])
         ]

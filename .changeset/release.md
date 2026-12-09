@@ -74,6 +74,11 @@ seconds in every environment.
   worker says it on the page cache bus (`SPACE_DATA_TOPIC`, `pageCacheBusOf` in `@plitzi/sdk-kernel/engine`). A render's
   own writes are not said: a page counting its views would drop itself on every one.
 
+- **A space whose people cannot be reached is drawn for nobody signed in.** On a space that signs its own people in,
+  every request asks for its auth (`adapters.users.spaces`); where its store did not answer, every page of it failed for
+  every visitor. Its pages are now drawn for nobody signed in — never as the deployment's people, a realm apart — and
+  its flows under `auth.basePath` answer 503 (`accounts_unavailable`), said in the log once a minute per space.
+
 ## Migrations
 
 - `dataTtlOption`: renames `draftDataTtlMs` to `dataTtlMs` where a file imports `@plitzi/sdk-server`
