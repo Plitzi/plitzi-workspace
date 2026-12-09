@@ -25,7 +25,8 @@ seconds in every environment.
   copy: by a byte budget (`HELD_BYTES`, 64 MB) rather than 32 documents, read by every render, RSC read, stylesheet and
   icon face; `space.held` answers what it holds, its version asked within `HELD_CHECKED_MS` (5 s), asking nothing (what
   a page served from the cache asks for its audiences: it asked the store on every hit, and waited its whole timeout
-  while the store was gone). Given `redis`, each document is shared there by its version
+  while the store was gone). Beside each document Redis keeps the version its space was last read at: a process that
+  holds nothing of a space while its store cannot say what it is at (started during an outage) serves that one. Given `redis`, each document is shared there by its version
   (`SHARED_DOCUMENT_TTL_S`), so the store is asked once per version for the whole deployment, and a replica started
   while it is gone renders what Redis keeps. `withSpaceReads` takes `{ redis }` for it.
 

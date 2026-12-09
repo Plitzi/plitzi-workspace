@@ -31,7 +31,7 @@ export type HeldDocumentsOptions = {
    * The deployment's Redis: a document read here is put there by its version, and a process that does not hold it —
    * a replica just started, one the autoscaler added — takes it from there before asking the space's store. So the
    * store is asked once per version for the whole deployment, and a replica started while it is gone still has what
-   * Redis keeps.
+   * Redis keeps: beside each document, the version its space was last read at, for when that cannot be asked.
    */
   redis?: RedisConnection;
 };
@@ -53,6 +53,10 @@ const sharedRead = async (redis: RedisConnection, key: string): Promise<OfflineD
 
   return JSON.parse((await decompress(Buffer.from(stored, 'base64'))).toString('utf-8')) as OfflineDataRaw;
 };
+
+/** The version a space was last read at, kept as the documents are: what a process asks when the store cannot say. */
+const lastVersionRead = async (redis: RedisConnection, key: string): Promise<string | undefined> =>
+  (await redis.client()?.get(key)) ?? undefined;
 
 const sharedWrite = async (redis: RedisConnection, key: string, data: OfflineDataRaw): Promise<void> => {
   const client = redis.client();
@@ -83,6 +87,10 @@ const heldDocuments = (
    * The document at `version`: what the deployment's Redis keeps of it, else the space's store — put in Redis for the
    * next process. Redis is a cache: one that does not answer, or answers what cannot be read, is asked past.
    */
+  const sharedKeyOf = (key: string, version: string): string =>
+    `${redis ? redisPrefixOf(redis) : ''}space-document:${key}:${version}`;
+  const lastVersionKeyOf = (key: string): string => `${redis ? redisPrefixOf(redis) : ''}space-version:${key}`;
+
   const read = async (
     spaceId: number,
     environment: string,
@@ -93,18 +101,36 @@ const heldDocuments = (
       return readStore(spaceId, environment, revision);
     }
 
-    const sharedKey = `${redisPrefixOf(redis)}space-document:${keyOf(spaceId, environment, revision)}:${version}`;
-    const shared = await sharedRead(redis, sharedKey).catch(() => undefined);
+    const key = keyOf(spaceId, environment, revision);
+    const client = redis.client();
+    void client?.set(lastVersionKeyOf(key), version, 'EX', SHARED_DOCUMENT_TTL_S).catch(() => undefined);
+    const shared = await sharedRead(redis, sharedKeyOf(key, version)).catch(() => undefined);
     if (shared) {
       return shared;
     }
 
     const data = await readStore(spaceId, environment, revision);
     if (data) {
-      void sharedWrite(redis, sharedKey, data).catch(() => undefined);
+      void sharedWrite(redis, sharedKeyOf(key, version), data).catch(() => undefined);
     }
 
     return data;
+  };
+
+  /**
+   * What the deployment's Redis keeps of the space at the version it was last read at — for a process that holds
+   * nothing of it while its store cannot say what it is at (started while the store is gone): the space as the
+   * deployment last served it, rather than no page. None when Redis keeps neither.
+   */
+  const lastServed = async (key: string): Promise<{ version: string; data: OfflineDataRaw } | undefined> => {
+    if (!redis) {
+      return undefined;
+    }
+
+    const version = await lastVersionRead(redis, lastVersionKeyOf(key)).catch(() => undefined);
+    const data = version ? await sharedRead(redis, sharedKeyOf(key, version)).catch(() => undefined) : undefined;
+
+    return version && data ? { version, data } : undefined;
   };
 
   // Most recently used last, so the first key is the one read longest ago.
@@ -142,7 +168,23 @@ const heldDocuments = (
         return kept.data;
       }
 
-      throw error;
+      // Nothing held — a process started while the store is gone: the space as the deployment last read it, held.
+      const served = await lastServed(key);
+      if (!served) {
+        throw error;
+      }
+
+      const entry: Held = {
+        version: served.version,
+        data: Promise.resolve(served.data),
+        bytes: JSON.stringify(served.data).length,
+        checkedAt: Date.now()
+      };
+      held.set(key, entry);
+      bytes += entry.bytes;
+      trim();
+
+      return entry.data;
     }
 
     if (version === undefined) {

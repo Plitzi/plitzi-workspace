@@ -194,7 +194,10 @@ describe('withHeldDocuments', () => {
       const one = spaceOf();
       const read = await withHeldDocuments(one.space, { redis }).document(1, 'production');
       await vi.waitFor(() => {
-        expect([...redis.kept.keys()]).toEqual(['test:space-document:1:production:0:v1']);
+        expect([...redis.kept.keys()].sort()).toEqual([
+          'test:space-document:1:production:0:v1',
+          'test:space-version:1:production:0'
+        ]);
       });
 
       const other = spaceOf();
@@ -202,6 +205,34 @@ describe('withHeldDocuments', () => {
 
       expect(await withHeldDocuments(other.space, { redis }).document(1, 'production')).toEqual(read);
       expect(other.document).not.toHaveBeenCalled();
+    });
+
+    // A replica started while the space's store was gone held nothing, and could not ask what the space was at to find
+    // it in Redis: every page of a draft failed there, however many other processes had read it.
+    it('is the space as the deployment last read it, for a process that cannot ask its version', async () => {
+      const redis = redisOf();
+      const one = spaceOf();
+      const read = await withHeldDocuments(one.space, { redis }).document(1, 'main');
+      await vi.waitFor(() => {
+        expect(redis.kept.get('test:space-version:1:main:0')).toBe('v1');
+        expect(redis.kept.has('test:space-document:1:main:0:v1')).toBe(true);
+      });
+
+      const started = spaceOf();
+      started.version.mockRejectedValue(new Error('the store is gone'));
+      const holder = withHeldDocuments(started.space, { redis });
+
+      expect(await holder.document(1, 'main')).toEqual(read);
+      expect(await holder.document(1, 'main')).toEqual(read);
+      expect(started.document).not.toHaveBeenCalled();
+      // Another space, environment or revision is none of it.
+      await expect(holder.document(1, 'production')).rejects.toThrow('the store is gone');
+
+      // The store back, at a version past it: that one is read.
+      started.version.mockResolvedValue('v2');
+      started.state.title = 'second';
+
+      expect(await holder.document(1, 'main')).toEqual(documentOf('second:1:main:0'));
     });
 
     it('is read from the store when Redis holds none of this version, or is not connected', async () => {
