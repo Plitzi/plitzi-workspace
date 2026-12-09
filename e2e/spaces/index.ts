@@ -2,6 +2,7 @@ import { readOfflineData } from '@plitzi/example-space';
 import { offlineData } from '@plitzi/example-space/space';
 
 import { actionSpace } from './actions';
+import { clientOnlySpace } from './clientOnly';
 import { flowReadsSpace } from './flowReads';
 import { keptStateSpace } from './keptState';
 import { keysSpace } from './keys';
@@ -19,6 +20,7 @@ import type { AuthoredSpace } from '@plitzi/sdk-authoring';
 import type { OfflineDataRaw } from '@plitzi/sdk-shared';
 
 export * from './actions';
+export * from './clientOnly';
 export * from './flags';
 export * from './flowReads';
 export * from './fromSpace';
@@ -54,6 +56,7 @@ export * from './unaskedQueries';
  *  | `keptStateSpace()` | Kept state with one transient key — for what comes back after a reload and what starts fresh |
  *  | `liveSpace(version)` | A page that says its version, beside state a button writes — for an open page handed the next version |
  *  | `themedSpace()` | A page painted only from a light/dark palette, and a theme toggle — for asserting the colours a theme puts in force |
+ *  | `clientOnlySpace()` | Two pages, a flow, a browser provider with one inside it, and a server provider — for a page with no server |
  *  | `nestedSpace(inner)` | `minimalSpace()` with the `plitziSdk` element drawing `inner` from its documents — for what a space inside another may touch |
  *
  *  Only `sampleSpace()` carries **custom plugins** (its three RSC elements), and only a deployment that provides
@@ -102,6 +105,7 @@ export const sampleId = (ref: string, data: OfflineDataRaw = sampleSpace()): str
 
 export {
   actionSpace,
+  clientOnlySpace,
   flowReadsSpace,
   keptStateSpace,
   keysSpace,

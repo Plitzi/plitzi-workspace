@@ -43,6 +43,9 @@ const mysqlReachable = (): boolean => {
 /** The prebuilt bundle the no-build example loads straight from a script tag. */
 const VENDOR_BUNDLE = path.resolve(import.meta.dirname, '../apps/sdk/dist/plitzi-sdk-vendor.js');
 
+/** The SDK's own built module, which a page that installs it imports. */
+const SDK_BUNDLE = path.resolve(import.meta.dirname, '../apps/sdk/dist/plitzi-sdk.js');
+
 export type TargetGate = {
   /** Whether this machine can run the target at all — asked, not declared, so there is no flag to remember. */
   open: () => boolean;
@@ -79,6 +82,17 @@ export const targets: Target[] = [
     origin: `http://127.0.0.1:${String(PORTS.harness)}`,
     what: 'The browser harness — renders any schema handed to it, with no server behind it',
     warmUp: true
+  },
+  {
+    id: 'bundle',
+    workspace: '@plitzi/e2e',
+    command: 'yarn workspace @plitzi/e2e start:bundle',
+    origin: `http://127.0.0.1:${String(PORTS.bundle)}`,
+    what: 'The SDK as npm ships it — its built bundles — rendered by `render()` in a plain page, with no server behind it',
+    gate: {
+      open: () => existsSync(SDK_BUNDLE) && existsSync(VENDOR_BUNDLE),
+      hint: 'run `yarn workspace @plitzi/plitzi-sdk build:prod` and `build-vendor:prod` — this page loads the built SDK'
+    }
   },
   {
     id: 'server',

@@ -46,6 +46,13 @@ seconds in every environment.
   `cache.postponeData` (default true) turns it off; a page whose head or status reads a provider, or one streamed, is
   kept with its answers for `cache.dataTtlMs` as before.
 
+## SDK
+
+- **The SDK finds its own files beside it.** The stylesheets of the `iframe` and `shadow` render modes, the icons and
+  the dev tools' panel were asked at the page's root (`/plitzi-sdk.css`): a page loading the SDK from a CDN or a
+  sub-path drew them unstyled, and `sdkStylePath` was never read. They resolve beside the running `plitzi-sdk.js` now
+  (`modules/App/sdkAssets.ts`); `sdkIconsStylePath` and `sdkDevToolsStylePath` still say where when a bundler moved it.
+
 ## Migrations
 
 - `dataTtlOption`: renames `draftDataTtlMs` to `dataTtlMs` where a file imports `@plitzi/sdk-server`

@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Plitzi — the SDK as built</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <!-- What a page that installs the SDK writes, and nothing else: the import map to the built bundles, the stylesheet. -->
+    <script type="importmap">
+      {
+        "imports": {
+          "react": "/sdk-assets/plitzi-sdk-vendor.js",
+          "react-dom": "/sdk-assets/plitzi-sdk-vendor.js",
+          "react-dom/client": "/sdk-assets/plitzi-sdk-vendor.js",
+          "react/jsx-runtime": "/sdk-assets/plitzi-sdk-vendor.js",
+          "react/compiler-runtime": "/sdk-assets/plitzi-sdk-vendor.js",
+          "@plitzi/plitzi-sdk": "/sdk-assets/plitzi-sdk.js"
+        }
+      }
+    </script>
+    <link href="/sdk-assets/plitzi-sdk.css" rel="stylesheet" />
+  </head>
+
+  <body>
+    <div id="plitzi" class="plitzi-root-container"></div>
+    <div id="plitzi-second" class="plitzi-root-container"></div>
+
+    <script type="module">
+      import { render } from '@plitzi/plitzi-sdk';
+
+      // The page's handles, by container: what `render()` gives back to take a space down or hand it another.
+      const handles = {};
+
+      window.plitziBundle = {
+        render: (container, params) => {
+          handles[container]?.unmount();
+          handles[container] = render(container, { sdkIconsStylePath: '/sdk-assets/plitzi-sdk-icons.css', ...params });
+
+          return handles[container] !== undefined;
+        },
+        unmount: container => {
+          handles[container]?.unmount();
+          delete handles[container];
+        },
+        replaceSpace: (container, documents) => handles[container]?.replaceSpace(documents) ?? false
+      };
+    </script>
+  </body>
+</html>

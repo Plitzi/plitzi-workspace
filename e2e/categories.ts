@@ -54,9 +54,13 @@ export const categories: Category[] = [
     name: 'sdk',
     app: '@plitzi/plitzi-sdk',
     what: 'The SDK rendering in a browser',
-    targets: ['harness'],
+    targets: ['harness', 'bundle'],
     subcategories: [
       { name: 'rendering', what: 'Every element type, the space stylesheet, schemas handed over at runtime' },
+      {
+        name: 'bundle',
+        what: 'The SDK as npm ships it, rendered by render() with no server: pages, flows, providers, mounting again'
+      },
       { name: 'viewports', what: 'The same space from a phone to a wide desktop' },
       { name: 'theme', what: 'Light and dark as a page and as an embedded surface — the colours, not just the class' }
     ]

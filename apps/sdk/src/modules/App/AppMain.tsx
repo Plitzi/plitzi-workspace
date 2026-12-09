@@ -17,8 +17,7 @@ import { useStableValue } from '@plitzi/sdk-shared/hooks';
 import { DEFAULT_RENDER_SETTINGS, useSdkStoreSync } from '@plitzi/sdk-shared/store';
 import { SdkStyleContextProvider } from '@plitzi/sdk-style';
 
-import devtoolsCssUrl from '../../assets/plitzi-sdk-devtools.scss?url';
-import styleUrl from '../../assets/plitzi-sdk.scss?url';
+import { SDK_DEVTOOLS_STYLE_URL, SDK_ICONS_URL, SDK_STYLE_URL } from './sdkAssets';
 
 import type { StoreApi } from '@plitzi/nexus';
 import type { EventBridgeContextValue } from '@plitzi/sdk-event-bridge';
@@ -36,10 +35,6 @@ import type {
 import type { VisitorFacts } from '@plitzi/sdk-shared/audiences';
 import type { ExperimentAssignments } from '@plitzi/sdk-shared/experiments';
 import type { RolloutBuckets } from '@plitzi/sdk-shared/flags';
-
-// Font Awesome's sheet where the build emits it beside the stylesheet (`iconsPlugin`) and development serves it — what a
-// page that says nothing else is told. A page server serving the SDK elsewhere says where (`sdkIconsStylePath`).
-const iconsUrl = '/plitzi-sdk-icons.css';
 
 export type AppMainProps = {
   revision?: number;
@@ -115,9 +110,9 @@ const AppMain = ({
   // Extra
   instanceId,
   renderMode = DEFAULT_RENDER_SETTINGS.renderMode,
-  sdkStylePath = './plitzi-sdk.css',
+  sdkStylePath = SDK_STYLE_URL,
   sdkDevToolsStylePath,
-  sdkIconsStylePath = iconsUrl,
+  sdkIconsStylePath = SDK_ICONS_URL,
   previewMode = true,
   debugMode = false,
   overQuota = false,
@@ -244,7 +239,7 @@ const AppMain = ({
       revision={revision}
     >
       <SchemaContextProvider>
-        <PluginsContextProvider sdkStylePath={styleUrl ? styleUrl : sdkStylePath} sdkIconsPath={sdkIconsStylePath}>
+        <PluginsContextProvider sdkStylePath={sdkStylePath} sdkIconsPath={sdkIconsStylePath}>
           <SdkStyleContextProvider>
             <EventBridgeContextProvider onInit={onInitEventBridge} debugMode={debugMode}>
               <AuthContextProvider server={server}>
@@ -255,7 +250,7 @@ const AppMain = ({
                       <DevToolsContainer
                         enabled={debugMode}
                         instanceId={instanceId}
-                        devToolsStyleLink={sdkDevToolsStylePath ? sdkDevToolsStylePath : devtoolsCssUrl}
+                        devToolsStyleLink={sdkDevToolsStylePath || SDK_DEVTOOLS_STYLE_URL}
                         devToolsIconsLink={sdkIconsStylePath}
                         renderMode="shadow"
                         scroll="document"
@@ -264,7 +259,7 @@ const AppMain = ({
                         inspector={inspector}
                         innerClassName={clsx({ flex: renderMode === 'iframe' })}
                       >
-                        <Sdk sdkStylePath={styleUrl ? styleUrl : sdkStylePath} server={server} {...sdkProps} />
+                        <Sdk sdkStylePath={sdkStylePath} server={server} {...sdkProps} />
                       </DevToolsContainer>
                     </InteractionsSourcesProvider>
                   </GlobalSources>

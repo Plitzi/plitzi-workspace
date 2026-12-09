@@ -44,6 +44,7 @@ export const PORTS = {
   fromSpace: at(39),
   flags: at(40),
   flagsNoDebug: at(41),
+  bundle: at(42),
   builder: at(80),
   launcher: at(99)
 } as const;

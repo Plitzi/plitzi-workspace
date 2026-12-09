@@ -49,7 +49,7 @@ It is a setup project rather than a `globalSetup` for one reason: only the setup
 
 | Category | App | Sub-categories | Runs against |
 |---|---|---|---|
-| `sdk` | `@plitzi/plitzi-sdk` | `rendering`, `viewports`, `theme` | harness |
+| `sdk` | `@plitzi/plitzi-sdk` | `rendering`, `bundle`, `viewports`, `theme` | harness + the built bundle |
 | `server` | `@plitzi/sdk-server` | `ssr`, `rsc`, `preview`, `auth`, `actions`, `flags`, `workers`, `plugins`, `fromSpace` | e2e server + auth server + action server + mail sink + the CLI's projects |
 | `mcp` | `@plitzi/sdk-mcp` | `endpoint` | e2e server |
 | `builder` | `@plitzi/plitzi-builder` | `boot` | its own builder on 47180 (mocked backend unless a token is exported) |
@@ -100,6 +100,10 @@ demonstrate.
 
   Open it by hand too: `yarn workspace @plitzi/e2e start` → <http://127.0.0.1:47120>. It is also the fastest way
   to look at a reported schema without a backend, an account or a fixture file.
+
+- **`bundle/`** — the SDK as npm ships it (`apps/sdk/dist`), loaded by a plain page with an import map and rendered
+  by `render()`, behind a static server that answers 404 to anything else — what a person who installs the SDK
+  gets. `window.plitziBundle.render(container, params)` draws a space; needs `build:prod` and `build-vendor:prod`.
 
 - **`server/`** — a page server with everything on at once: pages, RSC (with its three probe elements), draft
   preview and the MCP endpoint, on <http://127.0.0.1:47130>. Its space lives in memory, so a write through MCP is
