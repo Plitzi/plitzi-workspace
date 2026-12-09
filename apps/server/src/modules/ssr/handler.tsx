@@ -237,7 +237,7 @@ export const renderSSR = async (
     if (page.postponed) {
       const { postponed } = page;
       req.ctx.meter = decision;
-      const fresh = await freshFor(page, config.cache?.dataTtlMs ?? DEFAULT_TTL_MS.data, () =>
+      resumed = await freshFor(page, config.cache?.dataTtlMs ?? DEFAULT_TTL_MS.data, () =>
         resumeKept(
           req,
           config,
@@ -245,15 +245,13 @@ export const renderSSR = async (
           environment,
           revision,
           pluginManager,
-          { state: postponed.state, nonce: page.nonce },
+          { before: pageHtml(page), tail: postponed.tail, state: postponed.state, nonce: page.nonce },
           published
         )
       );
-      if (fresh === undefined) {
+      if (resumed === undefined) {
         return { decision, served: false };
       }
-
-      resumed = pageHtml(page) + fresh + postponed.tail;
     }
 
     res.setHeader('X-Cache', cacheState);

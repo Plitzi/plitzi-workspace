@@ -209,7 +209,7 @@ describe.skipIf(!available)('a shell the replicas share', () => {
         const html = await resumed.text();
 
         expect(resumed.headers.get('x-cache')).toBe('HIT');
-        expect(html).toContain('<div hidden id="S:0">');
+        expect(html).toContain('data-plitzi-el="line"');
         expect(html).toContain(`"served":"answer-${String(answered)}"`);
       });
       expect(answered).toBeGreaterThanOrEqual(2);

@@ -201,12 +201,12 @@ export const claimRender = (slot: PageSlot): RenderClaim => {
 export const renderingNow = (slot: PageSlot): Promise<CachedPage | undefined> | undefined =>
   slot.caches.rendering.get(slot.key);
 
-/** What a kept shell's visits drew between it and its tail lately: reused for `cache.dataTtlMs`, shared while drawn. */
+/** What a kept shell's visits drew of the page lately: reused for `cache.dataTtlMs`, shared while drawn. */
 const drawnLately = new WeakMap<CachedPage, { at: number; fresh: Promise<string | undefined> }>();
 
 /**
- * What goes between a kept shell and its tail for this visit — its providers' branches and answers (`resumeKept`) —
- * drawn by `draw`, or what a visit drew less than `reuseMs` ago: a burst of visits asks the providers once every few
+ * The page a kept shell is for this visit — its providers' branches put in place, their answers, its tail
+ * (`resumeKept`) — drawn by `draw`, or what a visit drew less than `reuseMs` ago: a burst of visits asks the providers once every few
  * seconds, not on every request, and the visits that arrive while it is drawn wait for that one draw. A draw that could
  * not resume the shell is not reused.
  */

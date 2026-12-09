@@ -5,7 +5,7 @@ import { maintenancePageHtml, spaceMaintenanceState } from '@plitzi/sdk-kernel/m
 import { withNotFound, withRefusal } from './applySSRResult';
 import Component from './Component';
 import { renderedLinks } from './earlyHints';
-import { answersScript, prerenderShell, resumeBranches, templateAround } from './postponed';
+import { answersScript, prerenderShell, resumeBranches, spliceBranches, templateAround } from './postponed';
 import { prepareRender } from './prepareRender';
 
 import type { RequestMetrics } from '../../helpers/metrics';
@@ -70,8 +70,11 @@ export const buildBody = async (
     };
   }
 
-  if (prep.postponed && prep.cacheable) {
-    return buildPostponed(prep, prep.postponed, renderFn, metrics);
+  // Drawn as a shell and its branches, or — what was drawn not what `spliceBranches` reads — whole, as below.
+  const asShell =
+    prep.postponed && prep.cacheable ? await buildPostponed(prep, prep.postponed, renderFn, metrics) : undefined;
+  if (asShell) {
+    return asShell;
   }
 
   const result: SSRRenderResult = {};
@@ -117,7 +120,7 @@ const buildPostponed = async (
   postponed: NonNullable<Prepared['postponed']>,
   renderFn: SSRTemplateFn,
   metrics: RequestMetrics | undefined
-): Promise<BuildBodyResult> => {
+): Promise<BuildBodyResult | undefined> => {
   const nonce = prep.templateParams.nonce ?? '';
   const result: SSRRenderResult = {};
   const reactStart = metrics ? performance.now() : 0;
@@ -139,10 +142,14 @@ const buildPostponed = async (
     ...(result.prePaint ? { prePaint: result.prePaint } : {})
   });
   const before = head + shell;
+  const drawn = spliceBranches(before, branches);
+  if (drawn === undefined) {
+    return undefined;
+  }
 
   return {
     // The answers go with the page whether or not a branch waited on them: its payload says they were drawn apart.
-    body: before + branches + answersScript(postponed.answers) + tail,
+    body: drawn + answersScript(postponed.answers) + tail,
     result,
     cacheable: prep.cacheable,
     nonce,
@@ -154,10 +161,10 @@ const buildPostponed = async (
 };
 
 /**
- * A kept shell's postponed branches drawn for this visit with what its providers answer now, and their answers for the
- * browser to hydrate them with — what goes between the shell and its tail — or nothing when this visit cannot resume
- * it (the page no longer waits for the same elements, or is not to be kept for this visitor), and it is drawn whole
- * instead. The shell's nonce, which the response's script policy names.
+ * A kept shell drawn for this visit: its postponed branches put in place with what its providers answer now, their
+ * answers beside it for the browser to hydrate them with, and its tail — the whole page — or nothing when this visit
+ * cannot resume it (the page no longer waits for the same elements, is not to be kept for this visitor, or was drawn
+ * otherwise than `spliceBranches` reads), and it is drawn whole instead.
  */
 export const resumeKept = async (
   req: SSRRequest,
@@ -166,7 +173,7 @@ export const resumeKept = async (
   environment: Environment,
   revision: number,
   pluginManager: PluginManager,
-  kept: { state: string; nonce: string },
+  kept: { before: string; tail: string; state: string; nonce: string },
   published?: PageEngine['published']
 ): Promise<string | undefined> => {
   const prep = await prepareRender(
@@ -184,10 +191,13 @@ export const resumeKept = async (
     return undefined;
   }
 
-  const branches =
+  const drawn =
     kept.state === ''
-      ? ''
-      : await resumeBranches(<Component {...prep.componentProps} ssrResult={{}} />, kept.state, kept.nonce);
+      ? kept.before
+      : spliceBranches(
+          kept.before,
+          await resumeBranches(<Component {...prep.componentProps} ssrResult={{}} />, kept.state, kept.nonce)
+        );
 
-  return branches + answersScript(prep.postponed.answers);
+  return drawn === undefined ? undefined : drawn + answersScript(prep.postponed.answers) + kept.tail;
 };

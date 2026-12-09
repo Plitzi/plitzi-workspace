@@ -43,11 +43,49 @@ export const answersScript = (answers: Record<string, unknown>): string =>
   `<script type="application/json" id="${POSTPONED_ANSWERS_ID}">${escapeJson(JSON.stringify(answers))}</script>`;
 
 /**
- * The one script React writes into a shell with a boundary left (when the page first paints, which its reveals are
- * timed by) — written without the nonce a prerender is given, so a page's script policy would refuse it. Named whole,
- * so a script anything else wrote is never handed the nonce: one a space drew is the space's, and stays refused.
+ * The one script React writes into a shell with a boundary left: when the page first paints, which the reveals of the
+ * streamed branches are timed by. The branches are put in place here (`spliceBranches`), so there is nothing to time.
  */
 const REACT_SHELL_SCRIPT = '<script>requestAnimationFrame(function(){$RT=performance.now()});</script>';
+
+/** Where the shell left room for a branch: its boundary, pending, with no fallback (`drawItems`'s is `null`). */
+const holeOf = (boundary: string): string => `<!--$?--><template id="${boundary}"></template><!--/$-->`;
+
+/** A branch React drew for a hole, and the call that would put it there in the browser: `$RC("B:n","S:n")`. */
+const PLACED = /\$RC\("(B:\d+)","(S:\d+)"\)/g;
+
+/**
+ * The shell with each branch where it left room for it — what React draws a page as in one pass (`<!--$-->` … `<!--/$-->`),
+ * byte for byte — or nothing when what was drawn is not what it reads: the page is then drawn whole.
+ *
+ * React streams a resumed branch hidden after the page (`<div hidden id="S:n">`), and a script of its own moves it into
+ * its hole once the page has painted — a few hundred ms later, to reveal several at once. The page's own scripts
+ * hydrated before that, drew the branch themselves, and the hidden copy was left in the page: every provider twice.
+ * A page sent whole has no reason to stream, so the branches are put in place before it leaves, and the page hydrates
+ * as any other.
+ */
+export const spliceBranches = (shell: string, resumed: string): string | undefined => {
+  let page = shell;
+  let rest = resumed;
+  for (const [, boundary, segment] of resumed.matchAll(PLACED)) {
+    const opening = `<div hidden id="${segment}">`;
+    const start = resumed.indexOf(opening);
+    const call = resumed.indexOf(`$RC("${boundary}","${segment}")`);
+    const script = resumed.lastIndexOf('<script', call);
+    const close = script - '</div>'.length;
+    const hole = holeOf(boundary);
+    if (start < 0 || resumed.slice(close, script) !== '</div>' || !page.includes(hole)) {
+      return undefined;
+    }
+
+    const branch = resumed.slice(start + opening.length, close);
+    page = page.replace(hole, `<!--$-->${branch}<!--/$-->`);
+    rest = rest.replace(resumed.slice(start, resumed.indexOf('</script>', call) + '</script>'.length), '');
+  }
+
+  // Anything React drew besides the branches and their calls is not what this reads: drawn whole instead.
+  return rest.trim() === '' && !page.includes('<template id="B:') ? page : undefined;
+};
 
 /** What stops the prerender: not an error of the page's, and said by nobody. */
 const STOPPED = new Error('the shell is drawn: what is left is postponed');
@@ -90,10 +128,7 @@ export const prerenderShell = async (
     });
   });
   const { prelude, postponed } = await drawing;
-  const drawn = await textOf(prelude);
-  const shell = nonce
-    ? drawn.replaceAll(REACT_SHELL_SCRIPT, REACT_SHELL_SCRIPT.replace('<script>', `<script nonce="${nonce}">`))
-    : drawn;
+  const shell = (await textOf(prelude)).replaceAll(REACT_SHELL_SCRIPT, '');
   if (failure !== undefined) {
     throw failure instanceof Error ? failure : new Error('The page could not be drawn', { cause: failure });
   }

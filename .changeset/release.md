@@ -32,7 +32,8 @@ seconds in every environment.
   React's partial prerender (`react-dom/static`): the page is drawn with every provider it waits for left out
   (`RSC_POSTPONED`, each server element in a boundary of its own), the shell and a few hundred bytes of state kept the
   cache's whole TTL — in the shared store too (envelope `v4`), so any replica resumes it — and a visit draws those
-  branches alone with what the providers answer then (`resume`), their answers beside the page
+  branches alone with what the providers answer then (`resume`) — put in their place before the page leaves, the
+  page React draws in one pass (`spliceBranches`), never streamed after it for a script to move — their answers beside the page
   (`#plitzi-rsc-answers`) for the browser to hydrate with. What a visit drew is reused for `cache.dataTtlMs` (15 s),
   one draw at a time. No answer is ever kept in the shell; the rest of the page is drawn once per TTL.
   `cache.postponeData` (default true) turns it off; a page whose head or status reads a provider, or one streamed, is

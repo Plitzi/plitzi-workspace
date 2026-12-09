@@ -77,8 +77,8 @@ const visit = async () => {
   return { html: await response.text(), cache: response.headers.get('x-cache') };
 };
 
-/** What comes before the provider's branch: the kept shell, whatever a visit draws after it. */
-const shellOf = (html: string): string => html.slice(0, html.indexOf('<template id="B:0"></template>'));
+/** What comes before the provider's branch: the kept shell, whatever a visit draws in it. */
+const shellOf = (html: string): string => html.slice(0, html.indexOf('data-plitzi-el="dish"'));
 
 /**
  * A page waiting for a provider was kept seconds at most, its answer in it — or the cache's whole TTL, minutes of old
@@ -96,9 +96,12 @@ describe('a page whose server provider is drawn on each visit', () => {
     expect(first.html).toContain(`"served":"serving-${String(askedFirst)}"`);
     expect(second.html).toContain(`"served":"serving-${String(asked)}"`);
     expect(second.html).not.toContain(`"served":"serving-${String(askedFirst)}"`);
-    // The branch, drawn by this visit where the shell left room for it.
-    expect(second.html).toContain('<div hidden id="S:0">');
-    expect(second.html).toContain('data-plitzi-el="dish"');
+    // The branch, drawn by this visit and put where the shell left room for it — never streamed after the page for a
+    // script to move: the page's own scripts hydrated first, and the moved copy was left beside the one they drew.
+    expect(second.html).toContain('<!--$--><div class="plitzi-component__text plitzi__text" data-plitzi-el="dish">');
+    expect(second.html).not.toContain('<template id="B:');
+    expect(second.html).not.toContain('<div hidden id="S:');
+    expect(second.html).not.toContain('$RC(');
     expect(shellOf(second.html)).toBe(shellOf(first.html));
   });
 
@@ -153,7 +156,7 @@ describe('a page whose server provider is drawn on each visit', () => {
       asking.end();
     });
 
-    expect(body).toContain('<div hidden id="S:0">');
+    expect(body).toContain('data-plitzi-el="dish"');
     expect(body).toContain('id="plitzi-rsc-answers"');
     expect(body).toContain('</html>');
   });
