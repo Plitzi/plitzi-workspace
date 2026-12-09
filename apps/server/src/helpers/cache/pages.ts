@@ -20,6 +20,11 @@ export type CachedPage = {
   links?: string[];
   /** What the deployment drew into it beside the space (`SharedPage.drawnWith`). */
   drawnWith?: string;
+  /**
+   * A page kept as a shell without its server elements (`postponed.tsx`): the page above is what comes before their
+   * branches, `tail` what after, and `state` what each visit resumes them from.
+   */
+  postponed?: { tail: string; state: string };
 };
 
 export const keepPage = (html: string, compression: ResolvedCompression, nonce: string): CachedPage => {

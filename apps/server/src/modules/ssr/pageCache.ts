@@ -97,18 +97,20 @@ const keptWindow = (ttlMs: number, staleMs: number, own: number | undefined): { 
 /** Keeps a page just rendered, here and in the shared store, and hands back what was kept. */
 const storePage = (
   { caches, key, shared, ttlMs, staleMs, compression }: PageSlot,
-  { html, nonce, ttlMs: own, links, drawnWith }: RenderedPage
+  { html, nonce, ttlMs: own, links, drawnWith, postponed }: RenderedPage
 ): CachedPage => {
   const page = {
     ...keepPage(html, compression, nonce),
     ...(links?.length ? { links } : {}),
-    ...(drawnWith ? { drawnWith } : {})
+    ...(drawnWith ? { drawnWith } : {}),
+    ...(postponed ? { postponed } : {})
   };
   const renderedAt = Date.now();
   caches.html?.set(key, page, renderedAt, own);
   const window = keptWindow(ttlMs, staleMs, own);
 
-  if (shared) {
+  // A shell is this process's alone for now: the shared store keeps a whole page, and holds no state to resume.
+  if (shared && !postponed) {
     shared.store
       .set(
         shared.key,
@@ -128,7 +130,15 @@ const storePage = (
  * A page just rendered: its document, the nonce its scripts were rendered with (`newScriptNonce`), and — for one kept
  * less than the cache's TTL (`RenderPrep.keepForMs`) — how long.
  */
-export type RenderedPage = { html: string; nonce: string; ttlMs?: number; links?: string[]; drawnWith?: string };
+export type RenderedPage = {
+  html: string;
+  nonce: string;
+  ttlMs?: number;
+  links?: string[];
+  drawnWith?: string;
+  /** Kept as a shell without its server elements: `html` is what comes before them (`CachedPage.postponed`). */
+  postponed?: { tail: string; state: string };
+};
 
 /**
  * What the deployment draws into a page beside the space — its badge, its quota's notices, its analytics key (the meter's

@@ -318,6 +318,16 @@ export const RSC_DEFERRED = '$deferred';
 /** Whether a slice is the page server's word that it sent the page without the element (`RSC_DEFERRED`). */
 export const rscDeferredOf = (data: unknown): boolean => isRecord(data) && data[RSC_DEFERRED] === true;
 
+/**
+ * A server element the page server drew the page's kept shell without (`prerender`): its branch is left for each visit
+ * to draw with what its provider answers then (`resume`), the rest of the page kept. The server's render suspends on it
+ * inside the element's own boundary; a browser never draws with it — the page brings the answer beside it.
+ */
+export const RSC_POSTPONED = '$postponed';
+
+/** Whether a slice is the page server's word that the element is drawn on each visit (`RSC_POSTPONED`). */
+export const rscPostponedOf = (data: unknown): boolean => isRecord(data) && data[RSC_POSTPONED] === true;
+
 /** A page's own attributes the server evaluates before the page leaves: its head and its status. */
 const PAGE_HEAD_ATTRIBUTES = [
   'seoPageTitle',
@@ -356,4 +366,17 @@ export const headServerElements = (page: Element | undefined, elements: Element[
       })
       .map(element => element.id)
   );
+};
+
+/**
+ * The page's awaited server elements a kept shell may go without — each drawn on every visit (`RSC_POSTPONED`) — or
+ * none: all or nothing, so no answer is kept in the shell. None when the head or the status reads one
+ * (`headServerElements`): what the server writes before the page leaves cannot wait for a visit's answer.
+ */
+export const postponableServerElements = (page: Element | undefined, awaited: Element[]): string[] => {
+  if (awaited.length === 0 || headServerElements(page, awaited).size > 0) {
+    return [];
+  }
+
+  return awaited.map(element => element.id);
 };

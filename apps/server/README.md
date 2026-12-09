@@ -287,7 +287,7 @@ what `serveProject` wires itself (see [Projects](#projects)).
 | `assetVersion` | `string` | the SDK files' content hash | Cache-buster appended as `?v=<assetVersion>` to all default SDK asset URLs. See [Asset versioning](#asset-versioning). |
 | `cache.ttlMs` | `number` | `300000` | TTL in milliseconds for the SSR render cache. Set to `0` to disable. |
 | `renderLimit` | `{ perSpace?: number; waitMs?: number }` | — | How many pages of ONE space this process renders at once, so one space's burst waits behind its own renders instead of taking every render from the others. A kept page takes no turn: what is held back is what costs — a visitor's own page, a page drawn with its providers' answers once its few seconds (`cache.dataTtlMs`) are up, an address no kept page answers (a `?x=<random>` per request). `perSpace` is every space's unless its deployment says its own (`SSRSpaceDeployment.renderLimit`, its plan's); without either a space has no limit. A page past it waits `waitMs` (2000) for a turn, then is answered 503 with `Retry-After: 2` and "This site is busy right now"; the refusals are said once a minute per space, with how many. Per process: four workers render up to four times as many. |
-| `cache` | `SSRCacheConfig` | — | What is kept of rendered pages (`maxBytes`, `staleMs`, `dataTtlMs`, `ignoredQueryParams`), how several replicas keep them in step (`bus`, `store`), and what a backend says changed (`events`). See [Render cache](#render-cache). |
+| `cache` | `SSRCacheConfig` | — | What is kept of rendered pages (`maxBytes`, `staleMs`, `dataTtlMs`, `postponeData`, `ignoredQueryParams`), how several replicas keep them in step (`bus`, `store`), and what a backend says changed (`events`). See [Render cache](#render-cache). |
 | `earlyHints` | `boolean` | `true` | Says what every page paints with — the SDK's stylesheets — in a `103 Early Hints` before a page is rendered (not before a kept page, answered at once), and as every page's `Link` header (for a CDN that turns it into one). The page's `Link` adds what only it paints with — the space's stylesheet and its fonts' stylesheets and files — known once its space is read, and kept with it: a CDN that learns it hints the next visitor with all of it. Not the SDK's module: it is asked once the page has painted. `false` sends neither. |
 | `flags` | `Record<string, boolean> \| ({ spaceId, environment }) => Record<string, boolean>` | — | This deployment's say over the spaces' feature flags: above what a space declares, below the SDK's `flags` prop and a tester's dev tools, and only for flags the space declares. A function answers per space. Server actions and RSC resolve with it too. See `docs/en/feature-flags.md` in the workspace. |
 | `templateFn` | `SSRTemplateFn` | built-in EJS template | Custom render function. Receives all template params and returns an HTML string. |
@@ -951,10 +951,16 @@ a page of it is kept only under what it is at: `SSRSpaceDeployment.draftVersion`
 draft draws — its schema, its style, its data, its server code. A new version is a new key: an edit is the next request
 drawn again, on every replica, with nothing to invalidate. Without one — a deployment that cannot say it, a self-hosted
 server, a project of the CLI developing its space — the draft is never kept, and each request draws it. A page — of
-the draft or published — drawn with what its server providers answered is kept only `cache.dataTtlMs` (15 s by default,
-never more than `cache.ttlMs`; `0` keeps none): its data changes with no edit, and a burst of visits renders it once
-every few seconds instead of on every request. A deferred server element is not the page's, so a page whose data is
-all deferred is kept the whole TTL. The draft's RSC refresh is never kept.
+the draft or published — waiting for its server providers is kept as a shell without them (`cache.postponeData`, on by
+default): React's partial prerender draws the page with each provider left out, keeps that shell and a few hundred
+bytes of state the whole TTL, and every visit — a hit included — draws only the providers' branches with what they
+answer then (`resume`), their answers sent beside the page for the browser to hydrate them with. So no provider's
+answer is ever kept, and the rest of the page is drawn once per TTL. A page whose head or status reads a provider
+(its title, its `notFound`) cannot wait for a visit's answer, nor can a page streamed (`streaming`) or one with
+`postponeData: false`: it is kept with its answers, for `cache.dataTtlMs` only (15 s by default, never more than
+`cache.ttlMs`; `0` keeps none). A shell is kept in its process alone for now — the shared store (`cache.store`) keeps
+whole pages. A deferred server element is not the page's, so a page whose data is all deferred is kept the whole TTL.
+The draft's RSC refresh is never kept.
 The space itself is held once per process by its version (`space.version`, `withHeldDocuments` — a byte budget, those
 read longest ago giving way first): every render, the RSC reads, the stylesheet and the icons share it, and a page
 served from the cache reads no document.

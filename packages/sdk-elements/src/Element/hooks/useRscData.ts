@@ -1,7 +1,7 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { use, useCallback, useEffect, useRef, useState } from 'react';
 
 import { useStoreById } from '@plitzi/nexus/react';
-import { isDeferred, rscDeferredOf } from '@plitzi/sdk-shared/schema';
+import { isDeferred, rscDeferredOf, rscPostponedOf } from '@plitzi/sdk-shared/schema';
 import { cancelRsc, currentRscLocation, rscDataPath, useRscRefresh } from '@plitzi/sdk-shared/server';
 import { useCommonStore } from '@plitzi/sdk-shared/store';
 
@@ -31,6 +31,11 @@ export type UseRscDataOptions = {
   askOwn?: () => Promise<void>;
 };
 
+/** What the page server's prerender of a kept shell waits on for a postponed element: never answered, so it is left. */
+const POSTPONED = new Promise<never>(() => undefined);
+
+const isServer = typeof window === 'undefined';
+
 const useRscData = <T>({ ask = true, askOwn }: UseRscDataOptions = {}) => {
   const { id, rootId, definition } = useElement();
   const [[enabled = false, loaded = false, stale = false, location, slice, currentPageId, pages, refreshing]] =
@@ -48,7 +53,17 @@ const useRscData = <T>({ ask = true, askOwn }: UseRscDataOptions = {}) => {
    * The page server's word that it went without this element (`RSC_DEFERRED`) — it was slower than the page waits for —
    * is no answer: the element is deferred as if it said so, and asks. Each such word is asked for once.
    */
-  const marker = rscDeferredOf(slice) ? slice : undefined;
+  /**
+   * The page server drawing the page's kept shell without this element (`RSC_POSTPONED`): its render suspends here,
+   * inside the element's own boundary, and each visit draws the branch with its answer (`resume`). A browser never
+   * has it — the page brings the answer beside it — and one that did would ask, as for a deferred element.
+   */
+  const postponed = rscPostponedOf(slice);
+  if (postponed && isServer) {
+    use(POSTPONED);
+  }
+
+  const marker = rscDeferredOf(slice) || postponed ? slice : undefined;
   const value = marker === undefined ? slice : undefined;
   const deferred = isDeferred({ definition }) || marker !== undefined;
   const refresh = useRscRefresh();

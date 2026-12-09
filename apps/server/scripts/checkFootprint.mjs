@@ -102,7 +102,8 @@ const BUDGET = {
   '@plitzi/nexus': 0,
   '@plitzi/plitzi-ui': 0,
   '@plitzi/plitzi-sdk': 1,
-  'react-dom': 7,
+  // 8: its prerender (`react-dom/static`): a page kept as a shell without its server providers (`postponed.tsx`).
+  'react-dom': 8,
   react: 6,
   // 63: `dateConverter`, a transformer a provider's input may be bound through (`format`, `parse`, three locales).
   'date-fns': 63,

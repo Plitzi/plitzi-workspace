@@ -1,4 +1,4 @@
-import { Fragment, isValidElement, use, useMemo, useRef, useSyncExternalStore } from 'react';
+import { Fragment, isValidElement, Suspense, use, useMemo, useRef, useSyncExternalStore } from 'react';
 
 import { useStoreById } from '@plitzi/nexus/react';
 import { ComponentContext } from '@plitzi/sdk-shared/elements';
@@ -237,11 +237,21 @@ const drawItems = ({
       // payload the server drew it with, like any other element. Frozen until hydration was over and swapped for
       // itself right after, its markup was thrown away and built again — the same nodes to the eye, but new ones: every
       // animation under a provider started twice on every load, every image in it was decoded again.
-      if (rscEnabled && runtime === 'server' && !isServer && previewMode) {
+      //
+      // And a boundary of its own, on both sides alike: the page server keeps a page's shell without its server
+      // elements (`RSC_POSTPONED`) and draws each one on every visit inside it — React leaves what suspends at the
+      // nearest boundary, and the browser hydrates the same boundaries the server drew.
+      if (rscEnabled && runtime === 'server' && previewMode) {
         return (
-          <ServerStaticShell key={itemId} id={itemId} frozen={!renderable}>
-            {item}
-          </ServerStaticShell>
+          <Suspense key={itemId} fallback={null}>
+            {isServer ? (
+              item
+            ) : (
+              <ServerStaticShell id={itemId} frozen={!renderable}>
+                {item}
+              </ServerStaticShell>
+            )}
+          </Suspense>
         );
       }
 

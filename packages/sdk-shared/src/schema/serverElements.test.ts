@@ -10,8 +10,11 @@ import {
   pageServerContext,
   pageSeoText,
   pageStructuredData,
+  postponableServerElements,
   RSC_DEFERRED,
-  rscDeferredOf
+  RSC_POSTPONED,
+  rscDeferredOf,
+  rscPostponedOf
 } from './serverElements';
 
 import type { Element, Schema } from '../types';
@@ -364,5 +367,40 @@ describe('rscDeferredOf', () => {
     expect(rscDeferredOf({ [RSC_DEFERRED]: true })).toBe(true);
     expect(rscDeferredOf({ deferred: true })).toBe(false);
     expect(rscDeferredOf(undefined)).toBe(false);
+  });
+});
+
+// A page kept as a shell without its providers, each visit drawing their branches: never one whose answer is written
+// before the page leaves, and all of them or none — an answer kept in the shell is an answer kept.
+describe('postponableServerElements', () => {
+  const provider = (id: string, attributes: Record<string, unknown> = {}): Element => ({
+    ...element(id, [], 'server'),
+    attributes,
+    definition: { ...element(id, [], 'server').definition, type: 'apiContainer' }
+  });
+  const page = (attributes: Record<string, unknown>): Element => ({ ...element('page'), attributes });
+
+  it('names every provider the page waits for, when its head and status read none', () => {
+    expect(postponableServerElements(page({ seoPageTitle: 'Menu' }), [provider('dishes'), provider('stars')])).toEqual([
+      'dishes',
+      'stars'
+    ]);
+  });
+
+  it('names none when the head or the status reads one of them', () => {
+    const title = page({ seoPageTitle: '{{ apiContainer_dishes.title }}' });
+
+    expect(postponableServerElements(title, [provider('dishes'), provider('stars')])).toEqual([]);
+    expect(postponableServerElements(page({}), [provider('gone', { notFound: '{{ not source.found }}' })])).toEqual([]);
+  });
+
+  it('names none for a page that waits for none', () => {
+    expect(postponableServerElements(page({}), [])).toEqual([]);
+  });
+
+  it('is said by a slice of its own, apart from a deferred one', () => {
+    expect(rscPostponedOf({ [RSC_POSTPONED]: true })).toBe(true);
+    expect(rscPostponedOf({ [RSC_DEFERRED]: true })).toBe(false);
+    expect(rscPostponedOf(['a story'])).toBe(false);
   });
 });

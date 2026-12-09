@@ -66,7 +66,7 @@ beforeAll(async () => {
     // The provider's API is on this machine: reached as a deployment's own would be.
     outbound: { privateOrigins: [API] },
     // A draft's page with its providers' data, kept this long (5 s by default): short, so the test sees it go.
-    cache: { dataTtlMs: 300 }
+    cache: { dataTtlMs: 300, postponeData: false }
   });
   await server.listen(PORT, '127.0.0.1');
   await vi.waitFor(async () => {

@@ -78,6 +78,14 @@ export type SSRCacheConfig = {
    */
   dataTtlMs?: number;
   /**
+   * Whether a page waiting for its server providers is kept as a shell without them (`prerender`), each visit drawing
+   * only their branches with what they answer then (`resume`) — the rest of the page kept the cache's whole TTL, and no
+   * answer of a provider ever kept. Default true. Not where the page's head or status reads a provider: the server writes
+   * those before the page leaves, so that page is kept `dataTtlMs`. Only for a page rendered whole (`streaming` off);
+   * the providers' answers must be read within their own branches — what reads one elsewhere is drawn without it.
+   */
+  postponeData?: boolean;
+  /**
    * Query parameters a page is rendered as if absent, and cached as if absent: the ones a link carries for analytics
    * (`utm_*`, `fbclid`, `gclid`…), which a page has no business drawing differently. The browser still has them —
    * what reads them after the page loads reads them. Each `prefix*` matches by prefix. Default the

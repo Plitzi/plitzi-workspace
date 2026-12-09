@@ -5,6 +5,7 @@ import { maintenancePageHtml, spaceMaintenanceState } from '@plitzi/sdk-kernel/m
 import { withNotFound, withRefusal } from './applySSRResult';
 import Component from './Component';
 import { renderedLinks } from './earlyHints';
+import { answersScript, prerenderShell, resumeBranches, templateAround } from './postponed';
 import { prepareRender } from './prepareRender';
 
 import type { RequestMetrics } from '../../helpers/metrics';
@@ -28,6 +29,11 @@ export type BuildBodyResult = {
   keepForMs?: number;
   /** What the page paints with beyond the SDK's (`renderedLinks`): its response's `Link`. */
   links?: string[];
+  /**
+   * A page kept as a shell without its server elements (`postponed.tsx`): what comes before their branches, what after
+   * them, and the state each visit resumes them from. `body` is this visit's whole page.
+   */
+  postponed?: { before: string; tail: string; state: string };
 };
 
 export const buildBody = async (
@@ -64,6 +70,10 @@ export const buildBody = async (
     };
   }
 
+  if (prep.postponed && prep.cacheable) {
+    return buildPostponed(prep, prep.postponed, renderFn, metrics);
+  }
+
   const result: SSRRenderResult = {};
 
   const reactStart = metrics ? performance.now() : 0;
@@ -94,4 +104,89 @@ export const buildBody = async (
     ...(prep.keepForMs === undefined ? {} : { keepForMs: prep.keepForMs }),
     links: renderedLinks(prep.templateParams)
   };
+};
+
+type Prepared = Awaited<ReturnType<typeof prepareRender>>;
+
+/**
+ * A page that waits for its server elements, drawn as a shell without them and their branches with this visit's
+ * answers (`postponed.tsx`): the whole page for this visit, and what is kept of it — the shell, never an answer.
+ */
+const buildPostponed = async (
+  prep: Prepared,
+  postponed: NonNullable<Prepared['postponed']>,
+  renderFn: SSRTemplateFn,
+  metrics: RequestMetrics | undefined
+): Promise<BuildBodyResult> => {
+  const nonce = prep.templateParams.nonce ?? '';
+  const result: SSRRenderResult = {};
+  const reactStart = metrics ? performance.now() : 0;
+  const { shell, state } = await prerenderShell(<Component {...postponed.shellProps} ssrResult={result} />, nonce);
+  withNotFound(result, prep.notFound);
+  withRefusal(result, prep.refused);
+  if (result.redirect !== undefined) {
+    return { result, cacheable: prep.cacheable, nonce: '' };
+  }
+
+  const branches =
+    state === undefined
+      ? ''
+      : await resumeBranches(<Component {...prep.componentProps} ssrResult={{}} />, state, nonce);
+  metrics?.record('react', Math.round(performance.now() - reactStart));
+
+  const { head, tail } = templateAround(renderFn, {
+    ...prep.templateParams,
+    ...(result.prePaint ? { prePaint: result.prePaint } : {})
+  });
+  const before = head + shell;
+
+  return {
+    // The answers go with the page whether or not a branch waited on them: its payload says they were drawn apart.
+    body: before + branches + answersScript(postponed.answers) + tail,
+    result,
+    cacheable: prep.cacheable,
+    nonce,
+    links: renderedLinks(prep.templateParams),
+    // An empty `state`: nothing drawn waited on an answer (a provider that draws nothing, one hidden), so a visit only
+    // brings the answers.
+    postponed: { before, tail, state: state ?? '' }
+  };
+};
+
+/**
+ * A kept page's postponed branches drawn for this visit, between its kept shell and tail — or nothing when this visit
+ * cannot resume it (the page no longer waits for the same elements, or is not to be kept for this visitor), and it is
+ * drawn whole instead. The shell's nonce, which the response's script policy names.
+ */
+export const resumeKept = async (
+  req: SSRRequest,
+  config: SSRPageServerConfig,
+  spaceId: number,
+  environment: Environment,
+  revision: number,
+  pluginManager: PluginManager,
+  kept: { before: string; tail: string; state: string; nonce: string },
+  published?: PageEngine['published']
+): Promise<string | undefined> => {
+  const prep = await prepareRender(
+    req,
+    config,
+    spaceId,
+    environment,
+    revision,
+    pluginManager,
+    undefined,
+    undefined,
+    published
+  );
+  if (!prep.postponed || !prep.cacheable) {
+    return undefined;
+  }
+
+  const branches =
+    kept.state === ''
+      ? ''
+      : await resumeBranches(<Component {...prep.componentProps} ssrResult={{}} />, kept.state, kept.nonce);
+
+  return kept.before + branches + answersScript(prep.postponed.answers) + kept.tail;
 };

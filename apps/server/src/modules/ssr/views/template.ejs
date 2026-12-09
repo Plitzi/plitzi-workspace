@@ -179,6 +179,17 @@
       const __plitziParams = JSON.parse(__plitziData.textContent);
       // Read once: the page would otherwise hold the space twice, as this text and as what it was parsed into.
       __plitziData.remove();
+      <%# A page kept as a shell without its server elements brings their answers beside it (`postponed.tsx`): what
+          the payload says of them is the shell's word that they were drawn apart, and their answers take its place. %>
+      const __plitziAnswers = document.getElementById('plitzi-rsc-answers');
+      if (__plitziAnswers) {
+        const __plitziRsc = __plitziParams.server?.ssr?.rscData;
+        if (__plitziRsc) {
+          __plitziRsc.serverData = { ...__plitziRsc.serverData, ...JSON.parse(__plitziAnswers.textContent) };
+        }
+
+        __plitziAnswers.remove();
+      }
       if (__plitziSpaceAsked) {
         const response = await __plitziSpaceAsked;
         if (!response.ok) {

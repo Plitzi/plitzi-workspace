@@ -17,6 +17,8 @@ import {
   pageNotFound,
   pageServerContext,
   pageWithheldOf,
+  postponableServerElements,
+  RSC_POSTPONED,
   spaceIdentity,
   withholdPages
 } from '@plitzi/sdk-shared/schema';
@@ -131,6 +133,14 @@ export type RenderPrep = {
    */
   maintenance?: SpaceMaintenance;
   maintenanceUnpaged?: true;
+  /**
+   * The page's server elements a kept shell may go without (`postponableServerElements`, `cache.postponeData`): the
+   * shell is drawn with `shellProps` — each of them `RSC_POSTPONED` — and its hydration payload (`templateParams`) says
+   * the same, while `componentProps` carry what they answered, which each visit draws their branches with (`resume`)
+   * and sends beside the page (`answers`) for the browser to hydrate them. Absent when the page waits for none, or the
+   * head or the status reads one.
+   */
+  postponed?: { ids: string[]; shellProps: ComponentProps; answers: Record<string, unknown> };
 };
 
 /** What the browser is told of a maintenance: when, until when and what it says — never who began it. */
@@ -521,13 +531,58 @@ export const prepareRender = async (
       : publishedDocument
   );
 
+  /**
+   * Whether the page may be served to anybody else — `cacheable` below, but for its providers' data: not a render that
+   * carries this request's runs, a tester's flags or variants, what a provider read with the visitor's cookies, or the
+   * cookies drawn for this visitor.
+   */
+  const keepable =
+    actionRuns === undefined &&
+    forcedFlags === undefined &&
+    req.ctx.readAsVisitor !== true &&
+    setCookies.length === 0 &&
+    !audienceUnkeyed &&
+    forcedExperiments === undefined &&
+    held === undefined;
+  /**
+   * What a kept shell of this page goes without: every server element it waits for, or none — drawn on each visit with
+   * what it answers then, the rest of the page kept its whole TTL. Never one the head or the status reads.
+   */
+  const postponedIds =
+    keepable &&
+    config.cache?.postponeData !== false &&
+    // A page streamed is drawn as it goes out: there is no whole shell to keep (`buildBody` alone postpones).
+    config.streaming !== true &&
+    offlineDataOverride === undefined &&
+    rscData &&
+    pageMatch !== undefined
+      ? postponableServerElements(schema?.flat[pageMatch.pageId], serverElements)
+      : [];
+  const shellServer: typeof server =
+    postponedIds.length > 0 && rscData && server.ssr
+      ? {
+          ...server,
+          ssr: {
+            ...server.ssr,
+            rscData: {
+              ...rscData,
+              serverData: {
+                ...rscData.serverData,
+                ...Object.fromEntries(postponedIds.map(id => [id, { [RSC_POSTPONED]: true }]))
+              }
+            }
+          }
+        }
+      : server;
+
   const offlineDataStr = hydrationPayload(
     offlineData,
     {
       offlineMode: true,
       environment,
       renderMode: 'raw',
-      server,
+      // The shell's, where it goes without its server elements: the page brings their answers beside it.
+      server: shellServer,
       sdkDevToolsStylePath,
       sdkIconsStylePath,
       ...(theme ? { theme } : {}),
@@ -646,32 +701,34 @@ export const prepareRender = async (
   );
   const tenantStyle = serverTenant && tenantContract ? tenantCss(tenantContract, serverTenant.brand) : '';
 
+  const componentProps: ComponentProps = {
+    plugins: Object.keys(pluginComponents).length > 0 ? pluginComponents : undefined,
+    offlineData: document?.data,
+    server,
+    environment: req.ctx.spaceDeployment?.environment ?? environment,
+    debugMode: debugRendered,
+    sdkDevToolsStylePath,
+    sdkIconsStylePath,
+    overQuota,
+    ...(shownMaintenance ? { maintenance: publicMaintenance(shownMaintenance) } : {}),
+    quotaNear,
+    badge,
+    theme,
+    ...(scheme ? { scheme } : {}),
+    ...(paintedState ? { state: paintedState } : {}),
+    ...(serverFlags ? { serverFlags } : {}),
+    ...(forcedFlags ? { forcedFlags } : {}),
+    ...(serverExperiments ? { serverExperiments } : {}),
+    ...(forcedExperiments ? { forcedExperiments } : {}),
+    ...(drawnExperiments ? { drawnExperiments } : {}),
+    ...(serverRollout ? { serverRollout } : {}),
+    ...(serverVisitor ? { serverVisitor } : {}),
+    ...(consent ? { consent } : {}),
+    ...(renderedAt === undefined ? {} : { renderedAt })
+  };
+
   return {
-    componentProps: {
-      plugins: Object.keys(pluginComponents).length > 0 ? pluginComponents : undefined,
-      offlineData: document?.data,
-      server,
-      environment: req.ctx.spaceDeployment?.environment ?? environment,
-      debugMode: debugRendered,
-      sdkDevToolsStylePath,
-      sdkIconsStylePath,
-      overQuota,
-      ...(shownMaintenance ? { maintenance: publicMaintenance(shownMaintenance) } : {}),
-      quotaNear,
-      badge,
-      theme,
-      ...(scheme ? { scheme } : {}),
-      ...(paintedState ? { state: paintedState } : {}),
-      ...(serverFlags ? { serverFlags } : {}),
-      ...(forcedFlags ? { forcedFlags } : {}),
-      ...(serverExperiments ? { serverExperiments } : {}),
-      ...(forcedExperiments ? { forcedExperiments } : {}),
-      ...(drawnExperiments ? { drawnExperiments } : {}),
-      ...(serverRollout ? { serverRollout } : {}),
-      ...(serverVisitor ? { serverVisitor } : {}),
-      ...(consent ? { consent } : {}),
-      ...(renderedAt === undefined ? {} : { renderedAt })
-    },
+    componentProps,
     entries,
     templateParams: {
       // One per render, written on the template's own scripts and named by the page's script policy (`scriptPolicy`).
@@ -736,20 +793,21 @@ export const prepareRender = async (
     // the next visitor with no cookie must be drawn for themselves, nor one showing the variants a tester forced.
     // A page drawn with what its server providers answered is kept only for seconds (`keepForMs`): the space under it
     // is kept the cache's TTL, its data changes with no edit — and `0` keeps none of them.
-    cacheable:
-      actionRuns === undefined &&
-      forcedFlags === undefined &&
-      req.ctx.readAsVisitor !== true &&
-      !(hasTargets && dataTtl <= 0) &&
-      setCookies.length === 0 &&
-      !audienceUnkeyed &&
-      forcedExperiments === undefined &&
-      held === undefined,
-    ...(hasTargets && dataTtl > 0 ? { keepForMs: dataTtl } : {}),
+    cacheable: keepable && !(hasTargets && dataTtl <= 0 && postponedIds.length === 0),
+    ...(hasTargets && dataTtl > 0 && postponedIds.length === 0 ? { keepForMs: dataTtl } : {}),
     notFound,
     ...(shownMaintenance ? { maintenance: shownMaintenance } : {}),
     ...(held && maintenancePage === undefined ? { maintenanceUnpaged: true as const } : {}),
     ...(setCookies.length > 0 ? { setCookies } : {}),
-    ...(refused ? { refused } : {})
+    ...(refused ? { refused } : {}),
+    ...(postponedIds.length > 0
+      ? {
+          postponed: {
+            ids: postponedIds,
+            shellProps: { ...componentProps, server: shellServer },
+            answers: Object.fromEntries(postponedIds.map(id => [id, rscData?.serverData?.[id] ?? null]))
+          }
+        }
+      : {})
   };
 };

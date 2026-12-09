@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
+import { POSTPONED_ANSWERS_ID } from './postponed';
 import { compileTemplate, templateSource } from './template';
 
 import type { FontHead, PluginEntry } from '@plitzi/sdk-shared';
@@ -205,6 +206,17 @@ describe('the SSR document / bootstrap', () => {
 
   it('ships no bootstrap for a page that renders on the server only', () => {
     expect(compileTemplate()({ html: '<div />', offlineData: '{}', ssrOnly: true })).not.toContain('plitzi-ssr-data');
+  });
+});
+
+// The answers of a page kept as a shell travel beside its payload (`postponed.tsx`): a bootstrap reading another name
+// hydrates every postponed provider with the shell's word that it was drawn apart — empty.
+describe('the SSR document / a kept shell’s answers', () => {
+  it('reads them into the payload before it hydrates', () => {
+    const html = compileTemplate()({ html: '<div />', offlineData: '{}' });
+
+    expect(html).toContain(`document.getElementById('${POSTPONED_ANSWERS_ID}')`);
+    expect(html.indexOf(POSTPONED_ANSWERS_ID)).toBeLessThan(html.indexOf("render('plitzi'"));
   });
 });
 

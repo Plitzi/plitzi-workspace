@@ -4,7 +4,7 @@ import { maintenanceRetryAfter, spaceMaintenanceState } from '@plitzi/sdk-kernel
 import { MAINTENANCE_RESPONSE_HEADER } from '@plitzi/sdk-shared/navigation';
 
 import { applySSRResult, isReusable, renderParamsOf, withKeptCopy } from './applySSRResult';
-import { buildBody } from './buildBody';
+import { buildBody, resumeKept } from './buildBody';
 import { pageHints, sayPageLinks } from './earlyHints';
 import { meterPage } from './meterPage';
 import { claimRender, drawnWithOf, pageSlot, readPage, renderingNow } from './pageCache';
@@ -172,16 +172,36 @@ export const renderSSR = async (
       offlineDataOverride,
       published
     );
-  const keepable = ({ body, result, cacheable, nonce, keepForMs, links }: BuildBodyResult): RenderedPage | undefined =>
-    body !== undefined && cacheable && isReusable(result)
+  const keepable = ({
+    body,
+    result,
+    cacheable,
+    nonce,
+    keepForMs,
+    links,
+    postponed
+  }: BuildBodyResult): RenderedPage | undefined => {
+    if (body === undefined || !cacheable || !isReusable(result)) {
+      return undefined;
+    }
+
+    // A shell without its server elements is kept its whole TTL: it holds none of their answers.
+    return postponed
       ? {
+          html: postponed.before,
+          nonce,
+          drawnWith: drawnWithOf(req.ctx.meter),
+          postponed: { tail: postponed.tail, state: postponed.state },
+          ...(links ? { links } : {})
+        }
+      : {
           html: body,
           nonce,
           drawnWith: drawnWithOf(req.ctx.meter),
           ...(keepForMs === undefined ? {} : { ttlMs: keepForMs }),
           ...(links ? { links } : {})
-        }
-      : undefined;
+        };
+  };
 
   /**
    * A kept page, served — and counted: a space that stopped being metered the moment it got popular enough to hit the
@@ -204,6 +224,26 @@ export const renderSSR = async (
       return { decision, served: false };
     }
 
+    // A shell without its server elements: their branches drawn now, with what they answer now — or, where this visit
+    // cannot resume it, the page drawn whole.
+    let resumed: string | undefined;
+    if (page.postponed) {
+      req.ctx.meter = decision;
+      resumed = await resumeKept(
+        req,
+        config,
+        spaceId as number,
+        environment,
+        revision,
+        pluginManager,
+        { before: pageHtml(page), ...page.postponed, nonce: page.nonce },
+        published
+      );
+      if (resumed === undefined) {
+        return { decision, served: false };
+      }
+    }
+
     res.setHeader('X-Cache', cacheState);
     sayPageLinks(config, res, page.links ?? []);
     if (devMode) {
@@ -217,6 +257,12 @@ export const renderSSR = async (
     sendScriptPolicy(res, config.security, page.nonce, req.ctx.spaceDeployment);
     // A copy of the compressed forms: one made for a client that takes another encoding is not added to the kept page
     // behind the cache's back, where its bytes would go uncounted.
+    if (resumed !== undefined) {
+      res.send(resumed, { ownEncoding: true });
+
+      return { decision, served: true };
+    }
+
     res.send(() => pageHtml(page), { compressed: { ...page.compressed }, ownEncoding: true });
 
     return { decision, served: true };
@@ -288,7 +334,10 @@ export const renderSSR = async (
     }
 
     sendScriptPolicy(res, config.security, rendered.nonce, req.ctx.spaceDeployment);
-    res.send(rendered.body ?? '', { ...(page ? { compressed: { ...page.compressed } } : {}), ownEncoding: true });
+    // The kept page's compressed forms are this response only when the page is kept whole: a shell kept without its
+    // server elements is not the page sent, which has their branches drawn for this visit.
+    const sentAsKept = page !== undefined && page.postponed === undefined;
+    res.send(rendered.body ?? '', { ...(sentAsKept ? { compressed: { ...page.compressed } } : {}), ownEncoding: true });
   };
 
   // A kept page found drawn with what no longer holds (`drawnWithOf`): what was decided as it was looked at, which the

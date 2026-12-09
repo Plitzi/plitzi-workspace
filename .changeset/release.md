@@ -28,6 +28,15 @@ seconds in every environment.
   (`SHARED_DOCUMENT_TTL_S`), so the store is asked once per version for the whole deployment, and a replica started
   while it is gone renders what Redis keeps. `withSpaceReads` takes `{ redis }` for it.
 
+- **A page waiting for its server providers is kept as a shell, and each visit draws only their branches.**
+  React's partial prerender (`react-dom/static`): the page is drawn with every provider it waits for left out
+  (`RSC_POSTPONED`, each server element in a boundary of its own), the shell and a few hundred bytes of state kept the
+  cache's whole TTL, and every visit draws those branches alone with what the providers answer then (`resume`), their
+  answers beside the page (`#plitzi-rsc-answers`) for the browser to hydrate with. No answer is ever kept; the rest of
+  the page is drawn once per TTL. `cache.postponeData` (default true) turns it off; a page whose head or status reads a
+  provider, or one streamed, is kept with its answers for `cache.dataTtlMs` as before. The kept shell is its process's
+  alone for now.
+
 ## Migrations
 
 - `dataTtlOption`: renames `draftDataTtlMs` to `dataTtlMs` where a file imports `@plitzi/sdk-server`
