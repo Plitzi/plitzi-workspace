@@ -4,6 +4,8 @@ import {
   createHttpServer,
   createMiddlewaresStage,
   crossSiteWritesStage,
+  renderGrantCorsStage,
+  renderGrantPreflightStage,
   healthStage,
   makeHandler
 } from '@plitzi/sdk-kernel/http';
@@ -163,12 +165,16 @@ export const createWorker = ({ identity, render, forward, ...config }: WorkerCon
     tenantPathStage,
     // A page server's server elements: the space and the visitor are said in the ask, so before the deployment's stage.
     ...(render && engine.resolveElement ? [createRenderStage(engine.resolveElement, render.secret)] : []),
+    // A page of another origin asking to call with its space's key: its preflight carries nothing to check.
+    renderGrantPreflightStage,
     // The pages that call the actions from another origin (`action.origin`), answered with their own and credentials.
     ...(pageOrigins.length > 0 ? [createActionCorsStage(pageOrigins)] : []),
     // A write another site caused stops here, whoever is signed in.
     crossSiteWritesStage,
     // Which deployment the host is, its basic auth, and who is calling — what the engine's stages read off the request.
     createMiddlewaresStage(),
+    // Once the space is resolved: one its key chose answers the page that holds the key, whatever it is then asked.
+    renderGrantCorsStage,
     // A space under maintenance runs nothing while it lasts: every call answered 503 in words, whoever makes it.
     createSpaceMaintenanceStage({ pages: false }),
     // A space kept on workers of its own goes to them, its space known now.

@@ -2,11 +2,13 @@ import { SPACE_TOKEN_PARAM } from '@plitzi/sdk-kernel/identity';
 import { mayReceive, withholdPages } from '@plitzi/sdk-shared/schema';
 
 import { meterPage } from './meterPage';
+import { pageEndpointsOf } from './pageEndpoints';
 import { pageSchemaOf, partTextOf, sentInParts } from '../../helpers/documentParts';
 import { digest, offlineDataWith, spaceDocument } from '../../helpers/hydrationPayload';
 
 import type { SpaceDocument } from '../../helpers/hydrationPayload';
 import type { SSRPageServerConfig } from '../../types';
+import type { PageEngine } from '@plitzi/sdk-kernel/engine';
 import type { SSRRequest, SSRResponseHelpers } from '@plitzi/sdk-kernel/types';
 import type { BadgeLinks, Environment } from '@plitzi/sdk-shared';
 import type { PageAccess } from '@plitzi/sdk-shared/schema';
@@ -229,40 +231,6 @@ const handleSpacePart = async (
 type VisitFacts = { overQuota?: true; quotaNear?: true; badge?: BadgeLinks };
 
 /**
- * Lets a page of another origin read the space with its credential: the origins the credential was granted for
- * (`renderGrant` checked the page's against them), never any other. A page this host serves needs none of it.
- */
-const allowOrigin = (req: SSRRequest, res: SSRResponseHelpers): void => {
-  const origin = req.headers.origin;
-  if (!origin || !req.ctx.spaceDeployment?.grantOrigins) {
-    return;
-  }
-
-  res.setHeader('Access-Control-Allow-Origin', origin);
-  res.setHeader('Access-Control-Allow-Credentials', 'true');
-  res.setHeader('Vary', 'Origin');
-};
-
-/**
- * The browser's question before a page of another origin sends its credential: answered for any origin, because the
- * answer only lets it ASK — the request that follows is checked against the credential's own origins, and refused there.
- */
-export const answerCurrentSpacePreflight = (req: SSRRequest, res: SSRResponseHelpers): void => {
-  const origin = req.headers.origin;
-  res.setStatus(204);
-  if (origin) {
-    res.setHeader('Access-Control-Allow-Origin', origin);
-    res.setHeader('Access-Control-Allow-Credentials', 'true');
-    res.setHeader('Access-Control-Allow-Methods', 'GET');
-    res.setHeader('Access-Control-Allow-Headers', 'authorization');
-    res.setHeader('Access-Control-Max-Age', '600');
-    res.setHeader('Vary', 'Origin');
-  }
-
-  res.end();
-};
-
-/**
  * Answers `/_plitzi/space.json`: the space as it is now, for a page that renders it itself — a site published as
  * files, an embed, the desktop app, a page this host serves that was not drawn here. The same document a page drawn
  * here fetches, with the decision about this visit beside it, which such a page is handed in its bootstrap.
@@ -278,12 +246,12 @@ export const answerCurrentSpacePreflight = (req: SSRRequest, res: SSRResponseHel
 export const handleCurrentSpace = async (
   req: SSRRequest,
   res: SSRResponseHelpers,
-  config: SSRPageServerConfig
+  config: SSRPageServerConfig,
+  published?: PageEngine['published']
 ): Promise<void> => {
   const deployment = req.ctx.spaceDeployment;
   const { environment = 'main', revision = 0 } = deployment ?? {};
   const spaceId = deployment?.spaceId ?? 1;
-  allowOrigin(req, res);
   res.setHeader('Content-Type', 'application/json; charset=utf-8');
 
   // The host decides what it serves: another environment is asked for with the space's credential, which may choose.
@@ -328,7 +296,9 @@ export const handleCurrentSpace = async (
     ...(decision?.badge ? { badge: decision.badge } : {})
   };
   const visitJson = JSON.stringify(visit);
-  const etag = `"${document.hash}.${digest(visitJson)}"`;
+  // Where the page calls this server for the space's elements, actions and channels, as a page drawn here is told.
+  const endpointsJson = JSON.stringify(pageEndpointsOf(req, config, published));
+  const etag = `"${document.hash}.${digest(`${visitJson}${endpointsJson}`)}"`;
   // Kept by the browser, and asked again every time: the space changes under the same address.
   res.setHeader('Cache-Control', 'private, no-cache');
   res.setHeader('ETag', etag);
@@ -339,5 +309,5 @@ export const handleCurrentSpace = async (
     return;
   }
 
-  res.send(`{"space":${document.json},"visit":${visitJson}}`);
+  res.send(`{"space":${document.json},"visit":${visitJson},"endpoints":${endpointsJson}}`);
 };

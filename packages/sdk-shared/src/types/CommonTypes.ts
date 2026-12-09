@@ -110,6 +110,12 @@ export type ServerSSR = {
   realtimePath?: string;
   /** How pages connect to them — a stream (`sse`, when absent) or a socket (`websocket`). */
   realtimeTransport?: RealtimeTransport;
+  /**
+   * What names the space on those endpoints, for a page that renders it itself with its `render` key and asks a server
+   * of another origin (`/_plitzi/space.json`): sent as `Authorization: Bearer` on each call, since that host's own
+   * space is another. Absent where the page is the server's own, whose host names its space.
+   */
+  credential?: string;
   /** Channel the SSR render writes its response into (status, redirect). Server-side only and by reference: it never
    *  crosses to the browser, and nothing subscribes to it. */
   renderResult?: SSRRenderResult;

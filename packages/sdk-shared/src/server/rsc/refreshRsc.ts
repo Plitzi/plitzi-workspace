@@ -12,6 +12,7 @@ import {
 // The recorder itself rather than the barrel, which also exports a React hook this module has no business loading.
 import { recordRenderActionRuns } from '../../store/actionRuns/actionRunsRecorder';
 import { withoutTenantBase } from '../../tenants/pagePath';
+import { withServerCredential } from '../credential';
 
 import type { ActionRunSummary, CommonState, Schema } from '../../types';
 import type { PathOf, StoreApi } from '@plitzi/nexus';
@@ -527,7 +528,11 @@ const refreshNow = async (
     const init: RequestInit = fresh
       ? { cache: 'no-cache', headers: { Accept: 'application/json', 'Cache-Control': 'no-cache' } }
       : { headers: { Accept: 'application/json' } };
-    const res = await fetch(url, { ...init, signal: controller.signal });
+    // Named by the page's key where it renders the space itself on another origin (`withServerCredential`).
+    const res = await fetch(
+      url,
+      withServerCredential(store.get('serverCredential'), { ...init, signal: controller.signal })
+    );
     if (!res.ok) {
       // A refused credential is the earliest evidence a session ended, and this is the request a server-driven page
       // makes most often — so it is usually the first thing to find out. Told here, auth renews or signs the visitor

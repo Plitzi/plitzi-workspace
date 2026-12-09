@@ -39,6 +39,7 @@ export { createHttpServer } from './server';
 export { socketResponse } from './socketResponse';
 export { openEventStream } from './sse';
 export { refusedCrossSite, crossSiteWritesStage } from './stages/crossSiteWrites';
+export { renderGrantCorsStage, renderGrantPreflightStage } from './stages/renderGrantCors';
 export { healthStage } from './stages/health';
 export { createMiddlewaresStage } from './stages/middlewares';
 export { publicDirStage, wellKnownStage, configStaticStage } from './stages/static';

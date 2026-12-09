@@ -19,7 +19,11 @@ import type { SSRMeterDecision, SSRMeterEvent, SSRSpaceDeployment } from '@plitz
 const unstyled = offlineDataOf();
 // Styled: a space with no rules has no stylesheet to link or to carry.
 const offlineData = { ...unstyled, style: { ...unstyled.style, cache: '.hero{color:red}' } };
-type Answer = { space: { style: { cache: string; cacheHref?: string } }; visit: Record<string, boolean> };
+type Answer = {
+  space: { style: { cache: string; cacheHref?: string } };
+  visit: Record<string, boolean>;
+  endpoints: Record<string, string>;
+};
 
 const start = async (adapters: Parameters<typeof createServer>[0]['adapters']) => {
   const port = await unusedPort();
@@ -150,5 +154,30 @@ describe('the space as it is now, for a page that asked with its credential', ()
       overQuota: true,
       badge: { madeWith: 'https://plitzi.test', report: 'https://plitzi.test/report-abuse' }
     });
+  });
+
+  // A page rendered with `render()` and a key ran none of its server elements, actions or channels: it was never told
+  // where they answer, nor could it name its space there — that host's own is another.
+  it('says where the page calls this server for the space, as a page drawn here is told', async () => {
+    const body = (await (
+      await fetch(`${base}/_plitzi/space.json`, { headers: { origin: 'https://acme.com' } })
+    ).json()) as Answer;
+
+    expect(body.endpoints).toEqual({ rscPath: '/_rsc' });
+  });
+
+  it('answers each of those calls to the page’s origin, and lets it ask with its key on any of them', async () => {
+    const preflight = await fetch(`${base}/_rsc?path=/`, {
+      method: 'OPTIONS',
+      headers: { origin: 'https://acme.com', 'access-control-request-headers': 'authorization, cache-control' }
+    });
+    const asked = await fetch(`${base}/_rsc?path=/`, {
+      headers: { origin: 'https://acme.com', authorization: 'Bearer the-render-key' }
+    });
+
+    expect(preflight.status).toBe(204);
+    expect(preflight.headers.get('access-control-allow-headers')).toBe('authorization, cache-control');
+    expect(asked.status).toBe(200);
+    expect(asked.headers.get('access-control-allow-origin')).toBe('https://acme.com');
   });
 });

@@ -156,6 +156,11 @@ export type CommonState = {
   actions?: ActionsState;
   /** Where this origin's realtime channels answer — absent in a render with no server, where no channel opens. */
   realtime?: { endpoint?: string; transport?: RealtimeTransport };
+  /**
+   * What names the space on those endpoints (`ServerSSR.credential`): the page's `render` key, for a page that renders
+   * the space itself and calls a server of another origin. Sent with every call to them (`withServerCredential`).
+   */
+  serverCredential?: string;
   // How THIS render is happening. Seeded once at the root of whichever surface is mounting (the SDK, the builder) and
   // read from the store by everything below, instead of being threaded through every provider as five props.
   render?: RenderSettings;

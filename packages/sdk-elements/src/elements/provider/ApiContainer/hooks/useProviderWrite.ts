@@ -4,6 +4,7 @@ import { authFailureFromResponse, reportAuthFailure } from '@plitzi/sdk-shared/a
 import { csrfFetch } from '@plitzi/sdk-shared/csrf';
 import { maintenanceAnswered, reportSpaceMaintenance } from '@plitzi/sdk-shared/maintenance';
 import { invalidateQueries } from '@plitzi/sdk-shared/queries';
+import { useServerCredential, withServerCredential } from '@plitzi/sdk-shared/server';
 import { useCommonStore } from '@plitzi/sdk-shared/store';
 
 /** Values a write callback receives from the interaction step, minus the keys the endpoint reads itself. */
@@ -31,6 +32,8 @@ export type UseProviderWriteProps = {
  */
 const useProviderWrite = ({ elementId, enabled, onDone }: UseProviderWriteProps) => {
   const [endpoint] = useCommonStore('actions.endpoint');
+  // What names the space there, for a page that renders it itself with its key on another origin.
+  const credential = useServerCredential();
   const writeRecord = useCallback(
     async (params: WriteParams = {}) => {
       const { action, recordId, ...values } = params;
@@ -42,12 +45,15 @@ const useProviderWrite = ({ elementId, enabled, onDone }: UseProviderWriteProps)
         throw new Error(`Write "${action}" was not sent: this page is served without a server that takes its writes`);
       }
 
-      const response = await csrfFetch(endpoint, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        credentials: 'include',
-        body: JSON.stringify({ elementId, action, recordId, values })
-      });
+      const response = await csrfFetch(
+        endpoint,
+        withServerCredential(credential, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          credentials: 'include',
+          body: JSON.stringify({ elementId, action, recordId, values })
+        })
+      );
       if (!response.ok) {
         // A write is where an expired session hurts most, so the refusal is passed to auth before it is thrown: it
         // renews and the retry succeeds, or the visitor is signed out now instead of on the next timer.
@@ -74,7 +80,7 @@ const useProviderWrite = ({ elementId, enabled, onDone }: UseProviderWriteProps)
 
       return payload.record;
     },
-    [endpoint, elementId, enabled, onDone]
+    [endpoint, credential, elementId, enabled, onDone]
   );
 
   return { writeRecord };

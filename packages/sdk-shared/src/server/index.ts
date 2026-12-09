@@ -8,3 +8,5 @@ export * from './rsc/refreshRsc';
 export { refreshRsc, useActionsSync, useRscRefresh, useRscSync };
 export { default as usePluginRoute } from './usePluginRoute';
 export { default as useRealtimeSync } from './actions/useRealtimeSync';
+export { withServerCredential } from './credential';
+export { useServerCredential, useServerCredentialSync } from './useServerCredential';

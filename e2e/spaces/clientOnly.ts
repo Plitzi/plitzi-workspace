@@ -97,7 +97,13 @@ export const clientOnlySpace = (): AuthoredSpace =>
             action: 'client-only-feed',
             subType: 'section',
             runtime: 'server',
-            children: [text('drawn by a server', { id: CLIENT_ONLY_IDS.serverText })]
+            // As authored until a server answers it: on a page with no server, never.
+            children: [
+              text('drawn by a server', {
+                id: CLIENT_ONLY_IDS.serverText,
+                bind: { content: `${CLIENT_ONLY_IDS.server}.title` }
+              })
+            ]
           })
         ]
       },

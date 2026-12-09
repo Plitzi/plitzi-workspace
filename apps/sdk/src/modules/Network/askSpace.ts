@@ -1,7 +1,7 @@
 import { authFailureFromResponse, reportAuthFailure } from '@plitzi/sdk-shared/auth';
 import { isRecord } from '@plitzi/sdk-shared/helpers';
 
-import type { BadgeLinks, Environment, OfflineDataRaw } from '@plitzi/sdk-shared';
+import type { BadgeLinks, Environment, OfflineDataRaw, ServerSSR } from '@plitzi/sdk-shared';
 
 /** Where the page server answers the space as it is now (sdk-server's `handleCurrentSpace`). */
 export const CURRENT_SPACE_PATH = '/_plitzi/space.json';
@@ -9,7 +9,11 @@ export const CURRENT_SPACE_PATH = '/_plitzi/space.json';
 /** What the page server decided about this visit: what a page it draws is handed in its bootstrap. */
 export type VisitFacts = { overQuota?: boolean; quotaNear?: boolean; badge?: BadgeLinks };
 
-export type SpaceAnswer = { ok: true; space: OfflineDataRaw; visit: VisitFacts } | { ok: false; message: string };
+/** Where the page server answers the space's calls, as it tells a page it draws (`ServerSSR`): only those it mounts. */
+export type ServedEndpoints = Pick<ServerSSR, 'rscPath' | 'actionPath' | 'realtimePath' | 'realtimeTransport'>;
+
+export type SpaceAnswer =
+  { ok: true; space: OfflineDataRaw; visit: VisitFacts; endpoints: ServedEndpoints } | { ok: false; message: string };
 
 export type AskSpaceOptions = {
   /** The page server: the space's own host, or the platform's when the page is served elsewhere. */
@@ -29,6 +33,39 @@ const isBadge = (value: unknown): value is BadgeLinks =>
 const isVisit = (value: unknown): value is VisitFacts =>
   isRecord(value) &&
   Object.entries(value).every(([fact, said]) => (fact === 'badge' ? isBadge(said) : typeof said === 'boolean'));
+
+/**
+ * The endpoints as the page server wrote them, each an address on it: a page served elsewhere calls them there, as its
+ * stylesheet. What is not one of them, or not a path or an address, is left out — the page then runs without it.
+ */
+const endpointsOf = (value: unknown, server: URL): ServedEndpoints => {
+  if (!isRecord(value)) {
+    return {};
+  }
+
+  const at = (path: unknown): string | undefined => {
+    if (typeof path !== 'string' || path === '') {
+      return undefined;
+    }
+
+    try {
+      return new URL(path, server).href;
+    } catch {
+      return undefined;
+    }
+  };
+  const rscPath = at(value.rscPath);
+  const actionPath = at(value.actionPath);
+  const realtimePath = at(value.realtimePath);
+  const transport = value.realtimeTransport;
+
+  return {
+    ...(rscPath ? { rscPath } : {}),
+    ...(actionPath ? { actionPath } : {}),
+    ...(realtimePath ? { realtimePath } : {}),
+    ...(realtimePath && (transport === 'sse' || transport === 'websocket') ? { realtimeTransport: transport } : {})
+  };
+};
 
 const errorOf = (body: unknown): string | undefined =>
   isRecord(body) && typeof body.error === 'string' ? body.error : undefined;
@@ -102,6 +139,7 @@ export const askSpace = async ({
     ok: true,
     // Its stylesheet is the page server's: a page served elsewhere links it there.
     space: cacheHref ? { ...space, style: { ...space.style, cacheHref: new URL(cacheHref, address).href } } : space,
-    visit: body.visit
+    visit: body.visit,
+    endpoints: endpointsOf(body.endpoints, address)
   };
 };

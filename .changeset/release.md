@@ -49,6 +49,14 @@ seconds in every environment.
 
 ## SDK
 
+- **A page rendered with `render()` and a `webKey` runs its server elements, actions and channels.** It was told none of
+  where they answer (`server.ssr` came only in a drawn page's bootstrap), and could not name its space there: its server
+  elements stayed empty, its flows' server steps inert, its channels closed. `/_plitzi/space.json` answers them beside the
+  space (`endpoints`, one function with the bootstrap's: `pageEndpointsOf`); the page sends its key with each call
+  (`withServerCredential`, `serverCredential` in the store) and listens on the stream, and the page server and a worker
+  answer the key's origins (`renderGrantPreflightStage`, `renderGrantCorsStage` in `@plitzi/sdk-kernel/http`). A
+  plugin's own route (`usePluginRoute`) is a URL its code fetches itself: on such a page it sends no key yet.
+
 - **A page rendered with `render()` and a `webKey` draws its space again.** Its state before the server answered was
   said as a space with no schema, and since the space in parts (0.39.x) every page that asked for its space threw as it
   mounted (`Cannot read properties of undefined (reading 'parts')`) and drew nothing. Until there is a space there is

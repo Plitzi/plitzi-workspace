@@ -4,7 +4,9 @@ import { authFailureFromResponse, reportAuthFailure } from '@plitzi/sdk-shared/a
 import { toBuilderParams, toInteractionCallbacks } from '@plitzi/sdk-shared/authoring';
 import { pConsole } from '@plitzi/sdk-shared/devTools';
 import { maintenanceAnswered, reportSpaceMaintenance } from '@plitzi/sdk-shared/maintenance';
+import { NetworkContext } from '@plitzi/sdk-shared/network/react';
 import { invalidateAfterWrite } from '@plitzi/sdk-shared/queries';
+import { useServerCredential, withServerCredential } from '@plitzi/sdk-shared/server';
 import {
   recordActionProgress,
   recordActionRun,
@@ -15,7 +17,7 @@ import {
 } from '@plitzi/sdk-shared/store';
 
 import { actionsCallbacks } from './callbacks';
-import { deliverCall } from './deliverCall';
+import { deliverCall, QUEUED_CALLS_PATH } from './deliverCall';
 import { endedStatusOf, ServerActionContext } from './ServerActionContext';
 import InteractionsContext from '../../InteractionsContext';
 
@@ -208,6 +210,16 @@ const ActionInteractions = ({ children }: ActionInteractionsProps) => {
   // (`action.origin`), whose CORS answers this page; on the page's origin it is what `same-origin` is.
   const [endpoint] = useCommonStore('actions.endpoint');
   /**
+   * What names the space on that endpoint, for a page that renders it itself with its key on another origin
+   * (`withServerCredential`) — and the server that gave it the space, which keeps a call no worker ran.
+   */
+  const credential = useServerCredential();
+  const { server } = use(NetworkContext);
+  // Where it asked for the space (`askSpace`): its server, or this page's origin when it names none.
+  const queuedCalls = credential
+    ? new URL(QUEUED_CALLS_PATH, server.ssrServer || globalThis.location.origin).href
+    : QUEUED_CALLS_PATH;
+  /**
    * What this space can run, when something knows — the builder seeds it, a published page has nothing here.
    *
    * The step used to ask for the identifier as free text, which is a value the editor knew and the author had to
@@ -287,9 +299,10 @@ const ActionInteractions = ({ children }: ActionInteractionsProps) => {
         if (serverRunId) {
           // The run is already marked aborted here; whether the server heard is not something the page can act on,
           // and an unhandled rejection over it is noise in somebody else's console.
-          void fetch(`${endpoint}/run/${serverRunId}`, { method: 'DELETE', credentials: 'include' }).catch(
-            () => undefined
-          );
+          void fetch(
+            `${endpoint}/run/${serverRunId}`,
+            withServerCredential(credential, { method: 'DELETE', credentials: 'include' })
+          ).catch(() => undefined);
         }
       };
       registerActionCanceller(record, cancel);
@@ -348,7 +361,15 @@ const ActionInteractions = ({ children }: ActionInteractionsProps) => {
         // `keepalive` so a navigation right after "Send" does not kill the request: the flow is not waiting for
         // the answer, which is exactly when the page is most likely to move on. It caps the body at ~64KB, which
         // is a limit on INPUTS and generous for them.
-        void deliverCall({ endpoint, call, signal: controller.signal, keepalive: true, onQueued })
+        void deliverCall({
+          endpoint,
+          queuedCalls,
+          credential,
+          call,
+          signal: controller.signal,
+          keepalive: true,
+          onQueued
+        })
           .then(delivery => {
             if ('unreachable' in delivery) {
               throw delivery.unreachable;
@@ -428,13 +449,16 @@ const ActionInteractions = ({ children }: ActionInteractionsProps) => {
         // each reconnect would start another run of the same action, forever.
         let response: Response;
         try {
-          response = await fetch(endpoint, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json', Accept: 'text/event-stream' },
-            credentials: 'include',
-            signal: controller.signal,
-            body
-          });
+          response = await fetch(
+            endpoint,
+            withServerCredential(credential, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json', Accept: 'text/event-stream' },
+              credentials: 'include',
+              signal: controller.signal,
+              body
+            })
+          );
         } catch (error: unknown) {
           settle(aborted(controller, error));
           pConsole.warning(
@@ -536,7 +560,7 @@ const ActionInteractions = ({ children }: ActionInteractionsProps) => {
 
       let delivery: Delivery;
       try {
-        delivery = await deliverCall({ endpoint, call, signal: controller.signal, onQueued });
+        delivery = await deliverCall({ endpoint, queuedCalls, credential, call, signal: controller.signal, onQueued });
         if ('unreachable' in delivery) {
           throw delivery.unreachable;
         }
@@ -617,7 +641,7 @@ const ActionInteractions = ({ children }: ActionInteractionsProps) => {
         ...(payload.code ? { code: payload.code } : {})
       };
     },
-    [endpoint, reportFlow]
+    [endpoint, queuedCalls, credential, reportFlow]
   );
 
   /**
@@ -634,10 +658,10 @@ const ActionInteractions = ({ children }: ActionInteractionsProps) => {
       }
 
       try {
-        const response = await fetch(`${endpoint}/run/${params.runId}`, {
-          method: 'DELETE',
-          credentials: 'include'
-        });
+        const response = await fetch(
+          `${endpoint}/run/${params.runId}`,
+          withServerCredential(credential, { method: 'DELETE', credentials: 'include' })
+        );
         const cancelled = response.status === 204;
         // Said either way, because "nothing happened" is the same thing to look at as "it stopped": a cancel is
         // refused when the run is over, was never this caller's, or lives on a replica with no shared store to
@@ -657,7 +681,7 @@ const ActionInteractions = ({ children }: ActionInteractionsProps) => {
         return { cancelled: false };
       }
     },
-    [endpoint]
+    [endpoint, credential]
   );
 
   const actionOptions = useMemo(

@@ -1,4 +1,5 @@
 import { maintenanceAnswered } from '@plitzi/sdk-shared/maintenance';
+import { withServerCredential } from '@plitzi/sdk-shared/server';
 
 import type { ActionRunStep } from '@plitzi/sdk-shared';
 
@@ -92,15 +93,22 @@ const pause = (ms: number, signal: AbortSignal): Promise<void> =>
     );
   });
 
-const post = async (url: string, body: string, signal: AbortSignal, keepalive: boolean) => {
-  const response = await fetch(url, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    credentials: 'include',
-    signal,
-    keepalive,
-    body
-  });
+const post = async (
+  url: string,
+  body: string,
+  { signal, keepalive, credential }: { signal: AbortSignal; keepalive: boolean; credential: string | undefined }
+) => {
+  const response = await fetch(
+    url,
+    withServerCredential(credential, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
+      signal,
+      keepalive,
+      body
+    })
+  );
 
   return { status: response.status, payload: answerOf(await response.json().catch(() => ({}))) };
 };
@@ -109,17 +117,23 @@ const post = async (url: string, body: string, signal: AbortSignal, keepalive: b
  * Asks after a kept call until it ran: waiting longer each time, never giving up while the page is open — the call runs
  * whether or not anybody is still here to read it. A gone call (404) is said as failed.
  */
-const waitFor = async (receipt: Receipt, signal: AbortSignal): Promise<Delivery> => {
+const waitFor = async (
+  receipt: Receipt,
+  { queuedCalls, credential, signal }: { queuedCalls: string; credential: string | undefined; signal: AbortSignal }
+): Promise<Delivery> => {
   let wait = FIRST_WAIT_MS;
   for (;;) {
     await pause(wait, signal);
     wait = Math.min(LONGEST_WAIT_MS, Math.round(wait * 1.5));
     try {
-      const response = await fetch(`${QUEUED_CALLS_PATH}/${encodeURIComponent(receipt.jobId)}`, {
-        headers: { [TICKET_HEADER]: receipt.ticket },
-        credentials: 'include',
-        signal
-      });
+      const response = await fetch(
+        `${queuedCalls}/${encodeURIComponent(receipt.jobId)}`,
+        withServerCredential(credential, {
+          headers: { [TICKET_HEADER]: receipt.ticket },
+          credentials: 'include',
+          signal
+        })
+      );
       const read = answerOf(await response.json().catch(() => ({})));
       if (response.status === 404) {
         return { status: 404, payload: { ...read, status: 'failed', reason: 'not_found' } };
@@ -139,12 +153,18 @@ const waitFor = async (receipt: Receipt, signal: AbortSignal): Promise<Delivery>
 
 export const deliverCall = async ({
   endpoint,
+  queuedCalls = QUEUED_CALLS_PATH,
+  credential,
   call,
   signal,
   keepalive = false,
   onQueued
 }: {
   endpoint: string;
+  /** Where the page server keeps a call nothing could run: this page's own host, or the server that gave it the space. */
+  queuedCalls?: string;
+  /** What names the space on those, for a page that renders it itself with its key (`withServerCredential`). */
+  credential?: string;
   call: { actionId: string; input: Record<string, unknown>; idempotencyKey?: string };
   signal: AbortSignal;
   /** For a detached call, so a navigation right after it does not cancel the request. */
@@ -161,7 +181,7 @@ export const deliverCall = async ({
   const keyed = { ...call, idempotencyKey: call.idempotencyKey || freshKey() };
   let answered: { status: number; payload: ActionResponse } | undefined;
   try {
-    answered = await post(endpoint, JSON.stringify(keyed), signal, keepalive);
+    answered = await post(endpoint, JSON.stringify(keyed), { signal, keepalive, credential });
   } catch (error) {
     if (signal.aborted) {
       throw error;
@@ -171,7 +191,7 @@ export const deliverCall = async ({
   if (!answered || noWorkerAnswered(answered)) {
     const unanswered = answered;
     try {
-      const kept = await post(QUEUED_CALLS_PATH, JSON.stringify(keyed), signal, keepalive);
+      const kept = await post(queuedCalls, JSON.stringify(keyed), { signal, keepalive, credential });
       // A page server that keeps no calls (404) leaves it as it was: nothing could run it.
       if (kept.status === 404) {
         return unanswered ?? { unreachable: new Error('No worker answered, and this server keeps no calls for later') };
@@ -194,5 +214,5 @@ export const deliverCall = async ({
 
   onQueued();
 
-  return waitFor(receipt, signal);
+  return waitFor(receipt, { queuedCalls, credential, signal });
 };

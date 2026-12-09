@@ -28,6 +28,7 @@ import { themeFromCookies } from '@plitzi/sdk-shared/theme/cookie';
 
 import { csrfHintFor } from './csrfHint';
 import { loadPluginComponents } from './loadPluginComponents';
+import { pageEndpointsOf } from './pageEndpoints';
 import { registerExternalPlugins } from './registerExternalPlugins';
 import { reportMissingPlugins } from './reportMissingPlugins';
 import { resolvePageSeo } from './resolvePageSeo';
@@ -35,7 +36,6 @@ import { scriptTemplateParams } from './scriptPolicy';
 import { publishSpaceDocument } from './spaceDocument';
 import { googleFontsUrlOf } from '../../core/http/stages/googleFonts';
 import { pageAssets, resolveSdkAssetsDir } from '../../core/sdkAssets';
-import { resolveRscEndpoint } from '../../core/services/resolve';
 import { requestVisitorFacts, spaceAudiences } from '../../helpers/audiences';
 import { buildServerInfo } from '../../helpers/buildServerInfo';
 import { DEFAULT_TTL_MS } from '../../helpers/cache';
@@ -201,7 +201,8 @@ export const prepareRender = async (
   // elements, each an API call or a connector read. A page holding none of them would pay them for a payload no
   // element ever reads, so it is not asked at all. `{ serverData: {} }` rather than nothing, because that is what
   // the read itself would have returned, and the client treats a missing payload as one still to fetch.
-  const rscPath = held ? undefined : resolveRscEndpoint(config);
+  const endpoints = pageEndpointsOf(req, config, published);
+  const { rscPath } = endpoints;
   const schema = offlineData?.schema;
   // Which page this URL addresses is now needed whatever the RSC settings say — the document's own title and
   // description come from it — so the match runs first and the RSC gates below read its answer.
@@ -353,11 +354,8 @@ export const prepareRender = async (
     req,
     config,
     {
-      rscPath: underTenant(rscPath),
-      rscData,
-      actionPath: underTenant(published.actionPath),
-      realtimePath: underTenant(published.realtimePath),
-      realtimeTransport: published.realtimeTransport
+      ...endpoints,
+      rscData
     },
     serverTenant
   );

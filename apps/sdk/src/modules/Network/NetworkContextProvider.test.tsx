@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createStore } from '@plitzi/nexus';
 import { StoreProvider } from '@plitzi/nexus/react';
 import { ComponentContext } from '@plitzi/sdk-shared/elements';
-import { NetworkInternalContext } from '@plitzi/sdk-shared/network/react';
+import { NetworkContext, NetworkInternalContext } from '@plitzi/sdk-shared/network/react';
 
 import NetworkContextProvider from './NetworkContextProvider';
 
@@ -29,8 +29,14 @@ const space = {
 /** What the provider hands its page: the space's name, once there is a space. */
 const Page = () => {
   const data = use(NetworkInternalContext);
+  const { ssr } = use(NetworkContext).server;
 
-  return <p>{data.schema.definition.name}</p>;
+  return (
+    <>
+      <p>{data.schema.definition.name}</p>
+      <p>{JSON.stringify(ssr ?? {})}</p>
+    </>
+  );
 };
 
 const components = {
@@ -70,10 +76,14 @@ describe('a page that asks the server for its space', () => {
     expect(screen.queryByText('Asked')).toBeNull();
 
     await act(async () => {
-      asked.answer?.({ ok: true, space, visit: {} });
+      asked.answer?.({ ok: true, space, visit: {}, endpoints: { rscPath: 'https://ssr.example.com/_rsc' } });
       await Promise.resolve();
     });
 
     expect(await screen.findByText('Asked')).toBeDefined();
+    // Where it calls the server for the space, and the key that names the space there: the page's own host is another.
+    expect(
+      screen.getByText(JSON.stringify({ rscPath: 'https://ssr.example.com/_rsc', credential: 'render-key' }))
+    ).toBeDefined();
   });
 });

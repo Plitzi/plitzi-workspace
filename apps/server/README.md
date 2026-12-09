@@ -842,13 +842,17 @@ The SDK alone, the builder and the MCP read the whole document, which has no `pa
 ### A page that renders the space itself
 
 `GET /_plitzi/space.json` answers the space as it is now to a page the server did not draw — a site published as
-files, an embed, a desktop app, a page of the space's own host: `{ space, visit }`, the same document a drawn page
-fetches and the decision about this visit (`overQuota`, `quotaNear`, `badge`) that a drawn page is handed in its
-bootstrap. The SDK asks it when it is given no `offlineData`. The space is the one the request resolves to — the host
+files, an embed, a desktop app, a page of the space's own host: `{ space, visit, endpoints }`, the same document a drawn
+page fetches, the decision about this visit (`overQuota`, `quotaNear`, `badge`) and where the page calls this server for
+the space's server elements, actions and channels (`rscPath`, `actionPath`, `realtimePath`, `realtimeTransport`: each
+only where this server mounts it, as relative paths the SDK resolves against this server) — what a drawn page is handed
+in its bootstrap. A page that asked with the key sends the key with each of those calls (`Authorization: Bearer`, which
+names the space whatever this host serves), and listens on the stream rather than a socket, which carries no header. The SDK asks it when it is given no `offlineData`. The space is the one the request resolves to — the host
 (a custom domain, the space's address: no key needed, and no other environment than the host's, which is a `400`
 naming the fix) or the space's `render` key (`renderGrant`), which names the environment and revision with it. Chosen
-by the key, it is answered to the page's origin (CORS, with credentials; the preflight is answered to any origin, the
-request that follows is what is checked) and carries its stylesheet — linked, it would be asked for of the host and
+by the key, it — and every call the page makes with the key, here or on a worker — is answered to the page's origin
+(CORS, with credentials; a preflight that asks to send a credential is answered to any origin, on any path: the request
+that follows is what is checked) and carries its stylesheet — linked, it would be asked for of the host and
 answered with the host's own space; so does one asked with `?style=carried`, for a space drawn where the page's
 stylesheet does not reach. Every load is a visit, metered as a drawn page is (`adapters.metering.meter`, `page_view`; the cheaper
 one when the space came from the server's copy) and held back as one is (`503`). Kept by the browser and asked again:

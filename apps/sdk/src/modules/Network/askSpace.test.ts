@@ -66,7 +66,9 @@ describe('asking the page server for the space', () => {
     expect(answer).toEqual({
       ok: true,
       space: { ...space, style: { cache: '', cacheHref: 'https://ssr.example.com/_plitzi/style/abc.css' } },
-      visit: { badge: { madeWith: 'https://plitzi.test', report: 'https://plitzi.test/report-abuse' } }
+      visit: { badge: { madeWith: 'https://plitzi.test', report: 'https://plitzi.test/report-abuse' } },
+      // A page server that mounts nothing for the space's calls says none.
+      endpoints: {}
     });
   });
 });
@@ -117,5 +119,35 @@ describe('a space the page server does not hand over', () => {
       ok: false,
       message: 'The page server answered something that is not a space'
     });
+  });
+
+  // Told where the page server answers the space's calls, the page runs its server elements, actions and channels there
+  // — at that server, as its stylesheet, never this page's origin.
+  it('reads where the page server answers the space’s calls, as addresses on it, and nothing else', async () => {
+    answering(200, {
+      space,
+      visit: {},
+      endpoints: {
+        rscPath: '/_rsc',
+        actionPath: 'https://actions.example.com/_action',
+        realtimePath: '/_realtime',
+        realtimeTransport: 'websocket',
+        stranger: '/x'
+      }
+    });
+    const answer = await askSpace(options);
+
+    expect(answer.ok && answer.endpoints).toEqual({
+      rscPath: 'https://ssr.example.com/_rsc',
+      actionPath: 'https://actions.example.com/_action',
+      realtimePath: 'https://ssr.example.com/_realtime',
+      realtimeTransport: 'websocket'
+    });
+  });
+
+  it('runs without them where the page server says none', async () => {
+    answering(200, { space, visit: {} });
+
+    expect(await askSpace(options)).toMatchObject({ ok: true, endpoints: {} });
   });
 });

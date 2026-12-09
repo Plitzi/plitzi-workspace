@@ -1,5 +1,5 @@
 import { tenantPathStage } from '@plitzi/sdk-kernel/deployment';
-import { crossSiteWritesStage } from '@plitzi/sdk-kernel/http';
+import { crossSiteWritesStage, renderGrantCorsStage, renderGrantPreflightStage } from '@plitzi/sdk-kernel/http';
 import { healthStage } from '@plitzi/sdk-kernel/http';
 import { createMiddlewaresStage } from '@plitzi/sdk-kernel/http';
 import { configStaticStage, publicDirStage, wellKnownStage } from '@plitzi/sdk-kernel/http';
@@ -66,10 +66,16 @@ export const buildPagePipeline = (
 
   stages.push(...(extensions.preAuth ?? []));
 
+  // A page of another origin asking to call with the space's key: its preflight carries nothing to check.
+  stages.push(renderGrantPreflightStage);
+
   // Every stage from here on writes for whoever reaches it, cookie or none: a write another site caused stops here.
   stages.push(crossSiteWritesStage);
 
   stages.push(createMiddlewaresStage());
+
+  // Once the space is resolved: one its key chose answers the page that holds the key, whatever it is then asked.
+  stages.push(renderGrantCorsStage);
 
   // Once the host is resolved and the visitor known: a space under maintenance answers its visitors' pages and calls.
   stages.push(spaceMaintenanceStage);

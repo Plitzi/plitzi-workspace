@@ -608,3 +608,32 @@ describe('trackPresence', () => {
     second.stop();
   });
 });
+
+describe('createRealtimeClient, for a page naming its space with its key', () => {
+  // A page that renders the space itself with its key, its channels on a server of another origin: the key names the
+  // space there, and a socket carries no header — it listens on the stream, and says each publish with the key too.
+  it('names the space with the page’s key on the stream and every publish, never over a socket', async () => {
+    const asked: (string | null)[] = [];
+    const server = fakeServer();
+    const fetchImpl: typeof fetch = (input, init) => {
+      asked.push(new Headers(init?.headers).get('authorization'));
+
+      return server.fetchImpl(input, init);
+    };
+    const WebSocketImpl = vi.fn();
+    const client = createRealtimeClient('https://ssr.example.com/_realtime', {
+      transport: 'websocket',
+      fetchImpl,
+      WebSocketImpl: WebSocketImpl as unknown as typeof WebSocket, // Never constructed: a socket carries no header.
+      credential: 'render-key'
+    });
+    stops.push(client.subscribe('board:1', () => undefined));
+    await wait();
+    server.streams[0].push('ready', { connection: 'me', token: 'secret', topics: ['board:1'], refused: [] });
+    await wait();
+    await client.publish('board:1', 'cursor', { x: 1 });
+
+    expect(WebSocketImpl).not.toHaveBeenCalled();
+    expect(asked).toEqual(['Bearer render-key', 'Bearer render-key']);
+  });
+});

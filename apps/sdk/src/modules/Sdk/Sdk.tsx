@@ -2,9 +2,10 @@ import { ContainerRootContext } from '@plitzi/plitzi-ui/ContainerRoot';
 import { use, useCallback, useEffect, useMemo, useRef } from 'react';
 
 import { useResolvedVariables } from '@plitzi/sdk-elements/dataSource';
+import { NetworkContext } from '@plitzi/sdk-shared/network/react';
 import { PluginAssetsContext } from '@plitzi/sdk-shared/plugins/react';
 import { startMarkupPolicies } from '@plitzi/sdk-shared/security';
-import { useActionsSync, useRealtimeSync, useRscSync } from '@plitzi/sdk-shared/server';
+import { useActionsSync, useRealtimeSync, useRscSync, useServerCredentialSync } from '@plitzi/sdk-shared/server';
 import { useRenderSettings, useSdkStore } from '@plitzi/sdk-shared/store';
 import {
   fontLinkAssets,
@@ -57,9 +58,13 @@ const Sdk = ({ externalStyle = '', sdkStylePath = './plitzi-sdk.css', server }: 
   useMemo(() => {
     startMarkupPolicies(server?.scriptPolicy);
   }, [server?.scriptPolicy]);
-  useRscSync(server?.ssr);
-  useActionsSync(server?.ssr);
-  useRealtimeSync(server?.ssr);
+  // As the network knows its server now: a page that renders the space itself is told its endpoints — and the key that
+  // names its space there — beside the space (`askSpace`), after it was mounted with none.
+  const { ssr } = use(NetworkContext).server;
+  useRscSync(ssr);
+  useActionsSync(ssr);
+  useRealtimeSync(ssr);
+  useServerCredentialSync(ssr);
   useEmbedHost(server?.embed);
 
   /**

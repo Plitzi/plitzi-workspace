@@ -254,7 +254,14 @@ describeTarget('bundle', subject => {
       const request = route.request();
       asked.push(`${new URL(request.url()).search} ${request.headers().authorization ?? ''}`);
 
-      return route.fulfill({ json: { space: documentsOf(space), visit: {} } });
+      // Where it answers the space's server elements: told beside the space, as a page drawn there is in its bootstrap.
+      return route.fulfill({ json: { space: documentsOf(space), visit: {}, endpoints: { rscPath: '/_rsc' } } });
+    });
+    const rsc: string[] = [];
+    await page.route('**/_rsc*', route => {
+      rsc.push(route.request().headers().authorization ?? '');
+
+      return route.fulfill({ json: { serverData: { [CLIENT_ONLY_IDS.server]: { title: 'Answered by the server' } } } });
     });
     await open(page, subject.origin);
     const rendered = await page.evaluate(
@@ -281,6 +288,9 @@ describeTarget('bundle', subject => {
     await expect(shown(page, space, CLIENT_ONLY_IDS.heading)).toHaveText('Rendered in the browser');
     await expect(shown(page, space, CLIENT_ONLY_IDS.stockCount)).toHaveText('12');
     expect(asked).toEqual(['?environment=main Bearer a-render-key']);
+    // Its server provider, asked where the server said and named by the page's key: that host's own space is another.
+    await expect(shown(page, space, CLIENT_ONLY_IDS.serverText)).toHaveText('Answered by the server');
+    expect(rsc).toEqual(['Bearer a-render-key']);
     // Answered by this test, nothing else: what a key's page asks of a server it would ask here, and fail.
     expect(watched.failures).toEqual([]);
   });

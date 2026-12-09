@@ -8,6 +8,7 @@ import {
   realtimeClientFor,
   trackPresence
 } from '@plitzi/sdk-shared/realtime';
+import { useServerCredential } from '@plitzi/sdk-shared/server';
 import { useCommonStore } from '@plitzi/sdk-shared/store';
 
 import type { RealtimeMessage, RealtimePublishOptions } from '@plitzi/sdk-shared';
@@ -84,9 +85,10 @@ const useChannel = (
       : undefined;
   const [endpoint] = useCommonStore('realtime.endpoint');
   const [transport] = useCommonStore('realtime.transport');
+  const credential = useServerCredential();
   const client = useMemo(
-    () => (endpoint && typeof window !== 'undefined' ? realtimeClientFor(endpoint, transport) : undefined),
-    [endpoint, transport]
+    () => (endpoint && typeof window !== 'undefined' ? realtimeClientFor(endpoint, transport, credential) : undefined),
+    [endpoint, transport, credential]
   );
   const [connected, setConnected] = useState(false);
   const [members, setMembers] = useState<RealtimeMember[]>([]);

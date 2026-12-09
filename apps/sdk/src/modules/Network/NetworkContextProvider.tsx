@@ -10,7 +10,7 @@ import { askSpace } from './askSpace';
 import { fetchPart, SpacePartsContext } from './spaceParts';
 
 import type { PartsNeed, SpaceParts } from './spaceParts';
-import type { OfflineDataRaw, Server, ComponentPluginWithHOC } from '@plitzi/sdk-shared';
+import type { OfflineDataRaw, Server, ServerSSR, ComponentPluginWithHOC } from '@plitzi/sdk-shared';
 import type { NetworkInternalContextValue, NetworkContextValue } from '@plitzi/sdk-shared/network/react';
 import type { ReactNode, RefObject } from 'react';
 
@@ -72,6 +72,14 @@ const NetworkContextProvider = ({
    * here hears from nowhere else. Written from the answer every time, so a space paid up since the last load stops
    * saying it is over.
    */
+  /**
+   * Where the page server answers this space's calls — its server elements, its actions, its channels — as it told this
+   * page beside the space, with the key that names the space there when the page asked with one: the page's own host
+   * names another space, so every call carries it (`withServerCredential`). Without it a page drawn here ran none of
+   * them: its server elements empty, its flows' server steps inert, its channels closed.
+   */
+  const [served, setServed] = useState<ServerSSR | undefined>(undefined);
+
   const initFromServer = async () => {
     const answer = await askSpace({
       ssrServer: server.ssrServer,
@@ -88,7 +96,8 @@ const NetworkContextProvider = ({
       return;
     }
 
-    const { space, visit } = answer;
+    const { space, visit, endpoints } = answer;
+    setServed({ ...endpoints, ...(webKey ? { credential: webKey } : {}) });
     setSdkStore('render.overQuota', visit.overQuota ?? false);
     setSdkStore('render.quotaNear', visit.quotaNear ?? false);
     setSdkStore('render.badge', visit.badge ?? false);
@@ -212,8 +221,15 @@ const NetworkContextProvider = ({
   const partsValue = useMemo<SpaceParts>(() => ({ need, ensure }), [need, ensure]);
 
   const networkValue = useMemo<NetworkContextValue>(
-    () => ({ webKey, webId, server, environment, instanceId, userKey }),
-    [webKey, webId, server, environment, instanceId, userKey]
+    () => ({
+      webKey,
+      webId,
+      server: served ? { ...server, ssr: { ...server.ssr, ...served } } : server,
+      environment,
+      instanceId,
+      userKey
+    }),
+    [webKey, webId, server, served, environment, instanceId, userKey]
   );
 
   if (error) {

@@ -1,5 +1,4 @@
 import {
-  answerCurrentSpacePreflight,
   CURRENT_SPACE_PATH,
   handleCurrentSpace,
   handleSpaceDocument,
@@ -14,18 +13,12 @@ import type { Stage } from '@plitzi/sdk-kernel/http';
 export const spaceDocumentStage: Stage<SSRContext> = async ctx => {
   const { config, req } = ctx;
   if (req.path === CURRENT_SPACE_PATH) {
-    if (req.method === 'OPTIONS') {
-      answerCurrentSpacePreflight(req, ctx.res);
-
-      return true;
-    }
-
     if (req.method !== 'GET') {
       return false;
     }
 
     ctx.operation = 'space';
-    await handleCurrentSpace(req, ctx.res, config);
+    await handleCurrentSpace(req, ctx.res, config, ctx.engine?.published);
 
     return true;
   }

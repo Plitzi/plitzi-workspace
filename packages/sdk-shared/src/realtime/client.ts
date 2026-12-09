@@ -1,6 +1,7 @@
 import { MAINTENANCE_CLOSE_CODE, REVOKED_TYPE } from './topics';
 import { pConsole } from '../devTools/utils/PlitziConsole';
 import { maintenanceAnswered, reportSpaceMaintenance } from '../maintenance';
+import { withServerCredential } from '../server/credential';
 
 import type { LogRealtime, LogType } from '../types/DevToolsTypes';
 import type { RealtimeMessage, RealtimePublishOptions, RealtimeTransport } from '../types/RealtimeTypes';
@@ -39,6 +40,11 @@ export type RealtimeClientOptions = {
   transport?: RealtimeTransport;
   fetchImpl?: typeof fetch;
   WebSocketImpl?: typeof WebSocket;
+  /**
+   * What names the space on the endpoint, for a page that renders it itself with its key on another origin
+   * (`withServerCredential`): sent on the stream and every publish. A socket carries no header, so the stream it is.
+   */
+  credential?: string;
 };
 
 /** How long topic changes are gathered before the connection is reopened: a page mounting three channels opens once. */
@@ -144,7 +150,12 @@ type Connection = {
  */
 export const createRealtimeClient = (
   endpoint: string,
-  { transport: preferred = 'sse', fetchImpl = fetch, WebSocketImpl = globalThis.WebSocket }: RealtimeClientOptions = {}
+  {
+    transport: preferred = 'sse',
+    fetchImpl = fetch,
+    WebSocketImpl = globalThis.WebSocket,
+    credential
+  }: RealtimeClientOptions = {}
 ): RealtimeClient => {
   const listeners = new Map<string, Set<MessageListener>>();
   const grants = new Map<string, string>();
@@ -164,7 +175,7 @@ export const createRealtimeClient = (
   let gather: ReturnType<typeof setTimeout> | undefined;
   let retry: ReturnType<typeof setTimeout> | undefined;
   let attempt = 0;
-  let socketsWork = preferred === 'websocket' && typeof WebSocketImpl === 'function';
+  let socketsWork = preferred === 'websocket' && typeof WebSocketImpl === 'function' && credential === undefined;
 
   const topicsKey = (): string => [...listeners.keys()].sort().join(',');
 
@@ -293,12 +304,15 @@ export const createRealtimeClient = (
           return false;
         }
 
-        const response = await fetchImpl(endpoint, {
-          method: 'POST',
-          headers: { 'content-type': 'application/json' },
-          credentials: 'same-origin',
-          body: JSON.stringify({ token, topic, type, data, ...(echo ? { echo } : {}) })
-        }).catch(() => undefined);
+        const response = await fetchImpl(
+          endpoint,
+          withServerCredential(credential, {
+            method: 'POST',
+            headers: { 'content-type': 'application/json' },
+            credentials: 'same-origin',
+            body: JSON.stringify({ token, topic, type, data, ...(echo ? { echo } : {}) })
+          })
+        ).catch(() => undefined);
         if (response?.status === 401 && current === connection) {
           // The server no longer knows this connection — it restarted, or dropped it. A new one gets a new secret.
           open();
@@ -342,11 +356,14 @@ export const createRealtimeClient = (
       }
     };
 
-    void fetchImpl(`${endpoint}?${query}`, {
-      headers: { accept: 'text/event-stream' },
-      credentials: 'same-origin',
-      signal: controller.signal
-    })
+    void fetchImpl(
+      `${endpoint}?${query}`,
+      withServerCredential(credential, {
+        headers: { accept: 'text/event-stream' },
+        credentials: 'same-origin',
+        signal: controller.signal
+      })
+    )
       .then(async response => {
         if (response.status === 503 && (await saidUnderMaintenance(response))) {
           letGoOfPrevious();
@@ -601,14 +618,19 @@ const say = (logType: Exclude<LogType, 'custom'>, message: string, params: LogRe
 const clients = new Map<string, RealtimeClient>();
 
 /** The page's client for an endpoint: one connection, however many elements and plugins listen. */
-export const realtimeClientFor = (endpoint: string, transport: RealtimeTransport = 'sse'): RealtimeClient => {
-  const key = `${transport} ${endpoint}`;
+export const realtimeClientFor = (
+  endpoint: string,
+  transport: RealtimeTransport = 'sse',
+  credential?: string
+): RealtimeClient => {
+  // Two spaces drawn from one server on a page: one connection each, every one naming its own.
+  const key = `${transport} ${endpoint} ${credential ?? ''}`;
   const existing = clients.get(key);
   if (existing) {
     return existing;
   }
 
-  const client = createRealtimeClient(endpoint, { transport });
+  const client = createRealtimeClient(endpoint, { transport, ...(credential ? { credential } : {}) });
   clients.set(key, client);
 
   return client;
