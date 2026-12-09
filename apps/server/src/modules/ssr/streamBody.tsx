@@ -9,6 +9,7 @@ import Component from './Component';
 import { renderedLinks, sayPageLinks } from './earlyHints';
 import { prepareRender } from './prepareRender';
 import { sendScriptPolicy } from './scriptPolicy';
+import { withUnavailable } from './unavailable';
 
 import type { RenderedPage } from './pageCache';
 import type { RequestMetrics } from '../../helpers/metrics';
@@ -133,6 +134,7 @@ export const streamBody = async (
 
         // Redirects/status are decided during the shell render — apply them before any byte is flushed.
         withNotFound(result, prep.notFound);
+        withUnavailable(result, prep.unavailable);
         withRefusal(result, prep.refused);
         withKeptCopy(result, req.ctx.maintenanceCopy === true);
         if (applySSRResult(res, result, renderParamsOf(req.query))) {

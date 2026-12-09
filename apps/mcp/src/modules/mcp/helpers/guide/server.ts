@@ -120,7 +120,9 @@ credential and refuses any action the manifest does not declare. Writes exist **
 **How long the page waits** for a \`runtime: "server"\` provider: up to ${String(DEFAULT_DEFER_AFTER_MS)} ms by default — one slower is sent after the
 page, the browser asking for it (\`.isLoading\` until then). \`"defer": true\` never waits (a count read from another
 site, a report); \`"defer": false\` always does (what a search engine must read). What the page's title or its 404
-reads is always waited for.
+reads is always waited for. \`"props": { "essential": true }\` marks one the page cannot go without: waited for whole, and failing —
+or answering nothing within what a section is given — the space's unavailable page is drawn in the page's place, at its
+address, with a 503 (\`upsertPage { pageType: "unavailable", unavailableWhen }\`); a provider not marked arrives empty.
 
 **Connectors need a server.** A space published without server rendering has nowhere to resolve one: it works in the
 builder and renders empty when published. If the user has no SSR deployment, say so rather than leaving them to

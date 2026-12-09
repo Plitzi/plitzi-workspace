@@ -224,6 +224,12 @@ export type SSRContext = {
    * 503 when the server cannot be reached. Never set while a maintenance lasts: that page is the live one.
    */
   maintenanceCopy?: true;
+  /**
+   * The request is for a copy of the space's unavailable page, and the case it is kept for: `serverDown` — asked at
+   * `/_plitzi/unavailable` by the offline worker, a CDN or an ingress, answered 200 and cacheable — or `platformDown`,
+   * drawn by the page server itself for when it cannot read the space.
+   */
+  unavailableCopy?: 'serverDown' | 'platformDown';
   /** What `adapters.metering.meter` answered for this request, so the render reads the decision instead of
    *  asking for it a second time. */
   meter?: SSRMeterDecision;

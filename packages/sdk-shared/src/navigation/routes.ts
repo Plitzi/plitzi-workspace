@@ -251,7 +251,8 @@ const getPaths = (
       // The maintenance page is no page to visit: drawn at every address while the space is under maintenance (in
       // place of the page asked), and at none of its own while it is open. The builder's canvas still opens it.
       const type = pageTypeOf(pages[pageId].attributes);
-      if (previewMode && type === 'maintenance') {
+      // Nor the unavailable page: drawn in the place of the page asked, at its address, when the space cannot serve it.
+      if (previewMode && (type === 'maintenance' || type === 'unavailable')) {
         return acum;
       }
 

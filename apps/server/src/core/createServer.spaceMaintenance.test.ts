@@ -195,7 +195,7 @@ describe('a space under maintenance', () => {
     const worker = await fetch(`${BASE}/_plitzi/offline-sw.js`);
     expect(worker.headers.get('content-type')).toContain('application/javascript');
     expect(worker.headers.get('service-worker-allowed')).toBe('/');
-    expect(await worker.text()).toContain("const COPY = '/_plitzi/maintenance'");
+    expect(await worker.text()).toContain("['/_plitzi/maintenance', 'x-plitzi-maintenance']");
 
     // Under maintenance: the live page, kept by nobody.
     const live = await fetch(`${BASE}/_plitzi/maintenance`);

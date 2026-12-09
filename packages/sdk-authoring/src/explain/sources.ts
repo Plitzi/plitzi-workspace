@@ -66,6 +66,11 @@ export const SOURCE_DOCS: Record<GlobalSource, SourceDoc> = {
       'The space’s maintenance while it lasts — what its maintenance page (a page of type maintenance) says: on, since, until (ISO), and the message its owner told visitors; on is false while it is open',
     example: "{{ maintenance.message }} · Back by {{ maintenance.until|date('H:i') }}"
   },
+  unavailable: {
+    summary:
+      'Why the space’s unavailable page (a page of type unavailable) is drawn in the place of the page asked: on, reason — down (its server cannot be reached, or cannot read the space), providerFailed or providerSlow (a provider marked essential) — and providers, the ids of those that failed; on is false while the space is served',
+    example: "{{ unavailable.reason == 'down' ? 'We are down for a moment' : 'Payments are not answering' }}"
+  },
   computed: {
     summary: 'Values the space computes once over the others and every binding reads by name',
     example: '{{ computed.cartTotal }}'

@@ -88,6 +88,7 @@ import type { ConsentDecision } from '@plitzi/sdk-shared/consent';
 import type { ExperimentAssignments } from '@plitzi/sdk-shared/experiments';
 import type { RolloutBuckets } from '@plitzi/sdk-shared/flags';
 import type { PlitziContextValue } from '@plitzi/sdk-shared/hooks';
+import type { UnavailableFacts } from '@plitzi/sdk-shared/navigation';
 import type { RealtimeMember } from '@plitzi/sdk-shared/realtime';
 import type { ThemeScope } from '@plitzi/sdk-shared/theme/react';
 import type { ReactNode } from 'react';
@@ -430,6 +431,9 @@ export type PlitziSdkProps = {
   /** Set by the server for a visitor the space's maintenance holds: its maintenance page shown at every address.
    *  Never authored. */
   maintenance?: { since: string; until?: string; message?: string };
+  /** Set by the server that drew this page: the space's unavailable page in the place of the page asked — an essential
+   *  provider failed — and why. Never authored. */
+  unavailable?: UnavailableFacts;
   /** Set by the server that drew this page: the space has a maintenance page, kept in the browser for when that server
    *  cannot be reached (`keepOfflineFallback`). Never authored. */
   offlineFallback?: boolean;

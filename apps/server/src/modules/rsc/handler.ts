@@ -7,12 +7,14 @@ import { requestFlagOverrides } from '@plitzi/sdk-shared/flags';
 
 import { buildRscCacheKey, DEFAULT_TTL_MS } from '../../helpers/cache';
 import { createOfflineDataLoader } from '../../helpers/offlineDataLoader';
+import { providersUnavailable } from '../ssr/unavailable';
 
 import type { TtlCache } from '../../helpers/cache';
 import type { PluginManager } from '../../plugins/manager';
 import type { SSRPageServerConfig } from '../../types';
 import type { SSRRequest, SSRResponseHelpers } from '@plitzi/sdk-kernel/types';
 import type { ActionRunSummary, Environment, SSRRscData } from '@plitzi/sdk-shared';
+import type { UnavailableFacts } from '@plitzi/sdk-shared/navigation';
 
 /** Payload returned by the /_rsc endpoint. */
 type RscPayload = {
@@ -23,7 +25,9 @@ type RscPayload = {
   revision: number;
   /** The runs this refresh started, for a page whose debugging is authorized. */
   actionRuns?: ActionRunSummary[];
-} & SSRRscData;
+  /** The space's unavailable page stands in for the page asked, and why (`providersUnavailable`). */
+  unavailable?: UnavailableFacts;
+} & Omit<SSRRscData, 'failed' | 'drawnApart'>;
 
 /** Bounds the reflected location: it only ever selects one of this space's own pages, but it is still input. */
 const MAX_PAGE_LOCATION = 2048;
@@ -245,20 +249,25 @@ export const handleRsc = async (
   const debuggable = Boolean(req.ctx.actionRuns?.length) && (await resolveDebugAuthorization(config, settings));
   const actionRuns = debuggable ? req.ctx.actionRuns : undefined;
 
+  // What failed is the server's to decide on: an essential provider of the page, where the space's unavailable page
+  // says so, is the page drawn in its place (`providersUnavailable`) — the browser told why, never the list.
+  const { failed, drawnApart: _drawnApart, ...answered } = rscData;
+  const unavailable = failed?.length ? providersUnavailable((await loadOfflineData())?.schema, failed) : undefined;
   const payload: RscPayload = {
     version: 1,
     transport: 'json',
     spaceId,
     environment,
     revision,
-    ...rscData,
+    ...answered,
+    ...(unavailable ? { unavailable: unavailable.facts } : {}),
     ...(actionRuns ? { actionRuns } : {})
   };
 
   const payloadStr = JSON.stringify(payload);
   // Read with the visitor's cookies: what a write a moment ago changed must not come back from a cache, theirs neither.
   const readAsVisitor = req.ctx.readAsVisitor === true;
-  if (cacheKey && !actionRuns?.length && !readAsVisitor) {
+  if (cacheKey && !actionRuns?.length && !readAsVisitor && !unavailable) {
     cache?.set(cacheKey, payloadStr);
   }
 

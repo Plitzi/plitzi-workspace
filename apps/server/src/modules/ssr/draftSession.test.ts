@@ -4,6 +4,7 @@ import { PREVIEW_COOKIE } from '@plitzi/sdk-kernel/identity';
 
 import { renderSSR } from './handler';
 import { createMemoryDraftStore, takeDraftOverride } from './preview';
+import { createUnavailableCopies } from './unavailableCopies';
 import { PluginManager } from '../../plugins/manager';
 
 import type { ServerCaches } from '../../helpers/cache';
@@ -52,7 +53,8 @@ const response = () => {
 const render = (req: SSRRequest, res: SSRResponseHelpers, config: SSRPageServerConfig) =>
   renderSSR(req, res, config, () => '<html>templated</html>', new PluginManager({}), {
     html: undefined,
-    offlineData: undefined
+    offlineData: undefined,
+    unavailable: createUnavailableCopies()
   } as unknown as ServerCaches);
 
 const configWith = (store: ReturnType<typeof createMemoryDraftStore>): SSRPageServerConfig =>

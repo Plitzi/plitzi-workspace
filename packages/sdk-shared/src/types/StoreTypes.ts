@@ -14,6 +14,7 @@ import type { ConsentDecision, ConsentSource } from '../consent/consent';
 import type { ExperimentAssignments } from '../experiments/experiments';
 import type { FlagOverrides, FlagResolution } from '../flags/resolveFlags';
 import type { RolloutBuckets } from '../flags/rollout';
+import type { UnavailableFacts } from '../navigation/pageTypes';
 
 /** Where a site's badge leads: who made it, and where to report one that abuses its address — the deployment's own. */
 /**
@@ -258,6 +259,11 @@ export type RenderSettings = {
    * writes can set it.
    */
   maintenance?: { since: string; until?: string; message?: string } | false;
+  /**
+   * The space cannot be served as it should, as the SERVER decided — or the browser, for a server it cannot reach: the
+   * space's unavailable page is shown at the address asked (`isUnavailablePage`). Nothing an author writes can set it.
+   */
+  unavailable?: UnavailableFacts | false;
   /**
    * This space has nearly spent its plan's allowance, as the SERVER decided when it metered the render: the page says so
    * before `overQuota` would. Like `overQuota`, nothing an author writes can set it.

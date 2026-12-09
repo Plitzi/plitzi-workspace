@@ -1,3 +1,4 @@
+import Checkbox from '@plitzi/plitzi-ui/Checkbox';
 import CodeMirror from '@plitzi/plitzi-ui/CodeMirror';
 import { get } from '@plitzi/plitzi-ui/helpers';
 import Input from '@plitzi/plitzi-ui/Input';
@@ -47,6 +48,8 @@ type SettingsProps = {
   staleTime?: number | string;
   gcTime?: number | string;
   refreshSeconds?: number | string;
+  /** A server provider the page cannot go without: failing, the space's unavailable page is drawn in its place. */
+  essential?: boolean;
   /** `undefined` removes the key. */
   onUpdate?: (key: string, value: string | boolean | number | object | undefined, isDefinition?: boolean) => void;
 };
@@ -76,6 +79,7 @@ const Settings = ({
   staleTime = 30,
   gcTime = 300,
   refreshSeconds = 0,
+  essential = false,
   onUpdate
 }: SettingsProps) => {
   const { resolvedTheme } = useTheme();
@@ -127,6 +131,8 @@ const Settings = ({
         onUpdate?.('runtime', 'client', true);
         // How long the page waits is a server element's alone: left on a browser one, Space Issues refuses it.
         onUpdate?.('defer', undefined, true);
+        // So is being essential: a browser provider failing is its own section's, never the page's.
+        onUpdate?.('essential', undefined);
 
         return;
       }
@@ -134,6 +140,11 @@ const Settings = ({
       onUpdate?.('runtime', 'server', true);
       onUpdate?.(value === 'action' ? 'connector' : 'action', '');
     },
+    [onUpdate]
+  );
+
+  const handleChangeEssential = useCallback(
+    (e: ChangeEvent<HTMLInputElement>) => onUpdate?.('essential', e.target.checked ? true : undefined),
     [onUpdate]
   );
 
@@ -223,6 +234,15 @@ const Settings = ({
         <div className="rounded-sm border border-yellow-300 bg-yellow-50 p-2 text-xs text-yellow-800 dark:border-yellow-700 dark:bg-yellow-950 dark:text-yellow-200">
           This space has no server-rendered deployment. It resolves here in the builder, but a published page would have
           no server to resolve it — publish with a Plitzi SSR credential, or read the API from the browser instead.
+        </div>
+      )}
+      {serverMode && (
+        <div className="flex flex-col">
+          <Checkbox label=" Essential to the page" checked={essential} onChange={handleChangeEssential} size="xs" />
+          <span className="text-ui-fg-subtle pl-5 text-xs">
+            The page cannot go without it: failing or too slow, the space&apos;s unavailable page is drawn in its place,
+            where that page says so. Otherwise its section arrives empty.
+          </span>
         </div>
       )}
       {source === 'connector' && (

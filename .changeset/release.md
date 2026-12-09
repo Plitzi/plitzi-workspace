@@ -47,6 +47,18 @@ seconds in every environment.
   `cache.postponeData` (default true) turns it off; a page whose head or status reads a provider, or one streamed, is
   kept with its answers for `cache.dataTtlMs` as before.
 
+- **A page of its own for when the space cannot be served.** A new page type, `unavailable` — one per space, written
+  like any page (the builder's Pages panel, `upsertPage { pageType: "unavailable" }`, `type: 'unavailable'`) — is
+  drawn in the page's place, at its address, with a 503, `Retry-After` and `X-Plitzi-Unavailable: <reason>`, in the
+  cases its `unavailableWhen` chooses (every one when left out): the server cannot be reached (`serverDown`: the
+  browser's offline worker keeps it before the maintenance copy, and `/_plitzi/unavailable` answers it to a proxy or a
+  CDN as `/_plitzi/maintenance` does), the server cannot read nor resolve the space (`platformDown`: it keeps a copy of
+  its own, in memory and in Redis for every replica), or a server provider marked `essential: true` failed or answered
+  nothing within its budget (`providerFailed`, `providerSlow`). A provider not marked arrives empty as before; an
+  essential one is never deferred. The page reads why from the global source `unavailable` (`on`, `reason`,
+  `providers`). The linter says the misuses: `unavailable-when`, `unavailable-page-twice`, `unavailable-page-server`,
+  `essential-not-server`, `essential-unshown`.
+
 ## SDK
 
 - **A page rendered with `render()` and a `webKey` runs its server elements, actions and channels.** It was told none of

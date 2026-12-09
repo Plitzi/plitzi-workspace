@@ -124,6 +124,11 @@ export type ApiContainerProps = {
    */
   refreshSeconds?: number | string;
   /**
+   * The page cannot go without it (`runtime: 'server'` alone): failing, or answering nothing within what a section is
+   * given, the space's unavailable page is drawn in the page's place where that page says so — read on the server.
+   */
+  essential?: boolean;
+  /**
    * With `runtime: 'server'`: when this provider's answer means the address shows nothing — `{{ source.found == false
    * }}` — a template against the answer, as `visible` is. The page server reads it once the answer is in and sends the
    * page with status 404, rendered as it is written (its own "not found" part). Read by the server alone: a browser

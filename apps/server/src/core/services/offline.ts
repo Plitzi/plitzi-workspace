@@ -1,18 +1,31 @@
-import { MAINTENANCE_COPY_PATH, MAINTENANCE_RESPONSE_HEADER, OFFLINE_WORKER_PATH } from '@plitzi/sdk-shared/navigation';
+import {
+  MAINTENANCE_COPY_PATH,
+  MAINTENANCE_RESPONSE_HEADER,
+  OFFLINE_WORKER_PATH,
+  UNAVAILABLE_COPY_PATH,
+  UNAVAILABLE_RESPONSE_HEADER
+} from '@plitzi/sdk-shared/navigation';
+
+import { standInFor } from '../../modules/ssr/unavailableCopies';
 
 import type { SSRContext } from '../http/pageContext';
 import type { Stage } from '@plitzi/sdk-kernel/http';
 
 /**
- * The service worker a page this server rendered registers where its space has a maintenance page: it keeps the copy
- * of that page (`MAINTENANCE_COPY_PATH`) and its stylesheets, refreshes them now and then while the server answers,
- * and draws the copy for a page asked while the server answers nothing — or a proxy answers 502, 504, or a 503 that is
- * not the server's own maintenance. Nothing else is cached nor answered: the space's pages are always the server's.
+ * The service worker a page this server rendered registers where its space has a maintenance page, or an unavailable
+ * page drawn when its server cannot be reached (`serverDown`): it keeps the copy of each (`UNAVAILABLE_COPY_PATH`,
+ * `MAINTENANCE_COPY_PATH`) and their stylesheets, refreshes them now and then while the server answers, and draws one
+ * for a page asked while the server answers nothing — or a proxy answers 502, 504, or a 503 that is not the server's
+ * own maintenance or stand-in: the unavailable page where the space has one, the maintenance page otherwise. Nothing
+ * else is cached nor answered: the space's pages are always the server's.
  */
 export const OFFLINE_WORKER = `'use strict';
-const CACHE = 'plitzi-offline-v1';
-const COPY = '${MAINTENANCE_COPY_PATH}';
-const HEADER = '${MAINTENANCE_RESPONSE_HEADER.toLowerCase()}';
+const CACHE = 'plitzi-offline-v2';
+// Each copy, and the header the server says it with: the unavailable page first, drawn for a server gone.
+const COPIES = [
+  ['${UNAVAILABLE_COPY_PATH}', '${UNAVAILABLE_RESPONSE_HEADER.toLowerCase()}'],
+  ['${MAINTENANCE_COPY_PATH}', '${MAINTENANCE_RESPONSE_HEADER.toLowerCase()}']
+];
 const REFRESH_MS = 60 * 60 * 1000;
 let refreshedAt = 0;
 
@@ -23,16 +36,17 @@ const stylesheetsOf = html =>
     .map(tag => (/\\bhref=["']([^"']+)["']/i.exec(tag) || [])[1])
     .filter(Boolean);
 
-const refresh = async () => {
-  refreshedAt = Date.now();
-  const response = await fetch(COPY, { cache: 'no-store', credentials: 'omit' });
-  if (!response.headers.get(HEADER)) {
+const refreshCopy = async (cache, copy, header) => {
+  const response = await fetch(copy, { cache: 'no-store', credentials: 'omit' });
+  // A copy the server no longer draws — the page gone, or no longer drawn then — is let go of.
+  if (!response.headers.get(header)) {
+    await cache.delete(copy);
+
     return;
   }
 
-  const cache = await caches.open(CACHE);
   const html = await response.clone().text();
-  await cache.put(COPY, response);
+  await cache.put(copy, response);
   await Promise.all(
     stylesheetsOf(html).map(href => {
       const url = new URL(href, self.location.origin);
@@ -45,12 +59,24 @@ const refresh = async () => {
   );
 };
 
-const down = response =>
-  response.status === 502 || response.status === 504 || (response.status === 503 && !response.headers.get(HEADER));
+const refresh = async () => {
+  refreshedAt = Date.now();
+  const cache = await caches.open(CACHE);
+  await Promise.all(COPIES.map(([copy, header]) => refreshCopy(cache, copy, header).catch(() => undefined)));
+};
 
-// The copy is kept as answered — a 200 while the space is open, for a CDN to keep too — and drawn with a 503.
+const down = response =>
+  response.status === 502 ||
+  response.status === 504 ||
+  (response.status === 503 && !COPIES.some(([, header]) => response.headers.get(header)));
+
+// A copy is kept as answered — a 200 while the space is open, for a CDN to keep too — and drawn with a 503.
 const copyOr = async response => {
-  const kept = await caches.match(COPY);
+  let kept;
+  for (const [copy] of COPIES) {
+    kept = kept || (await caches.match(copy));
+  }
+
   if (!kept) {
     return response || Response.error();
   }
@@ -66,7 +92,13 @@ self.addEventListener('install', event => {
 });
 
 self.addEventListener('activate', event => {
-  event.waitUntil(self.clients.claim());
+  // What an earlier worker kept goes with it: the copies are kept again under this one's name.
+  event.waitUntil(
+    caches
+      .keys()
+      .then(names => Promise.all(names.filter(name => name !== CACHE).map(name => caches.delete(name))))
+      .then(() => self.clients.claim())
+  );
 });
 
 self.addEventListener('fetch', event => {
@@ -147,4 +179,51 @@ export const maintenanceCopyStage: Stage<SSRContext> = ({ req }) => {
   req.ctx.maintenanceCopy = true;
 
   return false;
+};
+
+/**
+ * `/_plitzi/unavailable`: the space's unavailable page as it is drawn when the space cannot be served — answered 200 and
+ * cacheable while it is open, what the offline worker, a CDN or an ingress keeps, and the server itself
+ * (`UnavailableCopies`), each to send it with a 503 when the server, or its stores, are gone. A 404 where the space has
+ * no such page drawn then. Under maintenance, the maintenance page answers, as at every address.
+ */
+export const unavailableCopyStage: Stage<SSRContext> = ({ req }) => {
+  if (req.method !== 'GET' || req.path !== UNAVAILABLE_COPY_PATH) {
+    return false;
+  }
+
+  // Asked by what keeps it for when the server cannot be reached: the browser's worker, a proxy, a CDN.
+  req.ctx.unavailableCopy = 'serverDown';
+
+  return false;
+};
+
+/**
+ * A page asked of a host whose space cannot be resolved — the stores that say which space it is are gone — answered
+ * the host's kept copy of its unavailable page with a 503 (`standInFor`), rather than the server's words. Before the
+ * middlewares, which answer that failure as they did where no copy is kept; a host it did resolve is handed to them
+ * resolved, not asked again.
+ */
+export const unavailableStandInStage: Stage<SSRContext> = async ({ req, res, config, caches }) => {
+  const resolve = config.adapters.space.resolve;
+  const accepts = req.headers.accept;
+  if (
+    req.method !== 'GET' ||
+    req.ctx.spaceDeployment ||
+    typeof accepts !== 'string' ||
+    !accepts.includes('text/html')
+  ) {
+    return false;
+  }
+
+  const deployment = await resolve(req).catch(() => undefined);
+  if (deployment && !deployment.error && deployment.spaceId != null) {
+    req.ctx.spaceDeployment = deployment;
+
+    return false;
+  }
+
+  const unresolved = deployment === undefined || (deployment.error?.code ?? 0) >= 500;
+
+  return unresolved ? standInFor(req, res, caches.unavailable, config.security) : false;
 };

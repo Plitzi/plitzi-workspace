@@ -1,7 +1,13 @@
 import { z } from 'zod';
 
 import { DOCUMENT_SCROLLS, flagGateOf } from '@plitzi/sdk-authoring';
-import { attributesAsType, PAGE_TYPES } from '@plitzi/sdk-shared/navigation';
+import {
+  attributesAsType,
+  PAGE_TYPES,
+  pageTypeOf,
+  UNAVAILABLE_SCENARIOS,
+  UNAVAILABLE_WHEN_ATTRIBUTE
+} from '@plitzi/sdk-shared/navigation';
 import { PAGE_TENANTS } from '@plitzi/sdk-shared/tenants';
 
 import {
@@ -20,6 +26,29 @@ import type { Space } from '../../../../helpers';
 import type { OpResult } from '../../../../helpers';
 import type { Env } from '../../../../types';
 import type { Element } from '@plitzi/sdk-shared';
+import type { PageType } from '@plitzi/sdk-shared/navigation';
+
+/** What a page of each type is called in an answer: "a 404 page has no address of its own". */
+const PAGE_TYPE_WORDS: Readonly<Record<PageType, string>> = {
+  page: 'plain',
+  notFound: '404',
+  maintenance: 'maintenance',
+  unavailable: 'unavailable'
+};
+
+/** `unavailableWhen` on a page that is not the unavailable page: refused, naming the one that takes it. */
+const unavailableWhenRefusal = (
+  op: { ref: string; unavailableWhen?: readonly string[] | null },
+  type: PageType
+): OpResult | undefined =>
+  op.unavailableWhen && type !== 'unavailable'
+    ? fail(
+        'wrong-options',
+        'unavailableWhen',
+        `Page "${op.ref}" is not the unavailable page: only that page says when it is drawn`,
+        'Leave unavailableWhen out, or make this page that one with pageType: "unavailable"'
+      )
+    : undefined;
 
 export const upsertPageOp = z
   .object({
@@ -49,7 +78,17 @@ export const upsertPageOp = z
       .enum(PAGE_TYPES)
       .optional()
       .describe(
-        '"notFound" (404) or "maintenance" (503, while under maintenance; it stands alone, in no layout): no slug'
+        '"notFound" (404), "maintenance" (503, while under maintenance; it stands alone, in no layout) or ' +
+          '"unavailable" (503, drawn in the page\'s place when the space cannot be served — see unavailableWhen): no slug'
+      ),
+    unavailableWhen: z
+      .array(z.enum(UNAVAILABLE_SCENARIOS))
+      .nullable()
+      .optional()
+      .describe(
+        'On the unavailable page alone: when it is drawn — "serverDown" (the server cannot be reached), "platformDown" ' +
+          '(it cannot read the space), "providerFailed" / "providerSlow" (a provider marked essential). Left out or ' +
+          'null: every case'
       ),
     layout: z
       .string()
@@ -214,7 +253,7 @@ export const upsertPage = (space: Space, env: Env, op: UpsertPage): OpResult => 
       return fail(
         'wrong-options',
         'pageType',
-        `Page "${op.ref}" is the home: a ${op.pageType === 'notFound' ? '404' : 'maintenance'} page has no address of its own, and the space would be left with no home`,
+        `Page "${op.ref}" is the home: a ${PAGE_TYPE_WORDS[op.pageType]} page has no address of its own, and the space would be left with no home`,
         'Make another page the home first (upsertPage with default: true), then this one'
       );
     }
@@ -222,6 +261,18 @@ export const upsertPage = (space: Space, env: Env, op: UpsertPage): OpResult => 
     // What the page is, as the Pages panel makes it: made a page again, it gets an address of its own.
     if (op.pageType !== undefined) {
       existing.attributes = attributesAsType(space.schema, op.ref, op.pageType);
+    }
+
+    // When the unavailable page is drawn: that page's alone, or every case once it is said again as null.
+    const whenRefused = unavailableWhenRefusal(op, pageTypeOf(existing.attributes));
+    if (whenRefused) {
+      return whenRefused;
+    }
+
+    if (op.unavailableWhen === null || pageTypeOf(existing.attributes) !== 'unavailable') {
+      Reflect.deleteProperty(existing.attributes, UNAVAILABLE_WHEN_ATTRIBUTE);
+    } else if (op.unavailableWhen !== undefined) {
+      existing.attributes[UNAVAILABLE_WHEN_ATTRIBUTE] = [...op.unavailableWhen];
     }
 
     if (op.documentScroll === null) {
@@ -255,6 +306,11 @@ export const upsertPage = (space: Space, env: Env, op: UpsertPage): OpResult => 
 
   const id = op.ref;
   const special = op.pageType !== undefined && op.pageType !== 'page';
+  const whenRefused = unavailableWhenRefusal(op, op.pageType ?? 'page');
+  if (whenRefused) {
+    return whenRefused;
+  }
+
   const attributes: Element['attributes'] = {
     // A 404 or maintenance page has no address of its own, and is never the home.
     ...(special ? { pageType: op.pageType } : { slug: slug ?? op.ref }),
@@ -265,7 +321,10 @@ export const upsertPage = (space: Space, env: Env, op: UpsertPage): OpResult => 
     layout: layoutValue ?? '',
     layoutContainer: slotValue ?? '',
     ...(op.documentScroll ? { documentScroll: op.documentScroll } : {}),
-    ...(op.tenant ? { tenant: op.tenant } : {})
+    ...(op.tenant ? { tenant: op.tenant } : {}),
+    ...(op.pageType === 'unavailable' && op.unavailableWhen
+      ? { [UNAVAILABLE_WHEN_ATTRIBUTE]: [...op.unavailableWhen] }
+      : {})
   };
   const page: Element = {
     id,

@@ -146,7 +146,10 @@ const widgetOperations = [
 //
 // Raised to 86.3k for plitzi_maintenance: an environment of the space put under maintenance and opened again, its
 // status read — what an agent could not do over the MCP before. Its descriptions were cut first. Measured at 86.25k.
-const TOOLS_BUDGET_BYTES = 86_300;
+//
+// Raised to 86.9k for the unavailable page (`upsertPage`'s `pageType: "unavailable"` and `unavailableWhen`): the page
+// drawn in a page's place when the space cannot be served, in the cases its author chose. Measured at 86.82k.
+const TOOLS_BUDGET_BYTES = 86_900;
 
 // Close to the real size (~1.67 MB) on purpose: the page travels inline on every read, so growth must be
 // deliberate. What is left is mostly the SDK runtime and its stylesheet.

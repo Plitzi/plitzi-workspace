@@ -14,6 +14,7 @@ import { recordRenderActionRuns } from '../../store/actionRuns/actionRunsRecorde
 import { withoutTenantBase } from '../../tenants/pagePath';
 import { withServerCredential } from '../credential';
 
+import type { UnavailableFacts } from '../../navigation/pageTypes';
 import type { ActionRunSummary, CommonState, Schema } from '../../types';
 import type { PathOf, StoreApi } from '@plitzi/nexus';
 
@@ -559,10 +560,21 @@ const refreshNow = async (
       return;
     }
 
-    const { serverData, actionRuns } = (await res.json()) as {
+    const { serverData, actionRuns, unavailable } = (await res.json()) as {
       serverData?: Record<string, unknown>;
       actionRuns?: ActionRunSummary[];
+      unavailable?: UnavailableFacts;
     };
+    // An essential provider of the page on screen failed: the space's unavailable page stands in for it, here. Answered
+    // again — the service back — the page is itself again; a server that could not be reached is the browser's to say.
+    if (request.here) {
+      const standing = store.get('render.unavailable');
+      if (unavailable) {
+        store.set('render.unavailable', unavailable);
+      } else if (standing && standing.reason !== 'down') {
+        store.set('render.unavailable', false);
+      }
+    }
 
     // What the server ran to answer this, for a page allowed to debug it — it only ever sends them to one. Recorded
     // before the payload lands, so the dev-tools show the run beside the section it just changed.

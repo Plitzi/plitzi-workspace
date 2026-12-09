@@ -14,6 +14,7 @@ import {
   inputReadings,
   pageAccessOf,
   pageAccessRefusal,
+  isEssentialServerElement,
   RSC_DEFERRED,
   RSC_FAILED_STATUS,
   RSC_FAILURE,
@@ -308,8 +309,12 @@ export const resolveRscData = async ({
 
   // What the page waits for may go without what is slow — never what its head or status reads.
   const heads = asked ? undefined : headServerElements(schema.flat[pageId], all);
+  // An essential one is waited for whole: the page cannot go without it (`isEssentialServerElement`).
   const autoDefers = (element: Element): boolean =>
-    heads !== undefined && !heads.has(element.id) && element.definition.defer !== false;
+    heads !== undefined &&
+    !heads.has(element.id) &&
+    element.definition.defer !== false &&
+    !isEssentialServerElement(element);
   /** What each element resolved to, once it did: one the page went without, but waited for anyway, is in it. */
   const resolved = new Map<string, unknown>();
   const settle = async (element: Element): Promise<unknown> => {
@@ -353,11 +358,17 @@ export const resolveRscData = async ({
     targets.map(async element => ({ id: element.id, data: await settle(element) }))
   );
 
+  /** What failed for this page — never a refusal of its visitor — for the page server to know (`SSRRscData.failed`). */
+  const failed: { id: string; slow: boolean }[] = [];
   const serverData = settled.reduce<Record<string, unknown>>((acum, result, index) => {
     if (result.status === 'rejected') {
       // Nobody is waiting for it any more: not a failure of the element.
       if (!signal?.aborted) {
         const reason: unknown = result.reason;
+        if (!(reason instanceof Error && 'refused' in reason && reason.refused === true)) {
+          failed.push({ id: targets[index].id, slow: reason instanceof ElementBudgetExceeded });
+        }
+
         const readings = readingsOf.get(targets[index].id) ?? [];
         const itsInput = readings.length > 0 ? ` — its input: ${readings.join('; ')}` : '';
         // An action that refused this visitor did its job: one line of why, no stack; anything else is an error.
@@ -398,5 +409,5 @@ export const resolveRscData = async ({
     return acum;
   }, {});
 
-  return { serverData };
+  return { serverData, ...(failed.length > 0 ? { failed } : {}) };
 };

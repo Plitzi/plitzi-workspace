@@ -320,8 +320,13 @@ export const validateOperations = (
         checkRef(op.ref, `${base}.ref`, ctx);
         checkClasses(op.style, `${base}.style`);
         // Nudge toward giving a new page an explicit slug (good practice: a clean, stable route). Only on create,
-        // and lenient — the ref is used as a fallback slug, so a missing slug never fails the batch.
-        if (op.slug === undefined && !findPageByRef(space.schema, op.ref)) {
+        // and lenient — the ref is used as a fallback slug, so a missing slug never fails the batch. A 404, maintenance
+        // or unavailable page has no address of its own: told to set one, an agent would write a slug never used.
+        if (
+          op.slug === undefined &&
+          (op.pageType === undefined || op.pageType === 'page') &&
+          !findPageByRef(space.schema, op.ref)
+        ) {
           warnOnce(
             ctx,
             `Page "${op.ref}" is being created without a slug. Set a slug for a clean, stable URL (good practice); ` +

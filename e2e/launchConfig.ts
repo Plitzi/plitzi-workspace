@@ -45,6 +45,8 @@ export const PORTS = {
   flags: at(40),
   flagsNoDebug: at(41),
   bundle: at(42),
+  unavailable: at(43),
+  unavailableService: at(44),
   builder: at(80),
   launcher: at(99)
 } as const;

@@ -8,11 +8,12 @@ import type { Element, PageFolder, Schema } from '../types';
 /**
  * Why a page is not in the space's `/sitemap.xml` — each a reason a search engine has nothing to list: a page only a
  * signed-in visitor or a role may open, an address made of parameters (one page per record, which no list of the space
- * can name), the page of every address nobody answers, the page shown only under maintenance, a page that says
+ * can name), the page of every address nobody answers, the page shown only under maintenance or when the space cannot
+ * be served, a page that says
  * `noindex`, or one shown behind a feature flag.
  */
 export type SitemapExclusion =
-  'signedIn' | 'restricted' | 'parameters' | 'notFound' | 'maintenance' | 'noindex' | 'flagged';
+  'signedIn' | 'restricted' | 'parameters' | 'notFound' | 'maintenance' | 'unavailable' | 'noindex' | 'flagged';
 
 /** Each reason in the words a person reads it in — the builder's map of pages says them on each page left out. */
 export const SITEMAP_EXCLUSION_WORDS: Record<SitemapExclusion, string> = {
@@ -21,6 +22,7 @@ export const SITEMAP_EXCLUSION_WORDS: Record<SitemapExclusion, string> = {
   parameters: 'Its address takes parameters',
   notFound: 'The page of unknown addresses',
   maintenance: 'Shown only while the space is under maintenance',
+  unavailable: 'Shown only when the space cannot be served',
   noindex: 'Says noindex',
   flagged: 'Behind a feature flag'
 };

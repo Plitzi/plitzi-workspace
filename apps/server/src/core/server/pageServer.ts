@@ -85,7 +85,8 @@ export const createPageServer = (
     htmlTtlMs,
     rscTtlMs: config.rsc?.cacheTtlMs ?? DEFAULT_TTL_MS.rsc,
     htmlBytes: config.cache.maxBytes,
-    staleMs: config.cache.staleMs
+    staleMs: config.cache.staleMs,
+    ...(config.redis ? { redis: config.redis } : {})
   });
   const local: CacheManager | null = caches.html || caches.rsc ? buildCacheManager(caches) : null;
   // What the deployment's Redis keeps (`redis`) where the deployment gave no store or bus of its own.

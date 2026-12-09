@@ -47,7 +47,8 @@ describe('a page made another type', () => {
     page('home', { name: 'Home', slug: '' }),
     page('lost', { name: 'Not found', pageType: 'notFound' }),
     page('about', { name: 'About', slug: 'about' }),
-    page('old', { name: 'Old', slug: '*' })
+    page('old', { name: 'Old', slug: '*' }),
+    page('down', { name: 'Down', slug: 'down', pageType: 'unavailable', unavailableWhen: ['serverDown'] })
   );
 
   it('is a 404 or maintenance page with no home in it, its slug kept for if it is a page again', () => {
@@ -56,6 +57,13 @@ describe('a page made another type', () => {
       default: false,
       slug: 'about'
     });
+  });
+
+  // When it is drawn is the unavailable page's alone: kept while it is that page, never left on another.
+  it('keeps when the unavailable page is drawn only while it is that page', () => {
+    expect(attributesAsType(pages, 'down', 'unavailable')).toMatchObject({ unavailableWhen: ['serverDown'] });
+    expect(attributesAsType(pages, 'down', 'maintenance')).not.toHaveProperty('unavailableWhen');
+    expect(attributesAsType(pages, 'down', 'page')).toEqual({ name: 'Down', slug: 'down' });
   });
 
   it('is a page again at its own slug, or at one of its name nobody beside it has', () => {

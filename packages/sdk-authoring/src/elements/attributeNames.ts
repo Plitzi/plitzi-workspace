@@ -16,6 +16,7 @@ export const elementAttributeNames = {
     'connector',
     'credentials',
     'endpoint',
+    'essential',
     'filters',
     'gcTime',
     'headers',

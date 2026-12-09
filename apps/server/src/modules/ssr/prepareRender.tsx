@@ -6,7 +6,7 @@ import { privateOriginsOf } from '@plitzi/sdk-kernel/outbound';
 import { debugCookieName } from '@plitzi/sdk-shared/devTools';
 import { flagUserFromSSR, flagValues, resolveFlags } from '@plitzi/sdk-shared/flags';
 import { requestFlagOverrides } from '@plitzi/sdk-shared/flags';
-import { maintenancePageOf } from '@plitzi/sdk-shared/navigation';
+import { maintenancePageOf, unavailablePageFor } from '@plitzi/sdk-shared/navigation';
 import { pluginDeclarationOf, pluginTypesOf } from '@plitzi/sdk-shared/plugins';
 import {
   pageElementTypes,
@@ -34,6 +34,7 @@ import { reportMissingPlugins } from './reportMissingPlugins';
 import { resolvePageSeo } from './resolvePageSeo';
 import { scriptTemplateParams } from './scriptPolicy';
 import { publishSpaceDocument } from './spaceDocument';
+import { providersUnavailable } from './unavailable';
 import { googleFontsUrlOf } from '../../core/http/stages/googleFonts';
 import { pageAssets, resolveSdkAssetsDir } from '../../core/sdkAssets';
 import { requestVisitorFacts, spaceAudiences } from '../../helpers/audiences';
@@ -71,6 +72,7 @@ import type {
   Style,
   Theme
 } from '@plitzi/sdk-shared';
+import type { UnavailableFacts } from '@plitzi/sdk-shared/navigation';
 import type { PageWithheld } from '@plitzi/sdk-shared/schema';
 import type { FC } from 'react';
 
@@ -133,6 +135,13 @@ export type RenderPrep = {
    */
   maintenance?: SpaceMaintenance;
   maintenanceUnpaged?: true;
+  /** The space's unavailable page drawn in the place of the page asked (`providersUnavailable`), and why. */
+  unavailable?: UnavailableFacts;
+  /**
+   * The space has an unavailable page drawn when it cannot be read (`platformDown`): the server keeps a copy of it now
+   * and then (`UnavailableCopies.due`), and draws none for a space without.
+   */
+  keepsUnavailable?: true;
   /**
    * The page's server elements a kept shell may go without (`postponableServerElements`, `cache.postponeData`): the
    * shell is drawn with `shellProps` — each of them `RSC_POSTPONED` — and its hydration payload (`templateParams`) says
@@ -210,12 +219,23 @@ export const prepareRender = async (
   // which only the document holds — every field, the tenant's value or its default.
   const deployedTenant = req.ctx.spaceDeployment?.tenant;
   const maintenancePage = held && schema ? maintenancePageOf(schema) : undefined;
+  /**
+   * The copy of the space's unavailable page to keep (`UNAVAILABLE_COPY_PATH`, `unavailableCopy`), for the case its
+   * keeper stands in for: its server gone (`serverDown`: the browser's worker, a proxy, a CDN) or its stores
+   * (`platformDown`: the server itself). A page not drawn for that case, and the copy is a 404: nothing to keep.
+   */
+  const copyPage =
+    req.ctx.unavailableCopy && schema ? unavailablePageFor(schema, req.ctx.unavailableCopy) : undefined;
   const pageMatch =
     maintenancePage !== undefined
       ? { pageId: maintenancePage, routeParams: {} }
-      : schema !== undefined
-        ? matchRscPage(schema, req.path, req.ctx.user, deployedTenant !== undefined)
-        : undefined;
+      : req.ctx.unavailableCopy
+        ? copyPage === undefined
+          ? undefined
+          : { pageId: copyPage, routeParams: {} }
+        : schema !== undefined
+          ? matchRscPage(schema, req.path, req.ctx.user, deployedTenant !== undefined)
+          : undefined;
   const shownMaintenance = held && maintenancePage !== undefined ? held : undefined;
   const tenantContract = schema?.settings.tenants;
   const tenantPlan = tenantContract ? tenantPlanOf(tenantContract, deployedTenant?.plan) : undefined;
@@ -332,6 +352,18 @@ export const prepareRender = async (
         ? { serverData: {} }
         : undefined;
 
+  /**
+   * A provider the page cannot go without (`essential`) failed, or answered too slowly: the space's unavailable page is
+   * drawn in its place, at this address, where that page says so — sent with a 503 (`withUnavailable`), its head its
+   * own, never kept. What the page reads of why is `unavailable`.
+   */
+  const unavailable = providersUnavailable(schema, rscData?.failed);
+  const drawnPageId = unavailable?.pageId ?? pageMatch?.pageId;
+  // What the page reads of why it is drawn: a provider's failure, or — the copy kept for when the space cannot be
+  // served — that it is down.
+  const shownUnavailable: UnavailableFacts | undefined =
+    copyPage !== undefined ? { reason: 'down' } : unavailable?.facts;
+
   const origin = requestOrigin(req);
   const navigation = {
     routeParams: pageMatch?.routeParams ?? {},
@@ -341,11 +373,11 @@ export const prepareRender = async (
   // What the page's own templates read: its server providers have answered by now.
   const pageContext = pageServerContext(serverElements, rscData?.serverData ?? {}, navigation, serverTenant ?? {});
   // A title written as a template says the record the page shows.
-  const pageSeo = resolvePageSeo(schema, pageMatch?.pageId, pageContext);
+  const pageSeo = resolvePageSeo(schema, drawnPageId, pageContext);
   // A provider — or the page itself, over a provider its layout shares — saying this address shows nothing: the page
   // goes out with status 404, rendered as written.
   const notFound =
-    pageMatch !== undefined && rscData?.serverData !== undefined
+    pageMatch !== undefined && unavailable === undefined && rscData?.serverData !== undefined
       ? notFoundProvider(serverElements, rscData.serverData, navigation) !== undefined ||
         pageNotFound(schema?.flat[pageMatch.pageId]?.attributes.notFound, pageContext)
       : false;
@@ -500,6 +532,8 @@ export const prepareRender = async (
     linkStyle &&
     config.ssrOnly !== true &&
     pageMatch !== undefined &&
+    // The unavailable page drawn in the place of the page asked: the space whole, whichever the browser draws next.
+    unavailable === undefined &&
     offlineData !== undefined &&
     sentInParts(offlineData.schema);
   const sentData = inParts
@@ -547,7 +581,9 @@ export const prepareRender = async (
     setCookies.length === 0 &&
     !audienceUnkeyed &&
     forcedExperiments === undefined &&
-    held === undefined;
+    held === undefined &&
+    // The unavailable page in the page's place is this visit's alone: never kept, nor kept as a shell.
+    unavailable === undefined;
   /**
    * What a kept shell of this page goes without: every server element it waits for, or none — drawn on each visit with
    * what it answers then, the rest of the page kept its whole TTL. Never one the head or the status reads.
@@ -601,8 +637,12 @@ export const prepareRender = async (
       ...(clientAnalytics ? { analytics: clientAnalytics } : {}),
       ...(overQuota ? { overQuota } : {}),
       ...(shownMaintenance ? { maintenance: publicMaintenance(shownMaintenance) } : {}),
-      // Its maintenance page kept for when this server cannot be reached: where the space has one (`offline.ts`).
-      ...(schema && maintenancePageOf(schema) !== undefined ? { offlineFallback: true } : {}),
+      ...(shownUnavailable ? { unavailable: shownUnavailable } : {}),
+      // Its maintenance page — or its unavailable page, drawn when its server cannot be reached — kept for when this
+      // server cannot be reached: where the space has one (`offline.ts`).
+      ...(schema && (maintenancePageOf(schema) !== undefined || unavailablePageFor(schema, 'serverDown') !== undefined)
+        ? { offlineFallback: true }
+        : {}),
       ...(quotaNear ? { quotaNear } : {}),
       ...(badge ? { badge } : {}),
       ...(actionRuns ? { actionRuns } : {}),
@@ -669,7 +709,7 @@ export const prepareRender = async (
    * nothing, which cannot say what it draws, waits for none.
    */
   const pageTypes =
-    schema !== undefined && pageMatch !== undefined ? pageElementTypes(schema, pageMatch.pageId) : undefined;
+    schema !== undefined && drawnPageId !== undefined ? pageElementTypes(schema, drawnPageId) : undefined;
   const deferredOf = (entry: PluginEntry): PluginDeclaration | undefined => {
     const plugin = pageTypes && entry.js ? (pluginComponents[entry.keyName] as SSRPlugin | undefined) : undefined;
     if (!plugin) {
@@ -721,6 +761,7 @@ export const prepareRender = async (
     sdkIconsStylePath,
     overQuota,
     ...(shownMaintenance ? { maintenance: publicMaintenance(shownMaintenance) } : {}),
+    ...(shownUnavailable ? { unavailable: shownUnavailable } : {}),
     quotaNear,
     badge,
     theme,
@@ -808,6 +849,8 @@ export const prepareRender = async (
     notFound,
     ...(shownMaintenance ? { maintenance: shownMaintenance } : {}),
     ...(held && maintenancePage === undefined ? { maintenanceUnpaged: true as const } : {}),
+    ...(unavailable ? { unavailable: unavailable.facts } : {}),
+    ...(schema && unavailablePageFor(schema, 'platformDown') !== undefined ? { keepsUnavailable: true as const } : {}),
     ...(setCookies.length > 0 ? { setCookies } : {}),
     ...(refused ? { refused } : {}),
     ...(postponedIds.length > 0

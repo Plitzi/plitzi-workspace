@@ -3,9 +3,12 @@ import { TtlCache } from '@plitzi/sdk-kernel/cache';
 import { DEFAULT_CACHE_BYTES, DEFAULT_TTL_MS } from './defaults';
 import { sizeOfPage } from './pages';
 import { createRenderTurns } from '../../modules/ssr/renderTurns';
+import { createUnavailableCopies } from '../../modules/ssr/unavailableCopies';
 
 import type { CachedPage } from './pages';
 import type { RenderTurns } from '../../modules/ssr/renderTurns';
+import type { UnavailableCopies } from '../../modules/ssr/unavailableCopies';
+import type { RedisConnection } from '@plitzi/sdk-kernel/redis';
 
 export type ServerCaches = {
   html: TtlCache<CachedPage> | undefined;
@@ -18,6 +21,8 @@ export type ServerCaches = {
   rendering: Map<string, Promise<CachedPage | undefined>>;
   /** The renders each space has going in this process, held to its `renderLimit`. */
   turns: RenderTurns;
+  /** The copy of each host's unavailable page, for when the space cannot be served (`platformDown`). */
+  unavailable: UnavailableCopies;
 };
 
 export type ServerCachesOptions = {
@@ -27,6 +32,8 @@ export type ServerCachesOptions = {
   htmlBytes?: number;
   /** How long past its TTL a page is served while it is rendered again. */
   staleMs?: number;
+  /** The deployment's Redis, where the copies of the unavailable pages are shared. */
+  redis?: RedisConnection;
 };
 
 const sizeOfString = (value: string): number => value.length;
@@ -35,7 +42,8 @@ export const createServerCaches = ({
   htmlTtlMs = DEFAULT_TTL_MS.html,
   rscTtlMs = DEFAULT_TTL_MS.rsc,
   htmlBytes = DEFAULT_CACHE_BYTES.html,
-  staleMs = DEFAULT_TTL_MS.stale
+  staleMs = DEFAULT_TTL_MS.stale,
+  redis
 }: ServerCachesOptions = {}): ServerCaches => ({
   html:
     htmlTtlMs > 0
@@ -53,7 +61,8 @@ export const createServerCaches = ({
         })
       : undefined,
   rendering: new Map(),
-  turns: createRenderTurns()
+  turns: createRenderTurns(),
+  unavailable: createUnavailableCopies(redis)
 });
 
 export const destroyServerCaches = ({ html, rsc, rendering }: ServerCaches): void => {

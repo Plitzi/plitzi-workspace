@@ -35,6 +35,7 @@ import type {
 import type { VisitorFacts } from '@plitzi/sdk-shared/audiences';
 import type { ExperimentAssignments } from '@plitzi/sdk-shared/experiments';
 import type { RolloutBuckets } from '@plitzi/sdk-shared/flags';
+import type { UnavailableFacts } from '@plitzi/sdk-shared/navigation';
 
 export type AppMainProps = {
   revision?: number;
@@ -58,6 +59,8 @@ export type AppMainProps = {
   overQuota?: boolean;
   /** The space's maintenance this visitor is held to — see `PlitziSdkProps`. */
   maintenance?: { since: string; until?: string; message?: string };
+  /** The space's unavailable page drawn in the page's place, and why — see `PlitziSdkProps`. */
+  unavailable?: UnavailableFacts;
   /** Set by the server that metered this render: the space has nearly spent its allowance. */
   quotaNear?: boolean;
   /** Set by the server that metered this render: the deployment's badge, on a plan that does not remove it. */
@@ -117,6 +120,7 @@ const AppMain = ({
   debugMode = false,
   overQuota = false,
   maintenance,
+  unavailable,
   quotaNear = false,
   badge,
   runStatus = false,
@@ -169,6 +173,8 @@ const AppMain = ({
     ],
     [previewMode, debugMode, renderMode, environment, isHydrating, hydrated, overQuota, maintenance, quotaNear, badge]
   );
+  // As the server drew the page — once: the browser says it after, a provider back or a server it cannot reach.
+  useSdkStoreSync(['render.unavailable'], [unavailable ?? false], { mode: 'mount' });
 
   /**
    * What the application around this space handed it, kept CURRENT rather than captured once.

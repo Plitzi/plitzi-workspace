@@ -205,6 +205,7 @@ describe('explain, of what a template reads and calls', () => {
       'Fields: decided, choice, necessary, preferences, analytics, marketing — no other'
     );
     expect(explainText('maintenance')).toContain('Fields: on, since, until, message — no other');
+    expect(explainText('unavailable')).toContain('Fields: on, reason, providers — no other');
     expect(explainList('source').map(entry => entry.name)).toEqual([
       'auth',
       'computed',
@@ -218,6 +219,7 @@ describe('explain, of what a template reads and calls', () => {
       'tenant',
       'theme',
       'time',
+      'unavailable',
       'variables'
     ]);
   });

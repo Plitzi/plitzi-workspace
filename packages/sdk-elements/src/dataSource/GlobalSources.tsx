@@ -320,6 +320,36 @@ const GlobalSources = ({ children }: GlobalSourcesProps) => {
   useCommonStoreSync('runtime.sources.maintenance', maintenanceValue);
 
   /**
+   * --- unavailable
+   *
+   * Why the space's unavailable page is drawn, as the server that drew it said — or the browser, for a server it could
+   * not reach (`render.unavailable`): what the page says to each — `down`, `providerFailed`, `providerSlow` — and which
+   * providers. `on` false while the space is served.
+   */
+  const { unavailable } = useRenderSettings();
+  const unavailableValue = useMemo(
+    () =>
+      (unavailable
+        ? {
+            on: true,
+            reason: unavailable.reason,
+            ...(unavailable.providers ? { providers: unavailable.providers } : {})
+          }
+        : { on: false }) satisfies ShapedGlobalValue<'unavailable'>,
+    [unavailable]
+  );
+  const unavailableFields = useCallback(
+    (): SourceField[] => [
+      { path: 'on', name: 'Shown in the page’s place' },
+      { path: 'reason', name: 'Why (down, providerFailed, providerSlow)' },
+      { path: 'providers', name: 'The providers that failed' }
+    ],
+    []
+  );
+  useRegisterSource({ id: 'global', source: 'unavailable', name: 'Unavailable', fields: unavailableFields });
+  useCommonStoreSync('runtime.sources.unavailable', unavailableValue);
+
+  /**
    * --- computed
    *
    * The values a space declares once and reads by name (`{{ computed.xp }}`) instead of repeating one expression in

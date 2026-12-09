@@ -2145,6 +2145,16 @@ Each layer keeps a host's copy once it was asked — by the browser's worker as 
 the deployment's own: ask `/_plitzi/maintenance` of every host after each publish and on a schedule, and a host never
 asked answers the layer's own error instead.
 
+**A space's unavailable page** (the page of type `unavailable`, its cases chosen by `unavailableWhen`) is that copy's
+alternative for whatever stops the space being served, not only maintenance. Drawn for `serverDown`, it is answered
+at `/_plitzi/unavailable` as the maintenance copy is (200, the same cache headers, `X-Plitzi-Unavailable: copy`; a 404
+where the page is not drawn for that case), and the browser's worker keeps it before the maintenance copy: in the
+recipes below, a space that has one keeps that path. A 503 carrying `X-Plitzi-Unavailable` is the server's own answer —
+a provider marked `essential` failed (`providerFailed`, `providerSlow`) — and passes through as maintenance's does.
+Drawn for `platformDown`, the server keeps a copy of its own — once an hour for each host, beside a page it serves, in
+memory and in Redis for every replica (`unavailable-copy:<host>`, 30 days) — and sends it with a 503 for a page it
+cannot draw because the space cannot be read or resolved.
+
 **nginx** — a VM, ingress-nginx, F5 NGINX Ingress (as snippets, which its controller must allow): the most dependable,
 since nginx serves what it keeps however long the server is gone.
 

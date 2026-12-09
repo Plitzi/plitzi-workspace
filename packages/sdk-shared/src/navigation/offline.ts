@@ -12,3 +12,13 @@ export const MAINTENANCE_COPY_PATH = '/_plitzi/maintenance';
 
 /** Said on a page the server drew of a space's maintenance: no failure to stand in for. */
 export const MAINTENANCE_RESPONSE_HEADER = 'X-Plitzi-Maintenance';
+
+/**
+ * The space's unavailable page as its server keeps it for when it cannot serve the space (`serverDown`,
+ * `platformDown`): answered 200 and cacheable — what the worker, a CDN or an ingress keeps — and drawn with a 503 when
+ * it stands in. Answered only where the space has such a page for one of those; a 404 otherwise.
+ */
+export const UNAVAILABLE_COPY_PATH = '/_plitzi/unavailable';
+
+/** Said on a page the server drew in a space's unavailable page's place: the failure is already stood in for. */
+export const UNAVAILABLE_RESPONSE_HEADER = 'X-Plitzi-Unavailable';

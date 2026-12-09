@@ -77,6 +77,7 @@ export const categories: Category[] = [
       'devtools-server',
       'flags-server',
       'flags-no-debug-server',
+      'unavailable-server',
       'mail-sink',
       'workers-server',
       'plugin-server',
@@ -95,6 +96,10 @@ export const categories: Category[] = [
       },
       { name: 'auth', what: 'A visitor becoming a member and back: guest/member pages, sessions, bindings' },
       { name: 'workers', what: 'One port served by several processes: the load spread, every page the same' },
+      {
+        name: 'unavailable',
+        what: 'The space’s unavailable page: a provider a page cannot go without failing, and the server gone'
+      },
       {
         name: 'flags',
         what: 'Feature flags: gated elements and pages, every layer that decides one, and a tester forcing one'

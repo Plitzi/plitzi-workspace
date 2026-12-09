@@ -1,4 +1,9 @@
-import { getSlugParams, NOT_FOUND_ROUTE, PAGE_TYPE_ATTRIBUTE } from '@plitzi/sdk-shared/navigation';
+import {
+  getSlugParams,
+  NOT_FOUND_ROUTE,
+  PAGE_TYPE_ATTRIBUTE,
+  UNAVAILABLE_WHEN_ATTRIBUTE
+} from '@plitzi/sdk-shared/navigation';
 import { NOT_FOUND_WHEN_REFUSED, pageAccessOf } from '@plitzi/sdk-shared/schema';
 import { PAGE_TENANTS } from '@plitzi/sdk-shared/tenants';
 
@@ -412,6 +417,9 @@ export const addPage = (author: SpaceAuthor, page: PageSpec, index: number, home
     id,
     attributes: {
       ...(type === 'page' ? { slug: page.slug ?? '' } : { [PAGE_TYPE_ATTRIBUTE]: type }),
+      ...(type === 'unavailable' && page.unavailableWhen !== undefined
+        ? { [UNAVAILABLE_WHEN_ATTRIBUTE]: [...page.unavailableWhen] }
+        : {}),
       default: type === 'page' && (page.isDefault ?? homes.has(index)),
       name: page.name,
       ...(page.folder === undefined ? {} : { folder: page.folder }),
@@ -459,7 +467,9 @@ export const addPage = (author: SpaceAuthor, page: PageSpec, index: number, home
     pageType: type,
     slug: ownSlug(page) ?? '',
     path:
-      type === 'maintenance' ? '' : routeFor(author, type === 'notFound' ? { ...page, slug: NOT_FOUND_ROUTE } : page),
+      type === 'maintenance' || type === 'unavailable'
+        ? ''
+        : routeFor(author, type === 'notFound' ? { ...page, slug: NOT_FOUND_ROUTE } : page),
     ...(page.accessLevel ? { accessLevel: page.accessLevel } : {}),
     ...(page.access ? { access: { permissions: [...page.access.permissions] } } : {}),
     params: getSlugParams(ownSlug(page) ?? ''),

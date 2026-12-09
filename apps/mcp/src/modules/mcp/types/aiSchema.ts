@@ -1,6 +1,6 @@
 import type { DocumentScroll, NotificationsSpec, CssProps } from '@plitzi/sdk-authoring';
 import type { ElementRuntime, Environment, WhileRunning } from '@plitzi/sdk-shared';
-import type { PageType } from '@plitzi/sdk-shared/navigation';
+import type { PageType, UnavailableScenario } from '@plitzi/sdk-shared/navigation';
 import type { RefusalCode } from '@plitzi/sdk-shared/refusals';
 import type { PageTenant } from '@plitzi/sdk-shared/tenants';
 
@@ -31,8 +31,13 @@ export interface AIPageSummary {
   label: string;
   slug: string;
   default: boolean;
-  /** What the page is when it is not a page at its own address (`upsertPage`'s `pageType`): the 404 or maintenance page. */
+  /**
+   * What the page is when it is not a page at its own address (`upsertPage`'s `pageType`): the 404, maintenance or
+   * unavailable page.
+   */
   pageType?: Exclude<PageType, 'page'>;
+  /** When the unavailable page is drawn (`upsertPage`'s `unavailableWhen`): that page's alone, every case left out. */
+  unavailableWhen?: UnavailableScenario[];
   /** Whether the page is served by the published SDK runtime. A disabled page (`false`) is not routable/accessible
    *  to end users, but stays fully editable here. Defaults to true. */
   enabled: boolean;
@@ -122,8 +127,13 @@ export interface AIPageSkeleton {
   label: string;
   slug: string;
   default: boolean;
-  /** What the page is when it is not a page at its own address (`upsertPage`'s `pageType`): the 404 or maintenance page. */
+  /**
+   * What the page is when it is not a page at its own address (`upsertPage`'s `pageType`): the 404, maintenance or
+   * unavailable page.
+   */
   pageType?: Exclude<PageType, 'page'>;
+  /** When the unavailable page is drawn (`upsertPage`'s `unavailableWhen`): that page's alone, every case left out. */
+  unavailableWhen?: UnavailableScenario[];
   /** Whether the page is served by the published SDK runtime. A disabled page (`false`) is not routable/accessible
    *  to end users, but stays fully editable here. Defaults to true. */
   enabled: boolean;

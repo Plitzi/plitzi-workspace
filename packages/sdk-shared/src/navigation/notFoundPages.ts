@@ -1,4 +1,4 @@
-import { isNotFoundPage, PAGE_TYPE_ATTRIBUTE } from './pageTypes';
+import { isNotFoundPage, PAGE_TYPE_ATTRIBUTE, UNAVAILABLE_WHEN_ATTRIBUTE } from './pageTypes';
 import { NOT_FOUND_ROUTE } from './routes';
 
 import type { PageType } from './pageTypes';
@@ -63,7 +63,21 @@ export const freeSlugFor = ({ flat, pages }: Pages, pageId: string): string => {
  * slug when it has one, else one of its name nobody beside it has ({@link freeSlugFor}).
  */
 export const attributesAsType = (space: Pages, pageId: string, type: PageType): Record<string, unknown> => {
-  const { [PAGE_TYPE_ATTRIBUTE]: _was, ...attributes } = space.flat[pageId]?.attributes ?? {};
+  // When it is drawn is the unavailable page's alone: made another, the page leaves it behind.
+  const {
+    [PAGE_TYPE_ATTRIBUTE]: _was,
+    [UNAVAILABLE_WHEN_ATTRIBUTE]: when,
+    ...attributes
+  } = space.flat[pageId]?.attributes ?? {};
+  if (type === 'unavailable') {
+    return {
+      ...attributes,
+      ...(when === undefined ? {} : { [UNAVAILABLE_WHEN_ATTRIBUTE]: when }),
+      [PAGE_TYPE_ATTRIBUTE]: type,
+      default: false
+    };
+  }
+
   if (type !== 'page') {
     return { ...attributes, [PAGE_TYPE_ATTRIBUTE]: type, default: false };
   }

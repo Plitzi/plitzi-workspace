@@ -1,7 +1,11 @@
 import { resolveCompression } from '@plitzi/sdk-kernel/http';
 import { serverLog } from '@plitzi/sdk-kernel/log';
 import { maintenanceRetryAfter, spaceMaintenanceState } from '@plitzi/sdk-kernel/maintenance';
-import { MAINTENANCE_RESPONSE_HEADER } from '@plitzi/sdk-shared/navigation';
+import {
+  MAINTENANCE_RESPONSE_HEADER,
+  UNAVAILABLE_COPY_PATH,
+  UNAVAILABLE_RESPONSE_HEADER
+} from '@plitzi/sdk-shared/navigation';
 
 import { applySSRResult, isReusable, renderParamsOf, withKeptCopy } from './applySSRResult';
 import { buildBody, resumeKept } from './buildBody';
@@ -12,6 +16,7 @@ import { draftSessionCookie, takeDraftOverride } from './preview';
 import { DEFAULT_RENDER_WAIT_MS, renderLimitFor } from './renderTurns';
 import { sendScriptPolicy } from './scriptPolicy';
 import { streamBody } from './streamBody';
+import { standInFor } from './unavailableCopies';
 import { audienceKeyFor } from '../../helpers/audiences';
 import {
   buildHtmlCacheKey,
@@ -63,7 +68,7 @@ const PAGE_AS_SENT = 'no-transform';
 /** The turn of a space with no limit: nothing to give back. */
 const noTurn = (): void => undefined;
 
-export const renderSSR = async (
+const drawRequest = async (
   req: SSRRequest,
   res: SSRResponseHelpers,
   config: SSRPageServerConfig,
@@ -127,6 +132,12 @@ export const renderSSR = async (
     res.setHeader('Cache-Control', `public, max-age=0, s-maxage=600, stale-if-error=2592000, ${PAGE_AS_SENT}`);
     res.setHeader('X-Robots-Tag', 'noindex, nofollow');
     res.setHeader(MAINTENANCE_RESPONSE_HEADER, 'copy');
+  } else if (req.ctx.unavailableCopy) {
+    // The copy of its unavailable page, kept as the maintenance copy is — a CDN's, the offline worker's — and by this
+    // server itself, for when it cannot read the space (`platformDown`).
+    res.setHeader('Cache-Control', `public, max-age=0, s-maxage=600, stale-if-error=2592000, ${PAGE_AS_SENT}`);
+    res.setHeader('X-Robots-Tag', 'noindex, nofollow');
+    res.setHeader(UNAVAILABLE_RESPONSE_HEADER, 'copy');
   } else if (held) {
     res.setHeader('Cache-Control', `no-store, ${PAGE_AS_SENT}`);
     res.setHeader('Retry-After', String(maintenanceRetryAfter(spaceMaintenanceState(held))));
@@ -138,7 +149,10 @@ export const renderSSR = async (
   // Kept for a published revision, and for the draft (`main`, edited right then) only under the version every edit
   // changes (`keepsVersion`) — either with its providers' data only seconds (`RenderPrep.keepForMs`); never for a
   // draft-override render, a one-shot of unsaved edits.
-  const htmlCache = keepsVersion(req.ctx.spaceDeployment) && !offlineDataOverride && !held ? caches.html : undefined;
+  const htmlCache =
+    keepsVersion(req.ctx.spaceDeployment) && !offlineDataOverride && !held && !req.ctx.unavailableCopy
+      ? caches.html
+      : undefined;
   const ignored = ignoredQueryParamsOf(config);
   // Rendered as it is keyed: a page kept without the analytics parameters of a link must not have been drawn with them.
   if (htmlCache) {
@@ -278,6 +292,37 @@ export const renderSSR = async (
     return { decision, served: true };
   };
 
+  /**
+   * The copy of the space's unavailable page drawn by this server itself, now and then (`UnavailableCopies.due`): what it
+   * sends when it cannot read the space, kept though no worker nor CDN asked for it. Drawn for nobody signed in, metered
+   * as nothing — and only where the page just drawn says the space has one drawn for `platformDown`.
+   */
+  const keepUnavailableCopy = async (): Promise<void> => {
+    const { user: _user, meter: _meter, ...ctx } = req.ctx;
+    const copyRequest: SSRRequest = {
+      ...req,
+      path: UNAVAILABLE_COPY_PATH,
+      query: {},
+      ctx: { ...ctx, unavailableCopy: 'platformDown' }
+    };
+    const drawn = await buildBody(
+      copyRequest,
+      config,
+      spaceId as number,
+      environment,
+      revision,
+      renderFn,
+      pluginManager,
+      undefined,
+      undefined,
+      published
+    );
+    withKeptCopy(drawn.result, true);
+    if (isReusable(drawn.result) && drawn.body) {
+      caches.unavailable.keep(req.hostname, { html: drawn.body, nonce: drawn.nonce });
+    }
+  };
+
   /** The page rendered for this request — kept for the others when `claim` says this render is the one they wait on. */
   const renderFresh = async (claim: RenderClaim | undefined, metered?: SSRMeterDecision): Promise<void> => {
     // A draft preview is not a visit: it is the author looking at their own unsaved edits, and it is never cached.
@@ -338,7 +383,15 @@ export const renderSSR = async (
       res.setHeader('Set-Cookie', rendered.setCookies);
     }
 
-    withKeptCopy(rendered.result, req.ctx.maintenanceCopy === true);
+    withKeptCopy(rendered.result, req.ctx.maintenanceCopy === true || (req.ctx.unavailableCopy !== undefined && !held));
+    // The server's own copy, for when it cannot read the space, drawn now and then beside a page — never the one a worker
+    // or a CDN asks for, which is the page's for when the server is gone.
+    if (!req.ctx.unavailableCopy && rendered.keepsUnavailable && caches.unavailable.due(req.hostname)) {
+      keepUnavailableCopy().catch((error: unknown) => {
+        serverLog.warn('SSR', `The unavailable page of ${req.hostname} could not be drawn to keep`, error);
+      });
+    }
+
     if (applySSRResult(res, rendered.result, renderParamsOf(req.query))) {
       return;
     }
@@ -436,5 +489,30 @@ export const renderSSR = async (
     }
   } finally {
     claim?.release();
+  }
+};
+
+/**
+ * The page this request asks for — or, where it could not be drawn (its space unread, its stores gone), the host's kept
+ * copy of its unavailable page in its place (`standInFor`, `platformDown`). Where none is kept, the failure is answered
+ * as it was.
+ */
+export const renderSSR = async (
+  req: SSRRequest,
+  res: SSRResponseHelpers,
+  config: SSRPageServerConfig,
+  renderFn: SSRTemplateFn,
+  pluginManager: PluginManager,
+  caches: ServerCaches,
+  published?: PageEngine['published']
+): Promise<void> => {
+  try {
+    await drawRequest(req, res, config, renderFn, pluginManager, caches, published);
+  } catch (error) {
+    if (req.ctx.unavailableCopy || !(await standInFor(req, res, caches.unavailable, config.security))) {
+      throw error;
+    }
+
+    serverLog.error('SSR', `A page of ${req.hostname} could not be drawn: its unavailable page stood in`, error);
   }
 };

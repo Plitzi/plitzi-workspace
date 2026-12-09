@@ -15,6 +15,7 @@ import type { VisitorFacts } from '@plitzi/sdk-shared/audiences';
 import type { ConsentDecision } from '@plitzi/sdk-shared/consent';
 import type { ExperimentAssignments } from '@plitzi/sdk-shared/experiments';
 import type { RolloutBuckets } from '@plitzi/sdk-shared/flags';
+import type { UnavailableFacts } from '@plitzi/sdk-shared/navigation';
 
 export type ComponentProps = {
   server: Partial<Server>;
@@ -31,6 +32,8 @@ export type ComponentProps = {
   overQuota?: boolean;
   /** The space's maintenance this visitor is held to: its maintenance page shown at whatever address. */
   maintenance?: { since: string; until?: string; message?: string };
+  /** The space's unavailable page drawn in the page's place, and why: an essential provider failed, or this is its copy. */
+  unavailable?: UnavailableFacts;
   /** Set when the metering adapter says the space has nearly spent its allowance. */
   quotaNear?: boolean;
   /** Set when the metering adapter keeps the deployment's badge on this render. */
@@ -74,6 +77,7 @@ const Component = ({
   debugMode = false,
   overQuota,
   maintenance,
+  unavailable,
   quotaNear,
   badge,
   theme,
@@ -106,6 +110,7 @@ const Component = ({
       debugMode={debugMode}
       {...(overQuota === undefined ? {} : { overQuota })}
       {...(maintenance === undefined ? {} : { maintenance })}
+      {...(unavailable === undefined ? {} : { unavailable })}
       {...(quotaNear === undefined ? {} : { quotaNear })}
       {...(badge === undefined ? {} : { badge })}
       {...(theme === undefined ? {} : { theme })}

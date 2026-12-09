@@ -1,6 +1,6 @@
 import { flagSpecOf, isDocumentScroll, splitNotificationsCss } from '@plitzi/sdk-authoring';
 import { descendants } from '@plitzi/sdk-schema';
-import { pageTypeOf } from '@plitzi/sdk-shared/navigation';
+import { pageTypeOf, UNAVAILABLE_WHEN_ATTRIBUTE, unavailableWhenOf } from '@plitzi/sdk-shared/navigation';
 import { pageAudienceOf } from '@plitzi/sdk-shared/tenants';
 
 import {
@@ -39,7 +39,7 @@ import type {
   AIStyleVariantSelection
 } from '../../../types';
 import type { Element, PageFolder, Schema, Style } from '@plitzi/sdk-shared';
-import type { PageType } from '@plitzi/sdk-shared/navigation';
+import type { PageType, UnavailableScenario } from '@plitzi/sdk-shared/navigation';
 
 // Read projections of the ELEMENT schema: page summaries, per-page skeleton trees, element detail, and vars.
 
@@ -64,11 +64,21 @@ const slotClasses = (selectors: Record<string, string>): Record<string, string[]
 
 // --- Navigation (cheap): page summaries and per-page skeleton trees, no props/style. ---
 
-/** What a page is when it is not a page at its own address — the 404 or the maintenance page — or nothing. */
-const specialTypeOf = (attributes: Record<string, unknown>): { pageType?: Exclude<PageType, 'page'> } => {
+/**
+ * What a page is when it is not a page at its own address — the 404, maintenance or unavailable page — and, for the
+ * unavailable page that says it, when it is drawn; or nothing.
+ */
+const specialTypeOf = (
+  attributes: Record<string, unknown>
+): { pageType?: Exclude<PageType, 'page'>; unavailableWhen?: UnavailableScenario[] } => {
   const type = pageTypeOf(attributes);
+  if (type === 'page') {
+    return {};
+  }
 
-  return type === 'page' ? {} : { pageType: type };
+  return type === 'unavailable' && attributes[UNAVAILABLE_WHEN_ATTRIBUTE] !== undefined
+    ? { pageType: type, unavailableWhen: unavailableWhenOf(attributes) }
+    : { pageType: type };
 };
 
 export const pageSummariesToAI = (schema: Schema): AIPageSummary[] =>

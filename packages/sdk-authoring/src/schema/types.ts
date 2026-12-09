@@ -36,7 +36,7 @@ import type {
   SpaceTests
 } from '@plitzi/sdk-shared';
 import type { ParamSpec } from '@plitzi/sdk-shared/authoring';
-import type { PageType } from '@plitzi/sdk-shared/navigation';
+import type { PageType, UnavailableScenario } from '@plitzi/sdk-shared/navigation';
 import type { ElementMotion, OgType } from '@plitzi/sdk-shared/schema';
 import type { PageTenant } from '@plitzi/sdk-shared/tenants';
 
@@ -291,11 +291,19 @@ export interface PageSpec {
    * What the page is — left out, `'page'`: a page at an address of its own, its `slug`. `'notFound'` is the page of
    * every address no other page answers in its place (the space, or its `folder`), sent with status 404 — one per
    * place. `'maintenance'` is the page visitors are drawn at every address while the space is under maintenance, sent
-   * with status 503, and at none while it is open — one per space, and it runs nothing of the space while shown. Neither
-   * has an address of its own: no `slug`, no `nav`, never the home.
+   * with status 503, and at none while it is open — one per space, and it runs nothing of the space while shown.
+   * `'unavailable'` is the page drawn in the place of the page asked when the space cannot be served as it should — in
+   * the cases `unavailableWhen` says — sent with status 503, at the address asked: one per space; it reads why in
+   * `{{ unavailable.reason }}`. None has an address of its own: no `slug`, no `nav`, never the home.
    */
   type?: PageType;
-  /** Route, without a leading slash. Empty is the home page. A page's, never a `notFound` or `maintenance` one's. */
+  /**
+   * When the unavailable page (`type: 'unavailable'`) is drawn — every case when left out: `'serverDown'` (the browser
+   * cannot reach the server: it draws the copy it keeps), `'platformDown'` (the server cannot read the space),
+   * `'providerFailed'` and `'providerSlow'` (a provider marked `essential` failed, or was too slow). Only that page's.
+   */
+  unavailableWhen?: UnavailableScenario[];
+  /** Route, without a leading slash. Empty is the home page. A page's, never a `notFound`, `maintenance` or `unavailable` one's. */
   slug?: string;
   isDefault?: boolean;
   /**

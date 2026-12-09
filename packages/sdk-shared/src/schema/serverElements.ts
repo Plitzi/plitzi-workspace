@@ -299,6 +299,16 @@ export const RSC_FAILED_STATUS = '$status';
 export const rscFailedStatusOf = (data: unknown): number | undefined =>
   isRecord(data) && typeof data[RSC_FAILED_STATUS] === 'number' ? data[RSC_FAILED_STATUS] : undefined;
 
+/**
+ * A server provider the page cannot go without (`attributes.essential`): failing — or answering nothing within what
+ * the page waits — the page is drawn as the space's unavailable page where it says so (`providerFailed`,
+ * `providerSlow`), in the place of the page asked. Waited for whole: never sent after the page (`rsc.deferAfterMs`).
+ */
+export const ESSENTIAL_ATTRIBUTE = 'essential';
+
+export const isEssentialServerElement = (element: Pick<Element, 'attributes' | 'definition'> | undefined): boolean =>
+  element?.definition.runtime === 'server' && element.attributes[ESSENTIAL_ATTRIBUTE] === true;
+
 /** Whether a server element's slice is a failure the page server said — why, or the status its address answered. */
 export const isRscFailure = (data: unknown): boolean =>
   rscFailureOf(data) !== undefined || rscFailedStatusOf(data) !== undefined;

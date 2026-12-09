@@ -9,6 +9,7 @@ import { pageAudienceOf } from '@plitzi/sdk-shared/tenants';
 import { ACCESS_LEVELS } from '../guard';
 import { didYouMean } from '../suggest';
 import { textOf } from './context';
+import { PAGE_TYPE_NAMES } from '../space/pageTypeNames';
 
 import type { LintContext } from './context';
 import type { PageTenant } from '@plitzi/sdk-shared/tenants';
@@ -256,7 +257,7 @@ const checkPageType = (ctx: LintContext, pageId: string, where: string): void =>
   if (type !== 'page' && attributes.default === true) {
     ctx.error(
       'page-type-address',
-      `${where} is the ${type === 'notFound' ? '404 page' : 'maintenance page'} and is marked the home, which visitors land on at /: a page of this type has no address of its own. Make another page the home.`,
+      `${where} is the ${PAGE_TYPE_NAMES[type]} and is marked the home, which visitors land on at /: a page of this type has no address of its own. Make another page the home.`,
       pageId
     );
   }
@@ -277,6 +278,7 @@ export const lintPages = (ctx: LintContext): void => {
 
   const routes = new Map<string, string>();
   const maintenancePages: { pageId: string; where: string }[] = [];
+  const unavailablePages: { pageId: string; where: string }[] = [];
   for (const pageId of ctx.pageIds) {
     const page = ctx.element(pageId);
     if (!page) {
@@ -287,6 +289,10 @@ export const lintPages = (ctx: LintContext): void => {
     checkPageType(ctx, pageId, where);
     if (pageTypeOf(page.attributes) === 'maintenance') {
       maintenancePages.push({ pageId, where });
+    }
+
+    if (pageTypeOf(page.attributes) === 'unavailable') {
+      unavailablePages.push({ pageId, where });
     }
 
     checkPageTemplates(ctx, pageId, where);
@@ -359,6 +365,15 @@ export const lintPages = (ctx: LintContext): void => {
     ctx.error(
       'maintenance-page-twice',
       `${where} is the maintenance page (\`pageType: 'maintenance'\`), and so is ${first.where}: the server would draw whichever it found first. Keep one; make the other a page.`,
+      pageId
+    );
+  }
+
+  const [firstUnavailable, ...moreUnavailable] = unavailablePages;
+  for (const { pageId, where } of moreUnavailable) {
+    ctx.error(
+      'unavailable-page-twice',
+      `${where} is the unavailable page (\`pageType: 'unavailable'\`), and so is ${firstUnavailable.where}: the server would draw whichever it found first. Keep one; make the other a page.`,
       pageId
     );
   }

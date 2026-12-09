@@ -1,5 +1,5 @@
 import type { DocumentScroll } from './declaration';
-import type { PageType } from '@plitzi/sdk-shared/navigation';
+import type { PageType, UnavailableScenario } from '@plitzi/sdk-shared/navigation';
 import type { OgType } from '@plitzi/sdk-shared/schema';
 import type { PageTenant } from '@plitzi/sdk-shared/tenants';
 
@@ -133,13 +133,38 @@ export const OG_TYPE_LABELS: Readonly<Record<OgType, string>> = {
 export const PAGE_TYPE_LABELS: Readonly<Record<PageType, string>> = {
   page: 'A page, at its own address',
   notFound: 'The 404 page',
-  maintenance: 'The maintenance page'
+  maintenance: 'The maintenance page',
+  unavailable: 'The unavailable page'
+};
+
+/** When the unavailable page is drawn, as the panel offers each (`unavailableWhen`). */
+export const UNAVAILABLE_SCENARIO_LABELS: Readonly<Record<UnavailableScenario, { label: string; help: string }>> = {
+  serverDown: {
+    label: 'The server cannot be reached',
+    help: 'Nothing answers, or a proxy answers for it: the browser draws the copy it keeps.'
+  },
+  platformDown: {
+    label: 'The platform cannot read the space',
+    help: 'The server answers, but the stores the space is kept in do not: it draws the copy it keeps.'
+  },
+  providerFailed: {
+    label: 'An essential provider failed',
+    help: 'A provider marked essential on the page asked failed — its service down, or erroring.'
+  },
+  providerSlow: {
+    label: 'An essential provider was too slow',
+    help: 'A provider marked essential answered nothing within what the page waits.'
+  }
 };
 
 /** What a page of this type does, under the field that chooses it. */
 export const pageTypeHelp = (type: PageType, inFolder: boolean): string => {
   if (type === 'notFound') {
     return `Every address${inFolder ? ' in its folder' : ''} no other page answers lands here, sent with status 404. It has no address of its own. One per ${inFolder ? 'folder' : 'place'}.`;
+  }
+
+  if (type === 'unavailable') {
+    return 'Drawn in the place of the page asked, at its address, when the space cannot be served as it should — in the cases below — sent with status 503: no address of its own, never indexed. `unavailable.reason` says why. One per space.';
   }
 
   if (type === 'maintenance') {

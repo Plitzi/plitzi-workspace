@@ -1,4 +1,4 @@
-import { isMaintenancePage, isNotFoundPage, pageFolderOf } from '@plitzi/sdk-shared/navigation';
+import { isMaintenancePage, isNotFoundPage, isUnavailablePage, pageFolderOf } from '@plitzi/sdk-shared/navigation';
 
 /** What a row of the Pages panel is, in its icon: which one, its colour where it stands apart, and its words. */
 export type PageMark = {
@@ -12,7 +12,7 @@ export type PageMark = {
 
 /**
  * A layout, the space's home, the page of every address nobody answers (404), the page visitors are drawn while the
- * space is under maintenance, or a page.
+ * space is under maintenance, the page drawn in a page's place when the space cannot be served, or a page.
  */
 export const pageMarkOf = (type: string, attributes: Record<string, unknown>): PageMark => {
   if (type === 'layoutContainer') {
@@ -41,6 +41,16 @@ export const pageMarkOf = (type: string, attributes: Record<string, unknown>): P
         'The maintenance page: while the space is under maintenance its visitors land here at every address, sent with status 503',
       special: true,
       className: 'text-sky-600 dark:text-sky-400'
+    };
+  }
+
+  if (isUnavailablePage(attributes)) {
+    return {
+      icon: 'fa-solid fa-plug-circle-exclamation',
+      title:
+        'The unavailable page: drawn in a page’s place, sent with status 503, when the space cannot be served — in the cases its settings choose',
+      special: true,
+      className: 'text-violet-600 dark:text-violet-400'
     };
   }
 

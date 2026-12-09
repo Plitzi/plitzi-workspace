@@ -144,6 +144,13 @@ export const targets: Target[] = [
     what: 'The same site where nobody authorized debugging — a tester’s forced flags are ignored'
   },
   {
+    id: 'unavailable-server',
+    workspace: '@plitzi/e2e',
+    command: 'yarn workspace @plitzi/e2e start:unavailable',
+    origin: `http://127.0.0.1:${String(PORTS.unavailable)}`,
+    what: 'A café whose services are down: a page that cannot go without one drawn as its unavailable page'
+  },
+  {
     id: 'workers-server',
     workspace: '@plitzi/e2e',
     command: 'yarn workspace @plitzi/e2e start:workers',

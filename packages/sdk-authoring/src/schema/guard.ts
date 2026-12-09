@@ -68,6 +68,7 @@ export const PAGE_SPEC_KEYS = [
   'id',
   'slug',
   'type',
+  'unavailableWhen',
   'isDefault',
   'seoTitle',
   'seoDescription',

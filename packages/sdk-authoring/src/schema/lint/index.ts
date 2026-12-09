@@ -23,6 +23,7 @@ import { lintStyle } from './style';
 import { lintComputed } from './templates';
 import { lintTests } from './tests';
 import { lintTimeWindows } from './timeWindows';
+import { lintUnavailable } from './unavailable';
 import { lintUsers } from './users';
 import { lintVariantsElements } from './variantsElements';
 
@@ -58,6 +59,7 @@ export const lintSpace = (
   const ctx = new LintContext(schema, style, catalogs);
   lintPages(ctx);
   lintMaintenancePage(ctx);
+  lintUnavailable(ctx);
   lintComputed(ctx);
   lintKeptState(ctx);
   lintSpaceIdentity(ctx);

@@ -86,6 +86,11 @@ the component does not have is reported by \`plitzi_apply\`'s \`dryRun\` — fix
 
 ## Pages & folders
 - **A page's own look** — its background, its padding — is a class on the page itself: \`upsertPage { ref, style: { base: ["page-dark"] } }\` (the element tools edit what is inside it).
+- **The page for when the space cannot be served**: \`upsertPage { pageType: "unavailable", unavailableWhen }\` — one
+  per space, no slug, drawn with a 503 at the address asked when its server cannot be reached (\`serverDown\`), cannot
+  read the space (\`platformDown\`), or a provider marked \`essential\` failed (\`providerFailed\`, \`providerSlow\`);
+  every case when \`unavailableWhen\` is left out. Its words read why: \`{{ unavailable.reason }}\`. No server element on
+  it — it has no data then.
 - **A page behind a feature flag**: \`upsertPage { flag: "labs" }\` answers 404 while the flag is off (see **Feature
   flags**); \`flag: null\` removes it.
 - **Always set a \`slug\` when creating a page** (\`upsertPage\`) — it is the page's URL path and good practice for a

@@ -131,8 +131,8 @@ The space is not written until these are fixed.
 | `page-target-unknown` | a link or `navigate` to a page id that does not exist | an existing page id, or a path with its slash (`'/about'`) |
 | `page-target-url` | a URL, `mailto:` or `tel:` in a link left in page mode | `mode: 'external'` |
 | `page-template` | a template in a page's `seoTitle`, `seoDescription`, `notFound` or a text of its `structuredData` that reads what is not there when the server answers — anything but the page's `runtime: 'server'` providers that are not deferred and `navigation` — or cannot be read | read the record from a provider with `runtime: 'server'` and no `defer` on the page or its layout — `'{{ apiContainer_post.title }} — Blog'` — or words of its own |
-| `page-type` | a page `type` that is no type of page | `'page'` (or left out), `'notFound'` or `'maintenance'` |
-| `page-type-address` | a 404 page (`type: 'notFound'`) or the maintenance page (`type: 'maintenance'`) given what only a page with an address has: a `slug`, a `nav`, or the home (`isDefault`) | those left out: it is drawn where the router puts it, at no address of its own |
+| `page-type` | a page `type` that is no type of page | `'page'` (or left out), `'notFound'`, `'maintenance'` or `'unavailable'` |
+| `page-type-address` | a 404 page (`type: 'notFound'`), the maintenance page (`type: 'maintenance'`) or the unavailable page (`type: 'unavailable'`) given what only a page with an address has: a `slug`, a `nav`, or the home (`isDefault`) | those left out: it is drawn where the router puts it, at no address of its own |
 | `page-without-slug` | a page with no `slug` | `slug: ''` for the home page, its path for any other: `'about'`, `'blog/:slug'` |
 | `part-missing` | a compound element — a carousel, a tab container, a dropdown — without a part it renders through | the part the message names, inside it (`carousel()` writes its own track) |
 | `permanent-url-invalid` | a space's `permanentUrl` missing, or not a host's label: it is its sub-domain (`<permanentUrl>.plitzi.app`), so one that is not serves nothing | `permanentUrl: 'cafe-lumen'` — 1 to 63 lowercase letters, digits or hyphens, starting and ending with a letter or a digit |
@@ -202,6 +202,8 @@ The space is not written until these are fixed.
 | `tw-class-conflict` | two classes set the same property and neither is the narrower one (`p-2 p-4`) | keep one |
 | `tw-no-equivalent` | a Tailwind class or variant with no exact equivalent in a Plitzi style (`sm:`, `dark:`, `space-x-4`) | what the message names: `md:`/`lg:`/`max-md:`/`max-lg:`, a token with both themes, `gap` |
 | `tw-unknown-class` | a class `tw()` does not know as Tailwind | the class it suggests; a colour of the space through `createTw({ colors })`; any CSS as `[property:value]` |
+| `unavailable-page-twice` | two unavailable pages (`type: 'unavailable'`): the server would draw whichever it found first | `type: 'unavailable'` on one page of the space; the others made pages of their own |
+| `unavailable-when` | `unavailableWhen` on a page that is not the unavailable page (`type: 'unavailable'`), or naming a case it is never drawn in | on the unavailable page alone, any of `'serverDown'`, `'platformDown'`, `'providerFailed'`, `'providerSlow'` — left out, every one |
 | `UNKNOWN_CSS_PROPERTY` | a property in the style document the style editor cannot read back | the property it suggests |
 | `unknown-attribute` | an attribute the element does not have | one it lists; an event (`onClick`) is a flow: `flows: [[onClick(), …]]` |
 | `unknown-field` | a field the space, a page, an element, a binding or a step does not have | the field it suggests; an element's attribute goes inside the factory's props (`button({ content })`) |
@@ -243,6 +245,8 @@ The space renders, and renders something you probably did not mean. Fix every on
 | `disclosure-summary-unnamed` | a `disclosureSummary` with nothing in it — a screen reader announces a control with no name | a text or a heading inside it: what opening it shows |
 | `dropdown-without-control` | a dropdown opened from a box or an icon — no keyboard opens it | a `button` as what opens it (`title` if it is only an icon) |
 | `embed-without-title` | an `embed` with no `title` — a frame a screen reader cannot describe | say what it shows in `title` |
+| `essential-not-server` | `essential` on an element that is not a server provider (`runtime: 'server'`): only the page server waits for one, so a browser's failing is its own section's, never the page's | `runtime: 'server'` on the provider, or `essential` left out |
+| `essential-unshown` | a provider marked `essential` in a space with no unavailable page drawn when one fails (`type: 'unavailable'`, `unavailableWhen` with `'providerFailed'` or `'providerSlow'`): failing, its section arrives empty as any other's | an unavailable page drawn for `'providerFailed'` (and `'providerSlow'`), or `essential` left out |
 | `experiment-weights-differ` | two `variants` running the same test with different weights — they share it, so one set is ignored | the same weights on both, or a test name of its own for each |
 | `experiment-weights-total` | by chance, `variant`s whose `weight`s do not add up to 100 — each is read as its part of their total | percents adding up to 100: 50/25/20/5, or the proportions the warning gives |
 | `flag-rule-empty` | a flag rule with no conditions — skipped, never read as "always" | give it a condition, or set the flag's `value` instead |
@@ -294,6 +298,7 @@ The space renders, and renders something you probably did not mean. Fix every on
 | `test-unreadable` | a test of the space — an element check or a flow — that cannot be read as it is written: a page no page of the space answers, an element it no longer has, a relation that is none. A snapshot and a publish wait for it | the test as the message says — or the space back to what the test expects |
 | `time-window-empty` | a `timeWindow` that ends before it starts — it never shows what it holds | `endsAt` after `startsAt` |
 | `transient-state-without-keep-state` | `transientState` without `keepState` — nothing is kept in the first place | `settings.keepState: true`, or remove `transientState` |
+| `unavailable-page-server` | a server element (`runtime: 'server'`) on the unavailable page: it is drawn when the space cannot be served — its server or stores gone, or a provider failing — so it is drawn without its data | its words on the page itself; `{{ unavailable.reason }}` says why it is drawn |
 | `unknown-element-type` | a type no built-in element has | the built-in it suggests; a plugin's declaration goes in `authorSpace(space, { plugins: [declaration] })` |
 | `unknown-global-callback` | a global callback no built-in source declares — it runs only if something registers it | the built-in it suggests, or make sure a plugin or module of the space registers it |
 | `unknown-utility` | a utility that is not one of the built-in ones | one of the built-in utilities |

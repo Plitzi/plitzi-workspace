@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { renderSSR } from './handler';
 import { createRenderTurns } from './renderTurns';
+import { createUnavailableCopies } from './unavailableCopies';
 import { TtlCache } from '../../helpers/cache';
 import { PluginManager } from '../../plugins/manager';
 
@@ -68,7 +69,8 @@ const caches = (html?: TtlCache<CachedPage>): ServerCaches => ({
   html,
   rsc: undefined,
   rendering: new Map(),
-  turns: createRenderTurns()
+  turns: createRenderTurns(),
+  unavailable: createUnavailableCopies()
 });
 
 const render = (req: SSRRequest, res: SSRResponseHelpers, html?: TtlCache<CachedPage>) =>

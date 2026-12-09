@@ -8,6 +8,7 @@ import Component from './Component';
 import { renderedLinks } from './earlyHints';
 import { answersScript, leftOverOf, prerenderShell, resumeBranches, spliceBranches, templateAround } from './postponed';
 import { prepareRender } from './prepareRender';
+import { withUnavailable } from './unavailable';
 
 import type { RequestMetrics } from '../../helpers/metrics';
 import type { PluginManager } from '../../plugins/manager';
@@ -30,6 +31,8 @@ export type BuildBodyResult = {
   keepForMs?: number;
   /** What the page paints with beyond the SDK's (`renderedLinks`): its response's `Link`. */
   links?: string[];
+  /** The space has an unavailable page drawn when it cannot be read (`RenderPrep.keepsUnavailable`). */
+  keepsUnavailable?: true;
   /**
    * A page kept as a shell without its server elements (`postponed.tsx`): what comes before their branches, what after
    * them, and the state each visit resumes them from. `body` is this visit's whole page.
@@ -99,6 +102,7 @@ export const buildBody = async (
   const html = renderToString(<Component {...prep.componentProps} ssrResult={result} />).trim();
   metrics?.record('react', Math.round(performance.now() - reactStart));
   withNotFound(result, prep.notFound);
+  withUnavailable(result, prep.unavailable);
   withRefusal(result, prep.refused);
 
   if (result.redirect !== undefined) {
@@ -121,6 +125,7 @@ export const buildBody = async (
     nonce: prep.templateParams.nonce ?? '',
     ...(prep.setCookies ? { setCookies: prep.setCookies } : {}),
     ...(prep.keepForMs === undefined ? {} : { keepForMs: prep.keepForMs }),
+    ...(prep.keepsUnavailable ? { keepsUnavailable: true } : {}),
     links: renderedLinks(prep.templateParams)
   };
 };
@@ -142,6 +147,7 @@ const buildPostponed = async (
   const reactStart = metrics ? performance.now() : 0;
   const { shell, state } = await prerenderShell(<Component {...postponed.shellProps} ssrResult={result} />, nonce);
   withNotFound(result, prep.notFound);
+  withUnavailable(result, prep.unavailable);
   withRefusal(result, prep.refused);
   if (result.redirect !== undefined) {
     return { result, cacheable: prep.cacheable, nonce: '' };
@@ -175,6 +181,7 @@ const buildPostponed = async (
     cacheable: prep.cacheable,
     nonce,
     links: renderedLinks(prep.templateParams),
+    ...(prep.keepsUnavailable ? { keepsUnavailable: true } : {}),
     // An empty `state`: nothing drawn waited on an answer (a provider that draws nothing, one hidden), so a visit only
     // brings the answers.
     postponed: { before, tail, state: state ?? '' }
@@ -208,7 +215,8 @@ export const resumeKept = async (
     undefined,
     published
   );
-  if (!prep.postponed || !prep.cacheable) {
+  // The page's essential provider failed this visit: drawn whole, as the space's unavailable page (`unavailable`).
+  if (!prep.postponed || !prep.cacheable || prep.unavailable) {
     return undefined;
   }
 

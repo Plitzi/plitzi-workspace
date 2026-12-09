@@ -8,7 +8,7 @@ import { statsStage } from '@plitzi/sdk-kernel/stats';
 
 import { iconFacesStage } from './iconFaces';
 import { llmsTxtStage } from './llmsTxt';
-import { maintenanceCopyStage, offlineWorkerStage } from './offline';
+import { maintenanceCopyStage, offlineWorkerStage, unavailableCopyStage, unavailableStandInStage } from './offline';
 import { robotsTxtStage } from './robotsTxt';
 import { rscStage } from './rsc';
 import { securityTxtStage } from './securityTxt';
@@ -72,6 +72,11 @@ export const buildPagePipeline = (
   // Every stage from here on writes for whoever reaches it, cookie or none: a write another site caused stops here.
   stages.push(crossSiteWritesStage);
 
+  // A host whose space cannot be resolved — its stores gone — answered its kept unavailable page, where it has one.
+  if (services.ssr) {
+    stages.push(unavailableStandInStage);
+  }
+
   stages.push(createMiddlewaresStage());
 
   // Once the space is resolved: one its key chose answers the page that holds the key, whatever it is then asked.
@@ -83,6 +88,8 @@ export const buildPagePipeline = (
   // The copy of the space's maintenance page that worker keeps, drawn by the page renderer as a maintenance is.
   if (services.ssr) {
     stages.push(maintenanceCopyStage);
+    // And the copy of its unavailable page, drawn by the page renderer as the space cannot be served.
+    stages.push(unavailableCopyStage);
   }
 
   if (services.rsc) {

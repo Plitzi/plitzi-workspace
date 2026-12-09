@@ -19,6 +19,7 @@ export const GLOBAL_SOURCES = [
   'tenant',
   'consent',
   'maintenance',
+  'unavailable',
   'computed'
 ] as const;
 
@@ -67,7 +68,10 @@ export const GLOBAL_SOURCE_FIELDS = {
   },
   // The space's maintenance while it lasts (`render.maintenance`): what its owner told visitors, and when it is expected
   // to end — what its maintenance page says. `on` false, and nothing else, while it is open.
-  maintenance: { on: 'value', since: 'value', until: 'value', message: 'value' }
+  maintenance: { on: 'value', since: 'value', until: 'value', message: 'value' },
+  // Why the space's unavailable page is drawn (`render.unavailable`): `down` — its server cannot be reached or cannot
+  // read the space — `providerFailed` or `providerSlow`, and which providers. `on` false, and nothing else, otherwise.
+  unavailable: { on: 'value', reason: 'value', providers: 'value' }
 } as const satisfies Partial<Record<GlobalSource, Record<string, 'value' | 'open'>>>;
 
 export type ShapedGlobalSource = keyof typeof GLOBAL_SOURCE_FIELDS;

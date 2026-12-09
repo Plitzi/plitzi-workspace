@@ -21,12 +21,12 @@ export const PAGE_CODES = {
   'page-type': {
     kind: 'refused',
     means: 'a page `type` that is no type of page',
-    fix: "`'page'` (or left out), `'notFound'` or `'maintenance'`"
+    fix: "`'page'` (or left out), `'notFound'`, `'maintenance'` or `'unavailable'`"
   },
   'page-type-address': {
     kind: 'refused',
     means:
-      "a 404 page (`type: 'notFound'`) or the maintenance page (`type: 'maintenance'`) given what only a page with an address has: a `slug`, a `nav`, or the home (`isDefault`)",
+      "a 404 page (`type: 'notFound'`), the maintenance page (`type: 'maintenance'`) or the unavailable page (`type: 'unavailable'`) given what only a page with an address has: a `slug`, a `nav`, or the home (`isDefault`)",
     fix: 'those left out: it is drawn where the router puts it, at no address of its own'
   },
   'page-slug-catch-all': {
@@ -40,6 +40,35 @@ export const PAGE_CODES = {
     means:
       "two 404 pages (`type: 'notFound'`) in the same place — the space, or one folder: the router would pick one, and an address land on whichever it picked",
     fix: "one per place: the other made a page of its own (no `type`, a slug), or moved to the folder whose addresses it answers (a folder's answers its own, the space's the rest)"
+  },
+  'unavailable-when': {
+    kind: 'refused',
+    means:
+      "`unavailableWhen` on a page that is not the unavailable page (`type: 'unavailable'`), or naming a case it is never drawn in",
+    fix: "on the unavailable page alone, any of `'serverDown'`, `'platformDown'`, `'providerFailed'`, `'providerSlow'` — left out, every one"
+  },
+  'unavailable-page-twice': {
+    kind: 'refused',
+    means: "two unavailable pages (`type: 'unavailable'`): the server would draw whichever it found first",
+    fix: "`type: 'unavailable'` on one page of the space; the others made pages of their own"
+  },
+  'unavailable-page-server': {
+    kind: 'warned',
+    means:
+      "a server element (`runtime: 'server'`) on the unavailable page: it is drawn when the space cannot be served — its server or stores gone, or a provider failing — so it is drawn without its data",
+    fix: "its words on the page itself; `{{ unavailable.reason }}` says why it is drawn"
+  },
+  'essential-not-server': {
+    kind: 'warned',
+    means:
+      "`essential` on an element that is not a server provider (`runtime: 'server'`): only the page server waits for one, so a browser's failing is its own section's, never the page's",
+    fix: "`runtime: 'server'` on the provider, or `essential` left out"
+  },
+  'essential-unshown': {
+    kind: 'warned',
+    means:
+      "a provider marked `essential` in a space with no unavailable page drawn when one fails (`type: 'unavailable'`, `unavailableWhen` with `'providerFailed'` or `'providerSlow'`): failing, its section arrives empty as any other's",
+    fix: "an unavailable page drawn for `'providerFailed'` (and `'providerSlow'`), or `essential` left out"
   },
   'maintenance-page-twice': {
     kind: 'refused',

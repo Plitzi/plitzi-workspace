@@ -179,6 +179,24 @@ Every page is now its content and nothing else, and every page is guaranteed the
   words, a picture, a link to another site. Its words can be the owner's of the day: `{{ maintenance.message }}`,
   `{{ maintenance.until }}`.
 
+## The page for when the space cannot be served
+
+```ts
+{ id: 'unavailable', name: 'Back soon', type: 'unavailable', unavailableWhen: ['serverDown', 'providerFailed'], body: [ … ] }
+```
+
+- **`type: 'unavailable'`** is drawn in the page's place, at its address, with status 503 and never indexed, when the
+  space cannot be served: its server unreachable (`serverDown`, kept by the browser and what stands in front),
+  the space's data out of reach (`platformDown`, kept by the server), or a provider marked **`essential: true`**
+  failing or answering nothing in time (`providerFailed`, `providerSlow`). `unavailableWhen` chooses; left out, every
+  case. One per space (`unavailable-page-twice`); no `slug`.
+- **A provider not marked essential arrives empty** where it fails; mark only what the page means nothing without —
+  the payments of a checkout, not a blog's feed. Essential is a `runtime: 'server'` provider's
+  (`essential-not-server`), waited for whole; without an unavailable page drawn for its case it fails as any other
+  (`essential-unshown`).
+- **It has no data when shown**: no server provider on it (`unavailable-page-server`). Its words can say why:
+  `{{ unavailable.reason }}` (`down`, `providerFailed`, `providerSlow`).
+
 ## A screen that fills the window
 
 A dashboard or a board — one screen whose panels scroll on their own — says so on its page: `documentScroll:

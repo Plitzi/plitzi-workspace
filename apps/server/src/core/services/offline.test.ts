@@ -18,7 +18,8 @@ const workerWith = (server: (url: string) => Promise<Response>) => {
       kept.set(new URL(key, 'https://bakery.example').href, response);
 
       return Promise.resolve();
-    }
+    },
+    delete: (key: string) => Promise.resolve(kept.delete(new URL(key, 'https://bakery.example').href))
   };
   const caches = {
     open: () => Promise.resolve(cache),
@@ -30,9 +31,10 @@ const workerWith = (server: (url: string) => Promise<Response>) => {
     skipWaiting: () => Promise.resolve(),
     clients: { claim: () => Promise.resolve() }
   };
+  const allCaches = { ...caches, keys: () => Promise.resolve([]), delete: () => Promise.resolve(true) };
   runInNewContext(OFFLINE_WORKER, {
     self,
-    caches,
+    caches: allCaches,
     fetch: (url: string | { url: string }) => server(typeof url === 'string' ? url : url.url),
     Response,
     Headers,
@@ -125,5 +127,31 @@ describe('the offline worker', () => {
     await worker.install();
 
     expect(worker.kept.size).toBe(0);
+  });
+
+  // The space's own page for a server gone, where it has one — drawn before the maintenance page, which is the owner's.
+  it('draws the space’s unavailable page first when the server answers nothing', async () => {
+    const unavailable = new Response('<html><p>We will be right back</p></html>', {
+      status: 200,
+      headers: { 'X-Plitzi-Unavailable': 'copy' }
+    });
+    let up = true;
+    const worker = workerWith(url => {
+      if (url.endsWith('/_plitzi/unavailable')) {
+        return Promise.resolve(unavailable.clone());
+      }
+
+      if (url.endsWith('/_plitzi/maintenance')) {
+        return Promise.resolve(COPY.clone());
+      }
+
+      return up ? Promise.resolve(new Response('the page')) : Promise.reject(new TypeError('Failed to fetch'));
+    });
+    await worker.install();
+    up = false;
+    const drawn = await worker.navigate('https://bakery.example/menu');
+
+    expect(drawn.status).toBe(503);
+    expect(await drawn.text()).toContain('We will be right back');
   });
 });

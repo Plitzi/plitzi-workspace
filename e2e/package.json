@@ -19,6 +19,7 @@
     "start:plugin": "node --import tsx server/pluginServer.ts",
     "start:from-space": "node --import tsx server/fromSpaceServer.ts",
     "start:flags": "NODE_ENV=production node --import tsx server/flagsServer.ts",
+    "start:unavailable": "NODE_ENV=production node --import tsx server/unavailableServer.ts",
     "start:flags-no-debug": "NODE_ENV=production E2E_FLAGS_NO_DEBUG=1 node --import tsx server/flagsServer.ts"
   },
   "dependencies": {

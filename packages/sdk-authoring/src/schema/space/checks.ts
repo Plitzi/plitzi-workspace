@@ -1,7 +1,7 @@
 import { propNameProblem, isValidElementId } from '@plitzi/sdk-schema';
 import { checkVisitorRoles } from '@plitzi/sdk-shared/auth';
 import { BUILTIN_PARAM_TYPES } from '@plitzi/sdk-shared/authoring';
-import { isPageType, PAGE_TYPES } from '@plitzi/sdk-shared/navigation';
+import { isPageType, isUnavailableScenario, PAGE_TYPES, UNAVAILABLE_SCENARIOS } from '@plitzi/sdk-shared/navigation';
 import { channelProblems } from '@plitzi/sdk-shared/realtime';
 import { spaceIdentity, spaceIdentityProblems } from '@plitzi/sdk-shared/schema';
 import { checkTenantsContract } from '@plitzi/sdk-shared/tenants';
@@ -21,6 +21,7 @@ import {
   assertKnownKeys
 } from '../guard';
 import { didYouMean } from '../suggest';
+import { PAGE_TYPE_NAMES } from './pageTypeNames';
 import { componentWhere, pageFieldHint } from './values';
 
 import type { SpaceAuthor } from './author';
@@ -172,6 +173,19 @@ export const assertSpaceShape = (author: SpaceAuthor): void => {
       );
     }
 
+    if (page.unavailableWhen !== undefined) {
+      const said: unknown = page.unavailableWhen;
+      const unknown = Array.isArray(said) ? said.filter(each => !isUnavailableScenario(each)) : [said];
+      if (type !== 'unavailable' || unknown.length > 0) {
+        throw new AuthoringError(
+          'unavailable-when',
+          type !== 'unavailable'
+            ? `${where} says when it is drawn (\`unavailableWhen\`), which only the unavailable page does (\`type: 'unavailable'\`): leave it out, or make this page that one.`
+            : `${where} is drawn when ${unknown.map(each => JSON.stringify(each)).join(', ')}, which is no case it is drawn in${(typeof unknown[0] === 'string' && didYouMean(unknown[0], UNAVAILABLE_SCENARIOS)) || '.'} \`unavailableWhen\` lists any of ${UNAVAILABLE_SCENARIOS.map(each => `'${each}'`).join(', ')} — left out, every one.`
+        );
+      }
+    }
+
     if (type !== 'page') {
       const has = [
         page.slug === undefined ? '' : '`slug`',
@@ -181,7 +195,7 @@ export const assertSpaceShape = (author: SpaceAuthor): void => {
       if (has.length > 0) {
         throw new AuthoringError(
           'page-type-address',
-          `${where} is the ${type === 'notFound' ? '404 page' : 'maintenance page'} (\`type: '${type}'\`), which has no address of its own and is never the home: leave out ${has.join(', ')}.`
+          `${where} is the ${PAGE_TYPE_NAMES[type]} (\`type: '${type}'\`), which has no address of its own and is never the home: leave out ${has.join(', ')}.`
         );
       }
     } else if (typeof page.slug !== 'string') {

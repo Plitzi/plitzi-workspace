@@ -13,7 +13,9 @@ import {
   isPageType,
   maintenancePageOf,
   notFoundPageIn,
-  pageTypeOf
+  pageTypeOf,
+  unavailablePageOf,
+  unavailableWhenOf
 } from '@plitzi/sdk-shared/navigation';
 import { OG_TYPES, pageAccessOf } from '@plitzi/sdk-shared/schema';
 import { useCommonStore } from '@plitzi/sdk-shared/store';
@@ -22,6 +24,7 @@ import { folderTenantOf, pageTenantOf } from '@plitzi/sdk-shared/tenants';
 import SettingsSection from '../../../components/SettingsSection';
 import useSettingsUpdate from '../../useSettingsUpdate';
 import LayoutPicker from '../LayoutPicker';
+import UnavailableWhen from './components/UnavailableWhen';
 import {
   OG_TYPE_LABELS,
   accessHelp,
@@ -38,14 +41,17 @@ import SharePreview from './SharePreview';
 
 import type { DocumentScroll } from './declaration';
 import type { Option, OptionGroup } from '@plitzi/plitzi-ui/Select2';
+import type { UnavailableScenario } from '@plitzi/sdk-shared/navigation';
 import type { PageAccess } from '@plitzi/sdk-shared/schema';
 import type { PageTenant } from '@plitzi/sdk-shared/tenants';
 import type { ChangeEvent } from 'react';
 
 type SettingsProps = {
   id?: string;
-  /** What the page is (`pageType`): a page, the 404 page or the maintenance page. */
+  /** What the page is (`pageType`): a page, the 404 page, the maintenance page or the unavailable page. */
   pageType?: string;
+  /** When the unavailable page is drawn (`unavailableWhen`): every scenario when left out. */
+  unavailableWhen?: unknown;
   /** It is the home page. */
   default?: boolean;
   seoEnabled?: boolean;
@@ -67,12 +73,13 @@ type SettingsProps = {
   documentScroll?: DocumentScroll | '';
   access?: PageAccess | '';
   tenant?: PageTenant | '';
-  onUpdate?: (key: string, value: string | boolean | number | PageAccess) => void;
+  onUpdate?: (key: string, value: string | boolean | number | PageAccess | UnavailableScenario[]) => void;
 };
 
 const Settings = ({
   id = '',
   pageType = '',
+  unavailableWhen,
   default: isHome = false,
   seoEnabled = false,
   enabled = true,
@@ -187,12 +194,16 @@ const Settings = ({
           ? notFoundAlready(folder)
           : value === 'maintenance'
             ? nameOfPage(maintenancePageOf({ flat, pages }, id))
-            : undefined;
+            : value === 'unavailable'
+              ? nameOfPage(unavailablePageOf({ flat, pages }, id))
+              : undefined;
       if (other !== undefined) {
         setTypeRefusal(
           value === 'notFound'
             ? `"${other}" is already the 404 page ${folder ? 'of this folder' : 'of the space'}: one per place. Use "Use as 404 page" in the Pages panel to make this one it instead.`
-            : `"${other}" is already the maintenance page: one per space. Use "Use as maintenance page" in the Pages panel to make this one it instead.`
+            : value === 'maintenance'
+              ? `"${other}" is already the maintenance page: one per space. Use "Use as maintenance page" in the Pages panel to make this one it instead.`
+              : `"${other}" is already the unavailable page: one per space. Make it a page first.`
         );
 
         return;
@@ -206,6 +217,11 @@ const Settings = ({
       }
     },
     [type, notFoundAlready, folder, nameOfPage, flat, pages, id, onUpdate, slug]
+  );
+
+  const handleChangeUnavailableWhen = useCallback(
+    (value: UnavailableScenario[]) => onUpdate?.('unavailableWhen', value),
+    [onUpdate]
   );
 
   const handleChangeAccessLevel = useCallback(
@@ -319,6 +335,9 @@ const Settings = ({
             </Alert>
           )}
         </div>
+        {type === 'unavailable' && (
+          <UnavailableWhen value={unavailableWhenOf({ unavailableWhen })} onChange={handleChangeUnavailableWhen} />
+        )}
         {type === 'page' && (
           <div className="flex flex-col gap-1">
             <Input value={slug} onChange={handleChangeSlug} label="Slug / path" size="xs" />

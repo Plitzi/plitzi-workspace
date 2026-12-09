@@ -11,7 +11,7 @@ import { flagValues, passesFlagGate, resolveFlags, flagUserFrom } from '@plitzi/
 import { useRolloutBuckets } from '@plitzi/sdk-shared/flags/react';
 import { processTwig } from '@plitzi/sdk-shared/helpers/twigWrapper';
 import { useStableValue } from '@plitzi/sdk-shared/hooks';
-import { isAbsoluteUrl, maintenancePageOf, navigationTarget } from '@plitzi/sdk-shared/navigation';
+import { isAbsoluteUrl, maintenancePageOf, navigationTarget, unavailablePageOf } from '@plitzi/sdk-shared/navigation';
 import { NetworkContext } from '@plitzi/sdk-shared/network/react';
 import { pageWithheldOf } from '@plitzi/sdk-shared/schema';
 import { refreshRsc } from '@plitzi/sdk-shared/server';
@@ -126,14 +126,16 @@ const NavigationCore = ({
   const { renderMode, previewMode, environment, builder, enclosed } = useRenderSettings();
   // The visitor's places in the gradual rollouts, the same the `flags` source resolves with (`useRolloutBuckets`).
   const rollout = useRolloutBuckets();
-  const [[pageFolders, pageDefinitions, schemaVariables, schemaFlags, flagOverrides, maintenance]] = useSdkStore([
-    'schema.pageFolders',
-    'pageDefinitions',
-    'schema.variables',
-    'schema.flags',
-    'flags.overrides',
-    'render.maintenance'
-  ]);
+  const [[pageFolders, pageDefinitions, schemaVariables, schemaFlags, flagOverrides, maintenance, unavailable]] =
+    useSdkStore([
+      'schema.pageFolders',
+      'pageDefinitions',
+      'schema.variables',
+      'schema.flags',
+      'flags.overrides',
+      'render.maintenance',
+      'render.unavailable'
+    ]);
   // Written by reference during the SSR render and read back by the server to shape the response; undefined in the
   // browser, where the page has already been sent.
   const ssrResult = server.ssr?.renderResult;
@@ -484,9 +486,30 @@ const NavigationCore = ({
     }
   }, [movesHome]);
 
+  /**
+   * The space cannot serve the page asked as it should — an essential provider failed, or its server could not be
+   * reached — and draws its unavailable page in its place, at the address asked: a reload asks for that page again.
+   */
+  const unavailablePageId =
+    unavailable && maintenancePageId === undefined
+      ? unavailablePageOf({ flat: pageDefinitions, pages: Object.keys(pageDefinitions) })
+      : undefined;
+  // Said of the page asked: another one asked is the space's again, until what answers it says otherwise.
+  const unavailableAt = useRef(location.pathname);
+  useEffect(() => {
+    if (location.pathname !== unavailableAt.current) {
+      unavailableAt.current = location.pathname;
+      if (store.get('render.unavailable')) {
+        store.set('render.unavailable', false);
+      }
+    }
+  }, [location.pathname, store]);
+
   // What is shown for a page gated off is the space's "not found" page for its address, as for one nothing matches.
   const shownPageId =
-    maintenancePageId ?? (pageGatedOff ? (notFoundPageFor(paths, location.pathname) ?? '') : currentPageId);
+    maintenancePageId ??
+    unavailablePageId ??
+    (pageGatedOff ? (notFoundPageFor(paths, location.pathname) ?? '') : currentPageId);
 
   /**
    * A page this document kept from the visitor it was sent for redirects to signing in — and the visitor has signed in
@@ -614,6 +637,15 @@ const NavigationCore = ({
   // Under maintenance the address does not matter — found, missing, withheld or redirecting: the maintenance page is
   // shown, with the 503 the server sends it under.
   if (maintenancePageId !== undefined) {
+    if (ssrResult) {
+      ssrResult.status = 503;
+    }
+
+    return children;
+  }
+
+  // In the place of the page asked, whatever it is: the space's unavailable page, with the 503 the server sends it under.
+  if (unavailablePageId !== undefined) {
     if (ssrResult) {
       ssrResult.status = 503;
     }

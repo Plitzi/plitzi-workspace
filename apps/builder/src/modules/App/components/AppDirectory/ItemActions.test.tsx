@@ -79,6 +79,41 @@ describe('a page’s actions in the Pages panel', () => {
     );
   });
 
+  it('makes a page the unavailable page, the one before it a page like any other first', async () => {
+    const flat = { down: page('down', { pageType: 'unavailable' }), sorry: page('sorry') };
+    drawn('sorry', flat);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Use as unavailable page' }));
+
+    await waitFor(() => {
+      expect(emit).toHaveBeenCalledTimes(2);
+    });
+    const [[, , before], [, , after]] = emit.mock.calls as unknown as [string, string, Element][];
+    expect(before.id).toBe('down');
+    expect(before.attributes).not.toHaveProperty('pageType');
+    expect(after).toMatchObject({ id: 'sorry', attributes: { pageType: 'unavailable', default: false } });
+    expect(addToast).toHaveBeenCalledWith(
+      '"sorry" is the unavailable page; "down" is a page like any other now',
+      expect.anything()
+    );
+  });
+
+  it('offers neither to the unavailable page, nor the unavailable page to the maintenance page', () => {
+    const flat = {
+      down: page('down', { pageType: 'unavailable' }),
+      closed: page('closed', { pageType: 'maintenance' })
+    };
+    for (const [id, props] of [
+      ['down', { unavailable: true }],
+      ['closed', { maintenance: true }]
+    ] as const) {
+      const { unmount } = drawn(id, flat, props);
+      expect(screen.queryByRole('button', { name: 'Use as unavailable page' })).toBeNull();
+      expect(screen.queryByRole('button', { name: 'Use as maintenance page' })).toBeNull();
+      unmount();
+    }
+  });
+
   it('offers it to no home, no 404 page and not to the maintenance page itself', () => {
     const flat = { home: page('home'), missing: page('missing'), closed: page('closed', { pageType: 'maintenance' }) };
     for (const [id, props] of [
