@@ -1,5 +1,15 @@
 # @plitzi/sdk-runtime
 
+## 0.39.41
+
+### Patch Changes
+
+- a594d7f: Released with every `@plitzi` package at this version. What changed in each, and what to do when you upgrade, is in
+  `@plitzi/cli`'s `CHANGELOG.md`: one copy of the notes, not one per package.
+- Updated dependencies [a594d7f]
+  - @plitzi/sdk-kernel@0.39.41
+  - @plitzi/sdk-shared@0.39.41
+
 ## 0.39.40
 
 ### Patch Changes
