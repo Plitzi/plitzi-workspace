@@ -86,6 +86,29 @@ describe('revealOnView', () => {
     expect(FakeObserver.current?.observed.size).toBe(0);
   });
 
+  // The builder's canvas is a frame: its elements are of the frame's window, never `instanceof` the editor's `Element`.
+  it('watches what arrives later in a tree of another window — the builder’s canvas', async () => {
+    vi.stubGlobal('IntersectionObserver', FakeObserver);
+    const frame = document.createElement('iframe');
+    document.body.append(frame);
+    const canvas = frame.contentDocument;
+    if (!canvas) {
+      throw new Error('no frame document');
+    }
+
+    const root = canvas.createElement('div');
+    canvas.body.append(root);
+    revealOnView(root);
+
+    const row = canvas.createElement('li');
+    row.setAttribute('data-motion-on', 'view');
+    root.append(row);
+    await flush();
+
+    expect(row instanceof Element).toBe(false);
+    expect([...(FakeObserver.current?.observed ?? [])]).toEqual([row]);
+  });
+
   it('shows every arrival at once in a browser that cannot tell what is on screen', () => {
     vi.stubGlobal('IntersectionObserver', undefined);
     const root = tree('<div data-motion-on="view"></div><div data-motion-on="view" data-motion-seen></div>');

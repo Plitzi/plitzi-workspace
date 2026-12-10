@@ -3,6 +3,13 @@ import { MOTION_SEEN_ATTRIBUTE, MOTION_VIEW_SELECTOR } from './motion';
 const WAITING = `${MOTION_VIEW_SELECTOR}:not([${MOTION_SEEN_ATTRIBUTE}])`;
 
 /**
+ * An element of any window. Never `instanceof Element`: the builder's canvas is a frame, whose nodes are of the frame's
+ * window and never instances of the editor's `Element` — so every row a page added there was taken for something else,
+ * never watched, and stayed at its start in the preview.
+ */
+const isElement = (node: Node): node is Element => node.nodeType === 1;
+
+/**
  * Plays every arrival under `root` that waits to be seen (`motion: { on: 'view' }`) the first time it comes into view,
  * and never again: the stylesheet holds it at its start until the element carries `data-motion-seen`, which this sets
  * and nothing takes off. Elements added later — a page navigated to, a list's new rows — are watched as they arrive.
@@ -37,12 +44,12 @@ export const revealOnView = (root: Element): (() => void) => {
   const watch = (node: Element): void => waitingIn(node).forEach(element => seen.observe(element));
   const added = new MutationObserver(records => {
     for (const record of records) {
-      if (record.type === 'attributes' && record.target instanceof Element) {
+      if (record.type === 'attributes' && isElement(record.target)) {
         watch(record.target);
       }
 
       record.addedNodes.forEach(node => {
-        if (node instanceof Element) {
+        if (isElement(node)) {
           watch(node);
         }
       });

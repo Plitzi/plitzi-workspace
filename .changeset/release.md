@@ -21,6 +21,9 @@ arrive in the builder one by one, its cursor on each, instead of all at once.
   followed, nothing moves the canvas but the person. A collaborator editing what is not a page is said so instead.
   An agent that joins is followed at once, unless someone is followed already — "Follow it when it joins", in the
   Agent panel, turns that off. One that leaves and comes back is joining again.
+- **The preview plays the arrivals that wait to be seen**: an element added to the canvas after the preview started —
+  any of them, the canvas being drawn anew — was taken for something else (it is of the frame's window, never an
+  `instanceof` the editor's `Element`), never watched, and stayed at its start, invisible.
 - **The Agent panel says where to sign in**: each agent's sign-in is its steps — the command in a terminal, or the
   session to start and what to type inside it (Claude Code's `/mcp`), then the space chosen in the browser — instead
   of a lone command whose place was in a note.
