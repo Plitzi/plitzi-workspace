@@ -102,10 +102,7 @@ const answer = (ctx: BaseContext, status: number, body: unknown): true => {
  * The route that hears them, given the cache every replica is told through (`server.cache`) — read when an event
  * arrives, since the fleet's is known only once the server is.
  */
-export const createCacheEventsStage = (
-  config: CacheEventsConfig,
-  cacheOf: () => CacheManager
-): Stage<BaseContext> => {
+export const createCacheEventsStage = (config: CacheEventsConfig, cacheOf: () => CacheManager): Stage<BaseContext> => {
   if (config.secret.length < 32) {
     throw new Error(
       `\`cache.events.secret\` is ${String(config.secret.length)} characters; the backend signs its events with it, so ` +

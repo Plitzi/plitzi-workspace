@@ -224,8 +224,7 @@ export const prepareRender = async (
    * keeper stands in for: its server gone (`serverDown`: the browser's worker, a proxy, a CDN) or its stores
    * (`platformDown`: the server itself). A page not drawn for that case, and the copy is a 404: nothing to keep.
    */
-  const copyPage =
-    req.ctx.unavailableCopy && schema ? unavailablePageFor(schema, req.ctx.unavailableCopy) : undefined;
+  const copyPage = req.ctx.unavailableCopy && schema ? unavailablePageFor(schema, req.ctx.unavailableCopy) : undefined;
   const pageMatch =
     maintenancePage !== undefined
       ? { pageId: maintenancePage, routeParams: {} }
