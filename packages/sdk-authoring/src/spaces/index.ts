@@ -32,6 +32,7 @@ import type { AuthoredSpace, SpaceSpec } from '../schema';
  */
 export { space as blankSpaceSpec } from './blank/spec';
 export { space as emptySpaceSpec } from './empty/spec';
+export * from './nameSpace';
 
 /**
  * The space a new space starts as — one page with a hero and six guides into the docs, not an empty document.
