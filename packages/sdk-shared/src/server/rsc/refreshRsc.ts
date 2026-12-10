@@ -283,7 +283,8 @@ const writeAnswer = (
   request: Pick<RscRequest, 'ids' | 'seq'>,
   serverData: Record<string, unknown>,
   target: string,
-  schema: Schema
+  schema: Schema,
+  unavailable: UnavailableFacts | false = false
 ) => {
   const { ids, seq } = request;
   const deferred = deferredIn(schema);
@@ -313,6 +314,7 @@ const writeAnswer = (
         ...Object.entries(current).filter(([id]) => kept(id))
       ]);
       store.set('rsc.data', next);
+      store.set('rsc.unavailable', unavailable);
     }
 
     store.set('rsc.loaded', true);
@@ -567,7 +569,9 @@ const refreshNow = async (
     };
     // An essential provider of the page on screen failed: the space's unavailable page stands in for it, here. Answered
     // again — the service back — the page is itself again; a server that could not be reached is the browser's to say.
-    if (request.here) {
+    // Where the visitor is as it answers: a navigation's prefetch the page went without (past its timeout) is here now.
+    // One answered before the visitor got there is kept with its payload (`rsc.unavailable`) for when they do.
+    if (request.target === currentRscLocation()) {
       const standing = store.get('render.unavailable');
       if (unavailable) {
         store.set('render.unavailable', unavailable);
@@ -582,7 +586,7 @@ const refreshNow = async (
       recordRenderActionRuns(actionRuns);
     }
 
-    writeAnswer(store, requests, request, serverData ?? {}, target, schema);
+    writeAnswer(store, requests, request, serverData ?? {}, target, schema, unavailable);
   };
 
   request.promise = ask(false)

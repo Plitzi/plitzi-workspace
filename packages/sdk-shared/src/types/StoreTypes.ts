@@ -366,6 +366,12 @@ export type RscState = {
    */
   location?: string;
   /**
+   * The space's unavailable page stands in for the page at `location`, and why — as the server answered with its whole
+   * payload. A navigation asks for its destination before it goes, so what the server said of it waits here until the
+   * visitor is there (`render.unavailable`, set as the page changes).
+   */
+  unavailable?: UnavailableFacts | false;
+  /**
    * The elements a refresh in flight is asking about for the page on screen, by id — `*` for the whole payload.
    *
    * What makes a server provider's `isLoading` true while it is asked again (`performQuery`, `refreshSeconds`, a page

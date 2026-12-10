@@ -255,6 +255,7 @@ describe('refreshRsc / prefetching a destination', () => {
 
   afterEach(() => {
     vi.unstubAllGlobals();
+    window.history.pushState({}, '', '/');
   });
 
   const ready = (currentPageId: string) => {
@@ -279,6 +280,43 @@ describe('refreshRsc / prefetching a destination', () => {
     expect(fetchMock).toHaveBeenCalledTimes(1);
     expect(fetchMock.mock.calls[0][0]).toBe('/_rsc?location=%2Fblog%3Fpage%3D2');
     expect(store.get('rsc.location')).toBe('/blog?page=2');
+  });
+
+  /**
+   * The server says the destination cannot be served (an essential provider failed) before the visitor is there: the
+   * page on screen is not it, so it stays itself, and what was said waits with the payload for the navigation to land.
+   */
+  it('keeps what the server said of the destination with its payload, the page on screen left as it is', async () => {
+    window.history.pushState({}, '', '/home');
+    const store = ready('home');
+    fetchMock.mockResolvedValue({
+      ok: true,
+      json: () => Promise.resolve({ serverData: {}, unavailable: { reason: 'providerFailed', providers: ['deepApi'] } })
+    });
+    await refreshRsc(store, undefined, undefined, { location: '/deep' });
+
+    expect(store.get('rsc.location')).toBe('/deep');
+    expect(store.get('rsc.unavailable')).toEqual({ reason: 'providerFailed', providers: ['deepApi'] });
+    expect(store.get('render.unavailable')).toBeUndefined();
+
+    fetchMock.mockResolvedValue({ ok: true, json: () => Promise.resolve({ serverData: { deepApi: 2 } }) });
+    await refreshRsc(store, undefined, undefined, { location: '/deep' });
+
+    expect(store.get('rsc.unavailable')).toBe(false);
+  });
+
+  /** A navigation that went without the answer (past its timeout) is there when it lands: the page on screen is it. */
+  it('draws the unavailable page when the destination is answered after the visitor got there', async () => {
+    window.history.pushState({}, '', '/home');
+    const store = ready('home');
+    let answer: (value: unknown) => void = () => undefined;
+    fetchMock.mockReturnValue(new Promise(resolve => (answer = resolve)));
+    const asked = refreshRsc(store, undefined, undefined, { location: '/deep' });
+    goTo(store, '/deep', 'deep');
+    answer({ ok: true, json: () => Promise.resolve({ serverData: {}, unavailable: { reason: 'providerFailed' } }) });
+    await asked;
+
+    expect(store.get('render.unavailable')).toEqual({ reason: 'providerFailed' });
   });
 
   /** The page being LEFT has a provider and the destination has none: there is nothing to ask for. */

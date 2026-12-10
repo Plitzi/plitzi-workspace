@@ -14,7 +14,7 @@ import { useStableValue } from '@plitzi/sdk-shared/hooks';
 import { isAbsoluteUrl, maintenancePageOf, navigationTarget, unavailablePageOf } from '@plitzi/sdk-shared/navigation';
 import { NetworkContext } from '@plitzi/sdk-shared/network/react';
 import { pageWithheldOf } from '@plitzi/sdk-shared/schema';
-import { refreshRsc } from '@plitzi/sdk-shared/server';
+import { currentRscLocation, refreshRsc } from '@plitzi/sdk-shared/server';
 import { useSdkStore, useSdkStoreSync, useRenderSettings } from '@plitzi/sdk-shared/store';
 
 import { currentUrl, offSiteTarget, returnTo, withRedirect } from './redirects';
@@ -494,14 +494,18 @@ const NavigationCore = ({
     unavailable && maintenancePageId === undefined
       ? unavailablePageOf({ flat: pageDefinitions, pages: Object.keys(pageDefinitions) })
       : undefined;
-  // Said of the page asked: another one asked is the space's again, until what answers it says otherwise.
+  // Said of the page asked: another one is the space's again, unless the server said otherwise of it as the navigation
+  // asked for it (`rsc.unavailable`) — before it is painted, so the page that cannot be served is never drawn.
   const unavailableAt = useRef(location.pathname);
-  useEffect(() => {
-    if (location.pathname !== unavailableAt.current) {
-      unavailableAt.current = location.pathname;
-      if (store.get('render.unavailable')) {
-        store.set('render.unavailable', false);
-      }
+  useLayoutEffect(() => {
+    if (location.pathname === unavailableAt.current) {
+      return;
+    }
+
+    unavailableAt.current = location.pathname;
+    const answered = store.get('rsc.location') === currentRscLocation() ? store.get('rsc.unavailable') : false;
+    if ((store.get('render.unavailable') ?? false) !== (answered ?? false)) {
+      store.set('render.unavailable', answered ?? false);
     }
   }, [location.pathname, store]);
 
