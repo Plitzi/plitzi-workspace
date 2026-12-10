@@ -259,6 +259,23 @@ describe('MCP connector (Streamable HTTP, no auth)', () => {
     expect(schema).toContain('upsertDefinitions');
   });
 
+  // Served by the reader yet never registered, a listing answered "not found" to every client: each the guide sends an
+  // agent to is registered, or no client can open it.
+  it('registers every listing of a space the guide names, so a client can open it', async () => {
+    const attached = await startMcpEndpoint({ spaceId: 1 });
+    try {
+      const uris = (await attached.client.listResources()).resources.map(resource => resource.uri);
+
+      for (const uri of ['pages', 'layouts', 'components'].map(name => `plitzi://schema/main/${name}`)) {
+        expect(uris).toContain(uri);
+      }
+
+      expect(uris).toContain('plitzi://issues/main');
+    } finally {
+      await attached.close();
+    }
+  });
+
   // What lets a host run a read without asking first, and ask before a write: each tool's own `access`, said once.
   it('marks each tool read-only exactly when it never writes', async () => {
     const attached = await startMcpEndpoint({ spaceId: 1 });

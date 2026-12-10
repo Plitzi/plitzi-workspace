@@ -65,6 +65,8 @@ arrive in the builder one by one, its cursor on each, instead of all at once.
   new binding, right or wrong, it taught an agent to skip it; a wrong one is refused, with its reason.
 - **`plitzi://issues/{env}` reads the Space check whole**: errors, warnings and suggestions of the space as the builder
   lists them. A batch's answer says only what it brought; an agent joining a space reads what it already has here.
+- **`plitzi://schema/{env}/components` opens over the wire**: read by the resolver but never registered, it answered
+  "not found" to every client the guide sent to it.
 - **A component's root is patched like any element** (`patchElement`, `pageRef` the component): its classes and its
   tag, never a new name. A page's root is still the page's, written by `upsertPage`.
 - The guide says to build a page a section per batch, and to read `plitzi://issues` on joining a space.

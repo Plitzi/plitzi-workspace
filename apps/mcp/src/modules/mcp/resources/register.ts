@@ -121,6 +121,12 @@ export const registerResources = (
       `plitzi://schema/${env}/layouts`,
       'Shared layout shells (header/sidebar/footer) and the pages rendered inside each — read one as a page'
     ],
+    [
+      'Components',
+      `plitzi://schema/${env}/components`,
+      'The space’s components — a subtree written once, placed as instances: ref, label, props, slots, rootRef and ' +
+        'instances — read one as a page'
+    ],
     ['Folders', `plitzi://folders/${env}`, 'Page folders (the sidebar tree): ref, name, slug, parentId'],
     ['Style definitions', `plitzi://definitions/${env}`, 'Style definition refs (names)'],
     ['Global styles', `plitzi://global-styles/${env}`, 'Element types that have a site-wide global style'],
