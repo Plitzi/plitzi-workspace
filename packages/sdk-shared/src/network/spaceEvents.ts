@@ -125,7 +125,9 @@ const plugin = z.object({
 });
 
 export const spaceEventSchemas = {
-  SPACE_UPDATED: z.object({ schema: schemaRaw }),
+  // `by`: the collaborator who made it, when it is one the builders show at work — an agent over the MCP — so a builder
+  // can play the change on its canvas as it arrives (its cursor over each element it added or changed).
+  SPACE_UPDATED: z.object({ schema: schemaRaw, by: z.object({ instanceId: z.string() }).optional() }),
   // Not a whole Style: a style edit publishes the parts a live builder has to re-apply, plus the compiled cache,
   // and leaves mode/theme untouched.
   STYLE_UPDATED: z.object({

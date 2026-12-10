@@ -189,15 +189,6 @@ export const apply = async (input: ApplyInput, space: Space, persisters?: Persis
     }
   }
 
-  // Persist each schema that changed to its own store; unsaved when a changed schema has no persister.
-  if (outcome.changedSchema && !unchanged(space.schema, draft.schema)) {
-    if (persisters?.schema) {
-      await persisters.schema(draft.schema);
-    } else {
-      unsaved.push('the schema');
-    }
-  }
-
   // `cache` is compiled from the rest below: the same rules, the same stylesheet.
   if (outcome.changedStyle && !unchanged(space.style, draft.style, ['cache'])) {
     if (persisters?.style) {
@@ -210,6 +201,16 @@ export const apply = async (input: ApplyInput, space: Space, persisters?: Persis
       await persisters.style(draft.style);
     } else {
       unsaved.push('the style');
+    }
+  }
+
+  // The document after its style: a builder shown the change as it arrives draws each new element with the classes it
+  // already has, never a moment without them.
+  if (outcome.changedSchema && !unchanged(space.schema, draft.schema)) {
+    if (persisters?.schema) {
+      await persisters.schema(draft.schema);
+    } else {
+      unsaved.push('the schema');
     }
   }
 

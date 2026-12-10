@@ -159,7 +159,9 @@ sent. Its outline of a 1,400-element page is about 6,600 tokens, its HTML the ma
   builders open on the draft as a collaborator — its application by name (`Claude · for ana`, `SSRGrant.client`), a
   robot in the header, what it changed last outlined on the canvas — and it leaves once it has called nothing for a
   minute. The deployment shows it (Plitzi's `services/mcp/agentPresence`, from `authoring.admit`); the agent hears the
-  people back through `plitzi_activity`.
+  people back through `plitzi_activity`. A change it saves is played on the canvas as it arrives — each element on the
+  page open in turn, its cursor on each — when the deployment says who made it (`SPACE_UPDATED`'s `by`): the builder's
+  `useAgentReplay`, which the Agent panel's "Watch it build" turns off.
 - **Names are ids.** The agent names every element it creates, and that name is the element's id and its wiring key.
   Renaming one repoints every binding and interaction that referred to it.
 

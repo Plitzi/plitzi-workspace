@@ -12,6 +12,7 @@ import { NetworkInternalContext } from '@plitzi/sdk-shared/network/react';
 import { EMPTY_SCHEMA } from '@plitzi/sdk-shared/schema';
 import { SchemaContext } from '@plitzi/sdk-shared/schema/react';
 import { useBuilderStore, useBuilderStoreGetter, useBuilderStoreSync } from '@plitzi/sdk-shared/store';
+import useAgentReplay from '@pmodules/Collaboration/hooks/useAgentReplay';
 import useBuilderNetwork from '@pmodules/Network/hooks/useBuilderNetwork';
 import QueueContext from '@pmodules/Queue/QueueContext';
 import { useSpaceAccess } from '@pmodules/Space/hooks/useSpaceEntitlements';
@@ -81,6 +82,14 @@ const SchemaContextProvider = ({
       }),
     [dispatchSchema]
   );
+
+  // An agent's change, played on the canvas as it arrives — or whole, as the person chose. Only how it is shown: the
+  // document it ends in is the one the agent saved.
+  const applyRemoteSchema = useCallback(
+    (next: Schema) => dispatchSchema({ type: SchemaActions.SCHEMA_UPDATE, schema: next, fromSubscriptions: true }),
+    [dispatchSchema]
+  );
+  const playAgentChange = useAgentReplay(applyRemoteSchema);
 
   // Elements
 
@@ -409,7 +418,9 @@ const SchemaContextProvider = ({
     subscriptionManager.subscribe('SPACE_DETACH_INSTANCE', ({ instanceId }) => schemaDetachInstance(instanceId, true));
 
     // Others
-    subscriptionManager.subscribe('SPACE_UPDATED', ({ schema }) => schemaUpdate(schema, true));
+    subscriptionManager.subscribe('SPACE_UPDATED', ({ schema, by }) =>
+      by ? playAgentChange(by.instanceId, schemaFromWire(schema)) : schemaUpdate(schema, true)
+    );
     subscriptionManager.subscribe('SPACE_UPDATE_SETTINGS', ({ value, path }) =>
       schemaUpdateSettings(value, path, true)
     );
@@ -484,6 +495,7 @@ const SchemaContextProvider = ({
     schemaRemoveElement,
     schemaMoveElement,
     schemaUpdate,
+    playAgentChange,
     schemaAddSnippet,
     schemaAddComponent,
     schemaUpdateComponent,

@@ -1,11 +1,15 @@
+import useStorage from '@plitzi/plitzi-ui/hooks/useStorage';
+import Switch from '@plitzi/plitzi-ui/Switch';
 import clsx from 'clsx';
 import { useCallback, useState } from 'react';
 
 import { clipboardWriter } from '@plitzi/sdk-shared/helpers';
+import { AGENT_REPLAY_KEY } from '@pmodules/Collaboration/hooks/useAgentReplay';
 
 import { AGENTS, agentSteps, isAgentId } from './agentSteps';
 
 import type { AgentId, AgentLine, AgentSpace } from './agentSteps';
+import type { ChangeEvent } from 'react';
 
 type Way = 'collaborator' | 'local';
 
@@ -107,6 +111,8 @@ const AgentPanel = (space: AgentSpace) => {
   const [agent, setAgent] = useState<AgentId>(isAgentId(kept.agent) ? kept.agent : 'claude');
   const [picked, setWay] = useState<Way>(kept.way === 'local' ? 'local' : 'collaborator');
   const [copied, setCopied] = useState<Copied | undefined>(undefined);
+  // Only how its changes reach this canvas: one by one with its cursor, or all at once — what is saved is the same.
+  const [watchBuild, setWatchBuild] = useStorage<boolean>(AGENT_REPLAY_KEY, true);
   const ways = agentSteps(space, agent);
   // A deployment with no MCP server offers the computer alone.
   const offered = WAYS.filter(each => each.id === 'local' || ways.collaborator);
@@ -121,6 +127,11 @@ const AgentPanel = (space: AgentSpace) => {
     setCopied(undefined);
     keepChoice(nextAgent, nextWay);
   }, []);
+
+  const handleWatchBuild = useCallback(
+    (event: ChangeEvent<HTMLInputElement>) => setWatchBuild(event.target.checked),
+    [setWatchBuild]
+  );
 
   const handleCopy = useCallback(async (line: AgentLine) => {
     const write = clipboardWriter();
@@ -187,6 +198,27 @@ const AgentPanel = (space: AgentSpace) => {
         </div>
         {chosen && <span className="text-ui-fg-subtle text-xs leading-snug">{chosen.says}</span>}
       </div>
+      {way === 'collaborator' && (
+        <label
+          htmlFor="agent-watch-build"
+          className="border-ui-line flex cursor-pointer items-start gap-3 rounded-lg border px-3 py-2.5"
+        >
+          <span className="flex min-w-0 grow flex-col gap-0.5">
+            <span className="text-ui-fg text-xs font-semibold">Watch it build</span>
+            <span className="text-ui-fg-subtle text-[11px] leading-snug">
+              Its changes to the page you have open arrive one by one, its cursor on each. Off, they arrive all at once.
+              Only how they are shown here: what it saves is the same.
+            </span>
+          </span>
+          <Switch
+            id="agent-watch-build"
+            name="agentWatchBuild"
+            size="sm"
+            checked={watchBuild}
+            onChange={handleWatchBuild}
+          />
+        </label>
+      )}
       <div className="flex flex-col gap-3.5">
         {steps.setup.map((line, index) => (
           <Line key={line.id} line={line} step={index + 1} copied={copied} onCopy={each => void handleCopy(each)} />

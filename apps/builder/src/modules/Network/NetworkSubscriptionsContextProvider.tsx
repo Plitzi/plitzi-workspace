@@ -113,9 +113,10 @@ const NetworkSubscriptionsContextProvider = ({
       supportRealTime: includeRealTime,
       subscriptionsPush: push,
       subscriptionsRegisterCallback: registerCallback,
-      subscriptionsUnregisterCallback: unregisterCallback
+      subscriptionsUnregisterCallback: unregisterCallback,
+      subscriptionsDeliver: processMessage
     }),
-    [includeSubscriptions, includeRealTime, push, registerCallback, unregisterCallback]
+    [includeSubscriptions, includeRealTime, push, registerCallback, unregisterCallback, processMessage]
   );
 
   return <BuilderSubscriptionsContext value={subscriptionsValue}>{children}</BuilderSubscriptionsContext>;

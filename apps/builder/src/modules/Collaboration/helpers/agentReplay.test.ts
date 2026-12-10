@@ -1,0 +1,120 @@
+import { describe, expect, it } from 'vitest';
+
+import { finishOnto, MAX_REPLAY_STEPS, REPLAY_STEP_MS, replayStepMs, replayStepsOf } from './agentReplay';
+
+import type { Element, Schema } from '@plitzi/sdk-shared';
+
+const el = (id: string, rootId: string, items: string[] = [], attributes: Record<string, unknown> = {}): Element => ({
+  id,
+  attributes,
+  definition: { type: 'container', label: id, rootId, items, styleSelectors: { base: '' } }
+});
+
+const schemaOf = (elements: Element[], pages: string[]): Schema =>
+  ({ flat: Object.fromEntries(elements.map(each => [each.id, each])), pages }) as unknown as Schema;
+
+const before = schemaOf(
+  [el('home', 'home', ['hero']), el('hero', 'home', ['h1']), el('h1', 'home'), el('about', 'about', [])],
+  ['home', 'about']
+);
+
+// The agent: a call to action in the hero, which it also retitled; a card with its title; a line on another page.
+const after = schemaOf(
+  [
+    el('home', 'home', ['hero', 'card']),
+    el('hero', 'home', ['h1', 'cta'], { title: 'Welcome' }),
+    el('h1', 'home'),
+    el('cta', 'home'),
+    el('card', 'home', ['card-title']),
+    el('card-title', 'home'),
+    el('about', 'about', ['line']),
+    el('line', 'about')
+  ],
+  ['home', 'about']
+);
+
+describe('replayStepsOf', () => {
+  it('plays what changed on the page open in the order it is drawn, a parent before its children', () => {
+    expect(replayStepsOf(before, after, 'home').map(step => step.focus.id)).toEqual([
+      'hero',
+      'cta',
+      'card',
+      'card-title'
+    ]);
+  });
+
+  it('shows no element before its moment, and its parent without it until then', () => {
+    const [first, second] = replayStepsOf(before, after, 'home');
+
+    expect(first.schema.flat.hero.attributes).toEqual({ title: 'Welcome' });
+    expect(first.schema.flat.hero.definition.items).toEqual(['h1']);
+    expect(first.schema.flat.cta).toBeUndefined();
+    expect(first.schema.flat.home.definition.items).toEqual(['hero']);
+    expect(second.schema.flat.cta).toBeDefined();
+    expect(second.schema.flat.card).toBeUndefined();
+  });
+
+  it('applies the rest of the change at once: another page has its line from the first moment', () => {
+    const [first] = replayStepsOf(before, after, 'home');
+
+    expect(first.schema.flat.line).toBeDefined();
+    expect(first.schema.flat.about.definition.items).toEqual(['line']);
+  });
+
+  it('ends in the document the agent saved, keeping the canvas’s own element where nothing changed', () => {
+    const steps = replayStepsOf(before, after, 'home');
+    const last = steps[steps.length - 1].schema;
+
+    expect(JSON.parse(JSON.stringify(last))).toEqual(JSON.parse(JSON.stringify(after)));
+    expect(last.flat.h1).toBe(before.flat.h1);
+  });
+
+  it('plays nothing when nothing on the page open changed, or no page is open', () => {
+    expect(replayStepsOf(before, after, 'about').map(step => step.focus.id)).toEqual(['line']);
+    expect(replayStepsOf(after, after, 'home')).toEqual([]);
+    expect(replayStepsOf(before, after, undefined)).toEqual([]);
+  });
+
+  it('brings a large change in a few at a time, never more moments than it has', () => {
+    const many = Array.from({ length: 130 }, (_, index) => el(`item-${String(index)}`, 'home'));
+    const big = schemaOf(
+      [
+        el('home', 'home', ['hero', ...many.map(each => each.id)]),
+        el('hero', 'home', ['h1']),
+        el('h1', 'home'),
+        ...many
+      ],
+      ['home']
+    );
+    const steps = replayStepsOf(before, big, 'home');
+
+    expect(steps.length).toBeLessThanOrEqual(MAX_REPLAY_STEPS);
+    expect(Object.keys(steps[steps.length - 1].schema.flat)).toHaveLength(Object.keys(big.flat).length);
+  });
+});
+
+describe('replayStepMs', () => {
+  it('plays a change in about the same time, however many moments, within its bounds', () => {
+    expect(replayStepMs(1)).toBe(REPLAY_STEP_MS.max);
+    expect(replayStepMs(MAX_REPLAY_STEPS)).toBe(REPLAY_STEP_MS.min);
+    expect(replayStepMs(16)).toBe(150);
+  });
+});
+
+describe('finishOnto', () => {
+  // The person renamed the hero's heading while the agent's card was still arriving: both are kept.
+  it('puts what had yet to arrive on the document as it now is, keeping what someone else changed', () => {
+    const [first] = replayStepsOf(before, after, 'home');
+    const edited = { ...first.schema, flat: { ...first.schema.flat, h1: el('h1', 'home', [], { content: 'Hi' }) } };
+    const done = finishOnto(edited, after, ['cta', 'card', 'card-title']);
+
+    expect(done.flat.h1.attributes).toEqual({ content: 'Hi' });
+    expect(done.flat.hero.definition.items).toEqual(['h1', 'cta']);
+    expect(done.flat.home.definition.items).toEqual(['hero', 'card']);
+    expect(done.flat['card-title']).toBeDefined();
+  });
+
+  it('is the document as it is when nothing had yet to arrive', () => {
+    expect(finishOnto(before, after, [])).toBe(before);
+  });
+});

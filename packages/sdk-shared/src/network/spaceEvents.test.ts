@@ -61,6 +61,15 @@ describe('what a payload has to look like', () => {
     expect(validateSpaceEvent('SPACE_UPDATED', { schema: { flat: { el1: element }, pages: ['el1'] } }).ok).toBe(false);
   });
 
+  // Who made it, for a builder to play an agent's change as it arrives; a change by nobody in particular says nobody.
+  it('carries who made SPACE_UPDATED when it is a collaborator the builders show, and nothing else in its place', () => {
+    const schema = { flat: [element], pages: ['el1'] };
+    const made = validateSpaceEvent('SPACE_UPDATED', { schema, by: { instanceId: 'agent-4-claude' } });
+
+    expect(made.ok && made.data.by).toEqual({ instanceId: 'agent-4-claude' });
+    expect(validateSpaceEvent('SPACE_UPDATED', { schema, by: { instanceId: 4 } }).ok).toBe(false);
+  });
+
   it('pins the snippet events to `style`, which is the field the publisher sends', () => {
     const snippet = { element, to: 'root', dropPosition: 'inside', style: { platform: {} } };
 

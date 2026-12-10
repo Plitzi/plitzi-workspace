@@ -1,0 +1,160 @@
+import useStorage from '@plitzi/plitzi-ui/hooks/useStorage';
+import { use, useCallback, useEffect, useRef } from 'react';
+
+import { useBuilderStoreGetter } from '@plitzi/sdk-shared/store';
+import { RTEvent } from '@plitzi/sdk-shared/websockets';
+import { finishOnto, replayStepMs, replayStepsOf } from '@pmodules/Collaboration/helpers/agentReplay';
+import BuilderSubscriptionsContext from '@pmodules/Network/contexts/BuilderSubscriptionsContext';
+
+import type { Schema } from '@plitzi/sdk-shared';
+import type { ReplayStep } from '@pmodules/Collaboration/helpers/agentReplay';
+
+/** Whether an agent's changes are played on the canvas as they arrive, or applied at once: the person's to choose. */
+export const AGENT_REPLAY_KEY = 'builder-state.agent.watchBuild';
+
+/** How long the agent's cursor stays on the last thing it changed before it goes. */
+const CURSOR_LINGERS_MS = 1500;
+
+type Playing = {
+  instanceId: string;
+  after: Schema;
+  steps: ReplayStep[];
+  next: number;
+  /** The document the canvas was last handed by this play: anything else in the store is someone else's edit. */
+  shown: Schema['flat'];
+  timer?: ReturnType<typeof setTimeout>;
+};
+
+const reducedMotion = (): boolean => {
+  try {
+    return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  } catch {
+    return false;
+  }
+};
+
+/**
+ * Plays an agent's change on the canvas as it arrives: each element it added or changed on the page open comes in
+ * order, its cursor going to each — the person sees the page being built rather than finding it done. Applied at once
+ * when the person chose so (`AGENT_REPLAY_KEY`), asks the system for less motion, or nothing on the page open changed.
+ * Someone else's edit meanwhile ends the play: what had yet to arrive is put on the document as it then is.
+ */
+const useAgentReplay = (apply: (schema: Schema) => void) => {
+  const [watch] = useStorage<boolean>(AGENT_REPLAY_KEY, true);
+  const { subscriptionsDeliver } = use(BuilderSubscriptionsContext);
+  const getSchema = useBuilderStoreGetter('schema');
+  const getPageId = useBuilderStoreGetter('navigation.currentPageId');
+  const playing = useRef<Playing | undefined>(undefined);
+  const leaving = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+
+  const point = useCallback(
+    (instanceId: string, step: ReplayStep, pageId: string, first: boolean) => {
+      // The cursor is drawn on the page's own canvas: an element of its layout is shown arriving, without it.
+      if (step.focus.rootId !== pageId) {
+        return;
+      }
+
+      const { id, rootId } = step.focus;
+      clearTimeout(leaving.current);
+      // After the canvas drew the element: the cursor is placed on it, and it has to be there.
+      requestAnimationFrame(() => {
+        if (first) {
+          subscriptionsDeliver({ type: RTEvent.MOUSE, payload: { action: 'mouseEnter', rootId, instanceId } });
+        }
+
+        subscriptionsDeliver({
+          type: RTEvent.MOUSE,
+          payload: { action: 'mouseMove', rootId, instanceId, anchorId: id, x: 0.5, y: 0.5, dx: 0, dy: 0, zoom: 1 }
+        });
+        subscriptionsDeliver({ type: RTEvent.ELEMENT, payload: { action: 'selected', rootId, id, instanceId } });
+      });
+    },
+    [subscriptionsDeliver]
+  );
+
+  const leave = useCallback(
+    (instanceId: string, rootId: string) => {
+      clearTimeout(leaving.current);
+      leaving.current = setTimeout(
+        () => subscriptionsDeliver({ type: RTEvent.MOUSE, payload: { action: 'mouseLeave', rootId, instanceId } }),
+        CURSOR_LINGERS_MS
+      );
+    },
+    [subscriptionsDeliver]
+  );
+
+  /** Ends the play under way, the document as it should be: the agent's, or — someone else edited — both. */
+  const finish = useCallback(() => {
+    const play = playing.current;
+    if (!play) {
+      return;
+    }
+
+    clearTimeout(play.timer);
+    playing.current = undefined;
+    const current = getSchema();
+    const pending = play.steps.slice(play.next).map(step => step.focus.id);
+    const edited = current.flat !== play.shown;
+    apply(edited ? finishOnto(current, play.after, pending) : play.after);
+  }, [apply, getSchema]);
+
+  const advance = useCallback(() => {
+    const play = playing.current;
+    if (!play) {
+      return;
+    }
+
+    // Someone else's edit since the last step: finished onto it, never played over it.
+    if (play.next > 0 && getSchema().flat !== play.shown) {
+      finish();
+
+      return;
+    }
+
+    const step = play.steps[play.next];
+    apply(step.schema);
+    play.shown = step.schema.flat;
+    play.next += 1;
+    point(play.instanceId, step, getPageId(), play.next === 1);
+
+    if (play.next >= play.steps.length) {
+      playing.current = undefined;
+      leave(play.instanceId, step.focus.rootId);
+
+      return;
+    }
+
+    play.timer = setTimeout(advance, replayStepMs(play.steps.length));
+  }, [apply, finish, getPageId, getSchema, leave, point]);
+
+  const play = useCallback(
+    (instanceId: string, after: Schema) => {
+      // A change arriving while another plays: that one ends where it should, and this one starts from there.
+      finish();
+      const steps = watch && !reducedMotion() ? replayStepsOf(getSchema(), after, getPageId()) : [];
+      if (steps.length === 0) {
+        apply(after);
+
+        return;
+      }
+
+      playing.current = { instanceId, after, steps, next: 0, shown: getSchema().flat };
+      advance();
+    },
+    [advance, apply, finish, getPageId, getSchema, watch]
+  );
+
+  // Leaving the builder mid-play: nothing left to draw, and no timer left behind.
+  useEffect(
+    () => () => {
+      clearTimeout(playing.current?.timer);
+      clearTimeout(leaving.current);
+      playing.current = undefined;
+    },
+    []
+  );
+
+  return play;
+};
+
+export default useAgentReplay;
