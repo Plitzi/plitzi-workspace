@@ -1,5 +1,18 @@
-/** A line to copy: what it is for, the words, and whether it is a command for a terminal or words for the agent. */
-export type AgentLine = { id: string; label: string; text: string; kind: 'command' | 'prompt'; note?: string };
+/** One step of a line done in several places — a terminal, the agent, the browser: what to do, and what to type. */
+export type AgentStep = { say: string; code?: string };
+
+/**
+ * A line to copy: what it is for, the words, and whether it is a command for a terminal or words for the agent. A line
+ * done in several places says each as a step (`steps`): its `text` is then the one thing typed that names it.
+ */
+export type AgentLine = {
+  id: string;
+  label: string;
+  text: string;
+  kind: 'command' | 'prompt' | 'steps';
+  note?: string;
+  steps?: AgentStep[];
+};
 
 /** One way of working with an agent: what is set up once, and what to tell it as the work goes. */
 export type AgentWay = { setup: AgentLine[]; prompts: AgentLine[] };
@@ -9,6 +22,12 @@ export type AgentSpace = { name: string; permanentUrl: string; mcpServer?: strin
 
 /** What the MCP server is called in every agent it is added to: the name its tools are listed under. */
 const SERVER = 'plitzi';
+
+/**
+ * How an agent signs in to an MCP server: a command in a terminal, or one typed inside a session of the agent — started
+ * by `session`, fresh when one already open does not see a server added since (`fresh`), and done there by `then`.
+ */
+type SignIn = { terminal: string } | { session: string; type: string; then?: string; fresh?: boolean };
 
 /**
  * The agents the panel writes for: how each adds an MCP server over HTTP, how — and where — it signs in to it, the
@@ -22,8 +41,7 @@ export const AGENTS = [
     start: 'claude',
     readsAgents: true,
     add: (url: string) => `claude mcp add --transport http --scope user ${SERVER} ${url}`,
-    login: '/mcp',
-    loginWhere: `In a new Claude Code session — one already open does not see Plitzi — type /mcp, pick ${SERVER} and Authenticate.`
+    signIn: { session: 'claude', type: '/mcp', then: `pick ${SERVER}, then Authenticate`, fresh: true } as SignIn
   },
   {
     id: 'opencode',
@@ -31,8 +49,7 @@ export const AGENTS = [
     start: 'opencode',
     readsAgents: true,
     add: (url: string) => `opencode mcp add ${SERVER} --url ${url}`,
-    login: `opencode mcp auth ${SERVER}`,
-    loginWhere: 'In a terminal.'
+    signIn: { terminal: `opencode mcp auth ${SERVER}` } as SignIn
   },
   {
     id: 'gemini',
@@ -40,8 +57,7 @@ export const AGENTS = [
     start: 'gemini',
     readsAgents: false,
     add: (url: string) => `gemini mcp add --scope user --transport http ${SERVER} ${url}`,
-    login: `/mcp auth ${SERVER}`,
-    loginWhere: 'Inside gemini, started after the line above.'
+    signIn: { session: 'gemini', type: `/mcp auth ${SERVER}` } as SignIn
   },
   {
     id: 'codex',
@@ -49,12 +65,35 @@ export const AGENTS = [
     start: 'codex',
     readsAgents: true,
     add: (url: string) => `codex mcp add ${SERVER} --url ${url}`,
-    login: `codex mcp login ${SERVER}`,
-    loginWhere: 'In a terminal.'
+    signIn: { terminal: `codex mcp login ${SERVER}` } as SignIn
   }
 ] as const;
 
 export type AgentId = (typeof AGENTS)[number]['id'];
+
+/** Signing in, step by step: where each thing is typed, and the browser where the space is chosen. */
+const signInSteps = (agent: (typeof AGENTS)[number], name: string): AgentStep[] => {
+  const { signIn } = agent;
+  const browser = {
+    say:
+      `Plitzi opens in your browser: sign in, and choose ${name} — the agent sees that space alone, and none of it ` +
+      'until it is chosen.'
+  };
+  if ('terminal' in signIn) {
+    return [{ say: 'In a terminal:', code: signIn.terminal }, browser];
+  }
+
+  return [
+    {
+      say: signIn.fresh
+        ? `Start a new ${agent.label} session — one already open does not see Plitzi:`
+        : `Start ${agent.label}:`,
+      code: signIn.session
+    },
+    { say: signIn.then ? `Inside it, type this, ${signIn.then}:` : 'Inside it, type:', code: signIn.type },
+    browser
+  ];
+};
 
 export const isAgentId = (value: unknown): value is AgentId => AGENTS.some(agent => agent.id === value);
 
@@ -96,12 +135,10 @@ export const agentSteps = (
             {
               id: 'login',
               label: `Sign in, and choose ${name}`,
-              text: agent.login,
-              kind: 'command',
-              note:
-                `${agent.loginWhere} Plitzi opens in your browser: sign in, and on the screen that asks which space ` +
-                `it may work on, choose ${name} — the agent sees that space alone, and none of it until it is chosen. ` +
-                `For another space later, sign out of ${SERVER} in ${agent.label} and sign in again, choosing it.`
+              text: 'terminal' in agent.signIn ? agent.signIn.terminal : agent.signIn.type,
+              kind: 'steps',
+              steps: signInSteps(agent, name),
+              note: `For another space later, sign out of ${SERVER} in ${agent.label} and sign in again, choosing it.`
             },
             ...(agent.id === 'claude'
               ? [

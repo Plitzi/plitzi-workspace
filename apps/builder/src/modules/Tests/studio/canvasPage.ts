@@ -1,4 +1,4 @@
-import { reveal } from './reveal';
+import { reveal } from '@pmodules/Builder/helpers/reveal';
 
 import type { E2eElement, E2eLocator, E2ePage } from '@plitzi/sdk-authoring';
 

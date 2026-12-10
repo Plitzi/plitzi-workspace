@@ -163,6 +163,14 @@ const readCursorAnchor = (
   return { anchorDOM, position };
 };
 
+/** Receiver: the element of this canvas a collaborator's cursor is anchored to, on the root being edited. */
+const cursorAnchorOf = (
+  anchorId: string | undefined,
+  { rootId, containerDOM }: Pick<CollaboratorCursorContext, 'rootId' | 'containerDOM'>
+): HTMLElement | undefined =>
+  (anchorId && containerDOM?.querySelector<HTMLElement>(`[data-id="${anchorId}"][data-root-id="${rootId}"]`)) ||
+  undefined;
+
 /**
  * Receiver: places an anchored position on this canvas, in unzoomed content pixels — the space `processContainer`
  * gives the overlays.
@@ -171,11 +179,7 @@ const resolveCursorPosition = (
   { anchorId, x, y, dx = 0, dy = 0 }: Partial<CollaboratorCursorAnchor> & CollaboratorCursorPosition,
   { rootId, containerDOM, iframeDOM, zoom = 1 }: CollaboratorCursorContext
 ): CollaboratorCursorPosition | undefined => {
-  if (!anchorId || !containerDOM) {
-    return undefined;
-  }
-
-  const anchorDOM = containerDOM.querySelector<HTMLElement>(`[data-id="${anchorId}"][data-root-id="${rootId}"]`);
+  const anchorDOM = cursorAnchorOf(anchorId, { rootId, containerDOM });
   if (!anchorDOM) {
     return undefined;
   }
@@ -202,7 +206,7 @@ const resolveElementState = (elementState: SubscriptionCollaboratorElementState 
   selected: resolveElement(elementState?.selected, rootId)
 });
 
-export { collaboratorAnchorSelector, readCursorAnchor, resolveCursorPosition, resolveElementState };
+export { collaboratorAnchorSelector, cursorAnchorOf, readCursorAnchor, resolveCursorPosition, resolveElementState };
 
 /**
  * What a collaborator is called on the canvas, in the header and in the notices: a person by their name, an agent by

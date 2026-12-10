@@ -403,6 +403,11 @@ export type BuilderState = CommonState & {
   collaboration: {
     collaborators: SubscriptionCollaborator[];
     pointers?: Record<string, SubscriptionCollaboratorPointer>;
+    /**
+     * The collaborator this person follows, by `instanceId` (a header avatar pressed): the canvas goes where their
+     * cursor goes, and to the pages they open when the person lets it. Nobody followed, nothing moves on its own.
+     */
+    following?: string;
   };
   // Connector manifests available to this space, keyed by identifier. Editor-only: the builder needs endpoints and
   // operator names to offer a connector picker and typed filters, and this store is never serialized into the

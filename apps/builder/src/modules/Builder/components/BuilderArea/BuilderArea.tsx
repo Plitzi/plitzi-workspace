@@ -172,7 +172,12 @@ const BuilderArea = ({
     };
   }, [previewMode, motionPlaying, iframeActive]);
   const { supportRealTime } = use(BuilderSubscriptionsContext);
-  const [[collaborators, currentPageId]] = useBuilderStore(['collaboration.collaborators', 'navigation.currentPageId']);
+  const [[collaborators, currentPageId, following]] = useBuilderStore([
+    'collaboration.collaborators',
+    'navigation.currentPageId',
+    'collaboration.following'
+  ]);
+  const followed = supportRealTime ? collaborators.find(each => each.instanceId === following) : undefined;
   const { rootRef } = use(ContainerRootContext);
 
   const getWindow = useCallback(() => {
@@ -277,6 +282,13 @@ const BuilderArea = ({
             setIframeActive(!multiPagesMode || false);
           }}
         >
+          {/* The canvas framed in the colour of whom it follows, as the bar over it says. */}
+          {followed && !previewMode && (
+            <div
+              className="pointer-events-none absolute inset-0 z-10"
+              style={{ boxShadow: `inset 0 0 0 2px ${followed.color}` }}
+            />
+          )}
           <ContainerFrame
             ref={ref}
             trustedHtml={ownHtml}
@@ -340,6 +352,7 @@ const BuilderArea = ({
                         instanceId={collaborator.instanceId}
                         debugMode={debugMode}
                         elementState={collaborator.elementState}
+                        follows={collaborator.instanceId === following}
                         trackingContainerRef={trackingContainerRef}
                         refIframe={ref}
                         baseElementId={baseElementId}

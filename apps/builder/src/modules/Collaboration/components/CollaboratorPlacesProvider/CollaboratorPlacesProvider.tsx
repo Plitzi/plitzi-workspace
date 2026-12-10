@@ -1,0 +1,245 @@
+import useStorage from '@plitzi/plitzi-ui/hooks/useStorage';
+import { useToast } from '@plitzi/plitzi-ui/Toast';
+import { use, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+
+import { useBuilderStore, useBuilderStoreGetter, useBuilderStoreSetter } from '@plitzi/sdk-shared/store';
+import { RTEvent } from '@plitzi/sdk-shared/websockets';
+import { collaboratorTitle } from '@pmodules/Collaboration/CollaborationHelper';
+import FollowingBar from '@pmodules/Collaboration/components/FollowingBar';
+import CollaboratorPlacesContext from '@pmodules/Collaboration/contexts/CollaboratorPlacesContext';
+import {
+  COLLABORATOR_ASK_MS,
+  FOLLOW_ACROSS_PAGES_KEY,
+  FOLLOW_AGENTS_KEY,
+  placeAfterElement,
+  placeAfterMouse,
+  placeOfSnapshot
+} from '@pmodules/Collaboration/helpers/collaboratorPlaces';
+import BuilderSubscriptionsContext from '@pmodules/Network/contexts/BuilderSubscriptionsContext';
+
+import type { Element } from '@plitzi/sdk-shared';
+import type { CollaboratorPlacesContextValue } from '@pmodules/Collaboration/contexts/CollaboratorPlacesContext';
+import type { CollaboratorPlace } from '@pmodules/Collaboration/helpers/collaboratorPlaces';
+import type { ReactNode } from 'react';
+
+export type CollaboratorPlacesProviderProps = { children?: ReactNode };
+
+const SUBSCRIBER = 'collaborator-places';
+
+/**
+ * Where every collaborator is — read off their cursor and selection as they arrive, kept out of the store so a cursor
+ * never re-renders the editor — and following one: a header avatar pressed goes to the page they have open and to
+ * their cursor on it (`CollaboratorArea`), then keeps the canvas with them — onto the pages they open too, when the
+ * person lets it — until it is pressed again, stopped from the bar, or Escape. An agent that joins is followed at once
+ * when nobody is followed yet and the person keeps it so (`FOLLOW_AGENTS_KEY`). Nobody followed, nothing moves alone.
+ */
+const CollaboratorPlacesProvider = ({ children }: CollaboratorPlacesProviderProps) => {
+  const { supportRealTime, subscriptionsRegisterCallback, subscriptionsUnregisterCallback } =
+    use(BuilderSubscriptionsContext);
+  const getCollaborators = useBuilderStoreGetter('collaboration.collaborators');
+  const getSchema = useBuilderStoreGetter('schema');
+  const getPageId = useBuilderStoreGetter('navigation.currentPageId');
+  const getNavigate = useBuilderStoreGetter('navigation.navigate');
+  const [following] = useBuilderStore('collaboration.following');
+  const [collaborators] = useBuilderStore('collaboration.collaborators');
+  const [followAgents] = useStorage<boolean>(FOLLOW_AGENTS_KEY, true);
+  const setState = useBuilderStoreSetter();
+  const [acrossPages, setAcrossPages] = useStorage<boolean>(FOLLOW_ACROSS_PAGES_KEY, true);
+  const { addToast } = useToast();
+  const places = useRef(new Map<string, CollaboratorPlace>());
+  // The collaborators here, as last seen: one not among them is joining — an agent comes back under the same
+  // instanceId (one per person and client), so one that left is forgotten, and its return is a join again.
+  const met = useRef(new Set<string>());
+  const [asked, setAsked] = useState<string | undefined>(undefined);
+  // Read by the listeners, which are registered once.
+  const followed = useRef({ following, acrossPages });
+
+  useEffect(() => {
+    followed.current = { following, acrossPages };
+  }, [acrossPages, following]);
+
+  const say = useCallback(
+    (message: string) => addToast(message, { appeareance: 'info', autoDismiss: true, placement: 'top-right' }),
+    [addToast]
+  );
+
+  const setFollowing = useCallback(
+    (instanceId: string | undefined) => setState('collaboration.following', instanceId),
+    [setState]
+  );
+
+  /** The followed collaborator opened another page: the canvas goes there with them, when the person lets it. */
+  const moved = useCallback(
+    (instanceId: string, before: CollaboratorPlace | undefined, place: CollaboratorPlace | undefined) => {
+      const { following: followedId, acrossPages: across } = followed.current;
+      if (
+        instanceId !== followedId ||
+        !across ||
+        !place ||
+        before?.rootId === place.rootId ||
+        place.rootId === getPageId() ||
+        !getSchema().pages.includes(place.rootId)
+      ) {
+        return;
+      }
+
+      getNavigate()(place.rootId);
+      setAsked(instanceId);
+    },
+    [getNavigate, getPageId, getSchema]
+  );
+
+  useEffect(() => {
+    if (!supportRealTime) {
+      return;
+    }
+
+    subscriptionsRegisterCallback(
+      RTEvent.MOUSE,
+      payload => {
+        const before = places.current.get(payload.instanceId);
+        const place = placeAfterMouse(before, payload);
+        places.current.set(payload.instanceId, place);
+        moved(payload.instanceId, before, place);
+      },
+      SUBSCRIBER
+    );
+    subscriptionsRegisterCallback(
+      RTEvent.ELEMENT,
+      payload => {
+        const before = places.current.get(payload.instanceId);
+        const place = placeAfterElement(before, payload);
+        if (place) {
+          places.current.set(payload.instanceId, place);
+        }
+
+        moved(payload.instanceId, before, place);
+      },
+      SUBSCRIBER
+    );
+    subscriptionsRegisterCallback(
+      RTEvent.COLLABORATOR_DISCONNECTED,
+      payload => {
+        places.current.delete(payload.instanceId);
+        if (followed.current.following === payload.instanceId) {
+          setFollowing(undefined);
+        }
+      },
+      SUBSCRIBER
+    );
+
+    return () => {
+      subscriptionsUnregisterCallback(RTEvent.MOUSE, SUBSCRIBER);
+      subscriptionsUnregisterCallback(RTEvent.ELEMENT, SUBSCRIBER);
+      subscriptionsUnregisterCallback(RTEvent.COLLABORATOR_DISCONNECTED, SUBSCRIBER);
+    };
+  }, [moved, setFollowing, subscriptionsRegisterCallback, subscriptionsUnregisterCallback, supportRealTime]);
+
+  // An ask the canvas cannot answer — the page never drew it, the builder is previewing — is dropped, never kept for
+  // a later visit to that page.
+  useEffect(() => {
+    if (asked === undefined) {
+      return;
+    }
+
+    const timer = setTimeout(() => setAsked(undefined), COLLABORATOR_ASK_MS);
+
+    return () => clearTimeout(timer);
+  }, [asked]);
+
+  const placeOf = useCallback(
+    (instanceId: string) =>
+      places.current.get(instanceId) ??
+      placeOfSnapshot(getCollaborators().find(collaborator => collaborator.instanceId === instanceId)),
+    [getCollaborators]
+  );
+
+  /** Goes to where a collaborator is now: the page they have open, and their cursor or what they selected on it. */
+  const goTo = useCallback(
+    (instanceId: string, place: CollaboratorPlace) => {
+      if (place.rootId !== getPageId()) {
+        const schema = getSchema();
+        if (!schema.pages.includes(place.rootId)) {
+          const collaborator = getCollaborators().find(each => each.instanceId === instanceId);
+          const name = collaborator ? collaboratorTitle(collaborator) : 'This collaborator';
+          const label = (schema.flat[place.rootId] as Element | undefined)?.definition.label ?? place.rootId;
+          say(`${name} is editing ${label}, which is not a page: open it to see them there`);
+
+          return;
+        }
+
+        getNavigate()(place.rootId);
+      }
+
+      setAsked(instanceId);
+    },
+    [getCollaborators, getNavigate, getPageId, getSchema, say]
+  );
+
+  const unfollow = useCallback(() => setFollowing(undefined), [setFollowing]);
+
+  const follow = useCallback(
+    (instanceId: string) => {
+      if (followed.current.following === instanceId) {
+        setFollowing(undefined);
+
+        return;
+      }
+
+      setFollowing(instanceId);
+      // Not seen anywhere yet — an agent between changes: the canvas goes with them from their next.
+      const place = placeOf(instanceId);
+      if (place) {
+        goTo(instanceId, place);
+      }
+    },
+    [goTo, placeOf, setFollowing]
+  );
+
+  // An agent joining is followed at once — never in place of whom the person already follows, and never again once
+  // they stopped following it: only as it joins.
+  useEffect(() => {
+    const joined = collaborators.filter(collaborator => !met.current.has(collaborator.instanceId));
+    met.current = new Set(collaborators.map(collaborator => collaborator.instanceId));
+
+    const agent = joined.find(collaborator => collaborator.agent !== undefined);
+    if (agent && followAgents && following === undefined) {
+      follow(agent.instanceId);
+    }
+  }, [collaborators, follow, followAgents, following]);
+
+  // Escape stops following, as the bar's Stop does.
+  useEffect(() => {
+    if (following === undefined) {
+      return;
+    }
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setFollowing(undefined);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [following, setFollowing]);
+
+  const shown = useCallback(
+    (instanceId: string) => setAsked(current => (current === instanceId ? undefined : current)),
+    []
+  );
+
+  const value = useMemo<CollaboratorPlacesContextValue>(
+    () => ({ placeOf, asked, shown, following, follow, unfollow, acrossPages, setAcrossPages }),
+    [acrossPages, asked, follow, following, placeOf, setAcrossPages, shown, unfollow]
+  );
+
+  return (
+    <CollaboratorPlacesContext value={value}>
+      {children}
+      <FollowingBar />
+    </CollaboratorPlacesContext>
+  );
+};
+
+export default CollaboratorPlacesProvider;

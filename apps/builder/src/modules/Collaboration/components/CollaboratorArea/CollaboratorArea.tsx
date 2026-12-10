@@ -4,7 +4,14 @@ import { memo, use, useCallback, useEffect, useMemo, useRef, useState } from 're
 import { useBuilderStoreSetter } from '@plitzi/sdk-shared/store';
 import { RTEvent } from '@plitzi/sdk-shared/websockets';
 import BuilderOverlay from '@pmodules/Builder/components/BuilderOverlay';
-import { resolveCursorPosition, resolveElementState } from '@pmodules/Collaboration/CollaborationHelper';
+import { reveal } from '@pmodules/Builder/helpers/reveal';
+import {
+  cursorAnchorOf,
+  resolveCursorPosition,
+  resolveElementState
+} from '@pmodules/Collaboration/CollaborationHelper';
+import CollaboratorPlacesContext from '@pmodules/Collaboration/contexts/CollaboratorPlacesContext';
+import { COLLABORATOR_ASK_MS } from '@pmodules/Collaboration/helpers/collaboratorPlaces';
 import BuilderSubscriptionsContext from '@pmodules/Network/contexts/BuilderSubscriptionsContext';
 
 import CollaboratorCursor from './CollaboratorCursor';
@@ -22,6 +29,11 @@ export type CollaboratorAreaProps = {
   color?: string;
   debugMode?: boolean;
   elementState?: SubscriptionCollaboratorElementState;
+  /**
+   * The canvas brings what the cursor goes to into view: the collaborator the person follows (a header avatar
+   * pressed). Anyone else's cursor never moves the canvas — it would scroll the page under the person's own hands.
+   */
+  follows?: boolean;
   instanceId: string;
   title?: string;
   refIframe: RefObject<HTMLIFrameElement | null>;
@@ -40,6 +52,7 @@ const CollaboratorArea = ({
   color = '#000',
   debugMode = false,
   elementState,
+  follows = false,
   instanceId,
   title = '',
   refIframe,
@@ -53,6 +66,7 @@ const CollaboratorArea = ({
   const refPositioned = useRef(false);
   const { supportRealTime, subscriptionsRegisterCallback, subscriptionsUnregisterCallback } =
     use(BuilderSubscriptionsContext);
+  const { asked, placeOf, shown } = use(CollaboratorPlacesContext);
   const setState = useBuilderStoreSetter();
 
   const mirrorPointer = useMemo(
@@ -101,6 +115,15 @@ const CollaboratorArea = ({
 
         case 'mouseMove': {
           const { x, y, dx, dy, anchorId, zoom: collaboratorZoom } = payload;
+          const anchorDOM = follows
+            ? cursorAnchorOf(anchorId, { rootId: baseElementId, containerDOM: trackingContainerRef.current })
+            : undefined;
+          // Scrolled within the canvas alone, and only when out of view; the cursor is placed in the page's own
+          // coordinates, so it lands on the element wherever the scroll is meanwhile.
+          if (anchorDOM) {
+            reveal(anchorDOM);
+          }
+
           const position = resolveCursorPosition(
             { x, y, dx, dy, anchorId },
             {
@@ -139,7 +162,18 @@ const CollaboratorArea = ({
         default:
       }
     },
-    [baseElementId, clearPointer, debugMode, instanceId, mirrorPointer, refIframe, title, trackingContainerRef, zoom]
+    [
+      baseElementId,
+      clearPointer,
+      debugMode,
+      follows,
+      instanceId,
+      mirrorPointer,
+      refIframe,
+      title,
+      trackingContainerRef,
+      zoom
+    ]
   );
 
   const realtimeCallbackElement = useCallback(
@@ -212,6 +246,50 @@ const CollaboratorArea = ({
     subscriptionsUnregisterCallback,
     supportRealTime
   ]);
+
+  // Asked from the header: once the page they have open is the one drawn, their cursor and what they selected are put
+  // on it — events that arrived while another page was open were hidden here — and the canvas goes to them.
+  useEffect(() => {
+    const place = asked === instanceId ? placeOf(instanceId) : undefined;
+    if (!place || place.rootId !== baseElementId) {
+      return;
+    }
+
+    const target = place.mouse?.action === 'mouseMove' ? place.mouse.anchorId : place.selected;
+    if (target === undefined) {
+      shown(instanceId);
+
+      return;
+    }
+
+    if (place.selected !== undefined) {
+      setElementSelected(place.selected);
+    }
+
+    const started = Date.now();
+    let frame = 0;
+    // The page was only just opened: its element is waited for, a frame at a time, as long as the ask lasts.
+    const show = () => {
+      const node = cursorAnchorOf(target, { rootId: baseElementId, containerDOM: trackingContainerRef.current });
+      if (!node && Date.now() - started < COLLABORATOR_ASK_MS) {
+        frame = requestAnimationFrame(show);
+
+        return;
+      }
+
+      if (node) {
+        reveal(node);
+        if (place.mouse) {
+          realtimeCallbackMouse(place.mouse);
+        }
+      }
+
+      shown(instanceId);
+    };
+    show();
+
+    return () => cancelAnimationFrame(frame);
+  }, [asked, baseElementId, instanceId, placeOf, realtimeCallbackMouse, shown, trackingContainerRef]);
 
   return (
     <div className="builder__collaborator-area">

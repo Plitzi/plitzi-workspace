@@ -9,8 +9,7 @@ import { PLITZI_MARK_DATA_URL } from '@plitzi/sdk-shared/schema';
 import { useBuilderStore } from '@plitzi/sdk-shared/store';
 import { useTheme } from '@plitzi/sdk-shared/theme/react';
 import BuilderSearchButton from '@pmodules/Builder/components/BuilderSearch/components/BuilderSearchButton';
-import { collaboratorTitle } from '@pmodules/Collaboration/CollaborationHelper';
-import CollaboratorAvatar from '@pmodules/Collaboration/components/CollaboratorAvatar';
+import CollaboratorButton from '@pmodules/Collaboration/components/CollaboratorButton';
 import ExportSpace from '@pmodules/Export';
 import useBuilderNetwork from '@pmodules/Network/hooks/useBuilderNetwork';
 import { issuesFromError, PUBLISH_REFUSED } from '@pmodules/Space/helpers/spaceIssues';
@@ -277,26 +276,10 @@ const AppHeader = () => {
         <ZoomButtons />
       </div>
       <div className="flex h-full shrink-0 items-center gap-2 2xl:gap-3">
-        <div className="flex items-center gap-1">
-          {collaborators.map(collaborator => {
-            const {
-              color,
-              instanceId,
-              agent,
-              user: { firstName, surName }
-            } = collaborator;
-
-            return (
-              <CollaboratorAvatar
-                key={instanceId}
-                color={color}
-                firstName={firstName}
-                surName={surName}
-                agent={agent !== undefined}
-                title={collaboratorTitle(collaborator)}
-              />
-            );
-          })}
+        <div className="flex items-center gap-1.5">
+          {collaborators.map(collaborator => (
+            <CollaboratorButton key={collaborator.instanceId} collaborator={collaborator} />
+          ))}
         </div>
         <PreviewModeButtons />
         {/* An AI agent on this space: as a collaborator over the MCP, or on the person's computer with the CLI. */}

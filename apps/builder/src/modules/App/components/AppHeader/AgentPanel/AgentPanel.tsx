@@ -1,15 +1,15 @@
 import useStorage from '@plitzi/plitzi-ui/hooks/useStorage';
-import Switch from '@plitzi/plitzi-ui/Switch';
 import clsx from 'clsx';
 import { useCallback, useState } from 'react';
 
 import { clipboardWriter } from '@plitzi/sdk-shared/helpers';
+import { FOLLOW_AGENTS_KEY } from '@pmodules/Collaboration/helpers/collaboratorPlaces';
 import { AGENT_REPLAY_KEY } from '@pmodules/Collaboration/hooks/useAgentReplay';
 
 import { AGENTS, agentSteps, isAgentId } from './agentSteps';
+import AgentSwitch from './components/AgentSwitch';
 
 import type { AgentId, AgentLine, AgentSpace } from './agentSteps';
-import type { ChangeEvent } from 'react';
 
 type Way = 'collaborator' | 'local';
 
@@ -72,26 +72,49 @@ const Line = ({
         </span>
       )}
       <span className="text-ui-fg min-w-0 grow text-xs font-semibold">{line.label}</span>
-      <button
-        type="button"
-        className={clsx(
-          'focus-visible:ring-primary-500 flex shrink-0 cursor-pointer items-center gap-1 rounded-md px-1.5 py-0.5 text-[11px] font-medium outline-none focus-visible:ring-2',
-          copied?.id === line.id && copied.ok
-            ? 'text-emerald-600 dark:text-emerald-400'
-            : 'text-ui-fg-subtle hover:text-ui-fg hover:bg-ui-hover'
-        )}
-        aria-label={`Copy: ${line.label}`}
-        onClick={() => onCopy(line)}
-      >
-        <i className={clsx('fa-solid text-[10px]', copied?.id === line.id && copied.ok ? 'fa-check' : 'fa-copy')} />
-        {copied?.id === line.id ? (copied.ok ? 'Copied' : 'Select it') : 'Copy'}
-      </button>
+      {/* Steps are typed in several places: each command says itself, and is selected whole on a click. */}
+      {line.kind !== 'steps' && (
+        <button
+          type="button"
+          className={clsx(
+            'focus-visible:ring-primary-500 flex shrink-0 cursor-pointer items-center gap-1 rounded-md px-1.5 py-0.5 text-[11px] font-medium outline-none focus-visible:ring-2',
+            copied?.id === line.id && copied.ok
+              ? 'text-emerald-600 dark:text-emerald-400'
+              : 'text-ui-fg-subtle hover:text-ui-fg hover:bg-ui-hover'
+          )}
+          aria-label={`Copy: ${line.label}`}
+          onClick={() => onCopy(line)}
+        >
+          <i className={clsx('fa-solid text-[10px]', copied?.id === line.id && copied.ok ? 'fa-check' : 'fa-copy')} />
+          {copied?.id === line.id ? (copied.ok ? 'Copied' : 'Select it') : 'Copy'}
+        </button>
+      )}
     </div>
-    {line.kind === 'command' ? (
+    {line.kind === 'steps' && (
+      <ol className="border-ui-line flex flex-col gap-2 rounded-lg border px-2.5 py-2">
+        {line.steps?.map((each, index) => (
+          <li key={each.say} className="flex gap-2">
+            <span className="text-ui-fg-subtle w-3 shrink-0 text-[11px] leading-relaxed font-semibold">
+              {index + 1}.
+            </span>
+            <span className="flex min-w-0 grow flex-col gap-1">
+              <span className="text-ui-fg text-xs leading-relaxed">{each.say}</span>
+              {each.code && (
+                <code className="bg-ui-raised border-ui-line text-ui-fg block overflow-x-auto rounded-md border px-2 py-1 font-mono text-[11px] whitespace-pre select-all">
+                  {each.code}
+                </code>
+              )}
+            </span>
+          </li>
+        ))}
+      </ol>
+    )}
+    {line.kind === 'command' && (
       <code className="bg-ui-raised border-ui-line text-ui-fg block overflow-x-auto rounded-lg border px-2.5 py-2 font-mono text-[11px] leading-relaxed whitespace-pre select-all">
         {line.text}
       </code>
-    ) : (
+    )}
+    {line.kind === 'prompt' && (
       <p className="border-ui-line text-ui-fg rounded-lg border px-2.5 py-2 text-xs leading-relaxed select-all">
         {line.text}
       </p>
@@ -113,6 +136,8 @@ const AgentPanel = (space: AgentSpace) => {
   const [copied, setCopied] = useState<Copied | undefined>(undefined);
   // Only how its changes reach this canvas: one by one with its cursor, or all at once — what is saved is the same.
   const [watchBuild, setWatchBuild] = useStorage<boolean>(AGENT_REPLAY_KEY, true);
+  // Whether it is followed as it joins — the canvas going where it works — or only when its avatar is pressed.
+  const [followAgents, setFollowAgents] = useStorage<boolean>(FOLLOW_AGENTS_KEY, true);
   const ways = agentSteps(space, agent);
   // A deployment with no MCP server offers the computer alone.
   const offered = WAYS.filter(each => each.id === 'local' || ways.collaborator);
@@ -127,11 +152,6 @@ const AgentPanel = (space: AgentSpace) => {
     setCopied(undefined);
     keepChoice(nextAgent, nextWay);
   }, []);
-
-  const handleWatchBuild = useCallback(
-    (event: ChangeEvent<HTMLInputElement>) => setWatchBuild(event.target.checked),
-    [setWatchBuild]
-  );
 
   const handleCopy = useCallback(async (line: AgentLine) => {
     const write = clipboardWriter();
@@ -199,25 +219,22 @@ const AgentPanel = (space: AgentSpace) => {
         {chosen && <span className="text-ui-fg-subtle text-xs leading-snug">{chosen.says}</span>}
       </div>
       {way === 'collaborator' && (
-        <label
-          htmlFor="agent-watch-build"
-          className="border-ui-line flex cursor-pointer items-start gap-3 rounded-lg border px-3 py-2.5"
-        >
-          <span className="flex min-w-0 grow flex-col gap-0.5">
-            <span className="text-ui-fg text-xs font-semibold">Watch it build</span>
-            <span className="text-ui-fg-subtle text-[11px] leading-snug">
-              Its changes to the page you have open arrive one by one, its cursor on each. Off, they arrive all at once.
-              Only how they are shown here: what it saves is the same.
-            </span>
-          </span>
-          <Switch
+        <div className="flex flex-col gap-2">
+          <AgentSwitch
             id="agent-watch-build"
-            name="agentWatchBuild"
-            size="sm"
+            label="Watch it build"
+            says="Its changes to the page you have open arrive one by one, its cursor on each. Off, they arrive all at once."
             checked={watchBuild}
-            onChange={handleWatchBuild}
+            onChange={setWatchBuild}
           />
-        </label>
+          <AgentSwitch
+            id="agent-follow-joins"
+            label="Follow it when it joins"
+            says="The canvas goes with it — to what it changes, and to the pages it works on — unless you follow someone already. Stop with its avatar above, or Esc."
+            checked={followAgents}
+            onChange={setFollowAgents}
+          />
+        </div>
       )}
       <div className="flex flex-col gap-3.5">
         {steps.setup.map((line, index) => (

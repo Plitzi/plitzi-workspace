@@ -41,9 +41,26 @@ describe('agentSteps', () => {
       codex: 'codex mcp login plitzi'
     });
     expect(signedIn.claude?.label).toBe('Sign in, and choose Ceniza');
-    expect(signedIn.gemini?.note).toContain(
+    expect(signedIn.gemini?.steps?.at(-1)?.say).toContain(
       'choose Ceniza — the agent sees that space alone, and none of it until it is chosen'
     );
+  });
+
+  // `/mcp` alone says nothing: it is typed inside a session of the agent, which has to be started — anew, for Claude.
+  it('says where each sign-in is typed: in a terminal, or inside the agent started for it', () => {
+    expect(stepsFor('claude').collaborator.setup.find(line => line.id === 'login')?.steps).toEqual([
+      { say: 'Start a new Claude Code session — one already open does not see Plitzi:', code: 'claude' },
+      { say: 'Inside it, type this, pick plitzi, then Authenticate:', code: '/mcp' },
+      {
+        say:
+          'Plitzi opens in your browser: sign in, and choose Ceniza — the agent sees that space alone, and none of it ' +
+          'until it is chosen.'
+      }
+    ]);
+    expect(stepsFor('codex').collaborator.setup.find(line => line.id === 'login')?.steps?.[0]).toEqual({
+      say: 'In a terminal:',
+      code: 'codex mcp login plitzi'
+    });
   });
 
   it('offers the Claude app’s connector beside Claude Code alone', () => {

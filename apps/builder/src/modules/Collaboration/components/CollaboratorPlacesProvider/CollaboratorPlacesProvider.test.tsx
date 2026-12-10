@@ -1,0 +1,282 @@
+import { act, render } from '@testing-library/react';
+import { use } from 'react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { RTEvent } from '@plitzi/sdk-shared/websockets';
+import CollaboratorPlacesContext from '@pmodules/Collaboration/contexts/CollaboratorPlacesContext';
+import BuilderSubscriptionsContext from '@pmodules/Network/contexts/BuilderSubscriptionsContext';
+
+import CollaboratorPlacesProvider from './CollaboratorPlacesProvider';
+
+import type { CollaboratorPlacesContextValue } from '@pmodules/Collaboration/contexts/CollaboratorPlacesContext';
+import type { BuilderSubscriptionsContextValue } from '@pmodules/Network/contexts/BuilderSubscriptionsContext';
+
+const store = vi.hoisted((): { state: Record<string, unknown>; render: () => void } => ({
+  state: {},
+  render: () => undefined
+}));
+vi.mock('@plitzi/sdk-shared/store', async () => {
+  const { useReducer } = await import('react');
+
+  return {
+    useBuilderStoreGetter: (key: string) => () => store.state[key],
+    // The store as a hook reads it: re-rendered when the test's setter writes.
+    useBuilderStore: (key: string) => {
+      const [, rerender] = useReducer((count: number) => count + 1, 0);
+      store.render = rerender;
+
+      return [store.state[key]];
+    },
+    useBuilderStoreSetter: () => (key: string, value: unknown) => {
+      store.state[key] = value;
+      store.render();
+    }
+  };
+});
+
+const kept = vi.hoisted(() => ({ acrossPages: true, followAgents: true }));
+vi.mock('@plitzi/plitzi-ui/hooks/useStorage', async () => {
+  const { useState } = await import('react');
+  const useStorage = (key: string) => useState(key.endsWith('followAgents') ? kept.followAgents : kept.acrossPages);
+
+  return { default: useStorage };
+});
+
+const addToast = vi.hoisted(() => vi.fn());
+vi.mock('@plitzi/plitzi-ui/Toast', () => ({ useToast: () => ({ addToast }) }));
+vi.mock('@pmodules/Collaboration/components/FollowingBar', () => ({ default: () => null }));
+
+type Listener = (payload: unknown) => void;
+const listeners = new Map<RTEvent, Listener>();
+const subscriptions = {
+  supportRealTime: true,
+  subscriptionsRegisterCallback: (type: RTEvent, callback: Listener) => listeners.set(type, callback),
+  subscriptionsUnregisterCallback: (type: RTEvent) => listeners.delete(type)
+} as unknown as BuilderSubscriptionsContextValue;
+
+const navigate = vi.fn();
+const ana = { instanceId: 'ana', color: '#f00', user: { firstName: 'Ana', surName: 'Ruiz' } };
+const claude = {
+  instanceId: 'agent-4',
+  color: '#0a0',
+  agent: { name: 'Claude' },
+  user: { firstName: 'Claude', surName: '' }
+};
+
+/** Someone leaves: the collaborators the store holds, without them. */
+const leave = (instanceId: string) =>
+  act(() => {
+    store.state['collaboration.collaborators'] = (
+      store.state['collaboration.collaborators'] as { instanceId: string }[]
+    ).filter(each => each.instanceId !== instanceId);
+    store.render();
+  });
+
+/** Someone joins: the collaborators the store holds, written as the network provider writes them. */
+const join = (collaborator: Record<string, unknown>) =>
+  act(() => {
+    store.state['collaboration.collaborators'] = [
+      ...(store.state['collaboration.collaborators'] as unknown[]),
+      collaborator
+    ];
+    store.render();
+  });
+
+let places: CollaboratorPlacesContextValue;
+const Probe = () => {
+  places = use(CollaboratorPlacesContext);
+
+  return null;
+};
+
+const mount = () =>
+  render(
+    <BuilderSubscriptionsContext value={subscriptions}>
+      <CollaboratorPlacesProvider>
+        <Probe />
+      </CollaboratorPlacesProvider>
+    </BuilderSubscriptionsContext>
+  );
+
+const deliver = (type: RTEvent, payload: Record<string, unknown>) =>
+  act(() => listeners.get(type)?.({ instanceId: 'ana', ...payload }));
+
+const moveOn = (rootId: string) =>
+  deliver(RTEvent.MOUSE, { action: 'mouseMove', rootId, anchorId: 'team', x: 0.5, y: 0.5, dx: 0, dy: 0 });
+
+beforeEach(() => {
+  listeners.clear();
+  navigate.mockClear();
+  addToast.mockClear();
+  kept.acrossPages = true;
+  kept.followAgents = true;
+  store.state = {
+    'collaboration.collaborators': [ana],
+    'collaboration.following': undefined,
+    'navigation.currentPageId': 'home',
+    'navigation.navigate': navigate,
+    schema: {
+      pages: ['home', 'about', 'pricing'],
+      flat: { 'main-layout': { id: 'main-layout', definition: { label: 'Main layout' } } }
+    }
+  };
+});
+
+describe('CollaboratorPlacesProvider', () => {
+  it('follows a collaborator: opens the page they have open and asks the canvas to show them on it', () => {
+    mount();
+    moveOn('about');
+
+    act(() => places.follow('ana'));
+
+    expect(places.following).toBe('ana');
+    expect(navigate).toHaveBeenCalledWith('about');
+    expect(places.asked).toBe('ana');
+    expect(places.placeOf('ana')?.mouse).toMatchObject({ anchorId: 'team' });
+
+    act(() => places.shown('ana'));
+
+    expect(places.asked).toBeUndefined();
+  });
+
+  it('stops following when pressed again, and on Escape', () => {
+    mount();
+
+    act(() => places.follow('ana'));
+    act(() => places.follow('ana'));
+
+    expect(places.following).toBeUndefined();
+
+    act(() => places.follow('ana'));
+    act(() => {
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    });
+
+    expect(places.following).toBeUndefined();
+  });
+
+  // An agent between changes is nowhere yet: followed all the same, the canvas goes with its next one.
+  it('follows a collaborator not seen on any page yet, going nowhere until they are', () => {
+    mount();
+
+    act(() => places.follow('ana'));
+
+    expect(places.following).toBe('ana');
+    expect(navigate).not.toHaveBeenCalled();
+    expect(addToast).not.toHaveBeenCalled();
+  });
+
+  it('goes with the followed collaborator onto the pages they open', () => {
+    mount();
+    act(() => places.follow('ana'));
+
+    moveOn('pricing');
+
+    expect(navigate).toHaveBeenCalledWith('pricing');
+    expect(places.asked).toBe('ana');
+  });
+
+  // An agent works on several pages at once: the person may keep to the one they are on.
+  it('stays on the page open while they work on another, when the person keeps it so', () => {
+    kept.acrossPages = false;
+    mount();
+    act(() => places.follow('ana'));
+
+    moveOn('pricing');
+
+    expect(navigate).not.toHaveBeenCalled();
+  });
+
+  it('never moves the canvas after a collaborator nobody follows', () => {
+    mount();
+
+    moveOn('pricing');
+
+    expect(navigate).not.toHaveBeenCalled();
+  });
+
+  // Opening a page clears the selection, and that is published: they are found there without a cursor.
+  it('knows the page a collaborator went to from their selection cleared', () => {
+    mount();
+    deliver(RTEvent.ELEMENT, { action: 'selected', rootId: 'about' });
+
+    act(() => places.follow('ana'));
+
+    expect(navigate).toHaveBeenCalledWith('about');
+  });
+
+  it('says where a collaborator is when it is not a page to open', () => {
+    mount();
+    deliver(RTEvent.MOUSE, { action: 'mouseEnter', rootId: 'main-layout' });
+
+    act(() => places.follow('ana'));
+
+    expect(navigate).not.toHaveBeenCalled();
+    expect(places.asked).toBeUndefined();
+    expect(addToast).toHaveBeenCalledWith(
+      'Ana Ruiz is editing Main layout, which is not a page: open it to see them there',
+      expect.anything()
+    );
+  });
+
+  it('forgets where a collaborator was once they leave, and stops following them', () => {
+    mount();
+    deliver(RTEvent.ELEMENT, { action: 'selected', rootId: 'about', id: 'team' });
+    act(() => places.follow('ana'));
+    deliver(RTEvent.COLLABORATOR_DISCONNECTED, {});
+
+    expect(places.placeOf('ana')).toBeUndefined();
+    expect(places.following).toBeUndefined();
+  });
+
+  describe('an agent joining', () => {
+    it('is followed at once', () => {
+      mount();
+
+      join(claude);
+
+      expect(places.following).toBe('agent-4');
+    });
+
+    it('never takes the place of whom the person follows already', () => {
+      mount();
+      act(() => places.follow('ana'));
+
+      join(claude);
+
+      expect(places.following).toBe('ana');
+    });
+
+    it('is not followed again once the person stopped following it', () => {
+      mount();
+      join(claude);
+      act(() => places.unfollow());
+
+      join({ ...ana, instanceId: 'luis' });
+
+      expect(places.following).toBeUndefined();
+    });
+
+    // An agent comes back under the same instanceId: having left, its return is a join like the first.
+    it('is followed again when it comes back after leaving', () => {
+      mount();
+      join(claude);
+      act(() => places.unfollow());
+      leave('agent-4');
+
+      join(claude);
+
+      expect(places.following).toBe('agent-4');
+    });
+
+    it('is left alone when the person chose so, as a person joining always is', () => {
+      kept.followAgents = false;
+      mount();
+
+      join(claude);
+      join({ ...ana, instanceId: 'luis' });
+
+      expect(places.following).toBeUndefined();
+    });
+  });
+});

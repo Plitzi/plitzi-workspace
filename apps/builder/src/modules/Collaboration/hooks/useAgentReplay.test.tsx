@@ -6,11 +6,11 @@ import BuilderSubscriptionsContext from '@pmodules/Network/contexts/BuilderSubsc
 
 import useAgentReplay from './useAgentReplay';
 
-import type { BuilderSubscriptionsContextValue } from '@pmodules/Network/contexts/BuilderSubscriptionsContext';
 import type { Element, Schema } from '@plitzi/sdk-shared';
+import type { BuilderSubscriptionsContextValue } from '@pmodules/Network/contexts/BuilderSubscriptionsContext';
 import type { ReactNode } from 'react';
 
-const store = vi.hoisted(() => ({ state: {} as Record<string, unknown> }));
+const store = vi.hoisted((): { state: Record<string, unknown> } => ({ state: {} }));
 vi.mock('@plitzi/sdk-shared/store', () => ({
   useBuilderStoreGetter: (key: string) => () => store.state[key]
 }));
@@ -102,6 +102,57 @@ describe('useAgentReplay', () => {
     expect(done.flat.hero.attributes).toEqual({ content: 'Mine' });
     expect(done.flat.title).toBeDefined();
     expect(done.flat.card.definition.items).toEqual(['title']);
+  });
+
+  describe('followed', () => {
+    const navigate = vi.fn((pageId: string) => {
+      store.state['navigation.currentPageId'] = pageId;
+    });
+    // The agent worked on the about page alone, while the person has home open.
+    const elsewhere = schemaOf([...Object.values(before.flat), el('about', ['line']), el('line')]);
+    elsewhere.pages = ['home', 'about'];
+    elsewhere.flat.about = {
+      ...el('about', ['line']),
+      definition: { ...el('about', ['line']).definition, rootId: 'about' }
+    };
+    elsewhere.flat.line = { ...el('line'), definition: { ...el('line').definition, rootId: 'about' } };
+
+    beforeEach(() => {
+      navigate.mockClear();
+      store.state['navigation.navigate'] = navigate;
+    });
+
+    it('goes to the page the followed agent changed, and plays its change there', async () => {
+      store.state['collaboration.following'] = 'agent-4-claude';
+      const { result } = renderHook(() => useAgentReplay(apply), { wrapper });
+
+      act(() => result.current('agent-4-claude', elsewhere));
+      await act(() => vi.runAllTimersAsync());
+
+      expect(navigate).toHaveBeenCalledWith('about');
+      expect(delivered()).toContain('mouse:mouseMove:line');
+      expect(JSON.stringify(apply.mock.calls[apply.mock.calls.length - 1][0])).toBe(JSON.stringify(elsewhere));
+    });
+
+    it('stays on the page open when the person keeps it so, the change applied at once', () => {
+      store.state['collaboration.following'] = 'agent-4-claude';
+      window.localStorage.setItem('builder-state', JSON.stringify({ collaboration: { followAcrossPages: false } }));
+      const { result } = renderHook(() => useAgentReplay(apply), { wrapper });
+
+      act(() => result.current('agent-4-claude', elsewhere));
+
+      expect(navigate).not.toHaveBeenCalled();
+      expect(apply).toHaveBeenCalledWith(elsewhere);
+    });
+
+    it('never leaves the page open for an agent nobody follows', () => {
+      const { result } = renderHook(() => useAgentReplay(apply), { wrapper });
+
+      act(() => result.current('agent-4-claude', elsewhere));
+
+      expect(navigate).not.toHaveBeenCalled();
+      expect(apply).toHaveBeenCalledWith(elsewhere);
+    });
   });
 
   it('finishes a change still playing when the next one arrives, and plays that one from there', async () => {

@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
 
-import { finishOnto, MAX_REPLAY_STEPS, REPLAY_STEP_MS, replayStepMs, replayStepsOf } from './agentReplay';
+import {
+  finishOnto,
+  MAX_REPLAY_STEPS,
+  pageChangedBy,
+  REPLAY_STEP_MS,
+  replayStepMs,
+  replayStepsOf
+} from './agentReplay';
 
 import type { Element, Schema } from '@plitzi/sdk-shared';
 
@@ -69,6 +76,23 @@ describe('replayStepsOf', () => {
     expect(last.flat.h1).toBe(before.flat.h1);
   });
 
+  // The canvas read the space off GraphQL, in its query's order; the change came off the channel, in the document's.
+  it('takes an element written in another order for the same one', () => {
+    const reordered = (element: Element): Element => ({
+      definition: { ...element.definition },
+      attributes: element.attributes,
+      id: element.id
+    });
+    const read = schemaOf(Object.values(before.flat).map(reordered), ['home', 'about']);
+
+    expect(replayStepsOf(read, after, 'home').map(step => step.focus.id)).toEqual([
+      'hero',
+      'cta',
+      'card',
+      'card-title'
+    ]);
+  });
+
   it('plays nothing when nothing on the page open changed, or no page is open', () => {
     expect(replayStepsOf(before, after, 'about').map(step => step.focus.id)).toEqual(['line']);
     expect(replayStepsOf(after, after, 'home')).toEqual([]);
@@ -116,5 +140,16 @@ describe('finishOnto', () => {
 
   it('is the document as it is when nothing had yet to arrive', () => {
     expect(finishOnto(before, after, [])).toBe(before);
+  });
+});
+
+describe('pageChangedBy', () => {
+  it('is the page other than the one open where the change added or changed an element', () => {
+    expect(pageChangedBy(before, after, 'home')).toBe('about');
+  });
+
+  it('is none when it changed only the page open, or nothing', () => {
+    expect(pageChangedBy(before, after, 'about')).toBe('home');
+    expect(pageChangedBy(before, before, 'home')).toBeUndefined();
   });
 });

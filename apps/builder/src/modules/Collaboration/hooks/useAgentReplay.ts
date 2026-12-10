@@ -3,7 +3,8 @@ import { use, useCallback, useEffect, useRef } from 'react';
 
 import { useBuilderStoreGetter } from '@plitzi/sdk-shared/store';
 import { RTEvent } from '@plitzi/sdk-shared/websockets';
-import { finishOnto, replayStepMs, replayStepsOf } from '@pmodules/Collaboration/helpers/agentReplay';
+import { finishOnto, pageChangedBy, replayStepMs, replayStepsOf } from '@pmodules/Collaboration/helpers/agentReplay';
+import { FOLLOW_ACROSS_PAGES_KEY } from '@pmodules/Collaboration/helpers/collaboratorPlaces';
 import BuilderSubscriptionsContext from '@pmodules/Network/contexts/BuilderSubscriptionsContext';
 
 import type { Schema } from '@plitzi/sdk-shared';
@@ -14,6 +15,9 @@ export const AGENT_REPLAY_KEY = 'builder-state.agent.watchBuild';
 
 /** How long the agent's cursor stays on the last thing it changed before it goes. */
 const CURSOR_LINGERS_MS = 1500;
+
+/** How long a page opened to follow the agent has to draw before its change plays on it. */
+const PAGE_OPENS_MS = 400;
 
 type Playing = {
   instanceId: string;
@@ -35,15 +39,20 @@ const reducedMotion = (): boolean => {
 
 /**
  * Plays an agent's change on the canvas as it arrives: each element it added or changed on the page open comes in
- * order, its cursor going to each — the person sees the page being built rather than finding it done. Applied at once
+ * order, its cursor going to each — the person sees the page being built rather than finding it done. Followed (a
+ * header avatar pressed), the canvas goes with its cursor (`CollaboratorArea`'s `follows`) and, when the person lets
+ * it (`FOLLOW_ACROSS_PAGES_KEY`), to the page it changed when that is not the one open. Applied at once
  * when the person chose so (`AGENT_REPLAY_KEY`), asks the system for less motion, or nothing on the page open changed.
  * Someone else's edit meanwhile ends the play: what had yet to arrive is put on the document as it then is.
  */
 const useAgentReplay = (apply: (schema: Schema) => void) => {
   const [watch] = useStorage<boolean>(AGENT_REPLAY_KEY, true);
+  const [acrossPages] = useStorage<boolean>(FOLLOW_ACROSS_PAGES_KEY, true);
   const { subscriptionsDeliver } = use(BuilderSubscriptionsContext);
   const getSchema = useBuilderStoreGetter('schema');
   const getPageId = useBuilderStoreGetter('navigation.currentPageId');
+  const getFollowing = useBuilderStoreGetter('collaboration.following');
+  const getNavigate = useBuilderStoreGetter('navigation.navigate');
   const playing = useRef<Playing | undefined>(undefined);
   const leaving = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
@@ -104,8 +113,9 @@ const useAgentReplay = (apply: (schema: Schema) => void) => {
       return;
     }
 
-    // Someone else's edit since the last step: finished onto it, never played over it.
-    if (play.next > 0 && getSchema().flat !== play.shown) {
+    // Someone else's edit since the last step — or while the page followed to was opening: finished onto it, never
+    // played over it.
+    if (getSchema().flat !== play.shown) {
       finish();
 
       return;
@@ -131,17 +141,40 @@ const useAgentReplay = (apply: (schema: Schema) => void) => {
     (instanceId: string, after: Schema) => {
       // A change arriving while another plays: that one ends where it should, and this one starts from there.
       finish();
-      const steps = watch && !reducedMotion() ? replayStepsOf(getSchema(), after, getPageId()) : [];
+      if (!watch || reducedMotion()) {
+        apply(after);
+
+        return;
+      }
+
+      const before = getSchema();
+      let pageId = getPageId();
+      let steps = replayStepsOf(before, after, pageId);
+      // Followed, and nothing of the page open changed: the canvas goes to the page the agent works on, to play it there.
+      const elsewhere =
+        steps.length === 0 && acrossPages && getFollowing() === instanceId
+          ? pageChangedBy(before, after, pageId)
+          : undefined;
+      if (elsewhere !== undefined) {
+        getNavigate()(elsewhere);
+        pageId = elsewhere;
+        steps = replayStepsOf(before, after, pageId);
+      }
+
       if (steps.length === 0) {
         apply(after);
 
         return;
       }
 
-      playing.current = { instanceId, after, steps, next: 0, shown: getSchema().flat };
-      advance();
+      playing.current = { instanceId, after, steps, next: 0, shown: before.flat };
+      if (elsewhere === undefined) {
+        advance();
+      } else {
+        playing.current.timer = setTimeout(advance, PAGE_OPENS_MS);
+      }
     },
-    [advance, apply, finish, getPageId, getSchema, watch]
+    [acrossPages, advance, apply, finish, getFollowing, getNavigate, getPageId, getSchema, watch]
   );
 
   // Leaving the builder mid-play: nothing left to draw, and no timer left behind.

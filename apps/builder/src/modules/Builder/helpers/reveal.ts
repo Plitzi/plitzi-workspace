@@ -1,8 +1,9 @@
 /**
- * An element of the canvas brought into view — the one a step is about, so what happens to it is seen.
+ * An element of the canvas brought into view, so what happens to it is seen — the one a test's step is about, the one
+ * an agent's change is arriving at.
  *
- * Not `scrollIntoView`: from inside the canvas' iframe it scrolls the editor around it too, and the Tests area would
- * shift under the person's eyes. Only what scrolls inside the page moves: the element's nearest scroller, else the
+ * Not `scrollIntoView`: from inside the canvas' iframe it scrolls the editor around it too, and the panels around the
+ * canvas would shift under the person's eyes. Only what scrolls inside the page moves: the element's nearest scroller, else the
  * page, and only when the element is not already well in view — then it is centred.
  */
 

@@ -1,3 +1,4 @@
+import { deepEqual } from '@plitzi/sdk-shared/helpers';
 import { resolveLayoutChain } from '@plitzi/sdk-shared/schema';
 
 import type { Element, Schema } from '@plitzi/sdk-shared';
@@ -18,8 +19,13 @@ export const replayStepMs = (steps: number): number =>
 
 const text = (value: unknown): string => (typeof value === 'string' ? value : '');
 
+/**
+ * Whether an element is the same one, field by field: never by its text — the canvas's came off GraphQL, its fields in
+ * the query's order, and the agent's off the channel in the document's, so every element read as changed and the
+ * cursor walked the whole page.
+ */
 const same = (a: Element | undefined, b: Element | undefined): boolean =>
-  a === b || (a !== undefined && b !== undefined && JSON.stringify(a) === JSON.stringify(b));
+  a === b || (a !== undefined && b !== undefined && deepEqual(a, b));
 
 /** The roots the canvas draws for a page: its layouts, outermost first, then the page. */
 const rootsDrawnFor = (schema: Schema, pageId: string): string[] => {
@@ -145,6 +151,22 @@ export const replayStepsOf = (before: Schema, after: Schema, pageId: string | un
   }
 
   return steps;
+};
+
+/**
+ * The page, other than the one open, where an agent's change is — for the canvas that follows the agent there: the
+ * first of the space's pages, in their order, with an element added or changed. None when it changed none, or only
+ * layouts, settings and what it removed.
+ */
+export const pageChangedBy = (before: Schema, after: Schema, pageId: string | undefined): string | undefined => {
+  const roots = new Set<string>();
+  for (const [id, element] of Object.entries(after.flat)) {
+    if (!same(before.flat[id], element)) {
+      roots.add(element.definition.rootId);
+    }
+  }
+
+  return after.pages.find(page => page !== pageId && roots.has(page));
 };
 
 /**
