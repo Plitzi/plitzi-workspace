@@ -56,9 +56,10 @@
     CDN as `/_plitzi/maintenance` does), the server cannot read nor resolve the space (`platformDown`: it keeps a copy of
     its own, in memory and in Redis for every replica), or a server provider marked `essential: true` failed or answered
     nothing within its budget (`providerFailed`, `providerSlow`). A provider not marked arrives empty as before; an
-    essential one is never deferred. The page reads why from the global source `unavailable` (`on`, `reason`,
-    `providers`). The linter says the misuses: `unavailable-when`, `unavailable-page-twice`, `unavailable-page-server`,
-    `essential-not-server`, `essential-unshown`.
+    essential one is never deferred. A page navigated to is drawn so too, before it is painted: what the server said of
+    the destination is kept with its payload (`rsc.unavailable`) until the visitor is there. The page reads why from the
+    global source `unavailable` (`on`, `reason`, `providers`). The linter says the misuses: `unavailable-when`,
+    `unavailable-page-twice`, `unavailable-page-server`, `essential-not-server`, `essential-unshown`.
 
   ## SDK
   - **A page rendered with `render()` and a `webKey` runs its server elements, actions and channels.** It was told none of
