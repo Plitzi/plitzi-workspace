@@ -73,6 +73,9 @@ Never download a whole tree you do not need.
   input/output contract a caller is held to. \`/{ref}\` opens one flow in full. See *Server actions* below.
 - \`plitzi://actions/{env}/tasks\` — the **server tasks this deployment can run**, each with its params: the steps an
   action may be built from.
+- \`plitzi://issues/{env}\` — the builder's **Space check**, whole: what the space would render wrong (\`errors\` —
+  publishing is refused while there is one — and \`warnings\`) and its \`suggestions\`, each with its \`fix\`. Read it
+  before you start: a batch's answer says only what that batch brought.
 - \`plitzi://map/{env}\` — the space as a **map**: its pages, the actions each runs (and through which layout or
   component), how every action starts, the ways between pages, what each action reaches and whether it writes, and
   the references to nothing. \`/{ref}\` (\`page:<id>\`, \`action:<id>\`, \`resource:<id>\`) is one card's whole
@@ -172,7 +175,8 @@ When you do hold several refs to open (e.g. from a skeleton), read them together
 ## Suggestions — the same page with fewer elements
 \`plitzi_apply\` (with or without \`dryRun\`) answers with \`suggestions\`: lines like \`[content-attribute] … (saves 4
 elements)\`, each naming a shorter way to what the batch just wrote. Only what THIS batch opened up is said — what the
-space already had is not repeated on every batch — and none of them blocks anything: the page renders as written.
+space already had is not repeated on every batch (\`plitzi://issues/{env}\` lists them all) — and none of them blocks
+anything: the page renders as written.
 - \`repeated-on-pages\` — the same block at the edge of several pages: put it in a **layout** once (a block only some
   pages of a layout carry is a **component** instead). Copies differing only in one link's class are the nav item of the
   page being shown: the \`current\` state marks it (see *Pages & folders*).

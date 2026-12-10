@@ -4,6 +4,7 @@ import { readConnectorResource } from './connectors';
 import { readCoreResource } from './core';
 import { readDataResource } from './data';
 import { readFunctionsResource } from './functions';
+import { readIssuesResource } from './issues';
 import { readMapResource } from './map';
 import { readPrimerResource } from './primer';
 import { readRenderResource } from './renderGuide';
@@ -27,7 +28,8 @@ const resolvers = [
   readActionResource,
   readFunctionsResource,
   readDataResource,
-  readMapResource
+  readMapResource,
+  readIssuesResource
 ];
 
 /** Resolve a resource URI to its versioned envelope, or null if unknown / not found. */

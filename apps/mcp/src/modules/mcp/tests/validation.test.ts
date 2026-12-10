@@ -89,6 +89,21 @@ describe('MCP variable-reference validation', () => {
     );
     expect(unknown.warnings.some(w => w.includes('Unknown style variable var(--nope)'))).toBe(true);
   });
+
+  // A theme and the classes that wear it, written in one batch: the token is the batch's own, not unknown.
+  it('takes a token an earlier op of the batch declares as known', () => {
+    const r = checkBatch(
+      {
+        operations: [
+          { type: 'upsertStyleVariable', category: 'color', name: 'ink', value: { light: '#2e1f1c', dark: '#0d090a' } },
+          { type: 'upsertDefinition', ref: 'btn', desktop: { color: 'var(--ink)' } }
+        ]
+      },
+      buildSpace()
+    );
+
+    expect(r.warnings.some(w => w.includes('Unknown style variable'))).toBe(false);
+  });
 });
 
 describe('MCP deep validation of when (RuleGroup) and transformers', () => {
@@ -263,5 +278,102 @@ describe('MCP style on a provider with no tag', () => {
     const r = checkBatch({ operations: styled({ query: 'https://api.example.com/x', subType: 'div' }) }, buildSpace());
 
     expect(r.warnings.some(w => w.includes('no `subType`'))).toBe(false);
+  });
+});
+
+// A list a batch creates and binds its row to: the source is the list's, and whether it publishes it is the structural
+// validator's to say — never "not seen" of every new binding, right or wrong.
+describe('MCP binding sources of the batch’s own elements', () => {
+  const withObservedSource = () => {
+    const space = buildSpace();
+    space.schema.flat.c1.definition.bindings = { attributes: [{ id: 'seen', to: 'content', source: 'state.title' }] };
+
+    return space;
+  };
+
+  const listWithRow = (source: string): Operation[] => [
+    {
+      type: 'upsertElement',
+      pageRef: 'home',
+      element: {
+        ref: 'rows',
+        type: 'list',
+        props: { source: 'controlled', items: [{ name: 'One' }] },
+        children: [{ ref: 'row', type: 'listItem', children: [{ ref: 'row-name', type: 'text' }] }]
+      }
+    },
+    {
+      type: 'upsertBinding',
+      pageRef: 'home',
+      ref: 'row-name',
+      category: 'attributes',
+      binding: { to: 'content', source }
+    }
+  ];
+
+  it('says nothing of a source a list of the batch publishes', () => {
+    const result = checkBatch({ operations: listWithRow('list_rows.item.name') }, withObservedSource());
+
+    expect(result.valid).toBe(true);
+    expect(result.warnings.filter(warning => warning.includes('Data source'))).toEqual([]);
+  });
+
+  it('refuses a source naming an element that publishes none, saying what it is', () => {
+    const result = checkBatch({ operations: listWithRow('list_c1.item.name') }, withObservedSource());
+
+    expect(result.valid).toBe(false);
+    expect(result.errors.map(error => error.message).join(' ')).toContain(
+      '"c1" is a container, which publishes no source'
+    );
+  });
+});
+
+// A key of the global state is the space's once a flow writes it: read by a binding of the same batch, it is not "not seen".
+describe('MCP state keys a flow writes', () => {
+  const space = () => {
+    const base = buildSpace();
+    base.schema.flat.c1.definition.bindings = {
+      initialState: [{ id: 'seen', to: 'visibility', source: 'state.title' }]
+    };
+
+    return base;
+  };
+
+  const readAndWrite = (read: string): Operation[] => [
+    {
+      type: 'upsertInteractionFlow',
+      pageRef: 'home',
+      ref: 'c1',
+      nodes: [
+        { title: 'On click', nodeType: 'trigger', action: 'onClick' },
+        {
+          title: 'Choose',
+          nodeType: 'globalCallback',
+          action: 'setState',
+          params: { key: 'filter', type: 'text', value: 'All' }
+        }
+      ]
+    },
+    {
+      type: 'upsertBinding',
+      pageRef: 'home',
+      ref: 'c1',
+      category: 'attributes',
+      binding: { to: 'content', source: read }
+    }
+  ];
+
+  it('says nothing of a key the batch’s own flow writes', () => {
+    const result = checkBatch({ operations: readAndWrite('state.filter') }, space());
+
+    expect(result.warnings.filter(warning => warning.includes('Data source'))).toEqual([]);
+  });
+
+  it('still says a key nothing writes was not seen', () => {
+    const result = checkBatch({ operations: readAndWrite('state.filtre') }, space());
+
+    expect(result.warnings, JSON.stringify(result)).toContainEqual(
+      expect.stringContaining('Data source "state.filtre"')
+    );
   });
 });

@@ -11,10 +11,17 @@ export const cssMap = z
       '{{name}} for schema vars.'
   );
 
+// Tablet and mobile are separate ranges, each laid over the desktop alone: `compact` writes both at once, and a tablet
+// or mobile rule of their own is laid over it. Expanded before anything reads the batch (`expandCompact`).
+// Said once, at the root of each op: every part inside (a state, a variant, a slot) takes `compact` the same way.
+const COMPACT_DESCRIPTION =
+  'Tablet AND mobile (a tablet rule never reaches a phone); their own rules are laid over it. Every part inside takes it too.';
+
 export const displayModeCss = z.object({
   desktop: cssMap.optional(),
   tablet: cssMap.optional(),
-  mobile: cssMap.optional()
+  mobile: cssMap.optional(),
+  compact: cssMap.optional()
 });
 
 const ANCESTORS_DESCRIPTION =
@@ -71,7 +78,8 @@ export const cssPatchMap = z
 export const displayModeCssPatch = z.object({
   desktop: cssPatchMap.optional(),
   tablet: cssPatchMap.optional(),
-  mobile: cssPatchMap.optional()
+  mobile: cssPatchMap.optional(),
+  compact: cssPatchMap.optional()
 });
 
 export const ancestorConditionPatch = displayModeCssPatch.extend({
@@ -121,6 +129,7 @@ export const upsertCssShape = {
   desktop: cssMap.optional(),
   tablet: cssMap.optional(),
   mobile: cssMap.optional(),
+  compact: cssMap.optional().describe(COMPACT_DESCRIPTION),
   states: z.record(z.string(), displayModeCss).optional(),
   variants: z.record(z.string(), variantPart).optional(),
   ancestors: ancestors.optional(),
@@ -133,6 +142,7 @@ export const patchCssShape = {
   desktop: cssPatchMap.optional(),
   tablet: cssPatchMap.optional(),
   mobile: cssPatchMap.optional(),
+  compact: cssPatchMap.optional().describe(COMPACT_DESCRIPTION),
   states: z.record(z.string(), displayModeCssPatch).optional(),
   variants: z.record(z.string(), variantPartPatch).optional(),
   ancestors: ancestorsPatch.optional(),

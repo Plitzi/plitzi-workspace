@@ -77,6 +77,22 @@ describe('suggestions', () => {
     expect(suggestion.code).toBe('repeated-on-pages');
     expect(suggestion.message).toContain('states: { current:');
   });
+  // Four faces in a hero and four jars in a box: shapes alike in form, saying nothing — never one block styled per page.
+  it('does not take blocks that say nothing and differ only in their classes for one', () => {
+    const shapes = (each: string) =>
+      container({ class: 'row', children: [1, 2, 3, 4].map(() => container({ class: each })) });
+    const twoPages = (home: string, shop: string) =>
+      space(
+        [
+          page('home', [heading({ content: 'Home' }), shapes(home)]),
+          page('shop', [heading({ content: 'Shop' }), shapes(shop)])
+        ],
+        { classes: { row: { display: 'flex' }, face: { width: '40px' }, jar: { height: '80px' } } }
+      );
+
+    expect(codesOf(twoPages('face', 'face'))).toContain('repeated-on-pages');
+    expect(codesOf(twoPages('face', 'jar'))).not.toContain('repeated-on-pages');
+  });
   it('does not take two blocks reading different sources for one in two places', () => {
     const pager = (source: string) =>
       container({

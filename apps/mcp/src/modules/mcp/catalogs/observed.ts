@@ -225,3 +225,35 @@ export const observedDataSources = (schema: Schema): Set<string> => {
 
   return sources;
 };
+
+/** The global state's own steps: each writes the top-level key its `key` names (`moveState` the one its `to` does). */
+export const STATE_WRITERS: Readonly<Record<string, 'key' | 'to'>> = {
+  setState: 'key',
+  toggleState: 'key',
+  appendState: 'key',
+  removeState: 'key',
+  toggleInState: 'key',
+  clearState: 'key',
+  moveState: 'to'
+};
+
+/** The top-level key a state path names: `bag` of `bag.items`. */
+export const stateKeyOf = (path: unknown): string | undefined =>
+  typeof path === 'string' && path !== '' ? path.split('.')[0] : undefined;
+
+/** The keys of the global state some flow of the space writes — what a binding of `state.<key>` reads. */
+export const writtenStateKeys = (schema: Schema): Set<string> => {
+  const keys = new Set<string>();
+  for (const el of Object.values(schema.flat)) {
+    for (const node of Object.values(el.definition.interactions ?? {})) {
+      const field =
+        node.type === 'globalCallback' && node.elementId === 'state' ? STATE_WRITERS[node.action] : undefined;
+      const key = field ? stateKeyOf(node.params[field]) : undefined;
+      if (key) {
+        keys.add(key);
+      }
+    }
+  }
+
+  return keys;
+};

@@ -187,6 +187,13 @@ export const registerResources = (
         'code) and whether it writes, and every reference to an action or page that does not exist'
     ],
     [
+      'Space check',
+      `plitzi://issues/${env}`,
+      'What the space would render wrong — errors (publishing is refused while there is one) and warnings — and its ' +
+        'shorter ways to the same page, each with what to write instead: the builder’s Space check, whole. A batch ' +
+        'answers only what it brought; read this to know what the space already has'
+    ],
+    [
       'Data',
       `plitzi://data/${env}`,
       'The space’s own data: JSON files its server providers read as `/data/<file>`, never served — which files there are'

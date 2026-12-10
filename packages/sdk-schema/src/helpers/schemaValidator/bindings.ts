@@ -51,12 +51,17 @@ export const validateBindingSources = ({ errors, flat }: ValidationContext, sour
   const types = new Set<string>();
   /** element id → the source name that element actually publishes, when the caller supplied the catalog. */
   const published = new Map<string, string>();
+  /** element id → its type, to say what an element that publishes nothing is. */
+  const typeOf = new Map<string, string>();
+  /** The heads a source can have: what the catalog's types publish under. */
+  const publishers = new Set(Object.values(sourceTypes ?? {}));
   Object.values(flat).forEach(element => {
     if (!(element as Element | undefined)) {
       return;
     }
 
     refs.add(element.id);
+    typeOf.set(element.id, element.definition.type);
     const prefix = sourceTypes?.[element.definition.type];
     if (prefix) {
       published.set(element.id, prefix);
@@ -107,6 +112,20 @@ export const validateBindingSources = ({ errors, flat }: ValidationContext, sour
             message: `${where}, but "${ref}" publishes its source as "${expected}_${ref}"`,
             elementId: element.id,
             details: { source: binding.source, elementId: ref, expected: `${expected}_${ref}` }
+          });
+
+          return;
+        }
+
+        // A name that is there, on an element that publishes nothing — a list's section named for the list: the
+        // binding resolves to nothing as surely as a typo. Said only of a head some type publishes under, so a
+        // plugin's own source, which the catalog does not list, is left alone.
+        if (!expected && publishers.has(type)) {
+          errors.push({
+            code: 'MISMATCHED_BINDING_SOURCE',
+            message: `${where}, but "${ref}" is a ${typeOf.get(ref) ?? 'element'}, which publishes no source: a "${type}_…" source is a ${type}'s`,
+            elementId: element.id,
+            details: { source: binding.source, elementId: ref, expected: null }
           });
         }
       });

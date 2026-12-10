@@ -44,6 +44,12 @@ export interface Space {
   document?: Schema;
 }
 
+/** The plugins' element types, from the catalog: what every reading of the space takes as types and not as typos. */
+export const pluginTypesOf = (space: Space): string[] =>
+  Object.entries(space.catalog ?? {})
+    .filter(([, entry]) => entry.custom)
+    .map(([type]) => type);
+
 // The three mutable documents are deep-copied for the all-or-nothing draft. The catalog is read-only reference data
 // an op never touches — sharing its reference avoids a needless deep clone of every plugin manifest on every write.
 export const cloneSpace = (space: Space): Space => ({

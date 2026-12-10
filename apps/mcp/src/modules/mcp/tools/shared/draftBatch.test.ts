@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { buildSpace, capturing } from '../../tests/helpers';
 import { apply } from '../apply';
+import { draftBatch } from './draftBatch';
 
 import type { Operation } from '../operations';
 
@@ -111,5 +112,54 @@ describe('draftBatch — suggestions', () => {
     );
 
     expect(checked.suggestions ?? []).toEqual([]);
+  });
+});
+
+// `compact` is sugar: what is stored, validated and read back is the same rules under tablet and under mobile.
+describe('draftBatch — compact', () => {
+  it('writes a class’s compact rules for tablet and mobile, each own rule winning', () => {
+    const result = draftBatch(buildSpace(), 'main', [
+      {
+        type: 'upsertDefinition',
+        ref: 'cards',
+        desktop: { display: 'grid', 'grid-template-columns': 'repeat(3, minmax(0, 1fr))' },
+        compact: { 'grid-template-columns': '1fr' },
+        mobile: { gap: '8px' }
+      }
+    ]);
+    if (!result.ok) {
+      throw new Error(JSON.stringify(result.errors));
+    }
+
+    const at = (mode: 'tablet' | 'mobile') => result.draft.style.platform[mode].cards.attributes.base.default;
+    expect(at('tablet')).toEqual({ 'grid-template-columns': '1fr' });
+    expect(at('mobile')).toEqual({ 'grid-template-columns': '1fr', 'row-gap': '8px', 'column-gap': '8px' });
+    expect(result.warnings.some(warning => warning.includes('tablet-rule-skips-mobile'))).toBe(false);
+  });
+
+  it('patches both with one compact, keeping what it does not name', () => {
+    const space = buildSpace();
+    const first = draftBatch(space, 'main', [
+      { type: 'upsertDefinition', ref: 'cards', desktop: { display: 'grid' }, compact: { gap: '12px', padding: '8px' } }
+    ]);
+    if (!first.ok) {
+      throw new Error(JSON.stringify(first.errors));
+    }
+
+    const patched = draftBatch(first.draft, 'main', [
+      { type: 'patchDefinition', ref: 'cards', compact: { gap: '4px', padding: null } }
+    ]);
+    if (!patched.ok) {
+      throw new Error(JSON.stringify(patched.errors));
+    }
+
+    expect(patched.draft.style.platform.mobile.cards.attributes.base.default).toEqual({
+      'row-gap': '4px',
+      'column-gap': '4px'
+    });
+    expect(patched.draft.style.platform.tablet.cards.attributes.base.default).toEqual({
+      'row-gap': '4px',
+      'column-gap': '4px'
+    });
   });
 });

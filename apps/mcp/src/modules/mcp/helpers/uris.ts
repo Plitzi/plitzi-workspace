@@ -45,6 +45,9 @@ export const mapUri = (env: Env): string => `plitzi://map/${env}`;
 /** One card's chain: `page:<id>`, `action:<identifier>`, `resource:<id>` — or the bare id, when it names one alone. */
 export const mapItemUri = (env: Env, ref: string): string => `plitzi://map/${env}/${ref}`;
 
+// --- What the space's documents would render wrong, and its shorter ways: the builder's Space check (`spaceIssues`) ---
+export const issuesUri = (env: Env): string => `plitzi://issues/${env}`;
+
 // --- Functions (the space's own server code: its source files, one draft per space) ---
 export const functionsUri = (env: Env): string => `plitzi://functions/${env}`;
 export const functionFileUri = (env: Env, path: string): string => `plitzi://functions/${env}/${path}`;

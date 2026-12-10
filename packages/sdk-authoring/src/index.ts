@@ -24,6 +24,8 @@ import {
   locateElements as locateElementsUnchecked,
   planFixes as planFixesUnchecked,
   suggestSpace as suggestSpaceUnchecked,
+  toSpaceIssue,
+  toSpaceSuggestion,
   validateSpace as validateSpaceUnchecked,
   validateSnippet as validateSnippetUnchecked
 } from './schema';
@@ -42,6 +44,7 @@ import type {
   StepVocabulary,
   Snippet,
   SnippetSpec,
+  SpaceIssues,
   Suggestion,
   FixPlan,
   WrittenClass,
@@ -294,6 +297,30 @@ export const suggestSpace = (
   documents: Parameters<typeof suggestSpaceUnchecked>[0],
   options: Parameters<typeof suggestSpaceUnchecked>[1] = {}
 ): Suggestion[] => suggestSpaceUnchecked(documents, { ancestorTypes: elementAncestorTypes, ...options });
+
+/**
+ * What is wrong with a space's two documents, read as every surface lists it — the builder's Space check, the publish
+ * gate, an agent over the MCP: its errors and warnings (`validateSpace`), and the shorter ways to the same page
+ * (`suggestSpace`). Structure first: suggestions are read only off a document with no error, since on a broken one the
+ * copies they compare are not what will be served. `pluginTypes` are the plugins' element types, read as types and not
+ * as typos; `stylesheets` the CSS they publish, so a token only a plugin reads is not said unused.
+ */
+export const spaceIssues = (
+  space: SpaceDocuments,
+  { pluginTypes, stylesheets }: { pluginTypes?: string[]; stylesheets?: string[] } = {}
+): SpaceIssues => {
+  const { errors, warnings } = validateSpace(space, pluginTypes ? { pluginTypes } : {});
+  const suggestions =
+    errors.length > 0
+      ? []
+      : suggestSpace(space, { ...(pluginTypes ? { pluginTypes } : {}), ...(stylesheets ? { stylesheets } : {}) });
+
+  return {
+    errors: errors.map(toSpaceIssue),
+    warnings: warnings.map(toSpaceIssue),
+    suggestions: suggestions.map(toSpaceSuggestion)
+  };
+};
 
 /** `validateSnippet`, holding this SDK's own catalogs — for a manifest authored elsewhere. */
 export const validateSnippet = (snippet: Snippet, options: SpaceValidationOptions = {}): SchemaValidationResult =>

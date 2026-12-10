@@ -149,7 +149,11 @@ const widgetOperations = [
 //
 // Raised to 86.9k for the unavailable page (`upsertPage`'s `pageType: "unavailable"` and `unavailableWhen`): the page
 // drawn in a page's place when the space cannot be served, in the cases its author chose. Measured at 86.82k.
-const TOOLS_BUDGET_BYTES = 86_900;
+//
+// Raised to 88.8k for `compact` in every style op and part: tablet and mobile at once, which the shared linter told
+// agents to write (`tablet-rule-skips-mobile`) and the MCP did not take. Said once per op, not per part; the key alone
+// is 0.8k of it. Measured at 88.70k.
+const TOOLS_BUDGET_BYTES = 88_800;
 
 // Close to the real size (~1.67 MB) on purpose: the page travels inline on every read, so growth must be
 // deliberate. What is left is mostly the SDK runtime and its stylesheet.

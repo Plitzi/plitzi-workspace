@@ -27,6 +27,7 @@ export * from './space';
 export * from './advice';
 export * from './shorterBindings';
 export * from './snippet';
+export * from './spaceIssues';
 export { closest } from './suggest';
 export * from './validate';
 export type * from './types';

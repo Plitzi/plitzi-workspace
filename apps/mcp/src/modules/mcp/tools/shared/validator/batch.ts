@@ -1,3 +1,4 @@
+import { STATE_WRITERS, stateKeyOf } from '../../../catalogs';
 import { slugRouteParams } from '../../../helpers';
 
 import type { Operation } from '../../operations';
@@ -19,6 +20,11 @@ export const batchDeclaredVars = (ops: Operation[]): string[] => {
 
   return names;
 };
+
+// Design tokens the batch itself declares — keeps checkStyleVarRefs from false-warning on a class that reads a token
+// an earlier op of the same batch creates (a theme and the classes that wear it, written together).
+export const batchDeclaredStyleVars = (ops: Operation[]): string[] =>
+  ops.flatMap(op => (op.type === 'upsertStyleVariable' ? [op.name] : []));
 
 // Page refs the batch itself creates via upsertPage, so a later op in the same batch can target the new page
 // (e.g. "create a page AND fill it in one apply") without a false "page does not exist". Runtime still enforces
@@ -115,3 +121,16 @@ export const batchDeclaredElements = (ops: Operation[]): Set<string> => {
 
   return refs;
 };
+
+// State keys the batch's own flows write: a binding of `state.<key>` in the same batch reads what a step of it keeps.
+export const batchWrittenStateKeys = (ops: Operation[]): string[] =>
+  ops.flatMap(op =>
+    op.type === 'upsertInteractionFlow'
+      ? op.nodes.flatMap(node => {
+          const field = node.nodeType === 'globalCallback' ? STATE_WRITERS[node.action] : undefined;
+          const key = field ? stateKeyOf(node.params?.[field]) : undefined;
+
+          return key ? [key] : [];
+        })
+      : []
+  );

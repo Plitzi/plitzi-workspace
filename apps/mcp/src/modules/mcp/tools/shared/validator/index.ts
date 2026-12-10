@@ -5,8 +5,10 @@ import {
   batchDeclaredElements,
   batchDeclaredFolders,
   batchDeclaredPages,
+  batchDeclaredStyleVars,
   batchDeclaredVariants,
-  batchDeclaredVars
+  batchDeclaredVars,
+  batchWrittenStateKeys
 } from './batch';
 import { checkBindingTarget } from './bindings';
 import { batchDeclaredConnectors, checkConnectorOp, checkProviderElement } from './connectors';
@@ -15,7 +17,7 @@ import { checkSlotCss } from './css';
 import { checkElementInput, checkRawMarkup, checkTypeProps, checkVariantApplication } from './elements';
 import { checkInteractionNode } from './interactions';
 import { checkRef } from './refs';
-import { observedDataSources, observedInteractionActions } from '../../../catalogs';
+import { observedDataSources, observedInteractionActions, stateKeyOf, writtenStateKeys } from '../../../catalogs';
 import { buildTypeRegistry } from '../../../catalogs';
 import {
   componentView,
@@ -76,6 +78,40 @@ const buildTypeMeta = (catalog: ComponentCatalog | undefined): Map<string, TypeM
   return meta;
 };
 
+/**
+ * A source a binding reads, held to what the space has been seen to read — but never one an element of the space or
+ * the batch publishes (`<type>_<element>`), nor a key of the state a flow of either writes: whether that element publishes it is the structural validator's, which
+ * refuses a wrong one with its reason, and "not seen" said of every new binding, right or wrong, only taught an agent to
+ * skip the warning.
+ */
+const checkObservedSource = (
+  source: string | undefined,
+  observed: Set<string>,
+  kind: string,
+  resource: string,
+  path: string,
+  ctx: ValidationCtx
+): void => {
+  // A patch that leaves its source as it was names none.
+  if (source === undefined) {
+    return;
+  }
+
+  const [head, ...rest] = source.split('.');
+  const separator = head.indexOf('_');
+  if (separator > 0 && ctx.elementExists(head.slice(separator + 1))) {
+    return;
+  }
+
+  // A key of the global state some flow writes is one the space keeps, whatever binding read it first.
+  const key = head === 'state' ? stateKeyOf(rest.join('.')) : undefined;
+  if (key !== undefined && ctx.stateKeys.has(key)) {
+    return;
+  }
+
+  checkObservedName(source, observed, kind, resource, path, ctx);
+};
+
 /** The shared validation context, derived from a space (+ the batch's ops, for batch-declared names). */
 const buildValidationCtx = (space: Space, ops: Operation[], mode: ValidationMode = 'space'): ValidationCtx => {
   const registry = buildTypeRegistry(space.schema, space.catalog);
@@ -96,11 +132,15 @@ const buildValidationCtx = (space: Space, ops: Operation[], mode: ValidationMode
       ...routeParamNames(space.schema),
       ...batchDeclaredVars(ops)
     ]),
-    styleVars: new Set(Object.values(space.style.variables).flatMap(group => Object.keys(group))),
+    styleVars: new Set([
+      ...Object.values(space.style.variables).flatMap(group => Object.keys(group)),
+      ...batchDeclaredStyleVars(ops)
+    ]),
     style: space.style,
     batchVariants: batchDeclaredVariants(ops),
     observedActions: observedInteractionActions(space.schema),
-    observedSources: observedDataSources(space.schema)
+    observedSources: observedDataSources(space.schema),
+    stateKeys: new Set([...writtenStateKeys(space.schema), ...batchWrittenStateKeys(ops)])
   };
 };
 
@@ -413,7 +453,7 @@ export const validateOperations = (
         break;
       case 'upsertBinding':
         checkRef(op.ref, `${base}.ref`, ctx);
-        checkObservedName(
+        checkObservedSource(
           op.binding.source,
           ctx.observedSources,
           'Data source',
@@ -425,7 +465,7 @@ export const validateOperations = (
         break;
       case 'patchBinding':
         checkRef(op.ref, `${base}.ref`, ctx);
-        checkObservedName(
+        checkObservedSource(
           op.source,
           ctx.observedSources,
           'Data source',

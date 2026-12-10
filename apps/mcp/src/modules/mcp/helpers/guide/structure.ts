@@ -60,7 +60,8 @@ the component reads \`{{ props.item.name }}\`.
 **Writing them.**
 - \`upsertComponent { ref, label?, props?, slots? }\` declares one — with nothing in it but its root, \`{ref}-root\`, a
   container — or updates the declaration of one that exists (\`props\` is REPLACED whole). Fill it with every
-  element/binding/interaction op you already know, with **\`pageRef: "<componentRef>"\`**:
+  element/binding/interaction op you already know, with **\`pageRef: "<componentRef>"\`** — its root included: a
+  \`patchElement\` of \`{ref}-root\` gives it its classes and its tag (\`subType: "section"\`), never a new name:
   \`\`\`json
   { "type": "upsertElement", "pageRef": "product-card", "parentRef": "product-card-root",
     "element": { "ref": "product-card-title", "type": "heading" } }

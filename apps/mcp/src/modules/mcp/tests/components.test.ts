@@ -104,6 +104,27 @@ describe('MCP components', () => {
     expect(space.schema.flat.promo).toBeUndefined();
   });
 
+  // Its root is a container of its own: dressed and tagged like any element, never renamed.
+  it('patches the component’s root — its classes and its tag — and refuses to rename it', async () => {
+    const space = await withCard();
+    const { res, space: patched } = await run(
+      [
+        { type: 'upsertDefinition', ref: 'card-box', desktop: { padding: '16px' } },
+        { type: 'patchElement', pageRef: 'card', ref: 'card-root', subType: 'section', style: { base: ['card-box'] } }
+      ],
+      space
+    );
+
+    expect(res.applied, JSON.stringify(res.errors)).toBe(true);
+    const root = patched.schema.components.card.flat['card-root'];
+    expect(root.definition.styleSelectors.base).toBe('card-box');
+    expect(root.attributes.subType).toBe('section');
+
+    const renamed = await run([{ type: 'patchElement', pageRef: 'card', ref: 'card-root', rename: 'box' }], patched);
+    expect(renamed.res.applied).toBe(false);
+    expect(renamed.res.errors?.[0]?.message).toContain('"card-root" is a root');
+  });
+
   it('refuses a prop that is not one, naming why', async () => {
     const { res } = await run([
       { type: 'upsertComponent', ref: 'badge', props: { tone: { type: 'colour', description: 'x' } } }

@@ -37,7 +37,9 @@ export const stylingGuide = `## Styling (crosses both schemas)
     \`padding-left\`), and \`"border": null\` removes all twelve border longhands.
 - **Flex layout is not a \`flex\` value**: set \`display: flex\` **plus** \`flex-direction\`, \`align-items\`,
   \`justify-content\` as separate properties.
-- CSS is grouped by breakpoint: \`desktop\`, \`tablet\`, \`mobile\`.
+- CSS is grouped by breakpoint: \`desktop\` (the base), \`tablet\` and \`mobile\`, each a range of widths laid over
+  the desktop alone — a \`tablet\` rule never reaches a phone. What both change (a grid to one column) goes under
+  \`compact\`: tablet and mobile at once, with a \`tablet\` or \`mobile\` rule of their own laid over it.
 - Reference a style variable in CSS as \`var(--name)\`; a schema variable in a prop as \`{{name}}\`.
 - \`element.style.base\` is a **list** of definition refs; other slots go under \`element.style.slots\` — the slots
   \`plitzi://explain/{type}\` lists, never custom CSS on the SDK's own class names. A \`markdown\` or a \`richText\`

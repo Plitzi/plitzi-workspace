@@ -71,12 +71,26 @@ export const patchElement = (space: Space, env: Env, op: PatchElement): OpResult
   }
 
   const el = resolveRef(space.schema, page, op.ref);
-  if (!el || el.id === page.id) {
+  // A page's root is the page, written by upsertPage; a component's or a layout's is a container of its own, patched
+  // like any other — its classes, its tag — but never renamed: the component or the layout knows it by that name.
+  const isRoot = el?.id === page.id;
+  if (!el || (isRoot && el.definition.type === 'page')) {
     return fail(
       'missing',
       'ref',
       `Element "${op.ref}" not found in page "${op.pageRef}"`,
-      'patchElement only updates an existing element; use upsertElement to create one'
+      isRoot
+        ? "A page's own classes and tag are upsertPage's (style); patchElement changes the elements inside it"
+        : 'patchElement only updates an existing element; use upsertElement to create one'
+    );
+  }
+
+  if (isRoot && op.rename !== undefined && op.rename !== el.id) {
+    return fail(
+      'bad-value',
+      'rename',
+      `"${el.id}" is a root: the component or the layout it holds knows it by that name`,
+      'Rename the component or the layout itself, or patch the root without rename'
     );
   }
 

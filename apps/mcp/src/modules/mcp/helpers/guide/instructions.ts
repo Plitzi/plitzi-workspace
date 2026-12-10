@@ -82,6 +82,8 @@ with \`include:"detail"\` to find elements — each hit carries its \`uri\`, \`s
 per-element read. (3) \`plitzi_apply\` with \`dryRun:true\` to preview. (4) \`plitzi_apply\` to persist, passing
 \`expectedResourceVersions\` (uri → the stateVersion you read) for every resource you change — omitting it lets a
 concurrent edit be lost. Use \`patchElement\`/\`patchDefinition\` to change only some props/CSS (upsert replaces all).
+Joining a space, read \`plitzi://issues/{env}\` first: what it already has wrong. A page is built a section per
+batch — its classes with it — so each answer's warnings are that section's, and a person watching sees it grow.
 
 **Names & wiring:** an element has ONE name and it is its id (letters, numbers, hyphens and underscores,
 **starting with a letter — no dots**). It is also the runtime wiring key: a provider's source is

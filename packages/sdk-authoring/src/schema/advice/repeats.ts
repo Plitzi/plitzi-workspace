@@ -262,6 +262,18 @@ export const suggestRepeats = (
   };
   const signatures = signaturesOf(flat, declaredClasses(style));
   const sizeOf = (id: string): number => signatures.get(id)?.size ?? 0;
+  /**
+   * Whether a block says anything — words, an address, a picture, a value it reads — rather than being shapes alone:
+   * two of those that differ only in their classes are two drawings alike in form, never one block styled per page.
+   */
+  const saysSomething = (id: string): boolean => {
+    const { attributes, definition } = flat[id];
+    const said =
+      Object.entries(attributes).some(([key, value]) => key !== 'subType' && value !== undefined && value !== '') ||
+      Object.keys(definition.bindings ?? {}).length > 0;
+
+    return said || (definition.items ?? []).some(child => Object.hasOwn(flat, child) && saysSomething(child));
+  };
   const inPages = Object.keys(flat).filter(id => pages.has(flat[id].definition.rootId) && !pages.has(id));
 
   /** Every element under one already reported is part of that suggestion, not a suggestion of its own. */
@@ -356,7 +368,8 @@ export const suggestRepeats = (
         fresh.length < 2 ||
         pagesWithIt.size !== fresh.length ||
         sizeOf(fresh[0]) < MIN_CHROME ||
-        writtenOnce(fresh)
+        writtenOnce(fresh) ||
+        (key === 'near' && !saysSomething(fresh[0]))
       ) {
         continue;
       }

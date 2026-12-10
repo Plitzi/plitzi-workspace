@@ -139,6 +139,28 @@ describe('lintDraft', () => {
     expect(lintDraft(draft, [patch('c1')], before).valid).toBe(false);
   });
 
+  // A class's tablet rule phones never get is about no element: the builder's problems panel says it, and so does the
+  // batch that wrote it — said once, never again by the batches after it.
+  it('says a warning about the space itself that the batch brought, and only that batch', () => {
+    const before = space();
+    const draft = drafted(before, next => {
+      next.style.platform.tablet.grid = {
+        name: 'grid',
+        type: 'class',
+        attributes: { base: { default: { 'grid-template-columns': '1fr' } } },
+        cache: ''
+      };
+    });
+    const write: Operation = { type: 'upsertDefinition', ref: 'grid', tablet: { 'grid-template-columns': '1fr' } };
+
+    const brought = lintDraft(draft, [write], before);
+    const after = lintDraft(draft, [patch('label')], draft);
+
+    expect(brought.valid).toBe(true);
+    expect(brought.warnings).toEqual([expect.stringMatching(/^\[tablet-rule-skips-mobile\] Class "grid"/)]);
+    expect(after.warnings).toEqual([]);
+  });
+
   it('reads a plugin installed on the space as a type, not a typo', () => {
     const before: Space = {
       ...space(),

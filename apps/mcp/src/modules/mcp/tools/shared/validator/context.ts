@@ -44,6 +44,7 @@ export interface ValidationCtx {
   batchVariants: Map<string, Set<string>>; // variant names each class declares within this batch (class → names)
   observedActions: Set<string>; // interaction actions seen anywhere in the space (lenient warning basis)
   observedSources: Set<string>; // binding source paths seen anywhere in the space (lenient warning basis)
+  stateKeys: Set<string>; // global state keys a flow of the space or the batch writes (what `state.<key>` reads)
 }
 
 export const warnOnce = (ctx: ValidationCtx, message: string): void => {

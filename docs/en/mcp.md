@@ -161,7 +161,9 @@ sent. Its outline of a 1,400-element page is about 6,600 tokens, its HTML the ma
   minute. The deployment shows it (Plitzi's `services/mcp/agentPresence`, from `authoring.admit`); the agent hears the
   people back through `plitzi_activity`. A change it saves is played on the canvas as it arrives — each element on the
   page open in turn, its cursor on each — when the deployment says who made it (`SPACE_UPDATED`'s `by`): the builder's
-  `useAgentReplay`, which the Agent panel's "Watch it build" turns off.
+  `useAgentReplay`, which the Agent panel's "Watch it build" turns off. Followed from the header, the canvas goes with
+  it: scrolled to what its cursor goes to, and to the page it changed (`CollaboratorPlacesProvider`) — as it joins,
+  unless the person follows someone already or turned "Follow it when it joins" off.
 - **Names are ids.** The agent names every element it creates, and that name is the element's id and its wiring key.
   Renaming one repoints every binding and interaction that referred to it.
 
