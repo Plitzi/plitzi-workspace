@@ -50,7 +50,7 @@ export const pageMarkOf = (type: string, attributes: Record<string, unknown>): P
       title:
         'The unavailable page: drawn in a page’s place, sent with status 503, when the space cannot be served — in the cases its settings choose',
       special: true,
-      className: 'text-violet-600 dark:text-violet-400'
+      className: 'text-red-600 dark:text-red-400'
     };
   }
 
