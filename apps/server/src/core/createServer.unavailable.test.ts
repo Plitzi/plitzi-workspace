@@ -155,4 +155,39 @@ describe('the space’s unavailable page', () => {
       store.gone = false;
     }
   });
+
+  // The copy goes with its space's pages: invalidated — its page changed, removed, or its space deleted — it stands in
+  // for nothing until a page served draws it again, of the space as it is then; a space whose page is no longer drawn
+  // for its stores gone keeps none.
+  it('goes with its space’s pages, and is drawn again only of a page still drawn for its stores gone', async () => {
+    const standsIn = async () => {
+      store.gone = true;
+      try {
+        return (await page('/blog')).headers.get('x-plitzi-unavailable') === 'platform';
+      } finally {
+        store.gone = false;
+      }
+    };
+
+    await page('/blog');
+    await vi.waitFor(async () => expect(await standsIn()).toBe(true));
+
+    expect(server.cache.invalidate({ spaceId: 1 })).toBeGreaterThan(0);
+    expect(await standsIn()).toBe(false);
+
+    await page('/blog');
+    await vi.waitFor(async () => expect(await standsIn()).toBe(true));
+
+    const down = schema.flat.down;
+    down.attributes.unavailableWhen = ['serverDown'];
+    try {
+      server.cache.invalidate({ spaceId: 1 });
+      await page('/blog');
+      await new Promise(resolve => setTimeout(resolve, 300));
+
+      expect(await standsIn()).toBe(false);
+    } finally {
+      Reflect.deleteProperty(down.attributes, 'unavailableWhen');
+    }
+  });
 });

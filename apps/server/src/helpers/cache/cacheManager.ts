@@ -30,13 +30,14 @@ const clearCounted = (store: ManagedCache): number => {
 };
 
 /**
- * `server.cache` over every cache a render is kept in: the pages, the RSC answers, and the space as read for both.
+ * `server.cache` over every cache a render is kept in: the pages, the RSC answers, and the space as read for both —
+ * and the copies of the hosts' unavailable pages, drawn of the same space.
  *
- * All three, because they hold one change between them. Dropping the pages alone left the space they were rendered
+ * All of them, because they hold one change between them. Dropping the pages alone left the space they were rendered
  * from, and the next request rendered the page that had just been dropped from it — an invalidation that cleared
- * every page and changed none of them.
+ * every page and changed none of them; and a copy left of an unavailable page removed stood in for its space after it.
  */
-export const buildCacheManager = ({ html, rsc }: ServerCaches): CacheManager => {
+export const buildCacheManager = ({ html, rsc, unavailable }: ServerCaches): CacheManager => {
   const caches: ReadableCache[] = [
     ...(html ? [{ store: html, read: readHtmlCacheKey }] : []),
     ...(rsc ? [{ store: rsc, read: readRscCacheKey }] : [])
@@ -45,16 +46,17 @@ export const buildCacheManager = ({ html, rsc }: ServerCaches): CacheManager => 
   return {
     invalidate(filter?: CacheFilter): number {
       if (!filter || Object.keys(filter).length === 0) {
-        return caches.reduce((count, { store }) => count + clearCounted(store), 0);
+        return caches.reduce((count, { store }) => count + clearCounted(store), unavailable.drop());
       }
 
       return caches.reduce(
         (count, { store, read }) => count + store.invalidateWhere(key => matches(read(key), filter)),
-        0
+        unavailable.drop(filter)
       );
     },
     clear() {
       caches.forEach(({ store }) => store.clear());
+      unavailable.drop();
     },
     get size() {
       return caches.reduce((count, { store }) => count + store.size, 0);

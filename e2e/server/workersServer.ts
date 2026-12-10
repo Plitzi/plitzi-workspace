@@ -44,7 +44,7 @@ const server = createServer({
       res.setHeader('X-Served-By', String(process.pid));
       if (req.path === '/__invalidate') {
         res.setHeader('Content-Type', 'application/json');
-        res.send(JSON.stringify({ dropped: server.cache?.invalidate({ spaceId: 1 }) ?? 0 }));
+        res.send(JSON.stringify({ dropped: server.cache.invalidate({ spaceId: 1 }) }));
 
         return;
       }

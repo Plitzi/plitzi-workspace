@@ -30,21 +30,21 @@ export const followDataChanges = ({
   store
 }: {
   engine?: PageEngine;
-  local: CacheManager | null;
+  local: CacheManager;
   /** The cache this server's invalidations reach every process through — its fleet's relay, set once it listens. */
-  cache: () => CacheManager | null;
+  cache: () => CacheManager;
   bus?: PubSubAdapter;
   store?: SharedPageStore;
 }): { close: () => Promise<void> } => {
-  engine?.dataChanged?.(gatherDataChanges(change => cache()?.invalidate(filterOf(change))));
+  engine?.dataChanged?.(gatherDataChanges(change => cache().invalidate(filterOf(change))));
 
-  if (!bus || (!local && !store)) {
+  if (!bus) {
     return { close: () => Promise.resolve() };
   }
 
   const dropHeard = gatherDataChanges(change => {
     const filter = filterOf(change);
-    local?.invalidate(filter);
+    local.invalidate(filter);
     store?.invalidate(filter).catch((error: unknown) => {
       serverLog.warn(LABEL, 'A page whose data a worker changed could not be dropped from the shared store', error);
     });

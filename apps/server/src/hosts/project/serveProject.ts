@@ -704,7 +704,7 @@ const startProject = async (options: ServeProjectOptions): Promise<ServedProject
     );
     // Pages another replica kept of the build before, in a store they share, are not this build's.
     if (serverOptions.redis || serverOptions.cache?.store) {
-      server.cache?.invalidate({ spaceId: SPACE_ID, environment });
+      server.cache.invalidate({ spaceId: SPACE_ID, environment });
     }
   }
   if (speaks && onListening) {

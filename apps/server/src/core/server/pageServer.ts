@@ -88,7 +88,7 @@ export const createPageServer = (
     staleMs: config.cache.staleMs,
     ...(config.redis ? { redis: config.redis } : {})
   });
-  const local: CacheManager | null = caches.html || caches.rsc ? buildCacheManager(caches) : null;
+  const local = buildCacheManager(caches);
   // What the deployment's Redis keeps (`redis`) where the deployment gave no store or bus of its own.
   const fromRedis = config.redis ? redisCacheSharing(config.redis) : undefined;
   const bus = config.cache.bus ?? fromRedis?.bus;
@@ -97,7 +97,7 @@ export const createPageServer = (
   // reported as shared and never written — a page server given only `redis` kept each page in its own process, and one
   // started while the space's database was gone had nothing to serve.
   config.cache = { ...config.cache, ...(bus ? { bus } : {}), ...(store ? { store } : {}) };
-  const shared = local && (bus || store) ? shareCache(local, { bus, store }) : undefined;
+  const shared = bus || store ? shareCache(local, { bus, store }) : undefined;
   const cache = shared?.cache ?? local;
   const role = fleetRole(resolveWorkers(config.workers));
   if (role !== 'worker' && caches.html) {
@@ -151,7 +151,7 @@ export const createPageServer = (
       : undefined;
   // First: a page listening for what changes under it asks before anything else is looked at, and holds its connection.
   // What the backend's data events reach: the cache every replica is told through, once the server says what it is.
-  const told: { cache: CacheManager | null } = { cache };
+  const told: { cache: CacheManager } = { cache };
   // What a run writes of a space's data drops its pages: through the cache every process is told, once it is said below.
   const dataChanges = followDataChanges({ engine, local, cache: () => told.cache, bus, store });
   const cacheEvents = config.cache.events ? createCacheEventsStage(config.cache.events, () => told.cache) : undefined;
@@ -222,7 +222,7 @@ export const createPageServer = (
   // What one process is told about its caches or its plugins reaches the fleet's others. Every process hears the bus
   // itself, the workers of this host among them: relaying the cache between them too would only say each invalidation
   // twice.
-  told.cache = channel && cache && !bus ? relayCache(cache, `${channel}.cache`) : cache;
+  told.cache = channel && !bus ? relayCache(cache, `${channel}.cache`) : cache;
 
   return {
     listen: server.listen,

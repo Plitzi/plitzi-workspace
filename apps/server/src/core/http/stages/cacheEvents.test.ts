@@ -42,7 +42,7 @@ const post = async (
     method?: string;
     path?: string;
     read?: (body: unknown) => unknown;
-    cache?: CacheManager | null;
+    cache?: CacheManager;
   } = {}
 ) => {
   const text = typeof body === 'string' ? body : JSON.stringify(body);
@@ -137,19 +137,12 @@ describe('what a backend tells the server of its data (`cache.events`)', () => {
     expect(asked).toEqual([]);
   });
 
-  it('says so when this server keeps no pages', async () => {
-    const answer = await post({ type: 'pages.changed', tenant: 'lola' }, { cache: null });
-
-    expect(answer.status).toBe(200);
-    expect(JSON.stringify(answer.body)).toContain('keeps no pages');
-  });
-
   it('answers only a POST to its own address', async () => {
     expect((await post({ type: 'pages.changed' }, { method: 'GET' })).status).toBe(405);
     expect((await post({ type: 'pages.changed' }, { path: '/lola' })).handled).toBe(false);
   });
 
   it('refuses a secret too short to sign with, as the server starts', () => {
-    expect(() => createCacheEventsStage({ secret: 'short' }, () => null)).toThrow(/at least 32/);
+    expect(() => createCacheEventsStage({ secret: 'short' }, () => cacheOf().cache)).toThrow(/at least 32/);
   });
 });

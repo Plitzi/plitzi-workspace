@@ -104,7 +104,7 @@ const answer = (ctx: BaseContext, status: number, body: unknown): true => {
  */
 export const createCacheEventsStage = (
   config: CacheEventsConfig,
-  cacheOf: () => CacheManager | null
+  cacheOf: () => CacheManager
 ): Stage<BaseContext> => {
   if (config.secret.length < 32) {
     throw new Error(
@@ -116,17 +116,8 @@ export const createCacheEventsStage = (
   const verification: SignatureVerification = { ...SIGNATURE, ...config.signature };
 
   const apply = (event: CacheEvent): EventResult => {
-    const cache = cacheOf();
-    if (!cache) {
-      return {
-        ...event,
-        dropped: 0,
-        message: 'This server keeps no pages (cache.ttlMs and rsc.cacheTtlMs are 0): every page is drawn as asked'
-      };
-    }
-
     // Counted in the process that heard it: every other process and replica drops its own as it is told, uncounted.
-    const dropped = cache.invalidate(filterOf(event));
+    const dropped = cacheOf().invalidate(filterOf(event));
     const kept = dropped === 1 ? '1 kept page or answer' : `${String(dropped)} kept pages and answers`;
 
     return {

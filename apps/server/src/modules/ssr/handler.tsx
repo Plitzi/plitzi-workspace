@@ -319,7 +319,12 @@ const drawRequest = async (
     );
     withKeptCopy(drawn.result, true);
     if (isReusable(drawn.result) && drawn.body) {
-      caches.unavailable.keep(req.hostname, { html: drawn.body, nonce: drawn.nonce });
+      caches.unavailable.keep(req.hostname, {
+        html: drawn.body,
+        nonce: drawn.nonce,
+        spaceId: spaceId as number,
+        environment
+      });
     }
   };
 

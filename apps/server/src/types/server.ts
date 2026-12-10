@@ -75,7 +75,7 @@ export type SSRServer = {
    */
   listen: (port: number, host?: string) => Promise<void>;
   close: () => Promise<void>;
-  readonly cache: CacheManager | null;
+  readonly cache: CacheManager;
   readonly plugins: PluginRegistry;
   /**
    * With `livePages` on, every page open on this server loads again — what a change the pages cannot be handed as

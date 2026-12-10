@@ -4,6 +4,7 @@ import { redisClientOf, redisPrefixOf } from '@plitzi/sdk-kernel/redis';
 
 import { DEFAULT_CACHE_BYTES } from './defaults';
 import { bytesFromEnvironment, CACHE_ENV } from './limits';
+import { sharedUnavailableCopiesOf } from './sharedUnavailableCopies';
 
 import type { CacheSharing } from './sharedCache';
 import type { CacheFilter } from '../../types';
@@ -306,15 +307,25 @@ export const createRedisPageStore = (
  */
 export const redisCacheSharing = (redis: RedisConnection): CacheSharing => {
   const client = () => redisClientOf(redis, 'The shared page cache');
+  const pages = createRedisPageStore(
+    {
+      getBuffer: key => client().getBuffer(key),
+      eval: (script, numKeys, ...args) => client().eval(script, numKeys, ...args)
+    },
+    { prefix: `${redisPrefixOf(redis)}{pages}:` }
+  );
+  const copies = sharedUnavailableCopiesOf(redis);
 
   return {
     bus: pageCacheBusOf(redis),
-    store: createRedisPageStore(
-      {
-        getBuffer: key => client().getBuffer(key),
-        eval: (script, numKeys, ...args) => client().eval(script, numKeys, ...args)
-      },
-      { prefix: `${redisPrefixOf(redis)}{pages}:` }
-    )
+    store: {
+      ...pages,
+      // The copies of the hosts' unavailable pages go with the pages of their space, once for every replica.
+      invalidate: async filter => {
+        const [count] = await Promise.all([pages.invalidate(filter), copies.drop(filter)]);
+
+        return count;
+      }
+    }
   };
 };

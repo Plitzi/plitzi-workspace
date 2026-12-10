@@ -924,28 +924,28 @@ own, and put any prefix in `prefix` instead.
 
 ### Cache manager
 
-`server.cache` exposes programmatic cache control, useful when content changes and you need to invalidate entries without restarting the server. It reaches every cache a render is kept in — the pages, the RSC answers and the schema data they are rendered from — so a page invalidated is rendered again from the space as it is now, never from the copy it was cached with.
+`server.cache` exposes programmatic cache control, useful when content changes and you need to invalidate entries without restarting the server. It reaches every cache a render is kept in — the pages, the RSC answers, the schema data they are rendered from and the copies of the hosts' unavailable pages — so a page invalidated is rendered again from the space as it is now, never from the copy it was cached with.
 
 ```ts
 const server = createServer({ cache: { ttlMs: 300_000 }, adapters });
 
 // Invalidate all entries for a specific space
-server.cache?.invalidate({ spaceId: 42 });
+server.cache.invalidate({ spaceId: 42 });
 
 // Invalidate a specific hostname
-server.cache?.invalidate({ hostname: 'app.example.com' });
+server.cache.invalidate({ hostname: 'app.example.com' });
 
 // Invalidate by space + environment
-server.cache?.invalidate({ spaceId: 42, environment: 'staging' });
+server.cache.invalidate({ spaceId: 42, environment: 'staging' });
 
 // Clear everything
-server.cache?.clear();
+server.cache.clear();
 
 // Inspect size
-console.log(server.cache?.size);
+console.log(server.cache.size);
 ```
 
-`server.cache` is `null` when nothing is cached (`cache.ttlMs: 0` and `rsc.cacheTtlMs: 0`). `size` counts the entries of all three caches. Given `cache.bus` or `cache.store`, an invalidation reaches every replica and the store they share.
+`server.cache` is there with nothing else cached (`cache.ttlMs: 0` and `rsc.cacheTtlMs: 0`): the copies of the unavailable pages are kept either way. `size` counts the pages and the RSC answers. Given `cache.bus` or `cache.store`, an invalidation reaches every replica and the store they share.
 
 #### The draft
 
@@ -2152,8 +2152,10 @@ where the page is not drawn for that case), and the browser's worker keeps it be
 recipes below, a space that has one keeps that path. A 503 carrying `X-Plitzi-Unavailable` is the server's own answer —
 a provider marked `essential` failed (`providerFailed`, `providerSlow`) — and passes through as maintenance's does.
 Drawn for `platformDown`, the server keeps a copy of its own — once an hour for each host, beside a page it serves, in
-memory and in Redis for every replica (`unavailable-copy:<host>`, 30 days) — and sends it with a 503 for a page it
-cannot draw because the space cannot be read or resolved.
+memory and in Redis for every replica (`{unavailable}:copy:<host>`, 30 days) — and sends it with a 503 for a page it
+cannot draw because the space cannot be read or resolved. It goes with its space's pages (`server.cache.invalidate`, an
+API's `createCacheInvalidator`): the page changed, removed or its space deleted, the next page served draws it again or
+none is kept.
 
 **nginx** — a VM, ingress-nginx, F5 NGINX Ingress (as snippets, which its controller must allow): the most dependable,
 since nginx serves what it keeps however long the server is gone.
