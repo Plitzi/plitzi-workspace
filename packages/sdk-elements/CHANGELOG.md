@@ -1,5 +1,19 @@
 # @plitzi/sdk-elements
 
+## 0.39.43
+
+### Patch Changes
+
+- 8151cbb: Released with every `@plitzi` package at this version. What changed in each, and what to do when you upgrade, is in
+  `@plitzi/cli`'s `CHANGELOG.md`: one copy of the notes, not one per package.
+- Updated dependencies [8151cbb]
+  - @plitzi/sdk-auth@0.39.43
+  - @plitzi/sdk-event-bridge@0.39.43
+  - @plitzi/sdk-interactions@0.39.43
+  - @plitzi/sdk-navigation@0.39.43
+  - @plitzi/sdk-schema@0.39.43
+  - @plitzi/sdk-shared@0.39.43
+
 ## 0.39.42
 
 ### Patch Changes
