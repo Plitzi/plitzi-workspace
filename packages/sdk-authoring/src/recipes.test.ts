@@ -37,6 +37,8 @@ const recipes = import.meta.glob<{ recipe: SpaceSpec; plugins?: readonly PluginD
   { eager: true }
 );
 
+const STANDS_IN = new Set(['not-found-page', 'maintenance-page', 'unavailable-page']);
+
 describe('the skill’s recipes', () => {
   // A recipe nobody can find is not one: each is a row of the recipes' index, by the intent it answers.
   // A designer searched the types for whether `checked` was a state — the table listed some, then "…".
@@ -66,10 +68,11 @@ describe('the skill’s recipes', () => {
       const { warnings, suggestions } = authorSpace(recipe, { plugins });
 
       expect(warnings).toEqual([]);
-      // But the page for an unknown address: a recipe shows one thing, and the space it goes into has its own.
+      // But the pages that stand in for the one asked — an unknown address, maintenance, the space not served: a recipe
+      // shows one thing, and the space it goes into has its own.
       expect(
         suggestions
-          .filter(suggestion => suggestion.code !== 'not-found-page')
+          .filter(suggestion => !STANDS_IN.has(suggestion.code))
           .map(suggestion => `${suggestion.code}: ${suggestion.message}`)
       ).toEqual([]);
     }

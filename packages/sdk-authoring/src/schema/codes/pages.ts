@@ -56,7 +56,7 @@ export const PAGE_CODES = {
     kind: 'warned',
     means:
       "a server element (`runtime: 'server'`) on the unavailable page: it is drawn when the space cannot be served — its server or stores gone, or a provider failing — so it is drawn without its data",
-    fix: "its words on the page itself; `{{ unavailable.reason }}` says why it is drawn"
+    fix: 'its words on the page itself; `{{ unavailable.reason }}` says why it is drawn'
   },
   'essential-not-server': {
     kind: 'warned',

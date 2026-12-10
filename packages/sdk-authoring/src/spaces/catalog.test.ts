@@ -17,8 +17,9 @@ describe('templates/catalog', () => {
     expect(suggestions.map(suggestion => suggestion.code)).toEqual(['share-image-missing']);
   });
 
-  it('is a home, a catalog, a page per product and one for an unknown address, in one layout', () => {
-    expect(schema.pages).toEqual(['home', 'catalog', 'product', 'not-found']);
+  // And the two a shop that reads its products on the server is offered: under maintenance, and when it cannot be served.
+  it('is a home, a catalog, a page per product, one for an unknown address and the two that stand in for any', () => {
+    expect(schema.pages).toEqual(['home', 'catalog', 'product', 'not-found', 'maintenance', 'unavailable']);
     expect(Object.keys(schema.components)).toEqual(['product-card']);
   });
 

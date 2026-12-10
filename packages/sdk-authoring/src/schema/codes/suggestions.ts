@@ -144,6 +144,18 @@ export const SUGGESTION_CODES = {
     fix: "a page of `type: 'notFound'`: `{ id: 'not-found', name: 'Not found', type: 'notFound', layout: …, body: [...] }`",
     authoringOnly: 'that the page was added: written, it is a page like any other'
   },
+  'maintenance-page': {
+    kind: 'suggested',
+    means:
+      "a space whose pages ask its server for something — a server provider, a form, a flow's server step — with no maintenance page: Plitzi refuses to put it under maintenance until a version holds one, and a server of your own answers its plain words",
+    fix: "a page of `type: 'maintenance'` in the space's words — no layout, nothing to press, `{{ maintenance.message }}` — or `quiet: ['maintenance-page']` on the home page"
+  },
+  'unavailable-page': {
+    kind: 'suggested',
+    means:
+      "a space whose pages are drawn with what a server provider answers, with no unavailable page: its server out of reach a visitor gets the browser's error, its stores gone the server's",
+    fix: "a page of `type: 'unavailable'` in the space's words — `{{ unavailable.reason }}` says why — and `essential: true` on a provider a page cannot go without; or `quiet: ['unavailable-page']` on the home page"
+  },
   'unused-plugin': {
     kind: 'suggested',
     means: 'a plugin the project declares that no page, layout or component places — built and shipped, drawn nowhere',

@@ -10,6 +10,7 @@ import { catalog } from './pages/catalog.ts';
 import { home } from './pages/home.ts';
 import { notFound } from './pages/notFound.ts';
 import { product } from './pages/product.ts';
+import { maintenance, unavailable } from './pages/standalone.ts';
 import { variables } from './tokens.ts';
 
 import type { SpaceSpec } from '@plitzi/sdk-authoring';
@@ -26,5 +27,5 @@ export const space: SpaceSpec = {
   formats: { price: "{{ source|currency('USD', 'en', { trimZeros: true }) }}" },
   layouts: [layout],
   components: [productCard],
-  pages: [home, catalog, product, notFound]
+  pages: [home, catalog, product, notFound, maintenance, unavailable]
 };

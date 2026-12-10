@@ -30,7 +30,9 @@ npx plitzi space maintenance off -e production                          # open a
 ```
 
 Refused until the version the environment shows has its maintenance page (a page of type `maintenance`): make one,
-snapshot and publish, then turn it on. Its own people see that page too; the builder still draws every page.
+snapshot and publish, then turn it on. Its own people see that page too; the builder still draws every page. Have it
+ready before it is needed — `author` suggests it (`maintenance-page`), and the unavailable page for when the space
+cannot be served (`unavailable-page`): which a space needs, the authoring skill's `standalone-pages` reference.
 
 ## A copy on a provider
 

@@ -29,7 +29,7 @@ const isOwnPageLink = (element: Element): boolean => {
 };
 
 /** The first step of an element's flows that asks the server, as a message names it. */
-const serverStepOf = (element: Element): string | undefined => {
+export const serverStepOf = (element: Element): string | undefined => {
   for (const node of Object.values(element.definition.interactions ?? {})) {
     if (node.type === 'globalCallback' && typeof node.elementId === 'string' && SERVER_MODULES.has(node.elementId)) {
       return node.action;

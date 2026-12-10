@@ -141,61 +141,10 @@ pages: pageFamily(
 
 Every page is now its content and nothing else, and every page is guaranteed the same structure.
 
-## The page for an address nothing answers
+## The pages that stand in for the one asked
 
-```ts
-{ id: 'not-found', name: 'Not found', type: 'notFound', layout: { id: 'site', slot: 'site-main' }, body: [ … ] }
-```
-
-- **`type: 'notFound'`** is the page of every address no other page answers — a mistyped link, a page taken down —
-  sent with status 404, in the layout you give it, so the visitor is still on the site with a way back. What a page
-  is, is its `type` (`'page'` when left out); a 404 page has no `slug`, no `nav`, and is never the home
-  (`page-type-address`). A page at `slug: '*'` answers with a 200 (`page-slug-catch-all`).
-- **One per folder, if a section wants its own.** In a folder (`folder: 'docs'`) it answers that folder's unknown
-  addresses; the deepest folder's wins, the space's takes the rest. A page whose `flag` is off shows it too. Never two
-  in one place — the space, or one folder: the router would pick one, so `author` refuses it (`not-found-twice`).
-- **A space with none is given a plain one** — a title and a link home, in the home page's layout — and `author`
-  suggests writing your own (`not-found-page`): say it in the space's words.
-- **A page that exists but finds nothing** — `/products/:slug` for a slug no product has — is sent with 404 too when
-  its server provider says so: `notFound: "{{ not (source.data.products|find('slug', navigation.routeParams.slug)) }}"`,
-  one expression against its answer, on a `runtime: 'server'` provider of the page. When the record comes from a
-  provider of its layout, which every page shares, the page says it: `notFound` on the page reads its server providers
-  by name — `"{{ not (apiContainer_feed.products|find('slug', navigation.routeParams.slug)) }}"`. The page renders as
-  written: show its "not found" part with `visible`.
-
-## The page for maintenance
-
-```ts
-{ id: 'maintenance', name: 'Maintenance', type: 'maintenance', body: [ … ] }   // no layout: it stands alone
-```
-
-- **`type: 'maintenance'`** is the page visitors are drawn at every address, sent with status 503 and never indexed,
-  while the space (one environment of it) is under maintenance — and at none while it is open: no page to visit, no
-  `slug`. One per space (`maintenance-page-twice`).
-- **Nothing of the space runs while it is shown**, so it stands alone: no layout (`maintenance-page-layout` — a shell
-  brings its navigation, sign-in and providers, which a visitor could only click and fail), no server element
-  (`maintenance-page-server`: drawn without its data), and nothing to press — no form, no flow that asks the server,
-  no link to the space's own pages, which show this page again (`maintenance-page-action`). The space's mark, its
-  words, a picture, a link to another site. Its words can be the owner's of the day: `{{ maintenance.message }}`,
-  `{{ maintenance.until }}`.
-
-## The page for when the space cannot be served
-
-```ts
-{ id: 'unavailable', name: 'Back soon', type: 'unavailable', unavailableWhen: ['serverDown', 'providerFailed'], body: [ … ] }
-```
-
-- **`type: 'unavailable'`** is drawn in the page's place, at its address, with status 503 and never indexed, when the
-  space cannot be served: its server unreachable (`serverDown`, kept by the browser and what stands in front),
-  the space's data out of reach (`platformDown`, kept by the server), or a provider marked **`essential: true`**
-  failing or answering nothing in time (`providerFailed`, `providerSlow`). `unavailableWhen` chooses; left out, every
-  case. One per space (`unavailable-page-twice`); no `slug`.
-- **A provider not marked essential arrives empty** where it fails; mark only what the page means nothing without —
-  the payments of a checkout, not a blog's feed. Essential is a `runtime: 'server'` provider's
-  (`essential-not-server`), waited for whole; without an unavailable page drawn for its case it fails as any other
-  (`essential-unshown`).
-- **It has no data when shown**: no server provider on it (`unavailable-page-server`). Its words can say why:
-  `{{ unavailable.reason }}` (`down`, `providerFailed`, `providerSlow`).
+The 404 page, the maintenance page and the unavailable page — which a space needs, and how each is written — are
+[standalone-pages.md](standalone-pages.md).
 
 ## A screen that fills the window
 

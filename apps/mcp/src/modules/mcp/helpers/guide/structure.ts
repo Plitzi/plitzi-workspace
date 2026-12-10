@@ -86,11 +86,18 @@ the component does not have is reported by \`plitzi_apply\`'s \`dryRun\` — fix
 
 ## Pages & folders
 - **A page's own look** — its background, its padding — is a class on the page itself: \`upsertPage { ref, style: { base: ["page-dark"] } }\` (the element tools edit what is inside it).
-- **The page for when the space cannot be served**: \`upsertPage { pageType: "unavailable", unavailableWhen }\` — one
-  per space, no slug, drawn with a 503 at the address asked when its server cannot be reached (\`serverDown\`), cannot
-  read the space (\`platformDown\`), or a provider marked \`essential\` failed (\`providerFailed\`, \`providerSlow\`);
-  every case when \`unavailableWhen\` is left out. Its words read why: \`{{ unavailable.reason }}\`. No server element on
-  it — it has no data then.
+- **The pages that stand in for the one asked** — \`upsertPage { pageType }\`, no slug, one per space:
+  - \`"notFound"\` (404): every site needs one — an address nobody wrote lands there. In the site's layout, with a way
+    home; one per folder for a section of its own.
+  - \`"maintenance"\`: drawn at every address with a 503 while the space is under maintenance (\`plitzi_maintenance\`,
+    refused until a version holds one). Worth it for a space whose pages ask its server — a provider, a form, a flow's
+    server step. Stands alone: no layout, no server element, nothing to press; \`{{ maintenance.message }}\`.
+  - \`"unavailable"\`: drawn with a 503 at the address asked when the space cannot be served — its server unreachable
+    (\`serverDown\`), its data out of reach (\`platformDown\`), a provider marked \`essential\` failing
+    (\`providerFailed\`, \`providerSlow\`); \`unavailableWhen\` chooses, every case left out. Worth it for a space whose
+    pages read server providers. No server element on it; \`{{ unavailable.reason }}\` says why.
+  The linter offers each where it is worth it (\`not-found-page\`, \`maintenance-page\`, \`unavailable-page\`): add it in
+  the space's own words — what happened, that nothing is lost, when to come back — or leave it to the person.
 - **A page behind a feature flag**: \`upsertPage { flag: "labs" }\` answers 404 while the flag is off (see **Feature
   flags**); \`flag: null\` removes it.
 - **Always set a \`slug\` when creating a page** (\`upsertPage\`) — it is the page's URL path and good practice for a

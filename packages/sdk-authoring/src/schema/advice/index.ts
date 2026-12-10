@@ -13,6 +13,7 @@ import { suggestPluginHosts, suggestUnusedPlugins } from './pluginHosts';
 import { suggestRepeatedExpressions } from './repeatedExpressions';
 import { suggestRepeats } from './repeats';
 import { suggestResponsive } from './responsive';
+import { suggestStandalonePages } from './standalonePages';
 
 import type { Suggestion } from './types';
 import type { Schema, Style } from '@plitzi/sdk-shared';
@@ -86,6 +87,7 @@ export const suggestSpace = (
     ...suggestElementColours(style),
     ...suggestHeadingOrder(schema),
     ...suggestMain(schema),
+    ...suggestStandalonePages(schema),
     ...suggestImages(schema, style),
     ...suggestHeavyPages(schema, style),
     ...suggestHeavyLayouts(schema),

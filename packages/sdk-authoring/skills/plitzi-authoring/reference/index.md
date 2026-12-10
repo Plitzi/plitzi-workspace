@@ -10,6 +10,7 @@ Read one only when the task names its subject.
 | [colours-and-motion.md](colours-and-motion.md) | Colours for both themes, tokens, keyframes, and motion that stays smooth (good practices) |
 | [tailwind.md](tailwind.md) | A design written in Tailwind classes: `tw()`, its breakpoints and states, what it refuses |
 | [layouts.md](layouts.md) | Anything shown on more than one page; menus; reducing duplication of elements and styles |
+| [standalone-pages.md](standalone-pages.md) | The 404, maintenance and unavailable pages: which a space needs, and how each is written |
 | [efficiency.md](efficiency.md) | The same page with fewer elements: the suggestions `authorSpace` makes, and the short way for each long one |
 | [components.md](components.md) | One block placed many times — a card, a tier, a testimonial: props, slots, binding a row into one, why it is closed |
 | [data-and-visibility.md](data-and-visibility.md) | Bindings, providers, offline data, loading/empty/error states, live data, caching, showing and hiding, kept state |
