@@ -8,6 +8,7 @@ import { flagUserFromSSR, flagValues, keptRollout, resolveFlags } from '@plitzi/
 import {
   collectServerElements,
   DEFAULT_DEFER_AFTER_MS,
+  DEFAULT_ELEMENT_TIMEOUT_MS,
   headServerElements,
   inputProviders,
   isDeferred,
@@ -73,8 +74,6 @@ export type ResolveRscDataOptions = {
   /** What a painted key starts as for an account the cookie holds none of (`paintedDefaults`). */
   paintedDefaults?: SSRPaintedDefaults;
 };
-
-const DEFAULT_ELEMENT_TIMEOUT_MS = 5000;
 
 /** An element that ran out of its budget — what the page waits for defers it, where one asked by id fails. */
 class ElementBudgetExceeded extends Error {}

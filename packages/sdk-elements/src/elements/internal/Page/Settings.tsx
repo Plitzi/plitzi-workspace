@@ -17,7 +17,7 @@ import {
   unavailablePageOf,
   unavailableWhenOf
 } from '@plitzi/sdk-shared/navigation';
-import { OG_TYPES, pageAccessOf } from '@plitzi/sdk-shared/schema';
+import { essentialServerElementsOf, OG_TYPES, pageAccessOf } from '@plitzi/sdk-shared/schema';
 import { useCommonStore } from '@plitzi/sdk-shared/store';
 import { folderTenantOf, pageTenantOf } from '@plitzi/sdk-shared/tenants';
 
@@ -219,6 +219,15 @@ const Settings = ({
     [type, notFoundAlready, folder, nameOfPage, flat, pages, id, onUpdate, slug]
   );
 
+  // Read only where the panel shows them: the unavailable page's.
+  const essentials = useMemo(
+    () =>
+      pageType === 'unavailable'
+        ? essentialServerElementsOf(flat).map(({ id, rootId }) => ({ id, on: nameOfPage(rootId) ?? rootId }))
+        : [],
+    [flat, nameOfPage, pageType]
+  );
+
   const handleChangeUnavailableWhen = useCallback(
     (value: UnavailableScenario[]) => onUpdate?.('unavailableWhen', value),
     [onUpdate]
@@ -336,7 +345,11 @@ const Settings = ({
           )}
         </div>
         {type === 'unavailable' && (
-          <UnavailableWhen value={unavailableWhenOf({ unavailableWhen })} onChange={handleChangeUnavailableWhen} />
+          <UnavailableWhen
+            value={unavailableWhenOf({ unavailableWhen })}
+            essentials={essentials}
+            onChange={handleChangeUnavailableWhen}
+          />
         )}
         {type === 'page' && (
           <div className="flex flex-col gap-1">

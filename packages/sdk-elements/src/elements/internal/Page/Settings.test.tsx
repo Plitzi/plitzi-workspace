@@ -166,6 +166,44 @@ describe('a page’s settings and what the page is', () => {
   });
 });
 
+describe('the unavailable page’s settings', () => {
+  const down = { ...page('down', 'Back soon', ''), attributes: { name: 'Back soon', pageType: 'unavailable' } };
+  const checkout = page('checkout', 'Checkout', 'checkout');
+  const payments = {
+    id: 'payments',
+    attributes: { essential: true },
+    definition: { rootId: 'checkout', label: 'Api', type: 'apiContainer', items: [], runtime: 'server' as const }
+  };
+  const drawnWith = (flat: Record<string, unknown>) =>
+    render(
+      <StoreProvider value={{ schema: { flat, pages: Object.keys(flat), pageFolders: [] } }}>
+        <Settings id="down" name="Back soon" pageType="unavailable" />
+      </StoreProvider>
+    );
+
+  // The two provider cases are about the providers marked essential: which, and on which page.
+  it('names the space’s essential providers and the page each is on', () => {
+    drawnWith({ down, checkout, payments });
+
+    expect(screen.getByText('Essential providers')).toBeTruthy();
+    expect(screen.getByText('payments')).toBeTruthy();
+    expect(screen.getByText(/on Checkout/)).toBeTruthy();
+  });
+
+  it('says the provider cases never happen where no provider is essential, and how to make one', () => {
+    drawnWith({ down, checkout });
+
+    expect(screen.getByText(/No provider of this space is marked essential/)).toBeTruthy();
+  });
+
+  // What "too slow" is: the server's wait, said as a number rather than as "what the page waits".
+  it('says how long the server waits before a provider is too slow', () => {
+    drawnWith({ down, checkout });
+
+    expect(screen.getByText(/within what the server waits for one: 5 s/)).toBeTruthy();
+  });
+});
+
 describe('a page’s settings in a space that serves tenants', () => {
   const drawnWith = (settings: Record<string, unknown>, props: Parameters<typeof Settings>[0]) =>
     render(

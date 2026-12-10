@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
   awaitedServerElements,
   collectServerElements,
+  essentialServerElementsOf,
   hasServerElements,
   headServerElements,
   isDeferred,
@@ -402,5 +403,23 @@ describe('postponableServerElements', () => {
     expect(rscPostponedOf({ [RSC_POSTPONED]: true })).toBe(true);
     expect(rscPostponedOf({ [RSC_DEFERRED]: true })).toBe(false);
     expect(rscPostponedOf(['a story'])).toBe(false);
+  });
+});
+
+describe('essentialServerElementsOf', () => {
+  // What the unavailable page's settings list: the providers the two provider cases are about, and where each is.
+  it('lists the server providers marked essential, with the page each is on — no browser one, nor one not marked', () => {
+    const marked = (id: string, runtime: 'server' | 'client', rootId: string): Element => ({
+      ...element(id, [], runtime),
+      attributes: { essential: true },
+      definition: { ...element(id, [], runtime).definition, rootId }
+    });
+    const flat = {
+      payments: marked('payments', 'server', 'checkout'),
+      feed: element('feed', [], 'server'),
+      widget: marked('widget', 'client', 'checkout')
+    };
+
+    expect(essentialServerElementsOf(flat)).toEqual([{ id: 'payments', rootId: 'checkout' }]);
   });
 });

@@ -1,4 +1,4 @@
-import { authorSpace, heading } from '@plitzi/sdk-authoring';
+import { apiContainer, authorSpace, heading, paragraph } from '@plitzi/sdk-authoring';
 
 import { describeTarget, expect, isMockBackend, test } from '../../fixtures';
 
@@ -22,7 +22,22 @@ const space = () =>
         unavailableWhen: ['serverDown', 'providerFailed'],
         body: [heading('Back in a moment', { id: 'down-title' })]
       },
-      { id: 'later', name: 'Later', slug: 'later', body: [heading('Later', { id: 'later-title' })] }
+      { id: 'later', name: 'Later', slug: 'later', body: [heading('Later', { id: 'later-title' })] },
+      {
+        id: 'checkout',
+        name: 'Checkout',
+        slug: 'checkout',
+        body: [
+          apiContainer({
+            id: 'payments',
+            runtime: 'server',
+            essential: true,
+            query: 'https://payments.example.com/prices',
+            method: 'get',
+            children: [paragraph('Today’s prices', { id: 'prices' })]
+          })
+        ]
+      }
     ]
   });
 
@@ -93,6 +108,9 @@ describeTarget('builder', subject => {
       await expect(box(SCENARIOS[1])).not.toBeChecked();
       await expect(box(SCENARIOS[2])).toBeChecked();
       await expect(box(SCENARIOS[3])).not.toBeChecked();
+      // What the provider cases are about: the providers marked essential, and where each is.
+      await expect(page.getByText('Essential providers', { exact: true })).toBeVisible();
+      await expect(page.getByText(/on Checkout/)).toBeVisible();
       await capture(`unavailable-settings-${theme}`);
     }
 

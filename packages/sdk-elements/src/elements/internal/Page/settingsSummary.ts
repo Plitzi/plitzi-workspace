@@ -1,3 +1,5 @@
+import { DEFAULT_ELEMENT_TIMEOUT_MS } from '@plitzi/sdk-shared/schema';
+
 import type { DocumentScroll } from './declaration';
 import type { PageType, UnavailableScenario } from '@plitzi/sdk-shared/navigation';
 import type { OgType } from '@plitzi/sdk-shared/schema';
@@ -153,7 +155,7 @@ export const UNAVAILABLE_SCENARIO_LABELS: Readonly<Record<UnavailableScenario, {
   },
   providerSlow: {
     label: 'An essential provider was too slow',
-    help: 'A provider marked essential answered nothing within what the page waits.'
+    help: `A provider marked essential answered nothing within what the server waits for one: ${String(DEFAULT_ELEMENT_TIMEOUT_MS / 1000)} s, unless the deployment sets another (rsc.elementTimeoutMs).`
   }
 };
 

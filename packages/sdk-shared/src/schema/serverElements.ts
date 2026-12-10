@@ -309,6 +309,18 @@ export const ESSENTIAL_ATTRIBUTE = 'essential';
 export const isEssentialServerElement = (element: Pick<Element, 'attributes' | 'definition'> | undefined): boolean =>
   element?.definition.runtime === 'server' && element.attributes[ESSENTIAL_ATTRIBUTE] === true;
 
+/** The space's essential server providers (`isEssentialServerElement`), and the page or layout each is on. */
+export const essentialServerElementsOf = (flat: Schema['flat']): { id: string; rootId: string }[] =>
+  Object.values(flat)
+    .filter(isEssentialServerElement)
+    .map(element => ({ id: element.id, rootId: element.definition.rootId }));
+
+/**
+ * How long a page server waits for a server element, in ms, unless it sets its own (`rsc.elementTimeoutMs`): past it,
+ * the element is sent without its answer — and an essential one draws the unavailable page (`providerSlow`).
+ */
+export const DEFAULT_ELEMENT_TIMEOUT_MS = 5000;
+
 /** Whether a server element's slice is a failure the page server said — why, or the status its address answered. */
 export const isRscFailure = (data: unknown): boolean =>
   rscFailureOf(data) !== undefined || rscFailedStatusOf(data) !== undefined;
