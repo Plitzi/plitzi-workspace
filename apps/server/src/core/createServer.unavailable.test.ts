@@ -46,13 +46,20 @@ const schema: Schema = {
     blog: { ...node('blog', 'page', ['feed'], 'blog'), attributes: { name: 'Blog', slug: 'blog', folder: '' } },
     feed: provider('feed', 'blog', `${API}/feed`, false, ['post']),
     post: words('post', 'blog', 'feed', 'The blog'),
+    // A reservation the bookings service does not have: it answers, 404.
+    reserve: {
+      ...node('reserve', 'page', ['booking'], 'reserve'),
+      attributes: { name: 'Reservation', slug: 'reserve', folder: '' }
+    },
+    booking: provider('booking', 'reserve', `${API}/bookings/none`, true, ['when']),
+    when: words('when', 'reserve', 'booking', 'Your table'),
     down: {
       ...node('down', 'page', ['sorry'], 'down'),
       attributes: { name: 'Down', folder: '', pageType: 'unavailable' }
     },
     sorry: words('sorry', 'down', 'down', 'Back soon: {{ unavailable.reason }}')
   },
-  pages: ['menu', 'blog', 'down'],
+  pages: ['menu', 'blog', 'reserve', 'down'],
   rsc: { enabled: true }
 };
 
@@ -61,9 +68,9 @@ let server: SSRServer;
 const store = { gone: false };
 
 beforeAll(async () => {
-  // Every service the café reads is down.
-  api = createHttpServer((_req, res) => {
-    res.statusCode = 500;
+  // Every service the café reads is down — but the bookings one, which answers: that booking is not there.
+  api = createHttpServer((req, res) => {
+    res.statusCode = req.url?.startsWith('/bookings/') ? 404 : 500;
     res.end('{}');
   });
   await new Promise<void>(resolve => api.listen(API_PORT, '127.0.0.1', resolve));
@@ -104,6 +111,16 @@ describe('the space’s unavailable page', () => {
     expect(response.headers.get('x-plitzi-unavailable')).toBe('providerFailed');
     expect(html).toContain('Back soon: providerFailed');
     expect(html).not.toContain('Today’s prices');
+  });
+
+  // A 404 is the service answering — the record is not there — not the service failing: a page that cannot be served
+  // is one thing, a reservation nobody made another. So is a 401 or a 403, the visitor not let in.
+  it('is not drawn where an essential provider’s service answered the request with a 4xx', async () => {
+    const response = await page('/reserve');
+
+    expect(response.status).not.toBe(503);
+    expect(response.headers.get('x-plitzi-unavailable')).toBeNull();
+    expect(await response.text()).not.toContain('Back soon');
   });
 
   it('is not drawn for a provider the page can go without: its section arrives empty', async () => {

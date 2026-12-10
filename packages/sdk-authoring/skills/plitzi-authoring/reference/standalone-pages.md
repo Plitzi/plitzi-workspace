@@ -70,7 +70,9 @@ ones not working. Say why in its words: `{{ maintenance.message }}` and `{{ unav
   failing or answering nothing in time (`providerFailed`, `providerSlow`). `unavailableWhen` chooses; left out, every
   case. One per space (`unavailable-page-twice`); no `slug`.
 - **A provider not marked essential arrives empty** where it fails; mark only what the page means nothing without —
-  the payments of a checkout, not a blog's feed. Essential is a `runtime: 'server'` provider's
+  the payments of a checkout, not a blog's feed, nor one whose page already says it could not be read. Failing is its
+  service down, erroring (5xx), timing out or turning requests away (429): a 404 or a 403 it answers is about the
+  request, and draws the page as written. Essential is a `runtime: 'server'` provider's
   (`essential-not-server`), waited for whole; without an unavailable page drawn for its case it fails as any other
   (`essential-unshown`).
 - **It has no data when shown**: no server provider on it (`unavailable-page-server`). Its words can say why:

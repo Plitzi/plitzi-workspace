@@ -75,6 +75,18 @@ export type ResolveRscDataOptions = {
   paintedDefaults?: SSRPaintedDefaults;
 };
 
+/**
+ * Whether a provider's failure is its service answering the request — the record not there (404), the visitor not let in
+ * (401, 403), the question malformed — rather than the service failing: down, erroring (5xx), timing out (408) or
+ * turning requests away under load (429). The first is an answer about this page, which draws the space's unavailable
+ * page for nobody; the second is what an essential provider failing means.
+ */
+const answeredTheRequest = (reason: unknown): boolean => {
+  const status = reason instanceof Error && 'status' in reason ? reason.status : undefined;
+
+  return typeof status === 'number' && status >= 400 && status < 500 && status !== 408 && status !== 429;
+};
+
 /** An element that ran out of its budget — what the page waits for defers it, where one asked by id fails. */
 class ElementBudgetExceeded extends Error {}
 
@@ -364,7 +376,10 @@ export const resolveRscData = async ({
       // Nobody is waiting for it any more: not a failure of the element.
       if (!signal?.aborted) {
         const reason: unknown = result.reason;
-        if (!(reason instanceof Error && 'refused' in reason && reason.refused === true)) {
+        if (
+          !(reason instanceof Error && 'refused' in reason && reason.refused === true) &&
+          !answeredTheRequest(reason)
+        ) {
           failed.push({ id: targets[index].id, slow: reason instanceof ElementBudgetExceeded });
         }
 

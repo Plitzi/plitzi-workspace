@@ -12,7 +12,8 @@ export type SSRRscData = {
   drawnApart?: string[];
   /**
    * The page server's alone, never sent to a browser: the server elements that failed for this page — their service
-   * down or erroring, or `slow`, answering nothing within what a section is given — never one that refused its visitor.
+   * down or erroring (5xx, 408, 429, no answer), or `slow`, answering nothing within what a section is given — never one
+   * that refused its visitor, nor one whose service answered the request (another 4xx: the record not there).
    * What draws the space's unavailable page in the page's place, where an essential one failed (`isEssentialServerElement`).
    */
   failed?: { id: string; slow: boolean }[];
