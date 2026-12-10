@@ -155,10 +155,11 @@ sent. Its outline of a 1,400-element page is about 6,600 tokens, its HTML the ma
   — the `render` token every published page embeds, a self-hosting `host` key — names a space too, but its draft, its
   history, its functions' source and its private data are not a site's to read: such a connection has no space, and
   offers `plitzi_render` and the public guides only.
-- **The people in the builder see the agent work.** An agent's write joins it to the builders open on the draft as a
-  collaborator — its application by name (`Claude · for ana`, `SSRGrant.client`), a robot in the header, what it
-  changed last outlined on the canvas — and it leaves once it has written nothing for a minute. The deployment shows it
-  (Plitzi's `services/mcp/agentPresence`); the agent hears the people back through `plitzi_activity`.
+- **The people in the builder see the agent work.** An agent's tool call — a read as much as a write — joins it to the
+  builders open on the draft as a collaborator — its application by name (`Claude · for ana`, `SSRGrant.client`), a
+  robot in the header, what it changed last outlined on the canvas — and it leaves once it has called nothing for a
+  minute. The deployment shows it (Plitzi's `services/mcp/agentPresence`, from `authoring.admit`); the agent hears the
+  people back through `plitzi_activity`.
 - **Names are ids.** The agent names every element it creates, and that name is the element's id and its wiring key.
   Renaming one repoints every binding and interaction that referred to it.
 
