@@ -1,0 +1,37 @@
+import Select from '@plitzi/plitzi-ui/Select';
+import { useCallback, useState } from 'react';
+
+import ViewPage from '@pmodules/App/components/ViewPage';
+import useGraphQL from '@pmodules/Network/hooks/useGraphQL';
+
+import MarkdownDoc from '../MarkdownDoc';
+
+type Guide = { guide: string; roles: { name: string; label: string }[] };
+
+const guideOf = (response: { SpaceClientGuide: Guide } | undefined) => response?.SpaceClientGuide;
+
+/** A guide for whoever edits the space after the handover, written from what their role allows. */
+const ClientGuide = () => {
+  const [role, setRole] = useState('spaceContentEditor');
+  const { data } = useGraphQL('SpaceClientGuide', guideOf, { role }, { revalidateOnMount: true });
+
+  const handleRole = useCallback((value: string) => setRole(value), []);
+
+  return (
+    <ViewPage
+      title="Editing guide"
+      description="What someone with a role changes, and how — written from the role itself."
+    >
+      <Select size="xs" label="For someone who is" value={role} onChange={handleRole}>
+        {(data?.roles ?? [{ name: 'spaceContentEditor', label: 'Can edit content' }]).map(each => (
+          <option key={each.name} value={each.name}>
+            {each.label}
+          </option>
+        ))}
+      </Select>
+      {data && <MarkdownDoc markdown={data.guide} />}
+    </ViewPage>
+  );
+};
+
+export default ClientGuide;

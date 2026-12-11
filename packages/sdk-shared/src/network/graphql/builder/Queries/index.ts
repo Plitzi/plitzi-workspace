@@ -7,15 +7,19 @@ import SpaceActionTasksQuery from './Space/SpaceActionTasksQuery';
 import SpaceActivityQuery from './Space/SpaceActivityQuery';
 import SpaceCdnsQuery from './Space/SpaceCdnsQuery';
 import SpaceCheckActionQuery from './Space/SpaceCheckActionQuery';
+import SpaceClientGuideQuery from './Space/SpaceClientGuideQuery';
 import SpaceCommentsQuery from './Space/SpaceCommentsQuery';
 import SpaceConnectorsQuery from './Space/SpaceConnectorsQuery';
 import SpaceCredentialsQuery from './Space/SpaceCredentialsQuery';
 import SpaceDataQuery from './Space/SpaceDataQuery';
+import SpaceDeliveriesQuery from './Space/SpaceDeliveriesQuery';
+import SpaceDeliveryNotesQuery from './Space/SpaceDeliveryNotesQuery';
 import SpaceDeployDetailQuery from './Space/SpaceDeployDetailQuery';
 import SpaceDeploymentsQuery from './Space/SpaceDeploymentsQuery';
 import SpaceDesignSystemQuery from './Space/SpaceDesignSystemQuery';
 import SpaceFollowsQuery from './Space/SpaceFollowsQuery';
 import SpaceFunctionsQuery from './Space/SpaceFunctionsQuery';
+import SpaceHandoverSummaryQuery from './Space/SpaceHandoverSummaryQuery';
 import SpaceIntegrationsQuery from './Space/SpaceIntegrationsQuery';
 import SpaceIssuesQuery from './Space/SpaceIssuesQuery';
 import SpaceJobsQuery from './Space/SpaceJobsQuery';
@@ -53,15 +57,19 @@ import type { TSpaceActionTasksQuery } from './Space/SpaceActionTasksQuery';
 import type { TSpaceActivityQuery } from './Space/SpaceActivityQuery';
 import type { TSpaceCdnsQuery } from './Space/SpaceCdnsQuery';
 import type { TSpaceCheckActionQuery } from './Space/SpaceCheckActionQuery';
+import type { TSpaceClientGuideQuery } from './Space/SpaceClientGuideQuery';
 import type { TSpaceCommentsQuery } from './Space/SpaceCommentsQuery';
 import type { TSpaceConnectorsQuery } from './Space/SpaceConnectorsQuery';
 import type { TSpaceCredentialsQuery } from './Space/SpaceCredentialsQuery';
 import type { TSpaceDataQuery } from './Space/SpaceDataQuery';
+import type { TSpaceDeliveriesQuery } from './Space/SpaceDeliveriesQuery';
+import type { TSpaceDeliveryNotesQuery } from './Space/SpaceDeliveryNotesQuery';
 import type { TSpaceDeployDetailQuery } from './Space/SpaceDeployDetailQuery';
 import type { TSpaceDeploymentsQuery } from './Space/SpaceDeploymentsQuery';
 import type { TSpaceDesignSystemQuery } from './Space/SpaceDesignSystemQuery';
 import type { TSpaceFollowsQuery } from './Space/SpaceFollowsQuery';
 import type { TSpaceFunctionsQuery } from './Space/SpaceFunctionsQuery';
+import type { TSpaceHandoverSummaryQuery } from './Space/SpaceHandoverSummaryQuery';
 import type { TSpaceIntegrationsQuery } from './Space/SpaceIntegrationsQuery';
 import type { TSpaceIssuesQuery } from './Space/SpaceIssuesQuery';
 import type { TSpaceJobsQuery } from './Space/SpaceJobsQuery';
@@ -97,6 +105,7 @@ export type { TSpaceServerPlays, TSpaceTests, TSpaceUnitTestResult } from './Spa
 export type { TActivityChange, TSnapshotMarker, TSpaceActivity, TSpaceActivityItem } from './Space/SpaceActivityQuery';
 export type { TCollaborationTool, TSpaceComments } from './Space/SpaceCommentsQuery';
 export type { TSpaceReviews } from './Space/SpaceReviewsQuery';
+export type { TSpaceDelivery } from './Space/SpaceDeliveriesQuery';
 export type { TSpaceDesignSystem } from './Space/SpaceDesignSystemQuery';
 export type { TSpacePageStatus } from './Space/SpacePageStatusQuery';
 export type { TSpaceMaintenanceEntry } from './Space/SpaceMaintenanceQuery';
@@ -110,6 +119,10 @@ export type BuilderQueriesMap = {
   SpaceActivity: TSpaceActivityQuery;
   SpaceComments: TSpaceCommentsQuery;
   SpaceReviews: TSpaceReviewsQuery;
+  SpaceHandoverSummary: TSpaceHandoverSummaryQuery;
+  SpaceClientGuide: TSpaceClientGuideQuery;
+  SpaceDeliveryNotes: TSpaceDeliveryNotesQuery;
+  SpaceDeliveries: TSpaceDeliveriesQuery;
   SpaceDesignSystem: TSpaceDesignSystemQuery;
   SpaceTeamMetrics: TSpaceTeamMetricsQuery;
   SpaceWebhookDeliveries: TSpaceWebhookDeliveriesQuery;
@@ -158,6 +171,10 @@ const BuilderQueries: Record<keyof BuilderQueriesMap, string> = {
   SpaceActivity: SpaceActivityQuery,
   SpaceComments: SpaceCommentsQuery,
   SpaceReviews: SpaceReviewsQuery,
+  SpaceHandoverSummary: SpaceHandoverSummaryQuery,
+  SpaceClientGuide: SpaceClientGuideQuery,
+  SpaceDeliveryNotes: SpaceDeliveryNotesQuery,
+  SpaceDeliveries: SpaceDeliveriesQuery,
   SpaceDesignSystem: SpaceDesignSystemQuery,
   SpaceTeamMetrics: SpaceTeamMetricsQuery,
   SpaceWebhookDeliveries: SpaceWebhookDeliveriesQuery,

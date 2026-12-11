@@ -1,0 +1,119 @@
+import Button from '@plitzi/plitzi-ui/Button';
+import Select from '@plitzi/plitzi-ui/Select';
+import TextArea from '@plitzi/plitzi-ui/TextArea';
+import { useCallback, useState } from 'react';
+
+import Notice from '@pmodules/App/components/Notice';
+import ViewPage from '@pmodules/App/components/ViewPage';
+import ViewSection from '@pmodules/App/components/ViewSection';
+import { refusalOf } from '@pmodules/Comments/helpers';
+import useBuilderNetwork from '@pmodules/Network/hooks/useBuilderNetwork';
+import useGraphQL from '@pmodules/Network/hooks/useGraphQL';
+import { snapshotKey, snapshotOfKey, versionTitle } from '@pmodules/Reviews/helpers';
+import { useSpaceAccess } from '@pmodules/Space/hooks/useSpaceEntitlements';
+
+import MarkdownDoc from '../MarkdownDoc';
+
+import type { SpaceSnapshot } from '@plitzi/sdk-shared';
+import type { TSpaceDelivery } from '@plitzi/sdk-shared/network';
+
+// Named as none: the builder fills in its own environment — the draft's — where a query names none.
+const RECENT = { environment: null, limit: 30 };
+
+const snapshotsOf = (response: { SpaceSnapshots: SpaceSnapshot[] } | undefined) => response?.SpaceSnapshots ?? [];
+
+const deliveriesOf = (response: { SpaceDeliveries: TSpaceDelivery[] } | undefined) => response?.SpaceDeliveries ?? [];
+
+/**
+ * The versions handed over, with their notes — and marking one delivered: a snapshot, its notes drafted from what it
+ * brings since the last one, edited, then kept. Marking takes the right to publish.
+ */
+const Deliveries = () => {
+  const { query, mutate } = useBuilderNetwork();
+  const { may } = useSpaceAccess();
+  const { data: snapshots = [] } = useGraphQL('SpaceSnapshots', snapshotsOf, RECENT, { revalidateOnMount: true });
+  const { data: deliveries = [], mutate: refresh } = useGraphQL('SpaceDeliveries', deliveriesOf, undefined, {
+    revalidateOnMount: true
+  });
+  const [picked, setPicked] = useState('');
+  const [notes, setNotes] = useState('');
+  const [refused, setRefused] = useState<string | undefined>();
+
+  const handlePick = useCallback(
+    async (value: string) => {
+      setPicked(value);
+      const version = snapshotOfKey(value);
+      if (!version) {
+        setNotes('');
+
+        return;
+      }
+
+      const answer = await query('SpaceDeliveryNotes', version, 'network-only', true);
+      setNotes(answer.result?.SpaceDeliveryNotes ?? '');
+    },
+    [query]
+  );
+
+  const handleNotes = useCallback((value: string) => setNotes(value), []);
+
+  const handleDeliver = useCallback(async () => {
+    const version = snapshotOfKey(picked);
+    if (!version) {
+      return;
+    }
+
+    const answer = await mutate('SpaceMarkDelivered', { ...version, notes }, true);
+    if (!answer.result) {
+      setRefused(refusalOf(answer.error) ?? 'The version could not be marked delivered.');
+
+      return;
+    }
+
+    setRefused(undefined);
+    setPicked('');
+    setNotes('');
+    await refresh();
+  }, [mutate, notes, picked, refresh]);
+
+  return (
+    <ViewPage title="Deliveries" description="The versions handed over to the client, with what each one brings.">
+      {may('spacePublish') && (
+        <ViewSection
+          title="Mark a version delivered"
+          description="Its notes are drafted from what it brings: edit them first."
+        >
+          {refused && <Notice tone="caution">{refused}</Notice>}
+          <Select size="xs" label="Version" value={picked} onChange={handlePick}>
+            <option value="">Pick a snapshot…</option>
+            {snapshots.map(snapshot => (
+              <option
+                key={snapshotKey(snapshot.environment, snapshot.revision)}
+                value={snapshotKey(snapshot.environment, snapshot.revision)}
+              >
+                {versionTitle(snapshot.environment, snapshot.revision)}
+                {snapshot.description ? ` — ${snapshot.description}` : ''}
+              </option>
+            ))}
+          </Select>
+          {picked && <TextArea size="xs" label="Notes" rows={10} value={notes} onChange={handleNotes} />}
+          <Button size="xs" className="self-end" disabled={!picked || !notes.trim()} onClick={handleDeliver}>
+            Mark delivered
+          </Button>
+        </ViewSection>
+      )}
+      {deliveries.length === 0 && <p className="text-ui-fg-subtle text-sm">No version was delivered yet.</p>}
+      {deliveries.map(delivery => (
+        <ViewSection
+          key={delivery.id}
+          title={versionTitle(delivery.environment, delivery.revision)}
+          description={`Delivered by @${delivery.by.name}, ${new Date(delivery.at).toLocaleDateString()}`}
+        >
+          <MarkdownDoc markdown={delivery.notes} />
+        </ViewSection>
+      ))}
+    </ViewPage>
+  );
+};
+
+export default Deliveries;

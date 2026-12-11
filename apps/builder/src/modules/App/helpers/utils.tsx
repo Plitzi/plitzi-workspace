@@ -27,7 +27,7 @@ import type { ReactNode } from 'react';
  * The entries of the sidebar that REPLACE the canvas instead of opening beside it. `AppContainer` draws them; here they
  * are only an icon, and alone on the side while open.
  */
-export const FULL_VIEW_IDS = ['map', 'tests', 'server', 'settings'] as const;
+export const FULL_VIEW_IDS = ['map', 'tests', 'server', 'handover', 'settings'] as const;
 
 export type FullViewId = (typeof FULL_VIEW_IDS)[number];
 
@@ -138,6 +138,8 @@ const PANEL_NEEDS: Partial<Record<string, string>> = {
   tests: 'spaceUpdate',
   // Its data is the content's; the rest of it says what each section needs (ContainerServer).
   server: 'spaceContent',
+  // Handing a project over is the team's: whoever designs it.
+  handover: 'spaceUpdate',
   settings: 'spaceManage'
 };
 
@@ -218,7 +220,8 @@ export const getPopups = ({
     }),
     fullView('tests', 9, activeIds, 'fa-solid fa-vial', 'Tests'),
     fullView('server', 10, activeIds, 'fa-solid fa-server', 'Server'),
-    fullView('settings', 11, activeIds, 'fas fa-cog', 'Settings')
+    fullView('handover', 11, activeIds, 'fa-solid fa-box', 'Handover'),
+    fullView('settings', 12, activeIds, 'fas fa-cog', 'Settings')
   ].filter(popup => {
     const need = PANEL_NEEDS[popup.id];
 

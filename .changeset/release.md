@@ -61,6 +61,10 @@ and narrowed the same way by every surface that reads it; the team's comments ar
   done with — resolved, or a guest's never approved — are deleted once untouched for the space's "Delete done threads
   after" (a week, two, or a month by default), with the guests no message names any more. A guest has their name
   forgotten from the review overlay; their messages stay, signed "Guest".
+- **Handover**: a view for a project changing hands — a snapshot marked delivered with notes drafted from what it
+  brings since the last delivery (pages, components, the look, who approved it, what is still open), edited before it
+  is kept; a guide for whoever edits the site after, written from what their role allows; the design system written
+  down from where it is used; and what the next person on the project needs. Each copies as Markdown.
 - **A locked design system, and roles for design teams**: Settings → Design system locks the space's variables,
   classes, tokens, fonts and components (App+, or a Business workspace): only Design lead, Can publish and Full access
   change them — the builder, the CLI and agents alike, held where every save passes; everyone else uses them, and "Ask

@@ -11,6 +11,7 @@ import CollaboratorPlacesProvider from '@pmodules/Collaboration/components/Colla
 import { COMMENTS_PANEL_ID, CommentsProvider } from '@pmodules/Comments';
 import { useOpenComponent } from '@pmodules/Components';
 import FontPreviews from '@pmodules/Fonts/FontPreviews';
+import Handover from '@pmodules/Handover';
 import { ACTIVITY_PANEL_ID, ActivityFocusProvider } from '@pmodules/History';
 import { REVIEWS_PANEL_ID, ReviewsProvider, SinceLastLooked } from '@pmodules/Reviews';
 import ShortcutsProvider from '@pmodules/Shortcuts';
@@ -48,6 +49,10 @@ const fullViewOf = (id: FullViewId, externalStyle: string): ReactNode =>
     <ContainerTests externalStyle={externalStyle} />
   ) : id === 'server' ? (
     <ContainerServer />
+  ) : id === 'handover' ? (
+    <div className="bg-ui-panel flex min-h-0 grow basis-0 flex-col">
+      <Handover />
+    </div>
   ) : (
     <ContainerSettings />
   );
