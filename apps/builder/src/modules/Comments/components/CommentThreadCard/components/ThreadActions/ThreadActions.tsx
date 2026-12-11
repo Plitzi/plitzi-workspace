@@ -71,7 +71,7 @@ const ThreadActions = ({ thread }: ThreadActionsProps) => {
         {(ownsIt || canModerate) && (
           <button
             type="button"
-            className="text-ui-fg-subtle cursor-pointer px-1 text-[11px] hover:text-red-600 dark:hover:text-red-400"
+            className="text-ui-fg-subtle cursor-pointer px-1 text-[11px] whitespace-nowrap hover:text-red-600 dark:hover:text-red-400"
             title="Delete the whole thread"
             onClick={handleDeleteClick}
           >
