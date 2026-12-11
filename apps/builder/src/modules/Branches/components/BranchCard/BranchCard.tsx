@@ -8,6 +8,7 @@ import { refusalOf } from '@pmodules/Comments/helpers';
 import useBuilderNetwork from '@pmodules/Network/hooks/useBuilderNetwork';
 import { REVIEWS_PANEL_ID, ReviewsContext } from '@pmodules/Reviews';
 
+import BranchPreview from './components/BranchPreview';
 import { allChosen, branchUrl } from '../../helpers';
 
 import type { BranchComparison, MergeChoice, BranchSummary } from '@plitzi/sdk-shared/branches';
@@ -119,6 +120,7 @@ const BranchCard = ({ branch, current, onChanged }: BranchCardProps) => {
       <span className="text-ui-fg-subtle">
         @{branch.createdBy.name} · {branch.seq === 1 ? '1 change' : `${String(branch.seq)} changes`}
       </span>
+      {branch.previewUrl && <BranchPreview url={branch.previewUrl} />}
       {refused && <Notice tone="caution">{refused}</Notice>}
       {comparison && (
         <div className="flex flex-col gap-2">

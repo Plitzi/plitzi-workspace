@@ -1,5 +1,7 @@
 import { timingSafeEqual } from 'node:crypto';
 
+import { branchEnvironment, isBranchName } from '@plitzi/sdk-shared/branches';
+
 import { refuse } from './types';
 
 import type { SpaceResolver } from './types';
@@ -8,7 +10,9 @@ import type { Environment } from '@plitzi/sdk-shared';
 
 /**
  * A snapshot's own address: `<name>--r12-production-<space>-<key>.<suffix>` serves `production r12` of one space, so it
- * can be looked at — and shown to whoever should see it — before any domain serves it.
+ * can be looked at — and shown to whoever should see it — before any domain serves it. A branch's
+ * (`<name>--b-spring-menu-<space>-<key>`) serves the branch as it is now — its design over the draft's code, data and
+ * flags, which a branch never carries — to whoever is given it: the client, before the branch is merged.
  *
  * The address is a capability: its `key` is the deployment's secret for that one snapshot (an HMAC of it, say), so
  * nobody reaches a snapshot whose address they were not given, and nothing guessable names one. `name` is for the
@@ -25,16 +29,30 @@ const MAX_LABEL = 63;
 /** How long a key is, in the label: the characters of [a-z0-9] the deployment's `keyOf` answers. */
 export const PREVIEW_KEY_LENGTH = 12;
 
-const LABEL = new RegExp(
-  `^(?:[a-z0-9-]*?--)?r(\\d{1,9})-(${SNAPSHOT_ENVIRONMENTS.join('|')})-([0-9a-z]{1,11})-([a-z0-9]{${String(PREVIEW_KEY_LENGTH)}})$`
-);
+const TAIL = `([0-9a-z]{1,11})-([a-z0-9]{${String(PREVIEW_KEY_LENGTH)}})$`;
 
-/** One snapshot of one space: what a preview address names. */
-export interface PreviewAddress {
+const LABEL = new RegExp(`^(?:[a-z0-9-]*?--)?r(\\d{1,9})-(${SNAPSHOT_ENVIRONMENTS.join('|')})-${TAIL}`);
+
+/** A branch's name has no `--` (`BRANCH_NAME`): the name before it ends at the first one. */
+const BRANCH_LABEL = new RegExp(`^(?:[a-z0-9-]*?--)?b-([a-z0-9]+(?:-[a-z0-9]+)*)-${TAIL}`);
+
+/** One snapshot of one space. */
+export interface SnapshotAddress {
   spaceId: number;
   environment: Environment;
   revision: number;
 }
+
+/** One branch of one space, at whatever it is now. */
+export interface BranchAddress {
+  spaceId: number;
+  branch: string;
+}
+
+/** What a preview address names: a snapshot, or a branch. */
+export type PreviewAddress = SnapshotAddress | BranchAddress;
+
+export const isBranchAddress = (address: PreviewAddress): address is BranchAddress => 'branch' in address;
 
 export interface SnapshotPreviewOptions {
   /** The domain the previews hang off, with or without a leading dot — usually the spaces' own (`plitzi.app`). */
@@ -45,12 +63,14 @@ export interface SnapshotPreviewOptions {
    */
   keyOf: (address: PreviewAddress) => string;
   /**
-   * The space, when it is one the deployment serves; nothing for one it does not, and the address is a 404. Its
-   * `credentials` are who may see its versions: every Site password its addresses ask, any one opening the preview — a
-   * preview is the site as it was, and the site is behind them. None, and the preview is open as its site is.
+   * The space, when it is one the deployment serves and still holds the version the address names (`address`: a
+   * branch merged or removed is gone); nothing otherwise, and the address is a 404. Its `credentials` are who may see
+   * its versions: every Site password its addresses ask, any one opening the preview — a preview is the site as it is
+   * or was, and the site is behind them. None, and the preview is open as its site is.
    */
   find: (
-    spaceId: number
+    spaceId: number,
+    address: PreviewAddress
   ) => Promise<
     | { spaceId: number; security?: Pick<SSRDeploymentSecurity, 'scriptPolicy'>; credentials?: SSRCredential[] }
     | undefined
@@ -69,7 +89,8 @@ const sameKey = (presented: string, expected: string): boolean => {
  * snapshot, the space's id and its key — and `name` before them, cut to what the label leaves room for (or left out).
  */
 export const previewLabel = (name: string, address: PreviewAddress, key: string): string => {
-  const tail = `r${String(address.revision)}-${address.environment}-${address.spaceId.toString(36)}-${key}`;
+  const head = isBranchAddress(address) ? `b-${address.branch}` : `r${String(address.revision)}-${address.environment}`;
+  const tail = `${head}-${address.spaceId.toString(36)}-${key}`;
   const room = MAX_LABEL - tail.length - 2;
   const cut = name
     .toLowerCase()
@@ -84,8 +105,18 @@ export const previewLabel = (name: string, address: PreviewAddress, key: string)
   return `${cut}--${tail}`;
 };
 
-/** The snapshot a label names, when it is a preview label at all. */
+/** The snapshot or branch a label names, when it is a preview label at all. */
 export const parsePreviewLabel = (label: string): (PreviewAddress & { key: string }) | undefined => {
+  const branch = BRANCH_LABEL.exec(label);
+  if (branch) {
+    const [, name, space, key] = branch;
+    const spaceId = parseInt(space, 36);
+
+    return isBranchName(name) && Number.isSafeInteger(spaceId) && spaceId > 0
+      ? { spaceId, branch: name, key }
+      : undefined;
+  }
+
   const match = LABEL.exec(label);
   if (!match) {
     return undefined;
@@ -102,7 +133,7 @@ export const parsePreviewLabel = (label: string): (PreviewAddress & { key: strin
 };
 
 /**
- * Serves a snapshot at its preview address. Put it before `wildcardSubdomain`, whose sub-domains it shares: a label that
+ * Serves a snapshot, or a branch, at its preview address. Put it before `wildcardSubdomain`, whose sub-domains it shares: a label that
  * is not a preview's goes on to it, and one that is a preview's with the wrong key ends the chain as a 404 — the same
  * answer as a space that does not exist, so an address says nothing about which spaces do.
  */
@@ -125,15 +156,16 @@ export const snapshotPreview = ({ suffix, keyOf, find }: SnapshotPreviewOptions)
       return refuse(404, 'Space not found');
     }
 
-    const space = await find(address.spaceId);
+    const space = await find(address.spaceId, address);
     if (!space) {
       return refuse(404, 'Space not found');
     }
 
     return {
       spaceId: space.spaceId,
-      environment: address.environment,
-      revision: address.revision,
+      ...(isBranchAddress(address)
+        ? { environment: 'main' as const, revision: 0, documents: branchEnvironment(address.branch) }
+        : { environment: address.environment, revision: address.revision }),
       noindex: true,
       ...(space.security ? { security: space.security } : {}),
       ...(space.credentials && space.credentials.length > 0 ? { credentials: space.credentials } : {})

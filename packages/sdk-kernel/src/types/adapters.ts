@@ -106,6 +106,12 @@ export type SSRSpaceDeployment = {
   spaceId?: number | null;
   revision?: number;
   /**
+   * Where the pages' documents are read from, when not `environment`'s own: a branch (`branch:<name>`) previewed at its
+   * address — its design drawn over the environment's code, data and flags, which a branch never carries. Every read of
+   * the document (`adapters.space.document`, `version`, `held`) and the page cache are keyed by it.
+   */
+  documents?: string;
+  /**
    * This environment of the space is under maintenance (`SpaceMaintenance`): nothing of it runs — no call, route,
    * server element, webhook, job or schedule, whoever asks — and every page is its maintenance page, sent with a 503,
    * to its visitors and its own people alike: only an author's preview (`authoring`) draws its pages. Resolved with the

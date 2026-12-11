@@ -3,6 +3,7 @@ import { mayReceive, withholdPages } from '@plitzi/sdk-shared/schema';
 
 import { meterPage } from './meterPage';
 import { pageEndpointsOf } from './pageEndpoints';
+import { documentsAt } from '../../core/services/servedSpace';
 import { pageSchemaOf, partTextOf, sentInParts } from '../../helpers/documentParts';
 import { digest, offlineDataWith, spaceDocument } from '../../helpers/hydrationPayload';
 
@@ -107,8 +108,11 @@ const documentNow = async (
   const { environment = 'main', revision = 0 } = req.ctx.spaceDeployment ?? {};
   const spaceId = req.ctx.spaceDeployment?.spaceId ?? 1;
   // Held at the version it is at (`space.held`): the cheaper visit, as a page served from the cache is.
-  const held = await config.adapters.space.held?.(spaceId, environment, revision).catch(() => undefined);
-  const offlineData = held ?? (await config.adapters.space.document(spaceId, environment, revision));
+  const held = await config.adapters.space
+    .held?.(spaceId, documentsAt(req.ctx.spaceDeployment), revision)
+    .catch(() => undefined);
+  const offlineData =
+    held ?? (await config.adapters.space.document(spaceId, documentsAt(req.ctx.spaceDeployment), revision));
   if (!offlineData) {
     return undefined;
   }
@@ -199,8 +203,11 @@ const handleSpacePart = async (
   const { environment = 'main', revision = 0 } = req.ctx.spaceDeployment ?? {};
   const spaceId = req.ctx.spaceDeployment?.spaceId ?? 1;
   // Held at the version it is at (`space.held`): the cheaper visit, as a page served from the cache is.
-  const held = await config.adapters.space.held?.(spaceId, environment, revision).catch(() => undefined);
-  const offlineData = held ?? (await config.adapters.space.document(spaceId, environment, revision));
+  const held = await config.adapters.space
+    .held?.(spaceId, documentsAt(req.ctx.spaceDeployment), revision)
+    .catch(() => undefined);
+  const offlineData =
+    held ?? (await config.adapters.space.document(spaceId, documentsAt(req.ctx.spaceDeployment), revision));
   if (!offlineData) {
     sendNoData(res, spaceId, environment);
 

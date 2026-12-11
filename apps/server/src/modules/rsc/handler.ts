@@ -5,6 +5,7 @@ import { serverLog } from '@plitzi/sdk-kernel/log';
 import { forcedFlagsFromCookies } from '@plitzi/sdk-shared/flags';
 import { requestFlagOverrides } from '@plitzi/sdk-shared/flags';
 
+import { documentsAt } from '../../core/services/servedSpace';
 import { buildRscCacheKey, DEFAULT_TTL_MS } from '../../helpers/cache';
 import { createOfflineDataLoader } from '../../helpers/offlineDataLoader';
 import { providersUnavailable } from '../ssr/unavailable';
@@ -212,7 +213,9 @@ export const handleRsc = async (
 
   // No page render alongside this one, so the loader has nothing to join — it is here so an adapter reads the same way
   // on both paths, and so the debugging check below reads the space the adapter already fetched rather than again.
-  const loadOfflineData = createOfflineDataLoader(() => config.adapters.space.document(spaceId, environment, revision));
+  const loadOfflineData = createOfflineDataLoader(() =>
+    config.adapters.space.document(spaceId, documentsAt(req.ctx.spaceDeployment), revision)
+  );
 
   const settings = async () => (await loadOfflineData())?.schema.settings;
   const flagOverrides = await requestFlagOverrides(

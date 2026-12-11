@@ -2,20 +2,32 @@ import { createHmac } from 'node:crypto';
 
 import { describe, expect, it, vi } from 'vitest';
 
-import { parsePreviewLabel, PREVIEW_KEY_LENGTH, previewLabel, snapshotPreview } from './snapshotPreview';
+import {
+  isBranchAddress,
+  parsePreviewLabel,
+  PREVIEW_KEY_LENGTH,
+  previewLabel,
+  snapshotPreview
+} from './snapshotPreview';
 
-import type { PreviewAddress } from './snapshotPreview';
+import type { BranchAddress, PreviewAddress, SnapshotAddress } from './snapshotPreview';
 import type { SSRRequest } from '@plitzi/sdk-kernel/types';
 
 const request = (hostname: string): SSRRequest => ({ hostname, query: {}, headers: {} }) as SSRRequest;
 
-const keyOf = ({ spaceId, environment, revision }: PreviewAddress): string =>
+const keyOf = (address: PreviewAddress): string =>
   createHmac('sha256', 'secret')
-    .update(`${String(spaceId)}:${environment}:${String(revision)}`)
+    .update(
+      isBranchAddress(address)
+        ? `${String(address.spaceId)}:branch:${address.branch}`
+        : `${String(address.spaceId)}:${address.environment}:${String(address.revision)}`
+    )
     .digest('hex')
     .slice(0, PREVIEW_KEY_LENGTH);
 
-const ACME: PreviewAddress = { spaceId: 4242, environment: 'production', revision: 12 };
+const ACME: SnapshotAddress = { spaceId: 4242, environment: 'production', revision: 12 };
+
+const SPRING: BranchAddress = { spaceId: 4242, branch: 'spring-menu' };
 
 describe('a snapshot’s preview address', () => {
   it('names the snapshot, the space and its key after the space’s name', () => {
@@ -35,9 +47,24 @@ describe('a snapshot’s preview address', () => {
     expect(previewLabel('xn-', ACME, keyOf(ACME))).toBe(previewLabel('', ACME, keyOf(ACME)));
   });
 
+  it('names a branch the same way, its name read whole even with words that look like a snapshot', () => {
+    const label = previewLabel('acme', SPRING, keyOf(SPRING));
+    expect(label).toBe(`acme--b-spring-menu-${(4242).toString(36)}-${keyOf(SPRING)}`);
+    expect(parsePreviewLabel(label)).toEqual({ ...SPRING, key: keyOf(SPRING) });
+
+    const tricky: BranchAddress = { spaceId: 4242, branch: 'r12-production-x' };
+    expect(parsePreviewLabel(previewLabel('my--shop', tricky, keyOf(tricky)))).toEqual({
+      ...tricky,
+      key: keyOf(tricky)
+    });
+    const longest: BranchAddress = { spaceId: 2_000_000_000, branch: 'a'.repeat(40) };
+    expect(previewLabel('acme', longest, keyOf(longest)).length).toBeLessThanOrEqual(63);
+  });
+
   it('is not one for a label of another shape', () => {
     expect(parsePreviewLabel('acme')).toBeUndefined();
     expect(parsePreviewLabel('acme--r12-main-39o-abcdefabcdef')).toBeUndefined();
+    expect(parsePreviewLabel('acme--b-spring--menu-39o-abcdefabcdef')).toBeUndefined();
   });
 });
 
@@ -49,6 +76,18 @@ describe('snapshotPreview', () => {
     const host = `${previewLabel('acme', ACME, keyOf(ACME))}.plitzi.app`;
 
     expect(await resolver(request(host))).toEqual({ ...ACME, noindex: true });
+  });
+
+  it('serves a branch over the draft — its documents, the draft’s code and data — never for search', async () => {
+    const host = `${previewLabel('acme', SPRING, keyOf(SPRING))}.plitzi.app`;
+
+    expect(await resolver(request(host))).toEqual({
+      spaceId: 4242,
+      environment: 'main',
+      revision: 0,
+      documents: 'branch:spring-menu',
+      noindex: true
+    });
   });
 
   it('answers a wrong key as a space that does not exist, without looking the space up', async () => {

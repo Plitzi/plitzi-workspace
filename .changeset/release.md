@@ -71,6 +71,10 @@ and narrowed the same way by every surface that reads it; the team's comments ar
   and publishing say they are the draft's, with the way back to it; the API refuses the rest (`NOT_ON_A_BRANCH`) and a
   save that changes the flags, settings or plugins. The comments made on a branch go to the draft as it merges, and
   are deleted with it when it is removed.
+- **A branch's preview address**, to share with a client: each open branch lists one (`Open`, `Copy link` in the
+  Branches panel) that draws the branch as it is now — its design over the draft's code, data and flags — never for
+  search; every save of the branch is the next request's page, and a merged or removed branch's address is a 404. A
+  comparison and a review link of a branch draw it there.
 - **A branch behind the draft**: comparing a branch says what the draft changed since it was made or last updated, and
   **Update from the draft** brings that in — each conflict chosen (the branch's or the draft's), the draft's flags,
   settings and plugins taken as they are — after which the branch reads as changing only what it changes. Whoever made
@@ -117,6 +121,12 @@ and narrowed the same way by every surface that reads it; the team's comments ar
 
 ## Server
 
+- **A deployment can draw another environment's documents over a version** (`SSRSpaceDeployment.documents`,
+  `SpaceResolution.documents`): every read of the document and the page cache take it, the code, data and flags staying
+  the resolved environment's. `snapshotPreview` serves a branch's address with it (`<name>--b-<branch>-<space>-<key>`,
+  `BranchAddress`; `PreviewAddress` is now a snapshot's or a branch's), and its `find` is given the address, to say the
+  version is gone.
+
 - **`SpaceRollbackDraft`** (`seq`, or `environment` + `revision`) rolls the draft back; `revertSchema` and
   `revertStyle` (`@plitzi/sdk-shared/history`) take a document back through a change's entries — the inverse of
   `diffSchema` and `diffStyle`. `SpaceUpdateSchema` and `StyleUpdate` take a `step` (`undo` | `redo`), kept with the
@@ -142,7 +152,7 @@ and narrowed the same way by every surface that reads it; the team's comments ar
   it), `applySchema` / `applyStyle` / `entryKey` (`history`), the network context's `environment` a `SpaceBranch`;
   `GET /spaces/:id/export` and `PUT /spaces/:id/import` take a branch (`environment`), its design with the draft's code;
   `SpaceBranchUpdate` (`choices` as the merge's), `BranchComparison.behind`, the notice kind `branch-behind` and the
-  link panel `branches`; GraphQL `SpaceBranches`, `SpaceBranchCompare`,
+  link panel `branches`; `BranchSummary.previewUrl`; a branch's name is words joined by one dash (no `--`); GraphQL `SpaceBranches`, `SpaceBranchCompare`,
   `SpaceBranchCreate` / `Remove` / `Merge`; a branch's review names its latest change as its revision.
 - **Notices**: `Inbox`, `InboxMarkRead`, `NotificationPrefs` / `SetNotificationPrefs`, `SpaceFollows` / `SpaceFollow`,
   `SpaceIntegrations`, `SpaceWebhookCreate` / `Update` / `TurnSecret` / `Remove` / `Ping`, `SpaceWebhookDeliveries`,

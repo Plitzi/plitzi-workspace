@@ -20,6 +20,7 @@ const SpaceBranchesQuery = /* GraphQL */ `
           at
           by
         }
+        previewUrl
       }
       gate {
         included

@@ -17,6 +17,7 @@ import { DEFAULT_RENDER_WAIT_MS, renderLimitFor } from './renderTurns';
 import { sendScriptPolicy } from './scriptPolicy';
 import { streamBody } from './streamBody';
 import { standInFor } from './unavailableCopies';
+import { documentsAt } from '../../core/services/servedSpace';
 import { audienceKeyFor } from '../../helpers/audiences';
 import {
   buildHtmlCacheKey,
@@ -159,7 +160,9 @@ const drawRequest = async (
     req.query = renderedQuery(req.query, ignored);
     // What the space's audiences draw the page by, keyed with it — known only from the space this server holds already
     // (`space.held`, which reads none): a page served from the cache reads no document.
-    const kept = await config.adapters.space.held?.(spaceId as number, environment, revision).catch(() => undefined);
+    const kept = await config.adapters.space
+      .held?.(spaceId as number, documentsAt(req.ctx.spaceDeployment), revision)
+      .catch(() => undefined);
     req.ctx.audienceKey = audienceKeyFor(req, kept?.schema);
   }
 
@@ -168,7 +171,7 @@ const drawRequest = async (
     ? pageSlot(
         config,
         caches,
-        buildHtmlCacheKey(req.ctx.user?.token, spaceId, environment, revision, req, ignored),
+        buildHtmlCacheKey(req.ctx.user?.token, spaceId, documentsAt(req.ctx.spaceDeployment), revision, req, ignored),
         {
           spaceId: spaceId as number,
           environment,

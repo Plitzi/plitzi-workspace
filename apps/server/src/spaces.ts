@@ -10,6 +10,7 @@ export {
   createMemoryCache,
   createSpaceAdapters,
   fixedSpace,
+  isBranchAddress,
   parsePreviewLabel,
   presentsCredential,
   PREVIEW_KEY_LENGTH,
@@ -24,11 +25,13 @@ export {
 } from './adapters/space';
 export type {
   AuthoringPreviewOptions,
+  BranchAddress,
   DeploymentRow,
   FileTenants,
   FileTenantsConfig,
   PreviewAddress,
   RenderGrantOptions,
+  SnapshotAddress,
   SnapshotPreviewOptions,
   SpaceAdapters,
   SpaceAdaptersConfig,

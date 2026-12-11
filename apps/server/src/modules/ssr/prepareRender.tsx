@@ -37,6 +37,7 @@ import { publishSpaceDocument } from './spaceDocument';
 import { providersUnavailable } from './unavailable';
 import { googleFontsUrlOf } from '../../core/http/stages/googleFonts';
 import { pageAssets, resolveSdkAssetsDir } from '../../core/sdkAssets';
+import { documentsAt } from '../../core/services/servedSpace';
 import { requestVisitorFacts, spaceAudiences } from '../../helpers/audiences';
 import { buildServerInfo } from '../../helpers/buildServerInfo';
 import { DEFAULT_TTL_MS } from '../../helpers/cache';
@@ -187,7 +188,7 @@ export const prepareRender = async (
   const loadOfflineData = createOfflineDataLoader(() =>
     offlineDataOverride !== undefined
       ? Promise.resolve<OfflineDataRaw | undefined>(offlineDataOverride)
-      : m('schema', () => config.adapters.space.document(spaceId, environment, revision))
+      : m('schema', () => config.adapters.space.document(spaceId, documentsAt(req.ctx.spaceDeployment), revision))
   );
 
   const rawOfflineData = await loadOfflineData();

@@ -18,10 +18,17 @@ export type BranchEnvironment = `branch:${string}`;
  */
 export type SpaceBranch = Environment | BranchEnvironment;
 
-/** A branch's name: lowercase words with dashes, as it reads in an address. */
-export const BRANCH_NAME = /^[a-z0-9][a-z0-9-]{0,39}$/;
+/**
+ * A branch's name: lowercase words with one dash between each, 40 characters at most, as it reads in an address — its
+ * preview's label is `<name>--b-<branch>-…`, which a `--` in the branch would make read two ways.
+ */
+export const BRANCH_NAME = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
-export const isBranchName = (value: unknown): value is string => typeof value === 'string' && BRANCH_NAME.test(value);
+/** The longest a branch's name is. */
+export const BRANCH_NAME_MOST = 40;
+
+export const isBranchName = (value: unknown): value is string =>
+  typeof value === 'string' && value.length <= BRANCH_NAME_MOST && BRANCH_NAME.test(value);
 
 export const isBranchEnvironment = (value: unknown): value is BranchEnvironment =>
   typeof value === 'string' && value.startsWith(BRANCH_PREFIX) && isBranchName(value.slice(BRANCH_PREFIX.length));
@@ -40,6 +47,11 @@ export type BranchSummary = {
   /** Its latest change: what a review of it approves. 0 before its first. */
   seq: number;
   merged?: { at: number; by: string };
+  /**
+   * Where the branch is drawn as it is now — its design over the draft's code and data — for whoever is given it (a
+   * client, before it is merged): the address is the access, never for search. None once it is merged.
+   */
+  previewUrl?: string;
 };
 
 /** One thing a branch and the draft both changed since the branch was made, differently: the person picks which stays. */
