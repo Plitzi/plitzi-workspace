@@ -116,8 +116,10 @@ export const withMention = (
 /** A message's words, with each `@name` of someone it mentions apart: what is drawn highlighted. */
 export type BodySegment = { text: string; person?: CommentPerson };
 
-export const bodySegments = (body: string, mentions: readonly CommentPerson[] = []): BodySegment[] => {
-  if (mentions.length === 0) {
+// `null` too: the builder's API answers a message that names nobody with `mentions: null`, as GraphQL does any list
+// left out.
+export const bodySegments = (body: string, mentions?: readonly CommentPerson[] | null): BodySegment[] => {
+  if (!mentions || mentions.length === 0) {
     return [{ text: body }];
   }
 

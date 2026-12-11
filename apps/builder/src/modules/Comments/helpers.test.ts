@@ -171,6 +171,8 @@ describe('writing a mention', () => {
       { text: ' and @carla, thanks' }
     ]);
     expect(bodySegments('plain')).toEqual([{ text: 'plain' }]);
+    // What the builder's API answers for a message that names nobody.
+    expect(bodySegments('plain', null)).toEqual([{ text: 'plain' }]);
   });
 
   it('reads the thread a mail’s link asks for', () => {

@@ -272,7 +272,13 @@ export const mountReview = (token: string): void => {
       outlineOn(target);
     } else {
       parts.push(
-        node('p', { class: 'muted' }, 'Press “Comment on an element”, then click what you want to talk about.')
+        node(
+          'p',
+          { class: 'muted' },
+          picking
+            ? 'Click what you want to talk about on the page — Esc to stop.'
+            : 'Press “Comment on an element”, then click what you want to talk about.'
+        )
       );
     }
 
@@ -289,6 +295,7 @@ export const mountReview = (token: string): void => {
     picking = false;
     comment.textContent = 'Comment on an element';
     document.documentElement.style.removeProperty('cursor');
+    draw();
   };
 
   // Pointing at the page while picking: what is under the pointer outlined, a click picks it — the page's own
@@ -344,6 +351,8 @@ export const mountReview = (token: string): void => {
     if (!view.guest) {
       show(true);
     }
+
+    draw();
   });
 
   let framed = false;
