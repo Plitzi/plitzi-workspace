@@ -50,7 +50,7 @@ const CommentsProvider = ({ children }: CommentsProviderProps) => {
   const [plan, setPlan] = useState<TSpaceComments['plan'] | undefined>();
   const [settings, setSettings] = useState<CommentSettings>({ deleteAfterDays: COMMENT_DELETE_AFTER_DEFAULT });
   const { may } = useSpaceAccess();
-  const canModerate = may('spaceUpdate');
+  const canModerate = may('spaceComments');
   const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState(false);
   const [focus, setFocus] = useState<CommentsFocus | undefined>();

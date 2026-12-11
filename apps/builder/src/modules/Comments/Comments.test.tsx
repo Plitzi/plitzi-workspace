@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { useBuilderStore } from '@plitzi/sdk-shared/store';
@@ -61,7 +61,13 @@ const actions = {
   closePopover: vi.fn()
 };
 
-const draw = (selected: string | undefined, threads: CommentThread[], focusOn = vi.fn(), writable = true) => {
+const draw = (
+  selected: string | undefined,
+  threads: CommentThread[],
+  focusOn = vi.fn(),
+  writable = true,
+  canModerate = false
+) => {
   // Each key the panel reads, answered by name: the selection, and the trees an element is looked for in.
   const store: Record<string, unknown> = { elementSelected: selected, 'schema.flat': flat, 'schema.components': {} };
   vi.mocked(useBuilderStore).mockImplementation(((keys: string | string[]) =>
@@ -84,7 +90,7 @@ const draw = (selected: string | undefined, threads: CommentThread[], focusOn = 
     setPinsQuiet: vi.fn(),
     writable,
     settings: { deleteAfterDays: 30 },
-    canModerate: false,
+    canModerate,
     ...(writable
       ? {}
       : {
@@ -190,14 +196,19 @@ describe('Comments', () => {
     await waitFor(() => expect(actions.assign).toHaveBeenCalledWith('a', 8));
   });
 
-  it('shares a thread with the client, and approves what a guest wrote for agents', async () => {
+  it('shares a thread with the client, and approves what a guest wrote for agents when it may moderate', async () => {
     const guestThread: CommentThread = {
       ...thread('g', 'hero', 'open'),
       visibility: 'shared',
       approval: 'pending',
       messages: [{ id: 'g-1', author: { userId: null, name: 'Carla' }, at: 1, body: 'Too small', guest: true }]
     };
-    draw(undefined, [thread('a', 'hero', 'open'), guestThread]);
+    draw(undefined, [guestThread]);
+    expect(screen.queryByRole('button', { name: 'Approve for agents' })).toBeNull();
+    expect(screen.getByText(/until someone who moderates the comments approves it/)).toBeTruthy();
+
+    cleanup();
+    draw(undefined, [thread('a', 'hero', 'open'), guestThread], vi.fn(), true, true);
 
     expect(screen.getByText('Carla (guest)')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Team only' }));
@@ -232,10 +243,13 @@ describe('Comments', () => {
     expect(screen.queryByLabelText('Reply')).toBeNull();
   });
 
-  it('offers to delete a whole thread to who opened it, not to others', () => {
-    draw(undefined, [thread('a', 'hero', 'open', 7), thread('b', 'hero', 'open', 8)]);
+  it('offers to delete a whole thread only to who may moderate the comments, its opener included', () => {
+    draw(undefined, [thread('a', 'hero', 'open', 7)]);
+    expect(screen.queryByRole('button', { name: 'Delete thread' })).toBeNull();
 
-    expect(screen.getAllByRole('button', { name: 'Delete thread' })).toHaveLength(1);
+    cleanup();
+    draw(undefined, [thread('a', 'hero', 'open', 7), thread('b', 'hero', 'open', 8)], vi.fn(), true, true);
+    expect(screen.getAllByRole('button', { name: 'Delete thread' })).toHaveLength(2);
   });
 
   it('answers and resolves a thread in place', async () => {

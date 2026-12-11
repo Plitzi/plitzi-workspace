@@ -59,9 +59,12 @@ export type CommentsContextValue = {
   /** What the space's plans give of the team's tools, once read. */
   plan?: TSpaceComments['plan'];
   settings: CommentSettings;
-  /** Whether the reader may tidy the space's comments: delete any thread, set how long done ones are kept. */
+  /**
+   * Whether the reader may moderate the space's comments (`spaceComments`): delete a whole thread, approve what a guest
+   * wrote, set how long done ones are kept.
+   */
   canModerate: boolean;
-  /** A whole thread deleted: its opener's, or anyone's for who may tidy the space. */
+  /** A whole thread deleted, by who may moderate the comments. */
   deleteThread: (threadId: string) => Promise<boolean>;
   setDeleteAfter: (days: CommentDeleteAfterDays) => Promise<boolean>;
   /** The element whose threads are open on the canvas, beside it — quick to read and answer, as a design tool does. */

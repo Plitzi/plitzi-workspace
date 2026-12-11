@@ -12,16 +12,15 @@ export type ThreadActionsProps = { thread: CommentThread };
 
 /**
  * What the reader does with a thread: answer it, resolve or reopen it — Resolve its main action once it was addressed —
- * give it to someone, and delete it whole when it is theirs, or they may tidy the space.
+ * give it to someone, and delete it whole when they may moderate the space's comments.
  */
 const ThreadActions = ({ thread }: ThreadActionsProps) => {
-  const { viewerId, canModerate, reply, setStatus, deleteThread } = use(CommentsContext);
+  const { canModerate, reply, setStatus, deleteThread } = use(CommentsContext);
   const { showDialog } = useModal();
   const [answer, setAnswer] = useState('');
   const [sending, setSending] = useState(false);
   const resolved = thread.status === 'resolved';
   const addressed = thread.status === 'addressed';
-  const ownsIt = viewerId !== null && thread.messages.at(0)?.author.userId === viewerId;
 
   const handleAnswer = useCallback((value: string) => setAnswer(value), []);
 
@@ -68,7 +67,7 @@ const ThreadActions = ({ thread }: ThreadActionsProps) => {
       )}
       <span className="flex items-center justify-end gap-1">
         <ThreadAssignee thread={thread} />
-        {(ownsIt || canModerate) && (
+        {canModerate && (
           <button
             type="button"
             className="text-ui-fg-subtle cursor-pointer px-1 text-[11px] whitespace-nowrap hover:text-red-600 dark:hover:text-red-400"

@@ -13,7 +13,7 @@ export type ThreadSharingProps = { thread: CommentThread };
  * see it until someone of the team approves it.
  */
 const ThreadSharing = ({ thread }: ThreadSharingProps) => {
-  const { setVisibility, approve } = use(CommentsContext);
+  const { setVisibility, approve, canModerate } = use(CommentsContext);
   const shared = thread.visibility === 'shared';
   const byGuest = thread.messages.some(message => message.guest);
 
@@ -28,10 +28,16 @@ const ThreadSharing = ({ thread }: ThreadSharingProps) => {
     <>
       {thread.approval === 'pending' && (
         <span className="flex items-center gap-2 rounded bg-amber-100 px-2 py-1.5 text-[11px] text-amber-900 dark:bg-amber-500/15 dark:text-amber-200">
-          <span className="min-w-0 grow">A guest wrote here: agents do not see it until you approve it.</span>
-          <Button size="xs" intent="secondary" onClick={handleApprove}>
-            Approve for agents
-          </Button>
+          <span className="min-w-0 grow">
+            {canModerate
+              ? 'A guest wrote here: agents do not see it until you approve it.'
+              : 'A guest wrote here: agents do not see it until someone who moderates the comments approves it.'}
+          </span>
+          {canModerate && (
+            <Button size="xs" intent="secondary" onClick={handleApprove}>
+              Approve for agents
+            </Button>
+          )}
         </span>
       )}
       <button

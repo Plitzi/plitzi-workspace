@@ -57,10 +57,15 @@ and narrowed the same way by every surface that reads it; the team's comments ar
   team (`settled` in the activity), and can be reopened.
 - **Comments on the canvas**: an element's "Comment on it" button, or its pin, opens its threads beside it — read,
   answered and a new one written in place; "Open in the panel" for the rest.
-- **Delete a thread, and keep the space tidy**: whoever opened a thread, or may edit the space, deletes it whole. Threads
+- **Delete a thread, and keep the space tidy**: whoever may moderate the comments deletes a thread whole. Threads
   done with — resolved, or a guest's never approved — are deleted once untouched for the space's "Delete done threads
   after" (a week, two, or a month by default), with the guests no message names any more. A guest has their name
   forgotten from the review overlay; their messages stay, signed "Guest".
+- **Moderating comments is a role's permission** (`spaceComments`, in Can publish and Full access, and in a
+  workspace's own roles): deleting a whole thread, approving what a guest wrote and how long done threads are kept. Anyone
+  who may view a space comments, and deletes their own messages.
+- **Activity kept by plan**: a space's changes and comments' events are kept a month (Site), three (App, Team) or six
+  (App+ and above, Business, Partner) — never longer; a week on the free plan.
 - **Comments by plan**: comments come with the Site plan or a Team workspace, review links with App+ or a Business
   workspace. Without them, a space's threads stay to read, and the panel says which plan includes them.
 - **Agents weigh comments**: an agent replies with its concern and a better way when an ask would hurt the space, and
