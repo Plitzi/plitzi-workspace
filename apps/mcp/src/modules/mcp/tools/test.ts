@@ -9,7 +9,7 @@ import {
   unitTestProblems
 } from '@plitzi/sdk-authoring';
 
-import { reason } from './shared/reason';
+import { reason, threadId } from './shared/reason';
 import { defineTool } from './shared/tool';
 
 import type { ToolContext } from './shared/tool';
@@ -17,6 +17,7 @@ import type { Schema } from '@plitzi/sdk-shared';
 
 export const testShape = {
   reason,
+  threadId,
   action: z
     .enum(['list', 'set', 'run'])
     .describe('list: the tests and how the unit ones stand · set: save them whole · run: the unit tests, then the e2e'),

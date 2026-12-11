@@ -8,12 +8,14 @@ import {
   groupLines,
   groupRange,
   groupReasons,
+  groupThreads,
   MUTED,
   ORIGIN_LABEL,
   ORIGIN_TONE
 } from '../../helpers';
 import LineLabel from '../LineLabel';
 import SaveDetail from '../SaveDetail';
+import ThreadLink from '../ThreadLink';
 
 import type { ChangeGroup as Group } from '../../helpers';
 
@@ -28,6 +30,7 @@ const ChangeGroup = ({ group }: ChangeGroupProps) => {
   const newest = group.changes[0];
   const lines = groupLines(group);
   const reasons = groupReasons(group);
+  const threads = groupThreads(group);
   const hidden = lines.length - FOLDED_LINES;
 
   const handleToggle = useCallback(() => setOpen(value => !value), []);
@@ -70,6 +73,16 @@ const ChangeGroup = ({ group }: ChangeGroupProps) => {
           <span className={clsx('text-[11px]', MUTED)}>{`${group.changes.length} saves — open to see each`}</span>
         )}
       </button>
+      {threads.length > 0 && (
+        <span className="text-primary-700 dark:text-primary-300 flex flex-wrap gap-x-3 px-3 pb-2 text-[11px]">
+          {threads.map(threadId => (
+            <ThreadLink key={threadId} threadId={threadId}>
+              <i className="fa-regular fa-comment mr-1" aria-hidden />
+              Made for a comment
+            </ThreadLink>
+          ))}
+        </span>
+      )}
       {open && (
         <ol className="divide-ui-line border-ui-line mx-3 mb-2 flex flex-col divide-y border-l-2 pl-2">
           {group.changes.map(change => (

@@ -1,6 +1,7 @@
 import type {
   SSRChangePage,
   SSRChangeQuery,
+  SSRCommentQuery,
   SSRCredential,
   SSRGrant,
   SSRRequest,
@@ -37,6 +38,7 @@ import type {
   Style
 } from '@plitzi/sdk-shared';
 import type { ActivityReader, SpaceActivityPage, SpaceActivityQuery } from '@plitzi/sdk-shared/activity';
+import type { CommentStatus, CommentThread } from '@plitzi/sdk-shared/comments';
 import type { FlagOverrides } from '@plitzi/sdk-shared/flags';
 import type { TSpaceEntitlements } from '@plitzi/sdk-shared/network';
 import type { TenantAddressing } from '@plitzi/sdk-shared/tenants';
@@ -416,6 +418,34 @@ export type AuthoringAdapter = {
     reader: ActivityReader,
     signal?: AbortSignal
   ) => Promise<SpaceActivityPage>;
+  /**
+   * The space's comment threads: read, and written for the member an agent acts for — a new thread on an element, a
+   * reply, a status — each told to the editors open on the space and kept in its activity. A refusal rejects with what to
+   * write instead. When omitted, the MCP offers no `plitzi_comments` nor `plitzi_comment`.
+   */
+  comments?: {
+    list: (spaceId: number, environment: Environment, query: SSRCommentQuery) => Promise<CommentThread[]>;
+    open: (
+      spaceId: number,
+      environment: Environment,
+      asked: { elementId: string; context: unknown; body: string },
+      write: SSRWriteContext
+    ) => Promise<CommentThread>;
+    reply: (
+      spaceId: number,
+      environment: Environment,
+      threadId: string,
+      body: string,
+      write: SSRWriteContext
+    ) => Promise<CommentThread>;
+    setStatus: (
+      spaceId: number,
+      environment: Environment,
+      threadId: string,
+      status: CommentStatus,
+      write: SSRWriteContext
+    ) => Promise<CommentThread>;
+  };
   /**
    * A space's releases: every domain with what it serves, one domain's history, a publish and a rollback —
    * each held to the deployment's own rules (who may publish, the plan, the revision's tests), a refusal answered as

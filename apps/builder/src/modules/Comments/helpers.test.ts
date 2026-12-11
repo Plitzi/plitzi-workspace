@@ -9,7 +9,8 @@ import {
   samePlaces,
   shownThreads,
   withoutThread,
-  withThread
+  withThread,
+  writerOf
 } from './helpers';
 
 import type { Element } from '@plitzi/sdk-shared';
@@ -93,5 +94,13 @@ describe('words and places', () => {
     expect(samePlaces([pin], [{ ...pin }])).toBe(true);
     expect(samePlaces([pin], [{ ...pin, y: 21 }])).toBe(false);
     expect(samePlaces([pin], [])).toBe(false);
+  });
+});
+
+describe('writerOf', () => {
+  it('names an agent by its application and whom it wrote for, a person by their name', () => {
+    expect(writerOf({ author: { userId: 7, name: 'ana' }, client: 'Claude' })).toBe('Claude · for ana');
+    expect(writerOf({ author: { userId: 7, name: 'ana' } })).toBe('ana');
+    expect(writerOf({ author: { userId: null, name: '' } })).toBe('Someone');
   });
 });

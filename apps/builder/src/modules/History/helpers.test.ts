@@ -13,6 +13,7 @@ import {
   groupLines,
   groupRange,
   groupReasons,
+  groupThreads,
   offeredRestores,
   restorableIds,
   restoredMessage,
@@ -369,5 +370,16 @@ describe('an access given or taken', () => {
     expect(eventIcon(access(1))).toBe('fa-solid fa-user-shield');
     expect(peopleOf([access(1)])).toEqual([{ userId: 3, name: 'Carla' }]);
     expect(rowKey({ type: 'event', event: access(1) })).not.toBe(rowKey({ type: 'event', event: access(2) }));
+  });
+});
+
+describe('groupThreads', () => {
+  it('names the comment threads a row of saves answered, each once', () => {
+    const group = {
+      key: '3',
+      changes: [change(3, 3, { threadId: 't1' }), change(2, 2, { threadId: 't1' }), change(1, 1)]
+    };
+
+    expect(groupThreads(group)).toEqual(['t1']);
   });
 });

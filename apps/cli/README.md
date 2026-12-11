@@ -748,6 +748,25 @@ saying so. `--limit <n>` caps a page (100 at most).
 It is the platform's `GET /spaces/:spaceId/activity?after=&wait=&limit=&mine=`, under `spaceView` — what the MCP's
 `plitzi_activity` reads too.
 
+## `space comments` and `space comment`
+
+```bash
+plitzi space comments                                        # the threads waiting: open, in progress, addressed
+plitzi space comments --all --element hero --json            # every thread on one element, as one object
+plitzi space comment <thread> --claim                        # take it on, so nobody else works on the same feedback
+plitzi space comment <thread> --reply "Warmed it" --addressed # say what you changed, for the person to close
+plitzi space comment <thread> --resolve                      # close it; --reopen opens it again
+```
+
+The feedback people left on the space the CLI works in, pinned to its elements as the builder's Comments panel shows
+it: each thread's status, element and id (`#…`), then who said what — an agent by its application, for the member it
+wrote for. `space comment` writes as you: `--reply` first, then one status at a time (`--claim`, `--addressed`,
+`--resolve`, `--reopen`). A comment is feedback on the design: an agent marks what it did `--addressed` and resolves only
+when the person asked it to.
+
+They are the platform's `GET /spaces/:spaceId/comments?statuses=&elementId=`, `POST …/comments/:threadId/replies` and
+`PUT …/comments/:threadId/status`, under `spaceView` — the threads the MCP's `plitzi_comments` reads too.
+
 ## `run` and `task` — multi-agent
 
 A team of agents on one project, only when one is asked for. `plitzi run start "<the ask>"` is how one starts: it checks

@@ -2,9 +2,10 @@ import { CombinedGraphQLErrors } from '@apollo/client/core';
 
 import { isCommentPending } from '@plitzi/sdk-shared/comments';
 import { STYLE_STATE_LABELS } from '@plitzi/sdk-shared/style';
+import { agentTitle } from '@pmodules/Collaboration/CollaborationHelper';
 
 import type { Element, Schema } from '@plitzi/sdk-shared';
-import type { CommentContext, CommentStatus, CommentThread } from '@plitzi/sdk-shared/comments';
+import type { CommentContext, CommentMessage, CommentStatus, CommentThread } from '@plitzi/sdk-shared/comments';
 
 /** The threads with this one in its place — replaced by its id, or added — the latest touched first. */
 export const withThread = (threads: CommentThread[], thread: CommentThread): CommentThread[] =>
@@ -99,3 +100,7 @@ export const samePlaces = (a: readonly PlacedPin[], b: readonly PlacedPin[]): bo
       pin.x === b[index].x &&
       pin.y === b[index].y
   );
+
+/** Who wrote a message, as the canvas names a collaborator: an agent by its application and whom it wrote for. */
+export const writerOf = ({ author, client }: Pick<CommentMessage, 'author' | 'client'>): string =>
+  client ? agentTitle(client, author.name) : author.name || 'Someone';

@@ -167,6 +167,7 @@ export const createMcpServer = async ({
   const runE2eTests = authoring?.e2e;
   const saveData = authoring?.data?.save;
   const getActivity = authoring?.activity;
+  const comments = authoring?.comments;
   const getRenderCredential = authoring?.renderCredential;
   const releases = authoring?.releases;
   const maintenance = authoring?.maintenance;
@@ -176,12 +177,14 @@ export const createMcpServer = async ({
     batch: randomUUID(),
     ...(grant?.client === undefined ? {} : { client: grant.client })
   };
-  // What a call writes under: the request's, with what the person asked for when the agent said it (`reason`). Read
+  // What a call writes under: the request's, with what the person asked for when the agent said it (`reason`) and the
+  // comment thread it answers (`threadId`). Read
   // before the tool checks its input; a reason it refuses never reaches a write, since the tool then writes nothing.
   const writeOf = (args: unknown): SSRWriteContext => {
     const reason = isRecord(args) && typeof args.reason === 'string' ? args.reason.trim() : '';
+    const threadId = isRecord(args) && typeof args.threadId === 'string' ? args.threadId.trim() : '';
 
-    return reason ? { ...requestWrite, reason } : requestWrite;
+    return { ...requestWrite, ...(reason ? { reason } : {}), ...(threadId ? { threadId } : {}) };
   };
   const persistersFor = (write: SSRWriteContext): Persisters => ({
     schema: saveSchema ? schema => saveSchema(requireWritableSpaceId(), MCP_ENV, schema, write) : undefined,
@@ -248,6 +251,17 @@ export const createMcpServer = async ({
       ...(getActivity
         ? {
             activity: query => getActivity(requireSpaceId(), query, { userId: grant?.userId, origin: 'mcp' }, signal)
+          }
+        : {}),
+      // Commenting asks what the builder asks of it — to see the space — never a grant that may write its documents.
+      ...(comments
+        ? {
+            comments: {
+              list: query => comments.list(requireSpaceId(), MCP_ENV, query),
+              open: asked => comments.open(requireSpaceId(), MCP_ENV, asked, write),
+              reply: (threadId, body) => comments.reply(requireSpaceId(), MCP_ENV, threadId, body, write),
+              setStatus: (threadId, status) => comments.setStatus(requireSpaceId(), MCP_ENV, threadId, status, write)
+            }
           }
         : {}),
       // Publishing and rolling back are writes: a read-only connection is refused before the platform is asked, and the

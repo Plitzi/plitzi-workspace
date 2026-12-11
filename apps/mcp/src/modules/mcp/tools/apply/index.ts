@@ -5,11 +5,12 @@ import { generateCache } from '@plitzi/sdk-style';
 
 import { changedResources, conflictMessage, detectConflicts, resolvedElements } from './writeResult';
 import { dataFileUri, dataUri, functionFileUri, functionsUri } from '../../helpers';
+import { waitingOn } from '../comments';
 import { environment, operations } from '../operations';
 import { draftBatch } from '../shared/draftBatch';
 import { effectsOf } from '../shared/effects';
 import { fullPage, lookAt, pageRef, routeParams, viewport } from '../shared/look';
-import { reason } from '../shared/reason';
+import { reason, threadId } from '../shared/reason';
 import { AGAIN, REPEATED, batchKey, forgetRefused, noteRefused, timesRefused } from '../shared/repeats';
 import { defineTool, imageResult } from '../shared/tool';
 
@@ -32,6 +33,7 @@ export const applyShape = {
     .describe('Resource URI → the stateVersion you read; guards against concurrent edits'),
   operations,
   reason,
+  threadId,
   look: z
     .enum(['html', 'image', 'accessibility', 'both'])
     .optional()
@@ -316,8 +318,17 @@ export const applyTool = defineTool({
     }
 
     forgetRefused(key);
+    // What people said about the elements just written, still waiting: answered by the agent, or known to be open.
+    const waiting =
+      result.applied && !result.dryRun
+        ? await waitingOn(
+            ctx,
+            (result.elements ?? []).map(element => element.ref)
+          )
+        : [];
+    const answered = waiting.length > 0 ? { ...result, comments: waiting } : result;
     if (!input.look || (!result.applied && !result.dryRun)) {
-      return result;
+      return answered;
     }
 
     const look = await lookAt(ctx, {
@@ -329,11 +340,11 @@ export const applyTool = defineTool({
       fullPage: input.fullPage
     });
     if ('refused' in look) {
-      return { ...result, look: look.refused };
+      return { ...answered, look: look.refused };
     }
 
     return look.images.length > 0
-      ? imageResult(look.images, { ...result, look: look.meta })
-      : { ...result, look: look.meta };
+      ? imageResult(look.images, { ...answered, look: look.meta })
+      : { ...answered, look: look.meta };
   }
 });

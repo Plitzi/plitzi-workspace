@@ -6,6 +6,7 @@ import type { PreviewClient, ScreenshotClient, ScreenshotImage } from '../../typ
 import type { Env, Persisters } from '../../types';
 import type { McpUiToolMeta } from '@modelcontextprotocol/ext-apps';
 import type { CallToolResult } from '@modelcontextprotocol/sdk/types.js';
+import type { SSRCommentQuery } from '@plitzi/sdk-kernel/types';
 import type {
   ActionRunReport,
   Environment,
@@ -16,6 +17,7 @@ import type {
   SpaceReleases
 } from '@plitzi/sdk-shared';
 import type { SpaceActivityPage, SpaceActivityQuery } from '@plitzi/sdk-shared/activity';
+import type { CommentContext, CommentStatus, CommentThread } from '@plitzi/sdk-shared/comments';
 import type { ZodObject, ZodRawShape } from 'zod';
 
 /** Everything a tool needs at call time: the loaded space, the target environment, and the persisters (only the
@@ -42,6 +44,14 @@ export interface ToolContext {
   renderCredential?: () => Promise<string | undefined>;
   /** What happened on the space after a cursor, waited for — when the host wired it. Only plitzi_activity uses it. */
   activity?: (query: SpaceActivityQuery) => Promise<SpaceActivityPage>;
+  /** The space's comment threads, bound to it and to the member the agent acts for — when the host wired them.
+   *  plitzi_comments and plitzi_comment use them, and plitzi_apply to say what waits where it wrote. */
+  comments?: {
+    list: (query: SSRCommentQuery) => Promise<CommentThread[]>;
+    open: (asked: { elementId: string; context: CommentContext; body: string }) => Promise<CommentThread>;
+    reply: (threadId: string, body: string) => Promise<CommentThread>;
+    setStatus: (threadId: string, status: CommentStatus) => Promise<CommentThread>;
+  };
   /** The space's maintenance, bound to it and to the member the agent acts for — when the host wired it. Only
    *  plitzi_maintenance uses it. */
   maintenance?: {

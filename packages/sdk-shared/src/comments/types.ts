@@ -32,7 +32,10 @@ export type CommentContext = {
 
 export type CommentMessage = {
   id: string;
+  /** The person who wrote it, or the member an agent wrote it for. */
   author: ChangeAuthor;
+  /** The application an agent wrote it through (`Claude`); absent for a person's own. */
+  client?: string;
   /** Milliseconds. */
   at: number;
   body: string;

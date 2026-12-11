@@ -40,6 +40,7 @@ export const activityLine = (activity: SpaceActivity): string => {
     }
     case 'publish':
     case 'access':
+    case 'comment':
       return activity.message;
     case 'action': {
       const why = activity.reason ?? activity.error;

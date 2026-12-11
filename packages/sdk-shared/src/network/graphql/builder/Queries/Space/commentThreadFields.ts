@@ -15,6 +15,7 @@ export const COMMENT_THREAD_FIELDS = /* GraphQL */ `
       userId
       name
     }
+    client
     at
     body
     editedAt

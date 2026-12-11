@@ -6,6 +6,7 @@ import { use, useCallback, useState } from 'react';
 import { formatTime, MUTED } from '@pmodules/History/helpers';
 
 import CommentsContext from '../../../../CommentsContext';
+import { writerOf } from '../../../../helpers';
 
 import type { CommentMessage } from '@plitzi/sdk-shared/comments';
 
@@ -37,7 +38,7 @@ const CommentMessageRow = ({ threadId, message, mine }: CommentMessageRowProps) 
   return (
     <li className="flex flex-col gap-1">
       <span className="flex items-baseline gap-2 text-xs">
-        <span className="text-ui-fg font-medium">{message.author.name || 'Someone'}</span>
+        <span className="text-ui-fg font-medium">{writerOf(message)}</span>
         <span className={clsx('text-[11px]', MUTED)} title={formatTime(message.at)}>
           {formatTime(message.at)}
           {message.editedAt ? ' · edited' : ''}

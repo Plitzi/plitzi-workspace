@@ -14,3 +14,9 @@ export const reason = z
   .max(CHANGE_REASON_MAX)
   .optional()
   .describe('The person’s request, in a line');
+
+/**
+ * The comment thread a change answers, on every tool that saves a document: kept with the change, so the thread shows
+ * what was done for it and the person reviewing it sees exactly that.
+ */
+export const threadId = z.string().trim().min(1).optional().describe('The comment thread this answers');

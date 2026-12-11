@@ -1,5 +1,6 @@
 import { activityTool } from './activity';
 import { applyTool } from './apply';
+import { commentsTool, commentTool } from './comments';
 import { describeOperationTool } from './describeOperation';
 import { addPageTool, bindAttributeTool, placeComponentTool, setAttributesTool, setClassesTool } from './intents';
 import { lookTool } from './look';
@@ -36,6 +37,8 @@ export const tools: ToolDef[] = [
   tryFunctionTool,
   testTool,
   activityTool,
+  commentsTool,
+  commentTool,
   releasesTool,
   publishTool,
   rollbackTool,

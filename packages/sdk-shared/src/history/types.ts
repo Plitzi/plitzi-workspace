@@ -63,6 +63,8 @@ export type SpaceChange = {
   client?: string;
   /** What the person asked an agent for, in a line, as the agent said it: why the change was made. */
   reason?: string;
+  /** The comment thread the change was made to answer. */
+  threadId?: string;
   /** Everything one request wrote shares it: one builder request, one `plitzi_apply`, one autofix. */
   batch: string;
   entries: ChangeEntry[];

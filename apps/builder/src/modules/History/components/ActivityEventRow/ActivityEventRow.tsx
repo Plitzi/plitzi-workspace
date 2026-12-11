@@ -2,6 +2,7 @@ import Icon from '@plitzi/plitzi-ui/Icon';
 import clsx from 'clsx';
 
 import { eventIcon, eventLabel, formatTime, MUTED } from '../../helpers';
+import ThreadLink from '../ThreadLink';
 
 import type { ActivityEvent } from '../../helpers';
 
@@ -23,11 +24,17 @@ const ActivityEventRow = ({ event }: ActivityEventRowProps) => {
         className={clsx('mt-0.5 w-3.5 shrink-0 text-center text-[11px]', {
           'text-red-600 dark:text-red-400': failed,
           'text-sky-600 dark:text-sky-400': event.kind === 'access',
+          'text-primary-600 dark:text-primary-300': event.kind === 'comment',
           'text-emerald-600 dark:text-emerald-400': event.kind === 'publish'
         })}
       />
       <span className="flex min-w-0 grow flex-col gap-0.5">
-        <span className="text-ui-fg min-w-0 break-words">{eventLabel(event)}</span>
+        {event.kind === 'comment' && (
+          <span className="text-ui-fg">
+            <ThreadLink threadId={event.threadId}>{eventLabel(event)}</ThreadLink>
+          </span>
+        )}
+        {event.kind !== 'comment' && <span className="text-ui-fg min-w-0 break-words">{eventLabel(event)}</span>}
         <span className={clsx('text-[11px]', MUTED)}>
           {event.kind === 'publish'
             ? `${event.author.name || 'Someone'} · ${formatTime(event.at)}`

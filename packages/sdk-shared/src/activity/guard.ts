@@ -27,6 +27,8 @@ const isActivity = (value: unknown): value is SpaceActivity => {
       return typeof value.actionId === 'string' && typeof value.status === 'string';
     case 'access':
       return typeof value.message === 'string' && typeof value.action === 'string' && isRecord(value.author);
+    case 'comment':
+      return typeof value.message === 'string' && typeof value.threadId === 'string' && isRecord(value.author);
     default:
       return false;
   }

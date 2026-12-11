@@ -37,3 +37,24 @@ describe('readCommentContext', () => {
     expect(readCommentContext('desktop')).toMatchObject({ ok: false });
   });
 });
+
+describe('isCommentThread', () => {
+  it('takes a thread the platform answers, and nothing else', async () => {
+    const { isCommentThread } = await import('./guard');
+    const thread = {
+      id: 't1',
+      elementId: 'hero',
+      pageId: 'home',
+      context: { breakpoint: 'desktop' },
+      status: 'open',
+      messages: [{ id: 'm1', author: { userId: 1, name: 'ana' }, at: 1, body: 'Hi' }],
+      createdAt: 1,
+      updatedAt: 1
+    };
+
+    expect(isCommentThread(thread)).toBe(true);
+    expect(isCommentThread({ ...thread, status: 'closed' })).toBe(false);
+    expect(isCommentThread({ ...thread, messages: [{ body: 1 }] })).toBe(false);
+    expect(isCommentThread({ error: 'Not found' })).toBe(false);
+  });
+});

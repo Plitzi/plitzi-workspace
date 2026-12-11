@@ -7,6 +7,7 @@ import { agentTitle } from '@pmodules/Collaboration/CollaborationHelper';
 import type {
   AccessActivity,
   ActionActivity,
+  CommentActivity,
   PublishActivity,
   SpaceActivityFilter,
   SpaceActivityKind
@@ -29,7 +30,7 @@ import type {
 export type ChangeRecord = TActivityChange;
 
 /** What the activity says besides a change: a version that went out, an action that failed, an access given or taken. */
-export type ActivityEvent = PublishActivity | ActionActivity | AccessActivity;
+export type ActivityEvent = PublishActivity | ActionActivity | AccessActivity | CommentActivity;
 
 /** Saves close enough together to read as one piece of work. A guess to revisit against real sessions (RFC 0003). */
 export const GROUP_WINDOW_MS = 60_000;
@@ -217,7 +218,8 @@ export const KIND_FILTERS: readonly { value: '' | SpaceActivityKind; label: stri
   { value: 'change', label: 'Changes' },
   { value: 'publish', label: 'Published' },
   { value: 'action', label: 'Failures' },
-  { value: 'access', label: 'Access' }
+  { value: 'access', label: 'Access' },
+  { value: 'comment', label: 'Comments' }
 ];
 
 /**
@@ -263,6 +265,8 @@ export const eventIcon = (event: ActivityEvent): string => {
       return 'fa-solid fa-triangle-exclamation';
     case 'access':
       return 'fa-solid fa-user-shield';
+    case 'comment':
+      return 'fa-regular fa-comment';
     case 'publish':
       return event.what === 'deployment' ? 'fa-solid fa-cloud-arrow-up' : 'fa-solid fa-rocket';
   }
@@ -353,6 +357,8 @@ const eventKey = (event: ActivityEvent): string => {
       return `action-${event.runId ?? event.actionId}-${String(event.at)}`;
     case 'access':
       return `access-${String(event.at)}-${event.action}-${event.target}`;
+    case 'comment':
+      return `comment-${event.threadId}-${event.event}-${String(event.at)}`;
     case 'publish':
       return `publish-${String(event.at)}-${event.message}`;
   }
@@ -439,3 +445,8 @@ export const offeredRestores = (change: ChangeRecord, lines: ChangeLine[]): Set<
 
   return indexes;
 };
+
+/** The comment threads a row of saves was made to answer, each once. */
+export const groupThreads = (group: ChangeGroup): string[] => [
+  ...new Set(group.changes.flatMap(change => (change.threadId ? [change.threadId] : [])))
+];

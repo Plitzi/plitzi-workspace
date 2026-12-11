@@ -3,11 +3,13 @@ import { Option } from 'commander';
 import { API_OPTION } from './options';
 import { positiveInteger } from '../../options';
 import { activity } from '../space/activity';
+import { comment, comments } from '../space/comments';
 import { deploy, deploys, download, targets } from '../space/deploys';
 import { MAINTENANCE_ENVIRONMENTS, maintenance } from '../space/maintenance';
 import { PUBLISHED_ENVIRONMENTS, publish, releases, rollback, snapshot } from '../space/releases';
 
 import type { ActivityOptions } from '../space/activity';
+import type { CommentOptions, CommentsOptions } from '../space/comments';
 import type { DeployOptions, DownloadOptions } from '../space/deploys';
 import type { MaintenanceOptions } from '../space/maintenance';
 import type { PublishOptions, ReleaseOptions, RollbackOptions, SnapshotOptions } from '../space/releases';
@@ -140,4 +142,27 @@ export const registerSpace = (space: Command): void => {
     .option('--json', 'One page as one object — with --follow, one a line as it arrives — for a tool or an agent')
     .option(...API_OPTION)
     .action((options: ActivityOptions) => activity(options));
+
+  space
+    .command('comments')
+    .description('The feedback people left on the space, pinned to its elements: the threads waiting, who said what')
+    .option('--all', 'Every thread, the resolved ones too')
+    .option('--element <id>', 'Only the threads on this element')
+    .option('--json', 'The threads as one object, for a tool or an agent')
+    .option(...API_OPTION)
+    .action((options: CommentsOptions) => comments(options));
+
+  space
+    .command('comment <thread>')
+    .description(
+      'Answer a comment thread, as you: reply, then take it on, mark it addressed — a person closes it — resolve it or reopen it'
+    )
+    .option('--reply <text>', 'What you say, at the end of the thread')
+    .option('--claim', 'Take it on: in progress, so nobody else works on the same feedback')
+    .option('--addressed', 'Done: for the person who asked to look at and close')
+    .option('--resolve', 'Close it — an agent only when the person asked it to')
+    .option('--reopen', 'Open it again')
+    .option('--json', 'The thread as it is left, as one object')
+    .option(...API_OPTION)
+    .action((thread: string, options: CommentOptions) => comment(thread, options));
 };

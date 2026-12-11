@@ -4,6 +4,7 @@ import { gunzipSync } from 'node:zlib';
 
 import type { Environment, SpaceRuntimeTooSmall } from '@plitzi/sdk-shared';
 import type { SpaceActivityPage } from '@plitzi/sdk-shared/activity';
+import type { CommentThread } from '@plitzi/sdk-shared/comments';
 import type { SpaceExport, SpaceImport } from '@plitzi/sdk-shared/source';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import type { AddressInfo } from 'node:net';
@@ -89,6 +90,11 @@ export interface FakePlatform {
    * the query each request asked with. A cursor `made-up` is refused, as the platform refuses one it did not give out.
    */
   activity: { pages: SpaceActivityPage[]; asked: string[] };
+  /**
+   * Space 3's comment threads, and each request it took: the list's query, or a write's method, path and body. A
+   * thread it does not hold is a 404, as the platform's.
+   */
+  comments: { threads: CommentThread[]; asked: string[] };
   close: () => Promise<void>;
 }
 
@@ -329,6 +335,31 @@ export const fakePlatform = async (): Promise<FakePlatform> => {
             platform.activity.pages.shift() ?? { activity: [], cursor: after, more: false, waitedMs: 0, skippedMine: 0 }
           );
         }
+      } else if (url.pathname === '/spaces/3/comments' && req.method === 'GET') {
+        platform.comments.asked.push(url.search);
+        const statuses = url.searchParams.get('statuses')?.split(',');
+        json(res, 200, {
+          viewerId: 1,
+          threads: platform.comments.threads.filter(thread => !statuses || statuses.includes(thread.status))
+        });
+      } else if (url.pathname.startsWith('/spaces/3/comments/')) {
+        const [threadId = '', what] = url.pathname.slice('/spaces/3/comments/'.length).split('/');
+        platform.comments.asked.push(`${req.method ?? ''} ${what} ${body.toString()}`);
+        const thread = platform.comments.threads.find(each => each.id === threadId);
+        if (!thread) {
+          json(res, 404, { error: `There is no comment thread "${threadId}" in this space.`, reason: 'not-found' });
+        } else {
+          const sent = JSON.parse(body.toString()) as { body?: string; status?: CommentThread['status'] };
+          if (sent.status) {
+            thread.status = sent.status;
+          }
+
+          if (sent.body) {
+            thread.messages.push({ id: 'r', author: { userId: 1, name: 'ada' }, at: 2, body: sent.body });
+          }
+
+          json(res, 200, { thread });
+        }
       } else if (url.pathname === '/spaces/3/functions/try' && req.method === 'POST') {
         const sent = JSON.parse(body.toString()) as { task: string; params: unknown };
         platform.tried.push(sent);
@@ -437,6 +468,7 @@ export const fakePlatform = async (): Promise<FakePlatform> => {
     tried: [],
     runtime: { pushed: [], variables: new Map(), tooSmall: null },
     activity: { pages: [], asked: [] },
+    comments: { threads: [], asked: [] },
     shop: {
       pages: { 'index.ts': 'export const shop = {};\n' },
       dependencies: {},

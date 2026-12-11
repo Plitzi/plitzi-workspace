@@ -122,6 +122,27 @@ describe('History', () => {
     expect(text.indexOf('Space published')).toBeLessThan(text.indexOf('Added element “card”'));
   });
 
+  it('says a comment as its line, and opens its thread', () => {
+    timeline({
+      items: [
+        {
+          kind: 'comment',
+          at: Date.UTC(2026, 8, 23, 13),
+          author: { userId: 1, name: 'Ana' },
+          event: 'opened',
+          threadId: 't1',
+          elementId: 'hero',
+          status: 'open',
+          excerpt: 'Warmer',
+          message: 'Ana commented on “hero”: “Warmer”'
+        }
+      ]
+    });
+    const { getByRole } = render(<History />);
+
+    expect(getByRole('button', { name: 'Ana commented on “hero”: “Warmer”' })).toBeTruthy();
+  });
+
   it('narrows to one kind, and offers the people the activity names', () => {
     const { getByRole, getByLabelText } = render(<History />);
 

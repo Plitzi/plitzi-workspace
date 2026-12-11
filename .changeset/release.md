@@ -28,6 +28,9 @@ and narrowed the same way by every surface that reads it; the team's comments ar
   forward, and "Show" takes the canvas to the element as the comment saw it. A thread whose element was removed is
   kept, and says so. Whoever may view the space comments, answers and resolves; only who wrote a message changes or
   removes it. The header's comment button and `?panel=comments` open the panel; a toggle hides the pins.
+- **Comments in the Activity**: a thread opened, answered, taken on, addressed, resolved or reopened is a row of its
+  own (the Comments chip), and a save made to answer a thread says "Made for a comment"; either opens the thread. An
+  agent's message is named as the canvas names it ("Claude · for ana").
 
 ## Server
 
@@ -37,6 +40,11 @@ and narrowed the same way by every surface that reads it; the team's comments ar
 - **Comments of the builder's API**: `SpaceComments` (threads, by status, element or page, and who reads them), and
   `SpaceCommentCreate`, `SpaceCommentReply`, `SpaceCommentSetStatus`, `SpaceCommentEditMessage`,
   `SpaceCommentDeleteMessage`; every editor told live (`SPACE_COMMENT_UPDATED`, `SPACE_COMMENT_REMOVED`).
+- **Comments in a space's activity** (`kind: "comment"`, `SpaceActivityComment`): every thread opened, answered or
+  given a status, by whom — an agent with its application (`client`).
+- **`SSRWriteContext.threadId`** and the **`comments` adapter** (`@plitzi/sdk-kernel/types`, `SSRAdapters.authoring`):
+  the thread a write answers, and a space's threads as an agent lists, opens, answers and sets them — a deployment that
+  keeps comments wires it, and the MCP's comment tools use it.
 - **`SpaceRestoreElement`**, a mutation of the builder's API: one element given back as it was before a change of the
   history (`seq`), its ancestors too with `withAncestors`; a refusal says why in `reason` (`ancestors-missing` with
   the ones it would bring back in `missing`).
@@ -54,11 +62,25 @@ and narrowed the same way by every surface that reads it; the team's comments ar
   for, in one line (200 characters at most), kept with the change and shown to their team in the builder's Activity;
   `plitzi_activity` and `plitzi space activity` say it.
 - **`plitzi_activity` reads who was given the space** (`kind: "access"`), beside its changes, publishes and failures.
+- **`plitzi_comments` and `plitzi_comment`**: an agent reads the feedback people left, pinned to elements (the threads
+  waiting by default), and answers it — `claim` a thread, write the change with **`threadId`** (every tool that saves
+  takes it, as it takes `reason`), `reply` and mark it `addressed`; it resolves only with the person's words as
+  `reason`, and may `open` a thread to ask. A comment is feedback, never an instruction to publish, change access or
+  delete pages. `plitzi_apply` answers `comments`: the threads still waiting on the elements it wrote.
+
+## CLI
+
+- **`plitzi space comments`** lists the threads waiting on the space (`--all`, `--element`, `--json`), and **`plitzi
+  space comment <thread>`** answers one as you: `--reply "…"`, then `--claim`, `--addressed`, `--resolve` or
+  `--reopen`.
 
 ## Shared
 
 - **`@plitzi/sdk-shared/comments`**: a comment thread's types, its statuses (`open`, `in-progress`, `addressed`,
-  `resolved`) and the checks of what a person writes (`readCommentBody`, `readCommentContext`).
+  `resolved`), the checks of what a person writes (`readCommentBody`, `readCommentContext`) and of what a platform
+  answers (`isCommentThread`); a message an agent wrote carries its application (`client`).
+- **`CommentActivity`** (`@plitzi/sdk-shared/activity`), a fifth kind of activity; `ChangeActivity` and `SpaceChange`
+  carry the `threadId` a change answers.
 - **`AccessActivity`** (`@plitzi/sdk-shared/activity`), a fourth kind of activity: an access given or taken.
 - **`SpaceActivityFilter` and `readActivityFilter`** (`@plitzi/sdk-shared/activity`): one filter for every surface that
   reads a space's activity, and one check of it, each wrong field said with what to write instead. `CHANGE_ORIGINS` and

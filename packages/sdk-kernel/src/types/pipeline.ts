@@ -7,6 +7,7 @@ import type {
   SpaceMaintenance,
   SpaceScope
 } from '@plitzi/sdk-shared';
+import type { CommentStatus } from '@plitzi/sdk-shared/comments';
 import type { SpaceChange } from '@plitzi/sdk-shared/history';
 import type { PageHeadTags } from '@plitzi/sdk-shared/schema';
 import type { IncomingHttpHeaders } from 'node:http';
@@ -188,10 +189,14 @@ export type SSRChangePage = { changes: SpaceChange[]; nextBefore: number | null 
 /** What to read of the history: older than `before`, only the changes that touched `entityId`, `limit` at a time. */
 export type SSRChangeQuery = { before?: number; entityId?: string; limit: number };
 
+/** Which of a space's comment threads to read: by status (none said, every one), element or page. */
+export type SSRCommentQuery = { statuses?: CommentStatus[]; elementId?: string; pageId?: string };
+
 /** Who a write is made for and which request made it, for a consumer that records its changes. Every document one
  *  request writes shares its `batch`: one `plitzi_apply`, read back as one change. `client` is the application that
- *  wrote it for them (`SSRGrant.client`); `reason`, what the person asked it for, in a line, as the agent said it. */
-export type SSRWriteContext = { userId?: number; batch: string; client?: string; reason?: string };
+ *  wrote it for them (`SSRGrant.client`); `reason`, what the person asked it for, in a line, as the agent said it;
+ *  `threadId`, the comment thread it was made to answer. */
+export type SSRWriteContext = { userId?: number; batch: string; client?: string; reason?: string; threadId?: string };
 
 /**
  * A session, as the thing that issued it describes it. Deliberately free of transport: whoever mints one says what

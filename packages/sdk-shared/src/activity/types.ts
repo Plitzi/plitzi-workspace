@@ -1,3 +1,4 @@
+import type { CommentStatus } from '../comments/types';
 import type { ChangeAuthor, ChangeDocument, ChangeOrigin } from '../history/types';
 
 /**
@@ -23,6 +24,8 @@ export type ChangeActivity = {
   client?: string;
   /** What the person asked an agent for, in a line, as the agent said it. */
   reason?: string;
+  /** The comment thread it was made to answer. */
+  threadId?: string;
   /** One line per thing it did, as the builder's history says it. */
   summary: string;
   /** What it touched, by id — elements, selectors, tokens, files — at most {@link ACTIVITY_TOUCHED_MAX}. */
@@ -79,16 +82,36 @@ export type AccessActivity = {
   message: string;
 };
 
-export type SpaceActivity = ChangeActivity | PublishActivity | ActionActivity | AccessActivity;
+/** Feedback on the design: a thread opened on an element, a reply to one, or its status set — by a person or an agent. */
+export type CommentActivity = {
+  kind: 'comment';
+  at: number;
+  /** Who wrote it, or the member an agent wrote it for. */
+  author: ChangeAuthor;
+  /** The application an agent wrote it through (`Claude`). */
+  client?: string;
+  /** `opened` a new thread · `replied` a message after the first · `status` its status set. */
+  event: 'opened' | 'replied' | 'status';
+  threadId: string;
+  elementId: string;
+  /** The thread's status, as this left it. */
+  status: CommentStatus;
+  /** What it said, cut to a line — none for a status set. */
+  excerpt?: string;
+  /** The line a person reads: who said what where. */
+  message: string;
+};
+
+export type SpaceActivity = ChangeActivity | PublishActivity | ActionActivity | AccessActivity | CommentActivity;
 
 export type SpaceActivityKind = SpaceActivity['kind'];
 
-export const SPACE_ACTIVITY_KINDS: readonly SpaceActivityKind[] = ['change', 'publish', 'action', 'access'];
+export const SPACE_ACTIVITY_KINDS: readonly SpaceActivityKind[] = ['change', 'publish', 'action', 'access', 'comment'];
 
 /**
  * Which of the activity to read; nothing said, all of it. What only a change carries — `origin`, `entityId` — reads
- * changes alone, and `userId` what that person did: their changes, publishes and the access they gave, never an
- * action's failure, which nobody did. A cursor is read with the filter it was given out for.
+ * changes alone, and `userId` what that person did: their changes, publishes, comments and the access they gave, never
+ * an action's failure, which nobody did. A cursor is read with the filter it was given out for.
  */
 export type SpaceActivityFilter = {
   kinds?: SpaceActivityKind[];

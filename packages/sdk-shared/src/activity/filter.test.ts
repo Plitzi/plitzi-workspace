@@ -33,11 +33,11 @@ describe('readActivityFilter', () => {
   it('refuses an empty list of kinds, and names a kind it does not know', () => {
     expect(readActivityFilter({ kinds: [] })).toEqual({
       ok: false,
-      error: 'kinds names at least one of change, publish, action, access.'
+      error: 'kinds names at least one of change, publish, action, access, comment.'
     });
     expect(readActivityFilter({ kinds: ['change', 'deploy'] })).toEqual({
       ok: false,
-      error: 'kinds names at least one of change, publish, action, access: "deploy" is not one.'
+      error: 'kinds names at least one of change, publish, action, access, comment: "deploy" is not one.'
     });
   });
 

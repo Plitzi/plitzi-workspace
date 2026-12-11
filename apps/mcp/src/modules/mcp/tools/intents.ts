@@ -5,7 +5,7 @@ import { closest } from '@plitzi/sdk-authoring';
 import { apply } from './apply';
 import { findElementByRef, findLayoutByRef, findRootByRef } from '../helpers';
 import { scalar } from './operations/schema/shared';
-import { reason } from './shared/reason';
+import { reason, threadId } from './shared/reason';
 import { defineTool } from './shared/tool';
 
 import type { Operation } from './operations';
@@ -132,6 +132,7 @@ export const setAttributesTool = defineTool({
     'field’s `label`… — by its ref. plitzi://explain/{type} lists what a type takes.',
   inputShape: {
     reason,
+    threadId,
     ref: z.string().describe('The element, by its ref'),
     set: z.record(z.string(), scalar).optional().describe('Attributes to write: { "content": "Start free" }'),
     unset: z.array(z.string()).optional().describe('Attributes to remove')
@@ -182,6 +183,7 @@ export const setClassesTool = defineTool({
     'definition of the space (plitzi://definitions/{env}).',
   inputShape: {
     reason,
+    threadId,
     ref: z.string().describe('The element, by its ref'),
     add: z.array(z.string()).optional().describe('Classes it should also wear, by name'),
     remove: z.array(z.string()).optional().describe('Classes it should no longer wear, by name')
@@ -235,6 +237,7 @@ export const bindAttributeTool = defineTool({
     'heading’s `content` from a field. Sources: plitzi://data-sources/{env}.',
   inputShape: {
     reason,
+    threadId,
     ref: z.string().describe('The element, by its ref'),
     to: z.string().describe('The attribute it feeds: "items", "content"…'),
     source: z.string().describe('The source path, spelled in full: "apiContainer_products.data"')
@@ -273,6 +276,7 @@ export const placeComponentTool = defineTool({
     'plitzi://schema/{env}/components lists them and what each takes.',
   inputShape: {
     reason,
+    threadId,
     component: z.string().describe('The component, by its ref'),
     ref: z.string().describe('A ref for the new instance'),
     into: z.string().describe('The element it goes inside, by its ref'),
@@ -310,6 +314,7 @@ export const addPageTool = defineTool({
   description: 'A new page at a slug, inside a layout when the space has one for it (plitzi://schema/{env}/pages).',
   inputShape: {
     reason,
+    threadId,
     ref: z.string().describe('Its ref: "pricing"'),
     slug: z.string().describe('Its path, relative and without a leading slash: "pricing", "posts/:postId"'),
     label: z.string().optional().describe('Its name in the builder'),

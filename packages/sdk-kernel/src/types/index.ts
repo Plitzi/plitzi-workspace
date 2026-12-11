@@ -51,6 +51,7 @@ export type {
   SSRChangePage,
   SSRAuthCookie,
   SSRChangeQuery,
+  SSRCommentQuery,
   SSRContext,
   SSRCredential,
   SSRGrant,
