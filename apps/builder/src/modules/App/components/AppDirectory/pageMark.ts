@@ -1,5 +1,7 @@
 import { isMaintenancePage, isNotFoundPage, isUnavailablePage, pageFolderOf } from '@plitzi/sdk-shared/navigation';
 
+import type { PageReviewStatus } from '@plitzi/sdk-shared/reviews';
+
 /** What a row of the Pages panel is, in its icon: which one, its colour where it stands apart, and its words. */
 export type PageMark = {
   icon: string;
@@ -55,4 +57,23 @@ export const pageMarkOf = (type: string, attributes: Record<string, unknown>): P
   }
 
   return { icon: 'fa-solid fa-file', title: 'Page', special: false };
+};
+
+/** Where a page stands toward its review, as a mark beside its name: approved, in review, or changed since. */
+export const REVIEW_MARK: Readonly<Record<PageReviewStatus, { icon: string; title: string; className: string }>> = {
+  approved: {
+    icon: 'fa-solid fa-circle-check',
+    title: 'As the approved version has it',
+    className: 'text-emerald-600 dark:text-emerald-400'
+  },
+  'in-review': {
+    icon: 'fa-solid fa-hourglass-half',
+    title: 'In review: as the version waiting for approval has it',
+    className: 'text-amber-600 dark:text-amber-400'
+  },
+  draft: {
+    icon: 'fa-solid fa-pen',
+    title: 'Changed since the version approved or in review',
+    className: 'text-ui-fg-subtle'
+  }
 };

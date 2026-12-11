@@ -10,6 +10,7 @@ import Flags from '@pmodules/Flags';
 import Fonts from '@pmodules/Fonts';
 import History, { ACTIVITY_PANEL_ID } from '@pmodules/History';
 import Resources from '@pmodules/Resources';
+import Reviews, { REVIEWS_PANEL_ID } from '@pmodules/Reviews';
 import StateManager from '@pmodules/StateManager/StateManager';
 import Usages from '@pmodules/Usages';
 import Variables from '@pmodules/Variables';
@@ -227,6 +228,12 @@ export const getPopups = ({
       icon: 'fa-regular fa-comment',
       title: 'Comments',
       component: <Comments />
+    }),
+    // Versions put to review before they are published: asked by who designs, decided by who may publish.
+    rightPanel(REVIEWS_PANEL_ID, 3, activeIdsRight, {
+      icon: 'fa-solid fa-clipboard-check',
+      title: 'Reviews',
+      component: <Reviews />
     })
   ];
 

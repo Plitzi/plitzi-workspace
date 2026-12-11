@@ -127,13 +127,16 @@ describe('History', () => {
     timeline();
     const { getByText, getByRole } = render(
       <ActivityFocusContext
-        value={{ focus: { entityId: 'hero', since: 42, label: 'Hero', count: 1 }, focusOn: vi.fn() }}
+        value={{
+          focus: { entityId: 'hero', since: 42, label: 'Changes to “Hero” since the comment', count: 1 },
+          focusOn: vi.fn()
+        }}
       >
         <History />
       </ActivityFocusContext>
     );
 
-    expect(getByText('“Hero”')).toBeTruthy();
+    expect(getByText('Changes to “Hero” since the comment')).toBeTruthy();
     await waitFor(() =>
       expect(vi.mocked(useSpaceActivity)).toHaveBeenLastCalledWith({ kinds: ['change'], entityId: 'hero', since: 42 })
     );

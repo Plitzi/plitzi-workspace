@@ -1,5 +1,6 @@
 import clsx from 'clsx';
 
+import { approvedNames } from './helpers';
 import { ageAgo } from '../../helpers/age';
 import { revisionName } from '../../helpers/environments';
 
@@ -50,6 +51,12 @@ const ReleaseHistory = ({ domain, releases, loading, onServeAgain, open = false 
             <span className="text-ui-fg-subtle truncate">
               {[release.by?.username, ageAgo(release.at * 1000)].filter(Boolean).join(' · ')}
             </span>
+            {release.approvedBy.length > 0 && (
+              <span className="text-ui-fg-subtle block text-[11px]">
+                <i className="fa-solid fa-circle-check mr-1 text-emerald-600 dark:text-emerald-400" aria-hidden />
+                Approved by {approvedNames(release.approvedBy)}
+              </span>
+            )}
           </span>
           {index > 0 && (
             <button

@@ -69,6 +69,7 @@ import SpaceCommentSetStatusMutation from './Space/SpaceCommentSetStatusMutation
 import SpaceCommentSetVisibilityMutation from './Space/SpaceCommentSetVisibilityMutation';
 import SpaceDeployMutation from './Space/SpaceDeployMutation';
 import SpaceFixIssuesMutation from './Space/SpaceFixIssuesMutation';
+import SpaceMarkLookedMutation from './Space/SpaceMarkLookedMutation';
 import SpaceMoveElementMutation from './Space/SpaceMoveElementMutation';
 import SpacePublishMutation from './Space/SpacePublishMutation';
 import SpaceRedeployMutation from './Space/SpaceRedeployMutation';
@@ -78,6 +79,10 @@ import SpaceRenameElementMutation from './Space/SpaceRenameElementMutation';
 import SpaceRestoreElementMutation from './Space/SpaceRestoreElementMutation';
 import SpaceReviewLinkCreateMutation from './Space/SpaceReviewLinkCreateMutation';
 import SpaceReviewLinkRevokeMutation from './Space/SpaceReviewLinkRevokeMutation';
+import SpaceReviewRequestMutation from './Space/SpaceReviewRequestMutation';
+import SpaceReviewSetPolicyMutation from './Space/SpaceReviewSetPolicyMutation';
+import SpaceReviewVerdictMutation from './Space/SpaceReviewVerdictMutation';
+import SpaceReviewWithdrawMutation from './Space/SpaceReviewWithdrawMutation';
 import SpaceRollbackDraftMutation from './Space/SpaceRollbackDraftMutation';
 import SpaceRollbackMutation from './Space/SpaceRollbackMutation';
 import SpaceRunE2eTestsMutation from './Space/SpaceRunE2eTestsMutation';
@@ -178,12 +183,17 @@ import type { TSpaceCommentSetStatusMutation } from './Space/SpaceCommentSetStat
 import type { TSpaceCommentSetVisibilityMutation } from './Space/SpaceCommentSetVisibilityMutation';
 import type { TSpaceDeployMutation } from './Space/SpaceDeployMutation';
 import type { TSpaceFixIssuesMutation } from './Space/SpaceFixIssuesMutation';
+import type { TSpaceMarkLookedMutation } from './Space/SpaceMarkLookedMutation';
 import type { TSpacePublishMutation } from './Space/SpacePublishMutation';
 import type { TSpaceRedeployMutation } from './Space/SpaceRedeployMutation';
 import type { TSpaceRenameElementMutation } from './Space/SpaceRenameElementMutation';
 import type { TSpaceRestoreElementMutation } from './Space/SpaceRestoreElementMutation';
 import type { TSpaceReviewLinkCreateMutation } from './Space/SpaceReviewLinkCreateMutation';
 import type { TSpaceReviewLinkRevokeMutation } from './Space/SpaceReviewLinkRevokeMutation';
+import type { TSpaceReviewRequestMutation } from './Space/SpaceReviewRequestMutation';
+import type { TSpaceReviewSetPolicyMutation } from './Space/SpaceReviewSetPolicyMutation';
+import type { TSpaceReviewVerdictMutation } from './Space/SpaceReviewVerdictMutation';
+import type { TSpaceReviewWithdrawMutation } from './Space/SpaceReviewWithdrawMutation';
 import type { TSpaceRollbackDraftMutation } from './Space/SpaceRollbackDraftMutation';
 import type { TSpaceRollbackMutation } from './Space/SpaceRollbackMutation';
 import type { TSpaceRunE2eTestsMutation } from './Space/SpaceRunE2eTestsMutation';
@@ -288,6 +298,11 @@ export type BuilderMutationsMap = {
   SpaceCommentReply: TSpaceCommentReplyMutation;
   SpaceCommentAssign: TSpaceCommentAssignMutation;
   SpaceCommentDeleteThread: TSpaceCommentDeleteThreadMutation;
+  SpaceReviewRequest: TSpaceReviewRequestMutation;
+  SpaceMarkLooked: TSpaceMarkLookedMutation;
+  SpaceReviewVerdict: TSpaceReviewVerdictMutation;
+  SpaceReviewWithdraw: TSpaceReviewWithdrawMutation;
+  SpaceReviewSetPolicy: TSpaceReviewSetPolicyMutation;
   SpaceCommentSetSettings: TSpaceCommentSetSettingsMutation;
   SpaceCommentRevert: TSpaceCommentRevertMutation;
   SpaceRollbackDraft: TSpaceRollbackDraftMutation;
@@ -412,6 +427,11 @@ const BuilderMutations: Record<keyof BuilderMutationsMap, string> = {
   SpaceCommentReply: SpaceCommentReplyMutation,
   SpaceCommentAssign: SpaceCommentAssignMutation,
   SpaceCommentDeleteThread: SpaceCommentDeleteThreadMutation,
+  SpaceReviewRequest: SpaceReviewRequestMutation,
+  SpaceMarkLooked: SpaceMarkLookedMutation,
+  SpaceReviewVerdict: SpaceReviewVerdictMutation,
+  SpaceReviewWithdraw: SpaceReviewWithdrawMutation,
+  SpaceReviewSetPolicy: SpaceReviewSetPolicyMutation,
   SpaceCommentSetSettings: SpaceCommentSetSettingsMutation,
   SpaceCommentRevert: SpaceCommentRevertMutation,
   SpaceRollbackDraft: SpaceRollbackDraftMutation,

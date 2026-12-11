@@ -1,6 +1,6 @@
 export type TSpaceCommentDeleteThreadMutation = boolean;
 
-/** A whole thread deleted, by whoever opened it or someone who may edit the space. */
+/** A whole thread deleted, by who may moderate the space's comments. */
 const SpaceCommentDeleteThreadMutation = /* GraphQL */ `
   mutation SpaceCommentDeleteThreadMutation($environment: String!, $threadId: String!) {
     SpaceCommentDeleteThread(environment: $environment, threadId: $threadId)

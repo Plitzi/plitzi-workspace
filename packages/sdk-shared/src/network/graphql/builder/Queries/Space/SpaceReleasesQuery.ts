@@ -23,6 +23,11 @@ const SpaceReleasesQuery = /* GraphQL */ `
           username
         }
         at
+        approvedBy {
+          userId
+          name
+          guest
+        }
       }
       rollback {
         environment

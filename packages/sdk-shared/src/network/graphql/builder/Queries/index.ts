@@ -16,20 +16,24 @@ import SpaceIssuesQuery from './Space/SpaceIssuesQuery';
 import SpaceJobsQuery from './Space/SpaceJobsQuery';
 import SpaceLatestRevisionQuery from './Space/SpaceLatestRevisionQuery';
 import SpaceMaintenanceQuery from './Space/SpaceMaintenanceQuery';
+import SpacePageStatusQuery from './Space/SpacePageStatusQuery';
 import SpacePublishCheckQuery from './Space/SpacePublishCheckQuery';
 import SpaceQuotaQuery from './Space/SpaceQuotaQuery';
 import SpaceReleasesQuery from './Space/SpaceReleasesQuery';
 import SpaceResourcesQuery from './Space/SpaceResourcesQuery';
 import SpaceReviewLinksQuery from './Space/SpaceReviewLinksQuery';
+import SpaceReviewsQuery from './Space/SpaceReviewsQuery';
 import SpaceRuntimeQuery from './Space/SpaceRuntimeQuery';
 import SpaceScheduledPublishesQuery from './Space/SpaceScheduledPublishesQuery';
 import SpaceShareImageQuery from './Space/SpaceShareImageQuery';
+import SpaceSinceLastLookedQuery from './Space/SpaceSinceLastLookedQuery';
 import SpaceSnapshotsQuery from './Space/SpaceSnapshotsQuery';
 import SpaceTargetsQuery from './Space/SpaceTargetsQuery';
 import SpaceTenancyQuery from './Space/SpaceTenancyQuery';
 import SpaceTenantsQuery from './Space/SpaceTenantsQuery';
 import SpaceTestsQuery from './Space/SpaceTestsQuery';
 import SpaceVersionChangesQuery from './Space/SpaceVersionChangesQuery';
+import SpaceVersionCompareQuery from './Space/SpaceVersionCompareQuery';
 import SpaceVersionContentsQuery from './Space/SpaceVersionContentsQuery';
 import SpaceVisitorsQuery from './Space/SpaceVisitorsQuery';
 
@@ -51,20 +55,24 @@ import type { TSpaceIssuesQuery } from './Space/SpaceIssuesQuery';
 import type { TSpaceJobsQuery } from './Space/SpaceJobsQuery';
 import type { TSpaceLatestRevisionQuery } from './Space/SpaceLatestRevisionQuery';
 import type { TSpaceMaintenanceQuery } from './Space/SpaceMaintenanceQuery';
+import type { TSpacePageStatusQuery } from './Space/SpacePageStatusQuery';
 import type { TSpacePublishCheckQuery } from './Space/SpacePublishCheckQuery';
 import type { TSpaceQuotaQuery } from './Space/SpaceQuotaQuery';
 import type { TSpaceReleasesQuery } from './Space/SpaceReleasesQuery';
 import type { TSpaceResourcesQuery } from './Space/SpaceResourcesQuery';
 import type { TSpaceReviewLinksQuery } from './Space/SpaceReviewLinksQuery';
+import type { TSpaceReviewsQuery } from './Space/SpaceReviewsQuery';
 import type { TSpaceRuntimeQuery } from './Space/SpaceRuntimeQuery';
 import type { TSpaceScheduledPublishesQuery } from './Space/SpaceScheduledPublishesQuery';
 import type { TSpaceShareImageQuery } from './Space/SpaceShareImageQuery';
+import type { TSpaceSinceLastLookedQuery } from './Space/SpaceSinceLastLookedQuery';
 import type { TSpaceSnapshotsQuery } from './Space/SpaceSnapshotsQuery';
 import type { TSpaceTargetsQuery } from './Space/SpaceTargetsQuery';
 import type { TSpaceTenancyQuery } from './Space/SpaceTenancyQuery';
 import type { TSpaceTenantsQuery } from './Space/SpaceTenantsQuery';
 import type { TSpaceTestsQuery } from './Space/SpaceTestsQuery';
 import type { TSpaceVersionChangesQuery } from './Space/SpaceVersionChangesQuery';
+import type { TSpaceVersionCompareQuery } from './Space/SpaceVersionCompareQuery';
 import type { TSpaceVersionContentsQuery } from './Space/SpaceVersionContentsQuery';
 import type { TSpaceVisitorsQuery } from './Space/SpaceVisitorsQuery';
 
@@ -74,6 +82,8 @@ export type { TSpaceIssue, TSpaceIssues, TSpaceSuggestion } from './Space/SpaceI
 export type { TSpaceServerPlays, TSpaceTests, TSpaceUnitTestResult } from './Space/SpaceTestsQuery';
 export type { TActivityChange, TSnapshotMarker, TSpaceActivity, TSpaceActivityItem } from './Space/SpaceActivityQuery';
 export type { TCollaborationTool, TSpaceComments } from './Space/SpaceCommentsQuery';
+export type { TSpaceReviews } from './Space/SpaceReviewsQuery';
+export type { TSpacePageStatus } from './Space/SpacePageStatusQuery';
 export type { TSpaceMaintenanceEntry } from './Space/SpaceMaintenanceQuery';
 
 export type BuilderQueriesMap = {
@@ -84,6 +94,10 @@ export type BuilderQueriesMap = {
   SpaceTests: TSpaceTestsQuery;
   SpaceActivity: TSpaceActivityQuery;
   SpaceComments: TSpaceCommentsQuery;
+  SpaceReviews: TSpaceReviewsQuery;
+  SpacePageStatus: TSpacePageStatusQuery;
+  SpaceSinceLastLooked: TSpaceSinceLastLookedQuery;
+  SpaceVersionCompare: TSpaceVersionCompareQuery;
   SpaceReviewLinks: TSpaceReviewLinksQuery;
   SpaceResources: TSpaceResourcesQuery;
   SpaceDeployments: TSpaceDeploymentsQuery;
@@ -121,6 +135,10 @@ const BuilderQueries: Record<keyof BuilderQueriesMap, string> = {
   SpaceTests: SpaceTestsQuery,
   SpaceActivity: SpaceActivityQuery,
   SpaceComments: SpaceCommentsQuery,
+  SpaceReviews: SpaceReviewsQuery,
+  SpacePageStatus: SpacePageStatusQuery,
+  SpaceSinceLastLooked: SpaceSinceLastLookedQuery,
+  SpaceVersionCompare: SpaceVersionCompareQuery,
   SpaceReviewLinks: SpaceReviewLinksQuery,
   SpaceResources: SpaceResourcesQuery,
   SpaceDeployments: SpaceDeploymentsQuery,

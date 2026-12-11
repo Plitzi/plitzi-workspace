@@ -49,7 +49,7 @@ const History = () => {
   const { focus } = use(ActivityFocusContext);
   const [compact = false, setCompact] = useStorage<boolean>('builder-state.activity.compact', false);
   // What a comment thread asked for: its element's changes since it was written, until the person clears it.
-  const [focused, setFocused] = useState<{ entityId: string; since: number; label: string } | undefined>();
+  const [focused, setFocused] = useState<{ entityId?: string; since: number; label: string } | undefined>();
 
   useEffect(() => {
     if (!focus) {
@@ -61,7 +61,7 @@ const History = () => {
     setPerson(undefined);
     setOnlySelected(false);
     setSince(undefined);
-    setFocused({ entityId: focus.entityId, since: focus.since, label: focus.label });
+    setFocused({ ...(focus.entityId ? { entityId: focus.entityId } : {}), since: focus.since, label: focus.label });
     // Answered once per request: the filters the person moves afterwards are theirs.
   }, [focus]);
 
@@ -72,7 +72,7 @@ const History = () => {
       ...(person !== undefined ? { userId: person } : {}),
       ...(onlySelected && elementSelected ? { entityId: elementSelected } : {}),
       ...(since !== undefined ? { since } : {}),
-      ...(focused ? { entityId: focused.entityId, since: focused.since } : {})
+      ...(focused ? { ...(focused.entityId ? { entityId: focused.entityId } : {}), since: focused.since } : {})
     }),
     [elementSelected, focused, kind, onlySelected, origin, person, since]
   );
@@ -115,9 +115,7 @@ const History = () => {
       <div className="border-ui-line flex flex-col gap-2 border-b p-2">
         {focused && (
           <span className="bg-primary-50 dark:bg-primary-400/10 text-ui-fg flex items-center gap-2 rounded px-2 py-1.5 text-xs">
-            <span className="min-w-0 grow">
-              Changes to <span className="font-medium">“{focused.label}”</span> since the comment
-            </span>
+            <span className="min-w-0 grow">{focused.label}</span>
             <button
               type="button"
               className="text-ui-fg-subtle hover:text-ui-fg cursor-pointer"

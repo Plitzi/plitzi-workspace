@@ -1,4 +1,5 @@
 import type { ActionDocument } from './ActionTypes';
+import type { ReviewerSaid } from '../reviews';
 import type { Environment } from './CommonTypes';
 import type { ConnectorManifestDraft } from './ConnectorTypes';
 import type { TenantBillingView, TenantStatus, TenantSuspensionReason } from '../tenants/types';
@@ -372,6 +373,11 @@ export type SpacePublishCheck = {
   /** What of the revision runs on a server: on Plitzi for an SPA, impossible for a prerendered site. */
   serverFeatures: string[];
   locked: { error: string; requires: string; upgradeUrl: string } | null;
+  /**
+   * What the environment's policy asks of a publish (`asks`, said: "1 approval of the team"), and why this one would be
+   * refused (`refusal`) — none when it may go.
+   */
+  approval: { asks: string | null; refusal: string | null };
 };
 
 /**
@@ -431,6 +437,8 @@ export type SpaceRelease = {
   by: { id: number; username: string } | null;
   /** Unix seconds. */
   at: number;
+  /** Who approved the version it put on the domain — its sign-off — the team's and a client's, from its reviews. */
+  approvedBy: ReviewerSaid[];
 };
 
 /** A domain's releases, newest first, and what rolling it back would serve — none when there is nothing before. */

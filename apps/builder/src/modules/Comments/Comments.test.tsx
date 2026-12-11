@@ -224,7 +224,7 @@ describe('Comments', () => {
 
     fireEvent.click(screen.getByRole('button', { name: /Changed since · 2/ }));
 
-    expect(focusOn).toHaveBeenCalledWith({ entityId: 'hero', since: 5, label: 'Hero' });
+    expect(focusOn).toHaveBeenCalledWith({ entityId: 'hero', since: 5, label: 'Changes to “Hero” since the comment' });
   });
 
   it('offers to undo the changes made for a thread, and nothing when none were', () => {

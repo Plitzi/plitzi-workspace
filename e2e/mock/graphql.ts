@@ -299,6 +299,26 @@ const handlers: Record<string, ((space: OfflineDataRaw, variables: Record<string
       }
     }
   }),
+  // The space's version reviews, what greets the reader and where its pages stand: none in a space nobody reviewed.
+  SpaceReviewsQuery: () => ({
+    data: {
+      SpaceReviews: {
+        viewerId: null,
+        reviews: [],
+        policies: [],
+        approvers: [],
+        gate: { included: true, requires: null, upgradeUrl: null, __typename: 'SpaceCollaborationTool' },
+        __typename: 'SpaceReviews'
+      }
+    }
+  }),
+  SpaceSinceLastLookedQuery: () => ({
+    data: { SpaceSinceLastLooked: { since: null, changes: 0, by: [], __typename: 'SpaceSinceLastLooked' } }
+  }),
+  SpaceMarkLookedMutation: () => ({ data: { SpaceMarkLooked: true } }),
+  SpacePageStatusQuery: () => ({
+    data: { SpacePageStatus: { environment: 'production', pages: [], __typename: 'SpacePageStatus' } }
+  }),
   /** The Activity panel, when it opens with the builder: a mocked space has nothing recorded. */
   SpaceActivityQuery: () => ({
     data: { SpaceActivity: { items: [], snapshots: [], nextBefore: null, __typename: 'SpaceActivity' } }

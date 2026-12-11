@@ -1,7 +1,14 @@
 import { ENVIRONMENT_META, PUBLISHED_ENVIRONMENTS, revisionName } from '../../helpers/environments';
 
 import type { PublishedEnvironment } from '../../helpers/environments';
-import type { DeployMode, DeployStatus, Environment, SpaceServedVersion, SpaceTarget } from '@plitzi/sdk-shared';
+import type {
+  DeployMode,
+  DeployStatus,
+  Environment,
+  SpaceRelease,
+  SpaceServedVersion,
+  SpaceTarget
+} from '@plitzi/sdk-shared';
 
 /** How a target serves the space, in a few words. */
 export const MODE_WORDS: Record<DeployMode, string> = {
@@ -110,3 +117,112 @@ export const maintenanceWords = ({ since, until, by }: { since: string; until: s
   [`Under maintenance since ${momentShort(since)}`, until ? `until ${momentShort(until)}` : '', by ? `by ${by}` : '']
     .filter(Boolean)
     .join(' · ');
+
+/** Who signed a version off, as a release says it: `@ana and Carla (client)`. */
+export const approvedNames = (approvedBy: SpaceRelease['approvedBy']): string => {
+  const names = approvedBy.map(person => (person.guest ? `${person.name} (client)` : `@${person.name}`));
+
+  return names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names.at(-1) ?? ''}` : (names[0] ?? '');
+};
+
+/**
+ * Why an environment's policy holds a publish back: Latest, which the next snapshot would change — kept first, or as
+ * it is — or the version's own approvals not in, as the platform says (`refusal`).
+ */
+export const approvalRefusalOf = (
+  environment: PublishedEnvironment | 'main',
+  follows: boolean,
+  keepsFirst: boolean,
+  refusal: string | null | undefined
+): string | undefined => {
+  if (!follows) {
+    return refusal ?? undefined;
+  }
+
+  const label = ENVIRONMENT_META[environment].label;
+
+  return keepsFirst
+    ? `${label} asks for approvals before publishing: keep your changes as a version (Snapshot), ask for its review, then publish it once approved.`
+    : `${label} asks for approvals before publishing: choose an approved version rather than Latest, which the next snapshot would change.`;
+};
+
+/**
+ * Why publishing here cannot go — said in the order a person would meet it: the domain not connected, its target
+ * past the plan, the draft on a copy of the site, no version chosen, server code on a prerendered site, the
+ * environment's approvals, or the domain already showing it. Nothing when it may go.
+ */
+type PublishRefusalInput = {
+  target: SpaceTarget | undefined;
+  environment: Environment;
+  holdsACopy: boolean;
+  /** A version is to be chosen and none is yet. */
+  choosing: boolean;
+  /** The plan that includes versions, when the space's has none. */
+  versionsFrom: string | undefined;
+  /** What of the version runs on a server, on a prerendered site. */
+  serverFeatures: readonly string[];
+  approvalRefusal: string | undefined;
+  alreadyLive: boolean;
+};
+
+/** The same, and whether it is the environment's approvals that hold it back (`byApproval`). */
+export const publishRefusalOf = ({
+  target,
+  environment,
+  holdsACopy,
+  choosing,
+  versionsFrom,
+  serverFeatures,
+  approvalRefusal,
+  alreadyLive
+}: PublishRefusalInput): { said: string | undefined; byApproval: boolean } => {
+  const said = refusalOf({
+    target,
+    environment,
+    holdsACopy,
+    choosing,
+    versionsFrom,
+    serverFeatures,
+    approvalRefusal,
+    alreadyLive
+  });
+
+  return { said, byApproval: said !== undefined && said === approvalRefusal };
+};
+
+const refusalOf = ({
+  target,
+  environment,
+  holdsACopy,
+  choosing,
+  versionsFrom,
+  serverFeatures,
+  approvalRefusal,
+  alreadyLive
+}: PublishRefusalInput): string | undefined => {
+  if (!target) {
+    return undefined;
+  }
+
+  if (!target.verified) {
+    return `${target.domain} is not connected yet: its DNS record is missing. Add it where the domain was bought — the console's Domains tab says what to add — and publish here once it is checked.`;
+  }
+
+  if (target.locked) {
+    return `${target.locked.requires} deploys it again — it keeps showing what it shows.`;
+  }
+
+  if (environment === 'main' && holdsACopy) {
+    return `${target.domain} holds a copy of the site: it shows a version. Versions are included in the ${versionsFrom ?? 'next'} plan.`;
+  }
+
+  if (choosing) {
+    return 'Choose a version — or Latest, to keep your current changes as the first.';
+  }
+
+  if (serverFeatures.length > 0) {
+    return `It runs ${serverFeatures.join(', ')} on a server: a prerendered site has none.`;
+  }
+
+  return approvalRefusal ?? (alreadyLive ? `${target.domain} already shows it.` : undefined);
+};

@@ -10,11 +10,12 @@ import { EventBridgeContext } from '@plitzi/sdk-event-bridge';
 import { isMaintenancePage, isNotFoundPage, isUnavailablePage } from '@plitzi/sdk-shared/navigation';
 import AttentionMark from '@pmodules/App/components/AttentionMark';
 import BuilderAreaPreview from '@pmodules/Builder/components/BuilderAreaPreview/BuilderAreaPreview';
+import { ReviewsContext } from '@pmodules/Reviews';
 
 import { startDrag } from './dragPages';
 import ItemActions from './ItemActions';
 import { PageIssuesContext } from './pageIssues';
-import { pageMarkOf } from './pageMark';
+import { pageMarkOf, REVIEW_MARK } from './pageMark';
 import { pageProtection } from './protection';
 import SiteMark from './SiteMark';
 
@@ -35,6 +36,7 @@ export type DirectoryItemProps = {
 const DirectoryItem = ({ element, active = false, nestedLevel = 0, siteMark, path }: DirectoryItemProps) => {
   const [zoom, setZoom] = useState(false);
   const issues = use(PageIssuesContext).get(element.id);
+  const reviewStatus = use(ReviewsContext).pageStatus.get(element.id);
   const { eventBridge } = use(EventBridgeContext);
   const styleMemo = useMemo(() => ({ paddingLeft: nestedLevel * 16 }), [nestedLevel]);
 
@@ -102,6 +104,17 @@ const DirectoryItem = ({ element, active = false, nestedLevel = 0, siteMark, pat
               {name ? name : label ? label : type}
             </Text>
             {siteMark && <SiteMark section={siteMark} />}
+            {reviewStatus && (
+              <Icon
+                size="xs"
+                intent="custom"
+                icon={REVIEW_MARK[reviewStatus].icon}
+                title={REVIEW_MARK[reviewStatus].title}
+                role="img"
+                aria-label={REVIEW_MARK[reviewStatus].title}
+                className={`shrink-0 ${REVIEW_MARK[reviewStatus].className}`}
+              />
+            )}
             {issues && (
               <AttentionMark
                 count={issues.count}

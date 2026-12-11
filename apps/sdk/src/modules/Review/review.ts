@@ -4,6 +4,8 @@ import { contextOf, elementAt, ELEMENT_MARKER, GUEST_KEY, signedBy, threadsByPla
 import type { ReviewApi } from './api';
 import type { CommentThread, ReviewGuest } from '@plitzi/sdk-shared/comments';
 
+export { mountCompare } from './compare';
+
 /**
  * The review overlay: what a page opened with a review link (`?plitzi-review=<token>`) draws over the site — the
  * threads shared with the client, a pin on each element they are about, and a way to comment on an element by pointing

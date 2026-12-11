@@ -2,10 +2,10 @@ import type { ReviewLinkMade } from '../../../../../comments/review';
 
 export type TSpaceReviewLinkCreateMutation = ReviewLinkMade;
 
-/** A review link made for a client: its address, shown this once. */
+/** A review link made for a client — to the draft, or to a version put to review — its address shown this once. */
 const SpaceReviewLinkCreateMutation = /* GraphQL */ `
-  mutation SpaceReviewLinkCreateMutation($label: String!) {
-    SpaceReviewLinkCreate(label: $label) {
+  mutation SpaceReviewLinkCreateMutation($label: String!, $reviewId: String) {
+    SpaceReviewLinkCreate(label: $label, reviewId: $reviewId) {
       url
       link {
         id
@@ -16,6 +16,7 @@ const SpaceReviewLinkCreateMutation = /* GraphQL */ `
         }
         createdAt
         lastUsedAt
+        reviewId
       }
     }
   }

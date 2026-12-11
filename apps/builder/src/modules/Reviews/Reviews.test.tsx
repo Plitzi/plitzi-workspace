@@ -1,0 +1,110 @@
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
+
+import Reviews from './Reviews';
+import ReviewsContext from './ReviewsContext';
+
+import type { ReviewsContextValue } from './ReviewsContext';
+import type { VersionReview } from '@plitzi/sdk-shared/reviews';
+
+vi.mock('@pmodules/Network/hooks/useGraphQL', () => ({
+  default: () => ({
+    data: [
+      {
+        environment: 'production',
+        revision: 4,
+        description: 'Spring menu',
+        publishedAt: '2026-12-10T10:00:00Z',
+        by: null,
+        domains: [],
+        previewUrl: ''
+      }
+    ]
+  })
+}));
+
+const review = (overrides: Partial<VersionReview> = {}): VersionReview => ({
+  id: 'r1',
+  environment: 'production',
+  revision: 4,
+  description: 'Spring menu',
+  requestedBy: { userId: 1, name: 'ana' },
+  requestedAt: 1,
+  reviewers: [{ userId: 2, name: 'bruno' }],
+  verdicts: [],
+  status: 'open',
+  waitingFor: ['1 approval of the team'],
+  ...overrides
+});
+
+const draw = (overrides: Partial<ReviewsContextValue> = {}) => {
+  const value: ReviewsContextValue = {
+    reviews: [review()],
+    policies: [],
+    approvers: [
+      { userId: 1, name: 'ana' },
+      { userId: 2, name: 'bruno' }
+    ],
+    viewerId: 2,
+    loading: false,
+    failed: false,
+    canRequest: true,
+    canDecide: true,
+    canManage: false,
+    waitingForYou: 1,
+    askFor: vi.fn(),
+    request: vi.fn(() => Promise.resolve(true)),
+    decide: vi.fn(() => Promise.resolve(true)),
+    withdraw: vi.fn(() => Promise.resolve(true)),
+    setPolicy: vi.fn(() => Promise.resolve(true)),
+    clientLink: vi.fn(() => Promise.resolve('https://shop.test/?plitzi-review=t')),
+    compare: vi.fn(),
+    pageStatus: new Map(),
+    refreshPages: vi.fn(),
+    ...overrides
+  };
+  render(
+    <ReviewsContext value={value}>
+      <Reviews />
+    </ReviewsContext>
+  );
+
+  return value;
+};
+
+describe('the Reviews panel', () => {
+  it('lets a reviewer approve a version, and asks for a note before changes', async () => {
+    const { decide } = draw();
+
+    expect(screen.getByText('Version 4')).toBeTruthy();
+    expect(screen.getByText('Waiting for 1 approval of the team.')).toBeTruthy();
+    expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Ask for changes' }).disabled).toBe(true);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Approve' }));
+    await waitFor(() => expect(decide).toHaveBeenCalledWith('r1', 'approved', ''));
+  });
+
+  it('never offers who asked to decide on their own review', () => {
+    draw({ viewerId: 1 });
+
+    expect(screen.queryByRole('button', { name: 'Approve' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Withdraw' })).toBeTruthy();
+  });
+
+  it('asks for a review of a snapshot, of the people picked', async () => {
+    const { request } = draw({ reviews: [], draft: { environment: 'production', revision: 4 }, viewerId: 1 });
+
+    fireEvent.click(screen.getByLabelText('@bruno'));
+    fireEvent.click(screen.getByRole('button', { name: 'Ask for review' }));
+    await waitFor(() => expect(request).toHaveBeenCalledWith({ environment: 'production', revision: 4 }, [2], ''));
+  });
+
+  it('sets the version beside the draft to compare', () => {
+    const { compare } = draw();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Compare with the draft' }));
+    expect(compare).toHaveBeenCalledWith(
+      expect.objectContaining({ from: { environment: 'production', revision: 4 }, to: { environment: 'main' } })
+    );
+  });
+});

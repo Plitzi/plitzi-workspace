@@ -8,6 +8,7 @@ import { STYLE_STATES } from '../style/styleStates';
 import { StyleVariableCategory } from '../types/StyleTypes';
 
 import type { CommentThread } from '../comments/types';
+import type { VersionReview } from '../reviews';
 import type {
   DropPosition,
   Element,
@@ -254,7 +255,13 @@ export const spaceEventSchemas = {
       message: 'expected a comment thread with an id'
     })
   }),
-  SPACE_COMMENT_REMOVED: z.object({ threadId: z.string() })
+  SPACE_COMMENT_REMOVED: z.object({ threadId: z.string() }),
+  // A version review travels whole as well: asked, a verdict given, withdrawn.
+  SPACE_REVIEW_UPDATED: z.object({
+    review: z.custom<VersionReview>(value => isRecord(value) && typeof value.id === 'string', {
+      message: 'expected a version review with an id'
+    })
+  })
 } as const;
 
 export type SpaceEventName = keyof typeof spaceEventSchemas;

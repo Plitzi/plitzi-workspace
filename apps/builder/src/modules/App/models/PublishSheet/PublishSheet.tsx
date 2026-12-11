@@ -8,9 +8,10 @@ import useSpaceEntitlements from '@pmodules/Space/hooks/useSpaceEntitlements';
 import useSpaceIssues from '@pmodules/Space/hooks/useSpaceIssues';
 
 import AccessPicker from './AccessPicker';
+import ApprovalActions from './ApprovalActions';
 import DeployProgress from './DeployProgress';
 import DomainList from './DomainList';
-import { errorOf, latestEnvironmentOf, versionName } from './helpers';
+import { approvalRefusalOf, errorOf, latestEnvironmentOf, publishRefusalOf, versionName } from './helpers';
 import MaintenanceSheet from './MaintenanceSheet';
 import OwnAddressRow from './OwnAddressRow';
 import PublishDone from './PublishDone';
@@ -25,6 +26,8 @@ import SheetTabs from './SheetTabs';
 import ShowWhat from './ShowWhat';
 import TargetNotices from './TargetNotices';
 import TargetSettings from './TargetSettings';
+import useDomainAccess from './useDomainAccess';
+import usePublishCheck from './usePublishCheck';
 import WhatHappens from './WhatHappens';
 import { useVersionChanges } from '../../components/ChangesSummary';
 import Notice from '../../components/Notice';
@@ -33,7 +36,7 @@ import useLatestSnapshots from '../../hooks/useLatestSnapshots';
 import useSpaceTargets from '../../hooks/useSpaceTargets';
 
 import type { PublishedEnvironment } from '../../helpers/environments';
-import type { Environment, SpacePublishCheck, SpaceServedVersion, SpaceTarget } from '@plitzi/sdk-shared';
+import type { Environment, SpaceServedVersion, SpaceTarget } from '@plitzi/sdk-shared';
 
 export type PublishSheetProps = {
   /** The snapshot to publish, when the sheet opens from "Snapshot and publish…". */
@@ -61,8 +64,6 @@ const firstDomain = (domains: readonly SpaceTarget[], environment: Environment |
   domains.find(t => t.verified && t.environment !== 'main') ??
   domains.find(t => t.verified) ??
   domains.at(0);
-
-const checkOf = (response: { SpacePublishCheck: SpacePublishCheck } | undefined) => response?.SpacePublishCheck;
 
 /** A target's settings as the settings form reads them: its kept values, as text. */
 const configOf = (target: SpaceTarget): Record<string, string> =>
@@ -96,20 +97,7 @@ const PublishSheet = ({
   const targets = useMemo(() => catalog?.targets ?? [], [catalog]);
   const own = targets.find(each => each.ownAddress);
   const domains = useMemo(() => targets.filter(each => !each.ownAddress), [targets]);
-  // The access a domain is behind is the domain's own setting, read with the domains.
-  const { data: deployments = [], mutate: refreshDeployments } = useGraphQL(
-    'SpaceDeployments',
-    data => data?.SpaceDeployments.edges,
-    undefined,
-    { revalidateOnMount: true }
-  );
-  const { data: passwords = [] } = useGraphQL('SpaceCredentials', data => data?.SpaceCredentials.edges, {
-    filter: { provider: { eq: 'ssr' } }
-  });
-  const accessOf = useCallback(
-    (domain: string | undefined) => deployments.find(d => d.domain === domain)?.credential?.identifier ?? '',
-    [deployments]
-  );
+  const { passwords, accessOf, refreshDeployments } = useDomainAccess();
 
   const [view, setView] = useState<View>(
     askedView === 'history'
@@ -186,13 +174,13 @@ const PublishSheet = ({
     served && (served.environment === 'main' || served.revision) ? served : undefined,
     environment === 'main' || keepsFirst ? { environment: 'main' } : revision ? { environment, revision } : undefined
   );
-  // What publishing it there would do — a deploy and why — asked of the platform, on a domain holding a copy.
-  const { data: check, isLoading: checking } = useGraphQL(
-    holdsACopy && isPublished(environment) && revision ? 'SpacePublishCheck' : null,
-    checkOf,
-    { domain: target?.domain, environment, revision },
-    { revalidateOnMount: true }
-  );
+  const { check, checking, asksApproval } = usePublishCheck({
+    holdsACopy,
+    environment,
+    follows,
+    revision,
+    domain: target?.domain
+  });
 
   const [pickedAccess, setPickedAccess] = useState<string>();
   const access = pickedAccess ?? accessOf(target?.domain);
@@ -224,21 +212,18 @@ const PublishSheet = ({
     target.environment === environment &&
     (environment === 'main' || (follows ? target.revision === null : target.revision === revision));
   const staticRefused = check?.mode === 'static' && check.serverFeatures.length > 0;
-  const refusal = !target
-    ? undefined
-    : !target.verified
-      ? `${target.domain} is not connected yet: its DNS record is missing. Add it where the domain was bought — the console's Domains tab says what to add — and publish here once it is checked.`
-      : target.locked
-        ? `${target.locked.requires} deploys it again — it keeps showing what it shows.`
-        : environment === 'main' && holdsACopy
-          ? `${target.domain} holds a copy of the site: it shows a version. Versions are included in the ${locked('production')?.requires ?? 'next'} plan.`
-          : isPublished(environment) && !follows && chosenRevision === undefined && !loadingEnvironment
-            ? 'Choose a version — or Latest, to keep your current changes as the first.'
-            : staticRefused
-              ? `It runs ${check.serverFeatures.join(', ')} on a server: a prerendered site has none.`
-              : alreadyLive
-                ? `${target.domain} already shows it.`
-                : undefined;
+  const { said: refusal, byApproval } = publishRefusalOf({
+    target,
+    environment,
+    holdsACopy,
+    choosing: isPublished(environment) && !follows && chosenRevision === undefined && !loadingEnvironment,
+    versionsFrom: locked('production')?.requires,
+    serverFeatures: staticRefused ? check.serverFeatures : [],
+    approvalRefusal: asksApproval
+      ? approvalRefusalOf(environment, follows, keepsFirst, check?.approval.refusal)
+      : undefined,
+    alreadyLive
+  });
   const scheduleLocked = locked('deployAutomation');
   const canSchedule = environment !== 'main' && !refusal;
   const addUrl = `${typeof window === 'undefined' ? 'https://plitzi.com' : window.location.origin}/spaces/${String(webId)}#domains`;
@@ -670,6 +655,16 @@ const PublishSheet = ({
           )}
 
           {refusal && <Notice tone="info">{refusal}</Notice>}
+
+          {byApproval && isPublished(environment) && revision && !follows && (
+            <ApprovalActions
+              environment={environment}
+              revision={revision}
+              domain={target.domain}
+              onClose={onClose}
+              {...(served ? { served } : {})}
+            />
+          )}
         </>
       )}
 

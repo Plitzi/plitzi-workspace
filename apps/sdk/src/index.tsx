@@ -36,6 +36,7 @@ import { ComponentContext } from '@plitzi/sdk-shared/elements';
 import { disableReactDevTools } from '@plitzi/sdk-shared/helpers';
 import { usePlitzi, PlitziProvider } from '@plitzi/sdk-shared/hooks';
 import { PluginsContext } from '@plitzi/sdk-shared/plugins/react';
+import { isCompareMode } from '@plitzi/sdk-shared/reviews';
 import { startMarkupPolicies } from '@plitzi/sdk-shared/security';
 import { useRscRefresh, usePluginRoute } from '@plitzi/sdk-shared/server';
 import { useSdkStore, recordRenderActionRuns, DEFAULT_RENDER_SETTINGS } from '@plitzi/sdk-shared/store';
@@ -311,6 +312,14 @@ export function render(
     import('./modules/Review/review')
       .then(({ mountReview }) => mountReview(reviewToken))
       .catch((error: unknown) => console.warn('[Plitzi] The review overlay could not be loaded:', error));
+  }
+
+  // Drawn in the builder's frame to be compared with another version (`?plitzi-compare=1`): the same chunk outlines
+  // what changed and scrolls with the other frame.
+  if (ssrMode && isCompareMode(window.location.search)) {
+    import('./modules/Review/review')
+      .then(({ mountCompare }) => mountCompare())
+      .catch((error: unknown) => console.warn('[Plitzi] The comparison could not be loaded:', error));
   }
 
   /**

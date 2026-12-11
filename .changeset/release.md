@@ -61,6 +61,14 @@ and narrowed the same way by every surface that reads it; the team's comments ar
   done with — resolved, or a guest's never approved — are deleted once untouched for the space's "Delete done threads
   after" (a week, two, or a month by default), with the guests no message names any more. A guest has their name
   forgotten from the review overlay; their messages stay, signed "Guest".
+- **Reviews before publishing**: a snapshot is put to review, asked of people who may publish it; they compare it with
+  the draft or the version before — side by side or one over the other, the changed elements outlined, scrolled
+  together — then approve it or ask for changes with a note. Who asked never approves their own. A review link asks the
+  client to approve that version from the version itself. Per environment, "What publishing takes" sets the team's
+  approvals (0, 1 or 2) and the client's (App+, or a Business workspace): its domains keep the version they serve, and a
+  version without its approvals is refused with what it waits for — the publish sheet says so and offers to ask for the
+  review. Each release says who approved it; the Pages panel marks each page approved, in review or changed since; the
+  builder greets each person with what others changed since they last looked.
 - **Moderating comments is a role's permission** (`spaceComments`, in Can publish and Full access, and in a
   workspace's own roles): deleting a whole thread, approving what a guest wrote and how long done threads are kept. Anyone
   who may view a space comments, and deletes their own messages.
@@ -96,6 +104,12 @@ and narrowed the same way by every surface that reads it; the team's comments ar
 - **`SpaceCommentRevert`** undoes what was done for a thread (`changesMade`: the saves made for it), answering what
   came back, what was taken out and what was not undone; `restoreRoot` (`@plitzi/sdk-shared/history`) gives a page, a
   layout or a component's root its values back, its children as they are now.
+- **Reviews**: `SpaceReviews`, `SpaceReviewRequest`, `SpaceReviewVerdict`, `SpaceReviewWithdraw`,
+  `SpaceReviewSetPolicy`, `SpaceVersionCompare`, `SpaceSinceLastLooked` / `SpaceMarkLooked`, `SpacePageStatus`, the
+  `SPACE_REVIEW_UPDATED` event; `SpacePublishCheck.approval`, `SpaceRelease.approvedBy`, a review link's `reviewId` and
+  the guest's `/_plitzi/review/verdict`. `@plitzi/sdk-shared/reviews` holds the types and the compare protocol
+  (`?plitzi-compare=1`, which the SDK's review chunk answers). A publish an environment's policy holds back is a 409
+  `APPROVAL_REQUIRED`.
 - **`SpaceCommentDeleteThread`**, **`SpaceCommentSetSettings`** (`deleteAfterDays`: 7, 14 or 30), and `SpaceComments`'s
   `settings` and `plan` (what the space's plans give of comments and review links); a write the plan lacks is a 402.
   `CommentEventKind` names what is done to a thread once, `deleted` among them; `/_plitzi/review/forget` forgets a

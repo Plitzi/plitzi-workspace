@@ -19,7 +19,7 @@ const ThreadChanged = ({ thread, label }: ThreadChangedProps) => {
 
   const handleClick = useCallback(() => {
     openPanel(ACTIVITY_PANEL_ID);
-    focusOn({ entityId: thread.elementId, since: thread.createdAt, label });
+    focusOn({ entityId: thread.elementId, since: thread.createdAt, label: `Changes to “${label}” since the comment` });
   }, [focusOn, label, openPanel, thread.createdAt, thread.elementId]);
 
   if (count === 0) {
