@@ -11,7 +11,7 @@ import CollaboratorPlacesProvider from '@pmodules/Collaboration/components/Colla
 import { COMMENTS_PANEL_ID, CommentsProvider } from '@pmodules/Comments';
 import { useOpenComponent } from '@pmodules/Components';
 import FontPreviews from '@pmodules/Fonts/FontPreviews';
-import { ACTIVITY_PANEL_ID } from '@pmodules/History';
+import { ACTIVITY_PANEL_ID, ActivityFocusProvider } from '@pmodules/History';
 import ShortcutsProvider from '@pmodules/Shortcuts';
 import { useSpaceAccess } from '@pmodules/Space/hooks/useSpaceEntitlements';
 import { TestStudioProvider } from '@pmodules/Tests';
@@ -107,59 +107,63 @@ const AppContainer = ({ externalStyle = '' }: AppContainerProps) => {
 
   return (
     <SidebarPanelProvider>
-      <CommentsProvider>
-        <div className="flex grow flex-col overflow-auto">
-          {/* The space's families, in the EDITOR's document — the canvas is an iframe, and nothing it loads reaches
+      <ActivityFocusProvider>
+        <CommentsProvider>
+          <div className="flex grow flex-col overflow-auto">
+            {/* The space's families, in the EDITOR's document — the canvas is an iframe, and nothing it loads reaches
           the panels that have to draw a font's name in its own typeface. */}
-          <FontPreviews />
-          <TestStudioProvider>
-            {/* Where each collaborator is, for the header's avatars to go there and the canvas to show them. */}
-            <CollaboratorPlacesProvider>
-              <BuilderSearch>
-                <AppHeader />
-                <StoreProvider key={component?.id ?? ''} inherit="live" name="OpenComponent" value={scope}>
-                  <BuilderProvider baseElementId={baseElementId} onHandler={builderHandler}>
-                    <PopupProvider
-                      popups={popups}
-                      multi
-                      multiExpanded
-                      onChange={handleChangePopups}
-                      renderLeftPopup={false}
-                      renderRightPopup={false}
-                      renderFloatingPopup={!previewMode}
-                    >
-                      <SidebarPanelOpener linkable={LINKABLE_PANELS} />
-                      <ShortcutsProvider>
-                        <div className="bg-ui-backdrop relative flex max-w-screen grow basis-0 overflow-hidden">
-                          {/* A whole view is not the page previewed: its sidebar stays, the Tests view's canvas in preview. */}
-                          {(!previewMode || fullView) && (
-                            <PopupSidePanel
-                              size="md"
-                              className="max-h-[calc(100vh-48px)] overflow-y-auto"
-                              placementTabs="left"
-                              placement="left"
-                              separatorsBefore={separatorsBefore}
-                              minWidth={280}
-                              maxWidth={800}
-                              width={leftWidth}
-                              canHide
-                              onResize={setLeftWidth}
-                            />
-                          )}
-                          <div className="flex grow basis-0 flex-col overflow-hidden">
-                            {fullView}
-                            {!fullView && <ContainerDefault externalStyle={externalStyle} previewMode={previewMode} />}
+            <FontPreviews />
+            <TestStudioProvider>
+              {/* Where each collaborator is, for the header's avatars to go there and the canvas to show them. */}
+              <CollaboratorPlacesProvider>
+                <BuilderSearch>
+                  <AppHeader />
+                  <StoreProvider key={component?.id ?? ''} inherit="live" name="OpenComponent" value={scope}>
+                    <BuilderProvider baseElementId={baseElementId} onHandler={builderHandler}>
+                      <PopupProvider
+                        popups={popups}
+                        multi
+                        multiExpanded
+                        onChange={handleChangePopups}
+                        renderLeftPopup={false}
+                        renderRightPopup={false}
+                        renderFloatingPopup={!previewMode}
+                      >
+                        <SidebarPanelOpener linkable={LINKABLE_PANELS} />
+                        <ShortcutsProvider>
+                          <div className="bg-ui-backdrop relative flex max-w-screen grow basis-0 overflow-hidden">
+                            {/* A whole view is not the page previewed: its sidebar stays, the Tests view's canvas in preview. */}
+                            {(!previewMode || fullView) && (
+                              <PopupSidePanel
+                                size="md"
+                                className="max-h-[calc(100vh-48px)] overflow-y-auto"
+                                placementTabs="left"
+                                placement="left"
+                                separatorsBefore={separatorsBefore}
+                                minWidth={280}
+                                maxWidth={800}
+                                width={leftWidth}
+                                canHide
+                                onResize={setLeftWidth}
+                              />
+                            )}
+                            <div className="flex grow basis-0 flex-col overflow-hidden">
+                              {fullView}
+                              {!fullView && (
+                                <ContainerDefault externalStyle={externalStyle} previewMode={previewMode} />
+                              )}
+                            </div>
                           </div>
-                        </div>
-                      </ShortcutsProvider>
-                    </PopupProvider>
-                  </BuilderProvider>
-                </StoreProvider>
-              </BuilderSearch>
-            </CollaboratorPlacesProvider>
-          </TestStudioProvider>
-        </div>
-      </CommentsProvider>
+                        </ShortcutsProvider>
+                      </PopupProvider>
+                    </BuilderProvider>
+                  </StoreProvider>
+                </BuilderSearch>
+              </CollaboratorPlacesProvider>
+            </TestStudioProvider>
+          </div>
+        </CommentsProvider>
+      </ActivityFocusProvider>
     </SidebarPanelProvider>
   );
 };

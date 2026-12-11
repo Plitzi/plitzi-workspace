@@ -55,7 +55,8 @@ export const threadText = (thread: CommentThread): string[] => [
   `${chalk.bold(thread.status)}  “${thread.elementId}” on ${thread.pageId}  ${chalk.dim(`#${thread.id}`)}` +
     (thread.assignee ? `  ${chalk.cyan(`→ @${thread.assignee.name}`)}` : '') +
     (thread.visibility === 'shared' ? `  ${chalk.dim('shared with the client')}` : '') +
-    (thread.approval === 'pending' ? `  ${chalk.yellow('a guest wrote here: approve it in the builder')}` : ''),
+    (thread.approval === 'pending' ? `  ${chalk.yellow('a guest wrote here: approve it in the builder')}` : '') +
+    (thread.changesSince ? `  ${chalk.yellow(`its element changed since (${String(thread.changesSince)})`)}` : ''),
   ...thread.messages.map(message => {
     const who = message.client
       ? `${message.client} for ${message.author.name || 'a member'}`

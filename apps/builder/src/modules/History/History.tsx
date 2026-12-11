@@ -2,12 +2,13 @@ import Button from '@plitzi/plitzi-ui/Button';
 import Checkbox from '@plitzi/plitzi-ui/Checkbox';
 import Select from '@plitzi/plitzi-ui/Select';
 import clsx from 'clsx';
-import { Fragment, useCallback, useEffect, useMemo, useState } from 'react';
+import { Fragment, use, useCallback, useEffect, useMemo, useState } from 'react';
 
 import { useBuilderStore } from '@plitzi/sdk-shared/store';
 import EmptyState from '@pmodules/App/components/EmptyState';
 import FilterChips from '@pmodules/App/components/FilterChips';
 
+import ActivityFocusContext from './ActivityFocusContext';
 import ActivityRefreshContext from './ActivityRefreshContext';
 import ActivityEventRow from './components/ActivityEventRow';
 import ChangeGroup from './components/ChangeGroup';
@@ -43,6 +44,23 @@ const History = () => {
   // The date is kept when the box is ticked: the markers come with the data, which is refetched when a filter moves.
   const [since, setSince] = useState<number | undefined>();
   const [people, setPeople] = useState<ChangeAuthor[]>([]);
+  const { focus } = use(ActivityFocusContext);
+  // What a comment thread asked for: its element's changes since it was written, until the person clears it.
+  const [focused, setFocused] = useState<{ entityId: string; since: number; label: string } | undefined>();
+
+  useEffect(() => {
+    if (!focus) {
+      return;
+    }
+
+    setKind('change');
+    setOrigin('');
+    setPerson(undefined);
+    setOnlySelected(false);
+    setSince(undefined);
+    setFocused({ entityId: focus.entityId, since: focus.since, label: focus.label });
+    // Answered once per request: the filters the person moves afterwards are theirs.
+  }, [focus]);
 
   const filter = useMemo<SpaceActivityFilter>(
     () => ({
@@ -50,9 +68,10 @@ const History = () => {
       ...(origin ? { origin } : {}),
       ...(person !== undefined ? { userId: person } : {}),
       ...(onlySelected && elementSelected ? { entityId: elementSelected } : {}),
-      ...(since !== undefined ? { since } : {})
+      ...(since !== undefined ? { since } : {}),
+      ...(focused ? { entityId: focused.entityId, since: focused.since } : {})
     }),
-    [elementSelected, kind, onlySelected, origin, person, since]
+    [elementSelected, focused, kind, onlySelected, origin, person, since]
   );
   const filtered = Object.keys(filter).length > 0;
   const { items, snapshots, complete, loading, error, loadMore, refresh } = useSpaceActivity(filter);
@@ -84,9 +103,25 @@ const History = () => {
     [latestSnapshot]
   );
 
+  const handleClearFocus = useCallback(() => setFocused(undefined), []);
+
   return (
     <div className="flex h-full min-h-0 flex-col">
       <div className="border-ui-line flex flex-col gap-2 border-b p-2">
+        {focused && (
+          <span className="bg-primary-50 dark:bg-primary-400/10 text-ui-fg flex items-center gap-2 rounded px-2 py-1.5 text-xs">
+            <span className="min-w-0 grow">
+              Changes to <span className="font-medium">“{focused.label}”</span> since the comment
+            </span>
+            <button
+              type="button"
+              className="text-ui-fg-subtle hover:text-ui-fg cursor-pointer"
+              onClick={handleClearFocus}
+            >
+              Clear
+            </button>
+          </span>
+        )}
         <FilterChips label="Show" options={KIND_FILTERS} value={kind} onChange={handleKind} />
         <div className="flex items-end gap-2">
           <Select value={origin} label="Made by" onChange={handleOrigin} size="xs" className="min-w-0 grow">

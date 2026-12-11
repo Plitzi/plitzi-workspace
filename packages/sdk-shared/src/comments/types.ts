@@ -93,6 +93,11 @@ export type CommentThread = {
   /** Who approved it last, and when. */
   approvedBy?: ChangeAuthor;
   approvedAt?: number;
+  /**
+   * How many saves changed its element after it was written, read off the space's history: the feedback may be about
+   * something no longer there, as a review comment on code changed since is outdated. Absent when none did.
+   */
+  changesSince?: number;
 };
 
 /** A message written: the thread it left, and the words after `@` that named nobody who reaches the space. */

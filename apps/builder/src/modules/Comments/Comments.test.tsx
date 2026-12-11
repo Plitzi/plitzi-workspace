@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { useBuilderStore } from '@plitzi/sdk-shared/store';
 import AppContext from '@pmodules/App/AppContext';
+import ActivityFocusContext from '@pmodules/History/ActivityFocusContext';
 
 import Comments from './Comments';
 import CommentsContext from './CommentsContext';
@@ -55,7 +56,7 @@ const actions = {
   approve: vi.fn(() => Promise.resolve(true))
 };
 
-const draw = (selected: string | undefined, threads: CommentThread[]) => {
+const draw = (selected: string | undefined, threads: CommentThread[], focusOn = vi.fn()) => {
   // Each key the panel reads, answered by name: the selection, and the trees an element is looked for in.
   const store: Record<string, unknown> = { elementSelected: selected, 'schema.flat': flat, 'schema.components': {} };
   vi.mocked(useBuilderStore).mockImplementation(((keys: string | string[]) =>
@@ -79,9 +80,11 @@ const draw = (selected: string | undefined, threads: CommentThread[]) => {
 
   return render(
     <AppContext value={{ displayMode: 'mobile', setDisplayMode: vi.fn() } as unknown as AppContextValue}>
-      <CommentsContext value={value}>
-        <Comments />
-      </CommentsContext>
+      <ActivityFocusContext value={{ focusOn }}>
+        <CommentsContext value={value}>
+          <Comments />
+        </CommentsContext>
+      </ActivityFocusContext>
     </AppContext>
   );
 };
@@ -183,6 +186,15 @@ describe('Comments', () => {
 
     await waitFor(() => expect(actions.setVisibility).toHaveBeenCalledWith('a', 'shared'));
     expect(actions.approve).toHaveBeenCalledWith('g');
+  });
+
+  it('says a thread’s element changed since, and opens what changed', () => {
+    const focusOn = vi.fn();
+    draw(undefined, [{ ...thread('a', 'hero', 'open'), changesSince: 2, createdAt: 5 }], focusOn);
+
+    fireEvent.click(screen.getByRole('button', { name: /Changed since · 2/ }));
+
+    expect(focusOn).toHaveBeenCalledWith({ entityId: 'hero', since: 5, label: 'Hero' });
   });
 
   it('answers and resolves a thread in place', async () => {

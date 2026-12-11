@@ -1,9 +1,10 @@
-import { fireEvent, render, within } from '@testing-library/react';
+import { fireEvent, render, waitFor, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { useBuilderStore } from '@plitzi/sdk-shared/store';
 import useRevealElement from '@pmodules/Builder/hooks/useRevealElement';
 
+import ActivityFocusContext from './ActivityFocusContext';
 import History from './History';
 import useSpaceActivity from './hooks/useSpaceActivity';
 
@@ -120,6 +121,25 @@ describe('History', () => {
     expect(getByText('Space published to production by Bruno')).toBeTruthy();
     expect(text.indexOf('Changed content of element “hero”')).toBeLessThan(text.indexOf('Space published'));
     expect(text.indexOf('Space published')).toBeLessThan(text.indexOf('Added element “card”'));
+  });
+
+  it('narrows to an element’s changes since a comment, when a thread asks, until cleared', async () => {
+    timeline();
+    const { getByText, getByRole } = render(
+      <ActivityFocusContext
+        value={{ focus: { entityId: 'hero', since: 42, label: 'Hero', count: 1 }, focusOn: vi.fn() }}
+      >
+        <History />
+      </ActivityFocusContext>
+    );
+
+    expect(getByText('“Hero”')).toBeTruthy();
+    await waitFor(() =>
+      expect(vi.mocked(useSpaceActivity)).toHaveBeenLastCalledWith({ kinds: ['change'], entityId: 'hero', since: 42 })
+    );
+
+    fireEvent.click(getByRole('button', { name: 'Clear' }));
+    await waitFor(() => expect(vi.mocked(useSpaceActivity)).toHaveBeenLastCalledWith({ kinds: ['change'] }));
   });
 
   it('says a comment as its line, and opens its thread', () => {

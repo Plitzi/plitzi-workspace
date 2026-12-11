@@ -33,7 +33,9 @@ const asRead = (thread: CommentThread) => ({
   })),
   ...(thread.assignee ? { assignee: thread.assignee.name } : {}),
   // What the client reads on review links: a reply there is written for them.
-  ...(thread.visibility === 'shared' ? { sharedWithClient: true } : {})
+  ...(thread.visibility === 'shared' ? { sharedWithClient: true } : {}),
+  // Saves that changed its element after it was written: check it still says what is there before acting on it.
+  ...(thread.changesSince ? { changedSince: thread.changesSince } : {})
 });
 
 /**

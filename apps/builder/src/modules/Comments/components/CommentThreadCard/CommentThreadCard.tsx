@@ -13,6 +13,7 @@ import { contextLabel, elementOf, STATUS_LABEL, STATUS_TONE } from '../../helper
 import MentionTextArea from '../MentionTextArea';
 import CommentMessageRow from './components/CommentMessageRow';
 import ThreadAssignee from './components/ThreadAssignee';
+import ThreadChanged from './components/ThreadChanged';
 import ThreadSharing from './components/ThreadSharing';
 
 import type { CommentThread } from '@plitzi/sdk-shared/comments';
@@ -103,6 +104,7 @@ const CommentThreadCard = ({ thread, focused }: CommentThreadCardProps) => {
         <span className="text-ui-fg-subtle ml-auto shrink-0 text-[11px]">{contextLabel(thread.context)}</span>
       </span>
       <ThreadSharing thread={thread} />
+      <ThreadChanged thread={thread} label={element?.definition.label || thread.elementId} />
       <ul className="flex flex-col gap-2">
         {thread.messages.map(message => (
           <CommentMessageRow
