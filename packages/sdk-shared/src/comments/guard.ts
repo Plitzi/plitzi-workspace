@@ -1,4 +1,4 @@
-import { isCommentStatus } from './types';
+import { isCommentStatus, isCommentVisibility } from './types';
 import { isRecord } from '../helpers/isRecord';
 
 import type { CommentPerson, CommentThread } from './types';
@@ -12,6 +12,7 @@ export const isCommentThread = (value: unknown): value is CommentThread =>
   typeof value.id === 'string' &&
   typeof value.elementId === 'string' &&
   isCommentStatus(value.status) &&
+  isCommentVisibility(value.visibility) &&
   isRecord(value.context) &&
   Array.isArray(value.messages) &&
   value.messages.every(message => isRecord(message) && typeof message.body === 'string' && isRecord(message.author));

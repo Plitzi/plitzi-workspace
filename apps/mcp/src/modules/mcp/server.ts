@@ -264,6 +264,7 @@ export const createMcpServer = async ({
                   ...(forMe ? { forUserId: grant?.userId ?? -1 } : {})
                 }),
               people: () => comments.people(requireSpaceId()),
+              awaitingApproval: () => comments.awaitingApproval(requireSpaceId(), MCP_ENV),
               ...(grant?.userId === undefined ? {} : { me: grant.userId }),
               open: asked => comments.open(requireSpaceId(), MCP_ENV, asked, write),
               reply: (threadId, body) => comments.reply(requireSpaceId(), MCP_ENV, threadId, body, write),

@@ -1,6 +1,12 @@
 import { createContext } from 'react';
 
-import type { CommentContext, CommentPerson, CommentStatus, CommentThread } from '@plitzi/sdk-shared/comments';
+import type {
+  CommentContext,
+  CommentPerson,
+  CommentStatus,
+  CommentThread,
+  CommentVisibility
+} from '@plitzi/sdk-shared/comments';
 
 /** A thread or element the panel was asked to bring forward: each request is answered, the same one again too. */
 export type CommentsFocus = { threadId?: string; elementId?: string; count: number };
@@ -31,6 +37,10 @@ export type CommentsContextValue = {
   remove: (threadId: string, messageId: string) => Promise<boolean>;
   /** The thread given to a person who reaches the space, or to nobody (`null`). */
   assign: (threadId: string, userId: number | null) => Promise<boolean>;
+  /** The thread kept for the team, or shared with the client on review links. */
+  setVisibility: (threadId: string, visibility: CommentVisibility) => Promise<boolean>;
+  /** What a guest wrote, approved for an agent to act on. */
+  approve: (threadId: string) => Promise<boolean>;
 };
 
 const nothing = () => Promise.resolve(false);
@@ -51,7 +61,9 @@ const CommentsContext = createContext<CommentsContextValue>({
   setStatus: nothing,
   edit: nothing,
   remove: nothing,
-  assign: nothing
+  assign: nothing,
+  setVisibility: nothing,
+  approve: nothing
 });
 CommentsContext.displayName = 'CommentsContext';
 

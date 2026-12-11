@@ -57,6 +57,8 @@ export interface ToolContext {
     list: (query: Omit<SSRCommentQuery, 'forUserId'> & { forMe?: boolean }) => Promise<CommentThread[]>;
     /** Who a message may mention and a thread be assigned to. */
     people: () => Promise<CommentPerson[]>;
+    /** How many threads a guest wrote in wait for the team's approval: never listed to an agent till then. */
+    awaitingApproval: () => Promise<number>;
     /** The member the agent acts for, when it acts for one: who `me` is. */
     me?: number;
     open: (asked: { elementId: string; context: CommentContext; body: string }) => Promise<CommentWrite>;

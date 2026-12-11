@@ -42,7 +42,8 @@ const thread = (id: string, body: string, updatedAt = 1): CommentThread => ({
   status: 'open',
   messages: [{ id: `${id}-1`, author: { userId: 7, name: 'Ana' }, at: 1, body }],
   createdAt: 1,
-  updatedAt
+  updatedAt,
+  visibility: 'team'
 });
 
 /** What the provider hands its readers, read off a reader inside it. */

@@ -1,0 +1,51 @@
+import { describe, expect, it } from 'vitest';
+
+import { contextOf, elementAt, signedBy, threadsByPlace } from './helpers';
+
+import type { CommentThread } from '@plitzi/sdk-shared/comments';
+
+const thread = (id: string, elementId: string): CommentThread => ({
+  id,
+  elementId,
+  pageId: 'home',
+  context: { breakpoint: 'desktop' },
+  status: 'open',
+  messages: [],
+  createdAt: 1,
+  updatedAt: 1,
+  visibility: 'shared'
+});
+
+describe('the review overlay', () => {
+  it('finds the element of the space a click lands in, none outside it', () => {
+    document.body.innerHTML =
+      '<section data-plitzi-el="hero"><h1><span id="inner">Hi</span></h1></section><p id="out">x</p>';
+
+    expect(elementAt(document.getElementById('inner'))?.getAttribute('data-plitzi-el')).toBe('hero');
+    expect(elementAt(document.getElementById('out'))).toBeUndefined();
+    expect(elementAt(null)).toBeUndefined();
+  });
+
+  it('says where the guest sees the page: its breakpoint by width, its theme by the page’s class', () => {
+    const root = document.createElement('html');
+    root.classList.add('dark');
+
+    expect(contextOf(1440, root)).toEqual({ breakpoint: 'desktop', theme: 'dark' });
+    expect(contextOf(390, document.createElement('html'))).toEqual({ breakpoint: 'mobile' });
+  });
+
+  it('splits the threads by whether their element is on this page', () => {
+    expect(threadsByPlace([thread('a', 'hero'), thread('b', 'faq')], id => id === 'hero')).toEqual({
+      here: [thread('a', 'hero')],
+      elsewhere: [thread('b', 'faq')]
+    });
+  });
+
+  it('signs a guest by their name, an agent by its application, the team by name', () => {
+    const at = { id: 'm', at: 1, body: 'Hi' };
+
+    expect(signedBy({ ...at, author: { userId: null, name: 'Ana' }, guest: true })).toBe('Ana (guest)');
+    expect(signedBy({ ...at, author: { userId: 2, name: 'bruno' }, client: 'Claude' })).toBe('Claude for bruno');
+    expect(signedBy({ ...at, author: { userId: 2, name: 'bruno' } })).toBe('bruno');
+  });
+});

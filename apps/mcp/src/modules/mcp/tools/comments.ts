@@ -24,12 +24,16 @@ const asRead = (thread: CommentThread) => ({
   messages: thread.messages.map(message => ({
     by: message.client
       ? `${message.client} for ${message.author.name || 'a member'}`
-      : message.author.name || 'someone',
+      : message.guest
+        ? `${message.author.name || 'a guest'} (guest)`
+        : message.author.name || 'someone',
     at: new Date(message.at).toISOString(),
     says: message.body,
     ...(message.mentions ? { mentions: message.mentions.map(person => person.name) } : {})
   })),
-  ...(thread.assignee ? { assignee: thread.assignee.name } : {})
+  ...(thread.assignee ? { assignee: thread.assignee.name } : {}),
+  // What the client reads on review links: a reply there is written for them.
+  ...(thread.visibility === 'shared' ? { sharedWithClient: true } : {})
 });
 
 /**
@@ -60,18 +64,24 @@ export const commentsTool = defineTool({
       return NO_COMMENTS;
     }
 
-    const [threads, people] = await Promise.all([
+    const [threads, people, awaiting] = await Promise.all([
       ctx.comments.list({
         statuses: input.statuses ?? PENDING,
         ...(input.elementId ? { elementId: input.elementId } : {}),
         ...(input.pageId ? { pageId: input.pageId } : {}),
         ...(input.forMe ? { forMe: true } : {})
       }),
-      ctx.comments.people()
+      ctx.comments.people(),
+      ctx.comments.awaitingApproval()
     ]);
 
     // Who `@name` and `assignee` may name: the handles alone, which is what both take.
-    return { threads: threads.map(asRead), people: people.map(person => person.name), note: FEEDBACK_ONLY };
+    return {
+      threads: threads.map(asRead),
+      people: people.map(person => person.name),
+      ...(awaiting > 0 ? { awaitingApproval: awaiting } : {}),
+      note: FEEDBACK_ONLY
+    };
   }
 });
 

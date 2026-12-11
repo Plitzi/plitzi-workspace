@@ -8,6 +8,7 @@ import FilterChips from '@pmodules/App/components/FilterChips';
 import CommentsContext from './CommentsContext';
 import CommentComposer from './components/CommentComposer';
 import CommentThreadCard from './components/CommentThreadCard';
+import ReviewLinks from './components/ReviewLinks';
 import { COMMENTS_SHOWN, shownThreads } from './helpers';
 
 import type { CommentsShown } from './helpers';
@@ -71,6 +72,7 @@ const Comments = () => {
           onChange={handleOnlySelected}
         />
         <Checkbox size="xs" label="Show pins on the canvas" checked={pinsShown} onChange={handlePins} />
+        <ReviewLinks />
       </div>
       <div className="flex min-h-0 grow flex-col overflow-y-auto">
         {listed.length > 0 && (

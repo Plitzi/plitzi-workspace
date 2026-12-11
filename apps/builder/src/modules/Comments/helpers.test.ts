@@ -31,7 +31,8 @@ const thread = (id: string, elementId: string, status: CommentStatus, updatedAt 
   status,
   messages: [{ id: `${id}-1`, author: { userId: 1, name: 'Ana' }, at: 1, body: 'Hi' }],
   createdAt: 1,
-  updatedAt
+  updatedAt,
+  visibility: 'team'
 });
 
 describe('the threads as the builder holds them', () => {

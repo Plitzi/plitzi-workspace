@@ -18,6 +18,9 @@ vi.mock('@plitzi/sdk-shared/theme/react', () => ({
 }));
 vi.mock('@pmodules/Builder/hooks/useRevealElement', () => ({ default: () => vi.fn() }));
 vi.mock('@pmodules/Builder/helpers/elementChain', () => ({ chainOf: () => ({ rootId: 'home', ancestors: [] }) }));
+vi.mock('@pmodules/Network/hooks/useBuilderNetwork', () => ({
+  default: () => ({ query: () => Promise.resolve({ result: { SpaceReviewLinks: [] } }), mutate: vi.fn() })
+}));
 
 const flat = {
   hero: {
@@ -37,7 +40,8 @@ const thread = (id: string, elementId: string, status: CommentStatus, author = 7
     { id: `${id}-1`, author: { userId: author, name: author === 7 ? 'Ana' : 'Bruno' }, at: 1, body: `Note ${id}` }
   ],
   createdAt: 1,
-  updatedAt: 1
+  updatedAt: 1,
+  visibility: 'team'
 });
 
 const actions = {
@@ -46,7 +50,9 @@ const actions = {
   setStatus: vi.fn(() => Promise.resolve(true)),
   edit: vi.fn(() => Promise.resolve(true)),
   remove: vi.fn(() => Promise.resolve(true)),
-  assign: vi.fn(() => Promise.resolve(true))
+  assign: vi.fn(() => Promise.resolve(true)),
+  setVisibility: vi.fn(() => Promise.resolve(true)),
+  approve: vi.fn(() => Promise.resolve(true))
 };
 
 const draw = (selected: string | undefined, threads: CommentThread[]) => {
@@ -160,6 +166,23 @@ describe('Comments', () => {
 
     fireEvent.change(screen.getByLabelText('Assigned to'), { target: { value: '8' } });
     await waitFor(() => expect(actions.assign).toHaveBeenCalledWith('a', 8));
+  });
+
+  it('shares a thread with the client, and approves what a guest wrote for agents', async () => {
+    const guestThread: CommentThread = {
+      ...thread('g', 'hero', 'open'),
+      visibility: 'shared',
+      approval: 'pending',
+      messages: [{ id: 'g-1', author: { userId: null, name: 'Carla' }, at: 1, body: 'Too small', guest: true }]
+    };
+    draw(undefined, [thread('a', 'hero', 'open'), guestThread]);
+
+    expect(screen.getByText('Carla (guest)')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Team only' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Approve for agents' }));
+
+    await waitFor(() => expect(actions.setVisibility).toHaveBeenCalledWith('a', 'shared'));
+    expect(actions.approve).toHaveBeenCalledWith('g');
   });
 
   it('answers and resolves a thread in place', async () => {

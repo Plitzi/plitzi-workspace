@@ -427,6 +427,11 @@ export type AuthoringAdapter = {
     list: (spaceId: number, environment: Environment, query: SSRCommentQuery) => Promise<CommentThread[]>;
     /** Who a message may mention and a thread be assigned to: everyone who reaches the space. */
     people: (spaceId: number) => Promise<CommentPerson[]>;
+    /**
+     * How many threads a guest wrote in wait for the team's approval. `list` never answers them, nor do the writes act
+     * on one: a guest's words are no member's ask until someone of the team says so.
+     */
+    awaitingApproval: (spaceId: number, environment: Environment) => Promise<number>;
     open: (
       spaceId: number,
       environment: Environment,

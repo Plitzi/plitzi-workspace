@@ -8,7 +8,13 @@ import CommentsContext from './CommentsContext';
 import { pendingByElement, refusalOf, threadAsked, waitingForViewer, withoutThread, withThread } from './helpers';
 
 import type { CommentsContextValue, CommentsFocus } from './CommentsContext';
-import type { CommentContext, CommentPerson, CommentStatus, CommentThread } from '@plitzi/sdk-shared/comments';
+import type {
+  CommentContext,
+  CommentPerson,
+  CommentStatus,
+  CommentThread,
+  CommentVisibility
+} from '@plitzi/sdk-shared/comments';
 import type { ReactNode } from 'react';
 
 export type CommentsProviderProps = { children: ReactNode };
@@ -187,6 +193,40 @@ const CommentsProvider = ({ children }: CommentsProviderProps) => {
     [mutate, refused]
   );
 
+  const setVisibility = useCallback(
+    async (threadId: string, visibility: CommentVisibility) => {
+      const answer = await mutate('SpaceCommentSetVisibility', { threadId, visibility }, true);
+      if (!answer.result) {
+        refused(answer.error, 'The thread could not be shared.');
+
+        return false;
+      }
+
+      const thread = answer.result;
+      setThreads(list => withThread(list, thread));
+
+      return true;
+    },
+    [mutate, refused]
+  );
+
+  const approve = useCallback(
+    async (threadId: string) => {
+      const answer = await mutate('SpaceCommentApprove', { threadId }, true);
+      if (!answer.result) {
+        refused(answer.error, 'The thread could not be approved.');
+
+        return false;
+      }
+
+      const thread = answer.result;
+      setThreads(list => withThread(list, thread));
+
+      return true;
+    },
+    [mutate, refused]
+  );
+
   const pending = useMemo(() => pendingByElement(threads), [threads]);
 
   const waitingForYou = useMemo(() => waitingForViewer(threads, viewerId), [threads, viewerId]);
@@ -209,9 +249,12 @@ const CommentsProvider = ({ children }: CommentsProviderProps) => {
       setStatus,
       edit,
       remove,
-      assign
+      assign,
+      setVisibility,
+      approve
     }),
     [
+      approve,
       assign,
       edit,
       failed,
@@ -226,6 +269,7 @@ const CommentsProvider = ({ children }: CommentsProviderProps) => {
       reply,
       setPinsShown,
       setStatus,
+      setVisibility,
       threads,
       viewerId,
       waitingForYou

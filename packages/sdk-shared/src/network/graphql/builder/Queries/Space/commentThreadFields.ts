@@ -23,6 +23,7 @@ export const COMMENT_THREAD_FIELDS = /* GraphQL */ `
       userId
       name
     }
+    guest
   }
   createdAt
   updatedAt
@@ -40,4 +41,11 @@ export const COMMENT_THREAD_FIELDS = /* GraphQL */ `
     name
   }
   assignedAt
+  visibility
+  approval
+  approvedBy {
+    userId
+    name
+  }
+  approvedAt
 `;

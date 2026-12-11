@@ -31,6 +31,7 @@ import {
 } from '@plitzi/sdk-elements/canvas';
 import { ComponentProvider } from '@plitzi/sdk-elements/Component';
 import { PluginSource, useFlag } from '@plitzi/sdk-elements/dataSource';
+import { reviewTokenOf } from '@plitzi/sdk-shared/comments';
 import { ComponentContext } from '@plitzi/sdk-shared/elements';
 import { disableReactDevTools } from '@plitzi/sdk-shared/helpers';
 import { usePlitzi, PlitziProvider } from '@plitzi/sdk-shared/hooks';
@@ -301,6 +302,15 @@ export function render(
     keepOfflineFallback(renderParams.offlineFallback === true).catch((error: unknown) => {
       console.warn('[Plitzi] The maintenance page was not kept for when the server cannot be reached:', error);
     });
+  }
+
+  // A page the server drew, opened with a review link (`?plitzi-review=<token>`): the review overlay over it, a chunk
+  // of its own that no other page loads.
+  const reviewToken = ssrMode ? reviewTokenOf(window.location.search) : undefined;
+  if (reviewToken) {
+    import('./modules/Review/review')
+      .then(({ mountReview }) => mountReview(reviewToken))
+      .catch((error: unknown) => console.warn('[Plitzi] The review overlay could not be loaded:', error));
   }
 
   /**

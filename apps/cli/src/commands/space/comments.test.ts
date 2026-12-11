@@ -34,7 +34,8 @@ const thread = (id: string, status: CommentStatus): CommentThread => ({
     { id: `${id}-2`, author: { userId: 2, name: 'ana' }, client: 'Claude', at: 2, body: 'On it' }
   ],
   createdAt: 1,
-  updatedAt: 2
+  updatedAt: 2,
+  visibility: 'team'
 });
 
 beforeEach(async () => {
@@ -99,6 +100,21 @@ describe('plitzi space comments', () => {
     expect(said.out).toContain('→ @ada');
     expect(said.out).not.toContain('#t1');
     expect(new URLSearchParams(platform.comments.asked[0]).get('mine')).toBe('true');
+  });
+
+  it('says a guest and a thread shared with the client, waiting for the team’s approval', async () => {
+    platform.comments.threads.push({
+      ...thread('t1', 'open'),
+      visibility: 'shared',
+      approval: 'pending',
+      messages: [{ id: 'g', author: { userId: null, name: 'Carla' }, at: 1, body: 'Too small', guest: true }]
+    });
+
+    await comments({});
+
+    expect(said.out).toContain('shared with the client');
+    expect(said.out).toContain('a guest wrote here: approve it in the builder');
+    expect(said.out).toContain('Carla (guest):');
   });
 
   it('says it when nothing waits', async () => {

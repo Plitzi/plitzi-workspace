@@ -214,5 +214,5 @@ export const samePlaces = (a: readonly PlacedPin[], b: readonly PlacedPin[]): bo
   );
 
 /** Who wrote a message, as the canvas names a collaborator: an agent by its application and whom it wrote for. */
-export const writerOf = ({ author, client }: Pick<CommentMessage, 'author' | 'client'>): string =>
-  client ? agentTitle(client, author.name) : author.name || 'Someone';
+export const writerOf = ({ author, client, guest }: Pick<CommentMessage, 'author' | 'client' | 'guest'>): string =>
+  client ? agentTitle(client, author.name) : guest ? `${author.name || 'A guest'} (guest)` : author.name || 'Someone';

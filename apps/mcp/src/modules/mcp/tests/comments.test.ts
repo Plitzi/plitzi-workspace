@@ -17,7 +17,8 @@ const thread = (id: string, elementId: string, status: CommentStatus): CommentTh
   status,
   messages: [{ id: `${id}-1`, author: { userId: 4, name: 'ana' }, at: Date.UTC(2026, 11, 1), body: 'Warmer, please' }],
   createdAt: 1,
-  updatedAt: 1
+  updatedAt: 1,
+  visibility: 'team'
 });
 
 /** A space with comments kept in memory, for the member 4 an agent (`Claude`) acts for; every call it saw, seen. */
@@ -67,6 +68,7 @@ const connect = async (schema: Schema = emptySpace().schema) => {
             )
           );
         },
+        awaitingApproval: () => Promise.resolve(2),
         people: () =>
           Promise.resolve([
             { userId: 4, name: 'ana' },
@@ -163,6 +165,8 @@ describe('an agent and the space’s comments', () => {
     const read = await call('plitzi_comments', {});
 
     expect(read.people).toEqual(['ana', 'Bruno']);
+    // What guests wrote and the team has not approved is never listed: only how many wait.
+    expect(read.awaitingApproval).toBe(2);
     expect((read.threads as unknown[]).slice(0, 1)).toEqual([
       {
         threadId: 't1',

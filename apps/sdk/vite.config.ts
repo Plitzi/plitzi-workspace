@@ -241,6 +241,13 @@ const SDK_SPECIFIER = '@plitzi/plitzi-sdk';
 
 const DEVTOOLS_CHUNK = /^plitzi-sdk-devtools-[\w-]+\.js$/;
 
+/** The review overlay: what a page opened with a review link loads, and no other (`src/modules/Review/review.ts`). */
+const REVIEW_CHUNK = /^plitzi-sdk-review-[\w-]+\.js$/;
+
+/** The chunks a build may split off, by what their module is called: the dev-tools panel's, and the review overlay. */
+const chunkFileName = ({ name }: { name: string }): string =>
+  name === 'review' ? 'plitzi-sdk-review-[hash].js' : 'plitzi-sdk-devtools-[hash].js';
+
 /**
  * Holds the one split this build allows: the dev-tools panel, a chunk of its own that `plitzi-sdk.js` imports only
  * when a page is allowed to debug and has a panel to show.
@@ -261,8 +268,10 @@ function devToolsChunkPlugin(): Plugin {
 
     generateBundle(_options, bundle) {
       const split = Object.values(bundle).filter(output => output.type === 'chunk' && !output.isEntry);
-      if (split.length > 1) {
-        this.error(`The SDK splits into one dev-tools chunk, and this build split off ${String(split.length)} chunks.`);
+      if (split.length > 2) {
+        this.error(
+          `The SDK splits into a dev-tools chunk and the review overlay, and this build split off ${String(split.length)} chunks.`
+        );
       }
 
       for (const output of split) {
@@ -270,14 +279,16 @@ function devToolsChunkPlugin(): Plugin {
           continue;
         }
 
-        if (!output.isDynamicEntry || !DEVTOOLS_CHUNK.test(output.fileName)) {
+        const review = REVIEW_CHUNK.test(output.fileName);
+        if (!output.isDynamicEntry || !(review || DEVTOOLS_CHUNK.test(output.fileName))) {
           this.error(
             `${output.fileName}: the SDK is one file and its dev-tools chunk. A dynamic import() in the source split this off; import it statically, or place it in the dev-tools group.`
           );
         }
 
         const entryImport = /(["'])\.\/plitzi-sdk\.js\1/g;
-        if (!entryImport.test(output.code)) {
+        // The overlay may need nothing of the SDK; what it does need, it reaches by name, as the panel does.
+        if (!entryImport.test(output.code) && !review) {
           this.error(
             `${output.fileName}: the dev-tools chunk no longer imports plitzi-sdk.js, so it cannot be pointed at it.`
           );
@@ -296,7 +307,7 @@ function devToolsChunkPlugin(): Plugin {
       }
 
       for (const file of fs.readdirSync(outDir)) {
-        if (DEVTOOLS_CHUNK.test(file) && !(file in bundle)) {
+        if ((DEVTOOLS_CHUNK.test(file) || REVIEW_CHUNK.test(file)) && !(file in bundle)) {
           fs.rmSync(path.join(outDir, file), { force: true });
         }
       }
@@ -356,7 +367,7 @@ export default defineConfig(({ mode, command }) => {
         viteCompression({
           algorithm: 'gzip',
           deleteOriginFile: onlyGzip,
-          filter: /plitzi-sdk(-devtools(-[\w-]+)?|-icons)?\.(js|css)$/
+          filter: /plitzi-sdk(-(devtools|review)(-[\w-]+)?|-icons)?\.(js|css)$/
         }),
       dts({
         entryRoot: 'src',
@@ -502,7 +513,7 @@ export default defineConfig(({ mode, command }) => {
              * assets are cached and the SDK reaches it by a URL no cache-buster is added to.
              */
             codeSplitting: { groups: [{ name: 'plitzi-sdk', tags: ['$initial'] }] },
-            chunkFileNames: 'plitzi-sdk-devtools-[hash].js',
+            chunkFileNames: chunkFileName,
             entryFileNames: 'plitzi-sdk.js',
             assetFileNames: '[name].[ext]',
             globals: {

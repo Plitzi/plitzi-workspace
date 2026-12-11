@@ -33,6 +33,10 @@ and narrowed the same way by every surface that reads it; the team's comments ar
   someone — "Nobody assigned" or a person, under its messages — who is told too. "For you" lists the threads still
   waiting on you, assigned to you or naming you, and the header's comment button counts them; a mail's link opens the
   builder on its thread (`?thread=<id>`).
+- **Review links**: the Comments panel makes a link for a client — the draft with the review overlay — who comments
+  on an element without an account, signed with their name, and reads only the threads shared with them. A thread is
+  "Team only" until shared ("Shared with client"); a guest's stays shared. What a guest writes waits behind "Approve
+  for agents" before an agent sees it. A link is shown once, as it is made, and revoked from the panel.
 - **Comments in the Activity**: a thread opened, answered, taken on, addressed, resolved or reopened is a row of its
   own (the Comments chip), and a save made to answer a thread says "Made for a comment"; either opens the thread. An
   agent's message is named as the canvas names it ("Claude · for ana").
@@ -47,6 +51,15 @@ and narrowed the same way by every surface that reads it; the team's comments ar
   `SpaceCommentDeleteMessage`; every editor told live (`SPACE_COMMENT_UPDATED`, `SPACE_COMMENT_REMOVED`).
 - **Comments in a space's activity** (`kind: "comment"`, `SpaceActivityComment`): every thread opened, answered,
   given a status or assigned, by whom — an agent with its application (`client`) — and whom a message named.
+- **Review links and guests** (`@plitzi/sdk-shared/comments`): `REVIEW_PARAM`, `REVIEW_PATH` and the protocol a page's
+  review overlay speaks (`ReviewState`, `ReviewGuest`, `reviewTokenOf`, `readGuestName`); a thread's `visibility`
+  (`team` or `shared`) and `approval`, a message's `guest`. The builder's API adds `SpaceCommentSetVisibility`,
+  `SpaceCommentApprove`, `SpaceReviewLinks`, `SpaceReviewLinkCreate` and `SpaceReviewLinkRevoke`; the comments adapter
+  `awaitingApproval`, and its `list` and writes leave alone a thread waiting for approval.
+- **The SDK's review overlay**: a page drawn by the server and opened with `?plitzi-review=<token>` loads
+  `plitzi-sdk-review-<hash>.js`, the second chunk the SDK splits off, beside the dev tools: a guest names themselves,
+  points at an element (`data-plitzi-el`) and comments, through the host's own `/_plitzi/review`. No other page loads
+  it.
 - **Mentions and assignment in the builder's API**: `SpaceComments` answers `people` (whom a message may mention and a
   thread be assigned to) and takes `forMe`; a message has `mentions`, a thread `assignee`, `assignedBy` and
   `assignedAt`; `SpaceCommentAssign` gives a thread to someone who reaches the space, or to nobody. The `comments`
@@ -80,6 +93,9 @@ and narrowed the same way by every surface that reads it; the team's comments ar
 - **"Attend what is mine"**: `plitzi_comments` takes `forMe` (the threads assigned to the member the agent acts for,
   or naming them) and answers `people`; `plitzi_comment` adds `assign` (`assignee`: a name, or `me`) and `unassign`,
   and says `notMentioned` for a `@name` nobody here has.
+- **Guests' comments wait for the team**: `plitzi_comments` never lists a thread a guest wrote in until someone of the
+  team approves it, and says how many wait (`awaitingApproval`); a thread shared with the client says
+  `sharedWithClient`.
 
 ## CLI
 

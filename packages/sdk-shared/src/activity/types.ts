@@ -1,4 +1,4 @@
-import type { CommentPerson, CommentStatus } from '../comments/types';
+import type { CommentPerson, CommentStatus, CommentVisibility } from '../comments/types';
 import type { ChangeAuthor, ChangeDocument, ChangeOrigin } from '../history/types';
 
 /**
@@ -92,9 +92,10 @@ export type CommentActivity = {
   client?: string;
   /**
    * `opened` a new thread · `replied` a message after the first · `status` its status set · `assigned` given to a
-   * person (`assignee`) · `unassigned` given to nobody.
+   * person (`assignee`) · `unassigned` given to nobody · `visibility` kept for the team or shared with the client ·
+   * `approved` what a guest wrote approved for an agent to act on.
    */
-  event: 'opened' | 'replied' | 'status' | 'assigned' | 'unassigned';
+  event: 'opened' | 'replied' | 'status' | 'assigned' | 'unassigned' | 'visibility' | 'approved';
   threadId: string;
   elementId: string;
   /** The thread's status, as this left it. */
@@ -105,6 +106,10 @@ export type CommentActivity = {
   mentions?: CommentPerson[];
   /** Who the thread was assigned to, for `assigned`. */
   assignee?: CommentPerson;
+  /** What the thread was left as, for `visibility`. */
+  visibility?: CommentVisibility;
+  /** Written by a guest on a review link: `author` is the name they gave. */
+  guest?: true;
   /** The line a person reads: who said what where. */
   message: string;
 };

@@ -765,7 +765,8 @@ it: each thread's status, element, id (`#…`) and who it is assigned to (`→ @
 application, for the member it wrote for. `space comment` writes as you: `--reply` first, then one status at a time
 (`--claim`, `--addressed`, `--resolve`, `--reopen`), then `--assign` or `--unassign`. `@name` in a reply mentions someone
 who reaches the space; a name nobody there has stays words, and is said. Whoever is mentioned or assigned hears of it by
-mail, unless they turned comment emails off in their profile. A comment is feedback on the design: an agent marks what it did `--addressed` and resolves only
+mail, unless they turned comment emails off in their profile. A thread a client may read says \`shared with the client\`; one a guest
+wrote in from a review link says so until someone approves it in the builder — agents do not see it before. A comment is feedback on the design: an agent marks what it did `--addressed` and resolves only
 when the person asked it to.
 
 They are the platform's `GET /spaces/:spaceId/comments?statuses=&elementId=&mine=` (with the `people` a message may

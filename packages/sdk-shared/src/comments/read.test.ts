@@ -47,6 +47,7 @@ describe('isCommentThread', () => {
       pageId: 'home',
       context: { breakpoint: 'desktop' },
       status: 'open',
+      visibility: 'team',
       messages: [{ id: 'm1', author: { userId: 1, name: 'ana' }, at: 1, body: 'Hi' }],
       createdAt: 1,
       updatedAt: 1
@@ -56,5 +57,18 @@ describe('isCommentThread', () => {
     expect(isCommentThread({ ...thread, status: 'closed' })).toBe(false);
     expect(isCommentThread({ ...thread, messages: [{ body: 1 }] })).toBe(false);
     expect(isCommentThread({ error: 'Not found' })).toBe(false);
+  });
+});
+
+describe('a review link', () => {
+  it('reads its token off a page’s address, and a guest’s name as they gave it', async () => {
+    const { readGuestName, reviewTokenOf } = await import('./review');
+
+    expect(reviewTokenOf('?plitzi-review=abc&x=1')).toBe('abc');
+    expect(reviewTokenOf('?plitzi-review=')).toBeUndefined();
+    expect(reviewTokenOf('')).toBeUndefined();
+    expect(readGuestName('  Ana   López ')).toEqual({ ok: true, value: 'Ana López' });
+    expect(readGuestName('')).toMatchObject({ ok: false });
+    expect(readGuestName('x'.repeat(61))).toMatchObject({ ok: false });
   });
 });

@@ -113,6 +113,8 @@ const SpaceActivityQuery = /* GraphQL */ `
             userId
             name
           }
+          visibility
+          guest
           message
         }
         ... on SpaceActivityAccess {

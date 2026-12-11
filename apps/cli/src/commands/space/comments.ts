@@ -53,11 +53,15 @@ const saidIn = (data: unknown): string | undefined =>
 /** A thread as lines a person scans: its status, element, id and who it is assigned to, then who said what. */
 export const threadText = (thread: CommentThread): string[] => [
   `${chalk.bold(thread.status)}  “${thread.elementId}” on ${thread.pageId}  ${chalk.dim(`#${thread.id}`)}` +
-    (thread.assignee ? `  ${chalk.cyan(`→ @${thread.assignee.name}`)}` : ''),
+    (thread.assignee ? `  ${chalk.cyan(`→ @${thread.assignee.name}`)}` : '') +
+    (thread.visibility === 'shared' ? `  ${chalk.dim('shared with the client')}` : '') +
+    (thread.approval === 'pending' ? `  ${chalk.yellow('a guest wrote here: approve it in the builder')}` : ''),
   ...thread.messages.map(message => {
     const who = message.client
       ? `${message.client} for ${message.author.name || 'a member'}`
-      : message.author.name || 'someone';
+      : message.guest
+        ? `${message.author.name || 'a guest'} (guest)`
+        : message.author.name || 'someone';
 
     return `  ${chalk.dim(`${who}:`)} ${message.body}`;
   })

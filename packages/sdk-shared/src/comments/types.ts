@@ -30,6 +30,23 @@ export type CommentContext = {
   theme?: 'light' | 'dark';
 };
 
+/**
+ * Who reads a thread: `team` those who reach the space — the default, an agency's own discussion — or `shared` the
+ * client too, on a review link. A thread a guest opens is always shared.
+ */
+export type CommentVisibility = 'team' | 'shared';
+
+export const COMMENT_VISIBILITIES: readonly CommentVisibility[] = ['team', 'shared'];
+
+export const isCommentVisibility = (value: unknown): value is CommentVisibility =>
+  COMMENT_VISIBILITIES.some(visibility => visibility === value);
+
+/**
+ * Whether what a guest wrote may be acted on: `pending` until someone of the team approves it — an agent does not see
+ * the thread till then — and `approved` after. A thread no guest wrote in has none.
+ */
+export type CommentApproval = 'pending' | 'approved';
+
 /** A person of the space, as a comment names them: who a message mentions, who a thread is assigned to. */
 export type CommentPerson = { userId: number; name: string };
 
@@ -46,6 +63,8 @@ export type CommentMessage = {
   editedAt?: number;
   /** The people it names with `@`, each once, read off its body against who could reach the space when it was sent. */
   mentions?: CommentPerson[];
+  /** Written by a guest on a review link: `author` is the name they gave, and no member of the space. */
+  guest?: true;
 };
 
 /** One thread of feedback, pinned to an element of a page, as everyone reading the space sees it. */
@@ -68,6 +87,12 @@ export type CommentThread = {
   /** Who assigned it last, and when. */
   assignedBy?: ChangeAuthor;
   assignedAt?: number;
+  visibility: CommentVisibility;
+  /** For a thread a guest wrote in: whether it waits for the team before an agent may act on it. */
+  approval?: CommentApproval;
+  /** Who approved it last, and when. */
+  approvedBy?: ChangeAuthor;
+  approvedAt?: number;
 };
 
 /** A message written: the thread it left, and the words after `@` that named nobody who reaches the space. */

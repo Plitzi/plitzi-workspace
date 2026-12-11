@@ -56,12 +56,14 @@ import SpaceAddSnippetMutation from './Space/SpaceAddSnippetMutation';
 import SpaceCancelDeployMutation from './Space/SpaceCancelDeployMutation';
 import SpaceCancelScheduledPublishMutation from './Space/SpaceCancelScheduledPublishMutation';
 import SpaceCloneElementMutation from './Space/SpaceCloneElementMutation';
+import SpaceCommentApproveMutation from './Space/SpaceCommentApproveMutation';
 import SpaceCommentAssignMutation from './Space/SpaceCommentAssignMutation';
 import SpaceCommentCreateMutation from './Space/SpaceCommentCreateMutation';
 import SpaceCommentDeleteMessageMutation from './Space/SpaceCommentDeleteMessageMutation';
 import SpaceCommentEditMessageMutation from './Space/SpaceCommentEditMessageMutation';
 import SpaceCommentReplyMutation from './Space/SpaceCommentReplyMutation';
 import SpaceCommentSetStatusMutation from './Space/SpaceCommentSetStatusMutation';
+import SpaceCommentSetVisibilityMutation from './Space/SpaceCommentSetVisibilityMutation';
 import SpaceDeployMutation from './Space/SpaceDeployMutation';
 import SpaceFixIssuesMutation from './Space/SpaceFixIssuesMutation';
 import SpaceMoveElementMutation from './Space/SpaceMoveElementMutation';
@@ -71,6 +73,8 @@ import SpaceRemoveElementMutation from './Space/SpaceRemoveElementMutation';
 import SpaceRemovePluginMutation from './Space/SpaceRemovePluginMutation';
 import SpaceRenameElementMutation from './Space/SpaceRenameElementMutation';
 import SpaceRestoreElementMutation from './Space/SpaceRestoreElementMutation';
+import SpaceReviewLinkCreateMutation from './Space/SpaceReviewLinkCreateMutation';
+import SpaceReviewLinkRevokeMutation from './Space/SpaceReviewLinkRevokeMutation';
 import SpaceRollbackMutation from './Space/SpaceRollbackMutation';
 import SpaceRunE2eTestsMutation from './Space/SpaceRunE2eTestsMutation';
 import SpaceSchedulePublishMutation from './Space/SpaceSchedulePublishMutation';
@@ -157,18 +161,22 @@ import type { TSpaceMakeShareImageMutation } from './Space/shareImage/SpaceMakeS
 import type { TSpaceAddPluginMutation } from './Space/SpaceAddPluginMutation';
 import type { TSpaceCancelDeployMutation } from './Space/SpaceCancelDeployMutation';
 import type { TSpaceCancelScheduledPublishMutation } from './Space/SpaceCancelScheduledPublishMutation';
+import type { TSpaceCommentApproveMutation } from './Space/SpaceCommentApproveMutation';
 import type { TSpaceCommentAssignMutation } from './Space/SpaceCommentAssignMutation';
 import type { TSpaceCommentCreateMutation } from './Space/SpaceCommentCreateMutation';
 import type { TSpaceCommentDeleteMessageMutation } from './Space/SpaceCommentDeleteMessageMutation';
 import type { TSpaceCommentEditMessageMutation } from './Space/SpaceCommentEditMessageMutation';
 import type { TSpaceCommentReplyMutation } from './Space/SpaceCommentReplyMutation';
 import type { TSpaceCommentSetStatusMutation } from './Space/SpaceCommentSetStatusMutation';
+import type { TSpaceCommentSetVisibilityMutation } from './Space/SpaceCommentSetVisibilityMutation';
 import type { TSpaceDeployMutation } from './Space/SpaceDeployMutation';
 import type { TSpaceFixIssuesMutation } from './Space/SpaceFixIssuesMutation';
 import type { TSpacePublishMutation } from './Space/SpacePublishMutation';
 import type { TSpaceRedeployMutation } from './Space/SpaceRedeployMutation';
 import type { TSpaceRenameElementMutation } from './Space/SpaceRenameElementMutation';
 import type { TSpaceRestoreElementMutation } from './Space/SpaceRestoreElementMutation';
+import type { TSpaceReviewLinkCreateMutation } from './Space/SpaceReviewLinkCreateMutation';
+import type { TSpaceReviewLinkRevokeMutation } from './Space/SpaceReviewLinkRevokeMutation';
 import type { TSpaceRollbackMutation } from './Space/SpaceRollbackMutation';
 import type { TSpaceRunE2eTestsMutation } from './Space/SpaceRunE2eTestsMutation';
 import type { TSpaceSchedulePublishMutation } from './Space/SpaceSchedulePublishMutation';
@@ -271,6 +279,10 @@ export type BuilderMutationsMap = {
   SpaceCommentCreate: TSpaceCommentCreateMutation;
   SpaceCommentReply: TSpaceCommentReplyMutation;
   SpaceCommentAssign: TSpaceCommentAssignMutation;
+  SpaceCommentSetVisibility: TSpaceCommentSetVisibilityMutation;
+  SpaceCommentApprove: TSpaceCommentApproveMutation;
+  SpaceReviewLinkCreate: TSpaceReviewLinkCreateMutation;
+  SpaceReviewLinkRevoke: TSpaceReviewLinkRevokeMutation;
   SpaceCommentSetStatus: TSpaceCommentSetStatusMutation;
   SpaceCommentEditMessage: TSpaceCommentEditMessageMutation;
   SpaceCommentDeleteMessage: TSpaceCommentDeleteMessageMutation;
@@ -387,6 +399,10 @@ const BuilderMutations: Record<keyof BuilderMutationsMap, string> = {
   SpaceCommentCreate: SpaceCommentCreateMutation,
   SpaceCommentReply: SpaceCommentReplyMutation,
   SpaceCommentAssign: SpaceCommentAssignMutation,
+  SpaceCommentSetVisibility: SpaceCommentSetVisibilityMutation,
+  SpaceCommentApprove: SpaceCommentApproveMutation,
+  SpaceReviewLinkCreate: SpaceReviewLinkCreateMutation,
+  SpaceReviewLinkRevoke: SpaceReviewLinkRevokeMutation,
   SpaceCommentSetStatus: SpaceCommentSetStatusMutation,
   SpaceCommentEditMessage: SpaceCommentEditMessageMutation,
   SpaceCommentDeleteMessage: SpaceCommentDeleteMessageMutation,
