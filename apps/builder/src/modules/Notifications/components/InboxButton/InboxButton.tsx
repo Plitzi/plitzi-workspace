@@ -1,6 +1,7 @@
 import IconGroup from '@plitzi/plitzi-ui/IconGroup';
 import clsx from 'clsx';
-import { use, useCallback, useState } from 'react';
+import { use, useCallback, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 
 import SidebarPanelContext from '@pmodules/App/SidebarPanelContext';
 import { COMMENTS_PANEL_ID, CommentsContext } from '@pmodules/Comments';
@@ -10,7 +11,7 @@ import { REVIEWS_PANEL_ID, ReviewsContext } from '@pmodules/Reviews';
 
 import InboxRow from './components/InboxRow';
 import NotificationSettings from './components/NotificationSettings';
-import { otherSpaceUrl } from '../../helpers';
+import { inboxPlace, otherSpaceUrl } from '../../helpers';
 import useInbox from '../../useInbox';
 import useTimeZoneSync from '../../useTimeZoneSync';
 
@@ -27,11 +28,15 @@ const InboxButton = () => {
   const { openPanel } = use(SidebarPanelContext);
   const { focusOn } = use(CommentsContext);
   const { focusReview } = use(ReviewsContext);
-  const [open, setOpen] = useState(false);
+  const [place, setPlace] = useState<{ top: number; left: number } | undefined>();
+  const anchor = useRef<HTMLSpanElement>(null);
+  const open = place !== undefined;
   const [view, setView] = useState<'inbox' | 'settings'>('inbox');
 
+  // Drawn over the builder, under the bell: the header scrolls its own row and would cut it.
   const handleToggle = useCallback(() => {
-    setOpen(was => !was);
+    const rect = anchor.current?.getBoundingClientRect();
+    setPlace(was => (was || !rect ? undefined : inboxPlace(rect, window.innerWidth)));
     void refresh();
   }, [refresh]);
 
@@ -56,7 +61,7 @@ const InboxButton = () => {
         return;
       }
 
-      setOpen(false);
+      setPlace(undefined);
       if (item.link.panel === 'comments') {
         openPanel(COMMENTS_PANEL_ID);
         if (item.link.threadId) {
@@ -81,7 +86,7 @@ const InboxButton = () => {
   );
 
   return (
-    <span className="relative">
+    <span ref={anchor} className="relative">
       <IconGroup className="h-8" size="md">
         <IconGroup.Icon
           title={unread > 0 ? `Inbox · ${String(unread)} unread` : 'Inbox'}
@@ -98,51 +103,54 @@ const InboxButton = () => {
           </span>
         </IconGroup.Icon>
       </IconGroup>
-      {open && (
-        <section
-          aria-label="Inbox"
-          className="bg-ui-overlay border-ui-line text-ui-fg absolute top-9 right-0 z-[1000] flex max-h-[70vh] w-96 max-w-[calc(100vw-32px)] flex-col overflow-hidden rounded-lg border text-xs shadow-xl"
-        >
-          <header className="border-ui-line flex items-center gap-2 border-b px-3 py-2">
-            <button
-              type="button"
-              className={clsx('cursor-pointer font-medium', { 'text-ui-fg-subtle': view !== 'inbox' })}
-              onClick={handleInbox}
-            >
-              Inbox
-            </button>
-            <button
-              type="button"
-              className={clsx('cursor-pointer font-medium', { 'text-ui-fg-subtle': view !== 'settings' })}
-              onClick={handleSettings}
-            >
-              What reaches me
-            </button>
-            {view === 'inbox' && unread > 0 && (
+      {open &&
+        createPortal(
+          <section
+            aria-label="Inbox"
+            className="bg-ui-overlay border-ui-line text-ui-fg fixed z-[1000] flex max-h-[70vh] w-96 max-w-[calc(100vw-32px)] flex-col overflow-hidden rounded-lg border text-xs shadow-xl"
+            style={{ top: `${String(place.top)}px`, left: `${String(place.left)}px` }}
+          >
+            <header className="border-ui-line flex items-center gap-2 border-b px-3 py-2">
               <button
                 type="button"
-                className="text-ui-fg-subtle hover:text-ui-fg ml-auto cursor-pointer"
-                onClick={handleAllRead}
+                className={clsx('cursor-pointer font-medium', { 'text-ui-fg-subtle': view !== 'inbox' })}
+                onClick={handleInbox}
               >
-                Mark all read
+                Inbox
               </button>
-            )}
-          </header>
-          <div className="min-h-0 overflow-y-auto">
-            {view === 'inbox' && items.length === 0 && (
-              <p className="text-ui-fg-subtle p-3">Nothing yet: mentions, reviews and publishes land here.</p>
-            )}
-            {view === 'inbox' && items.length > 0 && (
-              <ul className="divide-ui-line flex flex-col divide-y">
-                {items.map(item => (
-                  <InboxRow key={item.id} item={item} here={item.spaceId === webId} onOpen={handleOpen} />
-                ))}
-              </ul>
-            )}
-            {view === 'settings' && <NotificationSettings />}
-          </div>
-        </section>
-      )}
+              <button
+                type="button"
+                className={clsx('cursor-pointer font-medium', { 'text-ui-fg-subtle': view !== 'settings' })}
+                onClick={handleSettings}
+              >
+                What reaches me
+              </button>
+              {view === 'inbox' && unread > 0 && (
+                <button
+                  type="button"
+                  className="text-ui-fg-subtle hover:text-ui-fg ml-auto cursor-pointer"
+                  onClick={handleAllRead}
+                >
+                  Mark all read
+                </button>
+              )}
+            </header>
+            <div className="min-h-0 overflow-y-auto">
+              {view === 'inbox' && items.length === 0 && (
+                <p className="text-ui-fg-subtle p-3">Nothing yet: mentions, reviews and publishes land here.</p>
+              )}
+              {view === 'inbox' && items.length > 0 && (
+                <ul className="divide-ui-line flex flex-col divide-y">
+                  {items.map(item => (
+                    <InboxRow key={item.id} item={item} here={item.spaceId === webId} onOpen={handleOpen} />
+                  ))}
+                </ul>
+              )}
+              {view === 'settings' && <NotificationSettings />}
+            </div>
+          </section>,
+          document.body
+        )}
     </span>
   );
 };
