@@ -14,7 +14,7 @@ export type CommentMessageRowProps = { threadId: string; message: CommentMessage
 
 /** One message of a thread: who, when, what — changed or removed by who wrote it, and by nobody else. */
 const CommentMessageRow = ({ threadId, message, mine }: CommentMessageRowProps) => {
-  const { edit, remove } = use(CommentsContext);
+  const { edit, remove, writable } = use(CommentsContext);
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(message.body);
 
@@ -43,7 +43,7 @@ const CommentMessageRow = ({ threadId, message, mine }: CommentMessageRowProps) 
           {formatTime(message.at)}
           {message.editedAt ? ' · edited' : ''}
         </span>
-        {mine && !editing && (
+        {mine && writable && !editing && (
           <span className="ml-auto flex gap-1">
             <button
               type="button"

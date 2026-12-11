@@ -1,6 +1,7 @@
 import { createContext } from 'react';
 
 import type { PinsMode, PinsQuiet } from './helpers';
+import type { CommentDeleteAfterDays, CommentSettings } from '@plitzi/sdk-shared/comments';
 import type {
   CommentContext,
   CommentPerson,
@@ -8,6 +9,7 @@ import type {
   CommentThread,
   CommentVisibility
 } from '@plitzi/sdk-shared/comments';
+import type { TSpaceComments } from '@plitzi/sdk-shared/network';
 
 /**
  * A thread, an element or the elements a gathered pin stands for, that the panel was asked to bring forward: each request
@@ -52,6 +54,20 @@ export type CommentsContextValue = {
   approve: (threadId: string) => Promise<boolean>;
   /** A thread as the server left it, put in its place: what a write made elsewhere answers. */
   replaceThread: (thread: CommentThread) => void;
+  /** Whether the space's plans let the team write comments: read always, written when they do. */
+  writable: boolean;
+  /** What the space's plans give of the team's tools, once read. */
+  plan?: TSpaceComments['plan'];
+  settings: CommentSettings;
+  /** Whether the reader may tidy the space's comments: delete any thread, set how long done ones are kept. */
+  canModerate: boolean;
+  /** A whole thread deleted: its opener's, or anyone's for who may tidy the space. */
+  deleteThread: (threadId: string) => Promise<boolean>;
+  setDeleteAfter: (days: CommentDeleteAfterDays) => Promise<boolean>;
+  /** The element whose threads are open on the canvas, beside it — quick to read and answer, as a design tool does. */
+  popover?: string;
+  openPopover: (elementId: string) => void;
+  closePopover: () => void;
 };
 
 const nothing = () => Promise.resolve(false);
@@ -78,7 +94,14 @@ const CommentsContext = createContext<CommentsContextValue>({
   assign: nothing,
   setVisibility: nothing,
   approve: nothing,
-  replaceThread: () => undefined
+  replaceThread: () => undefined,
+  writable: true,
+  settings: { deleteAfterDays: 30 },
+  canModerate: false,
+  deleteThread: nothing,
+  setDeleteAfter: nothing,
+  openPopover: () => undefined,
+  closePopover: () => undefined
 });
 CommentsContext.displayName = 'CommentsContext';
 

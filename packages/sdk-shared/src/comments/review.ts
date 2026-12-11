@@ -10,6 +10,7 @@ import type { ChangeAuthor } from '../history/types';
  *   POST /_plitzi/review/guests   { token, name }                                 → { guest, guestToken }
  *   POST /_plitzi/review/threads  { token, elementId, context, body }            → { thread }
  *   POST /_plitzi/review/replies  { token, threadId, body }                       → { thread }
+ *   POST /_plitzi/review/forget   { token }                                       → { forgotten }  (the guest's name)
  *
  * A write names its guest by the `x-plitzi-guest` header — the token `guests` answered, kept in the browser — and a
  * refusal answers `{ error }` in words, with 401 for a link that is no longer one and 429 for too much at once.

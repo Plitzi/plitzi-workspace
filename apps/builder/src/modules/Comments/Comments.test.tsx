@@ -54,10 +54,14 @@ const actions = {
   assign: vi.fn(() => Promise.resolve(true)),
   setVisibility: vi.fn(() => Promise.resolve(true)),
   approve: vi.fn(() => Promise.resolve(true)),
-  replaceThread: vi.fn()
+  replaceThread: vi.fn(),
+  deleteThread: vi.fn(() => Promise.resolve(true)),
+  setDeleteAfter: vi.fn(() => Promise.resolve(true)),
+  openPopover: vi.fn(),
+  closePopover: vi.fn()
 };
 
-const draw = (selected: string | undefined, threads: CommentThread[], focusOn = vi.fn()) => {
+const draw = (selected: string | undefined, threads: CommentThread[], focusOn = vi.fn(), writable = true) => {
   // Each key the panel reads, answered by name: the selection, and the trees an element is looked for in.
   const store: Record<string, unknown> = { elementSelected: selected, 'schema.flat': flat, 'schema.components': {} };
   vi.mocked(useBuilderStore).mockImplementation(((keys: string | string[]) =>
@@ -78,6 +82,17 @@ const draw = (selected: string | undefined, threads: CommentThread[], focusOn = 
     setPinsMode: vi.fn(),
     pinsQuiet: 'twoWeeks',
     setPinsQuiet: vi.fn(),
+    writable,
+    settings: { deleteAfterDays: 30 },
+    canModerate: false,
+    ...(writable
+      ? {}
+      : {
+          plan: {
+            comments: { included: false, requires: 'Site', upgradeUrl: 'https://plitzi.test/pricing' },
+            reviewLinks: { included: false, requires: 'App+', upgradeUrl: 'https://plitzi.test/pricing' }
+          }
+        }),
     focusOn: vi.fn(),
     ...actions
   };
@@ -207,6 +222,20 @@ describe('Comments', () => {
     expect(screen.getAllByRole('button', { name: /Undo its/ }).map(button => button.textContent)).toEqual([
       'Undo its 2 changes'
     ]);
+  });
+
+  it('keeps the threads to read on a plan without comments, saying which plan has them', () => {
+    draw('hero', [thread('a', 'hero', 'open')], vi.fn(), false);
+
+    expect(screen.getByText('Note a')).toBeTruthy();
+    expect(screen.getByText(/Comments are included from the Site plan, or a Team workspace/)).toBeTruthy();
+    expect(screen.queryByLabelText('Reply')).toBeNull();
+  });
+
+  it('offers to delete a whole thread to who opened it, not to others', () => {
+    draw(undefined, [thread('a', 'hero', 'open', 7), thread('b', 'hero', 'open', 8)]);
+
+    expect(screen.getAllByRole('button', { name: 'Delete thread' })).toHaveLength(1);
   });
 
   it('answers and resolves a thread in place', async () => {

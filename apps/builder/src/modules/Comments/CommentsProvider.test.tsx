@@ -29,6 +29,7 @@ vi.mock('@pmodules/Network/hooks/useBuilderNetwork', () => ({
     }
   })
 }));
+vi.mock('@pmodules/Space/hooks/useSpaceEntitlements', () => ({ useSpaceAccess: () => ({ may: () => true }) }));
 vi.mock('@plitzi/plitzi-ui/Toast', async importOriginal => ({
   ...(await importOriginal<typeof import('@plitzi/plitzi-ui/Toast')>()),
   useToast: () => ({ addToast: toast })
@@ -76,7 +77,18 @@ beforeEach(() => {
   reader.value = undefined;
   network.query.mockResolvedValue({
     success: true,
-    result: { SpaceComments: { viewerId: 7, threads: [thread('a', 'Make it bigger')] } }
+    result: {
+      SpaceComments: {
+        viewerId: 7,
+        threads: [thread('a', 'Make it bigger')],
+        people: [],
+        settings: { deleteAfterDays: 30 },
+        plan: {
+          comments: { included: true, requires: null, upgradeUrl: null },
+          reviewLinks: { included: true, requires: null, upgradeUrl: null }
+        }
+      }
+    }
   });
 });
 

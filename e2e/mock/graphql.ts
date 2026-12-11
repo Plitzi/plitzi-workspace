@@ -284,7 +284,20 @@ const handlers: Record<string, ((space: OfflineDataRaw, variables: Record<string
   }),
   /** The comments, read as the builder opens for its pins and its panel: a mocked space has none. */
   SpaceCommentsQuery: () => ({
-    data: { SpaceComments: { viewerId: null, threads: [], people: [], __typename: 'SpaceComments' } }
+    data: {
+      SpaceComments: {
+        viewerId: null,
+        threads: [],
+        people: [],
+        settings: { deleteAfterDays: 30, __typename: 'SpaceCommentSettings' },
+        plan: {
+          comments: { included: true, requires: null, upgradeUrl: null, __typename: 'SpaceCollaborationTool' },
+          reviewLinks: { included: true, requires: null, upgradeUrl: null, __typename: 'SpaceCollaborationTool' },
+          __typename: 'SpaceCollaborationPlan'
+        },
+        __typename: 'SpaceComments'
+      }
+    }
   }),
   /** The Activity panel, when it opens with the builder: a mocked space has nothing recorded. */
   SpaceActivityQuery: () => ({

@@ -73,7 +73,7 @@ export type { TQuotaPlane, TSpaceQuota } from './Space/SpaceQuotaQuery';
 export type { TSpaceIssue, TSpaceIssues, TSpaceSuggestion } from './Space/SpaceIssuesQuery';
 export type { TSpaceServerPlays, TSpaceTests, TSpaceUnitTestResult } from './Space/SpaceTestsQuery';
 export type { TActivityChange, TSnapshotMarker, TSpaceActivity, TSpaceActivityItem } from './Space/SpaceActivityQuery';
-export type { TSpaceComments } from './Space/SpaceCommentsQuery';
+export type { TCollaborationTool, TSpaceComments } from './Space/SpaceCommentsQuery';
 export type { TSpaceMaintenanceEntry } from './Space/SpaceMaintenanceQuery';
 
 export type BuilderQueriesMap = {

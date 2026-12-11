@@ -1,4 +1,4 @@
-import type { CommentPerson, CommentStatus, CommentVisibility } from '../comments/types';
+import type { CommentEventKind, CommentPerson, CommentStatus, CommentVisibility } from '../comments/types';
 import type { ChangeAuthor, ChangeDocument, ChangeOrigin, ChangeStep } from '../history/types';
 
 /**
@@ -92,14 +92,8 @@ export type CommentActivity = {
   author: ChangeAuthor;
   /** The application an agent wrote it through (`Claude`). */
   client?: string;
-  /**
-   * `opened` a new thread · `replied` a message after the first · `status` its status set · `assigned` given to a
-   * person (`assignee`) · `unassigned` given to nobody · `visibility` kept for the team or shared with the client ·
-   * `approved` what a guest wrote approved for an agent to act on · `reverted` what was done for it undone ·
-   * `settled` resolved by the platform, addressed long ago and touched by nobody since.
-   */
-  event:
-    'opened' | 'replied' | 'status' | 'assigned' | 'unassigned' | 'visibility' | 'approved' | 'reverted' | 'settled';
+  /** What was done to the thread. */
+  event: CommentEventKind;
   threadId: string;
   elementId: string;
   /** The thread's status, as this left it. */

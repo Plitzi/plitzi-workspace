@@ -60,9 +60,11 @@ import SpaceCommentApproveMutation from './Space/SpaceCommentApproveMutation';
 import SpaceCommentAssignMutation from './Space/SpaceCommentAssignMutation';
 import SpaceCommentCreateMutation from './Space/SpaceCommentCreateMutation';
 import SpaceCommentDeleteMessageMutation from './Space/SpaceCommentDeleteMessageMutation';
+import SpaceCommentDeleteThreadMutation from './Space/SpaceCommentDeleteThreadMutation';
 import SpaceCommentEditMessageMutation from './Space/SpaceCommentEditMessageMutation';
 import SpaceCommentReplyMutation from './Space/SpaceCommentReplyMutation';
 import SpaceCommentRevertMutation from './Space/SpaceCommentRevertMutation';
+import SpaceCommentSetSettingsMutation from './Space/SpaceCommentSetSettingsMutation';
 import SpaceCommentSetStatusMutation from './Space/SpaceCommentSetStatusMutation';
 import SpaceCommentSetVisibilityMutation from './Space/SpaceCommentSetVisibilityMutation';
 import SpaceDeployMutation from './Space/SpaceDeployMutation';
@@ -167,9 +169,11 @@ import type { TSpaceCommentApproveMutation } from './Space/SpaceCommentApproveMu
 import type { TSpaceCommentAssignMutation } from './Space/SpaceCommentAssignMutation';
 import type { TSpaceCommentCreateMutation } from './Space/SpaceCommentCreateMutation';
 import type { TSpaceCommentDeleteMessageMutation } from './Space/SpaceCommentDeleteMessageMutation';
+import type { TSpaceCommentDeleteThreadMutation } from './Space/SpaceCommentDeleteThreadMutation';
 import type { TSpaceCommentEditMessageMutation } from './Space/SpaceCommentEditMessageMutation';
 import type { TSpaceCommentReplyMutation } from './Space/SpaceCommentReplyMutation';
 import type { TSpaceCommentRevertMutation } from './Space/SpaceCommentRevertMutation';
+import type { TSpaceCommentSetSettingsMutation } from './Space/SpaceCommentSetSettingsMutation';
 import type { TSpaceCommentSetStatusMutation } from './Space/SpaceCommentSetStatusMutation';
 import type { TSpaceCommentSetVisibilityMutation } from './Space/SpaceCommentSetVisibilityMutation';
 import type { TSpaceDeployMutation } from './Space/SpaceDeployMutation';
@@ -283,6 +287,8 @@ export type BuilderMutationsMap = {
   SpaceCommentCreate: TSpaceCommentCreateMutation;
   SpaceCommentReply: TSpaceCommentReplyMutation;
   SpaceCommentAssign: TSpaceCommentAssignMutation;
+  SpaceCommentDeleteThread: TSpaceCommentDeleteThreadMutation;
+  SpaceCommentSetSettings: TSpaceCommentSetSettingsMutation;
   SpaceCommentRevert: TSpaceCommentRevertMutation;
   SpaceRollbackDraft: TSpaceRollbackDraftMutation;
   SpaceCommentSetVisibility: TSpaceCommentSetVisibilityMutation;
@@ -405,6 +411,8 @@ const BuilderMutations: Record<keyof BuilderMutationsMap, string> = {
   SpaceCommentCreate: SpaceCommentCreateMutation,
   SpaceCommentReply: SpaceCommentReplyMutation,
   SpaceCommentAssign: SpaceCommentAssignMutation,
+  SpaceCommentDeleteThread: SpaceCommentDeleteThreadMutation,
+  SpaceCommentSetSettings: SpaceCommentSetSettingsMutation,
   SpaceCommentRevert: SpaceCommentRevertMutation,
   SpaceRollbackDraft: SpaceRollbackDraftMutation,
   SpaceCommentSetVisibility: SpaceCommentSetVisibilityMutation,

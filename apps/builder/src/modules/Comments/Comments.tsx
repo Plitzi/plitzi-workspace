@@ -2,6 +2,7 @@ import Checkbox from '@plitzi/plitzi-ui/Checkbox';
 import Select from '@plitzi/plitzi-ui/Select';
 import { use, useCallback, useEffect, useMemo, useState } from 'react';
 
+import { COMMENT_DELETE_AFTER_DAYS } from '@plitzi/sdk-shared/comments';
 import { useBuilderStore } from '@plitzi/sdk-shared/store';
 import EmptyState from '@pmodules/App/components/EmptyState';
 import FilterChips from '@pmodules/App/components/FilterChips';
@@ -22,8 +23,22 @@ import type { ChangeEvent } from 'react';
  */
 const Comments = () => {
   const [elementSelected] = useBuilderStore('elementSelected');
-  const { threads, viewerId, waitingForYou, loading, failed, focus, pinsMode, setPinsMode, pinsQuiet, setPinsQuiet } =
-    use(CommentsContext);
+  const {
+    threads,
+    viewerId,
+    waitingForYou,
+    loading,
+    failed,
+    focus,
+    pinsMode,
+    setPinsMode,
+    pinsQuiet,
+    setPinsQuiet,
+    canModerate,
+    writable,
+    settings,
+    setDeleteAfter
+  } = use(CommentsContext);
   const [shown, setShown] = useState<CommentsShown>('pending');
   const [onlySelected, setOnlySelected] = useState(false);
   // The elements a gathered pin stands for, until the person shows them all again.
@@ -76,6 +91,16 @@ const Comments = () => {
 
   const handleShowAll = useCallback(() => setOnlyIds(undefined), []);
 
+  const handleDeleteAfter = useCallback(
+    (value: string) => {
+      const days = COMMENT_DELETE_AFTER_DAYS.find(each => String(each) === value);
+      if (days) {
+        void setDeleteAfter(days);
+      }
+    },
+    [setDeleteAfter]
+  );
+
   return (
     <div className="flex h-full min-h-0 flex-col">
       <div className="border-ui-line flex flex-col gap-2 border-b p-2">
@@ -113,7 +138,22 @@ const Comments = () => {
             ))}
           </Select>
         </span>
-        <TidyUp />
+        {writable && <TidyUp />}
+        {writable && canModerate && (
+          <Select
+            size="xs"
+            label="Delete done threads after"
+            title="Resolved threads, and guests’ the team never approved, untouched this long — for everyone on the space"
+            value={String(settings.deleteAfterDays)}
+            onChange={handleDeleteAfter}
+          >
+            {COMMENT_DELETE_AFTER_DAYS.map(days => (
+              <option key={days} value={String(days)}>
+                {days === 30 ? '1 month' : `${String(days / 7)} ${days === 7 ? 'week' : 'weeks'}`}
+              </option>
+            ))}
+          </Select>
+        )}
         {onlyIds && (
           <span className="text-ui-fg-muted flex items-center gap-2 text-[11px]">
             <span className="grow">Threads on {String(onlyIds.length)} elements close together</span>

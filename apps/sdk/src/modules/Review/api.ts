@@ -66,7 +66,11 @@ export const reviewApi = (token: string, guestToken: () => string | undefined) =
       }),
     open: (elementId: string, context: CommentContext, body: string) =>
       call<CommentThread>('/threads', post({ elementId, context, body }), threadOf),
-    reply: (threadId: string, body: string) => call<CommentThread>('/replies', post({ threadId, body }), threadOf)
+    reply: (threadId: string, body: string) => call<CommentThread>('/replies', post({ threadId, body }), threadOf),
+    forget: () =>
+      call<{ forgotten: boolean }>('/forget', post({}), data =>
+        isRecord(data) && typeof data.forgotten === 'boolean' ? { forgotten: data.forgotten } : undefined
+      )
   };
 };
 

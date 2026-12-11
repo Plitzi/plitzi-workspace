@@ -47,6 +47,23 @@ export const isCommentVisibility = (value: unknown): value is CommentVisibility 
  */
 export type CommentApproval = 'pending' | 'approved';
 
+/**
+ * A thing done to a thread, as the activity says it: `opened` · `replied` · `status` set · `assigned` / `unassigned` ·
+ * `visibility` set · `approved` for agents · `reverted` what was done for it undone · `settled` resolved by the platform,
+ * addressed long ago and touched by nobody since · `deleted` taken out whole.
+ */
+export type CommentEventKind =
+  | 'opened'
+  | 'replied'
+  | 'status'
+  | 'assigned'
+  | 'unassigned'
+  | 'visibility'
+  | 'approved'
+  | 'reverted'
+  | 'settled'
+  | 'deleted';
+
 /** A person of the space, as a comment names them: who a message mentions, who a thread is assigned to. */
 export type CommentPerson = { userId: number; name: string };
 
@@ -110,6 +127,22 @@ export type CommentWrite = { thread: CommentThread; unmatched: string[] };
  * nobody closed it. It can be reopened, and the activity says it was settled so.
  */
 export const COMMENT_SETTLE_AFTER_DAYS = 30;
+
+/**
+ * How many days a thread done with — resolved, or a guest's never approved — is kept untouched before it is deleted:
+ * what keeps a space's comments, and the database, from piling up. A space picks one; a month when it picks none.
+ */
+export const COMMENT_DELETE_AFTER_DAYS = [7, 14, 30] as const;
+
+export type CommentDeleteAfterDays = (typeof COMMENT_DELETE_AFTER_DAYS)[number];
+
+export const COMMENT_DELETE_AFTER_DEFAULT: CommentDeleteAfterDays = 30;
+
+export const isCommentDeleteAfterDays = (value: unknown): value is CommentDeleteAfterDays =>
+  COMMENT_DELETE_AFTER_DAYS.some(days => days === value);
+
+/** A space's comment settings, as its Comments panel sets them. */
+export type CommentSettings = { deleteAfterDays: CommentDeleteAfterDays };
 
 /** The longest message a thread keeps: feedback, never a document. */
 export const COMMENT_BODY_MAX = 4000;

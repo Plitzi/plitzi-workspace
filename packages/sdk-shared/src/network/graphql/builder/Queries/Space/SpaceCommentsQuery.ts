@@ -1,12 +1,21 @@
 import { COMMENT_THREAD_FIELDS } from './commentThreadFields';
 
-import type { CommentPerson, CommentThread } from '../../../../../comments/types';
+import type { CommentPerson, CommentSettings, CommentThread } from '../../../../../comments/types';
 
 /**
  * The space's threads, who reads them — what tells their own messages apart, the ones they may change — and the people
  * a message may mention or a thread be assigned to: everyone who reaches the space.
  */
-export type TSpaceComments = { viewerId: number | null; threads: CommentThread[]; people: CommentPerson[] };
+/** What a space's plans give of one of the team's tools: read always, written when included. */
+export type TCollaborationTool = { included: boolean; requires: string | null; upgradeUrl: string | null };
+
+export type TSpaceComments = {
+  viewerId: number | null;
+  threads: CommentThread[];
+  people: CommentPerson[];
+  settings: CommentSettings;
+  plan: { comments: TCollaborationTool; reviewLinks: TCollaborationTool };
+};
 
 export type TSpaceCommentsQuery = { SpaceComments: TSpaceComments };
 
@@ -32,6 +41,21 @@ const SpaceCommentsQuery = /* GraphQL */ `
       people {
         userId
         name
+      }
+      settings {
+        deleteAfterDays
+      }
+      plan {
+        comments {
+          included
+          requires
+          upgradeUrl
+        }
+        reviewLinks {
+          included
+          requires
+          upgradeUrl
+        }
       }
     }
   }

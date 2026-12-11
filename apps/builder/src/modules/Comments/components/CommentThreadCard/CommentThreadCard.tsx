@@ -1,6 +1,5 @@
-import Button from '@plitzi/plitzi-ui/Button';
 import clsx from 'clsx';
-import { use, useCallback, useEffect, useRef, useState } from 'react';
+import { use, useCallback, useEffect, useRef } from 'react';
 
 import { useBuilderStore } from '@plitzi/sdk-shared/store';
 import { SPACE_THEME_AREA, useTheme } from '@plitzi/sdk-shared/theme/react';
@@ -10,9 +9,8 @@ import useRevealElement from '@pmodules/Builder/hooks/useRevealElement';
 
 import CommentsContext from '../../CommentsContext';
 import { contextLabel, elementOf, STATUS_LABEL, STATUS_TONE } from '../../helpers';
-import MentionTextArea from '../MentionTextArea';
 import CommentMessageRow from './components/CommentMessageRow';
-import ThreadAssignee from './components/ThreadAssignee';
+import ThreadActions from './components/ThreadActions';
 import ThreadChanged from './components/ThreadChanged';
 import ThreadRevert from './components/ThreadRevert';
 import ThreadSharing from './components/ThreadSharing';
@@ -30,13 +28,10 @@ const CommentThreadCard = ({ thread, focused }: CommentThreadCardProps) => {
   const { setDisplayMode } = use(AppContext);
   const { setTheme } = useTheme(SPACE_THEME_AREA);
   const revealElement = useRevealElement();
-  const { viewerId, reply, setStatus } = use(CommentsContext);
-  const [answer, setAnswer] = useState('');
-  const [sending, setSending] = useState(false);
+  const { viewerId, writable } = use(CommentsContext);
   const card = useRef<HTMLLIElement>(null);
   const element = elementOf({ flat, components }, thread.elementId);
-  const resolved = thread.status === 'resolved';
-  // Addressed is the step people leave threads at: the card asks to close it, with Resolve as its main action.
+  // Addressed is the step people leave threads at: the card asks to close it.
   const addressed = thread.status === 'addressed';
 
   useEffect(() => {
@@ -61,22 +56,6 @@ const CommentThreadCard = ({ thread, focused }: CommentThreadCardProps) => {
     thread.context.theme,
     thread.elementId
   ]);
-
-  const handleAnswer = useCallback((value: string) => setAnswer(value), []);
-
-  const handleReply = useCallback(async () => {
-    setSending(true);
-    if (await reply(thread.id, answer)) {
-      setAnswer('');
-    }
-
-    setSending(false);
-  }, [answer, reply, thread.id]);
-
-  const handleStatus = useCallback(
-    () => void setStatus(thread.id, resolved ? 'open' : 'resolved'),
-    [resolved, setStatus, thread.id]
-  );
 
   return (
     <li
@@ -106,9 +85,9 @@ const CommentThreadCard = ({ thread, focused }: CommentThreadCardProps) => {
         )}
         <span className="text-ui-fg-subtle ml-auto shrink-0 text-[11px]">{contextLabel(thread.context)}</span>
       </span>
-      <ThreadSharing thread={thread} />
+      {writable && <ThreadSharing thread={thread} />}
       <ThreadChanged thread={thread} label={element?.definition.label || thread.elementId} />
-      <ThreadRevert thread={thread} />
+      {writable && <ThreadRevert thread={thread} />}
       <ul className="flex flex-col gap-2">
         {thread.messages.map(message => (
           <CommentMessageRow
@@ -125,32 +104,7 @@ const CommentThreadCard = ({ thread, focused }: CommentThreadCardProps) => {
           conversation.
         </p>
       )}
-      {!resolved && (
-        <MentionTextArea rows={1} placeholder="Reply" aria-label="Reply" value={answer} onChange={handleAnswer} />
-      )}
-      <span className="flex items-center justify-end gap-1">
-        <ThreadAssignee thread={thread} />
-        {addressed && (
-          <Button size="xs" onClick={handleStatus}>
-            Resolve
-          </Button>
-        )}
-        {!addressed && (
-          <Button size="xs" intent="secondary" onClick={handleStatus}>
-            {resolved ? 'Reopen' : 'Resolve'}
-          </Button>
-        )}
-        {!resolved && (
-          <Button
-            size="xs"
-            intent={addressed ? 'secondary' : undefined}
-            disabled={sending || !answer.trim()}
-            onClick={handleReply}
-          >
-            Reply
-          </Button>
-        )}
-      </span>
+      {writable && <ThreadActions thread={thread} />}
     </li>
   );
 };

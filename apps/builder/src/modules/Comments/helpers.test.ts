@@ -11,6 +11,7 @@ import {
   mentionAsked,
   pendingByElement,
   pinsByElement,
+  popoverPlace,
   revertedMessage,
   refusalOf,
   samePlaces,
@@ -254,5 +255,23 @@ describe('keeping the canvas clear', () => {
 
     expect(isForViewer(opened, 1)).toBe(true);
     expect(isForViewer({ ...opened, status: 'open' }, 1)).toBe(false);
+  });
+});
+
+describe('popoverPlace', () => {
+  const screen = { width: 1440, height: 900 };
+
+  it('stands beside the element’s top right corner, the iframe’s place added', () => {
+    expect(popoverPlace({ left: 300, top: 60 }, { left: 100, right: 400, top: 200 }, screen)).toEqual({
+      left: 708,
+      top: 260
+    });
+  });
+
+  it('goes to the element’s left when the window has no room on its right, and stays inside it', () => {
+    expect(popoverPlace({ left: 300, top: 60 }, { left: 800, right: 1100, top: 880 }, screen)).toEqual({
+      left: 772,
+      top: 532
+    });
   });
 });

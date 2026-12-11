@@ -354,3 +354,30 @@ export const doneLooking = (
     detached: waiting.filter(thread => !exists(thread.elementId))
   };
 };
+
+/** How far from an element's corner, and from the window's edges, the canvas's comment popover stands. */
+const POPOVER_GAP = 8;
+
+const POPOVER_SIZE = { width: 320, height: 360 };
+
+/**
+ * Where an element's comment popover stands on screen: beside the element's top right corner, the iframe's place added
+ * (the element's box is the iframe's own), kept inside the window.
+ */
+export const popoverPlace = (
+  frame: Pick<DOMRect, 'left' | 'top'>,
+  element: Pick<DOMRect, 'right' | 'top' | 'left'>,
+  window: { width: number; height: number }
+): { left: number; top: number } => {
+  const right = frame.left + element.right + POPOVER_GAP;
+  const left =
+    right + POPOVER_SIZE.width <= window.width - POPOVER_GAP
+      ? right
+      : Math.max(POPOVER_GAP, frame.left + element.left - POPOVER_SIZE.width - POPOVER_GAP);
+  const top = Math.min(
+    Math.max(POPOVER_GAP, frame.top + element.top),
+    Math.max(POPOVER_GAP, window.height - POPOVER_SIZE.height - POPOVER_GAP)
+  );
+
+  return { left, top };
+};

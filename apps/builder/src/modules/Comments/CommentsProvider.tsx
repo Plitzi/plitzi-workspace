@@ -2,7 +2,9 @@ import useStorage from '@plitzi/plitzi-ui/hooks/useStorage';
 import { useToast } from '@plitzi/plitzi-ui/Toast';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 
+import { COMMENT_DELETE_AFTER_DEFAULT } from '@plitzi/sdk-shared/comments';
 import useBuilderNetwork from '@pmodules/Network/hooks/useBuilderNetwork';
+import { useSpaceAccess } from '@pmodules/Space/hooks/useSpaceEntitlements';
 
 import CommentsContext from './CommentsContext';
 import {
@@ -22,11 +24,14 @@ import type { CommentsContextValue, CommentsFocus } from './CommentsContext';
 import type { PinsMode, PinsQuiet } from './helpers';
 import type {
   CommentContext,
+  CommentDeleteAfterDays,
   CommentPerson,
+  CommentSettings,
   CommentStatus,
   CommentThread,
   CommentVisibility
 } from '@plitzi/sdk-shared/comments';
+import type { TSpaceComments } from '@plitzi/sdk-shared/network';
 import type { ReactNode } from 'react';
 
 export type CommentsProviderProps = { children: ReactNode };
@@ -42,9 +47,18 @@ const CommentsProvider = ({ children }: CommentsProviderProps) => {
   const [threads, setThreads] = useState<CommentThread[]>([]);
   const [viewerId, setViewerId] = useState<number | null>(null);
   const [people, setPeople] = useState<CommentPerson[]>([]);
+  const [plan, setPlan] = useState<TSpaceComments['plan'] | undefined>();
+  const [settings, setSettings] = useState<CommentSettings>({ deleteAfterDays: COMMENT_DELETE_AFTER_DEFAULT });
+  const { may } = useSpaceAccess();
+  const canModerate = may('spaceUpdate');
   const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState(false);
   const [focus, setFocus] = useState<CommentsFocus | undefined>();
+  const [popover, setPopover] = useState<string | undefined>();
+
+  const openPopover = useCallback((elementId: string) => setPopover(elementId), []);
+
+  const closePopover = useCallback(() => setPopover(undefined), []);
   const [storedMode, setPinsMode] = useStorage<PinsMode>('builder-state.comments.pins', 'all');
   const pinsMode = isPinsMode(storedMode) ? storedMode : 'all';
   const [storedQuiet, setPinsQuiet] = useStorage<PinsQuiet>('builder-state.comments.pinsQuiet', 'twoWeeks');
@@ -69,6 +83,8 @@ const CommentsProvider = ({ children }: CommentsProviderProps) => {
       setThreads(answer.result.SpaceComments.threads);
       setViewerId(answer.result.SpaceComments.viewerId);
       setPeople(answer.result.SpaceComments.people);
+      setPlan(answer.result.SpaceComments.plan);
+      setSettings(answer.result.SpaceComments.settings);
       // A mail's link opens the builder on its thread (`?thread=<id>`): brought forward once, as the threads arrive.
       const asked = threadAsked(window.location.search);
       if (asked) {
@@ -246,6 +262,40 @@ const CommentsProvider = ({ children }: CommentsProviderProps) => {
 
   const replaceThread = useCallback((thread: CommentThread) => setThreads(list => withThread(list, thread)), []);
 
+  const deleteThread = useCallback(
+    async (threadId: string) => {
+      const answer = await mutate('SpaceCommentDeleteThread', { threadId }, true);
+      if (!answer.result) {
+        refused(answer.error, 'The thread could not be deleted.');
+
+        return false;
+      }
+
+      setThreads(list => withoutThread(list, threadId));
+
+      return true;
+    },
+    [mutate, refused]
+  );
+
+  const setDeleteAfter = useCallback(
+    async (deleteAfterDays: CommentDeleteAfterDays) => {
+      const answer = await mutate('SpaceCommentSetSettings', { deleteAfterDays }, true);
+      if (!answer.result) {
+        refused(answer.error, 'The setting could not be saved.');
+
+        return false;
+      }
+
+      setSettings(answer.result);
+
+      return true;
+    },
+    [mutate, refused]
+  );
+
+  const writable = plan?.comments.included ?? true;
+
   const pending = useMemo(() => pendingByElement(threads), [threads]);
 
   const waitingForYou = useMemo(() => waitingForViewer(threads, viewerId), [threads, viewerId]);
@@ -279,10 +329,28 @@ const CommentsProvider = ({ children }: CommentsProviderProps) => {
       assign,
       setVisibility,
       approve,
-      replaceThread
+      replaceThread,
+      writable,
+      ...(plan ? { plan } : {}),
+      settings,
+      canModerate,
+      deleteThread,
+      setDeleteAfter,
+      ...(popover ? { popover } : {}),
+      openPopover,
+      closePopover
     }),
     [
       approve,
+      closePopover,
+      openPopover,
+      popover,
+      canModerate,
+      deleteThread,
+      plan,
+      setDeleteAfter,
+      settings,
+      writable,
       assign,
       edit,
       failed,

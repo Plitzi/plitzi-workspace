@@ -1,11 +1,14 @@
 import Button from '@plitzi/plitzi-ui/Button';
 import Input from '@plitzi/plitzi-ui/Input';
 import { useToast } from '@plitzi/plitzi-ui/Toast';
-import { useCallback, useEffect, useState } from 'react';
+import clsx from 'clsx';
+import { use, useCallback, useEffect, useState } from 'react';
 
 import useBuilderNetwork from '@pmodules/Network/hooks/useBuilderNetwork';
 
+import CommentsContext from '../../CommentsContext';
 import { refusalOf } from '../../helpers';
+import PlanNotice from '../PlanNotice';
 import ReviewLinkRow from './components/ReviewLinkRow';
 
 import type { ReviewLink } from '@plitzi/sdk-shared/comments';
@@ -21,6 +24,8 @@ const ReviewLinks = () => {
   const [label, setLabel] = useState('');
   const [made, setMade] = useState<string | undefined>();
   const [busy, setBusy] = useState(false);
+  const { plan } = use(CommentsContext);
+  const included = plan?.reviewLinks.included ?? true;
 
   useEffect(() => {
     let live = true;
@@ -94,7 +99,8 @@ const ReviewLinks = () => {
         <p className="text-ui-fg-subtle text-[11px]">
           A client opens the draft and comments without an account. They see only the threads shared with them.
         </p>
-        <span className="flex gap-1">
+        {!included && plan && <PlanNotice what="Review links" tool={plan.reviewLinks} workspacePlan="Business" />}
+        <span className={clsx('flex gap-1', { hidden: !included })}>
           <Input
             size="xs"
             aria-label="Who the link is for"

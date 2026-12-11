@@ -55,6 +55,16 @@ and narrowed the same way by every surface that reads it; the team's comments ar
   "For you" for whoever opened it; the panel offers to resolve at once the threads that look done — addressed over a
   week ago, or about an element removed. A thread addressed 30 days ago and touched by nobody is resolved for the
   team (`settled` in the activity), and can be reopened.
+- **Comments on the canvas**: an element's "Comment on it" button, or its pin, opens its threads beside it — read,
+  answered and a new one written in place; "Open in the panel" for the rest.
+- **Delete a thread, and keep the space tidy**: whoever opened a thread, or may edit the space, deletes it whole. Threads
+  done with — resolved, or a guest's never approved — are deleted once untouched for the space's "Delete done threads
+  after" (a week, two, or a month by default), with the guests no message names any more. A guest has their name
+  forgotten from the review overlay; their messages stay, signed "Guest".
+- **Comments by plan**: comments come with the Site plan or a Team workspace, review links with App+ or a Business
+  workspace. Without them, a space's threads stay to read, and the panel says which plan includes them.
+- **Agents weigh comments**: an agent replies with its concern and a better way when an ask would hurt the space, and
+  does it as asked only once the person says so plainly.
 - **Comments in the Activity**: a thread opened, answered, taken on, addressed, resolved or reopened is a row of its
   own (the Comments chip), and a save made to answer a thread says "Made for a comment"; either opens the thread. An
   agent's message is named as the canvas names it ("Claude · for ana").
@@ -81,6 +91,10 @@ and narrowed the same way by every surface that reads it; the team's comments ar
 - **`SpaceCommentRevert`** undoes what was done for a thread (`changesMade`: the saves made for it), answering what
   came back, what was taken out and what was not undone; `restoreRoot` (`@plitzi/sdk-shared/history`) gives a page, a
   layout or a component's root its values back, its children as they are now.
+- **`SpaceCommentDeleteThread`**, **`SpaceCommentSetSettings`** (`deleteAfterDays`: 7, 14 or 30), and `SpaceComments`'s
+  `settings` and `plan` (what the space's plans give of comments and review links); a write the plan lacks is a 402.
+  `CommentEventKind` names what is done to a thread once, `deleted` among them; `/_plitzi/review/forget` forgets a
+  guest. The plans: `comments` (Site; Team workspace) and `reviewLinks` (App+; Business workspace).
 - **`changesSince`** on a comment thread: how many saves changed its element after it was written, read off the
   space's history (`plitzi_comments` says `changedSince`, `space comments` says it too).
 - **The SDK's review overlay**: a page drawn by the server and opened with `?plitzi-review=<token>` loads

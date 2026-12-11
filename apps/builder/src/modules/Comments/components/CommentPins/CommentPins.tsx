@@ -31,7 +31,7 @@ const FOLLOW_MS = 80;
  */
 const CommentPins = ({ refIframe, baseElementId, zoom = 1 }: CommentPinsProps) => {
   const [flat] = useBuilderStore('schema.flat');
-  const { pins, focusOn } = use(CommentsContext);
+  const { pins, focusOn, openPopover } = use(CommentsContext);
   const { openPanel } = use(SidebarPanelContext);
   const revealElement = useRevealElement();
   const [placed, setPlaced] = useState<PlacedPin[]>([]);
@@ -84,19 +84,19 @@ const CommentPins = ({ refIframe, baseElementId, zoom = 1 }: CommentPinsProps) =
     };
   }, [follow, measure, refIframe]);
 
-  // One element's pin selects it and brings its threads forward; a gathered one brings forward the threads of all.
+  // One element's pin selects it and opens its threads beside it; a gathered one brings the threads of all to the panel.
   const handleOpen = useCallback(
     (elementIds: string[]) => {
       const [only] = elementIds;
-      openPanel(COMMENTS_PANEL_ID);
       if (elementIds.length === 1) {
         revealElement({ id: only, ...chainOf(flat, only) });
-        focusOn({ elementId: only });
+        openPopover(only);
       } else {
+        openPanel(COMMENTS_PANEL_ID);
         focusOn({ elementIds });
       }
     },
-    [flat, focusOn, openPanel, revealElement]
+    [flat, focusOn, openPanel, openPopover, revealElement]
   );
 
   return (

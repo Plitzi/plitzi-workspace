@@ -4,6 +4,7 @@ import { memo, useCallback, use, useMemo } from 'react';
 
 import { BuilderContext } from '@plitzi/sdk-shared/builder/contexts';
 import { useBuilderStore } from '@plitzi/sdk-shared/store';
+import CommentsContext from '@pmodules/Comments/CommentsContext';
 import useSaveAsComponent from '@pmodules/Components/useSaveAsComponent';
 
 import OverlayButton from './OverlayButton';
@@ -40,6 +41,7 @@ const OverlayButtonContainer = ({
     'setHovered'
   ]);
   const { existsPopup, addPopup } = usePopup();
+  const { openPopover, writable } = use(CommentsContext);
   const { builderHandler, builderElementPermissions, mode } = use(BuilderContext);
   const {
     definition: { items }
@@ -48,6 +50,19 @@ const OverlayButtonContainer = ({
   const componentConfig = useMemo(() => builderElementPermissions(element), [element, builderElementPermissions]);
 
   const { canDelete = true, canSnippet = true } = componentConfig;
+
+  const handleClickComment = useCallback(
+    (e: MouseEvent) => {
+      // The canvas under it would take the click as selecting what is beneath.
+      e.stopPropagation();
+      if (id !== elementSelected) {
+        setSelected(id);
+      }
+
+      openPopover(id);
+    },
+    [elementSelected, id, openPopover, setSelected]
+  );
 
   const handleMouseRemoveEnter = useCallback(() => onHoverRemove?.(true), [onHoverRemove]);
 
@@ -170,6 +185,11 @@ const OverlayButtonContainer = ({
       <OverlayButton title="Tools" isRemoving={hoverRemove} onClick={handleClickProperties}>
         <i className="fas fa-tools" />
       </OverlayButton>
+      {writable && (
+        <OverlayButton title="Comment on it" isRemoving={hoverRemove} onClick={handleClickComment}>
+          <i className="fa-regular fa-comment" />
+        </OverlayButton>
+      )}
       {!!items && canSnippet && (
         <OverlayButton
           title={`Save as snippet: ${REUSE.snippet.hint}`}

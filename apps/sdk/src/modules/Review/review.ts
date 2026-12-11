@@ -30,6 +30,7 @@ button:disabled { opacity: .5; cursor: default; }
 h2 { font-size: 14px; margin: 0; }
 .muted { color: var(--muted); font-size: 12px; margin: 0; }
 .error { color: #dc2626; font-size: 12px; margin: 0; }
+button.link { border: 0; background: none; padding: 0; color: var(--muted); font-size: 12px; text-align: left; text-decoration: underline; }
 .thread { border-top: 1px solid var(--line); padding-top: 8px; display: flex; flex-direction: column; gap: 6px; }
 .thread.active { background: var(--soft); border-radius: 8px; padding: 8px; }
 .who { font-weight: 600; }
@@ -68,6 +69,14 @@ const readGuestToken = (): string | undefined => {
     return window.localStorage.getItem(GUEST_KEY) ?? undefined;
   } catch {
     return undefined;
+  }
+};
+
+const dropGuestToken = (): void => {
+  try {
+    window.localStorage.removeItem(GUEST_KEY);
+  } catch {
+    // Nothing kept, nothing to drop.
   }
 };
 
@@ -283,6 +292,33 @@ export const mountReview = (token: string): void => {
     }
 
     parts.push(...here.map(threadCard));
+    if (view.guest) {
+      const forget = node('button', { type: 'button', class: 'link' }, `Signed as ${view.guest.name} · forget my name`);
+      forget.addEventListener('click', () => {
+        void api.forget().then(answer => {
+          if (!answer.ok) {
+            notice = answer.error;
+            draw();
+
+            return;
+          }
+
+          dropGuestToken();
+          guestToken = undefined;
+          view.guest = undefined;
+          notice = '';
+          // What they wrote stays, signed "Guest": read again so it says so.
+          void api.state().then(state => {
+            if (state.ok) {
+              view.threads = state.value.threads;
+            }
+
+            draw();
+          });
+        });
+      });
+      parts.push(forget);
+    }
     if (elsewhere.length > 0) {
       parts.push(node('p', { class: 'muted' }, `${String(elsewhere.length)} more on other pages of the site.`));
     }

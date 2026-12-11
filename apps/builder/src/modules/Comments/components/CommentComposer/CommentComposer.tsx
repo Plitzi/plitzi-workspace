@@ -8,6 +8,7 @@ import AppContext from '@pmodules/App/AppContext';
 import CommentsContext from '../../CommentsContext';
 import { elementOf } from '../../helpers';
 import MentionTextArea from '../MentionTextArea';
+import PlanNotice from '../PlanNotice';
 
 /**
  * Where a person writes a new comment: on the element selected on the canvas, as the canvas shows it now — its
@@ -21,7 +22,7 @@ const CommentComposer = () => {
   ]);
   const { displayMode } = use(AppContext);
   const { resolvedTheme } = useTheme(SPACE_THEME_AREA);
-  const { open } = use(CommentsContext);
+  const { open, writable, plan } = use(CommentsContext);
   const [body, setBody] = useState('');
   const [sending, setSending] = useState(false);
   const element = elementSelected ? elementOf({ flat, components }, elementSelected) : undefined;
@@ -40,6 +41,10 @@ const CommentComposer = () => {
       setBody('');
     }
   }, [body, displayMode, element, open, resolvedTheme]);
+
+  if (!writable && plan) {
+    return <PlanNotice what="Comments" tool={plan.comments} workspacePlan="Team" />;
+  }
 
   if (!element) {
     return (
