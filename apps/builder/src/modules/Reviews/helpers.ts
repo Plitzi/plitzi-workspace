@@ -1,3 +1,4 @@
+import { branchNameOf, isBranchEnvironment } from '@plitzi/sdk-shared/branches';
 import { ENVIRONMENT_META, revisionTitle } from '@pmodules/App/helpers/environments';
 
 import type { Element, Environment } from '@plitzi/sdk-shared';
@@ -58,7 +59,11 @@ export const snapshotOfKey = (key: string): { environment: string; revision: num
 
 /** `Version 12`, `Staging version 3`: a review's version said as the builder says revisions everywhere. */
 export const versionTitle = (environment: string, revision: number): string =>
-  isEnvironment(environment) ? revisionTitle(environment, revision) : `${environment} r${String(revision)}`;
+  isBranchEnvironment(environment)
+    ? `Branch ${branchNameOf(environment)} at change ${String(revision)}`
+    : isEnvironment(environment)
+      ? revisionTitle(environment, revision)
+      : `${environment} r${String(revision)}`;
 
 const isEnvironment = (value: string): value is Environment => Object.hasOwn(ENVIRONMENT_META, value);
 

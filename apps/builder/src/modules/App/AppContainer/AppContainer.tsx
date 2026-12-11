@@ -5,6 +5,7 @@ import { use, useMemo, useCallback } from 'react';
 import { StoreProvider } from '@plitzi/nexus/react';
 import { EventBridgeContext } from '@plitzi/sdk-event-bridge';
 import { useBuilderStore } from '@plitzi/sdk-shared/store';
+import { BRANCHES_PANEL_ID } from '@pmodules/Branches';
 import BuilderProvider from '@pmodules/Builder/BuilderProvider';
 import BuilderSearch from '@pmodules/Builder/components/BuilderSearch';
 import CollaboratorPlacesProvider from '@pmodules/Collaboration/components/CollaboratorPlacesProvider';
@@ -58,7 +59,7 @@ const fullViewOf = (id: FullViewId, externalStyle: string): ReactNode =>
   );
 
 /** The sidebar panels a link may open the builder at (`?panel=<id>`). */
-const LINKABLE_PANELS = [ACTIVITY_PANEL_ID, COMMENTS_PANEL_ID, REVIEWS_PANEL_ID];
+const LINKABLE_PANELS = [ACTIVITY_PANEL_ID, COMMENTS_PANEL_ID, REVIEWS_PANEL_ID, BRANCHES_PANEL_ID];
 
 const AppContainer = ({ externalStyle = '' }: AppContainerProps) => {
   const { previewMode } = use(AppContext);

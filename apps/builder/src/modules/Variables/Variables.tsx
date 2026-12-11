@@ -4,6 +4,7 @@ import { useToast } from '@plitzi/plitzi-ui/Toast';
 import { use, useCallback, useMemo, useState } from 'react';
 
 import { isStyleVariableCategory } from '@plitzi/sdk-shared';
+import { isBranchEnvironment } from '@plitzi/sdk-shared/branches';
 import { BuilderContext } from '@plitzi/sdk-shared/builder/contexts';
 import { useBuilderStore } from '@plitzi/sdk-shared/store';
 import { checkTenantsContract } from '@plitzi/sdk-shared/tenants';
@@ -60,7 +61,13 @@ const Variables = () => {
     return checked?.ok ? checked.contract : undefined;
   }, [tenants]);
   const whenData = useMemo(
-    () => ({ routeParams, queryParams, hostname, environment }),
+    // A branch is a draft of its own: its pages read the environment the draft does.
+    () => ({
+      routeParams,
+      queryParams,
+      hostname,
+      environment: isBranchEnvironment(environment) ? 'main' : environment
+    }),
     [routeParams, queryParams, hostname, environment]
   );
 

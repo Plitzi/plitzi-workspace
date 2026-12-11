@@ -61,6 +61,12 @@ and narrowed the same way by every surface that reads it; the team's comments ar
   done with — resolved, or a guest's never approved — are deleted once untouched for the space's "Delete done threads
   after" (a week, two, or a month by default), with the guests no message names any more. A guest has their name
   forgotten from the review overlay; their messages stay, signed "Guest".
+- **Branches** (App+, or a Business workspace): a copy of the draft worked on apart, its documents an environment of
+  their own (`branch:<name>`) that the builder (`?branch=<name>`, said in the header), the MCP and the history reach as
+  the draft. The Branches panel makes, opens, compares and removes them; a branch is reviewed at its latest change and
+  merged once approved as it is — what it changed carried into the draft, held to the draft's integrity and design
+  lock. Two branches changing the same: each says so beforehand, and the second to merge meets a conflict a person
+  settles (the branch's, or the draft's), never one written over the other.
 - **Handover**: a view for a project changing hands — a snapshot marked delivered with notes drafted from what it
   brings since the last delivery (pages, components, the look, who approved it, what is still open), edited before it
   is kept; a guide for whoever edits the site after, written from what their role allows; the design system written
@@ -122,6 +128,10 @@ and narrowed the same way by every surface that reads it; the team's comments ar
 - **`SpaceCommentRevert`** undoes what was done for a thread (`changesMade`: the saves made for it), answering what
   came back, what was taken out and what was not undone; `restoreRoot` (`@plitzi/sdk-shared/history`) gives a page, a
   layout or a component's root its values back, its children as they are now.
+- **Branches' contracts**: `@plitzi/sdk-shared/branches` (`SpaceEnvironment` = `Environment` | `branch:${string}` —
+  `Environment` itself unchanged, so no branch is ever published), `applySchema` / `applyStyle` / `entryKey`
+  (`history`), the network context's `environment` a `SpaceEnvironment`; GraphQL `SpaceBranches`, `SpaceBranchCompare`,
+  `SpaceBranchCreate` / `Remove` / `Merge`; a branch's review names its latest change as its revision.
 - **Notices**: `Inbox`, `InboxMarkRead`, `NotificationPrefs` / `SetNotificationPrefs`, `SpaceFollows` / `SpaceFollow`,
   `SpaceIntegrations`, `SpaceWebhookCreate` / `Update` / `TurnSecret` / `Remove` / `Ping`, `SpaceWebhookDeliveries`,
   `SpaceSetSlack`, `SpaceTeamMetrics`; `@plitzi/sdk-shared/notifications` holds their types. A webhook's delivery

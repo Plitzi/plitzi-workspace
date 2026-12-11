@@ -17,7 +17,8 @@ import packageSettings from '../../../package.json';
 
 import type { BuilderRefusal as BuilderRefusalReason } from './components/BuilderRefusal';
 import type { ApolloClient, FetchPolicy } from '@apollo/client/core';
-import type { Server, ComponentDefinition, Environment } from '@plitzi/sdk-shared';
+import type { Server, ComponentDefinition } from '@plitzi/sdk-shared';
+import type { SpaceEnvironment } from '@plitzi/sdk-shared/branches';
 import type { BuilderQueriesMap, BuilderMutationsMap, SpaceEventMap } from '@plitzi/sdk-shared/network';
 import type { BuilderNetworkContextValue, NetworkInternalContextValue } from '@plitzi/sdk-shared/network/react';
 import type { ReactNode } from 'react';
@@ -29,7 +30,7 @@ export type NetworkContextProviderProps = {
   userKey?: string;
   instanceId: string;
   server: Server;
-  environment?: Environment;
+  environment?: SpaceEnvironment;
 };
 
 const NetworkContextProvider = ({

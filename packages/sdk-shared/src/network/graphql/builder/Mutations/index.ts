@@ -55,6 +55,9 @@ import SpaceMakeShareImageMutation from './Space/shareImage/SpaceMakeShareImageM
 import SpaceAddElementMutation from './Space/SpaceAddElementMutation';
 import SpaceAddPluginMutation from './Space/SpaceAddPluginMutation';
 import SpaceAddSnippetMutation from './Space/SpaceAddSnippetMutation';
+import SpaceBranchCreateMutation from './Space/SpaceBranchCreateMutation';
+import SpaceBranchMergeMutation from './Space/SpaceBranchMergeMutation';
+import SpaceBranchRemoveMutation from './Space/SpaceBranchRemoveMutation';
 import SpaceCancelDeployMutation from './Space/SpaceCancelDeployMutation';
 import SpaceCancelScheduledPublishMutation from './Space/SpaceCancelScheduledPublishMutation';
 import SpaceCloneElementMutation from './Space/SpaceCloneElementMutation';
@@ -181,6 +184,9 @@ import type { TSpaceRemoveUnusedServerCodeMutation } from './Space/resources/Spa
 import type { TSetNotificationPrefsMutation } from './Space/SetNotificationPrefsMutation';
 import type { TSpaceMakeShareImageMutation } from './Space/shareImage/SpaceMakeShareImageMutation';
 import type { TSpaceAddPluginMutation } from './Space/SpaceAddPluginMutation';
+import type { TSpaceBranchCreateMutation } from './Space/SpaceBranchCreateMutation';
+import type { TSpaceBranchMergeMutation } from './Space/SpaceBranchMergeMutation';
+import type { TSpaceBranchRemoveMutation } from './Space/SpaceBranchRemoveMutation';
 import type { TSpaceCancelDeployMutation } from './Space/SpaceCancelDeployMutation';
 import type { TSpaceCancelScheduledPublishMutation } from './Space/SpaceCancelScheduledPublishMutation';
 import type { TSpaceCommentApproveMutation } from './Space/SpaceCommentApproveMutation';
@@ -321,6 +327,9 @@ export type BuilderMutationsMap = {
   SpaceCommentAssign: TSpaceCommentAssignMutation;
   SpaceCommentDeleteThread: TSpaceCommentDeleteThreadMutation;
   SpaceReviewRequest: TSpaceReviewRequestMutation;
+  SpaceBranchMerge: TSpaceBranchMergeMutation;
+  SpaceBranchRemove: TSpaceBranchRemoveMutation;
+  SpaceBranchCreate: TSpaceBranchCreateMutation;
   SpaceMarkDelivered: TSpaceMarkDeliveredMutation;
   SpaceSetDesignSystemLock: TSpaceSetDesignSystemLockMutation;
   SpaceSetSlack: TSpaceSetSlackMutation;
@@ -461,6 +470,9 @@ const BuilderMutations: Record<keyof BuilderMutationsMap, string> = {
   SpaceCommentAssign: SpaceCommentAssignMutation,
   SpaceCommentDeleteThread: SpaceCommentDeleteThreadMutation,
   SpaceReviewRequest: SpaceReviewRequestMutation,
+  SpaceBranchMerge: SpaceBranchMergeMutation,
+  SpaceBranchRemove: SpaceBranchRemoveMutation,
+  SpaceBranchCreate: SpaceBranchCreateMutation,
   SpaceMarkDelivered: SpaceMarkDeliveredMutation,
   SpaceSetDesignSystemLock: SpaceSetDesignSystemLockMutation,
   SpaceSetSlack: SpaceSetSlackMutation,

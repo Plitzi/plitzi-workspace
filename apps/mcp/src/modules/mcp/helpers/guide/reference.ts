@@ -153,6 +153,8 @@ When you do hold several refs to open (e.g. from a skeleton), read them together
   the way to SEE overflow and misalignment (desktop, mobile or \`both\`); \`"both"\` image and outline. A change not
   saved yet is seen with \`plitzi_apply\`'s \`dryRun\` and \`look\`, the same views. It needs the SSR render service
   (refused \`not-allowed\` without it); without a browser, an image or an outline falls back to the HTML, said.
+- A branch is the env \`branch:<name>\`, made in the builder's Branches panel: read and write it as the draft — a large
+  change kept apart there is reviewed and merged by the team, never published from the branch.
 - \`plitzi_activity { after, wait }\` — what happened on the space since you last looked: the draft changed (a person
   in the builder, another agent, the autofix — \`seq\` is its place in \`plitzi://changes/{env}\`), a version went
   out, a server action failed or was refused. The first call, without \`after\`, answers the latest and a \`cursor\`;

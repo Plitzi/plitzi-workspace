@@ -5,6 +5,8 @@ import SpaceActionEventsQuery from './Space/SpaceActionEventsQuery';
 import SpaceActionsQuery from './Space/SpaceActionsQuery';
 import SpaceActionTasksQuery from './Space/SpaceActionTasksQuery';
 import SpaceActivityQuery from './Space/SpaceActivityQuery';
+import SpaceBranchCompareQuery from './Space/SpaceBranchCompareQuery';
+import SpaceBranchesQuery from './Space/SpaceBranchesQuery';
 import SpaceCdnsQuery from './Space/SpaceCdnsQuery';
 import SpaceCheckActionQuery from './Space/SpaceCheckActionQuery';
 import SpaceClientGuideQuery from './Space/SpaceClientGuideQuery';
@@ -55,6 +57,8 @@ import type { TSpaceActionEventsQuery } from './Space/SpaceActionEventsQuery';
 import type { TSpaceActionsQuery } from './Space/SpaceActionsQuery';
 import type { TSpaceActionTasksQuery } from './Space/SpaceActionTasksQuery';
 import type { TSpaceActivityQuery } from './Space/SpaceActivityQuery';
+import type { TSpaceBranchCompareQuery } from './Space/SpaceBranchCompareQuery';
+import type { TSpaceBranchesQuery } from './Space/SpaceBranchesQuery';
 import type { TSpaceCdnsQuery } from './Space/SpaceCdnsQuery';
 import type { TSpaceCheckActionQuery } from './Space/SpaceCheckActionQuery';
 import type { TSpaceClientGuideQuery } from './Space/SpaceClientGuideQuery';
@@ -119,6 +123,8 @@ export type BuilderQueriesMap = {
   SpaceActivity: TSpaceActivityQuery;
   SpaceComments: TSpaceCommentsQuery;
   SpaceReviews: TSpaceReviewsQuery;
+  SpaceBranchCompare: TSpaceBranchCompareQuery;
+  SpaceBranches: TSpaceBranchesQuery;
   SpaceHandoverSummary: TSpaceHandoverSummaryQuery;
   SpaceClientGuide: TSpaceClientGuideQuery;
   SpaceDeliveryNotes: TSpaceDeliveryNotesQuery;
@@ -171,6 +177,8 @@ const BuilderQueries: Record<keyof BuilderQueriesMap, string> = {
   SpaceActivity: SpaceActivityQuery,
   SpaceComments: SpaceCommentsQuery,
   SpaceReviews: SpaceReviewsQuery,
+  SpaceBranchCompare: SpaceBranchCompareQuery,
+  SpaceBranches: SpaceBranchesQuery,
   SpaceHandoverSummary: SpaceHandoverSummaryQuery,
   SpaceClientGuide: SpaceClientGuideQuery,
   SpaceDeliveryNotes: SpaceDeliveryNotesQuery,

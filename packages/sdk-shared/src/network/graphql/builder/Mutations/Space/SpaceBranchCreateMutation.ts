@@ -1,0 +1,25 @@
+import type { SpaceBranch } from '../../../../../branches/types';
+
+export type TSpaceBranchCreateMutation = SpaceBranch;
+
+/** A branch made from the draft as it is now. */
+const SpaceBranchCreateMutation = /* GraphQL */ `
+  mutation SpaceBranchCreateMutation($name: String!) {
+    SpaceBranchCreate(name: $name) {
+      name
+      environment
+      createdBy {
+        userId
+        name
+      }
+      createdAt
+      seq
+      merged {
+        at
+        by
+      }
+    }
+  }
+`;
+
+export default SpaceBranchCreateMutation;

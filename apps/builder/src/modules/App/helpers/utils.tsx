@@ -3,6 +3,7 @@ import Variable from '@plitzi/plitzi-ui/icons/Variable';
 import Sidebar from '@plitzi/plitzi-ui/Sidebar';
 
 import { StyleAdvanceEditor } from '@plitzi/sdk-style/builder';
+import Branches, { BRANCHES_PANEL_ID } from '@pmodules/Branches';
 import BuilderTree from '@pmodules/Builder/components/BuilderTree';
 import Comments, { COMMENTS_PANEL_ID } from '@pmodules/Comments';
 import { LockNotice } from '@pmodules/DesignSystem';
@@ -246,6 +247,12 @@ export const getPopups = ({
       icon: 'fa-solid fa-clipboard-check',
       title: 'Reviews',
       component: <Reviews />
+    }),
+    // Copies of the draft worked on apart, reviewed and merged.
+    rightPanel(BRANCHES_PANEL_ID, 4, activeIdsRight, {
+      icon: 'fa-solid fa-code-branch',
+      title: 'Branches',
+      component: <Branches />
     })
   ];
 

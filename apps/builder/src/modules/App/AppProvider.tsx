@@ -2,6 +2,7 @@ import { ModalProvider } from '@plitzi/plitzi-ui/Modal';
 
 import { AuthContextProvider } from '@plitzi/sdk-auth';
 import { EventBridgeContextProvider } from '@plitzi/sdk-event-bridge';
+import { branchEnvironment, isBranchName } from '@plitzi/sdk-shared/branches';
 import ActionsContextProvider from '@pmodules/Actions/ActionsContextProvider';
 import ConnectorsContextProvider from '@pmodules/Connectors/ConnectorsContextProvider';
 import NavigationProvider from '@pmodules/Navigation/NavigationProvider';
@@ -17,6 +18,7 @@ import JourneyVisitor from '@pmodules/Tests/studio/JourneyVisitor';
 import UndoableContextProducer from '@pmodules/Undoable/UndoableContextProducer';
 
 import type { Environment, Server } from '@plitzi/sdk-shared';
+import type { SpaceEnvironment } from '@plitzi/sdk-shared/branches';
 import type { ReactNode } from 'react';
 
 export type AppProviderProps = {
@@ -30,6 +32,16 @@ export type AppProviderProps = {
   includeSubscriptions: boolean;
   includeRealTime: boolean;
   debugMode?: boolean;
+};
+
+/**
+ * What the builder works on: the environment it was opened for — or, opened on the draft with `?branch=<name>`, that
+ * branch, a draft of its own.
+ */
+const workingOn = (environment: Environment, search: string): SpaceEnvironment => {
+  const asked = new URLSearchParams(search).get('branch');
+
+  return environment === 'main' && isBranchName(asked) ? branchEnvironment(asked) : environment;
 };
 
 const AppProvider = ({
@@ -49,7 +61,7 @@ const AppProvider = ({
       instanceId={instanceId}
       webKey={webKey}
       webId={webId}
-      environment={environment}
+      environment={workingOn(environment, window.location.search)}
       userKey={userKey}
       server={server}
     >
