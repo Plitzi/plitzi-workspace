@@ -42,6 +42,13 @@ and narrowed the same way by every surface that reads it; the team's comments ar
 - **Undo what was done for a comment**: a thread something was changed for offers "Undo its N changes": each element
   goes back to how it was before the first of them, what was added for it is taken out, in one save, and the thread
   opens again. Refused, naming the change and who made it, when someone changed one of those elements afterwards.
+- **A canvas that stays clear**: pins only for threads still asking for work (open or taken on), gathered into one
+  counted pin where they would overlap — pressed, the panel shows their threads — and gone from the canvas once
+  nobody touched them for a while ("Hide when untouched for": a week, two, a month, never); "Pins on the canvas" is
+  All open, For you or None. An addressed thread asks to be resolved, with Resolve as its main action, and counts in
+  "For you" for whoever opened it; the panel offers to resolve at once the threads that look done — addressed over a
+  week ago, or about an element removed. A thread addressed 30 days ago and touched by nobody is resolved for the
+  team (`settled` in the activity), and can be reopened.
 - **Comments in the Activity**: a thread opened, answered, taken on, addressed, resolved or reopened is a row of its
   own (the Comments chip), and a save made to answer a thread says "Made for a comment"; either opens the thread. An
   agent's message is named as the canvas names it ("Claude · for ana").

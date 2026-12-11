@@ -105,6 +105,12 @@ export type CommentThread = {
 /** A message written: the thread it left, and the words after `@` that named nobody who reaches the space. */
 export type CommentWrite = { thread: CommentThread; unmatched: string[] };
 
+/**
+ * How long a thread may stay addressed, touched by nobody, before it is resolved for the team: the work was done and
+ * nobody closed it. It can be reopened, and the activity says it was settled so.
+ */
+export const COMMENT_SETTLE_AFTER_DAYS = 30;
+
 /** The longest message a thread keeps: feedback, never a document. */
 export const COMMENT_BODY_MAX = 4000;
 

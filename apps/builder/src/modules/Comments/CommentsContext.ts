@@ -1,5 +1,6 @@
 import { createContext } from 'react';
 
+import type { PinsMode, PinsQuiet } from './helpers';
 import type {
   CommentContext,
   CommentPerson,
@@ -8,8 +9,11 @@ import type {
   CommentVisibility
 } from '@plitzi/sdk-shared/comments';
 
-/** A thread or element the panel was asked to bring forward: each request is answered, the same one again too. */
-export type CommentsFocus = { threadId?: string; elementId?: string; count: number };
+/**
+ * A thread, an element or the elements a gathered pin stands for, that the panel was asked to bring forward: each request
+ * is answered, the same one again too.
+ */
+export type CommentsFocus = { threadId?: string; elementId?: string; elementIds?: string[]; count: number };
 
 export type CommentsContextValue = {
   /** The space's threads, the latest touched first. */
@@ -24,11 +28,16 @@ export type CommentsContextValue = {
   failed: boolean;
   /** How many threads still wait on someone, by element. */
   pending: ReadonlyMap<string, number>;
-  pinsShown: boolean;
-  setPinsShown: (shown: boolean) => void;
+  /** How many threads the canvas pins on each element, by what the reader chose to see there. */
+  pins: ReadonlyMap<string, number>;
+  pinsMode: PinsMode;
+  setPinsMode: (mode: PinsMode) => void;
+  /** How long a thread may go untouched before its pin leaves the canvas. */
+  pinsQuiet: PinsQuiet;
+  setPinsQuiet: (quiet: PinsQuiet) => void;
   focus?: CommentsFocus;
   /** Brings a thread forward in the panel, or the threads of an element. */
-  focusOn: (target: { threadId?: string; elementId?: string }) => void;
+  focusOn: (target: { threadId?: string; elementId?: string; elementIds?: string[] }) => void;
   /** Each write answers whether it was made; a refusal is said to the person in the server's words. */
   open: (elementId: string, context: CommentContext, body: string) => Promise<boolean>;
   reply: (threadId: string, body: string) => Promise<boolean>;
@@ -55,8 +64,11 @@ const CommentsContext = createContext<CommentsContextValue>({
   loading: false,
   failed: false,
   pending: new Map(),
-  pinsShown: true,
-  setPinsShown: () => undefined,
+  pins: new Map(),
+  pinsMode: 'all',
+  setPinsMode: () => undefined,
+  pinsQuiet: 'twoWeeks',
+  setPinsQuiet: () => undefined,
   focusOn: () => undefined,
   open: nothing,
   reply: nothing,

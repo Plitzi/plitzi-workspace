@@ -10,7 +10,7 @@ import useRevealElement from '@pmodules/Builder/hooks/useRevealElement';
 import CommentsContext from '../../CommentsContext';
 import { COMMENTS_PANEL_ID } from '../../panel';
 import CommentPin from './components/CommentPin';
-import { samePlaces } from '../../helpers';
+import { gatherPins, samePlaces } from '../../helpers';
 
 import type { PlacedPin } from '../../helpers';
 import type { RefObject } from 'react';
@@ -31,28 +31,33 @@ const FOLLOW_MS = 80;
  */
 const CommentPins = ({ refIframe, baseElementId, zoom = 1 }: CommentPinsProps) => {
   const [flat] = useBuilderStore('schema.flat');
-  const { pending, pinsShown, focusOn } = use(CommentsContext);
+  const { pins, focusOn } = use(CommentsContext);
   const { openPanel } = use(SidebarPanelContext);
   const revealElement = useRevealElement();
   const [placed, setPlaced] = useState<PlacedPin[]>([]);
 
   const measure = useCallback(() => {
     const doc = refIframe.current?.contentWindow?.document;
-    if (!doc || !pinsShown) {
-      setPlaced([]);
+    if (!doc || pins.size === 0) {
+      setPlaced(previous => (previous.length === 0 ? previous : []));
 
       return;
     }
 
-    const next = [...pending].flatMap(([elementId, count]) => {
-      const dom = doc.querySelector<HTMLElement>(`[data-id="${elementId}"][data-root-id="${baseElementId}"]`);
-      const box = dom ? processContainer(dom, refIframe.current, zoom) : undefined;
+    // An element of another page, or one not drawn, has no pin: what is not on the page shown is in the panel only.
+    const next = gatherPins(
+      [...pins].flatMap(([elementId, count]) => {
+        const dom = doc.querySelector<HTMLElement>(`[data-id="${elementId}"][data-root-id="${baseElementId}"]`);
+        const box = dom ? processContainer(dom, refIframe.current, zoom) : undefined;
 
-      return box && box.width > 0 ? [{ elementId, count, x: box.x + box.width, y: Math.max(box.y, 12) }] : [];
-    });
+        return box && box.width > 0
+          ? [{ elementIds: [elementId], count, x: box.x + box.width, y: Math.max(box.y, 12) }]
+          : [];
+      })
+    );
     // The pins are in the page they watch: a render that moved nothing must not tell the observers it did.
     setPlaced(previous => (samePlaces(previous, next) ? previous : next));
-  }, [baseElementId, pending, pinsShown, refIframe, zoom]);
+  }, [baseElementId, pins, refIframe, zoom]);
 
   const follow = useMemo(() => throttle(measure, FOLLOW_MS), [measure]);
 
@@ -79,11 +84,17 @@ const CommentPins = ({ refIframe, baseElementId, zoom = 1 }: CommentPinsProps) =
     };
   }, [follow, measure, refIframe]);
 
+  // One element's pin selects it and brings its threads forward; a gathered one brings forward the threads of all.
   const handleOpen = useCallback(
-    (elementId: string) => {
-      revealElement({ id: elementId, ...chainOf(flat, elementId) });
+    (elementIds: string[]) => {
+      const [only] = elementIds;
       openPanel(COMMENTS_PANEL_ID);
-      focusOn({ elementId });
+      if (elementIds.length === 1) {
+        revealElement({ id: only, ...chainOf(flat, only) });
+        focusOn({ elementId: only });
+      } else {
+        focusOn({ elementIds });
+      }
     },
     [flat, focusOn, openPanel, revealElement]
   );
@@ -91,7 +102,7 @@ const CommentPins = ({ refIframe, baseElementId, zoom = 1 }: CommentPinsProps) =
   return (
     <>
       {placed.map(pin => (
-        <CommentPin key={pin.elementId} {...pin} onOpen={handleOpen} />
+        <CommentPin key={pin.elementIds.join()} {...pin} onOpen={handleOpen} />
       ))}
     </>
   );

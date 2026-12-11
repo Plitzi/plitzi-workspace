@@ -5,9 +5,21 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import useBuilderNetwork from '@pmodules/Network/hooks/useBuilderNetwork';
 
 import CommentsContext from './CommentsContext';
-import { pendingByElement, refusalOf, threadAsked, waitingForViewer, withoutThread, withThread } from './helpers';
+import {
+  isPinsMode,
+  isPinsQuiet,
+  pendingByElement,
+  pinsByElement,
+  quietMs,
+  refusalOf,
+  threadAsked,
+  waitingForViewer,
+  withoutThread,
+  withThread
+} from './helpers';
 
 import type { CommentsContextValue, CommentsFocus } from './CommentsContext';
+import type { PinsMode, PinsQuiet } from './helpers';
 import type {
   CommentContext,
   CommentPerson,
@@ -33,7 +45,12 @@ const CommentsProvider = ({ children }: CommentsProviderProps) => {
   const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState(false);
   const [focus, setFocus] = useState<CommentsFocus | undefined>();
-  const [pinsShown = true, setPinsShown] = useStorage<boolean>('builder-state.comments.pinsShown', true);
+  const [storedMode, setPinsMode] = useStorage<PinsMode>('builder-state.comments.pins', 'all');
+  const pinsMode = isPinsMode(storedMode) ? storedMode : 'all';
+  const [storedQuiet, setPinsQuiet] = useStorage<PinsQuiet>('builder-state.comments.pinsQuiet', 'twoWeeks');
+  const pinsQuiet = isPinsQuiet(storedQuiet) ? storedQuiet : 'twoWeeks';
+  // Read once as the builder opens: a pin crossing its quiet line while it is open leaves at the next one.
+  const [openedAt] = useState(() => Date.now());
 
   useEffect(() => {
     let live = true;
@@ -85,7 +102,7 @@ const CommentsProvider = ({ children }: CommentsProviderProps) => {
   );
 
   const focusOn = useCallback(
-    (target: { threadId?: string; elementId?: string }) =>
+    (target: { threadId?: string; elementId?: string; elementIds?: string[] }) =>
       setFocus(previous => ({ ...target, count: (previous?.count ?? 0) + 1 })),
     []
   );
@@ -233,6 +250,11 @@ const CommentsProvider = ({ children }: CommentsProviderProps) => {
 
   const waitingForYou = useMemo(() => waitingForViewer(threads, viewerId), [threads, viewerId]);
 
+  const pins = useMemo(
+    () => pinsByElement(threads, pinsMode, viewerId, quietMs(pinsQuiet), openedAt),
+    [openedAt, pinsMode, pinsQuiet, threads, viewerId]
+  );
+
   const value = useMemo<CommentsContextValue>(
     () => ({
       threads,
@@ -242,8 +264,11 @@ const CommentsProvider = ({ children }: CommentsProviderProps) => {
       loading,
       failed,
       pending,
-      pinsShown,
-      setPinsShown,
+      pins,
+      pinsMode,
+      setPinsMode,
+      pinsQuiet,
+      setPinsQuiet,
       ...(focus ? { focus } : {}),
       focusOn,
       open,
@@ -267,11 +292,14 @@ const CommentsProvider = ({ children }: CommentsProviderProps) => {
       open,
       pending,
       people,
-      pinsShown,
+      pins,
+      pinsMode,
+      pinsQuiet,
       remove,
       replaceThread,
       reply,
-      setPinsShown,
+      setPinsMode,
+      setPinsQuiet,
       setStatus,
       setVisibility,
       threads,

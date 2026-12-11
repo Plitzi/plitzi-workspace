@@ -73,8 +73,11 @@ const draw = (selected: string | undefined, threads: CommentThread[], focusOn = 
     loading: false,
     failed: false,
     pending: new Map(),
-    pinsShown: true,
-    setPinsShown: vi.fn(),
+    pins: new Map(),
+    pinsMode: 'all',
+    setPinsMode: vi.fn(),
+    pinsQuiet: 'twoWeeks',
+    setPinsQuiet: vi.fn(),
     focusOn: vi.fn(),
     ...actions
   };

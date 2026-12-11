@@ -1,4 +1,5 @@
 import Checkbox from '@plitzi/plitzi-ui/Checkbox';
+import Select from '@plitzi/plitzi-ui/Select';
 import { use, useCallback, useEffect, useMemo, useState } from 'react';
 
 import { useBuilderStore } from '@plitzi/sdk-shared/store';
@@ -9,7 +10,8 @@ import CommentsContext from './CommentsContext';
 import CommentComposer from './components/CommentComposer';
 import CommentThreadCard from './components/CommentThreadCard';
 import ReviewLinks from './components/ReviewLinks';
-import { COMMENTS_SHOWN, shownThreads } from './helpers';
+import TidyUp from './components/TidyUp';
+import { COMMENTS_SHOWN, PINS_MODES, PINS_QUIET, shownThreads } from './helpers';
 
 import type { CommentsShown } from './helpers';
 import type { ChangeEvent } from 'react';
@@ -20,9 +22,12 @@ import type { ChangeEvent } from 'react';
  */
 const Comments = () => {
   const [elementSelected] = useBuilderStore('elementSelected');
-  const { threads, viewerId, waitingForYou, loading, failed, focus, pinsShown, setPinsShown } = use(CommentsContext);
+  const { threads, viewerId, waitingForYou, loading, failed, focus, pinsMode, setPinsMode, pinsQuiet, setPinsQuiet } =
+    use(CommentsContext);
   const [shown, setShown] = useState<CommentsShown>('pending');
   const [onlySelected, setOnlySelected] = useState(false);
+  // The elements a gathered pin stands for, until the person shows them all again.
+  const [onlyIds, setOnlyIds] = useState<string[] | undefined>();
 
   // A pin or a new comment brings its thread forward: shown whatever the filters were.
   useEffect(() => {
@@ -33,13 +38,17 @@ const Comments = () => {
     const thread = threads.find(each => each.id === focus.threadId);
     setShown(thread?.status === 'resolved' ? 'all' : 'pending');
     setOnlySelected(focus.elementId !== undefined);
+    setOnlyIds(focus.elementIds);
     // Answered once per request: the threads moving afterwards must not undo what the person chose.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [focus]);
 
   const listed = useMemo(
-    () => shownThreads(threads, shown, onlySelected && elementSelected ? elementSelected : undefined, viewerId),
-    [elementSelected, onlySelected, shown, threads, viewerId]
+    () =>
+      shownThreads(threads, shown, onlySelected && elementSelected ? elementSelected : undefined, viewerId).filter(
+        thread => !onlyIds || onlyIds.includes(thread.elementId)
+      ),
+    [elementSelected, onlyIds, onlySelected, shown, threads, viewerId]
   );
 
   // "For you" says how many wait on the reader: where the header's count leads.
@@ -55,7 +64,17 @@ const Comments = () => {
 
   const handleOnlySelected = useCallback((e: ChangeEvent<HTMLInputElement>) => setOnlySelected(e.target.checked), []);
 
-  const handlePins = useCallback((e: ChangeEvent<HTMLInputElement>) => setPinsShown(e.target.checked), [setPinsShown]);
+  const handlePins = useCallback(
+    (value: string) => setPinsMode(PINS_MODES.find(mode => mode.value === value)?.value ?? 'all'),
+    [setPinsMode]
+  );
+
+  const handleQuiet = useCallback(
+    (value: string) => setPinsQuiet(PINS_QUIET.find(quiet => quiet.value === value)?.value ?? 'twoWeeks'),
+    [setPinsQuiet]
+  );
+
+  const handleShowAll = useCallback(() => setOnlyIds(undefined), []);
 
   return (
     <div className="flex h-full min-h-0 flex-col">
@@ -71,7 +90,38 @@ const Comments = () => {
           disabled={!elementSelected}
           onChange={handleOnlySelected}
         />
-        <Checkbox size="xs" label="Show pins on the canvas" checked={pinsShown} onChange={handlePins} />
+        <span className="flex items-end gap-2">
+          <Select size="xs" label="Pins on the canvas" value={pinsMode} onChange={handlePins} className="min-w-0 grow">
+            {PINS_MODES.map(mode => (
+              <option key={mode.value} value={mode.value}>
+                {mode.label}
+              </option>
+            ))}
+          </Select>
+          <Select
+            size="xs"
+            label="Hide when untouched for"
+            value={pinsQuiet}
+            disabled={pinsMode === 'off'}
+            onChange={handleQuiet}
+            className="min-w-0 grow"
+          >
+            {PINS_QUIET.map(quiet => (
+              <option key={quiet.value} value={quiet.value}>
+                {quiet.label}
+              </option>
+            ))}
+          </Select>
+        </span>
+        <TidyUp />
+        {onlyIds && (
+          <span className="text-ui-fg-muted flex items-center gap-2 text-[11px]">
+            <span className="grow">Threads on {String(onlyIds.length)} elements close together</span>
+            <button type="button" className="text-ui-fg-subtle hover:text-ui-fg cursor-pointer" onClick={handleShowAll}>
+              Show all
+            </button>
+          </span>
+        )}
         <ReviewLinks />
       </div>
       <div className="flex min-h-0 grow flex-col overflow-y-auto">

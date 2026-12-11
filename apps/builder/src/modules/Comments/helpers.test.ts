@@ -5,9 +5,12 @@ import {
   bodySegments,
   contextLabel,
   elementOf,
+  doneLooking,
+  gatherPins,
   isForViewer,
   mentionAsked,
   pendingByElement,
+  pinsByElement,
   revertedMessage,
   refusalOf,
   samePlaces,
@@ -98,7 +101,7 @@ describe('words and places', () => {
   });
 
   it('tells pins that stand the same from pins that moved', () => {
-    const pin = { elementId: 'hero', count: 1, x: 10, y: 20 };
+    const pin = { elementIds: ['hero'], count: 1, x: 10, y: 20 };
 
     expect(samePlaces([pin], [{ ...pin }])).toBe(true);
     expect(samePlaces([pin], [{ ...pin, y: 21 }])).toBe(false);
@@ -190,5 +193,66 @@ describe('revertedMessage', () => {
     expect(
       revertedMessage({ restored: ['home'], removed: [], skipped: [{ id: 'x', why: 'gone' }], notUndone: ['style'] })
     ).toBe('Undone: 1 given back · 1 could not be · not undone: style');
+  });
+});
+
+describe('keeping the canvas clear', () => {
+  const day = 24 * 60 * 60 * 1000;
+  const now = 100 * day;
+  const at = (id: string, status: CommentStatus, updatedAt: number, elementId = 'hero') => ({
+    ...thread(id, elementId, status, updatedAt),
+    statusAt: updatedAt
+  });
+
+  it('pins only what asks for work, touched lately, by the reader’s choice', () => {
+    const threads = [
+      at('a', 'open', now - day),
+      at('b', 'in-progress', now - day, 'faq'),
+      at('c', 'addressed', now - day),
+      at('d', 'open', now - 40 * day, 'old'),
+      { ...at('e', 'open', now - day, 'mine'), assignee: { userId: 9, name: 'me' } }
+    ];
+
+    expect([...pinsByElement(threads, 'all', 9, 14 * day, now)]).toEqual([
+      ['hero', 1],
+      ['faq', 1],
+      ['mine', 1]
+    ]);
+    expect([...pinsByElement(threads, 'mine', 9, 14 * day, now)]).toEqual([['mine', 1]]);
+    expect(pinsByElement(threads, 'off', 9, 14 * day, now).size).toBe(0);
+  });
+
+  it('gathers pins that would cover each other into one, counted', () => {
+    expect(
+      gatherPins([
+        { elementIds: ['a'], count: 1, x: 100, y: 100 },
+        { elementIds: ['b'], count: 2, x: 110, y: 105 },
+        { elementIds: ['c'], count: 1, x: 300, y: 100 }
+      ])
+    ).toEqual([
+      { elementIds: ['a', 'b'], count: 3, x: 100, y: 100 },
+      { elementIds: ['c'], count: 1, x: 300, y: 100 }
+    ]);
+  });
+
+  it('finds what looks done: addressed long ago, or about an element removed', () => {
+    const found = doneLooking(
+      [at('a', 'addressed', now - 10 * day), at('b', 'addressed', now - day), at('c', 'open', now, 'gone')],
+      now,
+      id => id !== 'gone'
+    );
+
+    expect(found.addressed.map(each => each.id)).toEqual(['a']);
+    expect(found.detached.map(each => each.id)).toEqual(['c']);
+  });
+
+  it('counts a thread the reader opened and someone addressed as theirs to close', () => {
+    const opened = {
+      ...thread('a', 'hero', 'addressed'),
+      messages: [{ id: 'm', author: { userId: 1, name: 'Ana' }, at: 1, body: 'Hi' }]
+    };
+
+    expect(isForViewer(opened, 1)).toBe(true);
+    expect(isForViewer({ ...opened, status: 'open' }, 1)).toBe(false);
   });
 });

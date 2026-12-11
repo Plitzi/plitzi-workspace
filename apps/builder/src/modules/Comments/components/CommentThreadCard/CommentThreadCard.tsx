@@ -36,6 +36,8 @@ const CommentThreadCard = ({ thread, focused }: CommentThreadCardProps) => {
   const card = useRef<HTMLLIElement>(null);
   const element = elementOf({ flat, components }, thread.elementId);
   const resolved = thread.status === 'resolved';
+  // Addressed is the step people leave threads at: the card asks to close it, with Resolve as its main action.
+  const addressed = thread.status === 'addressed';
 
   useEffect(() => {
     if (focused) {
@@ -117,16 +119,34 @@ const CommentThreadCard = ({ thread, focused }: CommentThreadCardProps) => {
           />
         ))}
       </ul>
+      {addressed && (
+        <p className="text-primary-700 dark:text-primary-300 text-[11px]">
+          {thread.statusBy?.name || 'Someone'} marked it addressed: resolve it if it is done, or reply to reopen the
+          conversation.
+        </p>
+      )}
       {!resolved && (
         <MentionTextArea rows={1} placeholder="Reply" aria-label="Reply" value={answer} onChange={handleAnswer} />
       )}
       <span className="flex items-center justify-end gap-1">
         <ThreadAssignee thread={thread} />
-        <Button size="xs" intent="secondary" onClick={handleStatus}>
-          {resolved ? 'Reopen' : 'Resolve'}
-        </Button>
+        {addressed && (
+          <Button size="xs" onClick={handleStatus}>
+            Resolve
+          </Button>
+        )}
+        {!addressed && (
+          <Button size="xs" intent="secondary" onClick={handleStatus}>
+            {resolved ? 'Reopen' : 'Resolve'}
+          </Button>
+        )}
         {!resolved && (
-          <Button size="xs" disabled={sending || !answer.trim()} onClick={handleReply}>
+          <Button
+            size="xs"
+            intent={addressed ? 'secondary' : undefined}
+            disabled={sending || !answer.trim()}
+            onClick={handleReply}
+          >
             Reply
           </Button>
         )}
