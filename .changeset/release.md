@@ -3,7 +3,7 @@
 ---
 
 The space's activity — who changed what, why, what went out and what failed — is read in the builder's own sidebar,
-and narrowed the same way by every surface that reads it.
+and narrowed the same way by every surface that reads it; the team's comments are pinned to the elements they are about.
 
 ## Builder
 
@@ -22,11 +22,21 @@ and narrowed the same way by every surface that reads it.
   keeping its place and its children; gone, it returns where it stood with the children that save removed with it.
   When its parent is gone too, the builder asks before bringing the ancestors back. Saved as the person's change.
 
+- **Comments**: select an element and say what should change — the Comments panel, beside Activity, keeps each thread
+  pinned to its element with where it was seen (breakpoint and theme), its replies, and whether it is open or resolved.
+  A pin on the canvas and a count in Layers mark every element with a thread waiting; pressed, its threads come
+  forward, and "Show" takes the canvas to the element as the comment saw it. A thread whose element was removed is
+  kept, and says so. Whoever may view the space comments, answers and resolves; only who wrote a message changes or
+  removes it. The header's comment button and `?panel=comments` open the panel; a toggle hides the pins.
+
 ## Server
 
 - **`SpaceActivity`**, a GraphQL query of the builder's API, pages back through a space's activity (`before`,
   `nextBefore`), each change whole, narrowed by `kinds`, `userId`, `origin`, `entityId` and `since`. It replaces
   `SpaceChanges`, which is gone: ask `SpaceActivity` with `kinds: ["change"]` for the same timeline.
+- **Comments of the builder's API**: `SpaceComments` (threads, by status, element or page, and who reads them), and
+  `SpaceCommentCreate`, `SpaceCommentReply`, `SpaceCommentSetStatus`, `SpaceCommentEditMessage`,
+  `SpaceCommentDeleteMessage`; every editor told live (`SPACE_COMMENT_UPDATED`, `SPACE_COMMENT_REMOVED`).
 - **`SpaceRestoreElement`**, a mutation of the builder's API: one element given back as it was before a change of the
   history (`seq`), its ancestors too with `withAncestors`; a refusal says why in `reason` (`ancestors-missing` with
   the ones it would bring back in `missing`).
@@ -47,6 +57,8 @@ and narrowed the same way by every surface that reads it.
 
 ## Shared
 
+- **`@plitzi/sdk-shared/comments`**: a comment thread's types, its statuses (`open`, `in-progress`, `addressed`,
+  `resolved`) and the checks of what a person writes (`readCommentBody`, `readCommentContext`).
 - **`AccessActivity`** (`@plitzi/sdk-shared/activity`), a fourth kind of activity: an access given or taken.
 - **`SpaceActivityFilter` and `readActivityFilter`** (`@plitzi/sdk-shared/activity`): one filter for every surface that
   reads a space's activity, and one check of it, each wrong field said with what to write instead. `CHANGE_ORIGINS` and

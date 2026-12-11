@@ -9,6 +9,9 @@ import { BuilderContext } from '@plitzi/sdk-shared/builder/contexts';
 import { getBindingsDetails } from '@plitzi/sdk-shared/dataSource';
 import { emptyObject } from '@plitzi/sdk-shared/helpers';
 import { useBuilderStore } from '@plitzi/sdk-shared/store';
+import SidebarPanelContext from '@pmodules/App/SidebarPanelContext';
+import CommentsContext from '@pmodules/Comments/CommentsContext';
+import { COMMENTS_PANEL_ID } from '@pmodules/Comments/panel';
 
 import BuilderElementTools from '../BuilderElementTools';
 
@@ -25,6 +28,9 @@ const BuilderTreeNodeControls = ({ id, hovered, selected }: BuilderTreeNodeContr
   const { existsPopup, addPopup } = usePopup();
   const { showDialog } = useModal();
   const { builderHandler, builderElementPermissions, builderSetElementVisibility } = use(BuilderContext);
+  const { pending, focusOn } = use(CommentsContext);
+  const { openPanel } = use(SidebarPanelContext);
+  const comments = id === undefined ? 0 : (pending.get(id) ?? 0);
 
   const [dataSource = emptyObject] = useBuilderStore('runtime.sources');
   const { canDelete } = useMemo(() => {
@@ -112,13 +118,39 @@ const BuilderTreeNodeControls = ({ id, hovered, selected }: BuilderTreeNodeContr
     [builderHandler, id, showDialog]
   );
 
+  const handleClickComments = useCallback(
+    (e: MouseEvent) => {
+      e.stopPropagation();
+      if (id !== undefined) {
+        openPanel(COMMENTS_PANEL_ID);
+        focusOn({ elementId: id });
+      }
+    },
+    [focusOn, id, openPanel]
+  );
+
+  // Always on show, like a gate's flag: an element with feedback waiting is one the team has to find at a glance.
+  const marked = Boolean(gate) || comments > 0;
+
   return (
     <div
       className={clsx('justify-end gap-2', {
-        flex: selected || !isVisible || hovered || gate,
-        hidden: !selected && isVisible && !hovered && !gate
+        flex: selected || !isVisible || hovered || marked,
+        hidden: !selected && isVisible && !hovered && !marked
       })}
     >
+      {comments > 0 && (
+        <button
+          type="button"
+          className="text-primary-700 hover:text-primary-800 dark:text-primary-300 dark:hover:text-primary-200 flex cursor-pointer items-center gap-0.5 text-[11px] font-semibold"
+          title={`${comments} open ${comments === 1 ? 'comment' : 'comments'}`}
+          aria-label={`${comments} open ${comments === 1 ? 'comment' : 'comments'}`}
+          onClick={handleClickComments}
+        >
+          <i className="fa-regular fa-comment" aria-hidden />
+          {comments}
+        </button>
+      )}
       {gate && <Icon icon="fa-solid fa-flag" title={gateTitle} size="sm" />}
       <Icon
         icon={isVisible ? 'fas fa-eye' : 'fas fa-eye-slash'}

@@ -20,6 +20,7 @@ import BuilderContextMenu from '@pmodules/Builder/components/BuilderContextMenu'
 import { canvasIconsAssets } from '@pmodules/Builder/helpers/canvasIcons';
 import { collaboratorTitle } from '@pmodules/Collaboration/CollaborationHelper';
 import CollaboratorArea from '@pmodules/Collaboration/components/CollaboratorArea';
+import CommentPins from '@pmodules/Comments/components/CommentPins';
 import { fontsBaseUrl } from '@pmodules/Fonts/fontsBaseUrl';
 import BuilderSubscriptionsContext from '@pmodules/Network/contexts/BuilderSubscriptionsContext';
 import useBuilderNetwork from '@pmodules/Network/hooks/useBuilderNetwork';
@@ -344,6 +345,7 @@ const BuilderArea = ({
                       previewMode={previewMode}
                     />
                   )}
+                  {!previewMode && <CommentPins refIframe={ref} baseElementId={baseElementId} zoom={zoom} />}
                   {supportRealTime &&
                     !previewMode &&
                     collaborators.map(collaborator => (

@@ -1,0 +1,97 @@
+import { CombinedGraphQLErrors } from '@apollo/client/core';
+import { describe, expect, it } from 'vitest';
+
+import {
+  contextLabel,
+  elementOf,
+  pendingByElement,
+  refusalOf,
+  samePlaces,
+  shownThreads,
+  withoutThread,
+  withThread
+} from './helpers';
+
+import type { Element } from '@plitzi/sdk-shared';
+import type { CommentStatus, CommentThread } from '@plitzi/sdk-shared/comments';
+
+const thread = (id: string, elementId: string, status: CommentStatus, updatedAt = 1): CommentThread => ({
+  id,
+  elementId,
+  pageId: 'home',
+  context: { breakpoint: 'desktop' },
+  status,
+  messages: [{ id: `${id}-1`, author: { userId: 1, name: 'Ana' }, at: 1, body: 'Hi' }],
+  createdAt: 1,
+  updatedAt
+});
+
+describe('the threads as the builder holds them', () => {
+  it('puts a thread in its place, the latest touched first, and takes one out by its id', () => {
+    const list = [thread('a', 'hero', 'open', 3), thread('b', 'card', 'open', 2)];
+
+    expect(withThread(list, thread('b', 'card', 'resolved', 5)).map(each => [each.id, each.status])).toEqual([
+      ['b', 'resolved'],
+      ['a', 'open']
+    ]);
+    expect(withThread(list, thread('c', 'card', 'open', 1)).map(each => each.id)).toEqual(['a', 'b', 'c']);
+    expect(withoutThread(list, 'a').map(each => each.id)).toEqual(['b']);
+  });
+
+  it('counts the threads still waiting by element, never a resolved one', () => {
+    const counts = pendingByElement([
+      thread('a', 'hero', 'open'),
+      thread('b', 'hero', 'addressed'),
+      thread('c', 'card', 'resolved'),
+      thread('d', 'card', 'in-progress')
+    ]);
+
+    expect([...counts]).toEqual([
+      ['hero', 2],
+      ['card', 1]
+    ]);
+  });
+
+  it('lists what the panel shows, narrowed to an element when asked', () => {
+    const list = [thread('a', 'hero', 'open'), thread('b', 'hero', 'resolved'), thread('c', 'card', 'addressed')];
+
+    expect(shownThreads(list, 'pending').map(each => each.id)).toEqual(['a', 'c']);
+    expect(shownThreads(list, 'resolved').map(each => each.id)).toEqual(['b']);
+    expect(shownThreads(list, 'all', 'hero').map(each => each.id)).toEqual(['a', 'b']);
+  });
+});
+
+describe('words and places', () => {
+  it('says where the element was seen', () => {
+    expect(contextLabel({ breakpoint: 'mobile', state: 'hover', theme: 'dark' })).toBe('Mobile · Hover · Dark');
+    expect(contextLabel({ breakpoint: 'desktop' })).toBe('Desktop');
+  });
+
+  it('finds an element in the pages’ tree or a component’s, and none once it is gone', () => {
+    const hero = { id: 'hero' } as Element;
+    const title = { id: 'card-title' } as Element;
+    const schema = {
+      flat: { hero },
+      components: { card: { id: 'card', rootId: 'card-root', flat: { 'card-title': title } } }
+    };
+
+    expect(elementOf(schema, 'hero')).toBe(hero);
+    expect(elementOf(schema, 'card-title')).toBe(title);
+    expect(elementOf(schema, 'gone')).toBeUndefined();
+  });
+
+  it('reads the server’s refusal, and nothing out of any other error', () => {
+    expect(refusalOf(new CombinedGraphQLErrors({ errors: [{ message: 'body is the message' }] }))).toBe(
+      'body is the message'
+    );
+    expect(refusalOf(new Error('offline'))).toBeUndefined();
+  });
+
+  it('tells pins that stand the same from pins that moved', () => {
+    const pin = { elementId: 'hero', count: 1, x: 10, y: 20 };
+
+    expect(samePlaces([pin], [{ ...pin }])).toBe(true);
+    expect(samePlaces([pin], [{ ...pin, y: 21 }])).toBe(false);
+    expect(samePlaces([pin], [])).toBe(false);
+  });
+});

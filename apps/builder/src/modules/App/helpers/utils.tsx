@@ -4,6 +4,7 @@ import Sidebar from '@plitzi/plitzi-ui/Sidebar';
 
 import { StyleAdvanceEditor } from '@plitzi/sdk-style/builder';
 import BuilderTree from '@pmodules/Builder/components/BuilderTree';
+import Comments, { COMMENTS_PANEL_ID } from '@pmodules/Comments';
 import Elements from '@pmodules/Elements';
 import Flags from '@pmodules/Flags';
 import Fonts from '@pmodules/Fonts';
@@ -220,6 +221,12 @@ export const getPopups = ({
       icon: 'fa-solid fa-clock-rotate-left',
       title: 'Activity',
       component: <History />
+    }),
+    // What the team says about the design, pinned to its elements: written and read by whoever may view the space.
+    rightPanel(COMMENTS_PANEL_ID, 2, activeIdsRight, {
+      icon: 'fa-regular fa-comment',
+      title: 'Comments',
+      component: <Comments />
     })
   ];
 

@@ -5,6 +5,7 @@ import SpaceActionTasksQuery from './Space/SpaceActionTasksQuery';
 import SpaceActivityQuery from './Space/SpaceActivityQuery';
 import SpaceCdnsQuery from './Space/SpaceCdnsQuery';
 import SpaceCheckActionQuery from './Space/SpaceCheckActionQuery';
+import SpaceCommentsQuery from './Space/SpaceCommentsQuery';
 import SpaceConnectorsQuery from './Space/SpaceConnectorsQuery';
 import SpaceCredentialsQuery from './Space/SpaceCredentialsQuery';
 import SpaceDataQuery from './Space/SpaceDataQuery';
@@ -38,6 +39,7 @@ import type { TSpaceActionTasksQuery } from './Space/SpaceActionTasksQuery';
 import type { TSpaceActivityQuery } from './Space/SpaceActivityQuery';
 import type { TSpaceCdnsQuery } from './Space/SpaceCdnsQuery';
 import type { TSpaceCheckActionQuery } from './Space/SpaceCheckActionQuery';
+import type { TSpaceCommentsQuery } from './Space/SpaceCommentsQuery';
 import type { TSpaceConnectorsQuery } from './Space/SpaceConnectorsQuery';
 import type { TSpaceCredentialsQuery } from './Space/SpaceCredentialsQuery';
 import type { TSpaceDataQuery } from './Space/SpaceDataQuery';
@@ -69,6 +71,7 @@ export type { TQuotaPlane, TSpaceQuota } from './Space/SpaceQuotaQuery';
 export type { TSpaceIssue, TSpaceIssues, TSpaceSuggestion } from './Space/SpaceIssuesQuery';
 export type { TSpaceServerPlays, TSpaceTests, TSpaceUnitTestResult } from './Space/SpaceTestsQuery';
 export type { TActivityChange, TSnapshotMarker, TSpaceActivity, TSpaceActivityItem } from './Space/SpaceActivityQuery';
+export type { TSpaceComments } from './Space/SpaceCommentsQuery';
 export type { TSpaceMaintenanceEntry } from './Space/SpaceMaintenanceQuery';
 
 export type BuilderQueriesMap = {
@@ -78,6 +81,7 @@ export type BuilderQueriesMap = {
   SpaceIssues: TSpaceIssuesQuery;
   SpaceTests: TSpaceTestsQuery;
   SpaceActivity: TSpaceActivityQuery;
+  SpaceComments: TSpaceCommentsQuery;
   SpaceResources: TSpaceResourcesQuery;
   SpaceDeployments: TSpaceDeploymentsQuery;
   SpaceCdns: TSpaceCdnsQuery;
@@ -113,6 +117,7 @@ const BuilderQueries: Record<keyof BuilderQueriesMap, string> = {
   SpaceIssues: SpaceIssuesQuery,
   SpaceTests: SpaceTestsQuery,
   SpaceActivity: SpaceActivityQuery,
+  SpaceComments: SpaceCommentsQuery,
   SpaceResources: SpaceResourcesQuery,
   SpaceDeployments: SpaceDeploymentsQuery,
   SpaceCdns: SpaceCdnsQuery,

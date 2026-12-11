@@ -1,0 +1,206 @@
+import useStorage from '@plitzi/plitzi-ui/hooks/useStorage';
+import { useToast } from '@plitzi/plitzi-ui/Toast';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+
+import useBuilderNetwork from '@pmodules/Network/hooks/useBuilderNetwork';
+
+import CommentsContext from './CommentsContext';
+import { pendingByElement, refusalOf, withoutThread, withThread } from './helpers';
+
+import type { CommentsContextValue, CommentsFocus } from './CommentsContext';
+import type { CommentContext, CommentStatus, CommentThread } from '@plitzi/sdk-shared/comments';
+import type { ReactNode } from 'react';
+
+export type CommentsProviderProps = { children: ReactNode };
+
+/**
+ * The space's comments for the whole builder — the panel, the pins on the canvas, the layers tree: read once, kept as
+ * the other editors change them (`SPACE_COMMENT_UPDATED`, `SPACE_COMMENT_REMOVED`), and written through the server,
+ * whose answer is put in place here since the channel does not tell the editor that asked.
+ */
+const CommentsProvider = ({ children }: CommentsProviderProps) => {
+  const { query, mutate, subscriptionManager } = useBuilderNetwork();
+  const { addToast } = useToast();
+  const [threads, setThreads] = useState<CommentThread[]>([]);
+  const [viewerId, setViewerId] = useState<number | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
+  const [focus, setFocus] = useState<CommentsFocus | undefined>();
+  const [pinsShown = true, setPinsShown] = useStorage<boolean>('builder-state.comments.pinsShown', true);
+
+  useEffect(() => {
+    let live = true;
+    void query('SpaceComments', {}, 'network-only', true).then(answer => {
+      if (!live) {
+        return;
+      }
+
+      setLoading(false);
+      if (!answer.result) {
+        setFailed(true);
+
+        return;
+      }
+
+      setThreads(answer.result.SpaceComments.threads);
+      setViewerId(answer.result.SpaceComments.viewerId);
+    });
+
+    return () => {
+      live = false;
+    };
+  }, [query]);
+
+  useEffect(() => {
+    const offUpdated = subscriptionManager.subscribe('SPACE_COMMENT_UPDATED', ({ thread }) =>
+      setThreads(list => withThread(list, thread))
+    );
+    const offRemoved = subscriptionManager.subscribe('SPACE_COMMENT_REMOVED', ({ threadId }) =>
+      setThreads(list => withoutThread(list, threadId))
+    );
+
+    return () => {
+      offUpdated();
+      offRemoved();
+    };
+  }, [subscriptionManager]);
+
+  const refused = useCallback(
+    (error: unknown, fallback: string) =>
+      addToast(refusalOf(error) ?? fallback, { appeareance: 'error', autoDismiss: true, placement: 'top-right' }),
+    [addToast]
+  );
+
+  const focusOn = useCallback(
+    (target: { threadId?: string; elementId?: string }) =>
+      setFocus(previous => ({ ...target, count: (previous?.count ?? 0) + 1 })),
+    []
+  );
+
+  const open = useCallback(
+    async (elementId: string, context: CommentContext, body: string) => {
+      const answer = await mutate('SpaceCommentCreate', { elementId, context, body }, true);
+      if (!answer.result) {
+        refused(answer.error, 'The comment could not be saved.');
+
+        return false;
+      }
+
+      const thread = answer.result;
+      setThreads(list => withThread(list, thread));
+      focusOn({ threadId: thread.id });
+
+      return true;
+    },
+    [focusOn, mutate, refused]
+  );
+
+  const reply = useCallback(
+    async (threadId: string, body: string) => {
+      const answer = await mutate('SpaceCommentReply', { threadId, body }, true);
+      if (!answer.result) {
+        refused(answer.error, 'The reply could not be saved.');
+
+        return false;
+      }
+
+      const thread = answer.result;
+      setThreads(list => withThread(list, thread));
+
+      return true;
+    },
+    [mutate, refused]
+  );
+
+  const setStatus = useCallback(
+    async (threadId: string, status: CommentStatus) => {
+      const answer = await mutate('SpaceCommentSetStatus', { threadId, status }, true);
+      if (!answer.result) {
+        refused(answer.error, 'The thread could not be changed.');
+
+        return false;
+      }
+
+      const thread = answer.result;
+      setThreads(list => withThread(list, thread));
+
+      return true;
+    },
+    [mutate, refused]
+  );
+
+  const edit = useCallback(
+    async (threadId: string, messageId: string, body: string) => {
+      const answer = await mutate('SpaceCommentEditMessage', { threadId, messageId, body }, true);
+      if (!answer.result) {
+        refused(answer.error, 'The message could not be changed.');
+
+        return false;
+      }
+
+      const thread = answer.result;
+      setThreads(list => withThread(list, thread));
+
+      return true;
+    },
+    [mutate, refused]
+  );
+
+  const remove = useCallback(
+    async (threadId: string, messageId: string) => {
+      const answer = await mutate('SpaceCommentDeleteMessage', { threadId, messageId }, true);
+      if (!answer.result) {
+        refused(answer.error, 'The message could not be removed.');
+
+        return false;
+      }
+
+      const { thread } = answer.result;
+      setThreads(list => (thread ? withThread(list, thread) : withoutThread(list, threadId)));
+
+      return true;
+    },
+    [mutate, refused]
+  );
+
+  const pending = useMemo(() => pendingByElement(threads), [threads]);
+
+  const value = useMemo<CommentsContextValue>(
+    () => ({
+      threads,
+      viewerId,
+      loading,
+      failed,
+      pending,
+      pinsShown,
+      setPinsShown,
+      ...(focus ? { focus } : {}),
+      focusOn,
+      open,
+      reply,
+      setStatus,
+      edit,
+      remove
+    }),
+    [
+      edit,
+      failed,
+      focus,
+      focusOn,
+      loading,
+      open,
+      pending,
+      pinsShown,
+      remove,
+      reply,
+      setPinsShown,
+      setStatus,
+      threads,
+      viewerId
+    ]
+  );
+
+  return <CommentsContext value={value}>{children}</CommentsContext>;
+};
+
+export default CommentsProvider;

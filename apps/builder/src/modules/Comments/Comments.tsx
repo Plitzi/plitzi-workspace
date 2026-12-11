@@ -1,0 +1,91 @@
+import Checkbox from '@plitzi/plitzi-ui/Checkbox';
+import { use, useCallback, useEffect, useMemo, useState } from 'react';
+
+import { useBuilderStore } from '@plitzi/sdk-shared/store';
+import EmptyState from '@pmodules/App/components/EmptyState';
+import FilterChips from '@pmodules/App/components/FilterChips';
+
+import CommentsContext from './CommentsContext';
+import CommentComposer from './components/CommentComposer';
+import CommentThreadCard from './components/CommentThreadCard';
+import { COMMENTS_SHOWN, shownThreads } from './helpers';
+
+import type { CommentsShown } from './helpers';
+import type { ChangeEvent } from 'react';
+
+/**
+ * The space's comments, in the builder's sidebar: a new one on the element selected, then the threads — those still
+ * waiting first — each answered, resolved or reopened in place. A pin on the canvas brings its element's threads here.
+ */
+const Comments = () => {
+  const [elementSelected] = useBuilderStore('elementSelected');
+  const { threads, loading, failed, focus, pinsShown, setPinsShown } = use(CommentsContext);
+  const [shown, setShown] = useState<CommentsShown>('pending');
+  const [onlySelected, setOnlySelected] = useState(false);
+
+  // A pin or a new comment brings its thread forward: shown whatever the filters were.
+  useEffect(() => {
+    if (!focus) {
+      return;
+    }
+
+    const thread = threads.find(each => each.id === focus.threadId);
+    setShown(thread?.status === 'resolved' ? 'all' : 'pending');
+    setOnlySelected(focus.elementId !== undefined);
+    // Answered once per request: the threads moving afterwards must not undo what the person chose.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [focus]);
+
+  const listed = useMemo(
+    () => shownThreads(threads, shown, onlySelected && elementSelected ? elementSelected : undefined),
+    [elementSelected, onlySelected, shown, threads]
+  );
+
+  const handleOnlySelected = useCallback((e: ChangeEvent<HTMLInputElement>) => setOnlySelected(e.target.checked), []);
+
+  const handlePins = useCallback((e: ChangeEvent<HTMLInputElement>) => setPinsShown(e.target.checked), [setPinsShown]);
+
+  return (
+    <div className="flex h-full min-h-0 flex-col">
+      <div className="border-ui-line flex flex-col gap-2 border-b p-2">
+        <CommentComposer />
+      </div>
+      <div className="border-ui-line flex flex-col gap-2 border-b p-2">
+        <FilterChips label="Show" options={COMMENTS_SHOWN} value={shown} onChange={setShown} />
+        <Checkbox
+          size="xs"
+          label="Only the selected element"
+          checked={onlySelected}
+          disabled={!elementSelected}
+          onChange={handleOnlySelected}
+        />
+        <Checkbox size="xs" label="Show pins on the canvas" checked={pinsShown} onChange={handlePins} />
+      </div>
+      <div className="flex min-h-0 grow flex-col overflow-y-auto">
+        {listed.length > 0 && (
+          <ul className="flex flex-col">
+            {listed.map(thread => (
+              <CommentThreadCard key={thread.id} thread={thread} focused={focus?.threadId === thread.id} />
+            ))}
+          </ul>
+        )}
+        {failed && <p className="p-3 text-xs text-red-600 dark:text-red-400">The comments could not be read.</p>}
+        {!failed && loading && <p className="text-ui-fg-subtle p-3 text-xs">Loading…</p>}
+        {!failed && !loading && listed.length === 0 && (
+          <EmptyState
+            size="panel"
+            icon="fa-regular fa-comment"
+            title={threads.length === 0 ? 'No comments yet' : 'Nothing here'}
+            description={
+              threads.length === 0
+                ? 'Select an element and say what should change: the team sees it here, pinned to the element.'
+                : 'No thread matches what is shown: try All, or another element.'
+            }
+          />
+        )}
+      </div>
+    </div>
+  );
+};
+
+export default Comments;

@@ -1,0 +1,142 @@
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { useBuilderStore } from '@plitzi/sdk-shared/store';
+import AppContext from '@pmodules/App/AppContext';
+
+import Comments from './Comments';
+import CommentsContext from './CommentsContext';
+
+import type { CommentsContextValue } from './CommentsContext';
+import type { CommentStatus, CommentThread } from '@plitzi/sdk-shared/comments';
+import type { AppContextValue } from '@pmodules/App/AppContext';
+
+vi.mock('@plitzi/sdk-shared/store', () => ({ useBuilderStore: vi.fn() }));
+vi.mock('@plitzi/sdk-shared/theme/react', () => ({
+  SPACE_THEME_AREA: 'space',
+  useTheme: () => ({ resolvedTheme: 'dark', setTheme: vi.fn() })
+}));
+vi.mock('@pmodules/Builder/hooks/useRevealElement', () => ({ default: () => vi.fn() }));
+vi.mock('@pmodules/Builder/helpers/elementChain', () => ({ chainOf: () => ({ rootId: 'home', ancestors: [] }) }));
+
+const flat = {
+  hero: {
+    id: 'hero',
+    attributes: {},
+    definition: { label: 'Hero', type: 'container', rootId: 'home', styleSelectors: { base: '' } }
+  }
+};
+
+const thread = (id: string, elementId: string, status: CommentStatus, author = 7): CommentThread => ({
+  id,
+  elementId,
+  pageId: 'home',
+  context: { breakpoint: 'mobile', theme: 'dark' },
+  status,
+  messages: [
+    { id: `${id}-1`, author: { userId: author, name: author === 7 ? 'Ana' : 'Bruno' }, at: 1, body: `Note ${id}` }
+  ],
+  createdAt: 1,
+  updatedAt: 1
+});
+
+const actions = {
+  open: vi.fn(() => Promise.resolve(true)),
+  reply: vi.fn(() => Promise.resolve(true)),
+  setStatus: vi.fn(() => Promise.resolve(true)),
+  edit: vi.fn(() => Promise.resolve(true)),
+  remove: vi.fn(() => Promise.resolve(true))
+};
+
+const draw = (selected: string | undefined, threads: CommentThread[]) => {
+  // Each key the panel reads, answered by name: the selection, and the trees an element is looked for in.
+  const store: Record<string, unknown> = { elementSelected: selected, 'schema.flat': flat, 'schema.components': {} };
+  vi.mocked(useBuilderStore).mockImplementation(((keys: string | string[]) =>
+    Array.isArray(keys) ? [keys.map(key => store[key])] : [store[keys]]) as unknown as typeof useBuilderStore);
+  const value: CommentsContextValue = {
+    threads,
+    viewerId: 7,
+    loading: false,
+    failed: false,
+    pending: new Map(),
+    pinsShown: true,
+    setPinsShown: vi.fn(),
+    focusOn: vi.fn(),
+    ...actions
+  };
+
+  return render(
+    <AppContext value={{ displayMode: 'mobile', setDisplayMode: vi.fn() } as unknown as AppContextValue}>
+      <CommentsContext value={value}>
+        <Comments />
+      </CommentsContext>
+    </AppContext>
+  );
+};
+
+beforeEach(() => vi.clearAllMocks());
+
+describe('Comments', () => {
+  it('asks for an element before a comment, and says so when there is nothing yet', () => {
+    draw(undefined, []);
+
+    expect(screen.getByText('Select an element on the canvas or in Layers to comment on it.')).toBeTruthy();
+    expect(screen.getByText('No comments yet')).toBeTruthy();
+  });
+
+  it('comments on the element selected, as the canvas shows it now', async () => {
+    draw('hero', []);
+
+    fireEvent.change(screen.getByLabelText(/Comment on/), { target: { value: 'Make it warmer' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Comment' }));
+
+    await waitFor(() =>
+      expect(actions.open).toHaveBeenCalledWith('hero', { breakpoint: 'mobile', theme: 'dark' }, 'Make it warmer')
+    );
+  });
+
+  it('lists the threads still waiting, and the resolved ones when asked', () => {
+    draw(undefined, [thread('a', 'hero', 'open'), thread('b', 'hero', 'resolved')]);
+
+    expect(screen.getByText('Note a')).toBeTruthy();
+    expect(screen.queryByText('Note b')).toBeNull();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Resolved' }));
+
+    expect(screen.getByText('Note b')).toBeTruthy();
+    expect(screen.queryByText('Note a')).toBeNull();
+  });
+
+  it('keeps a thread whose element was removed, saying so', () => {
+    draw(undefined, [thread('a', 'gone', 'open')]);
+
+    expect(screen.getByText('“gone” · removed')).toBeTruthy();
+  });
+
+  it('offers to change or remove only the reader’s own messages', () => {
+    draw(undefined, [thread('a', 'hero', 'open', 7), thread('b', 'hero', 'open', 8)]);
+
+    const row = (body: string): HTMLElement => {
+      const found = screen.getByText(body).closest('li');
+      if (!found) {
+        throw new Error(`No message reads ${body}`);
+      }
+
+      return found;
+    };
+
+    expect(within(row('Note a')).getByRole('button', { name: 'Edit' })).toBeTruthy();
+    expect(within(row('Note b')).queryByRole('button', { name: 'Edit' })).toBeNull();
+  });
+
+  it('answers and resolves a thread in place', async () => {
+    draw(undefined, [thread('a', 'hero', 'open')]);
+
+    fireEvent.change(screen.getByLabelText('Reply'), { target: { value: 'Done, 40px now' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Reply' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Resolve' }));
+
+    await waitFor(() => expect(actions.reply).toHaveBeenCalledWith('a', 'Done, 40px now'));
+    expect(actions.setStatus).toHaveBeenCalledWith('a', 'resolved');
+  });
+});

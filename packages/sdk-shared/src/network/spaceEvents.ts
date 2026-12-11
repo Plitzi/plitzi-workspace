@@ -7,6 +7,7 @@ import { STYLE_PSEUDOS } from '../style/stylePseudos';
 import { STYLE_STATES } from '../style/styleStates';
 import { StyleVariableCategory } from '../types/StyleTypes';
 
+import type { CommentThread } from '../comments/types';
 import type {
   DropPosition,
   Element,
@@ -244,7 +245,16 @@ export const spaceEventSchemas = {
     declaration: z.custom<SpaceComponentDeclaration>(isRecord)
   }),
   SPACE_REMOVE_COMPONENT: z.object({ componentId: z.string() }),
-  SPACE_DETACH_INSTANCE: z.object({ instanceId: z.string() })
+  SPACE_DETACH_INSTANCE: z.object({ instanceId: z.string() }),
+
+  // A thread of comments travels whole: one opened, replied to, its status set or a message edited — a builder
+  // replaces what it holds by its id. One whose last message went is removed by its id.
+  SPACE_COMMENT_UPDATED: z.object({
+    thread: z.custom<CommentThread>(value => isRecord(value) && typeof value.id === 'string', {
+      message: 'expected a comment thread with an id'
+    })
+  }),
+  SPACE_COMMENT_REMOVED: z.object({ threadId: z.string() })
 } as const;
 
 export type SpaceEventName = keyof typeof spaceEventSchemas;

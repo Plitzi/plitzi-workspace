@@ -56,6 +56,11 @@ import SpaceAddSnippetMutation from './Space/SpaceAddSnippetMutation';
 import SpaceCancelDeployMutation from './Space/SpaceCancelDeployMutation';
 import SpaceCancelScheduledPublishMutation from './Space/SpaceCancelScheduledPublishMutation';
 import SpaceCloneElementMutation from './Space/SpaceCloneElementMutation';
+import SpaceCommentCreateMutation from './Space/SpaceCommentCreateMutation';
+import SpaceCommentDeleteMessageMutation from './Space/SpaceCommentDeleteMessageMutation';
+import SpaceCommentEditMessageMutation from './Space/SpaceCommentEditMessageMutation';
+import SpaceCommentReplyMutation from './Space/SpaceCommentReplyMutation';
+import SpaceCommentSetStatusMutation from './Space/SpaceCommentSetStatusMutation';
 import SpaceDeployMutation from './Space/SpaceDeployMutation';
 import SpaceFixIssuesMutation from './Space/SpaceFixIssuesMutation';
 import SpaceMoveElementMutation from './Space/SpaceMoveElementMutation';
@@ -151,6 +156,11 @@ import type { TSpaceMakeShareImageMutation } from './Space/shareImage/SpaceMakeS
 import type { TSpaceAddPluginMutation } from './Space/SpaceAddPluginMutation';
 import type { TSpaceCancelDeployMutation } from './Space/SpaceCancelDeployMutation';
 import type { TSpaceCancelScheduledPublishMutation } from './Space/SpaceCancelScheduledPublishMutation';
+import type { TSpaceCommentCreateMutation } from './Space/SpaceCommentCreateMutation';
+import type { TSpaceCommentDeleteMessageMutation } from './Space/SpaceCommentDeleteMessageMutation';
+import type { TSpaceCommentEditMessageMutation } from './Space/SpaceCommentEditMessageMutation';
+import type { TSpaceCommentReplyMutation } from './Space/SpaceCommentReplyMutation';
+import type { TSpaceCommentSetStatusMutation } from './Space/SpaceCommentSetStatusMutation';
 import type { TSpaceDeployMutation } from './Space/SpaceDeployMutation';
 import type { TSpaceFixIssuesMutation } from './Space/SpaceFixIssuesMutation';
 import type { TSpacePublishMutation } from './Space/SpacePublishMutation';
@@ -256,6 +266,11 @@ export type BuilderMutationsMap = {
   SpaceMaintenanceEnd: TSpaceMaintenanceEndMutation;
   SpaceFixIssues: TSpaceFixIssuesMutation;
   SpaceRestoreElement: TSpaceRestoreElementMutation;
+  SpaceCommentCreate: TSpaceCommentCreateMutation;
+  SpaceCommentReply: TSpaceCommentReplyMutation;
+  SpaceCommentSetStatus: TSpaceCommentSetStatusMutation;
+  SpaceCommentEditMessage: TSpaceCommentEditMessageMutation;
+  SpaceCommentDeleteMessage: TSpaceCommentDeleteMessageMutation;
   SpaceDeploy: TSpaceDeployMutation;
   SpaceRollback: TSpaceRollbackMutation;
   SpaceRedeploy: TSpaceRedeployMutation;
@@ -366,6 +381,11 @@ const BuilderMutations: Record<keyof BuilderMutationsMap, string> = {
   SpaceMaintenanceEnd: SpaceMaintenanceEndMutation,
   SpaceFixIssues: SpaceFixIssuesMutation,
   SpaceRestoreElement: SpaceRestoreElementMutation,
+  SpaceCommentCreate: SpaceCommentCreateMutation,
+  SpaceCommentReply: SpaceCommentReplyMutation,
+  SpaceCommentSetStatus: SpaceCommentSetStatusMutation,
+  SpaceCommentEditMessage: SpaceCommentEditMessageMutation,
+  SpaceCommentDeleteMessage: SpaceCommentDeleteMessageMutation,
   SpaceDeploy: SpaceDeployMutation,
   SpaceRollback: SpaceRollbackMutation,
   SpaceRedeploy: SpaceRedeployMutation,
