@@ -22,10 +22,16 @@ const thread = (id: string, elementId: string, status: CommentStatus): CommentTh
 
 /** A space with comments kept in memory, for the member 4 an agent (`Claude`) acts for; every call it saw, seen. */
 const connect = async (schema: Schema = emptySpace().schema) => {
-  const threads = [thread('t1', 'greeting', 'open'), thread('t2', 'footer', 'resolved')];
+  const threads = [
+    thread('t1', 'greeting', 'open'),
+    thread('t2', 'footer', 'resolved'),
+    { ...thread('t3', 'footer', 'open'), assignee: { userId: 4, name: 'ana' } }
+  ];
   const seen = {
     writes: [] as SSRWriteContext[],
     statuses: [] as [string, CommentStatus][],
+    assigned: [] as [string, number | null][],
+    queries: [] as SSRCommentQuery[],
     saves: [] as SSRWriteContext[],
     schema
   };
@@ -50,15 +56,35 @@ const connect = async (schema: Schema = emptySpace().schema) => {
       },
       style: { get: () => Promise.resolve(emptySpace().style) },
       comments: {
-        list: (_spaceId: number, _env: string, query: SSRCommentQuery) =>
-          Promise.resolve(threads.filter(each => !query.statuses || query.statuses.includes(each.status))),
+        list: (_spaceId: number, _env: string, query: SSRCommentQuery) => {
+          seen.queries.push(query);
+
+          return Promise.resolve(
+            threads.filter(
+              each =>
+                (!query.statuses || query.statuses.includes(each.status)) &&
+                (query.forUserId === undefined || each.assignee?.userId === query.forUserId)
+            )
+          );
+        },
+        people: () =>
+          Promise.resolve([
+            { userId: 4, name: 'ana' },
+            { userId: 5, name: 'Bruno' }
+          ]),
         open: (_spaceId: number, _env: string, asked: { elementId: string; body: string }, write: SSRWriteContext) => {
           seen.writes.push(write);
 
-          return Promise.resolve({ ...thread('t3', asked.elementId, 'open'), messages: [] });
+          return Promise.resolve({ thread: { ...thread('t9', asked.elementId, 'open'), messages: [] }, unmatched: [] });
         },
-        reply: (_spaceId: number, _env: string, threadId: string, _body: string, write: SSRWriteContext) => {
+        reply: (_spaceId: number, _env: string, threadId: string, body: string, write: SSRWriteContext) => {
           seen.writes.push(write);
+
+          return Promise.resolve({ thread: byId(threadId), unmatched: body.includes('@carla') ? ['@carla'] : [] });
+        },
+        assign: (_spaceId: number, _env: string, threadId: string, userId: number | null, write: SSRWriteContext) => {
+          seen.writes.push(write);
+          seen.assigned.push([threadId, userId]);
 
           return Promise.resolve(byId(threadId));
         },
@@ -95,12 +121,49 @@ const connect = async (schema: Schema = emptySpace().schema) => {
 };
 
 describe('an agent and the space’s comments', () => {
+  it('reads only the threads for the member it acts for, with forMe', async () => {
+    const { call, seen } = await connect();
+
+    const read = await call('plitzi_comments', { forMe: true });
+
+    expect(seen.queries.at(-1)?.forUserId).toBe(4);
+    expect(read.threads).toMatchObject([{ threadId: 't3', assignee: 'ana' }]);
+  });
+
+  it('assigns a thread by name or to me, refusing a name nobody here has', async () => {
+    const { call, seen } = await connect();
+
+    await call('plitzi_comment', { action: 'assign', threadId: 't1', assignee: '@bruno' });
+    await call('plitzi_comment', { action: 'assign', threadId: 't1', assignee: 'me' });
+    await call('plitzi_comment', { action: 'unassign', threadId: 't1' });
+    const refused = await call('plitzi_comment', { action: 'assign', threadId: 't1', assignee: 'carla' });
+
+    expect(seen.assigned).toEqual([
+      ['t1', 5],
+      ['t1', 4],
+      ['t1', null]
+    ]);
+    expect(refused).toEqual({
+      done: false,
+      reason: 'carla does not reach this space: assign it to one of ana, Bruno.'
+    });
+  });
+
+  it('says the words after @ that named nobody', async () => {
+    const { call } = await connect();
+
+    const replied = await call('plitzi_comment', { action: 'reply', threadId: 't1', body: 'Ask @carla' });
+
+    expect(replied.notMentioned).toEqual(['@carla']);
+  });
+
   it('reads the threads still waiting, each by who said what, as feedback', async () => {
     const { call } = await connect();
 
     const read = await call('plitzi_comments', {});
 
-    expect(read.threads).toEqual([
+    expect(read.people).toEqual(['ana', 'Bruno']);
+    expect((read.threads as unknown[]).slice(0, 1)).toEqual([
       {
         threadId: 't1',
         elementId: 'greeting',

@@ -30,6 +30,9 @@ export type CommentContext = {
   theme?: 'light' | 'dark';
 };
 
+/** A person of the space, as a comment names them: who a message mentions, who a thread is assigned to. */
+export type CommentPerson = { userId: number; name: string };
+
 export type CommentMessage = {
   id: string;
   /** The person who wrote it, or the member an agent wrote it for. */
@@ -41,6 +44,8 @@ export type CommentMessage = {
   body: string;
   /** Milliseconds, when its author changed it after sending it. */
   editedAt?: number;
+  /** The people it names with `@`, each once, read off its body against who could reach the space when it was sent. */
+  mentions?: CommentPerson[];
 };
 
 /** One thread of feedback, pinned to an element of a page, as everyone reading the space sees it. */
@@ -58,7 +63,15 @@ export type CommentThread = {
   /** Who set its status last, and when: who resolved it, reopened it, or took it on. */
   statusBy?: ChangeAuthor;
   statusAt?: number;
+  /** Who is to answer it: a person who reaches the space — an agent works it for the member it acts for. */
+  assignee?: CommentPerson;
+  /** Who assigned it last, and when. */
+  assignedBy?: ChangeAuthor;
+  assignedAt?: number;
 };
+
+/** A message written: the thread it left, and the words after `@` that named nobody who reaches the space. */
+export type CommentWrite = { thread: CommentThread; unmatched: string[] };
 
 /** The longest message a thread keeps: feedback, never a document. */
 export const COMMENT_BODY_MAX = 4000;

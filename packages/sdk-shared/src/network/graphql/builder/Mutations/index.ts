@@ -56,6 +56,7 @@ import SpaceAddSnippetMutation from './Space/SpaceAddSnippetMutation';
 import SpaceCancelDeployMutation from './Space/SpaceCancelDeployMutation';
 import SpaceCancelScheduledPublishMutation from './Space/SpaceCancelScheduledPublishMutation';
 import SpaceCloneElementMutation from './Space/SpaceCloneElementMutation';
+import SpaceCommentAssignMutation from './Space/SpaceCommentAssignMutation';
 import SpaceCommentCreateMutation from './Space/SpaceCommentCreateMutation';
 import SpaceCommentDeleteMessageMutation from './Space/SpaceCommentDeleteMessageMutation';
 import SpaceCommentEditMessageMutation from './Space/SpaceCommentEditMessageMutation';
@@ -156,6 +157,7 @@ import type { TSpaceMakeShareImageMutation } from './Space/shareImage/SpaceMakeS
 import type { TSpaceAddPluginMutation } from './Space/SpaceAddPluginMutation';
 import type { TSpaceCancelDeployMutation } from './Space/SpaceCancelDeployMutation';
 import type { TSpaceCancelScheduledPublishMutation } from './Space/SpaceCancelScheduledPublishMutation';
+import type { TSpaceCommentAssignMutation } from './Space/SpaceCommentAssignMutation';
 import type { TSpaceCommentCreateMutation } from './Space/SpaceCommentCreateMutation';
 import type { TSpaceCommentDeleteMessageMutation } from './Space/SpaceCommentDeleteMessageMutation';
 import type { TSpaceCommentEditMessageMutation } from './Space/SpaceCommentEditMessageMutation';
@@ -268,6 +270,7 @@ export type BuilderMutationsMap = {
   SpaceRestoreElement: TSpaceRestoreElementMutation;
   SpaceCommentCreate: TSpaceCommentCreateMutation;
   SpaceCommentReply: TSpaceCommentReplyMutation;
+  SpaceCommentAssign: TSpaceCommentAssignMutation;
   SpaceCommentSetStatus: TSpaceCommentSetStatusMutation;
   SpaceCommentEditMessage: TSpaceCommentEditMessageMutation;
   SpaceCommentDeleteMessage: TSpaceCommentDeleteMessageMutation;
@@ -383,6 +386,7 @@ const BuilderMutations: Record<keyof BuilderMutationsMap, string> = {
   SpaceRestoreElement: SpaceRestoreElementMutation,
   SpaceCommentCreate: SpaceCommentCreateMutation,
   SpaceCommentReply: SpaceCommentReplyMutation,
+  SpaceCommentAssign: SpaceCommentAssignMutation,
   SpaceCommentSetStatus: SpaceCommentSetStatusMutation,
   SpaceCommentEditMessage: SpaceCommentEditMessageMutation,
   SpaceCommentDeleteMessage: SpaceCommentDeleteMessageMutation,

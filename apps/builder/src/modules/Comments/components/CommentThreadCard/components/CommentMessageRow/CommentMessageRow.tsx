@@ -1,12 +1,12 @@
 import Button from '@plitzi/plitzi-ui/Button';
-import TextArea from '@plitzi/plitzi-ui/TextArea';
 import clsx from 'clsx';
-import { use, useCallback, useState } from 'react';
+import { Fragment, use, useCallback, useState } from 'react';
 
 import { formatTime, MUTED } from '@pmodules/History/helpers';
 
 import CommentsContext from '../../../../CommentsContext';
-import { writerOf } from '../../../../helpers';
+import { bodySegments, writerOf } from '../../../../helpers';
+import MentionTextArea from '../../../MentionTextArea';
 
 import type { CommentMessage } from '@plitzi/sdk-shared/comments';
 
@@ -62,10 +62,23 @@ const CommentMessageRow = ({ threadId, message, mine }: CommentMessageRowProps) 
           </span>
         )}
       </span>
-      {!editing && <p className="text-ui-fg text-xs break-words whitespace-pre-wrap">{message.body}</p>}
+      {!editing && (
+        <p className="text-ui-fg text-xs break-words whitespace-pre-wrap">
+          {bodySegments(message.body, message.mentions).map((segment, index) => (
+            <Fragment key={index}>
+              {segment.person && (
+                <span className="text-primary-700 dark:text-primary-300 bg-primary-50 dark:bg-primary-400/10 rounded px-0.5 font-medium">
+                  {segment.text}
+                </span>
+              )}
+              {!segment.person && segment.text}
+            </Fragment>
+          ))}
+        </p>
+      )}
       {editing && (
         <div className="flex flex-col gap-1">
-          <TextArea size="sm" rows={2} value={draft} aria-label="Your message" onChange={handleDraft} />
+          <MentionTextArea rows={2} value={draft} aria-label="Your message" onChange={handleDraft} />
           <span className="flex justify-end gap-1">
             <Button size="xs" intent="secondary" onClick={handleCancel}>
               Cancel

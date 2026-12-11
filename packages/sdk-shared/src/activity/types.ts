@@ -1,4 +1,4 @@
-import type { CommentStatus } from '../comments/types';
+import type { CommentPerson, CommentStatus } from '../comments/types';
 import type { ChangeAuthor, ChangeDocument, ChangeOrigin } from '../history/types';
 
 /**
@@ -90,14 +90,21 @@ export type CommentActivity = {
   author: ChangeAuthor;
   /** The application an agent wrote it through (`Claude`). */
   client?: string;
-  /** `opened` a new thread · `replied` a message after the first · `status` its status set. */
-  event: 'opened' | 'replied' | 'status';
+  /**
+   * `opened` a new thread · `replied` a message after the first · `status` its status set · `assigned` given to a
+   * person (`assignee`) · `unassigned` given to nobody.
+   */
+  event: 'opened' | 'replied' | 'status' | 'assigned' | 'unassigned';
   threadId: string;
   elementId: string;
   /** The thread's status, as this left it. */
   status: CommentStatus;
   /** What it said, cut to a line — none for a status set. */
   excerpt?: string;
+  /** Whom the message named with `@`. */
+  mentions?: CommentPerson[];
+  /** Who the thread was assigned to, for `assigned`. */
+  assignee?: CommentPerson;
   /** The line a person reads: who said what where. */
   message: string;
 };

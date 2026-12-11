@@ -1,12 +1,13 @@
 import chalk from 'chalk';
 
-import { isCommentPending, isCommentThread } from '@plitzi/sdk-shared/comments';
+import { isCommentPending, isCommentPerson, isCommentThread } from '@plitzi/sdk-shared/comments';
 import { isRecord } from '@plitzi/sdk-shared/helpers';
 
 import { authorizedRequest } from '../../account/session';
 import { connectToSpace } from '../account/account';
 import { fail } from '../shared/terminal';
 
+import type { Connection } from '../../account/connection';
 import type { AccountOptions } from '../account/account';
 import type { CommentStatus, CommentThread } from '@plitzi/sdk-shared/comments';
 
@@ -16,13 +17,17 @@ import type { CommentStatus, CommentThread } from '@plitzi/sdk-shared/comments';
  * when it attends a space's comments without the MCP.
  *
  *   plitzi space comments                       # the threads waiting
+ *   plitzi space comments --mine                # …assigned to you, or naming you
  *   plitzi space comment <thread> --reply "Warmed the hero" --addressed
+ *   plitzi space comment <thread> --assign bruno
  */
 
 export interface CommentsOptions extends AccountOptions {
   /** Every thread, the resolved ones too. */
   all?: boolean;
   element?: string;
+  /** Only the threads assigned to you, or naming you. */
+  mine?: boolean;
   json?: boolean;
 }
 
@@ -32,6 +37,9 @@ export interface CommentOptions extends AccountOptions {
   addressed?: boolean;
   resolve?: boolean;
   reopen?: boolean;
+  /** Who to give the thread to: a name, or `me`. */
+  assign?: string;
+  unassign?: boolean;
   json?: boolean;
 }
 
@@ -42,9 +50,10 @@ const WAITING: CommentStatus[] = ['open', 'in-progress', 'addressed'];
 const saidIn = (data: unknown): string | undefined =>
   isRecord(data) && typeof data.error === 'string' ? data.error : undefined;
 
-/** A thread as lines a person scans: its status, element and id, then who said what. */
+/** A thread as lines a person scans: its status, element, id and who it is assigned to, then who said what. */
 export const threadText = (thread: CommentThread): string[] => [
-  `${chalk.bold(thread.status)}  “${thread.elementId}” on ${thread.pageId}  ${chalk.dim(`#${thread.id}`)}`,
+  `${chalk.bold(thread.status)}  “${thread.elementId}” on ${thread.pageId}  ${chalk.dim(`#${thread.id}`)}` +
+    (thread.assignee ? `  ${chalk.cyan(`→ @${thread.assignee.name}`)}` : ''),
   ...thread.messages.map(message => {
     const who = message.client
       ? `${message.client} for ${message.author.name || 'a member'}`
@@ -63,7 +72,8 @@ export const comments = async (options: CommentsOptions): Promise<void> => {
 
   const query = new URLSearchParams({
     ...(options.all ? {} : { statuses: WAITING.join(',') }),
-    ...(options.element ? { elementId: options.element } : {})
+    ...(options.element ? { elementId: options.element } : {}),
+    ...(options.mine ? { mine: 'true' } : {})
   });
   const answered = await authorizedRequest<unknown>(
     connection,
@@ -96,7 +106,15 @@ export const comments = async (options: CommentsOptions): Promise<void> => {
   }
 
   if (threads.length === 0) {
-    console.log(chalk.dim(options.all ? `No comments on ${space.name}.` : `Nothing waiting on ${space.name}.`));
+    console.log(
+      chalk.dim(
+        options.mine
+          ? `Nothing for you on ${space.name}.`
+          : options.all
+            ? `No comments on ${space.name}.`
+            : `Nothing waiting on ${space.name}.`
+      )
+    );
 
     return;
   }
@@ -106,6 +124,41 @@ export const comments = async (options: CommentsOptions): Promise<void> => {
   console.log(
     chalk.dim(`${String(waiting)} waiting. Answer one: plitzi space comment <thread> --reply "…" --addressed`)
   );
+};
+
+/**
+ * The member an assignment names — a handle of the space's people, without case, or `me` — read off the platform's
+ * list; undefined, said, when it names nobody there.
+ */
+const personNamed = async (connection: Connection, spaceId: number, named: string): Promise<number | undefined> => {
+  const answered = await authorizedRequest<unknown>(connection, `/spaces/${String(spaceId)}/comments?statuses=open`);
+  if (!answered.ok) {
+    fail('refused-by-platform', answered.error);
+
+    return undefined;
+  }
+
+  const { data } = answered.value.reply;
+  const people = isRecord(data) && Array.isArray(data.people) ? data.people.filter(isCommentPerson) : [];
+  const handle = named.replace(/^@/, '').toLowerCase();
+  if (handle === 'me') {
+    const viewerId = isRecord(data) && typeof data.viewerId === 'number' ? data.viewerId : undefined;
+    if (viewerId === undefined) {
+      fail('refused-by-platform', 'The platform did not say who you are: assign the thread by name.');
+    }
+
+    return viewerId;
+  }
+
+  const person = people.find(each => each.name.toLowerCase() === handle);
+  if (!person) {
+    fail(
+      'bad-value',
+      `${named} does not reach this space: assign it to one of ${people.map(each => each.name).join(', ')}.`
+    );
+  }
+
+  return person?.userId;
 };
 
 /** What the flags ask of the thread, in the order it is done: the reply first, then the status. */
@@ -125,8 +178,18 @@ export const comment = async (threadId: string, options: CommentOptions): Promis
     return;
   }
 
-  if (!options.reply && statuses.length === 0) {
-    fail('wrong-options', 'Say what to do with the thread: --reply "…", --claim, --addressed, --resolve or --reopen.');
+  if (options.assign && options.unassign) {
+    fail('wrong-options', 'Assign the thread or unassign it, not both.');
+
+    return;
+  }
+
+  const assigning = Boolean(options.assign ?? options.unassign);
+  if (!options.reply && statuses.length === 0 && !assigning) {
+    fail(
+      'wrong-options',
+      'Say what to do with the thread: --reply "…", --claim, --addressed, --resolve, --reopen, --assign <name> or --unassign.'
+    );
 
     return;
   }
@@ -137,10 +200,16 @@ export const comment = async (threadId: string, options: CommentOptions): Promis
     return;
   }
 
+  const assignee = options.assign ? await personNamed(connection, space.id, options.assign) : null;
+  if (assignee === undefined) {
+    return;
+  }
+
   const base = `/spaces/${String(space.id)}/comments/${encodeURIComponent(threadId)}`;
   const writes = [
     ...(options.reply ? [{ path: `${base}/replies`, method: 'POST', body: { body: options.reply } }] : []),
-    ...statuses.map(status => ({ path: `${base}/status`, method: 'PUT', body: { status } }))
+    ...statuses.map(status => ({ path: `${base}/status`, method: 'PUT', body: { status } })),
+    ...(assigning ? [{ path: `${base}/assignee`, method: 'PUT', body: { userId: assignee } }] : [])
   ];
   let thread: CommentThread | undefined;
   for (const write of writes) {
@@ -161,6 +230,15 @@ export const comment = async (threadId: string, options: CommentOptions): Promis
       fail('refused-by-platform', saidIn(reply.data) ?? `The platform answered ${String(reply.status)}.`);
 
       return;
+    }
+
+    const unmatched = isRecord(reply.data) && Array.isArray(reply.data.unmatched) ? reply.data.unmatched : [];
+    if (unmatched.length > 0) {
+      console.error(
+        chalk.yellow(
+          `Nobody here is ${unmatched.join(', ')}: left as words. plitzi space comments --json lists people.`
+        )
+      );
     }
 
     thread = answer;

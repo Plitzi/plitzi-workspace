@@ -753,19 +753,24 @@ It is the platform's `GET /spaces/:spaceId/activity?after=&wait=&limit=&mine=`, 
 ```bash
 plitzi space comments                                        # the threads waiting: open, in progress, addressed
 plitzi space comments --all --element hero --json            # every thread on one element, as one object
+plitzi space comments --mine                                 # only the threads assigned to you, or naming you
 plitzi space comment <thread> --claim                        # take it on, so nobody else works on the same feedback
 plitzi space comment <thread> --reply "Warmed it" --addressed # say what you changed, for the person to close
 plitzi space comment <thread> --resolve                      # close it; --reopen opens it again
+plitzi space comment <thread> --assign bruno                 # give it to someone (a name, or me); --unassign to nobody
 ```
 
 The feedback people left on the space the CLI works in, pinned to its elements as the builder's Comments panel shows
-it: each thread's status, element and id (`#…`), then who said what — an agent by its application, for the member it
-wrote for. `space comment` writes as you: `--reply` first, then one status at a time (`--claim`, `--addressed`,
-`--resolve`, `--reopen`). A comment is feedback on the design: an agent marks what it did `--addressed` and resolves only
+it: each thread's status, element, id (`#…`) and who it is assigned to (`→ @…`), then who said what — an agent by its
+application, for the member it wrote for. `space comment` writes as you: `--reply` first, then one status at a time
+(`--claim`, `--addressed`, `--resolve`, `--reopen`), then `--assign` or `--unassign`. `@name` in a reply mentions someone
+who reaches the space; a name nobody there has stays words, and is said. Whoever is mentioned or assigned hears of it by
+mail, unless they turned comment emails off in their profile. A comment is feedback on the design: an agent marks what it did `--addressed` and resolves only
 when the person asked it to.
 
-They are the platform's `GET /spaces/:spaceId/comments?statuses=&elementId=`, `POST …/comments/:threadId/replies` and
-`PUT …/comments/:threadId/status`, under `spaceView` — the threads the MCP's `plitzi_comments` reads too.
+They are the platform's `GET /spaces/:spaceId/comments?statuses=&elementId=&mine=` (with the `people` a message may
+mention), `POST …/comments/:threadId/replies`, `PUT …/comments/:threadId/status` and `PUT …/comments/:threadId/assignee`,
+under `spaceView` — the threads the MCP's `plitzi_comments` reads too.
 
 ## `run` and `task` — multi-agent
 

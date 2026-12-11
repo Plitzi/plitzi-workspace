@@ -1,6 +1,6 @@
 import { createContext } from 'react';
 
-import type { CommentContext, CommentStatus, CommentThread } from '@plitzi/sdk-shared/comments';
+import type { CommentContext, CommentPerson, CommentStatus, CommentThread } from '@plitzi/sdk-shared/comments';
 
 /** A thread or element the panel was asked to bring forward: each request is answered, the same one again too. */
 export type CommentsFocus = { threadId?: string; elementId?: string; count: number };
@@ -10,6 +10,10 @@ export type CommentsContextValue = {
   threads: CommentThread[];
   /** Who reads them: what tells their own messages apart, the ones they may change. */
   viewerId: number | null;
+  /** Who a message may mention and a thread be assigned to: everyone who reaches the space. */
+  people: CommentPerson[];
+  /** How many threads still wait on the reader: assigned to them, or naming them. */
+  waitingForYou: number;
   loading: boolean;
   failed: boolean;
   /** How many threads still wait on someone, by element. */
@@ -25,6 +29,8 @@ export type CommentsContextValue = {
   setStatus: (threadId: string, status: CommentStatus) => Promise<boolean>;
   edit: (threadId: string, messageId: string, body: string) => Promise<boolean>;
   remove: (threadId: string, messageId: string) => Promise<boolean>;
+  /** The thread given to a person who reaches the space, or to nobody (`null`). */
+  assign: (threadId: string, userId: number | null) => Promise<boolean>;
 };
 
 const nothing = () => Promise.resolve(false);
@@ -32,6 +38,8 @@ const nothing = () => Promise.resolve(false);
 const CommentsContext = createContext<CommentsContextValue>({
   threads: [],
   viewerId: null,
+  people: [],
+  waitingForYou: 0,
   loading: false,
   failed: false,
   pending: new Map(),
@@ -42,7 +50,8 @@ const CommentsContext = createContext<CommentsContextValue>({
   reply: nothing,
   setStatus: nothing,
   edit: nothing,
-  remove: nothing
+  remove: nothing,
+  assign: nothing
 });
 CommentsContext.displayName = 'CommentsContext';
 

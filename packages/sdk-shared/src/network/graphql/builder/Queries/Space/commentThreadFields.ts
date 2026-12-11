@@ -19,6 +19,10 @@ export const COMMENT_THREAD_FIELDS = /* GraphQL */ `
     at
     body
     editedAt
+    mentions {
+      userId
+      name
+    }
   }
   createdAt
   updatedAt
@@ -27,4 +31,13 @@ export const COMMENT_THREAD_FIELDS = /* GraphQL */ `
     name
   }
   statusAt
+  assignee {
+    userId
+    name
+  }
+  assignedBy {
+    userId
+    name
+  }
+  assignedAt
 `;

@@ -1,5 +1,4 @@
 import Button from '@plitzi/plitzi-ui/Button';
-import TextArea from '@plitzi/plitzi-ui/TextArea';
 import { use, useCallback, useState } from 'react';
 
 import { useBuilderStore } from '@plitzi/sdk-shared/store';
@@ -8,6 +7,7 @@ import AppContext from '@pmodules/App/AppContext';
 
 import CommentsContext from '../../CommentsContext';
 import { elementOf } from '../../helpers';
+import MentionTextArea from '../MentionTextArea';
 
 /**
  * Where a person writes a new comment: on the element selected on the canvas, as the canvas shows it now — its
@@ -52,11 +52,10 @@ const CommentComposer = () => {
       <label htmlFor="comment-new" className="text-ui-fg-muted text-xs">
         Comment on <span className="text-ui-fg font-medium">“{element.definition.label || element.id}”</span>
       </label>
-      <TextArea
-        size="sm"
+      <MentionTextArea
         id="comment-new"
         rows={3}
-        placeholder="What should change, and why"
+        placeholder="What should change, and why — @ to mention someone"
         value={body}
         onChange={handleChange}
       />

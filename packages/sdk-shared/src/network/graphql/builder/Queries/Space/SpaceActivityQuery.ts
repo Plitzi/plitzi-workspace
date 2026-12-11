@@ -105,6 +105,14 @@ const SpaceActivityQuery = /* GraphQL */ `
           elementId
           status
           excerpt
+          mentions {
+            userId
+            name
+          }
+          assignee {
+            userId
+            name
+          }
           message
         }
         ... on SpaceActivityAccess {

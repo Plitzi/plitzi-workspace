@@ -87,6 +87,20 @@ describe('plitzi space comments', () => {
     expect(platform.comments.asked[0]).toBe('?elementId=hero');
   });
 
+  it('lists only the threads for you with --mine, each saying who it is assigned to', async () => {
+    platform.comments.threads.push(thread('t1', 'open'), {
+      ...thread('t2', 'open'),
+      assignee: { userId: 1, name: 'ada' }
+    });
+
+    await comments({ mine: true });
+
+    expect(said.out).toContain('#t2');
+    expect(said.out).toContain('→ @ada');
+    expect(said.out).not.toContain('#t1');
+    expect(new URLSearchParams(platform.comments.asked[0]).get('mine')).toBe('true');
+  });
+
   it('says it when nothing waits', async () => {
     await comments({});
 
@@ -113,6 +127,27 @@ describe('plitzi space comment', () => {
     await comment('t1', {});
     expect(said.err).toContain('Say what to do with the thread');
     expect(platform.comments.asked).toEqual([]);
+    expect(process.exitCode).toBe(1);
+  });
+
+  it('assigns a thread by name, without case, and to nobody', async () => {
+    platform.comments.threads.push(thread('t1', 'open'));
+
+    await comment('t1', { assign: '@bruno' });
+    expect(platform.comments.asked.at(-1)).toBe('PUT assignee {"userId":2}');
+    expect(said.out).toContain('→ @Bruno');
+
+    await comment('t1', { unassign: true });
+    expect(platform.comments.asked.at(-1)).toBe('PUT assignee {"userId":null}');
+  });
+
+  it('refuses a name nobody here has, saying who may be given it', async () => {
+    platform.comments.threads.push(thread('t1', 'open'));
+
+    await comment('t1', { assign: 'carla' });
+
+    expect(said.err).toContain('carla does not reach this space: assign it to one of ada, Bruno.');
+    expect(platform.comments.asked.some(asked => asked.startsWith('PUT'))).toBe(false);
     expect(process.exitCode).toBe(1);
   });
 

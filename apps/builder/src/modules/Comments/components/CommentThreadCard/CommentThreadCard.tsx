@@ -1,5 +1,4 @@
 import Button from '@plitzi/plitzi-ui/Button';
-import TextArea from '@plitzi/plitzi-ui/TextArea';
 import clsx from 'clsx';
 import { use, useCallback, useEffect, useRef, useState } from 'react';
 
@@ -11,7 +10,9 @@ import useRevealElement from '@pmodules/Builder/hooks/useRevealElement';
 
 import CommentsContext from '../../CommentsContext';
 import { contextLabel, elementOf, STATUS_LABEL, STATUS_TONE } from '../../helpers';
+import MentionTextArea from '../MentionTextArea';
 import CommentMessageRow from './components/CommentMessageRow';
+import ThreadAssignee from './components/ThreadAssignee';
 
 import type { CommentThread } from '@plitzi/sdk-shared/comments';
 
@@ -111,9 +112,10 @@ const CommentThreadCard = ({ thread, focused }: CommentThreadCardProps) => {
         ))}
       </ul>
       {!resolved && (
-        <TextArea size="sm" rows={1} placeholder="Reply" aria-label="Reply" value={answer} onChange={handleAnswer} />
+        <MentionTextArea rows={1} placeholder="Reply" aria-label="Reply" value={answer} onChange={handleAnswer} />
       )}
-      <span className="flex justify-end gap-1">
+      <span className="flex items-center justify-end gap-1">
+        <ThreadAssignee thread={thread} />
         <Button size="xs" intent="secondary" onClick={handleStatus}>
           {resolved ? 'Reopen' : 'Resolve'}
         </Button>

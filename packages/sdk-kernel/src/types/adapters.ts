@@ -38,7 +38,7 @@ import type {
   Style
 } from '@plitzi/sdk-shared';
 import type { ActivityReader, SpaceActivityPage, SpaceActivityQuery } from '@plitzi/sdk-shared/activity';
-import type { CommentStatus, CommentThread } from '@plitzi/sdk-shared/comments';
+import type { CommentPerson, CommentStatus, CommentThread, CommentWrite } from '@plitzi/sdk-shared/comments';
 import type { FlagOverrides } from '@plitzi/sdk-shared/flags';
 import type { TSpaceEntitlements } from '@plitzi/sdk-shared/network';
 import type { TenantAddressing } from '@plitzi/sdk-shared/tenants';
@@ -420,29 +420,39 @@ export type AuthoringAdapter = {
   ) => Promise<SpaceActivityPage>;
   /**
    * The space's comment threads: read, and written for the member an agent acts for — a new thread on an element, a
-   * reply, a status — each told to the editors open on the space and kept in its activity. A refusal rejects with what to
-   * write instead. When omitted, the MCP offers no `plitzi_comments` nor `plitzi_comment`.
+   * reply, a status, an assignment — each told to the editors open on the space and kept in its activity. A refusal
+   * rejects with what to write instead. When omitted, the MCP offers no `plitzi_comments` nor `plitzi_comment`.
    */
   comments?: {
     list: (spaceId: number, environment: Environment, query: SSRCommentQuery) => Promise<CommentThread[]>;
+    /** Who a message may mention and a thread be assigned to: everyone who reaches the space. */
+    people: (spaceId: number) => Promise<CommentPerson[]>;
     open: (
       spaceId: number,
       environment: Environment,
       asked: { elementId: string; context: unknown; body: string },
       write: SSRWriteContext
-    ) => Promise<CommentThread>;
+    ) => Promise<CommentWrite>;
     reply: (
       spaceId: number,
       environment: Environment,
       threadId: string,
       body: string,
       write: SSRWriteContext
-    ) => Promise<CommentThread>;
+    ) => Promise<CommentWrite>;
     setStatus: (
       spaceId: number,
       environment: Environment,
       threadId: string,
       status: CommentStatus,
+      write: SSRWriteContext
+    ) => Promise<CommentThread>;
+    /** The thread given to a person who reaches the space, or to nobody (`null`). */
+    assign: (
+      spaceId: number,
+      environment: Environment,
+      threadId: string,
+      userId: number | null,
       write: SSRWriteContext
     ) => Promise<CommentThread>;
   };

@@ -5,10 +5,10 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import useBuilderNetwork from '@pmodules/Network/hooks/useBuilderNetwork';
 
 import CommentsContext from './CommentsContext';
-import { pendingByElement, refusalOf, withoutThread, withThread } from './helpers';
+import { pendingByElement, refusalOf, threadAsked, waitingForViewer, withoutThread, withThread } from './helpers';
 
 import type { CommentsContextValue, CommentsFocus } from './CommentsContext';
-import type { CommentContext, CommentStatus, CommentThread } from '@plitzi/sdk-shared/comments';
+import type { CommentContext, CommentPerson, CommentStatus, CommentThread } from '@plitzi/sdk-shared/comments';
 import type { ReactNode } from 'react';
 
 export type CommentsProviderProps = { children: ReactNode };
@@ -23,6 +23,7 @@ const CommentsProvider = ({ children }: CommentsProviderProps) => {
   const { addToast } = useToast();
   const [threads, setThreads] = useState<CommentThread[]>([]);
   const [viewerId, setViewerId] = useState<number | null>(null);
+  const [people, setPeople] = useState<CommentPerson[]>([]);
   const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState(false);
   const [focus, setFocus] = useState<CommentsFocus | undefined>();
@@ -44,6 +45,12 @@ const CommentsProvider = ({ children }: CommentsProviderProps) => {
 
       setThreads(answer.result.SpaceComments.threads);
       setViewerId(answer.result.SpaceComments.viewerId);
+      setPeople(answer.result.SpaceComments.people);
+      // A mail's link opens the builder on its thread (`?thread=<id>`): brought forward once, as the threads arrive.
+      const asked = threadAsked(window.location.search);
+      if (asked) {
+        setFocus(previous => ({ threadId: asked, count: (previous?.count ?? 0) + 1 }));
+      }
     });
 
     return () => {
@@ -163,12 +170,33 @@ const CommentsProvider = ({ children }: CommentsProviderProps) => {
     [mutate, refused]
   );
 
+  const assign = useCallback(
+    async (threadId: string, userId: number | null) => {
+      const answer = await mutate('SpaceCommentAssign', { threadId, userId }, true);
+      if (!answer.result) {
+        refused(answer.error, 'The thread could not be assigned.');
+
+        return false;
+      }
+
+      const thread = answer.result;
+      setThreads(list => withThread(list, thread));
+
+      return true;
+    },
+    [mutate, refused]
+  );
+
   const pending = useMemo(() => pendingByElement(threads), [threads]);
+
+  const waitingForYou = useMemo(() => waitingForViewer(threads, viewerId), [threads, viewerId]);
 
   const value = useMemo<CommentsContextValue>(
     () => ({
       threads,
       viewerId,
+      people,
+      waitingForYou,
       loading,
       failed,
       pending,
@@ -180,9 +208,11 @@ const CommentsProvider = ({ children }: CommentsProviderProps) => {
       reply,
       setStatus,
       edit,
-      remove
+      remove,
+      assign
     }),
     [
+      assign,
       edit,
       failed,
       focus,
@@ -190,13 +220,15 @@ const CommentsProvider = ({ children }: CommentsProviderProps) => {
       loading,
       open,
       pending,
+      people,
       pinsShown,
       remove,
       reply,
       setPinsShown,
       setStatus,
       threads,
-      viewerId
+      viewerId,
+      waitingForYou
     ]
   );
 

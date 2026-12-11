@@ -189,8 +189,11 @@ export type SSRChangePage = { changes: SpaceChange[]; nextBefore: number | null 
 /** What to read of the history: older than `before`, only the changes that touched `entityId`, `limit` at a time. */
 export type SSRChangeQuery = { before?: number; entityId?: string; limit: number };
 
-/** Which of a space's comment threads to read: by status (none said, every one), element or page. */
-export type SSRCommentQuery = { statuses?: CommentStatus[]; elementId?: string; pageId?: string };
+/**
+ * Which of a space's comment threads to read: by status (none said, every one), element or page, and `forUserId` —
+ * the ones assigned to that member or naming them with `@`.
+ */
+export type SSRCommentQuery = { statuses?: CommentStatus[]; elementId?: string; pageId?: string; forUserId?: number };
 
 /** Who a write is made for and which request made it, for a consumer that records its changes. Every document one
  *  request writes shares its `batch`: one `plitzi_apply`, read back as one change. `client` is the application that

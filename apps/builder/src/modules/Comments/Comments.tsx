@@ -19,7 +19,7 @@ import type { ChangeEvent } from 'react';
  */
 const Comments = () => {
   const [elementSelected] = useBuilderStore('elementSelected');
-  const { threads, loading, failed, focus, pinsShown, setPinsShown } = use(CommentsContext);
+  const { threads, viewerId, waitingForYou, loading, failed, focus, pinsShown, setPinsShown } = use(CommentsContext);
   const [shown, setShown] = useState<CommentsShown>('pending');
   const [onlySelected, setOnlySelected] = useState(false);
 
@@ -37,8 +37,19 @@ const Comments = () => {
   }, [focus]);
 
   const listed = useMemo(
-    () => shownThreads(threads, shown, onlySelected && elementSelected ? elementSelected : undefined),
-    [elementSelected, onlySelected, shown, threads]
+    () => shownThreads(threads, shown, onlySelected && elementSelected ? elementSelected : undefined, viewerId),
+    [elementSelected, onlySelected, shown, threads, viewerId]
+  );
+
+  // "For you" says how many wait on the reader: where the header's count leads.
+  const chips = useMemo(
+    () =>
+      COMMENTS_SHOWN.map(option =>
+        option.value === 'mine' && waitingForYou > 0
+          ? { ...option, label: `${option.label} · ${String(waitingForYou)}` }
+          : option
+      ),
+    [waitingForYou]
   );
 
   const handleOnlySelected = useCallback((e: ChangeEvent<HTMLInputElement>) => setOnlySelected(e.target.checked), []);
@@ -51,7 +62,7 @@ const Comments = () => {
         <CommentComposer />
       </div>
       <div className="border-ui-line flex flex-col gap-2 border-b p-2">
-        <FilterChips label="Show" options={COMMENTS_SHOWN} value={shown} onChange={setShown} />
+        <FilterChips label="Show" options={chips} value={shown} onChange={setShown} />
         <Checkbox
           size="xs"
           label="Only the selected element"
@@ -79,7 +90,9 @@ const Comments = () => {
             description={
               threads.length === 0
                 ? 'Select an element and say what should change: the team sees it here, pinned to the element.'
-                : 'No thread matches what is shown: try All, or another element.'
+                : shown === 'mine'
+                  ? 'Nothing waits on you: no open thread is assigned to you or mentions you.'
+                  : 'No thread matches what is shown: try All, or another element.'
             }
           />
         )}

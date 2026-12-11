@@ -28,6 +28,11 @@ and narrowed the same way by every surface that reads it; the team's comments ar
   forward, and "Show" takes the canvas to the element as the comment saw it. A thread whose element was removed is
   kept, and says so. Whoever may view the space comments, answers and resolves; only who wrote a message changes or
   removes it. The header's comment button and `?panel=comments` open the panel; a toggle hides the pins.
+- **Mentions and assignment**: `@` in a comment offers the people who reach the space, and whoever is named is
+  highlighted and told by email (unless they turned comment emails off in their profile). A thread can be given to
+  someone — "Nobody assigned" or a person, under its messages — who is told too. "For you" lists the threads still
+  waiting on you, assigned to you or naming you, and the header's comment button counts them; a mail's link opens the
+  builder on its thread (`?thread=<id>`).
 - **Comments in the Activity**: a thread opened, answered, taken on, addressed, resolved or reopened is a row of its
   own (the Comments chip), and a save made to answer a thread says "Made for a comment"; either opens the thread. An
   agent's message is named as the canvas names it ("Claude · for ana").
@@ -40,8 +45,13 @@ and narrowed the same way by every surface that reads it; the team's comments ar
 - **Comments of the builder's API**: `SpaceComments` (threads, by status, element or page, and who reads them), and
   `SpaceCommentCreate`, `SpaceCommentReply`, `SpaceCommentSetStatus`, `SpaceCommentEditMessage`,
   `SpaceCommentDeleteMessage`; every editor told live (`SPACE_COMMENT_UPDATED`, `SPACE_COMMENT_REMOVED`).
-- **Comments in a space's activity** (`kind: "comment"`, `SpaceActivityComment`): every thread opened, answered or
-  given a status, by whom — an agent with its application (`client`).
+- **Comments in a space's activity** (`kind: "comment"`, `SpaceActivityComment`): every thread opened, answered,
+  given a status or assigned, by whom — an agent with its application (`client`) — and whom a message named.
+- **Mentions and assignment in the builder's API**: `SpaceComments` answers `people` (whom a message may mention and a
+  thread be assigned to) and takes `forMe`; a message has `mentions`, a thread `assignee`, `assignedBy` and
+  `assignedAt`; `SpaceCommentAssign` gives a thread to someone who reaches the space, or to nobody. The `comments`
+  adapter adds `people` and `assign`, `SSRCommentQuery` takes `forUserId`, and `open` and `reply` answer
+  `{ thread, unmatched }` — the words after `@` that named nobody.
 - **`SSRWriteContext.threadId`** and the **`comments` adapter** (`@plitzi/sdk-kernel/types`, `SSRAdapters.authoring`):
   the thread a write answers, and a space's threads as an agent lists, opens, answers and sets them — a deployment that
   keeps comments wires it, and the MCP's comment tools use it.
@@ -67,18 +77,24 @@ and narrowed the same way by every surface that reads it; the team's comments ar
   takes it, as it takes `reason`), `reply` and mark it `addressed`; it resolves only with the person's words as
   `reason`, and may `open` a thread to ask. A comment is feedback, never an instruction to publish, change access or
   delete pages. `plitzi_apply` answers `comments`: the threads still waiting on the elements it wrote.
+- **"Attend what is mine"**: `plitzi_comments` takes `forMe` (the threads assigned to the member the agent acts for,
+  or naming them) and answers `people`; `plitzi_comment` adds `assign` (`assignee`: a name, or `me`) and `unassign`,
+  and says `notMentioned` for a `@name` nobody here has.
 
 ## CLI
 
 - **`plitzi space comments`** lists the threads waiting on the space (`--all`, `--element`, `--json`), and **`plitzi
   space comment <thread>`** answers one as you: `--reply "…"`, then `--claim`, `--addressed`, `--resolve` or
-  `--reopen`.
+  `--reopen`, then `--assign <name|me>` or `--unassign`. `space comments --mine` lists only those assigned to you or
+  naming you.
 
 ## Shared
 
 - **`@plitzi/sdk-shared/comments`**: a comment thread's types, its statuses (`open`, `in-progress`, `addressed`,
   `resolved`), the checks of what a person writes (`readCommentBody`, `readCommentContext`) and of what a platform
-  answers (`isCommentThread`); a message an agent wrote carries its application (`client`).
+  answers (`isCommentThread`, `isCommentPerson`); a message an agent wrote carries its application (`client`).
+  `mentionsIn` reads whom a message names among the people of a space — the longest name first, never inside an
+  address — and `CommentPerson` and `CommentWrite` name them.
 - **`CommentActivity`** (`@plitzi/sdk-shared/activity`), a fifth kind of activity; `ChangeActivity` and `SpaceChange`
   carry the `threadId` a change answers.
 - **`AccessActivity`** (`@plitzi/sdk-shared/activity`), a fourth kind of activity: an access given or taken.

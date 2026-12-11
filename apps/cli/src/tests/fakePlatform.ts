@@ -338,9 +338,16 @@ export const fakePlatform = async (): Promise<FakePlatform> => {
       } else if (url.pathname === '/spaces/3/comments' && req.method === 'GET') {
         platform.comments.asked.push(url.search);
         const statuses = url.searchParams.get('statuses')?.split(',');
+        const mine = url.searchParams.get('mine') === 'true';
         json(res, 200, {
           viewerId: 1,
-          threads: platform.comments.threads.filter(thread => !statuses || statuses.includes(thread.status))
+          threads: platform.comments.threads.filter(
+            thread => (!statuses || statuses.includes(thread.status)) && (!mine || thread.assignee?.userId === 1)
+          ),
+          people: [
+            { userId: 1, name: 'ada' },
+            { userId: 2, name: 'Bruno' }
+          ]
         });
       } else if (url.pathname.startsWith('/spaces/3/comments/')) {
         const [threadId = '', what] = url.pathname.slice('/spaces/3/comments/'.length).split('/');
@@ -349,9 +356,17 @@ export const fakePlatform = async (): Promise<FakePlatform> => {
         if (!thread) {
           json(res, 404, { error: `There is no comment thread "${threadId}" in this space.`, reason: 'not-found' });
         } else {
-          const sent = JSON.parse(body.toString()) as { body?: string; status?: CommentThread['status'] };
+          const sent = JSON.parse(body.toString()) as {
+            body?: string;
+            status?: CommentThread['status'];
+            userId?: number | null;
+          };
           if (sent.status) {
             thread.status = sent.status;
+          }
+
+          if (sent.userId !== undefined) {
+            thread.assignee = sent.userId === null ? undefined : { userId: sent.userId, name: 'Bruno' };
           }
 
           if (sent.body) {

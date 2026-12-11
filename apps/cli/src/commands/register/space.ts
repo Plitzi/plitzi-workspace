@@ -148,6 +148,7 @@ export const registerSpace = (space: Command): void => {
     .description('The feedback people left on the space, pinned to its elements: the threads waiting, who said what')
     .option('--all', 'Every thread, the resolved ones too')
     .option('--element <id>', 'Only the threads on this element')
+    .option('--mine', 'Only the threads assigned to you, or naming you')
     .option('--json', 'The threads as one object, for a tool or an agent')
     .option(...API_OPTION)
     .action((options: CommentsOptions) => comments(options));
@@ -155,13 +156,15 @@ export const registerSpace = (space: Command): void => {
   space
     .command('comment <thread>')
     .description(
-      'Answer a comment thread, as you: reply, then take it on, mark it addressed — a person closes it — resolve it or reopen it'
+      'Answer a comment thread, as you: reply, then take it on, mark it addressed — a person closes it — resolve, reopen or assign it'
     )
     .option('--reply <text>', 'What you say, at the end of the thread')
     .option('--claim', 'Take it on: in progress, so nobody else works on the same feedback')
     .option('--addressed', 'Done: for the person who asked to look at and close')
     .option('--resolve', 'Close it — an agent only when the person asked it to')
     .option('--reopen', 'Open it again')
+    .option('--assign <name>', 'Give it to someone who reaches the space — a name, or me — who hears of it by mail')
+    .option('--unassign', 'Give it to nobody')
     .option('--json', 'The thread as it is left, as one object')
     .option(...API_OPTION)
     .action((thread: string, options: CommentOptions) => comment(thread, options));

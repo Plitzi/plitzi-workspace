@@ -17,7 +17,13 @@ import type {
   SpaceReleases
 } from '@plitzi/sdk-shared';
 import type { SpaceActivityPage, SpaceActivityQuery } from '@plitzi/sdk-shared/activity';
-import type { CommentContext, CommentStatus, CommentThread } from '@plitzi/sdk-shared/comments';
+import type {
+  CommentContext,
+  CommentPerson,
+  CommentStatus,
+  CommentThread,
+  CommentWrite
+} from '@plitzi/sdk-shared/comments';
 import type { ZodObject, ZodRawShape } from 'zod';
 
 /** Everything a tool needs at call time: the loaded space, the target environment, and the persisters (only the
@@ -47,10 +53,16 @@ export interface ToolContext {
   /** The space's comment threads, bound to it and to the member the agent acts for — when the host wired them.
    *  plitzi_comments and plitzi_comment use them, and plitzi_apply to say what waits where it wrote. */
   comments?: {
-    list: (query: SSRCommentQuery) => Promise<CommentThread[]>;
-    open: (asked: { elementId: string; context: CommentContext; body: string }) => Promise<CommentThread>;
-    reply: (threadId: string, body: string) => Promise<CommentThread>;
+    /** `forMe`: only the threads assigned to the member the agent acts for, or naming them. */
+    list: (query: Omit<SSRCommentQuery, 'forUserId'> & { forMe?: boolean }) => Promise<CommentThread[]>;
+    /** Who a message may mention and a thread be assigned to. */
+    people: () => Promise<CommentPerson[]>;
+    /** The member the agent acts for, when it acts for one: who `me` is. */
+    me?: number;
+    open: (asked: { elementId: string; context: CommentContext; body: string }) => Promise<CommentWrite>;
+    reply: (threadId: string, body: string) => Promise<CommentWrite>;
     setStatus: (threadId: string, status: CommentStatus) => Promise<CommentThread>;
+    assign: (threadId: string, userId: number | null) => Promise<CommentThread>;
   };
   /** The space's maintenance, bound to it and to the member the agent acts for — when the host wired it. Only
    *  plitzi_maintenance uses it. */

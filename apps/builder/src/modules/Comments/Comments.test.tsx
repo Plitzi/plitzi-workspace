@@ -45,7 +45,8 @@ const actions = {
   reply: vi.fn(() => Promise.resolve(true)),
   setStatus: vi.fn(() => Promise.resolve(true)),
   edit: vi.fn(() => Promise.resolve(true)),
-  remove: vi.fn(() => Promise.resolve(true))
+  remove: vi.fn(() => Promise.resolve(true)),
+  assign: vi.fn(() => Promise.resolve(true))
 };
 
 const draw = (selected: string | undefined, threads: CommentThread[]) => {
@@ -56,6 +57,11 @@ const draw = (selected: string | undefined, threads: CommentThread[]) => {
   const value: CommentsContextValue = {
     threads,
     viewerId: 7,
+    people: [
+      { userId: 7, name: 'Ana' },
+      { userId: 8, name: 'Bruno' }
+    ],
+    waitingForYou: threads.filter(each => each.assignee?.userId === 7).length,
     loading: false,
     failed: false,
     pending: new Map(),
@@ -127,6 +133,33 @@ describe('Comments', () => {
 
     expect(within(row('Note a')).getByRole('button', { name: 'Edit' })).toBeTruthy();
     expect(within(row('Note b')).queryByRole('button', { name: 'Edit' })).toBeNull();
+  });
+
+  it('offers the people of the space after @, and writes the one picked', () => {
+    draw('hero', []);
+    const field = screen.getByLabelText(/Comment on/);
+
+    fireEvent.change(field, { target: { value: 'Ask @br', selectionStart: 7 } });
+    fireEvent.keyUp(field);
+    const option = screen.getByRole('option', { name: '@Bruno' });
+    fireEvent.mouseDown(option);
+
+    expect((field as HTMLTextAreaElement).value).toBe('Ask @Bruno ');
+  });
+
+  it('lists the threads waiting on the reader under For you, and assigns one', async () => {
+    draw(undefined, [
+      { ...thread('a', 'hero', 'open'), assignee: { userId: 7, name: 'Ana' } },
+      thread('b', 'hero', 'open')
+    ]);
+
+    fireEvent.click(screen.getByRole('button', { name: 'For you · 1' }));
+
+    expect(screen.getByText('Note a')).toBeTruthy();
+    expect(screen.queryByText('Note b')).toBeNull();
+
+    fireEvent.change(screen.getByLabelText('Assigned to'), { target: { value: '8' } });
+    await waitFor(() => expect(actions.assign).toHaveBeenCalledWith('a', 8));
   });
 
   it('answers and resolves a thread in place', async () => {

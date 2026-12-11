@@ -257,10 +257,18 @@ export const createMcpServer = async ({
       ...(comments
         ? {
             comments: {
-              list: query => comments.list(requireSpaceId(), MCP_ENV, query),
+              // A connection no member made is nobody's "me": asked for its threads, it has none.
+              list: ({ forMe, ...query }) =>
+                comments.list(requireSpaceId(), MCP_ENV, {
+                  ...query,
+                  ...(forMe ? { forUserId: grant?.userId ?? -1 } : {})
+                }),
+              people: () => comments.people(requireSpaceId()),
+              ...(grant?.userId === undefined ? {} : { me: grant.userId }),
               open: asked => comments.open(requireSpaceId(), MCP_ENV, asked, write),
               reply: (threadId, body) => comments.reply(requireSpaceId(), MCP_ENV, threadId, body, write),
-              setStatus: (threadId, status) => comments.setStatus(requireSpaceId(), MCP_ENV, threadId, status, write)
+              setStatus: (threadId, status) => comments.setStatus(requireSpaceId(), MCP_ENV, threadId, status, write),
+              assign: (threadId, userId) => comments.assign(requireSpaceId(), MCP_ENV, threadId, userId, write)
             }
           }
         : {}),

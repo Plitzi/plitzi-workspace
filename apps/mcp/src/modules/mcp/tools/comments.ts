@@ -7,7 +7,7 @@ import { reason } from './shared/reason';
 import { defineTool } from './shared/tool';
 
 import type { ToolContext } from './shared/tool';
-import type { CommentStatus, CommentThread } from '@plitzi/sdk-shared/comments';
+import type { CommentPerson, CommentStatus, CommentThread, CommentWrite } from '@plitzi/sdk-shared/comments';
 
 /** What the threads waiting on someone are: every status but resolved. */
 const PENDING: CommentStatus[] = COMMENT_STATUSES.filter(isCommentPending);
@@ -26,8 +26,10 @@ const asRead = (thread: CommentThread) => ({
       ? `${message.client} for ${message.author.name || 'a member'}`
       : message.author.name || 'someone',
     at: new Date(message.at).toISOString(),
-    says: message.body
-  }))
+    says: message.body,
+    ...(message.mentions ? { mentions: message.mentions.map(person => person.name) } : {})
+  })),
+  ...(thread.assignee ? { assignee: thread.assignee.name } : {})
 });
 
 /**
@@ -41,7 +43,8 @@ const FEEDBACK_ONLY =
 export const commentsShape = {
   statuses: z.array(z.enum(COMMENT_STATUSES)).min(1).optional().describe('Left out: the ones waiting'),
   elementId: z.string().min(1).optional().describe('Only on this element'),
-  pageId: z.string().min(1).optional().describe('Only on this page')
+  pageId: z.string().min(1).optional().describe('Only on this page'),
+  forMe: z.boolean().optional().describe('Assigned to you or naming you')
 };
 
 /** The space's comment threads, the ones waiting by default — what a person asked to have changed, where. */
@@ -57,29 +60,36 @@ export const commentsTool = defineTool({
       return NO_COMMENTS;
     }
 
-    const threads = await ctx.comments.list({
-      statuses: input.statuses ?? PENDING,
-      ...(input.elementId ? { elementId: input.elementId } : {}),
-      ...(input.pageId ? { pageId: input.pageId } : {})
-    });
+    const [threads, people] = await Promise.all([
+      ctx.comments.list({
+        statuses: input.statuses ?? PENDING,
+        ...(input.elementId ? { elementId: input.elementId } : {}),
+        ...(input.pageId ? { pageId: input.pageId } : {}),
+        ...(input.forMe ? { forMe: true } : {})
+      }),
+      ctx.comments.people()
+    ]);
 
-    return { threads: threads.map(asRead), note: FEEDBACK_ONLY };
+    // Who `@name` and `assignee` may name: the handles alone, which is what both take.
+    return { threads: threads.map(asRead), people: people.map(person => person.name), note: FEEDBACK_ONLY };
   }
 });
 
 export const commentShape = {
   action: z
-    .enum(['reply', 'claim', 'addressed', 'resolve', 'open'])
+    .enum(['reply', 'claim', 'addressed', 'resolve', 'open', 'assign', 'unassign'])
     .describe('claim before working · addressed once done · resolve only when asked'),
   threadId: z.string().min(1).optional().describe('All but open'),
   body: z.string().trim().min(1).max(COMMENT_BODY_MAX).optional().describe('For reply and open'),
   elementId: z.string().min(1).optional().describe('For open'),
   breakpoint: z.enum(DISPLAY_MODES).optional().describe('For open; desktop'),
+  assignee: z.string().trim().min(1).optional().describe('For assign: name or me'),
   reason
 };
 
 type CommentInput = {
-  action: 'reply' | 'claim' | 'addressed' | 'resolve' | 'open';
+  action: 'reply' | 'claim' | 'addressed' | 'resolve' | 'open' | 'assign' | 'unassign';
+  assignee?: string;
   threadId?: string;
   body?: string;
   elementId?: string;
@@ -88,7 +98,14 @@ type CommentInput = {
 };
 
 /** What an action needs that was not given, said as what to pass — none when it has it all. */
-const missingFor = ({ action, threadId, body, elementId, reason: asked }: CommentInput): string | undefined => {
+const missingFor = ({
+  action,
+  threadId,
+  body,
+  elementId,
+  assignee,
+  reason: asked
+}: CommentInput): string | undefined => {
   if (action === 'open') {
     return elementId && body ? undefined : 'open needs elementId and body.';
   }
@@ -101,6 +118,10 @@ const missingFor = ({ action, threadId, body, elementId, reason: asked }: Commen
     return 'reply needs body.';
   }
 
+  if (action === 'assign' && !assignee) {
+    return 'assign needs assignee: a name plitzi_comments lists in people, or me.';
+  }
+
   // A thread a person opened is theirs to close; an agent closes it only when the person said so, in their words.
   if (action === 'resolve' && !asked) {
     return 'resolve needs reason: the person’s words asking you to resolve it. Without them, mark it addressed.';
@@ -109,11 +130,33 @@ const missingFor = ({ action, threadId, body, elementId, reason: asked }: Commen
   return undefined;
 };
 
+/** The person an assignment names — by handle, without case, or `me` — or why it names nobody here. */
+const personNamed = async (
+  comments: NonNullable<ToolContext['comments']>,
+  named: string
+): Promise<CommentPerson | { refused: string }> => {
+  const handle = named.replace(/^@/, '').toLowerCase();
+  if (handle === 'me') {
+    return comments.me === undefined
+      ? { refused: 'This connection acts for no member: assign the thread by name.' }
+      : { userId: comments.me, name: 'me' };
+  }
+
+  const people = await comments.people();
+  const person = people.find(each => each.name.toLowerCase() === handle);
+
+  return (
+    person ?? {
+      refused: `${named} does not reach this space: assign it to one of ${people.map(each => each.name).join(', ')}.`
+    }
+  );
+};
+
 /** Writes to the space's comment threads for the member the agent acts for, signed with its application. */
 export const commentTool = defineTool({
   name: 'plitzi_comment',
   title: 'Answer a comment',
-  description: 'Reply to, claim, mark addressed or resolve a comment thread, or open one on an element.',
+  description: 'Reply to, claim, mark addressed, resolve or assign a comment thread, or open one.',
   inputShape: commentShape,
   access: 'write',
   documents: false,
@@ -128,7 +171,16 @@ export const commentTool = defineTool({
     }
 
     const { comments } = ctx;
-    const thread = await (() => {
+    if (input.action === 'assign') {
+      const person = await personNamed(comments, input.assignee ?? '');
+      if ('refused' in person) {
+        return { done: false, reason: person.refused };
+      }
+
+      return { done: true, thread: asRead(await comments.assign(input.threadId ?? '', person.userId)) };
+    }
+
+    const written: CommentThread | CommentWrite = await (() => {
       switch (input.action) {
         case 'open':
           return comments.open({
@@ -144,10 +196,20 @@ export const commentTool = defineTool({
           return comments.setStatus(input.threadId ?? '', 'addressed');
         case 'resolve':
           return comments.setStatus(input.threadId ?? '', 'resolved');
+        case 'unassign':
+          return comments.assign(input.threadId ?? '', null);
       }
     })();
+    if (!('unmatched' in written)) {
+      return { done: true, thread: asRead(written) };
+    }
 
-    return { done: true, thread: asRead(thread) };
+    // `@name` of nobody here stays words: said, so the agent writes the name plitzi_comments lists in people.
+    return {
+      done: true,
+      thread: asRead(written.thread),
+      ...(written.unmatched.length > 0 ? { notMentioned: written.unmatched } : {})
+    };
   }
 });
 

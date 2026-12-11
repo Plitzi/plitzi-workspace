@@ -2,12 +2,19 @@ import { CombinedGraphQLErrors } from '@apollo/client/core';
 import { describe, expect, it } from 'vitest';
 
 import {
+  bodySegments,
   contextLabel,
   elementOf,
+  isForViewer,
+  mentionAsked,
   pendingByElement,
   refusalOf,
   samePlaces,
   shownThreads,
+  suggestedPeople,
+  threadAsked,
+  waitingForViewer,
+  withMention,
   withoutThread,
   withThread,
   writerOf
@@ -102,5 +109,71 @@ describe('writerOf', () => {
     expect(writerOf({ author: { userId: 7, name: 'ana' }, client: 'Claude' })).toBe('Claude · for ana');
     expect(writerOf({ author: { userId: 7, name: 'ana' } })).toBe('ana');
     expect(writerOf({ author: { userId: null, name: '' } })).toBe('Someone');
+  });
+});
+
+describe('who a thread is for', () => {
+  const ana = { userId: 1, name: 'ana' };
+  const bruno = { userId: 2, name: 'Bruno' };
+  const assigned = { ...thread('a', 'hero', 'open'), assignee: bruno };
+  const mentioning = {
+    ...thread('m', 'hero', 'open'),
+    messages: [{ id: 'm-1', author: ana, at: 1, body: '@Bruno look', mentions: [bruno] }]
+  };
+  const done = { ...assigned, id: 'd', status: 'resolved' as const };
+
+  it('is the reader’s when assigned to them or naming them, and never nobody’s', () => {
+    expect(isForViewer(assigned, 2)).toBe(true);
+    expect(isForViewer(mentioning, 2)).toBe(true);
+    expect(isForViewer(assigned, 1)).toBe(false);
+    expect(isForViewer(assigned, null)).toBe(false);
+  });
+
+  it('counts and lists only those still waiting', () => {
+    expect(waitingForViewer([assigned, mentioning, done], 2)).toBe(2);
+    expect(shownThreads([assigned, mentioning, done, thread('x', 'hero', 'open')], 'mine', undefined, 2)).toEqual([
+      assigned,
+      mentioning
+    ]);
+  });
+});
+
+describe('writing a mention', () => {
+  const people = [
+    { userId: 1, name: 'ana' },
+    { userId: 2, name: 'Bruno' },
+    { userId: 3, name: 'mariana' }
+  ];
+
+  it('reads the name being written after @, never inside an address', () => {
+    expect(mentionAsked('Hi @an', 6)).toEqual({ start: 3, query: 'an' });
+    expect(mentionAsked('@', 1)).toEqual({ start: 0, query: '' });
+    expect(mentionAsked('ana@exa', 7)).toBeUndefined();
+    expect(mentionAsked('@ana done', 9)).toBeUndefined();
+  });
+
+  it('offers those a name starts first, then those it is in', () => {
+    expect(suggestedPeople(people, 'an').map(person => person.name)).toEqual(['ana', 'mariana']);
+    expect(suggestedPeople(people, 'BR').map(person => person.name)).toEqual(['Bruno']);
+  });
+
+  it('writes the name in place, the caret after it', () => {
+    expect(withMention('Hi @an, ok', { start: 3, query: 'an' }, 6, 'ana')).toEqual({
+      text: 'Hi @ana , ok',
+      caret: 8
+    });
+  });
+
+  it('draws apart each @name of someone mentioned, and nothing else', () => {
+    expect(bodySegments('@Bruno and @carla, thanks', [{ userId: 2, name: 'Bruno' }])).toEqual([
+      { text: '@Bruno', person: { userId: 2, name: 'Bruno' } },
+      { text: ' and @carla, thanks' }
+    ]);
+    expect(bodySegments('plain')).toEqual([{ text: 'plain' }]);
+  });
+
+  it('reads the thread a mail’s link asks for', () => {
+    expect(threadAsked('?panel=comments&thread=t1')).toBe('t1');
+    expect(threadAsked('?panel=comments')).toBeUndefined();
   });
 });
