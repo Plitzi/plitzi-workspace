@@ -8,6 +8,7 @@ import {
   isForViewer,
   mentionAsked,
   pendingByElement,
+  revertedMessage,
   refusalOf,
   samePlaces,
   shownThreads,
@@ -178,5 +179,16 @@ describe('writing a mention', () => {
   it('reads the thread a mail’s link asks for', () => {
     expect(threadAsked('?panel=comments&thread=t1')).toBe('t1');
     expect(threadAsked('?panel=comments')).toBeUndefined();
+  });
+});
+
+describe('revertedMessage', () => {
+  it('says what came back, what went and what stayed, in a line', () => {
+    expect(revertedMessage({ restored: ['home', 'hero'], removed: ['note'], skipped: [], notUndone: [] })).toBe(
+      'Undone: 2 given back, 1 taken out'
+    );
+    expect(
+      revertedMessage({ restored: ['home'], removed: [], skipped: [{ id: 'x', why: 'gone' }], notUndone: ['style'] })
+    ).toBe('Undone: 1 given back · 1 could not be · not undone: style');
   });
 });

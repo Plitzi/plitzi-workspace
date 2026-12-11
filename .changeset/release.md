@@ -39,6 +39,9 @@ and narrowed the same way by every surface that reads it; the team's comments ar
   for agents" before an agent sees it. A link is shown once, as it is made, and revoked from the panel.
 - **Outdated comments**: a thread whose element changed after it was written says "Changed since · N", and opens the
   Activity narrowed to that element's changes since then — each with what it was before and what it is now.
+- **Undo what was done for a comment**: a thread something was changed for offers "Undo its N changes": each element
+  goes back to how it was before the first of them, what was added for it is taken out, in one save, and the thread
+  opens again. Refused, naming the change and who made it, when someone changed one of those elements afterwards.
 - **Comments in the Activity**: a thread opened, answered, taken on, addressed, resolved or reopened is a row of its
   own (the Comments chip), and a save made to answer a thread says "Made for a comment"; either opens the thread. An
   agent's message is named as the canvas names it ("Claude · for ana").
@@ -58,6 +61,9 @@ and narrowed the same way by every surface that reads it; the team's comments ar
   (`team` or `shared`) and `approval`, a message's `guest`. The builder's API adds `SpaceCommentSetVisibility`,
   `SpaceCommentApprove`, `SpaceReviewLinks`, `SpaceReviewLinkCreate` and `SpaceReviewLinkRevoke`; the comments adapter
   `awaitingApproval`, and its `list` and writes leave alone a thread waiting for approval.
+- **`SpaceCommentRevert`** undoes what was done for a thread (`changesMade`: the saves made for it), answering what
+  came back, what was taken out and what was not undone; `restoreRoot` (`@plitzi/sdk-shared/history`) gives a page, a
+  layout or a component's root its values back, its children as they are now.
 - **`changesSince`** on a comment thread: how many saves changed its element after it was written, read off the
   space's history (`plitzi_comments` says `changedSince`, `space comments` says it too).
 - **The SDK's review overlay**: a page drawn by the server and opened with `?plitzi-review=<token>` loads

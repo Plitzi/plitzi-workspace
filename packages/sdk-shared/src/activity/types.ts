@@ -93,9 +93,9 @@ export type CommentActivity = {
   /**
    * `opened` a new thread · `replied` a message after the first · `status` its status set · `assigned` given to a
    * person (`assignee`) · `unassigned` given to nobody · `visibility` kept for the team or shared with the client ·
-   * `approved` what a guest wrote approved for an agent to act on.
+   * `approved` what a guest wrote approved for an agent to act on · `reverted` what was done for it undone.
    */
-  event: 'opened' | 'replied' | 'status' | 'assigned' | 'unassigned' | 'visibility' | 'approved';
+  event: 'opened' | 'replied' | 'status' | 'assigned' | 'unassigned' | 'visibility' | 'approved' | 'reverted';
   threadId: string;
   elementId: string;
   /** The thread's status, as this left it. */

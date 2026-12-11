@@ -53,7 +53,8 @@ const actions = {
   remove: vi.fn(() => Promise.resolve(true)),
   assign: vi.fn(() => Promise.resolve(true)),
   setVisibility: vi.fn(() => Promise.resolve(true)),
-  approve: vi.fn(() => Promise.resolve(true))
+  approve: vi.fn(() => Promise.resolve(true)),
+  replaceThread: vi.fn()
 };
 
 const draw = (selected: string | undefined, threads: CommentThread[], focusOn = vi.fn()) => {
@@ -195,6 +196,14 @@ describe('Comments', () => {
     fireEvent.click(screen.getByRole('button', { name: /Changed since · 2/ }));
 
     expect(focusOn).toHaveBeenCalledWith({ entityId: 'hero', since: 5, label: 'Hero' });
+  });
+
+  it('offers to undo the changes made for a thread, and nothing when none were', () => {
+    draw(undefined, [{ ...thread('a', 'hero', 'addressed'), changesMade: 2 }, thread('b', 'hero', 'open')]);
+
+    expect(screen.getAllByRole('button', { name: /Undo its/ }).map(button => button.textContent)).toEqual([
+      'Undo its 2 changes'
+    ]);
   });
 
   it('answers and resolves a thread in place', async () => {

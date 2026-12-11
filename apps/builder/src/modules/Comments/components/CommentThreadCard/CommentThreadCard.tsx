@@ -14,6 +14,7 @@ import MentionTextArea from '../MentionTextArea';
 import CommentMessageRow from './components/CommentMessageRow';
 import ThreadAssignee from './components/ThreadAssignee';
 import ThreadChanged from './components/ThreadChanged';
+import ThreadRevert from './components/ThreadRevert';
 import ThreadSharing from './components/ThreadSharing';
 
 import type { CommentThread } from '@plitzi/sdk-shared/comments';
@@ -105,6 +106,7 @@ const CommentThreadCard = ({ thread, focused }: CommentThreadCardProps) => {
       </span>
       <ThreadSharing thread={thread} />
       <ThreadChanged thread={thread} label={element?.definition.label || thread.elementId} />
+      <ThreadRevert thread={thread} />
       <ul className="flex flex-col gap-2">
         {thread.messages.map(message => (
           <CommentMessageRow

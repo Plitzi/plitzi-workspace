@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { diffSchema } from './diff';
-import { removalIn, restoreElement } from './restore';
+import { removalIn, restoreElement, restoreRoot } from './restore';
 
 import type { RestorableSchema } from './restore';
 import type { Element } from '../types';
@@ -234,5 +234,37 @@ describe('removalIn', () => {
 
     expect(removalIn(entries, 'hero')).toEqual({ element: before.flat.hero, siblings: ['intro', 'hero', 'footer'] });
     expect(removalIn(entries, 'intro')).toBeUndefined();
+  });
+});
+
+describe('restoreRoot', () => {
+  it('gives a page back the values it had before a change, its children as they are now', () => {
+    const before = page();
+    const renamed = structuredClone(before);
+    renamed.flat.home.attributes.content = 'Renamed';
+    const later = without(renamed, 'footer');
+
+    const result = restoreRoot({ schema: later, entries: changeOf(before, renamed), elementId: 'home' });
+
+    expect(result).toMatchObject({ ok: true, updated: ['home'] });
+    if (result.ok) {
+      expect(result.schema.flat.home.attributes.content).toBe('home');
+      expect(result.schema.flat.home.definition.items).toEqual(['intro', 'hero']);
+    }
+  });
+
+  it('leaves alone what is not a root, or a root the change did not touch', () => {
+    const before = page();
+    const after = structuredClone(before);
+    after.flat.title.attributes.content = 'Bigger';
+
+    expect(restoreRoot({ schema: after, entries: changeOf(before, after), elementId: 'title' })).toMatchObject({
+      ok: false,
+      code: 'root'
+    });
+    expect(restoreRoot({ schema: after, entries: changeOf(before, after), elementId: 'home' })).toMatchObject({
+      ok: false,
+      code: 'not-in-change'
+    });
   });
 });

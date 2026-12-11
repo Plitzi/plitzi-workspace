@@ -586,6 +586,10 @@ Academy lessons are seeds, and fail there first (`docs/en/releases.md` § Publis
   fails `EADDRINUSE` (a server without `onListenError` ends the process).
 - A sleep is safe only where lateness helps (TTL past expiry); where an upper bound must hold, wait on the event.
 - `e2e/mock/graphql.ts` answers `true` to unknown operations: a new query the builder reads on boot needs a handler.
+- The builder's GraphQL answers a field left out as `null`, never `undefined`: a list a type declares optional
+  (`mentions?: CommentPerson[]`) arrives `null`, and a default parameter (`= []`) does not catch it — read optional
+  fields from the API with `??`/`?.`/a check that takes `null`, and test with what the API answers (one message
+  without mentions took the whole builder down).
 - `--repeat-each` on specs whose `beforeAll` runs a skip-mode action needs `--workers=1`.
 - A process a test starts through a shell (`spawn(cmd, { shell: true })`) is the shell's CHILD on Linux — `sh` is dash,
   which does not exec into the command as macOS's does: `child.kill()` leaves it running, and the CI's vitest worker

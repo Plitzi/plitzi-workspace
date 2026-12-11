@@ -49,4 +49,5 @@ export const COMMENT_THREAD_FIELDS = /* GraphQL */ `
   }
   approvedAt
   changesSince
+  changesMade
 `;

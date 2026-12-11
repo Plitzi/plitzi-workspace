@@ -62,6 +62,7 @@ import SpaceCommentCreateMutation from './Space/SpaceCommentCreateMutation';
 import SpaceCommentDeleteMessageMutation from './Space/SpaceCommentDeleteMessageMutation';
 import SpaceCommentEditMessageMutation from './Space/SpaceCommentEditMessageMutation';
 import SpaceCommentReplyMutation from './Space/SpaceCommentReplyMutation';
+import SpaceCommentRevertMutation from './Space/SpaceCommentRevertMutation';
 import SpaceCommentSetStatusMutation from './Space/SpaceCommentSetStatusMutation';
 import SpaceCommentSetVisibilityMutation from './Space/SpaceCommentSetVisibilityMutation';
 import SpaceDeployMutation from './Space/SpaceDeployMutation';
@@ -167,6 +168,7 @@ import type { TSpaceCommentCreateMutation } from './Space/SpaceCommentCreateMuta
 import type { TSpaceCommentDeleteMessageMutation } from './Space/SpaceCommentDeleteMessageMutation';
 import type { TSpaceCommentEditMessageMutation } from './Space/SpaceCommentEditMessageMutation';
 import type { TSpaceCommentReplyMutation } from './Space/SpaceCommentReplyMutation';
+import type { TSpaceCommentRevertMutation } from './Space/SpaceCommentRevertMutation';
 import type { TSpaceCommentSetStatusMutation } from './Space/SpaceCommentSetStatusMutation';
 import type { TSpaceCommentSetVisibilityMutation } from './Space/SpaceCommentSetVisibilityMutation';
 import type { TSpaceDeployMutation } from './Space/SpaceDeployMutation';
@@ -279,6 +281,7 @@ export type BuilderMutationsMap = {
   SpaceCommentCreate: TSpaceCommentCreateMutation;
   SpaceCommentReply: TSpaceCommentReplyMutation;
   SpaceCommentAssign: TSpaceCommentAssignMutation;
+  SpaceCommentRevert: TSpaceCommentRevertMutation;
   SpaceCommentSetVisibility: TSpaceCommentSetVisibilityMutation;
   SpaceCommentApprove: TSpaceCommentApproveMutation;
   SpaceReviewLinkCreate: TSpaceReviewLinkCreateMutation;
@@ -399,6 +402,7 @@ const BuilderMutations: Record<keyof BuilderMutationsMap, string> = {
   SpaceCommentCreate: SpaceCommentCreateMutation,
   SpaceCommentReply: SpaceCommentReplyMutation,
   SpaceCommentAssign: SpaceCommentAssignMutation,
+  SpaceCommentRevert: SpaceCommentRevertMutation,
   SpaceCommentSetVisibility: SpaceCommentSetVisibilityMutation,
   SpaceCommentApprove: SpaceCommentApproveMutation,
   SpaceReviewLinkCreate: SpaceReviewLinkCreateMutation,

@@ -227,6 +227,8 @@ const CommentsProvider = ({ children }: CommentsProviderProps) => {
     [mutate, refused]
   );
 
+  const replaceThread = useCallback((thread: CommentThread) => setThreads(list => withThread(list, thread)), []);
+
   const pending = useMemo(() => pendingByElement(threads), [threads]);
 
   const waitingForYou = useMemo(() => waitingForViewer(threads, viewerId), [threads, viewerId]);
@@ -251,7 +253,8 @@ const CommentsProvider = ({ children }: CommentsProviderProps) => {
       remove,
       assign,
       setVisibility,
-      approve
+      approve,
+      replaceThread
     }),
     [
       approve,
@@ -266,6 +269,7 @@ const CommentsProvider = ({ children }: CommentsProviderProps) => {
       people,
       pinsShown,
       remove,
+      replaceThread,
       reply,
       setPinsShown,
       setStatus,

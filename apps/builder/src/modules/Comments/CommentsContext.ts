@@ -41,6 +41,8 @@ export type CommentsContextValue = {
   setVisibility: (threadId: string, visibility: CommentVisibility) => Promise<boolean>;
   /** What a guest wrote, approved for an agent to act on. */
   approve: (threadId: string) => Promise<boolean>;
+  /** A thread as the server left it, put in its place: what a write made elsewhere answers. */
+  replaceThread: (thread: CommentThread) => void;
 };
 
 const nothing = () => Promise.resolve(false);
@@ -63,7 +65,8 @@ const CommentsContext = createContext<CommentsContextValue>({
   remove: nothing,
   assign: nothing,
   setVisibility: nothing,
-  approve: nothing
+  approve: nothing,
+  replaceThread: () => undefined
 });
 CommentsContext.displayName = 'CommentsContext';
 

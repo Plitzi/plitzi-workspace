@@ -271,3 +271,37 @@ export const restoreElement = ({
 
   return { ok: true, schema: next, updated: [], restored, skipped };
 };
+
+/**
+ * A page, a layout or a component's root, still in the space, given back the values it had just before a change —
+ * its attributes, label, styles and the rest — its children as they are now. What undoing a comment thread's changes
+ * does to a root, each child undone on its own; the Activity's restore leaves roots alone (`restoreElement`).
+ */
+export const restoreRoot = ({
+  schema,
+  entries,
+  elementId
+}: Omit<RestoreInput, 'ancestors' | 'cascade'>): RestoreResult => {
+  const entry = entries.find(each => each.kind === 'element' && each.id === elementId);
+  if (!entry) {
+    return refuse('not-in-change', `This change did not touch element "${elementId}".`);
+  }
+
+  if (entry.op === 'add') {
+    return refuse('added-by-change', `Element "${elementId}" did not exist before this change, which added it.`);
+  }
+
+  if (!isElement(entry.before)) {
+    return refuse('no-values', 'This change was too large to keep whole: it names what changed, without the values.');
+  }
+
+  const next = jsonCopy(schema);
+  const holding = treeHolding(next, elementId);
+  if (entry.before.definition.parentId !== undefined || !holding) {
+    return refuse('root', `"${elementId}" is not a root still in the space: it is not given back here.`);
+  }
+
+  restoreInPlace(holding, entry.before);
+
+  return { ok: true, schema: next, updated: [elementId], restored: [], skipped: [] };
+};

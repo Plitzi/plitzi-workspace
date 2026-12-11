@@ -98,6 +98,8 @@ export type CommentThread = {
    * something no longer there, as a review comment on code changed since is outdated. Absent when none did.
    */
   changesSince?: number;
+  /** How many saves were made for it (`threadId`): what undoing its changes goes back through. Absent when none. */
+  changesMade?: number;
 };
 
 /** A message written: the thread it left, and the words after `@` that named nobody who reaches the space. */

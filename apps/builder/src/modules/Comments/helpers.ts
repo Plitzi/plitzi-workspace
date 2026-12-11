@@ -157,6 +157,27 @@ export const bodySegments = (body: string, mentions?: readonly CommentPerson[] |
   return segments;
 };
 
+/** What undoing a thread's changes did, in a line: how many came back, how many went, and what stayed. */
+export const revertedMessage = ({
+  restored,
+  removed,
+  skipped,
+  notUndone
+}: {
+  restored: string[];
+  removed: string[];
+  skipped: { id: string; why: string }[];
+  notUndone: string[];
+}): string =>
+  [
+    `Undone: ${String(restored.length)} given back` +
+      (removed.length > 0 ? `, ${String(removed.length)} taken out` : ''),
+    skipped.length > 0 ? `${String(skipped.length)} could not be` : '',
+    notUndone.length > 0 ? `not undone: ${notUndone.join(', ')}` : ''
+  ]
+    .filter(Boolean)
+    .join(' · ');
+
 /** The thread a link to the builder asks for (`?thread=<id>`), from a mention's or an assignment's mail. */
 export const threadAsked = (search: string): string | undefined =>
   new URLSearchParams(search).get('thread') ?? undefined;
