@@ -153,7 +153,17 @@ const widgetOperations = [
 // Raised to 88.8k for `compact` in every style op and part: tablet and mobile at once, which the shared linter told
 // agents to write (`tablet-rule-skips-mobile`) and the MCP did not take. Said once per op, not per part; the key alone
 // is 0.8k of it. Measured at 88.70k.
-const TOOLS_BUDGET_BYTES = 88_800;
+//
+// Raised to 89.2k for `plitzi_activity`'s filters (`kinds`, `origin`, `entityId`, `userId`): the activity narrowed the
+// way the builder's Activity panel reads it. Their descriptions were cut first. Measured at 89.15k.
+//
+// Raised to 89.3k for `plitzi_apply`'s `reason`: what the person asked for, kept with the change and shown to their
+// team in the builder's Activity. Its description was cut first. Measured at 89.27k.
+//
+// Raised to 89.9k for `reason` on every other tool that saves a document (`plitzi_test` and the five intents): a
+// change made through them says why as one through `plitzi_apply` does. One field, its description cut to a line.
+// Measured at 89.88k.
+const TOOLS_BUDGET_BYTES = 89_900;
 
 // Close to the real size (~1.67 MB) on purpose: the page travels inline on every read, so growth must be
 // deliberate. What is left is mostly the SDK runtime and its stylesheet.

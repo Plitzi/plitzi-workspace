@@ -1,9 +1,35 @@
+import { CombinedGraphQLErrors } from '@apollo/client/core';
+
+import { isRecord } from '@plitzi/sdk-shared/helpers';
 import { describeChange, fieldChanges, uniqueLines } from '@plitzi/sdk-shared/history';
+import { agentTitle } from '@pmodules/Collaboration/CollaborationHelper';
 
-import type { ChangeEntry, ChangeKind, ChangeOrigin, ChangeAction } from '@plitzi/sdk-shared/history';
-import type { TSnapshotMarker, TSpaceChanges } from '@plitzi/sdk-shared/network';
+import type {
+  AccessActivity,
+  ActionActivity,
+  PublishActivity,
+  SpaceActivityFilter,
+  SpaceActivityKind
+} from '@plitzi/sdk-shared/activity';
+import type {
+  ChangeAuthor,
+  ChangeEntry,
+  ChangeKind,
+  ChangeLine,
+  ChangeOrigin,
+  ChangeAction
+} from '@plitzi/sdk-shared/history';
+import type {
+  TActivityChange,
+  TSnapshotMarker,
+  TSpaceActivityItem,
+  TSpaceRestoreElementMutation
+} from '@plitzi/sdk-shared/network';
 
-export type ChangeRecord = TSpaceChanges['changes'][number];
+export type ChangeRecord = TActivityChange;
+
+/** What the activity says besides a change: a version that went out, an action that failed, an access given or taken. */
+export type ActivityEvent = PublishActivity | ActionActivity | AccessActivity;
 
 /** Saves close enough together to read as one piece of work. A guess to revisit against real sessions (RFC 0003). */
 export const GROUP_WINDOW_MS = 60_000;
@@ -39,11 +65,50 @@ export const groupChanges = (changes: ChangeRecord[]): ChangeGroup[] => {
   return groups;
 };
 
-export type TimelineRow = { type: 'group'; group: ChangeGroup } | { type: 'snapshot'; snapshot: TSnapshotMarker };
+/** A row of the activity before the revisions are placed on it: a group of saves, or something else that happened. */
+export type ActivityRow = { type: 'group'; group: ChangeGroup } | { type: 'event'; event: ActivityEvent };
 
-/** Whether a revision was published after a change: by the change it reaches when that is known, by date otherwise. */
-const publishedAfter = (snapshot: TSnapshotMarker, change: ChangeRecord): boolean =>
-  snapshot.upToSeq !== null ? snapshot.upToSeq >= change.seq : snapshot.publishedAt >= change.at;
+export type TimelineRow = ActivityRow | { type: 'snapshot'; snapshot: TSnapshotMarker };
+
+/**
+ * The activity as rows, newest first: saves grouped as {@link groupChanges} does, never across a publish or a failure
+ * between them — what went out, went out between those saves.
+ */
+export const activityRows = (items: TSpaceActivityItem[]): ActivityRow[] => {
+  const rows: ActivityRow[] = [];
+  let saves: ChangeRecord[] = [];
+  const flush = () => {
+    rows.push(...groupChanges(saves).map(group => ({ type: 'group' as const, group })));
+    saves = [];
+  };
+
+  for (const item of items) {
+    if (item.kind === 'change') {
+      saves.push(item);
+    } else {
+      flush();
+      rows.push({ type: 'event', event: item });
+    }
+  }
+
+  flush();
+
+  return rows;
+};
+
+/**
+ * Whether a revision was published after a row: after a change by the change it reaches when that is known, by date
+ * otherwise — and after anything else by date.
+ */
+const publishedAfter = (snapshot: TSnapshotMarker, row: ActivityRow): boolean => {
+  if (row.type === 'event') {
+    return snapshot.publishedAt >= row.event.at;
+  }
+
+  const change = row.group.changes[0];
+
+  return snapshot.upToSeq !== null ? snapshot.upToSeq >= change.seq : snapshot.publishedAt >= change.at;
+};
 
 /**
  * Each published revision drawn right above the last change it includes — so what sits below a marker is in that
@@ -51,19 +116,19 @@ const publishedAfter = (snapshot: TSnapshotMarker, change: ChangeRecord): boolea
  * unless the timeline is over.
  */
 export const placeSnapshots = (
-  groups: ChangeGroup[],
+  activity: ActivityRow[],
   snapshots: TSnapshotMarker[],
   complete: boolean
 ): TimelineRow[] => {
   const pending = [...snapshots].sort((a, b) => b.publishedAt - a.publishedAt);
   const rows: TimelineRow[] = [];
-  for (const group of groups) {
-    while (pending.length > 0 && publishedAfter(pending[0], group.changes[0])) {
+  for (const row of activity) {
+    while (pending.length > 0 && publishedAfter(pending[0], row)) {
       rows.push({ type: 'snapshot', snapshot: pending[0] });
       pending.shift();
     }
 
-    rows.push({ type: 'group', group });
+    rows.push(row);
   }
 
   if (complete) {
@@ -131,10 +196,89 @@ const CLOCK = new Intl.DateTimeFormat(undefined, { timeStyle: 'short' });
 /** Just the time of day, for a save listed under a row that already says the date. */
 export const formatClock = (at: number): string => CLOCK.format(new Date(at));
 
-/** Who, as a timeline says it: the person, or the kind of writer when no person was behind it. */
-export const authorLabel = (change: ChangeRecord): string => change.author.name || ORIGIN_LABEL[change.origin];
+/**
+ * Who, as a timeline says it: an agent by its application and whom it works for — as the canvas and the header name it
+ * — a person by their name, or the kind of writer when no person was behind it. A builder change's `client` is a tab's
+ * id, which names nobody.
+ */
+export const authorLabel = (change: ChangeRecord): string => {
+  if (change.origin === 'mcp' && change.client) {
+    return agentTitle(change.client, change.author.name);
+  }
+
+  return change.author.name || ORIGIN_LABEL[change.origin];
+};
 
 export const ORIGIN_FILTERS: ('' | ChangeOrigin)[] = ['', 'builder', 'mcp', 'autofix'];
+
+/** The kinds the panel narrows to, each a chip: everything, or one kind. */
+export const KIND_FILTERS: readonly { value: '' | SpaceActivityKind; label: string }[] = [
+  { value: '', label: 'All' },
+  { value: 'change', label: 'Changes' },
+  { value: 'publish', label: 'Published' },
+  { value: 'action', label: 'Failures' },
+  { value: 'access', label: 'Access' }
+];
+
+/**
+ * The people the activity read so far names, by name, each once: who the person filter offers. Read off the activity,
+ * since the builder has no list of a space's members to offer instead.
+ */
+export const peopleOf = (items: TSpaceActivityItem[], known: ChangeAuthor[] = []): ChangeAuthor[] => {
+  const people = new Map(known.map(person => [person.userId, person]));
+  for (const item of items) {
+    if (item.kind !== 'action' && item.author.userId !== null && item.author.name) {
+      people.set(item.author.userId, item.author);
+    }
+  }
+
+  return [...people.values()].sort((a, b) => a.name.localeCompare(b.name));
+};
+
+/**
+ * What an empty panel says under its title: why a filter found nothing when it is one that reads changes alone beside a
+ * kind that is not a change, what to try otherwise, and what will appear when nothing is filtered.
+ */
+export const emptyDescription = (filter: SpaceActivityFilter): string => {
+  const changesOnly = filter.origin !== undefined || filter.entityId !== undefined;
+  const otherKind = filter.kinds?.some(kind => kind !== 'change') ?? false;
+  if (changesOnly && otherKind) {
+    return 'Made by and the selected element narrow to changes alone: choose Changes or All.';
+  }
+
+  if (Object.keys(filter).length > 0) {
+    return 'Nothing recorded matches them: widen a filter to see more.';
+  }
+
+  return 'Every change saved from now on appears here, with what is published and what fails.';
+};
+
+/**
+ * A failure in its warning, an access in its shield, a deployment its cloud, a publish its rocket: what each row is,
+ * read before its words.
+ */
+export const eventIcon = (event: ActivityEvent): string => {
+  switch (event.kind) {
+    case 'action':
+      return 'fa-solid fa-triangle-exclamation';
+    case 'access':
+      return 'fa-solid fa-user-shield';
+    case 'publish':
+      return event.what === 'deployment' ? 'fa-solid fa-cloud-arrow-up' : 'fa-solid fa-rocket';
+  }
+};
+
+/** A version that went out or an action that failed, as its row says it. */
+export const eventLabel = (event: ActivityEvent): string => {
+  if (event.kind !== 'action') {
+    return event.message;
+  }
+
+  const where = event.environment && event.environment !== 'main' ? ` on ${event.environment}` : '';
+  const why = event.error ?? event.reason;
+
+  return `Action ${event.actionId} ${event.status === 'refused' ? 'was refused' : event.status}${where}${why ? `: ${why}` : ''}`;
+};
 
 /** A choice of the "made by" filter: an origin, or no filter at all. */
 export const originFilterLabel = (origin: '' | ChangeOrigin): string => (origin ? ORIGIN_LABEL[origin] : 'Anyone');
@@ -153,6 +297,11 @@ export const KIND_LABEL: Record<ChangeKind, string> = {
   font: 'Font',
   file: 'Function file'
 };
+
+/** Why a row of saves was made, each reason once: what the person asked the agent for, as the agent said it. */
+export const groupReasons = (group: ChangeGroup): string[] => [
+  ...new Set(group.changes.flatMap(change => (change.reason ? [change.reason] : [])))
+];
 
 /** What a row of saves did, each thing on its own line and said once — ten keystrokes in one text are one line. */
 export const groupLines = (group: ChangeGroup) =>
@@ -198,5 +347,95 @@ export const groupRange = (group: ChangeGroup): string => {
   return oldest === newest ? `#${newest}` : `#${oldest}–${newest}`;
 };
 
-export const rowKey = (row: TimelineRow): string =>
-  row.type === 'group' ? `change-${row.group.key}` : `snapshot-${row.snapshot.environment}-${row.snapshot.revision}`;
+const eventKey = (event: ActivityEvent): string => {
+  switch (event.kind) {
+    case 'action':
+      return `action-${event.runId ?? event.actionId}-${String(event.at)}`;
+    case 'access':
+      return `access-${String(event.at)}-${event.action}-${event.target}`;
+    case 'publish':
+      return `publish-${String(event.at)}-${event.message}`;
+  }
+};
+
+export const rowKey = (row: TimelineRow): string => {
+  switch (row.type) {
+    case 'group':
+      return `change-${row.group.key}`;
+    case 'snapshot':
+      return `snapshot-${row.snapshot.environment}-${row.snapshot.revision}`;
+    case 'event':
+      return eventKey(row.event);
+  }
+};
+
+/**
+ * The elements a save can give back as they were before it: each one it changed or removed — never one it added, a
+ * page, a layout or a component's root, nor any of a save too large to keep its values.
+ */
+export const restorableIds = (change: ChangeRecord): Set<string> =>
+  new Set(
+    change.truncated
+      ? []
+      : change.entries.flatMap(entry =>
+          entry.kind === 'element' &&
+          entry.op !== 'add' &&
+          isRecord(entry.before) &&
+          isRecord(entry.before.definition) &&
+          typeof entry.before.definition.parentId === 'string'
+            ? [entry.id]
+            : []
+        )
+  );
+
+/** A restore the server refused: why, in its words, and the ancestors it would bring back when that is why. */
+export type RestoreRefusal = { reason: string; message: string; missing: string[] };
+
+/** The server's refusal of a restore, read off the error it answered with — none for anything else. */
+export const restoreRefusalOf = (error: unknown): RestoreRefusal | undefined => {
+  if (!CombinedGraphQLErrors.is(error)) {
+    return undefined;
+  }
+
+  const first = error.errors.at(0);
+  const extensions: unknown = first?.extensions;
+  if (!first || !isRecord(extensions) || typeof extensions.reason !== 'string') {
+    return undefined;
+  }
+
+  const missing = Array.isArray(extensions.missing)
+    ? extensions.missing.filter((id): id is string => typeof id === 'string')
+    : [];
+
+  return { reason: extensions.reason, message: first.message, missing };
+};
+
+/** What a restore did, in a line: what came back, and what it left out and why. */
+export const restoredMessage = (
+  elementId: string,
+  { updated, restored, skipped }: Pick<TSpaceRestoreElementMutation, 'updated' | 'restored' | 'skipped'>
+): string => {
+  const others = restored.filter(id => id !== elementId);
+  const done =
+    updated.length > 0 || others.length === 0
+      ? `“${elementId}” is as it was before that change.`
+      : `“${elementId}” is back, with ${others.map(id => `“${id}”`).join(', ')}.`;
+  const left = skipped.map(({ id, why }) => `“${id}” was left out: ${why}.`);
+
+  return [done, ...left].join(' ');
+};
+
+/** The lines of a save that offer a restore: the first one about each element it can give back. */
+export const offeredRestores = (change: ChangeRecord, lines: ChangeLine[]): Set<number> => {
+  const restorable = restorableIds(change);
+  const offered = new Set<string>();
+  const indexes = new Set<number>();
+  for (const [index, line] of lines.entries()) {
+    if (line.elementId !== undefined && restorable.has(line.elementId) && !offered.has(line.elementId)) {
+      offered.add(line.elementId);
+      indexes.add(index);
+    }
+  }
+
+  return indexes;
+};

@@ -4,8 +4,10 @@ import {
   ACTIVITY_LIMIT_DEFAULT,
   ACTIVITY_LIMIT_MAX,
   ACTIVITY_WAIT_DEFAULT_SECONDS,
-  ACTIVITY_WAIT_MAX_SECONDS
+  ACTIVITY_WAIT_MAX_SECONDS,
+  SPACE_ACTIVITY_KINDS
 } from '@plitzi/sdk-shared/activity';
+import { CHANGE_ORIGINS } from '@plitzi/sdk-shared/history';
 
 import { defineTool } from './shared/tool';
 
@@ -27,7 +29,11 @@ export const activityShape = {
     .max(ACTIVITY_LIMIT_MAX)
     .optional()
     .describe(`At most this many; default ${String(ACTIVITY_LIMIT_DEFAULT)}`),
-  mine: z.boolean().optional().describe('Include your own writes')
+  mine: z.boolean().optional().describe('Include your own writes'),
+  kinds: z.array(z.enum(SPACE_ACTIVITY_KINDS)).min(1).optional().describe('Only these kinds'),
+  origin: z.enum(CHANGE_ORIGINS).optional().describe('Only changes from it'),
+  entityId: z.string().min(1).optional().describe('Only changes touching this id'),
+  userId: z.number().int().positive().optional().describe('Only this person’s')
 };
 
 /**

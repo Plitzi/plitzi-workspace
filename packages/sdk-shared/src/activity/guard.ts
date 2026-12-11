@@ -1,6 +1,11 @@
+import { SPACE_ACTIVITY_KINDS } from './types';
 import { isRecord } from '../helpers/isRecord';
 
-import type { SpaceActivity, SpaceActivityPage } from './types';
+import type { SpaceActivity, SpaceActivityKind, SpaceActivityPage } from './types';
+
+/** Whether a reader's word names a kind of activity: what a filter's `kinds` is checked against before it is read. */
+export const isSpaceActivityKind = (value: unknown): value is SpaceActivityKind =>
+  SPACE_ACTIVITY_KINDS.some(kind => kind === value);
 
 const isActivity = (value: unknown): value is SpaceActivity => {
   if (!isRecord(value) || typeof value.at !== 'number') {
@@ -20,6 +25,8 @@ const isActivity = (value: unknown): value is SpaceActivity => {
       return typeof value.message === 'string' && isRecord(value.author);
     case 'action':
       return typeof value.actionId === 'string' && typeof value.status === 'string';
+    case 'access':
+      return typeof value.message === 'string' && typeof value.action === 'string' && isRecord(value.author);
     default:
       return false;
   }

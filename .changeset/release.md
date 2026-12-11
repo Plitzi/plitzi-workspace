@@ -1,0 +1,55 @@
+---
+'@plitzi/cli': patch
+---
+
+The space's activity — who changed what, why, what went out and what failed — is read in the builder's own sidebar,
+and narrowed the same way by every surface that reads it.
+
+## Builder
+
+- **Activity in the right-hand sidebar**: a panel beside Tools, in place of the History dialog, reads the space's
+  activity in one timeline, newest first — every save of the draft by whoever made it (a person, an agent, the
+  autofix), what was published and deployed, and the server actions that failed or were refused, with the published
+  revisions marked where they fall — and who was given the space, had their role in it changed or taken away, or was
+  invited to it. Chips narrow it to one kind (Changes, Published, Failures, Access); "Made by", a person, the selected
+  element and "Since the last snapshot" narrow it further. The header's clock opens it, wherever the panel was moved,
+  and so does an address that ends in `?panel=activity`; it opens as it was left.
+- **Why an agent made a change**: a change carries what the person asked the agent for, when the agent said it
+  (`plitzi_apply`'s `reason`), shown in quotes on its row; an agent's row names it as the canvas does
+  ("Claude · for ana").
+- **Restore an element from the Activity**: each element a save changed or removed offers to come back as it was
+  just before that save. Still there, it gets back its attributes, styles, bindings, interactions and initial state,
+  keeping its place and its children; gone, it returns where it stood with the children that save removed with it.
+  When its parent is gone too, the builder asks before bringing the ancestors back. Saved as the person's change.
+
+## Server
+
+- **`SpaceActivity`**, a GraphQL query of the builder's API, pages back through a space's activity (`before`,
+  `nextBefore`), each change whole, narrowed by `kinds`, `userId`, `origin`, `entityId` and `since`. It replaces
+  `SpaceChanges`, which is gone: ask `SpaceActivity` with `kinds: ["change"]` for the same timeline.
+- **`SpaceRestoreElement`**, a mutation of the builder's API: one element given back as it was before a change of the
+  history (`seq`), its ancestors too with `withAncestors`; a refusal says why in `reason` (`ancestors-missing` with
+  the ones it would bring back in `missing`).
+- **A space's activity reads its workspace's audit log**: who was given the space, had their role changed or taken
+  away, was invited or joined, and the teams given it — every audit line about a space now keeps the space it is about.
+  A cursor of `plitzi_activity` or `plitzi space activity` from before this release is refused: read again without it.
+- **`SSRWriteContext.reason`** (`@plitzi/sdk-kernel/types`): what the person asked an agent for, handed with every
+  write an agent's call makes, for a deployment that records its changes to keep beside them.
+
+## MCP
+
+- **`plitzi_activity` takes `kinds`, `origin`, `entityId` and `userId`**: an agent follows only the activity it cares
+  about. `origin` and `entityId` read changes alone; a cursor is followed with the filter it came with.
+- **Every tool that saves takes `reason`** — `plitzi_apply`, the intent tools and `plitzi_test`: what the person asked
+  for, in one line (200 characters at most), kept with the change and shown to their team in the builder's Activity;
+  `plitzi_activity` and `plitzi space activity` say it.
+- **`plitzi_activity` reads who was given the space** (`kind: "access"`), beside its changes, publishes and failures.
+
+## Shared
+
+- **`AccessActivity`** (`@plitzi/sdk-shared/activity`), a fourth kind of activity: an access given or taken.
+- **`SpaceActivityFilter` and `readActivityFilter`** (`@plitzi/sdk-shared/activity`): one filter for every surface that
+  reads a space's activity, and one check of it, each wrong field said with what to write instead. `CHANGE_ORIGINS` and
+  `isChangeOrigin` (`@plitzi/sdk-shared/history`) list a change's channels; `CHANGE_REASON_MAX` bounds a change's
+  `reason`, which `SpaceChange` and `ChangeActivity` carry. `restoreElement` and `removalIn`
+  (`@plitzi/sdk-shared/history`) give an element back as a change says it was: the inverse of `diffSchema`.

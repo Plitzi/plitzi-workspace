@@ -7,6 +7,7 @@ import BuilderTree from '@pmodules/Builder/components/BuilderTree';
 import Elements from '@pmodules/Elements';
 import Flags from '@pmodules/Flags';
 import Fonts from '@pmodules/Fonts';
+import History, { ACTIVITY_PANEL_ID } from '@pmodules/History';
 import Resources from '@pmodules/Resources';
 import StateManager from '@pmodules/StateManager/StateManager';
 import Usages from '@pmodules/Usages';
@@ -55,6 +56,31 @@ const panel = (id: string, position: number, activeIds: string[], options: Panel
       allowLeftSide: true,
       allowRightSide: false,
       allowFloatingSide,
+      allowClose: false,
+      resizeHandles: ['se']
+    }
+  };
+};
+
+/**
+ * A panel of the right-hand sidebar, beside the selected element's tools: there by default, and movable to the left or
+ * floating like any other.
+ */
+const rightPanel = (id: string, position: number, activeIds: string[], options: PanelOptions): PopupInstance => {
+  const { icon, title, component, width = 350 } = options;
+
+  return {
+    id,
+    component,
+    active: activeIds.includes(id),
+    placementSettings: { right: { position, minSize: 200 } },
+    settings: {
+      icon,
+      title,
+      width,
+      allowLeftSide: true,
+      allowRightSide: true,
+      allowFloatingSide: true,
       allowClose: false,
       resizeHandles: ['se']
     }
@@ -114,9 +140,12 @@ const PANEL_NEEDS: Partial<Record<string, string>> = {
 
 export const getPopups = ({
   activeIds = [],
+  activeIdsRight = [],
   may = () => true
 }: {
   activeIds?: string[];
+  /** The right-hand sidebar's panels open as the person left them. */
+  activeIdsRight?: string[];
   /** Whether the person's role allows a space permission (`useSpaceAccess`); everything, when not said. */
   may?: (permission: string) => boolean;
 }): {
@@ -185,5 +214,14 @@ export const getPopups = ({
     return need === undefined || may(need);
   });
 
-  return { left, right: [], floating: [] };
+  // Who changed what, what went out and what failed: read by whoever may view the space.
+  const right: PopupInstance[] = [
+    rightPanel(ACTIVITY_PANEL_ID, 1, activeIdsRight, {
+      icon: 'fa-solid fa-clock-rotate-left',
+      title: 'Activity',
+      component: <History />
+    })
+  ];
+
+  return { left, right, floating: [] };
 };

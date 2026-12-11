@@ -5,7 +5,15 @@ import { isSpaceActivityPage } from './guard';
 const page = {
   activity: [
     { kind: 'action', at: 1, actionId: 'signup', trigger: 'call', status: 'failed' },
-    { kind: 'publish', at: 2, author: { userId: 1, name: 'ana' }, what: 'publish', message: 'Published' }
+    { kind: 'publish', at: 2, author: { userId: 1, name: 'ana' }, what: 'publish', message: 'Published' },
+    {
+      kind: 'access',
+      at: 3,
+      author: { userId: 1, name: 'ana' },
+      action: 'space.guest.add',
+      target: 'bob@example.com',
+      message: 'ana gave bob@example.com access'
+    }
   ],
   cursor: 'c',
   more: false,

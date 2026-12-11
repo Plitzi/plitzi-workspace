@@ -190,8 +190,8 @@ export type SSRChangeQuery = { before?: number; entityId?: string; limit: number
 
 /** Who a write is made for and which request made it, for a consumer that records its changes. Every document one
  *  request writes shares its `batch`: one `plitzi_apply`, read back as one change. `client` is the application that
- *  wrote it for them (`SSRGrant.client`). */
-export type SSRWriteContext = { userId?: number; batch: string; client?: string };
+ *  wrote it for them (`SSRGrant.client`); `reason`, what the person asked it for, in a line, as the agent said it. */
+export type SSRWriteContext = { userId?: number; batch: string; client?: string; reason?: string };
 
 /**
  * A session, as the thing that issued it describes it. Deliberately free of transport: whoever mints one says what

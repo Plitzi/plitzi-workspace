@@ -2,8 +2,8 @@ import InitQuery from './InitQuery';
 import SpaceActionEventsQuery from './Space/SpaceActionEventsQuery';
 import SpaceActionsQuery from './Space/SpaceActionsQuery';
 import SpaceActionTasksQuery from './Space/SpaceActionTasksQuery';
+import SpaceActivityQuery from './Space/SpaceActivityQuery';
 import SpaceCdnsQuery from './Space/SpaceCdnsQuery';
-import SpaceChangesQuery from './Space/SpaceChangesQuery';
 import SpaceCheckActionQuery from './Space/SpaceCheckActionQuery';
 import SpaceConnectorsQuery from './Space/SpaceConnectorsQuery';
 import SpaceCredentialsQuery from './Space/SpaceCredentialsQuery';
@@ -35,8 +35,8 @@ import type { TInitQuery } from './InitQuery';
 import type { TSpaceActionEventsQuery } from './Space/SpaceActionEventsQuery';
 import type { TSpaceActionsQuery } from './Space/SpaceActionsQuery';
 import type { TSpaceActionTasksQuery } from './Space/SpaceActionTasksQuery';
+import type { TSpaceActivityQuery } from './Space/SpaceActivityQuery';
 import type { TSpaceCdnsQuery } from './Space/SpaceCdnsQuery';
-import type { TSpaceChangesQuery } from './Space/SpaceChangesQuery';
 import type { TSpaceCheckActionQuery } from './Space/SpaceCheckActionQuery';
 import type { TSpaceConnectorsQuery } from './Space/SpaceConnectorsQuery';
 import type { TSpaceCredentialsQuery } from './Space/SpaceCredentialsQuery';
@@ -68,7 +68,7 @@ import type { TSpaceVisitorsQuery } from './Space/SpaceVisitorsQuery';
 export type { TQuotaPlane, TSpaceQuota } from './Space/SpaceQuotaQuery';
 export type { TSpaceIssue, TSpaceIssues, TSpaceSuggestion } from './Space/SpaceIssuesQuery';
 export type { TSpaceServerPlays, TSpaceTests, TSpaceUnitTestResult } from './Space/SpaceTestsQuery';
-export type { TSnapshotMarker, TSpaceChanges } from './Space/SpaceChangesQuery';
+export type { TActivityChange, TSnapshotMarker, TSpaceActivity, TSpaceActivityItem } from './Space/SpaceActivityQuery';
 export type { TSpaceMaintenanceEntry } from './Space/SpaceMaintenanceQuery';
 
 export type BuilderQueriesMap = {
@@ -77,7 +77,7 @@ export type BuilderQueriesMap = {
   SpaceQuota: TSpaceQuotaQuery;
   SpaceIssues: TSpaceIssuesQuery;
   SpaceTests: TSpaceTestsQuery;
-  SpaceChanges: TSpaceChangesQuery;
+  SpaceActivity: TSpaceActivityQuery;
   SpaceResources: TSpaceResourcesQuery;
   SpaceDeployments: TSpaceDeploymentsQuery;
   SpaceCdns: TSpaceCdnsQuery;
@@ -112,7 +112,7 @@ const BuilderQueries: Record<keyof BuilderQueriesMap, string> = {
   SpaceQuota: SpaceQuotaQuery,
   SpaceIssues: SpaceIssuesQuery,
   SpaceTests: SpaceTestsQuery,
-  SpaceChanges: SpaceChangesQuery,
+  SpaceActivity: SpaceActivityQuery,
   SpaceResources: SpaceResourcesQuery,
   SpaceDeployments: SpaceDeploymentsQuery,
   SpaceCdns: SpaceCdnsQuery,

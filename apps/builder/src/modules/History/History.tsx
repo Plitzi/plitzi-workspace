@@ -2,55 +2,83 @@ import Button from '@plitzi/plitzi-ui/Button';
 import Checkbox from '@plitzi/plitzi-ui/Checkbox';
 import Select from '@plitzi/plitzi-ui/Select';
 import clsx from 'clsx';
-import { Fragment, useCallback, useMemo, useState } from 'react';
+import { Fragment, useCallback, useEffect, useMemo, useState } from 'react';
 
 import { useBuilderStore } from '@plitzi/sdk-shared/store';
+import EmptyState from '@pmodules/App/components/EmptyState';
+import FilterChips from '@pmodules/App/components/FilterChips';
 
+import ActivityRefreshContext from './ActivityRefreshContext';
+import ActivityEventRow from './components/ActivityEventRow';
 import ChangeGroup from './components/ChangeGroup';
 import SnapshotMarker from './components/SnapshotMarker';
-import { groupChanges, MUTED, ORIGIN_FILTERS, originFilterLabel, placeSnapshots, rowKey } from './helpers';
-import useSpaceChanges from './hooks/useSpaceChanges';
+import {
+  activityRows,
+  emptyDescription,
+  KIND_FILTERS,
+  MUTED,
+  ORIGIN_FILTERS,
+  originFilterLabel,
+  peopleOf,
+  placeSnapshots,
+  rowKey
+} from './helpers';
+import useSpaceActivity from './hooks/useSpaceActivity';
 
-import type { ChangeOrigin } from '@plitzi/sdk-shared/history';
+import type { SpaceActivityFilter, SpaceActivityKind } from '@plitzi/sdk-shared/activity';
+import type { ChangeAuthor, ChangeOrigin } from '@plitzi/sdk-shared/history';
 import type { ChangeEvent } from 'react';
 
-export type HistoryProps = {
-  /** Closes the dialog the history is read in, once a line has taken the author to its element. */
-  onDismiss: () => void;
-};
-
 /**
- * The space's change history: every save of its schema and style, by whoever made it — a person, an agent, the
- * autofix — newest first, with the published revisions marked where they fall. Read-only: it answers "what changed,
- * who did it and what exactly", and never writes anything back.
+ * The space's activity, in the builder's sidebar: every save of its draft by whoever made it — a person, an agent, the
+ * autofix — what it published and deployed, and the actions that failed, newest first, with the published revisions
+ * marked where they fall. Read-only: it answers "what happened, who did it and what exactly", and never writes back.
  */
-const History = ({ onDismiss }: HistoryProps) => {
+const History = () => {
   const [elementSelected] = useBuilderStore('elementSelected');
+  const [kind, setKind] = useState<'' | SpaceActivityKind>('');
   const [origin, setOrigin] = useState<'' | ChangeOrigin>('');
+  const [person, setPerson] = useState<number | undefined>();
   const [onlySelected, setOnlySelected] = useState(false);
   // The date is kept when the box is ticked: the markers come with the data, which is refetched when a filter moves.
   const [since, setSince] = useState<number | undefined>();
+  const [people, setPeople] = useState<ChangeAuthor[]>([]);
 
-  const filters = useMemo(
+  const filter = useMemo<SpaceActivityFilter>(
     () => ({
+      ...(kind ? { kinds: [kind] } : {}),
       ...(origin ? { origin } : {}),
+      ...(person !== undefined ? { userId: person } : {}),
       ...(onlySelected && elementSelected ? { entityId: elementSelected } : {}),
       ...(since !== undefined ? { since } : {})
     }),
-    [elementSelected, onlySelected, origin, since]
+    [elementSelected, kind, onlySelected, origin, person, since]
   );
-  const { changes, snapshots, complete, loading, error, loadMore, refresh } = useSpaceChanges(filters);
-  const rows = useMemo(
-    () => placeSnapshots(groupChanges(changes), snapshots, complete),
-    [changes, complete, snapshots]
-  );
+  const filtered = Object.keys(filter).length > 0;
+  const { items, snapshots, complete, loading, error, loadMore, refresh } = useSpaceActivity(filter);
+  const rows = useMemo(() => placeSnapshots(activityRows(items), snapshots, complete), [complete, items, snapshots]);
   const latestSnapshot = snapshots.at(0);
+
+  // Everyone read so far stays on offer while a filter narrows the rows that named them.
+  useEffect(() => setPeople(known => peopleOf(items, known)), [items]);
+
+  const handleKind = useCallback(
+    (value: string) => setKind(KIND_FILTERS.find(candidate => candidate.value === value)?.value ?? ''),
+    []
+  );
 
   const handleOrigin = useCallback(
     (value: string) => setOrigin(ORIGIN_FILTERS.find(candidate => candidate === value) ?? ''),
     []
   );
+
+  const handlePerson = useCallback(
+    (value: string) => setPerson(people.find(candidate => String(candidate.userId) === value)?.userId ?? undefined),
+    [people]
+  );
+
   const handleOnlySelected = useCallback((e: ChangeEvent<HTMLInputElement>) => setOnlySelected(e.target.checked), []);
+
   const handleSince = useCallback(
     (e: ChangeEvent<HTMLInputElement>) => setSince(e.target.checked ? latestSnapshot?.publishedAt : undefined),
     [latestSnapshot]
@@ -59,15 +87,30 @@ const History = ({ onDismiss }: HistoryProps) => {
   return (
     <div className="flex h-full min-h-0 flex-col">
       <div className="border-ui-line flex flex-col gap-2 border-b p-2">
+        <FilterChips label="Show" options={KIND_FILTERS} value={kind} onChange={handleKind} />
         <div className="flex items-end gap-2">
-          <Select value={origin} label="Made by" onChange={handleOrigin} size="xs" className="grow">
+          <Select value={origin} label="Made by" onChange={handleOrigin} size="xs" className="min-w-0 grow">
             {ORIGIN_FILTERS.map(candidate => (
               <option key={candidate || 'anyone'} value={candidate}>
                 {originFilterLabel(candidate)}
               </option>
             ))}
           </Select>
-          <Button size="xs" title="Read the history again" onClick={refresh}>
+          <Select
+            value={person === undefined ? '' : String(person)}
+            label="Person"
+            onChange={handlePerson}
+            size="xs"
+            className="min-w-0 grow"
+          >
+            <option value="">Anyone</option>
+            {people.map(candidate => (
+              <option key={candidate.userId} value={String(candidate.userId)}>
+                {candidate.name}
+              </option>
+            ))}
+          </Select>
+          <Button size="xs" title="Read the activity again" onClick={refresh}>
             <i className="fa-solid fa-rotate" />
           </Button>
         </div>
@@ -86,26 +129,38 @@ const History = ({ onDismiss }: HistoryProps) => {
           onChange={handleSince}
         />
       </div>
-      <ul className="flex min-h-0 grow flex-col overflow-y-auto">
-        {rows.map(row => (
-          <Fragment key={rowKey(row)}>
-            {row.type === 'group' && <ChangeGroup group={row.group} onDismiss={onDismiss} />}
-            {row.type === 'snapshot' && <SnapshotMarker snapshot={row.snapshot} />}
-          </Fragment>
-        ))}
-      </ul>
-      {error && <p className="p-3 text-xs text-red-600 dark:text-red-400">The history could not be read.</p>}
-      {!error && loading && <p className={clsx('p-3 text-xs', MUTED)}>Loading…</p>}
-      {!error && !loading && rows.length === 0 && (
-        <p className={clsx('p-3 text-xs', MUTED)}>Nothing recorded yet. Every change saved from now on appears here.</p>
-      )}
-      {!error && !loading && !complete && (
-        <div className="border-ui-line border-t p-2">
-          <Button size="xs" className="w-full" onClick={loadMore}>
-            Older changes
-          </Button>
-        </div>
-      )}
+      <div className="flex min-h-0 grow flex-col overflow-y-auto">
+        {rows.length > 0 && (
+          <ActivityRefreshContext value={refresh}>
+            <ul className="flex flex-col">
+              {rows.map(row => (
+                <Fragment key={rowKey(row)}>
+                  {row.type === 'group' && <ChangeGroup group={row.group} />}
+                  {row.type === 'event' && <ActivityEventRow event={row.event} />}
+                  {row.type === 'snapshot' && <SnapshotMarker snapshot={row.snapshot} />}
+                </Fragment>
+              ))}
+            </ul>
+          </ActivityRefreshContext>
+        )}
+        {error && <p className="p-3 text-xs text-red-600 dark:text-red-400">The activity could not be read.</p>}
+        {!error && loading && <p className={clsx('p-3 text-xs', MUTED)}>Loading…</p>}
+        {!error && !loading && rows.length === 0 && (
+          <EmptyState
+            size="panel"
+            icon="fa-solid fa-clock-rotate-left"
+            title={filtered ? 'Nothing matches these filters' : 'Nothing recorded yet'}
+            description={emptyDescription(filter)}
+          />
+        )}
+        {!error && !loading && !complete && (
+          <div className="p-2">
+            <Button size="xs" className="w-full" onClick={loadMore}>
+              Older activity
+            </Button>
+          </div>
+        )}
+      </div>
     </div>
   );
 };

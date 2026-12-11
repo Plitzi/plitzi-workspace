@@ -208,6 +208,10 @@ const resolveElementState = (elementState: SubscriptionCollaboratorElementState 
 
 export { collaboratorAnchorSelector, cursorAnchorOf, readCursorAnchor, resolveCursorPosition, resolveElementState };
 
+/** An agent as the builder names it wherever it shows one: its application, and whom it works for. */
+export const agentTitle = (application: string, member: string): string =>
+  `${application} · for ${member || 'a member'}`;
+
 /**
  * What a collaborator is called on the canvas, in the header and in the notices: a person by their name, an agent by
  * its application and whom it works for (`Claude · for ana`).
@@ -215,5 +219,5 @@ export { collaboratorAnchorSelector, cursorAnchorOf, readCursorAnchor, resolveCu
 export const collaboratorTitle = ({ user, agent }: Pick<SubscriptionCollaborator, 'user' | 'agent'>): string => {
   const name = `${user.firstName} ${user.surName}`.trim();
 
-  return agent ? `${name} · for ${agent.for || 'a member'}` : name;
+  return agent ? agentTitle(name, agent.for) : name;
 };

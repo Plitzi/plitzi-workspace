@@ -282,6 +282,10 @@ const handlers: Record<string, ((space: OfflineDataRaw, variables: Record<string
       }
     }
   }),
+  /** The Activity panel, when it opens with the builder: a mocked space has nothing recorded. */
+  SpaceActivityQuery: () => ({
+    data: { SpaceActivity: { items: [], snapshots: [], nextBefore: null, __typename: 'SpaceActivity' } }
+  }),
   SpaceIssuesQuery: () => ({
     data: { SpaceIssues: { errors: [], warnings: [], suggestions: [], __typename: 'SpaceIssues' } }
   }),

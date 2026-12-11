@@ -3,6 +3,8 @@ import { randomUUID } from 'node:crypto';
 import { registerAppTool } from '@modelcontextprotocol/ext-apps/server';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 
+import { isRecord } from '@plitzi/sdk-shared/helpers';
+
 import { registerApps } from './apps';
 import {
   createMcpLog,
@@ -169,12 +171,19 @@ export const createMcpServer = async ({
   const releases = authoring?.releases;
   const maintenance = authoring?.maintenance;
   // A stateless server builds itself per request, and a request is one tool call: everything it writes is one batch.
-  const write: SSRWriteContext = {
+  const requestWrite: SSRWriteContext = {
     userId: grant?.userId,
     batch: randomUUID(),
     ...(grant?.client === undefined ? {} : { client: grant.client })
   };
-  const persisters: Persisters = {
+  // What a call writes under: the request's, with what the person asked for when the agent said it (`reason`). Read
+  // before the tool checks its input; a reason it refuses never reaches a write, since the tool then writes nothing.
+  const writeOf = (args: unknown): SSRWriteContext => {
+    const reason = isRecord(args) && typeof args.reason === 'string' ? args.reason.trim() : '';
+
+    return reason ? { ...requestWrite, reason } : requestWrite;
+  };
+  const persistersFor = (write: SSRWriteContext): Persisters => ({
     schema: saveSchema ? schema => saveSchema(requireWritableSpaceId(), MCP_ENV, schema, write) : undefined,
     style: saveStyle ? style => saveStyle(requireWritableSpaceId(), MCP_ENV, style, write) : undefined,
     saveConnector: saveConnector ? entry => saveConnector(requireWritableSpaceId(), entry) : undefined,
@@ -186,7 +195,7 @@ export const createMcpServer = async ({
       : undefined,
     saveData: saveData ? (files, base) => saveData(requireWritableSpaceId(), files, base, write) : undefined,
     tests: saveSchema ? schema => saveSchema(requireTestableSpaceId(), MCP_ENV, schema, write) : undefined
-  };
+  });
 
   // Under maintenance an agent writes nothing (`maintenanceFreeze`): asked once per request, before its first write.
   let freeze: Promise<string | undefined> | undefined;
@@ -219,55 +228,59 @@ export const createMcpServer = async ({
   // Register every tool straight from the shared registry: identity + input schema + behavior come from each
   // tool's descriptor, so a new tool is picked up here with no per-tool wiring. `signal` ends with the call: a wait
   // the client gave up on is not waited out.
-  const toolContext = async (tool: ToolDef, signal: AbortSignal): Promise<ToolContext> => ({
-    space: tool.documents === false ? emptySpace() : await getSpace(),
-    env: MCP_ENV,
-    persisters,
-    spaceId: requireSpaceId(),
-    preview,
-    screenshot,
-    proxy: proxyForTool(proxy, tool.name),
-    ...(tryFunction
-      ? { tryFunction: (task, params) => tryFunction(requireWritableSpaceId(), task, params, write) }
-      : {}),
-    ...(runE2eTests ? { runE2eTests: (ids: readonly string[]) => runE2eTests(requireTestableSpaceId(), ids) } : {}),
-    ...(getRenderCredential ? { renderCredential: () => getRenderCredential(requireSpaceId()) } : {}),
-    // The agent's own writes are recorded as the MCP's, for the member it acts for (see `SSRWriteContext`).
-    ...(getActivity
-      ? {
-          activity: query => getActivity(requireSpaceId(), query, { userId: grant?.userId, origin: 'mcp' }, signal)
-        }
-      : {}),
-    // Publishing and rolling back are writes: a read-only connection is refused before the platform is asked, and the
-    // platform holds the member the agent acts for to its own rule of who may publish.
-    // Maintenance's status is read; beginning and ending it are writes, held as publishing is.
-    ...(maintenance
-      ? {
-          maintenance: {
-            status: () => maintenance.status(requireSpaceId()),
-            begin: asked => maintenance.begin(requireWritableSpaceId(), asked, write),
-            end: environment => maintenance.end(requireWritableSpaceId(), environment, write)
+  const toolContext = async (tool: ToolDef, args: unknown, signal: AbortSignal): Promise<ToolContext> => {
+    const write = writeOf(args);
+
+    return {
+      space: tool.documents === false ? emptySpace() : await getSpace(),
+      env: MCP_ENV,
+      persisters: persistersFor(write),
+      spaceId: requireSpaceId(),
+      preview,
+      screenshot,
+      proxy: proxyForTool(proxy, tool.name),
+      ...(tryFunction
+        ? { tryFunction: (task, params) => tryFunction(requireWritableSpaceId(), task, params, write) }
+        : {}),
+      ...(runE2eTests ? { runE2eTests: (ids: readonly string[]) => runE2eTests(requireTestableSpaceId(), ids) } : {}),
+      ...(getRenderCredential ? { renderCredential: () => getRenderCredential(requireSpaceId()) } : {}),
+      // The agent's own writes are recorded as the MCP's, for the member it acts for (see `SSRWriteContext`).
+      ...(getActivity
+        ? {
+            activity: query => getActivity(requireSpaceId(), query, { userId: grant?.userId, origin: 'mcp' }, signal)
           }
-        }
-      : {}),
-    ...(releases
-      ? {
-          releases: {
-            domains: () => releases.domains(requireSpaceId()),
-            history: (domain: string) => releases.history(requireSpaceId(), domain),
-            publish: asked => releases.publish(requireWritableSpaceId(), asked, write),
-            rollback: asked => releases.rollback(requireWritableSpaceId(), asked, write)
+        : {}),
+      // Publishing and rolling back are writes: a read-only connection is refused before the platform is asked, and the
+      // platform holds the member the agent acts for to its own rule of who may publish.
+      // Maintenance's status is read; beginning and ending it are writes, held as publishing is.
+      ...(maintenance
+        ? {
+            maintenance: {
+              status: () => maintenance.status(requireSpaceId()),
+              begin: asked => maintenance.begin(requireWritableSpaceId(), asked, write),
+              end: environment => maintenance.end(requireWritableSpaceId(), environment, write)
+            }
           }
-        }
-      : {})
-  });
+        : {}),
+      ...(releases
+        ? {
+            releases: {
+              domains: () => releases.domains(requireSpaceId()),
+              history: (domain: string) => releases.history(requireSpaceId(), domain),
+              publish: asked => releases.publish(requireWritableSpaceId(), asked, write),
+              rollback: asked => releases.rollback(requireWritableSpaceId(), asked, write)
+            }
+          }
+        : {})
+    };
+  };
 
   // A space-independent tool (plitzi_render) must never trigger a spaceId/space load, so it stays callable with no
   // auth: hand it an empty placeholder space instead of resolving the request's. It authors its own throwaway one.
   const spacelessContext = (tool: string): ToolContext => ({
     space: emptySpace(),
     env: MCP_ENV,
-    persisters,
+    persisters: persistersFor(requestWrite),
     preview,
     screenshot,
     proxy: proxyForTool(proxy, tool)
@@ -281,7 +294,7 @@ export const createMcpServer = async ({
     }
 
     if (hasSpace) {
-      return async (args, signal) => tool.execute(args, await toolContext(tool, signal));
+      return async (args, signal) => tool.execute(args, await toolContext(tool, args, signal));
     }
 
     return tool.executePublic ? args => tool.executePublic?.(args, MCP_ENV) : undefined;

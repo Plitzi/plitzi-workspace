@@ -5,20 +5,21 @@ import { chainOf } from '@pmodules/Builder/helpers/elementChain';
 import useRevealElement from '@pmodules/Builder/hooks/useRevealElement';
 
 import LineLabel from '../LineLabel';
+import RestoreButton from '../RestoreButton';
 
 import type { ChangeLine as Line } from '@plitzi/sdk-shared/history';
 
 export type ChangeLineProps = {
   line: Line;
-  /** Makes way for the element once it is on screen: the history is read in a dialog over it. */
-  onDismiss: () => void;
+  /** The change it can be restored from, offered on the first line about an element that change can give back. */
+  restoreFrom?: number;
 };
 
 /**
  * One thing a save did. When it is about an element that is still in the space, the line is the way to it — the same
  * way the problems list takes someone to an element.
  */
-const ChangeLine = ({ line, onDismiss }: ChangeLineProps) => {
+const ChangeLine = ({ line, restoreFrom }: ChangeLineProps) => {
   const [flat] = useBuilderStore('schema.flat');
   const revealElement = useRevealElement();
   const { elementId } = line;
@@ -27,9 +28,8 @@ const ChangeLine = ({ line, onDismiss }: ChangeLineProps) => {
   const handleReveal = useCallback(() => {
     if (elementId !== undefined) {
       revealElement({ id: elementId, ...chainOf(flat, elementId) });
-      onDismiss();
     }
-  }, [elementId, flat, onDismiss, revealElement]);
+  }, [elementId, flat, revealElement]);
 
   return (
     <li className="text-ui-fg flex">
@@ -44,6 +44,9 @@ const ChangeLine = ({ line, onDismiss }: ChangeLineProps) => {
         </button>
       )}
       {!reachable && <LineLabel line={line} />}
+      {restoreFrom !== undefined && elementId !== undefined && (
+        <RestoreButton seq={restoreFrom} elementId={elementId} />
+      )}
     </li>
   );
 };

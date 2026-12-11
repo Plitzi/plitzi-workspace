@@ -5,24 +5,26 @@ import { useBuilderStore } from '@plitzi/sdk-shared/store';
 import useRevealElement from '@pmodules/Builder/hooks/useRevealElement';
 
 import History from './History';
-import useSpaceChanges from './hooks/useSpaceChanges';
+import useSpaceActivity from './hooks/useSpaceActivity';
 
 import type { ChangeRecord } from './helpers';
+import type { PublishActivity } from '@plitzi/sdk-shared/activity';
 
-vi.mock('./hooks/useSpaceChanges', () => ({ default: vi.fn() }));
+vi.mock('./hooks/useSpaceActivity', () => ({ default: vi.fn() }));
 vi.mock('@plitzi/sdk-shared/store', () => ({ useBuilderStore: vi.fn() }));
 vi.mock('@pmodules/Builder/hooks/useRevealElement', () => ({ default: vi.fn() }));
 vi.mock('@pmodules/Builder/helpers/elementChain', () => ({ chainOf: () => ({ rootId: 'home', ancestors: ['home'] }) }));
 
 const reveal = vi.fn();
-const dismiss = vi.fn();
 
 const agentEdit: ChangeRecord = {
+  kind: 'change',
   seq: 2,
   at: Date.UTC(2026, 8, 23, 12),
   document: 'schema',
   author: { userId: 1, name: 'Ana' },
   origin: 'mcp',
+  reason: 'Say hello on the hero',
   batch: 'apply-1',
   summary: 'Updated element hero',
   entries: [
@@ -36,8 +38,11 @@ const agentEdit: ChangeRecord = {
   ]
 };
 
+const { reason: _reason, ...withoutReason } = agentEdit;
+
+// A person's edit in the builder: nobody asked an agent for it, so it carries no reason.
 const personEdit: ChangeRecord = {
-  ...agentEdit,
+  ...withoutReason,
   seq: 1,
   at: Date.UTC(2026, 8, 22, 12),
   origin: 'builder',
@@ -47,9 +52,18 @@ const personEdit: ChangeRecord = {
   entries: [{ kind: 'element', id: 'card', op: 'add', after: {} }]
 };
 
-const timeline = (overrides: Partial<ReturnType<typeof useSpaceChanges>> = {}) =>
-  vi.mocked(useSpaceChanges).mockReturnValue({
-    changes: [agentEdit, personEdit],
+const published: PublishActivity = {
+  kind: 'publish',
+  at: Date.UTC(2026, 8, 22, 18),
+  author: { userId: 2, name: 'Bruno' },
+  what: 'publish',
+  environment: 'production',
+  message: 'Space published to production by Bruno'
+};
+
+const timeline = (overrides: Partial<ReturnType<typeof useSpaceActivity>> = {}) =>
+  vi.mocked(useSpaceActivity).mockReturnValue({
+    items: [agentEdit, published, personEdit],
     snapshots: [
       { revision: 4, environment: 'main', description: 'Launch', publishedAt: Date.UTC(2026, 8, 23), upToSeq: 1 }
     ],
@@ -72,11 +86,13 @@ beforeEach(() => {
 
 describe('History', () => {
   it('lists who changed what, newest first, with a published revision marked between the changes it splits', () => {
-    const { container, getByRole, getByText } = render(<History onDismiss={dismiss} />);
+    const { container, getByRole, getByText } = render(<History />);
     const text = container.textContent;
 
     expect(within(getByRole('list')).getByText('Agent')).toBeTruthy();
     expect(getByText('Changed content of element “hero”')).toBeTruthy();
+    // Why an agent made it, as the agent said what the person asked for.
+    expect(getByText('Say hello on the hero')).toBeTruthy();
     expect(getByText('Revision 4 · “Launch” · includes up to #1')).toBeTruthy();
     expect(within(getByRole('list')).getByText('#2')).toBeTruthy();
     expect(text.indexOf('Changed content of element “hero”')).toBeLessThan(text.indexOf('Revision 4'));
@@ -84,7 +100,7 @@ describe('History', () => {
   });
 
   it('unfolds a change into each field before and after, and takes someone to the element it touched', () => {
-    const { getByRole, getByText } = render(<History onDismiss={dismiss} />);
+    const { getByRole, getByText } = render(<History />);
 
     fireEvent.click(getByText('Changed content of element “hero”'));
 
@@ -95,17 +111,43 @@ describe('History', () => {
     fireEvent.click(getByRole('button', { name: 'Changed content of element “hero”' }));
 
     expect(reveal).toHaveBeenCalledWith({ id: 'hero', rootId: 'home', ancestors: ['home'] });
-    // Read in a dialog over the canvas: the dialog makes way for the element it just put on screen.
-    expect(dismiss).toHaveBeenCalledTimes(1);
   });
 
-  it('asks for one element’s history when told to, and says so when there is nothing yet', () => {
-    timeline({ changes: [], snapshots: [] });
-    const { getByLabelText, getByText } = render(<History onDismiss={dismiss} />);
+  it('says what went out between the changes, and who published it', () => {
+    const { container, getByText } = render(<History />);
+    const text = container.textContent;
+
+    expect(getByText('Space published to production by Bruno')).toBeTruthy();
+    expect(text.indexOf('Changed content of element “hero”')).toBeLessThan(text.indexOf('Space published'));
+    expect(text.indexOf('Space published')).toBeLessThan(text.indexOf('Added element “card”'));
+  });
+
+  it('narrows to one kind, and offers the people the activity names', () => {
+    const { getByRole, getByLabelText } = render(<History />);
+
+    fireEvent.click(getByRole('button', { name: 'Published' }));
+
+    expect(vi.mocked(useSpaceActivity)).toHaveBeenLastCalledWith({ kinds: ['publish'] });
+
+    const people = within(getByLabelText('Person'))
+      .getAllByRole('option')
+      .map(option => option.textContent);
+    expect(people).toEqual(['Anyone', 'Ana', 'Bruno']);
+
+    fireEvent.change(getByLabelText('Person'), { target: { value: '2' } });
+
+    expect(vi.mocked(useSpaceActivity)).toHaveBeenLastCalledWith({ kinds: ['publish'], userId: 2 });
+  });
+
+  it('asks for one element’s history when told to, and says when there is nothing — or nothing that matches', () => {
+    timeline({ items: [], snapshots: [] });
+    const { getByLabelText, getByText } = render(<History />);
+
+    expect(getByText('Nothing recorded yet')).toBeTruthy();
 
     fireEvent.click(getByLabelText('Only the selected element'));
 
-    expect(vi.mocked(useSpaceChanges)).toHaveBeenLastCalledWith({ entityId: 'hero' });
-    expect(getByText(/Nothing recorded yet/)).toBeTruthy();
+    expect(vi.mocked(useSpaceActivity)).toHaveBeenLastCalledWith({ entityId: 'hero' });
+    expect(getByText('Nothing matches these filters')).toBeTruthy();
   });
 });

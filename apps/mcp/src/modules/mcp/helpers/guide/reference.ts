@@ -128,6 +128,9 @@ When you do hold several refs to open (e.g. from a skeleton), read them together
   \`effects\` is what the batch did, read off the space before and after it — every element, attribute, class and
   setting it changed, one line each: read it, not your batch, for what is now so. \`Nothing changed\` and \`NOT saved\`
   lead the warnings when they are so.
+  \`reason\` — what the person asked you for, in one line ("Rework the hero for the spring launch") — is kept with
+  the change and shown to their team beside it in the builder's Activity: pass it on every call that saves —
+  this one, the intent tools and \`plitzi_test\` alike.
 - **By intention**, a few parameters and the element named by its ref alone — the page is found, the operations
   written, the batch checked and saved as \`plitzi_apply\` saves it, and the answer its \`effects\`, whether it was
   \`saved\`, and what was already so:
@@ -154,8 +157,9 @@ When you do hold several refs to open (e.g. from a skeleton), read them together
   in the builder, another agent, the autofix — \`seq\` is its place in \`plitzi://changes/{env}\`), a version went
   out, a server action failed or was refused. The first call, without \`after\`, answers the latest and a \`cursor\`;
   pass it back as \`after\` and the call waits up to \`wait\` seconds (45, at most 50) until something happens. Your own
-  writes are left out and counted (\`skippedMine\`; \`mine: true\` keeps them). On a space people edit too, call it
-  before a write that rests on what you read earlier.
+  writes are left out and counted (\`skippedMine\`; \`mine: true\` keeps them). \`kinds\`, \`origin\`, \`entityId\`
+  and \`userId\` narrow it (\`origin\` and \`entityId\` read changes alone); follow a cursor with the filter it came
+  with. On a space people edit too, call it before a write that rests on what you read earlier.
 - \`plitzi_releases { domain? }\`, \`plitzi_publish { domain, environment, revision?, deploy? }\`, \`plitzi_rollback { domain, to? }\`
   — the space's releases: what each domain serves, where its site is (\`where\`: Plitzi, or a copy on a
   provider) and what it asks (\`asks\`), and what a rollback would put back, one domain's history,

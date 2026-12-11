@@ -9,6 +9,7 @@ import { environment, operations } from '../operations';
 import { draftBatch } from '../shared/draftBatch';
 import { effectsOf } from '../shared/effects';
 import { fullPage, lookAt, pageRef, routeParams, viewport } from '../shared/look';
+import { reason } from '../shared/reason';
 import { AGAIN, REPEATED, batchKey, forgetRefused, noteRefused, timesRefused } from '../shared/repeats';
 import { defineTool, imageResult } from '../shared/tool';
 
@@ -30,6 +31,7 @@ export const applyShape = {
     .optional()
     .describe('Resource URI → the stateVersion you read; guards against concurrent edits'),
   operations,
+  reason,
   look: z
     .enum(['html', 'image', 'accessibility', 'both'])
     .optional()

@@ -7,6 +7,14 @@ export type ChangeDocument = 'schema' | 'style' | 'functions' | 'data';
  */
 export type ChangeOrigin = 'builder' | 'mcp' | 'autofix' | 'api' | 'system';
 
+export const CHANGE_ORIGINS: readonly ChangeOrigin[] = ['builder', 'mcp', 'autofix', 'api', 'system'];
+
+/** The longest `reason` a change keeps: one line a person reads in the activity, never the conversation behind it. */
+export const CHANGE_REASON_MAX = 200;
+
+export const isChangeOrigin = (value: unknown): value is ChangeOrigin =>
+  CHANGE_ORIGINS.some(origin => origin === value);
+
 /**
  * What one entry is about. Schema: an element (pages and layouts are elements too), a page folder, a schema variable,
  * a setting (`settings.<key>`, `definition.<key>`, the page order `pages`). Style: a class selector, a global style
@@ -53,6 +61,8 @@ export type SpaceChange = {
   origin: ChangeOrigin;
   /** The MCP client's name, or the builder tab's instance id. */
   client?: string;
+  /** What the person asked an agent for, in a line, as the agent said it: why the change was made. */
+  reason?: string;
   /** Everything one request wrote shares it: one builder request, one `plitzi_apply`, one autofix. */
   batch: string;
   entries: ChangeEntry[];

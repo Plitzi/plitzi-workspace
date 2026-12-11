@@ -34,9 +34,12 @@ export const activityLine = (activity: SpaceActivity): string => {
           ? `${activity.client} for ${byWhom(activity.author.name)}`
           : byWhom(activity.author.name);
 
-      return `${who} ${ORIGIN_WORDS[activity.origin] ?? activity.origin}, ${activity.document} #${String(activity.seq)}: ${headline(activity.summary)}`;
+      const asked = activity.reason ? ` — “${activity.reason}”` : '';
+
+      return `${who} ${ORIGIN_WORDS[activity.origin] ?? activity.origin}, ${activity.document} #${String(activity.seq)}: ${headline(activity.summary)}${asked}`;
     }
     case 'publish':
+    case 'access':
       return activity.message;
     case 'action': {
       const why = activity.reason ?? activity.error;

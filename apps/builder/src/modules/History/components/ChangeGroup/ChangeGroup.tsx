@@ -7,6 +7,7 @@ import {
   formatTime,
   groupLines,
   groupRange,
+  groupReasons,
   MUTED,
   ORIGIN_LABEL,
   ORIGIN_TONE
@@ -16,16 +17,17 @@ import SaveDetail from '../SaveDetail';
 
 import type { ChangeGroup as Group } from '../../helpers';
 
-export type ChangeGroupProps = { group: Group; onDismiss: () => void };
+export type ChangeGroupProps = { group: Group };
 
 /**
  * A row of the timeline: who, from where and when, and what it did — one line per thing. Unfolded, every save it groups
  * on its own, with the fields each one changed.
  */
-const ChangeGroup = ({ group, onDismiss }: ChangeGroupProps) => {
+const ChangeGroup = ({ group }: ChangeGroupProps) => {
   const [open, setOpen] = useState(false);
   const newest = group.changes[0];
   const lines = groupLines(group);
+  const reasons = groupReasons(group);
   const hidden = lines.length - FOLDED_LINES;
 
   const handleToggle = useCallback(() => setOpen(value => !value), []);
@@ -48,6 +50,14 @@ const ChangeGroup = ({ group, onDismiss }: ChangeGroupProps) => {
           </span>
           <span className={clsx('shrink-0 text-[11px]', MUTED)}>{formatTime(newest.at)}</span>
         </span>
+        {reasons.map(reason => (
+          <span key={reason} className="text-ui-fg-muted flex min-w-0 items-baseline gap-1.5 text-xs italic">
+            <i className="fa-solid fa-quote-left w-3 shrink-0 text-center text-[10px] not-italic" aria-hidden />
+            <span className="min-w-0 break-words" title="What the person asked for">
+              {reason}
+            </span>
+          </span>
+        ))}
         {!open && (
           <span className="text-ui-fg-muted flex flex-col">
             {lines.slice(0, FOLDED_LINES).map(line => (
@@ -63,7 +73,7 @@ const ChangeGroup = ({ group, onDismiss }: ChangeGroupProps) => {
       {open && (
         <ol className="divide-ui-line border-ui-line mx-3 mb-2 flex flex-col divide-y border-l-2 pl-2">
           {group.changes.map(change => (
-            <SaveDetail key={change.seq} change={change} onDismiss={onDismiss} />
+            <SaveDetail key={change.seq} change={change} />
           ))}
         </ol>
       )}

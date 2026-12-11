@@ -37,6 +37,23 @@ describe('activityLine', () => {
     );
   });
 
+  it('says why an agent made a change, when it said what the person asked for', () => {
+    expect(
+      activityLine({
+        kind: 'change',
+        at: 0,
+        seq: 4,
+        document: 'schema',
+        author: { userId: 3, name: 'ana' },
+        origin: 'mcp',
+        client: 'Claude',
+        reason: 'Warmer hero for spring',
+        summary: 'Changed content of heading “hero”',
+        touched: ['hero']
+      })
+    ).toBe('Claude for ana over the MCP, schema #4: Changed content of heading “hero” — “Warmer hero for spring”');
+  });
+
   it('names nobody as somebody, and a change with no summary as a change', () => {
     expect(
       activityLine({
@@ -79,5 +96,19 @@ describe('activityLine', () => {
         reason: 'signature'
       })
     ).toBe('action hook (webhook) refused: signature');
+  });
+
+  it('says an access given or taken as the audit log says it', () => {
+    expect(
+      activityLine({
+        kind: 'access',
+        at: 0,
+        author: { userId: 3, name: 'ana' },
+        action: 'space.guest.add',
+        target: 'bob@example.com',
+        role: 'Editor',
+        message: 'ana gave bob@example.com access as Editor'
+      })
+    ).toBe('ana gave bob@example.com access as Editor');
   });
 });

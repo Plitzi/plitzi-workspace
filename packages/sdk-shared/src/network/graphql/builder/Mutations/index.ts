@@ -64,6 +64,7 @@ import SpaceRedeployMutation from './Space/SpaceRedeployMutation';
 import SpaceRemoveElementMutation from './Space/SpaceRemoveElementMutation';
 import SpaceRemovePluginMutation from './Space/SpaceRemovePluginMutation';
 import SpaceRenameElementMutation from './Space/SpaceRenameElementMutation';
+import SpaceRestoreElementMutation from './Space/SpaceRestoreElementMutation';
 import SpaceRollbackMutation from './Space/SpaceRollbackMutation';
 import SpaceRunE2eTestsMutation from './Space/SpaceRunE2eTestsMutation';
 import SpaceSchedulePublishMutation from './Space/SpaceSchedulePublishMutation';
@@ -155,6 +156,7 @@ import type { TSpaceFixIssuesMutation } from './Space/SpaceFixIssuesMutation';
 import type { TSpacePublishMutation } from './Space/SpacePublishMutation';
 import type { TSpaceRedeployMutation } from './Space/SpaceRedeployMutation';
 import type { TSpaceRenameElementMutation } from './Space/SpaceRenameElementMutation';
+import type { TSpaceRestoreElementMutation } from './Space/SpaceRestoreElementMutation';
 import type { TSpaceRollbackMutation } from './Space/SpaceRollbackMutation';
 import type { TSpaceRunE2eTestsMutation } from './Space/SpaceRunE2eTestsMutation';
 import type { TSpaceSchedulePublishMutation } from './Space/SpaceSchedulePublishMutation';
@@ -253,6 +255,7 @@ export type BuilderMutationsMap = {
   SpaceMaintenanceBegin: TSpaceMaintenanceBeginMutation;
   SpaceMaintenanceEnd: TSpaceMaintenanceEndMutation;
   SpaceFixIssues: TSpaceFixIssuesMutation;
+  SpaceRestoreElement: TSpaceRestoreElementMutation;
   SpaceDeploy: TSpaceDeployMutation;
   SpaceRollback: TSpaceRollbackMutation;
   SpaceRedeploy: TSpaceRedeployMutation;
@@ -362,6 +365,7 @@ const BuilderMutations: Record<keyof BuilderMutationsMap, string> = {
   SpaceMaintenanceBegin: SpaceMaintenanceBeginMutation,
   SpaceMaintenanceEnd: SpaceMaintenanceEndMutation,
   SpaceFixIssues: SpaceFixIssuesMutation,
+  SpaceRestoreElement: SpaceRestoreElementMutation,
   SpaceDeploy: SpaceDeployMutation,
   SpaceRollback: SpaceRollbackMutation,
   SpaceRedeploy: SpaceRedeployMutation,
@@ -392,6 +396,7 @@ const BuilderMutations: Record<keyof BuilderMutationsMap, string> = {
 };
 
 export type { TSpaceFix } from './Space/SpaceFixIssuesMutation';
+export type { TSpaceRestoreElementMutation } from './Space/SpaceRestoreElementMutation';
 export type { TSpaceE2eResult, TSpaceE2eStepResult, TSpaceRunE2eTestsMutation } from './Space/SpaceRunE2eTestsMutation';
 
 export default BuilderMutations;

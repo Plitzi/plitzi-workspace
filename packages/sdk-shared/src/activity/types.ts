@@ -21,6 +21,8 @@ export type ChangeActivity = {
   origin: ChangeOrigin;
   /** The MCP client's name, or the builder tab's instance id. */
   client?: string;
+  /** What the person asked an agent for, in a line, as the agent said it. */
+  reason?: string;
   /** One line per thing it did, as the builder's history says it. */
   summary: string;
   /** What it touched, by id — elements, selectors, tokens, files — at most {@link ACTIVITY_TOUCHED_MAX}. */
@@ -58,12 +60,50 @@ export type ActionActivity = {
   reason?: string;
 };
 
-export type SpaceActivity = ChangeActivity | PublishActivity | ActionActivity;
+/**
+ * Who may reach the space changed: someone was given it, had their role in it changed or taken away, was invited to it
+ * or joined it, or a team was given it or had it taken away — as the workspace's audit log keeps it.
+ */
+export type AccessActivity = {
+  kind: 'access';
+  at: number;
+  /** Who did it: the person who gave, changed or took the access — or who joined. */
+  author: ChangeAuthor;
+  /** What was done, as the audit log names it: `space.guest.add`, `team.space.grant`… */
+  action: string;
+  /** To whom: a person's email, or a team's name. */
+  target: string;
+  /** The role it gave, when it gave one. */
+  role?: string;
+  /** The line a person reads: who did what to whom. */
+  message: string;
+};
+
+export type SpaceActivity = ChangeActivity | PublishActivity | ActionActivity | AccessActivity;
 
 export type SpaceActivityKind = SpaceActivity['kind'];
 
+export const SPACE_ACTIVITY_KINDS: readonly SpaceActivityKind[] = ['change', 'publish', 'action', 'access'];
+
+/**
+ * Which of the activity to read; nothing said, all of it. What only a change carries — `origin`, `entityId` — reads
+ * changes alone, and `userId` what that person did: their changes, publishes and the access they gave, never an
+ * action's failure, which nobody did. A cursor is read with the filter it was given out for.
+ */
+export type SpaceActivityFilter = {
+  kinds?: SpaceActivityKind[];
+  /** Only what this person did, or an agent did for them. */
+  userId?: number;
+  /** Only changes made through this channel. */
+  origin?: ChangeOrigin;
+  /** Only changes that touched this element, selector, token or file. */
+  entityId?: string;
+  /** Only what happened at or after this time, in milliseconds. */
+  since?: number;
+};
+
 /** What to read: everything after a cursor, waiting for it when there is nothing yet. */
-export type SpaceActivityQuery = {
+export type SpaceActivityQuery = SpaceActivityFilter & {
   /**
    * The `cursor` of the last page read. Left out: the latest activity, and the cursor to follow it from — never a
    * wait, since there is nothing yet to wait after.
