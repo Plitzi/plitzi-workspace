@@ -71,6 +71,11 @@ and narrowed the same way by every surface that reads it; the team's comments ar
   and publishing say they are the draft's, with the way back to it; the API refuses the rest (`NOT_ON_A_BRANCH`) and a
   save that changes the flags, settings or plugins. The comments made on a branch go to the draft as it merges, and
   are deleted with it when it is removed.
+- **A branch behind the draft**: comparing a branch says what the draft changed since it was made or last updated, and
+  **Update from the draft** brings that in — each conflict chosen (the branch's or the draft's), the draft's flags,
+  settings and plugins taken as they are — after which the branch reads as changing only what it changes. Whoever made
+  a branch is told in their inbox (`branch-behind`, once an hour) when the draft changes what their branch changes
+  too, and when another branch is merged.
 - **Handover**: a view for a project changing hands — a snapshot marked delivered with notes drafted from what it
   brings since the last delivery (pages, components, the look, who approved it, what is still open), edited before it
   is kept; a guide for whoever edits the site after, written from what their role allows; the design system written
@@ -135,7 +140,9 @@ and narrowed the same way by every surface that reads it; the team's comments ar
 - **Branches' contracts**: `@plitzi/sdk-shared/branches` (`SpaceBranch` = `Environment` | `branch:${string}` —
   `Environment` itself unchanged, so no branch is ever published — and `BranchSummary`, a branch as the panel lists
   it), `applySchema` / `applyStyle` / `entryKey` (`history`), the network context's `environment` a `SpaceBranch`;
-  `GET /spaces/:id/export` and `PUT /spaces/:id/import` take a branch (`environment`), its design with the draft's code; GraphQL `SpaceBranches`, `SpaceBranchCompare`,
+  `GET /spaces/:id/export` and `PUT /spaces/:id/import` take a branch (`environment`), its design with the draft's code;
+  `SpaceBranchUpdate` (`choices` as the merge's), `BranchComparison.behind`, the notice kind `branch-behind` and the
+  link panel `branches`; GraphQL `SpaceBranches`, `SpaceBranchCompare`,
   `SpaceBranchCreate` / `Remove` / `Merge`; a branch's review names its latest change as its revision.
 - **Notices**: `Inbox`, `InboxMarkRead`, `NotificationPrefs` / `SetNotificationPrefs`, `SpaceFollows` / `SpaceFollow`,
   `SpaceIntegrations`, `SpaceWebhookCreate` / `Update` / `TurnSecret` / `Remove` / `Ping`, `SpaceWebhookDeliveries`,

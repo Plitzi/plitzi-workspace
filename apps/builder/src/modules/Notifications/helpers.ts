@@ -8,7 +8,8 @@ export const KIND_SAID: Readonly<Record<NotificationKind, string>> = {
   'review-approved': 'A version you asked about is approved',
   'review-changes': 'Changes are asked to a version of yours',
   published: 'A space you follow is published',
-  'followed-change': 'Something you follow changes'
+  'followed-change': 'Something you follow changes',
+  'branch-behind': 'The draft moves past a branch of yours'
 };
 
 /** What each of a space's events is, as its webhooks and Slack channel offer them. */

@@ -59,7 +59,12 @@ export type BranchComparison = {
   overlaps: { name: string; said: string[] }[];
   /** Whether a review approved the branch as it is now: what a merge waits for. */
   approved: boolean;
+  /**
+   * What the draft changed since the branch was made or last brought up to it — what "Update from the draft" carries
+   * in, `conflicts` the ones of them the branch changes too. None when it is up to date.
+   */
+  behind: string[];
 };
 
-/** How a conflict is settled at a merge: the branch's version stays, or the draft's. */
+/** How a conflict is settled, at a merge or an update from the draft: the branch's version stays, or the draft's. */
 export type MergeChoice = 'branch' | 'main';

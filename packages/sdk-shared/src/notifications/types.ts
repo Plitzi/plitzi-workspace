@@ -5,7 +5,14 @@
 
 /** What lands in a person's inbox, and may be mailed to them. */
 export type NotificationKind =
-  'mention' | 'assigned' | 'review-requested' | 'review-approved' | 'review-changes' | 'published' | 'followed-change';
+  | 'mention'
+  | 'assigned'
+  | 'review-requested'
+  | 'review-approved'
+  | 'review-changes'
+  | 'published'
+  | 'followed-change'
+  | 'branch-behind';
 
 export const NOTIFICATION_KINDS: readonly NotificationKind[] = [
   'mention',
@@ -14,7 +21,8 @@ export const NOTIFICATION_KINDS: readonly NotificationKind[] = [
   'review-approved',
   'review-changes',
   'published',
-  'followed-change'
+  'followed-change',
+  'branch-behind'
 ];
 
 export const isNotificationKind = (value: unknown): value is NotificationKind =>
@@ -22,7 +30,7 @@ export const isNotificationKind = (value: unknown): value is NotificationKind =>
 
 /** Where an inbox item takes its reader: a panel, and what to bring forward in it. */
 export type NotificationLink = {
-  panel: 'comments' | 'reviews' | 'activity' | 'publish';
+  panel: 'comments' | 'reviews' | 'activity' | 'publish' | 'branches';
   threadId?: string;
   reviewId?: string;
   elementId?: string;

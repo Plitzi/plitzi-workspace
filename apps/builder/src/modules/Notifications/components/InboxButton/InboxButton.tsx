@@ -4,6 +4,7 @@ import { use, useCallback, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 
 import SidebarPanelContext from '@pmodules/App/SidebarPanelContext';
+import { BRANCHES_PANEL_ID } from '@pmodules/Branches';
 import { COMMENTS_PANEL_ID, CommentsContext } from '@pmodules/Comments';
 import { ACTIVITY_PANEL_ID } from '@pmodules/History';
 import useBuilderNetwork from '@pmodules/Network/hooks/useBuilderNetwork';
@@ -80,7 +81,7 @@ const InboxButton = () => {
         return;
       }
 
-      openPanel(ACTIVITY_PANEL_ID);
+      openPanel(item.link.panel === 'branches' ? BRANCHES_PANEL_ID : ACTIVITY_PANEL_ID);
     },
     [focusOn, focusReview, markRead, openPanel, webId]
   );

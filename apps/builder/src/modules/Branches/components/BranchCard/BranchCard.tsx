@@ -45,8 +45,9 @@ const ConflictChoice = ({ conflictKey, said, value, onChoose }: ConflictChoicePr
 };
 
 /**
- * A branch: open it, set it beside the draft — what it changes, what the draft changed too since it was made (a
- * conflict to choose), the other branches changing the same — ask for its review, merge it once approved, remove it.
+ * A branch: open it, set it beside the draft — what it changes, what the draft changed since (brought in with "Update
+ * from the draft"), what both changed (a conflict to choose), the other branches changing the same — ask for its
+ * review, merge it once approved, remove it.
  */
 const BranchCard = ({ branch, current, onChanged }: BranchCardProps) => {
   const { query, mutate } = useBuilderNetwork();
@@ -84,6 +85,25 @@ const BranchCard = ({ branch, current, onChanged }: BranchCardProps) => {
     }
   }, [branch.name, choices, mutate, onChanged]);
 
+  const handleUpdate = useCallback(async () => {
+    const answer = await mutate('SpaceBranchUpdate', { name: branch.name, choices }, true);
+    setRefused(answer.error ? (refusalOf(answer.error) ?? 'The branch could not be updated.') : undefined);
+    if (answer.error) {
+      return;
+    }
+
+    // A builder open on the branch reads it again, as the draft's changes made it.
+    if (current) {
+      window.location.reload();
+
+      return;
+    }
+
+    setChoices({});
+    setComparison(undefined);
+    onChanged();
+  }, [branch.name, choices, current, mutate, onChanged]);
+
   const handleRemove = useCallback(async () => {
     await mutate('SpaceBranchRemove', { name: branch.name }, true);
     onChanged();
@@ -116,9 +136,16 @@ const BranchCard = ({ branch, current, onChanged }: BranchCardProps) => {
               merges second chooses what stays.
             </Notice>
           ))}
+          {comparison.behind.length > 0 && (
+            <Notice tone="info">
+              The draft moved on since this branch was made or last updated —{' '}
+              {comparison.behind.length === 1 ? '1 change' : `${String(comparison.behind.length)} changes`}:{' '}
+              {comparison.behind.slice(0, 3).join('; ')}. Update it from the draft to work on it as the draft is now.
+            </Notice>
+          )}
           {comparison.conflicts.length > 0 && (
             <>
-              <p className="font-medium">The draft changed the same since this branch was made:</p>
+              <p className="font-medium">The draft changed the same since — choose which stays:</p>
               <ul className="flex flex-col gap-2">
                 {comparison.conflicts.map(conflict => (
                   <ConflictChoice
@@ -154,6 +181,21 @@ const BranchCard = ({ branch, current, onChanged }: BranchCardProps) => {
         <Button size="xs" intent="secondary" onClick={handleRemove}>
           Remove
         </Button>
+        {comparison && comparison.behind.length > 0 && (
+          <Button
+            size="xs"
+            intent="secondary"
+            disabled={
+              !allChosen(
+                comparison.conflicts.map(conflict => conflict.key),
+                choices
+              )
+            }
+            onClick={handleUpdate}
+          >
+            Update from the draft
+          </Button>
+        )}
         {comparison?.approved && (
           <Button
             size="xs"
