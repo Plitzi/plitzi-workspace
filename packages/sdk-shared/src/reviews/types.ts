@@ -21,6 +21,11 @@ export const isReviewVerdict = (value: unknown): value is ReviewVerdict =>
  */
 export type ReviewStatus = 'open' | 'approved' | 'changes-requested' | 'withdrawn';
 
+export const REVIEW_STATUSES: readonly ReviewStatus[] = ['open', 'approved', 'changes-requested', 'withdrawn'];
+
+export const isReviewStatus = (value: unknown): value is ReviewStatus =>
+  REVIEW_STATUSES.some(status => status === value);
+
 /** Who gave a verdict: a person of the team, or a client from a review link (`guest`, by the name they gave). */
 export type ReviewerSaid = { userId: number | null; name: string; guest?: boolean };
 
@@ -91,3 +96,9 @@ export type PageReviewStatus = 'draft' | 'in-review' | 'approved';
 
 /** Since a person last looked at the space: when, how many changes others made to its draft, and who. */
 export type SinceLastLooked = { since: number | null; changes: number; by: string[] };
+
+/**
+ * What asking for a review did, for an agent: the review asked — of a snapshot, or a branch at its latest change — or
+ * why not, in the words a person refused would read. An agent asks and reads; it never gives a verdict.
+ */
+export type ReviewRequestOutcome = { done: true; review: VersionReview } | { done: false; reason: string };

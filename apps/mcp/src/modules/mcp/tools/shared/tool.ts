@@ -24,6 +24,8 @@ import type {
   CommentThread,
   CommentWrite
 } from '@plitzi/sdk-shared/comments';
+import type { DeliveryNotes, DeliveryNotesOutcome, SpaceDelivery } from '@plitzi/sdk-shared/handover';
+import type { ReviewRequestOutcome, ReviewStatus, VersionReview } from '@plitzi/sdk-shared/reviews';
 import type { ZodObject, ZodRawShape } from 'zod';
 
 /** Everything a tool needs at call time: the loaded space, the target environment, and the persisters (only the
@@ -72,6 +74,24 @@ export interface ToolContext {
     status: () => Promise<SpaceMaintenanceStatus[]>;
     begin: (asked: { environment: Environment; message?: string; until?: string }) => Promise<SpaceMaintenanceOutcome>;
     end: (environment: Environment) => Promise<SpaceMaintenanceOutcome>;
+  };
+  /** The space's reviews, bound to it and to the member the agent acts for — asked for and read, never given. Only
+   *  plitzi_reviews uses them. */
+  reviews?: {
+    list: (query: { environment?: string; status?: ReviewStatus }) => Promise<VersionReview[]>;
+    request: (asked: {
+      environment: string;
+      revision?: number;
+      reviewers?: string[];
+      note?: string;
+    }) => Promise<ReviewRequestOutcome>;
+  };
+  /** The space's deliveries and a snapshot's notes, written for the person who delivers it. Only plitzi_deliveries
+   *  uses them. */
+  deliveries?: {
+    list: () => Promise<SpaceDelivery[]>;
+    notes: (version: { environment: string; revision: number }) => Promise<DeliveryNotes>;
+    write: (asked: { environment: string; revision: number; notes: string }) => Promise<DeliveryNotesOutcome>;
   };
   /** The space's releases, bound to it and to the member the agent acts for — when the host wired them. Only
    *  plitzi_releases, plitzi_publish and plitzi_rollback use them. */

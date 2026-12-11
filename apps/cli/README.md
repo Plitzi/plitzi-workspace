@@ -773,6 +773,30 @@ They are the platform's `GET /spaces/:spaceId/comments?statuses=&elementId=&mine
 mention), `POST …/comments/:threadId/replies`, `PUT …/comments/:threadId/status` and `PUT …/comments/:threadId/assignee`,
 under `spaceView` — the threads the MCP's `plitzi_comments` reads too.
 
+## `space reviews`, `space review` and `space delivery-notes`
+
+```bash
+plitzi space reviews                                         # every review: where it stands, who said what
+plitzi space reviews --status changes-requested              # only these; --environment production, or branch:<name>
+plitzi space review production --reviewer ana --note "The spring menu is in"  # of its latest snapshot
+plitzi space review branch:spring-menu --reviewer ana        # a branch as it is now
+plitzi space delivery-notes                                  # the versions delivered, with their notes
+plitzi space delivery-notes production 4                     # the notes that snapshot's delivery starts from
+plitzi space delivery-notes production 4 --write notes.md    # written for whoever marks it delivered
+```
+
+The space's reviews as the builder's Reviews panel shows them — each version's status, what it still waits for, who
+asked whom, and every verdict with its note — and a review asked as you, of a snapshot (its environment's latest unless
+`--revision`) or of a branch as it is now, of people who may approve the space; whoever is asked hears of it. Changes
+asked for are answered by making them and asking again, `--note` saying what changed. A delivery's notes start from
+those written for the snapshot, or a draft read off the version (what it brings since the last delivery, who approved
+it, what is still open); `--write` keeps yours for the person who marks it delivered in the builder's Handover view.
+Neither command gives a verdict nor delivers: those are a person's, in the builder.
+
+They are the platform's `GET /spaces/:spaceId/reviews?status=&environment=`, `POST …/reviews` (under `spaceUpdate`),
+`GET …/deliveries`, `GET …/deliveries/notes?environment=&revision=` and `PUT …/deliveries/notes` (under `spaceUpdate`)
+— what the MCP's `plitzi_reviews` and `plitzi_deliveries` read and write too.
+
 ## `run` and `task` — multi-agent
 
 A team of agents on one project, only when one is asked for. `plitzi run start "<the ask>"` is how one starts: it checks

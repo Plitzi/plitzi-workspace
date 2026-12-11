@@ -80,6 +80,8 @@ and narrowed the same way by every surface that reads it; the team's comments ar
   settings and plugins taken as they are — after which the branch reads as changing only what it changes. Whoever made
   a branch is told in their inbox (`branch-behind`, once an hour) when the draft changes what their branch changes
   too, and when another branch is merged.
+- **Delivery notes written ahead**: notes written for a snapshot (by an agent, or the CLI) are what Mark delivered
+  starts from, in place of the draft read off the version; gone once it is delivered.
 - **Handover**: a view for a project changing hands — a snapshot marked delivered with notes drafted from what it
   brings since the last delivery (pages, components, the look, who approved it, what is still open), edited before it
   is kept; a guide for whoever edits the site after, written from what their role allows; the design system written
@@ -193,6 +195,10 @@ and narrowed the same way by every surface that reads it; the team's comments ar
 
 ## MCP
 
+- **`plitzi_reviews` and `plitzi_deliveries`**: an agent reads where each review stands and asks one — of a snapshot or
+  a branch as it is now, answering changes asked for with a new request and its `note` — and reads and writes a
+  snapshot's delivery notes for the person, who marks it delivered. It never approves.
+
 - **On a branch an agent writes the design alone**: flags, connectors, actions, functions and data ops with
   `env: "branch:<name>"` are refused (`not-on-a-branch`), never written to the draft.
 
@@ -215,6 +221,12 @@ and narrowed the same way by every surface that reads it; the team's comments ar
   `sharedWithClient`.
 
 ## CLI
+
+- **`plitzi space reviews`** lists the space's reviews (`--status`, `--environment`, `--json`), **`plitzi space review
+  <environment>`** asks one as you — of a snapshot's latest (`--revision`) or a branch as it is now — of the people
+  named (`--reviewer`, `--note`), and **`plitzi space delivery-notes`** lists the deliveries, reads the notes a
+  snapshot's delivery starts from and writes them (`--write <file>`) for whoever marks it delivered. Never a verdict,
+  never a delivery.
 
 - **A project follows a branch**: `plitzi space pull --environment branch:<name>` (or `plitzi create --from <space>
   --environment branch:<name>`), and `plitzi space push` then sends it its design alone — any other part, or a change to

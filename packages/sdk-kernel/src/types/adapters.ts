@@ -40,7 +40,9 @@ import type {
 import type { ActivityReader, SpaceActivityPage, SpaceActivityQuery } from '@plitzi/sdk-shared/activity';
 import type { CommentPerson, CommentStatus, CommentThread, CommentWrite } from '@plitzi/sdk-shared/comments';
 import type { FlagOverrides } from '@plitzi/sdk-shared/flags';
+import type { DeliveryNotes, DeliveryNotesOutcome, SpaceDelivery } from '@plitzi/sdk-shared/handover';
 import type { TSpaceEntitlements } from '@plitzi/sdk-shared/network';
+import type { ReviewRequestOutcome, ReviewStatus, VersionReview } from '@plitzi/sdk-shared/reviews';
 import type { TenantAddressing } from '@plitzi/sdk-shared/tenants';
 
 /**
@@ -485,6 +487,32 @@ export type AuthoringAdapter = {
       write: SSRWriteContext
     ) => Promise<SpaceMaintenanceOutcome>;
     end: (spaceId: number, environment: Environment, write: SSRWriteContext) => Promise<SpaceMaintenanceOutcome>;
+  };
+  /**
+   * A space's reviews, for an agent: read — where each stands, who said what, what it waits for — and asked for, of a
+   * snapshot or of a branch at its latest change, for the member the agent acts for. Never a verdict: approving is a
+   * person's. When omitted, the MCP offers no `plitzi_reviews`.
+   */
+  reviews?: {
+    list: (spaceId: number, query: { environment?: string; status?: ReviewStatus }) => Promise<VersionReview[]>;
+    request: (
+      spaceId: number,
+      asked: { environment: string; revision?: number; reviewers?: string[]; note?: string },
+      write: SSRWriteContext
+    ) => Promise<ReviewRequestOutcome>;
+  };
+  /**
+   * A space's deliveries, for an agent: the versions marked delivered, and a snapshot's notes — read, and written for
+   * whoever marks it delivered, which stays a person's. When omitted, the MCP offers no `plitzi_deliveries`.
+   */
+  deliveries?: {
+    list: (spaceId: number) => Promise<SpaceDelivery[]>;
+    notes: (spaceId: number, version: { environment: string; revision: number }) => Promise<DeliveryNotes>;
+    write: (
+      spaceId: number,
+      asked: { environment: string; revision: number; notes: string },
+      write: SSRWriteContext
+    ) => Promise<DeliveryNotesOutcome>;
   };
   releases?: {
     domains: (spaceId: number) => Promise<SpaceDomainRelease[]>;

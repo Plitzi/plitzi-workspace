@@ -170,7 +170,11 @@ const widgetOperations = [
 //
 // Raised to 92k for mentions and assignment: `forMe` on `plitzi_comments` ("attend what is mine"), and `assign`,
 // `unassign` and `assignee` on `plitzi_comment`. Measured at 91.99k.
-const TOOLS_BUDGET_BYTES = 92_000;
+//
+// Raised to 93.4k for reviews and deliveries: `plitzi_reviews` (where each review stands, asking one — never a verdict)
+// and `plitzi_deliveries` (a snapshot's delivery notes, written for the person). Their descriptions cut to two lines
+// each, their fields to a few words; the guide says the rest. Measured at 93.39k.
+const TOOLS_BUDGET_BYTES = 93_400;
 
 // Close to the real size (~1.67 MB) on purpose: the page travels inline on every read, so growth must be
 // deliberate. What is left is mostly the SDK runtime and its stylesheet.

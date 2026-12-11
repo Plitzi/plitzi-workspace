@@ -7,12 +7,14 @@ import { comment, comments } from '../space/comments';
 import { deploy, deploys, download, targets } from '../space/deploys';
 import { MAINTENANCE_ENVIRONMENTS, maintenance } from '../space/maintenance';
 import { PUBLISHED_ENVIRONMENTS, publish, releases, rollback, snapshot } from '../space/releases';
+import { deliveryNotes, review, reviews } from '../space/reviews';
 
 import type { ActivityOptions } from '../space/activity';
 import type { CommentOptions, CommentsOptions } from '../space/comments';
 import type { DeployOptions, DownloadOptions } from '../space/deploys';
 import type { MaintenanceOptions } from '../space/maintenance';
 import type { PublishOptions, ReleaseOptions, RollbackOptions, SnapshotOptions } from '../space/releases';
+import type { DeliveryNotesOptions, ReviewOptions, ReviewsOptions } from '../space/reviews';
 import type { Command } from 'commander';
 
 /**
@@ -168,4 +170,39 @@ export const registerSpace = (space: Command): void => {
     .option('--json', 'The thread as it is left, as one object')
     .option(...API_OPTION)
     .action((thread: string, options: CommentOptions) => comment(thread, options));
+
+  space
+    .command('reviews')
+    .description('The reviews of the space’s versions: where each stands, who said what, what it waits for')
+    .addOption(
+      new Option('--status <status>', 'Only these').choices(['open', 'approved', 'changes-requested', 'withdrawn'])
+    )
+    .option('--environment <environment>', 'Only this environment’s, or a branch’s: branch:<name>')
+    .option('--json', 'The reviews as one object, for a tool or an agent')
+    .option(...API_OPTION)
+    .action((options: ReviewsOptions) => reviews(options));
+
+  space
+    .command('review <environment>')
+    .description(
+      'Ask a review, as you: of a snapshot (its latest unless --revision) or a branch as it is now (branch:<name>) — never a verdict: approving is a person’s, in the builder'
+    )
+    .addOption(new Option('--revision <n>', 'The snapshot to review').argParser(positiveInteger))
+    .option('--reviewer <name...>', 'Who to ask: people who may approve the space')
+    .option('--note <text>', 'What to look at — or, after changes were asked for, what changed')
+    .option('--json', 'The review as one object')
+    .option(...API_OPTION)
+    .action((environment: string, options: ReviewOptions) => review(environment, options));
+
+  space
+    .command('delivery-notes [environment] [revision]')
+    .description(
+      'The versions delivered with their notes — or a snapshot’s delivery notes, written for whoever marks it delivered in the builder'
+    )
+    .option('--write <file>', 'Write the snapshot’s notes from this file, whole')
+    .option('--json', 'As one object')
+    .option(...API_OPTION)
+    .action((environment: string | undefined, revision: string | undefined, options: DeliveryNotesOptions) =>
+      deliveryNotes(environment, revision, options)
+    );
 };

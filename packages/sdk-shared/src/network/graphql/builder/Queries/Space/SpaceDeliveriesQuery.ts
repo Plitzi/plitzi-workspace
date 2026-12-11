@@ -1,12 +1,7 @@
+import type { SpaceDelivery } from '../../../../../handover/types';
+
 /** A version marked delivered, with its notes. */
-export type TSpaceDelivery = {
-  id: string;
-  environment: string;
-  revision: number;
-  notes: string;
-  by: { userId: number | null; name: string };
-  at: number;
-};
+export type TSpaceDelivery = SpaceDelivery;
 
 export type TSpaceDeliveriesQuery = { SpaceDeliveries: TSpaceDelivery[] };
 

@@ -580,7 +580,8 @@ export const push = async (asked: string[], options: PushOptions): Promise<void>
     return;
   }
 
-  const pushedTo = environment === 'main' ? `${space.name}’s draft` : `${versionLabel({ environment })} of ${space.name}`;
+  const pushedTo =
+    environment === 'main' ? `${space.name}’s draft` : `${versionLabel({ environment })} of ${space.name}`;
 
   const force = options.force ?? false;
   if (options.dryRun) {

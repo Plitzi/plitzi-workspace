@@ -1,0 +1,26 @@
+/**
+ * A space's handover: a version marked delivered — to a client, or to the next person on the project — with notes in
+ * plain words of what it brings. The notes start from a draft read off the version (what it brings since the last
+ * delivery, who approved it, what is still open), which a person, or an agent for them, rewrites before it is marked
+ * delivered — marking it is the person's alone.
+ */
+
+/** A version marked delivered, with its notes. */
+export type SpaceDelivery = {
+  id: string;
+  environment: string;
+  revision: number;
+  notes: string;
+  by: { userId: number | null; name: string };
+  /** Milliseconds. */
+  at: number;
+};
+
+/**
+ * The notes a delivery of a snapshot starts from: the ones somebody wrote for it (`drafted`: who, and when), or — none
+ * written — the draft read off the version.
+ */
+export type DeliveryNotes = { notes: string; drafted?: { by: string; at: number } };
+
+/** What writing a snapshot's delivery notes did: kept for whoever marks it delivered, or why not. */
+export type DeliveryNotesOutcome = { done: true; notes: DeliveryNotes } | { done: false; reason: string };

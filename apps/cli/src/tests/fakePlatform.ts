@@ -7,6 +7,7 @@ import { isBranchEnvironment } from '@plitzi/sdk-shared/branches';
 import type { Environment, SpaceRuntimeTooSmall } from '@plitzi/sdk-shared';
 import type { SpaceActivityPage } from '@plitzi/sdk-shared/activity';
 import type { CommentThread } from '@plitzi/sdk-shared/comments';
+import type { VersionReview } from '@plitzi/sdk-shared/reviews';
 import type { SpaceExport, SpaceImport } from '@plitzi/sdk-shared/source';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import type { AddressInfo } from 'node:net';
@@ -97,6 +98,11 @@ export interface FakePlatform {
    * thread it does not hold is a 404, as the platform's.
    */
   comments: { threads: CommentThread[]; asked: string[] };
+  /**
+   * Space 3's reviews and a snapshot's delivery notes, and each request they took: its method, path, query and body.
+   * Asking one names its reviewers among `ana`; notes are kept for `production` r4 alone.
+   */
+  handover: { reviews: VersionReview[]; notes: string | undefined; asked: string[] };
   close: () => Promise<void>;
 }
 
@@ -337,6 +343,45 @@ export const fakePlatform = async (): Promise<FakePlatform> => {
             platform.activity.pages.shift() ?? { activity: [], cursor: after, more: false, waitedMs: 0, skippedMine: 0 }
           );
         }
+      } else if (url.pathname === '/spaces/3/reviews' || url.pathname.startsWith('/spaces/3/deliveries')) {
+        const { handover } = platform;
+        handover.asked.push(`${req.method ?? ''} ${url.pathname}${url.search} ${body.toString()}`);
+        if (url.pathname === '/spaces/3/reviews' && req.method === 'GET') {
+          json(res, 200, { reviews: handover.reviews });
+        } else if (url.pathname === '/spaces/3/reviews') {
+          const asked = JSON.parse(body.toString()) as { environment: string; reviewers?: string[]; note?: string };
+          if (asked.reviewers?.some(name => name !== 'ana')) {
+            json(res, 409, { done: false, reason: 'nobody may not approve this space — who may: ana' });
+          } else {
+            const review: VersionReview = {
+              id: `r${String(handover.reviews.length + 1)}`,
+              environment: asked.environment,
+              revision: 4,
+              ...(asked.note ? { note: asked.note } : {}),
+              requestedBy: { userId: 1, name: 'ada' },
+              requestedAt: 1,
+              reviewers: (asked.reviewers ?? []).map(name => ({ userId: 2, name })),
+              verdicts: [],
+              status: 'open',
+              waitingFor: ['1 approval of the team']
+            };
+            handover.reviews.push(review);
+            json(res, 200, { done: true, review });
+          }
+        } else if (url.pathname === '/spaces/3/deliveries') {
+          json(res, 200, { deliveries: [] });
+        } else if (req.method === 'PUT') {
+          handover.notes = (JSON.parse(body.toString()) as { notes: string }).notes;
+          json(res, 200, { done: true, notes: { notes: handover.notes, drafted: { by: 'ada', at: 1 } } });
+        } else {
+          json(
+            res,
+            200,
+            handover.notes === undefined
+              ? { notes: 'New pages: Menu.' }
+              : { notes: handover.notes, drafted: { by: 'ada', at: 1 } }
+          );
+        }
       } else if (url.pathname === '/spaces/3/comments' && req.method === 'GET') {
         platform.comments.asked.push(url.search);
         const statuses = url.searchParams.get('statuses')?.split(',');
@@ -488,6 +533,7 @@ export const fakePlatform = async (): Promise<FakePlatform> => {
     runtime: { pushed: [], variables: new Map(), tooSmall: null },
     activity: { pages: [], asked: [] },
     comments: { threads: [], asked: [] },
+    handover: { reviews: [], notes: undefined, asked: [] },
     shop: {
       pages: { 'index.ts': 'export const shop = {};\n' },
       dependencies: {},

@@ -170,6 +170,8 @@ export const createMcpServer = async ({
   const comments = authoring?.comments;
   const getRenderCredential = authoring?.renderCredential;
   const releases = authoring?.releases;
+  const reviews = authoring?.reviews;
+  const deliveries = authoring?.deliveries;
   const maintenance = authoring?.maintenance;
   // A stateless server builds itself per request, and a request is one tool call: everything it writes is one batch.
   const requestWrite: SSRWriteContext = {
@@ -282,6 +284,24 @@ export const createMcpServer = async ({
               status: () => maintenance.status(requireSpaceId()),
               begin: asked => maintenance.begin(requireWritableSpaceId(), asked, write),
               end: environment => maintenance.end(requireWritableSpaceId(), environment, write)
+            }
+          }
+        : {}),
+      // Asking for a review and writing delivery notes are writes, held to the member's role on the platform.
+      ...(reviews
+        ? {
+            reviews: {
+              list: query => reviews.list(requireSpaceId(), query),
+              request: asked => reviews.request(requireWritableSpaceId(), asked, write)
+            }
+          }
+        : {}),
+      ...(deliveries
+        ? {
+            deliveries: {
+              list: () => deliveries.list(requireSpaceId()),
+              notes: version => deliveries.notes(requireSpaceId(), version),
+              write: asked => deliveries.write(requireWritableSpaceId(), asked, write)
             }
           }
         : {}),
