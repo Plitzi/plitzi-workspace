@@ -19,6 +19,7 @@ import type {
   TagType
 } from '@plitzi/sdk-shared';
 import type { ReducerActionOrigin } from '@plitzi/sdk-shared/helpers';
+import type { ChangeStep } from '@plitzi/sdk-shared/history';
 
 export const StyleActions = {
   STYLE_UPDATE: 'STYLE_UPDATE',
@@ -44,7 +45,7 @@ export type StyleReducerActionsBase = ReducerActionOrigin;
 
 export type StyleReducerActions = StyleReducerActionsBase &
   (
-    | { type: 'STYLE_UPDATE'; style: Partial<Style> }
+    | { type: 'STYLE_UPDATE'; style: Partial<Style>; step?: ChangeStep }
     | {
         type: 'STYLE_ADD_SELECTOR';
         displayMode: DisplayMode;

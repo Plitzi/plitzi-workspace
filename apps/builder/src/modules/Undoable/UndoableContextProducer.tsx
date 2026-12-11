@@ -19,14 +19,20 @@ const UndoableContextProducer = ({ children }: UndoableContextProducerProps) => 
   const undoableRef = useRef(undoable);
   undoableRef.current = undoable;
 
+  // Each step is saved as one, said as such: the activity shows an undo as an undo, never as a new edit.
   const processItem = useCallback((change: UndoableChange, isUndo = true) => {
+    const step = isUndo ? 'undo' : 'redo';
     if (change.kind === 'schema') {
-      change.dispatch({ type: SchemaActions.SCHEMA_UPDATE, schema: isUndo ? change.prevState : change.nextState });
+      change.dispatch({
+        type: SchemaActions.SCHEMA_UPDATE,
+        schema: isUndo ? change.prevState : change.nextState,
+        step
+      });
 
       return;
     }
 
-    change.dispatch({ type: StyleActions.STYLE_UPDATE, style: isUndo ? change.prevState : change.nextState });
+    change.dispatch({ type: StyleActions.STYLE_UPDATE, style: isUndo ? change.prevState : change.nextState, step });
   }, []);
 
   const undoableAddUndo = useCallback(

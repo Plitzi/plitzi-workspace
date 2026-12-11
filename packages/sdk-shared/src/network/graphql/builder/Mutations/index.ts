@@ -76,6 +76,7 @@ import SpaceRenameElementMutation from './Space/SpaceRenameElementMutation';
 import SpaceRestoreElementMutation from './Space/SpaceRestoreElementMutation';
 import SpaceReviewLinkCreateMutation from './Space/SpaceReviewLinkCreateMutation';
 import SpaceReviewLinkRevokeMutation from './Space/SpaceReviewLinkRevokeMutation';
+import SpaceRollbackDraftMutation from './Space/SpaceRollbackDraftMutation';
 import SpaceRollbackMutation from './Space/SpaceRollbackMutation';
 import SpaceRunE2eTestsMutation from './Space/SpaceRunE2eTestsMutation';
 import SpaceSchedulePublishMutation from './Space/SpaceSchedulePublishMutation';
@@ -179,6 +180,7 @@ import type { TSpaceRenameElementMutation } from './Space/SpaceRenameElementMuta
 import type { TSpaceRestoreElementMutation } from './Space/SpaceRestoreElementMutation';
 import type { TSpaceReviewLinkCreateMutation } from './Space/SpaceReviewLinkCreateMutation';
 import type { TSpaceReviewLinkRevokeMutation } from './Space/SpaceReviewLinkRevokeMutation';
+import type { TSpaceRollbackDraftMutation } from './Space/SpaceRollbackDraftMutation';
 import type { TSpaceRollbackMutation } from './Space/SpaceRollbackMutation';
 import type { TSpaceRunE2eTestsMutation } from './Space/SpaceRunE2eTestsMutation';
 import type { TSpaceSchedulePublishMutation } from './Space/SpaceSchedulePublishMutation';
@@ -282,6 +284,7 @@ export type BuilderMutationsMap = {
   SpaceCommentReply: TSpaceCommentReplyMutation;
   SpaceCommentAssign: TSpaceCommentAssignMutation;
   SpaceCommentRevert: TSpaceCommentRevertMutation;
+  SpaceRollbackDraft: TSpaceRollbackDraftMutation;
   SpaceCommentSetVisibility: TSpaceCommentSetVisibilityMutation;
   SpaceCommentApprove: TSpaceCommentApproveMutation;
   SpaceReviewLinkCreate: TSpaceReviewLinkCreateMutation;
@@ -403,6 +406,7 @@ const BuilderMutations: Record<keyof BuilderMutationsMap, string> = {
   SpaceCommentReply: SpaceCommentReplyMutation,
   SpaceCommentAssign: SpaceCommentAssignMutation,
   SpaceCommentRevert: SpaceCommentRevertMutation,
+  SpaceRollbackDraft: SpaceRollbackDraftMutation,
   SpaceCommentSetVisibility: SpaceCommentSetVisibilityMutation,
   SpaceCommentApprove: SpaceCommentApproveMutation,
   SpaceReviewLinkCreate: SpaceReviewLinkCreateMutation,

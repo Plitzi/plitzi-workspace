@@ -1,6 +1,6 @@
 const StyleUpdateMutation = /* GraphQL */ `
-  mutation StyleUpdateMutation($environment: String!, $style: Json!) {
-    StyleUpdate(environment: $environment, style: $style) {
+  mutation StyleUpdateMutation($environment: String!, $style: Json!, $step: String) {
+    StyleUpdate(environment: $environment, style: $style, step: $step) {
       id
       variables
       platform

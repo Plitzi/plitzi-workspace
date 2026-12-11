@@ -26,6 +26,7 @@ import type {
   SpaceComponentDeclaration
 } from '@plitzi/sdk-shared';
 import type { ReducerActionOrigin } from '@plitzi/sdk-shared/helpers';
+import type { ChangeStep } from '@plitzi/sdk-shared/history';
 import type { SchemaSettingValue } from '@plitzi/sdk-shared/schema';
 
 /** Variables a snippet brought with it, minus the ones this space already declares under the same name. */
@@ -76,7 +77,7 @@ export type SchemaReducerActionsBase = ReducerActionOrigin;
 
 export type SchemaReducerActions = SchemaReducerActionsBase &
   (
-    | { type: 'SCHEMA_UPDATE'; schema: Schema }
+    | { type: 'SCHEMA_UPDATE'; schema: Schema; step?: ChangeStep }
     | { type: 'SCHEMA_ADD_PAGE'; page: Element }
     | { type: 'SCHEMA_HOME_PAGE'; pageId: string }
     | { type: 'SCHEMA_UPDATE_PAGE'; page: Element }

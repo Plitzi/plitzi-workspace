@@ -1,8 +1,10 @@
 import type { SpaceActivity } from './types';
+import type { ChangeOrigin } from '../history/types';
 
-const ORIGIN_WORDS: Record<string, string> = {
+const ORIGIN_WORDS: Record<ChangeOrigin, string> = {
   builder: 'in the builder',
   mcp: 'over the MCP',
+  cli: 'from the CLI',
   autofix: 'by the autofix',
   api: 'through the API',
   system: 'by the platform'
@@ -36,7 +38,7 @@ export const activityLine = (activity: SpaceActivity): string => {
 
       const asked = activity.reason ? ` — “${activity.reason}”` : '';
 
-      return `${who} ${ORIGIN_WORDS[activity.origin] ?? activity.origin}, ${activity.document} #${String(activity.seq)}: ${headline(activity.summary)}${asked}`;
+      return `${who} ${ORIGIN_WORDS[activity.origin]}, ${activity.document} #${String(activity.seq)}: ${headline(activity.summary)}${asked}`;
     }
     case 'publish':
     case 'access':

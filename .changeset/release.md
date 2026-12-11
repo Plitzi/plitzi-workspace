@@ -14,6 +14,12 @@ and narrowed the same way by every surface that reads it; the team's comments ar
   invited to it. Chips narrow it to one kind (Changes, Published, Failures, Access); "Made by", a person, the selected
   element and "Since the last snapshot" narrow it further. The header's clock opens it, wherever the panel was moved,
   and so does an address that ends in `?panel=activity`; it opens as it was left.
+- **The Activity, compact and exact**: one line a row on demand (kept for each person); each change says where it was
+  made — the builder, an agent, the CLI (`origin: "cli"`, read off the CLI's own header) — and whether it was an
+  undo or a redo in the builder (`step`), never shown as a new edit.
+- **Roll the draft back**: from the Activity, to how it stood right after any change, or to a snapshot — its pages,
+  components and styles in one save, a "Rollback" row, undone by rolling back to the change before it. Every builder
+  open on the space is told and starts its undo over; functions and data are said, not taken back.
 - **Why an agent made a change**: a change carries what the person asked the agent for, when the agent said it
   (`plitzi_apply`'s `reason`), shown in quotes on its row; an agent's row names it as the canvas does
   ("Claude · for ana").
@@ -55,6 +61,10 @@ and narrowed the same way by every surface that reads it; the team's comments ar
 
 ## Server
 
+- **`SpaceRollbackDraft`** (`seq`, or `environment` + `revision`) rolls the draft back; `revertSchema` and
+  `revertStyle` (`@plitzi/sdk-shared/history`) take a document back through a change's entries — the inverse of
+  `diffSchema` and `diffStyle`. `SpaceUpdateSchema` and `StyleUpdate` take a `step` (`undo` | `redo`), kept with the
+  change as `ChangeStep` (`rollback` too); `ChangeOrigin` gains `cli`.
 - **`SpaceActivity`**, a GraphQL query of the builder's API, pages back through a space's activity (`before`,
   `nextBefore`), each change whole, narrowed by `kinds`, `userId`, `origin`, `entityId` and `since`. It replaces
   `SpaceChanges`, which is gone: ask `SpaceActivity` with `kinds: ["change"]` for the same timeline.

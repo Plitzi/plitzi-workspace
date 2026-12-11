@@ -47,7 +47,7 @@ describe('readActivityFilter', () => {
     expect(read.ok).toBe(false);
     expect(!read.ok && read.error).toBe(
       "userId is a person's id, a whole number above 0: 0 is not one. " +
-        'origin is one of builder, mcp, autofix, api, system: "claude" is not one. ' +
+        'origin is one of builder, mcp, cli, autofix, api, system: "claude" is not one. ' +
         'entityId names an element, selector, token or file: " " names none. ' +
         'since is a time in milliseconds since 1970: -1 is not one.'
     );

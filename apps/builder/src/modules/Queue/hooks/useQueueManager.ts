@@ -199,9 +199,9 @@ const useQueueManager = ({
         }
 
         case SchemaActions.SCHEMA_UPDATE: {
-          const { schema } = item.action;
+          const { schema, step } = item.action;
 
-          return mutate('SpaceUpdateSchema', { schema });
+          return mutate('SpaceUpdateSchema', { schema, ...(step ? { step } : {}) });
         }
 
         case StyleActions.STYLE_ADD_SELECTOR: {
@@ -283,9 +283,9 @@ const useQueueManager = ({
         }
 
         case StyleActions.STYLE_UPDATE: {
-          const { style } = item.action;
+          const { style, step } = item.action;
 
-          return mutate('StyleUpdate', { style });
+          return mutate('StyleUpdate', { style, ...(step ? { step } : {}) });
         }
 
         case StyleActions.STYLE_UPDATE_SETTINGS: {

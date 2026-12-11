@@ -65,6 +65,7 @@ const SpaceActivityQuery = /* GraphQL */ `
           client
           reason
           threadId
+          step
           batch
           summary
           entries

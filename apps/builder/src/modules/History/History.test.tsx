@@ -142,6 +142,29 @@ describe('History', () => {
     await waitFor(() => expect(vi.mocked(useSpaceActivity)).toHaveBeenLastCalledWith({ kinds: ['change'] }));
   });
 
+  it('says an undo as an undo, and where each change was made — the CLI too', () => {
+    timeline({
+      items: [
+        { ...personEdit, seq: 3, step: 'undo', batch: 'undo-1' },
+        { ...personEdit, seq: 4, origin: 'cli', client: undefined, batch: 'push-1', summary: 'Pushed the draft' }
+      ]
+    });
+    const { getByText, getByRole } = render(<History />);
+
+    expect(getByText('Undo')).toBeTruthy();
+    expect(within(getByRole('list')).getByText('CLI')).toBeTruthy();
+  });
+
+  it('shows each row on one line in compact mode, its details behind a click', () => {
+    timeline({ items: [agentEdit] });
+    const { getByRole, queryByText } = render(<History />);
+
+    expect(queryByText('Say hello on the hero')).toBeTruthy();
+    fireEvent.click(getByRole('button', { name: 'Compact rows' }));
+
+    expect(queryByText('Say hello on the hero')).toBeNull();
+  });
+
   it('says a comment as its line, and opens its thread', () => {
     timeline({
       items: [

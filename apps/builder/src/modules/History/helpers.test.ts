@@ -14,6 +14,7 @@ import {
   groupRange,
   groupReasons,
   groupThreads,
+  rolledBackMessage,
   offeredRestores,
   restorableIds,
   restoredMessage,
@@ -381,5 +382,16 @@ describe('groupThreads', () => {
     };
 
     expect(groupThreads(group)).toEqual(['t1']);
+  });
+});
+
+describe('rolledBackMessage', () => {
+  it('says where the draft went back to, how many changes, and what it left', () => {
+    expect(rolledBackMessage('change #12', { undone: 3, notUndone: [] })).toBe(
+      'Draft rolled back to change #12: 3 changes taken back'
+    );
+    expect(rolledBackMessage('production r4', { undone: 0, notUndone: ['functions'] })).toBe(
+      'Draft rolled back to production r4 · not taken back: functions'
+    );
   });
 });

@@ -1,5 +1,6 @@
 import Button from '@plitzi/plitzi-ui/Button';
 import Checkbox from '@plitzi/plitzi-ui/Checkbox';
+import useStorage from '@plitzi/plitzi-ui/hooks/useStorage';
 import Select from '@plitzi/plitzi-ui/Select';
 import clsx from 'clsx';
 import { Fragment, use, useCallback, useEffect, useMemo, useState } from 'react';
@@ -8,6 +9,7 @@ import { useBuilderStore } from '@plitzi/sdk-shared/store';
 import EmptyState from '@pmodules/App/components/EmptyState';
 import FilterChips from '@pmodules/App/components/FilterChips';
 
+import ActivityCompactContext from './ActivityCompactContext';
 import ActivityFocusContext from './ActivityFocusContext';
 import ActivityRefreshContext from './ActivityRefreshContext';
 import ActivityEventRow from './components/ActivityEventRow';
@@ -45,6 +47,7 @@ const History = () => {
   const [since, setSince] = useState<number | undefined>();
   const [people, setPeople] = useState<ChangeAuthor[]>([]);
   const { focus } = use(ActivityFocusContext);
+  const [compact = false, setCompact] = useStorage<boolean>('builder-state.activity.compact', false);
   // What a comment thread asked for: its element's changes since it was written, until the person clears it.
   const [focused, setFocused] = useState<{ entityId: string; since: number; label: string } | undefined>();
 
@@ -105,6 +108,8 @@ const History = () => {
 
   const handleClearFocus = useCallback(() => setFocused(undefined), []);
 
+  const handleCompact = useCallback(() => setCompact(!compact), [compact, setCompact]);
+
   return (
     <div className="flex h-full min-h-0 flex-col">
       <div className="border-ui-line flex flex-col gap-2 border-b p-2">
@@ -145,6 +150,16 @@ const History = () => {
               </option>
             ))}
           </Select>
+          <Button
+            size="xs"
+            intent={compact ? undefined : 'secondary'}
+            title={compact ? 'Show each row in full' : 'One line a row'}
+            aria-label="Compact rows"
+            aria-pressed={compact}
+            onClick={handleCompact}
+          >
+            <i className="fa-solid fa-bars-staggered" />
+          </Button>
           <Button size="xs" title="Read the activity again" onClick={refresh}>
             <i className="fa-solid fa-rotate" />
           </Button>
@@ -166,17 +181,19 @@ const History = () => {
       </div>
       <div className="flex min-h-0 grow flex-col overflow-y-auto">
         {rows.length > 0 && (
-          <ActivityRefreshContext value={refresh}>
-            <ul className="flex flex-col">
-              {rows.map(row => (
-                <Fragment key={rowKey(row)}>
-                  {row.type === 'group' && <ChangeGroup group={row.group} />}
-                  {row.type === 'event' && <ActivityEventRow event={row.event} />}
-                  {row.type === 'snapshot' && <SnapshotMarker snapshot={row.snapshot} />}
-                </Fragment>
-              ))}
-            </ul>
-          </ActivityRefreshContext>
+          <ActivityCompactContext value={compact}>
+            <ActivityRefreshContext value={refresh}>
+              <ul className="flex flex-col">
+                {rows.map(row => (
+                  <Fragment key={rowKey(row)}>
+                    {row.type === 'group' && <ChangeGroup group={row.group} />}
+                    {row.type === 'event' && <ActivityEventRow event={row.event} />}
+                    {row.type === 'snapshot' && <SnapshotMarker snapshot={row.snapshot} />}
+                  </Fragment>
+                ))}
+              </ul>
+            </ActivityRefreshContext>
+          </ActivityCompactContext>
         )}
         {error && <p className="p-3 text-xs text-red-600 dark:text-red-400">The activity could not be read.</p>}
         {!error && loading && <p className={clsx('p-3 text-xs', MUTED)}>Loading…</p>}

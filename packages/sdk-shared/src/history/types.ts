@@ -5,9 +5,20 @@ export type ChangeDocument = 'schema' | 'style' | 'functions' | 'data';
  * Where a change came from: a person in the builder, an agent over MCP, the autofix, a GraphQL client that is not a
  * person, or a writer with nothing to say (a seed, a script).
  */
-export type ChangeOrigin = 'builder' | 'mcp' | 'autofix' | 'api' | 'system';
+/** Where a change was made: the builder, an agent over the MCP, the CLI (`plitzi space push`…), the autofix, another
+ *  client of the API, or the platform itself. */
+export type ChangeOrigin = 'builder' | 'mcp' | 'cli' | 'autofix' | 'api' | 'system';
 
-export const CHANGE_ORIGINS: readonly ChangeOrigin[] = ['builder', 'mcp', 'autofix', 'api', 'system'];
+export const CHANGE_ORIGINS: readonly ChangeOrigin[] = ['builder', 'mcp', 'cli', 'autofix', 'api', 'system'];
+
+/**
+ * A save that is a step through the history, not a new edit: the builder undoing or redoing what the person did, or the
+ * draft rolled back to a point of its history or a snapshot.
+ */
+export type ChangeStep = 'undo' | 'redo' | 'rollback';
+
+export const isChangeStep = (value: unknown): value is ChangeStep =>
+  value === 'undo' || value === 'redo' || value === 'rollback';
 
 /** The longest `reason` a change keeps: one line a person reads in the activity, never the conversation behind it. */
 export const CHANGE_REASON_MAX = 200;
@@ -65,6 +76,8 @@ export type SpaceChange = {
   reason?: string;
   /** The comment thread the change was made to answer. */
   threadId?: string;
+  /** Undone or redone in the builder: a step back or forth through the person's own edits. */
+  step?: ChangeStep;
   /** Everything one request wrote shares it: one builder request, one `plitzi_apply`, one autofix. */
   batch: string;
   entries: ChangeEntry[];

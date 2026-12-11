@@ -1,6 +1,8 @@
 import Icon from '@plitzi/plitzi-ui/Icon';
 import clsx from 'clsx';
+import { use } from 'react';
 
+import ActivityCompactContext from '../../ActivityCompactContext';
 import { eventIcon, eventLabel, formatTime, MUTED } from '../../helpers';
 import ThreadLink from '../ThreadLink';
 
@@ -15,9 +17,15 @@ export type ActivityEventRowProps = { event: ActivityEvent };
  */
 const ActivityEventRow = ({ event }: ActivityEventRowProps) => {
   const failed = event.kind === 'action';
+  const compact = use(ActivityCompactContext);
 
   return (
-    <li className="border-ui-line flex items-start gap-2 border-b px-3 py-2 text-xs">
+    <li
+      className={clsx('border-ui-line flex items-start gap-2 border-b px-3 text-xs', {
+        'py-2': !compact,
+        'py-1': compact
+      })}
+    >
       <Icon
         icon={eventIcon(event)}
         intent="custom"
@@ -28,14 +36,18 @@ const ActivityEventRow = ({ event }: ActivityEventRowProps) => {
           'text-emerald-600 dark:text-emerald-400': event.kind === 'publish'
         })}
       />
-      <span className="flex min-w-0 grow flex-col gap-0.5">
+      <span className={clsx('flex min-w-0 grow gap-0.5', { 'flex-col': !compact, 'items-baseline gap-2': compact })}>
         {event.kind === 'comment' && (
           <span className="text-ui-fg">
             <ThreadLink threadId={event.threadId}>{eventLabel(event)}</ThreadLink>
           </span>
         )}
-        {event.kind !== 'comment' && <span className="text-ui-fg min-w-0 break-words">{eventLabel(event)}</span>}
-        <span className={clsx('text-[11px]', MUTED)}>
+        {event.kind !== 'comment' && (
+          <span className={clsx('text-ui-fg min-w-0', { 'break-words': !compact, truncate: compact })}>
+            {eventLabel(event)}
+          </span>
+        )}
+        <span className={clsx('shrink-0 text-[11px]', MUTED, { 'ml-auto': compact })}>
           {event.kind === 'publish'
             ? `${event.author.name || 'Someone'} · ${formatTime(event.at)}`
             : formatTime(event.at)}

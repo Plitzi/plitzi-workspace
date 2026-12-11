@@ -1,6 +1,6 @@
 const SpaceUpdateSchemaMutation = /* GraphQL */ `
-  mutation SpaceUpdateSchemaMutation($environment: String!, $schema: Json!) {
-    SpaceUpdateSchema(environment: $environment, schema: $schema) {
+  mutation SpaceUpdateSchemaMutation($environment: String!, $schema: Json!, $step: String) {
+    SpaceUpdateSchema(environment: $environment, schema: $schema, step: $step) {
       schema {
         settings
         flat {

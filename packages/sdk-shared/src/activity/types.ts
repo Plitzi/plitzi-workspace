@@ -1,5 +1,5 @@
 import type { CommentPerson, CommentStatus, CommentVisibility } from '../comments/types';
-import type { ChangeAuthor, ChangeDocument, ChangeOrigin } from '../history/types';
+import type { ChangeAuthor, ChangeDocument, ChangeOrigin, ChangeStep } from '../history/types';
 
 /**
  * What happened on a space, as an agent or a person following it reads it: the draft changed, a version went out, an
@@ -26,6 +26,8 @@ export type ChangeActivity = {
   reason?: string;
   /** The comment thread it was made to answer. */
   threadId?: string;
+  /** Undone or redone in the builder. */
+  step?: ChangeStep;
   /** One line per thing it did, as the builder's history says it. */
   summary: string;
   /** What it touched, by id — elements, selectors, tokens, files — at most {@link ACTIVITY_TOUCHED_MAX}. */

@@ -13,12 +13,13 @@ import type {
   SpaceActivityKind
 } from '@plitzi/sdk-shared/activity';
 import type {
+  ChangeAction,
   ChangeAuthor,
   ChangeEntry,
   ChangeKind,
   ChangeLine,
   ChangeOrigin,
-  ChangeAction
+  ChangeStep
 } from '@plitzi/sdk-shared/history';
 import type {
   TActivityChange,
@@ -39,7 +40,7 @@ export const GROUP_WINDOW_MS = 60_000;
 export type ChangeGroup = { key: string; changes: ChangeRecord[] };
 
 const sameHands = (a: ChangeRecord, b: ChangeRecord): boolean =>
-  a.origin === b.origin && a.author.userId === b.author.userId && a.client === b.client;
+  a.origin === b.origin && a.author.userId === b.author.userId && a.client === b.client && a.step === b.step;
 
 /**
  * The timeline as a person reads it: a builder save per keystroke is noise, so consecutive saves by the same author from
@@ -155,6 +156,7 @@ export const formatValue = (value: unknown): string => {
 export const ORIGIN_LABEL: Record<ChangeOrigin, string> = {
   builder: 'Builder',
   mcp: 'Agent',
+  cli: 'CLI',
   autofix: 'Autofix',
   api: 'API',
   system: 'System'
@@ -163,6 +165,7 @@ export const ORIGIN_LABEL: Record<ChangeOrigin, string> = {
 export const ORIGIN_TONE: Record<ChangeOrigin, string> = {
   builder: 'bg-ui-raised text-ui-fg',
   mcp: 'bg-primary-100 text-primary-700 dark:bg-primary-400/15 dark:text-primary-300',
+  cli: 'bg-sky-100 text-sky-800 dark:bg-sky-500/15 dark:text-sky-300',
   autofix: 'bg-amber-100 text-amber-800 dark:bg-amber-500/15 dark:text-amber-300',
   api: 'bg-ui-raised text-ui-fg',
   system: 'bg-ui-raised text-ui-fg-subtle'
@@ -210,7 +213,7 @@ export const authorLabel = (change: ChangeRecord): string => {
   return change.author.name || ORIGIN_LABEL[change.origin];
 };
 
-export const ORIGIN_FILTERS: ('' | ChangeOrigin)[] = ['', 'builder', 'mcp', 'autofix'];
+export const ORIGIN_FILTERS: ('' | ChangeOrigin)[] = ['', 'builder', 'mcp', 'cli', 'autofix'];
 
 /** The kinds the panel narrows to, each a chip: everything, or one kind. */
 export const KIND_FILTERS: readonly { value: '' | SpaceActivityKind; label: string }[] = [
@@ -450,3 +453,31 @@ export const offeredRestores = (change: ChangeRecord, lines: ChangeLine[]): Set<
 export const groupThreads = (group: ChangeGroup): string[] => [
   ...new Set(group.changes.flatMap(change => (change.threadId ? [change.threadId] : [])))
 ];
+
+/** What a rollback of the draft did, in a line: where it went back to, how many changes, and what it left. */
+export const rolledBackMessage = (
+  label: string,
+  { undone, notUndone }: { undone: number; notUndone: string[] }
+): string =>
+  [
+    `Draft rolled back to ${label}` +
+      (undone > 0 ? `: ${String(undone)} ${undone === 1 ? 'change' : 'changes'} taken back` : ''),
+    notUndone.length > 0 ? `not taken back: ${notUndone.join(', ')}` : ''
+  ]
+    .filter(Boolean)
+    .join(' · ');
+
+/** What a step through the history is called on its row: an undo, a redo, or a rollback of the draft. */
+export const STEP_LABEL: Record<ChangeStep, { label: string; icon: string; title: string }> = {
+  undo: { label: 'Undo', icon: 'fa-solid fa-rotate-left', title: 'A step back through their own edits in the builder' },
+  redo: {
+    label: 'Redo',
+    icon: 'fa-solid fa-rotate-right',
+    title: 'A step forth through their own edits in the builder'
+  },
+  rollback: {
+    label: 'Rollback',
+    icon: 'fa-solid fa-clock-rotate-left',
+    title: 'The draft rolled back to an earlier point of its history, or a snapshot'
+  }
+};
