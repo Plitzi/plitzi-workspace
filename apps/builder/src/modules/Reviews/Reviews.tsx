@@ -1,6 +1,7 @@
 import { use, useMemo } from 'react';
 
 import EmptyState from '@pmodules/App/components/EmptyState';
+import TeamMetrics from '@pmodules/Notifications/components/TeamMetrics';
 
 import RequestReview from './components/RequestReview';
 import ReviewCard from './components/ReviewCard';
@@ -37,6 +38,7 @@ const Reviews = () => {
         </ul>
       )}
       {canManage && <ReviewPolicies />}
+      <TeamMetrics />
     </div>
   );
 };

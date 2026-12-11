@@ -316,6 +316,30 @@ const handlers: Record<string, ((space: OfflineDataRaw, variables: Record<string
     data: { SpaceSinceLastLooked: { since: null, changes: 0, by: [], __typename: 'SpaceSinceLastLooked' } }
   }),
   SpaceMarkLookedMutation: () => ({ data: { SpaceMarkLooked: true } }),
+  // The reader's inbox and choices, read as the builder opens (the zone kept as the browser's): none in a mock.
+  InboxQuery: () => ({ data: { Inbox: { items: [], unread: 0, __typename: 'Inbox' } } }),
+  NotificationPrefsQuery: () => ({
+    data: {
+      NotificationPrefs: {
+        email: {},
+        digest: 'daily',
+        timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+        __typename: 'NotificationPrefs'
+      }
+    }
+  }),
+  SpaceFollowsQuery: () => ({ data: { SpaceFollows: [] } }),
+  SpaceTeamMetricsQuery: () => ({
+    data: {
+      SpaceTeamMetrics: {
+        resolveHours: null,
+        openByPage: [],
+        agentThreads: 0,
+        reviewHours: null,
+        __typename: 'TeamMetrics'
+      }
+    }
+  }),
   SpacePageStatusQuery: () => ({
     data: { SpacePageStatus: { environment: 'production', pages: [], __typename: 'SpacePageStatus' } }
   }),

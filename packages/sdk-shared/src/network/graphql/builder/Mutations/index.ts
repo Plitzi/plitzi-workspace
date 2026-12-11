@@ -30,6 +30,7 @@ import SpaceInstallTemplateFunctionsMutation from './Space/functions/SpaceInstal
 import SpaceRemoveFunctionsMutation from './Space/functions/SpaceRemoveFunctionsMutation';
 import SpaceSaveFunctionsMutation from './Space/functions/SpaceSaveFunctionsMutation';
 import SpaceTryFunctionMutation from './Space/functions/SpaceTryFunctionMutation';
+import InboxMarkReadMutation from './Space/InboxMarkReadMutation';
 import SpaceControlJobMutation from './Space/jobs/SpaceControlJobMutation';
 import {
   SpaceMaintenanceBeginMutation,
@@ -49,6 +50,7 @@ import SpaceSetRuntimeSizeMutation from './Space/runtime/SpaceSetRuntimeSizeMuta
 import SpaceSetRuntimeVariableMutation from './Space/runtime/SpaceSetRuntimeVariableMutation';
 import SpaceStartRuntimeMutation from './Space/runtime/SpaceStartRuntimeMutation';
 import SpaceStopRuntimeMutation from './Space/runtime/SpaceStopRuntimeMutation';
+import SetNotificationPrefsMutation from './Space/SetNotificationPrefsMutation';
 import SpaceMakeShareImageMutation from './Space/shareImage/SpaceMakeShareImageMutation';
 import SpaceAddElementMutation from './Space/SpaceAddElementMutation';
 import SpaceAddPluginMutation from './Space/SpaceAddPluginMutation';
@@ -69,6 +71,7 @@ import SpaceCommentSetStatusMutation from './Space/SpaceCommentSetStatusMutation
 import SpaceCommentSetVisibilityMutation from './Space/SpaceCommentSetVisibilityMutation';
 import SpaceDeployMutation from './Space/SpaceDeployMutation';
 import SpaceFixIssuesMutation from './Space/SpaceFixIssuesMutation';
+import SpaceFollowMutation from './Space/SpaceFollowMutation';
 import SpaceMarkLookedMutation from './Space/SpaceMarkLookedMutation';
 import SpaceMoveElementMutation from './Space/SpaceMoveElementMutation';
 import SpacePublishMutation from './Space/SpacePublishMutation';
@@ -87,6 +90,7 @@ import SpaceRollbackDraftMutation from './Space/SpaceRollbackDraftMutation';
 import SpaceRollbackMutation from './Space/SpaceRollbackMutation';
 import SpaceRunE2eTestsMutation from './Space/SpaceRunE2eTestsMutation';
 import SpaceSchedulePublishMutation from './Space/SpaceSchedulePublishMutation';
+import SpaceSetSlackMutation from './Space/SpaceSetSlackMutation';
 import SpaceSetTargetMutation from './Space/SpaceSetTargetMutation';
 import SpaceSetTestsMutation from './Space/SpaceSetTestsMutation';
 import SpaceTargetAutomationMutation from './Space/SpaceTargetAutomationMutation';
@@ -95,6 +99,11 @@ import SpaceUpdateElementsMutation from './Space/SpaceUpdateElementsMutation';
 import SpaceUpdatePluginMutation from './Space/SpaceUpdatePluginMutation';
 import SpaceUpdateSchemaMutation from './Space/SpaceUpdateSchemaMutation';
 import SpaceUpdateSettingsMutation from './Space/SpaceUpdateSettingsMutation';
+import SpaceWebhookCreateMutation from './Space/SpaceWebhookCreateMutation';
+import SpaceWebhookPingMutation from './Space/SpaceWebhookPingMutation';
+import SpaceWebhookRemoveMutation from './Space/SpaceWebhookRemoveMutation';
+import SpaceWebhookTurnSecretMutation from './Space/SpaceWebhookTurnSecretMutation';
+import SpaceWebhookUpdateMutation from './Space/SpaceWebhookUpdateMutation';
 import SpaceAddTenantDomainMutation from './Space/tenants/SpaceAddTenantDomainMutation';
 import SpaceCreateTenantMutation from './Space/tenants/SpaceCreateTenantMutation';
 import SpaceDeleteTenantMutation from './Space/tenants/SpaceDeleteTenantMutation';
@@ -153,6 +162,7 @@ import type { TSpaceInstallTemplateFunctionsMutation } from './Space/functions/S
 import type { TSpaceRemoveFunctionsMutation } from './Space/functions/SpaceRemoveFunctionsMutation';
 import type { TSpaceSaveFunctionsMutation } from './Space/functions/SpaceSaveFunctionsMutation';
 import type { TSpaceTryFunctionMutation } from './Space/functions/SpaceTryFunctionMutation';
+import type { TInboxMarkReadMutation } from './Space/InboxMarkReadMutation';
 import type { TSpaceControlJobMutation } from './Space/jobs/SpaceControlJobMutation';
 import type {
   TSpaceMaintenanceBeginMutation,
@@ -166,6 +176,7 @@ import type { TSpaceAddResourceMutation } from './Space/resources/SpaceAddResour
 import type { TSpaceMoveResourceMutation } from './Space/resources/SpaceMoveResourceMutation';
 import type { TSpaceRemoveResourceMutation } from './Space/resources/SpaceRemoveResourceMutation';
 import type { TSpaceRemoveUnusedServerCodeMutation } from './Space/resources/SpaceRemoveUnusedServerCodeMutation';
+import type { TSetNotificationPrefsMutation } from './Space/SetNotificationPrefsMutation';
 import type { TSpaceMakeShareImageMutation } from './Space/shareImage/SpaceMakeShareImageMutation';
 import type { TSpaceAddPluginMutation } from './Space/SpaceAddPluginMutation';
 import type { TSpaceCancelDeployMutation } from './Space/SpaceCancelDeployMutation';
@@ -183,6 +194,7 @@ import type { TSpaceCommentSetStatusMutation } from './Space/SpaceCommentSetStat
 import type { TSpaceCommentSetVisibilityMutation } from './Space/SpaceCommentSetVisibilityMutation';
 import type { TSpaceDeployMutation } from './Space/SpaceDeployMutation';
 import type { TSpaceFixIssuesMutation } from './Space/SpaceFixIssuesMutation';
+import type { TSpaceFollowMutation } from './Space/SpaceFollowMutation';
 import type { TSpaceMarkLookedMutation } from './Space/SpaceMarkLookedMutation';
 import type { TSpacePublishMutation } from './Space/SpacePublishMutation';
 import type { TSpaceRedeployMutation } from './Space/SpaceRedeployMutation';
@@ -198,10 +210,16 @@ import type { TSpaceRollbackDraftMutation } from './Space/SpaceRollbackDraftMuta
 import type { TSpaceRollbackMutation } from './Space/SpaceRollbackMutation';
 import type { TSpaceRunE2eTestsMutation } from './Space/SpaceRunE2eTestsMutation';
 import type { TSpaceSchedulePublishMutation } from './Space/SpaceSchedulePublishMutation';
+import type { TSpaceSetSlackMutation } from './Space/SpaceSetSlackMutation';
 import type { TSpaceSetTargetMutation } from './Space/SpaceSetTargetMutation';
 import type { TSpaceSetTestsMutation } from './Space/SpaceSetTestsMutation';
 import type { TSpaceTargetAutomationMutation } from './Space/SpaceTargetAutomationMutation';
 import type { TSpaceUpdatePluginMutation } from './Space/SpaceUpdatePluginMutation';
+import type { TSpaceWebhookCreateMutation } from './Space/SpaceWebhookCreateMutation';
+import type { TSpaceWebhookPingMutation } from './Space/SpaceWebhookPingMutation';
+import type { TSpaceWebhookRemoveMutation } from './Space/SpaceWebhookRemoveMutation';
+import type { TSpaceWebhookTurnSecretMutation } from './Space/SpaceWebhookTurnSecretMutation';
+import type { TSpaceWebhookUpdateMutation } from './Space/SpaceWebhookUpdateMutation';
 import type { TSpaceAddTenantDomainMutation } from './Space/tenants/SpaceAddTenantDomainMutation';
 import type { TSpaceCreateTenantMutation } from './Space/tenants/SpaceCreateTenantMutation';
 import type { TSpaceDeleteTenantMutation } from './Space/tenants/SpaceDeleteTenantMutation';
@@ -299,6 +317,15 @@ export type BuilderMutationsMap = {
   SpaceCommentAssign: TSpaceCommentAssignMutation;
   SpaceCommentDeleteThread: TSpaceCommentDeleteThreadMutation;
   SpaceReviewRequest: TSpaceReviewRequestMutation;
+  SpaceSetSlack: TSpaceSetSlackMutation;
+  SpaceWebhookPing: TSpaceWebhookPingMutation;
+  SpaceWebhookRemove: TSpaceWebhookRemoveMutation;
+  SpaceWebhookTurnSecret: TSpaceWebhookTurnSecretMutation;
+  SpaceWebhookUpdate: TSpaceWebhookUpdateMutation;
+  SpaceWebhookCreate: TSpaceWebhookCreateMutation;
+  SpaceFollow: TSpaceFollowMutation;
+  SetNotificationPrefs: TSetNotificationPrefsMutation;
+  InboxMarkRead: TInboxMarkReadMutation;
   SpaceMarkLooked: TSpaceMarkLookedMutation;
   SpaceReviewVerdict: TSpaceReviewVerdictMutation;
   SpaceReviewWithdraw: TSpaceReviewWithdrawMutation;
@@ -428,6 +455,15 @@ const BuilderMutations: Record<keyof BuilderMutationsMap, string> = {
   SpaceCommentAssign: SpaceCommentAssignMutation,
   SpaceCommentDeleteThread: SpaceCommentDeleteThreadMutation,
   SpaceReviewRequest: SpaceReviewRequestMutation,
+  SpaceSetSlack: SpaceSetSlackMutation,
+  SpaceWebhookPing: SpaceWebhookPingMutation,
+  SpaceWebhookRemove: SpaceWebhookRemoveMutation,
+  SpaceWebhookTurnSecret: SpaceWebhookTurnSecretMutation,
+  SpaceWebhookUpdate: SpaceWebhookUpdateMutation,
+  SpaceWebhookCreate: SpaceWebhookCreateMutation,
+  SpaceFollow: SpaceFollowMutation,
+  SetNotificationPrefs: SetNotificationPrefsMutation,
+  InboxMarkRead: InboxMarkReadMutation,
   SpaceMarkLooked: SpaceMarkLookedMutation,
   SpaceReviewVerdict: SpaceReviewVerdictMutation,
   SpaceReviewWithdraw: SpaceReviewWithdrawMutation,

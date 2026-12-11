@@ -1,0 +1,128 @@
+import Checkbox from '@plitzi/plitzi-ui/Checkbox';
+import Select from '@plitzi/plitzi-ui/Select';
+import { useCallback, useEffect, useState } from 'react';
+
+import { isDigestFrequency, NOTIFICATION_KINDS } from '@plitzi/sdk-shared/notifications';
+import useBuilderNetwork from '@pmodules/Network/hooks/useBuilderNetwork';
+
+import { KIND_SAID } from '../../../../helpers';
+
+import type { Follow, NotificationKind, NotificationPrefs } from '@plitzi/sdk-shared/notifications';
+import type { ChangeEvent } from 'react';
+
+type SpaceMode = 'follow' | 'mute' | 'none';
+
+const spaceModeOf = (follows: readonly Follow[]): SpaceMode =>
+  follows.find(follow => follow.target.kind === 'space')?.mode ?? 'none';
+
+/**
+ * What reaches the reader: each kind mailed or not, how often the digest comes — and this space followed, muted, or
+ * left as it comes (it is followed once they work on it).
+ */
+const NotificationSettings = () => {
+  const { query, mutate } = useBuilderNetwork();
+  const [prefs, setPrefs] = useState<NotificationPrefs | undefined>();
+  const [space, setSpace] = useState<SpaceMode>('none');
+
+  useEffect(() => {
+    let live = true;
+    void Promise.all([
+      query('NotificationPrefs', {}, 'network-only', true),
+      query('SpaceFollows', {}, 'network-only', true)
+    ]).then(([read, follows]) => {
+      if (!live) {
+        return;
+      }
+
+      if (read.result) {
+        setPrefs(read.result.NotificationPrefs);
+      }
+
+      if (follows.result) {
+        setSpace(spaceModeOf(follows.result.SpaceFollows));
+      }
+    });
+
+    return () => {
+      live = false;
+    };
+  }, [query]);
+
+  const handleKind = useCallback(
+    async (e: ChangeEvent<HTMLInputElement>) => {
+      const kind = NOTIFICATION_KINDS.find(each => each === e.target.value);
+      if (!kind) {
+        return;
+      }
+
+      const answer = await mutate('SetNotificationPrefs', { email: { [kind]: e.target.checked } }, true);
+      if (answer.result) {
+        setPrefs(answer.result);
+      }
+    },
+    [mutate]
+  );
+
+  const handleDigest = useCallback(
+    async (value: string) => {
+      if (!isDigestFrequency(value)) {
+        return;
+      }
+
+      const answer = await mutate('SetNotificationPrefs', { digest: value }, true);
+      if (answer.result) {
+        setPrefs(answer.result);
+      }
+    },
+    [mutate]
+  );
+
+  const handleSpace = useCallback(
+    async (value: string) => {
+      const mode = value === 'follow' || value === 'mute' ? value : undefined;
+      const answer = await mutate('SpaceFollow', { kind: 'space', ...(mode ? { mode } : {}) }, true);
+      if (answer.result) {
+        setSpace(spaceModeOf(answer.result));
+      }
+    },
+    [mutate]
+  );
+
+  if (!prefs) {
+    return <p className="text-ui-fg-subtle p-3">Reading your choices…</p>;
+  }
+
+  return (
+    <div className="flex flex-col gap-3 p-3">
+      <Select size="xs" label="This space" value={space} onChange={handleSpace}>
+        <option value="follow">Follow: publishes and the digest</option>
+        <option value="none">As it comes: followed once you work on it</option>
+        <option value="mute">Mute: only what asks you</option>
+      </Select>
+      <fieldset className="flex flex-col gap-1">
+        <legend className="text-ui-fg-muted mb-1">Mail me when</legend>
+        {NOTIFICATION_KINDS.map((kind: NotificationKind) => (
+          <Checkbox
+            key={kind}
+            size="xs"
+            id={`mail-${kind}`}
+            label={KIND_SAID[kind]}
+            value={kind}
+            checked={prefs.email[kind]}
+            onChange={handleKind}
+          />
+        ))}
+      </fieldset>
+      <Select size="xs" label="Digest of the spaces you follow" value={prefs.digest} onChange={handleDigest}>
+        <option value="daily">Every morning at 8:00</option>
+        <option value="weekly">Monday mornings at 8:00</option>
+        <option value="never">Never</option>
+      </Select>
+      <p className="text-ui-fg-subtle text-[11px]">
+        8:00 where you are ({prefs.timeZone}). Everything is always here too.
+      </p>
+    </div>
+  );
+};
+
+export default NotificationSettings;

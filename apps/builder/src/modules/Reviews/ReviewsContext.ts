@@ -40,6 +40,8 @@ export type ReviewsContextValue = {
   focusId?: string;
   draft?: ReviewDraft;
   askFor: (draft: ReviewDraft | undefined) => void;
+  /** Brings a review forward in the panel: what the inbox opens. */
+  focusReview: (reviewId: string) => void;
   request: (draft: ReviewDraft, reviewers: number[], note: string) => Promise<boolean>;
   decide: (reviewId: string, verdict: ReviewVerdict, note: string) => Promise<boolean>;
   withdraw: (reviewId: string) => Promise<boolean>;
@@ -71,6 +73,7 @@ const ReviewsContext = createContext<ReviewsContextValue>({
   canManage: false,
   waitingForYou: 0,
   askFor: () => undefined,
+  focusReview: () => undefined,
   request: nothing,
   decide: nothing,
   withdraw: nothing,

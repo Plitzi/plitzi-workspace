@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 
 import { useBuilderStore } from '@plitzi/sdk-shared/store';
 import SidebarPanelContext from '@pmodules/App/SidebarPanelContext';
+import FollowButton from '@pmodules/Notifications/components/FollowButton';
 
 import CommentsContext from '../../CommentsContext';
 import { elementOf, isPinned, popoverPlace } from '../../helpers';
@@ -20,10 +21,11 @@ export type CommentPopoverProps = { refIframe: RefObject<HTMLIFrameElement | nul
  * element's comment button, closed by Escape or its cross; the panel holds the rest.
  */
 const CommentPopover = ({ refIframe, baseElementId }: CommentPopoverProps) => {
-  const [[flat, components, elementSelected]] = useBuilderStore([
+  const [[flat, components, elementSelected, pages]] = useBuilderStore([
     'schema.flat',
     'schema.components',
-    'elementSelected'
+    'elementSelected',
+    'schema.pages'
   ]);
   const { popover, closePopover, threads, focusOn } = use(CommentsContext);
   const { openPanel } = use(SidebarPanelContext);
@@ -110,6 +112,7 @@ const CommentPopover = ({ refIframe, baseElementId }: CommentPopoverProps) => {
       <header className="border-ui-line flex items-center gap-2 border-b px-3 py-2">
         <i className="fa-regular fa-comment text-ui-fg-subtle" aria-hidden />
         <span className="min-w-0 grow truncate font-medium">{element.definition.label || element.id}</span>
+        <FollowButton target={{ kind: pages.includes(popover) ? 'page' : 'element', id: popover }} />
         <button
           type="button"
           className="text-ui-fg-subtle hover:text-ui-fg cursor-pointer text-[11px]"

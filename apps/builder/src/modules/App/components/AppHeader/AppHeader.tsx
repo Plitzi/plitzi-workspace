@@ -12,6 +12,7 @@ import BuilderSearchButton from '@pmodules/Builder/components/BuilderSearch/comp
 import CollaboratorButton from '@pmodules/Collaboration/components/CollaboratorButton';
 import ExportSpace from '@pmodules/Export';
 import useBuilderNetwork from '@pmodules/Network/hooks/useBuilderNetwork';
+import { InboxButton } from '@pmodules/Notifications';
 import { issuesFromError, PUBLISH_REFUSED } from '@pmodules/Space/helpers/spaceIssues';
 import useShowSpaceIssues from '@pmodules/Space/hooks/useShowSpaceIssues';
 import useSpaceEntitlements, { useSpaceAccess } from '@pmodules/Space/hooks/useSpaceEntitlements';
@@ -269,6 +270,7 @@ const AppHeader = () => {
         <PageHeader />
         <BuilderSearchButton />
         <HistoryButtons />
+        <InboxButton />
         <ViewButtons />
       </div>
       <div className="flex h-full shrink-0 items-center gap-2 2xl:gap-4">

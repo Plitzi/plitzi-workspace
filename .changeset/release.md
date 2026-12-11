@@ -61,6 +61,14 @@ and narrowed the same way by every surface that reads it; the team's comments ar
   done with — resolved, or a guest's never approved — are deleted once untouched for the space's "Delete done threads
   after" (a week, two, or a month by default), with the guests no message names any more. A guest has their name
   forgotten from the review overlay; their messages stay, signed "Guest".
+- **The inbox, the digest, webhooks and Slack**: a bell in the builder's header holds what is yours to know across your
+  spaces — mentions, comments given to you, reviews asked and decided, publishes of the spaces you follow, changes to
+  what you follow (once an hour at most) — each opening where it happened. Each person chooses which kinds are mailed
+  and a digest of the spaces they follow at 8:00 in their own zone (daily, Monday mornings, never). A space is
+  followed once you change or comment on it; muted, only what asks you reaches you. A space's managers send its
+  comments, reviews and publishes to webhooks — JSON, signed with an HMAC-SHA256 secret shown once, tried again for
+  hours, every delivery listed — and to a Slack channel's incoming webhook. The Reviews panel says how the team works
+  over 30 days: time to resolve a thread, to approve a version, threads agents worked on, open threads by page.
 - **Reviews before publishing**: a snapshot is put to review, asked of people who may publish it; they compare it with
   the draft or the version before — side by side or one over the other, the changed elements outlined, scrolled
   together — then approve it or ask for changes with a note. Who asked never approves their own. A review link asks the
@@ -104,6 +112,10 @@ and narrowed the same way by every surface that reads it; the team's comments ar
 - **`SpaceCommentRevert`** undoes what was done for a thread (`changesMade`: the saves made for it), answering what
   came back, what was taken out and what was not undone; `restoreRoot` (`@plitzi/sdk-shared/history`) gives a page, a
   layout or a component's root its values back, its children as they are now.
+- **Notices**: `Inbox`, `InboxMarkRead`, `NotificationPrefs` / `SetNotificationPrefs`, `SpaceFollows` / `SpaceFollow`,
+  `SpaceIntegrations`, `SpaceWebhookCreate` / `Update` / `TurnSecret` / `Remove` / `Ping`, `SpaceWebhookDeliveries`,
+  `SpaceSetSlack`, `SpaceTeamMetrics`; `@plitzi/sdk-shared/notifications` holds their types. A webhook's delivery
+  carries `X-Plitzi-Event`, `X-Plitzi-Delivery` and `X-Plitzi-Signature: sha256=<hex>`.
 - **Reviews**: `SpaceReviews`, `SpaceReviewRequest`, `SpaceReviewVerdict`, `SpaceReviewWithdraw`,
   `SpaceReviewSetPolicy`, `SpaceVersionCompare`, `SpaceSinceLastLooked` / `SpaceMarkLooked`, `SpacePageStatus`, the
   `SPACE_REVIEW_UPDATED` event; `SpacePublishCheck.approval`, `SpaceRelease.approvedBy`, a review link's `reviewId` and

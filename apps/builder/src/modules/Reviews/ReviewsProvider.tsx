@@ -213,6 +213,8 @@ const ReviewsProvider = ({ children }: ReviewsProviderProps) => {
 
   const askFor = useCallback((asked: ReviewDraft | undefined) => setDraft(asked), []);
 
+  const focusReview = useCallback((reviewId: string) => setFocusId(reviewId), []);
+
   const compare = useCallback((versions: ComparedVersions | undefined) => setCompared(versions), []);
 
   const canDecide = may('spacePublish');
@@ -232,6 +234,7 @@ const ReviewsProvider = ({ children }: ReviewsProviderProps) => {
       ...(focusId ? { focusId } : {}),
       ...(draft ? { draft } : {}),
       askFor,
+      focusReview,
       request,
       decide,
       withdraw,
@@ -248,6 +251,7 @@ const ReviewsProvider = ({ children }: ReviewsProviderProps) => {
       approvers,
       askFor,
       canDecide,
+      focusReview,
       clientLink,
       compare,
       compared,

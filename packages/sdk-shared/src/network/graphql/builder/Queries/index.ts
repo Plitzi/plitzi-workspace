@@ -1,4 +1,6 @@
 import InitQuery from './InitQuery';
+import InboxQuery from './Space/InboxQuery';
+import NotificationPrefsQuery from './Space/NotificationPrefsQuery';
 import SpaceActionEventsQuery from './Space/SpaceActionEventsQuery';
 import SpaceActionsQuery from './Space/SpaceActionsQuery';
 import SpaceActionTasksQuery from './Space/SpaceActionTasksQuery';
@@ -11,7 +13,9 @@ import SpaceCredentialsQuery from './Space/SpaceCredentialsQuery';
 import SpaceDataQuery from './Space/SpaceDataQuery';
 import SpaceDeployDetailQuery from './Space/SpaceDeployDetailQuery';
 import SpaceDeploymentsQuery from './Space/SpaceDeploymentsQuery';
+import SpaceFollowsQuery from './Space/SpaceFollowsQuery';
 import SpaceFunctionsQuery from './Space/SpaceFunctionsQuery';
+import SpaceIntegrationsQuery from './Space/SpaceIntegrationsQuery';
 import SpaceIssuesQuery from './Space/SpaceIssuesQuery';
 import SpaceJobsQuery from './Space/SpaceJobsQuery';
 import SpaceLatestRevisionQuery from './Space/SpaceLatestRevisionQuery';
@@ -29,6 +33,7 @@ import SpaceShareImageQuery from './Space/SpaceShareImageQuery';
 import SpaceSinceLastLookedQuery from './Space/SpaceSinceLastLookedQuery';
 import SpaceSnapshotsQuery from './Space/SpaceSnapshotsQuery';
 import SpaceTargetsQuery from './Space/SpaceTargetsQuery';
+import SpaceTeamMetricsQuery from './Space/SpaceTeamMetricsQuery';
 import SpaceTenancyQuery from './Space/SpaceTenancyQuery';
 import SpaceTenantsQuery from './Space/SpaceTenantsQuery';
 import SpaceTestsQuery from './Space/SpaceTestsQuery';
@@ -36,8 +41,11 @@ import SpaceVersionChangesQuery from './Space/SpaceVersionChangesQuery';
 import SpaceVersionCompareQuery from './Space/SpaceVersionCompareQuery';
 import SpaceVersionContentsQuery from './Space/SpaceVersionContentsQuery';
 import SpaceVisitorsQuery from './Space/SpaceVisitorsQuery';
+import SpaceWebhookDeliveriesQuery from './Space/SpaceWebhookDeliveriesQuery';
 
 import type { TInitQuery } from './InitQuery';
+import type { TInboxQuery } from './Space/InboxQuery';
+import type { TNotificationPrefsQuery } from './Space/NotificationPrefsQuery';
 import type { TSpaceActionEventsQuery } from './Space/SpaceActionEventsQuery';
 import type { TSpaceActionsQuery } from './Space/SpaceActionsQuery';
 import type { TSpaceActionTasksQuery } from './Space/SpaceActionTasksQuery';
@@ -50,7 +58,9 @@ import type { TSpaceCredentialsQuery } from './Space/SpaceCredentialsQuery';
 import type { TSpaceDataQuery } from './Space/SpaceDataQuery';
 import type { TSpaceDeployDetailQuery } from './Space/SpaceDeployDetailQuery';
 import type { TSpaceDeploymentsQuery } from './Space/SpaceDeploymentsQuery';
+import type { TSpaceFollowsQuery } from './Space/SpaceFollowsQuery';
 import type { TSpaceFunctionsQuery } from './Space/SpaceFunctionsQuery';
+import type { TSpaceIntegrationsQuery } from './Space/SpaceIntegrationsQuery';
 import type { TSpaceIssuesQuery } from './Space/SpaceIssuesQuery';
 import type { TSpaceJobsQuery } from './Space/SpaceJobsQuery';
 import type { TSpaceLatestRevisionQuery } from './Space/SpaceLatestRevisionQuery';
@@ -68,6 +78,7 @@ import type { TSpaceShareImageQuery } from './Space/SpaceShareImageQuery';
 import type { TSpaceSinceLastLookedQuery } from './Space/SpaceSinceLastLookedQuery';
 import type { TSpaceSnapshotsQuery } from './Space/SpaceSnapshotsQuery';
 import type { TSpaceTargetsQuery } from './Space/SpaceTargetsQuery';
+import type { TSpaceTeamMetricsQuery } from './Space/SpaceTeamMetricsQuery';
 import type { TSpaceTenancyQuery } from './Space/SpaceTenancyQuery';
 import type { TSpaceTenantsQuery } from './Space/SpaceTenantsQuery';
 import type { TSpaceTestsQuery } from './Space/SpaceTestsQuery';
@@ -75,6 +86,7 @@ import type { TSpaceVersionChangesQuery } from './Space/SpaceVersionChangesQuery
 import type { TSpaceVersionCompareQuery } from './Space/SpaceVersionCompareQuery';
 import type { TSpaceVersionContentsQuery } from './Space/SpaceVersionContentsQuery';
 import type { TSpaceVisitorsQuery } from './Space/SpaceVisitorsQuery';
+import type { TSpaceWebhookDeliveriesQuery } from './Space/SpaceWebhookDeliveriesQuery';
 
 // The quota shape is read by whatever renders it (the builder's own meter today), so it travels with the query.
 export type { TQuotaPlane, TSpaceQuota } from './Space/SpaceQuotaQuery';
@@ -95,6 +107,12 @@ export type BuilderQueriesMap = {
   SpaceActivity: TSpaceActivityQuery;
   SpaceComments: TSpaceCommentsQuery;
   SpaceReviews: TSpaceReviewsQuery;
+  SpaceTeamMetrics: TSpaceTeamMetricsQuery;
+  SpaceWebhookDeliveries: TSpaceWebhookDeliveriesQuery;
+  SpaceIntegrations: TSpaceIntegrationsQuery;
+  SpaceFollows: TSpaceFollowsQuery;
+  NotificationPrefs: TNotificationPrefsQuery;
+  Inbox: TInboxQuery;
   SpacePageStatus: TSpacePageStatusQuery;
   SpaceSinceLastLooked: TSpaceSinceLastLookedQuery;
   SpaceVersionCompare: TSpaceVersionCompareQuery;
@@ -136,6 +154,12 @@ const BuilderQueries: Record<keyof BuilderQueriesMap, string> = {
   SpaceActivity: SpaceActivityQuery,
   SpaceComments: SpaceCommentsQuery,
   SpaceReviews: SpaceReviewsQuery,
+  SpaceTeamMetrics: SpaceTeamMetricsQuery,
+  SpaceWebhookDeliveries: SpaceWebhookDeliveriesQuery,
+  SpaceIntegrations: SpaceIntegrationsQuery,
+  SpaceFollows: SpaceFollowsQuery,
+  NotificationPrefs: NotificationPrefsQuery,
+  Inbox: InboxQuery,
   SpacePageStatus: SpacePageStatusQuery,
   SpaceSinceLastLooked: SpaceSinceLastLookedQuery,
   SpaceVersionCompare: SpaceVersionCompareQuery,

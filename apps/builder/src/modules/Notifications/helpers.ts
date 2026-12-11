@@ -1,0 +1,60 @@
+import type { InboxItem, NotificationKind, SpaceEventKind } from '@plitzi/sdk-shared/notifications';
+
+/** What each kind of notice is, as the settings list it: what it is about. */
+export const KIND_SAID: Readonly<Record<NotificationKind, string>> = {
+  mention: 'Someone mentions you',
+  assigned: 'A comment is given to you',
+  'review-requested': 'You are asked to review a version',
+  'review-approved': 'A version you asked about is approved',
+  'review-changes': 'Changes are asked to a version of yours',
+  published: 'A space you follow is published',
+  'followed-change': 'Something you follow changes'
+};
+
+/** What each of a space's events is, as its webhooks and Slack channel offer them. */
+export const EVENT_SAID: Readonly<Record<SpaceEventKind, string>> = {
+  'comment.opened': 'A comment is opened',
+  'comment.replied': 'A comment is answered',
+  'comment.resolved': 'A comment is resolved',
+  'review.requested': 'A review is asked for',
+  'review.approved': 'A version is approved',
+  'review.changes_requested': 'Changes are asked to a version',
+  'release.published': 'A domain is published',
+  'release.rolled_back': 'A domain is rolled back'
+};
+
+/** The zone the browser keeps its clock in: what the digest's 8:00 is read by. */
+export const browserTimeZone = (): string => Intl.DateTimeFormat().resolvedOptions().timeZone;
+
+/**
+ * The builder's address for an item of another space: this one's address, the space's id changed — or none when this
+ * builder is not at a space's own address.
+ */
+export const otherSpaceUrl = (pathname: string, item: InboxItem): string | undefined => {
+  if (!/\/spaces\/\d+\//.test(pathname)) {
+    return undefined;
+  }
+
+  const params = new URLSearchParams({ panel: item.link.panel });
+  if (item.link.threadId) {
+    params.set('thread', item.link.threadId);
+  }
+
+  if (item.link.reviewId) {
+    params.set('review', item.link.reviewId);
+  }
+
+  return `${pathname.replace(/\/spaces\/\d+\//, `/spaces/${String(item.spaceId)}/`)}?${params.toString()}`;
+};
+
+/** `3 min`, `2 h`, `5 d`: how long ago, short. */
+export const agoShort = (at: number, now = Date.now()): string => {
+  const minutes = Math.max(1, Math.round((now - at) / 60_000));
+  if (minutes < 60) {
+    return `${String(minutes)} min`;
+  }
+
+  const hours = Math.round(minutes / 60);
+
+  return hours < 24 ? `${String(hours)} h` : `${String(Math.round(hours / 24))} d`;
+};

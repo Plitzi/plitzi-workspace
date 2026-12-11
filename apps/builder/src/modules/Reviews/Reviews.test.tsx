@@ -7,6 +7,7 @@ import ReviewsContext from './ReviewsContext';
 import type { ReviewsContextValue } from './ReviewsContext';
 import type { VersionReview } from '@plitzi/sdk-shared/reviews';
 
+vi.mock('@pmodules/Notifications/components/TeamMetrics', () => ({ default: () => null }));
 vi.mock('@pmodules/Network/hooks/useGraphQL', () => ({
   default: () => ({
     data: [
@@ -53,6 +54,7 @@ const draw = (overrides: Partial<ReviewsContextValue> = {}) => {
     canManage: false,
     waitingForYou: 1,
     askFor: vi.fn(),
+    focusReview: vi.fn(),
     request: vi.fn(() => Promise.resolve(true)),
     decide: vi.fn(() => Promise.resolve(true)),
     withdraw: vi.fn(() => Promise.resolve(true)),
