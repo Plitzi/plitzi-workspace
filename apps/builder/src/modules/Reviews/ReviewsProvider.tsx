@@ -217,7 +217,7 @@ const ReviewsProvider = ({ children }: ReviewsProviderProps) => {
 
   const compare = useCallback((versions: ComparedVersions | undefined) => setCompared(versions), []);
 
-  const canDecide = may('spacePublish');
+  const canDecide = may('spaceApprove');
   const value = useMemo<ReviewsContextValue>(
     () => ({
       reviews,

@@ -11,6 +11,7 @@ import { useBuilderStore, useBuilderStoreGetter } from '@plitzi/sdk-shared/store
 import { StyleInspector } from '@plitzi/sdk-style/builder';
 import ViewTabs from '@pmodules/App/components/ViewTabs';
 import DataSourceBinding from '@pmodules/DataSource/DataSourceBinding';
+import { LockNotice } from '@pmodules/DesignSystem';
 import Interactions from '@pmodules/Interactions/Interactions';
 import { useSpaceAccess } from '@pmodules/Space/hooks/useSpaceEntitlements';
 
@@ -185,6 +186,7 @@ const BuilderElementTools = ({ initialTab = 'style' }: BuilderElementToolsProps)
         />
       </div>
       <div className="flex grow basis-0 flex-col overflow-y-auto">
+        {selected === 'style' && <LockNotice what="classes and tokens" />}
         {selected === 'style' && (
           <StyleInspector
             displayMode={displayMode}

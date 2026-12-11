@@ -70,7 +70,7 @@ const RequestReview = () => {
       </Select>
       {others.length === 0 && (
         <p className="text-ui-fg-subtle text-[11px]">
-          Nobody else may publish this space: give someone Can publish to have them approve its versions.
+          Nobody else may approve this space's versions: give someone Reviewer or Can publish.
         </p>
       )}
       {others.length > 0 && (

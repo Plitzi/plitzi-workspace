@@ -1,6 +1,7 @@
 import AttentionMark from '@pmodules/App/components/AttentionMark';
 import ViewNav from '@pmodules/App/components/ViewNav';
 import Channels from '@pmodules/Channels';
+import { DesignSystemSettings } from '@pmodules/DesignSystem';
 import { Integrations } from '@pmodules/Notifications';
 import Tenants from '@pmodules/Tenants';
 import Visitors from '@pmodules/Visitors';
@@ -38,7 +39,8 @@ const GROUPS: ViewNavGroup[] = [
   {
     label: 'Team',
     sections: [
-      { id: 'notifications', label: 'Webhooks & Slack', icon: 'fa-solid fa-paper-plane', content: <Integrations /> }
+      { id: 'notifications', label: 'Webhooks & Slack', icon: 'fa-solid fa-paper-plane', content: <Integrations /> },
+      { id: 'design-system', label: 'Design system', icon: 'fa-solid fa-swatchbook', content: <DesignSystemSettings /> }
     ]
   }
 ];

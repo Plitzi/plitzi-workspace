@@ -7,6 +7,7 @@ import { useBuilderStore } from '@plitzi/sdk-shared/store';
 import PanelSearch from '@pmodules/App/components/PanelSearch';
 import { REUSE } from '@pmodules/Builder/helpers/reuse';
 import Components from '@pmodules/Components';
+import { LockNotice } from '@pmodules/DesignSystem';
 
 import CategoryChip from './CategoryChip';
 import ElementCategory from './ElementCategory';
@@ -67,6 +68,7 @@ const Elements = () => {
       </div>
       <div className="flex min-h-0 grow basis-0 flex-col gap-3 overflow-y-auto p-2">
         {!searching && category !== COMPONENTS && <ElementCategory components={shown} category={category} />}
+        {!searching && category === COMPONENTS && <LockNotice what="components" />}
         {!searching && category === COMPONENTS && <Components filter="" />}
         {searching && found.map(([id, list]) => <ElementCategory key={id} components={list} category={id} titled />)}
         {searching && <Components filter={filter} />}

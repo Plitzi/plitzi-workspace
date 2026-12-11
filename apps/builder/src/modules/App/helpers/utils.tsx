@@ -5,6 +5,7 @@ import Sidebar from '@plitzi/plitzi-ui/Sidebar';
 import { StyleAdvanceEditor } from '@plitzi/sdk-style/builder';
 import BuilderTree from '@pmodules/Builder/components/BuilderTree';
 import Comments, { COMMENTS_PANEL_ID } from '@pmodules/Comments';
+import { LockNotice } from '@pmodules/DesignSystem';
 import Elements from '@pmodules/Elements';
 import Flags from '@pmodules/Flags';
 import Fonts from '@pmodules/Fonts';
@@ -173,13 +174,21 @@ export const getPopups = ({
         </Sidebar.Icon>
       ),
       title: 'Variables',
-      component: <PanelSections name="variables" sections={DATA_SECTIONS} />
+      component: (
+        <PanelSections name="variables" sections={DATA_SECTIONS} notice={<LockNotice what="variables and flags" />} />
+      )
     }),
     panel('assets', 4, activeIds, {
       icon: 'fa-solid fa-image',
       title: 'Assets',
       // The files are the content's; the fonts, the design's.
-      component: <PanelSections name="assets" sections={may('spaceUpdate') ? ASSET_SECTIONS : [ASSET_SECTIONS[0]]} />
+      component: (
+        <PanelSections
+          name="assets"
+          sections={may('spaceUpdate') ? ASSET_SECTIONS : [ASSET_SECTIONS[0]]}
+          notice={<LockNotice what="fonts" />}
+        />
+      )
     }),
     panel('layerManager', 5, activeIds, {
       icon: 'fa-solid fa-layer-group',

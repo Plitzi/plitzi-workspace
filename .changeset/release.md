@@ -61,6 +61,12 @@ and narrowed the same way by every surface that reads it; the team's comments ar
   done with — resolved, or a guest's never approved — are deleted once untouched for the space's "Delete done threads
   after" (a week, two, or a month by default), with the guests no message names any more. A guest has their name
   forgotten from the review overlay; their messages stay, signed "Guest".
+- **A locked design system, and roles for design teams**: Settings → Design system locks the space's variables,
+  classes, tokens, fonts and components (App+, or a Business workspace): only Design lead, Can publish and Full access
+  change them — the builder, the CLI and agents alike, held where every save passes; everyone else uses them, and "Ask
+  for a change" opens a comment naming the leads. New roles: **Design lead** (design + the design system) and
+  **Reviewer** (view + approving versions); approving is a permission of its own (`spaceApprove`), apart from
+  publishing.
 - **The inbox, the digest, webhooks and Slack**: a bell in the builder's header holds what is yours to know across your
   spaces — mentions, comments given to you, reviews asked and decided, publishes of the spaces you follow, changes to
   what you follow (once an hour at most) — each opening where it happened. Each person chooses which kinds are mailed

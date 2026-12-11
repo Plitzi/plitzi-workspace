@@ -90,6 +90,7 @@ import SpaceRollbackDraftMutation from './Space/SpaceRollbackDraftMutation';
 import SpaceRollbackMutation from './Space/SpaceRollbackMutation';
 import SpaceRunE2eTestsMutation from './Space/SpaceRunE2eTestsMutation';
 import SpaceSchedulePublishMutation from './Space/SpaceSchedulePublishMutation';
+import SpaceSetDesignSystemLockMutation from './Space/SpaceSetDesignSystemLockMutation';
 import SpaceSetSlackMutation from './Space/SpaceSetSlackMutation';
 import SpaceSetTargetMutation from './Space/SpaceSetTargetMutation';
 import SpaceSetTestsMutation from './Space/SpaceSetTestsMutation';
@@ -210,6 +211,7 @@ import type { TSpaceRollbackDraftMutation } from './Space/SpaceRollbackDraftMuta
 import type { TSpaceRollbackMutation } from './Space/SpaceRollbackMutation';
 import type { TSpaceRunE2eTestsMutation } from './Space/SpaceRunE2eTestsMutation';
 import type { TSpaceSchedulePublishMutation } from './Space/SpaceSchedulePublishMutation';
+import type { TSpaceSetDesignSystemLockMutation } from './Space/SpaceSetDesignSystemLockMutation';
 import type { TSpaceSetSlackMutation } from './Space/SpaceSetSlackMutation';
 import type { TSpaceSetTargetMutation } from './Space/SpaceSetTargetMutation';
 import type { TSpaceSetTestsMutation } from './Space/SpaceSetTestsMutation';
@@ -317,6 +319,7 @@ export type BuilderMutationsMap = {
   SpaceCommentAssign: TSpaceCommentAssignMutation;
   SpaceCommentDeleteThread: TSpaceCommentDeleteThreadMutation;
   SpaceReviewRequest: TSpaceReviewRequestMutation;
+  SpaceSetDesignSystemLock: TSpaceSetDesignSystemLockMutation;
   SpaceSetSlack: TSpaceSetSlackMutation;
   SpaceWebhookPing: TSpaceWebhookPingMutation;
   SpaceWebhookRemove: TSpaceWebhookRemoveMutation;
@@ -455,6 +458,7 @@ const BuilderMutations: Record<keyof BuilderMutationsMap, string> = {
   SpaceCommentAssign: SpaceCommentAssignMutation,
   SpaceCommentDeleteThread: SpaceCommentDeleteThreadMutation,
   SpaceReviewRequest: SpaceReviewRequestMutation,
+  SpaceSetDesignSystemLock: SpaceSetDesignSystemLockMutation,
   SpaceSetSlack: SpaceSetSlackMutation,
   SpaceWebhookPing: SpaceWebhookPingMutation,
   SpaceWebhookRemove: SpaceWebhookRemoveMutation,

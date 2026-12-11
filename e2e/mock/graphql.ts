@@ -329,6 +329,18 @@ const handlers: Record<string, ((space: OfflineDataRaw, variables: Record<string
     }
   }),
   SpaceFollowsQuery: () => ({ data: { SpaceFollows: [] } }),
+  // The design system, read by every panel that edits it: open in a mock.
+  SpaceDesignSystemQuery: () => ({
+    data: {
+      SpaceDesignSystem: {
+        locked: false,
+        gate: { included: true, requires: null, upgradeUrl: null, __typename: 'SpaceCollaborationTool' },
+        mayChange: true,
+        editors: [],
+        __typename: 'SpaceDesignSystem'
+      }
+    }
+  }),
   SpaceTeamMetricsQuery: () => ({
     data: {
       SpaceTeamMetrics: {
