@@ -3,6 +3,7 @@ import path from 'node:path';
 
 import chalk from 'chalk';
 
+import { isBranchEnvironment } from '@plitzi/sdk-shared/branches';
 import { isRecord } from '@plitzi/sdk-shared/helpers';
 
 import { installCommand } from '../../scaffold';
@@ -34,7 +35,7 @@ import type { DryRunOptions } from '../shared/dryRun';
 
 export interface PullOptions extends AccountOptions, DryRunOptions {
   force?: boolean;
-  /** Follow another version from now on: the draft (`main`) or a published environment. */
+  /** Follow another version from now on: the draft (`main`), a branch (`branch:<name>`) or a published environment. */
   environment?: string;
   /** Pin a published revision; `latest` follows the environment's newest again. */
   revision?: string;
@@ -55,8 +56,11 @@ const versionToPull = (
   }
 
   const revision = Number(options.revision);
-  if (environment === 'main') {
-    return { ok: false, error: 'The draft (main) has no revisions: name a published environment with --environment.' };
+  if (environment === 'main' || isBranchEnvironment(environment)) {
+    return {
+      ok: false,
+      error: `${versionLabel({ environment })} has no revisions: name a published environment with --environment.`
+    };
   }
 
   if (!Number.isInteger(revision) || revision < 1) {

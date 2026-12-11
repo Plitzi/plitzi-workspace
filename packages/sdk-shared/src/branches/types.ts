@@ -11,8 +11,12 @@ export const BRANCH_PREFIX = 'branch:';
 
 export type BranchEnvironment = `branch:${string}`;
 
-/** An environment a space's documents live in: the draft, a published one, or a branch. */
-export type SpaceEnvironment = Environment | BranchEnvironment;
+/**
+ * Where a space's documents live, read as git reads branches: the draft (`main`) is the trunk, each environment a branch
+ * that publishing moves forward, and a `branch:<name>` one made to work on apart — carrying the design alone, merged into
+ * the draft once approved.
+ */
+export type SpaceBranch = Environment | BranchEnvironment;
 
 /** A branch's name: lowercase words with dashes, as it reads in an address. */
 export const BRANCH_NAME = /^[a-z0-9][a-z0-9-]{0,39}$/;
@@ -27,7 +31,7 @@ export const branchEnvironment = (name: string): BranchEnvironment => `branch:${
 export const branchNameOf = (environment: BranchEnvironment): string => environment.slice(BRANCH_PREFIX.length);
 
 /** A branch as the builder lists it: its name, who made it and when, how many changes it holds, whether it was merged. */
-export type SpaceBranch = {
+export type BranchSummary = {
   name: string;
   environment: BranchEnvironment;
   createdBy: { userId: number | null; name: string };

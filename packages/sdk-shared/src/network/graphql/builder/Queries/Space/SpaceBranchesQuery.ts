@@ -1,7 +1,7 @@
 import type { TCollaborationTool } from './SpaceCommentsQuery';
-import type { SpaceBranch } from '../../../../../branches/types';
+import type { BranchSummary } from '../../../../../branches/types';
 
-export type TSpaceBranchesQuery = { SpaceBranches: { branches: SpaceBranch[]; gate: TCollaborationTool } };
+export type TSpaceBranchesQuery = { SpaceBranches: { branches: BranchSummary[]; gate: TCollaborationTool } };
 
 /** The space's branches, the latest made first, and whether its plans give it branches. */
 const SpaceBranchesQuery = /* GraphQL */ `

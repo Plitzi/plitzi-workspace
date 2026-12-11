@@ -18,7 +18,7 @@ import JourneyVisitor from '@pmodules/Tests/studio/JourneyVisitor';
 import UndoableContextProducer from '@pmodules/Undoable/UndoableContextProducer';
 
 import type { Environment, Server } from '@plitzi/sdk-shared';
-import type { SpaceEnvironment } from '@plitzi/sdk-shared/branches';
+import type { SpaceBranch } from '@plitzi/sdk-shared/branches';
 import type { ReactNode } from 'react';
 
 export type AppProviderProps = {
@@ -38,7 +38,7 @@ export type AppProviderProps = {
  * What the builder works on: the environment it was opened for — or, opened on the draft with `?branch=<name>`, that
  * branch, a draft of its own.
  */
-const workingOn = (environment: Environment, search: string): SpaceEnvironment => {
+const workingOn = (environment: Environment, search: string): SpaceBranch => {
   const asked = new URLSearchParams(search).get('branch');
 
   return environment === 'main' && isBranchName(asked) ? branchEnvironment(asked) : environment;

@@ -66,7 +66,11 @@ and narrowed the same way by every surface that reads it; the team's comments ar
   the draft. The Branches panel makes, opens, compares and removes them; a branch is reviewed at its latest change and
   merged once approved as it is — what it changed carried into the draft, held to the draft's integrity and design
   lock. Two branches changing the same: each says so beforehand, and the second to merge meets a conflict a person
-  settles (the branch's, or the draft's), never one written over the other.
+  settles (the branch's, or the draft's), never one written over the other. A branch carries the design alone, at
+  every door: while the builder is on one, the server code and data, the flags, the files, the settings, the handover
+  and publishing say they are the draft's, with the way back to it; the API refuses the rest (`NOT_ON_A_BRANCH`) and a
+  save that changes the flags, settings or plugins. The comments made on a branch go to the draft as it merges, and
+  are deleted with it when it is removed.
 - **Handover**: a view for a project changing hands — a snapshot marked delivered with notes drafted from what it
   brings since the last delivery (pages, components, the look, who approved it, what is still open), edited before it
   is kept; a guide for whoever edits the site after, written from what their role allows; the design system written
@@ -128,9 +132,10 @@ and narrowed the same way by every surface that reads it; the team's comments ar
 - **`SpaceCommentRevert`** undoes what was done for a thread (`changesMade`: the saves made for it), answering what
   came back, what was taken out and what was not undone; `restoreRoot` (`@plitzi/sdk-shared/history`) gives a page, a
   layout or a component's root its values back, its children as they are now.
-- **Branches' contracts**: `@plitzi/sdk-shared/branches` (`SpaceEnvironment` = `Environment` | `branch:${string}` —
-  `Environment` itself unchanged, so no branch is ever published), `applySchema` / `applyStyle` / `entryKey`
-  (`history`), the network context's `environment` a `SpaceEnvironment`; GraphQL `SpaceBranches`, `SpaceBranchCompare`,
+- **Branches' contracts**: `@plitzi/sdk-shared/branches` (`SpaceBranch` = `Environment` | `branch:${string}` —
+  `Environment` itself unchanged, so no branch is ever published — and `BranchSummary`, a branch as the panel lists
+  it), `applySchema` / `applyStyle` / `entryKey` (`history`), the network context's `environment` a `SpaceBranch`;
+  `GET /spaces/:id/export` and `PUT /spaces/:id/import` take a branch (`environment`), its design with the draft's code; GraphQL `SpaceBranches`, `SpaceBranchCompare`,
   `SpaceBranchCreate` / `Remove` / `Merge`; a branch's review names its latest change as its revision.
 - **Notices**: `Inbox`, `InboxMarkRead`, `NotificationPrefs` / `SetNotificationPrefs`, `SpaceFollows` / `SpaceFollow`,
   `SpaceIntegrations`, `SpaceWebhookCreate` / `Update` / `TurnSecret` / `Remove` / `Ping`, `SpaceWebhookDeliveries`,
@@ -171,6 +176,9 @@ and narrowed the same way by every surface that reads it; the team's comments ar
 
 ## MCP
 
+- **On a branch an agent writes the design alone**: flags, connectors, actions, functions and data ops with
+  `env: "branch:<name>"` are refused (`not-on-a-branch`), never written to the draft.
+
 - **`plitzi_activity` takes `kinds`, `origin`, `entityId` and `userId`**: an agent follows only the activity it cares
   about. `origin` and `entityId` read changes alone; a cursor is followed with the filter it came with.
 - **Every tool that saves takes `reason`** — `plitzi_apply`, the intent tools and `plitzi_test`: what the person asked
@@ -190,6 +198,10 @@ and narrowed the same way by every surface that reads it; the team's comments ar
   `sharedWithClient`.
 
 ## CLI
+
+- **A project follows a branch**: `plitzi space pull --environment branch:<name>` (or `plitzi create --from <space>
+  --environment branch:<name>`), and `plitzi space push` then sends it its design alone — any other part, or a change to
+  what only the draft keeps, is refused (`not-on-a-branch`).
 
 - **`plitzi space comments`** lists the threads waiting on the space (`--all`, `--element`, `--json`), and **`plitzi
   space comment <thread>`** answers one as you: `--reply "…"`, then `--claim`, `--addressed`, `--resolve` or

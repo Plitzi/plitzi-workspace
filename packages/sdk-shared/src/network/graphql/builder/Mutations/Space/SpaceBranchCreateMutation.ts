@@ -1,6 +1,6 @@
-import type { SpaceBranch } from '../../../../../branches/types';
+import type { BranchSummary } from '../../../../../branches/types';
 
-export type TSpaceBranchCreateMutation = SpaceBranch;
+export type TSpaceBranchCreateMutation = BranchSummary;
 
 /** A branch made from the draft as it is now. */
 const SpaceBranchCreateMutation = /* GraphQL */ `

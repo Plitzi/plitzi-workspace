@@ -334,6 +334,29 @@ describe('plitzi space push', () => {
     expect(vi.mocked(console.error).mock.calls.flat().join('\n')).toContain('plitzi space pull --environment main');
   });
 
+  it('writes the branch a project follows its design, and nothing else of it', async () => {
+    const origin = await readOrigin(project);
+    if (!origin) {
+      throw new Error('create --from records where the project came from');
+    }
+
+    await writeOrigin(project, { ...origin, version: { environment: 'branch:spring-menu' } });
+    await write('src/space/index.ts', edited('Spring menu'));
+
+    await push(['space'], {});
+
+    expect(process.exitCode).toBeUndefined();
+    expect(platform.shop.imports).toMatchObject([{ environment: 'branch:spring-menu', base: 'draft-1' }]);
+    expect((await readOrigin(project))?.version).toEqual({ environment: 'branch:spring-menu' });
+
+    await write('functions/index.ts', 'export default { tasks: {} };\n');
+    await push(['functions'], {});
+
+    expect(process.exitCode).toBe(1);
+    expect(vi.mocked(console.error).mock.calls.flat().join('\n')).toContain('carries the design alone');
+    expect(platform.shop.imports).toHaveLength(1);
+  });
+
   // A dry run of a project made with create --from opened the browser to choose a space: the project says its own.
   it('pushes to the space the project came from, and to no other — never the one the CLI works in', async () => {
     const origin = await readOrigin(project);

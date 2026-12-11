@@ -65,6 +65,11 @@ export const REFUSALS = {
     next: 'sign in with plitzi login, then run the command again',
     surfaces: ['cli']
   },
+  'not-on-a-branch': {
+    means: 'a branch carries the design alone — structure, styles, pages, components — and this is the draft’s',
+    next: 'make it on the draft (env main, or plitzi space push without --branch), or keep the branch to the design',
+    surfaces: ['cli', 'mcp']
+  },
   'not-allowed': {
     means: 'what was asked is not this account’s, this plan’s or this surface’s to do',
     next: 'do it where the message says it is done, or ask a person whose role or plan allows it',

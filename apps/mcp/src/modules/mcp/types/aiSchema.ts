@@ -1,10 +1,12 @@
 import type { DocumentScroll, NotificationsSpec, CssProps } from '@plitzi/sdk-authoring';
-import type { ElementRuntime, Environment, WhileRunning } from '@plitzi/sdk-shared';
+import type { ElementRuntime, WhileRunning } from '@plitzi/sdk-shared';
+import type { SpaceBranch } from '@plitzi/sdk-shared/branches';
 import type { PageType, UnavailableScenario } from '@plitzi/sdk-shared/navigation';
 import type { RefusalCode } from '@plitzi/sdk-shared/refusals';
 import type { PageTenant } from '@plitzi/sdk-shared/tenants';
 
-export type Env = Environment;
+/** Where an agent works: the draft, a published environment it reads, or a branch (`branch:<name>`), a draft of its own. */
+export type Env = SpaceBranch;
 
 /** CSS declarations for one selector state. Keys are kebab-case CSS properties (see plitzi://css-properties).
  *  Owned by the style engine, which is also what expands the shorthands an agent is allowed to write. */

@@ -1,3 +1,4 @@
+import type { SpaceBranch } from '../branches';
 import type { TakenTenant } from '../tenants';
 import type { SpaceVersionContents } from '../types';
 
@@ -28,8 +29,11 @@ export type SpaceExportConflict = {
 export type SpaceExport = {
   format: typeof SPACE_EXPORT_FORMAT;
   space: { id: number; name: string; permanentUrl: string };
-  /** The version taken out: the draft (`main`, revision 0), or a snapshot an environment holds. */
-  version: Pick<SpaceVersionContents, 'environment' | 'revision' | 'snapshot'>;
+  /**
+   * The version taken out: the draft (`main`, revision 0), a snapshot an environment holds, or a branch
+   * (`branch:<name>`, revision 0) — a draft of its own, whose design the project then follows and pushes to.
+   */
+  version: Pick<SpaceVersionContents, 'revision' | 'snapshot'> & { environment: SpaceBranch };
   /**
    * Which state of the draft's documents this is — its schema, style, actions and connectors — what `plitzi space push`
    * checks the space's draft has not moved on from. `null` for a snapshot, which no push writes.

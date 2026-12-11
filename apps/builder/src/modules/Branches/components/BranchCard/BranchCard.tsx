@@ -10,9 +10,9 @@ import { REVIEWS_PANEL_ID, ReviewsContext } from '@pmodules/Reviews';
 
 import { allChosen, branchUrl } from '../../helpers';
 
-import type { BranchComparison, MergeChoice, SpaceBranch } from '@plitzi/sdk-shared/branches';
+import type { BranchComparison, MergeChoice, BranchSummary } from '@plitzi/sdk-shared/branches';
 
-export type BranchCardProps = { branch: SpaceBranch; current: boolean; onChanged: () => void };
+export type BranchCardProps = { branch: BranchSummary; current: boolean; onChanged: () => void };
 
 type ConflictChoiceProps = {
   conflictKey: string;

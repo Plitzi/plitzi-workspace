@@ -1,3 +1,5 @@
+import { isBranchEnvironment } from '@plitzi/sdk-shared/branches';
+
 import { componentView, fail, findComponentByRef, pageUri } from '../../helpers';
 import { isStyleOp } from '../operations';
 import * as actions from '../operations/actions';
@@ -39,7 +41,32 @@ const executeRooted = (space: Space, env: Env, op: Operation): OpResult => {
   };
 };
 
+/** What a branch does not carry — each environment's flags, the code, the data — refused there, never written to the draft. */
+const NOT_ON_A_BRANCH: ReadonlySet<Operation['type']> = new Set([
+  'upsertFlag',
+  'deleteFlag',
+  'upsertConnector',
+  'patchConnector',
+  'deleteConnector',
+  'upsertAction',
+  'patchAction',
+  'deleteAction',
+  'upsertFunctionFile',
+  'deleteFunctionFile',
+  'upsertDataFile',
+  'deleteDataFile'
+]);
+
 const executeOp = (space: Space, env: Env, op: Operation): OpResult => {
+  if (isBranchEnvironment(env) && NOT_ON_A_BRANCH.has(op.type)) {
+    return fail(
+      'not-on-a-branch',
+      op.type,
+      `${op.type} is the draft's: ${env} carries the design alone — structure, styles, pages, components.`,
+      'Make it with env main, then merge the branch once it is approved; on the branch, keep to the design.'
+    );
+  }
+
   switch (op.type) {
     case 'upsertElement':
       return schema.upsertElement(space, env, op);

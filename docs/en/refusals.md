@@ -24,6 +24,7 @@ What a space’s document is refused for is authoring’s, and listed with it in
 | `unreadable` | a file or an answer that could not be read as what the command takes | check the path, and that the file is what the message says it should be | the CLI |
 | `does-not-build` | what was to be built, packed or installed did not build: its own words are in the message | fix what the build says, then run the command again | the CLI |
 | `signed-out` | no session for the platform, or one it no longer takes | sign in with plitzi login, then run the command again | the CLI |
+| `not-on-a-branch` | a branch carries the design alone — structure, styles, pages, components — and this is the draft’s | make it on the draft (env main, or plitzi space push without --branch), or keep the branch to the design | the CLI, the MCP |
 | `not-allowed` | what was asked is not this account’s, this plan’s or this surface’s to do | do it where the message says it is done, or ask a person whose role or plan allows it | the CLI, the MCP |
 | `refused-by-platform` | the platform refused what was sent, in its own words | do what the platform’s words say; when they name no fix, plitzi doctor checks the connection and the project | the CLI |
 | `changed-since` | what is there changed since this copy last had it, and sending would replace that change | pull first (plitzi space pull) — over the MCP, read it again — apply your change on what it brings, and send it again | the CLI, the MCP |

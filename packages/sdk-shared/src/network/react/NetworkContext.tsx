@@ -1,6 +1,6 @@
 import { sharedContext } from '../../react/sharedContext';
 
-import type { SpaceEnvironment } from '../../branches';
+import type { SpaceBranch } from '../../branches';
 import type { Server } from '../../types';
 import type { FetchPolicy } from '@apollo/client/core';
 
@@ -10,7 +10,7 @@ type NetworkContextValueBase = {
   userKey: string;
   webId: number;
   /** The draft, a published environment, or a branch the builder works on (`branch:<name>`). */
-  environment: SpaceEnvironment;
+  environment: SpaceBranch;
 };
 
 export type NetworkContextValueBuilder<

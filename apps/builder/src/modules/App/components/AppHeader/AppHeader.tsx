@@ -9,6 +9,7 @@ import { PLITZI_MARK_DATA_URL } from '@plitzi/sdk-shared/schema';
 import { useBuilderStore } from '@plitzi/sdk-shared/store';
 import { useTheme } from '@plitzi/sdk-shared/theme/react';
 import BranchChip from '@pmodules/Branches/components/BranchChip';
+import useWorkingBranch from '@pmodules/Branches/useWorkingBranch';
 import BuilderSearchButton from '@pmodules/Builder/components/BuilderSearch/components/BuilderSearchButton';
 import CollaboratorButton from '@pmodules/Collaboration/components/CollaboratorButton';
 import ExportSpace from '@pmodules/Export';
@@ -61,7 +62,9 @@ const AppHeader = () => {
   const { locked } = useSpaceEntitlements();
   // Snapshot and Publish are a publisher's: a role without them is not offered either.
   const { may } = useSpaceAccess();
-  const publishes = may('spacePublish');
+  // A branch is never published: its header says which branch it is, and the release cluster is the draft's.
+  const workingBranch = useWorkingBranch();
+  const publishes = may('spacePublish') && workingBranch === undefined;
   const snapshotsLocked = locked('snapshots');
   const openPlans = useCallback((url: string) => {
     window.open(url, '_blank', 'noopener,noreferrer');

@@ -4,6 +4,8 @@ import readline from 'node:readline/promises';
 
 import chalk from 'chalk';
 
+import { isBranchEnvironment } from '@plitzi/sdk-shared/branches';
+
 import { fetchExport, recordOrigin, versionLabel, writeFromSpace } from './createFrom';
 import { digestOf, SCAFFOLD_RECORD_FILE, scriptsOf, writeScaffoldRecord } from './scaffoldRecord';
 import { ORIGIN_FILE } from './spaceOrigin';
@@ -179,12 +181,23 @@ const create = async (directory: string | undefined, options: CreateOptions): Pr
 
   const environment = options.environment ?? 'main';
   const revision = options.revision === undefined ? undefined : Number(options.revision);
-  if (revision !== undefined && (!Number.isInteger(revision) || revision < 1 || environment === 'main')) {
+  const aDraft = environment === 'main' || isBranchEnvironment(environment);
+  if (revision !== undefined && (!Number.isInteger(revision) || revision < 1 || aDraft)) {
     fail(
       'bad-value',
-      environment === 'main'
-        ? 'The draft (main) has no revisions: name a published environment with --environment, then --revision.'
+      aDraft
+        ? `${versionLabel({ environment })} has no revisions: name a published environment with --environment, then --revision.`
         : `--revision takes a revision number from 1, not "${options.revision ?? ''}".`
+    );
+
+    return;
+  }
+
+  // A cloud project serves what Plitzi publishes; a branch is worked on, and taken out as code to be.
+  if (isBranchEnvironment(environment) && !options.from) {
+    fail(
+      'wrong-options',
+      `A project follows a branch only as code: plitzi create --from <space> --environment ${environment}.`
     );
 
     return;

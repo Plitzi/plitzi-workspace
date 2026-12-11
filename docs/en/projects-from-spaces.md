@@ -228,7 +228,10 @@ created as, with no actions or connectors: a space made from a template, or edit
 passes the same way.
 
 **Which space.** The one the CLI is connected to (`plitzi space use`), which must be the one `.plitzi/space.json` names; and
-the draft only — a project following a published environment follows the draft first (`pull --environment main`).
+the draft, or a branch the project follows (`pull --environment branch:<name>`) — never a published environment, which a
+project follows the draft from first (`pull --environment main`). A branch carries the design alone: the push to one
+sends `space` only, and the platform refuses it (`409 NOT_ON_A_BRANCH`) when its actions, connectors, flags or settings
+differ from the draft's — what only the draft keeps, which a merge would never carry.
 
 **What it records.** `.plitzi/space.json` as the space now holds the project, so `space pull` compares with it from then on —
 but only the files of what was sent, as the space gives them back: a page edited in the builder and not pushed over is

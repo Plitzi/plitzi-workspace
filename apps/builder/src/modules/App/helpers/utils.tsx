@@ -3,7 +3,7 @@ import Variable from '@plitzi/plitzi-ui/icons/Variable';
 import Sidebar from '@plitzi/plitzi-ui/Sidebar';
 
 import { StyleAdvanceEditor } from '@plitzi/sdk-style/builder';
-import Branches, { BRANCHES_PANEL_ID } from '@pmodules/Branches';
+import Branches, { BRANCHES_PANEL_ID, NotOnBranch } from '@pmodules/Branches';
 import BuilderTree from '@pmodules/Builder/components/BuilderTree';
 import Comments, { COMMENTS_PANEL_ID } from '@pmodules/Comments';
 import { LockNotice } from '@pmodules/DesignSystem';
@@ -117,11 +117,27 @@ const fullView = (
 // Values that change by environment, and the switches that do: both read by the same rules and bindings.
 const DATA_SECTIONS: [PanelSection, ...PanelSection[]] = [
   { id: 'variables', label: 'Variables', content: <Variables /> },
-  { id: 'flags', label: 'Feature Flags', content: <Flags /> }
+  {
+    id: 'flags',
+    label: 'Feature Flags',
+    content: (
+      <NotOnBranch what="The feature flags">
+        <Flags />
+      </NotOnBranch>
+    )
+  }
 ];
 
 const ASSET_SECTIONS: [PanelSection, ...PanelSection[]] = [
-  { id: 'files', label: 'Files', content: <Resources /> },
+  {
+    id: 'files',
+    label: 'Files',
+    content: (
+      <NotOnBranch what="The space's files">
+        <Resources />
+      </NotOnBranch>
+    )
+  },
   { id: 'fonts', label: 'Fonts', content: <Fonts /> }
 ];
 

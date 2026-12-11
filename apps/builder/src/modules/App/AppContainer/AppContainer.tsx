@@ -5,7 +5,7 @@ import { use, useMemo, useCallback } from 'react';
 import { StoreProvider } from '@plitzi/nexus/react';
 import { EventBridgeContext } from '@plitzi/sdk-event-bridge';
 import { useBuilderStore } from '@plitzi/sdk-shared/store';
-import { BRANCHES_PANEL_ID } from '@pmodules/Branches';
+import { BRANCHES_PANEL_ID, NotOnBranch } from '@pmodules/Branches';
 import BuilderProvider from '@pmodules/Builder/BuilderProvider';
 import BuilderSearch from '@pmodules/Builder/components/BuilderSearch';
 import CollaboratorPlacesProvider from '@pmodules/Collaboration/components/CollaboratorPlacesProvider';
@@ -49,13 +49,19 @@ const fullViewOf = (id: FullViewId, externalStyle: string): ReactNode =>
   ) : id === 'tests' ? (
     <ContainerTests externalStyle={externalStyle} />
   ) : id === 'server' ? (
-    <ContainerServer />
+    <NotOnBranch what="The server code and the data">
+      <ContainerServer />
+    </NotOnBranch>
   ) : id === 'handover' ? (
     <div className="bg-ui-panel flex min-h-0 grow basis-0 flex-col">
-      <Handover />
+      <NotOnBranch what="Handing the project over">
+        <Handover />
+      </NotOnBranch>
     </div>
   ) : (
-    <ContainerSettings />
+    <NotOnBranch what="The space's settings">
+      <ContainerSettings />
+    </NotOnBranch>
   );
 
 /** The sidebar panels a link may open the builder at (`?panel=<id>`). */

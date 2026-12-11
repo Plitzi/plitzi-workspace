@@ -3,6 +3,7 @@ import path from 'node:path';
 
 import chalk from 'chalk';
 
+import { branchNameOf, isBranchEnvironment } from '@plitzi/sdk-shared/branches';
 import { isRecord } from '@plitzi/sdk-shared/helpers';
 
 import { projectFormatter } from './projectFormatter';
@@ -42,10 +43,14 @@ const isExport = (value: unknown): value is SpaceExport =>
 /** Which version of a space: the draft (`main`), or a published environment's snapshot — its latest unless pinned. */
 export type SpaceVersionAsked = { environment: string; revision?: number };
 
-/** How a version is said: `the draft`, `production (latest)`, `production r3`. */
+/** How a version is said: `the draft`, `the branch spring-menu`, `production (latest)`, `production r3`. */
 export const versionLabel = ({ environment, revision }: SpaceVersionAsked): string => {
   if (environment === 'main') {
     return 'the draft';
+  }
+
+  if (isBranchEnvironment(environment)) {
+    return `the branch ${branchNameOf(environment)}`;
   }
 
   return revision ? `${environment} r${String(revision)}` : `${environment} (latest)`;

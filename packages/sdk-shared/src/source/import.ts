@@ -1,3 +1,4 @@
+import type { BranchEnvironment } from '../branches';
 import type { Schema, Style } from '../types';
 
 /**
@@ -24,10 +25,19 @@ export type SpaceImport = {
   base: string | null;
   /** Replace the draft whatever it holds now. */
   force: boolean;
+  /**
+   * Where it goes: the draft when left out, or a branch (`branch:<name>`) — a draft of its own that carries the design
+   * alone, so a push there sends the actions and connectors the draft has, or leaves them out.
+   */
+  environment?: 'main' | BranchEnvironment;
 };
 
 /** Why a push was not taken, before anything was checked: the draft is not the one the project knows. */
-export type SpaceImportRefusalCode = 'DRAFT_MOVED' | 'DRAFT_NOT_EMPTY';
+/**
+ * `NOT_ON_A_BRANCH`: a push to a branch carries what only the draft keeps — actions, connectors or flags that differ
+ * from the draft's — and is refused whole.
+ */
+export type SpaceImportRefusalCode = 'DRAFT_MOVED' | 'DRAFT_NOT_EMPTY' | 'NOT_ON_A_BRANCH';
 
 export type SpaceImportResult =
   /** Taken: `draft` is what the project knows from now on; `changed` false when it already was the space's draft. */

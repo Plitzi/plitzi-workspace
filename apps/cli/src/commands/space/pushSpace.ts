@@ -11,6 +11,7 @@ import { SPACE_IMPORT_FORMAT } from '@plitzi/sdk-shared/source';
 import { authorizedRequest } from '../../account/session';
 import { projectRun } from '../../scaffold/packageManager';
 import { ACTIONS_ENTRY, DATA_DIR, PUBLIC_DIR } from '../../scaffold/paths';
+import { versionLabel } from '../project/createFrom';
 import { PUBLIC_ASSETS_DIR, dataReadsOf, onItsCdn, projectDataFiles, tokenOf } from '../project/projectFiles';
 import { loadProjectSpace } from '../project/projectSpace';
 import { filesUnder } from '../shared/filesUnder';
@@ -166,10 +167,13 @@ export const pushSpaceOf = async (
   {
     base,
     force,
-    downloads
+    downloads,
+    environment = 'main'
   }: {
     base: string | null;
     force: boolean;
+    /** The draft, or the branch the project follows: a draft of its own, which takes the design alone. */
+    environment?: NonNullable<SpaceImport['environment']>;
     /** What the project took from the space's CDN, by where it put it: what its paths are put back as. */
     downloads: Readonly<Record<string, string>>;
   }
@@ -209,7 +213,8 @@ export const pushSpaceOf = async (
     ...(Array.isArray(actions) ? { actions } : {}),
     ...(Array.isArray(connectors) ? { connectors } : {}),
     base,
-    force
+    force,
+    ...(environment === 'main' ? {} : { environment })
   };
   const body = onItsCdn(JSON.stringify(sent), downloads);
   for (const warning of await notCarried(root, body, documents, downloads)) {
@@ -235,13 +240,24 @@ export const pushSpaceOf = async (
   }
 
   const { status, data } = answered.value.reply;
+  const where = environment === 'main' ? `${space.name}’s draft` : `${versionLabel({ environment })} of ${space.name}`;
+  if (status === 409 && data.refusal?.code === 'NOT_ON_A_BRANCH') {
+    fail(
+      'not-on-a-branch',
+      `${data.refusal.error ?? 'A branch carries the design alone.'}\n` +
+        'Keep the project’s actions, connectors, flags and settings as the draft has them, and change them from a project that follows the draft.'
+    );
+
+    return { outcome: 'failed' };
+  }
+
   if (status === 409) {
     fail(
       data.refusal?.code === 'DRAFT_NOT_EMPTY' ? 'exists' : 'changed-since',
       data.refusal?.code === 'DRAFT_NOT_EMPTY'
         ? `${space.name} already holds work of its own, and this project never had it: pushing would replace it.\n` +
             `Take it out first (plitzi create --from ${space.permanentUrl}), or pass --force to replace it with this project.`
-        : `${space.name}’s draft changed since this project last had it — in the builder, or from another copy.\n` +
+        : `${where} changed since this project last had it — in the builder, or from another copy.\n` +
             'Pull first (plitzi space pull) and push again, or pass --force to replace it with this project.'
     );
 
@@ -269,8 +285,10 @@ export const pushSpaceOf = async (
 
   console.log(
     chalk.green(
-      `The space is ${space.name}’s draft now — its pages and styles, ${count(sent.actions, 'action')}, ` +
-        `${count(sent.connectors, 'connector')}.`
+      environment === 'main'
+        ? `The space is ${where} now — its pages and styles, ${count(sent.actions, 'action')}, ` +
+            `${count(sent.connectors, 'connector')}.`
+        : `The space’s pages and styles are ${where} now.`
     ) + chalk.dim(' Any builder open on it shows it now.')
   );
 

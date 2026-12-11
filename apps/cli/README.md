@@ -1194,13 +1194,14 @@ beside it.
 plitzi space pull                                    # the space's changes in, yours kept
 plitzi space pull --force                            # where a file changed on both sides, the space's copy wins
 plitzi space pull --environment production --revision latest   # follow another version from now on
+plitzi space pull --environment branch:spring-menu   # follow a branch: space push then sends it its design
 ```
 
 In a project `create --from` wrote: a file the space changed and you did not is written, one you changed and the space
 did not is kept, one the space no longer has is removed unless you changed it. A file changed on both makes the pull
 write **nothing** and name them. Both sides are compared as the project's Prettier writes them. `.env` is never touched;
 `package.json` only gains the packages the space's code now asks for. It follows the version the project was made from —
-the draft, an environment's latest, or a pinned revision.
+the draft, a branch, an environment's latest, or a pinned revision.
 
 ## `space push`
 
@@ -1227,7 +1228,12 @@ in the order that names come before what names them:
 The draft is never replaced unseen: when it was edited in the builder since the project's last pull or push, the push
 is refused — pull first, or `--force`. A project that never had the space (one not made with `create --from`) may take a
 space nobody has worked on yet; one that holds work asks for `--force` too. Always the space the CLI is connected to,
-which must be the one the project came from, and never a published environment: publish in the builder. Afterwards
+which must be the one the project came from, and never a published environment: publish in the builder.
+
+A project that follows a branch (`space pull --environment branch:<name>`) pushes it its design alone: `space`, with
+the actions and connectors as the draft has them — any other part, or a change to the actions, the connectors, the
+flags or the settings, is refused (`not-on-a-branch`) and goes from a project that follows the draft. The branch is
+reviewed and merged into the draft in the builder's Branches panel. Afterwards
 `.plitzi/space.json` records what was sent, so `space pull` keeps working — on a project that started on its own too.
 
 The space goes back with its files where Plitzi serves them: a path to a file of `public/assets/` (`/assets/a.png`) —

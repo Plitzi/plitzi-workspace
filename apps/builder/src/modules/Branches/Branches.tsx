@@ -11,10 +11,10 @@ import useGraphQL from '@pmodules/Network/hooks/useGraphQL';
 import BranchCard from './components/BranchCard';
 import { branchUrl } from './helpers';
 
-import type { SpaceBranch } from '@plitzi/sdk-shared/branches';
+import type { BranchSummary } from '@plitzi/sdk-shared/branches';
 import type { TCollaborationTool } from '@plitzi/sdk-shared/network';
 
-const branchesOf = (response: { SpaceBranches: { branches: SpaceBranch[]; gate: TCollaborationTool } } | undefined) =>
+const branchesOf = (response: { SpaceBranches: { branches: BranchSummary[]; gate: TCollaborationTool } } | undefined) =>
   response?.SpaceBranches;
 
 /**

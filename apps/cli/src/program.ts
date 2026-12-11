@@ -132,7 +132,7 @@ export const buildProgram = (): Command => {
     .option('-k, --key <key>', 'Cloud only: the space key (asked for when omitted)')
     .option(
       '-e, --environment <environment>',
-      'Which version: main (the draft), or a published environment — what --from takes out, and what a cloud project serves',
+      'Which version: main (the draft), a published environment — what --from takes out, and what a cloud project serves — or a branch, branch:<name>, taken out with --from',
       'main'
     )
     .option(
@@ -253,7 +253,7 @@ export const buildProgram = (): Command => {
     )
     .option(
       '-e, --environment <environment>',
-      'Follow another version from now on: main (the draft), or a published environment'
+      'Follow another version from now on: main (the draft), a branch (branch:<name>: plitzi space push then sends it its design), or a published environment'
     )
     .option('--revision <n>', 'Pin a published revision of it, or latest to follow its newest again')
     .option(...API_OPTION)

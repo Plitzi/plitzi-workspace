@@ -2,6 +2,8 @@ import { createHash } from 'node:crypto';
 import { createServer } from 'node:http';
 import { gunzipSync } from 'node:zlib';
 
+import { isBranchEnvironment } from '@plitzi/sdk-shared/branches';
+
 import type { Environment, SpaceRuntimeTooSmall } from '@plitzi/sdk-shared';
 import type { SpaceActivityPage } from '@plitzi/sdk-shared/activity';
 import type { CommentThread } from '@plitzi/sdk-shared/comments';
@@ -403,10 +405,12 @@ export const fakePlatform = async (): Promise<FakePlatform> => {
       : `${platform.shop.draft}~${createHash('sha256').update(pages).digest('hex').slice(0, 8)}`;
   };
 
-  /** What `GET /spaces/:id/export` answers for Shop: the draft, or a published environment's snapshot. */
+  /** What `GET /spaces/:id/export` answers for Shop: the draft, a branch of it, or a published environment's snapshot. */
   const shopExport = (url: URL): { status: number; body: SpaceExport | { error: string } } => {
     const askedEnvironment = url.searchParams.get('environment') ?? 'main';
-    const environment = ENVIRONMENTS.find(candidate => candidate === askedEnvironment);
+    // A branch is a draft of its own: Shop's are the draft as it is.
+    const branch = isBranchEnvironment(askedEnvironment) ? askedEnvironment : undefined;
+    const environment = branch ? 'main' : ENVIRONMENTS.find(candidate => candidate === askedEnvironment);
     if (!environment) {
       return { status: 400, body: { error: `"${askedEnvironment}" is not an environment` } };
     }
@@ -426,7 +430,7 @@ export const fakePlatform = async (): Promise<FakePlatform> => {
           revision,
           snapshot: { description: snapshot.description, publishedAt: '2026-10-01T00:00:00.000Z' }
         }
-      : { environment: 'main', revision: 0, snapshot: null };
+      : { environment: branch ?? 'main', revision: 0, snapshot: null };
 
     return {
       status: 200,
