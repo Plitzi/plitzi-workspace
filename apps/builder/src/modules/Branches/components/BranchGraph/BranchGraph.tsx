@@ -58,6 +58,8 @@ const BranchGraph = ({ graph, selected, here, onSelect }: BranchGraphProps) => {
                 'stroke-sky-500': tone === 'sky',
                 'stroke-rose-500': tone === 'rose',
                 'stroke-emerald-500': tone === 'emerald',
+                'stroke-lime-500': tone === 'lime',
+                'stroke-slate-400': tone === 'slate',
                 'opacity-60': path.branch !== selected && selected !== undefined
               })}
             />
@@ -71,13 +73,17 @@ const BranchGraph = ({ graph, selected, here, onSelect }: BranchGraphProps) => {
             'fill-amber-500': tone === 'amber',
             'fill-sky-500': tone === 'sky',
             'fill-rose-500': tone === 'rose',
-            'fill-emerald-500': tone === 'emerald'
+            'fill-emerald-500': tone === 'emerald',
+            'fill-lime-500': tone === 'lime',
+            'fill-slate-400': tone === 'slate'
           };
           const ringed = {
             'stroke-amber-500': tone === 'amber',
             'stroke-sky-500': tone === 'sky',
             'stroke-rose-500': tone === 'rose',
-            'stroke-emerald-500': tone === 'emerald'
+            'stroke-emerald-500': tone === 'emerald',
+            'stroke-lime-500': tone === 'lime',
+            'stroke-slate-400': tone === 'slate'
           };
 
           return (

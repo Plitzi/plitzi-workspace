@@ -12,7 +12,7 @@ import BranchPill from '../BranchPill';
 import BranchPreview from './components/BranchPreview';
 import BranchSteps from './components/BranchSteps';
 import ConflictChoice from './components/ConflictChoice';
-import { allChosen, branchStepOf, branchUrl, reviewOfBranch } from '../../helpers';
+import { allChosen, branchStepOf, branchUrl, overlapsSaid, reviewOfBranch } from '../../helpers';
 
 import type { LaneTone } from '../../helpers';
 import type { BranchComparison, MergeChoice, BranchSummary } from '@plitzi/sdk-shared/branches';
@@ -145,11 +145,11 @@ const BranchCard = ({ branch, tone, current, onChanged }: BranchCardProps) => {
           </ul>
         </div>
       )}
-      {comparison?.overlaps.map(overlap => (
-        <Notice key={overlap.name} tone="info">
-          The branch {overlap.name} changes some of the same. Whichever merges second chooses what stays.
+      {comparison && comparison.overlaps.length > 0 && (
+        <Notice tone="info">
+          {overlapsSaid(comparison.overlaps.map(overlap => overlap.name))} Whichever merges second chooses what stays.
         </Notice>
-      ))}
+      )}
       {branch.previewUrl && <BranchPreview url={branch.previewUrl} />}
       {refused && <Notice tone="caution">{refused}</Notice>}
       <span className="flex flex-wrap items-center justify-end gap-1">

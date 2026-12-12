@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import {
   MERGED_SHOWN,
+  MOST_LANES,
   allChosen,
   branchGraph,
   branchStepOf,
@@ -10,6 +11,8 @@ import {
   closedNotice,
   draftUrlAfter,
   lanePaths,
+  lanesFor,
+  overlapsSaid,
   reviewOfBranch,
   stepStateOf
 } from './helpers';
@@ -134,14 +137,37 @@ describe('the branch graph', () => {
     expect(paths.find(path => path.branch === 'old')).toMatchObject({ open: false });
   });
 
-  it('shows every open branch and only the latest merged ones', () => {
+  it('shows the open branches and only the latest merged ones', () => {
     const merged = Array.from({ length: MERGED_SHOWN + 2 }, (_, index) =>
       branchAt(`m${String(index)}`, index, [], 100 + index)
     );
-    const shown = branchesShown([...merged, branchAt('open', 1, [])]);
+    const { shown, hidden } = branchesShown([...merged, branchAt('open', 1, [])]);
 
     expect(shown.map(branch => branch.name)).toEqual(['open', 'm4', 'm3', 'm2']);
+    expect(hidden).toBe(2);
     expect(branchGraph([], []).rows).toEqual([]);
+  });
+
+  it('draws as many as fit in its lanes — the one open here first, then the latest to move — or one alone', () => {
+    // Thirty open at once, each moving later than the one before: thirty lanes, were they all drawn.
+    const open = Array.from({ length: 30 }, (_, index) => branchAt(`b${String(index)}`, index, [100 + index]));
+    const { shown, hidden } = branchesShown(open, { here: 'b3' });
+
+    expect(shown.map(branch => branch.name)).toEqual(['b3', 'b29', 'b28', 'b27', 'b26', 'b25']);
+    expect(shown).toHaveLength(MOST_LANES);
+    expect(hidden).toBe(30 - MOST_LANES);
+    expect(branchGraph(shown, []).lanes).toBe(MOST_LANES);
+
+    expect(branchesShown(open, { only: 'b7' })).toEqual({ shown: [open[7]], hidden: 29 });
+    expect(branchesShown(open, { only: 'gone' }).shown).toEqual([]);
+  });
+
+  it('takes a lane again once a branch was merged, so merged ones in turn take one lane', () => {
+    const inTurn = Array.from({ length: 10 }, (_, index) =>
+      branchAt(`t${String(index)}`, index * 10, [], index * 10 + 5)
+    );
+
+    expect(lanesFor(inTurn)).toMatchObject({ lanes: 1 });
   });
 
   it('tells a few changes of the draft in a row as one, and keeps fewer as they are', () => {
@@ -157,5 +183,36 @@ describe('the branch graph', () => {
 
     expect(graph.rows.map(row => row.kind)).toEqual(['now', 'draft', 'draft', 'change', 'drafts', 'start', 'root']);
     expect(graph.rows[4]).toMatchObject({ count: 4, summary: 'draft 4' });
+  });
+});
+
+describe('overlapsSaid', () => {
+  it('names a few of the branches changing the same, and counts the rest', () => {
+    expect(overlapsSaid(['menu'])).toBe('The branch menu changes some of the same.');
+    expect(overlapsSaid(['a', 'b'])).toBe('2 other branches change some of the same: a, b.');
+    expect(overlapsSaid(['a', 'b', 'c', 'd', 'e'])).toBe(
+      '5 other branches change some of the same: a, b, c and 2 more.'
+    );
+  });
+});
+
+describe('a draft read in part', () => {
+  it('says the draft changed earlier too, when older changes than those read exist past where a branch started', () => {
+    const branches = [branchAt('menu', 10, [100])];
+    const draft = [{ seq: 9, at: 200, by: 'ana', summary: 'latest' }];
+
+    expect(branchGraph(branches, draft, { more: true }).rows.map(row => row.kind)).toEqual([
+      'now',
+      'draft',
+      'gap',
+      'change',
+      'start',
+      'root'
+    ]);
+    expect(branchGraph(branches, draft).rows.map(row => row.kind)).not.toContain('gap');
+    // What was read reaches back past where the branch started: nothing it shows is missing.
+    expect(branchGraph(branches, [{ ...draft[0], at: 5 }], { more: true }).rows.map(row => row.kind)).not.toContain(
+      'gap'
+    );
   });
 });

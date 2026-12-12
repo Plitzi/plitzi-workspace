@@ -119,10 +119,10 @@ export const stepStateOf = (id: (typeof BRANCH_STEPS)[number]['id'], step: Branc
 const firstLine = (summary: string): string => summary.split('\n', 1)[0];
 
 /** The colour of a branch's line: one per lane, the draft's own apart. */
-export type LaneTone = 'amber' | 'sky' | 'emerald' | 'rose';
+export type LaneTone = 'amber' | 'sky' | 'emerald' | 'rose' | 'lime' | 'slate';
 
-// None of them the draft's violet: a branch never reads as the draft.
-const LANE_TONES: readonly LaneTone[] = ['amber', 'sky', 'emerald', 'rose'];
+// One a lane (as many as `MOST_LANES`), none of them the draft's violet: a branch never reads as the draft, nor as another.
+const LANE_TONES: readonly LaneTone[] = ['amber', 'sky', 'emerald', 'rose', 'lime', 'slate'];
 
 export const toneOfLane = (lane: number): LaneTone => LANE_TONES[(lane - 1) % LANE_TONES.length];
 
@@ -138,6 +138,8 @@ export type GraphRow =
   | { kind: 'now'; key: string; at: number }
   | { kind: 'draft'; key: string; at: number; by: string; summary: string }
   | { kind: 'drafts'; key: string; at: number; count: number; summary: string }
+  /** The draft changed earlier too, past the changes the graph read: the Activity has them. */
+  | { kind: 'gap'; key: string; at: number }
   | { kind: 'start'; key: string; at: number; branch: string; lane: number; by: string }
   | {
       kind: 'change';
@@ -203,30 +205,74 @@ const gatherDraftRuns = (rows: readonly GraphRow[]): GraphRow[] => {
   return gathered;
 };
 
-/** The branches the graph shows: every open one, and the latest merged. */
-export const branchesShown = (branches: readonly BranchSummary[]): BranchSummary[] => [
-  ...branches.filter(branch => !branch.merged),
-  ...branches
-    .filter(branch => branch.merged)
-    .sort((a, b) => (b.merged?.at ?? 0) - (a.merged?.at ?? 0))
-    .slice(0, MERGED_SHOWN)
-];
+/** How many lanes the graph draws beside the draft's at most: past them, the branches are picked one at a time. */
+export const MOST_LANES = 6;
+
+/** When a branch last moved: its latest change, or when it was made. */
+const activityOf = (branch: BranchSummary): number => branch.changes.at(0)?.at ?? branch.createdAt;
+
+/**
+ * A lane for each branch, oldest first: the first one free when it was made — a lane is free again once its branch
+ * was merged.
+ */
+export const lanesFor = (branches: readonly BranchSummary[]): { laneOf: Record<string, number>; lanes: number } => {
+  const laneOf: Record<string, number> = {};
+  const endOfLane: number[] = [];
+  for (const branch of [...branches].sort((a, b) => a.createdAt - b.createdAt)) {
+    const free = endOfLane.findIndex(end => end < branch.createdAt);
+    const lane = free === -1 ? endOfLane.length : free;
+    endOfLane[lane] = branch.merged?.at ?? Number.POSITIVE_INFINITY;
+    laneOf[branch.name] = lane + 1;
+  }
+
+  return { laneOf, lanes: endOfLane.length };
+};
+
+/**
+ * The branches the graph shows, and how many it leaves out: `only` that one when picked; otherwise as many as fit in
+ * its lanes — the one this builder is on, then the open ones by how lately they moved, then the latest merged.
+ */
+export const branchesShown = (
+  branches: readonly BranchSummary[],
+  { only, here }: { only?: string; here?: string } = {}
+): { shown: BranchSummary[]; hidden: number } => {
+  if (only !== undefined) {
+    const picked = branches.filter(branch => branch.name === only);
+
+    return { shown: picked, hidden: branches.length - picked.length };
+  }
+
+  const open = branches.filter(branch => !branch.merged);
+  const candidates = [
+    ...open.filter(branch => branch.name === here),
+    ...open.filter(branch => branch.name !== here).sort((a, b) => activityOf(b) - activityOf(a)),
+    ...branches
+      .filter(branch => branch.merged)
+      .sort((a, b) => (b.merged?.at ?? 0) - (a.merged?.at ?? 0))
+      .slice(0, MERGED_SHOWN)
+  ];
+  const shown: BranchSummary[] = [];
+  for (const branch of candidates) {
+    if (lanesFor([...shown, branch]).lanes <= MOST_LANES) {
+      shown.push(branch);
+    }
+  }
+
+  return { shown, hidden: branches.length - shown.length };
+};
 
 /**
  * The draft and its branches as a version-control tool draws them: the draft one line, each branch a lane that leaves
  * it where it was made and comes back where it was merged — an open one still going — its changes on it, the draft's
  * between; lanes taken again once their branch ended. The draft's own change that is a merge is the merge's row.
  */
-export const branchGraph = (branches: readonly BranchSummary[], draft: readonly DraftChange[]): BranchGraph => {
+export const branchGraph = (
+  branches: readonly BranchSummary[],
+  draft: readonly DraftChange[],
+  { more = false }: { more?: boolean } = {}
+): BranchGraph => {
   const shown = [...branches].sort((a, b) => a.createdAt - b.createdAt);
-  const laneOf: Record<string, number> = {};
-  const endOfLane: number[] = [];
-  for (const branch of shown) {
-    const free = endOfLane.findIndex(end => end < branch.createdAt);
-    const lane = free === -1 ? endOfLane.length : free;
-    endOfLane[lane] = branch.merged?.at ?? Number.POSITIVE_INFINITY;
-    laneOf[branch.name] = lane + 1;
-  }
+  const { laneOf, lanes } = lanesFor(shown);
 
   const oldest = shown.at(0)?.createdAt;
   const merges = new Set(shown.map(branch => `Merge of the branch ${branch.name}`));
@@ -278,7 +324,14 @@ export const branchGraph = (branches: readonly BranchSummary[], draft: readonly 
 
       return own;
     })
-  ].sort((a, b) => b.at - a.at);
+  ];
+  // Only the latest changes of the draft were read: before the oldest of them, it may have changed unseen.
+  const earliest = draft.reduce<number | undefined>((at, change) => Math.min(at ?? change.at, change.at), undefined);
+  if (more && earliest !== undefined && oldest !== undefined && earliest > oldest) {
+    rows.push({ kind: 'gap', key: 'gap', at: earliest - 0.5 });
+  }
+
+  rows.sort((a, b) => b.at - a.at);
 
   if (oldest === undefined) {
     return { rows: [], lanes: 0, laneOf };
@@ -290,7 +343,7 @@ export const branchGraph = (branches: readonly BranchSummary[], draft: readonly 
       ...gatherDraftRuns(rows),
       { kind: 'root', key: 'root', at: oldest - 1 }
     ],
-    lanes: endOfLane.length,
+    lanes,
     laneOf
   };
 };
@@ -336,13 +389,23 @@ export const lanePaths = (graph: BranchGraph): LanePath[] => {
   });
 };
 
-/** What the graph holds, in a line: how many branches are open, and how many merged ones it shows. */
+/** What the space holds, in a line: how many branches are open, and how many were merged. */
 export const countsOf = (branches: readonly BranchSummary[]): string => {
   const open = branches.filter(branch => !branch.merged).length;
   const merged = branches.length - open;
 
-  return [
-    `${String(open)} open ${open === 1 ? 'branch' : 'branches'}`,
-    ...(merged > 0 ? [`${String(merged)} merged`] : [])
-  ].join(' · ');
+  return [`${String(open)} open`, ...(merged > 0 ? [`${String(merged)} merged`] : [])].join(' · ');
+};
+
+/** How many other branches an overlap names before it counts the rest. */
+const OVERLAPS_NAMED = 3;
+
+/** The other branches changing some of the same, in one sentence: a few by name, the rest counted. */
+export const overlapsSaid = (names: readonly string[]): string => {
+  const named = names.slice(0, OVERLAPS_NAMED).join(', ');
+  const more = names.length - OVERLAPS_NAMED;
+
+  return names.length === 1
+    ? `The branch ${named} changes some of the same.`
+    : `${String(names.length)} other branches change some of the same: ${named}${more > 0 ? ` and ${String(more)} more` : ''}.`;
 };

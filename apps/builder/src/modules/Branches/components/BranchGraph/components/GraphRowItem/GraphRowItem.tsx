@@ -52,6 +52,9 @@ const GraphRowItem = ({ row, indent, selected, here, onSelect }: GraphRowItemPro
             </span>
           )}
           {row.kind === 'root' && <span className="text-ui-fg-subtle">The draft, before these branches</span>}
+          {row.kind === 'gap' && (
+            <span className="text-ui-fg-subtle truncate italic">Earlier changes of the draft are in the Activity</span>
+          )}
           {row.kind === 'start' && tone && (
             <>
               <BranchPill name={row.branch} tone={tone} />
@@ -82,7 +85,7 @@ const GraphRowItem = ({ row, indent, selected, here, onSelect }: GraphRowItemPro
             </span>
           )}
         </span>
-        {row.kind !== 'root' && row.kind !== 'now' && (
+        {row.kind !== 'root' && row.kind !== 'now' && row.kind !== 'gap' && (
           <span className="text-ui-fg-subtle shrink-0 text-[10px] tabular-nums">
             {'by' in row ? `@${row.by} · ` : ''}
             {agoShort(row.at)}

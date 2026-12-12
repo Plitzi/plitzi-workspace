@@ -11,19 +11,23 @@ import useGraphQL from '@pmodules/Network/hooks/useGraphQL';
 
 import BranchCard from './components/BranchCard';
 import BranchesIntro from './components/BranchesIntro';
+import BranchFilter from './components/BranchFilter';
 import BranchGraph from './components/BranchGraph';
 import BranchPill from './components/BranchPill';
-import { branchesShown, branchGraph, branchUrl, countsOf, DRAFT_CHANGES_SHOWN, toneOfLane } from './helpers';
+import { branchesShown, branchGraph, branchUrl, DRAFT_CHANGES_SHOWN, toneOfLane } from './helpers';
 
 import type { BranchSummary } from '@plitzi/sdk-shared/branches';
 import type { TCollaborationTool, TSpaceActivity } from '@plitzi/sdk-shared/network';
 
-const draftChangesOf = (response: { SpaceActivity: TSpaceActivity } | undefined) =>
-  (response?.SpaceActivity.items ?? []).flatMap(item =>
+/** The draft's latest changes, and whether it has older ones than these. */
+const draftChangesOf = (response: { SpaceActivity: TSpaceActivity } | undefined) => ({
+  changes: (response?.SpaceActivity.items ?? []).flatMap(item =>
     item.kind === 'change'
       ? [{ seq: item.seq, at: item.at, by: item.author.name, summary: item.summary, reason: item.reason ?? null }]
       : []
-  );
+  ),
+  more: (response?.SpaceActivity.nextBefore ?? null) !== null
+});
 
 const branchesOf = (response: { SpaceBranches: { branches: BranchSummary[]; gate: TCollaborationTool } } | undefined) =>
   response?.SpaceBranches;
@@ -41,18 +45,24 @@ const Branches = () => {
   const [refused, setRefused] = useState<string | undefined>();
   const here = isBranchEnvironment(environment) ? branchNameOf(environment) : undefined;
   const [picked, setPicked] = useState<string | undefined>();
-  const shown = useMemo(() => branchesShown(data?.branches ?? []), [data?.branches]);
+  // The branch shown alone, its whole line: for a long history, or one the graph left out.
+  const [only, setOnly] = useState<string | undefined>();
+  const all = useMemo(() => data?.branches ?? [], [data?.branches]);
+  const { shown, hidden } = useMemo(
+    () => branchesShown(all, { ...(only ? { only } : {}), ...(here ? { here } : {}) }),
+    [all, here, only]
+  );
   const oldest = shown.reduce<number | undefined>(
     (at, branch) => Math.min(at ?? branch.createdAt, branch.createdAt),
     undefined
   );
-  const { data: draft = [], mutate: refreshDraft } = useGraphQL(
+  const { data: draft, mutate: refreshDraft } = useGraphQL(
     'SpaceActivity',
     draftChangesOf,
     { kinds: ['change'], limit: DRAFT_CHANGES_SHOWN, since: oldest ?? 0, environment: null },
     { revalidateOnMount: true }
   );
-  const graph = useMemo(() => branchGraph(shown, draft), [draft, shown]);
+  const graph = useMemo(() => branchGraph(shown, draft?.changes ?? [], { more: draft?.more ?? false }), [draft, shown]);
   // The branch the card under the graph is about: the one picked, else the one this builder is on, else the latest open.
   const selected =
     shown.find(branch => branch.name === picked) ??
@@ -102,6 +112,11 @@ const Branches = () => {
 
   const handlePick = useCallback((branch: string) => setPicked(branch), []);
 
+  const handleOnly = useCallback((branch: string | undefined) => {
+    setOnly(branch);
+    setPicked(branch);
+  }, []);
+
   const handleDraft = useCallback(() => window.location.assign(branchUrl(window.location.href, undefined)), []);
 
   return (
@@ -117,13 +132,18 @@ const Branches = () => {
           </button>
         </div>
       )}
-      {shown.length > 0 && !making && (
-        <div className="shrink-0 px-3 py-2">
+      {all.length > 0 && !making && (
+        <div className="flex shrink-0 flex-col gap-1.5 px-3 py-2">
           <PanelToolbar
             action={{ label: 'New branch', onClick: handleMaking, disabled: data ? !data.gate.included : true }}
           >
-            <span className="text-ui-fg-muted">{countsOf(shown)}</span>
+            <BranchFilter branches={all} {...(only ? { only } : {})} onChange={handleOnly} />
           </PanelToolbar>
+          {!only && hidden > 0 && (
+            <p className="text-ui-fg-subtle text-[11px]">
+              The {shown.length} most active of {all.length} are drawn: pick another above to see it alone.
+            </p>
+          )}
         </div>
       )}
       {data && !data.gate.included && (
@@ -153,7 +173,7 @@ const Branches = () => {
           </span>
         </section>
       )}
-      {shown.length === 0 && !making && (
+      {all.length === 0 && !making && (
         <div className="flex flex-col items-center pb-4">
           <BranchesIntro />
           <Button size="xs" disabled={data ? !data.gate.included : true} onClick={handleMaking}>
@@ -162,7 +182,7 @@ const Branches = () => {
         </div>
       )}
       {shown.length > 0 && (
-        <div className="min-h-24 shrink overflow-y-auto pb-2">
+        <div className="min-h-48 shrink overflow-y-auto pb-2">
           <BranchGraph
             graph={graph}
             {...(selected ? { selected: selected.name } : {})}
@@ -172,7 +192,7 @@ const Branches = () => {
         </div>
       )}
       {selected && !selected.merged && (
-        <div className="border-ui-line bg-ui-raised max-h-[60%] shrink-0 overflow-y-auto border-y p-3">
+        <div className="border-ui-line bg-ui-raised max-h-[45%] shrink-0 overflow-y-auto border-y p-3">
           <BranchCard
             key={selected.name}
             branch={selected}
