@@ -117,7 +117,9 @@ and narrowed the same way by every surface that reads it; the team's comments ar
   over 30 days: time to resolve a thread, to approve a version, threads agents worked on, open threads by page.
 - **Reviews before publishing**: a snapshot is put to review, asked of people who may publish it; they compare it with
   the draft or the version before — side by side or one over the other, the changed elements outlined, scrolled
-  together — then approve it or ask for changes with a note. Who asked never approves their own. A review link asks the
+  together — then approve it, ask for changes with a note, or reject it (a note optional: it is reworked and asked
+  again, or dropped; `rejected` is a verdict and a status of its own, the notice `review-rejected` and the event
+  `review.rejected`). Who asked never approves their own. A review link asks the
   client to approve that version from the version itself. Per environment, "What publishing takes" sets the team's
   approvals (0, 1 or 2) and the client's (App+, or a Business workspace): its domains keep the version they serve, and a
   version without its approvals is refused with what it waits for — the publish sheet says so and offers to ask for the

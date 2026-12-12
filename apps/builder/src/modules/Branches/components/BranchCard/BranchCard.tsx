@@ -12,7 +12,7 @@ import BranchPill from '../BranchPill';
 import BranchPreview from './components/BranchPreview';
 import BranchSteps from './components/BranchSteps';
 import ConflictChoice from './components/ConflictChoice';
-import { allChosen, branchStepOf, branchUrl, overlapsSaid, reviewOfBranch } from '../../helpers';
+import { allChosen, branchStepOf, branchUrl, overlapsSaid, reviewOfBranch, sentBackBy } from '../../helpers';
 
 import type { LaneTone } from '../../helpers';
 import type { BranchComparison, MergeChoice, BranchSummary } from '@plitzi/sdk-shared/branches';
@@ -34,6 +34,7 @@ const BranchCard = ({ branch, tone, current, onChanged }: BranchCardProps) => {
   const [details, setDetails] = useState(false);
   const review = reviewOfBranch(branch, reviews);
   const step = branchStepOf(branch.seq, review);
+  const sentBack = sentBackBy(review);
   const changes = comparison ? comparison.lines.length : undefined;
   const conflictKeys = comparison?.conflicts.map(conflict => conflict.key) ?? [];
   const chosen = allChosen(conflictKeys, choices);
@@ -123,6 +124,13 @@ const BranchCard = ({ branch, tone, current, onChanged }: BranchCardProps) => {
           ` · ${changes === 0 ? 'no changes yet' : changes === 1 ? '1 change' : `${String(changes)} changes`}`}
       </span>
       <BranchSteps step={step} />
+      {sentBack && (
+        <Notice tone={step === 'rejected' ? 'danger' : 'caution'}>
+          {step === 'rejected' ? `Rejected by @${sentBack.by}` : `@${sentBack.by} asked for changes`}
+          {sentBack.note ? `: “${sentBack.note}”` : '.'} Change it and ask again
+          {step === 'rejected' ? ', or remove the branch under What it changes.' : '.'}
+        </Notice>
+      )}
       {behind > 0 && (
         <Notice tone="caution">
           The draft moved on since — {behind === 1 ? '1 change' : `${String(behind)} changes`}. Update the branch from
@@ -172,9 +180,9 @@ const BranchCard = ({ branch, tone, current, onChanged }: BranchCardProps) => {
             Update from the draft
           </Button>
         )}
-        {(step === 'changes' || step === 'asked') && (
+        {(step === 'changes' || step === 'asked' || step === 'rejected') && (
           <Button size="xs" onClick={handleReview}>
-            {step === 'asked' ? 'Ask again' : 'Ask for review'}
+            {step === 'changes' ? 'Ask for review' : 'Ask again'}
           </Button>
         )}
         {step === 'review' && (

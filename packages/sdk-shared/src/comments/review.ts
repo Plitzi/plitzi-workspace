@@ -45,8 +45,8 @@ export type ReviewVersionAsked = {
   environment: string;
   revision: number;
   description?: string;
-  status: 'open' | 'approved' | 'changes-requested' | 'withdrawn';
-  verdict?: 'approved' | 'changes-requested';
+  status: 'open' | 'approved' | 'changes-requested' | 'rejected' | 'withdrawn';
+  verdict?: 'approved' | 'changes-requested' | 'rejected';
 };
 
 /** A new thread a guest opens on an element of the page they are on. */

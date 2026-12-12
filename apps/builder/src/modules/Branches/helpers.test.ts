@@ -14,6 +14,7 @@ import {
   lanesFor,
   overlapsSaid,
   reviewOfBranch,
+  sentBackBy,
   stepStateOf
 } from './helpers';
 
@@ -214,5 +215,35 @@ describe('a draft read in part', () => {
     expect(branchGraph(branches, [{ ...draft[0], at: 5 }], { more: true }).rows.map(row => row.kind)).not.toContain(
       'gap'
     );
+  });
+});
+
+describe('a branch sent back', () => {
+  const reviewed = (status: VersionReview['status'], verdicts: VersionReview['verdicts']) =>
+    ({ id: 'r1', environment: 'branch:menu', revision: 3, status, verdicts }) as VersionReview; // only what is read
+
+  it('marks a rejected branch on the approval step, its review done', () => {
+    const review = reviewed('rejected', [{ by: { userId: 2, name: 'ana' }, verdict: 'rejected', at: 1 }]);
+
+    expect(branchStepOf(3, review)).toBe('rejected');
+    expect((['changes', 'review', 'approved', 'merged'] as const).map(id => stepStateOf(id, 'rejected'))).toEqual([
+      'done',
+      'done',
+      'rejected',
+      'todo'
+    ]);
+  });
+
+  it('says who sent it back and their note, and nothing while it waits or once approved', () => {
+    const verdicts: VersionReview['verdicts'] = [
+      { by: { userId: 3, name: 'bo' }, verdict: 'approved', at: 1 },
+      { by: { userId: 2, name: 'ana' }, verdict: 'changes-requested', at: 2, note: 'The prices' },
+      { by: { userId: 2, name: 'ana' }, verdict: 'rejected', at: 3, note: 'Not this palette' }
+    ];
+
+    expect(sentBackBy(reviewed('rejected', verdicts))).toEqual({ by: 'ana', note: 'Not this palette' });
+    expect(sentBackBy(reviewed('changes-requested', verdicts.slice(0, 2)))).toEqual({ by: 'ana', note: 'The prices' });
+    expect(sentBackBy(reviewed('open', []))).toBeUndefined();
+    expect(sentBackBy(undefined)).toBeUndefined();
   });
 });

@@ -10,6 +10,7 @@ export type NotificationKind =
   | 'review-requested'
   | 'review-approved'
   | 'review-changes'
+  | 'review-rejected'
   | 'published'
   | 'followed-change'
   | 'branch-behind';
@@ -20,6 +21,7 @@ export const NOTIFICATION_KINDS: readonly NotificationKind[] = [
   'review-requested',
   'review-approved',
   'review-changes',
+  'review-rejected',
   'published',
   'followed-change',
   'branch-behind'
@@ -94,6 +96,7 @@ export type SpaceEventKind =
   | 'review.requested'
   | 'review.approved'
   | 'review.changes_requested'
+  | 'review.rejected'
   | 'release.published'
   | 'release.rolled_back';
 
@@ -104,6 +107,7 @@ export const SPACE_EVENT_KINDS: readonly SpaceEventKind[] = [
   'review.requested',
   'review.approved',
   'review.changes_requested',
+  'review.rejected',
   'release.published',
   'release.rolled_back'
 ];

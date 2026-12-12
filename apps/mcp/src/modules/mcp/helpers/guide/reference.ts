@@ -198,7 +198,8 @@ When you do hold several refs to open (e.g. from a skeleton), read them together
 - \`plitzi_reviews { action?, environment?, status?, revision?, reviewers?, note? }\` — the reviews of the space's
   versions: where each stands, who said what (their notes), what it waits for; \`request\` asks one — of a snapshot
   (its latest unless named) or a branch as it is now — of the people named, who may approve. Changes asked for are
-  answered by making them, then asking again with a \`note\` saying what changed. Never a verdict: a person's.
+  answered by making them, then asking again with a \`note\` saying what changed; a \`rejected\` one is reworked and
+  asked again the same way, or dropped. Never a verdict: a person's.
 - \`plitzi_deliveries { environment?, revision?, notes? }\` — the versions delivered with their notes; with a snapshot,
   the notes its delivery starts from (written for it, or drafted off the version); \`notes\` writes them for the
   person, who marks it delivered in the builder — never you.

@@ -16,6 +16,7 @@ export const STATUS_SAID: Readonly<Record<ReviewStatus, { label: string; tone: s
     label: 'Changes asked',
     tone: 'bg-orange-100 text-orange-900 dark:bg-orange-500/15 dark:text-orange-200'
   },
+  rejected: { label: 'Rejected', tone: 'bg-red-100 text-red-900 dark:bg-red-500/15 dark:text-red-200' },
   withdrawn: { label: 'Withdrawn', tone: 'bg-ui-hover text-ui-fg-subtle' }
 };
 

@@ -3,25 +3,34 @@ import type { CommentPerson } from '../comments';
 /**
  * A version put to review before it is published: a snapshot — never the draft, which moves — so what is approved is
  * exactly what a domain will serve ("you approved production r4 on the 12th"). The space's people with the right to
- * publish approve or ask for changes; on an environment that asks for it, the client too, from a review link.
+ * publish approve, ask for changes or reject it; on an environment that asks for it, the client too, from a review link.
  */
 
-/** What a reviewer says of a version: it may go, or it needs changes first. */
-export type ReviewVerdict = 'approved' | 'changes-requested';
+/**
+ * What a reviewer says of a version: it may go; it needs changes first (what, said in a note); or it is not to go as it
+ * is — rejected, a note optional: it is reworked and asked again, or dropped (a branch removed).
+ */
+export type ReviewVerdict = 'approved' | 'changes-requested' | 'rejected';
 
-export const REVIEW_VERDICTS: readonly ReviewVerdict[] = ['approved', 'changes-requested'];
+export const REVIEW_VERDICTS: readonly ReviewVerdict[] = ['approved', 'changes-requested', 'rejected'];
 
 export const isReviewVerdict = (value: unknown): value is ReviewVerdict =>
   REVIEW_VERDICTS.some(verdict => verdict === value);
 
 /**
- * Where a review stands, read off its verdicts — each reviewer's latest counts: `changes-requested` while anyone's last
- * word asks for changes, `approved` once the environment's approvals are in, `open` until then; `withdrawn` by whoever
- * asked for it.
+ * Where a review stands, read off its verdicts — each reviewer's latest counts: `rejected` while anyone's last word
+ * rejects it, `changes-requested` while anyone's asks for changes, `approved` once the environment's approvals are in,
+ * `open` until then; `withdrawn` by whoever asked for it.
  */
-export type ReviewStatus = 'open' | 'approved' | 'changes-requested' | 'withdrawn';
+export type ReviewStatus = 'open' | 'approved' | 'changes-requested' | 'rejected' | 'withdrawn';
 
-export const REVIEW_STATUSES: readonly ReviewStatus[] = ['open', 'approved', 'changes-requested', 'withdrawn'];
+export const REVIEW_STATUSES: readonly ReviewStatus[] = [
+  'open',
+  'approved',
+  'changes-requested',
+  'rejected',
+  'withdrawn'
+];
 
 export const isReviewStatus = (value: unknown): value is ReviewStatus =>
   REVIEW_STATUSES.some(status => status === value);

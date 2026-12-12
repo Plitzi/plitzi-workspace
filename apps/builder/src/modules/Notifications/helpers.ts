@@ -7,6 +7,7 @@ export const KIND_SAID: Readonly<Record<NotificationKind, string>> = {
   'review-requested': 'You are asked to review a version',
   'review-approved': 'A version you asked about is approved',
   'review-changes': 'Changes are asked to a version of yours',
+  'review-rejected': 'A version of yours is rejected',
   published: 'A space you follow is published',
   'followed-change': 'Something you follow changes',
   'branch-behind': 'The draft moves past a branch of yours'
@@ -20,6 +21,7 @@ export const EVENT_SAID: Readonly<Record<SpaceEventKind, string>> = {
   'review.requested': 'A review is asked for',
   'review.approved': 'A version is approved',
   'review.changes_requested': 'Changes are asked to a version',
+  'review.rejected': 'A version is rejected',
   'release.published': 'A domain is published',
   'release.rolled_back': 'A domain is rolled back'
 };

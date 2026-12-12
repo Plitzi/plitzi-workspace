@@ -7,8 +7,8 @@ import ReviewsContext from '../../../../ReviewsContext';
 export type ReviewDecisionProps = { reviewId: string };
 
 /**
- * A reviewer's verdict: approve the version, or ask for what should change — said in a note, and on the elements it is
- * about as comments.
+ * A reviewer's verdict: approve the version; ask for what should change — said in a note, and on the elements it is
+ * about as comments; or reject it, a note optional — reworked and asked again, or dropped.
  */
 const ReviewDecision = ({ reviewId }: ReviewDecisionProps) => {
   const { decide } = use(ReviewsContext);
@@ -20,6 +20,15 @@ const ReviewDecision = ({ reviewId }: ReviewDecisionProps) => {
   const handleApprove = useCallback(async () => {
     setSending(true);
     if (await decide(reviewId, 'approved', note)) {
+      setNote('');
+    }
+
+    setSending(false);
+  }, [decide, note, reviewId]);
+
+  const handleReject = useCallback(async () => {
+    setSending(true);
+    if (await decide(reviewId, 'rejected', note)) {
       setNote('');
     }
 
@@ -41,11 +50,14 @@ const ReviewDecision = ({ reviewId }: ReviewDecisionProps) => {
         size="xs"
         rows={2}
         aria-label="Your note"
-        placeholder="A word with your verdict — what should change, when you ask for changes"
+        placeholder="A word with your verdict — what should change, when you ask for changes; why, when you reject it"
         value={note}
         onChange={handleNote}
       />
-      <span className="flex justify-end gap-1">
+      <span className="flex flex-wrap justify-end gap-1">
+        <Button size="xs" intent="secondary" disabled={sending} className="mr-auto" onClick={handleReject}>
+          Reject
+        </Button>
         <Button
           size="xs"
           intent="secondary"

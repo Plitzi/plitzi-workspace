@@ -1,5 +1,7 @@
 import { z } from 'zod';
 
+import { REVIEW_STATUSES } from '@plitzi/sdk-shared/reviews';
+
 import { defineTool } from './shared/tool';
 
 import type { ToolContext } from './shared/tool';
@@ -27,7 +29,7 @@ export const reviewsTool = defineTool({
   inputShape: {
     action: z.enum(['request']).optional().describe('Left out: the reviews'),
     environment: environment.optional(),
-    status: z.enum(['open', 'approved', 'changes-requested', 'withdrawn']).optional().describe('Only these'),
+    status: z.enum(REVIEW_STATUSES).optional().describe('Only these'),
     revision: z.number().int().positive().optional().describe('`request`: its latest when left out'),
     reviewers: z.array(z.string()).optional().describe('`request`: names of people who may approve'),
     note: z.string().optional().describe('`request`: what to look at, or what changed')

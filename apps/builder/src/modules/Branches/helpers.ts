@@ -60,10 +60,11 @@ export const closedNotice = (href: string): { text: string; href: string } | und
 };
 
 /**
- * Where a branch is on its way to the draft, as a person reads it: nothing changed yet, changed, put to review (or
- * changes asked there), approved as it is now — what its card's steps mark and its one main action follows.
+ * Where a branch is on its way to the draft, as a person reads it: nothing changed yet, changed, put to review (read
+ * only meanwhile), changes asked there, rejected, approved as it is now — what its card's steps mark and its one main
+ * action follows.
  */
-export type BranchStep = 'empty' | 'changes' | 'asked' | 'review' | 'approved';
+export type BranchStep = 'empty' | 'changes' | 'asked' | 'review' | 'rejected' | 'approved';
 
 export const BRANCH_STEPS: readonly { id: 'changes' | 'review' | 'approved' | 'merged'; label: string }[] = [
   { id: 'changes', label: 'Changes' },
@@ -94,25 +95,47 @@ export const branchStepOf = (seq: number, review: VersionReview | undefined): Br
       return 'review';
     case 'changes-requested':
       return 'asked';
+    case 'rejected':
+      return 'rejected';
     default:
       return 'changes';
   }
 };
 
-export type StepState = 'done' | 'current' | 'asked' | 'todo';
+export type StepState = 'done' | 'current' | 'asked' | 'rejected' | 'todo';
 
-/** How one of the steps stands for a branch at `step`: done, the one it is at, changes asked there, or to come. */
+/**
+ * How one of the steps stands for a branch at `step`: done, the one it is at, changes asked at its review, rejected
+ * instead of approved, or to come.
+ */
 export const stepStateOf = (id: (typeof BRANCH_STEPS)[number]['id'], step: BranchStep): StepState => {
   switch (id) {
     case 'changes':
       return step === 'empty' ? 'current' : 'done';
     case 'review':
-      return step === 'approved' ? 'done' : step === 'review' ? 'current' : step === 'asked' ? 'asked' : 'todo';
+      return step === 'approved' || step === 'rejected'
+        ? 'done'
+        : step === 'review'
+          ? 'current'
+          : step === 'asked'
+            ? 'asked'
+            : 'todo';
     case 'approved':
-      return step === 'approved' ? 'done' : 'todo';
+      return step === 'approved' ? 'done' : step === 'rejected' ? 'rejected' : 'todo';
     case 'merged':
       return step === 'approved' ? 'current' : 'todo';
   }
+};
+
+/** What the latest verdict of a branch's review said, when it sent it back: who, and their note. */
+export const sentBackBy = (review: VersionReview | undefined): { by: string; note?: string } | undefined => {
+  if (review?.status !== 'rejected' && review?.status !== 'changes-requested') {
+    return undefined;
+  }
+
+  const last = [...review.verdicts].reverse().find(verdict => verdict.verdict !== 'approved');
+
+  return last ? { by: last.by.name, ...(last.note ? { note: last.note } : {}) } : undefined;
 };
 
 /** A change's first line: what a row of the graph has room for — the Activity says the rest. */

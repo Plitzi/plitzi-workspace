@@ -25,6 +25,7 @@ const BranchSteps = ({ step }: BranchStepsProps) => (
                 'bg-emerald-100 text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-300': state === 'done',
                 'bg-primary-100 text-primary-700 dark:bg-primary-400/15 dark:text-primary-300': state === 'current',
                 'bg-amber-100 text-amber-800 dark:bg-amber-500/15 dark:text-amber-300': state === 'asked',
+                'bg-red-100 text-red-800 dark:bg-red-500/15 dark:text-red-300': state === 'rejected',
                 'text-ui-fg-subtle': state === 'todo'
               }
             )}
@@ -34,11 +35,12 @@ const BranchSteps = ({ step }: BranchStepsProps) => (
                 'fa-solid fa-check': state === 'done',
                 'fa-solid fa-circle-dot': state === 'current',
                 'fa-solid fa-rotate-left': state === 'asked',
+                'fa-solid fa-xmark': state === 'rejected',
                 'fa-regular fa-circle': state === 'todo'
               })}
               aria-hidden
             />
-            {state === 'asked' ? 'Changes asked' : each.label}
+            {state === 'asked' ? 'Changes asked' : state === 'rejected' ? 'Rejected' : each.label}
           </span>
           {index < BRANCH_STEPS.length - 1 && <span className="bg-ui-line h-px min-w-1 grow" aria-hidden />}
         </li>

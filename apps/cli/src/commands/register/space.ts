@@ -1,5 +1,7 @@
 import { Option } from 'commander';
 
+import { REVIEW_STATUSES } from '@plitzi/sdk-shared/reviews';
+
 import { API_OPTION } from './options';
 import { positiveInteger } from '../../options';
 import { activity } from '../space/activity';
@@ -176,9 +178,7 @@ export const registerSpace = (space: Command): void => {
   space
     .command('reviews')
     .description('The reviews of the space’s versions: where each stands, who said what, what it waits for')
-    .addOption(
-      new Option('--status <status>', 'Only these').choices(['open', 'approved', 'changes-requested', 'withdrawn'])
-    )
+    .addOption(new Option('--status <status>', 'Only these').choices([...REVIEW_STATUSES]))
     .option('--environment <environment>', 'Only this environment’s, or a branch’s: branch:<name>')
     .option('--json', 'The reviews as one object, for a tool or an agent')
     .option(...API_OPTION)
