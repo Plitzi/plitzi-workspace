@@ -18,7 +18,7 @@ import BranchesIntro from './components/BranchesIntro';
 import BranchFilter from './components/BranchFilter';
 import BranchGraph from './components/BranchGraph';
 import BranchPill from './components/BranchPill';
-import { branchesShown, branchGraph, branchUrl, DRAFT_CHANGES_SHOWN, toneOfLane } from './helpers';
+import { branchesShown, branchGraph, branchUrl, DRAFT_CHANGES_SHOWN } from './helpers';
 
 import type { BranchSummary } from '@plitzi/sdk-shared/branches';
 import type { TCollaborationTool, TSpaceActivity } from '@plitzi/sdk-shared/network';
@@ -239,7 +239,7 @@ const Branches = () => {
           <BranchCard
             key={selected.name}
             branch={selected}
-            tone={toneOfLane(graph.laneOf[selected.name])}
+            tone={graph.toneOf[selected.name]}
             current={selected.name === here}
             moved={moved}
             onChanged={handleChanged}
@@ -248,7 +248,7 @@ const Branches = () => {
       )}
       {selected?.merged && (
         <div className="border-ui-line bg-ui-raised flex shrink-0 flex-col gap-1.5 border-y p-3">
-          <BranchPill name={selected.name} tone={toneOfLane(graph.laneOf[selected.name])} />
+          <BranchPill name={selected.name} tone={graph.toneOf[selected.name]} />
           <p className="text-ui-fg-muted">
             Merged into the draft by @{selected.merged.by}, {new Date(selected.merged.at).toLocaleDateString()} —{' '}
             {selected.changes.length === 1 ? '1 change' : `${String(selected.changes.length)} changes`}. Its comments

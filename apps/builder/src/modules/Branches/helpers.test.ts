@@ -14,6 +14,7 @@ import {
   lanePaths,
   laneX,
   rowY,
+  tonesFor,
   lanesFor,
   openByActivity,
   overlapsNamed,
@@ -201,10 +202,40 @@ describe('the branch graph', () => {
     expect(lanesFor([branchAt('bare', 10, []), branchAt('next', 30, [])]).laneOf).toEqual({ bare: 1, next: 1 });
   });
 
-  it('tells a few changes of the draft in a row as one, and keeps fewer as they are', () => {
+  it('gives each branch a colour of its own: never one a branch at the same time has, nor its lane’s one before it', () => {
+    const branches = [
+      branchAt('old', 10, [20]),
+      branchAt('late', 30, [60]),
+      branchAt('beside', 35, [50]),
+      branchAt('later', 70, [80])
+    ];
+    const { laneOf } = lanesFor(branches);
+    const toneOf = tonesFor(branches, laneOf);
+
+    // `late` takes `old`'s lane above it, in another colour; `beside` runs beside `late`, in a third.
+    expect(laneOf.late).toBe(laneOf.old);
+    expect(toneOf.late).not.toBe(toneOf.old);
+    expect(toneOf.beside).not.toBe(toneOf.late);
+    // The same name, the same colour, read again.
+    expect(tonesFor(branches, laneOf)).toEqual(toneOf);
+  });
+
+  it('keeps two branches running together apart however many took their lanes before', () => {
+    // Twelve short branches one after another on the same lane, then two that run side by side.
+    const before = Array.from({ length: 12 }, (_, index) =>
+      branchAt(`b${String(index)}`, index * 10, [index * 10 + 5])
+    );
+    const together = [branchAt('one', 200, [300]), branchAt('two', 210, [290])];
+    const branches = [...before, ...together];
+    const toneOf = tonesFor(branches, lanesFor(branches).laneOf);
+
+    expect(toneOf.one).not.toBe(toneOf.two);
+  });
+
+  it('tells the draft’s changes in a row as one, from two, and keeps one alone as it is', () => {
     const graph = branchGraph(
-      [branchAt('menu', 10, [100])],
-      [20, 30, 40, 50, 110, 120].map((at, index) => ({
+      [branchAt('menu', 10, [100, 105])],
+      [20, 30, 40, 50, 102, 110, 120].map((at, index) => ({
         seq: index + 1,
         at,
         by: 'ana',
@@ -212,8 +243,18 @@ describe('the branch graph', () => {
       }))
     );
 
-    expect(graph.rows.map(row => row.kind)).toEqual(['now', 'draft', 'draft', 'change', 'drafts', 'start', 'root']);
-    expect(graph.rows[4]).toMatchObject({ count: 4, summary: 'draft 4' });
+    expect(graph.rows.map(row => row.kind)).toEqual([
+      'now',
+      'drafts',
+      'change',
+      'draft',
+      'change',
+      'drafts',
+      'start',
+      'root'
+    ]);
+    expect(graph.rows[1]).toMatchObject({ count: 2, summary: 'draft 7' });
+    expect(graph.rows[5]).toMatchObject({ count: 4, summary: 'draft 4' });
   });
 });
 

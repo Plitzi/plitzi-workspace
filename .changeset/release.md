@@ -15,6 +15,9 @@ and narrowed the same way by every surface that reads it; the team's comments ar
 - **Branches, tighter**: lanes 12px apart; a lane is held only from a branch's making to where its line ends (its
   merge or latest change), so a newer branch takes it above rather than a lane further out; the branches changing the
   same keep to one line ("Changes the same as 14 branches: …"), every name and what merging second asks on hover.
+- **Branches, each its colour**: a branch's colour is its own, not its lane's — never one a branch running at the
+  same time has, nor the one before it on its lane while another is left; two of the draft's changes in a row are told
+  as one row; a branch's latest point has a smaller ring.
 - **Comment pins stay in view**: a pin keeps inside the canvas — and the review overlay's inside the window — while
   its element is in view, so the page's own pin is never cut at the edge and stays at the top as the page scrolls.
 - **Internal notes on threads shared with a client**, as a service desk keeps them: each reply on a shared thread is

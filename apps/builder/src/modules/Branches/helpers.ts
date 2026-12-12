@@ -141,13 +141,11 @@ export const sentBackBy = (review: VersionReview | undefined): { by: string; not
 /** A change's first line: what a row of the graph has room for — the Activity says the rest. */
 const firstLine = (summary: string): string => summary.split('\n', 1)[0];
 
-/** The colour of a branch's line: one per lane, the draft's own apart. */
+/** The colour of a branch: its line, its points and its name, the draft's own apart. */
 export type LaneTone = 'amber' | 'sky' | 'emerald' | 'rose' | 'lime' | 'slate';
 
-// One a lane (as many as `MOST_LANES`), none of them the draft's violet: a branch never reads as the draft, nor as another.
+// As many as `MOST_LANES`, none of them the draft's violet: a branch never reads as the draft.
 const LANE_TONES: readonly LaneTone[] = ['amber', 'sky', 'emerald', 'rose', 'lime', 'slate'];
-
-export const toneOfLane = (lane: number): LaneTone => LANE_TONES[(lane - 1) % LANE_TONES.length];
 
 /** A change of the draft, as the graph places it. */
 export type DraftChange = { seq: number; at: number; by: string; summary: string; reason?: string | null };
@@ -195,6 +193,8 @@ export type BranchGraph = {
   lanes: number;
   /** Each branch's lane, by its name. */
   laneOf: Record<string, number>;
+  /** Each branch's colour, by its name (`tonesFor`). */
+  toneOf: Record<string, LaneTone>;
 };
 
 /** How many merged branches the graph keeps showing beside the open ones. */
@@ -204,7 +204,7 @@ export const MERGED_SHOWN = 3;
 export const DRAFT_CHANGES_SHOWN = 40;
 
 /** How many changes of the draft in a row, with no branch's between them, the graph tells as one row. */
-export const DRAFT_RUN_GATHERED = 3;
+export const DRAFT_RUN_GATHERED = 2;
 
 /** Changes of the draft in a row, with nothing of a branch between them, told as one row past a few: the branches lead. */
 const gatherDraftRuns = (rows: readonly GraphRow[]): GraphRow[] => {
@@ -260,11 +260,60 @@ export const lanesFor = (branches: readonly BranchSummary[]): { laneOf: Record<s
   for (const branch of [...branches].sort((a, b) => a.createdAt - b.createdAt)) {
     const free = endOfLane.findIndex(end => end < branch.createdAt);
     const lane = free === -1 ? endOfLane.length : free;
-    endOfLane[lane] = branch.merged?.at ?? branch.changes.at(0)?.at ?? branch.createdAt + 1;
+    endOfLane[lane] = spanOf(branch).to;
     laneOf[branch.name] = lane + 1;
   }
 
   return { laneOf, lanes: endOfLane.length };
+};
+
+/** When a branch's line runs: from its making to its merge, or, still open, its latest change (or just past its making). */
+const spanOf = (branch: BranchSummary): { from: number; to: number } => ({
+  from: branch.createdAt,
+  to: branch.merged?.at ?? branch.changes.at(0)?.at ?? branch.createdAt + 1
+});
+
+/** A number of a branch's name, the same every time: where its colour is looked for first. */
+const hashOf = (name: string): number => {
+  let hash = 7;
+  for (let index = 0; index < name.length; index += 1) {
+    hash = (hash * 31 + name.charCodeAt(index)) >>> 0;
+  }
+
+  return hash;
+};
+
+/**
+ * A colour for each branch, its own rather than its lane's — lanes are taken again, and a colour that moved with the
+ * lane read two branches as one. Each is the first free from where its name points: never one a branch running at the
+ * same time has, and not the one of the branch just before it on its lane while another is left; the same for a name
+ * each time, while it can be.
+ */
+export const tonesFor = (
+  branches: readonly BranchSummary[],
+  laneOf: Readonly<Record<string, number>>
+): Record<string, LaneTone> => {
+  const toneOf: Record<string, LaneTone> = {};
+  const placed: { name: string; from: number; to: number }[] = [];
+  const lastOnLane = new Map<number, string>();
+  for (const branch of [...branches].sort((a, b) => a.createdAt - b.createdAt)) {
+    const span = spanOf(branch);
+    const lane = laneOf[branch.name];
+    const running = new Set(
+      placed.filter(other => other.to >= span.from && other.from <= span.to).map(other => toneOf[other.name])
+    );
+    const before = lastOnLane.get(lane);
+    const first = hashOf(branch.name) % LANE_TONES.length;
+    const order = LANE_TONES.map((_, index) => LANE_TONES[(first + index) % LANE_TONES.length]);
+    toneOf[branch.name] =
+      order.find(tone => !running.has(tone) && (before === undefined || tone !== toneOf[before])) ??
+      order.find(tone => !running.has(tone)) ??
+      order[0];
+    placed.push({ name: branch.name, ...span });
+    lastOnLane.set(lane, branch.name);
+  }
+
+  return toneOf;
 };
 
 /**
@@ -312,6 +361,7 @@ export const branchGraph = (
 ): BranchGraph => {
   const shown = [...branches].sort((a, b) => a.createdAt - b.createdAt);
   const { laneOf, lanes } = lanesFor(shown);
+  const toneOf = tonesFor(shown, laneOf);
 
   const oldest = shown.at(0)?.createdAt;
   const merges = new Set(shown.map(branch => `Merge of the branch ${branch.name}`));
@@ -391,7 +441,7 @@ export const branchGraph = (
   rows.sort((a, b) => b.at - a.at);
 
   if (oldest === undefined) {
-    return { rows: [], lanes: 0, laneOf };
+    return { rows: [], lanes: 0, laneOf, toneOf };
   }
 
   return {
@@ -401,16 +451,17 @@ export const branchGraph = (
       { kind: 'root', key: 'root', at: oldest - 1 }
     ],
     lanes,
-    laneOf
+    laneOf,
+    toneOf
   };
 };
 
 /** The graph's measures: a row's height, the draft's line, the step between lanes. */
 /**
  * The graph's measures: a row's height, the first lane's x and each lane after it, and how much of a row the line runs
- * straight into a point after a bend — the widest point's ring (8.5) and a little air.
+ * straight into a point after a bend — the widest point's ring (7) and a little air.
  */
-export const GRAPH = { row: 30, first: 12, step: 12, lead: 10 } as const;
+export const GRAPH = { row: 30, first: 12, step: 12, lead: 9 } as const;
 
 export const laneX = (lane: number): number => GRAPH.first + lane * GRAPH.step;
 

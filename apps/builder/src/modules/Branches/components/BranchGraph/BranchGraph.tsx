@@ -1,7 +1,7 @@
 import clsx from 'clsx';
 
 import GraphRowItem from './components/GraphRowItem';
-import { GRAPH, lanePaths, laneOfRow, laneX, onTheDraft, rowDelay, rowY, toneOfLane } from '../../helpers';
+import { GRAPH, lanePaths, laneOfRow, laneX, onTheDraft, rowDelay, rowY } from '../../helpers';
 
 import type { BranchGraph as TBranchGraph } from '../../helpers';
 
@@ -39,7 +39,7 @@ const BranchGraph = ({ graph, selected, here, onSelect }: BranchGraphProps) => {
           strokeWidth={2}
         />
         {paths.map(path => {
-          const tone = toneOfLane(path.lane);
+          const tone = graph.toneOf[path.branch];
 
           return (
             <path
@@ -66,7 +66,7 @@ const BranchGraph = ({ graph, selected, here, onSelect }: BranchGraphProps) => {
         {graph.rows.map((row, index) => {
           const x = laneX(laneOfRow(row));
           const y = rowY(index);
-          const tone = 'lane' in row ? toneOfLane(row.lane) : undefined;
+          const tone = 'branch' in row ? graph.toneOf[row.branch] : undefined;
           const filled = {
             'fill-amber-500': tone === 'amber',
             'fill-sky-500': tone === 'sky',
@@ -117,13 +117,13 @@ const BranchGraph = ({ graph, selected, here, onSelect }: BranchGraphProps) => {
                 <circle cx={x} cy={y} r={4} className="fill-ui-panel stroke-primary-500" strokeWidth={2} />
               )}
               {row.kind === 'change' && row.count !== undefined && (
-                <circle cx={x} cy={y} r={8.5} fill="none" className={clsx('opacity-60', ringed)} strokeWidth={1.5} />
+                <circle cx={x} cy={y} r={7} fill="none" className={clsx('opacity-60', ringed)} strokeWidth={1.5} />
               )}
               {row.kind === 'change' && (
                 <circle
                   cx={x}
                   cy={y}
-                  r={row.head ? 5.5 : 4}
+                  r={row.head ? 4.5 : 4}
                   className={clsx('stroke-ui-panel', filled)}
                   strokeWidth={2}
                 />
@@ -143,6 +143,7 @@ const BranchGraph = ({ graph, selected, here, onSelect }: BranchGraphProps) => {
             delay={rowDelay(index)}
             indent={width}
             selected={'branch' in row && row.branch === selected}
+            {...('branch' in row ? { tone: graph.toneOf[row.branch] } : {})}
             {...(here ? { here } : {})}
             onSelect={onSelect}
           />

@@ -3,10 +3,10 @@ import { useCallback } from 'react';
 
 import { agoShort } from '@pmodules/Notifications/helpers';
 
-import { GRAPH, toneOfLane } from '../../../../helpers';
+import { GRAPH } from '../../../../helpers';
 import BranchPill from '../../../BranchPill';
 
-import type { GraphRow } from '../../../../helpers';
+import type { GraphRow, LaneTone } from '../../../../helpers';
 
 export type GraphRowItemProps = {
   row: GraphRow;
@@ -15,15 +15,16 @@ export type GraphRowItemProps = {
   /** When it comes in, after the rows above it. */
   delay?: string;
   selected: boolean;
+  /** The colour of the branch it is a row of: none for the draft's. */
+  tone?: LaneTone;
   /** The branch this builder is on. */
   here?: string;
   onSelect: (branch: string) => void;
 };
 
 /** One row of the graph, beside its node: what happened, by whom, how long ago — a branch's row selects the branch. */
-const GraphRowItem = ({ row, indent, delay, selected, here, onSelect }: GraphRowItemProps) => {
+const GraphRowItem = ({ row, indent, delay, selected, tone, here, onSelect }: GraphRowItemProps) => {
   const branch = 'branch' in row ? row.branch : undefined;
-  const tone = branch && 'lane' in row ? toneOfLane(row.lane) : undefined;
 
   const handleClick = useCallback(() => {
     if (branch) {
