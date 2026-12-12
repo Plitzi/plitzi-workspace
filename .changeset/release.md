@@ -9,9 +9,9 @@ and narrowed the same way by every surface that reads it; the team's comments ar
 
 - **Each review link is its client's alone**: a guest reads and answers only the threads on their link — the ones
   they opened, and the team's shared with it (**Share with…** picks the link; a thread shared with no link is the
-  team's). Review links lists each with its threads and comments and **Copy link** at any time — its address is signed
+  team's). Review links lists each with its threads and comments — which open them alone in Threads — and **Copy link** at any time — its address is signed
   from the link, no longer shown once — and **Revoke** asks whether its threads stay for the team or go with it. Links
-  made before, and threads shared before with no link, must be made and shared again.
+  made before, and threads shared before with no link, must be made and shared again. Every thread on a link says which in the list.
 - **The review overlay**: "Add a comment", with "Comment on the whole page instead" while picking; a comment being
   written has Cancel, the panel a close button, and the name form its spacing.
 - **The inbox loads more**: older notices page in under "Load more", kept while the newest refresh.

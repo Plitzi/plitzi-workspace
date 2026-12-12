@@ -7,12 +7,17 @@ import CommentsContext from '../../CommentsContext';
 import PlanNotice from '../PlanNotice';
 import ReviewLinkRow from './components/ReviewLinkRow';
 
+export type ReviewLinksProps = {
+  /** Lists a link's threads alone, in the Threads tab. */
+  onShowThreads: (linkId: string) => void;
+};
+
 /**
  * Review links: the draft handed to a client to comment on, without an account — each client reads only the threads
  * on their own link: the ones they opened, and the team's shared with it. Every link's address is copied again
  * whenever it is needed; revoked, it opens nothing more, and its threads are kept for the team or deleted with it.
  */
-const ReviewLinks = () => {
+const ReviewLinks = ({ onShowThreads }: ReviewLinksProps) => {
   const { plan, links, refreshLinks, makeLink } = use(CommentsContext);
   const [label, setLabel] = useState('');
   const [busy, setBusy] = useState(false);
@@ -61,7 +66,7 @@ const ReviewLinks = () => {
           </span>
           <ul className="border-ui-line divide-ui-line flex flex-col divide-y rounded-lg border">
             {links.map(link => (
-              <ReviewLinkRow key={link.id} link={link} fresh={link.id === madeId} />
+              <ReviewLinkRow key={link.id} link={link} fresh={link.id === madeId} onShowThreads={onShowThreads} />
             ))}
           </ul>
         </div>

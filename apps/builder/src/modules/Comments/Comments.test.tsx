@@ -340,10 +340,24 @@ describe('Comments', () => {
     draw(undefined, []);
     fireEvent.click(screen.getByRole('tab', { name: 'Review links' }));
 
-    expect(screen.getByText('2 threads · 5 comments')).toBeTruthy();
+    expect(screen.getByRole('button', { name: /2 threads · 5 comments/ })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Copy link' })).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Revoke' }));
     fireEvent.click(screen.getByRole('button', { name: 'Revoke and delete its 2 threads' }));
     await waitFor(() => expect(actions.revokeLink).toHaveBeenCalledWith('l1', true));
+  });
+
+  it('opens a review link’s threads alone from Review links, marked with the link in the list', () => {
+    const onLink: CommentThread = { ...thread('g', 'hero', 'open'), visibility: 'shared', linkId: 'l1' };
+    draw(undefined, [onLink, thread('a', 'hero', 'open')]);
+    fireEvent.click(screen.getByRole('tab', { name: 'Review links' }));
+    fireEvent.click(screen.getByRole('button', { name: /2 threads · 5 comments/ }));
+
+    expect(rowOf(/Note g/)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /Note a/ })).toBeNull();
+    expect(screen.getByText('Threads on the review link for Acme')).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Show all' }));
+    expect(rowOf(/Note a/)).toBeTruthy();
   });
 });

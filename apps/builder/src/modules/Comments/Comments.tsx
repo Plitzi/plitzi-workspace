@@ -40,6 +40,8 @@ const Comments = () => {
   const [onlySelected, setOnlySelected] = useState(false);
   // The elements a gathered pin stands for, until the person shows them all again.
   const [onlyIds, setOnlyIds] = useState<string[] | undefined>();
+  // The review link whose threads are listed alone: what "Show its threads" in Review links asks for.
+  const [onlyLink, setOnlyLink] = useState<string | undefined>();
   const [openId, setOpenId] = useState<string | undefined>();
 
   // A pin or a new comment brings its thread forward: opened whole, whatever the filters were. Answered once per
@@ -60,9 +62,9 @@ const Comments = () => {
   const listed = useMemo(
     () =>
       shownThreads(threads, shown, onlySelected && elementSelected ? elementSelected : undefined, viewer).filter(
-        thread => !onlyIds || onlyIds.includes(thread.elementId)
+        thread => (!onlyIds || onlyIds.includes(thread.elementId)) && (!onlyLink || thread.linkId === onlyLink)
       ),
-    [elementSelected, onlyIds, onlySelected, shown, threads, viewer]
+    [elementSelected, onlyIds, onlyLink, onlySelected, shown, threads, viewer]
   );
 
   const sections = useMemo(() => threadsByPage(listed, pageId => pageNameOf(flat, pageId)), [flat, listed]);
@@ -113,6 +115,14 @@ const Comments = () => {
   const handleOnlySelected = useCallback(() => setOnlySelected(only => !only), []);
 
   const handleShowAll = useCallback(() => setOnlyIds(undefined), []);
+
+  const handleAllLinks = useCallback(() => setOnlyLink(undefined), []);
+
+  const handleShowLink = useCallback((linkId: string) => {
+    setOnlyLink(linkId);
+    setShown('all');
+    setView('threads');
+  }, []);
 
   const handleOpen = useCallback((threadId: string) => setOpenId(threadId), []);
 
@@ -174,6 +184,17 @@ const Comments = () => {
                 </button>
               </span>
             )}
+            {onlyLink && (
+              <span className="flex items-center gap-2 rounded bg-sky-50 px-2 py-1.5 text-[11px] text-sky-800 dark:bg-sky-500/10 dark:text-sky-200">
+                <i className="fa-solid fa-link text-[9px]" aria-hidden />
+                <span className="min-w-0 grow truncate">
+                  Threads on the review link for {links.find(link => link.id === onlyLink)?.label ?? 'a revoked link'}
+                </span>
+                <button type="button" className="cursor-pointer hover:underline" onClick={handleAllLinks}>
+                  Show all
+                </button>
+              </span>
+            )}
             {writable && <TidyUp />}
           </div>
           {sections.map(section => (
@@ -221,7 +242,7 @@ const Comments = () => {
       )}
       {view === 'links' && (
         <div className="flex min-h-0 grow flex-col overflow-y-auto">
-          <ReviewLinks />
+          <ReviewLinks onShowThreads={handleShowLink} />
         </div>
       )}
       {view === 'settings' && (

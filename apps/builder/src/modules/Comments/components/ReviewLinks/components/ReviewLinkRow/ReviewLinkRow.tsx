@@ -13,13 +13,15 @@ export type ReviewLinkRowProps = {
   link: ReviewLink;
   /** Just made: drawn forward, so the person copies it. */
   fresh: boolean;
+  /** Lists its threads alone, in the Threads tab. */
+  onShowThreads: (linkId: string) => void;
 };
 
 /**
  * One review link: whom it is for, what is on it — its threads and their comments — who made it or when a client last
  * opened it, its address to copy, and revoking it, which asks first what becomes of its threads.
  */
-const ReviewLinkRow = ({ link, fresh }: ReviewLinkRowProps) => {
+const ReviewLinkRow = ({ link, fresh, onShowThreads }: ReviewLinkRowProps) => {
   const { revokeLink } = use(CommentsContext);
   const { addToast } = useToast();
   const [revoking, setRevoking] = useState(false);
@@ -36,6 +38,8 @@ const ReviewLinkRow = ({ link, fresh }: ReviewLinkRowProps) => {
       ),
     [addToast, link.label, link.url]
   );
+
+  const handleShowThreads = useCallback(() => onShowThreads(link.id), [link.id, onShowThreads]);
 
   const handleAskRevoke = useCallback(() => setRevoking(true), []);
 
@@ -61,10 +65,18 @@ const ReviewLinkRow = ({ link, fresh }: ReviewLinkRowProps) => {
         <span className="flex min-w-0 grow flex-col gap-0.5">
           <span className="text-ui-fg truncate text-xs font-medium">{link.label}</span>
           <span className="text-ui-fg-subtle flex flex-wrap gap-x-2 text-[11px]">
-            <span>
-              {link.threads} {link.threads === 1 ? 'thread' : 'threads'} · {link.messages}{' '}
-              {link.messages === 1 ? 'comment' : 'comments'}
-            </span>
+            {link.threads > 0 && (
+              <button
+                type="button"
+                className="text-primary-700 dark:text-primary-300 cursor-pointer hover:underline"
+                title="Open its threads in Threads"
+                onClick={handleShowThreads}
+              >
+                {link.threads} {link.threads === 1 ? 'thread' : 'threads'} · {link.messages}{' '}
+                {link.messages === 1 ? 'comment' : 'comments'} →
+              </button>
+            )}
+            {link.threads === 0 && <span>No comments yet</span>}
             <span>
               {link.lastUsedAt
                 ? `opened ${agoShort(link.lastUsedAt)} ago`

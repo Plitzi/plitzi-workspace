@@ -47,9 +47,19 @@ const ThreadRow = ({ thread, label, removed, forYou, onLink, onOpen }: ThreadRow
           <span className="flex min-w-0 items-center gap-1.5 text-[11px]">
             <span className="text-ui-fg truncate font-medium">{said?.who}</span>
             <span className="text-ui-fg-subtle shrink-0">{said ? `${agoShort(said.at)} ago` : ''}</span>
+            {onLink && (
+              <span
+                className="ml-auto inline-flex min-w-0 items-center gap-1 rounded bg-sky-100 px-1.5 py-px text-[10px] font-medium text-sky-800 dark:bg-sky-500/15 dark:text-sky-300"
+                title={`On the review link for ${onLink}: that client sees it`}
+              >
+                <i className="fa-solid fa-link text-[9px]" aria-hidden />
+                <span className="truncate">{onLink}</span>
+              </span>
+            )}
             <span
               className={clsx(
-                'ml-auto shrink-0 rounded px-1.5 py-px text-[10px] font-medium',
+                'shrink-0 rounded px-1.5 py-px text-[10px] font-medium',
+                { 'ml-auto': !onLink },
                 STATUS_TONE[thread.status]
               )}
             >
@@ -73,15 +83,6 @@ const ThreadRow = ({ thread, label, removed, forYou, onLink, onOpen }: ThreadRow
               <span className="flex shrink-0 items-center gap-1">
                 <i className="fa-regular fa-comment text-[9px]" aria-hidden />
                 {replies} {replies === 1 ? 'reply' : 'replies'}
-              </span>
-            )}
-            {onLink && (
-              <span
-                className="flex min-w-0 items-center gap-1 text-sky-700 dark:text-sky-300"
-                title="The review link it is on"
-              >
-                <i className="fa-solid fa-link text-[9px]" aria-hidden />
-                <span className="truncate">{onLink}</span>
               </span>
             )}
             {thread.assignee && (
