@@ -2,6 +2,10 @@
  * A page asked for as a first visit (`?plitzi-visit=fresh`): nothing the visitor kept is read or written — not the
  * browser's entry, its storage nor the cookie the page server draws the page from. What the builder's comparison opens
  * the draft and a branch with, so both sides are the same visitor whatever each address kept (a cart, a choice).
+ *
+ * Not covered, on purpose for now: the experiments a visitor is drawn into, and the rollouts. Each address draws its
+ * own (its cookie, or anew), so with an experiment live the two sides of a comparison may show different variants —
+ * a difference the branch did not make.
  */
 export const FRESH_VISIT_PARAM = 'plitzi-visit';
 
