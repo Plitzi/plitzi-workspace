@@ -28,7 +28,7 @@ const figure = (entry: QuotaReading) => (
     {format(entry.used)}
     {!entry.unlimited && <span className="opacity-60">/{format(entry.quota)}</span>}
     {/* The word from 1,536 px up; under it the figure beside its cubes, the meter's title saying what it counts. */}
-    <span className="hidden font-normal opacity-60 2xl:inline"> elements</span>
+    <span className="hidden font-normal opacity-60 min-[2200px]:inline"> elements</span>
   </span>
 );
 

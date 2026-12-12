@@ -395,3 +395,7 @@ and narrowed the same way by every surface that reads it; the team's comments ar
   `isChangeOrigin` (`@plitzi/sdk-shared/history`) list a change's channels; `CHANGE_REASON_MAX` bounds a change's
   `reason`, which `SpaceChange` and `ChangeActivity` carry. `restoreElement` and `removalIn`
   (`@plitzi/sdk-shared/history`) give an element back as a change says it was: the inverse of `diffSchema`.
+- **The builder's header fits its window**: from 1280 px up, nothing in it is hidden or pushed under another part. The
+  devices are one menu, and the Agent, the plan, Save version and the canvas's width say their words from 1920 px; the
+  draft's status in full and the quota's unit from 2200 px; below 1400 px the canvas's views are one menu and the
+  draft's status its dot. The page's name keeps a readable width.

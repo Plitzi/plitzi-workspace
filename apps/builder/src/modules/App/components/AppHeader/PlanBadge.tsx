@@ -30,7 +30,8 @@ const PlanBadge = () => {
         className="border-ui-line-strong text-ui-fg-muted rounded-full border px-2 py-0.5 whitespace-nowrap"
         title="This space's plan"
       >
-        {entitlements.tierLabel} plan
+        {entitlements.tierLabel}
+        <span className="hidden min-[1920px]:inline"> plan</span>
       </span>
       {upgradeUrl && (
         <Button

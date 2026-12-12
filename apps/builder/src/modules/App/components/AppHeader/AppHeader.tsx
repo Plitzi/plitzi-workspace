@@ -223,6 +223,10 @@ const AppHeader = () => {
         The bar needed 1,564 px, and Snapshot and Publish went past the window from 1440 down. They never leave now: the
         actions do not shrink, and where the window is still too narrow it is the left side — the page, the search, the
         history, the views — that gives way, scrolling inside itself. Nothing is taken out of the bar.
+
+        What the controls say grows with the room, by tiers measured whole: from 1920 px the devices are buttons and the
+        words come (Agent, plan, version, the canvas's width); from 2200 px the draft's status in full and the quota's
+        unit; below 1400 px the canvas's views are a menu and the draft's status its dot. Each tier fits in its width.
       */}
       <div className="flex h-full min-w-0 shrink [scrollbar-width:none] items-center gap-3 overflow-x-auto overflow-y-hidden">
         {/* The logo is the builder's menu: the way back to the space's console, the export, the theme. */}
@@ -278,11 +282,11 @@ const AppHeader = () => {
         <InboxButton />
         <ViewButtons />
       </div>
-      <div className="flex h-full shrink-0 items-center gap-2 2xl:gap-4">
+      <div className="flex h-full shrink-0 items-center gap-2 min-[1920px]:gap-4">
         <DisplayModeButtons />
         <ZoomButtons />
       </div>
-      <div className="flex h-full shrink-0 items-center gap-2 2xl:gap-3">
+      <div className="flex h-full shrink-0 items-center gap-2 min-[1920px]:gap-3">
         <div className="flex items-center gap-1.5">
           {collaborators.map(collaborator => (
             <CollaboratorButton key={collaborator.instanceId} collaborator={collaborator} />
@@ -301,7 +305,7 @@ const AppHeader = () => {
             trigger={
               <>
                 <i className="fa-solid fa-wand-magic-sparkles text-xs" />
-                <span className="hidden xl:inline">Agent</span>
+                <span className="hidden min-[1920px]:inline">Agent</span>
               </>
             }
           >
@@ -350,8 +354,9 @@ const AppHeader = () => {
                         draft.loading ? 'bg-ui-line-strong' : status.pending ? 'bg-amber-500' : 'bg-emerald-500'
                       )}
                     />
-                    <span className="hidden 2xl:inline">{status.words}</span>
-                    <span className="2xl:hidden">{status.short}</span>
+                    <span className="hidden min-[2200px]:inline">{status.words}</span>
+                    {/* Short of room (below 1400 px), the dot alone: its title and panel say the rest. */}
+                    <span className="hidden min-[1400px]:inline min-[2200px]:hidden">{status.short}</span>
                     <i className="fa-solid fa-chevron-down text-[9px] opacity-60" />
                   </>
                 }
@@ -388,7 +393,9 @@ const AppHeader = () => {
               >
                 {snapshotsLocked && <i className="fa-solid fa-lock text-xs" />}
                 {/* Trimmed to its capitals: the line box keeps room for descenders these words have none of. */}
-                <span className="[text-box:trim-both_cap_alphabetic]">Save version</span>
+                <span className="[text-box:trim-both_cap_alphabetic]">
+                  Save<span className="hidden min-[1920px]:inline"> version</span>
+                </span>
               </button>
             </div>
             {/* As tall as the draft's control beside it (`h-8`): the button's own size stood two pixels taller. */}
