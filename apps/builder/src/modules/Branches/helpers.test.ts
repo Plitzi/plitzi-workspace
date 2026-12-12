@@ -11,6 +11,7 @@ import {
   closedNotice,
   draftUrlAfter,
   lanePaths,
+  rowY,
   lanesFor,
   openByActivity,
   overlapsSaid,
@@ -128,14 +129,15 @@ describe('the branch graph', () => {
     expect(graph.rows.filter(row => row.kind === 'change' && row.head).map(row => row.key)).toEqual(['change:menu:1']);
   });
 
-  it('takes a lane again once its branch was merged, and runs an open one to the top', () => {
+  it('takes a lane again once its branch was merged, and runs an open one up to its latest change, no further', () => {
     const graph = branchGraph([branchAt('old', 10, [20], 30), branchAt('new', 40, [])], []);
 
     expect(graph.laneOf).toEqual({ old: 1, new: 1 });
     expect(graph.rows.map(row => row.kind)).toEqual(['now', 'empty', 'start', 'merge', 'change', 'start', 'root']);
     const paths = lanePaths(graph);
     expect(paths.find(path => path.branch === 'new')).toMatchObject({ open: true });
-    expect(paths.find(path => path.branch === 'new')?.d).toMatch(/ 0$/u);
+    // `new` has no change yet: its line ends on the row it stands on, the second — never on to the top.
+    expect(paths.find(path => path.branch === 'new')?.d).toMatch(new RegExp(` ${String(rowY(1))}$`, 'u'));
     expect(paths.find(path => path.branch === 'old')).toMatchObject({ open: false });
   });
 

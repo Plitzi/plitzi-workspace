@@ -14,7 +14,7 @@ export type BranchGraphProps = {
 
 /**
  * The draft and its branches drawn as a version-control tool draws them — the draft a line down the left, each branch a
- * coloured lane leaving it where it was made and coming back where it was merged, an open one running on to the top —
+ * coloured lane leaving it where it was made and coming back where it was merged, an open one running up to its latest change —
  * with a row beside each node saying what happened. A branch's row selects it.
  */
 const BranchGraph = ({ graph, selected, here, onSelect }: BranchGraphProps) => {

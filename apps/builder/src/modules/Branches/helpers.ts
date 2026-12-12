@@ -411,12 +411,13 @@ export const laneX = (lane: number): number => GRAPH.first + lane * GRAPH.step;
 
 export const rowY = (index: number): number => index * GRAPH.row + GRAPH.row / 2;
 
-/** A branch's line: the SVG path it runs along, and whether it is still open (drawn on to the top). */
+/** A branch's line: the SVG path it runs along, and whether it is still open (drawn up to its latest change). */
 export type LanePath = { branch: string; lane: number; d: string; open: boolean };
 
 /**
  * Where each branch's line runs, in the graph's coordinates: up from where it left the draft — a curve out of the
- * draft's line — to where it came back (a curve into it) or, still open, to the top.
+ * draft's line — to where it came back (a curve into it) or, still open, to its latest change, and no further: the
+ * draft's line runs on to now, a branch's ends where it was last changed.
  */
 export const lanePaths = (graph: BranchGraph): LanePath[] => {
   const names = Object.keys(graph.laneOf);
@@ -435,7 +436,14 @@ export const lanePaths = (graph: BranchGraph): LanePath[] => {
     const half = GRAPH.row / 2;
     const out = `M ${String(x0)} ${String(yStart)} C ${String(x0)} ${String(yStart - half)}, ${String(x)} ${String(yStart - half)}, ${String(x)} ${String(yStart - GRAPH.row)}`;
     if (merge === -1) {
-      return [{ branch, lane, open: true, d: `${out} L ${String(x)} 0` }];
+      // The newest row of the branch is the first of its rows, the latest first: its change — or the row an open
+      // branch with none yet stands on.
+      const head = graph.rows.findIndex(
+        row => (row.kind === 'change' || row.kind === 'empty') && row.branch === branch
+      );
+      const yHead = head === -1 ? yStart - GRAPH.row : rowY(head);
+
+      return [{ branch, lane, open: true, d: `${out} L ${String(x)} ${String(yHead)}` }];
     }
 
     const yMerge = rowY(merge);
