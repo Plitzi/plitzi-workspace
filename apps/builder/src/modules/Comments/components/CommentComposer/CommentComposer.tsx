@@ -59,7 +59,7 @@ const CommentComposer = () => {
       </label>
       <MentionTextArea
         id="comment-new"
-        rows={3}
+        rows={2}
         placeholder="What should change, and why — @ to mention someone"
         value={body}
         onChange={handleChange}

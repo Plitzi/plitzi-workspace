@@ -381,3 +381,28 @@ export const popoverPlace = (
 
   return { left, top };
 };
+
+/** Threads under the page each is on, in the order they come — the list's sections. */
+export const threadsByPage = (
+  threads: readonly CommentThread[],
+  pageName: (pageId: string) => string
+): { pageId: string; name: string; threads: CommentThread[] }[] => {
+  const sections = new Map<string, CommentThread[]>();
+  for (const thread of threads) {
+    sections.set(thread.pageId, [...(sections.get(thread.pageId) ?? []), thread]);
+  }
+
+  return [...sections].map(([pageId, listed]) => ({ pageId, name: pageName(pageId), threads: listed }));
+};
+
+/** What a thread's row says of it: the latest message, cut to a line. */
+export const lastSaid = (thread: CommentThread): { who: string; body: string; at: number } | undefined => {
+  const last = thread.messages.at(-1);
+  if (!last) {
+    return undefined;
+  }
+
+  const who = last.client ? `${last.client} for ${last.author.name || 'a member'}` : last.author.name || 'Someone';
+
+  return { who, body: last.body.length > 90 ? `${last.body.slice(0, 90)}…` : last.body, at: last.at };
+};

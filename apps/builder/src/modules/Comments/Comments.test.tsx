@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { useBuilderStore } from '@plitzi/sdk-shared/store';
@@ -116,6 +116,13 @@ const draw = (
 
 beforeEach(() => vi.clearAllMocks());
 
+/** A thread's row in the list, by what its latest message says. */
+const rowOf = (said: RegExp) => screen.getByRole('button', { name: said });
+
+/** A thread opened whole, from its row — and the way back to the list. */
+const openThread = (said: RegExp) => fireEvent.click(rowOf(said));
+const back = () => fireEvent.click(screen.getByRole('button', { name: /All threads/ }));
+
 describe('Comments', () => {
   it('asks for an element before a comment, and says so when there is nothing yet', () => {
     draw(undefined, []);
@@ -124,7 +131,7 @@ describe('Comments', () => {
     expect(screen.getByText('No comments yet')).toBeTruthy();
   });
 
-  it('comments on the element selected, as the canvas shows it now', async () => {
+  it('comments on the element selected, as the canvas shows it now, from the foot of the list', async () => {
     draw('hero', []);
 
     fireEvent.change(screen.getByLabelText(/Comment on/), { target: { value: 'Make it warmer' } });
@@ -135,38 +142,53 @@ describe('Comments', () => {
     );
   });
 
-  it('lists the threads still waiting, and the resolved ones when asked', () => {
+  it('lists the threads still waiting under their page, and the resolved ones when asked', () => {
     draw(undefined, [thread('a', 'hero', 'open'), thread('b', 'hero', 'resolved')]);
 
-    expect(screen.getByText('Note a')).toBeTruthy();
-    expect(screen.queryByText('Note b')).toBeNull();
+    expect(screen.getByRole('region', { name: 'home' })).toBeTruthy();
+    expect(rowOf(/Note a/)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /Note b/ })).toBeNull();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Resolved' }));
+    fireEvent.click(screen.getByRole('tab', { name: /Resolved/ }));
 
-    expect(screen.getByText('Note b')).toBeTruthy();
-    expect(screen.queryByText('Note a')).toBeNull();
+    expect(rowOf(/Note b/)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /Note a/ })).toBeNull();
   });
 
   it('keeps a thread whose element was removed, saying so', () => {
     draw(undefined, [thread('a', 'gone', 'open')]);
 
-    expect(screen.getByText('“gone” · removed')).toBeTruthy();
+    expect(screen.getByText('gone · removed')).toBeTruthy();
+  });
+
+  it('opens a thread whole, and goes back to the list', () => {
+    draw('hero', [thread('a', 'hero', 'open')]);
+
+    openThread(/Note a/);
+    expect(screen.getByLabelText('Reply')).toBeTruthy();
+    expect(screen.queryByLabelText(/Comment on/)).toBeNull();
+
+    back();
+    expect(rowOf(/Note a/)).toBeTruthy();
+    expect(screen.getByLabelText(/Comment on/)).toBeTruthy();
+  });
+
+  it('folds how the comments show and are kept behind ⋯', () => {
+    draw(undefined, [thread('a', 'hero', 'open')]);
+    expect(screen.queryByLabelText('Pins on the canvas')).toBeNull();
+
+    fireEvent.click(screen.getByRole('button', { name: /How the comments show/ }));
+    expect(screen.getByLabelText('Pins on the canvas')).toBeTruthy();
   });
 
   it('offers to change or remove only the reader’s own messages', () => {
     draw(undefined, [thread('a', 'hero', 'open', 7), thread('b', 'hero', 'open', 8)]);
 
-    const row = (body: string): HTMLElement => {
-      const found = screen.getByText(body).closest('li');
-      if (!found) {
-        throw new Error(`No message reads ${body}`);
-      }
-
-      return found;
-    };
-
-    expect(within(row('Note a')).getByRole('button', { name: 'Edit' })).toBeTruthy();
-    expect(within(row('Note b')).queryByRole('button', { name: 'Edit' })).toBeNull();
+    openThread(/Note a/);
+    expect(screen.getByRole('button', { name: 'Edit' })).toBeTruthy();
+    back();
+    openThread(/Note b/);
+    expect(screen.queryByRole('button', { name: 'Edit' })).toBeNull();
   });
 
   it('offers the people of the space after @, and writes the one picked', () => {
@@ -187,11 +209,12 @@ describe('Comments', () => {
       thread('b', 'hero', 'open')
     ]);
 
-    fireEvent.click(screen.getByRole('button', { name: 'For you · 1' }));
+    fireEvent.click(screen.getByRole('tab', { name: /For you/ }));
 
-    expect(screen.getByText('Note a')).toBeTruthy();
-    expect(screen.queryByText('Note b')).toBeNull();
+    expect(rowOf(/Note a/)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /Note b/ })).toBeNull();
 
+    openThread(/Note a/);
     fireEvent.change(screen.getByLabelText('Assigned to'), { target: { value: '8' } });
     await waitFor(() => expect(actions.assign).toHaveBeenCalledWith('a', 8));
   });
@@ -204,17 +227,20 @@ describe('Comments', () => {
       messages: [{ id: 'g-1', author: { userId: null, name: 'Carla' }, at: 1, body: 'Too small', guest: true }]
     };
     draw(undefined, [guestThread]);
+    openThread(/Too small/);
     expect(screen.queryByRole('button', { name: 'Approve for agents' })).toBeNull();
     expect(screen.getByText(/until someone who moderates the comments approves it/)).toBeTruthy();
 
     cleanup();
     draw(undefined, [thread('a', 'hero', 'open'), guestThread], vi.fn(), true, true);
 
-    expect(screen.getByText('Carla (guest)')).toBeTruthy();
+    openThread(/Note a/);
     fireEvent.click(screen.getByRole('button', { name: 'Team only' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Approve for agents' }));
-
     await waitFor(() => expect(actions.setVisibility).toHaveBeenCalledWith('a', 'shared'));
+    back();
+    openThread(/Too small/);
+    expect(screen.getByText('Carla (guest)')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Approve for agents' }));
     expect(actions.approve).toHaveBeenCalledWith('g');
   });
 
@@ -222,6 +248,7 @@ describe('Comments', () => {
     const focusOn = vi.fn();
     draw(undefined, [{ ...thread('a', 'hero', 'open'), changesSince: 2, createdAt: 5 }], focusOn);
 
+    openThread(/Note a/);
     fireEvent.click(screen.getByRole('button', { name: /Changed since · 2/ }));
 
     expect(focusOn).toHaveBeenCalledWith({ entityId: 'hero', since: 5, label: 'Changes to “Hero” since the comment' });
@@ -230,31 +257,39 @@ describe('Comments', () => {
   it('offers to undo the changes made for a thread, and nothing when none were', () => {
     draw(undefined, [{ ...thread('a', 'hero', 'addressed'), changesMade: 2 }, thread('b', 'hero', 'open')]);
 
+    openThread(/Note a/);
     expect(screen.getAllByRole('button', { name: /Undo its/ }).map(button => button.textContent)).toEqual([
       'Undo its 2 changes'
     ]);
+    back();
+    openThread(/Note b/);
+    expect(screen.queryByRole('button', { name: /Undo its/ })).toBeNull();
   });
 
   it('keeps the threads to read on a plan without comments, saying which plan has them', () => {
     draw('hero', [thread('a', 'hero', 'open')], vi.fn(), false);
 
-    expect(screen.getByText('Note a')).toBeTruthy();
+    expect(rowOf(/Note a/)).toBeTruthy();
     expect(screen.getByText(/Comments are included from the Site plan, or a Team workspace/)).toBeTruthy();
+    openThread(/Note a/);
     expect(screen.queryByLabelText('Reply')).toBeNull();
   });
 
   it('offers to delete a whole thread only to who may moderate the comments, its opener included', () => {
     draw(undefined, [thread('a', 'hero', 'open', 7)]);
+    openThread(/Note a/);
     expect(screen.queryByRole('button', { name: 'Delete thread' })).toBeNull();
 
     cleanup();
     draw(undefined, [thread('a', 'hero', 'open', 7), thread('b', 'hero', 'open', 8)], vi.fn(), true, true);
-    expect(screen.getAllByRole('button', { name: 'Delete thread' })).toHaveLength(2);
+    openThread(/Note b/);
+    expect(screen.getByRole('button', { name: 'Delete thread' })).toBeTruthy();
   });
 
-  it('answers and resolves a thread in place', async () => {
+  it('answers and resolves a thread, opened', async () => {
     draw(undefined, [thread('a', 'hero', 'open')]);
 
+    openThread(/Note a/);
     fireEvent.change(screen.getByLabelText('Reply'), { target: { value: 'Done, 40px now' } });
     fireEvent.click(screen.getByRole('button', { name: 'Reply' }));
     fireEvent.click(screen.getByRole('button', { name: 'Resolve' }));
