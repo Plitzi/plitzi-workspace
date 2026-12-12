@@ -87,6 +87,8 @@ describe('isReviewThread', () => {
 
     expect(isReviewThread(thread)).toBe(true);
     expect(isReviewThread({ ...thread, status: 'in-progress' })).toBe(false);
-    expect(isReviewThread({ ...thread, messages: [{ id: 'm', author: { name: 'Ana' }, body: 'Hi', at: 1 }] })).toBe(false);
+    expect(isReviewThread({ ...thread, messages: [{ id: 'm', author: { name: 'Ana' }, body: 'Hi', at: 1 }] })).toBe(
+      false
+    );
   });
 });

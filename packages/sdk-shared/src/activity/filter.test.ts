@@ -37,7 +37,8 @@ describe('readActivityFilter', () => {
     });
     expect(readActivityFilter({ kinds: ['change', 'deploy'] })).toEqual({
       ok: false,
-      error: 'kinds names at least one of change, publish, action, access, comment, branch, review: "deploy" is not one.'
+      error:
+        'kinds names at least one of change, publish, action, access, comment, branch, review: "deploy" is not one.'
     });
   });
 

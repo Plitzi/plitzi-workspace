@@ -69,8 +69,8 @@ import SpaceCommentDeleteMessageMutation from './Space/SpaceCommentDeleteMessage
 import SpaceCommentDeleteThreadMutation from './Space/SpaceCommentDeleteThreadMutation';
 import SpaceCommentEditMessageMutation from './Space/SpaceCommentEditMessageMutation';
 import SpaceCommentReplyMutation from './Space/SpaceCommentReplyMutation';
-import SpaceCommentSetMessageInternalMutation from './Space/SpaceCommentSetMessageInternalMutation';
 import SpaceCommentRevertMutation from './Space/SpaceCommentRevertMutation';
+import SpaceCommentSetMessageInternalMutation from './Space/SpaceCommentSetMessageInternalMutation';
 import SpaceCommentSetSettingsMutation from './Space/SpaceCommentSetSettingsMutation';
 import SpaceCommentSetStatusMutation from './Space/SpaceCommentSetStatusMutation';
 import SpaceCommentSetVisibilityMutation from './Space/SpaceCommentSetVisibilityMutation';
@@ -201,8 +201,8 @@ import type { TSpaceCommentDeleteMessageMutation } from './Space/SpaceCommentDel
 import type { TSpaceCommentDeleteThreadMutation } from './Space/SpaceCommentDeleteThreadMutation';
 import type { TSpaceCommentEditMessageMutation } from './Space/SpaceCommentEditMessageMutation';
 import type { TSpaceCommentReplyMutation } from './Space/SpaceCommentReplyMutation';
-import type { TSpaceCommentSetMessageInternalMutation } from './Space/SpaceCommentSetMessageInternalMutation';
 import type { TSpaceCommentRevertMutation } from './Space/SpaceCommentRevertMutation';
+import type { TSpaceCommentSetMessageInternalMutation } from './Space/SpaceCommentSetMessageInternalMutation';
 import type { TSpaceCommentSetSettingsMutation } from './Space/SpaceCommentSetSettingsMutation';
 import type { TSpaceCommentSetStatusMutation } from './Space/SpaceCommentSetStatusMutation';
 import type { TSpaceCommentSetVisibilityMutation } from './Space/SpaceCommentSetVisibilityMutation';
