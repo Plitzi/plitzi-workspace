@@ -464,3 +464,10 @@ export const COMMENTS_VIEWS: readonly { id: CommentsView; label: string }[] = [
 
 /** Who wrote a message, as one letter in a circle — or none, for an agent or a guest, drawn with their icon. */
 export const initialOf = (name: string): string => name.trim().charAt(0).toUpperCase() || '?';
+
+/** Where the listed threads come from: every one, the team's alone, or those on one review link (its id). */
+export type CommentsSource = 'all' | 'team' | (string & {});
+
+/** Whether a thread comes from where the list is narrowed to: a review link's, or none for the team's. */
+export const isFromSource = (thread: CommentThread, source: CommentsSource): boolean =>
+  source === 'all' ? true : source === 'team' ? thread.linkId === undefined : thread.linkId === source;

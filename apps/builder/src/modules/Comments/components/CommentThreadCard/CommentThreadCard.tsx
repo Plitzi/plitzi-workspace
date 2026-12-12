@@ -112,8 +112,8 @@ const CommentThreadCard = ({ thread, focused }: CommentThreadCardProps) => {
       </ul>
       {addressed && (
         <p className="bg-primary-50 text-primary-700 dark:bg-primary-400/10 dark:text-primary-300 rounded px-2 py-1.5 text-[11px]">
-          {thread.statusBy?.name || 'Someone'} marked it addressed: resolve it if it is done, or reply to reopen the
-          conversation.
+          {thread.statusBy?.name || 'Someone'} says it is done. Confirm it to resolve the thread, or reply if something
+          is still missing.
         </p>
       )}
       {writable && <ThreadActions thread={thread} />}

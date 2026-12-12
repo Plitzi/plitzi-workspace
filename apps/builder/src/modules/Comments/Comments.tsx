@@ -17,10 +17,19 @@ import PlanNotice from './components/PlanNotice';
 import ReviewLinks from './components/ReviewLinks';
 import ThreadDetail from './components/ThreadDetail';
 import ThreadRow from './components/ThreadRow';
+import ThreadSource from './components/ThreadSource';
 import TidyUp from './components/TidyUp';
-import { COMMENTS_SHOWN, COMMENTS_VIEWS, elementOf, isForViewer, shownThreads, threadsByPage } from './helpers';
+import {
+  COMMENTS_SHOWN,
+  COMMENTS_VIEWS,
+  elementOf,
+  isForViewer,
+  isFromSource,
+  shownThreads,
+  threadsByPage
+} from './helpers';
 
-import type { CommentsShown, CommentsView } from './helpers';
+import type { CommentsShown, CommentsSource, CommentsView } from './helpers';
 
 /**
  * The space's comments, in the builder's sidebar, in three tabs: the threads — a new comment at the top, then the
@@ -40,8 +49,8 @@ const Comments = () => {
   const [onlySelected, setOnlySelected] = useState(false);
   // The elements a gathered pin stands for, until the person shows them all again.
   const [onlyIds, setOnlyIds] = useState<string[] | undefined>();
-  // The review link whose threads are listed alone: what "Show its threads" in Review links asks for.
-  const [onlyLink, setOnlyLink] = useState<string | undefined>();
+  // Where the listed threads come from: everyone, the team, or one review link — what Review links opens a link with.
+  const [source, setSource] = useState<CommentsSource>('all');
   const [openId, setOpenId] = useState<string | undefined>();
 
   // A pin or a new comment brings its thread forward: opened whole, whatever the filters were. Answered once per
@@ -59,12 +68,16 @@ const Comments = () => {
     }
   }
 
+  // A link revoked while it narrowed the list leaves nothing to narrow to: everyone's again.
+  const from: CommentsSource =
+    source === 'all' || source === 'team' || links.some(link => link.id === source) ? source : 'all';
+
   const listed = useMemo(
     () =>
       shownThreads(threads, shown, onlySelected && elementSelected ? elementSelected : undefined, viewer).filter(
-        thread => (!onlyIds || onlyIds.includes(thread.elementId)) && (!onlyLink || thread.linkId === onlyLink)
+        thread => (!onlyIds || onlyIds.includes(thread.elementId)) && isFromSource(thread, from)
       ),
-    [elementSelected, onlyIds, onlyLink, onlySelected, shown, threads, viewer]
+    [elementSelected, from, onlyIds, onlySelected, shown, threads, viewer]
   );
 
   const sections = useMemo(() => threadsByPage(listed, pageId => pageNameOf(flat, pageId)), [flat, listed]);
@@ -116,10 +129,8 @@ const Comments = () => {
 
   const handleShowAll = useCallback(() => setOnlyIds(undefined), []);
 
-  const handleAllLinks = useCallback(() => setOnlyLink(undefined), []);
-
   const handleShowLink = useCallback((linkId: string) => {
-    setOnlyLink(linkId);
+    setSource(linkId);
     setShown('all');
     setView('threads');
   }, []);
@@ -154,6 +165,7 @@ const Comments = () => {
             {!composing && writable && <PanelToolbar action={{ label: 'New comment', onClick: handleCompose }} />}
             {!writable && plan && <PlanNotice what="Comments" tool={plan.comments} workspacePlan="Team" />}
             <FilterChips label="Show" options={filters} value={shown} onChange={setShown} />
+            {links.length > 0 && <ThreadSource links={links} value={from} onChange={setSource} />}
             {selected && (
               <button
                 type="button"
@@ -180,17 +192,6 @@ const Comments = () => {
                   className="text-ui-fg-subtle hover:text-ui-fg cursor-pointer"
                   onClick={handleShowAll}
                 >
-                  Show all
-                </button>
-              </span>
-            )}
-            {onlyLink && (
-              <span className="flex items-center gap-2 rounded bg-sky-50 px-2 py-1.5 text-[11px] text-sky-800 dark:bg-sky-500/10 dark:text-sky-200">
-                <i className="fa-solid fa-link text-[9px]" aria-hidden />
-                <span className="min-w-0 grow truncate">
-                  Threads on the review link for {links.find(link => link.id === onlyLink)?.label ?? 'a revoked link'}
-                </span>
-                <button type="button" className="cursor-pointer hover:underline" onClick={handleAllLinks}>
                   Show all
                 </button>
               </span>

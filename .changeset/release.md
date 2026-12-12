@@ -11,7 +11,8 @@ and narrowed the same way by every surface that reads it; the team's comments ar
   they opened, and the team's shared with it (**Share with…** picks the link; a thread shared with no link is the
   team's). Review links lists each with its threads and comments — which open them alone in Threads — and **Copy link** at any time — its address is signed
   from the link, no longer shown once — and **Revoke** asks whether its threads stay for the team or go with it. Links
-  made before, and threads shared before with no link, must be made and shared again. Every thread on a link says which in the list.
+  made before, and threads shared before with no link, must be made and shared again. Every thread on a link says which in the list, and Threads narrows to where they come from (From: everyone, the team, one link).
+- **An addressed thread is confirmed, not resolved again**: its button reads "Confirm it’s done"; a resolved one only offers Reopen.
 - **The review overlay**: "Add a comment", with "Comment on the whole page instead" while picking; a comment being
   written has Cancel, the panel a close button, and the name form its spacing.
 - **The inbox loads more**: older notices page in under "Load more", kept while the newest refresh.

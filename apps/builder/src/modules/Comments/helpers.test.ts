@@ -8,6 +8,7 @@ import {
   doneLooking,
   gatherPins,
   isForViewer,
+  isFromSource,
   mentionAsked,
   mentionsOfViewer,
   pendingByElement,
@@ -325,5 +326,17 @@ describe('the mentions the reader has not read', () => {
 
     expect(mentionsOfViewer([named, thread('x', 'hero', 'open')], 2)).toBe(2);
     expect(mentionsOfViewer([named], null)).toBe(0);
+  });
+});
+
+describe('where a thread comes from', () => {
+  const team = thread('t', 'hero', 'open');
+  const onLink = { ...thread('l', 'hero', 'open'), visibility: 'shared' as const, linkId: 'l1' };
+
+  it('is everyone’s, the team’s alone, or one review link’s', () => {
+    expect([team, onLink].filter(each => isFromSource(each, 'all'))).toEqual([team, onLink]);
+    expect([team, onLink].filter(each => isFromSource(each, 'team'))).toEqual([team]);
+    expect([team, onLink].filter(each => isFromSource(each, 'l1'))).toEqual([onLink]);
+    expect([team, onLink].filter(each => isFromSource(each, 'l2'))).toEqual([]);
   });
 });

@@ -347,7 +347,7 @@ describe('Comments', () => {
     await waitFor(() => expect(actions.revokeLink).toHaveBeenCalledWith('l1', true));
   });
 
-  it('opens a review link’s threads alone from Review links, marked with the link in the list', () => {
+  it('narrows the threads to where they come from — the team, or a review link, opened from Review links too', () => {
     const onLink: CommentThread = { ...thread('g', 'hero', 'open'), visibility: 'shared', linkId: 'l1' };
     draw(undefined, [onLink, thread('a', 'hero', 'open')]);
     fireEvent.click(screen.getByRole('tab', { name: 'Review links' }));
@@ -355,9 +355,30 @@ describe('Comments', () => {
 
     expect(rowOf(/Note g/)).toBeTruthy();
     expect(screen.queryByRole('button', { name: /Note a/ })).toBeNull();
-    expect(screen.getByText('Threads on the review link for Acme')).toBeTruthy();
+    expect(screen.getByLabelText<HTMLSelectElement>('From').value).toBe('l1');
 
-    fireEvent.click(screen.getByRole('button', { name: 'Show all' }));
+    fireEvent.change(screen.getByLabelText('From'), { target: { value: 'team' } });
     expect(rowOf(/Note a/)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /Note g/ })).toBeNull();
+
+    fireEvent.change(screen.getByLabelText('From'), { target: { value: 'all' } });
+    expect(rowOf(/Note a/)).toBeTruthy();
+    expect(rowOf(/Note g/)).toBeTruthy();
+  });
+
+  it('asks to confirm an addressed thread is done, and only to reopen a resolved one', async () => {
+    draw(undefined, [thread('a', 'hero', 'addressed'), thread('r', 'hero', 'resolved')]);
+
+    openThread(/Note a/);
+    expect(screen.queryByRole('button', { name: 'Resolve' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Confirm it’s done' }));
+    await waitFor(() => expect(actions.setStatus).toHaveBeenCalledWith('a', 'resolved'));
+
+    back();
+    fireEvent.click(screen.getByRole('button', { name: /^All/ }));
+    openThread(/Note r/);
+    expect(screen.queryByRole('button', { name: /Resolve|Confirm/ })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Reopen' }));
+    await waitFor(() => expect(actions.setStatus).toHaveBeenCalledWith('r', 'open'));
   });
 });

@@ -8,7 +8,10 @@ import type { CommentThread } from '@plitzi/sdk-shared/comments';
 
 export type ThreadActionsProps = { thread: CommentThread };
 
-/** What the reader does with a thread, at its foot: answer it, and resolve or reopen it — Resolve its main action once it was addressed. */
+/**
+ * What the reader does with a thread, at its foot: answer it, and resolve or reopen it. Once addressed — someone says
+ * the work is done — closing it is confirming that, its main action; a resolved one only reopens.
+ */
 const ThreadActions = ({ thread }: ThreadActionsProps) => {
   const { reply, setStatus } = use(CommentsContext);
   const [answer, setAnswer] = useState('');
@@ -45,9 +48,9 @@ const ThreadActions = ({ thread }: ThreadActionsProps) => {
       )}
       <span className="flex items-center justify-end gap-1">
         {addressed && (
-          <Button size="xs" iconPlacement="before" onClick={handleStatus}>
+          <Button size="xs" iconPlacement="before" title="The work was done: resolve the thread" onClick={handleStatus}>
             <Button.Icon icon="fa-solid fa-check" />
-            Resolve
+            Confirm it’s done
           </Button>
         )}
         {!addressed && (
