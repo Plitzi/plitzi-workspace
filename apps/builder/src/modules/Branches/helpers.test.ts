@@ -12,6 +12,7 @@ import {
   draftUrlAfter,
   lanePaths,
   lanesFor,
+  openByActivity,
   overlapsSaid,
   reviewOfBranch,
   sentBackBy,
@@ -277,5 +278,18 @@ describe('a compact graph', () => {
       'start',
       'root'
     ]);
+  });
+});
+
+describe('openByActivity', () => {
+  it('lists the open branches alone, the latest to move first', () => {
+    const branches = [
+      branchAt('quiet', 50, []),
+      branchAt('busy', 10, [300]),
+      branchAt('done', 5, [400], 500),
+      branchAt('older', 20, [100])
+    ];
+
+    expect(openByActivity(branches).map(branch => branch.name)).toEqual(['busy', 'older', 'quiet']);
   });
 });

@@ -16,7 +16,11 @@ const BranchSteps = ({ step }: BranchStepsProps) => (
       const state = stepStateOf(each.id, step);
 
       return (
-        <li key={each.id} className="flex min-w-0 grow items-center gap-1">
+        // Every step but the last stretches with the line after it: the last ends the row, Merged at its right edge.
+        <li
+          key={each.id}
+          className={clsx('flex min-w-0 items-center gap-1', { grow: index < BRANCH_STEPS.length - 1 })}
+        >
           <span
             aria-current={state === 'current' ? 'step' : undefined}
             className={clsx(

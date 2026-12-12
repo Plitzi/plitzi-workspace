@@ -10,10 +10,11 @@ import { ACTIVITY_PANEL_ID } from '@pmodules/History';
 import useBuilderNetwork from '@pmodules/Network/hooks/useBuilderNetwork';
 import { REVIEWS_PANEL_ID, ReviewsContext } from '@pmodules/Reviews';
 
+import ForYou from './components/ForYou';
 import InboxRow from './components/InboxRow';
 import NotificationSettings from './components/NotificationSettings';
 import { inboxPlace, otherSpaceUrl } from '../../helpers';
-import useInbox from '../../useInbox';
+import InboxContext from '../../InboxContext';
 import useTimeZoneSync from '../../useTimeZoneSync';
 
 import type { InboxItem } from '@plitzi/sdk-shared/notifications';
@@ -23,16 +24,20 @@ import type { InboxItem } from '@plitzi/sdk-shared/notifications';
  * counted — each opened where it happened — and their choices of what reaches them.
  */
 const InboxButton = () => {
-  const { items, unread, refresh, markRead } = useInbox();
+  const { items, unread, refresh, markRead } = use(InboxContext);
   useTimeZoneSync();
   const { webId } = useBuilderNetwork();
   const { openPanel } = use(SidebarPanelContext);
-  const { focusOn } = use(CommentsContext);
-  const { focusReview } = use(ReviewsContext);
+  const { focusOn, waitingForYou: commentsWaiting } = use(CommentsContext);
+  const { focusReview, waitingForYou: reviewsWaiting } = use(ReviewsContext);
+  // What waits on the reader here — comments for them, reviews asked of them — is "For you", counted there. The bell
+  // counts notices unread alone: those read as their thread or review is opened, so reading clears it.
+  const waiting = commentsWaiting + reviewsWaiting;
+  const counted = unread;
   const [place, setPlace] = useState<{ top: number; left: number } | undefined>();
   const anchor = useRef<HTMLSpanElement>(null);
   const open = place !== undefined;
-  const [view, setView] = useState<'inbox' | 'settings'>('inbox');
+  const [view, setView] = useState<'inbox' | 'forYou' | 'settings'>('inbox');
 
   // Drawn over the builder, under the bell: the header scrolls its own row and would cut it.
   const handleToggle = useCallback(() => {
@@ -44,6 +49,26 @@ const InboxButton = () => {
   const handleInbox = useCallback(() => setView('inbox'), []);
 
   const handleSettings = useCallback(() => setView('settings'), []);
+
+  const handleForYou = useCallback(() => setView('forYou'), []);
+
+  const handleOpenThread = useCallback(
+    (threadId: string) => {
+      setPlace(undefined);
+      openPanel(COMMENTS_PANEL_ID);
+      focusOn({ threadId });
+    },
+    [focusOn, openPanel]
+  );
+
+  const handleOpenReview = useCallback(
+    (reviewId: string) => {
+      setPlace(undefined);
+      openPanel(REVIEWS_PANEL_ID);
+      focusReview(reviewId);
+    },
+    [focusReview, openPanel]
+  );
 
   const handleAllRead = useCallback(() => void markRead(), [markRead]);
 
@@ -90,15 +115,19 @@ const InboxButton = () => {
     <span ref={anchor} className="relative">
       <IconGroup className="h-8" size="md">
         <IconGroup.Icon
-          title={unread > 0 ? `Inbox · ${String(unread)} unread` : 'Inbox'}
+          title={[
+            counted > 0 ? `Inbox · ${String(counted)} unread` : 'Inbox',
+            ...(waiting > 0 ? [`${String(waiting)} waiting on you`] : [])
+          ].join(' · ')}
           cursor="pointer"
           onClick={handleToggle}
         >
-          <span className="relative inline-block">
+          {/* A box of the icon's own size: inline, it took the builder's leading and sat lower than its neighbours. */}
+          <span className="relative flex size-full items-center justify-center leading-none">
             <i className="fa-regular fa-bell" aria-hidden />
-            {unread > 0 && (
+            {counted > 0 && (
               <span className="bg-primary-600 absolute -top-1.5 -right-2 min-w-3.5 rounded-full px-1 text-center text-[9px] leading-3.5 font-semibold text-white">
-                {unread > 9 ? '9+' : unread}
+                {counted > 9 ? '9+' : counted}
               </span>
             )}
           </span>
@@ -118,6 +147,20 @@ const InboxButton = () => {
                 onClick={handleInbox}
               >
                 Inbox
+              </button>
+              <button
+                type="button"
+                className={clsx('flex cursor-pointer items-center gap-1 font-medium', {
+                  'text-ui-fg-subtle': view !== 'forYou'
+                })}
+                onClick={handleForYou}
+              >
+                For you
+                {waiting > 0 && (
+                  <span className="bg-primary-600 min-w-4 rounded-full px-1 text-center text-[10px] leading-4 text-white">
+                    {waiting}
+                  </span>
+                )}
               </button>
               <button
                 type="button"
@@ -147,6 +190,7 @@ const InboxButton = () => {
                   ))}
                 </ul>
               )}
+              {view === 'forYou' && <ForYou onOpenThread={handleOpenThread} onOpenReview={handleOpenReview} />}
               {view === 'settings' && <NotificationSettings />}
             </div>
           </section>,

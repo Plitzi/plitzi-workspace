@@ -245,6 +245,10 @@ export const MOST_LANES = 6;
 /** When a branch last moved: its latest change, or when it was made. */
 const activityOf = (branch: BranchSummary): number => branch.changes.at(0)?.at ?? branch.createdAt;
 
+/** The open branches, the latest to move first: what the toolbar's list offers to see alone. */
+export const openByActivity = (branches: readonly BranchSummary[]): BranchSummary[] =>
+  branches.filter(branch => !branch.merged).sort((a, b) => activityOf(b) - activityOf(a));
+
 /**
  * A lane for each branch, oldest first: the first one free when it was made — a lane is free again once its branch
  * was merged.

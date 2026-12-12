@@ -7,6 +7,14 @@ and narrowed the same way by every surface that reads it; the team's comments ar
 
 ## Builder
 
+- **One place for what is yours**: the inbox's bell counts notices unread, and a notice is read as soon as what it is
+  about is opened anywhere — a thread in the Comments panel or beside its element on the canvas, a review in the
+  Reviews panel — not only from the inbox. What waits on the reader (comments given to them or naming them, reviews
+  asked of them) is the inbox's "For you"; the header's comment and review buttons are gone (both panels stay in the
+  sidebar). The bell sits centred in its group.
+- **Branches**: the list in the toolbar holds the open branches, the latest to move first; Remove is on the branch's
+  card, asked once more in place; the card stays at the panel's foot, its steps across its width.
+
 - **Panels follow what everyone does, without a reload**: whatever joins the activity — a change of the draft or of
   a branch, a publish, a branch made, merged or removed, a review asked or decided (a client's from a review link
   included), a comment, an access — is told to every builder open on the space, whatever it is on

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { agoShort, otherSpaceUrl } from './helpers';
+import { agoShort, otherSpaceUrl, unreadAbout } from './helpers';
 
 import type { InboxItem } from '@plitzi/sdk-shared/notifications';
 
@@ -29,5 +29,34 @@ describe('the inbox in the builder', () => {
     expect(agoShort(0, 5 * 60_000)).toBe('5 min');
     expect(agoShort(0, 3 * 3600_000)).toBe('3 h');
     expect(agoShort(0, 2 * 86_400_000)).toBe('2 d');
+  });
+});
+
+describe('unreadAbout', () => {
+  const item = (id: string, link: InboxItem['link'], read = false, spaceId = 49): InboxItem => ({
+    id,
+    spaceId,
+    spaceName: 'Shop',
+    kind: 'mention',
+    title: 'x',
+    link,
+    at: 1,
+    read
+  });
+
+  it('names the unread notices of this space about the thread or review opened, never the rest', () => {
+    const items = [
+      item('a', { panel: 'comments', threadId: 't1' }),
+      item('b', { panel: 'comments', threadId: 't1' }, true),
+      item('c', { panel: 'comments', threadId: 't2' }),
+      item('d', { panel: 'comments', threadId: 't1' }, false, 50),
+      item('e', { panel: 'reviews', reviewId: 'r1' }),
+      item('f', { panel: 'activity' })
+    ];
+
+    expect(unreadAbout(items, 49, { threadIds: ['t1'] })).toEqual(['a']);
+    expect(unreadAbout(items, 49, { threadIds: ['t1', 't2'] })).toEqual(['a', 'c']);
+    expect(unreadAbout(items, 49, { reviewId: 'r1' })).toEqual(['e']);
+    expect(unreadAbout(items, 49, {})).toEqual([]);
   });
 });

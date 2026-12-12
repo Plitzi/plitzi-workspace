@@ -1,7 +1,7 @@
 import Select from '@plitzi/plitzi-ui/Select';
 import { useCallback } from 'react';
 
-import { countsOf } from '../../helpers';
+import { countsOf, openByActivity } from '../../helpers';
 
 import type { BranchSummary } from '@plitzi/sdk-shared/branches';
 
@@ -12,34 +12,24 @@ export type BranchFilterProps = {
   onChange: (only: string | undefined) => void;
 };
 
-/** Which branches the graph draws: all of them that fit, or one alone with its whole line — open or merged. */
+/**
+ * Which branches the graph draws: all of them that fit, or one open branch alone with its whole line — the open ones
+ * only, the latest to move first, so the list stays as long as what is being worked on. A merged one is drawn among
+ * all.
+ */
 const BranchFilter = ({ branches, only, onChange }: BranchFilterProps) => {
-  const open = branches.filter(branch => !branch.merged);
-  const merged = branches.filter(branch => branch.merged);
+  const open = openByActivity(branches);
 
   const handleChange = useCallback((value: string) => onChange(value === '' ? undefined : value), [onChange]);
 
   return (
     <Select size="xs" aria-label="Branches shown" value={only ?? ''} onChange={handleChange}>
       <option value="">All branches · {countsOf(branches)}</option>
-      {open.length > 0 && (
-        <optgroup label="Open">
-          {open.map(branch => (
-            <option key={branch.name} value={branch.name}>
-              {branch.name}
-            </option>
-          ))}
-        </optgroup>
-      )}
-      {merged.length > 0 && (
-        <optgroup label="Merged">
-          {merged.map(branch => (
-            <option key={branch.name} value={branch.name}>
-              {branch.name}
-            </option>
-          ))}
-        </optgroup>
-      )}
+      {open.map(branch => (
+        <option key={branch.name} value={branch.name}>
+          {branch.name}
+        </option>
+      ))}
     </Select>
   );
 };

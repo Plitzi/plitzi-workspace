@@ -220,7 +220,7 @@ const Branches = () => {
         </div>
       )}
       {shown.length > 0 && (
-        <div className="min-h-48 shrink overflow-y-auto pb-2">
+        <div className="min-h-48 flex-1 overflow-y-auto pb-2">
           {/* Drawn again as it is narrowed to one branch, or folded: the graph comes in anew, not a jump. */}
           <BranchGraph
             key={`${only ?? 'all'}:${String(compact)}`}

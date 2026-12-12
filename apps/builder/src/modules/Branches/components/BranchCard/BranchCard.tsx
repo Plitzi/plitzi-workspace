@@ -39,6 +39,8 @@ const BranchCard = ({ branch, tone, current, moved = 0, onChanged }: BranchCardP
   const [choices, setChoices] = useState<Record<string, MergeChoice>>({});
   const [refused, setRefused] = useState<string | undefined>();
   const [details, setDetails] = useState(false);
+  // Removing is asked once more, in place: it takes the branch's work and comments with it.
+  const [removing, setRemoving] = useState(false);
   const review = reviewOfBranch(branch, reviews);
   const step = branchStepOf(branch.seq, review);
   const sentBack = sentBackBy(review);
@@ -113,6 +115,10 @@ const BranchCard = ({ branch, tone, current, moved = 0, onChanged }: BranchCardP
     onChanged();
   }, [branch.name, choices, current, mutate, onChanged]);
 
+  const handleAskRemove = useCallback(() => setRemoving(true), []);
+
+  const handleKeep = useCallback(() => setRemoving(false), []);
+
   const handleRemove = useCallback(async () => {
     await mutate('SpaceBranchRemove', { name: branch.name }, true);
     onChanged();
@@ -125,7 +131,33 @@ const BranchCard = ({ branch, tone, current, moved = 0, onChanged }: BranchCardP
         {current && (
           <span className="text-primary-600 dark:text-primary-300 text-[10px] font-semibold">YOU ARE HERE</span>
         )}
+        {!removing && (
+          <button
+            type="button"
+            className="ml-auto flex cursor-pointer items-center gap-1 rounded px-1.5 py-0.5 text-[11px] text-red-600 transition-colors hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-500/10"
+            onClick={handleAskRemove}
+          >
+            <i className="fa-regular fa-trash-can text-[10px]" aria-hidden />
+            Remove
+          </button>
+        )}
       </span>
+      {removing && (
+        <div className="motion-safe:animate-branch-card-in flex flex-col gap-2 rounded-md border border-red-300 bg-red-50 p-2 text-red-900 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-200">
+          <span>
+            Remove <b>{branch.name}</b>? Its changes, its client link and the comments on it go with it — this cannot be
+            undone.
+          </span>
+          <span className="flex justify-end gap-1">
+            <Button size="xs" intent="secondary" onClick={handleKeep}>
+              Keep it
+            </Button>
+            <Button size="xs" intent="danger" onClick={handleRemove}>
+              Remove the branch
+            </Button>
+          </span>
+        </div>
+      )}
       <span className="text-ui-fg-subtle -mt-2">
         @{branch.createdBy.name}
         {changes !== undefined &&
@@ -136,7 +168,7 @@ const BranchCard = ({ branch, tone, current, moved = 0, onChanged }: BranchCardP
         <Notice tone={step === 'rejected' ? 'danger' : 'caution'}>
           {step === 'rejected' ? `Rejected by @${sentBack.by}` : `@${sentBack.by} asked for changes`}
           {sentBack.note ? `: “${sentBack.note}”` : '.'} Change it, then ask for its review again
-          {step === 'rejected' ? ' — or remove the branch under What it changes.' : '.'}
+          {step === 'rejected' ? ' — or remove the branch.' : '.'}
         </Notice>
       )}
       {behind > 0 && (
@@ -215,13 +247,6 @@ const BranchCard = ({ branch, tone, current, moved = 0, onChanged }: BranchCardP
               ))}
             </ul>
           )}
-          <button
-            type="button"
-            className="cursor-pointer self-start text-red-600 hover:underline dark:text-red-400"
-            onClick={handleRemove}
-          >
-            Remove the branch
-          </button>
         </div>
       )}
     </section>

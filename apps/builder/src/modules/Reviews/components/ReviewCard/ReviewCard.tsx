@@ -2,6 +2,8 @@ import Button from '@plitzi/plitzi-ui/Button';
 import clsx from 'clsx';
 import { use, useCallback, useEffect, useRef } from 'react';
 
+import InboxContext from '@pmodules/Notifications/InboxContext';
+
 import ClientLink from './components/ClientLink';
 import ReviewDecision from './components/ReviewDecision';
 import ReviewVerdicts from './components/ReviewVerdicts';
@@ -28,6 +30,11 @@ const ReviewCard = ({ review, focused }: ReviewCardProps) => {
       card.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
     }
   }, [focused]);
+
+  const { markReadAbout } = use(InboxContext);
+
+  // A review shown in the panel is read: the notices about it — asked of you, decided — leave the bell.
+  useEffect(() => markReadAbout({ reviewId: review.id }), [markReadAbout, review.id]);
 
   const handleWithDraft = useCallback(
     () =>

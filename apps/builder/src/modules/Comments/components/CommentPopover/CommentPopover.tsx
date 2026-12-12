@@ -4,6 +4,7 @@ import { createPortal } from 'react-dom';
 import { useBuilderStore } from '@plitzi/sdk-shared/store';
 import SidebarPanelContext from '@pmodules/App/SidebarPanelContext';
 import FollowButton from '@pmodules/Notifications/components/FollowButton';
+import InboxContext from '@pmodules/Notifications/InboxContext';
 
 import CommentsContext from '../../CommentsContext';
 import { elementOf, isPinned, placeOfPopover } from '../../helpers';
@@ -36,6 +37,15 @@ const CommentPopover = ({ refIframe, baseElementId }: CommentPopoverProps) => {
     () => threads.filter(thread => thread.elementId === popover && isPinned(thread)),
     [popover, threads]
   );
+  const { markReadAbout } = use(InboxContext);
+  const shownIds = open.map(thread => thread.id).join(',');
+
+  // The threads shown beside their element are read: the notices about them leave the bell.
+  useEffect(() => {
+    if (shownIds) {
+      markReadAbout({ threadIds: shownIds.split(',') });
+    }
+  }, [markReadAbout, shownIds]);
 
   // Another element selected: the popover was this one's, and the composer would write on the other.
   useEffect(() => {

@@ -1,11 +1,12 @@
 import Checkbox from '@plitzi/plitzi-ui/Checkbox';
 import clsx from 'clsx';
-import { use, useCallback, useMemo, useState } from 'react';
+import { use, useCallback, useEffect, useMemo, useState } from 'react';
 
 import { isCommentPending } from '@plitzi/sdk-shared/comments';
 import { useBuilderStore } from '@plitzi/sdk-shared/store';
 import EmptyState from '@pmodules/App/components/EmptyState';
 import ViewTabs from '@pmodules/App/components/ViewTabs';
+import InboxContext from '@pmodules/Notifications/InboxContext';
 import { pageNameOf } from '@pmodules/Reviews/helpers';
 
 import CommentsContext from './CommentsContext';
@@ -90,6 +91,15 @@ const Comments = () => {
   }, [threads, waitingForYou]);
 
   const opened = openId ? threads.find(thread => thread.id === openId) : undefined;
+  const openedId = opened?.id;
+  const { markReadAbout } = use(InboxContext);
+
+  // A thread opened is read: the notices about it leave the bell, as if opened from the inbox.
+  useEffect(() => {
+    if (openedId) {
+      markReadAbout({ threadIds: [openedId] });
+    }
+  }, [markReadAbout, openedId]);
 
   const handleOnlySelected = useCallback((e: ChangeEvent<HTMLInputElement>) => setOnlySelected(e.target.checked), []);
 

@@ -75,3 +75,19 @@ export const inboxPlace = (
   top: bell.bottom + GAP,
   left: Math.max(GAP, Math.min(bell.right - INBOX_WIDTH, windowWidth - INBOX_WIDTH - GAP))
 });
+
+/** The unread notices of this space about what was opened: a thread among `threadIds`, or the review `reviewId`. */
+export const unreadAbout = (
+  items: readonly InboxItem[],
+  spaceId: number,
+  { threadIds = [], reviewId }: { threadIds?: readonly string[]; reviewId?: string }
+): string[] =>
+  items
+    .filter(
+      item =>
+        !item.read &&
+        item.spaceId === spaceId &&
+        ((item.link.threadId !== undefined && threadIds.includes(item.link.threadId)) ||
+          (reviewId !== undefined && item.link.reviewId === reviewId))
+    )
+    .map(item => item.id);
