@@ -7,6 +7,8 @@ and narrowed the same way by every surface that reads it; the team's comments ar
 
 ## Builder
 
+- **Stacked side panels** (plitzi-ui 1.6.47): the divider between two panels is found from either side, its line
+  shown on hover, and a panel's header lights up the panel's whole width with its title inset.
 - **Branches**: an open branch's line ends at its latest change, as the draft's does at now — no longer drawn on to
   the top past its last point — and reaches every point straight, its bends out of and back into the draft done short
   of them.
