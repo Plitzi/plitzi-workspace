@@ -29,21 +29,16 @@ const Builder$ = ({ pages }: { pages: string[] }) => (
 
 /**
  * The empty state is drawn after every hook of the builder's — `rules-of-hooks` holds the file to it, no longer
- * disabled — and the Tools panel is offered only once there is a page to use it on.
+ * disabled. The Tools panel is the sidebar's, declared with the others: the canvas adds none.
  */
 describe('Builder — from no page to the first and back', () => {
-  it('draws the canvas once there is a page, the empty state once there is none, and Tools with the first page', () => {
+  it('draws the canvas once there is a page and the empty state once there is none, opening no panel itself', () => {
     const { rerender } = render(<Builder$ pages={[]} />);
     expect(screen.getByText('Please add your first page')).toBeTruthy();
-    expect(addPopup).not.toHaveBeenCalled();
 
     rerender(<Builder$ pages={['home']} />);
     expect(screen.getByTestId('canvas')).toBeTruthy();
-    expect(addPopup).toHaveBeenCalledWith(
-      'element-tools',
-      expect.anything(),
-      expect.objectContaining({ title: 'Tools' })
-    );
+    expect(addPopup).not.toHaveBeenCalled();
 
     rerender(<Builder$ pages={[]} />);
     expect(screen.getByText('Please add your first page')).toBeTruthy();

@@ -1,10 +1,11 @@
-import StateManagerIcon from '@plitzi/plitzi-ui/icons/StateManager';
 import Variable from '@plitzi/plitzi-ui/icons/Variable';
 import Sidebar from '@plitzi/plitzi-ui/Sidebar';
 
 import { StyleAdvanceEditor } from '@plitzi/sdk-style/builder';
 import Branches, { BRANCHES_PANEL_ID, NotOnBranch } from '@pmodules/Branches';
+import BuilderElementTools from '@pmodules/Builder/components/BuilderElementTools';
 import BuilderTree from '@pmodules/Builder/components/BuilderTree';
+import { ELEMENT_TOOLS_PANEL_ID } from '@pmodules/Builder/panel';
 import Comments, { COMMENTS_PANEL_ID } from '@pmodules/Comments';
 import { LockNotice } from '@pmodules/DesignSystem';
 import Elements from '@pmodules/Elements';
@@ -185,7 +186,7 @@ export const getPopups = ({
     }),
     // The space as a map — its pages, what they run, what runs alone and what it all reaches: beside Pages, in place of
     // the canvas.
-    fullView('map', 2, activeIds, 'fa-solid fa-diagram-project', 'Map'),
+    fullView('map', 2, activeIds, 'fa-solid fa-map', 'Map'),
     panel('variables', 3, activeIds, {
       icon: (
         <Sidebar.Icon className="p-1" title="Variables and Feature Flags">
@@ -220,24 +221,21 @@ export const getPopups = ({
       component: <Usages />
     }),
     panel('advanceStyle', 7, activeIds, {
-      icon: 'fa-solid fa-file-code text-base',
+      icon: 'fa-solid fa-code',
       title: 'Advanced style',
       component: <StyleAdvanceEditor />,
       size: 'custom'
     }),
     panel('stateManager', 8, activeIds, {
-      icon: (
-        <Sidebar.Icon className="p-2" title="State Manager">
-          <StateManagerIcon />
-        </Sidebar.Icon>
-      ),
+      // The page seen as a case: its state, its visitor, its address — a scenario played, never saved.
+      icon: 'fa-solid fa-masks-theater',
       title: 'State Manager',
       component: <StateManager />,
       size: 'custom'
     }),
     fullView('tests', 9, activeIds, 'fa-solid fa-vial', 'Tests'),
     fullView('server', 10, activeIds, 'fa-solid fa-server', 'Server'),
-    fullView('handover', 11, activeIds, 'fa-solid fa-box', 'Handover'),
+    fullView('handover', 11, activeIds, 'fa-solid fa-handshake', 'Handover'),
     fullView('settings', 12, activeIds, 'fas fa-cog', 'Settings')
   ].filter(popup => {
     const need = PANEL_NEEDS[popup.id];
@@ -269,6 +267,12 @@ export const getPopups = ({
       icon: 'fa-solid fa-code-branch',
       title: 'Branches',
       component: <Branches />
+    }),
+    // The selected element's tools: open as the person left it, as every other panel; an element's settings open it.
+    rightPanel(ELEMENT_TOOLS_PANEL_ID, 5, activeIdsRight, {
+      icon: 'fa-solid fa-sliders',
+      title: 'Tools',
+      component: <BuilderElementTools />
     })
   ];
 

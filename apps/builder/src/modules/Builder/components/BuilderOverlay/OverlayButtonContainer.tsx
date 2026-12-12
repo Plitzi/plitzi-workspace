@@ -10,7 +10,7 @@ import useSaveAsComponent from '@pmodules/Components/useSaveAsComponent';
 import OverlayButton from './OverlayButton';
 import { REUSE } from '../../helpers/reuse';
 import useSaveAsSnippet from '../../hooks/useSaveAsSnippet';
-import BuilderElementTools from '../BuilderElementTools';
+import { ELEMENT_TOOLS_PANEL_ID } from '../../panel';
 
 import type { OverlayRect } from './BuilderOverlayHelper';
 import type { Element } from '@plitzi/sdk-shared';
@@ -40,9 +40,9 @@ const OverlayButtonContainer = ({
     'setSelected',
     'setHovered'
   ]);
-  const { existsPopup, addPopup } = usePopup();
+  const { popupManager } = usePopup();
   const { openPopover, writable } = use(CommentsContext);
-  const { builderHandler, builderElementPermissions, mode } = use(BuilderContext);
+  const { builderHandler, builderElementPermissions } = use(BuilderContext);
   const {
     definition: { items }
   } = element;
@@ -80,19 +80,7 @@ const OverlayButtonContainer = ({
     [builderHandler, id, elementSelected, setSelected]
   );
 
-  const handleClickProperties = useCallback(() => {
-    if (!existsPopup('element-tools')) {
-      addPopup('element-tools', <BuilderElementTools />, {
-        icon: <i className="fas fa-tools text-base" />,
-        title: 'Tools',
-        resizeHandles: ['se'],
-        width: 350,
-        allowLeftSide: mode === 'normal',
-        allowRightSide: mode === 'normal',
-        placement: mode === 'normal' ? 'floating' : 'right'
-      });
-    }
-  }, [addPopup, existsPopup, mode]);
+  const handleClickProperties = useCallback(() => popupManager.setActive(ELEMENT_TOOLS_PANEL_ID, true), [popupManager]);
 
   const saveAsSnippet = useSaveAsSnippet();
   const handleClickAsSnippet = useCallback(() => void saveAsSnippet(element), [saveAsSnippet, element]);
@@ -183,7 +171,7 @@ const OverlayButtonContainer = ({
       onMouseEnter={handleMouseEnter}
     >
       <OverlayButton title="Tools" isRemoving={hoverRemove} onClick={handleClickProperties}>
-        <i className="fas fa-tools" />
+        <i className="fa-solid fa-sliders" />
       </OverlayButton>
       {writable && (
         <OverlayButton title="Comment on it" isRemoving={hoverRemove} onClick={handleClickComment}>

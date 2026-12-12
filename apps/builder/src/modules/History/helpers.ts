@@ -122,6 +122,12 @@ export const placeSnapshots = (
   snapshots: TSnapshotMarker[],
   complete: boolean
 ): TimelineRow[] => {
+  // A snapshot marks where it falls among the activity: with none — a filter that matches nothing — it marks nothing,
+  // and the list is empty rather than a row of markers alone.
+  if (activity.length === 0) {
+    return [];
+  }
+
   const pending = [...snapshots].sort((a, b) => b.publishedAt - a.publishedAt);
   const rows: TimelineRow[] = [];
   for (const row of activity) {
@@ -162,13 +168,14 @@ export const ORIGIN_LABEL: Record<ChangeOrigin, string> = {
   system: 'System'
 };
 
+// Each a tint of its own, in both themes: the panel's own grounds (`bg-ui-raised`) read as no pill at all in dark.
 export const ORIGIN_TONE: Record<ChangeOrigin, string> = {
-  builder: 'bg-ui-raised text-ui-fg',
+  builder: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-300',
   mcp: 'bg-primary-100 text-primary-700 dark:bg-primary-400/15 dark:text-primary-300',
   cli: 'bg-sky-100 text-sky-800 dark:bg-sky-500/15 dark:text-sky-300',
   autofix: 'bg-amber-100 text-amber-800 dark:bg-amber-500/15 dark:text-amber-300',
-  api: 'bg-ui-raised text-ui-fg',
-  system: 'bg-ui-raised text-ui-fg-subtle'
+  api: 'bg-gray-200 text-gray-800 dark:bg-zinc-700 dark:text-zinc-100',
+  system: 'bg-gray-100 text-gray-600 dark:bg-zinc-800 dark:text-zinc-300'
 };
 
 /** Each action in its own colour and shape, so a folded row is scanned by its icons before its words. */

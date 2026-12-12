@@ -127,6 +127,10 @@ describe('placeSnapshots', () => {
     expect(loading).toEqual(['g3', 'r2', 'g2']);
     expect(complete).toEqual(['g3', 'r2', 'g2', 'r1']);
   });
+
+  it('draws no revision alone: a filter that matches nothing leaves the list empty', () => {
+    expect(placeSnapshots([], [snapshot(2, 250_000), snapshot(1, 100_000)], true)).toEqual([]);
+  });
 });
 
 describe('placeSnapshots, by the change a revision reaches', () => {

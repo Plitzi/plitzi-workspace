@@ -8,6 +8,7 @@ import { useBuilderStore } from '@plitzi/sdk-shared/store';
 import { BRANCHES_PANEL_ID, NotOnBranch } from '@pmodules/Branches';
 import BuilderProvider from '@pmodules/Builder/BuilderProvider';
 import BuilderSearch from '@pmodules/Builder/components/BuilderSearch';
+import { ELEMENT_TOOLS_PANEL_ID } from '@pmodules/Builder/panel';
 import CollaboratorPlacesProvider from '@pmodules/Collaboration/components/CollaboratorPlacesProvider';
 import { COMMENTS_PANEL_ID, CommentsProvider } from '@pmodules/Comments';
 import { useOpenComponent } from '@pmodules/Components';
@@ -81,9 +82,10 @@ const AppContainer = ({ externalStyle = '' }: AppContainerProps) => {
     'builder-state.popupSidePanel.popupsActive.left',
     []
   );
+  // The element's tools open the first time, nothing being kept yet; from then on, as the person leaves them.
   const [popupsActiveRight, setPopupsActiveRight] = useStorage<string[]>(
     'builder-state.popupSidePanel.popupsActive.right',
-    []
+    [ELEMENT_TOOLS_PANEL_ID]
   );
   const [leftWidth, setLeftWidth] = useStorage('builder-state.popupSidePanel.width.left', LEFT_PANEL_WIDTH);
   // What replaces the canvas: an entry of the sidebar that is a whole view. An id kept from an older builder names

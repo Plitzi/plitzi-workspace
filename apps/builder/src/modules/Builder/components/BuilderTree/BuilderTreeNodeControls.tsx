@@ -13,7 +13,7 @@ import SidebarPanelContext from '@pmodules/App/SidebarPanelContext';
 import CommentsContext from '@pmodules/Comments/CommentsContext';
 import { COMMENTS_PANEL_ID } from '@pmodules/Comments/panel';
 
-import BuilderElementTools from '../BuilderElementTools';
+import { ELEMENT_TOOLS_PANEL_ID } from '../../panel';
 
 import type { MouseEvent } from 'react';
 
@@ -25,7 +25,7 @@ export type BuilderTreeNodeControlsProps = {
 
 const BuilderTreeNodeControls = ({ id, hovered, selected }: BuilderTreeNodeControlsProps) => {
   const [element = undefined] = useBuilderStore(`schema.flat.${id}`);
-  const { existsPopup, addPopup } = usePopup();
+  const { popupManager } = usePopup();
   const { showDialog } = useModal();
   const { builderHandler, builderElementPermissions, builderSetElementVisibility } = use(BuilderContext);
   const { pending, focusOn } = use(CommentsContext);
@@ -70,17 +70,9 @@ const BuilderTreeNodeControls = ({ id, hovered, selected }: BuilderTreeNodeContr
   const handleClickTools = useCallback(
     (e: MouseEvent) => {
       e.stopPropagation();
-      if (!existsPopup('element-tools')) {
-        addPopup('element-tools', <BuilderElementTools />, {
-          icon: <i className="fas fa-tools text-base" />,
-          title: 'Tools',
-          resizeHandles: ['se'],
-          width: 350,
-          placement: 'floating'
-        });
-      }
+      popupManager.setActive(ELEMENT_TOOLS_PANEL_ID, true);
     },
-    [existsPopup, addPopup]
+    [popupManager]
   );
 
   const handleClickVisibility = useCallback(
@@ -160,7 +152,7 @@ const BuilderTreeNodeControls = ({ id, hovered, selected }: BuilderTreeNodeContr
       />
       {selected && (
         <>
-          <Icon icon="fas fa-tools" title="Tools" onClick={handleClickTools} size="sm" />
+          <Icon icon="fa-solid fa-sliders" title="Tools" onClick={handleClickTools} size="sm" />
           {canDelete && (
             <Icon icon="fas fa-trash" title="Remove" onClick={handleClickDelete} intent="danger" size="sm" />
           )}

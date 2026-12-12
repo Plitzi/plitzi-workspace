@@ -9,11 +9,11 @@ import { useBuilderStore, useBuilderStoreGetter } from '@plitzi/sdk-shared/store
 import useSaveAsComponent from '@pmodules/Components/useSaveAsComponent';
 import { deleteKey, withModifier } from '@pmodules/Keyboard';
 
-import { REUSE } from '../../helpers/reuse';
-import useSaveAsSnippet from '../../hooks/useSaveAsSnippet';
-import BuilderElementTools from '../BuilderElementTools';
 import BuilderContextMenuItem from './BuilderContextMenuItem';
 import BuilderContextSubMenu from './BuilderContextSubMenu';
+import { REUSE } from '../../helpers/reuse';
+import useSaveAsSnippet from '../../hooks/useSaveAsSnippet';
+import { ELEMENT_TOOLS_PANEL_ID } from '../../panel';
 
 export type BuilderContextMenuProps = {
   width?: number;
@@ -26,7 +26,7 @@ const BuilderContextMenu = ({ width = 250, iframeDOM, zoom = 1, getWindow }: Bui
   const [getElement] = useBuilderStoreGetter(['schema.flat']);
   const [[elementSelected, setSelected]] = useBuilderStore(['elementSelected', 'setSelected']);
   const [element = undefined] = useBuilderStore(`schema.flat.${elementSelected}`);
-  const { existsPopup, addPopup } = usePopup();
+  const { popupManager } = usePopup();
   const ref = useRef<HTMLDivElement>(null);
   const [clickPosition, setClickPosition] = useState({ x: 0, y: 0 });
   const [xPos, setXPos] = useState('0px');
@@ -153,16 +153,7 @@ const BuilderContextMenu = ({ width = 250, iframeDOM, zoom = 1, getWindow }: Bui
   };
 
   const handleClickTools = () => {
-    if (!existsPopup('element-tools')) {
-      addPopup('element-tools', <BuilderElementTools />, {
-        icon: <i className="fas fa-tools text-base" />,
-        title: 'Tools',
-        resizeHandles: ['se'],
-        width: 350,
-        placement: 'floating'
-      });
-    }
-
+    popupManager.setActive(ELEMENT_TOOLS_PANEL_ID, true);
     setShowMenu(false);
   };
 
@@ -269,7 +260,7 @@ const BuilderContextMenu = ({ width = 250, iframeDOM, zoom = 1, getWindow }: Bui
             <i className="far fa-clone" />
           </BuilderContextMenuItem>
           <BuilderContextMenuItem title="Open Tools" onClick={handleClickTools}>
-            <i className="fas fa-tools" />
+            <i className="fa-solid fa-sliders" />
           </BuilderContextMenuItem>
           {((!!items && canSnippet) || (canDelete && !!element?.definition.parentId)) && (
             <div className="bg-ui-active my-1 h-px" />

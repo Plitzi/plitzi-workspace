@@ -17,8 +17,8 @@ import AppContext from '@pmodules/App/AppContext';
 import useBuilderNetwork from '@pmodules/Network/hooks/useBuilderNetwork';
 import Transform from '@pmodules/Transformers/Transform';
 
-import BuilderElementTools from '../BuilderElementTools';
 import PreviewVisitor from './PreviewVisitor';
+import { ELEMENT_TOOLS_PANEL_ID } from '../../panel';
 
 import type { Element } from '@plitzi/sdk-shared';
 
@@ -44,7 +44,7 @@ const BuilderAreaHeader = ({
     'elementSelected',
     'setSelected'
   ]);
-  const { existsPopup, addPopup } = usePopup();
+  const { existsPopup, addPopup, popupManager } = usePopup();
   const { reloadPage, newVisitor } = use(AppContext);
   const { multiPagesMode, setMultiPagesMode, hasMultiPages, builderSetBaseContext, baseElementIdOriginal, mode } =
     use(BuilderContext);
@@ -85,18 +85,8 @@ const BuilderAreaHeader = ({
 
   const handleClickSettings = useCallback(() => {
     setSelected(baseElementId);
-    if (!existsPopup('element-tools')) {
-      addPopup('element-tools', <BuilderElementTools />, {
-        icon: <i className="fas fa-tools text-base" />,
-        title: 'Tools',
-        resizeHandles: ['se'],
-        width: 350,
-        allowLeftSide: mode === 'normal',
-        allowRightSide: mode === 'normal',
-        placement: mode === 'normal' ? 'floating' : 'right'
-      });
-    }
-  }, [addPopup, baseElementId, existsPopup, mode, setSelected]);
+    popupManager.setActive(ELEMENT_TOOLS_PANEL_ID, true);
+  }, [baseElementId, popupManager, setSelected]);
 
   const fullpath = useMemo(() => {
     const path = getPageFullPath(pageDefinitions, pageFolders, baseElementId, true);
