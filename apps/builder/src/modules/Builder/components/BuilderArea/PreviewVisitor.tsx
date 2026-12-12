@@ -43,7 +43,8 @@ const PreviewVisitor = () => {
         {visitor?.language || '—'}
       </span>
       {visitor && <i className={DEVICE_ICON[visitor.device]} title={visitor.device} />}
-      <span>{visitor?.returning ? 'Returning' : 'First visit'}</span>
+      {/* One line however narrow the canvas: the address beside it gives way, never these words. */}
+      <span className="whitespace-nowrap">{visitor?.returning ? 'Returning' : 'First visit'}</span>
       <span className="flex items-center gap-1">
         <i className="fa-solid fa-user" />
         {person}
