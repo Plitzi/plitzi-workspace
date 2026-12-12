@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { accountOwner } from '@plitzi/sdk-shared/state';
 
-import { requestPaintedStateWithDefaults, ssrPaintedCookieName } from './paintedCookie';
+import { requestPaintedState, requestPaintedStateWithDefaults, ssrPaintedCookieName } from './paintedCookie';
 
 const settings = { keepState: true, paintedState: ['workspace', 'consent'], browserState: ['consent'] };
 const scope = (account: number | undefined) => ({ spaceId: 7, environment: 'production' as const, account });
@@ -76,5 +76,14 @@ describe('a painted key the cookie holds none of, from the deployment', () => {
       throw new Error('down');
     });
     expect(failing.state).toBeUndefined();
+  });
+});
+
+describe('a first visit asked for', () => {
+  it('is drawn as nobody kept anything, whatever the cookie holds', () => {
+    const kept = request({ owner: accountOwner(5), values: workspaceOf('12') });
+
+    expect(requestPaintedState(kept, settings, 5).state).toEqual(workspaceOf('12'));
+    expect(requestPaintedState({ ...kept, search: '?plitzi-visit=fresh' }, settings, 5).state).toBeUndefined();
   });
 });

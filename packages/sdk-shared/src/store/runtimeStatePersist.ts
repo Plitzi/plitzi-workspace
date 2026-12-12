@@ -3,6 +3,7 @@ import { persistMiddleware } from '@plitzi/nexus';
 import { pConsole } from '../devTools/utils/PlitziConsole';
 import { deepEqual } from '../helpers/deepEqual';
 import { isRecord } from '../helpers/isRecord';
+import { openedAsFreshVisit } from '../state/freshVisit';
 import {
   accountOwner,
   browserKeys,
@@ -171,7 +172,12 @@ const paintedSync = <TState extends CommonState>(
 
   return () => {
     const state = api.getState();
-    if (typeof document === 'undefined' || (state.render?.isHydrating && !state.render.hydrated)) {
+    // A first visit asked for keeps nothing, and leaves what this browser kept as it was.
+    if (
+      openedAsFreshVisit ||
+      typeof document === 'undefined' ||
+      (state.render?.isHydrating && !state.render.hydrated)
+    ) {
       return;
     }
 
@@ -273,7 +279,7 @@ const browserSync = <TState extends CommonState>(
 
   return () => {
     const state = api.getState();
-    if (state.render?.isHydrating && !state.render.hydrated) {
+    if (openedAsFreshVisit || (state.render?.isHydrating && !state.render.hydrated)) {
       return;
     }
 
@@ -392,7 +398,7 @@ export const runtimeStatePersist =
 
         const settings = schemaSettings(state);
         const owner = stateOwner(state);
-        if (!settings?.keepState || owner === undefined) {
+        if (!settings?.keepState || owner === undefined || openedAsFreshVisit) {
           return false;
         }
 

@@ -1,7 +1,13 @@
 import { requestAuthority } from '@plitzi/sdk-kernel/http';
 import { serverLog } from '@plitzi/sdk-kernel/log';
 import { getKeyDecoded } from '@plitzi/sdk-shared/helpers';
-import { paintedKeys, paintedStateCookieName, paintedStateFor, pickPainted } from '@plitzi/sdk-shared/state';
+import {
+  isFreshVisit,
+  paintedKeys,
+  paintedStateCookieName,
+  paintedStateFor,
+  pickPainted
+} from '@plitzi/sdk-shared/state';
 
 import type { SSRPaintedDefaults } from '../types/config';
 import type { SSRRequest } from '@plitzi/sdk-kernel/types';
@@ -25,12 +31,17 @@ export const ssrPaintedCookieName = (host: string | undefined): string =>
  * keys (`browserState`).
  */
 export const requestPaintedState = (
-  req: Pick<SSRRequest, 'headers' | 'hostname'>,
+  req: Pick<SSRRequest, 'headers' | 'hostname'> & { search?: string },
   settings: Pick<Schema['settings'], 'keepState' | 'paintedState' | 'browserState'> | undefined,
   account: number | string | undefined
 ): { keys: ReadonlySet<string>; state: Record<string, unknown> | undefined } => {
   if (!settings?.keepState) {
     return { keys: new Set(), state: undefined };
+  }
+
+  // A first visit asked for (`?plitzi-visit=fresh`, the builder's comparison) is drawn as nobody kept anything.
+  if (isFreshVisit(req.search)) {
+    return { keys: paintedKeys(settings), state: undefined };
   }
 
   return {
@@ -51,7 +62,7 @@ const resolved = new WeakMap<object, Promise<PaintedState>>();
  * defaults are this account's. A deployment that fails to answer is said in the log, and the page is drawn without.
  */
 export const requestPaintedStateWithDefaults = (
-  req: Pick<SSRRequest, 'headers' | 'hostname'>,
+  req: Pick<SSRRequest, 'headers' | 'hostname'> & { search?: string },
   settings: Pick<Schema['settings'], 'keepState' | 'paintedState' | 'browserState'> | undefined,
   scope: { spaceId: number; environment: Environment; account: number | string | undefined },
   defaults: SSRPaintedDefaults | undefined

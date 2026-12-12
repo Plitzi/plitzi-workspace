@@ -2,6 +2,7 @@ import { requestAuthority } from '@plitzi/sdk-kernel/http';
 import { debugCookieName } from '@plitzi/sdk-shared/devTools';
 import { experimentsCookieName, forcedExperimentsCookieName } from '@plitzi/sdk-shared/experiments';
 import { flagsCookieName, rolloutCookieName } from '@plitzi/sdk-shared/flags';
+import { isFreshVisit } from '@plitzi/sdk-shared/state';
 import { themeFromCookies } from '@plitzi/sdk-shared/theme/cookie';
 
 import { consentCacheKey, requestConsent } from '../consentCookie';
@@ -137,7 +138,10 @@ export const buildHtmlCacheKey = (
     // What a `system` theme was drawn as (`theme.resolved`): only a visitor who chose a theme is drawn the same whatever
     // their machine says.
     scheme: [undefined, 'system'].includes(themeFromCookies(req.headers.cookie)) ? (visitorScheme(req) ?? '') : '',
-    painted: readCookie(req.headers.cookie, ssrPaintedCookieName(requestAuthority(req))) ?? '',
+    // A first visit asked for is drawn without the cookie (`requestPaintedState`): keyed as without one.
+    painted: isFreshVisit(req.search)
+      ? ''
+      : (readCookie(req.headers.cookie, ssrPaintedCookieName(requestAuthority(req))) ?? ''),
     consent: consentCacheKey(requestConsent(req)),
     experiments: readCookie(req.headers.cookie, experimentsCookieName(requestAuthority(req))) ?? '',
     rollout: readCookie(req.headers.cookie, rolloutCookieName(requestAuthority(req))) ?? '',

@@ -30,7 +30,7 @@ export const COMPARE_HINTS: Readonly<Record<CompareMode, string>> = {
   side: '',
   slider: 'Left of the line the draft, right of it the branch: drag the line.',
   difference:
-    'What is the same goes black: what the branch changes is outlined. Both are held still — no motion, no badge — so what lights up differs: the branch, or what each visitor keeps (a cart, a sign-in).'
+    'What is the same goes black: what the branch changes is outlined. Both are held still — no motion, no badge — and drawn for the same first-time visitor, so what lights up is what differs.'
 };
 
 export type CompareSide = 'draft' | 'branch';

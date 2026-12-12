@@ -2,6 +2,7 @@ import clsx from 'clsx';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { EMBED_SOURCE } from '@plitzi/sdk-shared/embed';
+import { asFreshVisit } from '@plitzi/sdk-shared/state';
 import { siteAddressOf } from '@pmodules/Network/helpers/siteAddress';
 import useBuilderNetwork from '@pmodules/Network/hooks/useBuilderNetwork';
 
@@ -106,9 +107,12 @@ const BranchCompare = ({
   // A side drawn again with what changed, said in its bar for a moment.
   const [updated, setUpdated] = useState<Partial<Record<CompareSide, boolean>>>({});
 
+  // Both as a first visit: whatever each address kept — a cart, a choice — the two are the same visitor.
   const urls: Record<CompareSide, string> = {
-    draft: siteAddressOf(permanentUrl, server.spacesDomain, opened.draft.path === '/' ? '' : opened.draft.path),
-    branch: branchPageUrl(previewUrl, opened.branch.path)
+    draft: asFreshVisit(
+      siteAddressOf(permanentUrl, server.spacesDomain, opened.draft.path === '/' ? '' : opened.draft.path)
+    ),
+    branch: asFreshVisit(branchPageUrl(previewUrl, opened.branch.path))
   };
   const draftOrigin = new URL(urls.draft).origin;
   const branchOrigin = new URL(urls.branch).origin;
