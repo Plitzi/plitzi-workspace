@@ -75,6 +75,7 @@ const draw = (
   const value: CommentsContextValue = {
     threads,
     viewerId: 7,
+    viewer: { userId: 7, unreadMentions: new Set() },
     people: [
       { userId: 7, name: 'Ana' },
       { userId: 8, name: 'Bruno' }

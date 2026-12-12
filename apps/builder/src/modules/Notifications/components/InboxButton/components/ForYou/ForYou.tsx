@@ -18,9 +18,9 @@ export type ForYouProps = {
  * open, and the reviews asked of them still undecided — each opened where it is. The header's bell counts them.
  */
 const ForYou = ({ onOpenThread, onOpenReview }: ForYouProps) => {
-  const { threads, viewerId } = use(CommentsContext);
+  const { threads, viewer } = use(CommentsContext);
   const { reviews, viewerId: reviewer } = use(ReviewsContext);
-  const comments = threads.filter(thread => isCommentPending(thread.status) && isForViewer(thread, viewerId));
+  const comments = threads.filter(thread => isCommentPending(thread.status) && isForViewer(thread, viewer));
   const asked = reviews.filter(review => waitsOn(review, reviewer));
 
   if (comments.length === 0 && asked.length === 0) {

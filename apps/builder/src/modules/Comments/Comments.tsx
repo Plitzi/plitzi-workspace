@@ -33,7 +33,7 @@ const Comments = () => {
     'schema.flat',
     'schema.components'
   ]);
-  const { threads, viewerId, waitingForYou, loading, failed, focus, writable, plan } = use(CommentsContext);
+  const { threads, viewer, waitingForYou, loading, failed, focus, writable, plan } = use(CommentsContext);
   const [view, setView] = useState<CommentsView>('threads');
   const [composing, setComposing] = useState(false);
   const [shown, setShown] = useState<CommentsShown>('pending');
@@ -59,10 +59,10 @@ const Comments = () => {
 
   const listed = useMemo(
     () =>
-      shownThreads(threads, shown, onlySelected && elementSelected ? elementSelected : undefined, viewerId).filter(
+      shownThreads(threads, shown, onlySelected && elementSelected ? elementSelected : undefined, viewer).filter(
         thread => !onlyIds || onlyIds.includes(thread.elementId)
       ),
-    [elementSelected, onlyIds, onlySelected, shown, threads, viewerId]
+    [elementSelected, onlyIds, onlySelected, shown, threads, viewer]
   );
 
   const sections = useMemo(() => threadsByPage(listed, pageId => pageNameOf(flat, pageId)), [flat, listed]);
@@ -192,7 +192,7 @@ const Comments = () => {
                       thread={thread}
                       label={element?.definition.label || thread.elementId}
                       removed={!element}
-                      forYou={isCommentPending(thread.status) && isForViewer(thread, viewerId)}
+                      forYou={isCommentPending(thread.status) && isForViewer(thread, viewer)}
                       onOpen={handleOpen}
                     />
                   );

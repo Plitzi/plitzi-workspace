@@ -1,9 +1,10 @@
 import useStorage from '@plitzi/plitzi-ui/hooks/useStorage';
 import { useToast } from '@plitzi/plitzi-ui/Toast';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { use, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { COMMENT_DELETE_AFTER_DEFAULT } from '@plitzi/sdk-shared/comments';
 import useBuilderNetwork from '@pmodules/Network/hooks/useBuilderNetwork';
+import InboxContext from '@pmodules/Notifications/InboxContext';
 import { useSpaceAccess } from '@pmodules/Space/hooks/useSpaceEntitlements';
 
 import CommentsContext from './CommentsContext';
@@ -15,6 +16,8 @@ import {
   quietMs,
   refusalOf,
   threadAsked,
+  mentionsOfViewer,
+  unreadMentionsOf,
   waitingForViewer,
   withoutThread,
   withThread
@@ -42,7 +45,8 @@ export type CommentsProviderProps = { children: ReactNode };
  * whose answer is put in place here since the channel does not tell the editor that asked.
  */
 const CommentsProvider = ({ children }: CommentsProviderProps) => {
-  const { query, mutate, subscriptionManager } = useBuilderNetwork();
+  const { query, mutate, subscriptionManager, webId } = useBuilderNetwork();
+  const { items: inbox, refresh: refreshInbox } = use(InboxContext);
   const { addToast } = useToast();
   const [threads, setThreads] = useState<CommentThread[]>([]);
   const [viewerId, setViewerId] = useState<number | null>(null);
@@ -298,17 +302,35 @@ const CommentsProvider = ({ children }: CommentsProviderProps) => {
 
   const pending = useMemo(() => pendingByElement(threads), [threads]);
 
-  const waitingForYou = useMemo(() => waitingForViewer(threads, viewerId), [threads, viewerId]);
+  const viewer = useMemo(
+    () => ({ userId: viewerId, unreadMentions: unreadMentionsOf(inbox, webId) }),
+    [inbox, viewerId, webId]
+  );
+
+  // A thread that names the reader live is in the panel before its notice is in the inbox: read the inbox again, so
+  // the mention waits on them as soon as it is there.
+  const mentions = useMemo(() => mentionsOfViewer(threads, viewerId), [threads, viewerId]);
+  const mentionsSeen = useRef(mentions);
+  useEffect(() => {
+    if (mentions > mentionsSeen.current) {
+      void refreshInbox();
+    }
+
+    mentionsSeen.current = mentions;
+  }, [mentions, refreshInbox]);
+
+  const waitingForYou = useMemo(() => waitingForViewer(threads, viewer), [threads, viewer]);
 
   const pins = useMemo(
-    () => pinsByElement(threads, pinsMode, viewerId, quietMs(pinsQuiet), openedAt),
-    [openedAt, pinsMode, pinsQuiet, threads, viewerId]
+    () => pinsByElement(threads, pinsMode, viewer, quietMs(pinsQuiet), openedAt),
+    [openedAt, pinsMode, pinsQuiet, threads, viewer]
   );
 
   const value = useMemo<CommentsContextValue>(
     () => ({
       threads,
       viewerId,
+      viewer,
       people,
       waitingForYou,
       loading,
@@ -371,6 +393,7 @@ const CommentsProvider = ({ children }: CommentsProviderProps) => {
       setStatus,
       setVisibility,
       threads,
+      viewer,
       viewerId,
       waitingForYou
     ]

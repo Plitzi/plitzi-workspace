@@ -1,5 +1,6 @@
 import { createContext } from 'react';
 
+import type { CommentViewer } from './helpers';
 import type { PinsMode, PinsQuiet } from './helpers';
 import type { CommentDeleteAfterDays, CommentSettings } from '@plitzi/sdk-shared/comments';
 import type {
@@ -22,9 +23,11 @@ export type CommentsContextValue = {
   threads: CommentThread[];
   /** Who reads them: what tells their own messages apart, the ones they may change. */
   viewerId: number | null;
+  /** The reader as what waits on them is decided (`isForViewer`): who they are, and the mentions they have not read. */
+  viewer: CommentViewer;
   /** Who a message may mention and a thread be assigned to: everyone who reaches the space. */
   people: CommentPerson[];
-  /** How many threads still wait on the reader: assigned to them, or naming them. */
+  /** How many threads still wait on the reader: assigned to them, addressed for them to close, or naming them unread. */
   waitingForYou: number;
   loading: boolean;
   failed: boolean;
@@ -78,6 +81,7 @@ const nothing = () => Promise.resolve(false);
 const CommentsContext = createContext<CommentsContextValue>({
   threads: [],
   viewerId: null,
+  viewer: { userId: null, unreadMentions: new Set() },
   people: [],
   waitingForYou: 0,
   loading: false,

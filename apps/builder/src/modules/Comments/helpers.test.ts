@@ -9,6 +9,7 @@ import {
   gatherPins,
   isForViewer,
   mentionAsked,
+  mentionsOfViewer,
   pendingByElement,
   pinsByElement,
   popoverPlace,
@@ -18,6 +19,7 @@ import {
   shownThreads,
   suggestedPeople,
   threadAsked,
+  unreadMentionsOf,
   waitingForViewer,
   withMention,
   withoutThread,
@@ -25,8 +27,10 @@ import {
   writerOf
 } from './helpers';
 
+import type { CommentViewer } from './helpers';
 import type { Element } from '@plitzi/sdk-shared';
 import type { CommentStatus, CommentThread } from '@plitzi/sdk-shared/comments';
+import type { InboxItem } from '@plitzi/sdk-shared/notifications';
 
 const thread = (id: string, elementId: string, status: CommentStatus, updatedAt = 1): CommentThread => ({
   id,
@@ -39,6 +43,11 @@ const thread = (id: string, elementId: string, status: CommentStatus, updatedAt 
   updatedAt,
   visibility: 'team'
 });
+
+/** A reader with no unread mention: what each test names unless it is about one. */
+const viewer = (userId: number): CommentViewer => ({ userId, unreadMentions: new Set() });
+
+const nobody: CommentViewer = { userId: null, unreadMentions: new Set() };
 
 describe('the threads as the builder holds them', () => {
   it('puts a thread in its place, the latest touched first, and takes one out by its id', () => {
@@ -69,9 +78,9 @@ describe('the threads as the builder holds them', () => {
   it('lists what the panel shows, narrowed to an element when asked', () => {
     const list = [thread('a', 'hero', 'open'), thread('b', 'hero', 'resolved'), thread('c', 'card', 'addressed')];
 
-    expect(shownThreads(list, 'pending').map(each => each.id)).toEqual(['a', 'c']);
-    expect(shownThreads(list, 'resolved').map(each => each.id)).toEqual(['b']);
-    expect(shownThreads(list, 'all', 'hero').map(each => each.id)).toEqual(['a', 'b']);
+    expect(shownThreads(list, 'pending', undefined, nobody).map(each => each.id)).toEqual(['a', 'c']);
+    expect(shownThreads(list, 'resolved', undefined, nobody).map(each => each.id)).toEqual(['b']);
+    expect(shownThreads(list, 'all', 'hero', nobody).map(each => each.id)).toEqual(['a', 'b']);
   });
 });
 
@@ -128,19 +137,22 @@ describe('who a thread is for', () => {
   };
   const done = { ...assigned, id: 'd', status: 'resolved' as const };
 
-  it('is the reader’s when assigned to them or naming them, and never nobody’s', () => {
-    expect(isForViewer(assigned, 2)).toBe(true);
-    expect(isForViewer(mentioning, 2)).toBe(true);
-    expect(isForViewer(assigned, 1)).toBe(false);
-    expect(isForViewer(assigned, null)).toBe(false);
+  const brunoUnread = { userId: 2, unreadMentions: new Set(['m']) };
+
+  it('is the reader’s when assigned to them, or naming them until they read it, and never nobody’s', () => {
+    expect(isForViewer(assigned, brunoUnread)).toBe(true);
+    expect(isForViewer(mentioning, brunoUnread)).toBe(true);
+    expect(isForViewer(mentioning, viewer(2))).toBe(false);
+    expect(isForViewer(assigned, viewer(1))).toBe(false);
+    expect(isForViewer(assigned, nobody)).toBe(false);
   });
 
   it('counts and lists only those still waiting', () => {
-    expect(waitingForViewer([assigned, mentioning, done], 2)).toBe(2);
-    expect(shownThreads([assigned, mentioning, done, thread('x', 'hero', 'open')], 'mine', undefined, 2)).toEqual([
-      assigned,
-      mentioning
-    ]);
+    expect(waitingForViewer([assigned, mentioning, done], brunoUnread)).toBe(2);
+    expect(waitingForViewer([assigned, mentioning, done], viewer(2))).toBe(1);
+    expect(
+      shownThreads([assigned, mentioning, done, thread('x', 'hero', 'open')], 'mine', undefined, brunoUnread)
+    ).toEqual([assigned, mentioning]);
   });
 });
 
@@ -214,13 +226,13 @@ describe('keeping the canvas clear', () => {
       { ...at('e', 'open', now - day, 'mine'), assignee: { userId: 9, name: 'me' } }
     ];
 
-    expect([...pinsByElement(threads, 'all', 9, 14 * day, now)]).toEqual([
+    expect([...pinsByElement(threads, 'all', viewer(9), 14 * day, now)]).toEqual([
       ['hero', 1],
       ['faq', 1],
       ['mine', 1]
     ]);
-    expect([...pinsByElement(threads, 'mine', 9, 14 * day, now)]).toEqual([['mine', 1]]);
-    expect(pinsByElement(threads, 'off', 9, 14 * day, now).size).toBe(0);
+    expect([...pinsByElement(threads, 'mine', viewer(9), 14 * day, now)]).toEqual([['mine', 1]]);
+    expect(pinsByElement(threads, 'off', viewer(9), 14 * day, now).size).toBe(0);
   });
 
   it('gathers pins that would cover each other into one, counted', () => {
@@ -253,8 +265,8 @@ describe('keeping the canvas clear', () => {
       messages: [{ id: 'm', author: { userId: 1, name: 'Ana' }, at: 1, body: 'Hi' }]
     };
 
-    expect(isForViewer(opened, 1)).toBe(true);
-    expect(isForViewer({ ...opened, status: 'open' }, 1)).toBe(false);
+    expect(isForViewer(opened, viewer(1))).toBe(true);
+    expect(isForViewer({ ...opened, status: 'open' }, viewer(1))).toBe(false);
   });
 });
 
@@ -273,5 +285,45 @@ describe('popoverPlace', () => {
       left: 772,
       top: 532
     });
+  });
+});
+
+describe('the mentions the reader has not read', () => {
+  const item = (id: string, overrides: Partial<InboxItem> = {}): InboxItem => ({
+    id,
+    spaceId: 49,
+    spaceName: 'Shop',
+    kind: 'mention',
+    title: 'x',
+    link: { panel: 'comments', threadId: `t-${id}` },
+    at: 1,
+    read: false,
+    ...overrides
+  });
+
+  it('are the unread mention notices of this space, by thread', () => {
+    const items = [
+      item('a'),
+      item('b', { read: true }),
+      item('c', { kind: 'assigned' }),
+      item('d', { spaceId: 50 }),
+      item('e', { link: { panel: 'reviews', reviewId: 'r' } })
+    ];
+
+    expect([...unreadMentionsOf(items, 49)]).toEqual(['t-a']);
+  });
+
+  it('counts the messages naming the reader, for none when nobody reads', () => {
+    const ana = { userId: 1, name: 'ana' };
+    const named = {
+      ...thread('n', 'hero', 'open'),
+      messages: [
+        { id: 'n-1', author: ana, at: 1, body: '@Bruno', mentions: [{ userId: 2, name: 'Bruno' }] },
+        { id: 'n-2', author: ana, at: 2, body: 'again @Bruno', mentions: [{ userId: 2, name: 'Bruno' }] }
+      ]
+    };
+
+    expect(mentionsOfViewer([named, thread('x', 'hero', 'open')], 2)).toBe(2);
+    expect(mentionsOfViewer([named], null)).toBe(0);
   });
 });

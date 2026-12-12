@@ -12,6 +12,9 @@ and narrowed the same way by every surface that reads it; the team's comments ar
   message: who, when, its status in words, the element, its replies and whom it is given to — Review links, and
   Settings (the pins on your canvas apart from what the space keeps for everyone). An opened thread reads as a
   conversation: who wrote each message, its time ago, its own edit and delete, and who it is assigned to at the top.
+- **A mention waits on you until you read it**: For you, its count and the inbox's For you hold a thread that names you
+  only while its notice is unread — opening it, from the panel or its pin, clears it; what is assigned to you, and an
+  addressed thread you opened, wait until resolved.
 - **The team's times say what they average**: "33 min — average of 2 threads", so one case is not read as a habit.
 - **The Reviews panel in three tabs**: Reviews (the ask folded behind "Ask for a review"), Publishing rules — each
   environment a card on the way a version goes live, its rule said in a sentence, changed with "Change" (the team's

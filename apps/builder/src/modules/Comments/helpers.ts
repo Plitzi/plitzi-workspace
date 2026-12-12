@@ -12,6 +12,7 @@ import type {
   CommentStatus,
   CommentThread
 } from '@plitzi/sdk-shared/comments';
+import type { InboxItem } from '@plitzi/sdk-shared/notifications';
 
 /** The threads with this one in its place — replaced by its id, or added — the latest touched first. */
 export const withThread = (threads: CommentThread[], thread: CommentThread): CommentThread[] =>
@@ -33,18 +34,45 @@ export const pendingByElement = (threads: readonly CommentThread[]): ReadonlyMap
 };
 
 /**
- * Whether a thread waits on the reader: assigned to them, naming them — or one they opened that was addressed, which
- * is theirs to close: what nudges feedback towards resolved instead of leaving it open for ever.
+ * The reader, as what waits on them is decided: who they are, and the threads whose mention of them they have not read
+ * yet — the unread `mention` notices of their inbox, which opening the thread marks read.
  */
-export const isForViewer = (thread: CommentThread, viewerId: number | null): boolean =>
-  viewerId !== null &&
-  (thread.assignee?.userId === viewerId ||
-    thread.messages.some(message => message.mentions?.some(person => person.userId === viewerId)) ||
-    (thread.status === 'addressed' && thread.messages.at(0)?.author.userId === viewerId));
+export type CommentViewer = { userId: number | null; unreadMentions: ReadonlySet<string> };
 
-/** How many threads still wait on the reader: what the header's comment button counts. */
-export const waitingForViewer = (threads: readonly CommentThread[], viewerId: number | null): number =>
-  threads.filter(thread => isCommentPending(thread.status) && isForViewer(thread, viewerId)).length;
+/** The threads of this space whose notice naming the reader is still unread. */
+export const unreadMentionsOf = (items: readonly InboxItem[], spaceId: number): ReadonlySet<string> =>
+  new Set(
+    items.flatMap(item =>
+      !item.read && item.kind === 'mention' && item.spaceId === spaceId && item.link.threadId
+        ? [item.link.threadId]
+        : []
+    )
+  );
+
+/** How many messages name the reader: what grows when a thread mentions them live, before the inbox has the notice. */
+export const mentionsOfViewer = (threads: readonly CommentThread[], userId: number | null): number =>
+  userId === null
+    ? 0
+    : threads.reduce(
+        (sum, thread) =>
+          sum + thread.messages.filter(message => message.mentions?.some(person => person.userId === userId)).length,
+        0
+      );
+
+/**
+ * Whether a thread waits on the reader: assigned to them, or one they opened that was addressed — theirs to close,
+ * what nudges feedback towards resolved instead of leaving it open for ever — until it is resolved; one naming them
+ * only until they read it.
+ */
+export const isForViewer = (thread: CommentThread, { userId, unreadMentions }: CommentViewer): boolean =>
+  userId !== null &&
+  (thread.assignee?.userId === userId ||
+    unreadMentions.has(thread.id) ||
+    (thread.status === 'addressed' && thread.messages.at(0)?.author.userId === userId));
+
+/** How many threads still wait on the reader: what the panel's Threads tab counts. */
+export const waitingForViewer = (threads: readonly CommentThread[], viewer: CommentViewer): number =>
+  threads.filter(thread => isCommentPending(thread.status) && isForViewer(thread, viewer)).length;
 
 /** What the panel lists: the threads waiting on the reader, still waiting, resolved, or all of them. */
 export type CommentsShown = 'mine' | 'pending' | 'resolved' | 'all';
@@ -56,10 +84,10 @@ export const COMMENTS_SHOWN: readonly { value: CommentsShown; label: string }[] 
   { value: 'all', label: 'All' }
 ];
 
-const isShown = (thread: CommentThread, shown: CommentsShown, viewerId: number | null): boolean => {
+const isShown = (thread: CommentThread, shown: CommentsShown, viewer: CommentViewer): boolean => {
   switch (shown) {
     case 'mine':
-      return isCommentPending(thread.status) && isForViewer(thread, viewerId);
+      return isCommentPending(thread.status) && isForViewer(thread, viewer);
     case 'pending':
       return isCommentPending(thread.status);
     case 'resolved':
@@ -73,11 +101,11 @@ const isShown = (thread: CommentThread, shown: CommentsShown, viewerId: number |
 export const shownThreads = (
   threads: readonly CommentThread[],
   shown: CommentsShown,
-  elementId?: string,
-  viewerId: number | null = null
+  elementId: string | undefined,
+  viewer: CommentViewer
 ): CommentThread[] =>
   threads.filter(
-    thread => isShown(thread, shown, viewerId) && (elementId === undefined || thread.elementId === elementId)
+    thread => isShown(thread, shown, viewer) && (elementId === undefined || thread.elementId === elementId)
   );
 
 /** A name being written after `@`, up to the caret: where its `@` is, and what is written of it so far. */
@@ -268,7 +296,7 @@ export const quietMs = (quiet: PinsQuiet): number =>
 export const pinsByElement = (
   threads: readonly CommentThread[],
   mode: PinsMode,
-  viewerId: number | null,
+  viewer: CommentViewer,
   quietAfterMs = Number.POSITIVE_INFINITY,
   now = 0
 ): ReadonlyMap<string, number> => {
@@ -279,7 +307,7 @@ export const pinsByElement = (
 
   for (const thread of threads) {
     const recent = now - thread.updatedAt <= quietAfterMs;
-    if (isPinned(thread) && recent && (mode === 'all' || isForViewer(thread, viewerId))) {
+    if (isPinned(thread) && recent && (mode === 'all' || isForViewer(thread, viewer))) {
       counts.set(thread.elementId, (counts.get(thread.elementId) ?? 0) + 1);
     }
   }
