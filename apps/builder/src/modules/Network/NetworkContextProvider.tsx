@@ -179,11 +179,14 @@ const NetworkContextProvider = ({
   );
 
   const initQuery = useCallback(async () => {
+    // Going back to the draft keeps the builder loading until the page leaves: drawn meanwhile, it had no space to draw.
+    let leaving = false;
     try {
       const response = await query('Init', { environment }, 'network-only', true);
       if (response.success && response.result) {
         const { Space } = response.result;
         if (!Space && isBranchEnvironment(environment)) {
+          leaving = true;
           await leaveBranch(environment);
 
           return;
@@ -211,7 +214,9 @@ const NetworkContextProvider = ({
     } catch (e: unknown) {
       setError(refusalOf(e));
     } finally {
-      setLoading(false);
+      if (!leaving) {
+        setLoading(false);
+      }
     }
   }, [environment, leaveBranch, query, registerDefinition]);
 
