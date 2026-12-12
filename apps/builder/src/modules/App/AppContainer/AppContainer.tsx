@@ -5,6 +5,7 @@ import { use, useCallback, useState } from 'react';
 import { StoreProvider } from '@plitzi/nexus/react';
 import { EventBridgeContext } from '@plitzi/sdk-event-bridge';
 import { useBuilderStore } from '@plitzi/sdk-shared/store';
+import useSidePanelRoom from '@pmodules/App/hooks/useSidePanelRoom';
 import { BRANCHES_PANEL_ID, NotOnBranch } from '@pmodules/Branches';
 import BuilderProvider from '@pmodules/Builder/BuilderProvider';
 import BuilderSearch from '@pmodules/Builder/components/BuilderSearch';
@@ -89,6 +90,9 @@ const AppContainer = ({ externalStyle = '' }: AppContainerProps) => {
     [ELEMENT_TOOLS_PANEL_ID]
   );
   const [leftWidth, setLeftWidth] = useStorage('builder-state.popupSidePanel.width.left', LEFT_PANEL_WIDTH);
+  // Its share of a narrow window at most (below 1280 px) — the right's the larger, its tools need it — the canvas
+  // between the two panels keeping half the window to work in.
+  const leftRoom = useSidePanelRoom(280, 240, 0.22);
   // What replaces the canvas: an entry of the sidebar that is a whole view. An id kept from an older builder names
   // nothing here, and the canvas is drawn.
   const activeView = popupsActiveLeft[0];
@@ -168,8 +172,8 @@ const AppContainer = ({ externalStyle = '' }: AppContainerProps) => {
                                     placementTabs="left"
                                     placement="left"
                                     separatorsBefore={separatorsBefore}
-                                    minWidth={280}
-                                    maxWidth={800}
+                                    minWidth={leftRoom.minWidth}
+                                    maxWidth={leftRoom.maxWidth}
                                     width={leftWidth}
                                     canHide
                                     onResize={setLeftWidth}

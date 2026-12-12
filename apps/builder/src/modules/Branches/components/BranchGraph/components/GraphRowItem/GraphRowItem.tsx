@@ -46,7 +46,7 @@ const GraphRowItem = ({ row, indent, delay, selected, tone, here, onSelect }: Gr
         })}
         onClick={handleClick}
       >
-        <span className="flex min-w-0 grow items-center gap-1.5">
+        <span className="flex min-w-0 grow items-center gap-1.5 overflow-hidden">
           {row.kind === 'now' && <span className="text-ui-fg font-medium">The draft, now</span>}
           {row.kind === 'draft' && <span className="text-ui-fg-muted truncate">{row.summary}</span>}
           {row.kind === 'drafts' && (
