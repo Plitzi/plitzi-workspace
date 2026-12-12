@@ -2,6 +2,7 @@ import fs from 'node:fs/promises';
 
 import chalk from 'chalk';
 
+import { notesWriterOf } from '@plitzi/sdk-shared/handover';
 import { isRecord } from '@plitzi/sdk-shared/helpers';
 
 import { authorizedRequest } from '../../account/session';
@@ -261,7 +262,7 @@ export const deliveryNotes = async (
   console.log(
     chalk.dim(
       read.drafted
-        ? `Written by ${read.drafted.by}: what Mark delivered in the builder starts from — a person marks it delivered.`
+        ? `Written by ${notesWriterOf(read.drafted)}: what Mark delivered in the builder starts from — a person marks it delivered.`
         : `Drafted off the version: write your own with --write <file>, for whoever marks it delivered.`
     )
   );

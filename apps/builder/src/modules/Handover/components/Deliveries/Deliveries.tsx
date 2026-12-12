@@ -3,6 +3,7 @@ import Select from '@plitzi/plitzi-ui/Select';
 import TextArea from '@plitzi/plitzi-ui/TextArea';
 import { useCallback, useState } from 'react';
 
+import { notesWriterOf } from '@plitzi/sdk-shared/handover';
 import Notice from '@pmodules/App/components/Notice';
 import ViewPage from '@pmodules/App/components/ViewPage';
 import ViewSection from '@pmodules/App/components/ViewSection';
@@ -15,6 +16,7 @@ import { useSpaceAccess } from '@pmodules/Space/hooks/useSpaceEntitlements';
 import MarkdownDoc from '../MarkdownDoc';
 
 import type { SpaceSnapshot } from '@plitzi/sdk-shared';
+import type { DeliveryNotes } from '@plitzi/sdk-shared/handover';
 import type { TSpaceDelivery } from '@plitzi/sdk-shared/network';
 
 // Named as none: the builder fills in its own environment — the draft's — where a query names none.
@@ -37,12 +39,14 @@ const Deliveries = () => {
   });
   const [picked, setPicked] = useState('');
   const [notes, setNotes] = useState('');
+  const [drafted, setDrafted] = useState<DeliveryNotes['drafted']>();
   const [refused, setRefused] = useState<string | undefined>();
 
   const handlePick = useCallback(
     async (value: string) => {
       setPicked(value);
       const version = snapshotOfKey(value);
+      setDrafted(undefined);
       if (!version) {
         setNotes('');
 
@@ -50,7 +54,8 @@ const Deliveries = () => {
       }
 
       const answer = await query('SpaceDeliveryNotes', version, 'network-only', true);
-      setNotes(answer.result?.SpaceDeliveryNotes ?? '');
+      setNotes(answer.result?.SpaceDeliveryNotes.notes ?? '');
+      setDrafted(answer.result?.SpaceDeliveryNotes.drafted ?? undefined);
     },
     [query]
   );
@@ -73,6 +78,7 @@ const Deliveries = () => {
     setRefused(undefined);
     setPicked('');
     setNotes('');
+    setDrafted(undefined);
     await refresh();
   }, [mutate, notes, picked, refresh]);
 
@@ -97,6 +103,13 @@ const Deliveries = () => {
             ))}
           </Select>
           {picked && <TextArea size="xs" label="Notes" rows={10} value={notes} onChange={handleNotes} />}
+          {picked && (
+            <p className="text-ui-fg-subtle text-[11px]">
+              {drafted
+                ? `Written by ${notesWriterOf(drafted)}, ${new Date(drafted.at).toLocaleDateString()}: read them before delivering.`
+                : 'Drafted from what the version brings.'}
+            </p>
+          )}
           <Button size="xs" className="self-end" disabled={!picked || !notes.trim()} onClick={handleDeliver}>
             Mark delivered
           </Button>

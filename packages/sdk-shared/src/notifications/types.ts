@@ -65,7 +65,19 @@ export type NotificationPrefs = {
   digest: DigestFrequency;
   /** An IANA zone (`Europe/Madrid`): the digest comes at 8:00 there. */
   timeZone: string;
+  /**
+   * The person's Slack member ID (`U0123ABCD`, in Slack: their profile → ⋮ → Copy member ID): a space's Slack channel
+   * mentions them with it — `<@U0123ABCD>`, which Slack notifies — on what concerns them. Without it they are named in
+   * plain words, which Slack does not notify.
+   */
+  slackId?: string;
 };
+
+/** A Slack member ID: a user's (`U…`) or an Enterprise Grid one's (`W…`). */
+export const SLACK_MEMBER_ID = /^[UW][A-Z0-9]{6,20}$/;
+
+export const isSlackMemberId = (value: unknown): value is string =>
+  typeof value === 'string' && SLACK_MEMBER_ID.test(value);
 
 /** What a person follows or has muted: a whole space, a page of it, or one element. */
 export type FollowTarget = { kind: 'space' } | { kind: 'page'; id: string } | { kind: 'element'; id: string };

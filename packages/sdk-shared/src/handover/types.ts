@@ -17,10 +17,14 @@ export type SpaceDelivery = {
 };
 
 /**
- * The notes a delivery of a snapshot starts from: the ones somebody wrote for it (`drafted`: who, and when), or — none
- * written — the draft read off the version.
+ * The notes a delivery of a snapshot starts from: the ones somebody wrote for it (`drafted`: who — and the application
+ * they wrote through, an agent's or the CLI's — and when), or, none written, the draft read off the version.
  */
-export type DeliveryNotes = { notes: string; drafted?: { by: string; at: number } };
+export type DeliveryNotes = { notes: string; drafted?: { by: string; client?: string; at: number } };
+
+/** Who wrote a snapshot's notes, said: `Claude for ana`, or `ana`. */
+export const notesWriterOf = ({ by, client }: { by: string; client?: string }): string =>
+  client ? `${client} for ${by}` : by;
 
 /** What writing a snapshot's delivery notes did: kept for whoever marks it delivered, or why not. */
 export type DeliveryNotesOutcome = { done: true; notes: DeliveryNotes } | { done: false; reason: string };

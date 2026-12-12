@@ -1,8 +1,11 @@
 import Checkbox from '@plitzi/plitzi-ui/Checkbox';
+import Input from '@plitzi/plitzi-ui/Input';
 import Select from '@plitzi/plitzi-ui/Select';
 import { useCallback, useEffect, useState } from 'react';
 
 import { isDigestFrequency, NOTIFICATION_KINDS } from '@plitzi/sdk-shared/notifications';
+import Notice from '@pmodules/App/components/Notice';
+import { refusalOf } from '@pmodules/Comments/helpers';
 import useBuilderNetwork from '@pmodules/Network/hooks/useBuilderNetwork';
 
 import { KIND_SAID } from '../../../../helpers';
@@ -16,13 +19,15 @@ const spaceModeOf = (follows: readonly Follow[]): SpaceMode =>
   follows.find(follow => follow.target.kind === 'space')?.mode ?? 'none';
 
 /**
- * What reaches the reader: each kind mailed or not, how often the digest comes — and this space followed, muted, or
- * left as it comes (it is followed once they work on it).
+ * What reaches the reader: each kind mailed or not, how often the digest comes, the Slack member ID a space's channel
+ * mentions them by — and this space followed, muted, or left as it comes (it is followed once they work on it).
  */
 const NotificationSettings = () => {
   const { query, mutate } = useBuilderNetwork();
   const [prefs, setPrefs] = useState<NotificationPrefs | undefined>();
   const [space, setSpace] = useState<SpaceMode>('none');
+  const [slackId, setSlackId] = useState('');
+  const [slackRefused, setSlackRefused] = useState<string | undefined>();
 
   useEffect(() => {
     let live = true;
@@ -36,6 +41,7 @@ const NotificationSettings = () => {
 
       if (read.result) {
         setPrefs(read.result.NotificationPrefs);
+        setSlackId(read.result.NotificationPrefs.slackId ?? '');
       }
 
       if (follows.result) {
@@ -76,6 +82,21 @@ const NotificationSettings = () => {
     },
     [mutate]
   );
+
+  const handleSlackId = useCallback((value: string) => setSlackId(value), []);
+
+  const handleSlackSave = useCallback(async () => {
+    const value = slackId.trim();
+    if (value === (prefs?.slackId ?? '')) {
+      return;
+    }
+
+    const answer = await mutate('SetNotificationPrefs', { slackId: value }, true);
+    setSlackRefused(answer.error ? (refusalOf(answer.error) ?? 'Your Slack member ID was not kept.') : undefined);
+    if (answer.result) {
+      setPrefs(answer.result);
+    }
+  }, [mutate, prefs?.slackId, slackId]);
 
   const handleSpace = useCallback(
     async (value: string) => {
@@ -120,6 +141,19 @@ const NotificationSettings = () => {
       </Select>
       <p className="text-ui-fg-subtle text-[11px]">
         8:00 where you are ({prefs.timeZone}). Everything is always here too.
+      </p>
+      <Input
+        size="xs"
+        label="Your Slack member ID"
+        placeholder="U0123ABCD"
+        value={slackId}
+        onChange={handleSlackId}
+        onBlur={handleSlackSave}
+      />
+      {slackRefused && <Notice tone="caution">{slackRefused}</Notice>}
+      <p className="text-ui-fg-subtle text-[11px]">
+        A space’s Slack channel mentions you with it on what concerns you, and Slack notifies you. In Slack: your
+        profile → ⋮ → Copy member ID. Without it you are named in words.
       </p>
     </div>
   );

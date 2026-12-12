@@ -9,6 +9,7 @@ const NotificationPrefsQuery = /* GraphQL */ `
       email
       digest
       timeZone
+      slackId
     }
   }
 `;

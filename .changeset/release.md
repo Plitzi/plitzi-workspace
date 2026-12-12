@@ -81,7 +81,8 @@ and narrowed the same way by every surface that reads it; the team's comments ar
   a branch is told in their inbox (`branch-behind`, once an hour) when the draft changes what their branch changes
   too, and when another branch is merged.
 - **Delivery notes written ahead**: notes written for a snapshot (by an agent, or the CLI) are what Mark delivered
-  starts from, in place of the draft read off the version; gone once it is delivered.
+  starts from, in place of the draft read off the version, saying who wrote them and through what ("Written by Claude
+  for ana"); gone once it is delivered.
 - **Handover**: a view for a project changing hands — a snapshot marked delivered with notes drafted from what it
   brings since the last delivery (pages, components, the look, who approved it, what is still open), edited before it
   is kept; a guide for whoever edits the site after, written from what their role allows; the design system written
@@ -98,7 +99,9 @@ and narrowed the same way by every surface that reads it; the team's comments ar
   and a digest of the spaces they follow at 8:00 in their own zone (daily, Monday mornings, never). A space is
   followed once you change or comment on it; muted, only what asks you reaches you. A space's managers send its
   comments, reviews and publishes to webhooks — JSON, signed with an HMAC-SHA256 secret shown once, tried again for
-  hours, every delivery listed — and to a Slack channel's incoming webhook. The Reviews panel says how the team works
+  hours, every delivery listed — and to a Slack channel's incoming webhook, each line naming whom it concerns (who
+  was mentioned or given the thread, the reviewers asked, who asked for the review): a mention Slack notifies for
+  whoever gave their Slack member ID in their notification settings, their name otherwise. The Reviews panel says how the team works
   over 30 days: time to resolve a thread, to approve a version, threads agents worked on, open threads by page.
 - **Reviews before publishing**: a snapshot is put to review, asked of people who may publish it; they compare it with
   the draft or the version before — side by side or one over the other, the changed elements outlined, scrolled
@@ -158,7 +161,8 @@ and narrowed the same way by every surface that reads it; the team's comments ar
   `SpaceBranchCreate` / `Remove` / `Merge`; a branch's review names its latest change as its revision.
 - **Notices**: `Inbox`, `InboxMarkRead`, `NotificationPrefs` / `SetNotificationPrefs`, `SpaceFollows` / `SpaceFollow`,
   `SpaceIntegrations`, `SpaceWebhookCreate` / `Update` / `TurnSecret` / `Remove` / `Ping`, `SpaceWebhookDeliveries`,
-  `SpaceSetSlack`, `SpaceTeamMetrics`; `@plitzi/sdk-shared/notifications` holds their types. A webhook's delivery
+  `SpaceSetSlack`, `SpaceTeamMetrics`; `NotificationPrefs.slackId` (`SLACK_MEMBER_ID`); `SpaceDeliveryNotes` answers
+  `{ notes, drafted }` (`DeliveryNotes`, `notesWriterOf`); `@plitzi/sdk-shared/notifications` holds their types. A webhook's delivery
   carries `X-Plitzi-Event`, `X-Plitzi-Delivery` and `X-Plitzi-Signature: sha256=<hex>`.
 - **Reviews**: `SpaceReviews`, `SpaceReviewRequest`, `SpaceReviewVerdict`, `SpaceReviewWithdraw`,
   `SpaceReviewSetPolicy`, `SpaceVersionCompare`, `SpaceSinceLastLooked` / `SpaceMarkLooked`, `SpacePageStatus`, the
