@@ -2,6 +2,7 @@ import { REVIEW_PARAM } from '@plitzi/sdk-shared/comments';
 
 import { reviewApi } from './api';
 import {
+  agoOf,
   contextOf,
   elementAt,
   ELEMENT_MARKER,
@@ -28,10 +29,10 @@ export { mountCompare } from './compare';
 
 const STYLE = `
 :host { all: initial; }
-.root { --bg: #ffffff; --fg: #18181b; --muted: #6b6b76; --line: #e4e4e7; --brand: #6e52f7; --soft: #f1edff;
+.root { --bg: #ffffff; --fg: #18181b; --muted: #6b6b76; --line: #e4e4e7; --brand: #6e52f7; --soft: #f1edff; --bubble: #f4f4f6;
   font: 13px/1.45 -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif; color: var(--fg); }
 @media (prefers-color-scheme: dark) {
-  .root { --bg: #1a1728; --fg: #ededf2; --muted: #a1a1ad; --line: #34304a; --soft: #2a2442; }
+  .root { --bg: #1a1728; --fg: #ededf2; --muted: #a1a1ad; --line: #34304a; --soft: #2a2442; --bubble: #231f35; }
 }
 .bar { position: fixed; right: 16px; bottom: 16px; z-index: 2147483646; display: flex; gap: 8px; }
 button { font: inherit; cursor: pointer; border-radius: 9px; border: 1px solid var(--line); background: var(--bg);
@@ -63,9 +64,17 @@ button.link { border: 0; background: none; padding: 0; color: var(--muted); font
 .about span { color: var(--muted); font-size: 11px; }
 .state { flex: none; font-size: 11px; border-radius: 6px; padding: 1px 6px; background: var(--soft); color: var(--brand); }
 .state.done { background: rgba(16,185,129,.15); color: #059669; }
-.msg { display: flex; flex-direction: column; gap: 2px; }
-.who { font-weight: 600; font-size: 12px; }
+.msgs { display: flex; flex-direction: column; gap: 6px; }
+.msg { display: flex; flex-direction: column; gap: 2px; background: var(--bubble); border-radius: 8px; padding: 6px 8px;
+  border-left: 3px solid transparent; }
+.msg.guest { border-left-color: var(--brand); }
+.msg-head { display: flex; align-items: baseline; gap: 6px; }
+.who { font-weight: 600; font-size: 12px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.when { margin-left: auto; flex: none; color: var(--muted); font-size: 11px; }
 .says { white-space: pre-wrap; word-break: break-word; margin: 0; }
+.preview { color: var(--muted); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin: 0; }
+.chevron { flex: none; color: var(--muted); font-size: 10px; transition: transform .15s; }
+.thread.active .chevron { transform: rotate(90deg); }
 textarea, input { font: inherit; color: var(--fg); background: var(--bg); border: 1px solid var(--line); border-radius: 8px;
   padding: 6px 8px; width: 100%; box-sizing: border-box; }
 .row { display: flex; gap: 6px; justify-content: flex-end; }
@@ -151,6 +160,9 @@ export const mountReview = (token: string): void => {
   let guestToken = readGuestToken();
   const api: ReviewApi = reviewApi(token, () => guestToken);
   const view: View = { threads: [], space: '', pages: [], elements: {} };
+  // The panel shows one of two things: the threads, or a new comment being written (`composing`) — picking what it is
+  // about, then saying it. Switching between them gives up the other; closing gives up both.
+  let composing = false;
   let picking = false;
   let picked: HTMLElement | undefined;
   let activeThread: string | undefined;
@@ -254,6 +266,11 @@ export const mountReview = (token: string): void => {
         guestToken = answer.value.guestToken;
         keepGuestToken(guestToken);
         view.guest = answer.value.guest;
+        // Named to write a comment: what it is about is picked next.
+        if (composing) {
+          startPicking();
+        }
+
         draw();
       });
     });
@@ -266,15 +283,9 @@ export const mountReview = (token: string): void => {
     activeThread = thread.id;
     const target = elementOnPage(thread.elementId);
     if (target) {
+      // Outlined while its thread is open: the outline follows it as the page scrolls (`follow`).
       target.scrollIntoView({ behavior: 'smooth', block: 'center' });
       draw();
-      // Outlined once the scroll has settled, for a moment: where it is, then the page as it was.
-      window.setTimeout(() => outlineOn(target), 450);
-      window.setTimeout(() => {
-        if (!picked && !picking) {
-          outlineOn(undefined);
-        }
-      }, 2200);
 
       return;
     }
@@ -291,10 +302,8 @@ export const mountReview = (token: string): void => {
   };
 
   const threadCard = (thread: CommentThread, onThisPage: boolean) => {
-    const card = node('article', {
-      class: activeThread === thread.id ? 'thread active' : 'thread',
-      'data-thread': thread.id
-    });
+    const open = activeThread === thread.id;
+    const card = node('article', { class: open ? 'thread active' : 'thread', 'data-thread': thread.id });
     const page = view.pages.find(each => each.id === thread.pageId);
     const about = node('span', { class: 'about' });
     about.append(
@@ -303,9 +312,13 @@ export const mountReview = (token: string): void => {
         {},
         view.elements[thread.elementId] ?? (thread.elementId === thread.pageId ? 'The whole page' : 'An element')
       ),
-      node('span', {}, onThisPage ? 'Show it on the page' : `On ${page?.name ?? 'another page'} · go there`)
+      node(
+        'span',
+        {},
+        `${onThisPage ? 'On this page' : `On ${page?.name ?? 'another page'} · go there`} · ${String(thread.messages.length)} ${thread.messages.length === 1 ? 'message' : 'messages'}`
+      )
     );
-    const head = node('button', { type: 'button', class: 'thread-head' });
+    const head = node('button', { type: 'button', class: 'thread-head', 'aria-expanded': String(open) });
     head.append(
       node('span', { class: 'num' }, String(threadNumbers(view.threads).get(thread.id) ?? '')),
       about,
@@ -313,36 +326,62 @@ export const mountReview = (token: string): void => {
         'span',
         { class: thread.status === 'resolved' ? 'state done' : 'state' },
         thread.status === 'resolved' ? 'Resolved' : 'Open'
-      )
+      ),
+      node('span', { class: 'chevron', 'aria-hidden': 'true' }, '▶')
     );
-    head.addEventListener('click', () => goTo(thread));
+    // Pressed open, it folds; folded, it opens and goes to its element — on another page, there.
+    head.addEventListener('click', () => {
+      if (open) {
+        activeThread = undefined;
+        draw();
+
+        return;
+      }
+
+      goTo(thread);
+    });
     card.append(head);
-    for (const message of thread.messages) {
-      const line = node('div', { class: 'msg' });
-      line.append(node('span', { class: 'who' }, signedBy(message)), node('p', { class: 'says' }, message.body));
-      card.append(line);
+    const last = thread.messages.at(-1);
+    if (!open && last) {
+      card.append(node('p', { class: 'preview' }, `${signedBy(last)}: ${last.body}`));
     }
 
-    if (thread.status === 'resolved') {
-      card.append(node('p', { class: 'muted' }, 'Resolved by the team.'));
-    } else if (view.guest) {
-      card.append(
-        form('Reply', 'Reply', async text => {
-          const answer = await api.reply(thread.id, text);
-          if (!answer.ok) {
-            return answer.error;
-          }
+    if (open) {
+      const now = Date.now();
+      const messages = node('div', { class: 'msgs' });
+      for (const message of thread.messages) {
+        const line = node('div', { class: message.guest ? 'msg guest' : 'msg' });
+        const top = node('div', { class: 'msg-head' });
+        top.append(
+          node('span', { class: 'who' }, signedBy(message)),
+          node('span', { class: 'when' }, agoOf(message.at, now))
+        );
+        line.append(top, node('p', { class: 'says' }, message.body));
+        messages.append(line);
+      }
 
-          view.threads = [answer.value, ...view.threads.filter(each => each.id !== answer.value.id)];
-          draw();
+      card.append(messages);
+      if (thread.status === 'resolved') {
+        card.append(node('p', { class: 'muted' }, 'Resolved by the team.'));
+      } else if (view.guest) {
+        card.append(
+          form('Reply', 'Reply', async text => {
+            const answer = await api.reply(thread.id, text);
+            if (!answer.ok) {
+              return answer.error;
+            }
 
-          return undefined;
-        })
-      );
+            view.threads = [answer.value, ...view.threads.filter(each => each.id !== answer.value.id)];
+            draw();
+
+            return undefined;
+          })
+        );
+      }
     }
 
     card.addEventListener('mouseenter', () => outlineOn(elementOnPage(thread.elementId) ?? undefined));
-    card.addEventListener('mouseleave', () => outlineOn(undefined));
+    card.addEventListener('mouseleave', restOutline);
 
     return card;
   };
@@ -360,22 +399,60 @@ export const mountReview = (token: string): void => {
     }
   };
 
-  /** A comment given up before it is written: nothing picked, nothing outlined. */
-  function cancelComment() {
+  /**
+   * What the page keeps outlined when nothing is pointed at: the element picked to comment on, or the open thread's
+   * while the panel shows it — none while picking, whose outline follows the pointer.
+   */
+  function restOutline() {
+    if (picking) {
+      return;
+    }
+
+    if (composing) {
+      outlineOn(picked);
+
+      return;
+    }
+
+    const open = !panel.hidden && activeThread ? view.threads.find(each => each.id === activeThread) : undefined;
+    outlineOn(open ? (elementOnPage(open.elementId) ?? undefined) : undefined);
+  }
+
+  /** Picking what a new comment is about: the pointer outlines what is under it, a click picks it. */
+  function startPicking() {
+    picking = true;
     picked = undefined;
-    outlineOn(undefined);
+    document.documentElement.style.setProperty('cursor', 'crosshair');
+  }
+
+  function stopPicking() {
+    picking = false;
+    document.documentElement.style.removeProperty('cursor');
+  }
+
+  /** A new comment given up — or written: nothing picked, the pointer the page's again. */
+  function endComposing() {
+    composing = false;
+    picked = undefined;
+    stopPicking();
+  }
+
+  /** A new comment begun: the panel on it — the name asked first, then what it is about. */
+  function startComposing() {
+    composing = true;
+    if (view.guest) {
+      startPicking();
+    }
+
+    show(true);
     draw();
   }
 
-  /** The panel closed: a comment being written is given up with it, and picking stops. */
+  /** The panel closed, whatever it showed: a comment being written is given up with it. */
   function closePanel() {
-    if (picking) {
-      stopPicking();
-    }
-
-    picked = undefined;
-    outlineOn(undefined);
+    endComposing();
     show(false);
+    draw();
   }
 
   function draw() {
@@ -384,18 +461,19 @@ export const mountReview = (token: string): void => {
     const byNumber = [...view.threads].sort((a, b) => (numbers.get(a.id) ?? 0) - (numbers.get(b.id) ?? 0));
     const { here, elsewhere } = threadsByPlace(byNumber, elementId => elementOnPage(elementId) !== null);
     toggle.textContent = view.threads.length > 0 ? `Comments · ${String(view.threads.length)}` : 'Comments';
+    comment.textContent = composing ? 'Cancel' : ADD_LABEL;
     const close = node('button', { type: 'button', class: 'close', 'aria-label': 'Close' }, '×');
     close.addEventListener('click', closePanel);
     const head = node('div', { class: 'head' });
-    head.append(node('h2', {}, view.space ? `Review of ${view.space}` : 'Review'), close);
+    head.append(node('h2', {}, composing ? 'New comment' : view.space ? `Review of ${view.space}` : 'Review'), close);
     const parts: Node[] = [head];
     if (notice) {
       parts.push(node('p', { class: 'error', role: 'alert' }, notice));
     }
 
-    if (!view.guest) {
+    if (composing && !view.guest) {
       parts.push(nameForm());
-    } else if (picked) {
+    } else if (composing && picked) {
       const elementId = picked.getAttribute(ELEMENT_MARKER) ?? '';
       const target = picked;
       const wholePage = target === pageRootIn(document);
@@ -414,8 +492,7 @@ export const mountReview = (token: string): void => {
               return answer.error;
             }
 
-            picked = undefined;
-            outlineOn(undefined);
+            endComposing();
             activeThread = answer.value.id;
             view.threads = [answer.value, ...view.threads];
             draw();
@@ -430,38 +507,39 @@ export const mountReview = (token: string): void => {
 
             return undefined;
           },
-          cancelComment
+          closePanel
         )
       );
       outlineOn(target);
-    } else {
-      parts.push(
-        node(
-          'p',
-          { class: 'muted' },
-          picking
-            ? 'Click what you want to talk about on the page — Esc to stop.'
-            : `Press “${ADD_LABEL}”, then click what you want to talk about, or comment on the whole page.`
-        )
-      );
+    } else if (composing) {
+      parts.push(node('p', { class: 'muted' }, 'Click what you want to talk about on the page — Esc to stop.'));
       const page = pageRootIn(document);
-      if (picking && page) {
+      if (page) {
         const whole = node('button', { type: 'button', class: 'link' }, 'Comment on the whole page instead');
         whole.addEventListener('click', () => {
           picked = page;
           stopPicking();
+          draw();
         });
         parts.push(whole);
       }
+    } else if (view.threads.length === 0) {
+      parts.push(
+        node(
+          'p',
+          { class: 'muted' },
+          `No comments yet. Press “${ADD_LABEL}”, then click what you want to talk about, or comment on the whole page.`
+        )
+      );
     }
 
-    if (here.length > 0) {
+    if (!composing && here.length > 0) {
       const group = node('section', { class: 'group' });
       group.append(node('h3', {}, 'On this page'), ...here.map(thread => threadCard(thread, true)));
       parts.push(group);
     }
 
-    for (const page of view.pages) {
+    for (const page of composing ? [] : view.pages) {
       const there = elsewhere.filter(thread => thread.pageId === page.id);
       if (there.length > 0) {
         const group = node('section', { class: 'group' });
@@ -470,7 +548,7 @@ export const mountReview = (token: string): void => {
       }
     }
 
-    if (view.guest) {
+    if (!composing && view.guest) {
       const forget = node('button', { type: 'button', class: 'link' }, `Signed as ${view.guest.name} · forget my name`);
       forget.addEventListener('click', () => {
         void api.forget().then(answer => {
@@ -500,14 +578,8 @@ export const mountReview = (token: string): void => {
 
     panel.replaceChildren(...parts);
     placePins();
+    restOutline();
   }
-
-  const stopPicking = () => {
-    picking = false;
-    comment.textContent = ADD_LABEL;
-    document.documentElement.style.removeProperty('cursor');
-    draw();
-  };
 
   // Pointing at the page while picking: what is under the pointer outlined, a click picks it — the page's own
   // handlers never see that click, so picking a link does not follow it.
@@ -540,30 +612,31 @@ export const mountReview = (token: string): void => {
     true
   );
   document.addEventListener('keydown', event => {
-    if (event.key === 'Escape' && picking) {
-      stopPicking();
-      outlineOn(undefined);
+    if (event.key === 'Escape' && composing) {
+      closePanel();
     }
   });
 
-  toggle.addEventListener('click', () => show(panel.hidden !== false));
+  // "Comments" shows the threads — giving up a comment being written — or hides them; "Add a comment" begins one, and
+  // while one is written it is its Cancel.
+  toggle.addEventListener('click', () => {
+    if (composing) {
+      endComposing();
+      show(true);
+    } else {
+      show(panel.hidden !== false);
+    }
+
+    draw();
+  });
   comment.addEventListener('click', () => {
-    if (picking) {
-      stopPicking();
-      outlineOn(undefined);
+    if (composing) {
+      closePanel();
 
       return;
     }
 
-    picking = true;
-    picked = undefined;
-    comment.textContent = 'Cancel';
-    document.documentElement.style.setProperty('cursor', 'crosshair');
-    if (!view.guest) {
-      show(true);
-    }
-
-    draw();
+    startComposing();
   });
 
   let framed = false;
@@ -576,6 +649,7 @@ export const mountReview = (token: string): void => {
     requestAnimationFrame(() => {
       framed = false;
       placePins();
+      restOutline();
     });
   };
   window.addEventListener('scroll', follow, { passive: true, capture: true });

@@ -21,6 +21,9 @@ and narrowed the same way by every surface that reads it; the team's comments ar
   written has Cancel, the panel a close button, and the name form its spacing. Each thread is a card numbered as its
   pin, saying what it is about, grouped by page; pressing it scrolls to its element and outlines it — on another page,
   that page opens on it, the review link kept. The link's state says each thread's page (name, address) and element.
+  Threads are folded to a line but the open one, whose messages are each a block with who and when, and whose element
+  stays outlined as the page scrolls. "Comments" shows the threads and "Add a comment" a new comment alone, its reply
+  never beside another thread; switching gives up the other, and closing gives up both.
 - **Builder thread rows** keep their hover inside the list's separators.
 - **The inbox loads more**: older notices page in under "Load more", kept while the newest refresh.
 - **The Comments panel in three tabs**: Threads — "New comment" at the top (it says to pick an element until one is

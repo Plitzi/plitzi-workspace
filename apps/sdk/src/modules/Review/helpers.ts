@@ -61,3 +61,19 @@ export const threadAddress = (path: string, reviewParam: string, token: string, 
 /** Each thread's number, as its pin and its card say it: in the order they were opened, so a new one never renumbers. */
 export const threadNumbers = (threads: readonly CommentThread[]): ReadonlyMap<string, number> =>
   new Map([...threads].sort((a, b) => a.createdAt - b.createdAt).map((thread, index) => [thread.id, index + 1]));
+
+/** How long ago a message was written, as a guest reads it beside the name: `just now`, `5 min ago`, `2 d ago`. */
+export const agoOf = (at: number, now: number): string => {
+  const minutes = Math.floor((now - at) / 60_000);
+  if (minutes < 1) {
+    return 'just now';
+  }
+
+  if (minutes < 60) {
+    return `${String(minutes)} min ago`;
+  }
+
+  const hours = Math.floor(minutes / 60);
+
+  return hours < 24 ? `${String(hours)} h ago` : `${String(Math.floor(hours / 24))} d ago`;
+};
