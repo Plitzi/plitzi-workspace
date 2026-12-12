@@ -257,7 +257,7 @@ const BranchCompare = ({
   // Apart on purpose — not kept together — they may show different pages: said, with the way to the same one.
   const parted = !together && shown.draft !== undefined && shown.branch !== undefined && shown.draft !== shown.branch;
   const notice = missing
-    ? `${missing.path} is not on the ${missing.side === 'draft' ? 'draft' : 'branch'}: it stays on ${shown[missing.side] ?? 'its page'}.`
+    ? `${missing.path} is only on the ${missing.side === 'draft' ? 'branch' : 'draft'}: the ${missing.side} stays on ${shown[missing.side] ?? 'its page'}.`
     : parted
       ? `They show different pages: the draft ${shown.draft ?? ''}, the branch ${shown.branch ?? ''}.`
       : undefined;
