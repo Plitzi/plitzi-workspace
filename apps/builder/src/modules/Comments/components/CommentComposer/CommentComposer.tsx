@@ -1,4 +1,5 @@
 import Button from '@plitzi/plitzi-ui/Button';
+import clsx from 'clsx';
 import { use, useCallback, useState } from 'react';
 
 import { useBuilderStore } from '@plitzi/sdk-shared/store';
@@ -13,6 +14,8 @@ import PlanNotice from '../PlanNotice';
 export type CommentComposerProps = {
   /** Folds it away, once the comment is sent or when the reader gives up — none where it is always open (a popover). */
   onClose?: () => void;
+  /** Without a frame of its own: inside one already (the canvas's popover), a second border read as a double line. */
+  bare?: boolean;
 };
 
 /**
@@ -20,7 +23,7 @@ export type CommentComposerProps = {
  * breakpoint and theme kept with the thread, so opening it shows the element that way again. With none selected, it
  * says how to pick one, and turns into the field once one is.
  */
-const CommentComposer = ({ onClose }: CommentComposerProps) => {
+const CommentComposer = ({ onClose, bare = false }: CommentComposerProps) => {
   const [[elementSelected, flat, components]] = useBuilderStore([
     'elementSelected',
     'schema.flat',
@@ -55,7 +58,7 @@ const CommentComposer = ({ onClose }: CommentComposerProps) => {
 
   return (
     <section
-      className="border-ui-line-strong bg-ui-panel flex flex-col gap-2 rounded-lg border p-3"
+      className={clsx('flex flex-col gap-2', { 'border-ui-line-strong bg-ui-panel rounded-lg border p-3': !bare })}
       aria-label="New comment"
     >
       {!element && (

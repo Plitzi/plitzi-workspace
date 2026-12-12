@@ -266,7 +266,7 @@ describe('Comments', () => {
     };
     draw(undefined, [guestThread]);
     openThread(/Too small/);
-    expect(screen.queryByRole('button', { name: 'Approve for agents' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Approve' })).toBeNull();
     expect(screen.getByText(/until someone who moderates the comments approves it/)).toBeTruthy();
 
     cleanup();
@@ -282,7 +282,7 @@ describe('Comments', () => {
     openThread(/Too small/);
     expect(screen.getByRole<HTMLButtonElement>('button', { name: /Shared with Acme/ }).disabled).toBe(true);
     expect(screen.getByText('Carla (guest)')).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: 'Approve for agents' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Approve' }));
     expect(actions.approve).toHaveBeenCalledWith('g');
   });
 
@@ -472,7 +472,7 @@ describe('Comments', () => {
 
     fireEvent.click(screen.getByRole('radio', { name: 'Internal note' }));
     fireEvent.change(screen.getByLabelText('Reply'), { target: { value: 'Check the font' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Add internal note' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Note' }));
     await waitFor(() => expect(actions.reply).toHaveBeenCalledWith('s', 'Check the font', true));
   });
 });

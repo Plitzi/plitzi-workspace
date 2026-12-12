@@ -42,8 +42,14 @@ const ThreadSharing = ({ thread }: ThreadSharingProps) => {
               : 'A guest wrote here: agents do not see it until someone who moderates the comments approves it.'}
           </span>
           {canModerate && (
-            <Button size="xs" intent="secondary" onClick={handleApprove}>
-              Approve for agents
+            <Button
+              size="xs"
+              intent="secondary"
+              className="shrink-0 whitespace-nowrap"
+              title="Approve it for agents: they see it then"
+              onClick={handleApprove}
+            >
+              Approve
             </Button>
           )}
         </span>

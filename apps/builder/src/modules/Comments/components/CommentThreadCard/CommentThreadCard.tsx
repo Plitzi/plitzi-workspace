@@ -19,13 +19,18 @@ import ThreadSharing from './components/ThreadSharing';
 
 import type { CommentThread } from '@plitzi/sdk-shared/comments';
 
-export type CommentThreadCardProps = { thread: CommentThread; focused: boolean };
+export type CommentThreadCardProps = {
+  thread: CommentThread;
+  focused: boolean;
+  /** Whether it names its element: not under a header that names it already (the canvas's popover). */
+  showElement?: boolean;
+};
 
 /**
  * One thread: the element it is on — or that it is gone — where it was seen, its messages and a reply, and the way to
  * resolve or reopen it. "Show" takes the canvas to the element as the comment saw it: its breakpoint and its theme.
  */
-const CommentThreadCard = ({ thread, focused }: CommentThreadCardProps) => {
+const CommentThreadCard = ({ thread, focused, showElement = true }: CommentThreadCardProps) => {
   const [[flat, components]] = useBuilderStore(['schema.flat', 'schema.components']);
   const { setDisplayMode } = use(AppContext);
   const { setTheme } = useTheme(SPACE_THEME_AREA);
@@ -64,9 +69,10 @@ const CommentThreadCard = ({ thread, focused }: CommentThreadCardProps) => {
         'bg-primary-50 dark:bg-primary-400/10': focused
       })}
     >
-      <div className="flex items-start gap-2">
+      {/* One line under a header that names the element: its "seen on" centred on the status, not hung from its top. */}
+      <div className={clsx('flex gap-2', { 'items-start': showElement, 'items-center': !showElement })}>
         <div className="flex min-w-0 grow flex-col gap-0.5">
-          {element && (
+          {element && showElement && (
             <button
               type="button"
               className="text-ui-fg hover:text-primary-700 dark:hover:text-primary-300 flex min-w-0 cursor-pointer items-center gap-1.5 text-left text-sm font-semibold"
@@ -87,10 +93,13 @@ const CommentThreadCard = ({ thread, focused }: CommentThreadCardProps) => {
             Seen on {contextLabel(thread.context)}
           </span>
         </div>
-        <span className={clsx('shrink-0 rounded px-1.5 py-0.5 text-[11px] font-medium', STATUS_TONE[thread.status])}>
-          {STATUS_LABEL[thread.status]}
+        {/* The status and the bin side by side, centred on each other: the bin's 24 px against the pill's 20. */}
+        <span className="flex shrink-0 items-center gap-1">
+          <span className={clsx('rounded px-1.5 py-0.5 text-[11px] leading-4 font-medium', STATUS_TONE[thread.status])}>
+            {STATUS_LABEL[thread.status]}
+          </span>
+          {writable && canModerate && <ThreadDelete threadId={thread.id} />}
         </span>
-        {writable && canModerate && <ThreadDelete threadId={thread.id} />}
       </div>
       <div className="flex flex-wrap items-center gap-1.5 empty:hidden">
         {writable && <ThreadSharing thread={thread} />}

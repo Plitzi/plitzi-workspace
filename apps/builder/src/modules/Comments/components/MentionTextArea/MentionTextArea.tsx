@@ -1,4 +1,5 @@
 import TextArea from '@plitzi/plitzi-ui/TextArea';
+import clsx from 'clsx';
 import { use, useCallback, useId, useMemo, useRef, useState } from 'react';
 
 import CommentsContext from '../../CommentsContext';
@@ -15,13 +16,23 @@ export type MentionTextAreaProps = {
   'aria-label'?: string;
   value: string;
   onChange: (value: string) => void;
+  /** A note only the team reads: the field itself tinted, at its full width — no frame around it to take room. */
+  tone?: 'note';
 };
 
 /**
  * A comment's text area where `@` names someone who reaches the space: the people a name being written may be are
  * offered under it — arrows and Enter or Tab to pick, Escape to leave it as words, a click as well.
  */
-const MentionTextArea = ({ id, rows, placeholder, 'aria-label': ariaLabel, value, onChange }: MentionTextAreaProps) => {
+const MentionTextArea = ({
+  id,
+  rows,
+  placeholder,
+  'aria-label': ariaLabel,
+  value,
+  onChange,
+  tone
+}: MentionTextAreaProps) => {
   const { people } = use(CommentsContext);
   const field = useRef<HTMLTextAreaElement>(null);
   const listId = useId();
@@ -82,7 +93,13 @@ const MentionTextArea = ({ id, rows, placeholder, 'aria-label': ariaLabel, value
   );
 
   return (
-    <div className="relative">
+    <div
+      className={clsx('relative', {
+        // The field's frame — the textarea's own box, which holds the border — not the textarea inside its padding.
+        '[&_div:has(>textarea)]:border-amber-400/70 [&_div:has(>textarea)]:bg-amber-50 dark:[&_div:has(>textarea)]:border-amber-500/40 dark:[&_div:has(>textarea)]:bg-amber-500/10':
+          tone === 'note'
+      })}
+    >
       <TextArea
         ref={field}
         size="sm"

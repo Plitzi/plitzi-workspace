@@ -133,12 +133,12 @@ const CommentPopover = ({ refIframe, baseElementId }: CommentPopoverProps) => {
         {open.length > 0 && (
           <ul className="flex flex-col">
             {open.map(thread => (
-              <CommentThreadCard key={thread.id} thread={thread} focused={false} />
+              <CommentThreadCard key={thread.id} thread={thread} focused={false} showElement={false} />
             ))}
           </ul>
         )}
         <div className="p-3">
-          <CommentComposer />
+          <CommentComposer bare />
         </div>
       </div>
     </section>,

@@ -67,7 +67,8 @@ const ViewTabs = <T extends string>({
 }: ViewTabsProps<T>) => {
   const className = useTheme('ContainerTabs', {
     componentKey: 'tabs',
-    className: `overflow-x-auto${dense ? ' p-0.5' : ''}`,
+    // Sideways alone: overflow-x turns the other axis to auto too, and a tab a pixel taller (its mark) scrolled the row.
+    className: `overflow-x-auto overflow-y-hidden${dense ? ' p-0.5' : ''}`,
     variants: { size }
   });
 

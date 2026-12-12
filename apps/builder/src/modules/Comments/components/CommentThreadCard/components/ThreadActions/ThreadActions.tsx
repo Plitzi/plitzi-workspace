@@ -117,21 +117,20 @@ const ThreadActions = ({ thread }: ThreadActionsProps) => {
         </div>
       )}
       {status !== 'resolved' && (
-        <div className={clsx('rounded-md', { 'bg-amber-50 p-1 dark:bg-amber-500/10': asNote })}>
-          <MentionTextArea
-            rows={2}
-            placeholder={
-              asNote
-                ? 'Internal note — only the team reads it'
-                : shared
-                  ? `Reply — ${client} reads it on their review link`
-                  : 'Reply — @ to mention someone'
-            }
-            aria-label="Reply"
-            value={answer}
-            onChange={handleAnswer}
-          />
-        </div>
+        <MentionTextArea
+          rows={2}
+          {...(asNote ? { tone: 'note' as const } : {})}
+          placeholder={
+            asNote
+              ? 'Internal note — only the team reads it'
+              : shared
+                ? `Reply — ${client} reads it on their review link`
+                : 'Reply — @ to mention someone'
+          }
+          aria-label="Reply"
+          value={answer}
+          onChange={handleAnswer}
+        />
       )}
       <span className="flex flex-wrap items-center gap-1">
         {status === 'open' && (
@@ -149,9 +148,9 @@ const ThreadActions = ({ thread }: ThreadActionsProps) => {
             Mark it done
           </Button>
         )}
+        {/* Its word alone: with its check, the steps and Reply took 304 px of a popover's 294, Reply a line of its own. */}
         {working && (
-          <Button size="xs" intent="secondary" iconPlacement="before" onClick={handleResolve}>
-            <Button.Icon icon="fa-solid fa-check" />
+          <Button size="xs" intent="secondary" onClick={handleResolve}>
             Resolve
           </Button>
         )}
@@ -162,8 +161,17 @@ const ThreadActions = ({ thread }: ThreadActionsProps) => {
           </Button>
         )}
         {status !== 'resolved' && (
-          <Button size="xs" className="ml-auto" disabled={sending || !answer.trim()} onClick={handleReply}>
-            {asNote ? 'Add internal note' : 'Reply'}
+          <Button
+            size="xs"
+            iconPlacement="before"
+            className="ml-auto"
+            title={asNote ? 'Add it as an internal note: only the team reads it' : undefined}
+            disabled={sending || !answer.trim()}
+            onClick={handleReply}
+          >
+            {/* One word either way: "Add internal note" took a line of its own beside the thread's steps. */}
+            {asNote && <Button.Icon icon="fa-solid fa-lock" />}
+            {asNote ? 'Note' : 'Reply'}
           </Button>
         )}
       </span>

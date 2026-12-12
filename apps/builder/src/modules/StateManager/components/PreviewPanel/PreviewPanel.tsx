@@ -79,8 +79,8 @@ const PreviewPanel = () => {
           New visitor
         </button>
       </div>
-      {/* Scrolled rather than cut where the tabs are wider than the panel. */}
-      <div className="-mx-1 overflow-x-auto px-1">
+      {/* The tabs scroll sideways themselves where they are wider than the panel (ViewTabs). */}
+      <div className="-mx-1 px-1">
         <ViewTabs
           size="xs"
           dense
