@@ -65,7 +65,7 @@ const Sdk = ({ externalStyle = '', sdkStylePath = './plitzi-sdk.css', server }: 
   useActionsSync(ssr);
   useRealtimeSync(ssr);
   useServerCredentialSync(ssr);
-  useEmbedHost(server?.embed);
+  useEmbedHost(server?.embed, currentPageId);
 
   /**
    * What the space's declared families cost the document, resolved once for all three surfaces.

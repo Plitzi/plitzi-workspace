@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { connectEmbedHost, embedTargetOf, tellEmbedHost } from './host';
+import { connectEmbedHost, embedCommandOf, embedTargetOf, listenToEmbedHost, tellEmbedHost } from './host';
 
 /** A page in a frame of `parent`: what the browser says framed it, and what it was told. */
 const framedBy = (parent: string | undefined, referrer = '') => {
@@ -62,5 +62,46 @@ describe('the site a page is embedded in', () => {
     expect(connectEmbedHost(['https://lolanails.example'], view)).toBe(false);
     expect(tellEmbedHost({ type: 'resize', height: 900 })).toBe(false);
     warn.mockRestore();
+  });
+
+  it('hears a scroll asked by the site framing it alone — not another site, nor a frame inside the page', () => {
+    const listeners: ((event: MessageEvent) => void)[] = [];
+    const parent = { postMessage: () => undefined };
+    const view = {
+      location: { ancestorOrigins: ['https://builder.example'] },
+      document: { referrer: '' },
+      parent,
+      addEventListener: (_: string, listener: (event: MessageEvent) => void) => listeners.push(listener),
+      removeEventListener: (_: string, listener: (event: MessageEvent) => void) =>
+        listeners.splice(listeners.indexOf(listener), 1)
+    } as unknown as Window;
+    connectEmbedHost(['https://builder.example'], view);
+    const heard = vi.fn();
+    const stop = listenToEmbedHost(heard);
+    const post = (origin: string, source: unknown, data: unknown) =>
+      listeners.forEach(listener => listener({ origin, source, data } as MessageEvent));
+
+    post('https://builder.example', parent, { source: 'plitzi', type: 'scroll-to', top: 640 });
+    post('https://evil.example', parent, { source: 'plitzi', type: 'scroll-to', top: 1 });
+    post('https://builder.example', {}, { source: 'plitzi', type: 'scroll-to', top: 2 });
+    post('https://builder.example', parent, { source: 'plitzi', type: 'navigate', top: 3 });
+
+    expect(heard.mock.calls).toEqual([[{ type: 'scroll-to', top: 640 }]]);
+    stop();
+    expect(listeners).toHaveLength(0);
+  });
+
+  it('takes a scroll as a page’s, and nothing else as one', () => {
+    expect(embedCommandOf({ source: 'plitzi', type: 'scroll-to', top: -20 })).toEqual({ type: 'scroll-to', top: 0 });
+    expect(embedCommandOf({ source: 'plitzi', type: 'scroll-to', top: Number.NaN })).toBeUndefined();
+    expect(embedCommandOf({ source: 'other', type: 'scroll-to', top: 5 })).toBeUndefined();
+    expect(embedCommandOf('scroll-to')).toBeUndefined();
+  });
+
+  it('hears nothing while not connected', () => {
+    const heard = vi.fn();
+    listenToEmbedHost(heard)();
+
+    expect(heard).not.toHaveBeenCalled();
   });
 });

@@ -1,2 +1,9 @@
-export { connectEmbedHost, EMBED_SOURCE, embedTargetOf, tellEmbedHost } from './host';
-export type { EmbedMessage } from './host';
+export {
+  connectEmbedHost,
+  EMBED_SOURCE,
+  embedCommandOf,
+  embedTargetOf,
+  listenToEmbedHost,
+  tellEmbedHost
+} from './host';
+export type { EmbedCommand, EmbedMessage } from './host';

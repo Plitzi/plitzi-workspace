@@ -1,13 +1,17 @@
 import Button from '@plitzi/plitzi-ui/Button';
 import { useCallback, useState } from 'react';
 
-export type BranchPreviewProps = { url: string };
+export type BranchPreviewProps = {
+  url: string;
+  /** Sets the branch against the draft, over the builder (`BranchCompare`). */
+  onCompare?: () => void;
+};
 
 /**
  * A branch's preview address, to look at it and hand it over — a client sees the branch as it is now, its design over
  * the draft's code and data, before it is merged. Whoever has the link opens it: it is never for search.
  */
-const BranchPreview = ({ url }: BranchPreviewProps) => {
+const BranchPreview = ({ url, onCompare }: BranchPreviewProps) => {
   const [copied, setCopied] = useState(false);
 
   const handleCopy = useCallback(() => {
@@ -25,6 +29,11 @@ const BranchPreview = ({ url }: BranchPreviewProps) => {
       >
         Preview
       </a>
+      {onCompare && (
+        <Button size="xs" intent="secondary" onClick={onCompare}>
+          Compare
+        </Button>
+      )}
       <Button size="xs" intent="secondary" onClick={handleCopy}>
         {copied ? 'Copied' : 'Copy link'}
       </Button>

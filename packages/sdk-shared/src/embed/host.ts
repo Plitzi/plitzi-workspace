@@ -9,7 +9,34 @@
 
 export const EMBED_SOURCE = 'plitzi';
 
-export type EmbedMessage = { type: 'resize'; height: number } | { type: 'action'; action: string; value?: unknown };
+export type EmbedMessage =
+  | { type: 'resize'; height: number }
+  | { type: 'action'; action: string; value?: unknown }
+  /** Where the page is scrolled to, and which page it is: what keeps two frames level (the builder's comparison). */
+  | { type: 'scroll'; top: number; path: string };
+
+/**
+ * What the site framing the page may ask of it, posted to the page as `{ source: 'plitzi', type, ... }`: scroll to a
+ * place — the builder keeping the draft and a branch level as either scrolls. Heard from that site alone.
+ */
+export type EmbedCommand = { type: 'scroll-to'; top: number };
+
+/** The page's scroll stays a page's: never past what a page could be, nor anything but a number. */
+const MOST_SCROLL = 1_000_000;
+
+/** What of a message posted to the page is a command, checked field by field; nothing else is. */
+export const embedCommandOf = (data: unknown): EmbedCommand | undefined => {
+  if (typeof data !== 'object' || data === null) {
+    return undefined;
+  }
+
+  const { source, type, top } = data as Record<string, unknown>;
+  if (source !== EMBED_SOURCE || type !== 'scroll-to' || typeof top !== 'number' || !Number.isFinite(top)) {
+    return undefined;
+  }
+
+  return { type, top: Math.min(Math.max(top, 0), MOST_SCROLL) };
+};
 
 /** Where the page is told it is framed: the browser's own list of the sites above it, else the referrer's origin. */
 const framingOrigin = (view: Window): string | undefined => {
@@ -68,6 +95,32 @@ export const connectEmbedHost = (origins: readonly string[] | undefined, view?: 
   connected = { view, origin };
 
   return true;
+};
+
+/**
+ * Hears what the site framing the page asks (`EmbedCommand`): that site alone — posted from the page's own parent, at
+ * the origin it was connected to — never another site, nor a frame inside the page. Answers how to stop; nothing is
+ * heard while the page is not connected.
+ */
+export const listenToEmbedHost = (onCommand: (command: EmbedCommand) => void): (() => void) => {
+  if (!connected) {
+    return () => undefined;
+  }
+
+  const { view, origin } = connected;
+  const listener = (event: MessageEvent) => {
+    if (event.origin !== origin || event.source !== view.parent) {
+      return;
+    }
+
+    const command = embedCommandOf(event.data);
+    if (command) {
+      onCommand(command);
+    }
+  };
+  view.addEventListener('message', listener);
+
+  return () => view.removeEventListener('message', listener);
 };
 
 /** Tells the site framing the page `message` — and answers whether there is one to tell. */
