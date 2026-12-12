@@ -120,110 +120,117 @@ const BuilderAreaHeader = ({
   }, [headerTitle, multiPagesMode, domain, title]);
 
   return (
-    <Flex
-      items="center"
-      gap={4}
-      className="border-ui-line bg-ui-raised h-10 min-h-10 rounded-tl-lg rounded-tr-lg border-b px-4"
-    >
-      <Flex items="center" gap={2}>
-        <div
-          className={clsx('h-3 w-3 rounded-full', {
-            'bg-secondary-400': isActive,
-            'bg-ui-line-strong': !isActive
-          })}
-        />
-        <div
-          className={clsx('h-3 w-3 rounded-full', {
-            'bg-secondary-400': isActive,
-            'bg-ui-line-strong': !isActive
-          })}
-        />
-        <div
-          className={clsx('h-3 w-3 rounded-full', {
-            'bg-secondary-400': isActive,
-            'bg-ui-line-strong': !isActive
-          })}
-        />
-        {!multiPagesMode && baseElementIdOriginal !== baseElementId && (
-          <Button size="xs" iconPlacement="before" className="gap-1" onClick={handleClickBackToInstance}>
-            <Button.Icon icon="fas fa-arrow-left" />
-            Back
-          </Button>
-        )}
-      </Flex>
-      <div title="Default Page" className={clsx({ 'text-primary-ui': defaultPage, 'text-ui-fg-subtle': !defaultPage })}>
-        <Icon icon="fas fa-home" />
-      </div>
-      {previewMode && (
-        <>
-          <button
-            type="button"
-            title="Reload — as a browser's F5: what the page set for this visit is emptied, what it keeps stays, and it loads again"
-            aria-label="Reload the page"
-            className="text-ui-fg-subtle hover:text-ui-fg flex"
-            onClick={reloadPage}
-          >
-            <Icon icon="fa-solid fa-rotate-right" />
-          </button>
-          <button
-            type="button"
-            title="New visitor — a first visit: nothing kept, and every test not picked by hand drawn again by its shares"
-            aria-label="Show the page to a new visitor"
-            className="text-ui-fg-subtle hover:text-ui-fg flex"
-            onClick={newVisitor}
-          >
-            <Icon icon="fa-solid fa-user-plus" />
-          </button>
-        </>
-      )}
+    // Its own width decides (a container): a canvas drawn as a phone is narrow whatever the window — under 640 px the
+    // bar keeps what a phone's needs, tighter, the address taking what is left.
+    <div className="@container/canvasbar shrink-0">
       <Flex
         items="center"
-        grow
-        className="border-ui-line dark:text-ui-fg-subtle h-7 overflow-hidden rounded-lg border px-3 select-none"
+        gap={4}
+        className="border-ui-line bg-ui-raised h-10 min-h-10 rounded-tl-lg rounded-tr-lg border-b px-4 @max-[640px]/canvasbar:gap-2 @max-[640px]/canvasbar:px-2"
       >
-        <div className="mr-4 w-full truncate">{pageTitle}</div>
-      </Flex>
-      {!previewMode && (
-        <Icon
-          icon="fa-brands fa-nfc-symbol"
-          className="cursor-pointer"
-          title="Transform And Import"
-          onClick={handleClickTransform}
-        />
-      )}
-      <PreviewVisitor />
-      <div title="Theme" className="flex cursor-pointer" onClick={handleClickTheme}>
-        {themeArea === 'system' && <Icon icon="fa-solid fa-desktop" />}
-        {themeArea === 'dark' && <Icon icon="fa-solid fa-sun" />}
-        {themeArea === 'light' && <Icon icon="fa-solid fa-moon" />}
-      </div>
-      {!previewMode && (
-        <Flex items="center" gap={3}>
-          {hasMultiPages && (
-            <div className="cursor-pointer" onClick={handleClickMultipage}>
-              {!multiPagesMode && (
-                <Icon title="Zoom into page overview">
-                  <PageOverview className="h-4 w-4" />
-                </Icon>
-              )}
-              {multiPagesMode && (
-                <Link to={basePath ? `${basePath}/${baseElementId}` : baseElementId}>
-                  <Icon title="Zoom in on this page">
-                    <PageOverviewZoom className="h-4 w-4" />
-                  </Icon>
-                </Link>
-              )}
-            </div>
-          )}
-          <Icon icon="fas fa-cog" className="cursor-pointer" title="Domain Settings" onClick={handleClickSettings} />
-          {mode === 'normal' && (
-            <a href={domain} target="__blank" className="" title="Go to your space">
-              <Icon icon="fa-solid fa-arrow-up-right-from-square" />
-            </a>
+        <Flex items="center" gap={2}>
+          <div
+            className={clsx('h-3 w-3 rounded-full @max-[640px]/canvasbar:hidden', {
+              'bg-secondary-400': isActive,
+              'bg-ui-line-strong': !isActive
+            })}
+          />
+          <div
+            className={clsx('h-3 w-3 rounded-full @max-[640px]/canvasbar:hidden', {
+              'bg-secondary-400': isActive,
+              'bg-ui-line-strong': !isActive
+            })}
+          />
+          <div
+            className={clsx('h-3 w-3 rounded-full @max-[640px]/canvasbar:hidden', {
+              'bg-secondary-400': isActive,
+              'bg-ui-line-strong': !isActive
+            })}
+          />
+          {!multiPagesMode && baseElementIdOriginal !== baseElementId && (
+            <Button size="xs" iconPlacement="before" className="gap-1" onClick={handleClickBackToInstance}>
+              <Button.Icon icon="fas fa-arrow-left" />
+              Back
+            </Button>
           )}
         </Flex>
-      )}
-    </Flex>
+        <div
+          title="Default Page"
+          className={clsx({ 'text-primary-ui': defaultPage, 'text-ui-fg-subtle': !defaultPage })}
+        >
+          <Icon icon="fas fa-home" />
+        </div>
+        {previewMode && (
+          <>
+            <button
+              type="button"
+              title="Reload — as a browser's F5: what the page set for this visit is emptied, what it keeps stays, and it loads again"
+              aria-label="Reload the page"
+              className="text-ui-fg-subtle hover:text-ui-fg flex"
+              onClick={reloadPage}
+            >
+              <Icon icon="fa-solid fa-rotate-right" />
+            </button>
+            <button
+              type="button"
+              title="New visitor — a first visit: nothing kept, and every test not picked by hand drawn again by its shares"
+              aria-label="Show the page to a new visitor"
+              className="text-ui-fg-subtle hover:text-ui-fg flex"
+              onClick={newVisitor}
+            >
+              <Icon icon="fa-solid fa-user-plus" />
+            </button>
+          </>
+        )}
+        <Flex
+          items="center"
+          grow
+          className="border-ui-line dark:text-ui-fg-subtle h-7 min-w-16 overflow-hidden rounded-lg border px-3 select-none @max-[640px]/canvasbar:px-2"
+        >
+          <div className="mr-4 w-full truncate">{pageTitle}</div>
+        </Flex>
+        {!previewMode && (
+          <Icon
+            icon="fa-brands fa-nfc-symbol"
+            className="cursor-pointer @max-[640px]/canvasbar:hidden"
+            title="Transform And Import"
+            onClick={handleClickTransform}
+          />
+        )}
+        <PreviewVisitor />
+        <div title="Theme" className="flex cursor-pointer" onClick={handleClickTheme}>
+          {themeArea === 'system' && <Icon icon="fa-solid fa-desktop" />}
+          {themeArea === 'dark' && <Icon icon="fa-solid fa-sun" />}
+          {themeArea === 'light' && <Icon icon="fa-solid fa-moon" />}
+        </div>
+        {!previewMode && (
+          <Flex items="center" gap={3} className="@max-[640px]/canvasbar:gap-2">
+            {hasMultiPages && (
+              <div className="cursor-pointer" onClick={handleClickMultipage}>
+                {!multiPagesMode && (
+                  <Icon title="Zoom into page overview">
+                    <PageOverview className="h-4 w-4" />
+                  </Icon>
+                )}
+                {multiPagesMode && (
+                  <Link to={basePath ? `${basePath}/${baseElementId}` : baseElementId}>
+                    <Icon title="Zoom in on this page">
+                      <PageOverviewZoom className="h-4 w-4" />
+                    </Icon>
+                  </Link>
+                )}
+              </div>
+            )}
+            <Icon icon="fas fa-cog" className="cursor-pointer" title="Domain Settings" onClick={handleClickSettings} />
+            {mode === 'normal' && (
+              <a href={domain} target="__blank" className="" title="Go to your space">
+                <Icon icon="fa-solid fa-arrow-up-right-from-square" />
+              </a>
+            )}
+          </Flex>
+        )}
+      </Flex>
+    </div>
   );
 };
 

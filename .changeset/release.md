@@ -403,3 +403,8 @@ and narrowed the same way by every surface that reads it; the team's comments ar
   each a little under the one before and the one pointed at brought forward — four at most, two below 1280 px — then
   "+N". The page's
   name keeps a readable width.
+- **The canvas's bar fits a phone's canvas**: under 640 px of its own width — a canvas drawn as a phone, in the editor
+  or the preview — it drops the window's dots, the transform button and the visitor's details (the person stays, the
+  rest in what it opens), tighter, the address taking what is left: nothing past the canvas's edge.
+- **The device is kept**: the canvas comes back on the device it was left at after a refresh, as the outlines and the
+  grid do.

@@ -1,3 +1,4 @@
+import clsx from 'clsx';
 import { use } from 'react';
 
 import { useBuilderStore } from '@plitzi/sdk-shared/store';
@@ -38,13 +39,18 @@ const PreviewVisitor = () => {
   const docked = use(PreviewDockContext);
   const summary = (
     <>
-      <span className="flex items-center gap-1">
+      {/* On a narrow canvas (its bar under 640 px: a phone's) the person alone — the rest is in what it opens. */}
+      <span className="flex items-center gap-1 @max-[640px]/canvasbar:hidden">
         <i className="fa-solid fa-language" />
         {visitor?.language || '—'}
       </span>
-      {visitor && <i className={DEVICE_ICON[visitor.device]} title={visitor.device} />}
+      {visitor && (
+        <i className={clsx(DEVICE_ICON[visitor.device], '@max-[640px]/canvasbar:hidden')} title={visitor.device} />
+      )}
       {/* One line however narrow the canvas: the address beside it gives way, never these words. */}
-      <span className="whitespace-nowrap">{visitor?.returning ? 'Returning' : 'First visit'}</span>
+      <span className="whitespace-nowrap @max-[640px]/canvasbar:hidden">
+        {visitor?.returning ? 'Returning' : 'First visit'}
+      </span>
       <span className="flex items-center gap-1">
         <i className="fa-solid fa-user" />
         {person}

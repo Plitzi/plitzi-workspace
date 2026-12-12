@@ -113,7 +113,8 @@ const AppMain = ({
     setPageLoads(count => count + 1);
   }, [getPicked, getSchema, getShown, setRuntimeState, setShown]);
   const [zoom, setZoom] = useState(1);
-  const [displayMode, setDisplayMode] = useState<DisplayMode>('desktop');
+  // The device the canvas is drawn for, kept as the outlines and the grid are: a refresh no longer goes back to desktop.
+  const [displayMode, setDisplayMode] = useStorage<DisplayMode>('builder-state.app.displayMode', 'desktop');
   const [mobilePreview, setMobilePreview] = useState(false);
   useBuilderStoreSync('displayMode', displayMode);
   useSimulatedVisitor(displayMode);
