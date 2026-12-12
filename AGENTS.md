@@ -533,6 +533,9 @@ After finishing any set of code changes, always run:
   text `text-ui-fg` / `-fg-muted` / `-fg-subtle` — each defined for both schemes, so no `dark:` partner is written. A
   raw `zinc-*`/`gray-*` is for what is deliberately one colour in both (a code block, a swatch). The builder's root sets
   its own text colour: it is mounted in a host page, whose colour would otherwise leak in.
+- **plitzi-ui's `Button` keeps one text child**: a label written as words and an expression (`Revoke and delete
+  {count}`) drew only the last part — its accessible name too. Write the label as one string
+  (`` {`Revoke and delete ${String(count)}`} ``).
 - An editor that shows several documents takes `key={document}` (own undo history).
 - **The builder sets its own type size and leading** (`assets/index.scss`, `1rem`/`1.5`), as it sets its colour: mounted
   in a host page it took the host's — Plitzi's builder page set 24px lines, and every `text-[11px]` stood twice its
