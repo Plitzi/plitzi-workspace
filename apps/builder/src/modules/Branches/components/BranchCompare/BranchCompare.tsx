@@ -371,20 +371,22 @@ const BranchCompare = ({
   // What the pages shown have of what the branch changes: either page's, as a page may have only one of them.
   const here = [...new Set([...(hereOn.branch ?? []), ...(hereOn.draft ?? [])])];
   const changesKey = `${elements.join(',')}|${here.join(',')}`;
+  // Read as they are when told: the effects below run on what holds them changing, not on each render's new arrays.
+  const latest = useRef({ elements, here, revealRequest, handleReveal });
+  latest.current = { elements, here, revealRequest, handleReveal };
+
+  // Told as it changes — by what it holds.
   useEffect(() => {
-    onChanges?.({ elements, here });
-    // Told as it changes — by what it holds, not by each render's new arrays.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    onChanges?.({ elements: latest.current.elements, here: latest.current.here });
   }, [changesKey, onChanges]);
 
-  // Asked from beside the comparison: each request answered once.
+  // Asked from beside the comparison: each request answered once, by its count.
   const revealCount = revealRequest?.count;
   useEffect(() => {
-    if (revealRequest) {
-      handleReveal(revealRequest.id);
+    const asked = latest.current.revealRequest;
+    if (revealCount !== undefined && asked) {
+      latest.current.handleReveal(asked.id);
     }
-    // The request's count is what asks; the handler moving with the pages is not a new request.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [revealCount]);
 
   const handleDraftScroll = useCallback(
