@@ -50,9 +50,10 @@ const BranchCard = ({ branch, tone, current, moved = 0, onChanged }: BranchCardP
   // Removing is asked once more, in place: it takes the branch's work and comments with it.
   const [removing, setRemoving] = useState(false);
   const review = reviewOfBranch(branch, reviews);
-  const step = branchStepOf(branch.seq, review);
-  const sentBack = sentBackBy(review);
   const changes = comparison ? comparison.lines.length : undefined;
+  // Changed and put back, it changes nothing as much as one never changed: nothing to review, nor to merge.
+  const step = changes === 0 ? 'empty' : branchStepOf(branch.seq, review);
+  const sentBack = sentBackBy(review);
   const conflictKeys = comparison?.conflicts.map(conflict => conflict.key) ?? [];
   const chosen = allChosen(conflictKeys, choices);
   const behind = comparison?.behind.length ?? 0;
@@ -172,6 +173,11 @@ const BranchCard = ({ branch, tone, current, moved = 0, onChanged }: BranchCardP
           ` · ${changes === 0 ? 'no changes yet' : changes === 1 ? '1 change' : `${String(changes)} changes`}`}
       </span>
       <BranchSteps step={step} />
+      {step === 'empty' && branch.seq > 0 && (
+        <p className="text-ui-fg-muted text-[11px]">
+          What it changed was put back: it changes nothing now, so there is nothing to review or merge.
+        </p>
+      )}
       {sentBack && (
         <Notice tone={step === 'rejected' ? 'danger' : 'caution'}>
           {step === 'rejected' ? `Rejected by @${sentBack.by}` : `@${sentBack.by} asked for changes`}

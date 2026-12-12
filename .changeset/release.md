@@ -18,6 +18,8 @@ and narrowed the same way by every surface that reads it; the team's comments ar
 - **Branches, each its colour**: a branch's colour is its own, not its lane's — never one a branch running at the
   same time has, nor the one before it on its lane while another is left; two of the draft's changes in a row are told
   as one row; a branch's latest point has a smaller ring.
+- **Branches bring something**: a branch that changes nothing — never changed, or changed and put back — offers
+  neither review nor merge; its card says what was put back, and the server refuses both all the same.
 - **Comment pins stay in view**: a pin keeps inside the canvas — and the review overlay's inside the window — while
   its element is in view, so the page's own pin is never cut at the edge and stays at the top as the page scrolls.
 - **Internal notes on threads shared with a client**, as a service desk keeps them: each reply on a shared thread is
