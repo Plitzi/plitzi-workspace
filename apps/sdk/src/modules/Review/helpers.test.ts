@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { contextOf, elementAt, signedBy, threadsByPlace } from './helpers';
+import { contextOf, elementAt, pageRootIn, signedBy, threadsByPlace } from './helpers';
 
 import type { CommentThread } from '@plitzi/sdk-shared/comments';
 
@@ -47,5 +47,16 @@ describe('the review overlay', () => {
     expect(signedBy({ ...at, author: { userId: null, name: 'Ana' }, guest: true })).toBe('Ana (guest)');
     expect(signedBy({ ...at, author: { userId: 2, name: 'bruno' }, client: 'Claude' })).toBe('Claude for bruno');
     expect(signedBy({ ...at, author: { userId: 2, name: 'bruno' } })).toBe('bruno');
+  });
+});
+
+describe('pageRootIn', () => {
+  it('finds the page being looked at, as the element it is drawn as, and none outside a page', () => {
+    const root = document.createElement('div');
+    root.innerHTML =
+      '<div data-plitzi-el="site"><div class="plitzi-component__page" data-plitzi-el="home"><p data-plitzi-el="t"></p></div></div>';
+
+    expect(pageRootIn(root)?.getAttribute('data-plitzi-el')).toBe('home');
+    expect(pageRootIn(document.createElement('div'))).toBeUndefined();
   });
 });

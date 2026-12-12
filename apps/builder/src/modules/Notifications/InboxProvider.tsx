@@ -17,7 +17,7 @@ export type InboxProviderProps = { children: ReactNode };
  */
 const InboxProvider = ({ children }: InboxProviderProps) => {
   const { webId } = useBuilderNetwork();
-  const { items, unread, refresh, markRead } = useInbox();
+  const { items, unread, more, loadingMore, loadMore, refresh, markRead } = useInbox();
 
   const markReadAbout = useCallback(
     (about: InboxAbout) => {
@@ -30,8 +30,8 @@ const InboxProvider = ({ children }: InboxProviderProps) => {
   );
 
   const value = useMemo<InboxContextValue>(
-    () => ({ items, unread, refresh, markRead, markReadAbout }),
-    [items, markRead, markReadAbout, refresh, unread]
+    () => ({ items, unread, more, loadingMore, loadMore, refresh, markRead, markReadAbout }),
+    [items, loadMore, loadingMore, markRead, markReadAbout, more, refresh, unread]
   );
 
   return <InboxContext value={value}>{children}</InboxContext>;

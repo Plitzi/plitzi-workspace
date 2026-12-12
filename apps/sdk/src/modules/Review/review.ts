@@ -1,5 +1,5 @@
 import { reviewApi } from './api';
-import { contextOf, elementAt, ELEMENT_MARKER, GUEST_KEY, signedBy, threadsByPlace } from './helpers';
+import { contextOf, elementAt, ELEMENT_MARKER, GUEST_KEY, pageRootIn, signedBy, threadsByPlace } from './helpers';
 
 import type { ReviewApi } from './api';
 import type { CommentThread, ReviewGuest } from '@plitzi/sdk-shared/comments';
@@ -40,11 +40,19 @@ button.link { border: 0; background: none; padding: 0; color: var(--muted); font
 textarea, input { font: inherit; color: var(--fg); background: var(--bg); border: 1px solid var(--line); border-radius: 8px;
   padding: 6px 8px; width: 100%; box-sizing: border-box; }
 .row { display: flex; gap: 6px; justify-content: flex-end; }
+form { display: flex; flex-direction: column; gap: 8px; margin: 0; }
+.error:empty { display: none; }
+.head { display: flex; align-items: center; gap: 8px; }
+.head h2 { flex: 1; min-width: 0; }
+button.close { border: 0; background: none; padding: 2px 6px; color: var(--muted); font-size: 16px; line-height: 1; }
 .outline { position: fixed; z-index: 2147483645; pointer-events: none; border: 2px solid var(--brand); border-radius: 4px;
   background: rgba(110,82,247,.08); }
 .pin { position: fixed; z-index: 2147483645; min-width: 22px; height: 22px; border-radius: 11px 11px 11px 2px; padding: 0 6px;
   background: var(--brand); color: #fff; border: 0; font-size: 11px; font-weight: 700; box-sizing: border-box; }
 `;
+
+/** The overlay's one action, as every line of it names it: pick what to talk about, or the whole page. */
+const ADD_LABEL = 'Add a comment';
 
 type View = { guest?: ReviewGuest; threads: CommentThread[]; space: string };
 
@@ -117,7 +125,7 @@ export const mountReview = (token: string): void => {
   const outline = node('div', { class: 'outline', hidden: '' });
   const pins = node('div');
   const toggle = node('button', { type: 'button', 'aria-expanded': 'false' }, 'Comments');
-  const comment = node('button', { type: 'button', class: 'primary' }, 'Comment on an element');
+  const comment = node('button', { type: 'button', class: 'primary' }, ADD_LABEL);
   const bar = node('div', { class: 'bar' });
   bar.append(toggle, comment);
   root.append(outline, pins, panel, bar);
@@ -151,12 +159,23 @@ export const mountReview = (token: string): void => {
     );
   };
 
-  const form = (label: string, action: string, send: (text: string) => Promise<string | undefined>) => {
+  const form = (
+    label: string,
+    action: string,
+    send: (text: string) => Promise<string | undefined>,
+    onCancel?: () => void
+  ) => {
     const wrap = node('form');
     const area = node('textarea', { rows: '3', 'aria-label': label, placeholder: label });
     const error = node('p', { class: 'error', role: 'alert' });
     const row = node('div', { class: 'row' });
     const submit = node('button', { type: 'submit', class: 'primary' }, action);
+    if (onCancel) {
+      const cancel = node('button', { type: 'button' }, 'Cancel');
+      cancel.addEventListener('click', onCancel);
+      row.append(cancel);
+    }
+
     row.append(submit);
     wrap.append(area, error, row);
     wrap.addEventListener('submit', event => {
@@ -250,10 +269,32 @@ export const mountReview = (token: string): void => {
     }
   };
 
+  /** A comment given up before it is written: nothing picked, nothing outlined. */
+  function cancelComment() {
+    picked = undefined;
+    outlineOn(undefined);
+    draw();
+  }
+
+  /** The panel closed: a comment being written is given up with it, and picking stops. */
+  function closePanel() {
+    if (picking) {
+      stopPicking();
+    }
+
+    picked = undefined;
+    outlineOn(undefined);
+    show(false);
+  }
+
   function draw() {
     const { here, elsewhere } = threadsByPlace(view.threads, elementId => elementOnPage(elementId) !== null);
     toggle.textContent = here.length > 0 ? `Comments · ${String(here.length)}` : 'Comments';
-    const parts: Node[] = [node('h2', {}, view.space ? `Review of ${view.space}` : 'Review')];
+    const close = node('button', { type: 'button', class: 'close', 'aria-label': 'Close' }, '×');
+    close.addEventListener('click', closePanel);
+    const head = node('div', { class: 'head' });
+    head.append(node('h2', {}, view.space ? `Review of ${view.space}` : 'Review'), close);
+    const parts: Node[] = [head];
     if (notice) {
       parts.push(node('p', { class: 'error', role: 'alert' }, notice));
     }
@@ -263,22 +304,32 @@ export const mountReview = (token: string): void => {
     } else if (picked) {
       const elementId = picked.getAttribute(ELEMENT_MARKER) ?? '';
       const target = picked;
+      const wholePage = target === pageRootIn(document);
       parts.push(
-        node('p', { class: 'muted' }, 'Say what should change on the element you picked.'),
-        form('Your comment', 'Comment', async text => {
-          const answer = await api.open(elementId, contextOf(window.innerWidth, document.documentElement), text);
-          if (!answer.ok) {
-            return answer.error;
-          }
+        node(
+          'p',
+          { class: 'muted' },
+          wholePage ? 'Say what should change on this page.' : 'Say what should change on the element you picked.'
+        ),
+        form(
+          'Your comment',
+          'Comment',
+          async text => {
+            const answer = await api.open(elementId, contextOf(window.innerWidth, document.documentElement), text);
+            if (!answer.ok) {
+              return answer.error;
+            }
 
-          picked = undefined;
-          outlineOn(undefined);
-          activeThread = answer.value.id;
-          view.threads = [answer.value, ...view.threads];
-          draw();
+            picked = undefined;
+            outlineOn(undefined);
+            activeThread = answer.value.id;
+            view.threads = [answer.value, ...view.threads];
+            draw();
 
-          return undefined;
-        })
+            return undefined;
+          },
+          cancelComment
+        )
       );
       outlineOn(target);
     } else {
@@ -288,9 +339,18 @@ export const mountReview = (token: string): void => {
           { class: 'muted' },
           picking
             ? 'Click what you want to talk about on the page — Esc to stop.'
-            : 'Press “Comment on an element”, then click what you want to talk about.'
+            : `Press “${ADD_LABEL}”, then click what you want to talk about, or comment on the whole page.`
         )
       );
+      const page = pageRootIn(document);
+      if (picking && page) {
+        const whole = node('button', { type: 'button', class: 'link' }, 'Comment on the whole page instead');
+        whole.addEventListener('click', () => {
+          picked = page;
+          stopPicking();
+        });
+        parts.push(whole);
+      }
     }
 
     parts.push(...here.map(threadCard));
@@ -331,7 +391,7 @@ export const mountReview = (token: string): void => {
 
   const stopPicking = () => {
     picking = false;
-    comment.textContent = 'Comment on an element';
+    comment.textContent = ADD_LABEL;
     document.documentElement.style.removeProperty('cursor');
     draw();
   };

@@ -1,23 +1,37 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 import useBuilderNetwork from '@pmodules/Network/hooks/useBuilderNetwork';
+
+import { withNewestPage } from './helpers';
 
 import type { InboxItem } from '@plitzi/sdk-shared/notifications';
 
 /** How often the inbox is read again while the builder is open: notices are a person's, on no space's channel. */
 const EVERY_MS = 60_000;
 
-/** The reader's inbox, read as the builder opens and every minute after, with how to mark items read. */
+/**
+ * The reader's inbox: its newest page read as the builder opens and every minute after, older pages on asking
+ * (`loadMore`) — kept while the newest refreshes — with how to mark items read.
+ */
 const useInbox = () => {
   const { query, mutate } = useBuilderNetwork();
   const [items, setItems] = useState<InboxItem[]>([]);
   const [unread, setUnread] = useState(0);
+  const [more, setMore] = useState(false);
+  const [loadingMore, setLoadingMore] = useState(false);
+  // Once older pages are loaded, they say whether more are past them; the newest page says it only until then.
+  const loadedOlder = useRef(false);
 
   const refresh = useCallback(async () => {
     const answer = await query('Inbox', {}, 'network-only', true);
     if (answer.result) {
-      setItems(answer.result.Inbox.items);
-      setUnread(answer.result.Inbox.unread);
+      const { items: page, unread: count, more: past } = answer.result.Inbox;
+      setItems(loaded => withNewestPage(loaded, page));
+      if (!loadedOlder.current) {
+        setMore(past);
+      }
+
+      setUnread(count);
     }
   }, [query]);
 
@@ -28,6 +42,23 @@ const useInbox = () => {
     return () => clearInterval(timer);
   }, [refresh]);
 
+  const loadMore = useCallback(async () => {
+    const last = items.at(-1);
+    if (!last) {
+      return;
+    }
+
+    setLoadingMore(true);
+    const answer = await query('Inbox', { after: last.id }, 'network-only', true);
+    setLoadingMore(false);
+    if (answer.result) {
+      const { items: page, more: past } = answer.result.Inbox;
+      loadedOlder.current = true;
+      setItems(loaded => [...loaded, ...page.filter(item => !loaded.some(each => each.id === item.id))]);
+      setMore(past);
+    }
+  }, [items, query]);
+
   const markRead = useCallback(
     async (ids?: string[]) => {
       await mutate('InboxMarkRead', ids ? { ids } : {}, true);
@@ -37,7 +68,7 @@ const useInbox = () => {
     [mutate]
   );
 
-  return { items, unread, refresh, markRead };
+  return { items, unread, more, loadingMore, loadMore, refresh, markRead };
 };
 
 export default useInbox;

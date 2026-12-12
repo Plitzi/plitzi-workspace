@@ -32,7 +32,8 @@ import type {
   CommentSettings,
   CommentStatus,
   CommentThread,
-  CommentVisibility
+  CommentVisibility,
+  ReviewLink
 } from '@plitzi/sdk-shared/comments';
 import type { TSpaceComments } from '@plitzi/sdk-shared/network';
 import type { ReactNode } from 'react';
@@ -59,6 +60,8 @@ const CommentsProvider = ({ children }: CommentsProviderProps) => {
   const [failed, setFailed] = useState(false);
   const [focus, setFocus] = useState<CommentsFocus | undefined>();
   const [popover, setPopover] = useState<string | undefined>();
+  const [links, setLinks] = useState<ReviewLink[]>([]);
+  const [linksAsked, setLinksAsked] = useState(0);
 
   const openPopover = useCallback((elementId: string) => setPopover(elementId), []);
 
@@ -230,9 +233,79 @@ const CommentsProvider = ({ children }: CommentsProviderProps) => {
     [mutate, refused]
   );
 
+  // The links are read as the builder opens and whenever asked again: their counts move with what their clients write.
+  useEffect(() => {
+    let live = true;
+    void query('SpaceReviewLinks', {}, 'network-only', true).then(answer => {
+      if (live && answer.result) {
+        setLinks(answer.result.SpaceReviewLinks);
+      }
+    });
+
+    return () => {
+      live = false;
+    };
+  }, [linksAsked, query]);
+
+  const refreshLinks = useCallback(() => setLinksAsked(count => count + 1), []);
+
+  const makeLink = useCallback(
+    async (label: string) => {
+      const answer = await mutate('SpaceReviewLinkCreate', { label }, true);
+      if (!answer.result) {
+        refused(answer.error, 'The review link could not be made.');
+
+        return undefined;
+      }
+
+      const link = answer.result;
+      setLinks(list => [link, ...list]);
+
+      return link;
+    },
+    [mutate, refused]
+  );
+
+  const revokeLink = useCallback(
+    async (id: string, deleteThreads: boolean) => {
+      const answer = await mutate('SpaceReviewLinkRevoke', { id, deleteThreads }, true);
+      if (!answer.result) {
+        refused(answer.error, 'The review link could not be revoked.');
+
+        return false;
+      }
+
+      const { threadsDeleted, threadsKept } = answer.result;
+      setLinks(list => list.filter(link => link.id !== id));
+      // Its threads left the link: deleted, or kept for the team — read again as the server left them.
+      if (threadsDeleted > 0 || threadsKept > 0) {
+        const read = await query('SpaceComments', {}, 'network-only', true);
+        if (read.result) {
+          setThreads(read.result.SpaceComments.threads);
+        }
+      }
+
+      addToast(
+        threadsDeleted > 0
+          ? `Link revoked, and its ${String(threadsDeleted)} ${threadsDeleted === 1 ? 'thread' : 'threads'} deleted`
+          : threadsKept > 0
+            ? `Link revoked: its ${String(threadsKept)} ${threadsKept === 1 ? 'thread is' : 'threads are'} the team’s now`
+            : 'Link revoked',
+        { appeareance: 'success', autoDismiss: true, placement: 'top-right' }
+      );
+
+      return true;
+    },
+    [addToast, mutate, query, refused]
+  );
+
   const setVisibility = useCallback(
-    async (threadId: string, visibility: CommentVisibility) => {
-      const answer = await mutate('SpaceCommentSetVisibility', { threadId, visibility }, true);
+    async (threadId: string, visibility: CommentVisibility, linkId?: string) => {
+      const answer = await mutate(
+        'SpaceCommentSetVisibility',
+        { threadId, visibility, ...(linkId ? { linkId } : {}) },
+        true
+      );
       if (!answer.result) {
         refused(answer.error, 'The thread could not be shared.');
 
@@ -350,6 +423,10 @@ const CommentsProvider = ({ children }: CommentsProviderProps) => {
       remove,
       assign,
       setVisibility,
+      links,
+      refreshLinks,
+      makeLink,
+      revokeLink,
       approve,
       replaceThread,
       writable,
@@ -378,7 +455,9 @@ const CommentsProvider = ({ children }: CommentsProviderProps) => {
       failed,
       focus,
       focusOn,
+      links,
       loading,
+      makeLink,
       open,
       pending,
       people,
@@ -387,7 +466,9 @@ const CommentsProvider = ({ children }: CommentsProviderProps) => {
       pinsQuiet,
       remove,
       replaceThread,
+      refreshLinks,
       reply,
+      revokeLink,
       setPinsMode,
       setPinsQuiet,
       setStatus,

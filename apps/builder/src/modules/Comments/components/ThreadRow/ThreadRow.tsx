@@ -15,6 +15,8 @@ export type ThreadRowProps = {
   removed: boolean;
   /** It waits on the reader: assigned to them, or naming them. */
   forYou: boolean;
+  /** The review link it is on, by whom the link is for: the one client who sees it. */
+  onLink?: string;
   onOpen: (threadId: string) => void;
 };
 
@@ -22,7 +24,7 @@ export type ThreadRowProps = {
  * One thread in the list, read as a message: who said what last and when, where it stands in words, and under it the
  * element it is on, how many messages it holds and whom it is given to — opened whole with a click.
  */
-const ThreadRow = ({ thread, label, removed, forYou, onOpen }: ThreadRowProps) => {
+const ThreadRow = ({ thread, label, removed, forYou, onLink, onOpen }: ThreadRowProps) => {
   const said = lastSaid(thread);
   const last = thread.messages.at(-1);
   const resolved = thread.status === 'resolved';
@@ -71,6 +73,15 @@ const ThreadRow = ({ thread, label, removed, forYou, onOpen }: ThreadRowProps) =
               <span className="flex shrink-0 items-center gap-1">
                 <i className="fa-regular fa-comment text-[9px]" aria-hidden />
                 {replies} {replies === 1 ? 'reply' : 'replies'}
+              </span>
+            )}
+            {onLink && (
+              <span
+                className="flex min-w-0 items-center gap-1 text-sky-700 dark:text-sky-300"
+                title="The review link it is on"
+              >
+                <i className="fa-solid fa-link text-[9px]" aria-hidden />
+                <span className="truncate">{onLink}</span>
               </span>
             )}
             {thread.assignee && (

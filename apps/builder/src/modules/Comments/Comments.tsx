@@ -33,7 +33,7 @@ const Comments = () => {
     'schema.flat',
     'schema.components'
   ]);
-  const { threads, viewer, waitingForYou, loading, failed, focus, writable, plan } = use(CommentsContext);
+  const { threads, viewer, links, waitingForYou, loading, failed, focus, writable, plan } = use(CommentsContext);
   const [view, setView] = useState<CommentsView>('threads');
   const [composing, setComposing] = useState(false);
   const [shown, setShown] = useState<CommentsShown>('pending');
@@ -193,6 +193,7 @@ const Comments = () => {
                       label={element?.definition.label || thread.elementId}
                       removed={!element}
                       forYou={isCommentPending(thread.status) && isForViewer(thread, viewer)}
+                      onLink={links.find(link => link.id === thread.linkId)?.label}
                       onOpen={handleOpen}
                     />
                   );

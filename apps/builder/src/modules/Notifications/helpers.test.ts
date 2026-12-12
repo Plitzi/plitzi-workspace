@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { agoShort, countOf, durationWords, otherSpaceUrl, unreadAbout } from './helpers';
+import { agoShort, countOf, durationWords, withNewestPage, otherSpaceUrl, unreadAbout } from './helpers';
 
 import type { InboxItem } from '@plitzi/sdk-shared/notifications';
 
@@ -77,5 +77,17 @@ describe('countOf', () => {
     expect(countOf(1, 'thread')).toBe('1 thread');
     expect(countOf(3, 'version')).toBe('3 versions');
     expect(countOf(0, 'thread')).toBe('0 threads');
+  });
+});
+
+describe('withNewestPage', () => {
+  const at = (id: string, when: number): InboxItem => ({ ...item({ id }), at: when });
+
+  it('puts the newest page as it is now before the older items loaded past it', () => {
+    const loaded = [at('c', 30), at('b', 20), at('a', 10)];
+    const page = [at('d', 40), at('c', 30)];
+
+    expect(withNewestPage(loaded, page).map(each => each.id)).toEqual(['d', 'c', 'b', 'a']);
+    expect(withNewestPage(loaded, []).map(each => each.id)).toEqual([]);
   });
 });

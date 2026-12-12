@@ -1,3 +1,4 @@
+import Button from '@plitzi/plitzi-ui/Button';
 import IconGroup from '@plitzi/plitzi-ui/IconGroup';
 import clsx from 'clsx';
 import { use, useCallback, useRef, useState } from 'react';
@@ -24,7 +25,7 @@ import type { InboxItem } from '@plitzi/sdk-shared/notifications';
  * counted — each opened where it happened — and their choices of what reaches them.
  */
 const InboxButton = () => {
-  const { items, unread, refresh, markRead } = use(InboxContext);
+  const { items, unread, refresh, markRead, more, loadingMore, loadMore } = use(InboxContext);
   useTimeZoneSync();
   const { webId } = useBuilderNetwork();
   const { openPanel } = use(SidebarPanelContext);
@@ -69,6 +70,8 @@ const InboxButton = () => {
     },
     [focusReview, openPanel]
   );
+
+  const handleLoadMore = useCallback(() => void loadMore(), [loadMore]);
 
   const handleAllRead = useCallback(() => void markRead(), [markRead]);
 
@@ -189,6 +192,13 @@ const InboxButton = () => {
                     <InboxRow key={item.id} item={item} here={item.spaceId === webId} onOpen={handleOpen} />
                   ))}
                 </ul>
+              )}
+              {view === 'inbox' && more && (
+                <div className="border-ui-line flex justify-center border-t p-2">
+                  <Button size="xs" intent="secondary" disabled={loadingMore} onClick={handleLoadMore}>
+                    {loadingMore ? 'Loading…' : 'Load more'}
+                  </Button>
+                </div>
               )}
               {view === 'forYou' && <ForYou onOpenThread={handleOpenThread} onOpenReview={handleOpenReview} />}
               {view === 'settings' && <NotificationSettings />}

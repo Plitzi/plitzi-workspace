@@ -74,8 +74,9 @@ export const readGuestName = (name: unknown): { ok: true; value: string } | { ok
 };
 
 /**
- * A review link as the team sees it: what it was called, who made it and when, and when a guest last used it. Its
- * token is shown once, as it is made — kept only as a hash — so a lost link is revoked and made again.
+ * A review link as the team sees it: what it was called, who made it and when, when a guest last used it, the address
+ * to hand the client — signed from the link, so it is copied again whenever it is needed, and opens nothing once
+ * revoked — and what is on it: the threads its client sees, and their messages.
  */
 export type ReviewLink = {
   id: string;
@@ -85,7 +86,15 @@ export type ReviewLink = {
   lastUsedAt?: number;
   /** The version put to review it asks the client to approve; none for a link to the draft. */
   reviewId?: string;
+  url: string;
+  /** The threads on this link: the ones its client opened, and the team's shared with it. */
+  threads: number;
+  /** Every message of those threads. */
+  messages: number;
 };
 
-/** A review link just made: the link itself, and the address to hand the client — the only time it is shown. */
-export type ReviewLinkMade = { link: ReviewLink; url: string };
+/**
+ * A review link revoked: whether the space had it, and what became of its threads — deleted when asked, or kept for
+ * the team, no client seeing them any more.
+ */
+export type ReviewLinkRevoked = { revoked: boolean; threadsDeleted: number; threadsKept: number };

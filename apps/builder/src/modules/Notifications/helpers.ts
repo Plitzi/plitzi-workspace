@@ -119,3 +119,18 @@ export const unreadAbout = (
           (reviewId !== undefined && item.link.reviewId === reviewId))
     )
     .map(item => item.id);
+
+/**
+ * The inbox after its newest page is read again: that page as it is now, then the older items already loaded past it —
+ * what "Load more" brought stays while the newest page refreshes.
+ */
+export const withNewestPage = (loaded: readonly InboxItem[], page: readonly InboxItem[]): InboxItem[] => {
+  const last = page.at(-1);
+  if (!last) {
+    return [];
+  }
+
+  const fresh = new Set(page.map(item => item.id));
+
+  return [...page, ...loaded.filter(item => !fresh.has(item.id) && item.at < last.at)];
+};

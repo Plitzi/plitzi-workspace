@@ -13,6 +13,10 @@ export const elementAt = (node: EventTarget | null): HTMLElement | undefined => 
   return found instanceof HTMLElement ? found : undefined;
 };
 
+/** The page being looked at, as the element of the space it is drawn as: what a comment on the whole page is on. */
+export const pageRootIn = (root: ParentNode): HTMLElement | undefined =>
+  root.querySelector<HTMLElement>(`.plitzi-component__page[${ELEMENT_MARKER}]`) ?? undefined;
+
 /** Where a guest sees the page now: its breakpoint by the window's width, and its theme by the page's own class. */
 export const contextOf = (width: number, root: Element): CommentContext => {
   const theme = root.classList.contains('dark') ? 'dark' : root.classList.contains('light') ? 'light' : undefined;

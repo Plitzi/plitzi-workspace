@@ -1,14 +1,15 @@
 import { createContext } from 'react';
 
-import type { CommentViewer } from './helpers';
-import type { PinsMode, PinsQuiet } from './helpers';
-import type { CommentDeleteAfterDays, CommentSettings } from '@plitzi/sdk-shared/comments';
+import type { CommentViewer, PinsMode, PinsQuiet } from './helpers';
 import type {
   CommentContext,
+  CommentDeleteAfterDays,
   CommentPerson,
+  CommentSettings,
   CommentStatus,
   CommentThread,
-  CommentVisibility
+  CommentVisibility,
+  ReviewLink
 } from '@plitzi/sdk-shared/comments';
 import type { TSpaceComments } from '@plitzi/sdk-shared/network';
 
@@ -51,8 +52,15 @@ export type CommentsContextValue = {
   remove: (threadId: string, messageId: string) => Promise<boolean>;
   /** The thread given to a person who reaches the space, or to nobody (`null`). */
   assign: (threadId: string, userId: number | null) => Promise<boolean>;
-  /** The thread kept for the team, or shared with the client on review links. */
-  setVisibility: (threadId: string, visibility: CommentVisibility) => Promise<boolean>;
+  /** The thread kept for the team, or shared with the client of one review link (`linkId`). */
+  setVisibility: (threadId: string, visibility: CommentVisibility, linkId?: string) => Promise<boolean>;
+  /** The space's review links, each with its address and what is on it: read as the builder opens, and on asking. */
+  links: ReviewLink[];
+  refreshLinks: () => void;
+  /** A review link made for a client: the link, or none when refused (said to the person). */
+  makeLink: (label: string) => Promise<ReviewLink | undefined>;
+  /** A review link revoked, its threads kept for the team or deleted with it: whether it was. */
+  revokeLink: (id: string, deleteThreads: boolean) => Promise<boolean>;
   /** What a guest wrote, approved for an agent to act on. */
   approve: (threadId: string) => Promise<boolean>;
   /** A thread as the server left it, put in its place: what a write made elsewhere answers. */
@@ -100,6 +108,10 @@ const CommentsContext = createContext<CommentsContextValue>({
   remove: nothing,
   assign: nothing,
   setVisibility: nothing,
+  links: [],
+  refreshLinks: () => undefined,
+  makeLink: () => Promise.resolve(undefined),
+  revokeLink: nothing,
   approve: nothing,
   replaceThread: () => undefined,
   writable: true,

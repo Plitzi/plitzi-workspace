@@ -317,7 +317,7 @@ const handlers: Record<string, ((space: OfflineDataRaw, variables: Record<string
   }),
   SpaceMarkLookedMutation: () => ({ data: { SpaceMarkLooked: true } }),
   // The reader's inbox and choices, read as the builder opens (the zone kept as the browser's): none in a mock.
-  InboxQuery: () => ({ data: { Inbox: { items: [], unread: 0, __typename: 'Inbox' } } }),
+  InboxQuery: () => ({ data: { Inbox: { items: [], unread: 0, more: false, __typename: 'Inbox' } } }),
   NotificationPrefsQuery: () => ({
     data: {
       NotificationPrefs: {

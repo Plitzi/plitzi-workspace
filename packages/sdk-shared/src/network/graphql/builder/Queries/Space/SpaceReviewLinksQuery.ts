@@ -2,7 +2,7 @@ import type { ReviewLink } from '../../../../../comments/review';
 
 export type TSpaceReviewLinksQuery = { SpaceReviewLinks: ReviewLink[] };
 
-/** The space's review links still open, the latest made first. */
+/** The space's review links still open, the latest made first, each with its address and what is on it. */
 const SpaceReviewLinksQuery = /* GraphQL */ `
   query SpaceReviewLinksQuery {
     SpaceReviewLinks {
@@ -15,6 +15,9 @@ const SpaceReviewLinksQuery = /* GraphQL */ `
       createdAt
       lastUsedAt
       reviewId
+      url
+      threads
+      messages
     }
   }
 `;

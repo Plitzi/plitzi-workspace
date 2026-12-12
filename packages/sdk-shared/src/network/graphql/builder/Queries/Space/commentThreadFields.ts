@@ -42,6 +42,7 @@ export const COMMENT_THREAD_FIELDS = /* GraphQL */ `
   }
   assignedAt
   visibility
+  linkId
   approval
   approvedBy {
     userId

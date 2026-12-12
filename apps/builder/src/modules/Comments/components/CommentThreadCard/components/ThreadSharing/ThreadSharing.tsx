@@ -1,4 +1,5 @@
 import Button from '@plitzi/plitzi-ui/Button';
+import Select from '@plitzi/plitzi-ui/Select';
 import clsx from 'clsx';
 import { use, useCallback } from 'react';
 
@@ -9,17 +10,25 @@ import type { CommentThread } from '@plitzi/sdk-shared/comments';
 export type ThreadSharingProps = { thread: CommentThread };
 
 /**
- * Who reads a thread — the team, or the client too on review links — and, for one a guest wrote in, that agents do not
- * see it until someone of the team approves it.
+ * Who reads a thread — the team, or the client of one review link too, picked among the space's links — and, for one a
+ * guest wrote in, that it stays on their link and that agents do not see it until someone of the team approves it.
  */
 const ThreadSharing = ({ thread }: ThreadSharingProps) => {
-  const { setVisibility, approve, canModerate } = use(CommentsContext);
+  const { setVisibility, approve, canModerate, links } = use(CommentsContext);
   const shared = thread.visibility === 'shared';
   const byGuest = thread.messages.some(message => message.guest);
+  const onLink = links.find(link => link.id === thread.linkId);
+  const linkName = onLink?.label ?? 'a revoked link';
 
-  const handleVisibility = useCallback(
-    () => void setVisibility(thread.id, shared ? 'team' : 'shared'),
-    [setVisibility, shared, thread.id]
+  const handleTeam = useCallback(() => void setVisibility(thread.id, 'team'), [setVisibility, thread.id]);
+
+  const handleShare = useCallback(
+    (linkId: string) => {
+      if (linkId) {
+        void setVisibility(thread.id, 'shared', linkId);
+      }
+    },
+    [setVisibility, thread.id]
   );
 
   const handleApprove = useCallback(() => void approve(thread.id), [approve, thread.id]);
@@ -40,27 +49,41 @@ const ThreadSharing = ({ thread }: ThreadSharingProps) => {
           )}
         </span>
       )}
-      <button
-        type="button"
-        className={clsx('rounded px-1.5 py-0.5 text-[11px]', {
-          'bg-sky-100 text-sky-800 dark:bg-sky-500/15 dark:text-sky-300': shared,
-          'bg-ui-raised text-ui-fg-muted hover:text-ui-fg': !shared,
-          'cursor-default': shared && byGuest,
-          'cursor-pointer': !(shared && byGuest)
-        })}
-        disabled={shared && byGuest}
-        title={
-          shared && byGuest
-            ? 'A guest wrote here: it stays shared with them'
-            : shared
-              ? 'Keep it for the team: the client no longer sees it on review links'
-              : 'Share it with the client: they see it on review links'
-        }
-        onClick={handleVisibility}
-      >
-        <i className={clsx('mr-1', shared ? 'fa-solid fa-user-group' : 'fa-solid fa-lock')} aria-hidden />
-        {shared ? 'Shared with client' : 'Team only'}
-      </button>
+      {shared && (
+        <button
+          type="button"
+          className={clsx(
+            'inline-flex max-w-full min-w-0 items-center gap-1 rounded bg-sky-100 px-1.5 py-0.5 text-[11px] text-sky-800 dark:bg-sky-500/15 dark:text-sky-300',
+            { 'cursor-default': byGuest, 'cursor-pointer hover:underline': !byGuest }
+          )}
+          disabled={byGuest}
+          title={
+            byGuest
+              ? `A guest wrote here from ${linkName}: it stays on their link`
+              : `Keep it for the team: ${linkName} no longer sees it`
+          }
+          onClick={handleTeam}
+        >
+          <i className="fa-solid fa-user-group shrink-0" aria-hidden />
+          <span className="truncate">Shared with {linkName}</span>
+        </button>
+      )}
+      {!shared && (
+        <span className="bg-ui-raised text-ui-fg-muted inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[11px]">
+          <i className="fa-solid fa-lock" aria-hidden />
+          Team only
+        </span>
+      )}
+      {!shared && links.length > 0 && (
+        <Select size="xs" aria-label="Share with a client" value="" className="min-w-0" onChange={handleShare}>
+          <option value="">Share with…</option>
+          {links.map(link => (
+            <option key={link.id} value={link.id}>
+              {link.label}
+            </option>
+          ))}
+        </Select>
+      )}
     </>
   );
 };

@@ -7,6 +7,14 @@ and narrowed the same way by every surface that reads it; the team's comments ar
 
 ## Builder
 
+- **Each review link is its client's alone**: a guest reads and answers only the threads on their link — the ones
+  they opened, and the team's shared with it (**Share with…** picks the link; a thread shared with no link is the
+  team's). Review links lists each with its threads and comments and **Copy link** at any time — its address is signed
+  from the link, no longer shown once — and **Revoke** asks whether its threads stay for the team or go with it. Links
+  made before, and threads shared before with no link, must be made and shared again.
+- **The review overlay**: "Add a comment", with "Comment on the whole page instead" while picking; a comment being
+  written has Cancel, the panel a close button, and the name form its spacing.
+- **The inbox loads more**: older notices page in under "Load more", kept while the newest refresh.
 - **The Comments panel in three tabs**: Threads — "New comment" at the top (it says to pick an element until one is
   selected), For you / Open / Resolved / All as chips, "Only on" the element selected, and each thread read as its last
   message: who, when, its status in words, the element, its replies and whom it is given to — Review links, and

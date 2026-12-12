@@ -1,28 +1,118 @@
-import { useCallback } from 'react';
+import Button from '@plitzi/plitzi-ui/Button';
+import { useToast } from '@plitzi/plitzi-ui/Toast';
+import clsx from 'clsx';
+import { use, useCallback, useState } from 'react';
 
-import { formatTime } from '@pmodules/History/helpers';
+import { agoShort } from '@pmodules/Notifications/helpers';
+
+import CommentsContext from '../../../../CommentsContext';
 
 import type { ReviewLink } from '@plitzi/sdk-shared/comments';
 
-export type ReviewLinkRowProps = { link: ReviewLink; onRevoke: (id: string) => void };
+export type ReviewLinkRowProps = {
+  link: ReviewLink;
+  /** Just made: drawn forward, so the person copies it. */
+  fresh: boolean;
+};
 
-/** One review link: whom it is for, who made it and when a guest last used it — and the way to close it. */
-const ReviewLinkRow = ({ link, onRevoke }: ReviewLinkRowProps) => {
-  const handleRevoke = useCallback(() => onRevoke(link.id), [link.id, onRevoke]);
+/**
+ * One review link: whom it is for, what is on it — its threads and their comments — who made it or when a client last
+ * opened it, its address to copy, and revoking it, which asks first what becomes of its threads.
+ */
+const ReviewLinkRow = ({ link, fresh }: ReviewLinkRowProps) => {
+  const { revokeLink } = use(CommentsContext);
+  const { addToast } = useToast();
+  const [revoking, setRevoking] = useState(false);
+  const [busy, setBusy] = useState(false);
+
+  const handleCopy = useCallback(
+    () =>
+      void navigator.clipboard.writeText(link.url).then(() =>
+        addToast(`Link for ${link.label} copied`, {
+          appeareance: 'success',
+          autoDismiss: true,
+          placement: 'top-right'
+        })
+      ),
+    [addToast, link.label, link.url]
+  );
+
+  const handleAskRevoke = useCallback(() => setRevoking(true), []);
+
+  const handleKeep = useCallback(() => setRevoking(false), []);
+
+  const revoke = useCallback(
+    async (deleteThreads: boolean) => {
+      setBusy(true);
+      if (!(await revokeLink(link.id, deleteThreads))) {
+        setBusy(false);
+      }
+    },
+    [link.id, revokeLink]
+  );
+
+  const handleRevokeKeep = useCallback(() => void revoke(false), [revoke]);
+
+  const handleRevokeDelete = useCallback(() => void revoke(true), [revoke]);
 
   return (
-    <li className="flex items-baseline gap-2 px-2.5 py-2 text-xs">
-      <span className="text-ui-fg min-w-0 truncate font-medium">{link.label}</span>
-      <span className="text-ui-fg-subtle truncate text-[11px]">
-        {link.lastUsedAt ? `used ${formatTime(link.lastUsedAt)}` : `by ${link.createdBy.name || 'someone'}`}
+    <li className={clsx('flex flex-col gap-2 px-2.5 py-2', { 'bg-primary-50 dark:bg-primary-400/10': fresh })}>
+      <span className="flex items-center gap-2">
+        <span className="flex min-w-0 grow flex-col gap-0.5">
+          <span className="text-ui-fg truncate text-xs font-medium">{link.label}</span>
+          <span className="text-ui-fg-subtle flex flex-wrap gap-x-2 text-[11px]">
+            <span>
+              {link.threads} {link.threads === 1 ? 'thread' : 'threads'} · {link.messages}{' '}
+              {link.messages === 1 ? 'comment' : 'comments'}
+            </span>
+            <span>
+              {link.lastUsedAt
+                ? `opened ${agoShort(link.lastUsedAt)} ago`
+                : `by ${link.createdBy.name || 'someone'}, never opened`}
+            </span>
+          </span>
+        </span>
+        {!revoking && (
+          <>
+            <Button size="xs" intent="secondary" iconPlacement="before" disabled={!link.url} onClick={handleCopy}>
+              <Button.Icon icon="fa-regular fa-copy" />
+              Copy link
+            </Button>
+            <button
+              type="button"
+              className="text-ui-fg-subtle cursor-pointer text-[11px] hover:text-red-600 dark:hover:text-red-400"
+              onClick={handleAskRevoke}
+            >
+              Revoke
+            </button>
+          </>
+        )}
       </span>
-      <button
-        type="button"
-        className="text-ui-fg-subtle ml-auto shrink-0 cursor-pointer text-[11px] hover:text-red-600 dark:hover:text-red-400"
-        onClick={handleRevoke}
-      >
-        Revoke
-      </button>
+      {revoking && (
+        <div className="flex flex-col gap-2 rounded bg-red-50 p-2 text-[11px] text-red-900 dark:bg-red-500/10 dark:text-red-200">
+          <span>
+            Its address stops opening the draft for {link.label}.
+            {link.threads > 0
+              ? ` Its ${String(link.threads)} ${link.threads === 1 ? 'thread' : 'threads'} can stay, for the team only, or go with it.`
+              : ' Nothing is on it yet.'}
+          </span>
+          <span className="flex flex-wrap justify-end gap-1">
+            <Button size="xs" intent="secondary" disabled={busy} onClick={handleKeep}>
+              Keep it open
+            </Button>
+            <Button size="xs" intent="secondary" disabled={busy} onClick={handleRevokeKeep}>
+              {link.threads > 0 ? 'Revoke, keep its threads' : 'Revoke'}
+            </Button>
+            {link.threads > 0 && (
+              <Button size="xs" intent="danger" disabled={busy} onClick={handleRevokeDelete}>
+                {link.threads === 1
+                  ? 'Revoke and delete its thread'
+                  : `Revoke and delete its ${String(link.threads)} threads`}
+              </Button>
+            )}
+          </span>
+        </div>
+      )}
     </li>
   );
 };

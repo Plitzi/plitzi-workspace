@@ -105,6 +105,11 @@ export type CommentThread = {
   assignedBy?: ChangeAuthor;
   assignedAt?: number;
   visibility: CommentVisibility;
+  /**
+   * The review link a shared thread is on: the one client who sees it — opened from that link, or shared with it by the
+   * team. Present exactly when `visibility` is `shared`.
+   */
+  linkId?: string;
   /** For a thread a guest wrote in: whether it waits for the team before an agent may act on it. */
   approval?: CommentApproval;
   /** Who approved it last, and when. */

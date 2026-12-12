@@ -9,7 +9,7 @@ import Comments from './Comments';
 import CommentsContext from './CommentsContext';
 
 import type { CommentsContextValue } from './CommentsContext';
-import type { CommentStatus, CommentThread } from '@plitzi/sdk-shared/comments';
+import type { CommentStatus, CommentThread, ReviewLink } from '@plitzi/sdk-shared/comments';
 import type { AppContextValue } from '@pmodules/App/AppContext';
 
 vi.mock('@plitzi/sdk-shared/store', () => ({ useBuilderStore: vi.fn() }));
@@ -58,7 +58,20 @@ const actions = {
   deleteThread: vi.fn(() => Promise.resolve(true)),
   setDeleteAfter: vi.fn(() => Promise.resolve(true)),
   openPopover: vi.fn(),
-  closePopover: vi.fn()
+  closePopover: vi.fn(),
+  refreshLinks: vi.fn(),
+  makeLink: vi.fn(() => Promise.resolve(undefined)),
+  revokeLink: vi.fn(() => Promise.resolve(true))
+};
+
+const ACME: ReviewLink = {
+  id: 'l1',
+  label: 'Acme',
+  createdBy: { userId: 7, name: 'Ana' },
+  createdAt: 1,
+  url: 'https://shop.test/?plitzi-review=t',
+  threads: 2,
+  messages: 5
 };
 
 const draw = (
@@ -76,6 +89,7 @@ const draw = (
     threads,
     viewerId: 7,
     viewer: { userId: 7, unreadMentions: new Set() },
+    links: [ACME],
     people: [
       { userId: 7, name: 'Ana' },
       { userId: 8, name: 'Bruno' }
@@ -241,10 +255,11 @@ describe('Comments', () => {
     await waitFor(() => expect(actions.assign).toHaveBeenCalledWith('a', 8));
   });
 
-  it('shares a thread with the client, and approves what a guest wrote for agents when it may moderate', async () => {
+  it('shares a thread with the client of one link, and approves what a guest wrote for agents when it may moderate', async () => {
     const guestThread: CommentThread = {
       ...thread('g', 'hero', 'open'),
       visibility: 'shared',
+      linkId: 'l1',
       approval: 'pending',
       messages: [{ id: 'g-1', author: { userId: null, name: 'Carla' }, at: 1, body: 'Too small', guest: true }]
     };
@@ -257,10 +272,11 @@ describe('Comments', () => {
     draw(undefined, [thread('a', 'hero', 'open'), guestThread], vi.fn(), true, true);
 
     openThread(/Note a/);
-    fireEvent.click(screen.getByRole('button', { name: 'Team only' }));
-    await waitFor(() => expect(actions.setVisibility).toHaveBeenCalledWith('a', 'shared'));
+    fireEvent.change(screen.getByLabelText('Share with a client'), { target: { value: 'l1' } });
+    await waitFor(() => expect(actions.setVisibility).toHaveBeenCalledWith('a', 'shared', 'l1'));
     back();
     openThread(/Too small/);
+    expect(screen.getByRole<HTMLButtonElement>('button', { name: /Shared with Acme/ }).disabled).toBe(true);
     expect(screen.getByText('Carla (guest)')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Approve for agents' }));
     expect(actions.approve).toHaveBeenCalledWith('g');
@@ -318,5 +334,16 @@ describe('Comments', () => {
 
     await waitFor(() => expect(actions.reply).toHaveBeenCalledWith('a', 'Done, 40px now'));
     expect(actions.setStatus).toHaveBeenCalledWith('a', 'resolved');
+  });
+
+  it('lists each review link with what is on it, and asks what becomes of its threads before revoking it', async () => {
+    draw(undefined, []);
+    fireEvent.click(screen.getByRole('tab', { name: 'Review links' }));
+
+    expect(screen.getByText('2 threads · 5 comments')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Copy link' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Revoke' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Revoke and delete its 2 threads' }));
+    await waitFor(() => expect(actions.revokeLink).toHaveBeenCalledWith('l1', true));
   });
 });

@@ -7,8 +7,8 @@ import ReviewsContext from '../../../../ReviewsContext';
 export type ClientLinkProps = { reviewId: string };
 
 /**
- * A link for the client to approve this version: made for someone by name, its address shown this once to copy — it
- * opens the version itself, where they approve it or ask for changes.
+ * A link for the client to approve this version: made for someone by name, its address to copy — again later from the
+ * Comments panel's Review links too — it opens the version itself, where they approve it or ask for changes.
  */
 const ClientLink = ({ reviewId }: ClientLinkProps) => {
   const { clientLink } = use(ReviewsContext);
@@ -60,7 +60,11 @@ const ClientLink = ({ reviewId }: ClientLinkProps) => {
           </Button>
         </span>
       )}
-      {url && <span className="text-ui-fg-subtle text-[11px]">Shown this once: send it to them now.</span>}
+      {url && (
+        <span className="text-ui-fg-subtle text-[11px]">
+          Send it to them: Comments → Review links keeps it to copy again.
+        </span>
+      )}
     </div>
   );
 };

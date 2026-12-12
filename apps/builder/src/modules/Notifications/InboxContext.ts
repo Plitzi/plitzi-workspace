@@ -9,6 +9,10 @@ export type InboxContextValue = {
   items: InboxItem[];
   unread: number;
   refresh: () => Promise<void>;
+  /** Whether older items are past those loaded, and the way to load the next page of them. */
+  more: boolean;
+  loadingMore: boolean;
+  loadMore: () => Promise<void>;
   /** The items named read — every unread one when none is named. */
   markRead: (ids?: string[]) => Promise<void>;
   /**
@@ -24,6 +28,9 @@ const InboxContext = createContext<InboxContextValue>({
   items: [],
   unread: 0,
   refresh: noop,
+  more: false,
+  loadingMore: false,
+  loadMore: noop,
   markRead: noop,
   markReadAbout: () => undefined
 });
