@@ -632,15 +632,15 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@codemirror/view@npm:^6.44.0":
-  version: 6.44.2
-  resolution: "@codemirror/view@npm:6.44.2"
+"@codemirror/view@npm:^6.44.3":
+  version: 6.44.3
+  resolution: "@codemirror/view@npm:6.44.3"
   dependencies:
     "@codemirror/state": "npm:^6.7.0"
     crelt: "npm:^1.0.6"
     style-mod: "npm:^4.1.0"
     w3c-keyname: "npm:^2.2.4"
-  checksum: 10c0/7f1ec7e22b56ebcaf6c57d919dedfa2b4f234a979b120635c8fc52f46c53aa297b5fd2c2bf355b6b6da01de0d21001e2f9175adfb7ec7bc17573d6eaba1230bc
+  checksum: 10c0/e34c52cd7113cfac531b901a77d341701048a1f03d01f28b4172b84be69f8c80ec6b00427fbd4b62eccaca5c6524bb2957465195fd6eb9e08df02a5fe49cbd59
   languageName: node
   linkType: hard
 
@@ -1129,9 +1129,9 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@hookform/resolvers@npm:^7.0.9":
-  version: 7.0.9
-  resolution: "@hookform/resolvers@npm:7.0.9"
+"@hookform/resolvers@npm:^7.0.13":
+  version: 7.0.15
+  resolution: "@hookform/resolvers@npm:7.0.15"
   dependencies:
     "@standard-schema/utils": "npm:^0.3.0"
   peerDependencies:
@@ -1206,7 +1206,7 @@ __metadata:
       optional: true
     zod:
       optional: true
-  checksum: 10c0/d6ed1b2432259fd35436cd3d5d9f92be4c628e23c347319ed11762ed1b2940133bbefc9f0fa028f6956c2fc0d9d1b7efe7b75c1e8a6099ac8ae0c49226bb0e8e
+  checksum: 10c0/15be51fb23159497a576484e3e8819df8f26b245b6f65a36d6a46b1f9578eaf0515297007fee11aa85f343c8c38824bbdb9852e7834ea858502ce10a7db4e228
   languageName: node
   linkType: hard
 
@@ -2376,7 +2376,7 @@ __metadata:
     "@fortawesome/fontawesome-free": "npm:^7.3.1"
     "@plitzi/nexus": "npm:^1.5.1"
     "@plitzi/plitzi-sdk": "workspace:*"
-    "@plitzi/plitzi-ui": "npm:^1.6.46"
+    "@plitzi/plitzi-ui": "npm:^1.6.47"
     "@plitzi/sdk-auth": "workspace:*"
     "@plitzi/sdk-authoring": "workspace:*"
     "@plitzi/sdk-dev-tools": "workspace:*"
@@ -2437,7 +2437,7 @@ __metadata:
     "@dr.pogodin/react-helmet": "npm:^3.3.2"
     "@fortawesome/fontawesome-free": "npm:^7.3.1"
     "@plitzi/nexus": "npm:^1.5.1"
-    "@plitzi/plitzi-ui": "npm:^1.6.46"
+    "@plitzi/plitzi-ui": "npm:^1.6.47"
     "@plitzi/sdk-auth": "workspace:*"
     "@plitzi/sdk-dev-tools": "workspace:*"
     "@plitzi/sdk-elements": "workspace:*"
@@ -2484,9 +2484,9 @@ __metadata:
   languageName: unknown
   linkType: soft
 
-"@plitzi/plitzi-ui@npm:^1.6.46":
-  version: 1.6.46
-  resolution: "@plitzi/plitzi-ui@npm:1.6.46"
+"@plitzi/plitzi-ui@npm:^1.6.47":
+  version: 1.6.47
+  resolution: "@plitzi/plitzi-ui@npm:1.6.47"
   dependencies:
     "@codemirror/autocomplete": "npm:^6.20.4"
     "@codemirror/commands": "npm:^6.11.2"
@@ -2497,19 +2497,19 @@ __metadata:
     "@codemirror/search": "npm:^6.7.3"
     "@codemirror/state": "npm:^6.7.6"
     "@codemirror/theme-one-dark": "npm:^6.1.3"
-    "@codemirror/view": "npm:^6.44.0"
-    "@hookform/resolvers": "npm:^7.0.9"
-    "@uiw/color-convert": "npm:^2.10.4"
-    "@uiw/react-color-sketch": "npm:^2.10.4"
+    "@codemirror/view": "npm:^6.44.3"
+    "@hookform/resolvers": "npm:^7.0.13"
+    "@uiw/color-convert": "npm:^2.10.6"
+    "@uiw/react-color-sketch": "npm:^2.10.6"
     class-variance-authority: "npm:^0.7.1"
     clsx: "npm:^2.1.1"
     date-fns: "npm:^4.4.0"
-    immer: "npm:^11.2.10"
+    immer: "npm:^11.2.14"
     react-markdown: "npm:^10.1.0"
     react-syntax-highlighter: "npm:^16.1.2"
     react-toastify: "npm:^11.2.0"
     remark-gfm: "npm:^4.0.1"
-    tailwind-merge: "npm:^3.7.1"
+    tailwind-merge: "npm:^3.7.3"
     tinycolor2: "npm:^1.6.0"
     uuid: "npm:^14.0.3"
   peerDependencies:
@@ -2517,7 +2517,7 @@ __metadata:
     react-dom: ^19.2.8
     react-hook-form: ^7.85.0
     zod: ^4.6.4
-  checksum: 10c0/9f055f08b15fdd1d8e8b27865fa65f4b3f6bbb16e9745d55d38f9d7da5f37b15f114c590f6b4942756a7e84eef0e805bdaf39acc8f58ab9e50cef362fb142048
+  checksum: 10c0/ec38cc154ef48834292fb2ba56401277835edb4f5033b6bdd2e1aed4be344cdb3ddce5d0a84b82d7af350d016fc57cf6d90b49078902436f8b1b10d3ab41d65d
   languageName: node
   linkType: hard
 
@@ -2527,7 +2527,7 @@ __metadata:
   dependencies:
     "@changesets/cli": "npm:^3.0.3"
     "@playwright/test": "npm:^1.65.1"
-    "@plitzi/plitzi-ui": "npm:^1.6.46"
+    "@plitzi/plitzi-ui": "npm:^1.6.47"
     "@plitzi/sdk-shared": "workspace:*"
     "@types/react": "npm:^19.3.0"
     eslint: "npm:^9.39.5"
@@ -2581,7 +2581,7 @@ __metadata:
   resolution: "@plitzi/sdk-auth@workspace:packages/sdk-auth"
   dependencies:
     "@plitzi/nexus": "npm:^1.5.1"
-    "@plitzi/plitzi-ui": "npm:^1.6.46"
+    "@plitzi/plitzi-ui": "npm:^1.6.47"
     "@plitzi/sdk-navigation": "workspace:*"
     "@plitzi/sdk-shared": "workspace:*"
     eslint: "npm:^9.39.5"
@@ -2599,7 +2599,7 @@ __metadata:
   resolution: "@plitzi/sdk-authoring@workspace:packages/sdk-authoring"
   dependencies:
     "@microsoft/api-extractor": "npm:^7.60.1"
-    "@plitzi/plitzi-ui": "npm:^1.6.46"
+    "@plitzi/plitzi-ui": "npm:^1.6.47"
     "@plitzi/sdk-elements": "workspace:*"
     "@plitzi/sdk-interactions": "workspace:*"
     "@plitzi/sdk-schema": "workspace:*"
@@ -2625,7 +2625,7 @@ __metadata:
   resolution: "@plitzi/sdk-dev-tools@workspace:packages/sdk-dev-tools"
   dependencies:
     "@plitzi/nexus": "npm:^1.5.1"
-    "@plitzi/plitzi-ui": "npm:^1.6.46"
+    "@plitzi/plitzi-ui": "npm:^1.6.47"
     "@plitzi/sdk-schema": "workspace:*"
     "@plitzi/sdk-shared": "workspace:*"
     "@testing-library/react": "npm:^16.3.3"
@@ -2650,7 +2650,7 @@ __metadata:
   dependencies:
     "@dr.pogodin/react-helmet": "npm:^3.3.2"
     "@plitzi/nexus": "npm:^1.5.1"
-    "@plitzi/plitzi-ui": "npm:^1.6.46"
+    "@plitzi/plitzi-ui": "npm:^1.6.47"
     "@plitzi/sdk-auth": "workspace:*"
     "@plitzi/sdk-event-bridge": "workspace:*"
     "@plitzi/sdk-interactions": "workspace:*"
@@ -2696,7 +2696,7 @@ __metadata:
   resolution: "@plitzi/sdk-interactions@workspace:packages/sdk-interactions"
   dependencies:
     "@plitzi/nexus": "npm:^1.5.1"
-    "@plitzi/plitzi-ui": "npm:^1.6.46"
+    "@plitzi/plitzi-ui": "npm:^1.6.47"
     "@plitzi/sdk-auth": "workspace:*"
     "@plitzi/sdk-event-bridge": "workspace:*"
     "@plitzi/sdk-shared": "workspace:*"
@@ -2782,7 +2782,7 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@plitzi/sdk-navigation@workspace:packages/sdk-navigation"
   dependencies:
-    "@plitzi/plitzi-ui": "npm:^1.6.46"
+    "@plitzi/plitzi-ui": "npm:^1.6.47"
     "@plitzi/sdk-shared": "workspace:*"
     eslint: "npm:^9.39.5"
     react: "npm:^19.3.1"
@@ -2801,7 +2801,7 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@plitzi/sdk-plugins@workspace:packages/sdk-plugins"
   dependencies:
-    "@plitzi/plitzi-ui": "npm:^1.6.46"
+    "@plitzi/plitzi-ui": "npm:^1.6.47"
     "@plitzi/sdk-shared": "workspace:*"
     eslint: "npm:^9.39.5"
     typescript: "npm:^6.0.3"
@@ -2841,7 +2841,7 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@plitzi/sdk-schema@workspace:packages/sdk-schema"
   dependencies:
-    "@plitzi/plitzi-ui": "npm:^1.6.46"
+    "@plitzi/plitzi-ui": "npm:^1.6.47"
     "@plitzi/sdk-shared": "workspace:*"
     "@plitzi/sdk-style": "workspace:*"
     eslint: "npm:^9.39.5"
@@ -2948,7 +2948,7 @@ __metadata:
   resolution: "@plitzi/sdk-style@workspace:packages/sdk-style"
   dependencies:
     "@plitzi/nexus": "npm:^1.5.1"
-    "@plitzi/plitzi-ui": "npm:^1.6.46"
+    "@plitzi/plitzi-ui": "npm:^1.6.47"
     "@plitzi/sdk-event-bridge": "workspace:*"
     "@plitzi/sdk-shared": "workspace:*"
     "@plitzi/sdk-variables": "workspace:*"
@@ -2969,7 +2969,7 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@plitzi/sdk-variables@workspace:packages/sdk-variables"
   dependencies:
-    "@plitzi/plitzi-ui": "npm:^1.6.46"
+    "@plitzi/plitzi-ui": "npm:^1.6.47"
     "@plitzi/sdk-shared": "workspace:*"
     clsx: "npm:^2.1.1"
     eslint: "npm:^9.39.5"
@@ -4185,122 +4185,122 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@uiw/color-convert@npm:2.10.4, @uiw/color-convert@npm:^2.10.4":
-  version: 2.10.4
-  resolution: "@uiw/color-convert@npm:2.10.4"
+"@uiw/color-convert@npm:2.10.6, @uiw/color-convert@npm:^2.10.6":
+  version: 2.10.6
+  resolution: "@uiw/color-convert@npm:2.10.6"
   peerDependencies:
     "@babel/runtime": ">=7.19.0"
-  checksum: 10c0/9d69865dcecce4e0347a83931cd14441e6b4dfb65094eb2afd741f5410cfc4cf9a989a9b1797054f4c2d040f0adbadacd618f63e0056992679dbba1173e1bfea
+  checksum: 10c0/4e7f4bcb0176abfc40d212943bc2a6db839d7f05d72e0df15038beb027191eef2e0ff42fd5daad2847f01154e9cfca9afff522dd3bb726f98372079283269f17
   languageName: node
   linkType: hard
 
-"@uiw/react-color-alpha@npm:2.10.4":
-  version: 2.10.4
-  resolution: "@uiw/react-color-alpha@npm:2.10.4"
+"@uiw/react-color-alpha@npm:2.10.6":
+  version: 2.10.6
+  resolution: "@uiw/react-color-alpha@npm:2.10.6"
   dependencies:
-    "@uiw/color-convert": "npm:2.10.4"
-    "@uiw/react-drag-event-interactive": "npm:2.10.4"
+    "@uiw/color-convert": "npm:2.10.6"
+    "@uiw/react-drag-event-interactive": "npm:2.10.6"
   peerDependencies:
     "@babel/runtime": ">=7.19.0"
     react: ">=16.9.0"
     react-dom: ">=16.9.0"
-  checksum: 10c0/28455eda8b9e6162b1847bcf5e012b064eaefc07bf161f8130f29df7f792971c85872b10300ae27b37ded67627218cbb61b14ecdcd96903115ac496ab0ae9fab
+  checksum: 10c0/af74eb1735eb3c861c22b7acfad603b5883dfea212ea14b4ee22ecdd12315679daf7b60ba7bf37bb1ba4b2460af24f1d6be4d9a7ad10792997452fa09485a9f1
   languageName: node
   linkType: hard
 
-"@uiw/react-color-editable-input-rgba@npm:2.10.4":
-  version: 2.10.4
-  resolution: "@uiw/react-color-editable-input-rgba@npm:2.10.4"
+"@uiw/react-color-editable-input-rgba@npm:2.10.6":
+  version: 2.10.6
+  resolution: "@uiw/react-color-editable-input-rgba@npm:2.10.6"
   dependencies:
-    "@uiw/color-convert": "npm:2.10.4"
-    "@uiw/react-color-editable-input": "npm:2.10.4"
+    "@uiw/color-convert": "npm:2.10.6"
+    "@uiw/react-color-editable-input": "npm:2.10.6"
   peerDependencies:
     "@babel/runtime": ">=7.19.0"
     react: ">=16.9.0"
     react-dom: ">=16.9.0"
-  checksum: 10c0/a93d7b4022ad225b471ff58986e57c2d9fc8c74ffbe5ab7cac0581c5183860501e9e167075a57760efb111eade1f3df2ded4259b9ae7564228f8603180f81c89
+  checksum: 10c0/f26bbca8bc461c2c3ab52e294fc0949b70bd5703dc9a597a952a242483e4350c1d639dba51ce8f357e7727301e2405d0058ca357dd34eb1c6db2ddeab753b9cb
   languageName: node
   linkType: hard
 
-"@uiw/react-color-editable-input@npm:2.10.4":
-  version: 2.10.4
-  resolution: "@uiw/react-color-editable-input@npm:2.10.4"
+"@uiw/react-color-editable-input@npm:2.10.6":
+  version: 2.10.6
+  resolution: "@uiw/react-color-editable-input@npm:2.10.6"
   peerDependencies:
     "@babel/runtime": ">=7.19.0"
     react: ">=16.9.0"
     react-dom: ">=16.9.0"
-  checksum: 10c0/d9d1fe305c53373b10a248897e2f3fadefcd203c6aadab69931337a5efe688da277d106797ae45aa2f217f735a79c4ae5b4c586da77040b8f3db26c40ca48cdc
+  checksum: 10c0/8cb2aacd3e332821a1b78336efb0e5a96185f2044c0be4e1ab6b01981e9c40f7719e9bd59c6dce997580c3c555f4d610e22567136b6298c039e1e3e23bd65daf
   languageName: node
   linkType: hard
 
-"@uiw/react-color-hue@npm:2.10.4":
-  version: 2.10.4
-  resolution: "@uiw/react-color-hue@npm:2.10.4"
+"@uiw/react-color-hue@npm:2.10.6":
+  version: 2.10.6
+  resolution: "@uiw/react-color-hue@npm:2.10.6"
   dependencies:
-    "@uiw/color-convert": "npm:2.10.4"
-    "@uiw/react-color-alpha": "npm:2.10.4"
+    "@uiw/color-convert": "npm:2.10.6"
+    "@uiw/react-color-alpha": "npm:2.10.6"
   peerDependencies:
     "@babel/runtime": ">=7.19.0"
     react: ">=16.9.0"
     react-dom: ">=16.9.0"
-  checksum: 10c0/a11492aa36b6c69242e3db775456a70ad19ecef933da0aedf8d39c432c25f399deef52ae59a89c4e824e08b638ee765cfef3c0f332968e4b0287fd9bc7df0698
+  checksum: 10c0/26ad5d8609e84663dd3e211528c595c3b2014d633e190e9cd7b00fdc6e8ada36640fa171b4b40aeef14e9067dbe9021a539fd95f9b63b9c17484222f57b99ed4
   languageName: node
   linkType: hard
 
-"@uiw/react-color-saturation@npm:2.10.4":
-  version: 2.10.4
-  resolution: "@uiw/react-color-saturation@npm:2.10.4"
+"@uiw/react-color-saturation@npm:2.10.6":
+  version: 2.10.6
+  resolution: "@uiw/react-color-saturation@npm:2.10.6"
   dependencies:
-    "@uiw/color-convert": "npm:2.10.4"
-    "@uiw/react-drag-event-interactive": "npm:2.10.4"
+    "@uiw/color-convert": "npm:2.10.6"
+    "@uiw/react-drag-event-interactive": "npm:2.10.6"
   peerDependencies:
     "@babel/runtime": ">=7.19.0"
     react: ">=16.9.0"
     react-dom: ">=16.9.0"
-  checksum: 10c0/46661a4c68ffe7d28fb82b4e081375733a595c45c84f2b7ed13ab6baeef96b8206ef827bcf5939b57752e807aa3532658ea72237c90b5e1b2c713d0269c8cbe4
+  checksum: 10c0/a87be53b925380a1c60c653719743463b5866ef3735cf72c63d0f06108b02a0a7ce2fbae9674933d32c5f2c3b3ac17f621df8a085aa73a910e0dc8f0df6ac3b7
   languageName: node
   linkType: hard
 
-"@uiw/react-color-sketch@npm:^2.10.4":
-  version: 2.10.4
-  resolution: "@uiw/react-color-sketch@npm:2.10.4"
+"@uiw/react-color-sketch@npm:^2.10.6":
+  version: 2.10.6
+  resolution: "@uiw/react-color-sketch@npm:2.10.6"
   dependencies:
-    "@uiw/color-convert": "npm:2.10.4"
-    "@uiw/react-color-alpha": "npm:2.10.4"
-    "@uiw/react-color-editable-input": "npm:2.10.4"
-    "@uiw/react-color-editable-input-rgba": "npm:2.10.4"
-    "@uiw/react-color-hue": "npm:2.10.4"
-    "@uiw/react-color-saturation": "npm:2.10.4"
-    "@uiw/react-color-swatch": "npm:2.10.4"
+    "@uiw/color-convert": "npm:2.10.6"
+    "@uiw/react-color-alpha": "npm:2.10.6"
+    "@uiw/react-color-editable-input": "npm:2.10.6"
+    "@uiw/react-color-editable-input-rgba": "npm:2.10.6"
+    "@uiw/react-color-hue": "npm:2.10.6"
+    "@uiw/react-color-saturation": "npm:2.10.6"
+    "@uiw/react-color-swatch": "npm:2.10.6"
   peerDependencies:
     "@babel/runtime": ">=7.19.0"
     react: ">=16.9.0"
     react-dom: ">=16.9.0"
-  checksum: 10c0/152d7966a7c0a758800abdcefc7351a94fc8bc7eac773ef672cdb0b2cf60fa51d9bac3c1abaf70b72ae1c5f277aefcd72095767d86d47c2062ff2bfad05a74cb
+  checksum: 10c0/10bb1f954b00db801620877fc1ee665dec34eb5209f0f19dd72d4d45f09a7c1c6856e47b91784dac333935fde823fb588019d61e2a31f56d8b61b358c4c9c029
   languageName: node
   linkType: hard
 
-"@uiw/react-color-swatch@npm:2.10.4":
-  version: 2.10.4
-  resolution: "@uiw/react-color-swatch@npm:2.10.4"
+"@uiw/react-color-swatch@npm:2.10.6":
+  version: 2.10.6
+  resolution: "@uiw/react-color-swatch@npm:2.10.6"
   dependencies:
-    "@uiw/color-convert": "npm:2.10.4"
+    "@uiw/color-convert": "npm:2.10.6"
   peerDependencies:
     "@babel/runtime": ">=7.19.0"
     react: ">=16.9.0"
     react-dom: ">=16.9.0"
-  checksum: 10c0/16cfcb6fa8a5614db3ff6abc3bea5ef24c1a5f3728b777442bae0ab2670e28a8b882f0a490b79fde433ae39e948f3ac340e5089b181c3e624848594f002df09f
+  checksum: 10c0/f3b82b1d628a528f2e554b2d7c182fc1b84439eee6166017188bc5e1578391b5d635a9810f409f30606443ca46198198a4c77e9e52edba4dd2cbd4a597958b14
   languageName: node
   linkType: hard
 
-"@uiw/react-drag-event-interactive@npm:2.10.4":
-  version: 2.10.4
-  resolution: "@uiw/react-drag-event-interactive@npm:2.10.4"
+"@uiw/react-drag-event-interactive@npm:2.10.6":
+  version: 2.10.6
+  resolution: "@uiw/react-drag-event-interactive@npm:2.10.6"
   peerDependencies:
     "@babel/runtime": ">=7.19.0"
     react: ">=16.9.0"
     react-dom: ">=16.9.0"
-  checksum: 10c0/81728bb61d521eeaa16a26e968b00a7f40727cabbfeda1c93232b2008a61280f65b3ba629773b73cdb96bfd571eb1e2a7e2ac1c5b0c1cde80dce08c278eb963b
+  checksum: 10c0/cefabdcfebc7ba0ece32e51e0aa8bb9a74cf09bbd9b5eee558c298e9f0e2dd40039740f298e06c784820c5be394923d9b779d3c03828534861fe552a680fa133
   languageName: node
   linkType: hard
 
@@ -7242,6 +7242,13 @@ __metadata:
   version: 11.2.10
   resolution: "immer@npm:11.2.10"
   checksum: 10c0/6f06679642fba3a4d71a0ead000e0583fd423a8e6256616f67fd5e7f82f448f704135b9cfb84cb75787a48b362643089909d99ec08b19b6c79fecbc5bc1294c2
+  languageName: node
+  linkType: hard
+
+"immer@npm:^11.2.14":
+  version: 11.2.14
+  resolution: "immer@npm:11.2.14"
+  checksum: 10c0/c9db7a7662ae3843f6b494783496b1d1888c3865c74773ce3f9f8a84a56a322b9b1539ffd99e647c9be64d0801f01c00226bc8118a31b336b43710c4e41b2751
   languageName: node
   linkType: hard
 
@@ -11586,10 +11593,10 @@ __metadata:
   languageName: node
   linkType: hard
 
-"tailwind-merge@npm:^3.7.1":
-  version: 3.7.1
-  resolution: "tailwind-merge@npm:3.7.1"
-  checksum: 10c0/ff35907809ab2712a652fc9a9dfa89a215bb0f7a8065071cffc806076d7a143dc2ed8271be84b98d31004984b5dfdca7ec2276d121085322e55abe68b4e80ac5
+"tailwind-merge@npm:^3.7.3":
+  version: 3.7.3
+  resolution: "tailwind-merge@npm:3.7.3"
+  checksum: 10c0/df4416035adf670ca344a1cdb5ec2c3fa2a87800d3bf9f441a4a19fc239640f272874cf02f215d8f79937e8edc7d3e69e09d91dce1a80dc8d40840f8fa91acc0
   languageName: node
   linkType: hard
 
