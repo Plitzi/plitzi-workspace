@@ -18,6 +18,15 @@ const SpaceBranchCreateMutation = /* GraphQL */ `
         at
         by
       }
+      changes {
+        seq
+        at
+        by {
+          userId
+          name
+        }
+        summary
+      }
     }
   }
 `;

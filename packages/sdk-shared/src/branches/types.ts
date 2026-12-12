@@ -38,6 +38,18 @@ export const branchEnvironment = (name: string): BranchEnvironment => `branch:${
 export const branchNameOf = (environment: BranchEnvironment): string => environment.slice(BRANCH_PREFIX.length);
 
 /** A branch as the builder lists it: its name, who made it and when, how many changes it holds, whether it was merged. */
+/** One change made on a branch: when, by whom, and what it did, said as the Activity says it. */
+export type BranchChange = {
+  seq: number;
+  /** Milliseconds. */
+  at: number;
+  by: { userId: number | null; name: string };
+  summary: string;
+};
+
+/** How many of a branch's latest changes it lists: what its line shows. */
+export const BRANCH_CHANGES_LISTED = 20;
+
 export type BranchSummary = {
   name: string;
   environment: BranchEnvironment;
@@ -47,6 +59,8 @@ export type BranchSummary = {
   /** Its latest change: what a review of it approves. 0 before its first. */
   seq: number;
   merged?: { at: number; by: string };
+  /** Its latest changes, the latest first — kept with it once it is merged: what its line in the graph is drawn from. */
+  changes: BranchChange[];
   /**
    * Where the branch is drawn as it is now — its design over the draft's code and data — for whoever is given it (a
    * client, before it is merged): the address is the access, never for search. None once it is merged.

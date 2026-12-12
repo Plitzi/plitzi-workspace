@@ -21,6 +21,15 @@ const SpaceBranchesQuery = /* GraphQL */ `
           by
         }
         previewUrl
+        changes {
+          seq
+          at
+          by {
+            userId
+            name
+          }
+          summary
+        }
       }
       gate {
         included

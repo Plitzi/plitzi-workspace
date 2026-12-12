@@ -8,21 +8,23 @@ import { refusalOf } from '@pmodules/Comments/helpers';
 import useBuilderNetwork from '@pmodules/Network/hooks/useBuilderNetwork';
 import { REVIEWS_PANEL_ID, ReviewsContext } from '@pmodules/Reviews';
 
+import BranchPill from '../BranchPill';
 import BranchPreview from './components/BranchPreview';
 import BranchSteps from './components/BranchSteps';
 import ConflictChoice from './components/ConflictChoice';
 import { allChosen, branchStepOf, branchUrl, reviewOfBranch } from '../../helpers';
 
+import type { LaneTone } from '../../helpers';
 import type { BranchComparison, MergeChoice, BranchSummary } from '@plitzi/sdk-shared/branches';
 
-export type BranchCardProps = { branch: BranchSummary; current: boolean; onChanged: () => void };
+export type BranchCardProps = { branch: BranchSummary; tone: LaneTone; current: boolean; onChanged: () => void };
 
 /**
  * A branch, as a person follows it: where it is on its way to the draft — its changes, their review, the approval,
  * the merge — with the one thing to do next; what the draft changed meanwhile and what both changed (a choice); the
  * link to show it to a client; and, folded, what it changes and the way to remove it.
  */
-const BranchCard = ({ branch, current, onChanged }: BranchCardProps) => {
+const BranchCard = ({ branch, tone, current, onChanged }: BranchCardProps) => {
   const { query, mutate } = useBuilderNetwork();
   const { askFor, reviews, focusReview } = use(ReviewsContext);
   const { openPanel } = use(SidebarPanelContext);
@@ -108,22 +110,14 @@ const BranchCard = ({ branch, current, onChanged }: BranchCardProps) => {
   }, [branch.name, mutate, onChanged]);
 
   return (
-    <li
-      className={clsx('bg-ui-raised mx-2 mb-2 flex flex-col gap-2.5 rounded-lg border p-3 text-xs', {
-        'border-amber-400/60': current,
-        'border-ui-line': !current
-      })}
-    >
+    <section aria-label={`The branch ${branch.name}`} className="flex flex-col gap-3 text-xs">
       <span className="flex items-center gap-2">
-        <i className="fa-solid fa-code-branch text-ui-fg-subtle" aria-hidden />
-        <span className="min-w-0 grow truncate text-sm font-medium">{branch.name}</span>
+        <BranchPill name={branch.name} tone={tone} />
         {current && (
-          <span className="rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-medium text-amber-900 dark:bg-amber-500/15 dark:text-amber-200">
-            You are here
-          </span>
+          <span className="text-primary-600 dark:text-primary-300 text-[10px] font-semibold">YOU ARE HERE</span>
         )}
       </span>
-      <span className="text-ui-fg-subtle -mt-1.5">
+      <span className="text-ui-fg-subtle -mt-2">
         @{branch.createdBy.name}
         {changes !== undefined &&
           ` · ${changes === 0 ? 'no changes yet' : changes === 1 ? '1 change' : `${String(changes)} changes`}`}
@@ -213,7 +207,7 @@ const BranchCard = ({ branch, current, onChanged }: BranchCardProps) => {
           </button>
         </div>
       )}
-    </li>
+    </section>
   );
 };
 

@@ -63,7 +63,10 @@ and narrowed the same way by every surface that reads it; the team's comments ar
   forgotten from the review overlay; their messages stay, signed "Guest".
 - **Branches** (App+, or a Business workspace): a copy of the draft worked on apart, its documents an environment of
   their own (`branch:<name>`) that the builder (`?branch=<name>`, said in the header), the MCP and the history reach as
-  the draft. The Branches panel makes, opens, compares and removes them; a branch is reviewed at its latest change and
+  the draft. The Branches panel draws the draft and its branches as a version-control tool does — the draft one line,
+  each branch a coloured lane leaving it where it was made, its changes on it, coming back where it was merged — and,
+  under the graph, the branch picked: its steps (changes, review, approved, merged) and the one thing to do next. It
+  makes, opens, compares and removes them; a branch is reviewed at its latest change and
   merged once approved as it is — what it changed carried into the draft, held to the draft's integrity and design
   lock. Two branches changing the same: each says so beforehand, and the second to merge meets a conflict a person
   settles (the branch's, or the draft's), never one written over the other. A branch carries the design alone, at
@@ -161,7 +164,7 @@ and narrowed the same way by every surface that reads it; the team's comments ar
   layout or a component's root its values back, its children as they are now.
 - **Branches' contracts**: `@plitzi/sdk-shared/branches` (`SpaceBranch` = `Environment` | `branch:${string}` —
   `Environment` itself unchanged, so no branch is ever published — and `BranchSummary`, a branch as the panel lists
-  it), `applySchema` / `applyStyle` / `entryKey` (`history`), the network context's `environment` a `SpaceBranch`;
+  it, with `changes`: its latest 20, kept once merged), `applySchema` / `applyStyle` / `entryKey` (`history`), the network context's `environment` a `SpaceBranch`;
   `GET /spaces/:id/export` and `PUT /spaces/:id/import` take a branch (`environment`), its design with the draft's code;
   `SpaceBranchUpdate` (`choices` as the merge's), `BranchComparison.behind`, the notice kind `branch-behind` and the
   link panel `branches`; `BranchSummary.previewUrl`; a branch's name is words joined by one dash (no `--`); GraphQL `SpaceBranches`, `SpaceBranchCompare`,

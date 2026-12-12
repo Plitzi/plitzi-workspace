@@ -1,0 +1,143 @@
+import clsx from 'clsx';
+
+import GraphRowItem from './components/GraphRowItem';
+import { GRAPH, lanePaths, laneX, rowY, toneOfLane } from '../../helpers';
+
+import type { BranchGraph as TBranchGraph, GraphRow } from '../../helpers';
+
+export type BranchGraphProps = {
+  graph: TBranchGraph;
+  selected?: string;
+  here?: string;
+  onSelect: (branch: string) => void;
+};
+
+const laneOfRow = (row: GraphRow): number => (row.kind === 'change' || row.kind === 'empty' ? row.lane : 0);
+
+const onTheDraft = (row: GraphRow): boolean => row.kind === 'draft' || row.kind === 'drafts' || row.kind === 'root';
+
+/**
+ * The draft and its branches drawn as a version-control tool draws them — the draft a line down the left, each branch a
+ * coloured lane leaving it where it was made and coming back where it was merged, an open one running on to the top —
+ * with a row beside each node saying what happened. A branch's row selects it.
+ */
+const BranchGraph = ({ graph, selected, here, onSelect }: BranchGraphProps) => {
+  const width = laneX(graph.lanes) + GRAPH.first;
+  const height = graph.rows.length * GRAPH.row;
+  const paths = lanePaths(graph);
+
+  return (
+    <div className="relative">
+      <svg
+        width={width}
+        height={height}
+        className="pointer-events-none absolute top-0 left-0"
+        aria-hidden
+        viewBox={`0 0 ${String(width)} ${String(height)}`}
+      >
+        <line
+          x1={laneX(0)}
+          y1={rowY(0)}
+          x2={laneX(0)}
+          y2={rowY(graph.rows.length - 1)}
+          className="stroke-primary-500"
+          strokeWidth={2}
+        />
+        {paths.map(path => {
+          const tone = toneOfLane(path.lane);
+
+          return (
+            <path
+              key={path.branch}
+              d={path.d}
+              fill="none"
+              strokeWidth={path.branch === selected ? 3 : 2}
+              strokeLinecap="round"
+              className={clsx({
+                'stroke-amber-500': tone === 'amber',
+                'stroke-sky-500': tone === 'sky',
+                'stroke-rose-500': tone === 'rose',
+                'stroke-emerald-500': tone === 'emerald',
+                'opacity-60': path.branch !== selected && selected !== undefined
+              })}
+            />
+          );
+        })}
+        {graph.rows.map((row, index) => {
+          const x = laneX(laneOfRow(row));
+          const y = rowY(index);
+          const tone = 'lane' in row ? toneOfLane(row.lane) : undefined;
+          const filled = {
+            'fill-amber-500': tone === 'amber',
+            'fill-sky-500': tone === 'sky',
+            'fill-rose-500': tone === 'rose',
+            'fill-emerald-500': tone === 'emerald'
+          };
+          const ringed = {
+            'stroke-amber-500': tone === 'amber',
+            'stroke-sky-500': tone === 'sky',
+            'stroke-rose-500': tone === 'rose',
+            'stroke-emerald-500': tone === 'emerald'
+          };
+
+          return (
+            <g key={row.key}>
+              {row.kind === 'merge' && (
+                <rect
+                  x={x - 5}
+                  y={y - 5}
+                  width={10}
+                  height={10}
+                  transform={`rotate(45 ${String(x)} ${String(y)})`}
+                  className={clsx('stroke-ui-panel', filled)}
+                  strokeWidth={2}
+                />
+              )}
+              {onTheDraft(row) && (
+                <circle
+                  cx={x}
+                  cy={y}
+                  r={row.kind === 'drafts' ? 5 : 4}
+                  className="fill-primary-500 stroke-ui-panel"
+                  strokeWidth={2}
+                />
+              )}
+              {row.kind === 'now' && (
+                <circle cx={x} cy={y} r={6} className="fill-primary-500 stroke-primary-300" strokeWidth={2} />
+              )}
+              {row.kind === 'start' && (
+                <circle cx={x} cy={y} r={4} className="fill-ui-panel stroke-primary-500" strokeWidth={2} />
+              )}
+              {row.kind === 'change' && (
+                <circle
+                  cx={x}
+                  cy={y}
+                  r={row.head ? 5.5 : 4}
+                  className={clsx('stroke-ui-panel', filled)}
+                  strokeWidth={2}
+                />
+              )}
+              {row.kind === 'empty' && (
+                <circle cx={x} cy={y} r={4.5} className={clsx('fill-ui-panel', ringed)} strokeWidth={2} />
+              )}
+            </g>
+          );
+        })}
+      </svg>
+      <ol aria-label="The draft and its branches">
+        {graph.rows.map(row => (
+          <GraphRowItem
+            key={row.key}
+            row={row}
+            indent={width}
+            selected={'branch' in row && row.branch === selected}
+            {...(here ? { here } : {})}
+            onSelect={onSelect}
+          />
+        ))}
+      </ol>
+    </div>
+  );
+};
+
+export default BranchGraph;
