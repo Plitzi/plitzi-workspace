@@ -316,11 +316,16 @@ const AppHeader = () => {
           {collaborators.map((collaborator, index) => (
             <span
               key={collaborator.instanceId}
-              className={clsx('ring-ui-panel relative z-(--stack) rounded-full ring-2 focus-within:z-50 hover:z-50', {
-                '-ml-1.5': index > 0,
-                'max-[1279px]:hidden': index >= COLLABORATORS_NARROW,
-                hidden: index >= COLLABORATORS_WIDE
-              })}
+              className={clsx(
+                // Filled behind: the avatar's ring stands off its disc, and through that gap the one under it showed —
+                // as if the later sat over the earlier.
+                'bg-ui-panel ring-ui-panel relative z-(--stack) rounded-full ring-2 focus-within:z-50 hover:z-50',
+                {
+                  '-ml-1.5': index > 0,
+                  'max-[1279px]:hidden': index >= COLLABORATORS_NARROW,
+                  hidden: index >= COLLABORATORS_WIDE
+                }
+              )}
               // The first on top, each after under it — and the one under the pointer over them all (`hover:z-50`).
               style={{ '--stack': collaborators.length - index } as CSSProperties}
             >
