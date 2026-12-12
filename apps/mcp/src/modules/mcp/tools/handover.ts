@@ -23,7 +23,7 @@ export const reviewsTool = defineTool({
   inputShape: {
     action: z.enum(['request']).optional().describe('Left out: the reviews'),
     environment: environment.optional(),
-    status: z.enum(['open', 'approved', 'changes-requested', 'withdrawn']).optional(),
+    status: z.enum(['open', 'approved', 'changes-requested', 'withdrawn']).optional().describe('Only these'),
     revision: z.number().int().positive().optional().describe('`request`: its latest when left out'),
     reviewers: z.array(z.string()).optional().describe('`request`: names of people who may approve'),
     note: z.string().optional().describe('`request`: what to look at, or what changed')
@@ -64,8 +64,8 @@ export const deliveriesTool = defineTool({
     'The versions delivered with their notes — or a snapshot’s delivery notes: written for it, or drafted off the ' +
     'version. `notes` writes them for the person, who marks it delivered — never you.',
   inputShape: {
-    environment: z.enum(['development', 'staging', 'production']).optional(),
-    revision: z.number().int().positive().optional(),
+    environment: z.enum(['development', 'staging', 'production']).optional().describe('The snapshot’s'),
+    revision: z.number().int().positive().optional().describe('The snapshot'),
     notes: z.string().optional().describe('The snapshot’s notes, whole')
   },
   access: 'write',

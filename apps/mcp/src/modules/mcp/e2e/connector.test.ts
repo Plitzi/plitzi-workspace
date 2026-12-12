@@ -173,8 +173,9 @@ const widgetOperations = [
 //
 // Raised to 93.4k for reviews and deliveries: `plitzi_reviews` (where each review stands, asking one — never a verdict)
 // and `plitzi_deliveries` (a snapshot's delivery notes, written for the person). Their descriptions cut to two lines
-// each, their fields to a few words; the guide says the rest. Measured at 93.39k.
-const TOOLS_BUDGET_BYTES = 93_400;
+// each, their fields to a few words; the guide says the rest. Measured at 93.39k; 93.48k once every field said what it
+// is, as the public reference asks of each.
+const TOOLS_BUDGET_BYTES = 93_500;
 
 // Close to the real size (~1.67 MB) on purpose: the page travels inline on every read, so growth must be
 // deliberate. What is left is mostly the SDK runtime and its stylesheet.
