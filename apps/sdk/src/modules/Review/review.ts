@@ -1,8 +1,21 @@
+import { REVIEW_PARAM } from '@plitzi/sdk-shared/comments';
+
 import { reviewApi } from './api';
-import { contextOf, elementAt, ELEMENT_MARKER, GUEST_KEY, pageRootIn, signedBy, threadsByPlace } from './helpers';
+import {
+  contextOf,
+  elementAt,
+  ELEMENT_MARKER,
+  GUEST_KEY,
+  pageRootIn,
+  signedBy,
+  threadAddress,
+  threadAskedIn,
+  threadNumbers,
+  threadsByPlace
+} from './helpers';
 
 import type { ReviewApi } from './api';
-import type { CommentThread, ReviewGuest } from '@plitzi/sdk-shared/comments';
+import type { CommentThread, ReviewGuest, ReviewPage } from '@plitzi/sdk-shared/comments';
 
 export { mountCompare } from './compare';
 
@@ -33,9 +46,25 @@ h2 { font-size: 14px; margin: 0; }
 .muted { color: var(--muted); font-size: 12px; margin: 0; }
 .error { color: #dc2626; font-size: 12px; margin: 0; }
 button.link { border: 0; background: none; padding: 0; color: var(--muted); font-size: 12px; text-align: left; text-decoration: underline; }
-.thread { border-top: 1px solid var(--line); padding-top: 8px; display: flex; flex-direction: column; gap: 6px; }
-.thread.active { background: var(--soft); border-radius: 8px; padding: 8px; }
-.who { font-weight: 600; }
+.group { display: flex; flex-direction: column; gap: 8px; }
+.group h3 { margin: 4px 0 0; font-size: 11px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase;
+  color: var(--muted); }
+.thread { border: 1px solid var(--line); border-radius: 10px; padding: 10px; display: flex; flex-direction: column;
+  gap: 8px; }
+.thread.active { border-color: var(--brand); box-shadow: 0 0 0 1px var(--brand); }
+.thread-head { display: flex; align-items: center; gap: 8px; width: 100%; border: 0; padding: 0; background: none;
+  text-align: left; color: var(--fg); }
+.thread-head:hover .about { text-decoration: underline; }
+.num { flex: none; min-width: 20px; height: 20px; border-radius: 10px 10px 10px 2px; background: var(--brand); color: #fff;
+  font-size: 11px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; padding: 0 5px;
+  box-sizing: border-box; }
+.about { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.about b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.about span { color: var(--muted); font-size: 11px; }
+.state { flex: none; font-size: 11px; border-radius: 6px; padding: 1px 6px; background: var(--soft); color: var(--brand); }
+.state.done { background: rgba(16,185,129,.15); color: #059669; }
+.msg { display: flex; flex-direction: column; gap: 2px; }
+.who { font-weight: 600; font-size: 12px; }
 .says { white-space: pre-wrap; word-break: break-word; margin: 0; }
 textarea, input { font: inherit; color: var(--fg); background: var(--bg); border: 1px solid var(--line); border-radius: 8px;
   padding: 6px 8px; width: 100%; box-sizing: border-box; }
@@ -54,7 +83,13 @@ button.close { border: 0; background: none; padding: 2px 6px; color: var(--muted
 /** The overlay's one action, as every line of it names it: pick what to talk about, or the whole page. */
 const ADD_LABEL = 'Add a comment';
 
-type View = { guest?: ReviewGuest; threads: CommentThread[]; space: string };
+type View = {
+  guest?: ReviewGuest;
+  threads: CommentThread[];
+  space: string;
+  pages: ReviewPage[];
+  elements: Record<string, string>;
+};
 
 /** A node of the overlay, its text set as text: nothing a person wrote is ever read as markup. */
 const node = <K extends keyof HTMLElementTagNameMap>(
@@ -115,7 +150,7 @@ export const mountReview = (token: string): void => {
 
   let guestToken = readGuestToken();
   const api: ReviewApi = reviewApi(token, () => guestToken);
-  const view: View = { threads: [], space: '' };
+  const view: View = { threads: [], space: '', pages: [], elements: {} };
   let picking = false;
   let picked: HTMLElement | undefined;
   let activeThread: string | undefined;
@@ -144,14 +179,16 @@ export const mountReview = (token: string): void => {
           return [];
         }
 
-        const pin = node('button', { type: 'button', class: 'pin', 'aria-label': `Open the comment on this element` });
-        pin.textContent = String(thread.messages.length);
+        const number = String(threadNumbers(view.threads).get(thread.id) ?? '');
+        const pin = node('button', { type: 'button', class: 'pin', 'aria-label': `Open comment ${number}` });
+        pin.textContent = number;
         pin.style.left = `${String(Math.max(4, box.right - 12))}px`;
         pin.style.top = `${String(Math.max(4, box.top - 12))}px`;
         pin.addEventListener('click', () => {
           activeThread = thread.id;
           show(true);
           draw();
+          shadow.querySelector(`[data-thread="${CSS.escape(thread.id)}"]`)?.scrollIntoView({ block: 'nearest' });
         });
 
         return [pin];
@@ -224,10 +261,64 @@ export const mountReview = (token: string): void => {
     return wrap;
   };
 
-  const threadCard = (thread: CommentThread) => {
-    const card = node('article', { class: activeThread === thread.id ? 'thread active' : 'thread' });
+  /** The thread brought forward: its element scrolled to and outlined — or, on another page, that page opened on it. */
+  const goTo = (thread: CommentThread) => {
+    activeThread = thread.id;
+    const target = elementOnPage(thread.elementId);
+    if (target) {
+      target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      draw();
+      // Outlined once the scroll has settled, for a moment: where it is, then the page as it was.
+      window.setTimeout(() => outlineOn(target), 450);
+      window.setTimeout(() => {
+        if (!picked && !picking) {
+          outlineOn(undefined);
+        }
+      }, 2200);
+
+      return;
+    }
+
+    const page = view.pages.find(each => each.id === thread.pageId);
+    if (page?.path) {
+      window.location.assign(threadAddress(page.path, REVIEW_PARAM, token, thread.id));
+
+      return;
+    }
+
+    notice = `Open “${page?.name ?? 'its page'}” from the site to see what this comment is about.`;
+    draw();
+  };
+
+  const threadCard = (thread: CommentThread, onThisPage: boolean) => {
+    const card = node('article', {
+      class: activeThread === thread.id ? 'thread active' : 'thread',
+      'data-thread': thread.id
+    });
+    const page = view.pages.find(each => each.id === thread.pageId);
+    const about = node('span', { class: 'about' });
+    about.append(
+      node(
+        'b',
+        {},
+        view.elements[thread.elementId] ?? (thread.elementId === thread.pageId ? 'The whole page' : 'An element')
+      ),
+      node('span', {}, onThisPage ? 'Show it on the page' : `On ${page?.name ?? 'another page'} · go there`)
+    );
+    const head = node('button', { type: 'button', class: 'thread-head' });
+    head.append(
+      node('span', { class: 'num' }, String(threadNumbers(view.threads).get(thread.id) ?? '')),
+      about,
+      node(
+        'span',
+        { class: thread.status === 'resolved' ? 'state done' : 'state' },
+        thread.status === 'resolved' ? 'Resolved' : 'Open'
+      )
+    );
+    head.addEventListener('click', () => goTo(thread));
+    card.append(head);
     for (const message of thread.messages) {
-      const line = node('div');
+      const line = node('div', { class: 'msg' });
       line.append(node('span', { class: 'who' }, signedBy(message)), node('p', { class: 'says' }, message.body));
       card.append(line);
     }
@@ -288,8 +379,11 @@ export const mountReview = (token: string): void => {
   }
 
   function draw() {
-    const { here, elsewhere } = threadsByPlace(view.threads, elementId => elementOnPage(elementId) !== null);
-    toggle.textContent = here.length > 0 ? `Comments · ${String(here.length)}` : 'Comments';
+    // Each group in the numbers' order, as the pins on the page count them.
+    const numbers = threadNumbers(view.threads);
+    const byNumber = [...view.threads].sort((a, b) => (numbers.get(a.id) ?? 0) - (numbers.get(b.id) ?? 0));
+    const { here, elsewhere } = threadsByPlace(byNumber, elementId => elementOnPage(elementId) !== null);
+    toggle.textContent = view.threads.length > 0 ? `Comments · ${String(view.threads.length)}` : 'Comments';
     const close = node('button', { type: 'button', class: 'close', 'aria-label': 'Close' }, '×');
     close.addEventListener('click', closePanel);
     const head = node('div', { class: 'head' });
@@ -325,6 +419,14 @@ export const mountReview = (token: string): void => {
             activeThread = answer.value.id;
             view.threads = [answer.value, ...view.threads];
             draw();
+            // What the new thread is on — its element's name, its page — is the server's to say: read again.
+            void api.state().then(state => {
+              if (state.ok) {
+                view.pages = state.value.pages;
+                view.elements = state.value.elements;
+                draw();
+              }
+            });
 
             return undefined;
           },
@@ -353,7 +455,21 @@ export const mountReview = (token: string): void => {
       }
     }
 
-    parts.push(...here.map(threadCard));
+    if (here.length > 0) {
+      const group = node('section', { class: 'group' });
+      group.append(node('h3', {}, 'On this page'), ...here.map(thread => threadCard(thread, true)));
+      parts.push(group);
+    }
+
+    for (const page of view.pages) {
+      const there = elsewhere.filter(thread => thread.pageId === page.id);
+      if (there.length > 0) {
+        const group = node('section', { class: 'group' });
+        group.append(node('h3', {}, `On ${page.name}`), ...there.map(thread => threadCard(thread, false)));
+        parts.push(group);
+      }
+    }
+
     if (view.guest) {
       const forget = node('button', { type: 'button', class: 'link' }, `Signed as ${view.guest.name} · forget my name`);
       forget.addEventListener('click', () => {
@@ -380,9 +496,6 @@ export const mountReview = (token: string): void => {
         });
       });
       parts.push(forget);
-    }
-    if (elsewhere.length > 0) {
-      parts.push(node('p', { class: 'muted' }, `${String(elsewhere.length)} more on other pages of the site.`));
     }
 
     panel.replaceChildren(...parts);
@@ -468,6 +581,31 @@ export const mountReview = (token: string): void => {
   window.addEventListener('scroll', follow, { passive: true, capture: true });
   window.addEventListener('resize', follow);
 
+  /**
+   * The thread a page was opened for (`#plitzi-thread=<id>`, from another page's card): the panel open on it, and its
+   * element scrolled to once the page has drawn it — the hash taken off the address after.
+   */
+  const bringForward = (threadId: string | undefined) => {
+    const thread = threadId ? view.threads.find(each => each.id === threadId) : undefined;
+    if (!thread) {
+      return;
+    }
+
+    window.history.replaceState(window.history.state, '', `${window.location.pathname}${window.location.search}`);
+    activeThread = thread.id;
+    show(true);
+    draw();
+    const until = Date.now() + 5000;
+    const look = () => {
+      if (elementOnPage(thread.elementId)) {
+        goTo(thread);
+      } else if (Date.now() < until) {
+        window.setTimeout(look, 150);
+      }
+    };
+    look();
+  };
+
   void api.state().then(answer => {
     if (!answer.ok) {
       notice = answer.error;
@@ -480,10 +618,13 @@ export const mountReview = (token: string): void => {
 
     view.space = answer.value.space;
     view.threads = answer.value.threads;
+    view.pages = answer.value.pages;
+    view.elements = answer.value.elements;
     if (answer.value.guest) {
       view.guest = answer.value.guest;
     }
 
     draw();
+    bringForward(threadAskedIn(window.location.hash));
   });
 };

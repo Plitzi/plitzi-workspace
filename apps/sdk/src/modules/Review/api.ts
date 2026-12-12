@@ -1,7 +1,7 @@
 import { isCommentThread, REVIEW_GUEST_HEADER, REVIEW_PATH } from '@plitzi/sdk-shared/comments';
 import { isRecord } from '@plitzi/sdk-shared/helpers';
 
-import type { CommentContext, CommentThread, ReviewGuest, ReviewState } from '@plitzi/sdk-shared/comments';
+import type { CommentContext, CommentThread, ReviewGuest, ReviewPage, ReviewState } from '@plitzi/sdk-shared/comments';
 
 /** An answer of the review link: what was asked, or the words the server said it with. */
 export type ReviewAnswer<T> = { ok: true; value: T } | { ok: false; error: string };
@@ -16,6 +16,11 @@ const guestOf = (value: unknown): ReviewGuest | undefined =>
     ? { id: value.id, name: value.name }
     : undefined;
 
+const pageOf = (value: unknown): ReviewPage[] =>
+  isRecord(value) && typeof value.id === 'string' && typeof value.name === 'string'
+    ? [{ id: value.id, name: value.name, ...(typeof value.path === 'string' ? { path: value.path } : {}) }]
+    : [];
+
 /** A link's state, checked thread by thread: an answer from a server of another version included. */
 const stateOf = (data: unknown): ReviewState | undefined => {
   if (!isRecord(data) || typeof data.space !== 'string' || !Array.isArray(data.threads)) {
@@ -24,8 +29,14 @@ const stateOf = (data: unknown): ReviewState | undefined => {
 
   const threads = data.threads.filter(isCommentThread);
   const guest = guestOf(data.guest);
+  const pages = Array.isArray(data.pages) ? data.pages.flatMap(pageOf) : [];
+  const elements = isRecord(data.elements)
+    ? Object.fromEntries(
+        Object.entries(data.elements).filter((entry): entry is [string, string] => typeof entry[1] === 'string')
+      )
+    : {};
 
-  return { space: data.space, threads, ...(guest ? { guest } : {}) };
+  return { space: data.space, threads, pages, elements, ...(guest ? { guest } : {}) };
 };
 
 /** The review link's calls, on the host the page is on — the token in each, the guest's in its header once named. */

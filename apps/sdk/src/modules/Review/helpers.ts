@@ -43,3 +43,21 @@ export const signedBy = (message: CommentThread['messages'][number]): string =>
 
 /** Where a guest's name is kept in the browser: one per site, so every link of it signs them the same. */
 export const GUEST_KEY = 'plitzi-review-guest';
+
+/** Where the address says which thread to bring forward once the page opens: `#plitzi-thread=<id>`. */
+export const THREAD_HASH = 'plitzi-thread';
+
+/** The thread a page was opened for, from its address's hash — none when it names none. */
+export const threadAskedIn = (hash: string): string | undefined => {
+  const asked = new URLSearchParams(hash.replace(/^#/, '')).get(THREAD_HASH);
+
+  return asked ?? undefined;
+};
+
+/** The address of a page on the review link, opened on a thread: the link's token kept, the thread in its hash. */
+export const threadAddress = (path: string, reviewParam: string, token: string, threadId: string): string =>
+  `${path}?${new URLSearchParams({ [reviewParam]: token }).toString()}#${THREAD_HASH}=${encodeURIComponent(threadId)}`;
+
+/** Each thread's number, as its pin and its card say it: in the order they were opened, so a new one never renumbers. */
+export const threadNumbers = (threads: readonly CommentThread[]): ReadonlyMap<string, number> =>
+  new Map([...threads].sort((a, b) => a.createdAt - b.createdAt).map((thread, index) => [thread.id, index + 1]));

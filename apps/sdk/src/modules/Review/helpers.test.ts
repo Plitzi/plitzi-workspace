@@ -1,6 +1,15 @@
 import { describe, expect, it } from 'vitest';
 
-import { contextOf, elementAt, pageRootIn, signedBy, threadsByPlace } from './helpers';
+import {
+  contextOf,
+  elementAt,
+  pageRootIn,
+  signedBy,
+  threadAddress,
+  threadAskedIn,
+  threadNumbers,
+  threadsByPlace
+} from './helpers';
 
 import type { CommentThread } from '@plitzi/sdk-shared/comments';
 
@@ -58,5 +67,25 @@ describe('pageRootIn', () => {
 
     expect(pageRootIn(root)?.getAttribute('data-plitzi-el')).toBe('home');
     expect(pageRootIn(document.createElement('div'))).toBeUndefined();
+  });
+});
+
+describe('going to a thread on another page', () => {
+  it('opens the page on the review link, the thread in its hash, and reads it back there', () => {
+    const address = threadAddress('/journal', 'plitzi-review', 'tok en', 't1');
+
+    expect(address).toBe('/journal?plitzi-review=tok+en#plitzi-thread=t1');
+    expect(threadAskedIn(new URL(address, 'https://shop.test').hash)).toBe('t1');
+    expect(threadAskedIn('')).toBeUndefined();
+  });
+
+  it('numbers the threads in the order they were opened, so a new one never renumbers the rest', () => {
+    const later = { ...thread('b', 'hero'), createdAt: 20 };
+    const first = { ...thread('a', 'hero'), createdAt: 10 };
+
+    expect([...threadNumbers([later, first])]).toEqual([
+      ['a', 1],
+      ['b', 2]
+    ]);
   });
 });

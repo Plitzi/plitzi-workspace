@@ -18,7 +18,10 @@ and narrowed the same way by every surface that reads it; the team's comments ar
 - **Mentions open who they name**: a `@name` is drawn apart in the list and the thread, and pressed opens the person's
   card — whether it is you, the open threads given to them and naming them.
 - **The review overlay**: "Add a comment", with "Comment on the whole page instead" while picking; a comment being
-  written has Cancel, the panel a close button, and the name form its spacing.
+  written has Cancel, the panel a close button, and the name form its spacing. Each thread is a card numbered as its
+  pin, saying what it is about, grouped by page; pressing it scrolls to its element and outlines it — on another page,
+  that page opens on it, the review link kept. The link's state says each thread's page (name, address) and element.
+- **Builder thread rows** keep their hover inside the list's separators.
 - **The inbox loads more**: older notices page in under "Load more", kept while the newest refresh.
 - **The Comments panel in three tabs**: Threads — "New comment" at the top (it says to pick an element until one is
   selected), For you / Open / Resolved / All as chips, "Only on" the element selected, and each thread read as its last

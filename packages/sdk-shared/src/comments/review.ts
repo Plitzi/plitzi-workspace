@@ -28,9 +28,16 @@ export const REVIEW_GUEST_NAME_MAX = 60;
 export type ReviewGuest = { id: string; name: string };
 
 /** What a review link opens: the space by name, the threads shared with the client, and the guest, once named. */
+/** A page a review link's threads are on: its name, and its address on the site — none for one with parameters. */
+export type ReviewPage = { id: string; name: string; path?: string };
+
 export type ReviewState = {
   space: string;
   threads: CommentThread[];
+  /** The pages the threads are on, for the guest to go to one: by id, named, with their addresses. */
+  pages: ReviewPage[];
+  /** What each thread's element is called on the canvas, by its id: what the guest reads a thread is about. */
+  elements: Record<string, string>;
   guest?: ReviewGuest;
   /**
    * The version a link asks the client to approve: which, where its review stands, and what this guest said of it

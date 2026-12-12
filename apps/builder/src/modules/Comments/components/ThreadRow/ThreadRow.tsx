@@ -33,11 +33,11 @@ const ThreadRow = ({ thread, label, removed, forYou, onLink, onOpen }: ThreadRow
   const handleOpen = useCallback(() => onOpen(thread.id), [onOpen, thread.id]);
 
   return (
-    <li>
+    <li className="px-1.5 py-0.5">
       <button
         type="button"
         className={clsx(
-          'hover:bg-ui-hover focus-visible:ring-primary-500 flex w-full cursor-pointer gap-2 px-3 py-2.5 text-left outline-none focus-visible:ring-2 focus-visible:ring-inset',
+          'hover:bg-ui-hover focus-visible:ring-primary-500 flex w-full cursor-pointer gap-2 rounded-md px-1.5 py-2 text-left outline-none focus-visible:ring-2 focus-visible:ring-inset',
           { 'bg-primary-50/60 dark:bg-primary-400/5': forYou }
         )}
         onClick={handleOpen}
