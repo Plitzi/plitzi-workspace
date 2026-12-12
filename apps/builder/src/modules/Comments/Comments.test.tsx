@@ -381,4 +381,51 @@ describe('Comments', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Reopen' }));
     await waitFor(() => expect(actions.setStatus).toHaveBeenCalledWith('r', 'open'));
   });
+
+  it('lets a person do to a thread what an agent may: take it on, mark it done, send it back', async () => {
+    const addressed: CommentThread = {
+      ...thread('d', 'hero', 'addressed'),
+      statusBy: { userId: 7, name: 'Ana' },
+      statusClient: 'Claude Code'
+    };
+    draw(undefined, [thread('a', 'hero', 'open'), addressed]);
+
+    openThread(/Note a/);
+    fireEvent.click(screen.getByRole('button', { name: 'I’m on it' }));
+    await waitFor(() => expect(actions.setStatus).toHaveBeenCalledWith('a', 'in-progress'));
+    fireEvent.click(screen.getByRole('button', { name: 'Mark it done' }));
+    await waitFor(() => expect(actions.setStatus).toHaveBeenCalledWith('a', 'addressed'));
+
+    back();
+    openThread(/Note d/);
+    expect(screen.getByText(/says it’s done/).textContent).toContain('Claude Code');
+    fireEvent.click(screen.getByRole('button', { name: 'Not yet' }));
+    await waitFor(() => expect(actions.setStatus).toHaveBeenCalledWith('d', 'open'));
+  });
+
+  it('draws a person named in a message apart, and opens who they are', () => {
+    const naming: CommentThread = {
+      ...thread('m', 'hero', 'open'),
+      assignee: { userId: 8, name: 'Bruno' },
+      messages: [
+        {
+          id: 'm-1',
+          author: { userId: 7, name: 'Ana' },
+          at: 1,
+          body: 'Look @Bruno',
+          mentions: [{ userId: 8, name: 'Bruno' }]
+        }
+      ]
+    };
+    draw(undefined, [naming]);
+
+    openThread(/Look/);
+    fireEvent.click(screen.getByRole('button', { name: '@Bruno' }));
+    const card = screen.getByRole('dialog', { name: '@Bruno' });
+    expect(card.textContent).toContain('1 open thread given to them');
+    expect(card.textContent).toContain('1 open thread names them');
+
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(screen.queryByRole('dialog', { name: '@Bruno' })).toBeNull();
+  });
 });

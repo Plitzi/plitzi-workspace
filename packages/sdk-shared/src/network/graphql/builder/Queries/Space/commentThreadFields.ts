@@ -32,6 +32,7 @@ export const COMMENT_THREAD_FIELDS = /* GraphQL */ `
     name
   }
   statusAt
+  statusClient
   assignee {
     userId
     name

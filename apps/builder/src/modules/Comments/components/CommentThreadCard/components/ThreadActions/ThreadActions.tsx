@@ -2,6 +2,7 @@ import Button from '@plitzi/plitzi-ui/Button';
 import { use, useCallback, useState } from 'react';
 
 import CommentsContext from '../../../../CommentsContext';
+import { statusSetterOf } from '../../../../helpers';
 import MentionTextArea from '../../../MentionTextArea';
 
 import type { CommentThread } from '@plitzi/sdk-shared/comments';
@@ -9,15 +10,16 @@ import type { CommentThread } from '@plitzi/sdk-shared/comments';
 export type ThreadActionsProps = { thread: CommentThread };
 
 /**
- * What the reader does with a thread, at its foot: answer it, and resolve or reopen it. Once addressed — someone says
- * the work is done — closing it is confirming that, its main action; a resolved one only reopens.
+ * What the reader does with a thread, at its foot — the same a person and an agent may: answer it, take it on (In
+ * progress), say the work is done (Addressed), resolve or reopen it. Addressed, it says who says so in one line, with
+ * confirming it or sending it back; resolved, it only reopens.
  */
 const ThreadActions = ({ thread }: ThreadActionsProps) => {
   const { reply, setStatus } = use(CommentsContext);
   const [answer, setAnswer] = useState('');
   const [sending, setSending] = useState(false);
-  const resolved = thread.status === 'resolved';
-  const addressed = thread.status === 'addressed';
+  const { status } = thread;
+  const working = status === 'open' || status === 'in-progress';
 
   const handleAnswer = useCallback((value: string) => setAnswer(value), []);
 
@@ -30,14 +32,41 @@ const ThreadActions = ({ thread }: ThreadActionsProps) => {
     setSending(false);
   }, [answer, reply, thread.id]);
 
-  const handleStatus = useCallback(
-    () => void setStatus(thread.id, resolved ? 'open' : 'resolved'),
-    [resolved, setStatus, thread.id]
-  );
+  const handleClaim = useCallback(() => void setStatus(thread.id, 'in-progress'), [setStatus, thread.id]);
+
+  const handleDone = useCallback(() => void setStatus(thread.id, 'addressed'), [setStatus, thread.id]);
+
+  const handleResolve = useCallback(() => void setStatus(thread.id, 'resolved'), [setStatus, thread.id]);
+
+  const handleReopen = useCallback(() => void setStatus(thread.id, 'open'), [setStatus, thread.id]);
 
   return (
-    <div className="border-ui-line flex flex-col gap-1.5 border-t pt-2.5">
-      {!resolved && (
+    <div className="border-ui-line flex flex-col gap-2 border-t pt-2.5">
+      {status === 'addressed' && (
+        <div className="bg-primary-50 text-primary-700 dark:bg-primary-400/10 dark:text-primary-300 flex flex-wrap items-center gap-2 rounded px-2 py-1.5 text-[11px]">
+          <i className="fa-solid fa-circle-check" aria-hidden />
+          <span className="min-w-0 grow">{statusSetterOf(thread)} says it’s done</span>
+          <Button size="xs" intent="secondary" title="Something is still missing: open it again" onClick={handleReopen}>
+            Not yet
+          </Button>
+          <Button
+            size="xs"
+            iconPlacement="before"
+            title="The work was done: resolve the thread"
+            onClick={handleResolve}
+          >
+            <Button.Icon icon="fa-solid fa-check" />
+            Confirm it’s done
+          </Button>
+        </div>
+      )}
+      {status === 'in-progress' && (
+        <span className="text-ui-fg-subtle flex items-center gap-1.5 text-[11px]">
+          <i className="fa-solid fa-person-digging" aria-hidden />
+          {statusSetterOf(thread)} is on it
+        </span>
+      )}
+      {status !== 'resolved' && (
         <MentionTextArea
           rows={2}
           placeholder="Reply — @ to mention someone"
@@ -46,26 +75,36 @@ const ThreadActions = ({ thread }: ThreadActionsProps) => {
           onChange={handleAnswer}
         />
       )}
-      <span className="flex items-center justify-end gap-1">
-        {addressed && (
-          <Button size="xs" iconPlacement="before" title="The work was done: resolve the thread" onClick={handleStatus}>
-            <Button.Icon icon="fa-solid fa-check" />
-            Confirm it’s done
+      <span className="flex flex-wrap items-center gap-1">
+        {status === 'open' && (
+          <Button size="xs" intent="secondary" title="Say you are working on it: In progress" onClick={handleClaim}>
+            I’m on it
           </Button>
         )}
-        {!addressed && (
-          <Button size="xs" intent="secondary" iconPlacement="before" onClick={handleStatus}>
-            <Button.Icon icon={resolved ? 'fa-solid fa-rotate-left' : 'fa-solid fa-check'} />
-            {resolved ? 'Reopen' : 'Resolve'}
-          </Button>
-        )}
-        {!resolved && (
+        {working && (
           <Button
             size="xs"
-            intent={addressed ? 'secondary' : undefined}
-            disabled={sending || !answer.trim()}
-            onClick={handleReply}
+            intent="secondary"
+            title="The work is done: whoever opened it confirms it"
+            onClick={handleDone}
           >
+            Mark it done
+          </Button>
+        )}
+        {working && (
+          <Button size="xs" intent="secondary" iconPlacement="before" onClick={handleResolve}>
+            <Button.Icon icon="fa-solid fa-check" />
+            Resolve
+          </Button>
+        )}
+        {status === 'resolved' && (
+          <Button size="xs" intent="secondary" iconPlacement="before" onClick={handleReopen}>
+            <Button.Icon icon="fa-solid fa-rotate-left" />
+            Reopen
+          </Button>
+        )}
+        {status !== 'resolved' && (
+          <Button size="xs" className="ml-auto" disabled={sending || !answer.trim()} onClick={handleReply}>
             Reply
           </Button>
         )}

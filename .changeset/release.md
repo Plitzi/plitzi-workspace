@@ -12,7 +12,11 @@ and narrowed the same way by every surface that reads it; the team's comments ar
   team's). Review links lists each with its threads and comments — which open them alone in Threads — and **Copy link** at any time — its address is signed
   from the link, no longer shown once — and **Revoke** asks whether its threads stay for the team or go with it. Links
   made before, and threads shared before with no link, must be made and shared again. Every thread on a link says which in the list, and Threads narrows to where they come from (From: everyone, the team, one link).
-- **An addressed thread is confirmed, not resolved again**: its button reads "Confirm it’s done"; a resolved one only offers Reopen.
+- **A person does to a thread what an agent may**: "I’m on it" (In progress), "Mark it done" (Addressed), Resolve and
+  Reopen; an addressed thread says who says it is done in one line, with "Not yet" and "Confirm it’s done". A status
+  set by an agent keeps the agent (`statusClient`, beside `statusBy`), so it reads "Claude Code · for Ana".
+- **Mentions open who they name**: a `@name` is drawn apart in the list and the thread, and pressed opens the person's
+  card — whether it is you, the open threads given to them and naming them.
 - **The review overlay**: "Add a comment", with "Comment on the whole page instead" while picking; a comment being
   written has Cancel, the panel a close button, and the name form its spacing.
 - **The inbox loads more**: older notices page in under "Load more", kept while the newest refresh.

@@ -358,6 +358,10 @@ export const samePlaces = (a: readonly PlacedPin[], b: readonly PlacedPin[]): bo
 export const writerOf = ({ author, client, guest }: Pick<CommentMessage, 'author' | 'client' | 'guest'>): string =>
   client ? agentTitle(client, author.name) : guest ? `${author.name || 'A guest'} (guest)` : author.name || 'Someone';
 
+/** Who set a thread's status last, as a message names its writer: an agent for the member it writes for. */
+export const statusSetterOf = ({ statusBy, statusClient }: Pick<CommentThread, 'statusBy' | 'statusClient'>): string =>
+  statusClient ? agentTitle(statusClient, statusBy?.name ?? '') : statusBy?.name || 'Someone';
+
 /** How long a thread may sit addressed before the panel offers to close it: the work was done, nobody said so. */
 export const ADDRESSED_STALE_MS = 7 * 24 * 60 * 60 * 1000;
 
@@ -471,3 +475,33 @@ export type CommentsSource = 'all' | 'team' | (string & {});
 /** Whether a thread comes from where the list is narrowed to: a review link's, or none for the team's. */
 export const isFromSource = (thread: CommentThread, source: CommentsSource): boolean =>
   source === 'all' ? true : source === 'team' ? thread.linkId === undefined : thread.linkId === source;
+
+/** What waits on a person in the space's threads: the open ones given to them, and the open ones naming them. */
+export const personLoad = (
+  threads: readonly CommentThread[],
+  userId: number | null
+): { assigned: number; mentioned: number } => {
+  const pending = threads.filter(thread => isCommentPending(thread.status));
+
+  return {
+    assigned: pending.filter(thread => userId !== null && thread.assignee?.userId === userId).length,
+    mentioned: pending.filter(
+      thread =>
+        userId !== null && thread.messages.some(message => message.mentions?.some(person => person.userId === userId))
+    ).length
+  };
+};
+
+/** A mention's card's width, and how far it stands from what opened it and the window's edges. */
+const MENTION_CARD_WIDTH = 224;
+
+const MENTION_GAP = 6;
+
+/** Where a mention's card opens: under the mention, its left edge on it, kept inside the window. */
+export const mentionCardPlace = (
+  mention: Pick<DOMRect, 'left' | 'bottom'>,
+  windowWidth: number
+): { top: number; left: number } => ({
+  top: mention.bottom + MENTION_GAP,
+  left: Math.max(MENTION_GAP, Math.min(mention.left, windowWidth - MENTION_CARD_WIDTH - MENTION_GAP))
+});

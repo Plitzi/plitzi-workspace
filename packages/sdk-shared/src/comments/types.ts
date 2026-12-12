@@ -99,6 +99,8 @@ export type CommentThread = {
   /** Who set its status last, and when: who resolved it, reopened it, or took it on. */
   statusBy?: ChangeAuthor;
   statusAt?: number;
+  /** The agent that set its status, writing for `statusBy` — as a message's `client`. None for a person. */
+  statusClient?: string;
   /** Who is to answer it: a person who reaches the space — an agent works it for the member it acts for. */
   assignee?: CommentPerson;
   /** Who assigned it last, and when. */

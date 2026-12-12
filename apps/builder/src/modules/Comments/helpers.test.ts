@@ -10,14 +10,17 @@ import {
   isForViewer,
   isFromSource,
   mentionAsked,
+  mentionCardPlace,
   mentionsOfViewer,
   pendingByElement,
+  personLoad,
   pinsByElement,
   popoverPlace,
   revertedMessage,
   refusalOf,
   samePlaces,
   shownThreads,
+  statusSetterOf,
   suggestedPeople,
   threadAsked,
   unreadMentionsOf,
@@ -338,5 +341,37 @@ describe('where a thread comes from', () => {
     expect([team, onLink].filter(each => isFromSource(each, 'team'))).toEqual([team]);
     expect([team, onLink].filter(each => isFromSource(each, 'l1'))).toEqual([onLink]);
     expect([team, onLink].filter(each => isFromSource(each, 'l2'))).toEqual([]);
+  });
+});
+
+describe('who set a thread’s status', () => {
+  it('is the person, or the agent for the member it writes for', () => {
+    expect(statusSetterOf({ statusBy: { userId: 1, name: 'Ana' } })).toBe('Ana');
+    expect(statusSetterOf({ statusBy: { userId: 1, name: 'Ana' }, statusClient: 'Claude Code' })).toContain(
+      'Claude Code'
+    );
+    expect(statusSetterOf({})).toBe('Someone');
+  });
+});
+
+describe('a person named in a message', () => {
+  const ana = { userId: 1, name: 'Ana' };
+  const bruno = { userId: 2, name: 'Bruno' };
+
+  it('has what waits on them counted: open threads given to them, and naming them', () => {
+    const given = { ...thread('a', 'hero', 'open'), assignee: bruno };
+    const naming = {
+      ...thread('n', 'hero', 'in-progress'),
+      messages: [{ id: 'n-1', author: ana, at: 1, body: '@Bruno', mentions: [bruno] }]
+    };
+    const done = { ...given, id: 'd', status: 'resolved' as const };
+
+    expect(personLoad([given, naming, done], 2)).toEqual({ assigned: 1, mentioned: 1 });
+    expect(personLoad([given, naming], null)).toEqual({ assigned: 0, mentioned: 0 });
+  });
+
+  it('opens their card under the mention, kept inside the window', () => {
+    expect(mentionCardPlace({ left: 100, bottom: 50 }, 1000)).toEqual({ top: 56, left: 100 });
+    expect(mentionCardPlace({ left: 950, bottom: 50 }, 1000).left).toBeLessThanOrEqual(1000 - 224);
   });
 });

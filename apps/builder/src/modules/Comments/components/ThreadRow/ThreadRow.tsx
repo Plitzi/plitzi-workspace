@@ -1,9 +1,9 @@
 import clsx from 'clsx';
-import { useCallback } from 'react';
+import { Fragment, useCallback } from 'react';
 
 import { agoShort } from '@pmodules/Notifications/helpers';
 
-import { lastSaid, STATUS_LABEL, STATUS_TONE } from '../../helpers';
+import { bodySegments, lastSaid, STATUS_LABEL, STATUS_TONE } from '../../helpers';
 import WriterMark from '../WriterMark';
 
 import type { CommentThread } from '@plitzi/sdk-shared/comments';
@@ -68,7 +68,14 @@ const ThreadRow = ({ thread, label, removed, forYou, onLink, onOpen }: ThreadRow
           </span>
           {said && (
             <span className={clsx('line-clamp-2 text-xs', resolved ? 'text-ui-fg-subtle' : 'text-ui-fg')}>
-              {said.body}
+              {bodySegments(said.body, last?.mentions).map((segment, index) => (
+                <Fragment key={index}>
+                  {segment.person && (
+                    <span className="text-primary-700 dark:text-primary-300 font-medium">{segment.text}</span>
+                  )}
+                  {!segment.person && segment.text}
+                </Fragment>
+              ))}
             </span>
           )}
           <span className="text-ui-fg-subtle flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-0.5 text-[11px]">

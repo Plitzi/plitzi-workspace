@@ -33,8 +33,6 @@ const CommentThreadCard = ({ thread, focused }: CommentThreadCardProps) => {
   const { viewerId, writable, canModerate } = use(CommentsContext);
   const card = useRef<HTMLLIElement>(null);
   const element = elementOf({ flat, components }, thread.elementId);
-  // Addressed is the step people leave threads at: the card asks to close it.
-  const addressed = thread.status === 'addressed';
 
   useEffect(() => {
     if (focused) {
@@ -110,12 +108,6 @@ const CommentThreadCard = ({ thread, focused }: CommentThreadCardProps) => {
           />
         ))}
       </ul>
-      {addressed && (
-        <p className="bg-primary-50 text-primary-700 dark:bg-primary-400/10 dark:text-primary-300 rounded px-2 py-1.5 text-[11px]">
-          {thread.statusBy?.name || 'Someone'} says it is done. Confirm it to resolve the thread, or reply if something
-          is still missing.
-        </p>
-      )}
       {writable && <ThreadActions thread={thread} />}
     </li>
   );

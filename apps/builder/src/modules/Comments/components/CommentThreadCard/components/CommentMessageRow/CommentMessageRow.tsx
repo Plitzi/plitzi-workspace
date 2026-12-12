@@ -6,6 +6,7 @@ import { agoShort } from '@pmodules/Notifications/helpers';
 
 import CommentsContext from '../../../../CommentsContext';
 import { bodySegments, writerOf } from '../../../../helpers';
+import MentionChip from '../../../MentionChip';
 import MentionTextArea from '../../../MentionTextArea';
 import WriterMark from '../../../WriterMark';
 
@@ -73,11 +74,7 @@ const CommentMessageRow = ({ threadId, message, mine }: CommentMessageRowProps) 
           <p className="text-ui-fg text-xs break-words whitespace-pre-wrap">
             {bodySegments(message.body, message.mentions).map((segment, index) => (
               <Fragment key={index}>
-                {segment.person && (
-                  <span className="text-primary-700 dark:text-primary-300 bg-primary-50 dark:bg-primary-400/10 rounded px-0.5 font-medium">
-                    {segment.text}
-                  </span>
-                )}
+                {segment.person && <MentionChip person={segment.person} text={segment.text} />}
                 {!segment.person && segment.text}
               </Fragment>
             ))}
