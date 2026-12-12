@@ -42,7 +42,7 @@ const DisplayModeButtons = () => {
           <>
             <i className={current.icon} />
             {mobilePreview && <DesktopWithMobile />}
-            <i className="fa-solid fa-chevron-down text-[9px] opacity-60" />
+            <i className="fa-solid fa-chevron-down text-[9px] opacity-60 max-[1279px]:hidden" />
           </>
         }
         sections={[

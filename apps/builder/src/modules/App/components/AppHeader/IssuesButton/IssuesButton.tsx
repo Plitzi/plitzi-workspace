@@ -45,7 +45,9 @@ const IssuesButton = () => {
       className={clsx(
         'flex h-7 cursor-pointer items-center gap-1.5 rounded px-2 text-xs transition-colors select-none',
         'hover:bg-ui-hover',
-        tone
+        tone,
+        // Clean, it says nothing a narrow header (below 1280 px) has room for: it comes back with something to say.
+        level === 'clean' && !suggesting && 'max-[1279px]:hidden'
       )}
       onClick={handleClick}
     >

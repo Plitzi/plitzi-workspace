@@ -226,18 +226,20 @@ const AppHeader = () => {
 
         What the controls say grows with the room, by tiers measured whole: from 1920 px the devices are buttons and the
         words come (Agent, plan, version, the canvas's width); from 2200 px the draft's status in full and the quota's
-        unit; below 1400 px the canvas's views are a menu and the draft's status its dot. Each tier fits in its width.
+        unit; below 1400 px the canvas's views are a menu and the draft's status its dot; below 1280 px (laptops at 1080)
+        the logo and the menus lose their chevrons, the plan its name, Save version its words, a clean issues check its
+        place and a second collaborator on is a "+N". Each tier fits in its width (1080 to 2560 checked).
       */}
-      <div className="flex h-full min-w-0 shrink [scrollbar-width:none] items-center gap-3 overflow-x-auto overflow-y-hidden">
+      <div className="flex h-full min-w-0 shrink [scrollbar-width:none] items-center gap-3 overflow-x-auto overflow-y-hidden max-[1279px]:gap-2">
         {/* The logo is the builder's menu: the way back to the space's console, the export, the theme. */}
         <HeaderMenu
           id="plitzi-logo"
           label="Plitzi menu"
-          triggerClassName="bg-ui-raised text-ui-fg hover:bg-ui-hover flex h-8 w-20 shrink-0 cursor-pointer items-center justify-between rounded-lg pr-2 pl-3 transition-colors"
+          triggerClassName="bg-ui-raised text-ui-fg hover:bg-ui-hover flex h-8 w-20 shrink-0 cursor-pointer items-center justify-between rounded-lg pr-2 pl-3 transition-colors max-[1279px]:w-10 max-[1279px]:justify-center max-[1279px]:px-0"
           trigger={
             <>
               <img src={PLITZI_MARK_DATA_URL} className="h-6 w-6" alt="" />
-              <i className="fa-solid fa-chevron-down text-xs" />
+              <i className="fa-solid fa-chevron-down text-xs max-[1279px]:hidden" />
             </>
           }
           sections={[
@@ -287,10 +289,21 @@ const AppHeader = () => {
         <ZoomButtons />
       </div>
       <div className="flex h-full shrink-0 items-center gap-2 min-[1920px]:gap-3">
+        {/* Below 1280 px the first alone, and how many more: each is still in its title. */}
         <div className="flex items-center gap-1.5">
-          {collaborators.map(collaborator => (
-            <CollaboratorButton key={collaborator.instanceId} collaborator={collaborator} />
+          {collaborators.map((collaborator, index) => (
+            <span key={collaborator.instanceId} className={clsx('contents', index > 0 && 'max-[1279px]:hidden')}>
+              <CollaboratorButton collaborator={collaborator} />
+            </span>
           ))}
+          {collaborators.length > 1 && (
+            <span
+              className="text-ui-fg-muted bg-ui-raised hidden h-6 items-center rounded-full px-1.5 text-[11px] font-medium max-[1279px]:flex"
+              title={`${String(collaborators.length - 1)} more on this space now`}
+            >
+              +{collaborators.length - 1}
+            </span>
+          )}
         </div>
         <PreviewModeButtons />
         {/* An AI agent on this space: as a collaborator over the MCP, or on the person's computer with the CLI. */}
@@ -357,7 +370,7 @@ const AppHeader = () => {
                     <span className="hidden min-[2200px]:inline">{status.words}</span>
                     {/* Short of room (below 1400 px), the dot alone: its title and panel say the rest. */}
                     <span className="hidden min-[1400px]:inline min-[2200px]:hidden">{status.short}</span>
-                    <i className="fa-solid fa-chevron-down text-[9px] opacity-60" />
+                    <i className="fa-solid fa-chevron-down text-[9px] opacity-60 max-[1279px]:hidden" />
                   </>
                 }
               >
@@ -393,7 +406,9 @@ const AppHeader = () => {
               >
                 {snapshotsLocked && <i className="fa-solid fa-lock text-xs" />}
                 {/* Trimmed to its capitals: the line box keeps room for descenders these words have none of. */}
-                <span className="[text-box:trim-both_cap_alphabetic]">
+                {/* Below 1280 px its icon alone — its title says what it does. */}
+                <i className="fa-solid fa-floppy-disk text-xs min-[1280px]:hidden" aria-hidden />
+                <span className="hidden [text-box:trim-both_cap_alphabetic] min-[1280px]:inline">
                   Save<span className="hidden min-[1920px]:inline"> version</span>
                 </span>
               </button>

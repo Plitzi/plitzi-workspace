@@ -398,4 +398,6 @@ and narrowed the same way by every surface that reads it; the team's comments ar
 - **The builder's header fits its window**: from 1280 px up, nothing in it is hidden or pushed under another part. The
   devices are one menu, and the Agent, the plan, Save version and the canvas's width say their words from 1920 px; the
   draft's status in full and the quota's unit from 2200 px; below 1400 px the canvas's views are one menu and the
-  draft's status its dot. The page's name keeps a readable width.
+  draft's status its dot; below 1280 px (laptops at 1080 included) the logo, the menus and Save version keep their
+  icons alone, the plan its badge out, the clean issues check out, and a second collaborator on is a "+N". The page's
+  name keeps a readable width.

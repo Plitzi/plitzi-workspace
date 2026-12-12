@@ -58,7 +58,7 @@ const ViewButtons = () => {
         trigger={
           <>
             <i className="fa-solid fa-layer-group" />
-            <i className="fa-solid fa-chevron-down text-[9px] opacity-60" />
+            <i className="fa-solid fa-chevron-down text-[9px] opacity-60 max-[1279px]:hidden" />
           </>
         }
         sections={[
