@@ -26,13 +26,16 @@ export type EmbedMessage =
  * - `scroll-to` — scroll to a place, keeping the two level as either scrolls;
  * - `scrollbar` — hide the page's own scrollbar (the builder draws one on the outer edge) or show it again;
  * - `highlight` — outline these elements, by their names (none: no outline): what the branch changes;
- * - `reveal` — bring this element into view, in the middle of the frame.
+ * - `reveal` — bring this element into view, in the middle of the frame;
+ * - `still` — hold the page still: no motion, animation or transition — each at its end — nor the platform's badge
+ *   over it: what a difference of two frames shows is then what differs, not the moment each is at.
  */
 export type EmbedCommand =
   | { type: 'scroll-to'; top: number }
   | { type: 'scrollbar'; hidden: boolean }
   | { type: 'highlight'; ids: string[] }
-  | { type: 'reveal'; id: string };
+  | { type: 'reveal'; id: string }
+  | { type: 'still'; on: boolean };
 
 /** The page's scroll stays a page's: never past what a page could be, nor anything but a number. */
 const MOST_SCROLL = 1_000_000;
@@ -49,7 +52,7 @@ export const embedCommandOf = (data: unknown): EmbedCommand | undefined => {
     return undefined;
   }
 
-  const { source, type, top, hidden, ids, id } = data as Record<string, unknown>;
+  const { source, type, top, hidden, ids, id, on } = data as Record<string, unknown>;
   if (source !== EMBED_SOURCE) {
     return undefined;
   }
@@ -70,6 +73,10 @@ export const embedCommandOf = (data: unknown): EmbedCommand | undefined => {
       ids.every(each => typeof each === 'string' && ELEMENT_NAME.test(each))
       ? { type, ids: ids as string[] }
       : undefined;
+  }
+
+  if (type === 'still') {
+    return typeof on === 'boolean' ? { type, on } : undefined;
   }
 
   if (type === 'reveal') {

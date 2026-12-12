@@ -109,6 +109,8 @@ describe('the site a page is embedded in', () => {
       type: 'reveal',
       id: 'offer-eyebrow'
     });
+    expect(embedCommandOf({ source: 'plitzi', type: 'still', on: true })).toEqual({ type: 'still', on: true });
+    expect(embedCommandOf({ source: 'plitzi', type: 'still', on: 1 })).toBeUndefined();
     expect(embedCommandOf({ source: 'plitzi', type: 'navigate', id: 'x' })).toBeUndefined();
   });
 

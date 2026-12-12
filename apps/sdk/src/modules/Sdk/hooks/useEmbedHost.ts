@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 
 import { connectEmbedHost, listenToEmbedHost, tellEmbedHost } from '@plitzi/sdk-shared/embed';
+import { MOTION_STILL_CSS } from '@plitzi/sdk-shared/schema';
 
 import type { Server } from '@plitzi/sdk-shared';
 
@@ -32,6 +33,27 @@ const revealElement = (id: string) => {
 };
 
 const HIGHLIGHT_STYLE_ID = 'plitzi-embed-highlight';
+const STILL_STYLE_ID = 'plitzi-embed-still';
+
+/**
+ * The page held still, or let move again: the declared motion at its end, as the builder's canvas holds it, every other
+ * animation and transition off, and the platform's badge — the same on any page — out of the way.
+ */
+const holdStill = (on: boolean) => {
+  document.getElementById(STILL_STYLE_ID)?.remove();
+  if (!on) {
+    return;
+  }
+
+  const style = document.createElement('style');
+  style.id = STILL_STYLE_ID;
+  style.textContent = [
+    MOTION_STILL_CSS,
+    '*, *::before, *::after { animation: none !important; transition: none !important; }',
+    '.plitzi-badge { display: none !important; }'
+  ].join('\n');
+  document.head.appendChild(style);
+};
 
 /** The elements the site framing the page asked to mark, outlined — none, and the outline goes. */
 const paintHighlight = (ids: readonly string[]) => {
@@ -120,6 +142,9 @@ const useEmbedHost = (embed: Server['embed'], currentPageId?: string, found = tr
         case 'reveal':
           revealElement(command.id);
           break;
+        case 'still':
+          holdStill(command.on);
+          break;
       }
     });
 
@@ -130,6 +155,7 @@ const useEmbedHost = (embed: Server['embed'], currentPageId?: string, found = tr
       window.removeEventListener('scroll', handleScroll);
       stopListening();
       paintHighlight([]);
+      holdStill(false);
       document.documentElement.style.scrollbarWidth = '';
       connectEmbedHost(undefined);
     };

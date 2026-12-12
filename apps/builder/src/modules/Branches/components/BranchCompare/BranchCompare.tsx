@@ -145,6 +145,15 @@ const BranchCompare = ({
   outlined.current = { draft: outlinedOn('draft', view, elements), branch: outlinedOn('branch', view, elements) };
   const outlinedKey = `${outlined.current.draft.join(',')}|${outlined.current.branch.join(',')}`;
 
+  // In the difference, both held still — no motion, nor the badge — so what lights up is what differs, not the moment.
+  const still = view.mode === 'difference';
+  const stillNow = useRef(still);
+  stillNow.current = still;
+  useEffect(() => {
+    tell('draft', { type: 'still', on: still });
+    tell('branch', { type: 'still', on: still });
+  }, [still, tell]);
+
   // What changes, outlined anew as the view or the branch's changes do.
   useEffect(() => {
     tell('draft', { type: 'highlight', ids: outlined.current.draft });
@@ -180,6 +189,7 @@ const BranchCompare = ({
         prepared.current = { ...prepared.current, [side]: loads.current[side] };
         tell(side, { type: 'scrollbar', hidden: true });
         tell(side, { type: 'highlight', ids: outlined.current[side] });
+        tell(side, { type: 'still', on: stillNow.current });
       }
 
       const found = frameHighlightedOf(event.data);
