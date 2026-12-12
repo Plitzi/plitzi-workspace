@@ -7,6 +7,12 @@ and narrowed the same way by every surface that reads it; the team's comments ar
 
 ## Builder
 
+- **Panels follow what everyone does, without a reload**: whatever joins the activity — a change of the draft or of
+  a branch, a publish, a branch made, merged or removed, a review asked or decided (a client's from a review link
+  included), a comment, an access — is told to every builder open on the space, whatever it is on
+  (`SPACE_ACTIVITY_ADDED`, a space-wide event in `@plitzi/sdk-shared/network`'s `SPACE_WIDE_EVENTS`). The Activity
+  panel and the Branches graph read again on it — a burst once — and the picked branch's comparison with the draft.
+
 - **Activity in the right-hand sidebar**: a panel beside Tools, in place of the History dialog, reads the space's
   activity in one timeline, newest first — every save of the draft by whoever made it (a person, an agent, the
   autofix), what was published and deployed, and the server actions that failed or were refused, with the published

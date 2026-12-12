@@ -1,6 +1,8 @@
 import { use, useCallback, useEffect, useMemo, useRef } from 'react';
 import useSWRInfinite from 'swr/infinite';
 
+import { SPACE_ACTIVITY_KINDS } from '@plitzi/sdk-shared/activity';
+import useActivityAdded from '@pmodules/Network/hooks/useActivityAdded';
 import useBuilderNetwork from '@pmodules/Network/hooks/useBuilderNetwork';
 import QueueStatusContext from '@pmodules/Queue/QueueStatusContext';
 
@@ -55,6 +57,9 @@ const useSpaceActivity = (filter: SpaceActivityFilter) => {
   const items = useMemo(() => pages.flatMap(page => page.items), [pages]);
   const loadMore = useCallback(() => void setSize(size + 1), [setSize, size]);
   const refresh = useCallback(() => void mutate(), [mutate]);
+
+  // What anyone else did joins it as it happens: every builder open on the space is told.
+  useActivityAdded(SPACE_ACTIVITY_KINDS, refresh);
 
   return {
     items,

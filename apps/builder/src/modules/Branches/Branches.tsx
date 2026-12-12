@@ -1,11 +1,12 @@
 import Button from '@plitzi/plitzi-ui/Button';
 import Input from '@plitzi/plitzi-ui/Input';
-import { use, useCallback, useEffect, useMemo, useState } from 'react';
+import { use, useCallback, useMemo, useState } from 'react';
 
 import { branchNameOf, isBranchEnvironment } from '@plitzi/sdk-shared/branches';
 import Notice from '@pmodules/App/components/Notice';
 import PanelToolbar from '@pmodules/App/components/PanelToolbar';
 import { refusalOf } from '@pmodules/Comments/helpers';
+import useActivityAdded from '@pmodules/Network/hooks/useActivityAdded';
 import useBuilderNetwork from '@pmodules/Network/hooks/useBuilderNetwork';
 import useGraphQL from '@pmodules/Network/hooks/useGraphQL';
 import BranchHoldContext from '@pmodules/Reviews/BranchHoldContext';
@@ -30,6 +31,9 @@ const draftChangesOf = (response: { SpaceActivity: TSpaceActivity } | undefined)
   more: (response?.SpaceActivity.nextBefore ?? null) !== null
 });
 
+/** What the panel reads again as it happens: a change of the draft or of a branch, and a branch's life. */
+const LIVE_KINDS = ['change', 'branch'] as const;
+
 const branchesOf = (response: { SpaceBranches: { branches: BranchSummary[]; gate: TCollaborationTool } } | undefined) =>
   response?.SpaceBranches;
 
@@ -39,7 +43,7 @@ const branchesOf = (response: { SpaceBranches: { branches: BranchSummary[]; gate
  * branch picked: its way to the draft with the one thing to do next. Which one this builder is on, and the way back.
  */
 const Branches = () => {
-  const { mutate, environment, subscriptionManager } = useBuilderNetwork();
+  const { mutate, environment } = useBuilderNetwork();
   const { data, mutate: refresh } = useGraphQL('SpaceBranches', branchesOf, undefined, { revalidateOnMount: true });
   const [name, setName] = useState('');
   const [making, setMaking] = useState(false);
@@ -71,20 +75,17 @@ const Branches = () => {
     shown.find(branch => branch.name === here) ??
     shown.find(branch => !branch.merged);
 
-  // A branch made, merged or removed by someone else: listed as it is now, as every builder open on the draft hears it.
-  useEffect(() => {
-    const relist = () => {
-      void refresh();
-      void refreshDraft();
-    };
-    const offOpened = subscriptionManager.subscribe('SPACE_BRANCH_OPENED', relist);
-    const offClosed = subscriptionManager.subscribe('SPACE_BRANCH_CLOSED', relist);
+  // Read again whenever anyone changes the draft or a branch, or makes, merges or removes one — on whatever this builder
+  // is open: the graph and the picked branch's comparison follow what everyone does, never a reload.
+  const [moved, setMoved] = useState(0);
 
-    return () => {
-      offOpened();
-      offClosed();
-    };
-  }, [refresh, refreshDraft, subscriptionManager]);
+  const handleMoved = useCallback(() => {
+    void refresh();
+    void refreshDraft();
+    setMoved(count => count + 1);
+  }, [refresh, refreshDraft]);
+
+  useActivityAdded(LIVE_KINDS, handleMoved);
 
   const handleName = useCallback((value: string) => setName(value), []);
 
@@ -209,6 +210,7 @@ const Branches = () => {
             branch={selected}
             tone={toneOfLane(graph.laneOf[selected.name])}
             current={selected.name === here}
+            moved={moved}
             onChanged={handleChanged}
           />
         </div>

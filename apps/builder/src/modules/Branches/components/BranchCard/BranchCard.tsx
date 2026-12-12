@@ -17,14 +17,21 @@ import { allChosen, branchStepOf, branchUrl, overlapsSaid, reviewOfBranch, sentB
 import type { LaneTone } from '../../helpers';
 import type { BranchComparison, MergeChoice, BranchSummary } from '@plitzi/sdk-shared/branches';
 
-export type BranchCardProps = { branch: BranchSummary; tone: LaneTone; current: boolean; onChanged: () => void };
+export type BranchCardProps = {
+  branch: BranchSummary;
+  tone: LaneTone;
+  current: boolean;
+  /** Counts what anyone did on the space since the panel opened: the comparison with the draft is read again on it. */
+  moved?: number;
+  onChanged: () => void;
+};
 
 /**
  * A branch, as a person follows it: where it is on its way to the draft — its changes, their review, the approval,
  * the merge — with the one thing to do next; what the draft changed meanwhile and what both changed (a choice); the
  * link to show it to a client; and, folded, what it changes and the way to remove it.
  */
-const BranchCard = ({ branch, tone, current, onChanged }: BranchCardProps) => {
+const BranchCard = ({ branch, tone, current, moved = 0, onChanged }: BranchCardProps) => {
   const { query, mutate } = useBuilderNetwork();
   const { askFor, reviews, focusReview } = use(ReviewsContext);
   const { openPanel } = use(SidebarPanelContext);
@@ -52,7 +59,8 @@ const BranchCard = ({ branch, tone, current, onChanged }: BranchCardProps) => {
     return () => {
       live = false;
     };
-  }, [branch.name, branch.seq, query]);
+    // `moved`: the draft moving on changes what is behind and what both changed — read again with it.
+  }, [branch.name, branch.seq, moved, query]);
 
   const handleOpen = useCallback(
     () => window.location.assign(branchUrl(window.location.href, branch.name)),

@@ -1,5 +1,6 @@
 import { z } from 'zod';
 
+import { isSpaceActivityKind } from '../activity/guard';
 import { isSchemaFlag } from '../flags/schemaFlag';
 import { isRecord } from '../helpers/isRecord';
 import { DISPLAY_MODES } from '../style/displayModes';
@@ -7,6 +8,7 @@ import { STYLE_PSEUDOS } from '../style/stylePseudos';
 import { STYLE_STATES } from '../style/styleStates';
 import { StyleVariableCategory } from '../types/StyleTypes';
 
+import type { SpaceActivityKind } from '../activity/types';
 import type { CommentThread } from '../comments/types';
 import type { VersionReview } from '../reviews';
 import type {
@@ -268,8 +270,20 @@ export const spaceEventSchemas = {
    */
   SPACE_BRANCH_CLOSED: z.object({ name: z.string(), how: z.enum(['merged', 'removed']), by: z.string() }),
   /** A branch made, told on the draft: every builder open there lists it. `by`: who made it, by name. */
-  SPACE_BRANCH_OPENED: z.object({ name: z.string(), by: z.string() })
+  SPACE_BRANCH_OPENED: z.object({ name: z.string(), by: z.string() }),
+  /**
+   * Something joined the space's activity — a change (of the draft, or a branch's: `environment` says where), a
+   * publish, a branch's life, a review, a comment, an access — told to every builder open on the space, whatever it is
+   * on (`SPACE_WIDE_EVENTS`): what its Activity and Branches panels read again, so nobody reloads to see it.
+   */
+  SPACE_ACTIVITY_ADDED: z.object({
+    kind: z.custom<SpaceActivityKind>(isSpaceActivityKind, { message: 'expected a kind of activity' }),
+    environment: z.string()
+  })
 } as const;
+
+/** The events told to a space's every builder, whatever environment each is open on. */
+export const SPACE_WIDE_EVENTS: readonly SpaceEventName[] = ['SPACE_ACTIVITY_ADDED'];
 
 export type SpaceEventName = keyof typeof spaceEventSchemas;
 
