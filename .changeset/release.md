@@ -75,7 +75,7 @@ and narrowed the same way by every surface that reads it; the team's comments ar
   open on the draft (`SPACE_BRANCH_OPENED`, `SPACE_BRANCH_CLOSED`); a builder working on a branch that someone merges or
   removes goes back to the draft, and so does one opened on a branch already gone — the draft then saying why ("The
   branch spring-menu was merged into the draft by @ana"). A merge or an update from the draft is taken by the builders
-  open on it as any edit is, with no reload.
+  open on it as any edit is, with no reload, and a branch's reviews reach the builders open on the branch too.
 - **A branch's preview address**, to share with a client: each open branch lists one (`Open`, `Copy link` in the
   Branches panel) that draws the branch as it is now — its design over the draft's code, data and flags — never for
   search; every save of the branch is the next request's page, and a merged or removed branch's address is a 404. A

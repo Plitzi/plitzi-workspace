@@ -27,7 +27,7 @@ const Reviews = () => {
           size="panel"
           icon="fa-solid fa-clipboard-check"
           title="No reviews yet"
-          description="Take a snapshot, then ask who may publish it to look before it goes live."
+          description="Ask who may approve the space to look at a snapshot before it goes live, or at a branch before it is merged."
         />
       )}
       {ordered.length > 0 && (
