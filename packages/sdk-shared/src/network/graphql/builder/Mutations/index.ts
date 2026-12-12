@@ -73,6 +73,8 @@ import SpaceCommentRevertMutation from './Space/SpaceCommentRevertMutation';
 import SpaceCommentSetSettingsMutation from './Space/SpaceCommentSetSettingsMutation';
 import SpaceCommentSetStatusMutation from './Space/SpaceCommentSetStatusMutation';
 import SpaceCommentSetVisibilityMutation from './Space/SpaceCommentSetVisibilityMutation';
+import SpaceDecisionRemoveMutation from './Space/SpaceDecisionRemoveMutation';
+import SpaceDecisionWriteMutation from './Space/SpaceDecisionWriteMutation';
 import SpaceDeployMutation from './Space/SpaceDeployMutation';
 import SpaceFixIssuesMutation from './Space/SpaceFixIssuesMutation';
 import SpaceFollowMutation from './Space/SpaceFollowMutation';
@@ -202,6 +204,8 @@ import type { TSpaceCommentRevertMutation } from './Space/SpaceCommentRevertMuta
 import type { TSpaceCommentSetSettingsMutation } from './Space/SpaceCommentSetSettingsMutation';
 import type { TSpaceCommentSetStatusMutation } from './Space/SpaceCommentSetStatusMutation';
 import type { TSpaceCommentSetVisibilityMutation } from './Space/SpaceCommentSetVisibilityMutation';
+import type { TSpaceDecisionRemoveMutation } from './Space/SpaceDecisionRemoveMutation';
+import type { TSpaceDecisionWriteMutation } from './Space/SpaceDecisionWriteMutation';
 import type { TSpaceDeployMutation } from './Space/SpaceDeployMutation';
 import type { TSpaceFixIssuesMutation } from './Space/SpaceFixIssuesMutation';
 import type { TSpaceFollowMutation } from './Space/SpaceFollowMutation';
@@ -334,6 +338,8 @@ export type BuilderMutationsMap = {
   SpaceBranchRemove: TSpaceBranchRemoveMutation;
   SpaceBranchCreate: TSpaceBranchCreateMutation;
   SpaceMarkDelivered: TSpaceMarkDeliveredMutation;
+  SpaceDecisionWrite: TSpaceDecisionWriteMutation;
+  SpaceDecisionRemove: TSpaceDecisionRemoveMutation;
   SpaceSetDesignSystemLock: TSpaceSetDesignSystemLockMutation;
   SpaceSetSlack: TSpaceSetSlackMutation;
   SpaceWebhookPing: TSpaceWebhookPingMutation;
@@ -478,6 +484,8 @@ const BuilderMutations: Record<keyof BuilderMutationsMap, string> = {
   SpaceBranchRemove: SpaceBranchRemoveMutation,
   SpaceBranchCreate: SpaceBranchCreateMutation,
   SpaceMarkDelivered: SpaceMarkDeliveredMutation,
+  SpaceDecisionWrite: SpaceDecisionWriteMutation,
+  SpaceDecisionRemove: SpaceDecisionRemoveMutation,
   SpaceSetDesignSystemLock: SpaceSetDesignSystemLockMutation,
   SpaceSetSlack: SpaceSetSlackMutation,
   SpaceWebhookPing: SpaceWebhookPingMutation,

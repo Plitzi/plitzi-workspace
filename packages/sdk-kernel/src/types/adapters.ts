@@ -40,7 +40,13 @@ import type {
 import type { ActivityReader, SpaceActivityPage, SpaceActivityQuery } from '@plitzi/sdk-shared/activity';
 import type { CommentPerson, CommentStatus, CommentThread, CommentWrite } from '@plitzi/sdk-shared/comments';
 import type { FlagOverrides } from '@plitzi/sdk-shared/flags';
-import type { DeliveryNotes, DeliveryNotesOutcome, SpaceDelivery } from '@plitzi/sdk-shared/handover';
+import type {
+  DecisionNote,
+  DecisionWriteOutcome,
+  DeliveryNotes,
+  DeliveryNotesOutcome,
+  SpaceDelivery
+} from '@plitzi/sdk-shared/handover';
 import type { TSpaceEntitlements } from '@plitzi/sdk-shared/network';
 import type { ReviewRequestOutcome, ReviewStatus, VersionReview } from '@plitzi/sdk-shared/reviews';
 import type { TenantAddressing } from '@plitzi/sdk-shared/tenants';
@@ -513,6 +519,19 @@ export type AuthoringAdapter = {
       asked: { environment: string; revision: number; notes: string },
       write: SSRWriteContext
     ) => Promise<DeliveryNotesOutcome>;
+  };
+  /**
+   * A space's decisions, for an agent: notes of what was decided and why, kept with the space for whoever comes to it
+   * later — read, and written (a new one, or one changed by its `id`) for the person it acts for. Removing one stays a
+   * person's. When omitted, the MCP offers no `plitzi_decisions`.
+   */
+  decisions?: {
+    list: (spaceId: number) => Promise<DecisionNote[]>;
+    write: (
+      spaceId: number,
+      asked: { id?: string; title: string; body: string; about?: { pageId?: string; elementId?: string } },
+      write: SSRWriteContext
+    ) => Promise<DecisionWriteOutcome>;
   };
   releases?: {
     domains: (spaceId: number) => Promise<SpaceDomainRelease[]>;

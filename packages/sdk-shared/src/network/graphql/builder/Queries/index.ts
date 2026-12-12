@@ -14,6 +14,7 @@ import SpaceCommentsQuery from './Space/SpaceCommentsQuery';
 import SpaceConnectorsQuery from './Space/SpaceConnectorsQuery';
 import SpaceCredentialsQuery from './Space/SpaceCredentialsQuery';
 import SpaceDataQuery from './Space/SpaceDataQuery';
+import SpaceDecisionsQuery from './Space/SpaceDecisionsQuery';
 import SpaceDeliveriesQuery from './Space/SpaceDeliveriesQuery';
 import SpaceDeliveryNotesQuery from './Space/SpaceDeliveryNotesQuery';
 import SpaceDeployDetailQuery from './Space/SpaceDeployDetailQuery';
@@ -66,6 +67,7 @@ import type { TSpaceCommentsQuery } from './Space/SpaceCommentsQuery';
 import type { TSpaceConnectorsQuery } from './Space/SpaceConnectorsQuery';
 import type { TSpaceCredentialsQuery } from './Space/SpaceCredentialsQuery';
 import type { TSpaceDataQuery } from './Space/SpaceDataQuery';
+import type { TSpaceDecisionsQuery } from './Space/SpaceDecisionsQuery';
 import type { TSpaceDeliveriesQuery } from './Space/SpaceDeliveriesQuery';
 import type { TSpaceDeliveryNotesQuery } from './Space/SpaceDeliveryNotesQuery';
 import type { TSpaceDeployDetailQuery } from './Space/SpaceDeployDetailQuery';
@@ -109,6 +111,7 @@ export type { TSpaceServerPlays, TSpaceTests, TSpaceUnitTestResult } from './Spa
 export type { TActivityChange, TSnapshotMarker, TSpaceActivity, TSpaceActivityItem } from './Space/SpaceActivityQuery';
 export type { TCollaborationTool, TSpaceComments } from './Space/SpaceCommentsQuery';
 export type { TSpaceReviews } from './Space/SpaceReviewsQuery';
+export type { TSpaceDecision } from './Space/SpaceDecisionsQuery';
 export type { TSpaceDelivery } from './Space/SpaceDeliveriesQuery';
 export type { TSpaceDesignSystem } from './Space/SpaceDesignSystemQuery';
 export type { TSpacePageStatus } from './Space/SpacePageStatusQuery';
@@ -129,6 +132,7 @@ export type BuilderQueriesMap = {
   SpaceClientGuide: TSpaceClientGuideQuery;
   SpaceDeliveryNotes: TSpaceDeliveryNotesQuery;
   SpaceDeliveries: TSpaceDeliveriesQuery;
+  SpaceDecisions: TSpaceDecisionsQuery;
   SpaceDesignSystem: TSpaceDesignSystemQuery;
   SpaceTeamMetrics: TSpaceTeamMetricsQuery;
   SpaceWebhookDeliveries: TSpaceWebhookDeliveriesQuery;
@@ -183,6 +187,7 @@ const BuilderQueries: Record<keyof BuilderQueriesMap, string> = {
   SpaceClientGuide: SpaceClientGuideQuery,
   SpaceDeliveryNotes: SpaceDeliveryNotesQuery,
   SpaceDeliveries: SpaceDeliveriesQuery,
+  SpaceDecisions: SpaceDecisionsQuery,
   SpaceDesignSystem: SpaceDesignSystemQuery,
   SpaceTeamMetrics: SpaceTeamMetricsQuery,
   SpaceWebhookDeliveries: SpaceWebhookDeliveriesQuery,

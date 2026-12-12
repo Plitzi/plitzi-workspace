@@ -24,7 +24,13 @@ import type {
   CommentThread,
   CommentWrite
 } from '@plitzi/sdk-shared/comments';
-import type { DeliveryNotes, DeliveryNotesOutcome, SpaceDelivery } from '@plitzi/sdk-shared/handover';
+import type {
+  DecisionNote,
+  DecisionWriteOutcome,
+  DeliveryNotes,
+  DeliveryNotesOutcome,
+  SpaceDelivery
+} from '@plitzi/sdk-shared/handover';
 import type { ReviewRequestOutcome, ReviewStatus, VersionReview } from '@plitzi/sdk-shared/reviews';
 import type { ZodObject, ZodRawShape } from 'zod';
 
@@ -92,6 +98,16 @@ export interface ToolContext {
     list: () => Promise<SpaceDelivery[]>;
     notes: (version: { environment: string; revision: number }) => Promise<DeliveryNotes>;
     write: (asked: { environment: string; revision: number; notes: string }) => Promise<DeliveryNotesOutcome>;
+  };
+  /** The space's decisions, read and written for the person the agent acts for. Only plitzi_decisions uses them. */
+  decisions?: {
+    list: () => Promise<DecisionNote[]>;
+    write: (asked: {
+      id?: string;
+      title: string;
+      body: string;
+      about?: { pageId?: string; elementId?: string };
+    }) => Promise<DecisionWriteOutcome>;
   };
   /** The space's releases, bound to it and to the member the agent acts for — when the host wired them. Only
    *  plitzi_releases, plitzi_publish and plitzi_rollback use them. */

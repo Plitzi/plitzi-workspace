@@ -5,12 +5,16 @@ import { defineTool } from './shared/tool';
 import type { ToolContext } from './shared/tool';
 
 /**
- * A space's reviews and deliveries, for an agent: where each review stands and who said what, a review asked for — of
- * a snapshot, or a branch as it is now — and a snapshot's delivery notes, read and written for the person. Never a
- * verdict, never a delivery: approving and handing a version over are a person's.
+ * A space's reviews, deliveries and decisions, for an agent: where each review stands and who said what, a review
+ * asked for — of a snapshot, or a branch as it is now — a snapshot's delivery notes, read and written for the person,
+ * and the decisions kept with the space. Never a verdict, never a delivery: approving and handing a version over are a
+ * person's.
  */
 
-const notWired = { done: false, reason: 'This deployment keeps no reviews nor deliveries for its spaces' } as const;
+const notWired = {
+  done: false,
+  reason: 'This deployment keeps no reviews, deliveries nor decisions for its spaces'
+} as const;
 
 const environment = z.string().describe('An environment, or `branch:<name>`');
 
@@ -84,5 +88,49 @@ export const deliveriesTool = defineTool({
     return notes === undefined
       ? ctx.deliveries.notes({ environment: asked, revision })
       : ctx.deliveries.write({ environment: asked, revision, notes });
+  }
+});
+
+export const decisionsTool = defineTool({
+  name: 'plitzi_decisions',
+  title: 'Space decisions',
+  description:
+    'Decisions kept with the space: what was decided, why, by whom. Read them before changing what one is about; ' +
+    'with `title` and `body`, write one for the person (`id` changes one). Never remove one.',
+  inputShape: {
+    id: z.string().optional().describe('The decision to change; left out, a new one'),
+    title: z.string().optional().describe('What was decided, in a line'),
+    body: z.string().optional().describe('Why, and what it rules out'),
+    pageId: z.string().optional().describe('The page it is about'),
+    elementId: z.string().optional().describe('The element it is about')
+  },
+  access: 'write',
+  documents: false,
+  run: async ({ id, title, body, pageId, elementId }, ctx: ToolContext) => {
+    if (!ctx.decisions) {
+      return notWired;
+    }
+
+    if (title === undefined && body === undefined) {
+      return id === undefined
+        ? { decisions: await ctx.decisions.list() }
+        : { done: false, reason: 'Changing a decision writes it whole: give its `title` and `body`' };
+    }
+
+    if (title === undefined || body === undefined) {
+      return { done: false, reason: 'A decision is a `title` (what was decided) and a `body` (why): give both' };
+    }
+
+    const about = {
+      ...(pageId === undefined ? {} : { pageId }),
+      ...(elementId === undefined ? {} : { elementId })
+    };
+
+    return ctx.decisions.write({
+      ...(id === undefined ? {} : { id }),
+      title,
+      body,
+      ...(pageId === undefined && elementId === undefined ? {} : { about })
+    });
   }
 });

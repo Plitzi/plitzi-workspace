@@ -202,6 +202,10 @@ When you do hold several refs to open (e.g. from a skeleton), read them together
 - \`plitzi_deliveries { environment?, revision?, notes? }\` — the versions delivered with their notes; with a snapshot,
   the notes its delivery starts from (written for it, or drafted off the version); \`notes\` writes them for the
   person, who marks it delivered in the builder — never you.
+- \`plitzi_decisions { id?, title?, body?, pageId?, elementId? }\` — the decisions kept with the space: what was
+  decided, why, by whom, and the page or element each is about. Read them before changing what one is about; with
+  \`title\` and \`body\` write one for the person when a choice is made that the next person must know (\`id\` changes
+  one). Never remove one: a person's.
 - \`plitzi_render\` — a different job: show the user a self-contained widget built offline. It never touches the space.
 
 ## Suggestions — the same page with fewer elements

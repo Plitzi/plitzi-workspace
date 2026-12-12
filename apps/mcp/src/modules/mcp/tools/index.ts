@@ -2,7 +2,7 @@ import { activityTool } from './activity';
 import { applyTool } from './apply';
 import { commentsTool, commentTool } from './comments';
 import { describeOperationTool } from './describeOperation';
-import { deliveriesTool, reviewsTool } from './handover';
+import { decisionsTool, deliveriesTool, reviewsTool } from './handover';
 import { addPageTool, bindAttributeTool, placeComponentTool, setAttributesTool, setClassesTool } from './intents';
 import { lookTool } from './look';
 import { maintenanceTool } from './maintenance';
@@ -45,7 +45,8 @@ export const tools: ToolDef[] = [
   rollbackTool,
   maintenanceTool,
   reviewsTool,
-  deliveriesTool
+  deliveriesTool,
+  decisionsTool
 ];
 
 export type { ToolContext, ToolDef } from './shared/tool';

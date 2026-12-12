@@ -1,12 +1,12 @@
 import { describe, expect, it, vi } from 'vitest';
 
 import { buildSpace } from './helpers';
-import { deliveriesTool, reviewsTool } from '../tools/handover';
+import { decisionsTool, deliveriesTool, reviewsTool } from '../tools/handover';
 
 import type { ToolContext } from '../tools/shared/tool';
 
 /** A context with the space's reviews and deliveries wired as a deployment would, each call seen. */
-const contextWith = (wired: Pick<ToolContext, 'reviews' | 'deliveries'> = {}): ToolContext =>
+const contextWith = (wired: Pick<ToolContext, 'reviews' | 'deliveries' | 'decisions'> = {}): ToolContext =>
   ({ space: buildSpace(), ...wired }) as unknown as ToolContext; // only what the tools read
 
 describe('plitzi_reviews', () => {
@@ -66,5 +66,42 @@ describe('plitzi_deliveries', () => {
       done: false
     });
     expect(deliveries.write).not.toHaveBeenCalled();
+  });
+});
+
+describe('plitzi_decisions', () => {
+  const wired = () => ({
+    list: vi.fn(() => Promise.resolve([])),
+    write: vi.fn(() =>
+      Promise.resolve({
+        done: true as const,
+        note: { id: 'd1', title: 'One font', body: 'Inter only.', by: { userId: 1, name: 'ana' }, at: 1 }
+      })
+    )
+  });
+
+  it('lists the decisions, and writes one for the person — what it is about included', async () => {
+    const decisions = wired();
+    const ctx = contextWith({ decisions });
+
+    expect(await decisionsTool.execute({}, ctx)).toEqual({ decisions: [] });
+    await decisionsTool.execute({ title: 'One font', body: 'Inter only.', pageId: 'home' }, ctx);
+    expect(decisions.write).toHaveBeenCalledWith({ title: 'One font', body: 'Inter only.', about: { pageId: 'home' } });
+    await decisionsTool.execute({ id: 'd1', title: 'One font', body: 'Inter, and its italic.' }, ctx);
+    expect(decisions.write).toHaveBeenLastCalledWith({ id: 'd1', title: 'One font', body: 'Inter, and its italic.' });
+    expect(Object.keys(decisionsTool.inputShape)).not.toContain('remove');
+  });
+
+  it('asks for both the title and the why, and says when the deployment keeps none', async () => {
+    const decisions = wired();
+    const ctx = contextWith({ decisions });
+
+    expect(await decisionsTool.execute({ title: 'One font' }, ctx)).toMatchObject({
+      done: false,
+      reason: expect.stringContaining('`body`') as unknown
+    });
+    expect(await decisionsTool.execute({ id: 'd1' }, ctx)).toMatchObject({ done: false });
+    expect(decisions.write).not.toHaveBeenCalled();
+    expect(await decisionsTool.execute({}, contextWith())).toMatchObject({ done: false });
   });
 });

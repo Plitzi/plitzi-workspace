@@ -19,6 +19,7 @@ describe('MCP tool registry (defineTool descriptors)', () => {
       'plitzi_bind_attribute',
       'plitzi_comment',
       'plitzi_comments',
+      'plitzi_decisions',
       'plitzi_deliveries',
       'plitzi_describe_operation',
       'plitzi_look',

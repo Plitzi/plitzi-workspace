@@ -91,7 +91,9 @@ and narrowed the same way by every surface that reads it; the team's comments ar
 - **Handover**: a view for a project changing hands — a snapshot marked delivered with notes drafted from what it
   brings since the last delivery (pages, components, the look, who approved it, what is still open), edited before it
   is kept; a guide for whoever edits the site after, written from what their role allows; the design system written
-  down from where it is used; and what the next person on the project needs. Each copies as Markdown.
+  down from where it is used; the decisions kept with the space — what was decided, why, who and when, and the page
+  or element it is about — written by anyone who designs it, or by an agent for them; and what the next person on the
+  project needs, the latest decisions with it. Each copies as Markdown.
 - **A locked design system, and roles for design teams**: Settings → Design system locks the space's variables,
   classes, tokens, fonts and components (App+, or a Business workspace): only Design lead, Can publish and Full access
   change them — the builder, the CLI and agents alike, held where every save passes; everyone else uses them, and "Ask
@@ -207,6 +209,9 @@ and narrowed the same way by every surface that reads it; the team's comments ar
 - **`plitzi_reviews` and `plitzi_deliveries`**: an agent reads where each review stands and asks one — of a snapshot or
   a branch as it is now, answering changes asked for with a new request and its `note` — and reads and writes a
   snapshot's delivery notes for the person, who marks it delivered. It never approves.
+- **`plitzi_decisions`**: an agent reads the decisions kept with the space — what was decided and why, and what each
+  is about — and writes one (or changes one) for the person it acts for, signed with its application; removing one
+  is a person's. A deployment offers it through the MCP host's `decisions` adapter (`@plitzi/sdk-kernel/types`).
 
 - **On a branch an agent writes the design alone**: flags, connectors, actions, functions and data ops with
   `env: "branch:<name>"` are refused (`not-on-a-branch`), never written to the draft.

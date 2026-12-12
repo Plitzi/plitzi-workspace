@@ -28,3 +28,28 @@ export const notesWriterOf = ({ by, client }: { by: string; client?: string }): 
 
 /** What writing a snapshot's delivery notes did: kept for whoever marks it delivered, or why not. */
 export type DeliveryNotesOutcome = { done: true; notes: DeliveryNotes } | { done: false; reason: string };
+
+/**
+ * A decision kept with the space, for whoever comes to it later: what was decided, why, who wrote it and when — and,
+ * when it is about one, the page or element it concerns. Written by a person, or an agent for one (`client`).
+ */
+export type DecisionNote = {
+  id: string;
+  title: string;
+  body: string;
+  by: { userId: number | null; name: string };
+  /** The application an agent wrote it through; none for a person's own. */
+  client?: string;
+  /** Milliseconds. */
+  at: number;
+  /** Milliseconds, when it was changed after it was written. */
+  updatedAt?: number;
+  about?: { pageId?: string; elementId?: string };
+};
+
+/** What writing a decision note did: the note as it is kept, or why not. */
+export type DecisionWriteOutcome = { done: true; note: DecisionNote } | { done: false; reason: string };
+
+export const DECISION_TITLE_MOST = 120;
+
+export const DECISION_BODY_MOST = 5000;
