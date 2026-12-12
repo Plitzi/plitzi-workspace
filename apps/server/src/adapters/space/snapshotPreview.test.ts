@@ -29,53 +29,78 @@ const ACME: SnapshotAddress = { spaceId: 4242, environment: 'production', revisi
 
 const SPRING: BranchAddress = { spaceId: 4242, branch: 'spring-menu' };
 
+const ACME_ID = (4242).toString(36);
+
 describe('a snapshot’s preview address', () => {
-  it('names the snapshot, the space and its key after the space’s name', () => {
+  it('names the snapshot and its key after the space’s whole name, and no id', () => {
     const label = previewLabel('acme', ACME, keyOf(ACME));
 
-    expect(label).toBe(`acme--r12-production-${(4242).toString(36)}-${keyOf(ACME)}`);
-    expect(parsePreviewLabel(label)).toEqual({ ...ACME, key: keyOf(ACME) });
+    expect(label).toBe(`acme--r12-production-${keyOf(ACME)}`);
+    expect(parsePreviewLabel(label)).toEqual({
+      space: { name: 'acme' },
+      environment: 'production',
+      revision: 12,
+      key: keyOf(ACME)
+    });
   });
 
-  it('cuts a long name to fit one DNS label, and drops one that would read as punycode', () => {
+  it('cuts a name it cannot carry whole and names the space by its id, dropping one that would read as punycode', () => {
     const long = previewLabel('a'.repeat(63), ACME, keyOf(ACME));
 
     expect(long.length).toBeLessThanOrEqual(63);
-    expect(parsePreviewLabel(long)).toMatchObject(ACME);
+    expect(long.endsWith(`-r12-production--${ACME_ID}-${keyOf(ACME)}`)).toBe(true);
+    expect(parsePreviewLabel(long)).toMatchObject({ space: { spaceId: 4242 }, revision: 12 });
 
     // `xn-` is cut to `xn`, and `xn--…` opens an internationalised label.
-    expect(previewLabel('xn-', ACME, keyOf(ACME))).toBe(previewLabel('', ACME, keyOf(ACME)));
+    expect(previewLabel('xn-', ACME, keyOf(ACME))).toBe(`r12-production--${ACME_ID}-${keyOf(ACME)}`);
+    // A name changed by what a label holds would name another space: the id names it.
+    expect(previewLabel('Acme', ACME, keyOf(ACME))).toBe(`acme--r12-production--${ACME_ID}-${keyOf(ACME)}`);
   });
 
   it('names a branch the same way, its name read whole even with words that look like a snapshot', () => {
     const label = previewLabel('acme', SPRING, keyOf(SPRING));
-    expect(label).toBe(`acme--b-spring-menu-${(4242).toString(36)}-${keyOf(SPRING)}`);
-    expect(parsePreviewLabel(label)).toEqual({ ...SPRING, key: keyOf(SPRING) });
+    expect(label).toBe(`acme--b-spring-menu-${keyOf(SPRING)}`);
+    expect(parsePreviewLabel(label)).toEqual({ space: { name: 'acme' }, branch: 'spring-menu', key: keyOf(SPRING) });
 
     const tricky: BranchAddress = { spaceId: 4242, branch: 'r12-production-x' };
     expect(parsePreviewLabel(previewLabel('my--shop', tricky, keyOf(tricky)))).toEqual({
-      ...tricky,
+      space: { spaceId: 4242 },
+      branch: 'r12-production-x',
       key: keyOf(tricky)
     });
     const longest: BranchAddress = { spaceId: 2_000_000_000, branch: 'a'.repeat(40) };
-    expect(previewLabel('acme', longest, keyOf(longest)).length).toBeLessThanOrEqual(63);
+    const cut = previewLabel('a-long-shop-name', longest, keyOf(longest));
+    expect(cut.length).toBeLessThanOrEqual(63);
+    expect(parsePreviewLabel(cut)).toMatchObject({ space: { spaceId: 2_000_000_000 }, branch: 'a'.repeat(40) });
+  });
+
+  it('carries a long name whole beside a short branch: 54 characters', () => {
+    const name = 'a-shop-with-a-rather-long-permanent-url-x';
+    const label = previewLabel(name, { spaceId: 1, branch: 'faq' }, '12345678');
+
+    expect(label).toBe(`${name}--b-faq-12345678`);
+    expect(parsePreviewLabel(label)).toMatchObject({ space: { name } });
   });
 
   it('is not one for a label of another shape', () => {
     expect(parsePreviewLabel('acme')).toBeUndefined();
-    expect(parsePreviewLabel('acme--r12-main-39o-abcdefabcdef')).toBeUndefined();
-    expect(parsePreviewLabel('acme--b-spring--menu-39o-abcdefabcdef')).toBeUndefined();
+    expect(parsePreviewLabel('acme--r12-main-abcdefab')).toBeUndefined();
+    expect(parsePreviewLabel('acme--b-spring---menu-abcdefab')).toBeUndefined();
+    // Nothing names the space: no name, no id.
+    expect(parsePreviewLabel('b-spring-menu-abcdefab')).toBeUndefined();
   });
 });
 
 describe('snapshotPreview', () => {
   const find = vi.fn((spaceId: number) => Promise.resolve(spaceId === 4242 ? { spaceId } : undefined));
-  const resolver = snapshotPreview({ suffix: 'plitzi.app', keyOf, find });
+  const spaceIdOf = vi.fn((name: string) => Promise.resolve(name === 'acme' ? 4242 : name === 'gone' ? 7 : undefined));
+  const resolver = snapshotPreview({ suffix: 'plitzi.app', keyOf, spaceIdOf, find });
 
-  it('serves the snapshot its address names, never for search', async () => {
+  it('serves the snapshot its address names, its space found by name, never for search', async () => {
     const host = `${previewLabel('acme', ACME, keyOf(ACME))}.plitzi.app`;
 
     expect(await resolver(request(host))).toEqual({ ...ACME, noindex: true });
+    expect(spaceIdOf).toHaveBeenLastCalledWith('acme');
   });
 
   it('serves a branch over the draft — its documents, the draft’s code and data — never for search', async () => {
@@ -90,11 +115,24 @@ describe('snapshotPreview', () => {
     });
   });
 
-  it('answers a wrong key as a space that does not exist, without looking the space up', async () => {
-    find.mockClear();
-    const host = `${previewLabel('acme', ACME, 'a'.repeat(PREVIEW_KEY_LENGTH))}.plitzi.app`;
+  it('serves one named by its id without asking its name', async () => {
+    spaceIdOf.mockClear();
+    const host = `${previewLabel('a'.repeat(60), ACME, keyOf(ACME))}.plitzi.app`;
 
-    expect(await resolver(request(host))).toEqual({ refuse: { code: 404, message: 'Space not found' } });
+    expect(await resolver(request(host))).toEqual({ ...ACME, noindex: true });
+    expect(spaceIdOf).not.toHaveBeenCalled();
+  });
+
+  it('answers a wrong key — or another space’s name with this key — as a space that does not exist', async () => {
+    find.mockClear();
+    const wrong = `${previewLabel('acme', ACME, 'a'.repeat(PREVIEW_KEY_LENGTH))}.plitzi.app`;
+    const elsewhere = `${previewLabel('gone', ACME, keyOf(ACME))}.plitzi.app`;
+    const nobody = `${previewLabel('nobody', ACME, keyOf(ACME))}.plitzi.app`;
+
+    for (const host of [wrong, elsewhere, nobody]) {
+      expect(await resolver(request(host))).toEqual({ refuse: { code: 404, message: 'Space not found' } });
+    }
+
     expect(find).not.toHaveBeenCalled();
   });
 
@@ -113,6 +151,7 @@ describe('snapshotPreview', () => {
     const guarded = snapshotPreview({
       suffix: 'plitzi.app',
       keyOf,
+      spaceIdOf,
       find: spaceId => Promise.resolve({ spaceId, credentials })
     });
     const host = `${previewLabel('acme', ACME, keyOf(ACME))}.plitzi.app`;

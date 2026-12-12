@@ -155,6 +155,12 @@ and narrowed the same way by every surface that reads it; the team's comments ar
 
 ## Server
 
+- **Shorter preview addresses**: `<permanentUrl>--b-<branch>-<key>` and `<permanentUrl>--r12-production-<key>` — the
+  space's id only where the permanentUrl is too long to carry whole (`<cut>--b-<branch>--<id>-<key>`), and the key 8
+  characters of [a-z0-9] (`PREVIEW_KEY_LENGTH`). `snapshotPreview` takes `spaceIdOf(name)`, the deployment's lookup of a
+  space by its sub-domain, and `parsePreviewLabel` answers `{ space: { spaceId } | { name }, …, key }`. Addresses
+  handed out before this release no longer open: hand them out again.
+
 - **A deployment can draw another environment's documents over a version** (`SSRSpaceDeployment.documents`,
   `SpaceResolution.documents`): every read of the document and the page cache take it, the code, data and flags staying
   the resolved environment's. `snapshotPreview` serves a branch's address with it (`<name>--b-<branch>-<space>-<key>`,
