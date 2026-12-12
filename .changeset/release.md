@@ -27,7 +27,9 @@ and narrowed the same way by every surface that reads it; the team's comments ar
   `Branches` tab of "Try the preview as" — each as a visitor gets it, at a device's width and scrolled together: side by
   side, split by a slider, or subtracted (what is the same goes black), set from that panel; `Open in a tab` for the
   whole screen, its controls in a bar there. One block, each page under a bar as the canvas draws one, their scrollbars
-  on its outer edges; a page opened in one opens in the other, unless it has none such — then it says so.
+  on its outer edges; a page opened in one opens in the other, unless it has none such — then it says so. In the
+  preview, a side changed meanwhile — by anyone, an agent too — is drawn again at its page and place ("Updated");
+  the slider and the difference name both pages, each with its address, on its side of the bar.
 - **SDK, embedded pages**: a framed page tells where it is scrolled to and which page it is (`scroll`), and scrolls
   where the site framing it asks (`scroll-to`), heard from that site alone; it says too whether it was found (`found`:
   not the space's "not found" page).

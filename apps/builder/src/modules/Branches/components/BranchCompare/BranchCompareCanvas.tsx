@@ -1,15 +1,20 @@
 import Button from '@plitzi/plitzi-ui/Button';
-import { use, useCallback } from 'react';
+import { use, useCallback, useState } from 'react';
 
+import { branchEnvironment } from '@plitzi/sdk-shared/branches';
 import { useBuilderStore } from '@plitzi/sdk-shared/store';
 import AppContext from '@pmodules/App/AppContext';
 import { GUTTER, PANEL_WIDTH, PreviewDockContext } from '@pmodules/Builder/components/BuilderArea/previewDockRoom';
+import useActivityAdded from '@pmodules/Network/hooks/useActivityAdded';
 
 import BranchCompare from './BranchCompare';
 import useComparedPath from './useComparedPath';
 import useOpenBranches from '../../hooks/useOpenBranches';
 
 export type BranchCompareCanvasProps = { branch: string };
+
+/** What redraws a side: a change of its documents, by anyone. */
+const CHANGE_KINDS = ['change'] as const;
 
 /**
  * A branch set against the draft in the preview, where the canvas is and on its ground: the page open in it first,
@@ -22,6 +27,17 @@ const BranchCompareCanvas = ({ branch }: BranchCompareCanvasProps) => {
   const { branches, tones, failed } = useOpenBranches();
   const found = branches?.find(each => each.name === branch);
   const path = useComparedPath();
+  // A change to the draft or to this branch — by anyone, an agent too — draws that side again as it is now.
+  const [changed, setChanged] = useState({ draft: 0, branch: 0 });
+  const handleChanges = useCallback(
+    (environments: string[]) =>
+      setChanged(previous => ({
+        draft: previous.draft + (environments.includes('main') ? 1 : 0),
+        branch: previous.branch + (environments.includes(branchEnvironment(branch)) ? 1 : 0)
+      })),
+    [branch]
+  );
+  useActivityAdded(CHANGE_KINDS, handleChanges);
 
   const handleStop = useCallback(() => compareBranch(undefined), [compareBranch]);
 
@@ -54,6 +70,7 @@ const BranchCompareCanvas = ({ branch }: BranchCompareCanvasProps) => {
       onView={setCompareView}
       placement="canvas"
       reserveRight={docked ? PANEL_WIDTH + GUTTER * 2 : 0}
+      changed={changed}
     />
   );
 };

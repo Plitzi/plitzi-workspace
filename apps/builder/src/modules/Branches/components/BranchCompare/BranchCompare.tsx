@@ -8,6 +8,7 @@ import useBuilderNetwork from '@pmodules/Network/hooks/useBuilderNetwork';
 import {
   branchPageUrl,
   COMPARE_DEVICES,
+  FOLLOW_MS,
   frameHeightOf,
   frameScrollOf,
   levelStep,
@@ -41,6 +42,11 @@ export type BranchCompareProps = {
   placement?: 'tab' | 'canvas';
   /** Room left free on its right: the preview's panel docked there. */
   reserveRight?: number;
+  /**
+   * How many times each side was changed while compared — the draft by anyone, the branch by anyone on it: each time,
+   * that side is drawn again, at the page and the place it was at. None in a tab of its own, which hears nothing live.
+   */
+  changed?: Partial<Record<CompareSide, number>>;
 };
 
 /** Room for a scrollbar laid over the page — none measured, one shown while scrolling — put past the frame's edge. */
@@ -77,7 +83,8 @@ const BranchCompare = ({
   view,
   onView,
   placement = 'tab',
-  reserveRight = 0
+  reserveRight = 0,
+  changed
 }: BranchCompareProps) => {
   const { server } = useBuilderNetwork();
   const { mode, device, together } = view;
@@ -106,6 +113,11 @@ const BranchCompare = ({
   const stageRef = useRef<HTMLDivElement | null>(null);
   const frames = useRef<Partial<Record<CompareSide, HTMLIFrameElement | null>>>({});
   const leveling = useRef<Leveling>({});
+  // Where each side is scrolled to, read as it arrives; and a side drawn again, the place it goes back to once loaded.
+  const topsNow = useRef<Partial<Record<CompareSide, number>>>({});
+  const restoring = useRef<Partial<Record<CompareSide, number>>>({});
+  // A side drawn again with what changed, said in its bar for a moment.
+  const [updated, setUpdated] = useState<Partial<Record<CompareSide, boolean>>>({});
 
   const urls: Record<CompareSide, string> = {
     draft: siteAddressOf(permanentUrl, server.spacesDomain, opened.draft.path === '/' ? '' : opened.draft.path),
@@ -151,6 +163,22 @@ const BranchCompare = ({
         return;
       }
 
+      topsNow.current = { ...topsNow.current, [side]: scroll.top };
+      // Drawn again with what changed: back where it was, the other left where it is — not led to the top.
+      const back = restoring.current[side];
+      if (back !== undefined) {
+        restoring.current = { ...restoring.current, [side]: undefined };
+        leveling.current = { ...leveling.current, [side]: Date.now() + FOLLOW_MS };
+        if (back > 0) {
+          frames.current[side]?.contentWindow?.postMessage(
+            { source: EMBED_SOURCE, type: 'scroll-to', top: back },
+            origins[side]
+          );
+        }
+
+        return;
+      }
+
       setPages(previous =>
         previous[side].top === scroll.top ? previous : { ...previous, [side]: { ...previous[side], top: scroll.top } }
       );
@@ -188,6 +216,36 @@ const BranchCompare = ({
 
     return () => window.removeEventListener('message', handleMessage);
   }, [branchOrigin, draftOrigin, openPage, together]);
+
+  // A side changed while compared is drawn again at its page and place; its bar says so for a moment.
+  const changedDraft = changed?.draft ?? 0;
+  const changedBranch = changed?.branch ?? 0;
+  const [seenChanges, setSeenChanges] = useState({ draft: changedDraft, branch: changedBranch });
+  if (seenChanges.draft !== changedDraft || seenChanges.branch !== changedBranch) {
+    const sides = (['draft', 'branch'] as const).filter(
+      each => (each === 'draft' ? changedDraft : changedBranch) !== seenChanges[each]
+    );
+    setSeenChanges({ draft: changedDraft, branch: changedBranch });
+    for (const each of sides) {
+      restoring.current = { ...restoring.current, [each]: topsNow.current[each] ?? 0 };
+      setOpened(previous => ({
+        ...previous,
+        [each]: { path: shownNow.current[each] ?? previous[each].path, load: previous[each].load + 1 }
+      }));
+    }
+
+    setUpdated(previous => ({ ...previous, ...Object.fromEntries(sides.map(each => [each, true])) }));
+  }
+
+  useEffect(() => {
+    if (!updated.draft && !updated.branch) {
+      return undefined;
+    }
+
+    const timer = setTimeout(() => setUpdated({}), 2500);
+
+    return () => clearTimeout(timer);
+  }, [updated]);
 
   const handleDraftFrame = useCallback((frame: HTMLIFrameElement | null) => {
     frames.current.draft = frame;
@@ -246,8 +304,8 @@ const BranchCompare = ({
     [branchOrigin]
   );
 
-  // A page's address as its bar says it: no scheme, nor a key a preview's address may carry.
-  // The page it shows now — a link followed in it moves it — not the one it was opened at.
+  // A page's address as its bar says it: no scheme, nor a key a preview's address may carry — and the page it shows
+  // now (a link followed in it moves it), not the one it was opened at.
   const addressOf = (which: CompareSide) => {
     const { host, pathname } = new URL(urls[which]);
 
@@ -316,22 +374,24 @@ const BranchCompare = ({
           {side ? (
             <>
               <CompareBar className="rounded-tl-lg" style={{ left: lefts.draft, top: 0, width: shownWidth }}>
-                <PageName address={addressOf('draft')} />
+                <PageName address={addressOf('draft')} updated={updated.draft === true} />
               </CompareBar>
               <CompareBar
                 className="rounded-tr-lg border-l-0"
                 style={{ left: lefts.branch, top: 0, width: shownWidth }}
               >
-                <PageName branch={branch} tone={tone} address={addressOf('branch')} />
+                <PageName branch={branch} tone={tone} address={addressOf('branch')} updated={updated.branch === true} />
               </CompareBar>
             </>
           ) : (
             <CompareBar className="rounded-t-lg" style={{ left: lefts.draft, top: 0, width: shownWidth }}>
-              <PageName address={addressOf('draft')} />
+              {/* One over the other, each said on its side — the draft left of the line, the branch right of it. */}
+              <span className="flex min-w-0 flex-1 items-center gap-2">
+                <PageName address={addressOf('draft')} updated={updated.draft === true} />
+              </span>
               <span className="text-ui-fg-subtle shrink-0">{mode === 'slider' ? '|' : '−'}</span>
-              <BranchPill name={branch} tone={tone} />
-              <span className="text-ui-fg-subtle ml-auto shrink-0">
-                {mode === 'slider' ? 'The draft left of the line, the branch right' : 'What differs shows'}
+              <span className="flex min-w-0 flex-1 items-center justify-end gap-2">
+                <PageName branch={branch} tone={tone} address={addressOf('branch')} updated={updated.branch === true} />
               </span>
             </CompareBar>
           )}
