@@ -91,6 +91,27 @@ describe('the site a page is embedded in', () => {
     expect(listeners).toHaveLength(0);
   });
 
+  it('takes a scrollbar, the elements to mark and one to bring into view — names alone, never CSS', () => {
+    expect(embedCommandOf({ source: 'plitzi', type: 'scrollbar', hidden: true })).toEqual({
+      type: 'scrollbar',
+      hidden: true
+    });
+    expect(embedCommandOf({ source: 'plitzi', type: 'scrollbar', hidden: 'yes' })).toBeUndefined();
+    expect(embedCommandOf({ source: 'plitzi', type: 'highlight', ids: ['site-announce', 'hero_1'] })).toEqual({
+      type: 'highlight',
+      ids: ['site-announce', 'hero_1']
+    });
+    expect(embedCommandOf({ source: 'plitzi', type: 'highlight', ids: ['a"] *{display:none} ['] })).toBeUndefined();
+    expect(
+      embedCommandOf({ source: 'plitzi', type: 'highlight', ids: Array.from({ length: 201 }, () => 'a') })
+    ).toBeUndefined();
+    expect(embedCommandOf({ source: 'plitzi', type: 'reveal', id: 'offer-eyebrow' })).toEqual({
+      type: 'reveal',
+      id: 'offer-eyebrow'
+    });
+    expect(embedCommandOf({ source: 'plitzi', type: 'navigate', id: 'x' })).toBeUndefined();
+  });
+
   it('takes a scroll as a page’s, and nothing else as one', () => {
     expect(embedCommandOf({ source: 'plitzi', type: 'scroll-to', top: -20 })).toEqual({ type: 'scroll-to', top: 0 });
     expect(embedCommandOf({ source: 'plitzi', type: 'scroll-to', top: Number.NaN })).toBeUndefined();

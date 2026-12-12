@@ -20,15 +20,17 @@ export const COMPARE_DEVICES: readonly { id: CompareDevice; label: string; width
 ];
 
 /** How a comparison is looked at: set against each other how, at which device's width, scrolled together or not. */
-export type CompareView = { mode: CompareMode; device: CompareDevice; together: boolean };
+export type CompareView = { mode: CompareMode; device: CompareDevice; together: boolean; marked: boolean };
 
-export const DEFAULT_COMPARE_VIEW: CompareView = { mode: 'side', device: 'desktop', together: true };
+/** Side by side, as a desktop, scrolled together, what the branch changes outlined. */
+export const DEFAULT_COMPARE_VIEW: CompareView = { mode: 'side', device: 'desktop', together: true, marked: true };
 
 /** What a mode asks of the reader, said beside its choice: none for side by side, which says itself. */
 export const COMPARE_HINTS: Readonly<Record<CompareMode, string>> = {
   side: '',
   slider: 'Left of the line the draft, right of it the branch: drag the line.',
-  difference: 'What is the same goes black: only what the branch changes shows.'
+  difference:
+    'What is the same goes black: what the branch changes is outlined. Moving parts — carousels, animations — light up too: they are never at the same moment.'
 };
 
 export type CompareSide = 'draft' | 'branch';
@@ -206,3 +208,26 @@ export const pageStep = (
 
   return { sync: { ...sync, [other]: { to: path, from: otherPath } }, open: { side: other, path }, missing: null };
 };
+
+/** What a frame said of the elements it was asked to mark: which are on its page. Checked; nothing else is. */
+export const frameHighlightedOf = (data: unknown): string[] | undefined => {
+  if (typeof data !== 'object' || data === null) {
+    return undefined;
+  }
+
+  const { source, type, found } = data as Record<string, unknown>;
+
+  return source === EMBED_SOURCE &&
+    type === 'highlighted' &&
+    Array.isArray(found) &&
+    found.every(each => typeof each === 'string')
+    ? found
+    : undefined;
+};
+
+/**
+ * Which elements a frame outlines: what the branch changes, unless outlines are off — and the draft's none in the
+ * difference, where the same outline on both would cancel out to black.
+ */
+export const outlinedOn = (side: CompareSide, view: CompareView, elements: readonly string[]): string[] =>
+  !view.marked || (side === 'draft' && view.mode === 'difference') ? [] : [...elements];

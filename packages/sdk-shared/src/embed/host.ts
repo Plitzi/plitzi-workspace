@@ -16,16 +16,32 @@ export type EmbedMessage =
    * Where the page is scrolled to, which page it is, and whether it was found — not the space's "not found" page: what
    * keeps two frames level and on the same page (the builder's comparison).
    */
-  | { type: 'scroll'; top: number; path: string; found: boolean };
+  | { type: 'scroll'; top: number; path: string; found: boolean }
+  /** Which of the elements it was asked to mark (`highlight`) are on the page now: what the builder lists apart. */
+  | { type: 'highlighted'; found: string[] };
 
 /**
- * What the site framing the page may ask of it, posted to the page as `{ source: 'plitzi', type, ... }`: scroll to a
- * place — the builder keeping the draft and a branch level as either scrolls. Heard from that site alone.
+ * What the site framing the page may ask of it, posted to the page as `{ source: 'plitzi', type, ... }` — the builder
+ * setting the draft and a branch against each other — heard from that site alone:
+ * - `scroll-to` — scroll to a place, keeping the two level as either scrolls;
+ * - `scrollbar` — hide the page's own scrollbar (the builder draws one on the outer edge) or show it again;
+ * - `highlight` — outline these elements, by their names (none: no outline): what the branch changes;
+ * - `reveal` — bring this element into view, in the middle of the frame.
  */
-export type EmbedCommand = { type: 'scroll-to'; top: number };
+export type EmbedCommand =
+  | { type: 'scroll-to'; top: number }
+  | { type: 'scrollbar'; hidden: boolean }
+  | { type: 'highlight'; ids: string[] }
+  | { type: 'reveal'; id: string };
 
 /** The page's scroll stays a page's: never past what a page could be, nor anything but a number. */
 const MOST_SCROLL = 1_000_000;
+
+/** How many elements one `highlight` marks at most: what a branch changes on a page, never a page's every element. */
+export const MOST_HIGHLIGHTED = 200;
+
+/** An element's name as the page knows it — letters, digits, `-` and `_` — and nothing that could be read as CSS. */
+const ELEMENT_NAME = /^[A-Za-z0-9_-]{1,128}$/;
 
 /** What of a message posted to the page is a command, checked field by field; nothing else is. */
 export const embedCommandOf = (data: unknown): EmbedCommand | undefined => {
@@ -33,12 +49,34 @@ export const embedCommandOf = (data: unknown): EmbedCommand | undefined => {
     return undefined;
   }
 
-  const { source, type, top } = data as Record<string, unknown>;
-  if (source !== EMBED_SOURCE || type !== 'scroll-to' || typeof top !== 'number' || !Number.isFinite(top)) {
+  const { source, type, top, hidden, ids, id } = data as Record<string, unknown>;
+  if (source !== EMBED_SOURCE) {
     return undefined;
   }
 
-  return { type, top: Math.min(Math.max(top, 0), MOST_SCROLL) };
+  if (type === 'scroll-to') {
+    return typeof top === 'number' && Number.isFinite(top)
+      ? { type, top: Math.min(Math.max(top, 0), MOST_SCROLL) }
+      : undefined;
+  }
+
+  if (type === 'scrollbar') {
+    return typeof hidden === 'boolean' ? { type, hidden } : undefined;
+  }
+
+  if (type === 'highlight') {
+    return Array.isArray(ids) &&
+      ids.length <= MOST_HIGHLIGHTED &&
+      ids.every(each => typeof each === 'string' && ELEMENT_NAME.test(each))
+      ? { type, ids: ids as string[] }
+      : undefined;
+  }
+
+  if (type === 'reveal') {
+    return typeof id === 'string' && ELEMENT_NAME.test(id) ? { type, id } : undefined;
+  }
+
+  return undefined;
 };
 
 /** Where the page is told it is framed: the browser's own list of the sites above it, else the referrer's origin. */

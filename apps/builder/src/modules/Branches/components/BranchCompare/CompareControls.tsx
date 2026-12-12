@@ -19,6 +19,7 @@ const CompareControls = ({ view, onView, stacked = false }: CompareControlsProps
   const handleMode = useCallback((mode: CompareMode) => onView({ ...view, mode }), [onView, view]);
   const handleDevice = useCallback((device: CompareDevice) => onView({ ...view, device }), [onView, view]);
   const handleTogether = useCallback(() => onView({ ...view, together: !view.together }), [onView, view]);
+  const handleMarked = useCallback(() => onView({ ...view, marked: !view.marked }), [onView, view]);
   const hint = COMPARE_HINTS[view.mode];
 
   return (
@@ -28,6 +29,10 @@ const CompareControls = ({ view, onView, stacked = false }: CompareControlsProps
       <label className="text-ui-fg-muted flex cursor-pointer items-center gap-1.5 text-[11px]">
         <input type="checkbox" checked={view.together} onChange={handleTogether} />
         Scroll together
+      </label>
+      <label className="text-ui-fg-muted flex cursor-pointer items-center gap-1.5 text-[11px]">
+        <input type="checkbox" checked={view.marked} onChange={handleMarked} />
+        Outline what the branch changes
       </label>
       {hint && <span className="text-ui-fg-subtle text-[11px]">{hint}</span>}
     </div>

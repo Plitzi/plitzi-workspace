@@ -7,8 +7,10 @@ import {
   comparedPath,
   FOLLOW_MS,
   frameHeightOf,
+  frameHighlightedOf,
   frameScrollOf,
   levelStep,
+  outlinedOn,
   pageStep,
   scaleToFit,
   thumbOf,
@@ -104,5 +106,16 @@ describe('comparing a branch with the draft', () => {
     // A broken link in one is followed by neither; nor is the first page each tells.
     expect(pageStep({}, 'draft', '/nowhere', false, '/').open).toBeUndefined();
     expect(pageStep({}, 'draft', '/', true, undefined).open).toBeUndefined();
+  });
+
+  it('outlines what the branch changes on both, but the draft’s in the difference, where both would cancel out', () => {
+    const view = { mode: 'side' as const, device: 'desktop' as const, together: true, marked: true };
+
+    expect(outlinedOn('draft', view, ['hero'])).toEqual(['hero']);
+    expect(outlinedOn('draft', { ...view, mode: 'difference' }, ['hero'])).toEqual([]);
+    expect(outlinedOn('branch', { ...view, mode: 'difference' }, ['hero'])).toEqual(['hero']);
+    expect(outlinedOn('branch', { ...view, marked: false }, ['hero'])).toEqual([]);
+    expect(frameHighlightedOf({ source: 'plitzi', type: 'highlighted', found: ['hero'] })).toEqual(['hero']);
+    expect(frameHighlightedOf({ source: 'plitzi', type: 'highlighted', found: [1] })).toBeUndefined();
   });
 });

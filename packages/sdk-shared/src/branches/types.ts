@@ -100,6 +100,8 @@ export type BranchComparison = {
    * made: merging them changes nothing. All of them, and `alreadyInDraft` says so.
    */
   inDraft: string[];
+  /** The elements the branch changes — themselves, or the style kept on their name — by their names. */
+  elements: string[];
 };
 
 /** How a conflict is settled, at a merge or an update from the draft: the branch's version stays, or the draft's. */

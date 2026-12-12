@@ -5,14 +5,17 @@ import { EMBED_SOURCE } from '@plitzi/sdk-shared/embed';
 import { siteAddressOf } from '@pmodules/Network/helpers/siteAddress';
 import useBuilderNetwork from '@pmodules/Network/hooks/useBuilderNetwork';
 
+import ChangedElements from './ChangedElements';
 import {
   branchPageUrl,
   COMPARE_DEVICES,
   FOLLOW_MS,
   frameHeightOf,
+  frameHighlightedOf,
   frameScrollOf,
   levelStep,
   otherSide,
+  outlinedOn,
   pageStep,
   scaleToFit
 } from './compare';
@@ -49,24 +52,6 @@ export type BranchCompareProps = {
   changed?: Partial<Record<CompareSide, number>>;
 };
 
-/** Room for a scrollbar laid over the page — none measured, one shown while scrolling — put past the frame's edge. */
-const HIDDEN_SCROLLBAR = 16;
-
-/** How wide this browser draws a scrollbar — none where it lays them over the page (macOS, as it is set). */
-const scrollbarWidth = (): number => {
-  if (typeof document === 'undefined') {
-    return 0;
-  }
-
-  const probe = document.createElement('div');
-  probe.style.cssText = 'position:absolute;top:-9999px;width:100px;height:100px;overflow:scroll';
-  document.body.appendChild(probe);
-  const width = probe.offsetWidth - probe.clientWidth;
-  probe.remove();
-
-  return width;
-};
-
 /**
  * The draft and a branch, each as a visitor gets it, set against each other to see what the branch changes — the
  * subtle too: side by side, one over the other split by a slider, or subtracted (what is the same goes black). Both are
@@ -86,7 +71,7 @@ const BranchCompare = ({
   reserveRight = 0,
   changed
 }: BranchCompareProps) => {
-  const { server } = useBuilderNetwork();
+  const { server, query } = useBuilderNetwork();
   const { mode, device, together } = view;
   const [split, setSplit] = useState(50);
   const [dragging, setDragging] = useState(false);
@@ -107,9 +92,11 @@ const BranchCompare = ({
     draft: { top: 0, total: 0 },
     branch: { top: 0, total: 0 }
   });
-  // What both frames are widened by side by side, their own scrollbars past the edge: this browser's scrollbar, or
-  // room for one it lays over the page (it takes none, but shows while scrolling) — both pages laid out alike.
-  const [gutter] = useState(() => Math.max(scrollbarWidth(), HIDDEN_SCROLLBAR));
+  // What the branch changes, by name — outlined on the pages — and which of them each page has.
+  const [elements, setElements] = useState<string[]>([]);
+  const [hereOn, setHereOn] = useState<Partial<Record<CompareSide, string[]>>>({});
+  // The load each frame was last asked to hide its scrollbar and outline at: asked once per load.
+  const prepared = useRef<Partial<Record<CompareSide, number>>>({});
   const stageRef = useRef<HTMLDivElement | null>(null);
   const frames = useRef<Partial<Record<CompareSide, HTMLIFrameElement | null>>>({});
   const leveling = useRef<Leveling>({});
@@ -144,12 +131,61 @@ const BranchCompare = ({
     setOpened(previous => ({ ...previous, [side]: { path: page, load: previous[side].load + 1 } }));
   }, []);
 
+  // What is asked of a frame, at the address it was opened at alone.
+  const tell = useCallback(
+    (side: CompareSide, command: Record<string, unknown>) => {
+      const origin = side === 'draft' ? draftOrigin : branchOrigin;
+      frames.current[side]?.contentWindow?.postMessage({ source: EMBED_SOURCE, ...command }, origin);
+    },
+    [branchOrigin, draftOrigin]
+  );
+  const loads = useRef({ draft: opened.draft.load, branch: opened.branch.load });
+  loads.current = { draft: opened.draft.load, branch: opened.branch.load };
+  const outlined = useRef<Record<CompareSide, string[]>>({ draft: [], branch: [] });
+  outlined.current = { draft: outlinedOn('draft', view, elements), branch: outlinedOn('branch', view, elements) };
+  const outlinedKey = `${outlined.current.draft.join(',')}|${outlined.current.branch.join(',')}`;
+
+  // What changes, outlined anew as the view or the branch's changes do.
+  useEffect(() => {
+    tell('draft', { type: 'highlight', ids: outlined.current.draft });
+    tell('branch', { type: 'highlight', ids: outlined.current.branch });
+  }, [outlinedKey, tell]);
+
+  // The elements the branch changes, read again as it changes.
+  const branchChanges = changed?.branch ?? 0;
+  useEffect(() => {
+    let current = true;
+    void query('SpaceBranchCompare', { name: branch }, 'network-only', true).then(answer => {
+      if (current) {
+        setElements(answer.result?.SpaceBranchCompare.elements ?? []);
+      }
+    });
+
+    return () => {
+      current = false;
+    };
+  }, [branch, branchChanges, query]);
+
   // What each frame says — only the frame itself, from the address it was opened at — and the other brought level.
   useEffect(() => {
     const origins: Record<CompareSide, string> = { draft: draftOrigin, branch: branchOrigin };
     const handleMessage = (event: MessageEvent) => {
       const side = (['draft', 'branch'] as const).find(each => frames.current[each]?.contentWindow === event.source);
       if (!side || event.origin !== origins[side]) {
+        return;
+      }
+
+      // Loaded anew: its own scrollbar hidden — the block draws one on its outer edge — and what changes outlined.
+      if (prepared.current[side] !== loads.current[side]) {
+        prepared.current = { ...prepared.current, [side]: loads.current[side] };
+        tell(side, { type: 'scrollbar', hidden: true });
+        tell(side, { type: 'highlight', ids: outlined.current[side] });
+      }
+
+      const found = frameHighlightedOf(event.data);
+      if (found) {
+        setHereOn(previous => ({ ...previous, [side]: found }));
+
         return;
       }
 
@@ -215,7 +251,7 @@ const BranchCompare = ({
     window.addEventListener('message', handleMessage);
 
     return () => window.removeEventListener('message', handleMessage);
-  }, [branchOrigin, draftOrigin, openPage, together]);
+  }, [branchOrigin, draftOrigin, openPage, tell, together]);
 
   // A side changed while compared is drawn again at its page and place; its bar says so for a moment.
   const changedDraft = changed?.draft ?? 0;
@@ -290,6 +326,12 @@ const BranchCompare = ({
 
   const handleDragEnd = useCallback(() => setDragging(false), []);
 
+  // Brought into view where it is — on the branch first, the draft following as they scroll together.
+  const handleReveal = useCallback(
+    (id: string) => tell(hereOn.branch?.includes(id) === false ? 'draft' : 'branch', { type: 'reveal', id }),
+    [hereOn.branch, tell]
+  );
+
   const handleDraftScroll = useCallback(
     (top: number) => {
       frames.current.draft?.contentWindow?.postMessage({ source: EMBED_SOURCE, type: 'scroll-to', top }, draftOrigin);
@@ -313,6 +355,9 @@ const BranchCompare = ({
   };
 
   // Apart on purpose — not kept together — they may show different pages: said, with the way to the same one.
+  // Where the bar parts the two, one over the other: at the slider's line, or in the middle.
+  const cut = mode === 'slider' ? split : 50;
+
   const parted = !together && shown.draft !== undefined && shown.branch !== undefined && shown.draft !== shown.branch;
   const notice = missing
     ? `${missing.path} is only on the ${missing.side === 'draft' ? 'branch' : 'draft'}: the ${missing.side} stays on ${shown[missing.side] ?? 'its page'}.`
@@ -364,6 +409,18 @@ const BranchCompare = ({
           )}
         </p>
       )}
+      {view.marked && elements.length > 0 && (
+        <div
+          className={clsx(placement === 'tab' ? 'px-4 pt-2' : 'px-4 pt-3')}
+          style={placement === 'canvas' && reserveRight > 0 ? { paddingRight: reserveRight + 16 } : undefined}
+        >
+          <ChangedElements
+            elements={elements}
+            here={[...new Set([...(hereOn.branch ?? []), ...(hereOn.draft ?? [])])]}
+            onReveal={handleReveal}
+          />
+        </div>
+      )}
       {/* Off the edges of what holds it, as the canvas is: the builder's ground shows around the pages. */}
       <div
         className={clsx('min-h-0 grow', placement === 'tab' ? 'p-3' : 'p-4')}
@@ -385,12 +442,22 @@ const BranchCompare = ({
             </>
           ) : (
             <CompareBar className="rounded-t-lg" style={{ left: lefts.draft, top: 0, width: shownWidth }}>
-              {/* One over the other, each said on its side — the draft left of the line, the branch right of it. */}
-              <span className="flex min-w-0 flex-1 items-center gap-2">
+              {/* One over the other, each said on its side of where they part: the slider's line, or the middle. */}
+              <span className="flex min-w-0 items-center gap-2" style={{ maxWidth: `calc(${String(cut)}% - 44px)` }}>
                 <PageName address={addressOf('draft')} updated={updated.draft === true} />
               </span>
-              <span className="text-ui-fg-subtle shrink-0">{mode === 'slider' ? '|' : '−'}</span>
-              <span className="flex min-w-0 flex-1 items-center justify-end gap-2">
+              <span
+                className={clsx(
+                  'absolute top-0 bottom-0',
+                  mode === 'slider' ? 'bg-primary-500 w-0.5' : 'bg-ui-line w-px'
+                )}
+                style={{ left: `calc(${String(cut)}% - 1px)` }}
+                aria-hidden
+              />
+              <span
+                className="ml-auto flex min-w-0 items-center justify-end gap-2"
+                style={{ maxWidth: `calc(${String(100 - cut)}% - 16px)` }}
+              >
                 <PageName branch={branch} tone={tone} address={addressOf('branch')} updated={updated.branch === true} />
               </span>
             </CompareBar>
@@ -403,13 +470,13 @@ const BranchCompare = ({
             })}
             style={frameBox('draft')}
           >
-            {/* Side by side, its own scrollbar out of sight past the right edge, and drawn on the block's left instead. */}
+            {/* Its own scrollbar hidden by the page, side by side drawn on the block's left edge instead. */}
             <iframe
               key={opened.draft.load}
               ref={handleDraftFrame}
               title="The draft"
               src={urls.draft}
-              style={side ? { ...frameStyle, width: width + gutter } : frameStyle}
+              style={frameStyle}
               className="border-0"
             />
             {side && (
@@ -439,10 +506,11 @@ const BranchCompare = ({
               ref={handleBranchFrame}
               title={`The branch ${branch}`}
               src={urls.branch}
-              style={side ? { ...frameStyle, width: width + gutter } : frameStyle}
+              style={frameStyle}
               className="border-0"
             />
-            {side && (
+            {/* On the block's right edge — the branch is on top, one over the other. */}
+            {
               <PageScrollbar
                 edge="right"
                 top={pages.branch.top}
@@ -451,7 +519,7 @@ const BranchCompare = ({
                 track={height}
                 onScrollTo={handleBranchScroll}
               />
-            )}
+            }
           </div>
           {mode === 'slider' && (
             <div

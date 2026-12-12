@@ -5,24 +5,53 @@ import { connectEmbedHost, listenToEmbedHost, tellEmbedHost } from '@plitzi/sdk-
 import type { Server } from '@plitzi/sdk-shared';
 
 /**
- * Where the page is scrolled to, which page it is and whether it was found, told to the site framing it: none when it
- * is not framed.
+ * Where the page is scrolled to — exactly, never rounded: a frame kept level by it is a pixel off otherwise, which
+ * a difference of the two shows — which page it is and whether it was found, told to the site framing it: none when
+ * it is not framed.
  */
 const tellScroll = (found: boolean) =>
-  tellEmbedHost({ type: 'scroll', top: Math.round(window.scrollY), path: window.location.pathname, found });
+  tellEmbedHost({ type: 'scroll', top: window.scrollY, path: window.location.pathname, found });
+
+/** An element of the page by its name, as the page draws it. */
+const elementNamed = (id: string): Element | null => document.querySelector(`[data-plitzi-el="${CSS.escape(id)}"]`);
+
+const HIGHLIGHT_STYLE_ID = 'plitzi-embed-highlight';
+
+/** The elements the site framing the page asked to mark, outlined — none, and the outline goes. */
+const paintHighlight = (ids: readonly string[]) => {
+  document.getElementById(HIGHLIGHT_STYLE_ID)?.remove();
+  if (ids.length === 0) {
+    return;
+  }
+
+  const style = document.createElement('style');
+  style.id = HIGHLIGHT_STYLE_ID;
+  style.textContent = `${ids.map(id => `[data-plitzi-el="${CSS.escape(id)}"]`).join(',')}{outline:2px solid #8b5cf6 !important;outline-offset:2px !important}`;
+  document.head.appendChild(style);
+};
+
+/** Which of the elements asked to be marked are on the page now, told to the site framing it. */
+const tellHighlighted = (ids: readonly string[]) => {
+  if (ids.length > 0) {
+    tellEmbedHost({ type: 'highlighted', found: ids.filter(id => elementNamed(id) !== null) });
+  }
+};
 
 /**
  * A page embedded in another site (`server.embed`: an iframe the server lets frame it) tells that site how tall it is
  * whenever that changes, so the frame grows with the page instead of scrolling inside the site — and is connected for
  * `hostAction` to tell it what happened. It also tells where it is scrolled to, which page it is (`currentPageId`
- * changing) and whether it was found (`found`: not the space's "not found" page), and scrolls where that site asks:
- * what keeps the draft and a branch level, and on the same page, in the builder's comparison. A page that is not
- * embedded does nothing of it.
+ * changing) and whether it was found (`found`: not the space's "not found" page), and does what that site asks —
+ * scrolls, hides its own scrollbar, outlines the elements named and brings one into view: what keeps the draft and a
+ * branch level, on the same page and with what the branch changes marked, in the builder's comparison. A page that is
+ * not embedded does nothing of it.
  */
 const useEmbedHost = (embed: Server['embed'], currentPageId?: string, found = true) => {
   const origins = embed?.origins.join(' ');
   const foundRef = useRef(found);
   foundRef.current = found;
+  // The elements the site asked to mark: still marked, and told again, on every page opened.
+  const marked = useRef<string[]>([]);
 
   useEffect(() => {
     if (origins === undefined || !connectEmbedHost(origins.split(' '), window)) {
@@ -60,7 +89,22 @@ const useEmbedHost = (embed: Server['embed'], currentPageId?: string, found = tr
     };
     window.addEventListener('scroll', handleScroll, { passive: true });
     const stopListening = listenToEmbedHost(command => {
-      window.scrollTo({ top: command.top, behavior: 'instant' });
+      switch (command.type) {
+        case 'scroll-to':
+          window.scrollTo({ top: command.top, behavior: 'instant' });
+          break;
+        case 'scrollbar':
+          document.documentElement.style.scrollbarWidth = command.hidden ? 'none' : '';
+          break;
+        case 'highlight':
+          marked.current = command.ids;
+          paintHighlight(command.ids);
+          tellHighlighted(command.ids);
+          break;
+        case 'reveal':
+          elementNamed(command.id)?.scrollIntoView({ block: 'center', behavior: 'instant' });
+          break;
+      }
     });
 
     return () => {
@@ -69,6 +113,8 @@ const useEmbedHost = (embed: Server['embed'], currentPageId?: string, found = tr
       cancelAnimationFrame(scrolled);
       window.removeEventListener('scroll', handleScroll);
       stopListening();
+      paintHighlight([]);
+      document.documentElement.style.scrollbarWidth = '';
       connectEmbedHost(undefined);
     };
   }, [origins]);
@@ -77,6 +123,7 @@ const useEmbedHost = (embed: Server['embed'], currentPageId?: string, found = tr
   useEffect(() => {
     if (origins !== undefined) {
       tellScroll(found);
+      tellHighlighted(marked.current);
     }
   }, [origins, currentPageId, found]);
 };
