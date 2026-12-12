@@ -16,6 +16,7 @@ import {
   rowY,
   lanesFor,
   openByActivity,
+  overlapsNamed,
   overlapsSaid,
   reviewOfBranch,
   sentBackBy,
@@ -191,6 +192,15 @@ describe('the branch graph', () => {
     expect(lanesFor(inTurn)).toMatchObject({ lanes: 1 });
   });
 
+  it('lets a newer branch take the lane of an open one whose line ended below it, never one it crosses', () => {
+    // `old` was last changed at 20: its line ends there, and `late`, made at 30, takes its lane above it.
+    expect(lanesFor([branchAt('old', 10, [20]), branchAt('late', 30, [40])]).laneOf).toEqual({ old: 1, late: 1 });
+    // `long` was changed at 50, after `mid` was made: their lines run side by side, two lanes.
+    expect(lanesFor([branchAt('long', 10, [50]), branchAt('mid', 30, [40])]).laneOf).toEqual({ long: 1, mid: 2 });
+    // An open branch with no change yet holds its lane just past its making.
+    expect(lanesFor([branchAt('bare', 10, []), branchAt('next', 30, [])]).laneOf).toEqual({ bare: 1, next: 1 });
+  });
+
   it('tells a few changes of the draft in a row as one, and keeps fewer as they are', () => {
     const graph = branchGraph(
       [branchAt('menu', 10, [100])],
@@ -208,12 +218,10 @@ describe('the branch graph', () => {
 });
 
 describe('overlapsSaid', () => {
-  it('names a few of the branches changing the same, and counts the rest', () => {
-    expect(overlapsSaid(['menu'])).toBe('The branch menu changes some of the same.');
-    expect(overlapsSaid(['a', 'b'])).toBe('2 other branches change some of the same: a, b.');
-    expect(overlapsSaid(['a', 'b', 'c', 'd', 'e'])).toBe(
-      '5 other branches change some of the same: a, b, c and 2 more.'
-    );
+  it('counts the branches changing the same in a short line, every name said on hover', () => {
+    expect(overlapsSaid(['menu'])).toBe('Changes the same as menu');
+    expect(overlapsSaid(['a', 'b', 'c'])).toBe('Changes the same as 3 branches: a, b, c');
+    expect(overlapsNamed(['a', 'b'])).toBe('a, b. Whichever merges second chooses what stays.');
   });
 });
 

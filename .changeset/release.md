@@ -12,6 +12,9 @@ and narrowed the same way by every surface that reads it; the team's comments ar
 - **Branches**: an open branch's line ends at its latest change, as the draft's does at now — no longer drawn on to
   the top past its last point — and reaches every point straight, its bends out of and back into the draft done short
   of them.
+- **Branches, tighter**: lanes 12px apart; a lane is held only from a branch's making to where its line ends (its
+  merge or latest change), so a newer branch takes it above rather than a lane further out; the branches changing the
+  same keep to one line ("Changes the same as 14 branches: …"), every name and what merging second asks on hover.
 - **Comment pins stay in view**: a pin keeps inside the canvas — and the review overlay's inside the window — while
   its element is in view, so the page's own pin is never cut at the edge and stays at the top as the page scrolls.
 - **Internal notes on threads shared with a client**, as a service desk keeps them: each reply on a shared thread is

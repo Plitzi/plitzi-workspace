@@ -250,8 +250,9 @@ export const openByActivity = (branches: readonly BranchSummary[]): BranchSummar
   branches.filter(branch => !branch.merged).sort((a, b) => activityOf(b) - activityOf(a));
 
 /**
- * A lane for each branch, oldest first: the first one free when it was made — a lane is free again once its branch
- * was merged.
+ * A lane for each branch, oldest first: the first one free when it was made. A lane is held from a branch's making to
+ * where its line ends — its merge, or, still open, its latest change (the row of one with none yet just above its
+ * start) — and is free above that: a newer branch takes it rather than a lane further out.
  */
 export const lanesFor = (branches: readonly BranchSummary[]): { laneOf: Record<string, number>; lanes: number } => {
   const laneOf: Record<string, number> = {};
@@ -259,7 +260,7 @@ export const lanesFor = (branches: readonly BranchSummary[]): { laneOf: Record<s
   for (const branch of [...branches].sort((a, b) => a.createdAt - b.createdAt)) {
     const free = endOfLane.findIndex(end => end < branch.createdAt);
     const lane = free === -1 ? endOfLane.length : free;
-    endOfLane[lane] = branch.merged?.at ?? Number.POSITIVE_INFINITY;
+    endOfLane[lane] = branch.merged?.at ?? branch.changes.at(0)?.at ?? branch.createdAt + 1;
     laneOf[branch.name] = lane + 1;
   }
 
@@ -409,7 +410,7 @@ export const branchGraph = (
  * The graph's measures: a row's height, the first lane's x and each lane after it, and how much of a row the line runs
  * straight into a point after a bend — the widest point's ring (8.5) and a little air.
  */
-export const GRAPH = { row: 30, first: 12, step: 16, lead: 10 } as const;
+export const GRAPH = { row: 30, first: 12, step: 12, lead: 10 } as const;
 
 export const laneX = (lane: number): number => GRAPH.first + lane * GRAPH.step;
 
@@ -486,18 +487,18 @@ export const countsOf = (branches: readonly BranchSummary[]): string => {
   return [`${String(open)} open`, ...(merged > 0 ? [`${String(merged)} merged`] : [])].join(' · ');
 };
 
-/** How many other branches an overlap names before it counts the rest. */
-const OVERLAPS_NAMED = 3;
+/**
+ * The other branches changing some of the same, in a line short enough to keep to one — the count, then their names,
+ * cut where the panel ends; every name is said whole on hover (`overlapsNamed`).
+ */
+export const overlapsSaid = (names: readonly string[]): string =>
+  names.length === 1
+    ? `Changes the same as ${names[0]}`
+    : `Changes the same as ${String(names.length)} branches: ${names.join(', ')}`;
 
-/** The other branches changing some of the same, in one sentence: a few by name, the rest counted. */
-export const overlapsSaid = (names: readonly string[]): string => {
-  const named = names.slice(0, OVERLAPS_NAMED).join(', ');
-  const more = names.length - OVERLAPS_NAMED;
-
-  return names.length === 1
-    ? `The branch ${named} changes some of the same.`
-    : `${String(names.length)} other branches change some of the same: ${named}${more > 0 ? ` and ${String(more)} more` : ''}.`;
-};
+/** Every branch changing some of the same, by name, and what merging after them asks: what the short line leaves out. */
+export const overlapsNamed = (names: readonly string[]): string =>
+  `${names.join(', ')}. Whichever merges second chooses what stays.`;
 
 /** The lane a row's node sits on: a branch's change on its lane, everything else on the draft's. */
 export const laneOfRow = (row: GraphRow): number => (row.kind === 'change' || row.kind === 'empty' ? row.lane : 0);
