@@ -51,6 +51,8 @@ export type BranchCompareProps = {
    * that side is drawn again, at the page and the place it was at. None in a tab of its own, which hears nothing live.
    */
   changed?: Partial<Record<CompareSide, number>>;
+  /** How many times both were asked to be drawn again — the preview's Reload or New visitor — at their page and place. */
+  reloads?: number;
 };
 
 /**
@@ -70,7 +72,8 @@ const BranchCompare = ({
   onView,
   placement = 'tab',
   reserveRight = 0,
-  changed
+  changed,
+  reloads = 0
 }: BranchCompareProps) => {
   const { server, query } = useBuilderNetwork();
   const { mode, device, together } = view;
@@ -268,6 +271,17 @@ const BranchCompare = ({
   }, [branchOrigin, draftOrigin, openPage, tell, together]);
 
   // A side changed while compared is drawn again at its page and place; its bar says so for a moment.
+  // Asked to be drawn again — both at once on a reload, so what plays as a page arrives plays on both together.
+  const redraw = (sides: readonly CompareSide[]) => {
+    for (const each of sides) {
+      restoring.current = { ...restoring.current, [each]: topsNow.current[each] ?? 0 };
+      setOpened(previous => ({
+        ...previous,
+        [each]: { path: shownNow.current[each] ?? previous[each].path, load: previous[each].load + 1 }
+      }));
+    }
+  };
+
   const changedDraft = changed?.draft ?? 0;
   const changedBranch = changed?.branch ?? 0;
   const [seenChanges, setSeenChanges] = useState({ draft: changedDraft, branch: changedBranch });
@@ -276,15 +290,14 @@ const BranchCompare = ({
       each => (each === 'draft' ? changedDraft : changedBranch) !== seenChanges[each]
     );
     setSeenChanges({ draft: changedDraft, branch: changedBranch });
-    for (const each of sides) {
-      restoring.current = { ...restoring.current, [each]: topsNow.current[each] ?? 0 };
-      setOpened(previous => ({
-        ...previous,
-        [each]: { path: shownNow.current[each] ?? previous[each].path, load: previous[each].load + 1 }
-      }));
-    }
-
+    redraw(sides);
     setUpdated(previous => ({ ...previous, ...Object.fromEntries(sides.map(each => [each, true])) }));
+  }
+
+  const [seenReloads, setSeenReloads] = useState(reloads);
+  if (seenReloads !== reloads) {
+    setSeenReloads(reloads);
+    redraw(['draft', 'branch']);
   }
 
   useEffect(() => {

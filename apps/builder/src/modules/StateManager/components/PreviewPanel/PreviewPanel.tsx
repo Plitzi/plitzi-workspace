@@ -28,7 +28,7 @@ const countMark = (count: number): ReactNode =>
  * branch the page is compared with, and a reload, as a browser's F5. Docked beside the canvas where there is room, under the address bar's button else.
  */
 const PreviewPanel = () => {
-  const { reloadPage, newVisitor, comparing } = use(AppContext);
+  const { reloadPage, newVisitor, comparing, reloadComparison } = use(AppContext);
   const [pane, setPane] = useState<Pane>(comparing ? 'branches' : 'visitor');
   // A branch compared from elsewhere (its card) shows where it is picked: the Branches tab, the branch marked.
   const [seen, setSeen] = useState(comparing);
@@ -54,18 +54,26 @@ const PreviewPanel = () => {
         <span className="text-ui-fg grow text-xs font-semibold">Try the preview as</span>
         <button
           type="button"
-          title="Reload — as a browser's F5: what the page set for this visit is emptied; what it keeps and the variants drawn stay"
+          title={
+            comparing
+              ? 'Reload both — the draft and the branch drawn again together, where they are: what plays as a page arrives plays on both'
+              : "Reload — as a browser's F5: what the page set for this visit is emptied; what it keeps and the variants drawn stay"
+          }
           className="text-ui-fg-subtle hover:text-ui-fg hover:bg-ui-hover flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[11px]"
-          onClick={reloadPage}
+          onClick={comparing ? reloadComparison : reloadPage}
         >
           <i className="fa-solid fa-rotate-right" />
           Reload
         </button>
         <button
           type="button"
-          title="New visitor — a first visit: nothing kept, and every test not picked by hand drawn again by its shares"
+          title={
+            comparing
+              ? 'New visitor — both drawn again as a first visit, together: compared, each is one already'
+              : 'New visitor — a first visit: nothing kept, and every test not picked by hand drawn again by its shares'
+          }
           className="text-ui-fg-subtle hover:text-ui-fg hover:bg-ui-hover flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[11px]"
-          onClick={newVisitor}
+          onClick={comparing ? reloadComparison : newVisitor}
         >
           <i className="fa-solid fa-user-plus" />
           New visitor

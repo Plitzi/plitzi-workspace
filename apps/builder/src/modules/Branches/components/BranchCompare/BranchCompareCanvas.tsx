@@ -21,7 +21,7 @@ const CHANGE_KINDS = ['change'] as const;
  * looked at as the preview's panel beside it says (its Branches tab) — where another branch is picked, or none.
  */
 const BranchCompareCanvas = ({ branch }: BranchCompareCanvasProps) => {
-  const { compareBranch, compareView, setCompareView } = use(AppContext);
+  const { compareBranch, compareView, setCompareView, compareReloads } = use(AppContext);
   const docked = use(PreviewDockContext);
   const [definition] = useBuilderStore('schema.definition');
   const { branches, tones, failed } = useOpenBranches();
@@ -71,6 +71,7 @@ const BranchCompareCanvas = ({ branch }: BranchCompareCanvasProps) => {
       placement="canvas"
       reserveRight={docked ? PANEL_WIDTH + GUTTER * 2 : 0}
       changed={changed}
+      reloads={compareReloads}
     />
   );
 };

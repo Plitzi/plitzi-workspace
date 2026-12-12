@@ -15,6 +15,9 @@ export type AppContextValue = {
   /** How the comparison is looked at — set in the preview's panel, drawn in the canvas's place. */
   compareView: CompareView;
   setCompareView: (view: CompareView) => void;
+  /** How many times the comparison was asked to draw both pages again: the preview's Reload and New visitor. */
+  compareReloads: number;
+  reloadComparison: () => void;
   displayBorderComponents: 'black' | 'white' | 'none';
   setDisplayBorderComponents: Dispatch<SetStateAction<'black' | 'white' | 'none'>>;
   /** The layout grid over the canvas: the columns a page is laid out on, to line an element up by eye. */

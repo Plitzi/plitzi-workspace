@@ -35,7 +35,9 @@ and narrowed the same way by every surface that reads it; the team's comments ar
   slider's own line. What the branch changes is outlined on the pages and named above them, each brought into view on
   a click; in the difference both pages are held still — no motion, animation or transition, nor the badge. Both are
   opened as a first visit: the same visitor on each, whatever each address kept (a cart, a choice). Note: not the
-  experiments' variants — with an experiment live, each side may be drawn into a different one. Frames at the device's exact width again: each page hides
+  experiments' variants — with an experiment live, each side may be drawn into a different one.
+  While comparing, the preview's Reload and New visitor draw both pages again together, at their page and place —
+  what plays as a page arrives, or as it is scrolled to, plays on both. Frames at the device's exact width again: each page hides
   its own scrollbar, drawn on the block's outer edge, and keeps level to the fraction of a pixel.
 - **A first visit asked for** (`?plitzi-visit=fresh`): the page reads and writes nothing the visitor kept — the SDK's
   storage and browser state, nor the cookie the page server draws it from (nor keys its cache on it).

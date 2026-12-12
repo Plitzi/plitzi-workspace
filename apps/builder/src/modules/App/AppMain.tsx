@@ -57,6 +57,8 @@ const AppMain = ({
   const [previewMode, setPreviewMode] = useState(false);
   const [comparing, setComparing] = useState<string | undefined>();
   const [compareView, setCompareView] = useState<CompareView>(DEFAULT_COMPARE_VIEW);
+  const [compareReloads, setCompareReloads] = useState(0);
+  const reloadComparison = useCallback(() => setCompareReloads(count => count + 1), []);
   // Back to editing, the comparison is put away with the preview: opened again, the preview shows the page.
   if (!previewMode && comparing !== undefined) {
     setComparing(undefined);
@@ -122,6 +124,8 @@ const AppMain = ({
       compareBranch,
       compareView,
       setCompareView,
+      compareReloads,
+      reloadComparison,
       displayBorderComponents,
       setDisplayBorderComponents,
       displayGrid,
@@ -149,6 +153,8 @@ const AppMain = ({
       comparing,
       compareBranch,
       compareView,
+      compareReloads,
+      reloadComparison,
       displayBorderComponents,
       setDisplayBorderComponents,
       displayGrid,
