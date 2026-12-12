@@ -7,6 +7,8 @@ and narrowed the same way by every surface that reads it; the team's comments ar
 
 ## Builder
 
+- **Comment pins stay in view**: a pin keeps inside the canvas — and the review overlay's inside the window — while
+  its element is in view, so the page's own pin is never cut at the edge and stays at the top as the page scrolls.
 - **Internal notes on threads shared with a client**, as a service desk keeps them: each reply on a shared thread is
   "Reply to <client>" or "Internal note" (the team alone reads it), and any message of the team turns internal or the
   client's again. Sharing a thread the team kept asks first: its earlier messages stay internal (the default), are

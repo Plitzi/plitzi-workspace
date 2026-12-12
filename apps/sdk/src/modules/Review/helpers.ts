@@ -77,3 +77,23 @@ export const agoOf = (at: number, now: number): string => {
 
   return hours < 24 ? `${String(hours)} h ago` : `${String(Math.floor(hours / 24))} d ago`;
 };
+
+/** How far a pin keeps from the window's edges: what its shape needs to be whole. */
+const PIN_MARGIN = 6;
+
+const PIN_SIZE = 24;
+
+/**
+ * Where a pin stands in the window: its element's top right corner — kept inside the window while the element is in
+ * view, so the pin of an element as wide as the page (the page itself) is never cut at the edge, and stays at the top
+ * as the page scrolls under it. An element out of view keeps its corner, out of view with it.
+ */
+export const pinPlace = (
+  box: Pick<DOMRect, 'top' | 'right' | 'bottom'>,
+  window: { width: number; height: number }
+): { left: number; top: number } => {
+  const left = Math.max(PIN_MARGIN, Math.min(box.right - 12, window.width - PIN_SIZE - PIN_MARGIN));
+  const inView = box.bottom > PIN_SIZE && box.top < window.height;
+
+  return { left, top: inView ? Math.max(PIN_MARGIN, box.top - 12) : box.top - 12 };
+};

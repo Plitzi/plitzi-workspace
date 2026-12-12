@@ -14,6 +14,7 @@ import {
   mentionsOfViewer,
   pendingByElement,
   personLoad,
+  pinCorner,
   pinsByElement,
   popoverPlace,
   revertedMessage,
@@ -373,5 +374,21 @@ describe('a person named in a message', () => {
   it('opens their card under the mention, kept inside the window', () => {
     expect(mentionCardPlace({ left: 100, bottom: 50 }, 1000)).toEqual({ top: 56, left: 100 });
     expect(mentionCardPlace({ left: 950, bottom: 50 }, 1000).left).toBeLessThanOrEqual(1000 - 224);
+  });
+});
+
+describe('where a pin stands', () => {
+  const view = { scrollX: 0, scrollY: 0, innerWidth: 1000 };
+
+  it('is the element’s top right corner, kept inside the canvas for one as wide as the page', () => {
+    expect(pinCorner({ ...view, x: 100, y: 200, width: 300, height: 50 })).toEqual({ x: 400, y: 200 });
+    expect(pinCorner({ ...view, x: 0, y: 0, width: 1000, height: 3000 })).toEqual({ x: 980, y: 18 });
+  });
+
+  it('stays at the top while its element is in view as the page scrolls, and leaves with it', () => {
+    const page = { ...view, x: 0, y: 0, width: 1000, height: 3000, scrollY: 1200 };
+
+    expect(pinCorner(page).y).toBe(1218);
+    expect(pinCorner({ ...view, x: 0, y: 100, width: 200, height: 50, scrollY: 1200 }).y).toBe(100);
   });
 });

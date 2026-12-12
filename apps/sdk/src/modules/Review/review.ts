@@ -8,6 +8,7 @@ import {
   elementAt,
   ELEMENT_MARKER,
   pageRootIn,
+  pinPlace,
   signedBy,
   threadAddress,
   threadAskedIn,
@@ -81,8 +82,9 @@ export const mountReview = (token: string): void => {
         const number = String(threadNumbers(view.threads).get(thread.id) ?? '');
         const pin = node('button', { type: 'button', class: 'pin', 'aria-label': `Open comment ${number}` });
         pin.textContent = number;
-        pin.style.left = `${String(Math.max(4, box.right - 12))}px`;
-        pin.style.top = `${String(Math.max(4, box.top - 12))}px`;
+        const { left, top } = pinPlace(box, { width: window.innerWidth, height: window.innerHeight });
+        pin.style.left = `${String(left)}px`;
+        pin.style.top = `${String(top)}px`;
         pin.addEventListener('click', () => {
           activeThread = thread.id;
           show(true);

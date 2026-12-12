@@ -505,3 +505,28 @@ export const mentionCardPlace = (
   top: mention.bottom + MENTION_GAP,
   left: Math.max(MENTION_GAP, Math.min(mention.left, windowWidth - MENTION_CARD_WIDTH - MENTION_GAP))
 });
+
+/** How far a pin keeps from the canvas' right edge and top: what its shape needs to be whole. */
+const PIN_EDGE = 20;
+
+const PIN_TOP = 18;
+
+/**
+ * Where an element's pin stands: its top right corner — kept inside the canvas while the element is in view, so the
+ * pin of an element as wide as the page (the page itself) is never cut at the edge, and stays at the top as the page
+ * scrolls under it. An element scrolled out of view keeps its corner, out of view with it.
+ */
+export const pinCorner = (box: {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  scrollX: number;
+  scrollY: number;
+  innerWidth: number;
+}): { x: number; y: number } => {
+  const right = Math.min(box.x + box.width, box.scrollX + box.innerWidth - PIN_EDGE);
+  const inView = box.y + box.height > box.scrollY + PIN_TOP;
+
+  return { x: right, y: inView ? Math.max(box.y, box.scrollY + PIN_TOP) : box.y };
+};

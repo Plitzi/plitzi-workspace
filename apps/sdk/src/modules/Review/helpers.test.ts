@@ -5,6 +5,7 @@ import {
   contextOf,
   elementAt,
   pageRootIn,
+  pinPlace,
   signedBy,
   threadAddress,
   threadAskedIn,
@@ -96,5 +97,18 @@ describe('agoOf', () => {
     expect(agoOf(now - 5 * 60_000, now)).toBe('5 min ago');
     expect(agoOf(now - 3 * 3_600_000, now)).toBe('3 h ago');
     expect(agoOf(now - 2 * 24 * 3_600_000, now)).toBe('2 d ago');
+  });
+});
+
+describe('pinPlace', () => {
+  const window = { width: 1000, height: 800 };
+
+  it('keeps the pin of an element as wide as the page inside the window, at its top as the page scrolls', () => {
+    expect(pinPlace({ top: 100, right: 400, bottom: 200 }, window)).toEqual({ left: 388, top: 88 });
+    expect(pinPlace({ top: -1200, right: 1000, bottom: 1800 }, window)).toEqual({ left: 970, top: 6 });
+  });
+
+  it('leaves an element scrolled out of view with its pin out of view too', () => {
+    expect(pinPlace({ top: -300, right: 400, bottom: -200 }, window).top).toBe(-312);
   });
 });

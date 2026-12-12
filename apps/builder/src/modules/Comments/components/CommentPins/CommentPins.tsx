@@ -10,7 +10,7 @@ import useRevealElement from '@pmodules/Builder/hooks/useRevealElement';
 import CommentsContext from '../../CommentsContext';
 import { COMMENTS_PANEL_ID } from '../../panel';
 import CommentPin from './components/CommentPin';
-import { gatherPins, samePlaces } from '../../helpers';
+import { gatherPins, pinCorner, samePlaces } from '../../helpers';
 
 import type { PlacedPin } from '../../helpers';
 import type { RefObject } from 'react';
@@ -50,9 +50,7 @@ const CommentPins = ({ refIframe, baseElementId, zoom = 1 }: CommentPinsProps) =
         const dom = doc.querySelector<HTMLElement>(`[data-id="${elementId}"][data-root-id="${baseElementId}"]`);
         const box = dom ? processContainer(dom, refIframe.current, zoom) : undefined;
 
-        return box && box.width > 0
-          ? [{ elementIds: [elementId], count, x: box.x + box.width, y: Math.max(box.y, 12) }]
-          : [];
+        return box && box.width > 0 ? [{ elementIds: [elementId], count, ...pinCorner(box) }] : [];
       })
     );
     // The pins are in the page they watch: a render that moved nothing must not tell the observers it did.
