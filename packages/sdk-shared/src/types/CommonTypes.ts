@@ -13,6 +13,11 @@ export type Server<T extends Record<string, unknown> = Record<string, unknown>> 
   basePath?: string;
   host?: string;
   domain?: string;
+  /**
+   * Where this deployment serves its spaces, each at `<permanentUrl>.<spacesDomain>`: `plitzi.app` in the cloud,
+   * `plitzi.local` on a machine. Absent, the cloud's (`siteAddressOf`).
+   */
+  spacesDomain?: string;
   requestUrl?: string;
   serverUrl: string;
   /**

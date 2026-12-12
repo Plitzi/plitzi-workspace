@@ -14,6 +14,7 @@ import { BuilderContext } from '@plitzi/sdk-shared/builder/contexts';
 import { useBuilderStore } from '@plitzi/sdk-shared/store';
 import { useTheme, SPACE_THEME_AREA } from '@plitzi/sdk-shared/theme/react';
 import AppContext from '@pmodules/App/AppContext';
+import { siteAddressOf } from '@pmodules/Network/helpers/siteAddress';
 import useBuilderNetwork from '@pmodules/Network/hooks/useBuilderNetwork';
 import Transform from '@pmodules/Transformers/Transform';
 
@@ -49,7 +50,7 @@ const BuilderAreaHeader = ({
   const { multiPagesMode, setMultiPagesMode, hasMultiPages, builderSetBaseContext, baseElementIdOriginal, mode } =
     use(BuilderContext);
   const {
-    server: { basePath }
+    server: { basePath, spacesDomain }
   } = useBuilderNetwork();
 
   const handleClickBackToInstance = useCallback(() => builderSetBaseContext(), [builderSetBaseContext]);
@@ -100,11 +101,11 @@ const BuilderAreaHeader = ({
   const title = get(element, 'attributes.name', 'Page') as string;
   const defaultPage = get(element, 'attributes.default', false) as boolean;
 
-  const domain = useMemo(() => {
-    const url = `https://${definition.permanentUrl ? definition.permanentUrl : 'subdomain'}.plitzi.app`;
-
-    return defaultPage ? url : `${url}${fullpath.replaceAll('//', '/')}`;
-  }, [definition, defaultPage, fullpath]);
+  // Where this deployment serves the space — plitzi.local on a machine — never the cloud's when it is not.
+  const domain = useMemo(
+    () => siteAddressOf(definition.permanentUrl, spacesDomain, defaultPage ? '' : fullpath.replaceAll('//', '/')),
+    [definition, defaultPage, fullpath, spacesDomain]
+  );
 
   const pageTitle = useMemo(() => {
     if (headerTitle) {

@@ -5,6 +5,8 @@ import { useBuilderStore } from '@plitzi/sdk-shared/store';
 import { SPACE_THEME_AREA, useTheme } from '@plitzi/sdk-shared/theme/react';
 import AppContext from '@pmodules/App/AppContext';
 import BuilderArea from '@pmodules/Builder/components/BuilderArea';
+import { siteAddressOf } from '@pmodules/Network/helpers/siteAddress';
+import useBuilderNetwork from '@pmodules/Network/hooks/useBuilderNetwork';
 
 import TestStudioContext from '../../studio/TestStudioContext';
 
@@ -23,8 +25,8 @@ const CanvasPane = ({ externalStyle }: CanvasPaneProps) => {
   const { resolvedTheme } = useTheme(SPACE_THEME_AREA);
   const [[storedCss, definition]] = useBuilderStore(['schema.settings.customCss', 'schema.definition']);
   const customCss = typeof storedCss === 'string' ? storedCss : '';
-  const host =
-    typeof definition.permanentUrl === 'string' && definition.permanentUrl ? definition.permanentUrl : 'space';
+  const { server } = useBuilderNetwork();
+  const host = siteAddressOf(definition.permanentUrl, server.spacesDomain).replace('https://', '');
   const canvas = (
     <BuilderArea
       key={canvasKey}
@@ -53,7 +55,7 @@ const CanvasPane = ({ externalStyle }: CanvasPaneProps) => {
           'bg-ui-panel': resolvedTheme === 'light',
           'bg-zinc-950': resolvedTheme === 'dark'
         })}
-        title={`${host}.plitzi.app${flow?.page && flow.page !== '/' ? flow.page : ''}`}
+        title={`${host}${flow?.page && flow.page !== '/' ? flow.page : ''}`}
       >
         {/* Drawn once the area has its journeys and the chosen one open: before, it drew the editor's page, then drew
             it anew for the journey's visitor — a reload of the view showed the page signed in, out, and in again. */}
