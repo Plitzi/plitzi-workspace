@@ -48,6 +48,24 @@ import SnapshotForm from '../../models/SnapshotForm';
 
 import type { SnapshotFormValues } from '../../models/SnapshotForm';
 import type { Environment } from '@plitzi/sdk-shared';
+import type { CSSProperties } from 'react';
+
+/** How many of the others on the space the header draws, before a count of the rest: wide, and below 1280 px. */
+const COLLABORATORS_WIDE = 4;
+const COLLABORATORS_NARROW = 2;
+
+/** How many more are on the space than the header draws: the last of the stack. */
+const MoreCollaborators = ({ more, className }: { more: number; className: string }) => (
+  <span
+    className={clsx(
+      'bg-ui-raised text-ui-fg-muted ring-ui-panel relative z-0 -ml-1 flex h-7 min-w-7 items-center justify-center rounded-full px-1.5 text-[11px] font-semibold ring-2',
+      className
+    )}
+    title={`${String(more)} more on this space now`}
+  >
+    +{more}
+  </span>
+);
 
 const AppHeader = () => {
   const { theme, setTheme } = useTheme();
@@ -228,7 +246,7 @@ const AppHeader = () => {
         words come (Agent, plan, version, the canvas's width); from 2200 px the draft's status in full and the quota's
         unit; below 1400 px the canvas's views are a menu and the draft's status its dot; below 1280 px (laptops at 1080)
         the logo and the menus lose their chevrons, the plan its name, Save version its words, a clean issues check its
-        place and a second collaborator on is a "+N". Each tier fits in its width (1080 to 2560 checked).
+        place, and the collaborators' stack draws two. Each tier fits in its width (1080 to 2560 checked).
       */}
       <div className="flex h-full min-w-0 shrink [scrollbar-width:none] items-center gap-3 overflow-x-auto overflow-y-hidden max-[1279px]:gap-2">
         {/* The logo is the builder's menu: the way back to the space's console, the export, the theme. */}
@@ -289,20 +307,34 @@ const AppHeader = () => {
         <ZoomButtons />
       </div>
       <div className="flex h-full shrink-0 items-center gap-2 min-[1920px]:gap-3">
-        {/* Below 1280 px the first alone, and how many more: each is still in its title. */}
-        <div className="flex items-center gap-1.5">
+        {/*
+          Whoever else is on the space, stacked: each a little over the one before, ringed in the header's colour so
+          the two stay apart, the one under the pointer brought to the front — four at most (two below 1280 px), and
+          how many more after them.
+        */}
+        <div className="flex items-center">
           {collaborators.map((collaborator, index) => (
-            <span key={collaborator.instanceId} className={clsx('contents', index > 0 && 'max-[1279px]:hidden')}>
+            <span
+              key={collaborator.instanceId}
+              className={clsx('ring-ui-panel relative z-(--stack) rounded-full ring-2 focus-within:z-50 hover:z-50', {
+                '-ml-1.5': index > 0,
+                'max-[1279px]:hidden': index >= COLLABORATORS_NARROW,
+                hidden: index >= COLLABORATORS_WIDE
+              })}
+              // The first on top, each after under it — and the one under the pointer over them all (`hover:z-50`).
+              style={{ '--stack': collaborators.length - index } as CSSProperties}
+            >
               <CollaboratorButton collaborator={collaborator} />
             </span>
           ))}
-          {collaborators.length > 1 && (
-            <span
-              className="text-ui-fg-muted bg-ui-raised hidden h-6 items-center rounded-full px-1.5 text-[11px] font-medium max-[1279px]:flex"
-              title={`${String(collaborators.length - 1)} more on this space now`}
-            >
-              +{collaborators.length - 1}
-            </span>
+          {collaborators.length > COLLABORATORS_WIDE && (
+            <MoreCollaborators more={collaborators.length - COLLABORATORS_WIDE} className="max-[1279px]:hidden" />
+          )}
+          {collaborators.length > COLLABORATORS_NARROW && (
+            <MoreCollaborators
+              more={collaborators.length - COLLABORATORS_NARROW}
+              className="hidden max-[1279px]:flex"
+            />
           )}
         </div>
         <PreviewModeButtons />
