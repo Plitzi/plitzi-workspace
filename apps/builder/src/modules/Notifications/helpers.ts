@@ -62,6 +62,9 @@ export const agoShort = (at: number, now = Date.now()): string => {
   return hours < 24 ? `${String(hours)} h` : `${String(Math.round(hours / 24))} d`;
 };
 
+/** `1 thread`, `3 threads`: a count with its noun, for a number that says how much an average is worth. */
+export const countOf = (count: number, noun: string): string => `${String(count)} ${count === 1 ? noun : `${noun}s`}`;
+
 /**
  * `under a minute`, `25 min`, `3 h 20 min`, `2.5 d`: how long something takes, said in the unit a person reads it in —
  * a team that answers in minutes never reads `0 h`.

@@ -10,11 +10,17 @@ import { elementOf } from '../../helpers';
 import MentionTextArea from '../MentionTextArea';
 import PlanNotice from '../PlanNotice';
 
+export type CommentComposerProps = {
+  /** Folds it away, once the comment is sent or when the reader gives up — none where it is always open (a popover). */
+  onClose?: () => void;
+};
+
 /**
  * Where a person writes a new comment: on the element selected on the canvas, as the canvas shows it now — its
- * breakpoint and theme kept with the thread, so opening it shows the element that way again.
+ * breakpoint and theme kept with the thread, so opening it shows the element that way again. With none selected, it
+ * says how to pick one, and turns into the field once one is.
  */
-const CommentComposer = () => {
+const CommentComposer = ({ onClose }: CommentComposerProps) => {
   const [[elementSelected, flat, components]] = useBuilderStore([
     'elementSelected',
     'schema.flat',
@@ -39,35 +45,59 @@ const CommentComposer = () => {
     setSending(false);
     if (sent) {
       setBody('');
+      onClose?.();
     }
-  }, [body, displayMode, element, open, resolvedTheme]);
+  }, [body, displayMode, element, onClose, open, resolvedTheme]);
 
   if (!writable && plan) {
     return <PlanNotice what="Comments" tool={plan.comments} workspacePlan="Team" />;
   }
 
-  if (!element) {
-    return (
-      <p className="text-ui-fg-subtle px-1 text-xs">Select an element on the canvas or in Layers to comment on it.</p>
-    );
-  }
-
   return (
-    <div className="flex flex-col gap-1.5">
-      <label htmlFor="comment-new" className="text-ui-fg-muted text-xs">
-        Comment on <span className="text-ui-fg font-medium">“{element.definition.label || element.id}”</span>
-      </label>
-      <MentionTextArea
-        id="comment-new"
-        rows={2}
-        placeholder="What should change, and why — @ to mention someone"
-        value={body}
-        onChange={handleChange}
-      />
-      <Button size="xs" className="self-end" disabled={sending || !body.trim()} onClick={handleSend}>
-        Comment
-      </Button>
-    </div>
+    <section
+      className="border-ui-line-strong bg-ui-panel flex flex-col gap-2 rounded-lg border p-3"
+      aria-label="New comment"
+    >
+      {!element && (
+        <span className="flex items-start gap-2.5">
+          <i className="fa-solid fa-arrow-pointer text-primary-500 mt-0.5 text-sm" aria-hidden />
+          <span className="flex flex-col gap-0.5">
+            <span className="text-ui-fg text-xs font-medium">Pick what the comment is about</span>
+            <span className="text-ui-fg-muted text-[11px]">
+              Select an element on the canvas or in Layers to comment on it. The comment is pinned to it, as the canvas
+              shows it now.
+            </span>
+          </span>
+        </span>
+      )}
+      {element && (
+        <>
+          <label htmlFor="comment-new" className="text-ui-fg-muted flex items-center gap-1.5 text-xs">
+            <i className="fa-solid fa-crosshairs text-[10px]" aria-hidden />
+            Comment on <span className="text-ui-fg font-medium">“{element.definition.label || element.id}”</span>
+          </label>
+          <MentionTextArea
+            id="comment-new"
+            rows={3}
+            placeholder="What should change, and why — @ to mention someone"
+            value={body}
+            onChange={handleChange}
+          />
+        </>
+      )}
+      <span className="flex items-center justify-end gap-1">
+        {onClose && (
+          <Button size="xs" intent="secondary" onClick={onClose}>
+            Cancel
+          </Button>
+        )}
+        {element && (
+          <Button size="xs" disabled={sending || !body.trim()} onClick={handleSend}>
+            Comment
+          </Button>
+        )}
+      </span>
+    </section>
   );
 };
 

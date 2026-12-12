@@ -3,7 +3,8 @@ import { useCallback } from 'react';
 
 import { agoShort } from '@pmodules/Notifications/helpers';
 
-import { lastSaid, STATUS_LABEL } from '../../helpers';
+import { lastSaid, STATUS_LABEL, STATUS_TONE } from '../../helpers';
+import WriterMark from '../WriterMark';
 
 import type { CommentThread } from '@plitzi/sdk-shared/comments';
 
@@ -17,10 +18,15 @@ export type ThreadRowProps = {
   onOpen: (threadId: string) => void;
 };
 
-/** One thread in the list: where it is, where it stands and who said what last — opened whole with a click. */
+/**
+ * One thread in the list, read as a message: who said what last and when, where it stands in words, and under it the
+ * element it is on, how many messages it holds and whom it is given to — opened whole with a click.
+ */
 const ThreadRow = ({ thread, label, removed, forYou, onOpen }: ThreadRowProps) => {
   const said = lastSaid(thread);
+  const last = thread.messages.at(-1);
   const resolved = thread.status === 'resolved';
+  const replies = thread.messages.length - 1;
 
   const handleOpen = useCallback(() => onOpen(thread.id), [onOpen, thread.id]);
 
@@ -28,40 +34,58 @@ const ThreadRow = ({ thread, label, removed, forYou, onOpen }: ThreadRowProps) =
     <li>
       <button
         type="button"
-        className="hover:bg-ui-hover focus-visible:ring-primary-500 flex w-full cursor-pointer flex-col gap-0.5 px-3 py-2 text-left outline-none focus-visible:ring-2"
-        title={`${STATUS_LABEL[thread.status]} · open the thread`}
+        className={clsx(
+          'hover:bg-ui-hover focus-visible:ring-primary-500 flex w-full cursor-pointer gap-2 px-3 py-2.5 text-left outline-none focus-visible:ring-2 focus-visible:ring-inset',
+          { 'bg-primary-50/60 dark:bg-primary-400/5': forYou }
+        )}
         onClick={handleOpen}
       >
-        <span className="flex min-w-0 items-center gap-2 text-xs">
-          <span
-            aria-label={STATUS_LABEL[thread.status]}
-            className={clsx('size-2 shrink-0 rounded-full', {
-              'bg-amber-500': thread.status === 'open',
-              'bg-sky-500': thread.status === 'in-progress',
-              'bg-primary-500': thread.status === 'addressed',
-              'bg-emerald-500': resolved
-            })}
-          />
-          <span className={clsx('min-w-0 truncate font-medium', removed ? 'text-ui-fg-subtle' : 'text-ui-fg')}>
-            {label}
-            {removed ? ' · removed' : ''}
+        {last && <WriterMark message={last} />}
+        <span className="flex min-w-0 grow flex-col gap-1">
+          <span className="flex min-w-0 items-center gap-1.5 text-[11px]">
+            <span className="text-ui-fg truncate font-medium">{said?.who}</span>
+            <span className="text-ui-fg-subtle shrink-0">{said ? `${agoShort(said.at)} ago` : ''}</span>
+            <span
+              className={clsx(
+                'ml-auto shrink-0 rounded px-1.5 py-px text-[10px] font-medium',
+                STATUS_TONE[thread.status]
+              )}
+            >
+              {STATUS_LABEL[thread.status]}
+            </span>
           </span>
-          {forYou && (
-            <span className="bg-primary-100 text-primary-700 dark:bg-primary-400/15 dark:text-primary-300 shrink-0 rounded px-1 text-[10px] font-medium">
-              For you
+          {said && (
+            <span className={clsx('line-clamp-2 text-xs', resolved ? 'text-ui-fg-subtle' : 'text-ui-fg')}>
+              {said.body}
             </span>
           )}
-          <span className="text-ui-fg-subtle ml-auto shrink-0 text-[11px]">
-            {thread.messages.length > 1 ? `${String(thread.messages.length)} · ` : ''}
-            {said ? agoShort(said.at) : ''}
+          <span className="text-ui-fg-subtle flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-0.5 text-[11px]">
+            <span className="flex min-w-0 items-center gap-1" title="The element it is on">
+              <i className="fa-solid fa-crosshairs text-[9px]" aria-hidden />
+              <span className={clsx('truncate', { 'line-through': removed })}>
+                {label}
+                {removed ? ' · removed' : ''}
+              </span>
+            </span>
+            {replies > 0 && (
+              <span className="flex shrink-0 items-center gap-1">
+                <i className="fa-regular fa-comment text-[9px]" aria-hidden />
+                {replies} {replies === 1 ? 'reply' : 'replies'}
+              </span>
+            )}
+            {thread.assignee && (
+              <span className="flex min-w-0 items-center gap-1" title="Assigned to">
+                <i className="fa-solid fa-user-check text-[9px]" aria-hidden />
+                <span className="truncate">@{thread.assignee.name}</span>
+              </span>
+            )}
+            {forYou && (
+              <span className="bg-primary-100 text-primary-700 dark:bg-primary-400/15 dark:text-primary-300 shrink-0 rounded px-1 text-[10px] font-medium">
+                For you
+              </span>
+            )}
           </span>
         </span>
-        {said && (
-          <span className={clsx('line-clamp-2 pl-4 text-xs', resolved ? 'text-ui-fg-subtle' : 'text-ui-fg-muted')}>
-            <span className="text-ui-fg-subtle">{said.who}: </span>
-            {said.body}
-          </span>
-        )}
       </button>
     </li>
   );

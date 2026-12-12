@@ -123,16 +123,23 @@ const rowOf = (said: RegExp) => screen.getByRole('button', { name: said });
 const openThread = (said: RegExp) => fireEvent.click(rowOf(said));
 const back = () => fireEvent.click(screen.getByRole('button', { name: /All threads/ }));
 
+/** The new comment, opened from the panel's top. */
+const compose = () => fireEvent.click(screen.getByRole('button', { name: 'New comment' }));
+
 describe('Comments', () => {
   it('asks for an element before a comment, and says so when there is nothing yet', () => {
     draw(undefined, []);
 
-    expect(screen.getByText('Select an element on the canvas or in Layers to comment on it.')).toBeTruthy();
     expect(screen.getByText('No comments yet')).toBeTruthy();
+    compose();
+    expect(screen.getByText('Pick what the comment is about')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(screen.queryByText('Pick what the comment is about')).toBeNull();
   });
 
-  it('comments on the element selected, as the canvas shows it now, from the foot of the list', async () => {
+  it('comments on the element selected, as the canvas shows it now, from the top of the list', async () => {
     draw('hero', []);
+    compose();
 
     fireEvent.change(screen.getByLabelText(/Comment on/), { target: { value: 'Make it warmer' } });
     fireEvent.click(screen.getByRole('button', { name: 'Comment' }));
@@ -149,7 +156,7 @@ describe('Comments', () => {
     expect(rowOf(/Note a/)).toBeTruthy();
     expect(screen.queryByRole('button', { name: /Note b/ })).toBeNull();
 
-    fireEvent.click(screen.getByRole('tab', { name: /Resolved/ }));
+    fireEvent.click(screen.getByRole('button', { name: /Resolved/ }));
 
     expect(rowOf(/Note b/)).toBeTruthy();
     expect(screen.queryByRole('button', { name: /Note a/ })).toBeNull();
@@ -166,19 +173,32 @@ describe('Comments', () => {
 
     openThread(/Note a/);
     expect(screen.getByLabelText('Reply')).toBeTruthy();
-    expect(screen.queryByLabelText(/Comment on/)).toBeNull();
+    expect(screen.queryByRole('button', { name: 'New comment' })).toBeNull();
 
     back();
     expect(rowOf(/Note a/)).toBeTruthy();
-    expect(screen.getByLabelText(/Comment on/)).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'New comment' })).toBeTruthy();
   });
 
-  it('folds how the comments show and are kept behind ⋯', () => {
+  it('narrows the threads to the element selected, when asked', () => {
+    draw('hero', [thread('a', 'hero', 'open'), thread('b', 'other', 'open')]);
+
+    expect(rowOf(/Note b/)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: /Only on “Hero”/ }));
+    expect(rowOf(/Note a/)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /Note b/ })).toBeNull();
+  });
+
+  it('keeps how the comments show and are kept, and the review links, in tabs of their own', () => {
     draw(undefined, [thread('a', 'hero', 'open')]);
     expect(screen.queryByLabelText('Pins on the canvas')).toBeNull();
 
-    fireEvent.click(screen.getByRole('button', { name: /How the comments show/ }));
+    fireEvent.click(screen.getByRole('tab', { name: 'Settings' }));
     expect(screen.getByLabelText('Pins on the canvas')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /Note a/ })).toBeNull();
+
+    fireEvent.click(screen.getByRole('tab', { name: 'Review links' }));
+    expect(screen.getByLabelText('Who the link is for')).toBeTruthy();
   });
 
   it('offers to change or remove only the reader’s own messages', () => {
@@ -193,6 +213,7 @@ describe('Comments', () => {
 
   it('offers the people of the space after @, and writes the one picked', () => {
     draw('hero', []);
+    compose();
     const field = screen.getByLabelText(/Comment on/);
 
     fireEvent.change(field, { target: { value: 'Ask @br', selectionStart: 7 } });
@@ -209,7 +230,7 @@ describe('Comments', () => {
       thread('b', 'hero', 'open')
     ]);
 
-    fireEvent.click(screen.getByRole('tab', { name: /For you/ }));
+    fireEvent.click(screen.getByRole('button', { name: /^For you/ }));
 
     expect(rowOf(/Note a/)).toBeTruthy();
     expect(screen.queryByRole('button', { name: /Note b/ })).toBeNull();

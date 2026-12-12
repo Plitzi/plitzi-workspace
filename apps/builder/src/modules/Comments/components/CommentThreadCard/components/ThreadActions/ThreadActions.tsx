@@ -1,22 +1,16 @@
 import Button from '@plitzi/plitzi-ui/Button';
-import Modal, { useModal } from '@plitzi/plitzi-ui/Modal';
 import { use, useCallback, useState } from 'react';
 
 import CommentsContext from '../../../../CommentsContext';
 import MentionTextArea from '../../../MentionTextArea';
-import ThreadAssignee from '../ThreadAssignee';
 
 import type { CommentThread } from '@plitzi/sdk-shared/comments';
 
 export type ThreadActionsProps = { thread: CommentThread };
 
-/**
- * What the reader does with a thread: answer it, resolve or reopen it — Resolve its main action once it was addressed —
- * give it to someone, and delete it whole when they may moderate the space's comments.
- */
+/** What the reader does with a thread, at its foot: answer it, and resolve or reopen it — Resolve its main action once it was addressed. */
 const ThreadActions = ({ thread }: ThreadActionsProps) => {
-  const { canModerate, reply, setStatus, deleteThread } = use(CommentsContext);
-  const { showDialog } = useModal();
+  const { reply, setStatus } = use(CommentsContext);
   const [answer, setAnswer] = useState('');
   const [sending, setSending] = useState(false);
   const resolved = thread.status === 'resolved';
@@ -38,52 +32,27 @@ const ThreadActions = ({ thread }: ThreadActionsProps) => {
     [resolved, setStatus, thread.id]
   );
 
-  const handleDelete = useCallback(async () => {
-    const confirmed = await showDialog(
-      <Modal.Header>
-        <h4>Delete this thread?</h4>
-      </Modal.Header>,
-      <Modal.Body>
-        <p>
-          Every message of it goes, for everyone, and it cannot be brought back. Resolve it instead to keep it among the
-          resolved ones.
-        </p>
-      </Modal.Body>,
-      undefined,
-      { size: 'sm' },
-      true
-    );
-    if (confirmed) {
-      await deleteThread(thread.id);
-    }
-  }, [deleteThread, showDialog, thread.id]);
-
-  const handleDeleteClick = useCallback(() => void handleDelete(), [handleDelete]);
-
   return (
-    <>
+    <div className="border-ui-line flex flex-col gap-1.5 border-t pt-2.5">
       {!resolved && (
-        <MentionTextArea rows={1} placeholder="Reply" aria-label="Reply" value={answer} onChange={handleAnswer} />
+        <MentionTextArea
+          rows={2}
+          placeholder="Reply — @ to mention someone"
+          aria-label="Reply"
+          value={answer}
+          onChange={handleAnswer}
+        />
       )}
       <span className="flex items-center justify-end gap-1">
-        <ThreadAssignee thread={thread} />
-        {canModerate && (
-          <button
-            type="button"
-            className="text-ui-fg-subtle cursor-pointer px-1 text-[11px] whitespace-nowrap hover:text-red-600 dark:hover:text-red-400"
-            title="Delete the whole thread"
-            onClick={handleDeleteClick}
-          >
-            Delete thread
-          </button>
-        )}
         {addressed && (
-          <Button size="xs" onClick={handleStatus}>
+          <Button size="xs" iconPlacement="before" onClick={handleStatus}>
+            <Button.Icon icon="fa-solid fa-check" />
             Resolve
           </Button>
         )}
         {!addressed && (
-          <Button size="xs" intent="secondary" onClick={handleStatus}>
+          <Button size="xs" intent="secondary" iconPlacement="before" onClick={handleStatus}>
+            <Button.Icon icon={resolved ? 'fa-solid fa-rotate-left' : 'fa-solid fa-check'} />
             {resolved ? 'Reopen' : 'Resolve'}
           </Button>
         )}
@@ -98,7 +67,7 @@ const ThreadActions = ({ thread }: ThreadActionsProps) => {
           </Button>
         )}
       </span>
-    </>
+    </div>
   );
 };
 

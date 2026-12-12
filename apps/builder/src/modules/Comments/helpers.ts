@@ -424,3 +424,15 @@ export const lastSaid = (thread: CommentThread): { who: string; body: string; at
 
   return { who, body: last.body.length > 90 ? `${last.body.slice(0, 90)}…` : last.body, at: last.at };
 };
+
+/** The Comments panel's tabs: the threads, the links a client comments from, how the comments show and are kept. */
+export type CommentsView = 'threads' | 'links' | 'settings';
+
+export const COMMENTS_VIEWS: readonly { id: CommentsView; label: string }[] = [
+  { id: 'threads', label: 'Threads' },
+  { id: 'links', label: 'Review links' },
+  { id: 'settings', label: 'Settings' }
+];
+
+/** Who wrote a message, as one letter in a circle — or none, for an agent or a guest, drawn with their icon. */
+export const initialOf = (name: string): string => name.trim().charAt(0).toUpperCase() || '?';

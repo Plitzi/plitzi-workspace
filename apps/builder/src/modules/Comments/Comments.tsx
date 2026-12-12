@@ -1,10 +1,11 @@
-import Checkbox from '@plitzi/plitzi-ui/Checkbox';
 import clsx from 'clsx';
 import { use, useCallback, useEffect, useMemo, useState } from 'react';
 
 import { isCommentPending } from '@plitzi/sdk-shared/comments';
 import { useBuilderStore } from '@plitzi/sdk-shared/store';
 import EmptyState from '@pmodules/App/components/EmptyState';
+import FilterChips from '@pmodules/App/components/FilterChips';
+import PanelToolbar from '@pmodules/App/components/PanelToolbar';
 import ViewTabs from '@pmodules/App/components/ViewTabs';
 import InboxContext from '@pmodules/Notifications/InboxContext';
 import { pageNameOf } from '@pmodules/Reviews/helpers';
@@ -12,17 +13,19 @@ import { pageNameOf } from '@pmodules/Reviews/helpers';
 import CommentsContext from './CommentsContext';
 import CommentComposer from './components/CommentComposer';
 import CommentSettings from './components/CommentSettings';
+import PlanNotice from './components/PlanNotice';
+import ReviewLinks from './components/ReviewLinks';
 import ThreadDetail from './components/ThreadDetail';
 import ThreadRow from './components/ThreadRow';
-import { COMMENTS_SHOWN, elementOf, isForViewer, shownThreads, threadsByPage } from './helpers';
+import TidyUp from './components/TidyUp';
+import { COMMENTS_SHOWN, COMMENTS_VIEWS, elementOf, isForViewer, shownThreads, threadsByPage } from './helpers';
 
-import type { CommentsShown } from './helpers';
-import type { ChangeEvent } from 'react';
+import type { CommentsShown, CommentsView } from './helpers';
 
 /**
- * The space's comments, in the builder's sidebar, in three places that never mix: the threads — by what they wait for,
- * under the page each is on — a thread opened whole, and, at the foot, a new comment on the element selected. How the
- * comments show and are kept is folded behind ⋯. A pin on the canvas opens its thread.
+ * The space's comments, in the builder's sidebar, in three tabs: the threads — a new comment at the top, then the
+ * threads narrowed by what they wait for, under the page each is on, each opened whole — the review links a client
+ * comments from, and how the comments show and are kept. A pin on the canvas opens its thread.
  */
 const Comments = () => {
   const [[elementSelected, flat, components]] = useBuilderStore([
@@ -30,13 +33,14 @@ const Comments = () => {
     'schema.flat',
     'schema.components'
   ]);
-  const { threads, viewerId, waitingForYou, loading, failed, focus } = use(CommentsContext);
+  const { threads, viewerId, waitingForYou, loading, failed, focus, writable, plan } = use(CommentsContext);
+  const [view, setView] = useState<CommentsView>('threads');
+  const [composing, setComposing] = useState(false);
   const [shown, setShown] = useState<CommentsShown>('pending');
   const [onlySelected, setOnlySelected] = useState(false);
   // The elements a gathered pin stands for, until the person shows them all again.
   const [onlyIds, setOnlyIds] = useState<string[] | undefined>();
   const [openId, setOpenId] = useState<string | undefined>();
-  const [settingsOpen, setSettingsOpen] = useState(false);
 
   // A pin or a new comment brings its thread forward: opened whole, whatever the filters were. Answered once per
   // request, as it arrives: the threads moving afterwards must not undo what the person chose.
@@ -44,6 +48,7 @@ const Comments = () => {
   if (focus !== answered) {
     setAnswered(focus);
     if (focus) {
+      setView('threads');
       const thread = threads.find(each => each.id === focus.threadId);
       setShown(thread?.status === 'resolved' ? 'all' : 'pending');
       setOnlySelected(focus.elementId !== undefined);
@@ -62,33 +67,37 @@ const Comments = () => {
 
   const sections = useMemo(() => threadsByPage(listed, pageId => pageNameOf(flat, pageId)), [flat, listed]);
 
-  // Each tab says how many it holds that still wait: the reader's first, where the header's count leads.
-  const tabs = useMemo(() => {
+  // Each filter says how many it holds that still wait: the reader's first, where the header's count leads.
+  const filters = useMemo(() => {
     const pending = threads.filter(thread => isCommentPending(thread.status)).length;
 
-    return COMMENTS_SHOWN.map(option => {
-      const count = option.value === 'mine' ? waitingForYou : option.value === 'pending' ? pending : 0;
+    return COMMENTS_SHOWN.map(option => ({
+      ...option,
+      ...(option.value === 'mine' ? { count: waitingForYou, attention: waitingForYou > 0 } : {}),
+      ...(option.value === 'pending' ? { count: pending } : {})
+    }));
+  }, [threads, waitingForYou]);
 
-      return {
-        id: option.value,
+  const tabs = useMemo(
+    () =>
+      COMMENTS_VIEWS.map(option => ({
+        id: option.id,
         label: option.label,
-        ...(count > 0
+        ...(option.id === 'threads' && waitingForYou > 0
           ? {
               mark: (
                 <span
-                  className={clsx('min-w-4 rounded-full px-1 text-center text-[10px] leading-4 font-semibold', {
-                    'bg-primary-600 text-white': option.value === 'mine',
-                    'bg-ui-active text-ui-fg-muted': option.value !== 'mine'
-                  })}
+                  title={`${String(waitingForYou)} wait on you`}
+                  className="bg-primary-600 min-w-4 rounded-full px-1 text-center text-[10px] leading-4 font-semibold text-white"
                 >
-                  {count}
+                  {waitingForYou}
                 </span>
               )
             }
           : {})
-      };
-    });
-  }, [threads, waitingForYou]);
+      })),
+    [waitingForYou]
+  );
 
   const opened = openId ? threads.find(thread => thread.id === openId) : undefined;
   const openedId = opened?.id;
@@ -101,7 +110,7 @@ const Comments = () => {
     }
   }, [markReadAbout, openedId]);
 
-  const handleOnlySelected = useCallback((e: ChangeEvent<HTMLInputElement>) => setOnlySelected(e.target.checked), []);
+  const handleOnlySelected = useCallback(() => setOnlySelected(only => !only), []);
 
   const handleShowAll = useCallback(() => setOnlyIds(undefined), []);
 
@@ -109,7 +118,9 @@ const Comments = () => {
 
   const handleBack = useCallback(() => setOpenId(undefined), []);
 
-  const handleSettings = useCallback(() => setSettingsOpen(open => !open), []);
+  const handleCompose = useCallback(() => setComposing(true), []);
+
+  const handleCloseComposer = useCallback(() => setComposing(false), []);
 
   if (opened) {
     return (
@@ -119,87 +130,104 @@ const Comments = () => {
     );
   }
 
+  const selected = elementSelected ? elementOf({ flat, components }, elementSelected) : undefined;
+
   return (
     <div className="flex h-full min-h-0 flex-col">
-      <div className="border-ui-line flex shrink-0 items-center gap-1 border-b px-2 py-1.5">
-        <div className="min-w-0 grow">
-          <ViewTabs label="Show" size="xs" dense tabs={tabs} selected={shown} onSelect={setShown} />
-        </div>
-        <button
-          type="button"
-          aria-expanded={settingsOpen}
-          title="How the comments show and are kept"
-          className={clsx(
-            'text-ui-fg-muted hover:text-ui-fg hover:bg-ui-hover flex size-7 shrink-0 cursor-pointer items-center justify-center rounded',
-            { 'bg-ui-active text-ui-fg': settingsOpen }
-          )}
-          onClick={handleSettings}
-        >
-          <i className="fa-solid fa-ellipsis" aria-hidden />
-        </button>
+      <div className="border-ui-line shrink-0 border-b px-2 py-1.5">
+        <ViewTabs label="Show" size="xs" tabs={tabs} selected={view} onSelect={setView} />
       </div>
-      {settingsOpen && <CommentSettings />}
-      <div className="flex shrink-0 flex-col gap-1 px-3 pt-2">
-        <Checkbox
-          size="xs"
-          label="Only the selected element"
-          checked={onlySelected}
-          disabled={!elementSelected}
-          onChange={handleOnlySelected}
-        />
-        {onlyIds && (
-          <span className="text-ui-fg-muted flex items-center gap-2 text-[11px]">
-            <span className="grow">Threads on {String(onlyIds.length)} elements close together</span>
-            <button type="button" className="text-ui-fg-subtle hover:text-ui-fg cursor-pointer" onClick={handleShowAll}>
-              Show all
-            </button>
-          </span>
-        )}
-      </div>
-      <div className="flex min-h-0 grow flex-col overflow-y-auto">
-        {sections.map(section => (
-          <section key={section.pageId} aria-label={section.name}>
-            <h3 className="text-ui-fg-subtle px-3 pt-3 pb-1 text-[10px] font-semibold tracking-wide uppercase">
-              {section.name}
-            </h3>
-            <ul className="flex flex-col">
-              {section.threads.map(thread => {
-                const element = elementOf({ flat, components }, thread.elementId);
+      {view === 'threads' && (
+        <div className="flex min-h-0 grow flex-col overflow-y-auto">
+          <div className="flex shrink-0 flex-col gap-2 p-2">
+            {composing && writable && <CommentComposer onClose={handleCloseComposer} />}
+            {!composing && writable && <PanelToolbar action={{ label: 'New comment', onClick: handleCompose }} />}
+            {!writable && plan && <PlanNotice what="Comments" tool={plan.comments} workspacePlan="Team" />}
+            <FilterChips label="Show" options={filters} value={shown} onChange={setShown} />
+            {selected && (
+              <button
+                type="button"
+                aria-pressed={onlySelected}
+                className={clsx(
+                  'flex min-w-0 cursor-pointer items-center gap-1.5 self-start rounded-full border px-2.5 py-1 text-[11px]',
+                  {
+                    'border-primary-300 bg-primary-50 text-primary-700 dark:border-primary-400/40 dark:bg-primary-400/15 dark:text-primary-200':
+                      onlySelected,
+                    'border-ui-line-strong text-ui-fg-muted hover:text-ui-fg': !onlySelected
+                  }
+                )}
+                onClick={handleOnlySelected}
+              >
+                <i className="fa-solid fa-crosshairs text-[9px]" aria-hidden />
+                <span className="truncate">Only on “{selected.definition.label || selected.id}”</span>
+              </button>
+            )}
+            {onlyIds && (
+              <span className="text-ui-fg-muted flex items-center gap-2 text-[11px]">
+                <span className="grow">Threads on {String(onlyIds.length)} elements close together</span>
+                <button
+                  type="button"
+                  className="text-ui-fg-subtle hover:text-ui-fg cursor-pointer"
+                  onClick={handleShowAll}
+                >
+                  Show all
+                </button>
+              </span>
+            )}
+            {writable && <TidyUp />}
+          </div>
+          {sections.map(section => (
+            <section key={section.pageId} aria-label={section.name} className="border-ui-line border-t">
+              <h3 className="text-ui-fg-subtle flex items-center gap-1.5 px-3 pt-2.5 pb-1 text-[10px] font-semibold tracking-wide uppercase">
+                <i className="fa-regular fa-file text-[9px]" aria-hidden />
+                {section.name}
+              </h3>
+              <ul className="flex flex-col">
+                {section.threads.map(thread => {
+                  const element = elementOf({ flat, components }, thread.elementId);
 
-                return (
-                  <ThreadRow
-                    key={thread.id}
-                    thread={thread}
-                    label={element?.definition.label || thread.elementId}
-                    removed={!element}
-                    forYou={isCommentPending(thread.status) && isForViewer(thread, viewerId)}
-                    onOpen={handleOpen}
-                  />
-                );
-              })}
-            </ul>
-          </section>
-        ))}
-        {failed && <p className="p-3 text-xs text-red-600 dark:text-red-400">The comments could not be read.</p>}
-        {!failed && loading && <p className="text-ui-fg-subtle p-3 text-xs">Loading…</p>}
-        {!failed && !loading && listed.length === 0 && (
-          <EmptyState
-            size="panel"
-            icon="fa-regular fa-comment"
-            title={threads.length === 0 ? 'No comments yet' : 'Nothing here'}
-            description={
-              threads.length === 0
-                ? 'Select an element and say what should change, below: the team sees it here, pinned to the element.'
-                : shown === 'mine'
-                  ? 'Nothing waits on you: no open thread is assigned to you or mentions you.'
-                  : 'No thread matches what is shown: try All, or another element.'
-            }
-          />
-        )}
-      </div>
-      <div className="border-ui-line bg-ui-panel shrink-0 border-t p-2">
-        <CommentComposer />
-      </div>
+                  return (
+                    <ThreadRow
+                      key={thread.id}
+                      thread={thread}
+                      label={element?.definition.label || thread.elementId}
+                      removed={!element}
+                      forYou={isCommentPending(thread.status) && isForViewer(thread, viewerId)}
+                      onOpen={handleOpen}
+                    />
+                  );
+                })}
+              </ul>
+            </section>
+          ))}
+          {failed && <p className="p-3 text-xs text-red-600 dark:text-red-400">The comments could not be read.</p>}
+          {!failed && loading && <p className="text-ui-fg-subtle p-3 text-xs">Loading…</p>}
+          {!failed && !loading && listed.length === 0 && (
+            <EmptyState
+              size="panel"
+              icon="fa-regular fa-comment"
+              title={threads.length === 0 ? 'No comments yet' : 'Nothing here'}
+              description={
+                threads.length === 0
+                  ? 'Press New comment and pick an element: the team sees the comment here, pinned to the element.'
+                  : shown === 'mine'
+                    ? 'Nothing waits on you: no open thread is assigned to you or mentions you.'
+                    : 'No thread matches what is shown: try All, or another element.'
+              }
+            />
+          )}
+        </div>
+      )}
+      {view === 'links' && (
+        <div className="flex min-h-0 grow flex-col overflow-y-auto">
+          <ReviewLinks />
+        </div>
+      )}
+      {view === 'settings' && (
+        <div className="flex min-h-0 grow flex-col overflow-y-auto">
+          <CommentSettings />
+        </div>
+      )}
     </div>
   );
 };

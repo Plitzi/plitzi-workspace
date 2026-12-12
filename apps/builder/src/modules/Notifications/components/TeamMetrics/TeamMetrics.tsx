@@ -5,7 +5,7 @@ import useBuilderNetwork from '@pmodules/Network/hooks/useBuilderNetwork';
 import { pageNameOf } from '@pmodules/Reviews/helpers';
 
 import MetricTile from './components/MetricTile';
-import { durationWords } from '../../helpers';
+import { countOf, durationWords } from '../../helpers';
 
 import type { TeamMetrics as Metrics } from '@plitzi/sdk-shared/notifications';
 
@@ -50,13 +50,21 @@ const TeamMetrics = () => {
           icon="fa-solid fa-comment-dots"
           label="Resolving a thread"
           {...(metrics.resolveHours === null ? {} : { value: durationWords(metrics.resolveHours) })}
-          hint={metrics.resolveHours === null ? 'No thread resolved yet' : 'From opened to resolved, on average'}
+          hint={
+            metrics.resolveHours === null
+              ? 'No thread resolved yet'
+              : `Opened to resolved, average of ${countOf(metrics.resolvedThreads, 'thread')}`
+          }
         />
         <MetricTile
           icon="fa-solid fa-clipboard-check"
           label="Approving a version"
           {...(metrics.reviewHours === null ? {} : { value: durationWords(metrics.reviewHours) })}
-          hint={metrics.reviewHours === null ? 'No version approved yet' : 'From asked to approved, on average'}
+          hint={
+            metrics.reviewHours === null
+              ? 'No version approved yet'
+              : `Asked to approved, average of ${countOf(metrics.approvedReviews, 'version')}`
+          }
         />
         <MetricTile
           icon="fa-regular fa-comments"

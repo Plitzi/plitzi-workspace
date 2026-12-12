@@ -71,7 +71,7 @@ const ThreadRevert = ({ thread }: ThreadRevertProps) => {
   return (
     <button
       type="button"
-      className="text-ui-fg-subtle hover:text-ui-fg cursor-pointer self-start text-[11px] disabled:cursor-default"
+      className="bg-ui-raised text-ui-fg-muted hover:text-ui-fg cursor-pointer rounded px-1.5 py-0.5 text-[11px] disabled:cursor-default"
       disabled={busy}
       title="Undo the changes made for this comment"
       onClick={handleClick}

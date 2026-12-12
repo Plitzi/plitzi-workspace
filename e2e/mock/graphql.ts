@@ -345,9 +345,11 @@ const handlers: Record<string, ((space: OfflineDataRaw, variables: Record<string
     data: {
       SpaceTeamMetrics: {
         resolveHours: null,
+        resolvedThreads: 0,
         openByPage: [],
         agentThreads: 0,
         reviewHours: null,
+        approvedReviews: 0,
         __typename: 'TeamMetrics'
       }
     }

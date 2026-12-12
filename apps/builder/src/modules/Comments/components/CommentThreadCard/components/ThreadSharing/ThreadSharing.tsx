@@ -27,7 +27,7 @@ const ThreadSharing = ({ thread }: ThreadSharingProps) => {
   return (
     <>
       {thread.approval === 'pending' && (
-        <span className="flex items-center gap-2 rounded bg-amber-100 px-2 py-1.5 text-[11px] text-amber-900 dark:bg-amber-500/15 dark:text-amber-200">
+        <span className="flex w-full items-center gap-2 rounded bg-amber-100 px-2 py-1.5 text-[11px] text-amber-900 dark:bg-amber-500/15 dark:text-amber-200">
           <span className="min-w-0 grow">
             {canModerate
               ? 'A guest wrote here: agents do not see it until you approve it.'
@@ -42,9 +42,9 @@ const ThreadSharing = ({ thread }: ThreadSharingProps) => {
       )}
       <button
         type="button"
-        className={clsx('self-start rounded px-1.5 py-0.5 text-[11px]', {
+        className={clsx('rounded px-1.5 py-0.5 text-[11px]', {
           'bg-sky-100 text-sky-800 dark:bg-sky-500/15 dark:text-sky-300': shared,
-          'text-ui-fg-subtle hover:text-ui-fg': !shared,
+          'bg-ui-raised text-ui-fg-muted hover:text-ui-fg': !shared,
           'cursor-default': shared && byGuest,
           'cursor-pointer': !(shared && byGuest)
         })}

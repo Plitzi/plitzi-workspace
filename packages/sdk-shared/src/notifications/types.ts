@@ -149,10 +149,14 @@ export type SpaceSlack = { url: string; events: SpaceEventKind[] };
 export type TeamMetrics = {
   /** Hours from a thread opened to resolved, on average; none when no thread was resolved. */
   resolveHours: number | null;
+  /** How many resolved threads the average is of. */
+  resolvedThreads: number;
   /** The pages with open threads, most first. */
   openByPage: { pageId: string; open: number }[];
   /** Threads an agent wrote in or made changes for. */
   agentThreads: number;
   /** Hours from a review asked to approved, on average; none when none was approved. */
   reviewHours: number | null;
+  /** How many approved reviews the average is of. */
+  approvedReviews: number;
 };

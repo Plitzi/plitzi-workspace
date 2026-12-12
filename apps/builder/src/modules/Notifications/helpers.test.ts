@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { agoShort, durationWords, otherSpaceUrl, unreadAbout } from './helpers';
+import { agoShort, countOf, durationWords, otherSpaceUrl, unreadAbout } from './helpers';
 
 import type { InboxItem } from '@plitzi/sdk-shared/notifications';
 
@@ -69,5 +69,13 @@ describe('durationWords', () => {
     expect(durationWords(1)).toBe('1 h');
     expect(durationWords(3 + 20 / 60)).toBe('3 h 20 min');
     expect(durationWords(60)).toBe('2.5 d');
+  });
+});
+
+describe('countOf', () => {
+  it('says a count with its noun, one or many', () => {
+    expect(countOf(1, 'thread')).toBe('1 thread');
+    expect(countOf(3, 'version')).toBe('3 versions');
+    expect(countOf(0, 'thread')).toBe('0 threads');
   });
 });

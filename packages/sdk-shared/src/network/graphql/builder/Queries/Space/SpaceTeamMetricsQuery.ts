@@ -7,12 +7,14 @@ const SpaceTeamMetricsQuery = /* GraphQL */ `
   query SpaceTeamMetricsQuery {
     SpaceTeamMetrics {
       resolveHours
+      resolvedThreads
       openByPage {
         pageId
         open
       }
       agentThreads
       reviewHours
+      approvedReviews
     }
   }
 `;

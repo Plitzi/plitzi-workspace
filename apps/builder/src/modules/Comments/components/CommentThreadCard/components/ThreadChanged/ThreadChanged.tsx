@@ -29,7 +29,7 @@ const ThreadChanged = ({ thread, label }: ThreadChangedProps) => {
   return (
     <button
       type="button"
-      className="cursor-pointer self-start rounded bg-amber-50 px-1.5 py-0.5 text-[11px] text-amber-800 hover:underline dark:bg-amber-500/10 dark:text-amber-300"
+      className="cursor-pointer rounded bg-amber-50 px-1.5 py-0.5 text-[11px] text-amber-800 hover:underline dark:bg-amber-500/10 dark:text-amber-300"
       title="The element changed after this was written: see what changed"
       onClick={handleClick}
     >

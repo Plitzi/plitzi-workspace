@@ -91,47 +91,52 @@ const ReviewLinks = () => {
   const handleRevokeOne = useCallback((id: string) => void handleRevoke(id), [handleRevoke]);
 
   return (
-    <details className="text-xs">
-      <summary className="text-ui-fg-muted cursor-pointer select-none">
-        Review links{links.length > 0 ? ` · ${String(links.length)}` : ''}
-      </summary>
-      <div className="mt-2 flex flex-col gap-2">
-        <p className="text-ui-fg-subtle text-[11px]">
-          A client opens the draft and comments without an account. They see only the threads shared with them.
-        </p>
-        {!included && plan && <PlanNotice what="Review links" tool={plan.reviewLinks} workspacePlan="Business" />}
-        <span className={clsx('flex gap-1', { hidden: !included })}>
-          <Input
-            size="xs"
-            aria-label="Who the link is for"
-            placeholder="Who it is for"
-            value={label}
-            onChange={handleLabel}
-          />
-          <Button size="xs" disabled={busy || !label.trim()} onClick={handleCreate}>
-            Make link
+    <section className="flex flex-col gap-3 p-3 text-xs" aria-label="Review links">
+      <p className="text-ui-fg-muted">
+        A link opens the draft for a client to comment on, without an account. They see only the threads shared with
+        them, and their own.
+      </p>
+      {!included && plan && <PlanNotice what="Review links" tool={plan.reviewLinks} workspacePlan="Business" />}
+      <span className={clsx('flex gap-1', { hidden: !included })}>
+        <Input
+          size="xs"
+          className="min-w-0 grow"
+          aria-label="Who the link is for"
+          placeholder="Who it is for"
+          value={label}
+          onChange={handleLabel}
+        />
+        <Button size="xs" disabled={busy || !label.trim()} onClick={handleCreate}>
+          Make link
+        </Button>
+      </span>
+      {made && (
+        <span className="border-ui-line flex items-center gap-1 rounded border p-1.5">
+          <code className="text-ui-fg min-w-0 grow truncate text-[11px]" title={made}>
+            {made}
+          </code>
+          <Button size="xs" intent="secondary" onClick={handleCopy}>
+            Copy
           </Button>
         </span>
-        {made && (
-          <span className="border-ui-line flex items-center gap-1 rounded border p-1.5">
-            <code className="text-ui-fg min-w-0 grow truncate text-[11px]" title={made}>
-              {made}
-            </code>
-            <Button size="xs" intent="secondary" onClick={handleCopy}>
-              Copy
-            </Button>
+      )}
+      {made && <p className="text-ui-fg-subtle text-[11px]">Copy it now: it is not shown again.</p>}
+      {links.length > 0 && (
+        <div className="flex flex-col gap-1.5">
+          <span className="text-ui-fg-subtle text-[10px] font-semibold tracking-wide uppercase">
+            Open links · {links.length}
           </span>
-        )}
-        {made && <p className="text-ui-fg-subtle text-[11px]">Copy it now: it is not shown again.</p>}
-        {links.length > 0 && (
-          <ul className="flex flex-col gap-1">
+          <ul className="border-ui-line divide-ui-line flex flex-col divide-y rounded-lg border">
             {links.map(link => (
               <ReviewLinkRow key={link.id} link={link} onRevoke={handleRevokeOne} />
             ))}
           </ul>
-        )}
-      </div>
-    </details>
+        </div>
+      )}
+      {links.length === 0 && included && (
+        <p className="text-ui-fg-subtle text-[11px]">No link is open: name whom one is for, and make it.</p>
+      )}
+    </section>
   );
 };
 

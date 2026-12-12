@@ -21,18 +21,22 @@ const ThreadAssignee = ({ thread }: ThreadAssigneeProps) => {
   );
 
   return (
-    <span className="mr-auto min-w-0">
+    <span className="flex min-w-0 items-center gap-2">
+      <span className="text-ui-fg-subtle shrink-0 text-[11px]" aria-hidden>
+        Assigned to
+      </span>
       <Select
         size="xs"
         aria-label="Assigned to"
-        title="Who is to answer it"
+        className="min-w-0 grow"
+        title="Who is to answer it: they hear of it by mail"
         value={current === undefined ? '' : String(current)}
         onChange={handleChange}
       >
-        <option value="">Nobody assigned</option>
+        <option value="">Nobody</option>
         {listed.map(person => (
           <option key={person.userId} value={String(person.userId)}>
-            → @{person.name}
+            @{person.name}
           </option>
         ))}
       </Select>

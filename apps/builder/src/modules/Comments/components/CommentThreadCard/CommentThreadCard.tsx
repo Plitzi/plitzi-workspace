@@ -11,7 +11,9 @@ import CommentsContext from '../../CommentsContext';
 import { contextLabel, elementOf, STATUS_LABEL, STATUS_TONE } from '../../helpers';
 import CommentMessageRow from './components/CommentMessageRow';
 import ThreadActions from './components/ThreadActions';
+import ThreadAssignee from './components/ThreadAssignee';
 import ThreadChanged from './components/ThreadChanged';
+import ThreadDelete from './components/ThreadDelete';
 import ThreadRevert from './components/ThreadRevert';
 import ThreadSharing from './components/ThreadSharing';
 
@@ -28,7 +30,7 @@ const CommentThreadCard = ({ thread, focused }: CommentThreadCardProps) => {
   const { setDisplayMode } = use(AppContext);
   const { setTheme } = useTheme(SPACE_THEME_AREA);
   const revealElement = useRevealElement();
-  const { viewerId, writable } = use(CommentsContext);
+  const { viewerId, writable, canModerate } = use(CommentsContext);
   const card = useRef<HTMLLIElement>(null);
   const element = elementOf({ flat, components }, thread.elementId);
   // Addressed is the step people leave threads at: the card asks to close it.
@@ -60,35 +62,45 @@ const CommentThreadCard = ({ thread, focused }: CommentThreadCardProps) => {
   return (
     <li
       ref={card}
-      className={clsx('border-ui-line flex flex-col gap-2 border-b px-3 py-2.5', {
+      className={clsx('border-ui-line flex flex-col gap-3 border-b px-3 py-3', {
         'bg-primary-50 dark:bg-primary-400/10': focused
       })}
     >
-      <span className="flex min-w-0 items-center gap-2 text-xs">
+      <div className="flex items-start gap-2">
+        <div className="flex min-w-0 grow flex-col gap-0.5">
+          {element && (
+            <button
+              type="button"
+              className="text-ui-fg hover:text-primary-700 dark:hover:text-primary-300 flex min-w-0 cursor-pointer items-center gap-1.5 text-left text-sm font-semibold"
+              title="Show it on the canvas as the comment saw it"
+              onClick={handleShow}
+            >
+              <i className="fa-solid fa-crosshairs text-ui-fg-subtle text-[11px]" aria-hidden />
+              <span className="truncate">{element.definition.label || element.id}</span>
+            </button>
+          )}
+          {!element && (
+            <span className="text-ui-fg-subtle truncate text-sm" title="The element was removed; the thread is kept">
+              “{thread.elementId}” · removed
+            </span>
+          )}
+          <span className="text-ui-fg-subtle flex items-center gap-1 text-[11px]">
+            <i className="fa-solid fa-display text-[9px]" aria-hidden />
+            Seen on {contextLabel(thread.context)}
+          </span>
+        </div>
         <span className={clsx('shrink-0 rounded px-1.5 py-0.5 text-[11px] font-medium', STATUS_TONE[thread.status])}>
           {STATUS_LABEL[thread.status]}
         </span>
-        {element && (
-          <button
-            type="button"
-            className="text-ui-fg hover:text-primary-700 dark:hover:text-primary-300 min-w-0 cursor-pointer truncate text-left font-medium hover:underline"
-            title="Show it on the canvas as the comment saw it"
-            onClick={handleShow}
-          >
-            {element.definition.label || element.id}
-          </button>
-        )}
-        {!element && (
-          <span className="text-ui-fg-subtle truncate" title="The element was removed; the thread is kept">
-            “{thread.elementId}” · removed
-          </span>
-        )}
-        <span className="text-ui-fg-subtle ml-auto shrink-0 text-[11px]">{contextLabel(thread.context)}</span>
-      </span>
-      {writable && <ThreadSharing thread={thread} />}
-      <ThreadChanged thread={thread} label={element?.definition.label || thread.elementId} />
-      {writable && <ThreadRevert thread={thread} />}
-      <ul className="flex flex-col gap-2">
+        {writable && canModerate && <ThreadDelete threadId={thread.id} />}
+      </div>
+      <div className="flex flex-wrap items-center gap-1.5 empty:hidden">
+        {writable && <ThreadSharing thread={thread} />}
+        <ThreadChanged thread={thread} label={element?.definition.label || thread.elementId} />
+        {writable && <ThreadRevert thread={thread} />}
+      </div>
+      {writable && <ThreadAssignee thread={thread} />}
+      <ul className="flex flex-col gap-3">
         {thread.messages.map(message => (
           <CommentMessageRow
             key={message.id}
@@ -99,7 +111,7 @@ const CommentThreadCard = ({ thread, focused }: CommentThreadCardProps) => {
         ))}
       </ul>
       {addressed && (
-        <p className="text-primary-700 dark:text-primary-300 text-[11px]">
+        <p className="bg-primary-50 text-primary-700 dark:bg-primary-400/10 dark:text-primary-300 rounded px-2 py-1.5 text-[11px]">
           {thread.statusBy?.name || 'Someone'} marked it addressed: resolve it if it is done, or reply to reopen the
           conversation.
         </p>
