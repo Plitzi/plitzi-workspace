@@ -67,6 +67,10 @@ const DesignSystemSettings = () => {
             .
           </p>
         )}
+        <p className="text-ui-fg-muted text-xs">
+          For a big change, make it on a branch: share it with its preview link, compare it with the draft, and merge it
+          once it is approved.
+        </p>
       </ViewSection>
     </ViewPage>
   );
