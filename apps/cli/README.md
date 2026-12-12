@@ -757,6 +757,7 @@ plitzi space comments --all --element hero --json            # every thread on o
 plitzi space comments --mine                                 # only the threads assigned to you, or naming you
 plitzi space comment <thread> --claim                        # take it on, so nobody else works on the same feedback
 plitzi space comment <thread> --reply "Warmed it" --addressed # say what you changed, for the person to close
+plitzi space comment <thread> --reply "Font?" --internal     # on a thread shared with the client: a note the team alone reads
 plitzi space comment <thread> --resolve                      # close it; --reopen opens it again
 plitzi space comment <thread> --assign bruno                 # give it to someone (a name, or me); --unassign to nobody
 ```
@@ -766,7 +767,8 @@ it: each thread's status, element, id (`#…`) and who it is assigned to (`→ @
 application, for the member it wrote for. `space comment` writes as you: `--reply` first, then one status at a time
 (`--claim`, `--addressed`, `--resolve`, `--reopen`), then `--assign` or `--unassign`. `@name` in a reply mentions someone
 who reaches the space; a name nobody there has stays words, and is said. Whoever is mentioned or assigned hears of it by
-mail, unless they turned comment emails off in their profile. A thread a client may read says \`shared with the client\`; one a guest
+mail, unless they turned comment emails off in their profile. A thread a client may read says \`shared with the client\`, and
+its internal notes say `(internal)`: the client never reads them, and `--internal` writes one; one a guest
 wrote in from a review link says so until someone approves it in the builder — agents do not see it before. A comment is feedback on the design: an agent marks what it did `--addressed` and resolves only
 when the person asked it to.
 

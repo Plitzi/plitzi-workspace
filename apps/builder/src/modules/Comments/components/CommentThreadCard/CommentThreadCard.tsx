@@ -30,7 +30,7 @@ const CommentThreadCard = ({ thread, focused }: CommentThreadCardProps) => {
   const { setDisplayMode } = use(AppContext);
   const { setTheme } = useTheme(SPACE_THEME_AREA);
   const revealElement = useRevealElement();
-  const { viewerId, writable, canModerate } = use(CommentsContext);
+  const { viewerId, writable, canModerate, links } = use(CommentsContext);
   const card = useRef<HTMLLIElement>(null);
   const element = elementOf({ flat, components }, thread.elementId);
 
@@ -105,6 +105,9 @@ const CommentThreadCard = ({ thread, focused }: CommentThreadCardProps) => {
             threadId={thread.id}
             message={message}
             mine={viewerId !== null && message.author.userId === viewerId}
+            {...(thread.visibility === 'shared'
+              ? { client: links.find(link => link.id === thread.linkId)?.label ?? 'the client' }
+              : {})}
           />
         ))}
       </ul>

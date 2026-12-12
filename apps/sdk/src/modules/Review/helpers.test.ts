@@ -12,18 +12,15 @@ import {
   threadsByPlace
 } from './helpers';
 
-import type { CommentThread } from '@plitzi/sdk-shared/comments';
+import type { ReviewThread } from '@plitzi/sdk-shared/comments';
 
-const thread = (id: string, elementId: string): CommentThread => ({
+const thread = (id: string, elementId: string): ReviewThread => ({
   id,
   elementId,
   pageId: 'home',
-  context: { breakpoint: 'desktop' },
   status: 'open',
   messages: [],
-  createdAt: 1,
-  updatedAt: 1,
-  visibility: 'shared'
+  createdAt: 1
 });
 
 describe('the review overlay', () => {
@@ -54,9 +51,9 @@ describe('the review overlay', () => {
   it('signs a guest by their name, an agent by its application, the team by name', () => {
     const at = { id: 'm', at: 1, body: 'Hi' };
 
-    expect(signedBy({ ...at, author: { userId: null, name: 'Ana' }, guest: true })).toBe('Ana (guest)');
-    expect(signedBy({ ...at, author: { userId: 2, name: 'bruno' }, client: 'Claude' })).toBe('Claude for bruno');
-    expect(signedBy({ ...at, author: { userId: 2, name: 'bruno' } })).toBe('bruno');
+    expect(signedBy({ ...at, author: 'Ana', guest: true })).toBe('Ana (guest)');
+    expect(signedBy({ ...at, author: 'bruno', client: 'Claude' })).toBe('Claude for bruno');
+    expect(signedBy({ ...at, author: 'bruno' })).toBe('bruno');
   });
 });
 

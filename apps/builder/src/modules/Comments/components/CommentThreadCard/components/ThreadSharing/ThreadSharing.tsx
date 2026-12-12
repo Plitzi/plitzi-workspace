@@ -1,9 +1,10 @@
 import Button from '@plitzi/plitzi-ui/Button';
 import Select from '@plitzi/plitzi-ui/Select';
 import clsx from 'clsx';
-import { use, useCallback } from 'react';
+import { use, useCallback, useState } from 'react';
 
 import CommentsContext from '../../../../CommentsContext';
+import ShareConfirm from '../ShareConfirm';
 
 import type { CommentThread } from '@plitzi/sdk-shared/comments';
 
@@ -19,17 +20,15 @@ const ThreadSharing = ({ thread }: ThreadSharingProps) => {
   const byGuest = thread.messages.some(message => message.guest);
   const onLink = links.find(link => link.id === thread.linkId);
   const linkName = onLink?.label ?? 'a revoked link';
+  // The link picked to share with: asked about first — what the team wrote before stays internal, or is shown.
+  const [sharing, setSharing] = useState<string | undefined>();
+  const picked = links.find(link => link.id === sharing);
 
   const handleTeam = useCallback(() => void setVisibility(thread.id, 'team'), [setVisibility, thread.id]);
 
-  const handleShare = useCallback(
-    (linkId: string) => {
-      if (linkId) {
-        void setVisibility(thread.id, 'shared', linkId);
-      }
-    },
-    [setVisibility, thread.id]
-  );
+  const handleShare = useCallback((linkId: string) => setSharing(linkId || undefined), []);
+
+  const handleShareDone = useCallback(() => setSharing(undefined), []);
 
   const handleApprove = useCallback(() => void approve(thread.id), [approve, thread.id]);
 
@@ -74,7 +73,10 @@ const ThreadSharing = ({ thread }: ThreadSharingProps) => {
           Team only
         </span>
       )}
-      {!shared && links.length > 0 && (
+      {!shared && picked && (
+        <ShareConfirm thread={thread} linkId={picked.id} label={picked.label} onDone={handleShareDone} />
+      )}
+      {!shared && !picked && links.length > 0 && (
         <Select size="xs" aria-label="Share with a client" value="" className="min-w-0" onChange={handleShare}>
           <option value="">Share with…</option>
           {links.map(link => (

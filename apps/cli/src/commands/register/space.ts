@@ -165,6 +165,7 @@ export const registerSpace = (space: Command): void => {
       'Answer a comment thread, as you: reply, then take it on, mark it addressed — a person closes it — resolve, reopen or assign it'
     )
     .option('--reply <text>', 'What you say, at the end of the thread')
+    .option('--internal', 'With --reply, on a thread shared with the client: a note the team alone reads')
     .option('--claim', 'Take it on: in progress, so nobody else works on the same feedback')
     .option('--addressed', 'Done: for the person who asked to look at and close')
     .option('--resolve', 'Close it — an agent only when the person asked it to')

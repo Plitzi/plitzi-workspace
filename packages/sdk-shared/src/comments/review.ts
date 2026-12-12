@@ -1,4 +1,4 @@
-import type { CommentContext, CommentThread } from './types';
+import type { CommentContext } from './types';
 import type { ChangeAuthor } from '../history/types';
 
 /**
@@ -28,12 +28,29 @@ export const REVIEW_GUEST_NAME_MAX = 60;
 export type ReviewGuest = { id: string; name: string };
 
 /** What a review link opens: the space by name, the threads shared with the client, and the guest, once named. */
+/** A message as a review link's guest reads it: who wrote it, by name — an agent by its application — what, and when. */
+export type ReviewMessage = { id: string; author: string; client?: string; guest?: true; body: string; at: number };
+
+/**
+ * A thread as a review link's guest reads it: what it is on, whether it is open or the team resolved it, and the
+ * messages the client may read — never the team's internal notes, who it is given to, how the team moves it along, nor
+ * anybody's id.
+ */
+export type ReviewThread = {
+  id: string;
+  elementId: string;
+  pageId: string;
+  status: 'open' | 'resolved';
+  createdAt: number;
+  messages: ReviewMessage[];
+};
+
 /** A page a review link's threads are on: its name, and its address on the site — none for one with parameters. */
 export type ReviewPage = { id: string; name: string; path?: string };
 
 export type ReviewState = {
   space: string;
-  threads: CommentThread[];
+  threads: ReviewThread[];
   /** The pages the threads are on, for the guest to go to one: by id, named, with their addresses. */
   pages: ReviewPage[];
   /** What each thread's element is called on the canvas, by its id: what the guest reads a thread is about. */

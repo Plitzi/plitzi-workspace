@@ -46,14 +46,22 @@ export type CommentsContextValue = {
   focusOn: (target: { threadId?: string; elementId?: string; elementIds?: string[] }) => void;
   /** Each write answers whether it was made; a refusal is said to the person in the server's words. */
   open: (elementId: string, context: CommentContext, body: string) => Promise<boolean>;
-  reply: (threadId: string, body: string) => Promise<boolean>;
+  /** A reply — on a thread shared with a client, an internal note of the team when `internal`. */
+  reply: (threadId: string, body: string, internal?: boolean) => Promise<boolean>;
   setStatus: (threadId: string, status: CommentStatus) => Promise<boolean>;
   edit: (threadId: string, messageId: string, body: string) => Promise<boolean>;
   remove: (threadId: string, messageId: string) => Promise<boolean>;
   /** The thread given to a person who reaches the space, or to nobody (`null`). */
   assign: (threadId: string, userId: number | null) => Promise<boolean>;
   /** The thread kept for the team, or shared with the client of one review link (`linkId`). */
-  setVisibility: (threadId: string, visibility: CommentVisibility, linkId?: string) => Promise<boolean>;
+  setVisibility: (
+    threadId: string,
+    visibility: CommentVisibility,
+    linkId?: string,
+    internal?: readonly string[]
+  ) => Promise<boolean>;
+  /** A message of the team on a shared thread made an internal note, or one its client reads. */
+  setMessageInternal: (threadId: string, messageId: string, internal: boolean) => Promise<boolean>;
   /** The space's review links, each with its address and what is on it: read as the builder opens, and on asking. */
   links: ReviewLink[];
   refreshLinks: () => void;
@@ -108,6 +116,7 @@ const CommentsContext = createContext<CommentsContextValue>({
   remove: nothing,
   assign: nothing,
   setVisibility: nothing,
+  setMessageInternal: nothing,
   links: [],
   refreshLinks: () => undefined,
   makeLink: () => Promise.resolve(undefined),

@@ -72,3 +72,21 @@ describe('a review link', () => {
     expect(readGuestName('x'.repeat(61))).toMatchObject({ ok: false });
   });
 });
+
+describe('isReviewThread', () => {
+  it('knows a thread as a guest reads it, and nothing else', async () => {
+    const { isReviewThread } = await import('./guard');
+    const thread = {
+      id: 't',
+      elementId: 'hero',
+      pageId: 'home',
+      status: 'open',
+      createdAt: 1,
+      messages: [{ id: 'm', author: 'Ana', body: 'Hi', at: 1 }]
+    };
+
+    expect(isReviewThread(thread)).toBe(true);
+    expect(isReviewThread({ ...thread, status: 'in-progress' })).toBe(false);
+    expect(isReviewThread({ ...thread, messages: [{ id: 'm', author: { name: 'Ana' }, body: 'Hi', at: 1 }] })).toBe(false);
+  });
+});

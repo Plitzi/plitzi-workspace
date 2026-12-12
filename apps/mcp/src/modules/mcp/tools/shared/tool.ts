@@ -70,7 +70,7 @@ export interface ToolContext {
     /** The member the agent acts for, when it acts for one: who `me` is. */
     me?: number;
     open: (asked: { elementId: string; context: CommentContext; body: string }) => Promise<CommentWrite>;
-    reply: (threadId: string, body: string) => Promise<CommentWrite>;
+    reply: (threadId: string, body: string, internal?: boolean) => Promise<CommentWrite>;
     setStatus: (threadId: string, status: CommentStatus) => Promise<CommentThread>;
     assign: (threadId: string, userId: number | null) => Promise<CommentThread>;
   };

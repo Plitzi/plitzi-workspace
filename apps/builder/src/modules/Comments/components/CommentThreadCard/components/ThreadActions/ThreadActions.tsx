@@ -1,4 +1,5 @@
 import Button from '@plitzi/plitzi-ui/Button';
+import clsx from 'clsx';
 import { use, useCallback, useState } from 'react';
 
 import CommentsContext from '../../../../CommentsContext';
@@ -15,9 +16,14 @@ export type ThreadActionsProps = { thread: CommentThread };
  * confirming it or sending it back; resolved, it only reopens.
  */
 const ThreadActions = ({ thread }: ThreadActionsProps) => {
-  const { reply, setStatus } = use(CommentsContext);
+  const { reply, setStatus, links } = use(CommentsContext);
   const [answer, setAnswer] = useState('');
   const [sending, setSending] = useState(false);
+  // On a thread shared with a client: whom the reply is for — them, or the team alone as an internal note.
+  const [internal, setInternal] = useState(false);
+  const shared = thread.visibility === 'shared';
+  const client = links.find(link => link.id === thread.linkId)?.label ?? 'the client';
+  const asNote = shared && internal;
   const { status } = thread;
   const working = status === 'open' || status === 'in-progress';
 
@@ -25,12 +31,16 @@ const ThreadActions = ({ thread }: ThreadActionsProps) => {
 
   const handleReply = useCallback(async () => {
     setSending(true);
-    if (await reply(thread.id, answer)) {
+    if (await reply(thread.id, answer, asNote)) {
       setAnswer('');
     }
 
     setSending(false);
-  }, [answer, reply, thread.id]);
+  }, [answer, asNote, reply, thread.id]);
+
+  const handleToClient = useCallback(() => setInternal(false), []);
+
+  const handleToTeam = useCallback(() => setInternal(true), []);
 
   const handleClaim = useCallback(() => void setStatus(thread.id, 'in-progress'), [setStatus, thread.id]);
 
@@ -66,14 +76,62 @@ const ThreadActions = ({ thread }: ThreadActionsProps) => {
           {statusSetterOf(thread)} is on it
         </span>
       )}
+      {status !== 'resolved' && shared && (
+        <div
+          role="radiogroup"
+          aria-label="Who reads the reply"
+          className="bg-ui-raised grid grid-cols-2 gap-1 rounded-md p-0.5"
+        >
+          <button
+            type="button"
+            role="radio"
+            aria-checked={!internal}
+            className={clsx(
+              'flex cursor-pointer items-center justify-center gap-1.5 rounded px-2 py-1 text-[11px] font-medium',
+              {
+                'bg-ui-panel text-ui-fg shadow-sm': !internal,
+                'text-ui-fg-subtle hover:text-ui-fg': internal
+              }
+            )}
+            onClick={handleToClient}
+          >
+            <i className="fa-solid fa-user-group text-[10px]" aria-hidden />
+            <span className="truncate">Reply to {client}</span>
+          </button>
+          <button
+            type="button"
+            role="radio"
+            aria-checked={internal}
+            className={clsx(
+              'flex cursor-pointer items-center justify-center gap-1.5 rounded px-2 py-1 text-[11px] font-medium',
+              {
+                'bg-amber-100 text-amber-900 shadow-sm dark:bg-amber-500/20 dark:text-amber-200': internal,
+                'text-ui-fg-subtle hover:text-ui-fg': !internal
+              }
+            )}
+            onClick={handleToTeam}
+          >
+            <i className="fa-solid fa-lock text-[10px]" aria-hidden />
+            Internal note
+          </button>
+        </div>
+      )}
       {status !== 'resolved' && (
-        <MentionTextArea
-          rows={2}
-          placeholder="Reply — @ to mention someone"
-          aria-label="Reply"
-          value={answer}
-          onChange={handleAnswer}
-        />
+        <div className={clsx('rounded-md', { 'bg-amber-50 p-1 dark:bg-amber-500/10': asNote })}>
+          <MentionTextArea
+            rows={2}
+            placeholder={
+              asNote
+                ? 'Internal note — only the team reads it'
+                : shared
+                  ? `Reply — ${client} reads it on their review link`
+                  : 'Reply — @ to mention someone'
+            }
+            aria-label="Reply"
+            value={answer}
+            onChange={handleAnswer}
+          />
+        </div>
       )}
       <span className="flex flex-wrap items-center gap-1">
         {status === 'open' && (
@@ -105,7 +163,7 @@ const ThreadActions = ({ thread }: ThreadActionsProps) => {
         )}
         {status !== 'resolved' && (
           <Button size="xs" className="ml-auto" disabled={sending || !answer.trim()} onClick={handleReply}>
-            Reply
+            {asNote ? 'Add internal note' : 'Reply'}
           </Button>
         )}
       </span>

@@ -1,7 +1,7 @@
-import { isCommentThread, REVIEW_GUEST_HEADER, REVIEW_PATH } from '@plitzi/sdk-shared/comments';
+import { isReviewThread, REVIEW_GUEST_HEADER, REVIEW_PATH } from '@plitzi/sdk-shared/comments';
 import { isRecord } from '@plitzi/sdk-shared/helpers';
 
-import type { CommentContext, CommentThread, ReviewGuest, ReviewPage, ReviewState } from '@plitzi/sdk-shared/comments';
+import type { CommentContext, ReviewGuest, ReviewPage, ReviewState, ReviewThread } from '@plitzi/sdk-shared/comments';
 
 /** An answer of the review link: what was asked, or the words the server said it with. */
 export type ReviewAnswer<T> = { ok: true; value: T } | { ok: false; error: string };
@@ -27,7 +27,7 @@ const stateOf = (data: unknown): ReviewState | undefined => {
     return undefined;
   }
 
-  const threads = data.threads.filter(isCommentThread);
+  const threads = data.threads.filter(isReviewThread);
   const guest = guestOf(data.guest);
   const pages = Array.isArray(data.pages) ? data.pages.flatMap(pageOf) : [];
   const elements = isRecord(data.elements)
@@ -61,8 +61,8 @@ export const reviewApi = (token: string, guestToken: () => string | undefined) =
       return { ok: false, error: 'The review could not be reached: check your connection, then try again.' };
     }
   };
-  const threadOf = (data: unknown): CommentThread | undefined =>
-    isRecord(data) && isCommentThread(data.thread) ? data.thread : undefined;
+  const threadOf = (data: unknown): ReviewThread | undefined =>
+    isRecord(data) && isReviewThread(data.thread) ? data.thread : undefined;
   const post = (body: Record<string, unknown>) => ({ method: 'POST', body: JSON.stringify({ token, ...body }) });
 
   return {
@@ -76,8 +76,8 @@ export const reviewApi = (token: string, guestToken: () => string | undefined) =
           : undefined;
       }),
     open: (elementId: string, context: CommentContext, body: string) =>
-      call<CommentThread>('/threads', post({ elementId, context, body }), threadOf),
-    reply: (threadId: string, body: string) => call<CommentThread>('/replies', post({ threadId, body }), threadOf),
+      call<ReviewThread>('/threads', post({ elementId, context, body }), threadOf),
+    reply: (threadId: string, body: string) => call<ReviewThread>('/replies', post({ threadId, body }), threadOf),
     forget: () =>
       call<{ forgotten: boolean }>('/forget', post({}), data =>
         isRecord(data) && typeof data.forgotten === 'boolean' ? { forgotten: data.forgotten } : undefined

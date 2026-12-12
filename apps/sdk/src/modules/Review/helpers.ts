@@ -1,6 +1,6 @@
 import { displayModeAt } from '@plitzi/sdk-shared/style';
 
-import type { CommentContext, CommentThread } from '@plitzi/sdk-shared/comments';
+import type { CommentContext, ReviewMessage, ReviewThread } from '@plitzi/sdk-shared/comments';
 
 /** The attribute every element of a page is drawn with: its id, what a comment is pinned to. */
 export const ELEMENT_MARKER = 'data-plitzi-el';
@@ -26,20 +26,20 @@ export const contextOf = (width: number, root: Element): CommentContext => {
 
 /** The threads split by where their element is: on this page, or somewhere else of the site. */
 export const threadsByPlace = (
-  threads: readonly CommentThread[],
+  threads: readonly ReviewThread[],
   isOnPage: (elementId: string) => boolean
-): { here: CommentThread[]; elsewhere: CommentThread[] } => ({
+): { here: ReviewThread[]; elsewhere: ReviewThread[] } => ({
   here: threads.filter(thread => isOnPage(thread.elementId)),
   elsewhere: threads.filter(thread => !isOnPage(thread.elementId))
 });
 
 /** Who wrote a message, as the guest reads it: a guest by their name, an agent by its application. */
-export const signedBy = (message: CommentThread['messages'][number]): string =>
+export const signedBy = (message: ReviewMessage): string =>
   message.client
-    ? `${message.client} for ${message.author.name || 'the team'}`
+    ? `${message.client} for ${message.author || 'the team'}`
     : message.guest
-      ? `${message.author.name || 'Guest'} (guest)`
-      : message.author.name || 'The team';
+      ? `${message.author || 'Guest'} (guest)`
+      : message.author || 'The team';
 
 /** Where a guest's name is kept in the browser: one per site, so every link of it signs them the same. */
 export const GUEST_KEY = 'plitzi-review-guest';
@@ -59,7 +59,7 @@ export const threadAddress = (path: string, reviewParam: string, token: string, 
   `${path}?${new URLSearchParams({ [reviewParam]: token }).toString()}#${THREAD_HASH}=${encodeURIComponent(threadId)}`;
 
 /** Each thread's number, as its pin and its card say it: in the order they were opened, so a new one never renumbers. */
-export const threadNumbers = (threads: readonly CommentThread[]): ReadonlyMap<string, number> =>
+export const threadNumbers = (threads: readonly ReviewThread[]): ReadonlyMap<string, number> =>
   new Map([...threads].sort((a, b) => a.createdAt - b.createdAt).map((thread, index) => [thread.id, index + 1]));
 
 /** How long ago a message was written, as a guest reads it beside the name: `just now`, `5 min ago`, `2 d ago`. */

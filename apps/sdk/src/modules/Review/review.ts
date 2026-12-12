@@ -19,7 +19,7 @@ import { ADD_LABEL } from './view';
 
 import type { ReviewApi } from './api';
 import type { View } from './view';
-import type { CommentThread } from '@plitzi/sdk-shared/comments';
+import type { ReviewThread } from '@plitzi/sdk-shared/comments';
 
 export { mountCompare } from './compare';
 
@@ -195,7 +195,7 @@ export const mountReview = (token: string): void => {
   };
 
   /** The thread brought forward: its element scrolled to and outlined — or, on another page, that page opened on it. */
-  const goTo = (thread: CommentThread) => {
+  const goTo = (thread: ReviewThread) => {
     activeThread = thread.id;
     const target = elementOnPage(thread.elementId);
     if (target) {
@@ -217,7 +217,7 @@ export const mountReview = (token: string): void => {
     draw();
   };
 
-  const threadCard = (thread: CommentThread, onThisPage: boolean) => {
+  const threadCard = (thread: ReviewThread, onThisPage: boolean) => {
     const open = activeThread === thread.id;
     const card = node('article', { class: open ? 'thread active' : 'thread', 'data-thread': thread.id });
     const page = view.pages.find(each => each.id === thread.pageId);
@@ -273,7 +273,7 @@ export const mountReview = (token: string): void => {
           node(
             'span',
             { class: message.guest ? 'mark guest' : 'mark', 'aria-hidden': 'true' },
-            (message.author.name.trim().charAt(0) || '?').toUpperCase()
+            (message.author.trim().charAt(0) || '?').toUpperCase()
           ),
           node('span', { class: 'who' }, signedBy(message)),
           node('span', { class: 'when' }, agoOf(message.at, now))
@@ -389,7 +389,7 @@ export const mountReview = (token: string): void => {
   }
 
   /** Where a comment being written goes: a new thread, or one of the threads still open — chosen first. */
-  function composeTarget(answerable: readonly CommentThread[]) {
+  function composeTarget(answerable: readonly ReviewThread[]) {
     const numbers = threadNumbers(view.threads);
     const wrap = node('label', { class: 'target' });
     const select = node('select', { 'aria-label': 'Add to' });

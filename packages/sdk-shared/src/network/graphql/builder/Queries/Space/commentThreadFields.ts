@@ -24,6 +24,7 @@ export const COMMENT_THREAD_FIELDS = /* GraphQL */ `
       name
     }
     guest
+    internal
   }
   createdAt
   updatedAt

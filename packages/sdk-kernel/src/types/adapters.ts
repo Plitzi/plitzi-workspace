@@ -452,12 +452,14 @@ export type AuthoringAdapter = {
       asked: { elementId: string; context: unknown; body: string },
       write: SSRWriteContext
     ) => Promise<CommentWrite>;
+    /** A reply — on a thread shared with a client, an internal note of the team when `internal`: the client never reads it. */
     reply: (
       spaceId: number,
       environment: Environment,
       threadId: string,
       body: string,
-      write: SSRWriteContext
+      write: SSRWriteContext,
+      options?: { internal?: boolean }
     ) => Promise<CommentWrite>;
     setStatus: (
       spaceId: number,

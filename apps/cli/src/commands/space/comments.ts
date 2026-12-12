@@ -33,6 +33,8 @@ export interface CommentsOptions extends AccountOptions {
 
 export interface CommentOptions extends AccountOptions {
   reply?: string;
+  /** The reply an internal note: on a thread shared with a client, read by the team alone. */
+  internal?: boolean;
   claim?: boolean;
   addressed?: boolean;
   resolve?: boolean;
@@ -64,7 +66,7 @@ export const threadText = (thread: CommentThread): string[] => [
         ? `${message.author.name || 'a guest'} (guest)`
         : message.author.name || 'someone';
 
-    return `  ${chalk.dim(`${who}:`)} ${message.body}`;
+    return `  ${chalk.dim(`${who}${message.internal ? ' (internal)' : ''}:`)} ${message.body}`;
   })
 ];
 
@@ -183,6 +185,10 @@ export const comment = async (threadId: string, options: CommentOptions): Promis
     return;
   }
 
+  if (options.internal && !options.reply) {
+    fail('wrong-options', '--internal makes the reply an internal note: give it with --reply "…".');
+  }
+
   if (options.assign && options.unassign) {
     fail('wrong-options', 'Assign the thread or unassign it, not both.');
 
@@ -212,7 +218,15 @@ export const comment = async (threadId: string, options: CommentOptions): Promis
 
   const base = `/spaces/${String(space.id)}/comments/${encodeURIComponent(threadId)}`;
   const writes = [
-    ...(options.reply ? [{ path: `${base}/replies`, method: 'POST', body: { body: options.reply } }] : []),
+    ...(options.reply
+      ? [
+          {
+            path: `${base}/replies`,
+            method: 'POST',
+            body: { body: options.reply, ...(options.internal ? { internal: true } : {}) }
+          }
+        ]
+      : []),
     ...statuses.map(status => ({ path: `${base}/status`, method: 'PUT', body: { status } })),
     ...(assigning ? [{ path: `${base}/assignee`, method: 'PUT', body: { userId: assignee } }] : [])
   ];

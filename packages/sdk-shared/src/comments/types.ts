@@ -82,6 +82,11 @@ export type CommentMessage = {
   mentions?: CommentPerson[];
   /** Written by a guest on a review link: `author` is the name they gave, and no member of the space. */
   guest?: true;
+  /**
+   * An internal note of the team on a thread shared with a client: read by the team alone, never on the review link.
+   * A guest's own words are never one.
+   */
+  internal?: true;
 };
 
 /** One thread of feedback, pinned to an element of a page, as everyone reading the space sees it. */

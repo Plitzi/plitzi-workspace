@@ -7,6 +7,15 @@ and narrowed the same way by every surface that reads it; the team's comments ar
 
 ## Builder
 
+- **Internal notes on threads shared with a client**, as a service desk keeps them: each reply on a shared thread is
+  "Reply to <client>" or "Internal note" (the team alone reads it), and any message of the team turns internal or the
+  client's again. Sharing a thread the team kept asks first: its earlier messages stay internal (the default), are
+  shown, or are chosen one by one — a thread with nothing the client may read waits for a reply to them. Agents do the
+  same: `plitzi_comment` replies with `internal`, `plitzi space comment --reply … --internal`, and both read which
+  messages are internal.
+- **A review link is answered only what its client may read**, made on the server: each thread's messages they may
+  read — never an internal note — named by who wrote them, and open or resolved; never whom it is given to, its
+  workflow, its approval, nor anybody's id (`ReviewThread`, in place of the team's thread).
 - **Each review link is its client's alone**: a guest reads and answers only the threads on their link — the ones
   they opened, and the team's shared with it (**Share with…** picks the link; a thread shared with no link is the
   team's). Review links lists each with its threads and comments — which open them alone in Threads — and **Copy link** at any time — its address is signed

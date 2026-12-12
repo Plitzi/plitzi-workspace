@@ -29,6 +29,8 @@ const asRead = (thread: CommentThread) => ({
         : message.author.name || 'someone',
     at: new Date(message.at).toISOString(),
     says: message.body,
+    // The team's alone: the client of a shared thread never reads it.
+    ...(message.internal ? { internal: true } : {}),
     ...(message.mentions ? { mentions: message.mentions.map(person => person.name) } : {})
   })),
   ...(thread.assignee ? { assignee: thread.assignee.name } : {}),
@@ -97,12 +99,14 @@ export const commentShape = {
   elementId: z.string().min(1).optional().describe('For open'),
   breakpoint: z.enum(DISPLAY_MODES).optional().describe('For open; desktop'),
   assignee: z.string().trim().min(1).optional().describe('For assign: name or me'),
+  internal: z.boolean().optional().describe('For reply on a sharedWithClient thread: the team only'),
   reason
 };
 
 type CommentInput = {
   action: 'reply' | 'claim' | 'addressed' | 'resolve' | 'open' | 'assign' | 'unassign';
   assignee?: string;
+  internal?: boolean;
   threadId?: string;
   body?: string;
   elementId?: string;
@@ -202,7 +206,7 @@ export const commentTool = defineTool({
             body: input.body ?? ''
           });
         case 'reply':
-          return comments.reply(input.threadId ?? '', input.body ?? '');
+          return comments.reply(input.threadId ?? '', input.body ?? '', input.internal === true);
         case 'claim':
           return comments.setStatus(input.threadId ?? '', 'in-progress');
         case 'addressed':

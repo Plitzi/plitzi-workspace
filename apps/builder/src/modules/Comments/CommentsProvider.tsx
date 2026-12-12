@@ -149,8 +149,8 @@ const CommentsProvider = ({ children }: CommentsProviderProps) => {
   );
 
   const reply = useCallback(
-    async (threadId: string, body: string) => {
-      const answer = await mutate('SpaceCommentReply', { threadId, body }, true);
+    async (threadId: string, body: string, internal = false) => {
+      const answer = await mutate('SpaceCommentReply', { threadId, body, ...(internal ? { internal } : {}) }, true);
       if (!answer.result) {
         refused(answer.error, 'The reply could not be saved.');
 
@@ -233,6 +233,23 @@ const CommentsProvider = ({ children }: CommentsProviderProps) => {
     [mutate, refused]
   );
 
+  const setMessageInternal = useCallback(
+    async (threadId: string, messageId: string, internal: boolean) => {
+      const answer = await mutate('SpaceCommentSetMessageInternal', { threadId, messageId, internal }, true);
+      if (!answer.result) {
+        refused(answer.error, 'The message could not be changed.');
+
+        return false;
+      }
+
+      const thread = answer.result;
+      setThreads(list => withThread(list, thread));
+
+      return true;
+    },
+    [mutate, refused]
+  );
+
   // The links are read as the builder opens and whenever asked again: their counts move with what their clients write.
   useEffect(() => {
     let live = true;
@@ -300,10 +317,10 @@ const CommentsProvider = ({ children }: CommentsProviderProps) => {
   );
 
   const setVisibility = useCallback(
-    async (threadId: string, visibility: CommentVisibility, linkId?: string) => {
+    async (threadId: string, visibility: CommentVisibility, linkId?: string, internal?: readonly string[]) => {
       const answer = await mutate(
         'SpaceCommentSetVisibility',
-        { threadId, visibility, ...(linkId ? { linkId } : {}) },
+        { threadId, visibility, ...(linkId ? { linkId } : {}), ...(internal ? { internal } : {}) },
         true
       );
       if (!answer.result) {
@@ -423,6 +440,7 @@ const CommentsProvider = ({ children }: CommentsProviderProps) => {
       remove,
       assign,
       setVisibility,
+      setMessageInternal,
       links,
       refreshLinks,
       makeLink,
@@ -471,6 +489,7 @@ const CommentsProvider = ({ children }: CommentsProviderProps) => {
       revokeLink,
       setPinsMode,
       setPinsQuiet,
+      setMessageInternal,
       setStatus,
       setVisibility,
       threads,

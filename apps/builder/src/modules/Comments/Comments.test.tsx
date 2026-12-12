@@ -61,7 +61,8 @@ const actions = {
   closePopover: vi.fn(),
   refreshLinks: vi.fn(),
   makeLink: vi.fn(() => Promise.resolve(undefined)),
-  revokeLink: vi.fn(() => Promise.resolve(true))
+  revokeLink: vi.fn(() => Promise.resolve(true)),
+  setMessageInternal: vi.fn(() => Promise.resolve(true))
 };
 
 const ACME: ReviewLink = {
@@ -273,7 +274,10 @@ describe('Comments', () => {
 
     openThread(/Note a/);
     fireEvent.change(screen.getByLabelText('Share with a client'), { target: { value: 'l1' } });
-    await waitFor(() => expect(actions.setVisibility).toHaveBeenCalledWith('a', 'shared', 'l1'));
+    // Asked first: what the team wrote before stays internal unless shown.
+    expect(actions.setVisibility).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Share with Acme' }));
+    await waitFor(() => expect(actions.setVisibility).toHaveBeenCalledWith('a', 'shared', 'l1', ['a-1']));
     back();
     openThread(/Too small/);
     expect(screen.getByRole<HTMLButtonElement>('button', { name: /Shared with Acme/ }).disabled).toBe(true);
@@ -332,7 +336,7 @@ describe('Comments', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Reply' }));
     fireEvent.click(screen.getByRole('button', { name: 'Resolve' }));
 
-    await waitFor(() => expect(actions.reply).toHaveBeenCalledWith('a', 'Done, 40px now'));
+    await waitFor(() => expect(actions.reply).toHaveBeenCalledWith('a', 'Done, 40px now', false));
     expect(actions.setStatus).toHaveBeenCalledWith('a', 'resolved');
   });
 
@@ -427,5 +431,48 @@ describe('Comments', () => {
 
     fireEvent.keyDown(document, { key: 'Escape' });
     expect(screen.queryByRole('dialog', { name: '@Bruno' })).toBeNull();
+  });
+
+  it('shares a thread showing the team’s earlier words when asked, or chosen one by one', async () => {
+    const two: CommentThread = {
+      ...thread('t', 'hero', 'open'),
+      messages: [
+        { id: 't-1', author: { userId: 7, name: 'Ana' }, at: 1, body: 'Internal first' },
+        { id: 't-2', author: { userId: 8, name: 'Bruno' }, at: 2, body: 'For the client' }
+      ]
+    };
+    draw(undefined, [two], vi.fn(), true, true);
+    openThread(/For the client/);
+
+    fireEvent.change(screen.getByLabelText('Share with a client'), { target: { value: 'l1' } });
+    fireEvent.click(screen.getByLabelText(/Choose which/));
+    fireEvent.click(screen.getByRole('checkbox', { name: /For the client/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Share with Acme' }));
+    await waitFor(() => expect(actions.setVisibility).toHaveBeenCalledWith('t', 'shared', 'l1', ['t-1']));
+  });
+
+  it('writes an internal note on a shared thread, and turns a message internal or the client’s', async () => {
+    const shared: CommentThread = {
+      ...thread('s', 'hero', 'open'),
+      visibility: 'shared',
+      linkId: 'l1',
+      messages: [
+        { id: 's-1', author: { userId: 7, name: 'Ana' }, at: 1, body: 'Ours', internal: true },
+        { id: 's-2', author: { userId: 7, name: 'Ana' }, at: 2, body: 'Theirs' }
+      ]
+    };
+    draw(undefined, [shared]);
+    openThread(/Theirs/);
+
+    expect(screen.getByText('Internal')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Show it to Acme' }));
+    await waitFor(() => expect(actions.setMessageInternal).toHaveBeenCalledWith('s', 's-1', false));
+    fireEvent.click(screen.getByRole('button', { name: 'Make it internal' }));
+    await waitFor(() => expect(actions.setMessageInternal).toHaveBeenCalledWith('s', 's-2', true));
+
+    fireEvent.click(screen.getByRole('radio', { name: 'Internal note' }));
+    fireEvent.change(screen.getByLabelText('Reply'), { target: { value: 'Check the font' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Add internal note' }));
+    await waitFor(() => expect(actions.reply).toHaveBeenCalledWith('s', 'Check the font', true));
   });
 });
