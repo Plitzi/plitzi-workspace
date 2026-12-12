@@ -1,3 +1,4 @@
+import { isBranchName } from '@plitzi/sdk-shared/branches';
 import { EMBED_SOURCE } from '@plitzi/sdk-shared/embed';
 
 /** How the draft and a branch are set against each other: beside, one over the other split by a slider, or subtracted. */
@@ -75,4 +76,23 @@ export const levelStep = (
   const other = otherSide(side);
 
   return { leveling: { [other]: now + FOLLOW_MS }, follow: { side: other, top } };
+};
+
+/** A page path of the space, as an address carries one: none that leaves the space's own address. */
+const pagePathOf = (value: string | null): string =>
+  value && value.startsWith('/') && !value.startsWith('//') && !value.includes('\\') ? value : '/';
+
+/**
+ * The builder's own address for comparing `branch` in a tab of its own: the branch by name and the page — never its
+ * preview address, whose key is read from the server there.
+ */
+export const compareAddressOf = (basePath: string, branch: string, path: string): string =>
+  `${basePath || '/'}?${new URLSearchParams({ compare: branch, path }).toString()}`;
+
+/** What a builder opened to compare asks for (`?compare=<branch>&path=<page>`): none for a branch name that is not one. */
+export const compareAsked = (search: string): { branch: string; path: string } | undefined => {
+  const params = new URLSearchParams(search);
+  const branch = params.get('compare');
+
+  return isBranchName(branch) ? { branch, path: pagePathOf(params.get('path')) } : undefined;
 };

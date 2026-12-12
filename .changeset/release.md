@@ -23,7 +23,7 @@ and narrowed the same way by every surface that reads it; the team's comments ar
   refuses both all the same.
 - **The canvas opens the space where it is served**: its header's address is this deployment's (`plitzi.local` on a
   machine), from `server.spacesDomain`, never the cloud's when it is not.
-- **Compare a branch with the draft**: `Compare` on a branch's card sets it against the draft over the builder, each
+- **Compare a branch with the draft**: `Compare` on a branch's card sets it against the draft in a tab of its own, each
   as a visitor gets it, at a device's width and scrolled together — side by side, split by a slider, or subtracted
   (what is the same goes black). Says when they show different pages, and opens the same on both.
 - **SDK, embedded pages**: a framed page tells where it is scrolled to and which page it is (`scroll`), and scrolls

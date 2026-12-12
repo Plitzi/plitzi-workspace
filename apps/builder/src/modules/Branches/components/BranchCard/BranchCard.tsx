@@ -10,7 +10,7 @@ import { refusalOf } from '@pmodules/Comments/helpers';
 import useBuilderNetwork from '@pmodules/Network/hooks/useBuilderNetwork';
 import { REVIEWS_PANEL_ID, ReviewsContext } from '@pmodules/Reviews';
 
-import BranchCompare from '../BranchCompare';
+import { compareAddressOf } from '../BranchCompare';
 import { comparedPath } from '../BranchCompare/compare';
 import BranchPill from '../BranchPill';
 import BranchPreview from './components/BranchPreview';
@@ -44,7 +44,7 @@ export type BranchCardProps = {
  * link to show it to a client; and, folded, what it changes and the way to remove it.
  */
 const BranchCard = ({ branch, tone, current, moved = 0, onChanged }: BranchCardProps) => {
-  const { query, mutate } = useBuilderNetwork();
+  const { query, mutate, server } = useBuilderNetwork();
   const { askFor, reviews, focusReview } = use(ReviewsContext);
   const { openPanel } = use(SidebarPanelContext);
   const [comparison, setComparison] = useState<BranchComparison | undefined>();
@@ -53,16 +53,16 @@ const BranchCard = ({ branch, tone, current, moved = 0, onChanged }: BranchCardP
   const [details, setDetails] = useState(false);
   // Removing is asked once more, in place: it takes the branch's work and comments with it.
   const [removing, setRemoving] = useState(false);
-  // The branch set against the draft, over the builder: the page open in the canvas first.
-  const [comparing, setComparing] = useState(false);
-  const [[pageDefinitions, pageFolders, currentPageId, definition]] = useBuilderStore([
+  // The branch set against the draft in a tab of its own: the page open in the canvas first.
+  const [[pageDefinitions, pageFolders, currentPageId]] = useBuilderStore([
     'pageDefinitions',
     'schema.pageFolders',
-    'navigation.currentPageId',
-    'schema.definition'
+    'navigation.currentPageId'
   ]);
-  const handleCompare = useCallback(() => setComparing(true), []);
-  const handleCloseCompare = useCallback(() => setComparing(false), []);
+  const handleCompare = useCallback(() => {
+    const path = comparedPath(getPageFullPath(pageDefinitions, pageFolders, currentPageId, true));
+    window.open(compareAddressOf(server.basePath ?? '', branch.name, path), '_blank', 'noopener');
+  }, [branch.name, currentPageId, pageDefinitions, pageFolders, server.basePath]);
   const review = reviewOfBranch(branch, reviews);
   const changes = comparison ? comparison.lines.length : undefined;
   // Changed and put back, or all of it in the draft already, it brings nothing, as one never changed: nothing to
@@ -235,16 +235,6 @@ const BranchCard = ({ branch, tone, current, moved = 0, onChanged }: BranchCardP
         </p>
       )}
       {branch.previewUrl && <BranchPreview url={branch.previewUrl} onCompare={handleCompare} />}
-      {comparing && branch.previewUrl && (
-        <BranchCompare
-          branch={branch.name}
-          tone={tone}
-          previewUrl={branch.previewUrl}
-          path={comparedPath(getPageFullPath(pageDefinitions, pageFolders, currentPageId, true))}
-          permanentUrl={definition.permanentUrl}
-          onClose={handleCloseCompare}
-        />
-      )}
       {refused && <Notice tone="caution">{refused}</Notice>}
       <span className="flex flex-wrap items-center justify-end gap-1">
         <button

@@ -7,6 +7,7 @@ import { GlobalSources } from '@plitzi/sdk-elements/dataSource';
 import { InteractionsSourcesProvider } from '@plitzi/sdk-interactions';
 import { declaredExperiments } from '@plitzi/sdk-shared/experiments';
 import { useBuilderStore, useBuilderStoreGetter, useBuilderStoreSync } from '@plitzi/sdk-shared/store';
+import { BranchCompareTab, compareAsked } from '@pmodules/Branches/components/BranchCompare';
 import { keptOnReload } from '@pmodules/StateManager/helpers';
 import usePreviewDraws from '@pmodules/StateManager/hooks/usePreviewDraws';
 import useSimulatedVisitor from '@pmodules/StateManager/hooks/useSimulatedVisitor';
@@ -148,6 +149,9 @@ const AppMain = ({
     ]
   );
 
+  // A tab opened to compare a branch with the draft is that alone: no editor, nobody's presence, nothing live.
+  const [compare] = useState(() => (typeof window === 'undefined' ? undefined : compareAsked(window.location.search)));
+
   const childrenMemo = useMemo(
     () => (
       <AppProvider
@@ -157,19 +161,23 @@ const AppMain = ({
         environment={environment}
         userKey={userKey}
         server={server}
-        includeSubscriptions={includeSubscriptions}
-        includeRealTime={includeRealTime}
+        includeSubscriptions={includeSubscriptions && !compare}
+        includeRealTime={includeRealTime && !compare}
         debugMode={debugMode}
       >
-        <GlobalSources>
-          <InteractionsSourcesProvider>
-            <PopupProvider renderLeftPopup={false} renderRightPopup={false} renderFloatingPopup={!previewMode}>
-              <DevToolsContainer innerClassName="flex" enabled={debugMode} instanceId={instanceId}>
-                <AppContainer externalStyle={externalStyle} />
-              </DevToolsContainer>
-            </PopupProvider>
-          </InteractionsSourcesProvider>
-        </GlobalSources>
+        {compare ? (
+          <BranchCompareTab branch={compare.branch} path={compare.path} />
+        ) : (
+          <GlobalSources>
+            <InteractionsSourcesProvider>
+              <PopupProvider renderLeftPopup={false} renderRightPopup={false} renderFloatingPopup={!previewMode}>
+                <DevToolsContainer innerClassName="flex" enabled={debugMode} instanceId={instanceId}>
+                  <AppContainer externalStyle={externalStyle} />
+                </DevToolsContainer>
+              </PopupProvider>
+            </InteractionsSourcesProvider>
+          </GlobalSources>
+        )}
       </AppProvider>
     ),
     [
@@ -183,7 +191,8 @@ const AppMain = ({
       includeRealTime,
       previewMode,
       debugMode,
-      externalStyle
+      externalStyle,
+      compare
     ]
   );
 

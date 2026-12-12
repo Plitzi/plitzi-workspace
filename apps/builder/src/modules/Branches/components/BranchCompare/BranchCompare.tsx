@@ -1,6 +1,5 @@
 import clsx from 'clsx';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { createPortal } from 'react-dom';
 
 import { EMBED_SOURCE } from '@plitzi/sdk-shared/embed';
 import ViewTabs from '@pmodules/App/components/ViewTabs';
@@ -22,7 +21,6 @@ export type BranchCompareProps = {
   /** The page compared first: the one open in the canvas. */
   path: string;
   permanentUrl: unknown;
-  onClose: () => void;
 };
 
 /** Room for the name above each, side by side. */
@@ -33,9 +31,9 @@ const GAP = 12;
  * The draft and a branch, each as a visitor gets it, set against each other to see what the branch changes — the
  * subtle too: side by side, one over the other split by a slider, or subtracted (what is the same goes black). Both are
  * drawn at the device's own width and scaled down to fit; scrolled together, each page telling where it is and the
- * other asked to come level (`useEmbedHost`). Over the whole builder; Esc closes it.
+ * other asked to come level (`useEmbedHost`). The whole of a tab of its own (`BranchCompareTab`).
  */
-const BranchCompare = ({ branch, tone, previewUrl, path, permanentUrl, onClose }: BranchCompareProps) => {
+const BranchCompare = ({ branch, tone, previewUrl, path, permanentUrl }: BranchCompareProps) => {
   const { server } = useBuilderNetwork();
   const [mode, setMode] = useState<CompareMode>('side');
   const [device, setDevice] = useState<CompareDevice>('desktop');
@@ -70,17 +68,6 @@ const BranchCompare = ({ branch, tone, previewUrl, path, permanentUrl, onClose }
 
     return () => observer.disconnect();
   }, []);
-
-  useEffect(() => {
-    const handleKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        onClose();
-      }
-    };
-    window.addEventListener('keydown', handleKey);
-
-    return () => window.removeEventListener('keydown', handleKey);
-  }, [onClose]);
 
   // What each frame says — only the frame itself, from the address it was opened at — and the other brought level.
   useEffect(() => {
@@ -164,10 +151,8 @@ const BranchCompare = ({ branch, tone, previewUrl, path, permanentUrl, onClose }
   });
   const frameStyle = { width, height: height / scale, transform: `scale(${String(scale)})`, transformOrigin: '0 0' };
 
-  return createPortal(
-    <section
-      role="dialog"
-      aria-modal="true"
+  return (
+    <main
       aria-label={`${branch} compared with the draft`}
       className="bg-ui-panel text-ui-fg fixed inset-0 z-[1000] flex flex-col text-xs"
     >
@@ -188,14 +173,6 @@ const BranchCompare = ({ branch, tone, previewUrl, path, permanentUrl, onClose }
           {mode === 'slider' && 'Left of the line the draft, right of it the branch: drag the line.'}
           {mode === 'difference' && 'What is the same goes black: only what the branch changes shows.'}
         </span>
-        <button
-          type="button"
-          className="text-ui-fg-muted hover:text-ui-fg flex cursor-pointer items-center gap-1.5"
-          onClick={onClose}
-        >
-          <i className="fa-solid fa-xmark" aria-hidden />
-          Close
-        </button>
       </header>
       {parted && (
         <p className="flex items-center gap-2 border-b border-amber-300 bg-amber-50 px-4 py-1.5 text-amber-900 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200">
@@ -268,8 +245,7 @@ const BranchCompare = ({ branch, tone, previewUrl, path, permanentUrl, onClose }
           )}
         </div>
       </div>
-    </section>,
-    document.body
+    </main>
   );
 };
 

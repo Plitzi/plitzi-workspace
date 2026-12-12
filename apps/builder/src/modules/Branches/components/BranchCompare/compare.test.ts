@@ -1,6 +1,15 @@
 import { describe, expect, it } from 'vitest';
 
-import { branchPageUrl, comparedPath, FOLLOW_MS, frameScrollOf, levelStep, scaleToFit } from './compare';
+import {
+  branchPageUrl,
+  compareAddressOf,
+  compareAsked,
+  comparedPath,
+  FOLLOW_MS,
+  frameScrollOf,
+  levelStep,
+  scaleToFit
+} from './compare';
 
 describe('comparing a branch with the draft', () => {
   it('opens the same page on the branch’s preview, its key kept', () => {
@@ -39,5 +48,15 @@ describe('comparing a branch with the draft', () => {
 
     // Later, scrolled by the person, the branch leads.
     expect(levelStep(answer.leveling, 'branch', 300, 1000 + FOLLOW_MS + 1).follow).toEqual({ side: 'draft', top: 300 });
+  });
+
+  it('opens in a tab of its own by the branch’s name and the page, read back there — nothing else taken for one', () => {
+    const address = compareAddressOf('/spaces/49/update', 'summer-sale', '/journal');
+
+    expect(address).toBe('/spaces/49/update?compare=summer-sale&path=%2Fjournal');
+    expect(compareAsked(address.slice(address.indexOf('?')))).toEqual({ branch: 'summer-sale', path: '/journal' });
+    expect(compareAsked('?compare=Not%20A%20Branch')).toBeUndefined();
+    expect(compareAsked('?compare=menu&path=%2F%2Fevil.example')).toEqual({ branch: 'menu', path: '/' });
+    expect(compareAsked('?panel=branches')).toBeUndefined();
   });
 });
