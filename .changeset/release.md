@@ -21,6 +21,8 @@ and narrowed the same way by every surface that reads it; the team's comments ar
 - **Branches bring something**: a branch that changes nothing — never changed, or changed and put back — offers
   neither review nor merge; nor one whose every change the draft has already; its card says why, and the server
   refuses both all the same.
+- **What of a branch the draft has already**: its card marks the changes the draft made the same since the branch
+  was made ("already in the draft"), and says how many — merging them changes nothing there; the rest is what it brings.
 - **The canvas opens the space where it is served**: its header's address is this deployment's (`plitzi.local` on a
   machine), from `server.spacesDomain`, never the cloud's when it is not.
 - **Compare a branch with the draft**: in the preview, where the canvas is — `Compare` on a branch's card, or the

@@ -18,6 +18,7 @@ const SpaceBranchCompareQuery = /* GraphQL */ `
       approved
       behind
       alreadyInDraft
+      inDraft
     }
   }
 `;

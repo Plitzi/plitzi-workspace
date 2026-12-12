@@ -95,6 +95,11 @@ export type BranchComparison = {
    * branch: there is nothing to review nor merge, as for a branch that changes nothing.
    */
   alreadyInDraft: boolean;
+  /**
+   * The lines of `lines` the draft has already — the same thing changed to the same end there since the branch was
+   * made: merging them changes nothing. All of them, and `alreadyInDraft` says so.
+   */
+  inDraft: string[];
 };
 
 /** How a conflict is settled, at a merge or an update from the draft: the branch's version stays, or the draft's. */

@@ -215,6 +215,17 @@ const BranchCard = ({ branch, tone, current, moved = 0, onChanged }: BranchCardP
           </ul>
         </div>
       )}
+      {/* Some of it, not all: the rest is what it brings. All of it reads as a branch that changes nothing. */}
+      {comparison && !alreadyInDraft && comparison.inDraft.length > 0 && (
+        <p className="text-ui-fg-muted flex min-w-0 items-center gap-1.5 text-[11px]">
+          <i className="fa-solid fa-equals shrink-0 text-[10px]" aria-hidden />
+          <span className="min-w-0">
+            {comparison.inDraft.length === 1
+              ? '1 of its changes the draft has already, made the same: merging it changes nothing there.'
+              : `${String(comparison.inDraft.length)} of its changes the draft has already, made the same: merging them changes nothing there.`}
+          </span>
+        </p>
+      )}
       {comparison && comparison.overlaps.length > 0 && (
         <p
           className="text-ui-fg-muted flex min-w-0 items-center gap-1.5 text-[11px]"
@@ -268,9 +279,21 @@ const BranchCard = ({ branch, tone, current, moved = 0, onChanged }: BranchCardP
           {comparison && comparison.lines.length === 0 && <p className="text-ui-fg-subtle">It changes nothing yet.</p>}
           {comparison && comparison.lines.length > 0 && (
             <ul className="flex list-disc flex-col gap-0.5 pl-4">
-              {comparison.lines.map(line => (
-                <li key={line}>{line}</li>
-              ))}
+              {comparison.lines.map(line => {
+                // The draft has it already, made the same there: merging it changes nothing.
+                const had = comparison.inDraft.includes(line);
+
+                return (
+                  <li key={line} className={clsx({ 'text-ui-fg-subtle': had })}>
+                    {line}
+                    {had && (
+                      <span className="text-ui-fg-subtle bg-ui-hover ml-1.5 rounded px-1 text-[10px]">
+                        already in the draft
+                      </span>
+                    )}
+                  </li>
+                );
+              })}
             </ul>
           )}
         </div>
