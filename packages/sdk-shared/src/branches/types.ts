@@ -90,6 +90,11 @@ export type BranchComparison = {
    * in, `conflicts` the ones of them the branch changes too. None when it is up to date.
    */
   behind: string[];
+  /**
+   * Whether the draft has everything the branch changes already — the same changes made there, or merged from another
+   * branch: there is nothing to review nor merge, as for a branch that changes nothing.
+   */
+  alreadyInDraft: boolean;
 };
 
 /** How a conflict is settled, at a merge or an update from the draft: the branch's version stays, or the draft's. */

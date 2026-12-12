@@ -51,8 +51,10 @@ const BranchCard = ({ branch, tone, current, moved = 0, onChanged }: BranchCardP
   const [removing, setRemoving] = useState(false);
   const review = reviewOfBranch(branch, reviews);
   const changes = comparison ? comparison.lines.length : undefined;
-  // Changed and put back, it changes nothing as much as one never changed: nothing to review, nor to merge.
-  const step = changes === 0 ? 'empty' : branchStepOf(branch.seq, review);
+  // Changed and put back, or all of it in the draft already, it brings nothing, as one never changed: nothing to
+  // review, nor to merge — the server refuses both all the same.
+  const alreadyInDraft = changes !== 0 && comparison?.alreadyInDraft === true;
+  const step = changes === 0 || alreadyInDraft ? 'empty' : branchStepOf(branch.seq, review);
   const sentBack = sentBackBy(review);
   const conflictKeys = comparison?.conflicts.map(conflict => conflict.key) ?? [];
   const chosen = allChosen(conflictKeys, choices);
@@ -175,7 +177,9 @@ const BranchCard = ({ branch, tone, current, moved = 0, onChanged }: BranchCardP
       <BranchSteps step={step} />
       {step === 'empty' && branch.seq > 0 && (
         <p className="text-ui-fg-muted text-[11px]">
-          What it changed was put back: it changes nothing now, so there is nothing to review or merge.
+          {alreadyInDraft
+            ? 'The draft has everything it changes already: there is nothing to review or merge — remove it, or change it further.'
+            : 'What it changed was put back: it changes nothing now, so there is nothing to review or merge.'}
         </p>
       )}
       {sentBack && (
