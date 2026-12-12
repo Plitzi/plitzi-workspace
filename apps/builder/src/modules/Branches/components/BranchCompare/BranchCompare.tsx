@@ -25,7 +25,7 @@ import CompareControls from './CompareControls';
 import PageScrollbar from './PageScrollbar';
 import BranchPill from '../BranchPill';
 
-import type { CompareSide, CompareView, Leveling, PageSync } from './compare';
+import type { CompareChanges, CompareSide, CompareView, Leveling, PageSync, RevealRequest } from './compare';
 import type { LaneTone } from '../../helpers';
 import type { PointerEvent as ReactPointerEvent } from 'react';
 
@@ -53,6 +53,13 @@ export type BranchCompareProps = {
   changed?: Partial<Record<CompareSide, number>>;
   /** How many times both were asked to be drawn again — the preview's Reload or New visitor — at their page and place. */
   reloads?: number;
+  /**
+   * Told what the branch changes and which of it the pages shown have — for whoever lists it beside the comparison
+   * (the preview's panel). None: the comparison lists it itself, above the pages (a tab of its own).
+   */
+  onChanges?: (changes: CompareChanges) => void;
+  /** An element to bring into view, asked from beside the comparison. */
+  revealRequest?: RevealRequest;
 };
 
 /**
@@ -73,7 +80,9 @@ const BranchCompare = ({
   placement = 'tab',
   reserveRight = 0,
   changed,
-  reloads = 0
+  reloads = 0,
+  onChanges,
+  revealRequest
 }: BranchCompareProps) => {
   const { server, query } = useBuilderNetwork();
   const { mode, device, together } = view;
@@ -359,6 +368,25 @@ const BranchCompare = ({
     [hereOn.branch, tell]
   );
 
+  // What the pages shown have of what the branch changes: either page's, as a page may have only one of them.
+  const here = [...new Set([...(hereOn.branch ?? []), ...(hereOn.draft ?? [])])];
+  const changesKey = `${elements.join(',')}|${here.join(',')}`;
+  useEffect(() => {
+    onChanges?.({ elements, here });
+    // Told as it changes — by what it holds, not by each render's new arrays.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [changesKey, onChanges]);
+
+  // Asked from beside the comparison: each request answered once.
+  const revealCount = revealRequest?.count;
+  useEffect(() => {
+    if (revealRequest) {
+      handleReveal(revealRequest.id);
+    }
+    // The request's count is what asks; the handler moving with the pages is not a new request.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [revealCount]);
+
   const handleDraftScroll = useCallback(
     (top: number) => {
       frames.current.draft?.contentWindow?.postMessage({ source: EMBED_SOURCE, type: 'scroll-to', top }, draftOrigin);
@@ -436,16 +464,12 @@ const BranchCompare = ({
           )}
         </p>
       )}
-      {view.marked && elements.length > 0 && (
+      {!onChanges && view.marked && elements.length > 0 && (
         <div
           className={clsx(placement === 'tab' ? 'px-4 pt-2' : 'px-4 pt-3')}
           style={placement === 'canvas' && reserveRight > 0 ? { paddingRight: reserveRight + 16 } : undefined}
         >
-          <ChangedElements
-            elements={elements}
-            here={[...new Set([...(hereOn.branch ?? []), ...(hereOn.draft ?? [])])]}
-            onReveal={handleReveal}
-          />
+          <ChangedElements elements={elements} here={here} onReveal={handleReveal} />
         </div>
       )}
       {/* Off the edges of what holds it, as the canvas is: the builder's ground shows around the pages. */}

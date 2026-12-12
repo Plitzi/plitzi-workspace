@@ -33,6 +33,12 @@ export const COMPARE_HINTS: Readonly<Record<CompareMode, string>> = {
     'What is the same goes black: what the branch changes is outlined. Both are held still — no motion, no badge — and drawn for the same first-time visitor, so what lights up is what differs.'
 };
 
+/** What the branch changes, by name, and which of them the pages shown have: what is listed beside a comparison. */
+export type CompareChanges = { elements: string[]; here: string[] };
+
+/** A request to bring an element into view in the comparison, numbered: each is answered, the same one again too. */
+export type RevealRequest = { id: string; count: number };
+
 export type CompareSide = 'draft' | 'branch';
 
 export const otherSide = (side: CompareSide): CompareSide => (side === 'draft' ? 'branch' : 'draft');

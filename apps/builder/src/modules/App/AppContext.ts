@@ -1,7 +1,7 @@
 import { createContext } from 'react';
 
 import type { DisplayMode } from '@plitzi/sdk-shared';
-import type { CompareView } from '@pmodules/Branches/components/BranchCompare/compare';
+import type { CompareChanges, CompareView, RevealRequest } from '@pmodules/Branches/components/BranchCompare/compare';
 import type { Dispatch, SetStateAction } from 'react';
 
 export type AppContextValue = {
@@ -18,6 +18,12 @@ export type AppContextValue = {
   /** How many times the comparison was asked to draw both pages again: the preview's Reload and New visitor. */
   compareReloads: number;
   reloadComparison: () => void;
+  /** What the branch compared changes, and which of it the pages shown have: listed in the preview's panel. */
+  compareChanges?: CompareChanges;
+  setCompareChanges: (changes: CompareChanges | undefined) => void;
+  /** The element the preview's panel last asked the comparison to bring into view. */
+  revealRequest?: RevealRequest;
+  revealInComparison: (id: string) => void;
   displayBorderComponents: 'black' | 'white' | 'none';
   setDisplayBorderComponents: Dispatch<SetStateAction<'black' | 'white' | 'none'>>;
   /** The layout grid over the canvas: the columns a page is laid out on, to line an element up by eye. */

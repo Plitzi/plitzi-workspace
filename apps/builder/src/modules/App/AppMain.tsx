@@ -20,7 +20,7 @@ import AppProvider from './AppProvider';
 
 import type { AppContextValue } from './AppContext';
 import type { DisplayMode, Environment, Server } from '@plitzi/sdk-shared';
-import type { CompareView } from '@pmodules/Branches/components/BranchCompare/compare';
+import type { CompareChanges, CompareView, RevealRequest } from '@pmodules/Branches/components/BranchCompare/compare';
 import type { ReactNode } from 'react';
 
 export type AppMainProps = {
@@ -59,6 +59,16 @@ const AppMain = ({
   const [compareView, setCompareView] = useState<CompareView>(DEFAULT_COMPARE_VIEW);
   const [compareReloads, setCompareReloads] = useState(0);
   const reloadComparison = useCallback(() => setCompareReloads(count => count + 1), []);
+  const [compareChanges, setCompareChanges] = useState<CompareChanges | undefined>();
+  const [revealRequest, setRevealRequest] = useState<RevealRequest | undefined>();
+  const revealInComparison = useCallback(
+    (id: string) => setRevealRequest(previous => ({ id, count: (previous?.count ?? 0) + 1 })),
+    []
+  );
+  // Nothing compared, nothing listed.
+  if (comparing === undefined && compareChanges !== undefined) {
+    setCompareChanges(undefined);
+  }
   // Back to editing, the comparison is put away with the preview: opened again, the preview shows the page.
   if (!previewMode && comparing !== undefined) {
     setComparing(undefined);
@@ -126,6 +136,10 @@ const AppMain = ({
       setCompareView,
       compareReloads,
       reloadComparison,
+      compareChanges,
+      setCompareChanges,
+      revealRequest,
+      revealInComparison,
       displayBorderComponents,
       setDisplayBorderComponents,
       displayGrid,
@@ -155,6 +169,10 @@ const AppMain = ({
       compareView,
       compareReloads,
       reloadComparison,
+      compareChanges,
+      setCompareChanges,
+      revealRequest,
+      revealInComparison,
       displayBorderComponents,
       setDisplayBorderComponents,
       displayGrid,

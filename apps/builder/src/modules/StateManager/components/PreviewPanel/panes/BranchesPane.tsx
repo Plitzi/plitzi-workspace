@@ -3,6 +3,7 @@ import clsx from 'clsx';
 import { use, useCallback } from 'react';
 
 import AppContext from '@pmodules/App/AppContext';
+import ChangedElements from '@pmodules/Branches/components/BranchCompare/ChangedElements';
 import { compareAddressOf } from '@pmodules/Branches/components/BranchCompare/compare';
 import CompareControls from '@pmodules/Branches/components/BranchCompare/CompareControls';
 import useComparedPath from '@pmodules/Branches/components/BranchCompare/useComparedPath';
@@ -53,7 +54,7 @@ const BranchRow = ({ branch, tone, active, onCompare }: BranchRowProps) => {
  * and opened in a tab of its own for the whole screen.
  */
 const BranchesPane = () => {
-  const { comparing, compareBranch, compareView, setCompareView } = use(AppContext);
+  const { comparing, compareBranch, compareView, setCompareView, compareChanges, revealInComparison } = use(AppContext);
   const { server } = useBuilderNetwork();
   const path = useComparedPath();
 
@@ -84,6 +85,15 @@ const BranchesPane = () => {
               Stop comparing
             </Button>
           </span>
+          {compareView.marked && compareChanges && compareChanges.elements.length > 0 && (
+            <div className="border-ui-line border-t pt-2">
+              <ChangedElements
+                elements={compareChanges.elements}
+                here={compareChanges.here}
+                onReveal={revealInComparison}
+              />
+            </div>
+          )}
         </section>
       )}
       <p className="text-ui-fg-subtle">
