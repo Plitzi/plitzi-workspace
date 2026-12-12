@@ -213,6 +213,10 @@ and narrowed the same way by every surface that reads it; the team's comments ar
 
 ## MCP
 
+- **`plitzi_activity` says what was done to branches and reviews**: the kinds `branch` (made, brought up to the draft,
+  merged, removed — who did it, kept after the branch is gone) and `review` (asked for, approved, changes asked,
+  rejected, withdrawn — who, of which version, and their note), read off the space's log like a publish.
+
 - **`plitzi_reviews` and `plitzi_deliveries`**: an agent reads where each review stands and asks one — of a snapshot or
   a branch as it is now, answering changes asked for with a new request and its `note` — and reads and writes a
   snapshot's delivery notes for the person, who marks it delivered. It never approves.

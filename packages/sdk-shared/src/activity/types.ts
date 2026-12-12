@@ -112,11 +112,69 @@ export type CommentActivity = {
   message: string;
 };
 
-export type SpaceActivity = ChangeActivity | PublishActivity | ActionActivity | AccessActivity | CommentActivity;
+/** What was done to a branch: made from the draft, brought up to it, merged into it, or removed. */
+export type BranchEvent = 'created' | 'updated' | 'merged' | 'removed';
+
+export const BRANCH_EVENTS: readonly BranchEvent[] = ['created', 'updated', 'merged', 'removed'];
+
+/** A branch's life, as the space's log keeps it — kept after the branch is gone. */
+export type BranchActivity = {
+  kind: 'branch';
+  at: number;
+  /** Who did it, or the member an agent did it for. */
+  author: ChangeAuthor;
+  event: BranchEvent;
+  branch: string;
+  /** The line a person reads: who did what to which branch. */
+  message: string;
+};
+
+/** What was done to a version's review: asked for, a verdict given on it, or withdrawn. */
+export type ReviewEvent = 'requested' | 'approved' | 'changes-requested' | 'rejected' | 'withdrawn';
+
+export const REVIEW_EVENTS: readonly ReviewEvent[] = [
+  'requested',
+  'approved',
+  'changes-requested',
+  'rejected',
+  'withdrawn'
+];
+
+/** A version's review, as the space's log keeps it: who asked or decided, of which version. */
+export type ReviewActivity = {
+  kind: 'review';
+  at: number;
+  /** Who did it — a client on a review link by the name they gave. */
+  author: ChangeAuthor;
+  event: ReviewEvent;
+  reviewId: string;
+  /** The version: an environment and its revision, or a branch (`branch:<name>`) at its change. */
+  environment: string;
+  revision: number;
+  /** The line a person reads: who did what to which version, and their note. */
+  message: string;
+};
+
+export type SpaceActivity =
+  | ChangeActivity
+  | PublishActivity
+  | ActionActivity
+  | AccessActivity
+  | CommentActivity
+  | BranchActivity
+  | ReviewActivity;
 
 export type SpaceActivityKind = SpaceActivity['kind'];
 
-export const SPACE_ACTIVITY_KINDS: readonly SpaceActivityKind[] = ['change', 'publish', 'action', 'access', 'comment'];
+export const SPACE_ACTIVITY_KINDS: readonly SpaceActivityKind[] = [
+  'change',
+  'publish',
+  'action',
+  'access',
+  'comment',
+  'branch',
+  'review'
+];
 
 /**
  * Which of the activity to read; nothing said, all of it. What only a change carries — `origin`, `entityId` — reads

@@ -204,7 +204,7 @@ describe('emptyDescription', () => {
     );
     expect(emptyDescription({ kinds: ['publish'] })).toBe('Nothing recorded matches them: widen a filter to see more.');
     expect(emptyDescription({})).toBe(
-      'Every change saved from now on appears here, with what is published and what fails.'
+      'Every change saved from now on appears here, with what is published, the branches, the reviews and what fails.'
     );
   });
 });

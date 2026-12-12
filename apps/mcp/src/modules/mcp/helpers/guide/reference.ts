@@ -160,7 +160,8 @@ When you do hold several refs to open (e.g. from a skeleton), read them together
   person to withdraw the review.
 - \`plitzi_activity { after, wait }\` — what happened on the space since you last looked: the draft changed (a person
   in the builder, another agent, the autofix — \`seq\` is its place in \`plitzi://changes/{env}\`), a version went
-  out, a server action failed or was refused. The first call, without \`after\`, answers the latest and a \`cursor\`;
+  out, a branch was made, merged or removed, a review was asked for or decided, a server action failed or was
+  refused. The first call, without \`after\`, answers the latest and a \`cursor\`;
   pass it back as \`after\` and the call waits up to \`wait\` seconds (45, at most 50) until something happens. Your own
   writes are left out and counted (\`skippedMine\`; \`mine: true\` keeps them). \`kinds\`, \`origin\`, \`entityId\`
   and \`userId\` narrow it (\`origin\` and \`entityId\` read changes alone); follow a cursor with the filter it came

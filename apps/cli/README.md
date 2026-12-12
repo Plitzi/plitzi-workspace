@@ -736,8 +736,9 @@ plitzi space activity --after <cursor> # from where a previous read left off
 ```
 
 What happened on the space the CLI works in (`space use`): its draft changed — by a person in the builder, an agent
-over the MCP, the autofix — a version went out (published, its flags published, deployed), or a server action failed
-or was refused. Each is a line: who, through what, and what it did, as the builder's history says it. Your own pushes
+over the MCP, the autofix — a version went out (published, its flags published, deployed), a branch was made, brought
+up to the draft, merged or removed, a review was asked for, decided or withdrawn, or a server action failed or was
+refused. Each is a line: who, through what, and what it did, as the builder's history says it. Your own pushes
 are left out and counted (`--mine` keeps them); a person's edits in the builder are never yours to leave out, even
 signed in as the same account.
 

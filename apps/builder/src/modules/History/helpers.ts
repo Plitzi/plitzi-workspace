@@ -7,8 +7,10 @@ import { agentTitle } from '@pmodules/Collaboration/CollaborationHelper';
 import type {
   AccessActivity,
   ActionActivity,
+  BranchActivity,
   CommentActivity,
   PublishActivity,
+  ReviewActivity,
   SpaceActivityFilter,
   SpaceActivityKind
 } from '@plitzi/sdk-shared/activity';
@@ -31,7 +33,8 @@ import type {
 export type ChangeRecord = TActivityChange;
 
 /** What the activity says besides a change: a version that went out, an action that failed, an access given or taken. */
-export type ActivityEvent = PublishActivity | ActionActivity | AccessActivity | CommentActivity;
+export type ActivityEvent =
+  PublishActivity | ActionActivity | AccessActivity | CommentActivity | BranchActivity | ReviewActivity;
 
 /** Saves close enough together to read as one piece of work. A guess to revisit against real sessions (RFC 0003). */
 export const GROUP_WINDOW_MS = 60_000;
@@ -229,7 +232,9 @@ export const KIND_FILTERS: readonly { value: '' | SpaceActivityKind; label: stri
   { value: 'publish', label: 'Published' },
   { value: 'action', label: 'Failures' },
   { value: 'access', label: 'Access' },
-  { value: 'comment', label: 'Comments' }
+  { value: 'comment', label: 'Comments' },
+  { value: 'branch', label: 'Branches' },
+  { value: 'review', label: 'Reviews' }
 ];
 
 /**
@@ -262,7 +267,7 @@ export const emptyDescription = (filter: SpaceActivityFilter): string => {
     return 'Nothing recorded matches them: widen a filter to see more.';
   }
 
-  return 'Every change saved from now on appears here, with what is published and what fails.';
+  return 'Every change saved from now on appears here, with what is published, the branches, the reviews and what fails.';
 };
 
 /**
@@ -279,6 +284,14 @@ export const eventIcon = (event: ActivityEvent): string => {
       return 'fa-regular fa-comment';
     case 'publish':
       return event.what === 'deployment' ? 'fa-solid fa-cloud-arrow-up' : 'fa-solid fa-rocket';
+    case 'branch':
+      return event.event === 'merged' ? 'fa-solid fa-code-merge' : 'fa-solid fa-code-branch';
+    case 'review':
+      return event.event === 'rejected'
+        ? 'fa-solid fa-circle-xmark'
+        : event.event === 'approved'
+          ? 'fa-solid fa-circle-check'
+          : 'fa-solid fa-clipboard-check';
   }
 };
 
@@ -371,6 +384,10 @@ const eventKey = (event: ActivityEvent): string => {
       return `comment-${event.threadId}-${event.event}-${String(event.at)}`;
     case 'publish':
       return `publish-${String(event.at)}-${event.message}`;
+    case 'branch':
+      return `branch-${event.branch}-${event.event}-${String(event.at)}`;
+    case 'review':
+      return `review-${event.reviewId}-${event.event}-${String(event.at)}`;
   }
 };
 

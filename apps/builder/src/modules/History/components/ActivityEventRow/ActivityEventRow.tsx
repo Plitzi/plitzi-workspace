@@ -16,7 +16,8 @@ export type ActivityEventRowProps = { event: ActivityEvent };
  * what broke.
  */
 const ActivityEventRow = ({ event }: ActivityEventRowProps) => {
-  const failed = event.kind === 'action';
+  // What broke, or a version turned down: in red.
+  const failed = event.kind === 'action' || (event.kind === 'review' && event.event === 'rejected');
   const compact = use(ActivityCompactContext);
 
   return (
@@ -33,7 +34,9 @@ const ActivityEventRow = ({ event }: ActivityEventRowProps) => {
           'text-red-600 dark:text-red-400': failed,
           'text-sky-600 dark:text-sky-400': event.kind === 'access',
           'text-primary-600 dark:text-primary-300': event.kind === 'comment',
-          'text-emerald-600 dark:text-emerald-400': event.kind === 'publish'
+          'text-emerald-600 dark:text-emerald-400': event.kind === 'publish',
+          'text-amber-600 dark:text-amber-400': event.kind === 'branch',
+          'text-violet-600 dark:text-violet-300': event.kind === 'review' && !failed
         })}
       />
       <span className={clsx('flex min-w-0 grow gap-0.5', { 'flex-col': !compact, 'items-baseline gap-2': compact })}>
@@ -48,7 +51,7 @@ const ActivityEventRow = ({ event }: ActivityEventRowProps) => {
           </span>
         )}
         <span className={clsx('shrink-0 text-[11px]', MUTED, { 'ml-auto': compact })}>
-          {event.kind === 'publish'
+          {event.kind === 'publish' || event.kind === 'branch' || event.kind === 'review'
             ? `${event.author.name || 'Someone'} · ${formatTime(event.at)}`
             : formatTime(event.at)}
         </span>

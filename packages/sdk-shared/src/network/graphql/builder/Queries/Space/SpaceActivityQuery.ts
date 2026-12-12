@@ -1,4 +1,11 @@
-import type { AccessActivity, ActionActivity, CommentActivity, PublishActivity } from '../../../../../activity';
+import type {
+  AccessActivity,
+  ActionActivity,
+  BranchActivity,
+  CommentActivity,
+  PublishActivity,
+  ReviewActivity
+} from '../../../../../activity';
 import type { SpaceChange } from '../../../../../history';
 
 /**
@@ -20,7 +27,14 @@ export type TActivityChange = Omit<SpaceChange, 'spaceId' | 'environment'> & { k
  * One line of the space's activity, as the builder reads it: a change whole, a publish, an action that failed, an access
  * given or taken.
  */
-export type TSpaceActivityItem = TActivityChange | PublishActivity | ActionActivity | AccessActivity | CommentActivity;
+export type TSpaceActivityItem =
+  | TActivityChange
+  | PublishActivity
+  | ActionActivity
+  | AccessActivity
+  | CommentActivity
+  | BranchActivity
+  | ReviewActivity;
 
 /** A page of the space's activity, newest first. `nextBefore` pages further back; null at the end. */
 export type TSpaceActivity = {
@@ -128,6 +142,30 @@ const SpaceActivityQuery = /* GraphQL */ `
           action
           target
           role
+          message
+        }
+        ... on SpaceActivityBranch {
+          kind
+          at
+          author {
+            userId
+            name
+          }
+          event
+          branch
+          message
+        }
+        ... on SpaceActivityReview {
+          kind
+          at
+          author {
+            userId
+            name
+          }
+          event
+          reviewId
+          environment
+          revision
           message
         }
       }
