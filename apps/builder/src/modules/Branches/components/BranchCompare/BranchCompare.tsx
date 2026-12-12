@@ -426,7 +426,7 @@ const BranchCompare = ({
         className={clsx('min-h-0 grow', placement === 'tab' ? 'p-3' : 'p-4')}
         style={reserveRight > 0 ? { paddingRight: reserveRight } : undefined}
       >
-        <div ref={stageRef} className="relative [isolation:isolate] h-full w-full overflow-hidden">
+        <div ref={stageRef} className="relative [isolation:isolate] h-full w-full overflow-clip">
           {/* A bar above each, as the canvas has: what each page is, and where. */}
           {side ? (
             <>
@@ -462,9 +462,10 @@ const BranchCompare = ({
               </span>
             </CompareBar>
           )}
-          {/* Both bordered alike, as the canvas is: over each other, one bordered alone would sit a pixel off. */}
+          {/* Both bordered alike, as the canvas is: over each other, one bordered alone would sit a pixel off. Clipped,
+              never scrollable: a page bringing something into view must not move its frame inside the box. */}
           <div
-            className={clsx('border-ui-line absolute overflow-hidden border border-t-0 bg-white', {
+            className={clsx('border-ui-line absolute overflow-clip border border-t-0 bg-white', {
               'rounded-bl-lg': side,
               'rounded-b-lg': !side
             })}
@@ -491,7 +492,7 @@ const BranchCompare = ({
             )}
           </div>
           <div
-            className={clsx('border-ui-line absolute overflow-hidden border border-t-0 bg-white', {
+            className={clsx('border-ui-line absolute overflow-clip border border-t-0 bg-white', {
               'rounded-br-lg border-l-0': side,
               'rounded-b-lg': !side
             })}

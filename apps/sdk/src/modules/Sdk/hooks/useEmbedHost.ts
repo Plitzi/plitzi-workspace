@@ -15,6 +15,22 @@ const tellScroll = (found: boolean) =>
 /** An element of the page by its name, as the page draws it. */
 const elementNamed = (id: string): Element | null => document.querySelector(`[data-plitzi-el="${CSS.escape(id)}"]`);
 
+/**
+ * An element brought into the middle of the page's own view — the page alone scrolled: `scrollIntoView` scrolls the
+ * frame's ancestors too, and the frame showing the page moved inside what clips it, a blank where the page was.
+ */
+const revealElement = (id: string) => {
+  const element = elementNamed(id);
+  if (!element) {
+    return;
+  }
+
+  const box = element.getBoundingClientRect();
+  const most = document.documentElement.scrollHeight - window.innerHeight;
+  const top = window.scrollY + box.top - (window.innerHeight - box.height) / 2;
+  window.scrollTo({ top: Math.min(Math.max(top, 0), Math.max(most, 0)), behavior: 'instant' });
+};
+
 const HIGHLIGHT_STYLE_ID = 'plitzi-embed-highlight';
 
 /** The elements the site framing the page asked to mark, outlined — none, and the outline goes. */
@@ -102,7 +118,7 @@ const useEmbedHost = (embed: Server['embed'], currentPageId?: string, found = tr
           tellHighlighted(command.ids);
           break;
         case 'reveal':
-          elementNamed(command.id)?.scrollIntoView({ block: 'center', behavior: 'instant' });
+          revealElement(command.id);
           break;
       }
     });
