@@ -6,6 +6,7 @@ import { siteAddressOf } from '@pmodules/Network/helpers/siteAddress';
 import useBuilderNetwork from '@pmodules/Network/hooks/useBuilderNetwork';
 
 import { branchPageUrl, COMPARE_DEVICES, frameScrollOf, levelStep, scaleToFit } from './compare';
+import CompareBar, { BAR_HEIGHT, PageName } from './CompareBar';
 import CompareControls from './CompareControls';
 import BranchPill from '../BranchPill';
 
@@ -31,10 +32,6 @@ export type BranchCompareProps = {
   /** Room left free on its right: the preview's panel docked there. */
   reserveRight?: number;
 };
-
-/** Room for the name above each, side by side. */
-const LABEL = 26;
-const GAP = 12;
 
 /**
  * The draft and a branch, each as a visitor gets it, set against each other to see what the branch changes — the
@@ -132,14 +129,16 @@ const BranchCompare = ({
 
   const width = COMPARE_DEVICES.find(each => each.id === device)?.width ?? 1440;
   const side = mode === 'side';
-  const column = side ? (room.width - GAP) / 2 : room.width;
+  const column = side ? room.width / 2 : room.width;
   const scale = scaleToFit(column, width);
   const shownWidth = width * scale;
-  const top = side ? LABEL : 0;
+  const top = BAR_HEIGHT;
   const height = Math.max(room.height - top, 0);
+  // Side by side, the two are one block, touching in the middle: set against each other, not apart.
+  const start = (room.width - shownWidth * (side ? 2 : 1)) / 2;
   const lefts: Record<CompareSide, number> = side
-    ? { draft: (column - shownWidth) / 2, branch: column + GAP + (column - shownWidth) / 2 }
-    : { draft: (room.width - shownWidth) / 2, branch: (room.width - shownWidth) / 2 };
+    ? { draft: start, branch: start + shownWidth }
+    : { draft: start, branch: start };
 
   const handleDragStart = useCallback((event: ReactPointerEvent) => {
     event.preventDefault();
@@ -156,6 +155,13 @@ const BranchCompare = ({
   );
 
   const handleDragEnd = useCallback(() => setDragging(false), []);
+
+  // A page's address as its bar says it: no scheme, nor a key a preview's address may carry.
+  const addressOf = (url: string) => {
+    const { host, pathname } = new URL(url);
+
+    return `${host}${pathname}`;
+  };
 
   const parted = shown.draft !== undefined && shown.branch !== undefined && shown.draft !== shown.branch;
 
@@ -209,22 +215,44 @@ const BranchCompare = ({
         style={reserveRight > 0 ? { paddingRight: reserveRight } : undefined}
       >
         <div ref={stageRef} className="relative [isolation:isolate] h-full w-full overflow-hidden">
-          {side && (
+          {/* A bar above each, as the canvas has: what each page is, and where. */}
+          {side ? (
             <>
-              <span className="text-ui-fg-muted absolute flex items-center" style={{ left: lefts.draft, top: 4 }}>
-                The draft
-              </span>
-              <span className="absolute" style={{ left: lefts.branch, top: 2 }}>
-                <BranchPill name={branch} tone={tone} />
-              </span>
+              <CompareBar className="rounded-tl-lg" style={{ left: lefts.draft, top: 0, width: shownWidth }}>
+                <PageName address={addressOf(urls.draft)} />
+              </CompareBar>
+              <CompareBar
+                className="rounded-tr-lg border-l-0"
+                style={{ left: lefts.branch, top: 0, width: shownWidth }}
+              >
+                <PageName branch={branch} tone={tone} address={addressOf(urls.branch)} />
+              </CompareBar>
             </>
+          ) : (
+            <CompareBar className="rounded-t-lg" style={{ left: lefts.draft, top: 0, width: shownWidth }}>
+              <PageName address={addressOf(urls.draft)} />
+              <span className="text-ui-fg-subtle shrink-0">{mode === 'slider' ? '|' : '−'}</span>
+              <BranchPill name={branch} tone={tone} />
+              <span className="text-ui-fg-subtle ml-auto shrink-0">
+                {mode === 'slider' ? 'The draft left of the line, the branch right' : 'What differs shows'}
+              </span>
+            </CompareBar>
           )}
           {/* Both bordered alike, as the canvas is: over each other, one bordered alone would sit a pixel off. */}
-          <div className="border-ui-line absolute overflow-hidden rounded-lg border bg-white" style={frameBox('draft')}>
+          <div
+            className={clsx('border-ui-line absolute overflow-hidden border border-t-0 bg-white', {
+              'rounded-bl-lg': side,
+              'rounded-b-lg': !side
+            })}
+            style={frameBox('draft')}
+          >
             <iframe ref={handleDraftFrame} title="The draft" src={urls.draft} style={frameStyle} className="border-0" />
           </div>
           <div
-            className="border-ui-line absolute overflow-hidden rounded-lg border bg-white"
+            className={clsx('border-ui-line absolute overflow-hidden border border-t-0 bg-white', {
+              'rounded-br-lg border-l-0': side,
+              'rounded-b-lg': !side
+            })}
             style={{
               ...frameBox('branch'),
               ...(mode === 'slider' ? { clipPath: `inset(0 0 0 ${String(split)}%)` } : {}),
@@ -242,7 +270,7 @@ const BranchCompare = ({
           {mode === 'slider' && (
             <div
               className="bg-primary-500 absolute w-0.5"
-              style={{ left: lefts.branch + (shownWidth * split) / 100 - 1, top: 0, height }}
+              style={{ left: lefts.branch + (shownWidth * split) / 100 - 1, top, height }}
             >
               <button
                 type="button"
