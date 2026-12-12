@@ -1,6 +1,16 @@
 import { describe, expect, it } from 'vitest';
 
-import { comparedUrl, lastLookedWords, outlined, reviewsInOrder, snapshotOfKey, waitsOn, withReview } from './helpers';
+import {
+  comparedUrl,
+  lastLookedWords,
+  outlined,
+  policyOf,
+  policyWords,
+  reviewsInOrder,
+  snapshotOfKey,
+  waitsOn,
+  withReview
+} from './helpers';
 
 import type { VersionReview } from '@plitzi/sdk-shared/reviews';
 
@@ -63,5 +73,22 @@ describe('reviews in the builder', () => {
     expect(lastLookedWords({ since: null, changes: 3, by: ['bruno', 'Claude'] })).toBe(
       '3 changes since you last looked — by bruno and Claude'
     );
+  });
+});
+
+describe('what publishing takes', () => {
+  it('reads an environment none was set for as publishing straight away', () => {
+    expect(policyOf([{ environment: 'staging', approvals: 1, client: false }], 'production')).toEqual({
+      environment: 'production',
+      approvals: 0,
+      client: false
+    });
+  });
+
+  it('says each policy in a sentence', () => {
+    expect(policyWords({ approvals: 0, client: false })).toBe('Publishes straight away');
+    expect(policyWords({ approvals: 0, client: true })).toBe('Needs the client’s approval');
+    expect(policyWords({ approvals: 1, client: false })).toBe('Needs 1 approval from the team');
+    expect(policyWords({ approvals: 2, client: true })).toBe('Needs 2 approvals from the team and the client’s');
   });
 });

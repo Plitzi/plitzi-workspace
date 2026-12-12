@@ -2,7 +2,13 @@ import { branchNameOf, isBranchEnvironment } from '@plitzi/sdk-shared/branches';
 import { ENVIRONMENT_META, revisionTitle } from '@pmodules/App/helpers/environments';
 
 import type { Element, Environment } from '@plitzi/sdk-shared';
-import type { ReviewStatus, SinceLastLooked, VersionComparison, VersionReview } from '@plitzi/sdk-shared/reviews';
+import type {
+  ReviewPolicy,
+  ReviewStatus,
+  SinceLastLooked,
+  VersionComparison,
+  VersionReview
+} from '@plitzi/sdk-shared/reviews';
 
 /** A review put in its place in the list, the latest asked first: what a write's answer or another editor's sends. */
 export const withReview = (reviews: readonly VersionReview[], review: VersionReview): VersionReview[] =>
@@ -92,3 +98,26 @@ export const pageNameOf = (flat: Record<string, Element>, pageId: string): strin
 
   return (typeof name === 'string' && name) || page?.definition.label || pageId;
 };
+
+/** What publishing to an environment takes as set, or nothing — publishing as it always was — when none was set. */
+export const policyOf = (policies: readonly ReviewPolicy[], environment: string): ReviewPolicy =>
+  policies.find(each => each.environment === environment) ?? { environment, approvals: 0, client: false };
+
+/** What a policy asks before a version goes live, in a sentence: `Needs 1 approval from the team and the client’s`. */
+export const policyWords = ({ approvals, client }: Pick<ReviewPolicy, 'approvals' | 'client'>): string => {
+  const team = approvals === 1 ? '1 approval from the team' : `${String(approvals)} approvals from the team`;
+  if (approvals === 0) {
+    return client ? 'Needs the client’s approval' : 'Publishes straight away';
+  }
+
+  return client ? `Needs ${team} and the client’s` : `Needs ${team}`;
+};
+
+/** The Reviews panel's tabs: the reviews, what publishing takes, how the team works. */
+export type ReviewsView = 'reviews' | 'publishing' | 'team';
+
+export const REVIEWS_VIEWS: readonly { id: ReviewsView; label: string }[] = [
+  { id: 'reviews', label: 'Reviews' },
+  { id: 'publishing', label: 'Publishing rules' },
+  { id: 'team', label: 'Team · 30 days' }
+];

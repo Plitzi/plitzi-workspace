@@ -7,6 +7,10 @@ and narrowed the same way by every surface that reads it; the team's comments ar
 
 ## Builder
 
+- **The Reviews panel in three tabs**: Reviews (the ask folded behind "Ask for a review"), Publishing rules — each
+  environment a card on the way a version goes live, its rule said in a sentence, changed with "Change" (the team's
+  approvals as None, 1 person or 2 people, and whether the client approves too) — and Team · 30 days, whose times read
+  in minutes, hours or days (a team answering in minutes read `0 h`) beside the open threads, page by page.
 - **One place for what is yours**: the inbox's bell counts notices unread, and a notice is read as soon as what it is
   about is opened anywhere — a thread in the Comments panel or beside its element on the canvas, a review in the
   Reviews panel — not only from the inbox. What waits on the reader (comments given to them or naming them, reviews

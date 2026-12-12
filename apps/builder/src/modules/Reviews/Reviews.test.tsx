@@ -101,6 +101,40 @@ describe('the Reviews panel', () => {
     await waitFor(() => expect(request).toHaveBeenCalledWith({ environment: 'production', revision: 4 }, [2], ''));
   });
 
+  it('folds the ask behind its button, and folds it away again', () => {
+    draw({ reviews: [], viewerId: 1 });
+
+    expect(screen.queryByLabelText('Note')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Ask for a review' }));
+    expect(screen.getByLabelText('Note')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(screen.queryByLabelText('Note')).toBeNull();
+  });
+
+  it('says what publishing each environment takes, and lets who manages change one', async () => {
+    const { setPolicy } = draw({
+      canManage: true,
+      gate: { included: true, requires: null, upgradeUrl: null },
+      policies: [{ environment: 'production', approvals: 1, client: true }]
+    });
+
+    fireEvent.click(screen.getByRole('tab', { name: 'Publishing rules' }));
+    expect(screen.getByText('Needs 1 approval from the team and the client’s')).toBeTruthy();
+    expect(screen.getAllByText('Publishes straight away')).toHaveLength(2);
+
+    fireEvent.click(screen.getAllByRole('button', { name: 'Change' })[2]);
+    fireEvent.click(screen.getByRole('radio', { name: '2 people' }));
+    await waitFor(() => expect(setPolicy).toHaveBeenCalledWith('production', 2, true));
+  });
+
+  it('shows what publishing takes to whoever may not change it, without its controls', () => {
+    draw({ canManage: false, gate: { included: true, requires: null, upgradeUrl: null } });
+
+    fireEvent.click(screen.getByRole('tab', { name: 'Publishing rules' }));
+    expect(screen.getAllByText('Publishes straight away')).toHaveLength(3);
+    expect(screen.queryByRole('button', { name: 'Change' })).toBeNull();
+  });
+
   it('sets the version beside the draft to compare', () => {
     const { compare } = draw();
 

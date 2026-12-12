@@ -62,6 +62,31 @@ export const agoShort = (at: number, now = Date.now()): string => {
   return hours < 24 ? `${String(hours)} h` : `${String(Math.round(hours / 24))} d`;
 };
 
+/**
+ * `under a minute`, `25 min`, `3 h 20 min`, `2.5 d`: how long something takes, said in the unit a person reads it in —
+ * a team that answers in minutes never reads `0 h`.
+ */
+export const durationWords = (hours: number): string => {
+  const minutes = Math.round(hours * 60);
+  if (minutes < 1) {
+    return 'under a minute';
+  }
+
+  if (minutes < 60) {
+    return `${String(minutes)} min`;
+  }
+
+  if (minutes < 24 * 60) {
+    const rest = minutes % 60;
+
+    return rest === 0
+      ? `${String(Math.floor(minutes / 60))} h`
+      : `${String(Math.floor(minutes / 60))} h ${String(rest)} min`;
+  }
+
+  return `${String(Math.round((hours / 24) * 10) / 10)} d`;
+};
+
 /** The inbox's width, and how far it stands from the bell and the window's edges. */
 const INBOX_WIDTH = 384;
 

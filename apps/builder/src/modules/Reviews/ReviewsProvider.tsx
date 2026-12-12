@@ -176,7 +176,7 @@ const ReviewsProvider = ({ children }: ReviewsProviderProps) => {
     async (environment: string, approvals: ReviewApprovals, client: boolean) => {
       const answer = await mutate('SpaceReviewSetPolicy', { environment, approvals, client }, true);
       if (!answer.result) {
-        refused(answer.error, 'What publishing takes could not be saved.');
+        refused(answer.error, 'The publishing rules could not be saved.');
 
         return false;
       }

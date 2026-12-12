@@ -4,12 +4,18 @@ import { useBuilderStore } from '@plitzi/sdk-shared/store';
 import useBuilderNetwork from '@pmodules/Network/hooks/useBuilderNetwork';
 import { pageNameOf } from '@pmodules/Reviews/helpers';
 
+import MetricTile from './components/MetricTile';
+import { durationWords } from '../../helpers';
+
 import type { TeamMetrics as Metrics } from '@plitzi/sdk-shared/notifications';
 
-const hours = (value: number | null): string =>
-  value === null ? '—' : value < 24 ? `${String(value)} h` : `${String(Math.round((value / 24) * 10) / 10)} d`;
+/** The pages listed with their open threads: the busiest few, the rest counted in the total. */
+const PAGES_SHOWN = 5;
 
-/** How the team works on the space over the last 30 days: the digest's numbers, on the space. */
+/**
+ * How the team works on the space over the last 30 days: how long a thread takes to be resolved and a version to be
+ * approved — in minutes, hours or days, as long as they took — what is still open and where, and what agents took on.
+ */
 const TeamMetrics = () => {
   const { query } = useBuilderNetwork();
   const [flat] = useBuilderStore('schema.flat');
@@ -29,26 +35,64 @@ const TeamMetrics = () => {
   }, [query]);
 
   if (!metrics) {
-    return null;
+    return <p className="text-ui-fg-subtle p-3 text-xs">Reading the team’s numbers…</p>;
   }
 
-  const busiest = metrics.openByPage.slice(0, 3);
+  const open = metrics.openByPage.reduce((sum, page) => sum + page.open, 0);
+  const busiest = metrics.openByPage.slice(0, PAGES_SHOWN);
+  const most = busiest[0]?.open ?? 0;
 
   return (
-    <section className="border-ui-line flex flex-col gap-2 border-t p-3 text-xs" aria-label="How the team works">
-      <h4 className="font-semibold">How the team works · 30 days</h4>
-      <dl className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-1">
-        <dt className="text-ui-fg-muted">A thread resolved in</dt>
-        <dd>{hours(metrics.resolveHours)}</dd>
-        <dt className="text-ui-fg-muted">A version approved in</dt>
-        <dd>{hours(metrics.reviewHours)}</dd>
-        <dt className="text-ui-fg-muted">Threads agents worked on</dt>
-        <dd>{metrics.agentThreads}</dd>
+    <section className="flex flex-col gap-3 p-3 text-xs" aria-label="How the team works">
+      <p className="text-ui-fg-muted">The last 30 days on this space.</p>
+      <dl className="grid grid-cols-2 gap-2">
+        <MetricTile
+          icon="fa-solid fa-comment-dots"
+          label="Resolving a thread"
+          {...(metrics.resolveHours === null ? {} : { value: durationWords(metrics.resolveHours) })}
+          hint={metrics.resolveHours === null ? 'No thread resolved yet' : 'From opened to resolved, on average'}
+        />
+        <MetricTile
+          icon="fa-solid fa-clipboard-check"
+          label="Approving a version"
+          {...(metrics.reviewHours === null ? {} : { value: durationWords(metrics.reviewHours) })}
+          hint={metrics.reviewHours === null ? 'No version approved yet' : 'From asked to approved, on average'}
+        />
+        <MetricTile
+          icon="fa-regular fa-comments"
+          label="Open threads"
+          value={String(open)}
+          hint={
+            open === 0
+              ? 'Nothing waits'
+              : `On ${String(metrics.openByPage.length)} ${metrics.openByPage.length === 1 ? 'page' : 'pages'}`
+          }
+        />
+        <MetricTile
+          icon="fa-solid fa-robot"
+          label="Agents worked on"
+          value={String(metrics.agentThreads)}
+          hint={metrics.agentThreads === 1 ? 'Thread, writing or changing' : 'Threads, writing or changing'}
+        />
       </dl>
       {busiest.length > 0 && (
-        <p className="text-ui-fg-muted">
-          Open threads: {busiest.map(page => `${pageNameOf(flat, page.pageId)} (${String(page.open)})`).join(', ')}
-        </p>
+        <div className="flex flex-col gap-1.5">
+          <span className="text-ui-fg-muted text-[11px] font-medium">Where threads are open</span>
+          <ul className="flex flex-col gap-1.5">
+            {busiest.map(page => (
+              <li key={page.pageId} className="grid grid-cols-[minmax(0,7rem)_minmax(0,1fr)_auto] items-center gap-2">
+                <span className="text-ui-fg truncate">{pageNameOf(flat, page.pageId)}</span>
+                <span className="bg-ui-raised h-1.5 overflow-hidden rounded-full" aria-hidden>
+                  <span
+                    className="bg-primary-500 block h-full rounded-full"
+                    style={{ width: `${String((page.open / most) * 100)}%` }}
+                  />
+                </span>
+                <span className="text-ui-fg-muted tabular-nums">{page.open}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
       )}
     </section>
   );

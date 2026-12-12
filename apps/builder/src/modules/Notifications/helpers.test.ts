@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { agoShort, otherSpaceUrl, unreadAbout } from './helpers';
+import { agoShort, durationWords, otherSpaceUrl, unreadAbout } from './helpers';
 
 import type { InboxItem } from '@plitzi/sdk-shared/notifications';
 
@@ -58,5 +58,16 @@ describe('unreadAbout', () => {
     expect(unreadAbout(items, 49, { threadIds: ['t1', 't2'] })).toEqual(['a', 'c']);
     expect(unreadAbout(items, 49, { reviewId: 'r1' })).toEqual(['e']);
     expect(unreadAbout(items, 49, {})).toEqual([]);
+  });
+});
+
+describe('durationWords', () => {
+  it('says a duration in the unit it is read in, never `0 h` for minutes', () => {
+    expect(durationWords(0.005)).toBe('under a minute');
+    expect(durationWords(0.1)).toBe('6 min');
+    expect(durationWords(59 / 60)).toBe('59 min');
+    expect(durationWords(1)).toBe('1 h');
+    expect(durationWords(3 + 20 / 60)).toBe('3 h 20 min');
+    expect(durationWords(60)).toBe('2.5 d');
   });
 });

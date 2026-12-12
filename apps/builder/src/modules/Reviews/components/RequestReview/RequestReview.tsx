@@ -18,11 +18,16 @@ import type { ChangeEvent } from 'react';
 const recent = { environment: null, limit: 30 };
 const snapshotsOf = (response: { SpaceSnapshots: SpaceSnapshot[] } | undefined) => response?.SpaceSnapshots ?? [];
 
+export type RequestReviewProps = {
+  /** Folds the form away: after asking, or when the reader gives up. */
+  onClose: () => void;
+};
+
 /**
  * Asking for a version's review: a snapshot — the one the publish sheet or the Activity picked, or any recent one — the
  * people who may publish it to look, and a word for them. A version, never the draft: what is approved is what ships.
  */
-const RequestReview = () => {
+const RequestReview = ({ onClose }: RequestReviewProps) => {
   const { approvers, viewerId, draft, askFor, request } = use(ReviewsContext);
   const { data: snapshots = [] } = useGraphQL('SpaceSnapshots', snapshotsOf, recent, { revalidateOnMount: true });
   const [picked, setPicked] = useState<number[]>([]);
@@ -49,13 +54,25 @@ const RequestReview = () => {
     if (await request(draft, picked, note)) {
       setPicked([]);
       setNote('');
+      setSending(false);
+      onClose();
+
+      return;
     }
 
     setSending(false);
-  }, [draft, note, picked, request]);
+  }, [draft, note, onClose, picked, request]);
+
+  const handleCancel = useCallback(() => {
+    askFor(undefined);
+    onClose();
+  }, [askFor, onClose]);
 
   return (
-    <section className="border-ui-line flex flex-col gap-2 border-b p-3" aria-label="Ask for a review">
+    <section
+      className="border-ui-line-strong bg-ui-panel m-2 flex flex-col gap-2 rounded-lg border p-3"
+      aria-label="Ask for a review"
+    >
       <h4 className="text-xs font-semibold">Ask for a review</h4>
       <Select size="xs" label="Version" value={chosen} onChange={handleVersion}>
         <option value="">Pick a snapshot…</option>
@@ -96,9 +113,14 @@ const RequestReview = () => {
         </fieldset>
       )}
       <TextArea size="xs" label="Note" placeholder="What to look at" rows={2} value={note} onChange={handleNote} />
-      <Button size="xs" className="self-end" disabled={!draft || sending} onClick={handleAsk}>
-        Ask for review
-      </Button>
+      <span className="flex items-center justify-end gap-1">
+        <Button size="xs" intent="secondary" onClick={handleCancel}>
+          Cancel
+        </Button>
+        <Button size="xs" disabled={!draft || sending} onClick={handleAsk}>
+          Ask for review
+        </Button>
+      </span>
     </section>
   );
 };
