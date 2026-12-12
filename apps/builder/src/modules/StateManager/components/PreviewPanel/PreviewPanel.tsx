@@ -5,6 +5,7 @@ import AppContext from '@pmodules/App/AppContext';
 import ViewTabs from '@pmodules/App/components/ViewTabs';
 import UrlParams from '@pmodules/Variables/components/UrlParams';
 
+import BranchesPane from './panes/BranchesPane';
 import DatePane from './panes/DatePane';
 import FlagsPane from './panes/FlagsPane';
 import VariantsPane from './panes/VariantsPane';
@@ -13,7 +14,7 @@ import useCanvasVisitor from '../../hooks/useCanvasVisitor';
 
 import type { ReactNode } from 'react';
 
-type Pane = 'visitor' | 'variants' | 'flags' | 'date' | 'address';
+type Pane = 'visitor' | 'variants' | 'flags' | 'date' | 'address' | 'branches';
 
 /** A tab's mark: how many of its choices differ from the page left to itself. */
 const countMark = (count: number): ReactNode =>
@@ -23,12 +24,20 @@ const countMark = (count: number): ReactNode =>
 
 /**
  * Everything the canvas's preview is tried with, in one place: who the visitor is, the variant of each Variants
- * element, the feature flags, the date and the address's parameters — each tab marked with how many of its choices are set — and a
- * reload, as a browser's F5. Docked beside the canvas where there is room, under the address bar's button else.
+ * element, the feature flags, the date and the address's parameters — each tab marked with how many of its choices are set — the
+ * branch the page is compared with, and a reload, as a browser's F5. Docked beside the canvas where there is room, under the address bar's button else.
  */
 const PreviewPanel = () => {
-  const [pane, setPane] = useState<Pane>('visitor');
-  const { reloadPage, newVisitor } = use(AppContext);
+  const { reloadPage, newVisitor, comparing } = use(AppContext);
+  const [pane, setPane] = useState<Pane>(comparing ? 'branches' : 'visitor');
+  // A branch compared from elsewhere (its card) shows where it is picked: the Branches tab, the branch marked.
+  const [seen, setSeen] = useState(comparing);
+  if (comparing !== seen) {
+    setSeen(comparing);
+    if (comparing) {
+      setPane('branches');
+    }
+  }
   const { visitor } = useCanvasVisitor();
   const [[simulation, experimentsPicked, flagsForced, simulatedAt, queryParams]] = useBuilderStore([
     'visitorSimulation',
@@ -66,12 +75,14 @@ const PreviewPanel = () => {
       <div className="-mx-1 overflow-x-auto px-1">
         <ViewTabs
           size="xs"
+          dense
           tabs={[
             { id: 'visitor', label: 'Visitor', mark: countMark(visitorSet) },
             { id: 'variants', label: 'Variants', mark: countMark((experimentsPicked ?? []).length) },
             { id: 'flags', label: 'Flags', mark: countMark(Object.keys(flagsForced ?? {}).length) },
             { id: 'date', label: 'Date', mark: countMark(simulatedAt === undefined ? 0 : 1) },
-            { id: 'address', label: 'URL', mark: countMark(Object.keys(queryParams).length) }
+            { id: 'address', label: 'URL', mark: countMark(Object.keys(queryParams).length) },
+            { id: 'branches', label: 'Branches', mark: countMark(comparing ? 1 : 0) }
           ]}
           selected={pane}
           onSelect={setPane}
@@ -83,6 +94,7 @@ const PreviewPanel = () => {
         {pane === 'flags' && <FlagsPane />}
         {pane === 'date' && <DatePane />}
         {pane === 'address' && <UrlParams />}
+        {pane === 'branches' && <BranchesPane />}
       </div>
     </div>
   );

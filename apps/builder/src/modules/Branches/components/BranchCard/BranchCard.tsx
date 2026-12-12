@@ -2,16 +2,13 @@ import Button from '@plitzi/plitzi-ui/Button';
 import clsx from 'clsx';
 import { use, useCallback, useEffect, useState } from 'react';
 
-import { getPageFullPath } from '@plitzi/sdk-navigation';
-import { useBuilderStore } from '@plitzi/sdk-shared/store';
+import AppContext from '@pmodules/App/AppContext';
 import Notice from '@pmodules/App/components/Notice';
 import SidebarPanelContext from '@pmodules/App/SidebarPanelContext';
 import { refusalOf } from '@pmodules/Comments/helpers';
 import useBuilderNetwork from '@pmodules/Network/hooks/useBuilderNetwork';
 import { REVIEWS_PANEL_ID, ReviewsContext } from '@pmodules/Reviews';
 
-import { compareAddressOf } from '../BranchCompare';
-import { comparedPath } from '../BranchCompare/compare';
 import BranchPill from '../BranchPill';
 import BranchPreview from './components/BranchPreview';
 import BranchSteps from './components/BranchSteps';
@@ -44,7 +41,7 @@ export type BranchCardProps = {
  * link to show it to a client; and, folded, what it changes and the way to remove it.
  */
 const BranchCard = ({ branch, tone, current, moved = 0, onChanged }: BranchCardProps) => {
-  const { query, mutate, server } = useBuilderNetwork();
+  const { query, mutate } = useBuilderNetwork();
   const { askFor, reviews, focusReview } = use(ReviewsContext);
   const { openPanel } = use(SidebarPanelContext);
   const [comparison, setComparison] = useState<BranchComparison | undefined>();
@@ -53,16 +50,9 @@ const BranchCard = ({ branch, tone, current, moved = 0, onChanged }: BranchCardP
   const [details, setDetails] = useState(false);
   // Removing is asked once more, in place: it takes the branch's work and comments with it.
   const [removing, setRemoving] = useState(false);
-  // The branch set against the draft in a tab of its own: the page open in the canvas first.
-  const [[pageDefinitions, pageFolders, currentPageId]] = useBuilderStore([
-    'pageDefinitions',
-    'schema.pageFolders',
-    'navigation.currentPageId'
-  ]);
-  const handleCompare = useCallback(() => {
-    const path = comparedPath(getPageFullPath(pageDefinitions, pageFolders, currentPageId, true));
-    window.open(compareAddressOf(server.basePath ?? '', branch.name, path), '_blank', 'noopener');
-  }, [branch.name, currentPageId, pageDefinitions, pageFolders, server.basePath]);
+  // The branch set against the draft in the preview, in the canvas's place: the page open in it first.
+  const { compareBranch } = use(AppContext);
+  const handleCompare = useCallback(() => compareBranch(branch.name), [branch.name, compareBranch]);
   const review = reviewOfBranch(branch, reviews);
   const changes = comparison ? comparison.lines.length : undefined;
   // Changed and put back, or all of it in the draft already, it brings nothing, as one never changed: nothing to

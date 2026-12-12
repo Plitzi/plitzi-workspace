@@ -23,9 +23,10 @@ and narrowed the same way by every surface that reads it; the team's comments ar
   refuses both all the same.
 - **The canvas opens the space where it is served**: its header's address is this deployment's (`plitzi.local` on a
   machine), from `server.spacesDomain`, never the cloud's when it is not.
-- **Compare a branch with the draft**: `Compare` on a branch's card sets it against the draft in a tab of its own, each
-  as a visitor gets it, at a device's width and scrolled together — side by side, split by a slider, or subtracted
-  (what is the same goes black). Says when they show different pages, and opens the same on both.
+- **Compare a branch with the draft**: in the preview, where the canvas is — `Compare` on a branch's card, or the
+  `Branches` tab of "Try the preview as" — each as a visitor gets it, at a device's width and scrolled together: side by
+  side, split by a slider, or subtracted (what is the same goes black), set from that panel; `Open in a tab` for the
+  whole screen, its controls in a bar there. Says when they show different pages, and opens the same on both.
 - **SDK, embedded pages**: a framed page tells where it is scrolled to and which page it is (`scroll`), and scrolls
   where the site framing it asks (`scroll-to`), heard from that site alone.
 - **Comment pins stay in view**: a pin keeps inside the canvas — and the review overlay's inside the window — while

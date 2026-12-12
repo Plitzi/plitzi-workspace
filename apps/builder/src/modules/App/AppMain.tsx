@@ -8,6 +8,7 @@ import { InteractionsSourcesProvider } from '@plitzi/sdk-interactions';
 import { declaredExperiments } from '@plitzi/sdk-shared/experiments';
 import { useBuilderStore, useBuilderStoreGetter, useBuilderStoreSync } from '@plitzi/sdk-shared/store';
 import { BranchCompareTab, compareAsked } from '@pmodules/Branches/components/BranchCompare';
+import { DEFAULT_COMPARE_VIEW } from '@pmodules/Branches/components/BranchCompare/compare';
 import { keptOnReload } from '@pmodules/StateManager/helpers';
 import usePreviewDraws from '@pmodules/StateManager/hooks/usePreviewDraws';
 import useSimulatedVisitor from '@pmodules/StateManager/hooks/useSimulatedVisitor';
@@ -19,6 +20,7 @@ import AppProvider from './AppProvider';
 
 import type { AppContextValue } from './AppContext';
 import type { DisplayMode, Environment, Server } from '@plitzi/sdk-shared';
+import type { CompareView } from '@pmodules/Branches/components/BranchCompare/compare';
 import type { ReactNode } from 'react';
 
 export type AppMainProps = {
@@ -53,6 +55,19 @@ const AppMain = ({
   sdkIconsStylePath = ''
 }: AppMainProps) => {
   const [previewMode, setPreviewMode] = useState(false);
+  const [comparing, setComparing] = useState<string | undefined>();
+  const [compareView, setCompareView] = useState<CompareView>(DEFAULT_COMPARE_VIEW);
+  // Back to editing, the comparison is put away with the preview: opened again, the preview shows the page.
+  if (!previewMode && comparing !== undefined) {
+    setComparing(undefined);
+  }
+
+  const compareBranch = useCallback((branch?: string) => {
+    setComparing(branch);
+    if (branch !== undefined) {
+      setPreviewMode(true);
+    }
+  }, []);
   const [displayBorderComponents, setDisplayBorderComponents] = useStorage<AppContextValue['displayBorderComponents']>(
     'builder-state.app.displayBorderComponents',
     'black'
@@ -103,6 +118,10 @@ const AppMain = ({
       previewMode,
       debugMode,
       setPreviewMode,
+      comparing,
+      compareBranch,
+      compareView,
+      setCompareView,
       displayBorderComponents,
       setDisplayBorderComponents,
       displayGrid,
@@ -127,6 +146,9 @@ const AppMain = ({
       previewMode,
       debugMode,
       setPreviewMode,
+      comparing,
+      compareBranch,
+      compareView,
       displayBorderComponents,
       setDisplayBorderComponents,
       displayGrid,

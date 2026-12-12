@@ -560,3 +560,10 @@ export const onTheDraft = (row: GraphRow): boolean =>
 
 /** When a row's node and words come in, after the ones above it: a short cascade, capped so a long graph is not slow. */
 export const rowDelay = (index: number): string => `${String(Math.min(index, 16) * 22)}ms`;
+
+/** Each branch's colour as the panel's graph draws it, with every branch shown — for a branch named apart from it. */
+export const branchTonesOf = (branches: readonly BranchSummary[]): Record<string, LaneTone> => {
+  const sorted = [...branchesShown(branches).shown].sort((a, b) => a.createdAt - b.createdAt);
+
+  return tonesFor(sorted, lanesFor(sorted).laneOf);
+};

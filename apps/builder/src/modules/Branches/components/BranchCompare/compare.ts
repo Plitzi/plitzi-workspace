@@ -19,6 +19,18 @@ export const COMPARE_DEVICES: readonly { id: CompareDevice; label: string; width
   { id: 'mobile', label: 'Mobile', width: 390 }
 ];
 
+/** How a comparison is looked at: set against each other how, at which device's width, scrolled together or not. */
+export type CompareView = { mode: CompareMode; device: CompareDevice; together: boolean };
+
+export const DEFAULT_COMPARE_VIEW: CompareView = { mode: 'side', device: 'desktop', together: true };
+
+/** What a mode asks of the reader, said beside its choice: none for side by side, which says itself. */
+export const COMPARE_HINTS: Readonly<Record<CompareMode, string>> = {
+  side: '',
+  slider: 'Left of the line the draft, right of it the branch: drag the line.',
+  difference: 'What is the same goes black: only what the branch changes shows.'
+};
+
 export type CompareSide = 'draft' | 'branch';
 
 export const otherSide = (side: CompareSide): CompareSide => (side === 'draft' ? 'branch' : 'draft');

@@ -1,18 +1,12 @@
-import { useEffect, useMemo } from 'react';
+import { useEffect, useState } from 'react';
 
 import { useBuilderStore } from '@plitzi/sdk-shared/store';
-import useGraphQL from '@pmodules/Network/hooks/useGraphQL';
 
 import BranchCompare from './BranchCompare';
-import { lanesFor, tonesFor, branchesShown } from '../../helpers';
-
-import type { BranchSummary } from '@plitzi/sdk-shared/branches';
-import type { TCollaborationTool } from '@plitzi/sdk-shared/network';
+import { DEFAULT_COMPARE_VIEW } from './compare';
+import useOpenBranches from '../../hooks/useOpenBranches';
 
 export type BranchCompareTabProps = { branch: string; path: string };
-
-const branchesOf = (response: { SpaceBranches: { branches: BranchSummary[]; gate: TCollaborationTool } } | undefined) =>
-  response?.SpaceBranches.branches;
 
 /**
  * A tab the builder opened to compare a branch with the draft (`?compare=<branch>&path=<page>`), nothing else of the
@@ -21,14 +15,10 @@ const branchesOf = (response: { SpaceBranches: { branches: BranchSummary[]; gate
  */
 const BranchCompareTab = ({ branch, path }: BranchCompareTabProps) => {
   const [definition] = useBuilderStore('schema.definition');
-  const { data: branches, error } = useGraphQL('SpaceBranches', branchesOf, undefined, { revalidateOnMount: true });
-  const found = branches?.find(each => each.name === branch && !each.merged);
-  const tone = useMemo(() => {
-    const { shown } = branchesShown(branches ?? []);
-    const sorted = [...shown].sort((a, b) => a.createdAt - b.createdAt);
-
-    return tonesFor(sorted, lanesFor(sorted).laneOf)[branch] ?? 'sky';
-  }, [branch, branches]);
+  const { branches, tones, failed } = useOpenBranches();
+  const [view, setView] = useState(DEFAULT_COMPARE_VIEW);
+  const found = branches?.find(each => each.name === branch);
+  const tone = tones[branch] ?? 'sky';
 
   useEffect(() => {
     document.title = `${branch} vs the draft — Plitzi`;
@@ -42,11 +32,13 @@ const BranchCompareTab = ({ branch, path }: BranchCompareTabProps) => {
         previewUrl={found.previewUrl}
         path={path}
         permanentUrl={definition.permanentUrl}
+        view={view}
+        onView={setView}
       />
     );
   }
 
-  const said = error
+  const said = failed
     ? 'The branches could not be read: reload the tab.'
     : branches && !found
       ? `There is no open branch “${branch}” on this space: it was merged or removed.`

@@ -4,6 +4,7 @@ import { use, useMemo, useRef } from 'react';
 import { BuilderContext } from '@plitzi/sdk-shared/builder/contexts';
 import { PLITZI_MARK_DATA_URL } from '@plitzi/sdk-shared/schema';
 import AppContext from '@pmodules/App/AppContext';
+import { BranchCompareCanvas } from '@pmodules/Branches/components/BranchCompare';
 
 import BuilderPlugin from './BuilderPlugin';
 import BuilderArea from './components/BuilderArea';
@@ -25,12 +26,19 @@ export type BuilderProps = {
 const Builder = ({ pages = [], customCss = '', externalStyle = '', ground }: BuilderProps) => {
   const builderContextValue = use(BuilderContext);
   const { multiPagesMode, builderElementPermissions, mode, hasMultiPages } = builderContextValue;
-  const { displayMode, previewMode, mobilePreview, debugMode } = use(AppContext);
+  const { displayMode, previewMode, mobilePreview, debugMode, comparing } = use(AppContext);
   // Every hook before the empty state: the first page added, or the last removed, must not change how many ran.
   const empty = pages.length === 0 && mode === 'normal';
   const canvasRow = useRef<HTMLDivElement>(null);
   // The preview's visitor choices beside the canvas, where there is room for them; under the address bar's button else.
-  const docked = usePreviewDock(canvasRow, previewMode && mode === 'normal' && !multiPagesMode && !empty);
+  // A branch compared in the preview takes the canvas's place, and leaves the preview's panel its room beside it.
+  const comparingHere = previewMode && comparing !== undefined && mode === 'normal' && !empty;
+  // Measured again once the comparison is put away: the canvas it measures is drawn anew.
+  const roomBeside = usePreviewDock(
+    canvasRow,
+    previewMode && mode === 'normal' && !multiPagesMode && !empty && !comparingHere
+  );
+  const docked = roomBeside || comparingHere;
 
   const contextsMemo = useMemo<Record<string, BuilderContextValue>>(
     () =>
@@ -66,7 +74,9 @@ const Builder = ({ pages = [], customCss = '', externalStyle = '', ground }: Bui
           { 'justify-center': !multiPagesMode }
         )}
       >
-        {(!multiPagesMode || mode !== 'normal') && (
+        {/* A branch compared in the preview takes the canvas's place; the preview's panel stays beside it. */}
+        {comparingHere && <BranchCompareCanvas branch={comparing} />}
+        {!comparingHere && (!multiPagesMode || mode !== 'normal') && (
           <BuilderArea
             externalStyle={externalStyle}
             customCss={customCss}

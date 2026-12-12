@@ -2,14 +2,14 @@ import clsx from 'clsx';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { EMBED_SOURCE } from '@plitzi/sdk-shared/embed';
-import ViewTabs from '@pmodules/App/components/ViewTabs';
 import { siteAddressOf } from '@pmodules/Network/helpers/siteAddress';
 import useBuilderNetwork from '@pmodules/Network/hooks/useBuilderNetwork';
 
-import { branchPageUrl, COMPARE_DEVICES, COMPARE_MODES, frameScrollOf, levelStep, scaleToFit } from './compare';
+import { branchPageUrl, COMPARE_DEVICES, frameScrollOf, levelStep, scaleToFit } from './compare';
+import CompareControls from './CompareControls';
 import BranchPill from '../BranchPill';
 
-import type { CompareDevice, CompareMode, CompareSide, Leveling } from './compare';
+import type { CompareSide, CompareView, Leveling } from './compare';
 import type { LaneTone } from '../../helpers';
 import type { PointerEvent as ReactPointerEvent } from 'react';
 
@@ -21,6 +21,15 @@ export type BranchCompareProps = {
   /** The page compared first: the one open in the canvas. */
   path: string;
   permanentUrl: unknown;
+  view: CompareView;
+  onView: (view: CompareView) => void;
+  /**
+   * Where it sits: the whole of a tab, its controls in a bar above — or the canvas's place in the preview, on the
+   * builder's own ground, its controls in the preview's panel beside it.
+   */
+  placement?: 'tab' | 'canvas';
+  /** Room left free on its right: the preview's panel docked there. */
+  reserveRight?: number;
 };
 
 /** Room for the name above each, side by side. */
@@ -31,13 +40,22 @@ const GAP = 12;
  * The draft and a branch, each as a visitor gets it, set against each other to see what the branch changes — the
  * subtle too: side by side, one over the other split by a slider, or subtracted (what is the same goes black). Both are
  * drawn at the device's own width and scaled down to fit; scrolled together, each page telling where it is and the
- * other asked to come level (`useEmbedHost`). The whole of a tab of its own (`BranchCompareTab`).
+ * other asked to come level (`useEmbedHost`). In the preview, in the canvas's place (`BranchCompareCanvas`), or the
+ * whole of a tab of its own (`BranchCompareTab`).
  */
-const BranchCompare = ({ branch, tone, previewUrl, path, permanentUrl }: BranchCompareProps) => {
+const BranchCompare = ({
+  branch,
+  tone,
+  previewUrl,
+  path,
+  permanentUrl,
+  view,
+  onView,
+  placement = 'tab',
+  reserveRight = 0
+}: BranchCompareProps) => {
   const { server } = useBuilderNetwork();
-  const [mode, setMode] = useState<CompareMode>('side');
-  const [device, setDevice] = useState<CompareDevice>('desktop');
-  const [together, setTogether] = useState(true);
+  const { mode, device, together } = view;
   const [split, setSplit] = useState(50);
   const [dragging, setDragging] = useState(false);
   const [paths, setPaths] = useState<Record<CompareSide, string>>({ draft: path, branch: path });
@@ -106,8 +124,6 @@ const BranchCompare = ({ branch, tone, previewUrl, path, permanentUrl }: BranchC
     frames.current.branch = frame;
   }, []);
 
-  const handleTogether = useCallback(() => setTogether(previous => !previous), []);
-
   const handleAlign = useCallback(() => {
     if (shown.draft) {
       setPaths(previous => ({ ...previous, branch: shown.draft ?? previous.branch }));
@@ -154,28 +170,30 @@ const BranchCompare = ({ branch, tone, previewUrl, path, permanentUrl }: BranchC
   return (
     <main
       aria-label={`${branch} compared with the draft`}
-      className="bg-ui-panel text-ui-fg fixed inset-0 z-[1000] flex flex-col text-xs"
+      className={clsx(
+        'text-ui-fg flex flex-col text-xs',
+        placement === 'tab' ? 'bg-ui-panel fixed inset-0 z-[1000]' : 'absolute inset-0'
+      )}
     >
-      <header className="border-ui-line bg-ui-raised flex flex-wrap items-center gap-x-4 gap-y-2 border-b px-4 py-2">
-        <span className="flex min-w-0 items-center gap-2 font-medium">
-          <i className="fa-solid fa-code-compare text-ui-fg-subtle" aria-hidden />
-          The draft
-          <span className="text-ui-fg-subtle">vs</span>
-          <BranchPill name={branch} tone={tone} />
-        </span>
-        <ViewTabs label="Compare as" size="xs" tabs={COMPARE_MODES} selected={mode} onSelect={setMode} />
-        <ViewTabs label="Device" size="xs" tabs={COMPARE_DEVICES} selected={device} onSelect={setDevice} />
-        <label className="text-ui-fg-muted flex cursor-pointer items-center gap-1.5">
-          <input type="checkbox" checked={together} onChange={handleTogether} />
-          Scroll together
-        </label>
-        <span className="text-ui-fg-subtle grow text-right">
-          {mode === 'slider' && 'Left of the line the draft, right of it the branch: drag the line.'}
-          {mode === 'difference' && 'What is the same goes black: only what the branch changes shows.'}
-        </span>
-      </header>
+      {placement === 'tab' && (
+        <header className="border-ui-line bg-ui-raised flex flex-wrap items-center gap-x-4 gap-y-2 border-b px-4 py-2">
+          <span className="flex min-w-0 items-center gap-2 font-medium">
+            <i className="fa-solid fa-code-compare text-ui-fg-subtle" aria-hidden />
+            The draft
+            <span className="text-ui-fg-subtle">vs</span>
+            <BranchPill name={branch} tone={tone} />
+          </span>
+          <CompareControls view={view} onView={onView} />
+        </header>
+      )}
       {parted && (
-        <p className="flex items-center gap-2 border-b border-amber-300 bg-amber-50 px-4 py-1.5 text-amber-900 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200">
+        <p
+          className={clsx(
+            'flex items-center gap-2 border-amber-300 bg-amber-50 px-4 py-1.5 text-amber-900 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200',
+            placement === 'tab' ? 'border-b' : 'mx-4 mt-4 rounded-md border'
+          )}
+          style={placement === 'canvas' ? { marginRight: reserveRight + 16 } : undefined}
+        >
           <i className="fa-solid fa-triangle-exclamation" aria-hidden />
           <span className="grow">
             They show different pages: the draft {shown.draft}, the branch {shown.branch}.
@@ -185,7 +203,11 @@ const BranchCompare = ({ branch, tone, previewUrl, path, permanentUrl }: BranchC
           </button>
         </p>
       )}
-      <div className="min-h-0 grow p-3">
+      {/* Off the edges of what holds it, as the canvas is: the builder's ground shows around the pages. */}
+      <div
+        className={clsx('min-h-0 grow', placement === 'tab' ? 'p-3' : 'p-4')}
+        style={reserveRight > 0 ? { paddingRight: reserveRight } : undefined}
+      >
         <div ref={stageRef} className="relative [isolation:isolate] h-full w-full overflow-hidden">
           {side && (
             <>
@@ -197,15 +219,12 @@ const BranchCompare = ({ branch, tone, previewUrl, path, permanentUrl }: BranchC
               </span>
             </>
           )}
-          {/* Bordered side by side alone: over each other, a border would set one a pixel off the other. */}
-          <div
-            className={clsx('border-ui-line absolute overflow-hidden bg-white', { border: side })}
-            style={frameBox('draft')}
-          >
+          {/* Both bordered alike, as the canvas is: over each other, one bordered alone would sit a pixel off. */}
+          <div className="border-ui-line absolute overflow-hidden rounded-lg border bg-white" style={frameBox('draft')}>
             <iframe ref={handleDraftFrame} title="The draft" src={urls.draft} style={frameStyle} className="border-0" />
           </div>
           <div
-            className={clsx('border-ui-line absolute overflow-hidden bg-white', { border: side })}
+            className="border-ui-line absolute overflow-hidden rounded-lg border bg-white"
             style={{
               ...frameBox('branch'),
               ...(mode === 'slider' ? { clipPath: `inset(0 0 0 ${String(split)}%)` } : {}),

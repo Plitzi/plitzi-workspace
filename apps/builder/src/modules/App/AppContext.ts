@@ -1,12 +1,20 @@
 import { createContext } from 'react';
 
 import type { DisplayMode } from '@plitzi/sdk-shared';
+import type { CompareView } from '@pmodules/Branches/components/BranchCompare/compare';
 import type { Dispatch, SetStateAction } from 'react';
 
 export type AppContextValue = {
   previewMode: boolean;
   debugMode: boolean;
   setPreviewMode: Dispatch<SetStateAction<boolean>>;
+  /** The branch the preview sets against the draft in the canvas's place: none while it shows the page. */
+  comparing?: string;
+  /** Compares `branch` with the draft in the preview — opening the preview — or, with none, shows the page again. */
+  compareBranch: (branch?: string) => void;
+  /** How the comparison is looked at — set in the preview's panel, drawn in the canvas's place. */
+  compareView: CompareView;
+  setCompareView: (view: CompareView) => void;
   displayBorderComponents: 'black' | 'white' | 'none';
   setDisplayBorderComponents: Dispatch<SetStateAction<'black' | 'white' | 'none'>>;
   /** The layout grid over the canvas: the columns a page is laid out on, to line an element up by eye. */
