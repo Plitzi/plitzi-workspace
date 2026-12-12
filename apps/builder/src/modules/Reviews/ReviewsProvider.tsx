@@ -59,7 +59,8 @@ const ReviewsProvider = ({ children }: ReviewsProviderProps) => {
     }
 
     let live = true;
-    void query('SpacePageStatus', {}, 'network-only', true).then(answer => {
+    // The draft's pages toward a published environment: never the branch a builder may be on.
+    void query('SpacePageStatus', { environment: null }, 'network-only', true).then(answer => {
       if (live && answer.result) {
         setPageStatus(new Map(answer.result.SpacePageStatus.pages.map(page => [page.pageId, page.status])));
       }

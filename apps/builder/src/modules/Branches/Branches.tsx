@@ -1,6 +1,6 @@
 import Button from '@plitzi/plitzi-ui/Button';
 import Input from '@plitzi/plitzi-ui/Input';
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 
 import { branchNameOf, isBranchEnvironment } from '@plitzi/sdk-shared/branches';
 import Notice from '@pmodules/App/components/Notice';
@@ -22,13 +22,27 @@ const branchesOf = (response: { SpaceBranches: { branches: BranchSummary[]; gate
  * builder, set beside the draft. Which one this builder works on, and the way back to the draft.
  */
 const Branches = () => {
-  const { mutate, environment } = useBuilderNetwork();
+  const { mutate, environment, subscriptionManager } = useBuilderNetwork();
   const { data, mutate: refresh } = useGraphQL('SpaceBranches', branchesOf, undefined, { revalidateOnMount: true });
   const [name, setName] = useState('');
   const [refused, setRefused] = useState<string | undefined>();
   const here = isBranchEnvironment(environment) ? branchNameOf(environment) : undefined;
   const open = (data?.branches ?? []).filter(branch => !branch.merged);
   const merged = (data?.branches ?? []).filter(branch => branch.merged);
+
+  // A branch made, merged or removed by someone else: listed as it is now, as every builder open on the draft hears it.
+  useEffect(() => {
+    const relist = () => {
+      void refresh();
+    };
+    const offOpened = subscriptionManager.subscribe('SPACE_BRANCH_OPENED', relist);
+    const offClosed = subscriptionManager.subscribe('SPACE_BRANCH_CLOSED', relist);
+
+    return () => {
+      offOpened();
+      offClosed();
+    };
+  }, [refresh, subscriptionManager]);
 
   const handleName = useCallback((value: string) => setName(value), []);
 

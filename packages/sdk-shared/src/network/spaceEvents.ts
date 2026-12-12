@@ -261,7 +261,14 @@ export const spaceEventSchemas = {
     review: z.custom<VersionReview>(value => isRecord(value) && typeof value.id === 'string', {
       message: 'expected a version review with an id'
     })
-  })
+  }),
+  /**
+   * A branch gone: merged into the draft, or removed — told on the branch, whose open builders go back to the draft,
+   * and on the draft, whose Branches panel lists it so. `by`: who did it, by name.
+   */
+  SPACE_BRANCH_CLOSED: z.object({ name: z.string(), how: z.enum(['merged', 'removed']), by: z.string() }),
+  /** A branch made, told on the draft: every builder open there lists it. `by`: who made it, by name. */
+  SPACE_BRANCH_OPENED: z.object({ name: z.string(), by: z.string() })
 } as const;
 
 export type SpaceEventName = keyof typeof spaceEventSchemas;

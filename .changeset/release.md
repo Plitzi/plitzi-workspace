@@ -71,6 +71,11 @@ and narrowed the same way by every surface that reads it; the team's comments ar
   and publishing say they are the draft's, with the way back to it; the API refuses the rest (`NOT_ON_A_BRANCH`) and a
   save that changes the flags, settings or plugins. The comments made on a branch go to the draft as it merges, and
   are deleted with it when it is removed.
+- **Branches live, for every collaborator**: a branch made, merged or removed is listed so at once in every builder
+  open on the draft (`SPACE_BRANCH_OPENED`, `SPACE_BRANCH_CLOSED`); a builder working on a branch that someone merges or
+  removes goes back to the draft, and so does one opened on a branch already gone — the draft then saying why ("The
+  branch spring-menu was merged into the draft by @ana"). A merge or an update from the draft is taken by the builders
+  open on it as any edit is, with no reload.
 - **A branch's preview address**, to share with a client: each open branch lists one (`Open`, `Copy link` in the
   Branches panel) that draws the branch as it is now — its design over the draft's code, data and flags — never for
   search; every save of the branch is the next request's page, and a merged or removed branch's address is a 404. A

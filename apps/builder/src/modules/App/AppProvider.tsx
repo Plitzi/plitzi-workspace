@@ -4,6 +4,7 @@ import { AuthContextProvider } from '@plitzi/sdk-auth';
 import { EventBridgeContextProvider } from '@plitzi/sdk-event-bridge';
 import { branchEnvironment, isBranchName } from '@plitzi/sdk-shared/branches';
 import ActionsContextProvider from '@pmodules/Actions/ActionsContextProvider';
+import BranchWatch from '@pmodules/Branches/components/BranchWatch';
 import ConnectorsContextProvider from '@pmodules/Connectors/ConnectorsContextProvider';
 import NavigationProvider from '@pmodules/Navigation/NavigationProvider';
 import NetworkContextProvider from '@pmodules/Network/NetworkContextProvider';
@@ -79,6 +80,8 @@ const AppProvider = ({
                       <SchemaContextProvider includeSubscriptions={includeSubscriptions}>
                         <StyleContextProvider includeSubscriptions={includeSubscriptions}>
                           <AuthContextProvider server={server}>
+                            {/* Off a branch that is merged or removed: back on the draft, saying why. */}
+                            <BranchWatch />
                             {/* The canvas drawn for the site of the page open: a tenant's as one of the draft's. */}
                             <TenantFollowsPage />
                             {/* The tenant the canvas is tried as: everything below reads it as the server's. */}

@@ -4,11 +4,13 @@ import { useToast } from '@plitzi/plitzi-ui/Toast';
 import { useCallback, use, useEffect, useMemo, useState } from 'react';
 
 import { pluginParseDefinition } from '@plitzi/sdk-plugins';
+import { branchNameOf, isBranchEnvironment } from '@plitzi/sdk-shared/branches';
 import { behindText } from '@plitzi/sdk-shared/clients';
 import { ComponentContext } from '@plitzi/sdk-shared/elements';
 import { BuilderQueries, BuilderMutations } from '@plitzi/sdk-shared/network/graphql/builder';
 import { NetworkContext, NetworkInternalContext } from '@plitzi/sdk-shared/network/react';
 import { EMPTY_SCHEMA, schemaFromWire } from '@plitzi/sdk-shared/schema';
+import { draftUrlAfter } from '@pmodules/Branches/helpers';
 
 import BuilderRefusal, { refusalOf } from './components/BuilderRefusal';
 import { onPlatformVersion } from './helpers/platformVersion';
@@ -19,6 +21,7 @@ import type { BuilderRefusal as BuilderRefusalReason } from './components/Builde
 import type { ApolloClient, FetchPolicy } from '@apollo/client/core';
 import type { Server, ComponentDefinition } from '@plitzi/sdk-shared';
 import type { SpaceBranch } from '@plitzi/sdk-shared/branches';
+import type { BranchEnvironment } from '@plitzi/sdk-shared/branches';
 import type { BuilderQueriesMap, BuilderMutationsMap, SpaceEventMap } from '@plitzi/sdk-shared/network';
 import type { BuilderNetworkContextValue, NetworkInternalContextValue } from '@plitzi/sdk-shared/network/react';
 import type { ReactNode } from 'react';
@@ -161,11 +164,31 @@ const NetworkContextProvider = ({
     [addToast, client, environment]
   );
 
+  // A branch merged or removed since the address was made has no documents: the builder goes back to the draft, which
+  // says why — never the refusal of a space that is not there, when only the branch is gone.
+  const leaveBranch = useCallback(
+    async (branch: BranchEnvironment) => {
+      const name = branchNameOf(branch);
+      const answer = await query('SpaceBranches', {}, 'network-only', true).catch(() => undefined);
+      const merged = answer?.result?.SpaceBranches.branches.find(each => each.name === name)?.merged;
+      window.location.assign(
+        draftUrlAfter(window.location.href, merged ? { name, how: 'merged', by: merged.by } : { name, how: 'gone' })
+      );
+    },
+    [query]
+  );
+
   const initQuery = useCallback(async () => {
     try {
       const response = await query('Init', { environment }, 'network-only', true);
       if (response.success && response.result) {
         const { Space } = response.result;
+        if (!Space && isBranchEnvironment(environment)) {
+          await leaveBranch(environment);
+
+          return;
+        }
+
         if (!Space) {
           setError(refusalOf('Space Not Found'));
           setLoading(false);
@@ -190,7 +213,7 @@ const NetworkContextProvider = ({
     } finally {
       setLoading(false);
     }
-  }, [environment, query, registerDefinition]);
+  }, [environment, leaveBranch, query, registerDefinition]);
 
   // Asked again from the refusal (`Try again`): the load as it ran the first time.
   const handleRetry = useCallback(() => {
