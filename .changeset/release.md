@@ -239,6 +239,11 @@ and narrowed the same way by every surface that reads it; the team's comments ar
 
 ## CLI
 
+- **`plitzi space decisions` and `plitzi space decision`**: the decisions kept with the space read — what, why, who
+  (and through what), and what each is about — and one kept as you (`--why` or `--why-file`, `--page` or `--element`;
+  `--id` changes one whole). Removing one stays a person's, in the builder. They are the platform's
+  `GET /spaces/:id/decisions` and `POST /spaces/:id/decisions` (under `spaceUpdate`).
+
 - **`plitzi space reviews`** lists the space's reviews (`--status`, `--environment`, `--json`), **`plitzi space review
   <environment>`** asks one as you — of a snapshot's latest (`--revision`) or a branch as it is now — of the people
   named (`--reviewer`, `--note`), and **`plitzi space delivery-notes`** lists the deliveries, reads the notes a

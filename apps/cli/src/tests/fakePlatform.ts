@@ -7,6 +7,7 @@ import { isBranchEnvironment } from '@plitzi/sdk-shared/branches';
 import type { Environment, SpaceRuntimeTooSmall } from '@plitzi/sdk-shared';
 import type { SpaceActivityPage } from '@plitzi/sdk-shared/activity';
 import type { CommentThread } from '@plitzi/sdk-shared/comments';
+import type { DecisionNote } from '@plitzi/sdk-shared/handover';
 import type { VersionReview } from '@plitzi/sdk-shared/reviews';
 import type { SpaceExport, SpaceImport } from '@plitzi/sdk-shared/source';
 import type { IncomingMessage, ServerResponse } from 'node:http';
@@ -102,7 +103,7 @@ export interface FakePlatform {
    * Space 3's reviews and a snapshot's delivery notes, and each request they took: its method, path, query and body.
    * Asking one names its reviewers among `ana`; notes are kept for `production` r4 alone.
    */
-  handover: { reviews: VersionReview[]; notes: string | undefined; asked: string[] };
+  handover: { reviews: VersionReview[]; notes: string | undefined; decisions: DecisionNote[]; asked: string[] };
   close: () => Promise<void>;
 }
 
@@ -343,10 +344,33 @@ export const fakePlatform = async (): Promise<FakePlatform> => {
             platform.activity.pages.shift() ?? { activity: [], cursor: after, more: false, waitedMs: 0, skippedMine: 0 }
           );
         }
-      } else if (url.pathname === '/spaces/3/reviews' || url.pathname.startsWith('/spaces/3/deliveries')) {
+      } else if (
+        url.pathname === '/spaces/3/reviews' ||
+        url.pathname === '/spaces/3/decisions' ||
+        url.pathname.startsWith('/spaces/3/deliveries')
+      ) {
         const { handover } = platform;
         handover.asked.push(`${req.method ?? ''} ${url.pathname}${url.search} ${body.toString()}`);
-        if (url.pathname === '/spaces/3/reviews' && req.method === 'GET') {
+        if (url.pathname === '/spaces/3/decisions' && req.method === 'GET') {
+          json(res, 200, { decisions: handover.decisions });
+        } else if (url.pathname === '/spaces/3/decisions') {
+          const asked = JSON.parse(body.toString()) as { id?: string; title: string; body: string; pageId?: string };
+          if (asked.body.trim() === '') {
+            json(res, 409, { done: false, reason: 'The note is text of 1 to 5000 characters.' });
+          } else {
+            const note: DecisionNote = {
+              id: asked.id ?? `d${String(handover.decisions.length + 1)}`,
+              title: asked.title,
+              body: asked.body,
+              by: { userId: 1, name: 'ada' },
+              client: 'Plitzi CLI',
+              at: 1,
+              ...(asked.pageId ? { about: { pageId: asked.pageId } } : {})
+            };
+            handover.decisions = [note, ...handover.decisions.filter(each => each.id !== note.id)];
+            json(res, 200, { done: true, note });
+          }
+        } else if (url.pathname === '/spaces/3/reviews' && req.method === 'GET') {
           json(res, 200, { reviews: handover.reviews });
         } else if (url.pathname === '/spaces/3/reviews') {
           const asked = JSON.parse(body.toString()) as { environment: string; reviewers?: string[]; note?: string };
@@ -533,7 +557,7 @@ export const fakePlatform = async (): Promise<FakePlatform> => {
     runtime: { pushed: [], variables: new Map(), tooSmall: null },
     activity: { pages: [], asked: [] },
     comments: { threads: [], asked: [] },
-    handover: { reviews: [], notes: undefined, asked: [] },
+    handover: { reviews: [], notes: undefined, decisions: [], asked: [] },
     shop: {
       pages: { 'index.ts': 'export const shop = {};\n' },
       dependencies: {},

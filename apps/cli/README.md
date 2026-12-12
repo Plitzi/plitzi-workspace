@@ -773,7 +773,7 @@ They are the platform's `GET /spaces/:spaceId/comments?statuses=&elementId=&mine
 mention), `POST …/comments/:threadId/replies`, `PUT …/comments/:threadId/status` and `PUT …/comments/:threadId/assignee`,
 under `spaceView` — the threads the MCP's `plitzi_comments` reads too.
 
-## `space reviews`, `space review` and `space delivery-notes`
+## `space reviews`, `space review`, `space delivery-notes`, `space decisions` and `space decision`
 
 ```bash
 plitzi space reviews                                         # every review: where it stands, who said what
@@ -783,6 +783,9 @@ plitzi space review branch:spring-menu --reviewer ana        # a branch as it is
 plitzi space delivery-notes                                  # the versions delivered, with their notes
 plitzi space delivery-notes production 4                     # the notes that snapshot's delivery starts from
 plitzi space delivery-notes production 4 --write notes.md    # written for whoever marks it delivered
+plitzi space decisions                                       # the decisions kept: what, why, who, about what
+plitzi space decision "Prices without tax" --why "The client sells to businesses." --page home
+plitzi space decision "One typeface" --why-file why.md --id <id>   # that one, changed whole
 ```
 
 The space's reviews as the builder's Reviews panel shows them — each version's status, what it still waits for, who
@@ -791,11 +794,15 @@ asked whom, and every verdict with its note — and a review asked as you, of a 
 asked for are answered by making them and asking again, `--note` saying what changed. A delivery's notes start from
 those written for the snapshot, or a draft read off the version (what it brings since the last delivery, who approved
 it, what is still open); `--write` keeps yours for the person who marks it delivered in the builder's Handover view.
-Neither command gives a verdict nor delivers: those are a person's, in the builder.
+The decisions are the ones the builder's Handover → Decisions keeps — what was decided, why, who wrote it (and through
+what), and the page or element it is about — and `space decision` keeps one as you, `--why` or `--why-file` saying why
+(`--id` changes one whole). None of these commands gives a verdict, delivers or removes a decision: those are a
+person's, in the builder.
 
 They are the platform's `GET /spaces/:spaceId/reviews?status=&environment=`, `POST …/reviews` (under `spaceUpdate`),
-`GET …/deliveries`, `GET …/deliveries/notes?environment=&revision=` and `PUT …/deliveries/notes` (under `spaceUpdate`)
-— what the MCP's `plitzi_reviews` and `plitzi_deliveries` read and write too.
+`GET …/deliveries`, `GET …/deliveries/notes?environment=&revision=`, `PUT …/deliveries/notes` (under `spaceUpdate`),
+`GET …/decisions` and `POST …/decisions` (under `spaceUpdate`) — what the MCP's `plitzi_reviews`, `plitzi_deliveries`
+and `plitzi_decisions` read and write too.
 
 ## `run` and `task` — multi-agent
 

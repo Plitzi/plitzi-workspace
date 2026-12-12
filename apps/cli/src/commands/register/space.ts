@@ -4,6 +4,7 @@ import { API_OPTION } from './options';
 import { positiveInteger } from '../../options';
 import { activity } from '../space/activity';
 import { comment, comments } from '../space/comments';
+import { decision, decisions } from '../space/decisions';
 import { deploy, deploys, download, targets } from '../space/deploys';
 import { MAINTENANCE_ENVIRONMENTS, maintenance } from '../space/maintenance';
 import { PUBLISHED_ENVIRONMENTS, publish, releases, rollback, snapshot } from '../space/releases';
@@ -11,6 +12,7 @@ import { deliveryNotes, review, reviews } from '../space/reviews';
 
 import type { ActivityOptions } from '../space/activity';
 import type { CommentOptions, CommentsOptions } from '../space/comments';
+import type { DecisionOptions, DecisionsOptions } from '../space/decisions';
 import type { DeployOptions, DownloadOptions } from '../space/deploys';
 import type { MaintenanceOptions } from '../space/maintenance';
 import type { PublishOptions, ReleaseOptions, RollbackOptions, SnapshotOptions } from '../space/releases';
@@ -205,4 +207,25 @@ export const registerSpace = (space: Command): void => {
     .action((environment: string | undefined, revision: string | undefined, options: DeliveryNotesOptions) =>
       deliveryNotes(environment, revision, options)
     );
+
+  space
+    .command('decisions')
+    .description('The decisions kept with the space: what was decided, why, by whom, and what each is about')
+    .option('--json', 'The decisions as one object, for a tool or an agent')
+    .option(...API_OPTION)
+    .action((options: DecisionsOptions) => decisions(options));
+
+  space
+    .command('decision <title>')
+    .description(
+      'Keep a decision, as you: what was decided (the title) and why — or change one by its --id. Removing one is a person’s, in the builder'
+    )
+    .option('--why <text>', 'Why it was decided, and what it rules out')
+    .option('--why-file <file>', 'The why from this file, whole')
+    .option('--id <id>', 'The decision to change, whole (plitzi space decisions lists them)')
+    .option('--page <pageId>', 'The page it is about')
+    .option('--element <elementId>', 'The element it is about')
+    .option('--json', 'The decision as one object')
+    .option(...API_OPTION)
+    .action((title: string, options: DecisionOptions) => decision(title, options));
 };
