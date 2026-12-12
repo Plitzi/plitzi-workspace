@@ -45,6 +45,21 @@ describe('ElementContentSettings', () => {
     expect(getByText(/You can view this space/).textContent).toContain('not changed');
   });
 
+  it('says a branch under review is why its content is not changed', () => {
+    const { getByText } = render(
+      <ElementContentSettings
+        type="heading"
+        registered={undefined}
+        attributes={{ content: 'Welcome' }}
+        readOnly
+        underReview
+        onChange={vi.fn()}
+      />
+    );
+
+    expect(getByText(/This branch is under review/).textContent).toContain('until its reviewers decide');
+  });
+
   it('says an element has nothing to edit when its type declares no content', () => {
     const { getByText } = render(
       <ElementContentSettings

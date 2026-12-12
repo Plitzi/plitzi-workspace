@@ -155,7 +155,9 @@ When you do hold several refs to open (e.g. from a skeleton), read them together
   (refused \`not-allowed\` without it); without a browser, an image or an outline falls back to the HTML, said.
 - A branch is the env \`branch:<name>\`, made in the builder's Branches panel: read and write its design as the draft's
   — a large change kept apart there is reviewed and merged by the team, never published from the branch. Flags,
-  connectors, actions, functions and data are the draft's: on a branch they are refused (\`not-on-a-branch\`).
+  connectors, actions, functions and data are the draft's: on a branch they are refused (\`not-on-a-branch\`). A branch
+  put to review is read only until its reviewers decide (\`BRANCH_UNDER_REVIEW\`): wait for the verdict, or ask the
+  person to withdraw the review.
 - \`plitzi_activity { after, wait }\` — what happened on the space since you last looked: the draft changed (a person
   in the builder, another agent, the autofix — \`seq\` is its place in \`plitzi://changes/{env}\`), a version went
   out, a server action failed or was refused. The first call, without \`after\`, answers the latest and a \`cursor\`;

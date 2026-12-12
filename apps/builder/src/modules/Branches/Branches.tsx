@@ -1,6 +1,6 @@
 import Button from '@plitzi/plitzi-ui/Button';
 import Input from '@plitzi/plitzi-ui/Input';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { use, useCallback, useEffect, useMemo, useState } from 'react';
 
 import { branchNameOf, isBranchEnvironment } from '@plitzi/sdk-shared/branches';
 import Notice from '@pmodules/App/components/Notice';
@@ -8,6 +8,7 @@ import PanelToolbar from '@pmodules/App/components/PanelToolbar';
 import { refusalOf } from '@pmodules/Comments/helpers';
 import useBuilderNetwork from '@pmodules/Network/hooks/useBuilderNetwork';
 import useGraphQL from '@pmodules/Network/hooks/useGraphQL';
+import BranchHoldContext from '@pmodules/Reviews/BranchHoldContext';
 
 import BranchCard from './components/BranchCard';
 import BranchesIntro from './components/BranchesIntro';
@@ -44,6 +45,7 @@ const Branches = () => {
   const [making, setMaking] = useState(false);
   const [refused, setRefused] = useState<string | undefined>();
   const here = isBranchEnvironment(environment) ? branchNameOf(environment) : undefined;
+  const { review: holding } = use(BranchHoldContext);
   const [picked, setPicked] = useState<string | undefined>();
   // The branch shown alone, its whole line: for a long history, or one the graph left out.
   const [only, setOnly] = useState<string | undefined>();
@@ -125,7 +127,16 @@ const Branches = () => {
         <div className="flex shrink-0 items-center gap-2 border-b border-amber-300 bg-amber-50 px-3 py-2 text-amber-900 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200">
           <i className="fa-solid fa-code-branch" aria-hidden />
           <span className="grow">
-            You are on <b>{here}</b>: what you change stays apart from the draft.
+            {holding ? (
+              <>
+                <b>{here}</b> is under review: read only until its reviewers decide. Withdraw the review in Reviews to
+                change it now.
+              </>
+            ) : (
+              <>
+                You are on <b>{here}</b>: what you change stays apart from the draft.
+              </>
+            )}
           </span>
           <button type="button" className="shrink-0 cursor-pointer font-medium underline" onClick={handleDraft}>
             Back to the draft

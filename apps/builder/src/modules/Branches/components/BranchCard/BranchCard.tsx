@@ -175,7 +175,7 @@ const BranchCard = ({ branch, tone, current, onChanged }: BranchCardProps) => {
             {step === 'empty' ? 'Open and change it' : 'Open'}
           </Button>
         )}
-        {behind > 0 && (
+        {behind > 0 && step !== 'review' && (
           <Button size="xs" intent="secondary" disabled={!chosen} onClick={handleUpdate}>
             Update from the draft
           </Button>

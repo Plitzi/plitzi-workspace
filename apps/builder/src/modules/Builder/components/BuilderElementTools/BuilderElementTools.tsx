@@ -51,7 +51,7 @@ export type BuilderElementToolsProps = {
 const BuilderElementTools = ({ initialTab = 'style' }: BuilderElementToolsProps) => {
   const [selected, setSelected] = useStorage('builder-state.elementTools.tabSelected', initialTab);
   const { builderHandler } = use(BuilderContext);
-  const { may } = useSpaceAccess();
+  const { may, holding } = useSpaceAccess();
   const [[selector, elementSelected], setSelector] = useBuilderStore(['selector', 'elementSelected']);
   const [displayMode] = useBuilderStore('displayMode');
   const [[selectors = undefined, element = undefined]] = useBuilderStore([
@@ -162,6 +162,7 @@ const BuilderElementTools = ({ initialTab = 'style' }: BuilderElementToolsProps)
             registered={registered}
             attributes={tempAttributes}
             readOnly={!may('spaceContent')}
+            underReview={holding !== undefined}
             onChange={handleChange}
           />
         </div>

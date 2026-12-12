@@ -40,6 +40,8 @@ export type ElementContentSettingsProps = {
   attributes: Element['attributes'];
   /** The role views the space: the content is shown, never changed. */
   readOnly: boolean;
+  /** Read only because the branch is under review, not because of the role: said so. */
+  underReview?: boolean;
   onChange: (key: string, value: string | Option[]) => void;
 };
 
@@ -49,7 +51,14 @@ export type ElementContentSettingsProps = {
  * (`contentAttributesFor`). Nothing else of the element is offered, so nothing is changed that the server would refuse.
  * A select's choices are its labels alone: their values are what the page reads, the design's to change.
  */
-const ElementContentSettings = ({ type, registered, attributes, readOnly, onChange }: ElementContentSettingsProps) => {
+const ElementContentSettings = ({
+  type,
+  registered,
+  attributes,
+  readOnly,
+  underReview = false,
+  onChange
+}: ElementContentSettingsProps) => {
   const names = contentAttributesFor(type, registered);
   const relabel = useCallback(
     (name: string, options: Option[], index: number) => (label: string) =>
@@ -71,9 +80,9 @@ const ElementContentSettings = ({ type, registered, attributes, readOnly, onChan
   return (
     <div className="flex flex-col gap-2 px-2">
       <p className="text-ui-fg-subtle m-0 text-xs">
-        {readOnly
-          ? 'You can view this space: its content is shown, not changed.'
-          : 'You can edit the content — the words, links and pictures — not the design.'}
+        {underReview && 'This branch is under review: its content is shown, not changed, until its reviewers decide.'}
+        {!underReview && readOnly && 'You can view this space: its content is shown, not changed.'}
+        {!underReview && !readOnly && 'You can edit the content — the words, links and pictures — not the design.'}
       </p>
       {names.map(name => {
         const value: unknown = attributes[name];

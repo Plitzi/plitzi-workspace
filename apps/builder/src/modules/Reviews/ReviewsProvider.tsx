@@ -5,6 +5,7 @@ import { refusalOf } from '@pmodules/Comments/helpers';
 import useBuilderNetwork from '@pmodules/Network/hooks/useBuilderNetwork';
 import { useSpaceAccess } from '@pmodules/Space/hooks/useSpaceEntitlements';
 
+import BranchHoldContext from './BranchHoldContext';
 import CompareView from './components/CompareView';
 import PageStatusSync from './components/PageStatusSync';
 import { reviewAsked, waitsOn, withReview } from './helpers';
@@ -31,7 +32,7 @@ export type ReviewsProviderProps = { children: ReactNode };
  * over the builder.
  */
 const ReviewsProvider = ({ children }: ReviewsProviderProps) => {
-  const { query, mutate, subscriptionManager } = useBuilderNetwork();
+  const { query, mutate, subscriptionManager, environment } = useBuilderNetwork();
   const { addToast } = useToast();
   const { may } = useSpaceAccess();
   const [reviews, setReviews] = useState<VersionReview[]>([]);
@@ -272,11 +273,19 @@ const ReviewsProvider = ({ children }: ReviewsProviderProps) => {
     ]
   );
 
+  // The branch this builder is on, held by a review its reviewers have not decided: read only until they do.
+  const hold = useMemo(
+    () => ({ review: reviews.find(review => review.environment === environment && review.status === 'open') }),
+    [environment, reviews]
+  );
+
   return (
     <ReviewsContext value={value}>
-      {children}
-      {reviewed && <PageStatusSync />}
-      {compared && <CompareView />}
+      <BranchHoldContext value={hold}>
+        {children}
+        {reviewed && <PageStatusSync />}
+        {compared && <CompareView />}
+      </BranchHoldContext>
     </ReviewsContext>
   );
 };

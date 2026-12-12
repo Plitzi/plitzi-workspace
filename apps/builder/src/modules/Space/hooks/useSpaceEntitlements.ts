@@ -1,8 +1,9 @@
-import { useEffect, useMemo, useState } from 'react';
+import { use, useEffect, useMemo, useState } from 'react';
 
 import { isIncluded, mayDo } from '@plitzi/sdk-shared/network';
 import { platformFetch } from '@pmodules/Network/helpers/platformVersion';
 import useBuilderNetwork from '@pmodules/Network/hooks/useBuilderNetwork';
+import BranchHoldContext from '@pmodules/Reviews/BranchHoldContext';
 
 import type { TCapability, TSpaceAccess, TSpaceEntitlements } from '@plitzi/sdk-shared/network';
 
@@ -62,15 +63,21 @@ const useSpaceAnswer = (): SpaceAnswer => {
  * What the person's role on the space allows: the builder offers that and nothing the server would refuse —
  * everything, until the server says otherwise.
  */
+/** What writes a branch's documents: none of it is offered while a review holds the branch (`BranchHoldContext`). */
+const BRANCH_WRITES: ReadonlySet<string> = new Set(['spaceUpdate', 'spaceContent', 'spaceTests']);
+
 export const useSpaceAccess = () => {
   const { access } = useSpaceAnswer();
+  const { review: holding } = use(BranchHoldContext);
 
   return useMemo(
     () => ({
       access,
-      may: (permission: string): boolean => mayDo(access, permission)
+      /** The review the branch this builder is on waits for: read only until it is decided. */
+      holding,
+      may: (permission: string): boolean => !(holding && BRANCH_WRITES.has(permission)) && mayDo(access, permission)
     }),
-    [access]
+    [access, holding]
   );
 };
 

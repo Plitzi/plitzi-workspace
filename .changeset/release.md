@@ -223,6 +223,11 @@ and narrowed the same way by every surface that reads it; the team's comments ar
 - **On a branch an agent writes the design alone**: flags, connectors, actions, functions and data ops with
   `env: "branch:<name>"` are refused (`not-on-a-branch`), never written to the draft.
 
+- **A branch under review is read only** until its reviewers decide, whichever door the write comes by (the builder,
+  an agent, `plitzi space push`): refused with `BRANCH_UNDER_REVIEW`. Changes asked, a rejection or an approval open it
+  again — an approved branch changed is reviewed again — and withdrawing the review opens it at once. The builder on
+  such a branch offers no edit and says why in its header.
+
 - **`plitzi_activity` takes `kinds`, `origin`, `entityId` and `userId`**: an agent follows only the activity it cares
   about. `origin` and `entityId` read changes alone; a cursor is followed with the filter it came with.
 - **Every tool that saves takes `reason`** — `plitzi_apply`, the intent tools and `plitzi_test`: what the person asked
