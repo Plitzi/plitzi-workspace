@@ -173,9 +173,20 @@ export type GraphRow =
       by: string;
       summary: string;
       head: boolean;
+      /** Compact: the branch's changes told as one row, how many they are. */
+      count?: number;
     }
   | { kind: 'empty'; key: string; at: number; branch: string; lane: number }
-  | { kind: 'merge'; key: string; at: number; branch: string; lane: number; by: string }
+  | {
+      kind: 'merge';
+      key: string;
+      at: number;
+      branch: string;
+      lane: number;
+      by: string;
+      /** Compact: how many changes it brought, its own rows left out. */
+      count?: number;
+    }
   | { kind: 'root'; key: string; at: number };
 
 export type BranchGraph = {
@@ -292,7 +303,7 @@ export const branchesShown = (
 export const branchGraph = (
   branches: readonly BranchSummary[],
   draft: readonly DraftChange[],
-  { more = false }: { more?: boolean } = {}
+  { more = false, compact = false }: { more?: boolean; compact?: boolean } = {}
 ): BranchGraph => {
   const shown = [...branches].sort((a, b) => a.createdAt - b.createdAt);
   const { laneOf, lanes } = lanesFor(shown);
@@ -320,7 +331,7 @@ export const branchGraph = (
           lane,
           by: branch.createdBy.name
         },
-        ...branch.changes.map((change, index) => ({
+        ...(compact ? [] : branch.changes).map((change, index) => ({
           kind: 'change' as const,
           key: `change:${branch.name}:${String(change.seq)}`,
           // Never below where it started: a change and the branch made in the same millisecond still read in order.
@@ -332,6 +343,23 @@ export const branchGraph = (
           head: index === 0 && !branch.merged
         }))
       ];
+      const latest = branch.changes.at(0);
+      // Compact, as a version-control tool folds a branch: its changes one row — the latest's place, how many — and a
+      // merged one's none at all, its merge saying how many it brought.
+      if (compact && latest && !branch.merged) {
+        own.push({
+          kind: 'change',
+          key: `changes:${branch.name}`,
+          at: Math.max(latest.at, branch.createdAt + 1),
+          branch: branch.name,
+          lane,
+          by: latest.by.name,
+          summary: branch.changes.length === 1 ? '1 change' : `${String(branch.changes.length)} changes`,
+          head: true,
+          count: branch.changes.length
+        });
+      }
+
       if (branch.merged) {
         own.push({
           kind: 'merge',
@@ -339,7 +367,8 @@ export const branchGraph = (
           at: branch.merged.at,
           branch: branch.name,
           lane,
-          by: branch.merged.by
+          by: branch.merged.by,
+          ...(compact ? { count: branch.changes.length } : {})
         });
       } else if (branch.changes.length === 0) {
         own.push({ kind: 'empty', key: `empty:${branch.name}`, at: branch.createdAt + 1, branch: branch.name, lane });
@@ -432,3 +461,13 @@ export const overlapsSaid = (names: readonly string[]): string => {
     ? `The branch ${named} changes some of the same.`
     : `${String(names.length)} other branches change some of the same: ${named}${more > 0 ? ` and ${String(more)} more` : ''}.`;
 };
+
+/** The lane a row's node sits on: a branch's change on its lane, everything else on the draft's. */
+export const laneOfRow = (row: GraphRow): number => (row.kind === 'change' || row.kind === 'empty' ? row.lane : 0);
+
+/** Whether a row's node is one of the draft's own: a change of it, a run of them, or where it was before. */
+export const onTheDraft = (row: GraphRow): boolean =>
+  row.kind === 'draft' || row.kind === 'drafts' || row.kind === 'root';
+
+/** When a row's node and words come in, after the ones above it: a short cascade, capped so a long graph is not slow. */
+export const rowDelay = (index: number): string => `${String(Math.min(index, 16) * 22)}ms`;

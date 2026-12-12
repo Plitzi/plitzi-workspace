@@ -100,3 +100,38 @@
     animation-direction: reverse;
   }
 }
+
+/*
+ * The Branches graph, drawn as it is shown, narrowed to one branch or made compact: each row slides in after the one
+ * above it, each lane is drawn from where it left the draft (a path of `pathLength` 1), each node pops in, and the
+ * picked branch's card rises. Only where motion is welcome (`motion-safe:`).
+ */
+@keyframes branch-row-in {
+  from {
+    opacity: 0;
+    transform: translate3d(-6px, 0, 0);
+  }
+}
+
+@keyframes branch-lane-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes branch-node-in {
+  from {
+    transform: scale(0);
+  }
+}
+
+@keyframes branch-card-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 6px, 0);
+  }
+}

@@ -73,7 +73,8 @@ and narrowed the same way by every surface that reads it; the team's comments ar
   each branch a coloured lane leaving it where it was made, its changes on it, coming back where it was merged — and,
   under the graph, the branch picked: its steps (changes, review, approved, merged) and the one thing to do next. It
   draws six lanes at most — the branch open here, then the latest to move — and a branch picked in its toolbar is shown
-  alone, its whole line. A branch is always made from the draft: one level deep, never a branch of a branch. It
+  alone, its whole line; compact folds each branch's changes into one row (how many), a merged one's into its merge.
+  It is drawn as it changes — rows in, lanes drawn, nodes popping, the card rising — where motion is welcome. A branch is always made from the draft: one level deep, never a branch of a branch. It
   makes, opens, compares and removes them; a branch is reviewed at its latest change and
   merged once approved as it is — what it changed carried into the draft, held to the draft's integrity and design
   lock. Two branches changing the same: each says so beforehand, and the second to merge meets a conflict a person

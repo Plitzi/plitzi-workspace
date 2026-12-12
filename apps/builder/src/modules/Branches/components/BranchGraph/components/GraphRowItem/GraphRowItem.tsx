@@ -12,6 +12,8 @@ export type GraphRowItemProps = {
   row: GraphRow;
   /** Where its words start: past the graph's lanes. */
   indent: number;
+  /** When it comes in, after the rows above it. */
+  delay?: string;
   selected: boolean;
   /** The branch this builder is on. */
   here?: string;
@@ -19,7 +21,7 @@ export type GraphRowItemProps = {
 };
 
 /** One row of the graph, beside its node: what happened, by whom, how long ago — a branch's row selects the branch. */
-const GraphRowItem = ({ row, indent, selected, here, onSelect }: GraphRowItemProps) => {
+const GraphRowItem = ({ row, indent, delay, selected, here, onSelect }: GraphRowItemProps) => {
   const branch = 'branch' in row ? row.branch : undefined;
   const tone = branch && 'lane' in row ? toneOfLane(row.lane) : undefined;
 
@@ -30,13 +32,13 @@ const GraphRowItem = ({ row, indent, selected, here, onSelect }: GraphRowItemPro
   }, [branch, onSelect]);
 
   return (
-    <li style={{ height: GRAPH.row }}>
+    <li style={{ height: GRAPH.row, animationDelay: delay }} className="motion-safe:animate-branch-row-in">
       <button
         type="button"
         disabled={!branch}
         aria-pressed={branch ? selected : undefined}
         style={{ paddingLeft: indent }}
-        className={clsx('flex h-full w-full min-w-0 items-center gap-2 pr-3 text-left', {
+        className={clsx('flex h-full w-full min-w-0 items-center gap-2 pr-3 text-left transition-colors duration-200', {
           'hover:bg-ui-hover cursor-pointer': branch,
           'bg-ui-active': selected,
           'cursor-default': !branch
@@ -64,7 +66,13 @@ const GraphRowItem = ({ row, indent, selected, here, onSelect }: GraphRowItemPro
           {row.kind === 'change' && tone && (
             <>
               {row.head && <BranchPill name={row.branch} tone={tone} />}
-              <span className="text-ui-fg truncate">{row.summary}</span>
+              {row.count === undefined && <span className="text-ui-fg truncate">{row.summary}</span>}
+              {row.count !== undefined && (
+                <span className="text-ui-fg-muted flex items-center gap-1 truncate">
+                  <i className="fa-solid fa-layer-group text-[10px]" aria-hidden />
+                  {row.summary}
+                </span>
+              )}
             </>
           )}
           {row.kind === 'empty' && tone && (
@@ -76,7 +84,10 @@ const GraphRowItem = ({ row, indent, selected, here, onSelect }: GraphRowItemPro
           {row.kind === 'merge' && tone && (
             <>
               <BranchPill name={row.branch} tone={tone} />
-              <span className="text-ui-fg-muted truncate">merged into the draft</span>
+              <span className="text-ui-fg-muted truncate">
+                merged into the draft
+                {row.count !== undefined && ` · ${row.count === 1 ? '1 change' : `${String(row.count)} changes`}`}
+              </span>
             </>
           )}
           {branch && branch === here && (row.kind === 'empty' || (row.kind === 'change' && row.head)) && (

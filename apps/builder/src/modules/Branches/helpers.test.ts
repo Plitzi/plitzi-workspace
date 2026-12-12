@@ -247,3 +247,35 @@ describe('a branch sent back', () => {
     expect(sentBackBy(undefined)).toBeUndefined();
   });
 });
+
+describe('a compact graph', () => {
+  it('folds an open branch’s changes into one row at the latest, and a merged one’s into its merge', () => {
+    const graph = branchGraph([branchAt('spring', 100, [150, 160], 200), branchAt('menu', 180, [250, 260, 270])], [], {
+      compact: true
+    });
+
+    expect(graph.rows.map(row => row.key)).toEqual([
+      'now',
+      'changes:menu',
+      'merge:spring',
+      'start:menu',
+      'start:spring',
+      'root'
+    ]);
+    expect(graph.rows[1]).toMatchObject({ kind: 'change', head: true, count: 3, summary: '3 changes', at: 270 });
+    expect(graph.rows[2]).toMatchObject({ kind: 'merge', count: 2 });
+    // Unfolded, every change is a row of its own and nothing is counted.
+    expect(branchGraph([branchAt('menu', 180, [250])], []).rows.find(row => row.kind === 'change')).not.toHaveProperty(
+      'count'
+    );
+  });
+
+  it('keeps an open branch with no changes as it is', () => {
+    expect(branchGraph([branchAt('menu', 10, [])], [], { compact: true }).rows.map(row => row.kind)).toEqual([
+      'now',
+      'empty',
+      'start',
+      'root'
+    ]);
+  });
+});

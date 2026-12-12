@@ -1,5 +1,7 @@
 import Button from '@plitzi/plitzi-ui/Button';
+import useStorage from '@plitzi/plitzi-ui/hooks/useStorage';
 import Input from '@plitzi/plitzi-ui/Input';
+import clsx from 'clsx';
 import { use, useCallback, useMemo, useState } from 'react';
 
 import { branchNameOf, isBranchEnvironment } from '@plitzi/sdk-shared/branches';
@@ -68,7 +70,12 @@ const Branches = () => {
     { kinds: ['change'], limit: DRAFT_CHANGES_SHOWN, since: oldest ?? 0, environment: null },
     { revalidateOnMount: true }
   );
-  const graph = useMemo(() => branchGraph(shown, draft?.changes ?? [], { more: draft?.more ?? false }), [draft, shown]);
+  // Compact folds each branch's changes into one row, as a version-control tool folds a branch: kept per person.
+  const [compact, setCompact] = useStorage('builder-state.branches.compact', false, 'localStorage', false);
+  const graph = useMemo(
+    () => branchGraph(shown, draft?.changes ?? [], { more: draft?.more ?? false, compact }),
+    [compact, draft, shown]
+  );
   // The branch the card under the graph is about: the one picked, else the one this builder is on, else the latest open.
   const selected =
     shown.find(branch => branch.name === picked) ??
@@ -115,6 +122,8 @@ const Branches = () => {
 
   const handlePick = useCallback((branch: string) => setPicked(branch), []);
 
+  const handleCompact = useCallback(() => setCompact(!compact), [compact, setCompact]);
+
   const handleOnly = useCallback((branch: string | undefined) => {
     setOnly(branch);
     setPicked(branch);
@@ -149,7 +158,24 @@ const Branches = () => {
           <PanelToolbar
             action={{ label: 'New branch', onClick: handleMaking, disabled: data ? !data.gate.included : true }}
           >
-            <BranchFilter branches={all} {...(only ? { only } : {})} onChange={handleOnly} />
+            <span className="flex min-w-0 items-center gap-1">
+              <span className="min-w-0 grow">
+                <BranchFilter branches={all} {...(only ? { only } : {})} onChange={handleOnly} />
+              </span>
+              <button
+                type="button"
+                aria-pressed={compact}
+                aria-label="Compact: each branch's changes as one row"
+                title={compact ? 'Show the changes inside each branch' : 'Fold the changes inside each branch'}
+                className={clsx(
+                  'text-ui-fg-muted hover:text-ui-fg hover:bg-ui-hover flex size-7 shrink-0 cursor-pointer items-center justify-center rounded transition-colors',
+                  { 'bg-ui-active text-ui-fg': compact }
+                )}
+                onClick={handleCompact}
+              >
+                <i className={clsx('fa-solid', compact ? 'fa-layer-group' : 'fa-bars-staggered')} aria-hidden />
+              </button>
+            </span>
           </PanelToolbar>
           {!only && hidden > 0 && (
             <p className="text-ui-fg-subtle text-[11px]">
@@ -195,7 +221,9 @@ const Branches = () => {
       )}
       {shown.length > 0 && (
         <div className="min-h-48 shrink overflow-y-auto pb-2">
+          {/* Drawn again as it is narrowed to one branch, or folded: the graph comes in anew, not a jump. */}
           <BranchGraph
+            key={`${only ?? 'all'}:${String(compact)}`}
             graph={graph}
             {...(selected ? { selected: selected.name } : {})}
             {...(here ? { here } : {})}
@@ -204,7 +232,10 @@ const Branches = () => {
         </div>
       )}
       {selected && !selected.merged && (
-        <div className="border-ui-line bg-ui-raised max-h-[45%] shrink-0 overflow-y-auto border-y p-3">
+        <div
+          key={selected.name}
+          className="border-ui-line bg-ui-raised motion-safe:animate-branch-card-in max-h-[45%] shrink-0 overflow-y-auto border-y p-3"
+        >
           <BranchCard
             key={selected.name}
             branch={selected}

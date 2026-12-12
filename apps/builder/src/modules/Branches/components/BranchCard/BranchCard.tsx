@@ -135,8 +135,8 @@ const BranchCard = ({ branch, tone, current, moved = 0, onChanged }: BranchCardP
       {sentBack && (
         <Notice tone={step === 'rejected' ? 'danger' : 'caution'}>
           {step === 'rejected' ? `Rejected by @${sentBack.by}` : `@${sentBack.by} asked for changes`}
-          {sentBack.note ? `: “${sentBack.note}”` : '.'} Change it and ask again
-          {step === 'rejected' ? ', or remove the branch under What it changes.' : '.'}
+          {sentBack.note ? `: “${sentBack.note}”` : '.'} Change it, then ask for its review again
+          {step === 'rejected' ? ' — or remove the branch under What it changes.' : '.'}
         </Notice>
       )}
       {behind > 0 && (
@@ -179,8 +179,8 @@ const BranchCard = ({ branch, tone, current, moved = 0, onChanged }: BranchCardP
           What it changes
         </button>
         {!current && (
-          <Button size="xs" intent={step === 'empty' ? 'primary' : 'secondary'} onClick={handleOpen}>
-            {step === 'empty' ? 'Open and change it' : 'Open'}
+          <Button size="xs" intent={sentBack || step === 'empty' ? 'primary' : 'secondary'} onClick={handleOpen}>
+            {sentBack || step === 'empty' ? 'Open and change it' : 'Open'}
           </Button>
         )}
         {behind > 0 && step !== 'review' && (
@@ -188,9 +188,10 @@ const BranchCard = ({ branch, tone, current, moved = 0, onChanged }: BranchCardP
             Update from the draft
           </Button>
         )}
-        {(step === 'changes' || step === 'asked' || step === 'rejected') && (
+        {/* Sent back, it is asked again once changed: its card then says Ask for review. */}
+        {step === 'changes' && (
           <Button size="xs" onClick={handleReview}>
-            {step === 'changes' ? 'Ask for review' : 'Ask again'}
+            Ask for review
           </Button>
         )}
         {step === 'review' && (

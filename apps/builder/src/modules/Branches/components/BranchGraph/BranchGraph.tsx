@@ -1,9 +1,9 @@
 import clsx from 'clsx';
 
 import GraphRowItem from './components/GraphRowItem';
-import { GRAPH, lanePaths, laneX, rowY, toneOfLane } from '../../helpers';
+import { GRAPH, lanePaths, laneOfRow, laneX, onTheDraft, rowDelay, rowY, toneOfLane } from '../../helpers';
 
-import type { BranchGraph as TBranchGraph, GraphRow } from '../../helpers';
+import type { BranchGraph as TBranchGraph } from '../../helpers';
 
 export type BranchGraphProps = {
   graph: TBranchGraph;
@@ -11,10 +11,6 @@ export type BranchGraphProps = {
   here?: string;
   onSelect: (branch: string) => void;
 };
-
-const laneOfRow = (row: GraphRow): number => (row.kind === 'change' || row.kind === 'empty' ? row.lane : 0);
-
-const onTheDraft = (row: GraphRow): boolean => row.kind === 'draft' || row.kind === 'drafts' || row.kind === 'root';
 
 /**
  * The draft and its branches drawn as a version-control tool draws them — the draft a line down the left, each branch a
@@ -31,16 +27,15 @@ const BranchGraph = ({ graph, selected, here, onSelect }: BranchGraphProps) => {
       <svg
         width={width}
         height={height}
-        className="pointer-events-none absolute top-0 left-0"
+        className="pointer-events-none absolute top-0 left-0 z-10"
         aria-hidden
         viewBox={`0 0 ${String(width)} ${String(height)}`}
       >
-        <line
-          x1={laneX(0)}
-          y1={rowY(0)}
-          x2={laneX(0)}
-          y2={rowY(graph.rows.length - 1)}
-          className="stroke-primary-500"
+        <path
+          d={`M ${String(laneX(0))} ${String(rowY(0))} L ${String(laneX(0))} ${String(rowY(graph.rows.length - 1))}`}
+          pathLength={1}
+          strokeDasharray={1}
+          className="stroke-primary-500 motion-safe:animate-branch-lane-draw"
           strokeWidth={2}
         />
         {paths.map(path => {
@@ -53,7 +48,10 @@ const BranchGraph = ({ graph, selected, here, onSelect }: BranchGraphProps) => {
               fill="none"
               strokeWidth={path.branch === selected ? 3 : 2}
               strokeLinecap="round"
-              className={clsx({
+              pathLength={1}
+              strokeDasharray={1}
+              style={{ animationDelay: `${String(120 + path.lane * 70)}ms` }}
+              className={clsx('motion-safe:animate-branch-lane-draw transition-[opacity,stroke-width] duration-300', {
                 'stroke-amber-500': tone === 'amber',
                 'stroke-sky-500': tone === 'sky',
                 'stroke-rose-500': tone === 'rose',
@@ -87,7 +85,11 @@ const BranchGraph = ({ graph, selected, here, onSelect }: BranchGraphProps) => {
           };
 
           return (
-            <g key={row.key}>
+            <g
+              key={row.key}
+              style={{ animationDelay: rowDelay(index), transformBox: 'fill-box', transformOrigin: 'center' }}
+              className="motion-safe:animate-branch-node-in"
+            >
               {row.kind === 'merge' && (
                 <rect
                   x={x - 5}
@@ -114,6 +116,9 @@ const BranchGraph = ({ graph, selected, here, onSelect }: BranchGraphProps) => {
               {row.kind === 'start' && (
                 <circle cx={x} cy={y} r={4} className="fill-ui-panel stroke-primary-500" strokeWidth={2} />
               )}
+              {row.kind === 'change' && row.count !== undefined && (
+                <circle cx={x} cy={y} r={8.5} fill="none" className={clsx('opacity-60', ringed)} strokeWidth={1.5} />
+              )}
               {row.kind === 'change' && (
                 <circle
                   cx={x}
@@ -131,10 +136,11 @@ const BranchGraph = ({ graph, selected, here, onSelect }: BranchGraphProps) => {
         })}
       </svg>
       <ol aria-label="The draft and its branches">
-        {graph.rows.map(row => (
+        {graph.rows.map((row, index) => (
           <GraphRowItem
             key={row.key}
             row={row}
+            delay={rowDelay(index)}
             indent={width}
             selected={'branch' in row && row.branch === selected}
             {...(here ? { here } : {})}
