@@ -103,22 +103,22 @@
     // An element's open comments, counted at its top right corner: a speech bubble in the builder's violet, readable
     // over a light space and a dark one; pressed, it brings the element's threads into the Comments panel.
     .plitzi-component--comment-pin {
+      height: 22px;
+      min-width: 22px;
+      padding: 0 7px;
       position: absolute;
       z-index: $overlayZIndex + 90001;
       display: inline-flex;
-      align-items: center;
       justify-content: center;
-      min-width: 22px;
-      height: 22px;
-      padding: 0 7px;
+      align-items: center;
       border-radius: 11px 11px 11px 3px;
       background-color: $mark;
       color: #fff;
       font: 600 11px/1 $labelFont;
+      transform: translate(-30%, -70%);
       box-shadow: 0 1px 3px rgba(12, 12, 20, 0.3);
       cursor: pointer;
       pointer-events: auto;
-      transform: translate(-30%, -70%);
 
       &:hover {
         background-color: $markStrong;
