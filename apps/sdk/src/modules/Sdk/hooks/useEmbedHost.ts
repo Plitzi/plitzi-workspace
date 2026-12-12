@@ -1,22 +1,28 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 
 import { connectEmbedHost, listenToEmbedHost, tellEmbedHost } from '@plitzi/sdk-shared/embed';
 
 import type { Server } from '@plitzi/sdk-shared';
 
-/** Where the page is scrolled to and which page it is, told to the site framing it: none when it is not framed. */
-const tellScroll = () =>
-  tellEmbedHost({ type: 'scroll', top: Math.round(window.scrollY), path: window.location.pathname });
+/**
+ * Where the page is scrolled to, which page it is and whether it was found, told to the site framing it: none when it
+ * is not framed.
+ */
+const tellScroll = (found: boolean) =>
+  tellEmbedHost({ type: 'scroll', top: Math.round(window.scrollY), path: window.location.pathname, found });
 
 /**
  * A page embedded in another site (`server.embed`: an iframe the server lets frame it) tells that site how tall it is
  * whenever that changes, so the frame grows with the page instead of scrolling inside the site — and is connected for
- * `hostAction` to tell it what happened. It also tells where it is scrolled to, and which page it is (`currentPageId`
- * changing), and scrolls where that site asks: what keeps the draft and a branch level in the builder's comparison. A
- * page that is not embedded does nothing of it.
+ * `hostAction` to tell it what happened. It also tells where it is scrolled to, which page it is (`currentPageId`
+ * changing) and whether it was found (`found`: not the space's "not found" page), and scrolls where that site asks:
+ * what keeps the draft and a branch level, and on the same page, in the builder's comparison. A page that is not
+ * embedded does nothing of it.
  */
-const useEmbedHost = (embed: Server['embed'], currentPageId?: string) => {
+const useEmbedHost = (embed: Server['embed'], currentPageId?: string, found = true) => {
   const origins = embed?.origins.join(' ');
+  const foundRef = useRef(found);
+  foundRef.current = found;
 
   useEffect(() => {
     if (origins === undefined || !connectEmbedHost(origins.split(' '), window)) {
@@ -48,7 +54,7 @@ const useEmbedHost = (embed: Server['embed'], currentPageId?: string) => {
       if (scrolled === 0) {
         scrolled = requestAnimationFrame(() => {
           scrolled = 0;
-          tellScroll();
+          tellScroll(foundRef.current);
         });
       }
     };
@@ -70,9 +76,9 @@ const useEmbedHost = (embed: Server['embed'], currentPageId?: string) => {
   // Another page opened is told at once, where it starts: the site framing it may be showing another beside it.
   useEffect(() => {
     if (origins !== undefined) {
-      tellScroll();
+      tellScroll(found);
     }
-  }, [origins, currentPageId]);
+  }, [origins, currentPageId, found]);
 };
 
 export default useEmbedHost;

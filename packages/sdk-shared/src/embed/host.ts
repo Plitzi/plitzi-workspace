@@ -12,8 +12,11 @@ export const EMBED_SOURCE = 'plitzi';
 export type EmbedMessage =
   | { type: 'resize'; height: number }
   | { type: 'action'; action: string; value?: unknown }
-  /** Where the page is scrolled to, and which page it is: what keeps two frames level (the builder's comparison). */
-  | { type: 'scroll'; top: number; path: string };
+  /**
+   * Where the page is scrolled to, which page it is, and whether it was found — not the space's "not found" page: what
+   * keeps two frames level and on the same page (the builder's comparison).
+   */
+  | { type: 'scroll'; top: number; path: string; found: boolean };
 
 /**
  * What the site framing the page may ask of it, posted to the page as `{ source: 'plitzi', type, ... }`: scroll to a

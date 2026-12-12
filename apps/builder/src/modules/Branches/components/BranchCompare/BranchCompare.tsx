@@ -5,12 +5,22 @@ import { EMBED_SOURCE } from '@plitzi/sdk-shared/embed';
 import { siteAddressOf } from '@pmodules/Network/helpers/siteAddress';
 import useBuilderNetwork from '@pmodules/Network/hooks/useBuilderNetwork';
 
-import { branchPageUrl, COMPARE_DEVICES, frameScrollOf, levelStep, scaleToFit } from './compare';
+import {
+  branchPageUrl,
+  COMPARE_DEVICES,
+  frameHeightOf,
+  frameScrollOf,
+  levelStep,
+  otherSide,
+  pageStep,
+  scaleToFit
+} from './compare';
 import CompareBar, { BAR_HEIGHT, PageName } from './CompareBar';
 import CompareControls from './CompareControls';
+import PageScrollbar from './PageScrollbar';
 import BranchPill from '../BranchPill';
 
-import type { CompareSide, CompareView, Leveling } from './compare';
+import type { CompareSide, CompareView, Leveling, PageSync } from './compare';
 import type { LaneTone } from '../../helpers';
 import type { PointerEvent as ReactPointerEvent } from 'react';
 
@@ -31,6 +41,24 @@ export type BranchCompareProps = {
   placement?: 'tab' | 'canvas';
   /** Room left free on its right: the preview's panel docked there. */
   reserveRight?: number;
+};
+
+/** Room for a scrollbar laid over the page — none measured, one shown while scrolling — put past the frame's edge. */
+const HIDDEN_SCROLLBAR = 16;
+
+/** How wide this browser draws a scrollbar — none where it lays them over the page (macOS, as it is set). */
+const scrollbarWidth = (): number => {
+  if (typeof document === 'undefined') {
+    return 0;
+  }
+
+  const probe = document.createElement('div');
+  probe.style.cssText = 'position:absolute;top:-9999px;width:100px;height:100px;overflow:scroll';
+  document.body.appendChild(probe);
+  const width = probe.offsetWidth - probe.clientWidth;
+  probe.remove();
+
+  return width;
 };
 
 /**
@@ -55,17 +83,33 @@ const BranchCompare = ({
   const { mode, device, together } = view;
   const [split, setSplit] = useState(50);
   const [dragging, setDragging] = useState(false);
-  const [paths, setPaths] = useState<Record<CompareSide, string>>({ draft: path, branch: path });
-  // Which page each says it shows: they part when a link is followed in one.
+  // The page each frame is opened at, and how many times: opened again, the frame loads anew even at the same page.
+  const [opened, setOpened] = useState<Record<CompareSide, { path: string; load: number }>>({
+    draft: { path, load: 0 },
+    branch: { path, load: 0 }
+  });
+  // Which page each says it shows: a page opened in one is opened in the other (`pageStep`), read here as it arrives.
   const [shown, setShown] = useState<Partial<Record<CompareSide, string>>>({});
+  const shownNow = useRef<Partial<Record<CompareSide, string>>>({});
+  const pageSync = useRef<PageSync>({});
+  // A page opened in one that the other does not have: it stays where it was, and says so.
+  const [missing, setMissing] = useState<{ side: CompareSide; path: string } | undefined>();
   const [room, setRoom] = useState({ width: 0, height: 0 });
+  // Each page as it says it is — scrolled to, and how tall — for its scrollbar drawn on the block's outer edge.
+  const [pages, setPages] = useState<Record<CompareSide, { top: number; total: number }>>({
+    draft: { top: 0, total: 0 },
+    branch: { top: 0, total: 0 }
+  });
+  // What both frames are widened by side by side, their own scrollbars past the edge: this browser's scrollbar, or
+  // room for one it lays over the page (it takes none, but shows while scrolling) — both pages laid out alike.
+  const [gutter] = useState(() => Math.max(scrollbarWidth(), HIDDEN_SCROLLBAR));
   const stageRef = useRef<HTMLDivElement | null>(null);
   const frames = useRef<Partial<Record<CompareSide, HTMLIFrameElement | null>>>({});
   const leveling = useRef<Leveling>({});
 
   const urls: Record<CompareSide, string> = {
-    draft: siteAddressOf(permanentUrl, server.spacesDomain, paths.draft === '/' ? '' : paths.draft),
-    branch: branchPageUrl(previewUrl, paths.branch)
+    draft: siteAddressOf(permanentUrl, server.spacesDomain, opened.draft.path === '/' ? '' : opened.draft.path),
+    branch: branchPageUrl(previewUrl, opened.branch.path)
   };
   const draftOrigin = new URL(urls.draft).origin;
   const branchOrigin = new URL(urls.branch).origin;
@@ -84,18 +128,50 @@ const BranchCompare = ({
     return () => observer.disconnect();
   }, []);
 
+  const openPage = useCallback((side: CompareSide, page: string) => {
+    setOpened(previous => ({ ...previous, [side]: { path: page, load: previous[side].load + 1 } }));
+  }, []);
+
   // What each frame says — only the frame itself, from the address it was opened at — and the other brought level.
   useEffect(() => {
     const origins: Record<CompareSide, string> = { draft: draftOrigin, branch: branchOrigin };
     const handleMessage = (event: MessageEvent) => {
       const side = (['draft', 'branch'] as const).find(each => frames.current[each]?.contentWindow === event.source);
-      const scroll = side && event.origin === origins[side] ? frameScrollOf(event.data) : undefined;
-      if (!side || !scroll) {
+      if (!side || event.origin !== origins[side]) {
         return;
       }
 
+      const total = frameHeightOf(event.data);
+      if (total !== undefined) {
+        setPages(previous => ({ ...previous, [side]: { ...previous[side], total } }));
+      }
+
+      const scroll = frameScrollOf(event.data);
+      if (!scroll) {
+        return;
+      }
+
+      setPages(previous =>
+        previous[side].top === scroll.top ? previous : { ...previous, [side]: { ...previous[side], top: scroll.top } }
+      );
+
       setShown(previous => (previous[side] === scroll.path ? previous : { ...previous, [side]: scroll.path }));
+      const otherPath = shownNow.current[otherSide(side)];
+      shownNow.current = { ...shownNow.current, [side]: scroll.path };
       if (!together) {
+        return;
+      }
+
+      // On the same page first: a page opened in one is opened in the other, unless it has none such.
+      const paged = pageStep(pageSync.current, side, scroll.path, scroll.found, otherPath);
+      pageSync.current = paged.sync;
+      if (paged.missing !== undefined) {
+        setMissing(paged.missing ?? undefined);
+      }
+
+      if (paged.open) {
+        openPage(paged.open.side, paged.open.path);
+
         return;
       }
 
@@ -111,7 +187,7 @@ const BranchCompare = ({
     window.addEventListener('message', handleMessage);
 
     return () => window.removeEventListener('message', handleMessage);
-  }, [branchOrigin, draftOrigin, together]);
+  }, [branchOrigin, draftOrigin, openPage, together]);
 
   const handleDraftFrame = useCallback((frame: HTMLIFrameElement | null) => {
     frames.current.draft = frame;
@@ -123,9 +199,9 @@ const BranchCompare = ({
 
   const handleAlign = useCallback(() => {
     if (shown.draft) {
-      setPaths(previous => ({ ...previous, branch: shown.draft ?? previous.branch }));
+      openPage('branch', shown.draft);
     }
-  }, [shown.draft]);
+  }, [openPage, shown.draft]);
 
   const width = COMPARE_DEVICES.find(each => each.id === device)?.width ?? 1440;
   const side = mode === 'side';
@@ -156,14 +232,35 @@ const BranchCompare = ({
 
   const handleDragEnd = useCallback(() => setDragging(false), []);
 
-  // A page's address as its bar says it: no scheme, nor a key a preview's address may carry.
-  const addressOf = (url: string) => {
-    const { host, pathname } = new URL(url);
+  const handleDraftScroll = useCallback(
+    (top: number) => {
+      frames.current.draft?.contentWindow?.postMessage({ source: EMBED_SOURCE, type: 'scroll-to', top }, draftOrigin);
+    },
+    [draftOrigin]
+  );
 
-    return `${host}${pathname}`;
+  const handleBranchScroll = useCallback(
+    (top: number) => {
+      frames.current.branch?.contentWindow?.postMessage({ source: EMBED_SOURCE, type: 'scroll-to', top }, branchOrigin);
+    },
+    [branchOrigin]
+  );
+
+  // A page's address as its bar says it: no scheme, nor a key a preview's address may carry.
+  // The page it shows now — a link followed in it moves it — not the one it was opened at.
+  const addressOf = (which: CompareSide) => {
+    const { host, pathname } = new URL(urls[which]);
+
+    return `${host}${shown[which] ?? pathname}`;
   };
 
-  const parted = shown.draft !== undefined && shown.branch !== undefined && shown.draft !== shown.branch;
+  // Apart on purpose — not kept together — they may show different pages: said, with the way to the same one.
+  const parted = !together && shown.draft !== undefined && shown.branch !== undefined && shown.draft !== shown.branch;
+  const notice = missing
+    ? `${missing.path} is not on the ${missing.side === 'draft' ? 'draft' : 'branch'}: it stays on ${shown[missing.side] ?? 'its page'}.`
+    : parted
+      ? `They show different pages: the draft ${shown.draft ?? ''}, the branch ${shown.branch ?? ''}.`
+      : undefined;
 
   const frameBox = (which: CompareSide) => ({
     left: lefts[which],
@@ -192,7 +289,7 @@ const BranchCompare = ({
           <CompareControls view={view} onView={onView} />
         </header>
       )}
-      {parted && (
+      {notice && (
         <p
           className={clsx(
             'flex items-center gap-2 border-amber-300 bg-amber-50 px-4 py-1.5 text-amber-900 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200',
@@ -201,12 +298,12 @@ const BranchCompare = ({
           style={placement === 'canvas' ? { marginRight: reserveRight + 16 } : undefined}
         >
           <i className="fa-solid fa-triangle-exclamation" aria-hidden />
-          <span className="grow">
-            They show different pages: the draft {shown.draft}, the branch {shown.branch}.
-          </span>
-          <button type="button" className="cursor-pointer font-medium underline" onClick={handleAlign}>
-            {`Open ${shown.draft ?? ''} on the branch too`}
-          </button>
+          <span className="grow">{notice}</span>
+          {parted && !missing && (
+            <button type="button" className="cursor-pointer font-medium underline" onClick={handleAlign}>
+              {`Open ${shown.draft ?? ''} on the branch too`}
+            </button>
+          )}
         </p>
       )}
       {/* Off the edges of what holds it, as the canvas is: the builder's ground shows around the pages. */}
@@ -219,18 +316,18 @@ const BranchCompare = ({
           {side ? (
             <>
               <CompareBar className="rounded-tl-lg" style={{ left: lefts.draft, top: 0, width: shownWidth }}>
-                <PageName address={addressOf(urls.draft)} />
+                <PageName address={addressOf('draft')} />
               </CompareBar>
               <CompareBar
                 className="rounded-tr-lg border-l-0"
                 style={{ left: lefts.branch, top: 0, width: shownWidth }}
               >
-                <PageName branch={branch} tone={tone} address={addressOf(urls.branch)} />
+                <PageName branch={branch} tone={tone} address={addressOf('branch')} />
               </CompareBar>
             </>
           ) : (
             <CompareBar className="rounded-t-lg" style={{ left: lefts.draft, top: 0, width: shownWidth }}>
-              <PageName address={addressOf(urls.draft)} />
+              <PageName address={addressOf('draft')} />
               <span className="text-ui-fg-subtle shrink-0">{mode === 'slider' ? '|' : '−'}</span>
               <BranchPill name={branch} tone={tone} />
               <span className="text-ui-fg-subtle ml-auto shrink-0">
@@ -246,7 +343,25 @@ const BranchCompare = ({
             })}
             style={frameBox('draft')}
           >
-            <iframe ref={handleDraftFrame} title="The draft" src={urls.draft} style={frameStyle} className="border-0" />
+            {/* Side by side, its own scrollbar out of sight past the right edge, and drawn on the block's left instead. */}
+            <iframe
+              key={opened.draft.load}
+              ref={handleDraftFrame}
+              title="The draft"
+              src={urls.draft}
+              style={side ? { ...frameStyle, width: width + gutter } : frameStyle}
+              className="border-0"
+            />
+            {side && (
+              <PageScrollbar
+                edge="left"
+                top={pages.draft.top}
+                total={pages.draft.total}
+                viewport={height / scale}
+                track={height}
+                onScrollTo={handleDraftScroll}
+              />
+            )}
           </div>
           <div
             className={clsx('border-ui-line absolute overflow-hidden border border-t-0 bg-white', {
@@ -260,12 +375,23 @@ const BranchCompare = ({
             }}
           >
             <iframe
+              key={opened.branch.load}
               ref={handleBranchFrame}
               title={`The branch ${branch}`}
               src={urls.branch}
-              style={frameStyle}
+              style={side ? { ...frameStyle, width: width + gutter } : frameStyle}
               className="border-0"
             />
+            {side && (
+              <PageScrollbar
+                edge="right"
+                top={pages.branch.top}
+                total={pages.branch.total}
+                viewport={height / scale}
+                track={height}
+                onScrollTo={handleBranchScroll}
+              />
+            )}
           </div>
           {mode === 'slider' && (
             <div

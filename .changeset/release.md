@@ -26,9 +26,11 @@ and narrowed the same way by every surface that reads it; the team's comments ar
 - **Compare a branch with the draft**: in the preview, where the canvas is — `Compare` on a branch's card, or the
   `Branches` tab of "Try the preview as" — each as a visitor gets it, at a device's width and scrolled together: side by
   side, split by a slider, or subtracted (what is the same goes black), set from that panel; `Open in a tab` for the
-  whole screen, its controls in a bar there. Says when they show different pages, and opens the same on both.
+  whole screen, its controls in a bar there. One block, each page under a bar as the canvas draws one, their scrollbars
+  on its outer edges; a page opened in one opens in the other, unless it has none such — then it says so.
 - **SDK, embedded pages**: a framed page tells where it is scrolled to and which page it is (`scroll`), and scrolls
-  where the site framing it asks (`scroll-to`), heard from that site alone.
+  where the site framing it asks (`scroll-to`), heard from that site alone; it says too whether it was found (`found`:
+  not the space's "not found" page).
 - **Comment pins stay in view**: a pin keeps inside the canvas — and the review overlay's inside the window — while
   its element is in view, so the page's own pin is never cut at the edge and stays at the top as the page scrolls.
 - **Internal notes on threads shared with a client**, as a service desk keeps them: each reply on a shared thread is

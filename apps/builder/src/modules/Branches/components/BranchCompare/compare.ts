@@ -51,16 +51,17 @@ export const comparedPath = (fullPath: string | undefined): string =>
 export const scaleToFit = (room: number, width: number): number =>
   room > 0 && width > 0 ? Math.min(1, room / width) : 1;
 
-/** What a frame said it is scrolled to, and which page it is — checked field by field; nothing else is. */
-export const frameScrollOf = (data: unknown): { top: number; path: string } | undefined => {
+/** What a frame said it is scrolled to, which page it is and whether it was found — checked field by field; nothing else is. */
+export const frameScrollOf = (data: unknown): { top: number; path: string; found: boolean } | undefined => {
   if (typeof data !== 'object' || data === null) {
     return undefined;
   }
 
-  const { source, type, top, path } = data as Record<string, unknown>;
+  const { source, type, top, path, found } = data as Record<string, unknown>;
 
+  // A page that does not say whether it was found is taken as found: never sent back from where it is.
   return source === EMBED_SOURCE && type === 'scroll' && typeof top === 'number' && Number.isFinite(top)
-    ? { top, path: typeof path === 'string' ? path : '/' }
+    ? { top, path: typeof path === 'string' ? path : '/', found: found !== false }
     : undefined;
 };
 
@@ -107,4 +108,101 @@ export const compareAsked = (search: string): { branch: string; path: string } |
   const branch = params.get('compare');
 
   return isBranchName(branch) ? { branch, path: pagePathOf(params.get('path')) } : undefined;
+};
+
+/** How tall a frame said its page is (`resize`), checked field by field; nothing else is. */
+export const frameHeightOf = (data: unknown): number | undefined => {
+  if (typeof data !== 'object' || data === null) {
+    return undefined;
+  }
+
+  const { source, type, height } = data as Record<string, unknown>;
+
+  return source === EMBED_SOURCE && type === 'resize' && typeof height === 'number' && Number.isFinite(height)
+    ? height
+    : undefined;
+};
+
+/** The smallest a scrollbar's thumb gets, however long the page: still a thing to take hold of. */
+export const THUMB_LEAST = 24;
+
+/**
+ * Where a scrollbar's thumb sits and how long it is, for a page `total` tall seen `viewport` at a time, scrolled to
+ * `top`, on a track `track` long: none when the page is no taller than what is seen.
+ */
+export const thumbOf = ({
+  top,
+  total,
+  viewport,
+  track
+}: {
+  top: number;
+  total: number;
+  viewport: number;
+  track: number;
+}): { size: number; offset: number } | undefined => {
+  if (total <= viewport || track <= 0) {
+    return undefined;
+  }
+
+  const size = Math.max(THUMB_LEAST, (viewport / total) * track);
+  const travel = track - size;
+  const scrollable = total - viewport;
+
+  return { size, offset: travel > 0 ? (Math.min(Math.max(top, 0), scrollable) / scrollable) * travel : 0 };
+};
+
+/** How far down the page a thumb moved by `moved` on its track takes it, from `from`: within the page. */
+export const topAfterDrag = (
+  from: number,
+  moved: number,
+  { total, viewport, track, size }: { total: number; viewport: number; track: number; size: number }
+): number => {
+  const scrollable = Math.max(total - viewport, 0);
+  const travel = track - size;
+
+  return travel > 0 ? Math.min(Math.max(from + (moved / travel) * scrollable, 0), scrollable) : from;
+};
+
+/** The pages each frame was sent to, to tell where it lands from a page a person opened in it. */
+export type PageSync = Partial<Record<CompareSide, { to: string; from: string }>>;
+
+/**
+ * What a frame showing `path` (found or not) asks of the comparison, the other showing `otherPath`: a page a person
+ * opened in one is opened in the other; a page it was sent to and does not have, it is sent back from — `missing`
+ * says which — and what it says on its way back is no lead. A page found nowhere — a broken link — is followed by
+ * neither.
+ */
+export const pageStep = (
+  sync: PageSync,
+  side: CompareSide,
+  path: string,
+  found: boolean,
+  otherPath: string | undefined
+): {
+  sync: PageSync;
+  open?: { side: CompareSide; path: string };
+  missing?: { side: CompareSide; path: string } | null;
+} => {
+  const sent = sync[side];
+  if (sent && sent.to === path) {
+    const { [side]: _landed, ...rest } = sync;
+    if (found) {
+      return { sync: rest };
+    }
+
+    return {
+      sync: { ...rest, [side]: { to: sent.from, from: sent.from } },
+      open: { side, path: sent.from },
+      missing: { side, path }
+    };
+  }
+
+  if (!found || otherPath === undefined || otherPath === path) {
+    return { sync };
+  }
+
+  const other = otherSide(side);
+
+  return { sync: { ...sync, [other]: { to: path, from: otherPath } }, open: { side: other, path }, missing: null };
 };

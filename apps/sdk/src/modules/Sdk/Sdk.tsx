@@ -2,6 +2,7 @@ import { ContainerRootContext } from '@plitzi/plitzi-ui/ContainerRoot';
 import { use, useCallback, useEffect, useMemo, useRef } from 'react';
 
 import { useResolvedVariables } from '@plitzi/sdk-elements/dataSource';
+import { isNotFoundPage } from '@plitzi/sdk-shared/navigation';
 import { NetworkContext } from '@plitzi/sdk-shared/network/react';
 import { PluginAssetsContext } from '@plitzi/sdk-shared/plugins/react';
 import { startMarkupPolicies } from '@plitzi/sdk-shared/security';
@@ -65,7 +66,9 @@ const Sdk = ({ externalStyle = '', sdkStylePath = './plitzi-sdk.css', server }: 
   useActionsSync(ssr);
   useRealtimeSync(ssr);
   useServerCredentialSync(ssr);
-  useEmbedHost(server?.embed, currentPageId);
+  // Found unless it is the space's "not found" page: what a site comparing two frames keeps them on the same page by.
+  const [pageAttributes] = useSdkStore(`schema.flat.${currentPageId}.attributes`);
+  useEmbedHost(server?.embed, currentPageId, currentPageId !== '' && !isNotFoundPage(pageAttributes));
 
   /**
    * What the space's declared families cost the document, resolved once for all three surfaces.
