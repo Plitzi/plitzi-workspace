@@ -10,7 +10,9 @@ import {
   branchesShown,
   closedNotice,
   draftUrlAfter,
+  GRAPH,
   lanePaths,
+  laneX,
   rowY,
   lanesFor,
   openByActivity,
@@ -139,6 +141,21 @@ describe('the branch graph', () => {
     // `new` has no change yet: its line ends on the row it stands on, the second — never on to the top.
     expect(paths.find(path => path.branch === 'new')?.d).toMatch(new RegExp(` ${String(rowY(1))}$`, 'u'));
     expect(paths.find(path => path.branch === 'old')).toMatchObject({ open: false });
+  });
+
+  it('lets a branch’s line reach each point straight, its bends done short of it', () => {
+    const graph = branchGraph([branchAt('one', 10, [20]), branchAt('merged', 30, [40], 50)], []);
+    const paths = lanePaths(graph);
+    const one = paths.find(path => path.branch === 'one')?.d ?? '';
+    const head = graph.rows.findIndex(row => row.kind === 'change' && row.branch === 'one');
+    const start = graph.rows.findIndex(row => row.kind === 'start' && row.branch === 'one');
+
+    // The bend ends a lead short of the row above the start, then runs straight to the change.
+    expect(one).toContain(
+      `, ${String(laneX(1))} ${String(rowY(start) - GRAPH.row + GRAPH.lead)} L ${String(laneX(1))} ${String(rowY(head))}`
+    );
+    // Merged: straight from the bend out to the bend back, each a lead from the points.
+    expect(paths.find(path => path.branch === 'merged')?.d).toMatch(/ L \d+ \d+ C /u);
   });
 
   it('shows the open branches and only the latest merged ones', () => {

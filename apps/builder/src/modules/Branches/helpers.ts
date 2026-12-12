@@ -405,11 +405,22 @@ export const branchGraph = (
 };
 
 /** The graph's measures: a row's height, the draft's line, the step between lanes. */
-export const GRAPH = { row: 30, first: 12, step: 16 } as const;
+/**
+ * The graph's measures: a row's height, the first lane's x and each lane after it, and how much of a row the line runs
+ * straight into a point after a bend — the widest point's ring (8.5) and a little air.
+ */
+export const GRAPH = { row: 30, first: 12, step: 16, lead: 10 } as const;
 
 export const laneX = (lane: number): number => GRAPH.first + lane * GRAPH.step;
 
 export const rowY = (index: number): number => index * GRAPH.row + GRAPH.row / 2;
+
+/** A bend from one lane to another between two heights, leaving and arriving straight up: a path's move and its curve. */
+const bend = (fromX: number, fromY: number, toX: number, toY: number, move = true): string => {
+  const middle = String((fromY + toY) / 2);
+
+  return `${move ? `M ${String(fromX)} ${String(fromY)} ` : ''}C ${String(fromX)} ${middle}, ${String(toX)} ${middle}, ${String(toX)} ${String(toY)}`;
+};
 
 /** A branch's line: the SVG path it runs along, and whether it is still open (drawn up to its latest change). */
 export type LanePath = { branch: string; lane: number; d: string; open: boolean };
@@ -433,8 +444,9 @@ export const lanePaths = (graph: BranchGraph): LanePath[] => {
     const x0 = laneX(0);
     const x = laneX(lane);
     const yStart = rowY(start);
-    const half = GRAPH.row / 2;
-    const out = `M ${String(x0)} ${String(yStart)} C ${String(x0)} ${String(yStart - half)}, ${String(x)} ${String(yStart - half)}, ${String(x)} ${String(yStart - GRAPH.row)}`;
+    // The curve out of the draft ends a little short of the row above, and the curve back starts a little past the
+    // row below the merge: a point on the branch's lane always sits on a straight stretch, never on a bend.
+    const yOut = yStart - GRAPH.row + GRAPH.lead;
     if (merge === -1) {
       // The newest row of the branch is the first of its rows, the latest first: its change — or the row an open
       // branch with none yet stands on.
@@ -443,13 +455,26 @@ export const lanePaths = (graph: BranchGraph): LanePath[] => {
       );
       const yHead = head === -1 ? yStart - GRAPH.row : rowY(head);
 
-      return [{ branch, lane, open: true, d: `${out} L ${String(x)} ${String(yHead)}` }];
+      return [{ branch, lane, open: true, d: `${bend(x0, yStart, x, yOut)} L ${String(x)} ${String(yHead)}` }];
     }
 
     const yMerge = rowY(merge);
-    const back = `M ${String(x)} ${String(yMerge + GRAPH.row)} C ${String(x)} ${String(yMerge + half)}, ${String(x0)} ${String(yMerge + half)}, ${String(x0)} ${String(yMerge)}`;
+    const yBack = yMerge + GRAPH.row - GRAPH.lead;
+    // Merged with nothing on it between: no straight stretch to keep, the two bends meet halfway.
+    if (yBack >= yOut) {
+      const yMid = (yStart + yMerge) / 2;
 
-    return [{ branch, lane, open: false, d: `${out} L ${String(x)} ${String(yMerge + GRAPH.row)} ${back}` }];
+      return [{ branch, lane, open: false, d: `${bend(x0, yStart, x, yMid)} ${bend(x, yMid, x0, yMerge, false)}` }];
+    }
+
+    return [
+      {
+        branch,
+        lane,
+        open: false,
+        d: `${bend(x0, yStart, x, yOut)} L ${String(x)} ${String(yBack)} ${bend(x, yBack, x0, yMerge, false)}`
+      }
+    ];
   });
 };
 

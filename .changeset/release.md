@@ -8,7 +8,8 @@ and narrowed the same way by every surface that reads it; the team's comments ar
 ## Builder
 
 - **Branches**: an open branch's line ends at its latest change, as the draft's does at now — no longer drawn on to
-  the top past its last point.
+  the top past its last point — and reaches every point straight, its bends out of and back into the draft done short
+  of them.
 - **Comment pins stay in view**: a pin keeps inside the canvas — and the review overlay's inside the window — while
   its element is in view, so the page's own pin is never cut at the edge and stays at the top as the page scrolls.
 - **Internal notes on threads shared with a client**, as a service desk keeps them: each reply on a shared thread is
