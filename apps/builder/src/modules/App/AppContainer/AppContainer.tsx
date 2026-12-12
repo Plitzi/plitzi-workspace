@@ -1,6 +1,6 @@
 import useStorage from '@plitzi/plitzi-ui/hooks/useStorage';
 import { PopupProvider, PopupSidePanel } from '@plitzi/plitzi-ui/Popup';
-import { use, useMemo, useCallback } from 'react';
+import { use, useCallback, useState } from 'react';
 
 import { StoreProvider } from '@plitzi/nexus/react';
 import { EventBridgeContext } from '@plitzi/sdk-event-bridge';
@@ -114,11 +114,20 @@ const AppContainer = ({ externalStyle = '' }: AppContainerProps) => {
   // The active ids are read as the panels open: what the person opens afterwards is the panels' own state. They open
   // again whenever a component is opened or closed — the scope they are drawn in is keyed by it — and then they have to
   // open as the person left them, not as they were when the builder loaded.
-  const popups = useMemo(
-    () => getPopups({ activeIds: popupsActiveLeft, activeIdsRight: popupsActiveRight, may }),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [component?.id, may]
-  );
+  const [opened, setOpened] = useState(() => ({
+    scope: component?.id,
+    may,
+    popups: getPopups({ activeIds: popupsActiveLeft, activeIdsRight: popupsActiveRight, may })
+  }));
+  if (opened.scope !== component?.id || opened.may !== may) {
+    setOpened({
+      scope: component?.id,
+      may,
+      popups: getPopups({ activeIds: popupsActiveLeft, activeIdsRight: popupsActiveRight, may })
+    });
+  }
+
+  const { popups } = opened;
 
   return (
     <SidebarPanelProvider>

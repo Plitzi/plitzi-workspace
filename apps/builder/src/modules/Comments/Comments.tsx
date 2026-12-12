@@ -1,6 +1,6 @@
 import Checkbox from '@plitzi/plitzi-ui/Checkbox';
 import clsx from 'clsx';
-import { use, useCallback, useEffect, useMemo, useState } from 'react';
+import { use, useCallback, useMemo, useState } from 'react';
 
 import { isCommentPending } from '@plitzi/sdk-shared/comments';
 import { useBuilderStore } from '@plitzi/sdk-shared/store';
@@ -37,20 +37,19 @@ const Comments = () => {
   const [openId, setOpenId] = useState<string | undefined>();
   const [settingsOpen, setSettingsOpen] = useState(false);
 
-  // A pin or a new comment brings its thread forward: opened whole, whatever the filters were.
-  useEffect(() => {
-    if (!focus) {
-      return;
+  // A pin or a new comment brings its thread forward: opened whole, whatever the filters were. Answered once per
+  // request, as it arrives: the threads moving afterwards must not undo what the person chose.
+  const [answered, setAnswered] = useState<typeof focus>();
+  if (focus !== answered) {
+    setAnswered(focus);
+    if (focus) {
+      const thread = threads.find(each => each.id === focus.threadId);
+      setShown(thread?.status === 'resolved' ? 'all' : 'pending');
+      setOnlySelected(focus.elementId !== undefined);
+      setOnlyIds(focus.elementIds);
+      setOpenId(focus.elementIds && focus.elementIds.length > 1 ? undefined : focus.threadId);
     }
-
-    const thread = threads.find(each => each.id === focus.threadId);
-    setShown(thread?.status === 'resolved' ? 'all' : 'pending');
-    setOnlySelected(focus.elementId !== undefined);
-    setOnlyIds(focus.elementIds);
-    setOpenId(focus.elementIds && focus.elementIds.length > 1 ? undefined : focus.threadId);
-    // Answered once per request: the threads moving afterwards must not undo what the person chose.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [focus]);
+  }
 
   const listed = useMemo(
     () =>

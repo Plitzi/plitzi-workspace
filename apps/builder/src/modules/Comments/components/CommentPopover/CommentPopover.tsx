@@ -6,7 +6,7 @@ import SidebarPanelContext from '@pmodules/App/SidebarPanelContext';
 import FollowButton from '@pmodules/Notifications/components/FollowButton';
 
 import CommentsContext from '../../CommentsContext';
-import { elementOf, isPinned, popoverPlace } from '../../helpers';
+import { elementOf, isPinned, placeOfPopover } from '../../helpers';
 import { COMMENTS_PANEL_ID } from '../../panel';
 import CommentComposer from '../CommentComposer';
 import CommentThreadCard from '../CommentThreadCard';
@@ -29,7 +29,8 @@ const CommentPopover = ({ refIframe, baseElementId }: CommentPopoverProps) => {
   ]);
   const { popover, closePopover, threads, focusOn } = use(CommentsContext);
   const { openPanel } = use(SidebarPanelContext);
-  const [tick, setTick] = useState(0);
+  // Where it stands, and for which element: measured as it opens and each time the page moves under it.
+  const [placed, setPlaced] = useState<{ for: string; left: number; top: number } | undefined>();
   const element = popover ? elementOf({ flat, components }, popover) : undefined;
   const open = useMemo(
     () => threads.filter(thread => thread.elementId === popover && isPinned(thread)),
@@ -50,7 +51,11 @@ const CommentPopover = ({ refIframe, baseElementId }: CommentPopoverProps) => {
       return undefined;
     }
 
-    const follow = () => setTick(value => value + 1);
+    const follow = () => {
+      const place = placeOfPopover(refIframe.current, popover, baseElementId);
+      setPlaced(place ? { for: popover, ...place } : undefined);
+    };
+    const first = win.requestAnimationFrame(follow);
     const close = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         closePopover();
@@ -63,31 +68,14 @@ const CommentPopover = ({ refIframe, baseElementId }: CommentPopoverProps) => {
     window.addEventListener('resize', follow);
 
     return () => {
+      win.cancelAnimationFrame(first);
       win.removeEventListener('scroll', follow, true);
       win.removeEventListener('resize', follow);
       win.removeEventListener('keydown', close);
       window.removeEventListener('keydown', close);
       window.removeEventListener('resize', follow);
     };
-  }, [closePopover, popover, refIframe]);
-
-  const place = useMemo(() => {
-    const frame = refIframe.current;
-    const dom = popover
-      ? frame?.contentWindow?.document.querySelector<HTMLElement>(
-          `[data-id="${CSS.escape(popover)}"][data-root-id="${CSS.escape(baseElementId)}"]`
-        )
-      : undefined;
-
-    return frame && dom
-      ? popoverPlace(frame.getBoundingClientRect(), dom.getBoundingClientRect(), {
-          width: window.innerWidth,
-          height: window.innerHeight
-        })
-      : undefined;
-    // `tick` moves it with the page: what it measures is not React state.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [baseElementId, popover, refIframe, tick]);
+  }, [baseElementId, closePopover, popover, refIframe]);
 
   const handleOpenPanel = useCallback(() => {
     if (popover) {
@@ -98,6 +86,8 @@ const CommentPopover = ({ refIframe, baseElementId }: CommentPopoverProps) => {
     closePopover();
   }, [closePopover, focusOn, openPanel, popover]);
 
+  // A place measured for another element is not this one's: the next frame measures it.
+  const place = placed?.for === popover ? placed : undefined;
   if (!popover || !element || !place || !refIframe.current) {
     return null;
   }

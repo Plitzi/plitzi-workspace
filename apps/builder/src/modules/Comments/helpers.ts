@@ -382,6 +382,24 @@ export const popoverPlace = (
   return { left, top };
 };
 
+/** Where the popover of `elementId` stands now, measured off the canvas; none while the element is not drawn. */
+export const placeOfPopover = (
+  frame: HTMLIFrameElement | null,
+  elementId: string,
+  rootId: string
+): { left: number; top: number } | undefined => {
+  const dom = frame?.contentWindow?.document.querySelector<HTMLElement>(
+    `[data-id="${CSS.escape(elementId)}"][data-root-id="${CSS.escape(rootId)}"]`
+  );
+
+  return frame && dom
+    ? popoverPlace(frame.getBoundingClientRect(), dom.getBoundingClientRect(), {
+        width: window.innerWidth,
+        height: window.innerHeight
+      })
+    : undefined;
+};
+
 /** Threads under the page each is on, in the order they come — the list's sections. */
 export const threadsByPage = (
   threads: readonly CommentThread[],

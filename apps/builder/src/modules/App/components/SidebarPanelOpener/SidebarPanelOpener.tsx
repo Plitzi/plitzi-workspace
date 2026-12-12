@@ -21,9 +21,8 @@ const SidebarPanelOpener = ({ linkable }: SidebarPanelOpenerProps) => {
     if (asked) {
       popupManager.setActive(asked, true);
     }
-    // Asked once, as the builder opens: a panel the person closes afterwards stays closed.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [popupManager]);
+    // Asked once, as the builder opens (`linkable` is a constant): a panel the person closes afterwards stays closed.
+  }, [linkable, popupManager]);
 
   useEffect(() => {
     if (request) {
