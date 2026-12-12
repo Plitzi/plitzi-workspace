@@ -16,14 +16,14 @@ const BranchPreview = ({ url }: BranchPreviewProps) => {
 
   return (
     <span className="flex flex-wrap items-center gap-1">
-      <span className="text-ui-fg-subtle grow">Preview: whoever has the link sees it as it is now.</span>
+      <span className="text-ui-fg-subtle grow">Client link: whoever has it sees the branch as it is now.</span>
       <a
         href={url}
         target="_blank"
         rel="noreferrer"
         className="border-ui-line-strong text-ui-fg hover:bg-ui-hover rounded-md border px-2 py-0.5"
       >
-        Open
+        Preview
       </a>
       <Button size="xs" intent="secondary" onClick={handleCopy}>
         {copied ? 'Copied' : 'Copy link'}

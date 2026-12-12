@@ -1,6 +1,6 @@
 import Button from '@plitzi/plitzi-ui/Button';
-import Select from '@plitzi/plitzi-ui/Select';
-import { use, useCallback, useState } from 'react';
+import clsx from 'clsx';
+import { use, useCallback, useEffect, useState } from 'react';
 
 import Notice from '@pmodules/App/components/Notice';
 import SidebarPanelContext from '@pmodules/App/SidebarPanelContext';
@@ -9,64 +9,54 @@ import useBuilderNetwork from '@pmodules/Network/hooks/useBuilderNetwork';
 import { REVIEWS_PANEL_ID, ReviewsContext } from '@pmodules/Reviews';
 
 import BranchPreview from './components/BranchPreview';
-import { allChosen, branchUrl } from '../../helpers';
+import BranchSteps from './components/BranchSteps';
+import ConflictChoice from './components/ConflictChoice';
+import { allChosen, branchStepOf, branchUrl, reviewOfBranch } from '../../helpers';
 
 import type { BranchComparison, MergeChoice, BranchSummary } from '@plitzi/sdk-shared/branches';
 
 export type BranchCardProps = { branch: BranchSummary; current: boolean; onChanged: () => void };
 
-type ConflictChoiceProps = {
-  conflictKey: string;
-  said: string;
-  value?: MergeChoice;
-  onChoose: (key: string, choice: MergeChoice) => void;
-};
-
-/** One conflict of a merge: what both changed, and which stays. */
-const ConflictChoice = ({ conflictKey, said, value, onChoose }: ConflictChoiceProps) => {
-  const handleChange = useCallback(
-    (picked: string) => {
-      if (picked === 'branch' || picked === 'main') {
-        onChoose(conflictKey, picked);
-      }
-    },
-    [conflictKey, onChoose]
-  );
-
-  return (
-    <li className="flex flex-col gap-1">
-      <span>{said}</span>
-      <Select size="xs" aria-label={`Which stays: ${said}`} value={value ?? ''} onChange={handleChange}>
-        <option value="">Choose which stays…</option>
-        <option value="branch">This branch’s</option>
-        <option value="main">The draft’s</option>
-      </Select>
-    </li>
-  );
-};
-
 /**
- * A branch: open it, set it beside the draft — what it changes, what the draft changed since (brought in with "Update
- * from the draft"), what both changed (a conflict to choose), the other branches changing the same — ask for its
- * review, merge it once approved, remove it.
+ * A branch, as a person follows it: where it is on its way to the draft — its changes, their review, the approval,
+ * the merge — with the one thing to do next; what the draft changed meanwhile and what both changed (a choice); the
+ * link to show it to a client; and, folded, what it changes and the way to remove it.
  */
 const BranchCard = ({ branch, current, onChanged }: BranchCardProps) => {
   const { query, mutate } = useBuilderNetwork();
-  const { askFor } = use(ReviewsContext);
+  const { askFor, reviews, focusReview } = use(ReviewsContext);
   const { openPanel } = use(SidebarPanelContext);
   const [comparison, setComparison] = useState<BranchComparison | undefined>();
   const [choices, setChoices] = useState<Record<string, MergeChoice>>({});
   const [refused, setRefused] = useState<string | undefined>();
+  const [details, setDetails] = useState(false);
+  const review = reviewOfBranch(branch, reviews);
+  const step = branchStepOf(branch.seq, review);
+  const changes = comparison ? comparison.lines.length : undefined;
+  const conflictKeys = comparison?.conflicts.map(conflict => conflict.key) ?? [];
+  const chosen = allChosen(conflictKeys, choices);
+  const behind = comparison?.behind.length ?? 0;
+
+  // Set beside the draft as it shows: whether the draft moved on, and what both changed, without being asked.
+  useEffect(() => {
+    let live = true;
+    void query('SpaceBranchCompare', { name: branch.name }, 'network-only', true).then(answer => {
+      if (live) {
+        setComparison(answer.result?.SpaceBranchCompare);
+      }
+    });
+
+    return () => {
+      live = false;
+    };
+  }, [branch.name, branch.seq, query]);
 
   const handleOpen = useCallback(
     () => window.location.assign(branchUrl(window.location.href, branch.name)),
     [branch.name]
   );
 
-  const handleCompare = useCallback(async () => {
-    const answer = await query('SpaceBranchCompare', { name: branch.name }, 'network-only', true);
-    setComparison(answer.result?.SpaceBranchCompare);
-  }, [branch.name, query]);
+  const handleDetails = useCallback(() => setDetails(open => !open), []);
 
   const handleChoose = useCallback(
     (key: string, choice: MergeChoice) => setChoices(previous => ({ ...previous, [key]: choice })),
@@ -77,6 +67,14 @@ const BranchCard = ({ branch, current, onChanged }: BranchCardProps) => {
     askFor({ environment: branch.environment, revision: branch.seq });
     openPanel(REVIEWS_PANEL_ID);
   }, [askFor, branch.environment, branch.seq, openPanel]);
+
+  const handleSeeReview = useCallback(() => {
+    if (review) {
+      focusReview(review.id);
+    }
+
+    openPanel(REVIEWS_PANEL_ID);
+  }, [focusReview, openPanel, review]);
 
   const handleMerge = useCallback(async () => {
     const answer = await mutate('SpaceBranchMerge', { name: branch.name, choices }, true);
@@ -101,7 +99,6 @@ const BranchCard = ({ branch, current, onChanged }: BranchCardProps) => {
     }
 
     setChoices({});
-    setComparison(undefined);
     onChanged();
   }, [branch.name, choices, current, mutate, onChanged]);
 
@@ -111,108 +108,111 @@ const BranchCard = ({ branch, current, onChanged }: BranchCardProps) => {
   }, [branch.name, mutate, onChanged]);
 
   return (
-    <li className="border-ui-line flex flex-col gap-2 border-b p-3 text-xs">
+    <li
+      className={clsx('bg-ui-raised mx-2 mb-2 flex flex-col gap-2.5 rounded-lg border p-3 text-xs', {
+        'border-amber-400/60': current,
+        'border-ui-line': !current
+      })}
+    >
       <span className="flex items-center gap-2">
         <i className="fa-solid fa-code-branch text-ui-fg-subtle" aria-hidden />
-        <span className="min-w-0 grow truncate font-medium">{branch.name}</span>
-        {current && <span className="text-primary-600 dark:text-primary-400 text-[10px]">Open here</span>}
+        <span className="min-w-0 grow truncate text-sm font-medium">{branch.name}</span>
+        {current && (
+          <span className="rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-medium text-amber-900 dark:bg-amber-500/15 dark:text-amber-200">
+            You are here
+          </span>
+        )}
       </span>
-      <span className="text-ui-fg-subtle">
-        @{branch.createdBy.name} · {branch.seq === 1 ? '1 change' : `${String(branch.seq)} changes`}
+      <span className="text-ui-fg-subtle -mt-1.5">
+        @{branch.createdBy.name}
+        {changes !== undefined &&
+          ` · ${changes === 0 ? 'no changes yet' : changes === 1 ? '1 change' : `${String(changes)} changes`}`}
       </span>
+      <BranchSteps step={step} />
+      {behind > 0 && (
+        <Notice tone="caution">
+          The draft moved on since — {behind === 1 ? '1 change' : `${String(behind)} changes`}. Update the branch from
+          the draft to work on it as the draft is now.
+        </Notice>
+      )}
+      {comparison && comparison.conflicts.length > 0 && (
+        <div className="flex flex-col gap-1.5">
+          <p className="font-medium">Both changed the same — choose which stays:</p>
+          <ul className="flex flex-col gap-2">
+            {comparison.conflicts.map(conflict => (
+              <ConflictChoice
+                key={conflict.key}
+                conflictKey={conflict.key}
+                said={conflict.said}
+                {...(Object.hasOwn(choices, conflict.key) ? { value: choices[conflict.key] } : {})}
+                onChoose={handleChoose}
+              />
+            ))}
+          </ul>
+        </div>
+      )}
+      {comparison?.overlaps.map(overlap => (
+        <Notice key={overlap.name} tone="info">
+          The branch {overlap.name} changes some of the same. Whichever merges second chooses what stays.
+        </Notice>
+      ))}
       {branch.previewUrl && <BranchPreview url={branch.previewUrl} />}
       {refused && <Notice tone="caution">{refused}</Notice>}
-      {comparison && (
-        <div className="flex flex-col gap-2">
-          {comparison.lines.length === 0 && <p className="text-ui-fg-subtle">It changes nothing yet.</p>}
-          {comparison.lines.length > 0 && (
+      <span className="flex flex-wrap items-center justify-end gap-1">
+        <button
+          type="button"
+          aria-expanded={details}
+          className="text-ui-fg-muted hover:text-ui-fg mr-auto flex cursor-pointer items-center gap-1"
+          onClick={handleDetails}
+        >
+          <i className={clsx('fa-solid text-[9px]', details ? 'fa-chevron-down' : 'fa-chevron-right')} aria-hidden />
+          What it changes
+        </button>
+        {!current && (
+          <Button size="xs" intent={step === 'empty' ? 'primary' : 'secondary'} onClick={handleOpen}>
+            {step === 'empty' ? 'Open and change it' : 'Open'}
+          </Button>
+        )}
+        {behind > 0 && (
+          <Button size="xs" intent="secondary" disabled={!chosen} onClick={handleUpdate}>
+            Update from the draft
+          </Button>
+        )}
+        {(step === 'changes' || step === 'asked') && (
+          <Button size="xs" onClick={handleReview}>
+            {step === 'asked' ? 'Ask again' : 'Ask for review'}
+          </Button>
+        )}
+        {step === 'review' && (
+          <Button size="xs" intent="secondary" onClick={handleSeeReview}>
+            Waiting for review
+          </Button>
+        )}
+        {step === 'approved' && (
+          <Button size="xs" disabled={!chosen || !comparison?.approved} onClick={handleMerge}>
+            Merge into the draft
+          </Button>
+        )}
+      </span>
+      {details && (
+        <div className="border-ui-line flex flex-col gap-2 border-t pt-2">
+          {comparison && comparison.lines.length === 0 && <p className="text-ui-fg-subtle">It changes nothing yet.</p>}
+          {comparison && comparison.lines.length > 0 && (
             <ul className="flex list-disc flex-col gap-0.5 pl-4">
               {comparison.lines.map(line => (
                 <li key={line}>{line}</li>
               ))}
             </ul>
           )}
-          {comparison.overlaps.map(overlap => (
-            <Notice key={overlap.name} tone="caution">
-              The branch {overlap.name} changes some of the same: {overlap.said.slice(0, 3).join('; ')}. Whichever
-              merges second chooses what stays.
-            </Notice>
-          ))}
-          {comparison.behind.length > 0 && (
-            <Notice tone="info">
-              The draft moved on since this branch was made or last updated —{' '}
-              {comparison.behind.length === 1 ? '1 change' : `${String(comparison.behind.length)} changes`}:{' '}
-              {comparison.behind.slice(0, 3).join('; ')}. Update it from the draft to work on it as the draft is now.
-            </Notice>
-          )}
-          {comparison.conflicts.length > 0 && (
-            <>
-              <p className="font-medium">The draft changed the same since — choose which stays:</p>
-              <ul className="flex flex-col gap-2">
-                {comparison.conflicts.map(conflict => (
-                  <ConflictChoice
-                    key={conflict.key}
-                    conflictKey={conflict.key}
-                    said={conflict.said}
-                    {...(Object.hasOwn(choices, conflict.key) ? { value: choices[conflict.key] } : {})}
-                    onChoose={handleChoose}
-                  />
-                ))}
-              </ul>
-            </>
-          )}
-          {!comparison.approved && (
-            <p className="text-ui-fg-muted">It merges once a review approves it as it is now.</p>
-          )}
+          <button
+            type="button"
+            className="cursor-pointer self-start text-red-600 hover:underline dark:text-red-400"
+            onClick={handleRemove}
+          >
+            Remove the branch
+          </button>
         </div>
       )}
-      <span className="flex flex-wrap justify-end gap-1">
-        {!current && (
-          <Button size="xs" intent="secondary" onClick={handleOpen}>
-            Open
-          </Button>
-        )}
-        <Button size="xs" intent="secondary" onClick={handleCompare}>
-          {comparison ? 'Compare again' : 'Compare with the draft'}
-        </Button>
-        {branch.seq > 0 && (
-          <Button size="xs" intent="secondary" onClick={handleReview}>
-            Ask for its review
-          </Button>
-        )}
-        <Button size="xs" intent="secondary" onClick={handleRemove}>
-          Remove
-        </Button>
-        {comparison && comparison.behind.length > 0 && (
-          <Button
-            size="xs"
-            intent="secondary"
-            disabled={
-              !allChosen(
-                comparison.conflicts.map(conflict => conflict.key),
-                choices
-              )
-            }
-            onClick={handleUpdate}
-          >
-            Update from the draft
-          </Button>
-        )}
-        {comparison?.approved && (
-          <Button
-            size="xs"
-            disabled={
-              !allChosen(
-                comparison.conflicts.map(conflict => conflict.key),
-                choices
-              )
-            }
-            onClick={handleMerge}
-          >
-            Merge into the draft
-          </Button>
-        )}
-      </span>
     </li>
   );
 };

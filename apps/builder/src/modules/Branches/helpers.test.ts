@@ -1,6 +1,16 @@
 import { describe, expect, it } from 'vitest';
 
-import { allChosen, branchUrl, closedNotice, draftUrlAfter } from './helpers';
+import {
+  allChosen,
+  branchStepOf,
+  branchUrl,
+  closedNotice,
+  draftUrlAfter,
+  reviewOfBranch,
+  stepStateOf
+} from './helpers';
+
+import type { VersionReview } from '@plitzi/sdk-shared/reviews';
 
 describe('branches in the builder', () => {
   it('opens a branch at this address, and goes back to the draft', () => {
@@ -35,5 +45,28 @@ describe('branches in the builder', () => {
       'The branch old is not open any more: it was merged or removed. You are on the draft now.'
     );
     expect(closedNotice('https://app.test/spaces/7/update')).toBeUndefined();
+  });
+
+  it('says where a branch is on its way to the draft, by its review as it is now', () => {
+    const review = (revision: number, status: VersionReview['status']) =>
+      ({ id: `r${String(revision)}`, environment: 'branch:menu', revision, status }) as VersionReview;
+    const branch = { environment: 'branch:menu' as const, seq: 3 };
+
+    expect(branchStepOf(0, undefined)).toBe('empty');
+    expect(branchStepOf(3, undefined)).toBe('changes');
+    expect(branchStepOf(3, reviewOfBranch(branch, [review(3, 'open')]))).toBe('review');
+    expect(branchStepOf(3, reviewOfBranch(branch, [review(3, 'changes-requested')]))).toBe('asked');
+    expect(branchStepOf(3, reviewOfBranch(branch, [review(3, 'approved')]))).toBe('approved');
+    // Approved before its latest change is no approval of it as it is now.
+    expect(reviewOfBranch(branch, [review(2, 'approved')])).toBeUndefined();
+
+    expect((['changes', 'review', 'approved', 'merged'] as const).map(id => stepStateOf(id, 'review'))).toEqual([
+      'done',
+      'current',
+      'todo',
+      'todo'
+    ]);
+    expect(stepStateOf('merged', 'approved')).toBe('current');
+    expect(stepStateOf('review', 'asked')).toBe('asked');
   });
 });
