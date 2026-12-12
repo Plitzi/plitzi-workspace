@@ -32,7 +32,8 @@ and narrowed the same way by every surface that reads it; the team's comments ar
   on its outer edges; a page opened in one opens in the other, unless it has none such — then it says so. In the
   preview, a side changed meanwhile — by anyone, an agent too — is drawn again at its page and place ("Updated");
   the slider and the difference name both pages, each with its address, on its side of the bar — parted at the
-  slider's own line. What the branch changes is outlined on the pages and named above them, each brought into view on
+  slider's own line. What the branch changes is outlined on the pages and named in the preview's panel (above them in a
+  tab of its own), each brought into view on
   a click; in the difference both pages are held still — no motion, animation or transition, nor the badge. Both are
   opened as a first visit: the same visitor on each, whatever each address kept (a cart, a choice). Note: not the
   experiments' variants — with an experiment live, each side may be drawn into a different one.
