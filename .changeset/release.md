@@ -430,4 +430,8 @@ and narrowed the same way by every surface that reads it; the team's comments ar
   with a factor of 0.25, and an item left alone to shrink with less than 1 is given only that share of the room
   missing); the words after it give way four times as fast. The card's four steps fit a 320-px panel whole — a step
   still to come drops its circle there.
+- **A row of many tabs in a narrow panel shows icons** (ViewTabs `icon`): where every label does not fit, the tab
+  chosen keeps its label beside its icon and the others show their icon alone, named in their title — an element's
+  tools (Style, Settings, Bindings, Motion, Interactions) and "Try the preview as" have theirs. With room, labels
+  alone, as before.
 

@@ -37,11 +37,11 @@ const withKey = <T extends object>(state: T, key: string, value: unknown): T => 
 
 /** What an element's tools are, in the order the panel lists them. */
 const ELEMENT_TOOLS: ViewTab<string>[] = [
-  { id: 'style', label: 'Style' },
-  { id: 'settings', label: 'Settings' },
-  { id: 'bindings', label: 'Bindings' },
-  { id: 'motion', label: 'Motion' },
-  { id: 'interactions', label: 'Interactions' }
+  { id: 'style', label: 'Style', icon: 'fa-solid fa-paintbrush' },
+  { id: 'settings', label: 'Settings', icon: 'fa-solid fa-sliders' },
+  { id: 'bindings', label: 'Bindings', icon: 'fa-solid fa-plug' },
+  { id: 'motion', label: 'Motion', icon: 'fa-solid fa-wave-square' },
+  { id: 'interactions', label: 'Interactions', icon: 'fa-solid fa-bolt' }
 ];
 
 export type BuilderElementToolsProps = {

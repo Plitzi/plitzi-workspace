@@ -79,18 +79,33 @@ const PreviewPanel = () => {
           New visitor
         </button>
       </div>
-      {/* The tabs scroll sideways themselves where they are wider than the panel (ViewTabs). */}
+      {/* Too narrow for six labels (a laptop's panel), the tabs not chosen show their icon alone (ViewTabs). */}
       <div className="-mx-1 px-1">
         <ViewTabs
           size="xs"
           dense
           tabs={[
-            { id: 'visitor', label: 'Visitor', mark: countMark(visitorSet) },
-            { id: 'variants', label: 'Variants', mark: countMark((experimentsPicked ?? []).length) },
-            { id: 'flags', label: 'Flags', mark: countMark(Object.keys(flagsForced ?? {}).length) },
-            { id: 'date', label: 'Date', mark: countMark(simulatedAt === undefined ? 0 : 1) },
-            { id: 'address', label: 'URL', mark: countMark(Object.keys(queryParams).length) },
-            { id: 'branches', label: 'Branches', mark: countMark(comparing ? 1 : 0) }
+            { id: 'visitor', label: 'Visitor', icon: 'fa-solid fa-user', mark: countMark(visitorSet) },
+            {
+              id: 'variants',
+              label: 'Variants',
+              icon: 'fa-solid fa-flask',
+              mark: countMark((experimentsPicked ?? []).length)
+            },
+            {
+              id: 'flags',
+              label: 'Flags',
+              icon: 'fa-solid fa-flag',
+              mark: countMark(Object.keys(flagsForced ?? {}).length)
+            },
+            {
+              id: 'date',
+              label: 'Date',
+              icon: 'fa-regular fa-calendar',
+              mark: countMark(simulatedAt === undefined ? 0 : 1)
+            },
+            { id: 'address', label: 'URL', icon: 'fa-solid fa-link', mark: countMark(Object.keys(queryParams).length) },
+            { id: 'branches', label: 'Branches', icon: 'fa-solid fa-code-branch', mark: countMark(comparing ? 1 : 0) }
           ]}
           selected={pane}
           onSelect={setPane}
