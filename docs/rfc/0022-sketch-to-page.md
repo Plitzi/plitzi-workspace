@@ -149,7 +149,7 @@ layer, make a layer of a selection, set a layer's arrangement, duplicate, delete
 value. Each call answers with
 what it did not say — where an object landed, how large its text came out — and, asked, a picture of the board at its
 width (`look`), as Pizarra's answers do. A bad operation is refused with what to write (an unknown kind or token, a
-frame that does not exist), as authoring refuses.
+layer that does not exist), as authoring refuses.
 
 - `plitzi://boards/{env}` lists the canvas: each board with its title, width, notes, where it came from, what it tries
   and a picture; `plitzi://boards/{env}/{id}` is a board in lines; an object's every field is there for the one that
