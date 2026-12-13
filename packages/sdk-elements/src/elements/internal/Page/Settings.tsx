@@ -531,7 +531,7 @@ const Settings = ({
                 <div className="text-sm text-[#006621]">
                   <span>www.url.com</span>
                 </div>
-                <div className="settings-seo__description text-ui-fg mb-1 pt-1 text-sm">
+                <div className="settings-seo__description mb-1 pt-1 text-sm text-[#4d5156]">
                   {`${seoPageDescription.slice(0, 160)}...`}
                 </div>
               </div>

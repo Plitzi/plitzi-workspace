@@ -101,7 +101,7 @@ const SchemaVariableForm = ({
     <Form
       form={form}
       onSubmit={handleSubmitInternal}
-      className="border-ui-line-strong gap-4 rounded border bg-slate-100 p-2"
+      className="border-ui-line-strong bg-ui-raised gap-4 rounded border p-2"
     >
       <Form.Body gap={2}>
         <div className="flex gap-4">
