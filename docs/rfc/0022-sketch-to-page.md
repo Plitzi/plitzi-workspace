@@ -288,11 +288,52 @@ since the sketch was taken from it, the person sees what changed on each side an
 The page is written through authoring and checked as any write: what the space no longer has is refused with what to
 fix, never half-applied.
 
-### 4.8 Sharing a canvas
+### 4.8 Comments and activity: the space's own, not the sketch's
 
-The canvas is shared with whoever can edit the space, edited together (each person's selection shown, as on Pizarra);
-comments pin to a sketch or an object on it. A **review link** (Team and Partner) shows a canvas, or a group of it, to
-someone outside — a client — who comments and says which one they prefer; the person decides.
+A sketch brings no conversation of its own: it joins the one the space already has, so a sketch is talked about,
+followed and handed to an agent the way a page is.
+
+**Comments** (`@plitzi/sdk-shared/comments`, the builder's `modules/Comments`, the MCP's comments tool). A thread pins
+to an object of a sketch as it pins to an element of a page — where `pageId` names the page, layout or component it is
+in, it names the sketch — and everything a thread is comes with it unchanged: its status, who it is assigned to, `@`
+mentions, its breakpoint and theme, internal notes, the agent that wrote for a member (`client`). So:
+
+- **A sketch's review is a conversation**: "the darker one, but with the photo of the first" pinned on the object it
+  is about; a thread assigned to a member is worked by their agent, which reads it, changes the sketch (§4.3, held to
+  §4.4) and answers in the thread, as it works a page's threads today.
+- **A client comments on a canvas** through a review link (Team and Partner): their threads are `shared`, and what a
+  guest writes waits for the team's approval before an agent may act on it — the rule that holds for pages holds here.
+- **Feedback follows the idea**: when a sketch becomes a page, its open threads move to the elements its objects
+  became, so what was said about the hero is still on the hero; resolved ones go with the sketch.
+- **Ephemeral includes its talk**: deleting a sketch deletes its threads with it — the confirmation says how many —
+  as deleting a page's element does.
+
+**Activity** (`@plitzi/sdk-shared/activity`, `plitzi_activity`, the builder's activity). A `sketch` kind joins
+`change`, `publish`, `action`, `access`, `comment`, `branch` and `review`, **read off the sketch records themselves** —
+never a second log, as every kind is: a sketch made, changed (by whom, through which agent, how many objects), and
+converted (which is also the page's `change`, naming it). What a deleted sketch did is gone with it, as the sketch is;
+its comments' `deleted` events say it went. So:
+
+- **An agent follows a canvas as it follows a space**: it makes three takes, then waits on the activity
+  (`plitzi_activity { wait }`) for the person to change one or comment on it, and picks up from there — without
+  reading the canvas again to find out whether anything moved.
+- **A person sees what an agent did** in the builder's activity, beside what was done to the pages, and opens the
+  sketch from it.
+
+**Connected, not copied** — what else a sketch uses of the space, each kept where it lives:
+
+| The space's | What a sketch takes from it |
+| --- | --- |
+| Design system: tokens, fonts, classes | its looks by name (§4.1); a try on a token decided change by change when chosen (§4.6) |
+| Components | instances on a sketch with their props; a component changed on a sketch is a copy until chosen |
+| `sdk-authoring` | every write checked (§4.4); the page a sketch becomes written as any page |
+| Branches and reviews | a chosen sketch written into a branch, to go through review before main |
+| Change history | the page a sketch became names it in its change |
+| Comments and activity | above |
+| Review links | a canvas, or a group of it, shown to a client |
+| Plans and metering | the ceiling of sketches per space; renders counted (§5) |
+
+The canvas is edited together as a page is: each person's selection shown, as on Pizarra.
 
 ## 5. Decisions
 
@@ -312,18 +353,21 @@ someone outside — a client — who comments and says which one they prefer; th
 | D12 | Branches | Sketches belong to the space, not to a branch; a chosen sketch is written into the environment open (main or a branch) |
 | D13 | Who validates a sketch | `sdk-authoring`, for every write: an agent's write with any problem refused whole unless that object carries an intent for it, shown to the person; a person is told, not stopped; nothing with open problems is converted (§4.4) |
 | D14 | How long a sketch lasts | As long as someone keeps it: ephemeral, deleted for good at will, no history beyond its undo (§4.2) |
+| D15 | Talking about a sketch | The space's comments (a thread pins to a sketch's object; agents work assigned threads; guests on review links wait for approval) and its activity (a `sketch` kind read off the sketch records) — nothing of its own (§4.8) |
 
 ## 6. Phases
 
 1. **Sketches and the editor**: the sketch model and its collection; its linter and codes in `sdk-authoring`; the canvas module with pictures and one live
    sketch; direct editing (free placement, the layers panel, guides, arranged layers, the floating bar, the inspector, undo);
-   sketches empty or duplicated; notes; discard; the MCP's lines and operations; the plan's ceiling.
+   sketches empty or duplicated; notes; discard; the MCP's lines and operations; comments pinned to a sketch's objects
+   and the `sketch` kind of the activity (both the space's own, a new anchor and a new kind); the plan's ceiling.
 2. **Into the space**: converting a sketch — layers and kinds mapped, looks into classes, free layers laid out by the
    agent from the picture (rules where sure), the phone and tablet check; make a page, replace a page; a token tried
    decided change by change.
 3. **From the space**: an existing page onto a sketch as layers (measured from its render), and back with only what
    changed; phone sketches as a page's phone layout.
-4. **Together**: comparing sketches, comments on a sketch, review links of a canvas, editing a canvas together; blocks
+4. **Together**: comparing sketches, review links of a canvas (clients' threads), threads following a sketch into its
+   page, editing a canvas together; blocks
    repeated across sketches offered as components, ticked by the person, never made silently.
 
 ## 7. Open questions
