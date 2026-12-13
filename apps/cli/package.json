@@ -10,7 +10,7 @@
   ],
   "type": "module",
   "engines": {
-    "node": "^24.22.1 || >=26.12.1"
+    "node": "^24.24.0 || >=26.15.0"
   },
   "bin": {
     "plitzi": "./dist/bin.js"

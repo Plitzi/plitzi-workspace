@@ -132,7 +132,7 @@ export const doctorProjectEachTest = (): void => {
   // project's here — `nodeFindings` is held to each version on its own.
   const machine = process.versions.node;
   beforeEach(() => {
-    Object.defineProperty(process.versions, 'node', { value: '24.22.1', configurable: true });
+    Object.defineProperty(process.versions, 'node', { value: '24.24.0', configurable: true });
   });
   afterEach(() => {
     Object.defineProperty(process.versions, 'node', { value: machine, configurable: true });

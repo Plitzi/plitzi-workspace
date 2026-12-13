@@ -634,11 +634,13 @@ describe('the Node that runs a project', () => {
     // Node 22, patched as it is, is a line the project does not run on.
     const [old] = nodeFindings('22.23.4');
     expect(old).toMatchObject({ code: 'node-too-old', severity: 'error' });
-    expect(old.fix).toContain('nvm install 24.22.1');
+    expect(old.fix).toContain('nvm install 24.24.0');
     const [unpatched] = nodeFindings('24.14.1');
     expect(unpatched).toMatchObject({ code: 'node-unpatched', severity: 'warning' });
-    expect(unpatched.fix).toContain('nvm install 24.22.1');
-    expect(nodeFindings('24.22.1')).toEqual([]);
-    expect(nodeFindings('26.12.1')).toEqual([]);
+    expect(unpatched.fix).toContain('nvm install 24.24.0');
+    // October's patch is behind December's: a server on it runs with the HTTP/2 crash CVE-2026-143941 open.
+    expect(nodeFindings('24.22.1').map(finding => finding.code)).toEqual(['node-unpatched']);
+    expect(nodeFindings('24.24.0')).toEqual([]);
+    expect(nodeFindings('26.15.0')).toEqual([]);
   });
 });

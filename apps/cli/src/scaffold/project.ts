@@ -109,11 +109,11 @@ const devDependencies = ({ mode }: CreateAnswers): Record<string, string> => ({
 
 /**
  * The Node releases a project runs on: Node 24 at least — the LTS the platform runs — each line from its last security
- * release (October 2026: 24.22.1, 26.12.1). Node's security fixes are patches, and a range from 22.18 let a release
+ * release (December 2026: 24.24.0, 26.15.0). Node's security fixes are patches, and a range from 22.18 let a release
  * with known CVEs run a server. Raised with each security release; every package of the workspace says the same
  * (`engines.test.ts`).
  */
-export const NODE_RANGE = '^24.22.1 || >=26.12.1';
+export const NODE_RANGE = '^24.24.0 || >=26.15.0';
 
 /**
  * Node runs this project's TypeScript itself — the server, `author`, `shot` — by stripping the types, which it does
