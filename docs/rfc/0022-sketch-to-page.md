@@ -83,8 +83,8 @@ A sketch is a **surface at a width** (desktop, tablet or phone) holding **layers
 
 - **a kind** — an element kind of the space: `heading`, `text`, `button`, `link`, `image`, `icon`, `input`, a `shape`
   (a rectangle or an ellipse: a background, a divider, a blob), or a **component** of the space with its props;
-- **its box** — `x`, `y`, `width`, `height` in its layer, a `rotation`, and its **order** in the layer (`z`: higher is on
-  top);
+- **its box** — `x`, `y`, `width`, `height` in its layer, a `rotation`, and its **order** in the layer (`z`: higher is
+  on top);
 - **where it is** — its **layer** (it moves with it);
 - **what it says or shows** — its text, its picture (one of the sketch's own, §4.2), a field's label and placeholder:
   all of it written on the sketch as it should read (realistic words, never placeholders like "Lorem ipsum"), never
@@ -112,8 +112,8 @@ a layer, each element an object where the page's render puts it, stacks kept as 
 
 Sketches are stored **in a collection of their own**, never in the space's: the space's document is in `space` and its
 classes in `style` (`plitzi-sdk-server` `services/mongo/models`); sketches go in `sketch`, one document per sketch (its
-layers and objects, its tries, its notes), naming its space by `spaceId` — so removing a space for
-good (`spaceDocuments.ts`, which asks every collection by `spaceId`) removes its sketches with no code of their own. Each
+layers and objects, its tries, its notes), naming its space by `spaceId` — so removing a space for good
+(`spaceDocuments.ts`, which asks every collection by `spaceId`) removes its sketches with no code of their own. Each
 object carries a version and a write changes one object, so a person and an agent working on the same sketch at once
 collide only on the same object.
 
@@ -185,9 +185,9 @@ what it did not say — where an object landed, how large its text came out — 
 width (`look`), as Pizarra's answers do. A bad operation is refused with what to write (an unknown kind or token, a
 layer that does not exist, text that does not fit, an object covering another's words), as authoring refuses (§4.4).
 
-- `plitzi://sketches/{env}` lists the canvas: each sketch with its title, width, notes, where it came from, what it tries
-  and a picture; `plitzi://sketches/{env}/{id}` is a sketch in lines; an object's every field is there for the one that
-  needs it.
+- `plitzi://sketches/{env}` lists the canvas: each sketch with its title, width, notes, where it came from, what it
+  tries and a picture; `plitzi://sketches/{env}/{id}` is a sketch in lines; an object's every field is there for the one
+  that needs it.
 - **Pictures**: an agent places one by its address (fetched by the server through the outbound guard, checked, kept
   as the sketch's own like a pasted one — never linked to where it came from), or reuses a picture of the sketch or
   of the space's media; its lines say "image 2880×1280", never its bytes.
@@ -270,10 +270,10 @@ Editing a sketch is **direct, as on Pizarra or Miro**:
   zoom to fit, zoom to the selection.
 
 A sketch is **drawn as the page will look**: each object rendered as its element, with the space's design and the
-sketch's tries over it, at the place and layer the sketch gives it. Off the entered sketch, the canvas shows **pictures**
-(the screenshot service, redrawn when the sketch or the space's design changes): many pictures and one live sketch.
-"Live" is the editing, never the page's behaviour: a sketch is drawn static — a button does not press, a link does not
-go, a component shows its resting state — and nothing on it reads data or runs.
+sketch's tries over it, at the place and layer the sketch gives it. Off the entered sketch, the canvas shows
+**pictures** (the screenshot service, redrawn when the sketch or the space's design changes): many pictures and one live
+sketch. "Live" is the editing, never the page's behaviour: a sketch is drawn static — a button does not press, a link
+does not go, a component shows its resting state — and nothing on it reads data or runs.
 
 ### 4.6 Trying a design without changing the space's
 
@@ -446,12 +446,12 @@ checkout's three steps — and they can be **linked** to simulate moving through
 
 ## 6. Phases
 
-1. **Sketches and the editor**: the sketch model and its collection; its linter and codes in `sdk-authoring`; the
-   canvas module with pictures and one live sketch; direct editing (free placement, the layers panel, guides, arranged
-   layers, the floating bar, the inspector, undo); sketches empty or duplicated; notes; discard; the MCP's lines and operations; comments pinned to a sketch's objects
-   and the `sketch` kind of the activity (both the space's own, a new anchor and a new kind); realtime on the builder's
-   connection (presence, cursors, objects moving live, an agent's work played); links between sketches and playing a
-   flow; the plan's ceiling.
+1. **Sketches and the editor**: the sketch model and its collection; its linter and codes in `sdk-authoring`; the canvas
+   module with pictures and one live sketch; direct editing (free placement, the layers panel, guides, arranged layers,
+   the floating bar, the inspector, undo); sketches empty or duplicated; notes; discard; the MCP's lines and operations;
+   comments pinned to a sketch's objects and the `sketch` kind of the activity (both the space's own, a new anchor and a
+   new kind); realtime on the builder's connection (presence, cursors, objects moving live, an agent's work played);
+   links between sketches and playing a flow; the plan's ceiling.
 2. **Into the space**: converting a sketch — layers and kinds mapped, looks into classes, free layers laid out by the
    agent from the picture (rules where sure), the phone and tablet check; make a page, replace a page; a token tried
    decided change by change; a flow converted at once, its links made the pages' links.
@@ -465,9 +465,9 @@ checkout's three steps — and they can be **linked** to simulate moving through
 
 - **How well an agent lays out a free layer from its picture**: to be measured on real sketches — the same sketches
   converted by several agents, judged at phone width — before the rules' share and the guide's recipe are settled.
-- **One sketch per width, or one sketch with a layout per width**: a design tool keeps a frame per device; a page has one
-  tree with styles per breakpoint. Proposed: a sketch per width, matched to the page's breakpoints when converted — to
-  be tried.
+- **One sketch per width, or one sketch with a layout per width**: a design tool keeps a frame per device; a page has
+  one tree with styles per breakpoint. Proposed: a sketch per width, matched to the page's breakpoints when converted —
+  to be tried.
 - **Elements whose nature is to change**: a list over data, a disclosure, a carousel, a form. On a sketch they are
   drawn as they look at one moment — three cards written out, the disclosure open or closed, the form filled in — and
   the conversion makes them the page's element with that content, for the person to wire to data and flows on the page.
