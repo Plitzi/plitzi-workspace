@@ -1,6 +1,4 @@
-import Button from '@plitzi/plitzi-ui/Button';
-import { useCallback, useState } from 'react';
-
+import CopyButton from '@pmodules/App/components/CopyButton';
 import ViewSection from '@pmodules/App/components/ViewSection';
 
 export type ActionWebhookUrlProps = {
@@ -10,16 +8,6 @@ export type ActionWebhookUrlProps = {
 
 /** The path mirrors sdk-server's webhook endpoint mount. */
 const ActionWebhookUrl = ({ identifier, deployments }: ActionWebhookUrlProps) => {
-  const [copied, setCopied] = useState('');
-
-  const handleCopy = useCallback(
-    (url: string) => () => {
-      void navigator.clipboard.writeText(url);
-      setCopied(url);
-    },
-    []
-  );
-
   return (
     <ViewSection title="Where deliveries go">
       {deployments.length === 0 && (
@@ -42,9 +30,7 @@ const ActionWebhookUrl = ({ identifier, deployments }: ActionWebhookUrlProps) =>
                 {url}
               </span>
             </div>
-            <Button size="xs" onClick={handleCopy(url)}>
-              {copied === url ? 'Copied' : 'Copy'}
-            </Button>
+            <CopyButton value={url} label="Copy URL" title={`Copy the ${deployment.environment} URL`} />
           </div>
         );
       })}

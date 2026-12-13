@@ -55,7 +55,12 @@ const ReviewLinks = ({ onShowThreads }: ReviewLinksProps) => {
           value={label}
           onChange={handleLabel}
         />
-        <Button size="xs" disabled={busy || !label.trim()} onClick={handleCreate}>
+        <Button
+          size="xs"
+          className="shrink-0 whitespace-nowrap"
+          disabled={busy || !label.trim()}
+          onClick={handleCreate}
+        >
           Make link
         </Button>
       </span>

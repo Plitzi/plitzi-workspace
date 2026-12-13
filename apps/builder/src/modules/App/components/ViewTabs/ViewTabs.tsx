@@ -31,23 +31,29 @@ type TabButtonProps<T extends string> = {
 
 /** One tab: a button a keyboard reaches and a reader names, drawn with `ContainerTabs`' own theme. */
 const TabButton = <T extends string>({ tab, active, size, dense, onSelect }: TabButtonProps<T>) => {
-  // Never narrower than its words: in a narrow panel the row scrolls rather than cut a label short.
+  // As wide as its words, sharing what is left; in a panel too narrow for them all each gives way and cuts its label
+  // short (the whole label in its title) — a scrolling row drew its scrollbar over the tabs.
   const className = useTheme('ContainerTabs', {
     componentKey: 'tab',
-    className: `min-w-max whitespace-nowrap focus-visible:outline-primary-500 focus-visible:outline-2${dense ? ' basis-auto px-1.5' : ''}`,
+    // 8 px a side at xs, not the theme's 12: three tabs of a 320-px panel (Threads, Review links, Settings) fit whole.
+    className: `min-w-0 basis-auto whitespace-nowrap focus-visible:outline-primary-500 focus-visible:outline-2${dense ? ' px-1.5' : size === 'xs' ? ' px-2' : ''}`,
     variants: { active, size }
   });
   const handleClick = useCallback(() => onSelect(tab.id), [tab.id, onSelect]);
 
   return (
-    <button type="button" role="tab" aria-selected={active} className={className} onClick={handleClick}>
-      {Boolean(tab.mark) && (
-        <span className="inline-flex items-center gap-1.5">
-          {tab.label}
-          {tab.mark}
-        </span>
-      )}
-      {!tab.mark && tab.label}
+    <button
+      type="button"
+      role="tab"
+      aria-selected={active}
+      title={tab.label}
+      className={className}
+      onClick={handleClick}
+    >
+      <span className="inline-flex min-w-0 items-center gap-1.5">
+        <span className="truncate">{tab.label}</span>
+        {Boolean(tab.mark) && <span className="flex shrink-0">{tab.mark}</span>}
+      </span>
     </button>
   );
 };
@@ -67,8 +73,8 @@ const ViewTabs = <T extends string>({
 }: ViewTabsProps<T>) => {
   const className = useTheme('ContainerTabs', {
     componentKey: 'tabs',
-    // Sideways alone: overflow-x turns the other axis to auto too, and a tab a pixel taller (its mark) scrolled the row.
-    className: `overflow-x-auto overflow-y-hidden${dense ? ' p-0.5' : ''}`,
+    // Its tabs give way rather than scroll (TabButton): nothing in the row overflows it.
+    className: `min-w-0 overflow-hidden${dense || size === 'xs' ? ' p-0.5' : ''}`,
     variants: { size }
   });
 

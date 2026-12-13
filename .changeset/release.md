@@ -416,6 +416,11 @@ and narrowed the same way by every surface that reads it; the team's comments ar
   keeps its width), its button reads "Note" and Resolve drops its check, so the thread's steps and the send button
   stay on one line; the new-comment box has no second border inside the popover; the thread no longer repeats the
   element its header names, and its status and bin sit centred side by side; "Approve for agents" is "Approve".
-- **Tab rows no longer scroll vertically** (ViewTabs): a row that is too wide scrolls sideways only — "Try the
-  preview as" showed a vertical scrollbar.
-
+- **Tab rows never scroll** (ViewTabs): each tab is as wide as its words, sharing what is left, and in a panel too
+  narrow for them all gives way and cuts its label short (the whole label in its title) — "Try the preview as" showed
+  a vertical scrollbar, and Comments drew a sideways one over its tabs. Tabs at `xs` are tighter (8 px a side), so
+  Threads, Review links and Settings fit a 320-px panel whole.
+- **One copy button** (`CopyButton`): review links, a branch's and a review's client link, webhook URLs, the handover's
+  Markdown and a resource's URL copy with the same button — its icon, "Copied" for two seconds, "Not copied" with the
+  reason where the browser refuses. A review link's row puts its name and buttons on one line and what it holds under
+  them, at the row's width.

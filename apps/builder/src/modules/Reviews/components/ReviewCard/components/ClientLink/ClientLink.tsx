@@ -2,6 +2,8 @@ import Button from '@plitzi/plitzi-ui/Button';
 import Input from '@plitzi/plitzi-ui/Input';
 import { use, useCallback, useState } from 'react';
 
+import CopyButton from '@pmodules/App/components/CopyButton';
+
 import ReviewsContext from '../../../../ReviewsContext';
 
 export type ClientLinkProps = { reviewId: string };
@@ -23,12 +25,6 @@ const ClientLink = ({ reviewId }: ClientLinkProps) => {
     setUrl(await clientLink(reviewId, label.trim()));
     setMaking(false);
   }, [clientLink, label, reviewId]);
-
-  const handleCopy = useCallback(() => {
-    if (url) {
-      void navigator.clipboard.writeText(url);
-    }
-  }, [url]);
 
   return (
     <div className="flex flex-col gap-1.5">
@@ -55,9 +51,7 @@ const ClientLink = ({ reviewId }: ClientLinkProps) => {
             className="border-ui-line bg-ui-field min-w-0 grow rounded border px-1.5 py-1 text-[11px]"
             value={url}
           />
-          <Button size="xs" intent="secondary" onClick={handleCopy}>
-            Copy
-          </Button>
+          <CopyButton value={url} title="Copy the client's link" />
         </span>
       )}
       {url && (

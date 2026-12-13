@@ -345,7 +345,7 @@ describe('Comments', () => {
     fireEvent.click(screen.getByRole('tab', { name: 'Review links' }));
 
     expect(screen.getByRole('button', { name: /2 threads · 5 comments/ })).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Copy link' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /^Copy the link for / })).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Revoke' }));
     fireEvent.click(screen.getByRole('button', { name: 'Revoke and delete its 2 threads' }));
     await waitFor(() => expect(actions.revokeLink).toHaveBeenCalledWith('l1', true));

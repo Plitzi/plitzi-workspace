@@ -1,5 +1,6 @@
 import Button from '@plitzi/plitzi-ui/Button';
-import { useCallback, useState } from 'react';
+
+import CopyButton from '@pmodules/App/components/CopyButton';
 
 export type BranchPreviewProps = {
   url: string;
@@ -12,12 +13,6 @@ export type BranchPreviewProps = {
  * the draft's code and data, before it is merged. Whoever has the link opens it: it is never for search.
  */
 const BranchPreview = ({ url, onCompare }: BranchPreviewProps) => {
-  const [copied, setCopied] = useState(false);
-
-  const handleCopy = useCallback(() => {
-    void navigator.clipboard.writeText(url).then(() => setCopied(true));
-  }, [url]);
-
   return (
     <span className="flex flex-wrap items-center gap-1">
       <span className="text-ui-fg-subtle grow">Client link: whoever has it sees the branch as it is now.</span>
@@ -34,9 +29,7 @@ const BranchPreview = ({ url, onCompare }: BranchPreviewProps) => {
           Compare
         </Button>
       )}
-      <Button size="xs" intent="secondary" onClick={handleCopy}>
-        {copied ? 'Copied' : 'Copy link'}
-      </Button>
+      <CopyButton value={url} title="Copy the branch's client link" />
     </span>
   );
 };

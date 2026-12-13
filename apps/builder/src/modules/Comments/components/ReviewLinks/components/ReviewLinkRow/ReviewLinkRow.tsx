@@ -1,8 +1,8 @@
 import Button from '@plitzi/plitzi-ui/Button';
-import { useToast } from '@plitzi/plitzi-ui/Toast';
 import clsx from 'clsx';
 import { use, useCallback, useState } from 'react';
 
+import CopyButton from '@pmodules/App/components/CopyButton';
 import { agoShort } from '@pmodules/Notifications/helpers';
 
 import CommentsContext from '../../../../CommentsContext';
@@ -23,21 +23,8 @@ export type ReviewLinkRowProps = {
  */
 const ReviewLinkRow = ({ link, fresh, onShowThreads }: ReviewLinkRowProps) => {
   const { revokeLink } = use(CommentsContext);
-  const { addToast } = useToast();
   const [revoking, setRevoking] = useState(false);
   const [busy, setBusy] = useState(false);
-
-  const handleCopy = useCallback(
-    () =>
-      void navigator.clipboard.writeText(link.url).then(() =>
-        addToast(`Link for ${link.label} copied`, {
-          appeareance: 'success',
-          autoDismiss: true,
-          placement: 'top-right'
-        })
-      ),
-    [addToast, link.label, link.url]
-  );
 
   const handleShowThreads = useCallback(() => onShowThreads(link.id), [link.id, onShowThreads]);
 
@@ -61,44 +48,43 @@ const ReviewLinkRow = ({ link, fresh, onShowThreads }: ReviewLinkRowProps) => {
 
   return (
     <li className={clsx('flex flex-col gap-2 px-2.5 py-2', { 'bg-primary-50 dark:bg-primary-400/10': fresh })}>
+      {/* Who it is for and what to do with it on one line, what it holds under them at the row's whole width: beside the
+          buttons, it was a column a word wide. */}
       <span className="flex items-center gap-2">
-        <span className="flex min-w-0 grow flex-col gap-0.5">
-          <span className="text-ui-fg truncate text-xs font-medium">{link.label}</span>
-          <span className="text-ui-fg-subtle flex flex-wrap gap-x-2 text-[11px]">
-            {link.threads > 0 && (
-              <button
-                type="button"
-                className="text-primary-700 dark:text-primary-300 cursor-pointer hover:underline"
-                title="Open its threads in Threads"
-                onClick={handleShowThreads}
-              >
-                {link.threads} {link.threads === 1 ? 'thread' : 'threads'} · {link.messages}{' '}
-                {link.messages === 1 ? 'comment' : 'comments'} →
-              </button>
-            )}
-            {link.threads === 0 && <span>No comments yet</span>}
-            <span>
-              {link.lastUsedAt
-                ? `opened ${agoShort(link.lastUsedAt)} ago`
-                : `by ${link.createdBy.name || 'someone'}, never opened`}
-            </span>
-          </span>
+        <span className="text-ui-fg min-w-0 grow truncate text-xs font-medium" title={link.label}>
+          {link.label}
         </span>
         {!revoking && (
           <>
-            <Button size="xs" intent="secondary" iconPlacement="before" disabled={!link.url} onClick={handleCopy}>
-              <Button.Icon icon="fa-regular fa-copy" />
-              Copy link
-            </Button>
+            <CopyButton value={link.url} title={`Copy the link for ${link.label}`} />
             <button
               type="button"
-              className="text-ui-fg-subtle cursor-pointer text-[11px] hover:text-red-600 dark:hover:text-red-400"
+              className="text-ui-fg-subtle shrink-0 cursor-pointer text-[11px] hover:text-red-600 dark:hover:text-red-400"
               onClick={handleAskRevoke}
             >
               Revoke
             </button>
           </>
         )}
+      </span>
+      <span className="text-ui-fg-subtle -mt-1 flex flex-wrap gap-x-2 text-[11px]">
+        {link.threads > 0 && (
+          <button
+            type="button"
+            className="text-primary-700 dark:text-primary-300 cursor-pointer hover:underline"
+            title="Open its threads in Threads"
+            onClick={handleShowThreads}
+          >
+            {link.threads} {link.threads === 1 ? 'thread' : 'threads'} · {link.messages}{' '}
+            {link.messages === 1 ? 'comment' : 'comments'} →
+          </button>
+        )}
+        {link.threads === 0 && <span>No comments yet</span>}
+        <span>
+          {link.lastUsedAt
+            ? `opened ${agoShort(link.lastUsedAt)} ago`
+            : `by ${link.createdBy.name || 'someone'}, never opened`}
+        </span>
       </span>
       {revoking && (
         <div className="flex flex-col gap-2 rounded bg-red-50 p-2 text-[11px] text-red-900 dark:bg-red-500/10 dark:text-red-200">

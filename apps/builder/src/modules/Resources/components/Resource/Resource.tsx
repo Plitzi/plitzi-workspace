@@ -1,13 +1,12 @@
-import Button from '@plitzi/plitzi-ui/Button';
 import Heading from '@plitzi/plitzi-ui/Heading';
 import Icon from '@plitzi/plitzi-ui/Icon';
 import Input from '@plitzi/plitzi-ui/Input';
 import Modal, { useModal } from '@plitzi/plitzi-ui/Modal';
-import { useToast } from '@plitzi/plitzi-ui/Toast';
 import { useState, use, useCallback } from 'react';
 
 import { PluginsContext } from '@plitzi/sdk-shared/plugins/react';
 import { useBuilderStoreGetter } from '@plitzi/sdk-shared/store';
+import CopyButton from '@pmodules/App/components/CopyButton';
 import useBuilderNetwork from '@pmodules/Network/hooks/useBuilderNetwork';
 
 import { mainPluginOf, pluginUsage } from '../../helpers';
@@ -58,16 +57,6 @@ const Resource = ({
   const getSchemaFlat = useBuilderStoreGetter('schema.flat');
   const { showModal, showDialog } = useModal();
   const [removing, setRemoving] = useState(false);
-  const { addToast } = useToast();
-
-  const handleClickCopyUrl = useCallback(() => {
-    void navigator.clipboard.writeText(src);
-    addToast('URL has been copied to clipboard', {
-      appeareance: 'info',
-      autoDismiss: true,
-      placement: 'top-right'
-    });
-  }, [addToast, src]);
 
   const handleClick = useCallback(() => {
     if (type === 'plugin' || type === 'server') {
@@ -126,9 +115,7 @@ const Resource = ({
                 Url:
               </Heading>
               <Input value={src} size="xs" className="grow basis-0" readOnly />
-              <Button title="Copy Url" size="sm" onClick={handleClickCopyUrl}>
-                <i className="fa-solid fa-copy" />
-              </Button>
+              <CopyButton value={src} label="Copy URL" />
             </div>
           </div>
         </div>
@@ -136,7 +123,7 @@ const Resource = ({
       undefined,
       { className: { card: 'min-w-[500px]' } }
     );
-  }, [handleClickCopyUrl, showModal, src, title, type]);
+  }, [showModal, src, title, type]);
 
   const handleClickRemove = useCallback(
     async (e: MouseEvent) => {
