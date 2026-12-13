@@ -123,8 +123,11 @@ too, by `spaceId`.
 
 **A sketch's pictures never reach the space.** They are visual references — a screenshot to work from, a stand-in
 photo, a mood — not the page's content. When a sketch is chosen, each of its own pictures leaves an **empty image** in
-the page where it was: its size, its fit and its text kept, marked for the person to set the real picture from the
-space's media; the review before the page is written lists them. A picture that was already the space's (taken from
+the page where it was: an `image` element — its type kept, as every object keeps its kind — with its size, its fit and
+its text, only its picture missing, for the person to set from the space's media; the review before the page is
+written lists them. Until each is set, a new page code of `sdk-authoring`, `image-without-picture`, says so wherever
+the space's issues are read — the builder's Space Issues, the MCP, the CLI — and the publish gate refuses to publish
+the page with one, as a hole a visitor would see. A picture that was already the space's (taken from
 its media, or on a page taken onto the sketch) stays as it is: it was the space's all along.
 
 Nothing on a sketch reaches the space until a person chooses it:
@@ -293,8 +296,9 @@ each layer places its members:
   only there. Without an agent, the rules alone, and what they cannot place kept positioned.
 - The result is shown at the sketch's width and at phone and tablet width beside the sketch, every area still
   positioned marked; the person accepts it, changes a layer's arrangement on it, or asks the agent again.
-- **Pictures are references**: each of the sketch's own pictures becomes an empty image in its place (§4.2), the
-  space's own pictures stay; the review lists the images to set.
+- **Pictures are references**: each of the sketch's own pictures becomes an empty `image` element in its place, its
+  type, size, fit and text kept (§4.2); the space's own pictures stay; the review lists the images to set, and
+  `image-without-picture` holds the page from publishing until each is.
 - **Looks become classes**: objects that look the same become one class, named from what they are ("plan card",
   "hero heading"); a look matching a class the space already has uses that class. The person sees the classes before
   they are written, and renames or merges them.
