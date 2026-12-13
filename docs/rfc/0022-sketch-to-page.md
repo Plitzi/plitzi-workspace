@@ -602,7 +602,7 @@ complete; nothing else ever copies a sketch's pictures.
 | D8 | How it is drawn | By browsers only: the builder's (thumbnails included), the agent's own, or the CLI's local one; no server draws a sketch (§4.5) |
 | D9 | A token tried | The page's; written for the space only change by change when chosen (§4.6) |
 | D10 | Converting | Layers and kinds mapped; free layers laid out by the person's agent from the page, rules only where sure; checked at phone width; a new page, a page or a part replaced, a flow at once (§4.7) |
-| D11 | Pictures | Kept in the `sketch` collection (binary WebP, a tiny base64 preview inline); never copied into the space — empty images to set, `image-without-picture` holding the page from publishing (§4.2) |
+| D11 | Pictures | Kept in the `sketch` collection (binary WebP, a tiny base64 preview inline); never copied into the space — empty images to set, `image-without-picture` holding the page from publishing (§4.2); only a template may take them, when chosen (§4.14) |
 | D12 | Who chooses | A person, always |
 | D13 | Talking about a sketch | The space's comments and activity; the activity says a sketch made or deleted, a page made, changed, converted or deleted, read off the sketch's records (§4.8) |
 | D14 | Realtime | As on Pizarra and in the builder, on the builder's own connection; Mongo keeps, realtime only carries (§4.9) |
