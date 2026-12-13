@@ -566,6 +566,28 @@ from the CLI (`plitzi space sketch export <id> [--page <page> | --flow <flow>] -
 draws it on the machine that asks — the one an agent uses to see a page. An export is a picture — no link back, no
 content to import again.
 
+### 4.14 From a sketch to a template
+
+What a sketch explored can also leave the space as something others start from — the two kinds of template Plitzi
+already has, never a third:
+
+- **A space template, from a sketch** — its pages, or a flow of them, made into a **new space**: each chosen page
+  converted as §4.7 says (the same granular choice of layers and parts), the source space's design system and the
+  components the pages use copied with them, the sketch's design tries written as the new space's tokens when chosen.
+  The new space is published and offered as a `SpaceTemplate` (`plitzi-sdk-server`), as any template is: its name,
+  category and visibility (the author's, the workspace's) chosen; a public one goes through the platform's review, as
+  every public template does. The new space counts against the workspace's spaces like any other.
+- **A snippet, from a page or some of its layers** — the chosen layers converted the same way into a snippet: one
+  subtree, the style that dresses it, a name and a description (`authorSnippet`, `docs/en/authoring-spaces.md` §
+  Snippets), shown in the builder's assets and dropped into any page as a copy. A section explored once — a pricing
+  table, a hero — is then at hand for every page.
+
+Both are conversions, so they hold to everything a conversion does: chosen by a person, never an agent; checked by
+`sdk-authoring`; only what is inside a page counts (§4.1); free layers laid out (§4.7). Pictures follow the
+conversion's rule — empty images to set — with one difference a template needs, chosen with the **Images** part: a
+template may **take the pictures with it**, copied into the new space's media or the snippet, so that it starts
+complete; nothing else ever copies a sketch's pictures.
+
 ## 5. Decisions
 
 | # | Question | Proposed |
@@ -598,6 +620,7 @@ content to import again.
 | D26 | What is loose on a sketch | Notes and references (pictures) outside every page, to look at while working; never converted — only what is inside a page counts (§4.1, §4.7) |
 | D27 | Guides | Alignment lines, equal spacing, distances and same sizes while dragging, snapping within a few screen pixels at any zoom, gaps snapping to the space's spacing tokens; ⌘ to move freely — after Pizarra's snapping, as Figma and Miro (§4.5) |
 | D28 | What converts | Granular: which layers (the page, or those ticked) and what of them — structure always, style, content, design tries, components, images, links and comments each on or off; presets "Structure and style" and "Everything" (§4.7) |
+| D29 | Templates | A sketch, or a flow of it, made into a new space offered as a `SpaceTemplate` (visibility and review as every template); a page or some of its layers made into a snippet; both are conversions, chosen granularly, and may take the pictures with them (§4.14) |
 
 ## 6. Phases
 
@@ -613,8 +636,8 @@ content to import again.
    a token tried decided change by change; a flow converted at once; threads following a page into the space.
 4. **3 — From the space**: a page of the space and a part of one into a sketch, the rest of the page drawn around a
    part; replace a page or a part, writing only what changed.
-5. **4 — Further**: tablet and phone pages; review links of a sketch; exports; comparing pages; blocks repeated across
-   pages offered as components, ticked by the person, never made silently.
+5. **4 — Further**: tablet and phone pages; review links of a sketch; exports; templates and snippets from a sketch;
+   comparing pages; blocks repeated across pages offered as components, ticked by the person, never made silently.
 
 Two things are measured before their phase is built, not after: **the editor** (a throwaway prototype of the free
 editor drawing a full page of real elements, zoomed and dragged, before 1a), and **the conversion** (ten real pages
@@ -650,6 +673,6 @@ every doc. The code owns what is true; each surface says it once, in the owner's
 | `docs/en` | `sketches.md` — what this RFC becomes when it ships (the RFC is then deleted); `activity.md` (the `sketch` kind) |
 | This repo's `AGENTS.md` | the rules that go wrong most, once they are known: a sketch never writes to the space; every sketch write goes through `sdk-authoring`; the words are one set |
 | `plitzi-sdk-server` | the `sketch` collection and its API; permissions (§4.11) beside `SPACE_PERMISSIONS`; the limits as plan columns (§4.12); the builder's activity and comments reading the new kind and anchor; its `AGENTS.md` and docs |
-| docs.plitzi.com (`plitzi-sdk-server` `prisma/seeds/spaces/platform/docs`) | a reference page for sketches (`docs-*.ts`), the team guide (`docs-guide-team.ts`) for review links of a sketch, and the pricing page's feature list (sketches and pictures per plan); held by `docsAccuracy.test.ts` |
+| docs.plitzi.com (`plitzi-sdk-server` `prisma/seeds/spaces/platform/docs`) | a reference page for sketches (`docs-*.ts`), the team guide (`docs-guide-team.ts`) for review links of a sketch, the pricing page's feature list (sketches and pictures per plan), and the templates' guide (a template from a sketch); held by `docsAccuracy.test.ts` |
 | `plitzi-platform` | Mongo's sizing and the nightly dump's, with the sketches' pictures in both (`docs/09-scaling.md`, `docs/04-backup-restore.md`, the quota's comment) |
 | Releases | the pending `.changeset/release.md`, under the areas it touches |
