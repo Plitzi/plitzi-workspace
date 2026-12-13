@@ -303,9 +303,9 @@ Editing is **direct, as on Pizarra or Miro**:
 
 - **Enter a page** (double-click, or Enter): it is live and editable where it sits; **Escape** steps back out, the
   sketch keeping its zoom and place.
-- **Select, drag, resize, turn**: an object goes exactly where it is dropped, over or under the others, with smart
-  guides and snapping to edges, centres and the spacing of its neighbours; handles to resize and turn; shift keeps
-  proportions; dropped into an arranged layer, it takes its place there, the drop line showing where.
+- **Select, drag, resize, turn**: an object goes exactly where it is dropped, over or under the others, helped by
+  guides as it moves (below); handles to resize and turn; shift keeps proportions; dropped into an arranged layer, it
+  takes its place there, the drop line showing where.
 - **Layers**: the layers panel shows the page's tree — rename, nest, reorder, hide, lock; ⌘G makes a layer of the
   selection; bring forward and send back within a layer; select through to what is under; alt-drag to duplicate.
 - **Change it at hand**: a small floating bar on the selection for what is changed most — fill, colour, type, radius,
@@ -315,6 +315,24 @@ Editing is **direct, as on Pizarra or Miro**:
   becomes a picture of the sketch where it lands.
 - **Undo, redo, and the keyboard** a designer expects: copy, paste, duplicate, delete, arrows to nudge (shift: 10px),
   zoom to fit, zoom to the selection.
+
+**Guides while dragging**, as on Figma, Miro and Pizarra (`plugins/Board/snapping.ts`, which the editor's are written
+after, not imported from):
+
+- **Alignment lines**: as an object, a selection or a layer moves or is resized, a line appears where one of its edges
+  or its middle meets an edge or the middle of another object, of its layer or of its page — drawn across everything
+  that lines up there — and it snaps onto it.
+- **Spacing**: it stops at the same distance from its neighbours as they keep between themselves, with marks showing
+  the equal gaps; and at the **space's spacing scale** (its spacing tokens), so that what a sketch lays out by eye
+  converts to gaps the space already names, not stray numbers.
+- **Distances**: while dragging, the distance to its nearest neighbours and to its layer's edges, in pixels; holding ⌥
+  over another object shows the distances to it.
+- **Sizes**: resizing stops at the width or height of a neighbour, marked as the same size.
+- **Turning** snaps to 15° steps with shift; **pages** moved on the sketch line up with each other the same way.
+- **Feel**: an edge snaps within a few pixels **on screen** (Pizarra's 6), the same at any zoom; the stops are
+  gathered once as a drag starts, so every move only looks up the nearest; holding ⌘ moves freely, with no snapping.
+- **From the keyboard too**: a nudge that lands on a guide says so ("aligned with the left of heading Simple
+  pricing").
 
 **Usable without a mouse, and without sight** — as Plitzi holds the pages people build to: every page, layer and
 object is reached with the keyboard (Tab and the arrows through the layers, in their order); moved, resized and turned
@@ -555,6 +573,7 @@ content to import again.
 | D24 | A project (`plitzi create --from`) | Carries no sketch: sketches have no value outside the cloud, where they are worked, played and converted |
 | D25 | The words | Sketch, page, layer, object, flow, note, reference — the same in the code, the MCP, the CLI, the builder and every doc (§ The words) |
 | D26 | What is loose on a sketch | Notes and references (pictures) outside every page, to look at while working; never converted — only what is inside a page counts (§4.1, §4.7) |
+| D27 | Guides | Alignment lines, equal spacing, distances and same sizes while dragging, snapping within a few screen pixels at any zoom, gaps snapping to the space's spacing tokens; ⌘ to move freely — after Pizarra's snapping, as Figma and Miro (§4.5) |
 
 ## 6. Phases
 
