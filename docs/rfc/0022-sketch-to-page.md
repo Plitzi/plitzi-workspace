@@ -361,7 +361,36 @@ its comments' `deleted` events say it went. So:
 | Review links | a canvas, or a group of it, shown to a client |
 | Plans and metering | the ceiling of sketches per space; renders counted (§5) |
 
-The canvas is edited together as a page is: each person's selection shown, as on Pizarra.
+### 4.9 Realtime: as on Pizarra, as in the builder
+
+Several people and agents on one canvas see each other work as they do on Pizarra and in Plitzi's builder today —
+live, without saving or reloading:
+
+- **Presence**: who is on the canvas and in which sketch, with their colour and name, an agent named by its
+  application; joined and left said once, never again for a reconnection (the builder's `presenceAnnouncer`).
+- **Cursors and selections**: each person's pointer and what they have selected, drawn in their colour. On a page a
+  pointer travels anchored to an element (`CollaborationHelper`: peers lay a page out at different widths); a sketch
+  has one width, so on a sketch it travels as the sketch's own coordinates, as Pizarra's does — simpler, and exact on
+  every screen at any zoom.
+- **Objects moving live**: a drag, a resize, a turn or text being typed is seen as it happens, streamed while it lasts
+  and written once when it ends (one object, its version — §4.2). An object in someone's hands shows whose, and a
+  second person grabbing it waits for the drop rather than fighting it.
+- **An agent's work, played**: an agent's operation arrives as the builder plays an agent's change on a page today
+  (`agentReplay`) — its cursor going to each object as it is made or moved, the change easy to follow rather than a
+  sketch that jumps.
+- **Following**: click a person or an agent to follow their view — useful when an agent is making three takes, or a
+  colleague is showing one.
+- **Comments and activity**, live as they are everywhere in the space (§4.8).
+
+**On the builder's connection, not one of its own**: presence, cursors, live objects and an agent's replay travel on
+the same connection the builder already holds (its subscriptions, `@plitzi/sdk-shared/websockets` events), with new
+events for sketches; the canvas opens no second socket. The platform's realtime channels (`docs/en/realtime.md`) are
+for spaces' pages — Pizarra is one — and stay theirs.
+
+**Realtime carries, Mongo keeps**: what travels live is only what is happening; what lasts is each object's write to the
+`sketch` collection. A connection that drops loses nothing — on reconnecting, the canvas reads the sketch again and
+carries on — and Redis, which carries the messages between servers, holds nothing a sketch needs to survive.
+
 
 ## 5. Decisions
 
@@ -383,20 +412,22 @@ The canvas is edited together as a page is: each person's selection shown, as on
 | D14 | How long a sketch lasts | As long as someone keeps it: ephemeral, deleted for good at will, no history beyond its undo (§4.2) |
 | D15 | Talking about a sketch | The space's comments (a thread pins to a sketch's object; agents work assigned threads; guests on review links wait for approval) and its activity (a `sketch` kind read off the sketch records) — nothing of its own (§4.8) |
 | D16 | Pictures | In Mongo, in the `sketch` collection: the bytes a document of their own beside the sketch (binary WebP at twice the shown size, capped), a tiny base64 preview inline on the object; never copied into the space — a chosen sketch leaves empty images to set (§4.2) |
+| D17 | Realtime | As on Pizarra and in the builder — presence, cursors in the sketch's coordinates, objects moving live, an agent's work played, following — on the builder's own connection; Mongo keeps, realtime only carries (§4.9) |
 
 ## 6. Phases
 
 1. **Sketches and the editor**: the sketch model and its collection; its linter and codes in `sdk-authoring`; the canvas module with pictures and one live
    sketch; direct editing (free placement, the layers panel, guides, arranged layers, the floating bar, the inspector, undo);
    sketches empty or duplicated; notes; discard; the MCP's lines and operations; comments pinned to a sketch's objects
-   and the `sketch` kind of the activity (both the space's own, a new anchor and a new kind); the plan's ceiling.
+   and the `sketch` kind of the activity (both the space's own, a new anchor and a new kind); realtime on the builder's
+   connection (presence, cursors, objects moving live, an agent's work played); the plan's ceiling.
 2. **Into the space**: converting a sketch — layers and kinds mapped, looks into classes, free layers laid out by the
    agent from the picture (rules where sure), the phone and tablet check; make a page, replace a page; a token tried
    decided change by change.
 3. **From the space**: an existing page onto a sketch as layers (measured from its render), and back with only what
    changed; phone sketches as a page's phone layout.
 4. **Together**: comparing sketches, review links of a canvas (clients' threads), threads following a sketch into its
-   page, editing a canvas together; blocks
+   page, following a person or an agent; blocks
    repeated across sketches offered as components, ticked by the person, never made silently.
 
 ## 7. Open questions
