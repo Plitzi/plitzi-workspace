@@ -35,9 +35,8 @@ const spaceOfGrant = async (api: string, grant: Grant): Promise<Outcome<Connecte
   }
 
   const id = grant.target.slice(SPACE_TARGET_PREFIX.length);
-  // `logsLimit=1`: the route answers a space with its recent log, and only its name is wanted.
   const reply = await requestJson<{ space?: { id?: number; name?: string; permanentUrl?: string } }>(
-    `${api}/spaces/${encodeURIComponent(id)}?logsLimit=1`,
+    `${api}/spaces/${encodeURIComponent(id)}`,
     { headers: bearer(grant) }
   );
   if (!reply.ok) {
