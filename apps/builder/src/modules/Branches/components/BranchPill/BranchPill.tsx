@@ -9,9 +9,10 @@ const BranchPill = ({ name, tone }: BranchPillProps) => (
   <span
     title={name}
     className={clsx(
-      // Shrinks with its row, never past it into what the row says beside it — a quarter as fast as the words after
-      // it: the branch's name is what the row is read by.
-      'inline-flex max-w-40 min-w-0 shrink-[0.25] items-center gap-1 rounded px-1.5 py-px text-[11px] leading-4 font-medium',
+      // Shrinks with its row, never past it into what the row says beside it — the words after it give way four times
+      // as fast (shrink-[4] there): the branch's name is what the row is read by. Never a factor below 1: an item left
+      // alone to shrink with 0.25 is given a quarter of the room missing, and the row overflowed by the rest.
+      'inline-flex max-w-40 min-w-0 shrink items-center gap-1 rounded px-1.5 py-px text-[11px] leading-4 font-medium',
       {
         'bg-amber-100 text-amber-900 dark:bg-amber-500/15 dark:text-amber-200': tone === 'amber',
         'bg-sky-100 text-sky-900 dark:bg-sky-500/15 dark:text-sky-200': tone === 'sky',

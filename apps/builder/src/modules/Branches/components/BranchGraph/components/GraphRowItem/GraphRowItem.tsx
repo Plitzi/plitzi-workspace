@@ -48,28 +48,30 @@ const GraphRowItem = ({ row, indent, delay, selected, tone, here, onSelect }: Gr
       >
         <span className="flex min-w-0 grow items-center gap-1.5 overflow-hidden">
           {row.kind === 'now' && <span className="text-ui-fg font-medium">The draft, now</span>}
-          {row.kind === 'draft' && <span className="text-ui-fg-muted truncate">{row.summary}</span>}
+          {row.kind === 'draft' && <span className="text-ui-fg-muted shrink-[4] truncate">{row.summary}</span>}
           {row.kind === 'drafts' && (
-            <span className="text-ui-fg-muted truncate">
+            <span className="text-ui-fg-muted shrink-[4] truncate">
               <span className="text-ui-fg-subtle">{row.count} changes on the draft · latest:</span> {row.summary}
             </span>
           )}
           {row.kind === 'root' && <span className="text-ui-fg-subtle">The draft, before these branches</span>}
           {row.kind === 'gap' && (
-            <span className="text-ui-fg-subtle truncate italic">Earlier changes of the draft are in the Activity</span>
+            <span className="text-ui-fg-subtle shrink-[4] truncate italic">
+              Earlier changes of the draft are in the Activity
+            </span>
           )}
           {row.kind === 'start' && tone && (
             <>
               <BranchPill name={row.branch} tone={tone} />
-              <span className="text-ui-fg-subtle truncate">started from the draft</span>
+              <span className="text-ui-fg-subtle shrink-[4] truncate">started from the draft</span>
             </>
           )}
           {row.kind === 'change' && tone && (
             <>
               {row.head && <BranchPill name={row.branch} tone={tone} />}
-              {row.count === undefined && <span className="text-ui-fg truncate">{row.summary}</span>}
+              {row.count === undefined && <span className="text-ui-fg shrink-[4] truncate">{row.summary}</span>}
               {row.count !== undefined && (
-                <span className="text-ui-fg-muted flex items-center gap-1 truncate">
+                <span className="text-ui-fg-muted flex shrink-[4] items-center gap-1 truncate">
                   <i className="fa-solid fa-layer-group text-[10px]" aria-hidden />
                   {row.summary}
                 </span>
@@ -79,13 +81,13 @@ const GraphRowItem = ({ row, indent, delay, selected, tone, here, onSelect }: Gr
           {row.kind === 'empty' && tone && (
             <>
               <BranchPill name={row.branch} tone={tone} />
-              <span className="text-ui-fg-subtle truncate italic">no changes yet</span>
+              <span className="text-ui-fg-subtle shrink-[4] truncate italic">no changes yet</span>
             </>
           )}
           {row.kind === 'merge' && tone && (
             <>
               <BranchPill name={row.branch} tone={tone} />
-              <span className="text-ui-fg-muted truncate">
+              <span className="text-ui-fg-muted shrink-[4] truncate">
                 merged into the draft
                 {row.count !== undefined && ` · ${row.count === 1 ? '1 change' : `${String(row.count)} changes`}`}
               </span>

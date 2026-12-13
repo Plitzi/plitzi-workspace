@@ -11,7 +11,7 @@ export type BranchStepsProps = { step: BranchStep };
  * one it is at marked, the rest to come; changes asked in review said on the review's step.
  */
 const BranchSteps = ({ step }: BranchStepsProps) => (
-  <ol className="flex items-center gap-1" aria-label="Where the branch is">
+  <ol className="@container/steps flex items-center gap-1" aria-label="Where the branch is">
     {BRANCH_STEPS.map((each, index) => {
       const state = stepStateOf(each.id, step);
 
@@ -19,12 +19,15 @@ const BranchSteps = ({ step }: BranchStepsProps) => (
         // Every step but the last stretches with the line after it: the last ends the row, Merged at its right edge.
         <li
           key={each.id}
-          className={clsx('flex min-w-0 items-center gap-1', { grow: index < BRANCH_STEPS.length - 1 })}
+          className={clsx('flex min-w-0 items-center gap-0.5', { grow: index < BRANCH_STEPS.length - 1 })}
         >
           <span
             aria-current={state === 'current' ? 'step' : undefined}
             className={clsx(
-              'flex min-w-0 items-center gap-1 rounded-full px-1.5 py-0.5 text-[10px] font-medium whitespace-nowrap',
+              // 4 px a side, and on a narrow row (a 320-px panel) a step still to come drops its circle — done and current
+              // keep theirs: the four fit it whole, where they ran past its edge; a longer state ("Changes asked") is
+              // cut short rather than past the edge.
+              'flex min-w-0 items-center gap-1 rounded-full px-1 py-0.5 text-[10px] font-medium whitespace-nowrap',
               {
                 'bg-emerald-100 text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-300': state === 'done',
                 'bg-primary-100 text-primary-700 dark:bg-primary-400/15 dark:text-primary-300': state === 'current',
@@ -40,11 +43,13 @@ const BranchSteps = ({ step }: BranchStepsProps) => (
                 'fa-solid fa-circle-dot': state === 'current',
                 'fa-solid fa-rotate-left': state === 'asked',
                 'fa-solid fa-xmark': state === 'rejected',
-                'fa-regular fa-circle': state === 'todo'
+                'fa-regular fa-circle @max-[280px]/steps:hidden': state === 'todo'
               })}
               aria-hidden
             />
-            {state === 'asked' ? 'Changes asked' : state === 'rejected' ? 'Rejected' : each.label}
+            <span className="truncate">
+              {state === 'asked' ? 'Changes asked' : state === 'rejected' ? 'Rejected' : each.label}
+            </span>
           </span>
           {index < BRANCH_STEPS.length - 1 && <span className="bg-ui-line h-px min-w-1 grow" aria-hidden />}
         </li>

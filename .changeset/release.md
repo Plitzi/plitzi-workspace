@@ -426,4 +426,8 @@ and narrowed the same way by every surface that reads it; the team's comments ar
   them, at the row's width.
 - **Reviews' tabs are a word each** — Reviews, Rules, Team — and fit a 320-px panel whole ("Publishing rules" and
   "Team · 30 days" were cut short); the Team view says its span.
+- **Branches in a narrow panel**: a branch's name in the graph ends in an ellipsis instead of being clipped (it shrank
+  with a factor of 0.25, and an item left alone to shrink with less than 1 is given only that share of the room
+  missing); the words after it give way four times as fast. The card's four steps fit a 320-px panel whole — a step
+  still to come drops its circle there.
 
