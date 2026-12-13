@@ -325,7 +325,7 @@ export const KIND_LABEL: Record<ChangeKind, string> = {
   file: 'Function file'
 };
 
-/** Why a row of saves was made, each reason once: what the person asked the agent for, as the agent said it. */
+/** Why a row of saves was made, each reason once, as its author said it — an agent, what the person asked it for. */
 export const groupReasons = (group: ChangeGroup): string[] => [
   ...new Set(group.changes.flatMap(change => (change.reason ? [change.reason] : [])))
 ];

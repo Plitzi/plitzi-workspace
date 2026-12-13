@@ -151,6 +151,20 @@ describe('PublishSheet', () => {
     expect(screen.getByText(`${DOMAIN} now shows the latest Production version (v4 now).`)).toBeTruthy();
   });
 
+  it('keeps the person’s why with the version and the release, as they wrote it', async () => {
+    render(<PublishSheet onClose={vi.fn()} />);
+    fireEvent.change(screen.getByRole('textbox', { name: /Why\?/u }), {
+      target: { value: '  The client approved it ' }
+    });
+    await publish();
+
+    const reason = 'The client approved it';
+    expect(calls()).toEqual([
+      ['SpacePublish', { environment: 'production', description: 'Published from the builder', reason }],
+      ['SpaceDeploy', { environment: 'production', domain: DOMAIN, credentialIdentifier: '', deploy: false, reason }]
+    ]);
+  });
+
   it('follows the latest version as it is, keeping nothing, when the changes are left in the editor', async () => {
     render(<PublishSheet onClose={vi.fn()} />);
     fireEvent.click(screen.getByRole('checkbox'));

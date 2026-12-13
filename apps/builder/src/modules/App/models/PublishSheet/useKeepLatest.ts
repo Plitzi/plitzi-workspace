@@ -1,0 +1,76 @@
+import { useCallback } from 'react';
+
+import { issuesFromError, PUBLISH_REFUSED } from '@pmodules/Space/helpers/spaceIssues';
+
+import { errorOf, isPublished, reasonVariables } from './helpers';
+
+import type { Environment } from '@plitzi/sdk-shared';
+import type useBuilderNetwork from '@pmodules/Network/hooks/useBuilderNetwork';
+import type useShowSpaceIssues from '@pmodules/Space/hooks/useShowSpaceIssues';
+import type useSpaceIssues from '@pmodules/Space/hooks/useSpaceIssues';
+
+export type KeepLatestOptions = {
+  environment: Environment;
+  /** What the version holds, as the person wrote it. */
+  description: string;
+  /** Why it is kept, as the person wrote it: with the version, in the Activity. */
+  reason: string;
+  /** What the sheet reads the space through, handed down rather than asked for again. */
+  mutate: ReturnType<typeof useBuilderNetwork>['mutate'];
+  refreshIssues: ReturnType<typeof useSpaceIssues>['refresh'];
+  showSpaceIssues: ReturnType<typeof useShowSpaceIssues>;
+  /** What is read again once the version is kept: each environment's latest, and its versions. */
+  refreshKept: () => Promise<unknown>;
+  onFailure: (message: string) => void;
+};
+
+/**
+ * The latest changes kept as a version, as Snapshot keeps them — refused, as Snapshot is, while the space has errors:
+ * their list is shown instead. Its revision, or nothing when it was not kept.
+ */
+const useKeepLatest = ({
+  environment,
+  description,
+  reason,
+  mutate,
+  refreshIssues,
+  showSpaceIssues,
+  refreshKept,
+  onFailure
+}: KeepLatestOptions) =>
+  useCallback(async (): Promise<number | undefined> => {
+    if (!isPublished(environment)) {
+      return undefined;
+    }
+
+    const issues = await refreshIssues();
+    if (issues && issues.errors.length > 0) {
+      await showSpaceIssues(issues, PUBLISH_REFUSED);
+
+      return undefined;
+    }
+
+    const kept = await mutate(
+      'SpacePublish',
+      { environment, description: description.trim() || 'Published from the builder', ...reasonVariables(reason) },
+      true
+    );
+    const refused = issuesFromError(kept.error);
+    if (refused) {
+      await showSpaceIssues({ errors: refused, warnings: [], suggestions: [] }, PUBLISH_REFUSED);
+
+      return undefined;
+    }
+
+    if (!kept.result) {
+      onFailure(errorOf(kept.error, 'Your changes were not kept as a version.'));
+
+      return undefined;
+    }
+
+    await refreshKept();
+
+    return kept.result.revision;
+  }, [description, environment, mutate, onFailure, reason, refreshIssues, refreshKept, showSpaceIssues]);
+
+export default useKeepLatest;

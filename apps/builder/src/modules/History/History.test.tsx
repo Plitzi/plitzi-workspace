@@ -59,7 +59,8 @@ const published: PublishActivity = {
   author: { userId: 2, name: 'Bruno' },
   what: 'publish',
   environment: 'production',
-  message: 'Space published to production by Bruno'
+  message: 'Space published to production by Bruno',
+  reason: 'The client approved the spring menu'
 };
 
 const timeline = (overrides: Partial<ReturnType<typeof useSpaceActivity>> = {}) =>
@@ -121,6 +122,8 @@ describe('History', () => {
     expect(getByText('Space published to production by Bruno')).toBeTruthy();
     expect(text.indexOf('Changed content of element “hero”')).toBeLessThan(text.indexOf('Space published'));
     expect(text.indexOf('Space published')).toBeLessThan(text.indexOf('Added element “card”'));
+    // Why it went out, as whoever published it said it.
+    expect(getByText('The client approved the spring menu')).toBeTruthy();
   });
 
   it('narrows to an element’s changes since a comment, when a thread asks, until cleared', async () => {

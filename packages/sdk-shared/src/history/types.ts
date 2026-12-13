@@ -23,6 +23,56 @@ export const isChangeStep = (value: unknown): value is ChangeStep =>
 /** The longest `reason` a change keeps: one line a person reads in the activity, never the conversation behind it. */
 export const CHANGE_REASON_MAX = 200;
 
+/**
+ * Why a write is made, said with it through the REST API (`plitzi … --reason`): kept with the change, the version or the
+ * publish it makes. URI-encoded — a header carries Latin-1 alone, and a why is written in the author's own language.
+ */
+export const CHANGE_REASON_HEADER = 'x-plitzi-reason';
+
+/** A reason read: none, one line to keep, or why it is not one — the words to answer the author with. */
+export type ReasonRead = { ok: true; reason?: string } | { ok: false; error: string };
+
+/** A reason as its author gave it (an argument, a field): trimmed, none when empty, refused past one line's length. */
+export const readReason = (value: unknown): ReasonRead => {
+  if (value === undefined || value === null) {
+    return { ok: true };
+  }
+
+  if (typeof value !== 'string') {
+    return { ok: false, error: 'A reason is text: one line saying why.' };
+  }
+
+  const reason = value.trim().replace(/\s+/g, ' ');
+  if (reason.length > CHANGE_REASON_MAX) {
+    return {
+      ok: false,
+      error: `A reason is one line of at most ${String(CHANGE_REASON_MAX)} characters; this one has ${String(reason.length)}.`
+    };
+  }
+
+  return reason ? { ok: true, reason } : { ok: true };
+};
+
+/** The header's value for a reason (`CHANGE_REASON_HEADER`). */
+export const encodeReason = (reason: string): string => encodeURIComponent(reason);
+
+/** A reason as the header carries it, decoded and read as `readReason` does. */
+export const reasonFromHeader = (value: unknown): ReasonRead => {
+  if (value === undefined) {
+    return { ok: true };
+  }
+
+  if (typeof value !== 'string') {
+    return { ok: false, error: `Say one reason (${CHANGE_REASON_HEADER}), once.` };
+  }
+
+  try {
+    return readReason(decodeURIComponent(value));
+  } catch {
+    return { ok: false, error: `The reason (${CHANGE_REASON_HEADER}) is not URI-encoded text.` };
+  }
+};
+
 export const isChangeOrigin = (value: unknown): value is ChangeOrigin =>
   CHANGE_ORIGINS.some(origin => origin === value);
 
@@ -72,7 +122,10 @@ export type SpaceChange = {
   origin: ChangeOrigin;
   /** The MCP client's name, or the builder tab's instance id. */
   client?: string;
-  /** What the person asked an agent for, in a line, as the agent said it: why the change was made. */
+  /**
+   * Why the change was made, in a line, as its author said it: an agent, what the person asked it for; a person, their
+   * own why (`plitzi … --reason`).
+   */
   reason?: string;
   /** The comment thread the change was made to answer. */
   threadId?: string;

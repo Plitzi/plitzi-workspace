@@ -6,8 +6,8 @@ export type TSpacePublishMutation = {
 };
 
 const SpacePublishMutation = /* GraphQL */ `
-  mutation SpacePublishMutation($environment: String!, $description: String!) {
-    SpacePublish(environment: $environment, description: $description) {
+  mutation SpacePublishMutation($environment: String!, $description: String!, $reason: String) {
+    SpacePublish(environment: $environment, description: $description, reason: $reason) {
       environment
       description
       revision

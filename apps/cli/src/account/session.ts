@@ -1,6 +1,7 @@
 import { forgetConnection, readConnection, writeConnection } from './connection';
 import { requestJson } from './http';
 import { renewGrant, revokeGrant, signInThroughBrowser } from './oauth';
+import { reasonHeaders } from './reason';
 
 import type { ConnectedSpace, Connection } from './connection';
 import type { Reply } from './http';
@@ -162,7 +163,7 @@ export const authorizedRequest = async <T>(
   const send = (current: Connection) =>
     requestJson<T>(`${current.api}${pathname}`, {
       ...init,
-      headers: { ...bearer(current.grant), ...init.headers }
+      headers: { ...bearer(current.grant), ...reasonHeaders(init.method), ...init.headers }
     });
 
   const first = await send(connection);

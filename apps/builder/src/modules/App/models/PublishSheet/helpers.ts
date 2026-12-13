@@ -226,3 +226,14 @@ const refusalOf = ({
 
   return approvalRefusal ?? (alreadyLive ? `${target.domain} already shows it.` : undefined);
 };
+
+/** The person's why for a release, as its variables carry it: none when they wrote none. */
+export const reasonVariables = (reason: string): { reason?: string } => {
+  const said = reason.trim();
+
+  return said ? { reason: said } : {};
+};
+
+/** A published environment — every one but the draft's (`main`). */
+export const isPublished = (environment: Environment | undefined): environment is PublishedEnvironment =>
+  environment !== undefined && environment !== 'main';

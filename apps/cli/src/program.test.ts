@@ -88,10 +88,13 @@ const problemsOf = (words: string, rest: string): string[] => {
     return used < said.length ? [`${name} has no command ${said[used]}`] : [];
   }
 
+  // The program's own (`--reason`) are taken by every command, before or after it, as Commander takes them.
   const options = new Set([
     '--help',
     '-h',
-    ...command.options.flatMap(option => [option.long, option.short].filter(each => each !== undefined))
+    ...[...program.options, ...command.options].flatMap(option =>
+      [option.long, option.short].filter(each => each !== undefined)
+    )
   ]);
   const written = `${said.slice(used).join(' ')} ${rest}`.replace(/¶|[[\]]/g, ' ');
 
@@ -250,7 +253,11 @@ const COMMON_OPTIONS = (() => {
     counts.set(option, (counts.get(option) ?? 0) + 1);
   }
 
-  return new Set([...counts].filter(([, count]) => count * 2 >= all.length).map(([option]) => option));
+  // The program's own (`--reason`): every command takes them.
+  return new Set([
+    ...[...counts].filter(([, count]) => count * 2 >= all.length).map(([option]) => option),
+    ...longOptions(program)
+  ]);
 })();
 
 /**

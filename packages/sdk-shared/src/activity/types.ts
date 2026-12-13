@@ -22,7 +22,7 @@ export type ChangeActivity = {
   origin: ChangeOrigin;
   /** The MCP client's name, or the builder tab's instance id. */
   client?: string;
-  /** What the person asked an agent for, in a line, as the agent said it. */
+  /** Why it was made, in a line, as its author said it — an agent, what the person asked it for. */
   reason?: string;
   /** The comment thread it was made to answer. */
   threadId?: string;
@@ -46,6 +46,8 @@ export type PublishActivity = {
   environment?: string;
   /** The space's log line, as the builder's activity shows it. */
   message: string;
+  /** Why it went out, in a line, as whoever published it said it. */
+  reason?: string;
 };
 
 /** A server action did not complete, or a call to one was refused. A run that completed is not news. */

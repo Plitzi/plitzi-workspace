@@ -1,5 +1,6 @@
 import { Command, Option } from 'commander';
 
+import { reasonOption, takeReason } from './account/reason';
 import { commandHint } from './commandHints';
 import { login, logout, space, whoami } from './commands/account/account';
 import { browserInstall, browserStatus } from './commands/browser/browser';
@@ -103,11 +104,18 @@ export const buildProgram = (): Command => {
       }
     }
   });
+  // Why a run writes what it writes: kept with each change, version and release, shown in the builder's Activity.
+  program.addOption(reasonOption());
   // Every command: a flag whose value is the next flag is refused before it runs, never read as what it was not.
   program.hook('preAction', (_program, action) => {
     const swallowed = swallowedFlag(action);
     if (swallowed) {
       action.error(swallowed);
+    }
+
+    const unsaid = takeReason(action);
+    if (unsaid) {
+      action.error(unsaid);
     }
   });
 

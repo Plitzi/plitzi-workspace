@@ -17,6 +17,7 @@ import {
 } from '../../helpers';
 import useRollbackDraft from '../../hooks/useRollbackDraft';
 import LineLabel from '../LineLabel';
+import ReasonLine from '../ReasonLine';
 import SaveDetail from '../SaveDetail';
 import ThreadLink from '../ThreadLink';
 
@@ -81,15 +82,7 @@ const ChangeGroup = ({ group }: ChangeGroupProps) => {
           )}
           <span className={clsx('shrink-0 text-[11px]', MUTED, { 'ml-auto': compact })}>{formatTime(newest.at)}</span>
         </span>
-        {(!compact || open) &&
-          reasons.map(reason => (
-            <span key={reason} className="text-ui-fg-muted flex min-w-0 items-baseline gap-1.5 text-xs italic">
-              <i className="fa-solid fa-quote-left w-3 shrink-0 text-center text-[10px] not-italic" aria-hidden />
-              <span className="min-w-0 break-words" title="What the person asked for">
-                {reason}
-              </span>
-            </span>
-          ))}
+        {(!compact || open) && reasons.map(reason => <ReasonLine key={reason} reason={reason} />)}
         {!open && !compact && (
           <span className="text-ui-fg-muted flex flex-col">
             {lines.slice(0, FOLDED_LINES).map(line => (

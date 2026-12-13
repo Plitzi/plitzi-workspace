@@ -3,6 +3,7 @@ import Form, { useForm, useFormWatch } from '@plitzi/plitzi-ui/Form';
 import { useCallback, useRef } from 'react';
 import { z } from 'zod';
 
+import { CHANGE_REASON_MAX } from '@plitzi/sdk-shared/history';
 import useSpaceEntitlements from '@pmodules/Space/hooks/useSpaceEntitlements';
 import useSpaceIssues from '@pmodules/Space/hooks/useSpaceIssues';
 
@@ -18,7 +19,8 @@ import type { MouseEvent } from 'react';
 
 const snapshotFormSchema = z.object({
   environment: z.enum(['development', 'staging', 'production']),
-  description: z.string().max(200, { message: 'At most 200 characters' })
+  description: z.string().max(200, { message: 'At most 200 characters' }),
+  reason: z.string().max(CHANGE_REASON_MAX, { message: `At most ${String(CHANGE_REASON_MAX)} characters` })
 });
 
 export type SnapshotFormValues = z.infer<typeof snapshotFormSchema> & {
@@ -46,7 +48,7 @@ const SnapshotForm = ({ environment, onClose, onSubmit }: SnapshotFormProps) => 
   const { issues } = useSpaceIssues();
   const first = environment ?? PUBLISHED_ENVIRONMENTS.find(value => !locked(value)) ?? 'production';
   const form = useForm({
-    defaultValues: { environment: first, description: '' },
+    defaultValues: { environment: first, description: '', reason: '' },
     config: { schema: snapshotFormSchema }
   });
   const chosen = useFormWatch(form.formMethods, 'environment');
@@ -98,7 +100,14 @@ const SnapshotForm = ({ environment, onClose, onSubmit }: SnapshotFormProps) => 
         <Form.TextArea
           name="description"
           label="Description"
-          placeholder="What it is for — e.g. Spring menu, the new booking form"
+          placeholder="What it holds — e.g. Spring menu, the new booking form"
+          size="sm"
+        />
+        {/* What it holds is the description; why it is kept is the person's own words, shown in the Activity. */}
+        <Form.Input
+          name="reason"
+          label="Why? (optional)"
+          placeholder="The client approved it, a fix for the contact form…"
           size="sm"
         />
         <ul className="text-ui-fg-subtle flex flex-col gap-1 text-xs">

@@ -95,6 +95,7 @@ const SpaceActivityQuery = /* GraphQL */ `
           what
           environment
           message
+          reason
         }
         ... on SpaceActivityAction {
           kind

@@ -2,7 +2,6 @@ import { useCallback, useMemo, useState } from 'react';
 
 import useBuilderNetwork from '@pmodules/Network/hooks/useBuilderNetwork';
 import useGraphQL from '@pmodules/Network/hooks/useGraphQL';
-import { issuesFromError, PUBLISH_REFUSED } from '@pmodules/Space/helpers/spaceIssues';
 import useShowSpaceIssues from '@pmodules/Space/hooks/useShowSpaceIssues';
 import useSpaceEntitlements from '@pmodules/Space/hooks/useSpaceEntitlements';
 import useSpaceIssues from '@pmodules/Space/hooks/useSpaceIssues';
@@ -11,10 +10,19 @@ import AccessPicker from './AccessPicker';
 import ApprovalActions from './ApprovalActions';
 import DeployProgress from './DeployProgress';
 import DomainList from './DomainList';
-import { approvalRefusalOf, errorOf, latestEnvironmentOf, publishRefusalOf, versionName } from './helpers';
+import {
+  approvalRefusalOf,
+  errorOf,
+  latestEnvironmentOf,
+  isPublished,
+  publishRefusalOf,
+  reasonVariables,
+  versionName
+} from './helpers';
 import MaintenanceSheet from './MaintenanceSheet';
 import OwnAddressRow from './OwnAddressRow';
 import PublishDone from './PublishDone';
+import PublishReason from './PublishReason';
 import ReleaseHistory from './ReleaseHistory';
 import RevisionList from './RevisionList';
 import RollbackConfirm from './RollbackConfirm';
@@ -27,6 +35,7 @@ import ShowWhat from './ShowWhat';
 import TargetNotices from './TargetNotices';
 import TargetSettings from './TargetSettings';
 import useDomainAccess from './useDomainAccess';
+import useKeepLatest from './useKeepLatest';
 import usePublishCheck from './usePublishCheck';
 import WhatHappens from './WhatHappens';
 import { useVersionChanges } from '../../components/ChangesSummary';
@@ -70,9 +79,6 @@ const configOf = (target: SpaceTarget): Record<string, string> =>
   Object.fromEntries(
     Object.entries(target.config ?? {}).flatMap(([key, value]) => (typeof value === 'string' ? [[key, value]] : []))
   );
-
-const isPublished = (environment: Environment | undefined): environment is PublishedEnvironment =>
-  environment !== undefined && environment !== 'main';
 
 /**
  * Publish, for somebody who has never done it: where the site is, in one list — the space's own
@@ -152,6 +158,7 @@ const PublishSheet = ({
   const [pickedKeep, setPickedKeep] = useState<boolean>();
   const keepsFirst = isPublished(environment) && follows && !editorIsKept && (!latestKept || (pickedKeep ?? true));
   const [description, setDescription] = useState('');
+  const [reason, setReason] = useState('');
 
   // The version it comes to: the draft, the version chosen, or the environment's latest — none yet when kept first.
   const revision: number | undefined =
@@ -232,44 +239,21 @@ const PublishSheet = ({
     await Promise.all([refreshHistory(), refreshTargets(), refreshDeployments()]);
   }, [refreshDeployments, refreshHistory, refreshTargets]);
 
-  /**
-   * The latest changes kept as a version, as Snapshot keeps them — refused, as Snapshot is, while the space has errors:
-   * their list is shown instead. Its revision, or nothing when it was not kept.
-   */
-  const keepLatest = useCallback(async (): Promise<number | undefined> => {
-    if (!isPublished(environment)) {
-      return undefined;
-    }
+  const refreshKept = useCallback(
+    () => Promise.all([refreshLatest(), refreshSnapshots()]),
+    [refreshLatest, refreshSnapshots]
+  );
 
-    const issues = await refreshIssues();
-    if (issues && issues.errors.length > 0) {
-      await showSpaceIssues(issues, PUBLISH_REFUSED);
-
-      return undefined;
-    }
-
-    const kept = await mutate(
-      'SpacePublish',
-      { environment, description: description.trim() || 'Published from the builder' },
-      true
-    );
-    const refused = issuesFromError(kept.error);
-    if (refused) {
-      await showSpaceIssues({ errors: refused, warnings: [], suggestions: [] }, PUBLISH_REFUSED);
-
-      return undefined;
-    }
-
-    if (!kept.result) {
-      setFailure(errorOf(kept.error, 'Your changes were not kept as a version.'));
-
-      return undefined;
-    }
-
-    await Promise.all([refreshLatest(), refreshSnapshots()]);
-
-    return kept.result.revision;
-  }, [description, environment, mutate, refreshIssues, refreshLatest, refreshSnapshots, showSpaceIssues]);
+  const keepLatest = useKeepLatest({
+    environment,
+    description,
+    reason,
+    mutate,
+    refreshIssues,
+    showSpaceIssues,
+    refreshKept,
+    onFailure: setFailure
+  });
 
   const handlePublish = useCallback(async () => {
     if (!target || refusal) {
@@ -317,7 +301,8 @@ const PublishSheet = ({
         ...(follows || version === undefined ? {} : { revision: version }),
         credentialIdentifier: access,
         // On a domain holding a copy: deployed when the version needs it, and only then — the platform decides.
-        deploy: holdsACopy
+        deploy: holdsACopy,
+        ...reasonVariables(reason)
       },
       true
     );
@@ -345,6 +330,7 @@ const PublishSheet = ({
     keepsFirst,
     later,
     mutate,
+    reason,
     refusal,
     revision,
     target
@@ -638,6 +624,8 @@ const PublishSheet = ({
               onChange={setPickedAccess}
             />
           )}
+
+          {target.verified && <PublishReason value={reason} onChange={setReason} />}
 
           {!refusal && (
             <WhatHappens

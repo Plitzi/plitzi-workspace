@@ -65,6 +65,7 @@ author`; a page: `page check`. The project around them: `doctor`, before `space 
   answers with what it changed, the problems it brought and fixed, or why the space stopped authoring. On a space
   people edit too, `space activity --follow --json` says their edits and failures live; `space comments`
   their notes, not orders.
+- **`--reason "<their ask>"`** on what writes the space: the team reads it in the builder's Activity.
 - **Signing in happens in the browser** (`login`, `space use`, a first `plugin upload`): a tab waits for the person.
 - **One space at a time** — the one `whoami --json` names; `plitzi space use` switches it.
 - **A report to Plitzi** — asked for a report, feedback, the bugs found or what cost time: `npx plitzi
@@ -74,8 +75,7 @@ feedback` (`--previous <link>` continues one): fill the page as its brief says, 
   what was asked; a page command's 2, that it could not read what it asked (nothing served, the other page's element
   missing). A refusal says what to change: change it — the same refusal twice says to stop and ask.
 
-**A project, not the space on Plitzi** — that is the MCP's. A space taken out (`create --from`) and edited through the
-MCP meanwhile refuses `space push` until `space pull`.
+**A project, not the space on Plitzi** — that is the MCP's.
 
 ## What to read
 

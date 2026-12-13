@@ -1,5 +1,6 @@
 import { z } from 'zod';
 
+import { reason } from './shared/reason';
 import { defineTool } from './shared/tool';
 
 import type { ToolContext } from './shared/tool';
@@ -52,11 +53,13 @@ export const publishTool = defineTool({
     deploy: z
       .boolean()
       .optional()
-      .describe('A domain whose site a provider holds: deploy it when the revision needs one (refused otherwise)')
+      .describe('A domain whose site a provider holds: deploy it when the revision needs one (refused otherwise)'),
+    // Why it goes out, kept with the release and shown to the team in the builder's Activity: read off the call (`writeOf`).
+    reason
   },
   access: 'write',
   documents: false,
-  run: (asked, ctx: ToolContext) => (ctx.releases ? ctx.releases.publish(asked) : notWired)
+  run: ({ reason: _said, ...asked }, ctx: ToolContext) => (ctx.releases ? ctx.releases.publish(asked) : notWired)
 });
 
 export const rollbackTool = defineTool({
@@ -70,9 +73,10 @@ export const rollbackTool = defineTool({
     to: z
       .object({ environment, revision: z.number().int().nonnegative() })
       .optional()
-      .describe('A version from its history; what it served right before its latest release when left out')
+      .describe('A version from its history; what it served right before its latest release when left out'),
+    reason
   },
   access: 'write',
   documents: false,
-  run: (asked, ctx: ToolContext) => (ctx.releases ? ctx.releases.rollback(asked) : notWired)
+  run: ({ reason: _said, ...asked }, ctx: ToolContext) => (ctx.releases ? ctx.releases.rollback(asked) : notWired)
 });

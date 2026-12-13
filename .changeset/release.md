@@ -447,3 +447,11 @@ and narrowed the same way by every surface that reads it; the team's comments ar
   file uploaded, a family copied), and the platform refuses them from a branch.
 - **Light and dark**: the new-variable form was a light card in the dark scheme, its labels unreadable; a page's search
   preview wrote its description in the scheme's colour on its fixed white.
+- **Every author says their own why**: a person writes it in the builder as they keep a version (Save version) or
+  publish one (Why? (optional)), the CLI takes `--reason "<why>"` on any command that writes the space (`space push`,
+  `plugin upload`, `space snapshot`, `space publish`, `space rollback`), and an agent passes `reason` on
+  `plitzi_publish` and `plitzi_rollback` as on every write. Kept with the change, version or release, and shown beside it
+  in the Activity (`PublishActivity.reason`). Through the REST API it travels as `x-plitzi-reason`, URI-encoded
+  (`CHANGE_REASON_HEADER`, `encodeReason`, `readReason` in `@plitzi/sdk-shared/history`), at most 200 characters, a
+  reason that is no line refused with why.
+

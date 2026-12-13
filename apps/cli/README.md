@@ -45,6 +45,10 @@ plitzi run finish --apply                      # yours: the team's work into the
   removed), what it would install or run, what it would send and where. It still reads what it needs to say so — the
   project, the files it would send, the space it would pull, signing in for that. `upgrade` and `space fix` only show until
   `--write`.
+- **`--reason "<why>"` says why, once for any command that writes the space** — `space push` (every part),
+  `plugin upload`, `space snapshot`, `space publish`, `space rollback`: one line (at most 200 characters), kept with the
+  change, version or release it makes and shown to the team beside it in the builder's Activity, as an agent's reason
+  is. Before or after the command: `plitzi space push --reason "Spring menu, as the client asked"`.
 
 ## `create`
 

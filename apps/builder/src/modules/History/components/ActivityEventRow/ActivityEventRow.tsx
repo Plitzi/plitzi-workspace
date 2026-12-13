@@ -4,6 +4,7 @@ import { use } from 'react';
 
 import ActivityCompactContext from '../../ActivityCompactContext';
 import { eventIcon, eventLabel, formatTime, MUTED } from '../../helpers';
+import ReasonLine from '../ReasonLine';
 import ThreadLink from '../ThreadLink';
 
 import type { ActivityEvent } from '../../helpers';
@@ -55,6 +56,7 @@ const ActivityEventRow = ({ event }: ActivityEventRowProps) => {
             ? `${event.author.name || 'Someone'} · ${formatTime(event.at)}`
             : formatTime(event.at)}
         </span>
+        {event.kind === 'publish' && event.reason && !compact && <ReasonLine reason={event.reason} />}
       </span>
     </li>
   );
