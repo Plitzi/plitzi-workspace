@@ -1,6 +1,6 @@
 # RFC 0022 — Sketches: try ideas for a space before they are pages
 
-- **Status:** Proposal, rewritten — under review; no work started
+- **Status:** Accepted (2026-12-13) — no work started
 - **Author:** Plitzi
 - **Date:** 2026-10-01 (revised 2026-10-06; rewritten 2026-12-13: from "sketch to page" to a canvas of sketches)
 - **Scope:** the builder (`apps/builder`: the canvas, the sketch editor, choosing a sketch), the sketch model and its
@@ -160,11 +160,14 @@ Nothing on a sketch reaches the space until a person chooses it:
 So publishing never sees a sketch — not in the site, the sitemap, `llms.txt`, the space's JSON sent to visitors, nor a
 page count of the plan; the space's history and undo know nothing of the canvas.
 
-**Ephemeral, and kept as such**: a sketch has an undo of its own while it is worked on, and no history, versions or
-backups beyond it; deleting one — or a group, or every sketch of the canvas — deletes its records at once and for good,
-after one confirmation. What remains of a deleted sketch is one line for the activity: that it was deleted, by whom
-and when, under its title (§4.8) — no content. The one link kept the other way: a page made from a sketch names it in
-its change, and that note outlives the sketch.
+**Ephemeral, and kept as such**: a sketch has an undo of its own while it is worked on, and no history or versions
+beyond it. Ephemeral is not disposable by the platform, though: a sketch is still the client's work, so it is in the
+space's nightly backups as the rest of its data is, pictures included, and a restore brings it back as it was that
+night. Only a person ends a sketch: deleting one — or a group, or every sketch of the canvas — deletes its records at
+once and for good, after one confirmation; the canvas also offers, as a list to confirm and never silently, to clear the
+sketches nobody has touched for months. What remains of a deleted sketch is one line for the activity: that it was
+deleted, by whom and when, under its title (§4.8) — no content. The one link kept the other way: a page made from a
+sketch names it in its change, and that note outlives the sketch.
 
 The separation is one way, on purpose: the space's design and components reach a sketch (it looks as the page would),
 nothing of a sketch reaches the space. A token or component the space removes later shows on the sketch as missing,
@@ -177,7 +180,8 @@ agent reads its board, **one line per layer and object**, nested as the layers a
 it is made of, the ground truth a picture cannot give. When it must judge how a composition looks, it **sees the sketch
 the way it sees anything else**: in its own browser, opening the canvas as the person it acts for (Claude in Chrome and
 the like), or as a picture the CLI draws on the machine it runs on (`plitzi space sketch export <id> --png`, §4.13),
-which it then reads. No server draws for it:
+which it then reads. No server draws for it. An agent with neither — the MCP alone — works from the lines, and lays a
+free layer out from them and the rules (§4.7); the guide says so, and that seeing the sketch does it better:
 
 ```
 sketch b7 "Pricing — bold" 1440×2200, desktop, from page "pricing"; tries: primary #1e3a8a
@@ -501,6 +505,9 @@ sketch. An export is a picture — no link back, no content to import again.
 | D19 | Widths | Desktop first; tablet and phone sketches in a later phase |
 | D20 | Branches | Sketches belong to the space, not to a branch; a chosen sketch is written into the environment open |
 | D21 | Exports | PNG and PDF of a sketch or a flow — from the builder's browser, or the CLI's local one (§4.13) |
+| D22 | Sketches nobody comes back to | Only a person deletes; the canvas offers, as a list to confirm, never silently, to clear the sketches untouched for months |
+| D23 | Backups | The `sketch` collection is in the space's nightly backups, pictures included: ephemeral, but the client's work; a restore brings it back |
+| D24 | A project (`plitzi create --from`) | Carries no canvas: sketches have no value outside the cloud, where they are worked, played and converted |
 
 ## 6. Phases
 
@@ -526,7 +533,7 @@ sketches laid out by agents and judged at phone width, before 2).
 Every phase ships with its surfaces (§8): a phase is done when its docs, MCP guide, CLI, skills and checks say what it
 added.
 
-## 7. Open questions
+## 7. Open questions — settled when their phase comes
 
 - **How well an agent lays out a free layer from its picture**: measured as said above, before the rules' share and the
   guide's recipe are settled.
@@ -535,12 +542,6 @@ added.
   breakpoints when converted.
 - **"Make these three cards a list over data"**: whether the conversion offers it for repeated objects, to be decided
   with the conversion.
-- **Sketches nobody comes back to**: deleted only by a person. Should the canvas offer, never do silently, to clear the
-  sketches untouched for months? Proposed: yes, as a list to confirm.
-- **The nightly dump**: whether the `sketch` collection is left out of it, being ephemeral — smaller backups, at the
-  price of sketches not coming back from a restore (plitzi-platform's decision).
-- **Exporting a project** (`plitzi create --from`): does a project carry its canvas? Proposed: no — sketches are
-  experiments in the space, and a project is the space as code.
 
 ## 8. What changes where
 
@@ -558,5 +559,5 @@ fact). The code owns what is true; each surface says it once, in the owner's wor
 | This repo's `AGENTS.md` | the rules that go wrong most, once they are known: a sketch never writes to the space; every sketch write goes through `sdk-authoring` |
 | `plitzi-sdk-server` | the `sketch` collection and its API; permissions (§4.11) beside `SPACE_PERMISSIONS`; the canvas's limits as plan columns; the builder's activity and comments reading the new kind and anchor; its `AGENTS.md` and docs |
 | docs.plitzi.com (`plitzi-sdk-server` `prisma/seeds/spaces/platform/docs`) | a reference page for sketches (`docs-*.ts`), the team guide (`docs-guide-team.ts`) for review links of a canvas, and the pricing page's feature list; held by `docsAccuracy.test.ts` |
-| `plitzi-platform` | Mongo's sizing if the canvas's pictures move it (`docs/09-scaling.md`, the quota's comment); the nightly dump's decision (§7) |
+| `plitzi-platform` | Mongo's sizing and the nightly dump's, with the canvas's pictures in both (`docs/09-scaling.md`, `docs/04-backup-restore.md`, the quota's comment) |
 | Releases | the pending `.changeset/release.md`, under the areas it touches |
