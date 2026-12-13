@@ -433,6 +433,9 @@ const AppHeader = () => {
               <button
                 id="header-snapshot"
                 type="button"
+                // Its name whole, whatever the header has room to show ("Save", its icon alone): a reader, and a test, ask
+                // for Save version — never for a "Save" that a form beside it says too.
+                aria-label="Save version"
                 title={
                   snapshotsLocked
                     ? `${snapshotsLocked.label} are included in the ${snapshotsLocked.requires ?? ''} plan — opens the plans.`

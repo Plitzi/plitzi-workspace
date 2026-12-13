@@ -324,11 +324,15 @@ const handlers: Record<string, ((space: OfflineDataRaw, variables: Record<string
         email: {},
         digest: 'daily',
         timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+        // Slack linked by nobody in a mock.
+        slackId: null,
         __typename: 'NotificationPrefs'
       }
     }
   }),
   SpaceFollowsQuery: () => ({ data: { SpaceFollows: [] } }),
+  // The space's open review links, read as the comments load: none in a mock.
+  SpaceReviewLinksQuery: () => ({ data: { SpaceReviewLinks: [] } }),
   // The design system, read by every panel that edits it: open in a mock.
   SpaceDesignSystemQuery: () => ({
     data: {
