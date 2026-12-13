@@ -410,7 +410,7 @@ and narrowed the same way by every surface that reads it; the team's comments ar
   grid do.
 - **Side panels on a narrow window**: below 1280 px each takes its share at most — the left a fifth (240 px at 1080),
   the right a little more (302 at 1080, its tools need it) — from smaller leasts, and their tab strips are narrower
-  (plitzi-ui): a laptop at 1080 px keeps ~540 px of canvas between two open panels, not ~350. The width kept is held
+  (plitzi-ui 1.6.48): a laptop at 1080 px keeps ~540 px of canvas between two open panels, not ~350. The width kept is held
   again on a wide window. A branch's name in the graph shrinks with its row instead of running into its time.
 - **The canvas's comment popover, tidied**: an internal note tints the field itself instead of framing it (the field
   keeps its width), its button reads "Note" and Resolve drops its check, so the thread's steps and the send button
