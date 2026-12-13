@@ -7,6 +7,7 @@ import EmptyState from '@pmodules/App/components/EmptyState';
 import FilterChips from '@pmodules/App/components/FilterChips';
 import PanelToolbar from '@pmodules/App/components/PanelToolbar';
 import ViewTabs from '@pmodules/App/components/ViewTabs';
+import { NotOnBranch } from '@pmodules/Branches';
 import InboxContext from '@pmodules/Notifications/InboxContext';
 import { pageNameOf } from '@pmodules/Reviews/helpers';
 
@@ -248,7 +249,9 @@ const Comments = () => {
       )}
       {view === 'settings' && (
         <div className="flex min-h-0 grow flex-col overflow-y-auto">
-          <CommentSettings />
+          <NotOnBranch what="The comments' settings">
+            <CommentSettings />
+          </NotOnBranch>
         </div>
       )}
     </div>

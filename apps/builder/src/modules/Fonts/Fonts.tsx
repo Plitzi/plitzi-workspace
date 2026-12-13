@@ -8,6 +8,7 @@ import { BuilderContext } from '@plitzi/sdk-shared/builder/contexts';
 import { useBuilderStore } from '@plitzi/sdk-shared/store';
 import { familiesInCss, primaryFamily } from '@plitzi/sdk-shared/style';
 import EmptyState from '@pmodules/App/components/EmptyState';
+import { NotOnBranch, useWorkingBranch } from '@pmodules/Branches';
 import { platformFetch } from '@pmodules/Network/helpers/platformVersion';
 import useBuilderNetwork from '@pmodules/Network/hooks/useBuilderNetwork';
 import useSpaceEntitlements from '@pmodules/Space/hooks/useSpaceEntitlements';
@@ -34,6 +35,7 @@ const tabs = [{ label: 'Google' }, { label: 'Upload' }, { label: 'External' }, {
 const Fonts = () => {
   const { showDialog } = useModal();
   const { addToast } = useToast();
+  const branch = useWorkingBranch();
   const { builderHandler } = use(BuilderContext);
   const { server, userKey, webId, environment } = useBuilderNetwork();
   const { locked } = useSpaceEntitlements();
@@ -86,6 +88,19 @@ const Fonts = () => {
    */
   const handleMirror = useCallback(
     async (family: string) => {
+      // Its files are kept with the space, not the branch: as an image or a font file, copied on the draft alone.
+      if (branch) {
+        addToast(
+          <span>
+            Serving <b>{family}</b> from here keeps its files with the space: do it on the draft (Branches → Back to the
+            draft). The branch can use the family as Google serves it.
+          </span>,
+          { appeareance: 'warning', autoDismiss: false, placement: 'top-right' }
+        );
+
+        return;
+      }
+
       // Mirroring keeps a copy on the CDN: a site plan's. The server refuses it anyway; this says so first.
       const uploadsLocked = locked('cdnUploads');
       if (uploadsLocked?.upgradeUrl) {
@@ -134,7 +149,7 @@ const Fonts = () => {
         setMirroring(undefined);
       }
     },
-    [addToast, builderHandler, environment, locked, server.apiServer, userKey, webId]
+    [branch, addToast, builderHandler, environment, locked, server.apiServer, userKey, webId]
   );
 
   const handleRemove = useCallback(
@@ -195,7 +210,10 @@ const Fonts = () => {
           <AddGoogleFont declared={declared} onAdd={handleAdd} />
         </ContainerTabs.TabContent>
         <ContainerTabs.TabContent>
-          <AddHostedFont fonts={fonts} onAdd={handleAdd} onUpdate={handleUpdate} />
+          {/* A font file uploaded is the space's, not the branch's: as an image, it is uploaded on the draft. */}
+          <NotOnBranch what="Uploading font files">
+            <AddHostedFont fonts={fonts} onAdd={handleAdd} onUpdate={handleUpdate} />
+          </NotOnBranch>
         </ContainerTabs.TabContent>
         <ContainerTabs.TabContent>
           <AddRemoteFont onAdd={handleAdd} />

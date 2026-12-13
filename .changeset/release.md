@@ -437,4 +437,13 @@ and narrowed the same way by every surface that reads it; the team's comments ar
 - **The map's page cards keep their chips on one line**: every card is as tall as the others, and a second line of
   chips (Editing, Home, who may open it, its layout…) was cut at its foot; those that do not fit are counted at the
   end ("+2"), what they say in its title.
+- **Nothing reaches the draft from inside a branch**: the builder says what it works on with every write
+  (`x-plitzi-environment`, `WORKING_ENVIRONMENT_HEADER` in `@plitzi/sdk-shared/branches`), and on a branch the platform
+  takes only what writes that branch's design — a write that names no environment (runtime variables, code, data,
+  files, credentials) changed the draft from a builder open on a branch, and nothing said so. Refused with
+  `NOT_ON_A_BRANCH` and the way back to the draft. The builder locks what is the draft's there too: the tenants' fields,
+  the comments' settings, the publishing rules and uploading font files join the server code, the settings, the flags
+  and the space's files; a Google family is not copied to the space from a branch.
+- **Light and dark**: the new-variable form was a light card in the dark scheme, its labels unreadable; a page's search
+  preview wrote its description in the scheme's colour on its fixed white.
 

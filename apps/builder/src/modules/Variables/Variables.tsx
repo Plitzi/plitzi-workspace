@@ -13,6 +13,7 @@ import EmptyState from '@pmodules/App/components/EmptyState';
 import PanelSearch from '@pmodules/App/components/PanelSearch';
 import PanelToolbar from '@pmodules/App/components/PanelToolbar';
 import ViewTabs from '@pmodules/App/components/ViewTabs';
+import { NotOnBranch } from '@pmodules/Branches';
 import useBuilderNetwork from '@pmodules/Network/hooks/useBuilderNetwork';
 import BrandFields from '@pmodules/Tenants/components/BrandFields';
 
@@ -247,7 +248,9 @@ const Variables = () => {
           />
         )}
         {tab === 'tenant' && contract && (
-          <BrandFields contract={contract} filter={filter} adding={adding} onAddingEnd={handleAddingEnd} />
+          <NotOnBranch what="What each tenant sets">
+            <BrandFields contract={contract} filter={filter} adding={adding} onAddingEnd={handleAddingEnd} />
+          </NotOnBranch>
         )}
         {/* Beside the variables on purpose: the URL is what most `when` rules switch on, so the inputs and what
             they decide are read in one place. */}

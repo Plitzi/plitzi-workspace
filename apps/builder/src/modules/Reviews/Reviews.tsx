@@ -4,6 +4,7 @@ import { use, useCallback, useMemo, useState } from 'react';
 import EmptyState from '@pmodules/App/components/EmptyState';
 import PanelToolbar from '@pmodules/App/components/PanelToolbar';
 import ViewTabs from '@pmodules/App/components/ViewTabs';
+import { NotOnBranch } from '@pmodules/Branches';
 import TeamMetrics from '@pmodules/Notifications/components/TeamMetrics';
 
 import RequestReview from './components/RequestReview';
@@ -97,7 +98,11 @@ const Reviews = () => {
             )}
           </>
         )}
-        {view === 'publishing' && <ReviewPolicies />}
+        {view === 'publishing' && (
+          <NotOnBranch what="The publishing rules">
+            <ReviewPolicies />
+          </NotOnBranch>
+        )}
         {view === 'team' && <TeamMetrics />}
       </div>
     </div>

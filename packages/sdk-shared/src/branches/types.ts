@@ -37,6 +37,12 @@ export const branchEnvironment = (name: string): BranchEnvironment => `branch:${
 
 export const branchNameOf = (environment: BranchEnvironment): string => environment.slice(BRANCH_PREFIX.length);
 
+/**
+ * What a builder says it works on with each write (`main`, or `branch:<name>`): on a branch, the platform takes only
+ * what writes the branch's design, whatever the write names — the draft is never changed from inside a branch.
+ */
+export const WORKING_ENVIRONMENT_HEADER = 'x-plitzi-environment';
+
 /** A branch as the builder lists it: its name, who made it and when, how many changes it holds, whether it was merged. */
 /** One change made on a branch: when, by whom, and what it did, said as the Activity says it. */
 export type BranchChange = {

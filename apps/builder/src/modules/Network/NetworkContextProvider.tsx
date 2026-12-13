@@ -4,7 +4,7 @@ import { useToast } from '@plitzi/plitzi-ui/Toast';
 import { useCallback, use, useEffect, useMemo, useState } from 'react';
 
 import { pluginParseDefinition } from '@plitzi/sdk-plugins';
-import { branchNameOf, isBranchEnvironment } from '@plitzi/sdk-shared/branches';
+import { branchNameOf, isBranchEnvironment, WORKING_ENVIRONMENT_HEADER } from '@plitzi/sdk-shared/branches';
 import { behindText } from '@plitzi/sdk-shared/clients';
 import { ComponentContext } from '@plitzi/sdk-shared/elements';
 import { BuilderQueries, BuilderMutations } from '@plitzi/sdk-shared/network/graphql/builder';
@@ -128,6 +128,9 @@ const NetworkContextProvider = ({
           mutation: gql(document),
           variables: includeEnvironment ? { environment, ...variables } : variables,
           context: {
+            // What this builder works on, said with every write — those that name no environment too: on a branch the
+            // platform refuses whatever is not the branch's design, so nothing reaches the draft from inside one.
+            headers: { [WORKING_ENVIRONMENT_HEADER]: environment },
             fetchOptions: {
               customFetch: false,
               ...uploadOptions
