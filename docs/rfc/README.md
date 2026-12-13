@@ -29,7 +29,7 @@ lost, it simply stops being read as a plan.
 | # | Title | Status | Scope |
 |---|---|---|---|
 | [0017](./0017-native-mobile-apps.md) | Native mobile apps (Android / iOS) | Postponed | new `mobile/` project, `sdk-authoring`, servers |
-| [0022](./0022-sketch-to-page.md) | Sketches: try ideas for a space before they are pages | Proposal | builder (canvas, sketch editor), the sketch model and its conversion (`sdk-shared`, `sdk-authoring`), `apps/mcp`, screenshots, `plitzi-sdk-server` (store, plans) |
+| [0022](./0022-sketch-to-page.md) | Sketches: try ideas for a space before they are pages | Proposal | builder (canvas, sketch editor), the sketch model and its conversion (`sdk-shared`, `sdk-authoring`), `apps/mcp`, `apps/cli`, `plitzi-sdk-server` (store, permissions, limits), the docs |
 | [0024](./0024-import-and-migration.md) | Import and migration: UI in, sites over | Proposal | an import engine in the workspace, the builder, CLI, MCP, the platform's transformers |
 
 ## Conventions
