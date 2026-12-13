@@ -18,6 +18,10 @@ sign-in at phone width beside the desktop one. On a sketch **every object is fre
 layered over and under the others until the page looks as wanted — a headline over a picture, a badge tilted across a
 card's corner, a shape behind a button. Sketches are compared, commented on and thrown away.
 
+**A sketch is static**: a picture of a page — a mockup — made of the space's elements. Nothing on it runs: no data, no
+interactions, no forms that send, no states that change. Another state — the menu open, a card hovered, the form with
+its errors — is another sketch beside it. What a page does is wired on the page, once it is one.
+
 **A sketch is ephemeral**: an experiment, not an asset. It is made to try something, and once tried it has given what
 it had — people delete sketches freely, one by one or a whole group, and nothing is lost by it. What lasts is what a
 sketch becomes when it is moved into the space.
@@ -81,8 +85,9 @@ A sketch is a **surface at a width** (desktop, tablet or phone) holding **layers
 - **its box** — `x`, `y`, `width`, `height` in its layer, a `rotation`, and its **order** in the layer (`z`: higher is on
   top);
 - **where it is** — its **layer** (it moves with it);
-- **what it says or shows** — its text, its picture (one of the sketch's own, §4.2), its link, a field's label and
-  placeholder, `{{ }}` for data as on a page;
+- **what it says or shows** — its text, its picture (one of the sketch's own, §4.2), a field's label and placeholder:
+  all of it written on the sketch as it should read (realistic words, never placeholders like "Lorem ipsum"), never
+  bound to data;
 - **how it looks** — fill, colour, type (font, size, weight, line height), radius, border, shadow, opacity — colours
   and fonts **by the space's token names** (`primary`, `surface`, `display`) as Pizarra stores colours by name, so a
   sketch follows the space's design and both schemes; a value picked by hand is stored as picked;
@@ -139,7 +144,7 @@ Nothing on a sketch reaches the space until a person chooses it:
 | A component changed on it (its definition, not one instance) | a copy of the component on the sketch | only when chosen, as a change of the component (or a new one) the person decides |
 | A picture pasted, dropped or copied | the `sketch` collection, beside the sketch (above) | never: the page gets an empty image in its place, to set from the space's media |
 | A page taken onto it | a copy; the page untouched | only by "replace a page" |
-| Data, connectors, server actions, settings | read from the space, never written | never: wiring is done on the page once it is one |
+| Data, connectors, interactions, server actions | none: a sketch is static | never: wiring is done on the page once it is one |
 
 So publishing never sees a sketch — not in the site, the sitemap, `llms.txt`, the space's JSON sent to visitors, nor a
 page count of the plan; the space's history and undo know nothing of the canvas.
@@ -209,8 +214,8 @@ written as authoring's are — where, what, and what to write instead (did-you-m
 
 **What is checked** — a sketch is a set of overlapping layers, and what makes one sound is checkable:
 
-- **What it is made of**: every kind, token, font, component, prop (against the component's declared props), binding
-  (`{{ }}` against the data the page will have) and picture exists; every layer exists, none is inside itself; every
+- **What it is made of**: every kind, token, font, component, prop (against the component's declared props) and
+  picture exists; nothing on it is bound to data or carries an interaction (a sketch is static); every layer exists, none is inside itself; every
   object has a size and sits in a layer; an arranged layer's members carry no position of their own.
 - **How it reads**: text that does not fit its box (measured with its font, as the page will draw it); text covered by
   another object above it; an object outside its layer or the sketch; a control smaller than 44px; a button or link
@@ -265,7 +270,8 @@ Editing a sketch is **direct, as on Pizarra or Miro**:
 A sketch is **drawn as the page will look**: each object rendered as its element, with the space's design and the
 sketch's tries over it, at the place and layer the sketch gives it. Off the entered sketch, the canvas shows **pictures**
 (the screenshot service, redrawn when the sketch or the space's design changes): many pictures and one live sketch.
-Data is read-only and server actions are refused with the reason: a sketch shows, never writes.
+"Live" is the editing, never the page's behaviour: a sketch is drawn static — a button does not press, a link does not
+go, a component shows its resting state — and nothing on it reads data or runs.
 
 ### 4.6 Trying a design without changing the space's
 
@@ -413,6 +419,7 @@ carries on — and Redis, which carries the messages between servers, holds noth
 | D15 | Talking about a sketch | The space's comments (a thread pins to a sketch's object; agents work assigned threads; guests on review links wait for approval) and its activity (a `sketch` kind read off the sketch records) — nothing of its own (§4.8) |
 | D16 | Pictures | In Mongo, in the `sketch` collection: the bytes a document of their own beside the sketch (binary WebP at twice the shown size, capped), a tiny base64 preview inline on the object; never copied into the space — a chosen sketch leaves empty images to set (§4.2) |
 | D17 | Realtime | As on Pizarra and in the builder — presence, cursors in the sketch's coordinates, objects moving live, an agent's work played, following — on the builder's own connection; Mongo keeps, realtime only carries (§4.9) |
+| D18 | What a sketch does | Nothing: it is static — a mockup of the space's elements, with no data, interactions or states; another state is another sketch |
 
 ## 6. Phases
 
@@ -437,10 +444,10 @@ carries on — and Redis, which carries the messages between servers, holds noth
 - **One sketch per width, or one sketch with a layout per width**: a design tool keeps a frame per device; a page has one
   tree with styles per breakpoint. Proposed: a sketch per width, matched to the page's breakpoints when converted — to
   be tried.
-- **Objects a page has and a whiteboard does not**: a list over data, a disclosure, a form with its flows. Proposed: on
-  a sketch as the element (one row drawn, its data bound), arranged by a layer; their behaviour is the page's.
-- **Sketches of pages that need data or a signed-in visitor**: drawn with the builder's preview data and visitor, as the
-  builder draws a page today.
+- **Elements whose nature is to change**: a list over data, a disclosure, a carousel, a form. On a sketch they are
+  drawn as they look at one moment — three cards written out, the disclosure open or closed, the form filled in — and
+  the conversion makes them the page's element with that content, for the person to wire to data and flows on the page.
+  Whether it should offer "make these three cards a list over data" is to be decided with the conversion.
 - **How many sketches and objects a canvas holds well**: a limit per canvas for the store and the MCP's listing,
   measured.
 - **Sketches nobody comes back to**: deleted only by a person. Should the canvas offer, never do silently, to clear
