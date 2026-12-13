@@ -26,6 +26,7 @@ describe('getPopups', () => {
       'elements',
       'pages',
       'map',
+      'sketches',
       'variables',
       'assets',
       'layerManager',
@@ -39,6 +40,7 @@ describe('getPopups', () => {
     ]);
     expect(left.filter(popup => popup.placementSettings?.left?.multi === false).map(popup => popup.id)).toEqual([
       'map',
+      'sketches',
       'tests',
       'server',
       'handover',

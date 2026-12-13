@@ -1,0 +1,55 @@
+import { memo, use, useMemo } from 'react';
+
+import { StoreProvider } from '@plitzi/nexus/react';
+import { BuilderContext } from '@plitzi/sdk-shared/builder/contexts';
+import { ComponentContext } from '@plitzi/sdk-shared/elements';
+import BuilderArea from '@pmodules/Builder/components/BuilderArea';
+
+import type { PageSchema } from '../../../../helpers/pageSchema';
+
+export type PageCanvasProps = {
+  schema: PageSchema;
+  width: number;
+  height: number;
+  /** The space's own CSS, under the page's. */
+  customCss: string;
+};
+
+/**
+ * A page of the sketch drawn as the space draws it: its objects as the space's elements, in a canvas of the builder's
+ * with the space's design — tokens, classes, fonts. A picture: what is picked and moved is the handles over it.
+ */
+const PageCanvas = ({ schema, width, height, customCss }: PageCanvasProps) => {
+  const builderContext = use(BuilderContext);
+  const { getComponent } = use(ComponentContext);
+  const scope = useMemo(() => ({ schema: { flat: schema.flat } }), [schema.flat]);
+  // The canvas resolves its root through the builder: here it is this page's, whichever page the builder is on.
+  const context = useMemo(() => {
+    const root = Object.hasOwn(schema.flat, schema.rootId) ? schema.flat[schema.rootId] : undefined;
+
+    return {
+      ...builderContext,
+      baseContext: { baseElementId: schema.rootId },
+      builderGetBaseElement: () => (root ? { data: root, Plugin: getComponent(root.definition.type) } : undefined)
+    };
+  }, [builderContext, getComponent, schema.flat, schema.rootId]);
+
+  return (
+    <div aria-hidden className="pointer-events-none flex" style={{ width, height }}>
+      <StoreProvider inherit="live" name={`Sketch:${schema.rootId}`} value={scope}>
+        <BuilderContext value={context}>
+          <BuilderArea
+            bare
+            previewMode
+            showHeader={false}
+            displayMode="desktop"
+            customCss={`${customCss}\n${schema.css}`}
+            studio={false}
+          />
+        </BuilderContext>
+      </StoreProvider>
+    </div>
+  );
+};
+
+export default memo(PageCanvas);

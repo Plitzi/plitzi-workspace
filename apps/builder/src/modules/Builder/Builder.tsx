@@ -11,6 +11,7 @@ import BuilderArea from './components/BuilderArea';
 import PreviewDock from './components/BuilderArea/PreviewDock';
 import { PreviewDockContext } from './components/BuilderArea/previewDockRoom';
 import usePreviewDock from './components/BuilderArea/usePreviewDock';
+import CanvasGround from './components/CanvasGround';
 
 import type { BuilderContextValue } from '@plitzi/sdk-shared/builder';
 import type { ComponentGround } from '@pmodules/Components/preview';
@@ -66,13 +67,9 @@ const Builder = ({ pages = [], customCss = '', externalStyle = '', ground }: Bui
 
   return (
     <PreviewDockContext value={docked}>
-      <div
+      <CanvasGround
         ref={canvasRow}
-        className={clsx(
-          'bg-ui-backdrop relative flex min-w-0 grow basis-0 overflow-auto bg-size-[16px_16px]',
-          'bg-[radial-gradient(circle_at_1px_1px,#d1d5db_1px,transparent_0)] dark:bg-[radial-gradient(circle_at_1px_1px,#27272a_1px,transparent_0)]',
-          { 'justify-center': !multiPagesMode }
-        )}
+        className={clsx('relative flex min-w-0 grow basis-0 overflow-auto', { 'justify-center': !multiPagesMode })}
       >
         {/* A branch compared in the preview takes the canvas's place; the preview's panel stays beside it. */}
         {comparingHere && <BranchCompareCanvas branch={comparing} />}
@@ -112,7 +109,7 @@ const Builder = ({ pages = [], customCss = '', externalStyle = '', ground }: Bui
             </BuilderContext>
           ))}
         {docked && <PreviewDock />}
-      </div>
+      </CanvasGround>
     </PreviewDockContext>
   );
 };

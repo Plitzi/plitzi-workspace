@@ -7,15 +7,19 @@ import Builder from '@pmodules/Builder';
 import { useOpenComponent } from '@pmodules/Components';
 import ComponentBanner from '@pmodules/Components/components/ComponentBanner';
 
+import type { ReactNode } from 'react';
+
 /** Room for the style inspector's controls side by side without a label cut; the person widens it from there. */
 const RIGHT_PANEL_WIDTH = 380;
 
 export type ContainerDefaultProps = {
   previewMode?: boolean;
   externalStyle?: string;
+  /** What is drawn in the canvas's place, between the sidebars: a sketch. The page's canvas when not said. */
+  canvas?: ReactNode;
 };
 
-const ContainerDefault = ({ previewMode = false, externalStyle = '' }: ContainerDefaultProps) => {
+const ContainerDefault = ({ previewMode = false, externalStyle = '', canvas }: ContainerDefaultProps) => {
   const [[storedCss, pages]] = useBuilderStore(['schema.settings.customCss', 'schema.pages']);
   const customCss = typeof storedCss === 'string' ? storedCss : '';
   const { component, ground, placements, shownAs, showAs } = useOpenComponent();
@@ -27,15 +31,18 @@ const ContainerDefault = ({ previewMode = false, externalStyle = '' }: Container
   return (
     <div className="flex w-full grow">
       <div className="flex grow basis-0 flex-col">
-        {component && !previewMode && (
+        {canvas}
+        {!canvas && component && !previewMode && (
           <ComponentBanner component={component} placements={placements} shownAs={shownAs} onShowAs={showAs} />
         )}
-        <Builder
-          externalStyle={externalStyle}
-          customCss={customCss}
-          pages={pages}
-          ground={component ? ground : undefined}
-        />
+        {!canvas && (
+          <Builder
+            externalStyle={externalStyle}
+            customCss={customCss}
+            pages={pages}
+            ground={component ? ground : undefined}
+          />
+        )}
       </div>
       {!previewMode && (
         <PopupSidePanel

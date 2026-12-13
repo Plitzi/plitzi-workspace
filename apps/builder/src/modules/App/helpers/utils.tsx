@@ -29,7 +29,7 @@ import type { ReactNode } from 'react';
  * The entries of the sidebar that REPLACE the canvas instead of opening beside it. `AppContainer` draws them; here they
  * are only an icon, and alone on the side while open.
  */
-export const FULL_VIEW_IDS = ['map', 'tests', 'server', 'handover', 'settings'] as const;
+export const FULL_VIEW_IDS = ['map', 'sketches', 'tests', 'server', 'handover', 'settings'] as const;
 
 export type FullViewId = (typeof FULL_VIEW_IDS)[number];
 
@@ -151,6 +151,8 @@ const PANEL_NEEDS: Partial<Record<string, string>> = {
   variables: 'spaceUpdate',
   assets: 'spaceContent',
   advanceStyle: 'spaceUpdate',
+  // Sketching changes nothing of the space, but what it is for is changing it: whoever may design it.
+  sketches: 'spaceUpdate',
   stateManager: 'spaceUpdate',
   // Writing what the space must do is editing it: a test is part of its document.
   tests: 'spaceUpdate',
@@ -187,7 +189,9 @@ export const getPopups = ({
     // The space as a map — its pages, what they run, what runs alone and what it all reaches: beside Pages, in place of
     // the canvas.
     fullView('map', 2, activeIds, 'fa-solid fa-map', 'Map'),
-    panel('variables', 3, activeIds, {
+    // Ideas tried on a free surface before any of them is the space's (RFC 0022): beside the map, in place of the canvas.
+    fullView('sketches', 3, activeIds, 'fa-solid fa-pen-ruler', 'Sketches'),
+    panel('variables', 4, activeIds, {
       icon: (
         <Sidebar.Icon className="p-1" title="Variables and Feature Flags">
           <Variable />
@@ -198,7 +202,7 @@ export const getPopups = ({
         <PanelSections name="variables" sections={DATA_SECTIONS} notice={<LockNotice what="variables and flags" />} />
       )
     }),
-    panel('assets', 4, activeIds, {
+    panel('assets', 5, activeIds, {
       icon: 'fa-solid fa-image',
       title: 'Assets',
       // The files are the content's; the fonts, the design's.
@@ -210,33 +214,33 @@ export const getPopups = ({
         />
       )
     }),
-    panel('layerManager', 5, activeIds, {
+    panel('layerManager', 6, activeIds, {
       icon: 'fa-solid fa-layer-group',
       title: 'Layers',
       component: <BuilderTree />
     }),
-    panel('usages', 6, activeIds, {
+    panel('usages', 7, activeIds, {
       icon: 'fa-solid fa-arrows-to-dot',
       title: 'Usages',
       component: <Usages />
     }),
-    panel('advanceStyle', 7, activeIds, {
+    panel('advanceStyle', 8, activeIds, {
       icon: 'fa-solid fa-code',
       title: 'Advanced style',
       component: <StyleAdvanceEditor />,
       size: 'custom'
     }),
-    panel('stateManager', 8, activeIds, {
+    panel('stateManager', 9, activeIds, {
       // The page seen as a case: its state, its visitor, its address — a scenario played, never saved.
       icon: 'fa-solid fa-masks-theater',
       title: 'State Manager',
       component: <StateManager />,
       size: 'custom'
     }),
-    fullView('tests', 9, activeIds, 'fa-solid fa-vial', 'Tests'),
-    fullView('server', 10, activeIds, 'fa-solid fa-server', 'Server'),
-    fullView('handover', 11, activeIds, 'fa-solid fa-handshake', 'Handover'),
-    fullView('settings', 12, activeIds, 'fas fa-cog', 'Settings')
+    fullView('tests', 10, activeIds, 'fa-solid fa-vial', 'Tests'),
+    fullView('server', 11, activeIds, 'fa-solid fa-server', 'Server'),
+    fullView('handover', 12, activeIds, 'fa-solid fa-handshake', 'Handover'),
+    fullView('settings', 13, activeIds, 'fas fa-cog', 'Settings')
   ].filter(popup => {
     const need = PANEL_NEEDS[popup.id];
 

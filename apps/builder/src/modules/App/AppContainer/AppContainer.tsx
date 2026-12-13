@@ -19,6 +19,7 @@ import { ACTIVITY_PANEL_ID, ActivityFocusProvider } from '@pmodules/History';
 import InboxProvider from '@pmodules/Notifications/InboxProvider';
 import { REVIEWS_PANEL_ID, ReviewsProvider, SinceLastLooked } from '@pmodules/Reviews';
 import ShortcutsProvider from '@pmodules/Shortcuts';
+import Sketches from '@pmodules/Sketches';
 import { useSpaceAccess } from '@pmodules/Space/hooks/useSpaceEntitlements';
 import { TestStudioProvider } from '@pmodules/Tests';
 
@@ -49,6 +50,9 @@ const LEFT_PANEL_WIDTH = 335;
 const fullViewOf = (id: FullViewId, externalStyle: string): ReactNode =>
   id === 'map' ? (
     <ContainerMap />
+  ) : id === 'sketches' ? (
+    // Drawn where the page's canvas is, its sidebars kept: a sketch is commented on, and its activity read, as a page is.
+    <ContainerDefault externalStyle={externalStyle} canvas={<Sketches />} />
   ) : id === 'tests' ? (
     <ContainerTests externalStyle={externalStyle} />
   ) : id === 'server' ? (

@@ -639,9 +639,17 @@ before it is offered.
 5. **4 — Further**: tablet and phone pages; review links of a sketch; exports; templates and snippets from a sketch;
    comparing pages; blocks repeated across pages offered as components, ticked by the person, never made silently.
 
-Two things are measured before their phase is built, not after: **the editor** (a throwaway prototype of the free
-editor drawing a full page of real elements, zoomed and dragged, before 1a), and **the conversion** (ten real pages
-laid out by agents and judged at phone width, before 2).
+Two things are measured before their phase is built, not after: **the editor** (a prototype of the free editor drawing
+a full page of real elements, zoomed and dragged, before 1a), and **the conversion** (ten real pages laid out by agents
+and judged at phone width, before 2).
+
+**The editor, measured.** The prototype is the builder's `modules/Sketches`, drawn where the page's canvas is, on its
+dotted ground, with both sidebars: a page is a builder canvas of the space's own elements (its design, classes and
+fonts), placed by CSS over what their classes say, with the handles that pick, move and resize them above it. A page of
+205 objects drags, pans and zooms at the display's rate (120 Hz) with its slowest frame at 9–17 ms: while a drag runs,
+the drawn elements are moved in their frame and the handles follow, and the canvas is drawn again once, when the pointer
+is let go. So 1a keeps that shape — a canvas per page, never a re-render per move. Until 1a the prototype keeps a sketch
+in the browser, one per space.
 
 Every phase ships with its surfaces (§8): a phase is done when its docs, MCP guide, CLI, skills and checks say what it
 added.
