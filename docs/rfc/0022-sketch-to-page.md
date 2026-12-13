@@ -334,6 +334,39 @@ after, not imported from):
 - **From the keyboard too**: a nudge that lands on a guide says so ("aligned with the left of heading Simple
   pricing").
 
+**Part of the builder, not a tool beside it.** A sketch is drawn where the page's canvas is, on its dotted ground, with
+both sidebars as they are — the comments, the activity and the inspector at hand — and the builder's own controls work
+on it: the header's zoom (the sketch's zooms, the zoom a wheel left, "Show all") and its undo and redo take the sketch
+while it is open (`CanvasControlsContext`), never a second set in the sketch. What only a sketch has — adding objects
+and pages, the floating bar, the minimap — floats over the ground.
+
+**After Pizarra** (`plugins/Board`), whose board already answers most of what a free surface needs — each written for
+sketches, after it, not imported from it:
+
+- **A minimap** in a corner (`minimap.ts`): the whole sketch as small shapes — its pages, notes and references — the
+  view outlined, and where everyone else is looking and pointing in their colours; a click or a drag takes the view
+  there. On a sketch of thirty pages it is how a person, or someone following, finds their way.
+- **The sketch as a list** (`outline.ts`, `Outline`): every page a section in order, with its layers and objects in
+  reading order, then the notes and references — for a screen reader, the keyboard and an assistant driving the
+  browser; out of sight until opened or focused, and every change it offers one the surface makes. It is the layers
+  panel's tree read aloud, the same words as the agent's lines (§4.3).
+- **Arranging** (`arrange.ts`): what is selected aligned to an edge or a middle of all of it, spread to equal gaps, or
+  tidied into a row or a grid at a spacing token — where each goes worked out from its box, the surface moving it.
+- **Adding where the person looks** (`placing.ts`): a new object or page lands in a clear spot near the middle of the
+  view, never far off and never on top of something when there is room; and **growing the next one** (`quick.ts`): from
+  a selected object, a key makes another of its kind beside it, at the page's spacing, as a list or a row is built.
+- **Searching** (`search.ts`): what does not match is dimmed on the sketch, what does is gone through one at a time —
+  by words, kind, name or token, the same query the agent's search reads.
+- **Since the person last looked** (`visits.ts`, `SinceVisit`): what others and their agents changed — how much, by whom
+  — offered as they arrive and, shown, lit with the rest dimmed and brought into view; put away once seen. The activity
+  (§4.8) says the same in its list.
+- **Touch and pen** (`reach.ts`): a finger is given more room than a mouse — larger handles and snapping — and one finger
+  on nothing pans; a pinch zooms.
+- **Copy and paste between sketches** (`input.ts`): objects copied carry their own mark, so pasting them into another
+  page or sketch keeps them whole, and text copied from elsewhere becomes a text object.
+- **Pictures as they upload** (`pictures.ts`): a picture pasted or dropped shows at once from the page's own copy while
+  it is kept (§4.2), and loads for everybody else when it is.
+
 **Usable without a mouse, and without sight** — as Plitzi holds the pages people build to: every page, layer and
 object is reached with the keyboard (Tab and the arrows through the layers, in their order); moved, resized and turned
 from the keyboard; the layers panel is a real tree a screen reader reads ("heading Simple pricing, in layer hero, 3 of
