@@ -165,15 +165,15 @@ the picture loads. The bytes are binary, not base64 (a third smaller), compresse
 is shown — sharp on a high-density screen — within the limits (§4.12). Deleting a page or a sketch deletes its
 pictures; removing a space removes them, by `spaceId`.
 
-**A sketch's pictures never reach the space.** They are visual references — a screenshot to work from, a stand-in
-photo, a mood — not the page's content. When a sketch's page is chosen, each of its own pictures leaves an **empty
-image** in the space's page where it was: an `image` element — its type kept, as every object keeps its kind — with
-its size, its fit and its text, only its picture missing, for the person to set from the space's media; the review
-before the page is written lists them. Until each is set, a new page code of `sdk-authoring`,
-`image-without-picture`, says so wherever the space's issues are read — the builder's Space Issues, the MCP, the CLI —
-and the publish gate refuses to publish the page with one, as a hole a visitor would see. A picture that was already
-the space's (from its media, or on a page of the space taken into the sketch) stays as it is: it was the space's all
-along.
+**A sketch's pictures never reach the space** — nor a template or a snippet made from it (§4.14). They are visual
+references — a screenshot to work from, a stand-in photo, a mood — not the page's content. When a sketch's page is
+chosen, each of its own pictures leaves an **empty image** in the space's page where it was: an `image` element — its
+type kept, as every object keeps its kind — with its size, its fit and its text, only its picture missing, for the
+person to set from the space's media; the review before the page is written lists them. Until each is set, a new page
+code of `sdk-authoring`, `image-without-picture`, says so wherever the space's issues are read — the builder's Space
+Issues, the MCP, the CLI — and the publish gate refuses to publish the page with one, as a hole a visitor would see. A
+picture that was already the space's (from its media, or on a page of the space taken into the sketch) stays as it is:
+it was the space's all along.
 
 Nothing of a sketch reaches the space until a person chooses one of its pages:
 
@@ -583,10 +583,10 @@ already has, never a third:
   table, a hero — is then at hand for every page.
 
 Both are conversions, so they hold to everything a conversion does: chosen by a person, never an agent; checked by
-`sdk-authoring`; only what is inside a page counts (§4.1); free layers laid out (§4.7). Pictures follow the
-conversion's rule — empty images to set — with one difference a template needs, chosen with the **Images** part: a
-template may **take the pictures with it**, copied into the new space's media or the snippet, so that it starts
-complete; nothing else ever copies a sketch's pictures.
+`sdk-authoring`; only what is inside a page counts (§4.1); free layers laid out (§4.7). And pictures follow the one
+rule there is: **a sketch's pictures are never copied** — not into the space, not into a template, not into a snippet.
+A template, as a page, gets an empty `image` where each was (§4.2), for its author to set from the new space's media
+before it is offered.
 
 ## 5. Decisions
 
@@ -602,7 +602,7 @@ complete; nothing else ever copies a sketch's pictures.
 | D8 | How it is drawn | By browsers only: the builder's (thumbnails included), the agent's own, or the CLI's local one; no server draws a sketch (§4.5) |
 | D9 | A token tried | The page's; written for the space only change by change when chosen (§4.6) |
 | D10 | Converting | Layers and kinds mapped; free layers laid out by the person's agent from the page, rules only where sure; checked at phone width; a new page, a page or a part replaced, a flow at once (§4.7) |
-| D11 | Pictures | Kept in the `sketch` collection (binary WebP, a tiny base64 preview inline); never copied into the space — empty images to set, `image-without-picture` holding the page from publishing (§4.2); only a template may take them, when chosen (§4.14) |
+| D11 | Pictures | Kept in the `sketch` collection (binary WebP, a tiny base64 preview inline); never copied anywhere — not into the space, a template or a snippet: empty images to set, `image-without-picture` holding the page from publishing (§4.2, §4.14) |
 | D12 | Who chooses | A person, always |
 | D13 | Talking about a sketch | The space's comments and activity; the activity says a sketch made or deleted, a page made, changed, converted or deleted, read off the sketch's records (§4.8) |
 | D14 | Realtime | As on Pizarra and in the builder, on the builder's own connection; Mongo keeps, realtime only carries (§4.9) |
@@ -620,7 +620,7 @@ complete; nothing else ever copies a sketch's pictures.
 | D26 | What is loose on a sketch | Notes and references (pictures) outside every page, to look at while working; never converted — only what is inside a page counts (§4.1, §4.7) |
 | D27 | Guides | Alignment lines, equal spacing, distances and same sizes while dragging, snapping within a few screen pixels at any zoom, gaps snapping to the space's spacing tokens; ⌘ to move freely — after Pizarra's snapping, as Figma and Miro (§4.5) |
 | D28 | What converts | Granular: which layers (the page, or those ticked) and what of them — structure always, style, content, design tries, components, images, links and comments each on or off; presets "Structure and style" and "Everything" (§4.7) |
-| D29 | Templates | A sketch, or a flow of it, made into a new space offered as a `SpaceTemplate` (visibility and review as every template); a page or some of its layers made into a snippet; both are conversions, chosen granularly, and may take the pictures with them (§4.14) |
+| D29 | Templates | A sketch, or a flow of it, made into a new space offered as a `SpaceTemplate` (visibility and review as every template); a page or some of its layers made into a snippet; both are conversions, chosen granularly; the sketch's pictures are never copied — empty images to set (§4.14) |
 
 ## 6. Phases
 
