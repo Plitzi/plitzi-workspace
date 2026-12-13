@@ -424,3 +424,6 @@ and narrowed the same way by every surface that reads it; the team's comments ar
   Markdown and a resource's URL copy with the same button — its icon, "Copied" for two seconds, "Not copied" with the
   reason where the browser refuses. A review link's row puts its name and buttons on one line and what it holds under
   them, at the row's width.
+- **Reviews' tabs are a word each** — Reviews, Rules, Team — and fit a 320-px panel whole ("Publishing rules" and
+  "Team · 30 days" were cut short); the Team view says its span.
+

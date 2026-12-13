@@ -118,7 +118,7 @@ describe('the Reviews panel', () => {
       policies: [{ environment: 'production', approvals: 1, client: true }]
     });
 
-    fireEvent.click(screen.getByRole('tab', { name: 'Publishing rules' }));
+    fireEvent.click(screen.getByRole('tab', { name: 'Rules' }));
     expect(screen.getByText('Needs 1 approval from the team and the client’s')).toBeTruthy();
     expect(screen.getAllByText('Publishes straight away')).toHaveLength(2);
 
@@ -130,7 +130,7 @@ describe('the Reviews panel', () => {
   it('shows what publishing takes to whoever may not change it, without its controls', () => {
     draw({ canManage: false, gate: { included: true, requires: null, upgradeUrl: null } });
 
-    fireEvent.click(screen.getByRole('tab', { name: 'Publishing rules' }));
+    fireEvent.click(screen.getByRole('tab', { name: 'Rules' }));
     expect(screen.getAllByText('Publishes straight away')).toHaveLength(3);
     expect(screen.queryByRole('button', { name: 'Change' })).toBeNull();
   });

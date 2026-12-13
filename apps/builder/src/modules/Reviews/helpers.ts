@@ -113,11 +113,14 @@ export const policyWords = ({ approvals, client }: Pick<ReviewPolicy, 'approvals
   return client ? `Needs ${team} and the client’s` : `Needs ${team}`;
 };
 
-/** The Reviews panel's tabs: the reviews, what publishing takes, how the team works. */
+/**
+ * The Reviews panel's tabs: the reviews, what publishing takes, how the team works. A word each: three fit a 320-px
+ * panel whole — "Publishing rules" and "Team · 30 days" were cut short — and each view says the rest (its span).
+ */
 export type ReviewsView = 'reviews' | 'publishing' | 'team';
 
 export const REVIEWS_VIEWS: readonly { id: ReviewsView; label: string }[] = [
   { id: 'reviews', label: 'Reviews' },
-  { id: 'publishing', label: 'Publishing rules' },
-  { id: 'team', label: 'Team · 30 days' }
+  { id: 'publishing', label: 'Rules' },
+  { id: 'team', label: 'Team' }
 ];
