@@ -654,10 +654,10 @@ Rules:
   written with its command (`plitzi task next --role lead`, never `(--follow)` alone): `apps/cli` `program.test.ts`
   holds every command a text names to the CLI as it is, and fails an option in the run library's texts with no command
   before it — a retired option once lived on in five hints no check could see.
-- **Budgets are part of the design.** Skills are held to token budgets (`apps/cli/src/scaffold/skills.test.ts`):
-  `SKILL.md` 1500 (a core: what it is for, the rules that go wrong most, a table routing each task to its one file),
-  `CHEATSHEET.md` 2500, a reference 3000, a recipe 1500. Over budget, cut what another surface owns
-  — never the rule itself.
+- **Budgets are part of the design.** Skills are held to token budgets (`apps/cli/src/scaffold/skills.test.ts`, which
+  owns the numbers: a core `SKILL.md` — what it is for, the rules that go wrong most, a table routing each task to its
+  one file —, a `CHEATSHEET.md`, a reference, a recipe). Over budget, cut what another surface owns — never the rule
+  itself; a skill is precise first, and a rule said whole raises its budget, with why beside the number.
 - **Run the checks the docs have:** `apps/cli` `skills.test.ts` (budgets, links), `packages/sdk-authoring`
   `recipes.test.ts` and `codesPage.test.ts`, `apps/mcp` guide tests, and in `plitzi-sdk-server`
   `yarn vitest run prisma/seeds/spaces/platform/website` (`docsAccuracy.test.ts`: imports resolve, links exist, the

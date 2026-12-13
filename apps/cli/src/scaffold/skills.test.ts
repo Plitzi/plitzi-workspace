@@ -25,8 +25,10 @@ const tokensOf = (text: string): number => Math.ceil(text.length / 4);
 
 const budgetOf = (path: string): number | undefined => {
   // Room for a first-timer's way in — the project made, served, changed, checked — beside the rules and the routes.
+  // Raised to 1900 for `--reason`, said whole (which commands, where it is read), with nothing cut to fit: a skill's
+  // rule shortened is an agent's mistake later (the maintainer: skills are precise first).
   if (path.endsWith('/SKILL.md')) {
-    return 1800;
+    return 1900;
   }
 
   if (path.endsWith('/CHEATSHEET.md')) {
