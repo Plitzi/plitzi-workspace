@@ -81,7 +81,7 @@ A sketch is a **surface at a width** (desktop, tablet or phone) holding **layers
 - **its box** — `x`, `y`, `width`, `height` in its layer, a `rotation`, and its **order** in the layer (`z`: higher is on
   top);
 - **where it is** — its **layer** (it moves with it);
-- **what it says or shows** — its text, its picture (an upload of the sketch), its link, a field's label and
+- **what it says or shows** — its text, its picture (one of the sketch's own, §4.2), its link, a field's label and
   placeholder, `{{ }}` for data as on a page;
 - **how it looks** — fill, colour, type (font, size, weight, line height), radius, border, shadow, opacity — colours
   and fonts **by the space's token names** (`primary`, `surface`, `display`) as Pizarra stores colours by name, so a
@@ -109,15 +109,27 @@ classes in `style` (`plitzi-sdk-server` `services/mongo/models`); sketches go in
 layers and objects, its tries, its notes), naming its space by `spaceId` — so removing a space for
 good (`spaceDocuments.ts`, which asks every collection by `spaceId`) removes its sketches with no code of their own. Each
 object carries a version and a write changes one object, so a person and an agent working on the same sketch at once
-collide only on the same object. A sketch's uploads are kept under a prefix of their own in the space's private
-bucket. Nothing on a sketch reaches the space until a person chooses it:
+collide only on the same object.
+
+**Pictures live in the sketch's own collection, never as files.** A picture pasted, dropped or copied onto a sketch is
+kept in Mongo in the `sketch` collection itself: its bytes in a document of their own there (marked a picture, naming
+its sketch and space), so the sketch's document stays small and reading a sketch never carries the bytes of its
+pictures; the sketch's object names the picture and carries a **tiny preview inline** — a few hundred bytes of base64,
+drawn at once while the picture loads. The bytes are stored as binary, not base64 (a third smaller), compressed
+(WebP), at twice the size the object is shown — sharp on a high-density screen — and no larger than a cap per picture
+and per sketch, set against Mongo's cache and the nightly dump and measured, not guessed. No file, no bucket, no
+upload to clean up: deleting a sketch deletes its pictures with it, by `sketchId`, and removing a space for good does
+too, by `spaceId`. A picture becomes a file only when its sketch is chosen: then it is copied into the space's media,
+at the size the page shows it.
+
+Nothing on a sketch reaches the space until a person chooses it:
 
 | On a sketch | Where it lives | Reaches the space |
 | --- | --- | --- |
 | Its objects: what they are, say and show, where they sit | the sketch | only when the sketch is chosen and converted |
 | A token's value tried, an object's look | the sketch (§4.6) | only change by change, when chosen |
 | A component changed on it (its definition, not one instance) | a copy of the component on the sketch | only when chosen, as a change of the component (or a new one) the person decides |
-| An image, a file or a font added | the sketch's own uploads | moved into the space's media when the sketch is chosen, with what uses them |
+| A picture pasted, dropped or copied | the `sketch` collection, beside the sketch (above) | copied into the space's media when the sketch is chosen, with what uses it |
 | A page taken onto it | a copy; the page untouched | only by "replace a page" |
 | Data, connectors, server actions, settings | read from the space, never written | never: wiring is done on the page once it is one |
 
@@ -162,6 +174,9 @@ layer that does not exist, text that does not fit, an object covering another's 
 - `plitzi://sketches/{env}` lists the canvas: each sketch with its title, width, notes, where it came from, what it tries
   and a picture; `plitzi://sketches/{env}/{id}` is a sketch in lines; an object's every field is there for the one that
   needs it.
+- **Pictures**: an agent places one by its address (fetched by the server through the outbound guard, checked, kept
+  as the sketch's own like a pasted one — never linked to where it came from), or reuses a picture of the sketch or
+  of the space's media; its lines say "image 2880×1280", never its bytes.
 - "Three takes" is three sketches in one call, each with a note saying what it tries, grouped under the request.
 - A picture, a brief, a page or another sketch as the starting point is the agent's to read; the guide says how to
   compose with the space's tokens and components rather than new values, how to make layers of what belongs
@@ -187,12 +202,13 @@ written as authoring's are — where, what, and what to write instead (did-you-m
 **What is checked** — a sketch is a set of overlapping layers, and what makes one sound is checkable:
 
 - **What it is made of**: every kind, token, font, component, prop (against the component's declared props), binding
-  (`{{ }}` against the data the page will have) and upload exists; every layer exists, none is inside itself; every
+  (`{{ }}` against the data the page will have) and picture exists; every layer exists, none is inside itself; every
   object has a size and sits in a layer; an arranged layer's members carry no position of their own.
 - **How it reads**: text that does not fit its box (measured with its font, as the page will draw it); text covered by
   another object above it; an object outside its layer or the sketch; a control smaller than 44px; a button or link
-  without words, an image without its text; text under 4.5:1 contrast against what is behind it; a colour, size or
-  font that is no token where a token is close.
+  without words, an image without its text; text under 4.5:1 contrast against what is behind it; a picture shown
+  larger than it was kept (it would blur), or over its cap; a colour, size or font that is no token where a token is
+  close.
 - **How it will convert**: a free layer that will not adapt at phone width; a look that differs from a class of the
   space by a hair (the class meant, or a new one?).
 
@@ -233,7 +249,8 @@ Editing a sketch is **direct, as on Pizarra or Miro**:
 - **Change it at hand**: a small floating bar on the selection for what is changed most — fill, colour, type, radius,
   shadow, opacity, the text itself (edited in place) — the space's tokens first; the builder's inspector in the side
   panel for the rest.
-- **Elements and components** dragged in from the builder's panels; pictures dropped from the desktop become uploads.
+- **Elements and components** dragged in from the builder's panels; a picture pasted (⌘V) or dropped from the desktop
+  becomes a picture of the sketch where it lands.
 - **Undo, redo, and the keyboard** a designer expects: copy, paste, duplicate, delete, arrows to nudge (shift: 10px),
   zoom to fit, zoom to the selection.
 
@@ -354,6 +371,7 @@ The canvas is edited together as a page is: each person's selection shown, as on
 | D13 | Who validates a sketch | `sdk-authoring`, for every write: an agent's write with any problem refused whole unless that object carries an intent for it, shown to the person; a person is told, not stopped; nothing with open problems is converted (§4.4) |
 | D14 | How long a sketch lasts | As long as someone keeps it: ephemeral, deleted for good at will, no history beyond its undo (§4.2) |
 | D15 | Talking about a sketch | The space's comments (a thread pins to a sketch's object; agents work assigned threads; guests on review links wait for approval) and its activity (a `sketch` kind read off the sketch records) — nothing of its own (§4.8) |
+| D16 | Pictures | In Mongo, in the `sketch` collection: the bytes a document of their own beside the sketch (binary WebP at twice the shown size, capped), a tiny base64 preview inline on the object; a file only when the sketch is chosen (§4.2) |
 
 ## 6. Phases
 
