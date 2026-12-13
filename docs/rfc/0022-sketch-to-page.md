@@ -21,7 +21,8 @@ One set of words, the same in the code, the MCP, the CLI, the builder and every 
 | **layer** | A box inside a page that holds objects and other layers; what becomes a container |
 | **object** | An element of the space placed on a page: a heading, a button, an image, a component… |
 | **flow** | Pages of one sketch linked into a navigation to play |
-| **note** | Text laid on a sketch to group and explain its pages |
+| **note** | Text laid on a sketch, outside its pages, to group and explain them |
+| **reference** | A picture laid loose on a sketch, outside its pages — a screenshot, a moodboard, an inspiration — to look at while working |
 
 Where a page of the space and a page of a sketch could be mixed up, this RFC says "a sketch's page" or "the space's
 page". "Canvas" names nothing here (the builder's canvas stays the page editor's); "board" is Pizarra's word.
@@ -98,11 +99,11 @@ design, and its pages become the space's.
 
 ### 4.1 A sketch, its pages, and where one starts
 
-A **sketch** is an open surface with a title, holding **pages** laid where the person puts them, **notes**, and
-**flows** (§4.10). A sketch's tree has **several roots, one per page**: each page is a **root layer** — the top of its
-own tree, with its title, its place on the sketch and its width (desktop in the first phases, tablet and phone later)
-— holding **layers and objects**, and converted, it is the space's page itself (its body), as its layers are its
-containers. Each object is:
+A **sketch** is an open surface with a title, holding **pages** laid where the person puts them, **notes**,
+**references** and **flows** (§4.10). A sketch's tree has **several roots, one per page**: each page is a **root layer**
+— the top of its own tree, with its title, its place on the sketch and its width (desktop in the first phases, tablet
+and phone later) — holding **layers and objects**, and converted, it is the space's page itself (its body), as its
+layers are its containers. Each object is:
 
 - **a kind** — an element kind of the space: `heading`, `text`, `button`, `link`, `image`, `icon`, `input`, a `shape`
   (a rectangle or an ellipse: a background, a divider, a blob), or a **component** of the space with its props;
@@ -139,6 +140,13 @@ A sketch's page starts:
   else (§4.7);
 - **from another page of the sketch** — duplicated, to branch an idea;
 - **by an agent** — from a brief, a picture, a page of the space, a part of one or another sketch's page (§4.3).
+
+**Loose on the sketch, outside every page**: **notes** (words) and **references** (pictures — a screenshot of another
+site, a moodboard, a photo of a whiteboard), placed, resized and layered freely beside or over the pages, to look at
+while working. They are the sketch's, never a page's: the space's elements — headings, buttons, components — live only
+inside a page, because a page is what converts. A reference counts in the space's pictures (§4.12), is kept as a page's
+pictures are (§4.2), and an agent reads it in the sketch's lines (`reference "Competitor pricing" at (−1600, 0)
+1440×2000`) and sees it as any picture.
 
 ### 4.2 Completely apart from the space
 
@@ -334,7 +342,8 @@ token changes everywhere it is used, which the list says), **for this page only*
 
 ### 4.7 Converting a chosen page into the space
 
-Two steps: what is declared is mapped, and what is judged is laid out.
+Two steps: what is declared is mapped, and what is judged is laid out. **Only what is inside the page counts**: notes,
+references and anything else loose on the sketch stay on the sketch, whatever lies next to the page or over it.
 
 **Mapped, never guessed** — every object is an element kind and every layer a container: a heading a heading, a
 component its instance, a shape a container with its fill, the layer tree the space's page's tree. Nothing is inferred
@@ -544,7 +553,8 @@ content to import again.
 | D22 | Pages nobody comes back to | Only a person deletes; a sketch offers, as a list to confirm, never silently, to clear the pages untouched for months |
 | D23 | Backups | The `sketch` collection is in the space's nightly backups, pictures included: ephemeral, but the client's work; a restore brings it back |
 | D24 | A project (`plitzi create --from`) | Carries no sketch: sketches have no value outside the cloud, where they are worked, played and converted |
-| D25 | The words | Sketch, page, layer, object, flow, note — the same in the code, the MCP, the CLI, the builder and every doc (§ The words) |
+| D25 | The words | Sketch, page, layer, object, flow, note, reference — the same in the code, the MCP, the CLI, the builder and every doc (§ The words) |
+| D26 | What is loose on a sketch | Notes and references (pictures) outside every page, to look at while working; never converted — only what is inside a page counts (§4.1, §4.7) |
 
 ## 6. Phases
 
@@ -583,7 +593,7 @@ added.
 ## 8. What changes where
 
 A feature is not done until every surface that describes it says it (`AGENTS.md` § Documentation — one owner per
-fact), **in the same words** (§ The words): sketch, page, layer, object, flow, note — never "canvas", "board",
+fact), **in the same words** (§ The words): sketch, page, layer, object, flow, note, reference — never "canvas", "board",
 "artboard" or "frame" for any of them, in code names, MCP resources and tools, CLI commands, the builder's labels and
 every doc. The code owns what is true; each surface says it once, in the owner's words:
 
