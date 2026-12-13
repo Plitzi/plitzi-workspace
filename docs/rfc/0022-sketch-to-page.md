@@ -5,8 +5,8 @@
 - **Date:** 2026-10-01 (revised 2026-10-06; rewritten 2026-12-13: from "sketch to page" to a canvas of sketches)
 - **Scope:** the builder (`apps/builder`: the canvas, the sketch editor, choosing a sketch), the sketch model and its
   conversion to and from the space's schema (`packages/sdk-shared`, `packages/sdk-authoring`), the MCP (`apps/mcp`),
-  the CLI (`apps/cli`), the screenshot service (what an agent sees), `plitzi-sdk-server` (where sketches are kept, who
-  may use them, the canvas's limits), and every surface that documents them (§8)
+  the CLI (`apps/cli`), `plitzi-sdk-server` (where sketches are kept, who may use them, the canvas's limits), and every
+  surface that documents them (§8). No server draws a sketch: browsers do (§4.5)
 
 ---
 
@@ -73,7 +73,7 @@ through the MCP.
 | Collaboration | the builder's `modules/Collaboration` (`presenceAnnouncer`, `CollaborationHelper`, `agentReplay`), `@plitzi/sdk-shared/websockets` | Presence, cursors and an agent's work played, on the builder's own connection (§4.9) |
 | Comments and activity | `@plitzi/sdk-shared/comments` (threads, assignees, mentions, review links, guest approval), `@plitzi/sdk-shared/activity` (`plitzi_activity`, kinds read off their own records) | Talking about a sketch and following it (§4.8) |
 | Who may do what | `plitzi-sdk-server` `services/auth/roles.ts` (`SPACE_PERMISSIONS`, `PLATFORM_SPACE_ROLES`) | Who may sketch and who may convert (§4.11) |
-| Pictures of a space | `plitzi_look`, the screenshot service | What an agent sees of a sketch (§4.5) |
+| A browser of the CLI's own | `apps/cli` `src/browser` (`playwright-core`, as `plitzi page visit` uses it) | Drawing a sketch where there is no builder open: an export, an agent's look (§4.5, §4.13) |
 | Mongo, a collection per concern | `plitzi-sdk-server` `services/mongo/models` (`space`, `style`), `spaceDocuments.ts` | Where sketches are kept, and removed with their space (§4.2) |
 
 `plitzi_render` is not this: it draws a self-contained widget outside any space. A sketch belongs to a space, uses its
@@ -172,10 +172,12 @@ and choosing the sketch says so — a sketch is never repaired by changing the s
 
 ### 4.3 How an agent reads and changes a sketch
 
-Never as JSON, and never as a picture alone: **the picture and the lines together**. A sketch read through the MCP
-comes with its picture at its width (what it looks like — what an agent judges a composition by) and, as Pizarra's
-agent reads its board, **one line per layer and object**, nested as the layers are, the top of each layer last (what it
-is made of — the ground truth a picture cannot give):
+Never as JSON: **the lines, and the picture when it needs one**. Through the MCP an agent reads a sketch as Pizarra's
+agent reads its board, **one line per layer and object**, nested as the layers are, the top of each layer last — what
+it is made of, the ground truth a picture cannot give. When it must judge how a composition looks, it **sees the sketch
+the way it sees anything else**: in its own browser, opening the canvas as the person it acts for (Claude in Chrome and
+the like), or as a picture the CLI draws on the machine it runs on (`plitzi space sketch export <id> --png`, §4.13),
+which it then reads. No server draws for it:
 
 ```
 sketch b7 "Pricing — bold" 1440×2200, desktop, from page "pricing"; tries: primary #1e3a8a
@@ -192,8 +194,7 @@ and changes it with **operations on objects and layers by id**, in the words a p
 "below h1, 24 apart", what it says, how it looks), move, resize, turn, restyle, bring forward or send back, put in a
 layer, make a layer of a selection, set a layer's arrangement, link to a sketch, duplicate, delete; and for the sketch,
 try a token's value. Each call answers with what it did not say — where an object landed, how large its text came out —
-the sketch's open problems, and, asked, its picture (`look`), as Pizarra's answers do. Every operation goes through
-`sdk-authoring` (§4.4).
+and the sketch's open problems, as Pizarra's answers do. Every operation goes through `sdk-authoring` (§4.4).
 
 - `plitzi://sketches/{env}` lists the canvas: each sketch with its title, width, notes, where it came from, what it
   tries, its links; `plitzi://sketches/{env}/{id}` is a sketch in lines; an object's every field is there for the one
@@ -283,12 +284,12 @@ from the keyboard; the layers panel is a real tree a screen reader reads ("headi
 4"), with what is selected, moved or refused announced; every control of the canvas has words; nothing is said by
 colour alone; focus is always visible; and motion follows the person's reduced-motion setting.
 
-**How it is drawn — in the browser, no captures**: a sketch is drawn as the page will look, each object rendered as its
-element with the space's design and the sketch's tries over it, at the place and layer the sketch gives it — static:
+**How it is drawn — by browsers, never by a server**: a sketch is drawn as the page will look, each object rendered as
+its element with the space's design and the sketch's tries over it, at the place and layer the sketch gives it — static:
 a button does not press, a link does not go, a component shows its resting state. The canvas draws the entered sketch
 live, and the others as **thumbnails made by the browser itself** when a sketch is left or changes (it has just drawn
-it): no server is asked. The server draws a sketch **only where there is no browser** — the picture an agent asks for
-(`look`) and an export asked from the CLI (§4.13) — on demand, never on each edit.
+it). Where no builder is open — an export from the CLI, an agent that wants a picture — the CLI's own browser draws it,
+on the machine that asks. The screenshot service is not involved: sketches add no load to the cluster.
 
 ### 4.6 Trying a design without changing the space's
 
@@ -312,11 +313,11 @@ where things sit.
 each layer places its members:
 
 - **Arranged layers** convert as they are: containers laid out the same way, responsive like any page.
-- **Free layers** are laid out by **the person's agent, looking at the sketch**: it gets the sketch's picture, its
-  lines and the mapped tree, and writes the page through authoring — each free layer made a row, a column, a grid or
-  kept positioned (a hero composed over a picture, a decoration, a badge), as the picture says it should behave. Rules
-  help it where they are sure (rows of what shares a top, columns of what shares a left), and only there. Without an
-  agent, the rules alone, and what they cannot place kept positioned.
+- **Free layers** are laid out by **the person's agent, looking at the sketch**: it reads the sketch's lines and the
+  mapped tree, sees the sketch (its browser, or the CLI's picture — §4.3), and writes the page through authoring — each
+  free layer made a row, a column, a grid or kept positioned (a hero composed over a picture, a decoration, a badge), as
+  the picture says it should behave. Rules help it where they are sure (rows of what shares a top, columns of what
+  shares a left), and only there. Without an agent, the rules alone, and what they cannot place kept positioned.
 - The result is shown at the sketch's width and at phone and tablet width beside the sketch, every area still
   positioned marked; the person accepts it, changes a layer's arrangement on it, or asks the agent again.
 - **Pictures are references**: each of the sketch's own pictures becomes an empty `image` element in its place (§4.2);
@@ -472,8 +473,8 @@ numbers are (a `plan` column), so a plan can differ later without a change of co
 
 A sketch or a flow can be taken out of Plitzi as a picture: **PNG** of a sketch, **PDF** of a sketch or of a flow (a
 page per sketch, in the flow's order). From the builder, the browser makes it from what it draws; from the CLI
-(`plitzi space sketch export`), the server draws it on demand. An export is a picture — no link back, no content to
-import again.
+(`plitzi space sketch export`), the CLI's own browser draws it on the machine that asks — the one an agent uses to see a
+sketch. An export is a picture — no link back, no content to import again.
 
 ## 5. Decisions
 
@@ -483,10 +484,10 @@ import again.
 | D2 | What a sketch is | Layers (what become containers) holding free objects, each an element kind of the space with its box and look, after Pizarra's model (§4.1) |
 | D3 | What a sketch is for | A new page, a change to a page, or a change to a part of one — seen in the page around it (§4.1) |
 | D4 | What a sketch does | Nothing: it is static — a mockup of the space's elements, with no data, interactions or states; another state is another sketch |
-| D5 | How an agent reads and writes one | Its picture and one line per layer and object, together; operations by id — never the JSON, never a markup to reparse (§4.3) |
+| D5 | How an agent reads and writes one | One line per layer and object, and the sketch seen in its browser or as the CLI's picture when it must judge the look; operations by id — never the JSON, never a markup to reparse (§4.3) |
 | D6 | Who validates | `sdk-authoring`, every write; an agent refused whole on any problem, an intent allowed only for how it reads or converts, never for what it is made of; a person told, not stopped (§4.4) |
 | D7 | How it is edited | Directly on the canvas, as on Pizarra or Miro, usable with the keyboard and a screen reader; the builder's inspector beside (§4.5) |
-| D8 | How it is drawn | In the browser, thumbnails included; the server draws only for an agent's `look` and a CLI export, on demand (§4.5) |
+| D8 | How it is drawn | By browsers only: the builder's (thumbnails included), the agent's own, or the CLI's local one; no server draws a sketch (§4.5) |
 | D9 | A token tried | The sketch's; written for the space only change by change when chosen (§4.6) |
 | D10 | Converting | Layers and kinds mapped; free layers laid out by the person's agent from the picture, rules only where sure; checked at phone width; a new page, a page or a part replaced, a flow at once (§4.7) |
 | D11 | Pictures | Kept in the `sketch` collection (binary WebP, a tiny base64 preview inline); never copied into the space — empty images to set, `image-without-picture` holding the page from publishing (§4.2) |
@@ -499,15 +500,15 @@ import again.
 | D18 | How long a sketch lasts | As long as someone keeps it: deleted for good at will, nothing kept but a line in the activity (§4.2) |
 | D19 | Widths | Desktop first; tablet and phone sketches in a later phase |
 | D20 | Branches | Sketches belong to the space, not to a branch; a chosen sketch is written into the environment open |
-| D21 | Exports | PNG and PDF of a sketch or a flow — from the browser in the builder, drawn by the server for the CLI (§4.13) |
+| D21 | Exports | PNG and PDF of a sketch or a flow — from the builder's browser, or the CLI's local one (§4.13) |
 
 ## 6. Phases
 
 1. **1a — Sketches, alone**: the sketch model, its collection and its limits; its linter and codes in `sdk-authoring`;
    the canvas module with browser thumbnails and one live sketch; direct editing (free placement, layers, guides,
    arranged layers, the floating bar, the inspector, undo, the keyboard and a screen reader); sketches empty or
-   duplicated; notes; links and playing a flow; delete; the MCP's lines, operations and `look`; permissions. What it
-   proves: that people and agents explore well on it.
+   duplicated; notes; links and playing a flow; delete; the MCP's lines and operations; the CLI's export; permissions.
+   What it proves: that people and agents explore well on it.
 2. **1b — Sketches, together**: realtime on the builder's connection (presence, cursors, objects moving live, an
    agent's work played, following); comments pinned to a sketch's objects; the `sketch` kind of the activity.
 3. **2 — Into the space**: converting — layers and kinds mapped, looks into classes, free layers laid out by the agent
@@ -550,7 +551,7 @@ fact). The code owns what is true; each surface says it once, in the owner's wor
 | --- | --- |
 | The code | `sdk-shared` `sketch/` (types); `sdk-authoring` (the sketch linter, `sketch-*` codes and `image-without-picture` in `AUTHORING_CODES`, the conversion both ways beside `decompile`, `explain` for sketches); `sdk-shared` `activity` (the `sketch` kind) and `comments` (a sketch as an anchor); `sdk-shared/websockets` (the sketch events) |
 | Authoring skill (`packages/sdk-authoring/skills/plitzi-authoring`) | a `reference/sketches.md` — what a sketch is, its checks and intents, when to use layers and arrangements — routed from `SKILL.md`; `reference/authoring-errors.md` generated with the new codes; budgets held by `skills.test.ts` |
-| MCP (`apps/mcp`) | `plitzi://sketches` resources and the sketch operations, `look` of a sketch; the guide (`helpers/guide/`) with the sketch's ops and lines; the `sketch` kind in `plitzi_activity`; comments on a sketch's objects; `tests/guide.test.ts` failing until each is in the guide, the token budget raised with why |
+| MCP (`apps/mcp`) | `plitzi://sketches` resources and the sketch operations; the guide (`helpers/guide/`) with the sketch's ops and lines; the `sketch` kind in `plitzi_activity`; comments on a sketch's objects; `tests/guide.test.ts` failing until each is in the guide, the token budget raised with why |
 | CLI (`apps/cli`) | `plitzi space sketches` (the canvas), `plitzi space sketch <id>` (a sketch in lines), `plitzi space sketch export <id> --png/--pdf`, `plitzi space sketch delete <id>`; the `sketch` kind in `plitzi space activity`; `README.md` (every command and option) and the CLI skill (`skills/plitzi-cli`) |
 | Generated project `AGENTS.md` (`apps/cli/src/scaffold/project.ts`) | one line: sketches live in the space, not in a project, and are worked through the MCP |
 | `docs/en` | `sketches.md` — what this RFC becomes when it ships (the RFC is then deleted); `activity.md` (the `sketch` kind) |
