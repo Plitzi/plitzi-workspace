@@ -443,7 +443,7 @@ and narrowed the same way by every surface that reads it; the team's comments ar
   files, credentials) changed the draft from a builder open on a branch, and nothing said so. Refused with
   `NOT_ON_A_BRANCH` and the way back to the draft. The builder locks what is the draft's there too: the tenants' fields,
   the comments' settings, the publishing rules and uploading font files join the server code, the settings, the flags
-  and the space's files; a Google family is not copied to the space from a branch.
+  and the space's files; a Google family is not copied to the space from a branch. Its REST writes say it too (a font
+  file uploaded, a family copied), and the platform refuses them from a branch.
 - **Light and dark**: the new-variable form was a light card in the dark scheme, its labels unreadable; a page's search
   preview wrote its description in the scheme's colour on its fixed white.
-

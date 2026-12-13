@@ -4,6 +4,7 @@ import Input from '@plitzi/plitzi-ui/Input';
 import Select from '@plitzi/plitzi-ui/Select';
 import { useCallback, useRef, useState } from 'react';
 
+import { WORKING_ENVIRONMENT_HEADER } from '@plitzi/sdk-shared/branches';
 import { FontValidationError, parseSpaceFont } from '@plitzi/sdk-shared/style';
 import Notice from '@pmodules/App/components/Notice';
 import { platformFetch } from '@pmodules/Network/helpers/platformVersion';
@@ -31,7 +32,7 @@ const WEIGHTS = [100, 200, 300, 400, 500, 600, 700, 800, 900];
  * `font-family` could not tell two entries of one name apart anyway.
  */
 const AddHostedFont = ({ fonts, onAdd, onUpdate }: AddHostedFontProps) => {
-  const { server, userKey, webId } = useBuilderNetwork();
+  const { server, userKey, webId, environment } = useBuilderNetwork();
   const inputRef = useRef<HTMLInputElement>(null);
   const [family, setFamily] = useState('');
   const [fallback, setFallback] = useState('system-ui, sans-serif');
@@ -45,7 +46,12 @@ const AddHostedFont = ({ fonts, onAdd, onUpdate }: AddHostedFontProps) => {
       const response = await platformFetch(`${server.apiServer}/spaces/${webId}/fonts`, {
         method: 'POST',
         credentials: 'include',
-        headers: { 'plitzi-access-token': userKey, 'Content-Type': 'application/octet-stream' },
+        // What the builder works on, as with every write: from a branch, the platform refuses a file for the space.
+        headers: {
+          'plitzi-access-token': userKey,
+          'Content-Type': 'application/octet-stream',
+          [WORKING_ENVIRONMENT_HEADER]: environment
+        },
         body: await file.arrayBuffer()
       });
 
@@ -58,7 +64,7 @@ const AddHostedFont = ({ fonts, onAdd, onUpdate }: AddHostedFontProps) => {
 
       return (await response.json()) as UploadedFace;
     },
-    [server.apiServer, webId, userKey]
+    [server.apiServer, webId, userKey, environment]
   );
 
   const handleUpload = useCallback(async () => {

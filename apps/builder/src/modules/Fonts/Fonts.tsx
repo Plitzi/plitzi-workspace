@@ -4,6 +4,7 @@ import Modal, { useModal } from '@plitzi/plitzi-ui/Modal';
 import { useToast } from '@plitzi/plitzi-ui/Toast';
 import { use, useCallback, useMemo, useState } from 'react';
 
+import { WORKING_ENVIRONMENT_HEADER } from '@plitzi/sdk-shared/branches';
 import { BuilderContext } from '@plitzi/sdk-shared/builder/contexts';
 import { useBuilderStore } from '@plitzi/sdk-shared/store';
 import { familiesInCss, primaryFamily } from '@plitzi/sdk-shared/style';
@@ -123,7 +124,11 @@ const Fonts = () => {
         const response = await platformFetch(`${server.apiServer}/spaces/${webId}/fonts/mirror`, {
           method: 'POST',
           credentials: 'include',
-          headers: { 'plitzi-access-token': userKey, 'Content-Type': 'application/json' },
+          headers: {
+            'plitzi-access-token': userKey,
+            'Content-Type': 'application/json',
+            [WORKING_ENVIRONMENT_HEADER]: environment
+          },
           body: JSON.stringify({ family, environment })
         });
 
