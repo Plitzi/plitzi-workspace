@@ -119,8 +119,13 @@ drawn at once while the picture loads. The bytes are stored as binary, not base6
 (WebP), at twice the size the object is shown — sharp on a high-density screen — and no larger than a cap per picture
 and per sketch, set against Mongo's cache and the nightly dump and measured, not guessed. No file, no bucket, no
 upload to clean up: deleting a sketch deletes its pictures with it, by `sketchId`, and removing a space for good does
-too, by `spaceId`. A picture becomes a file only when its sketch is chosen: then it is copied into the space's media,
-at the size the page shows it.
+too, by `spaceId`.
+
+**A sketch's pictures never reach the space.** They are visual references — a screenshot to work from, a stand-in
+photo, a mood — not the page's content. When a sketch is chosen, each of its own pictures leaves an **empty image** in
+the page where it was: its size, its fit and its text kept, marked for the person to set the real picture from the
+space's media; the review before the page is written lists them. A picture that was already the space's (taken from
+its media, or on a page taken onto the sketch) stays as it is: it was the space's all along.
 
 Nothing on a sketch reaches the space until a person chooses it:
 
@@ -129,7 +134,7 @@ Nothing on a sketch reaches the space until a person chooses it:
 | Its objects: what they are, say and show, where they sit | the sketch | only when the sketch is chosen and converted |
 | A token's value tried, an object's look | the sketch (§4.6) | only change by change, when chosen |
 | A component changed on it (its definition, not one instance) | a copy of the component on the sketch | only when chosen, as a change of the component (or a new one) the person decides |
-| A picture pasted, dropped or copied | the `sketch` collection, beside the sketch (above) | copied into the space's media when the sketch is chosen, with what uses it |
+| A picture pasted, dropped or copied | the `sketch` collection, beside the sketch (above) | never: the page gets an empty image in its place, to set from the space's media |
 | A page taken onto it | a copy; the page untouched | only by "replace a page" |
 | Data, connectors, server actions, settings | read from the space, never written | never: wiring is done on the page once it is one |
 
@@ -288,6 +293,8 @@ each layer places its members:
   only there. Without an agent, the rules alone, and what they cannot place kept positioned.
 - The result is shown at the sketch's width and at phone and tablet width beside the sketch, every area still
   positioned marked; the person accepts it, changes a layer's arrangement on it, or asks the agent again.
+- **Pictures are references**: each of the sketch's own pictures becomes an empty image in its place (§4.2), the
+  space's own pictures stay; the review lists the images to set.
 - **Looks become classes**: objects that look the same become one class, named from what they are ("plan card",
   "hero heading"); a look matching a class the space already has uses that class. The person sees the classes before
   they are written, and renames or merges them.
@@ -371,7 +378,7 @@ The canvas is edited together as a page is: each person's selection shown, as on
 | D13 | Who validates a sketch | `sdk-authoring`, for every write: an agent's write with any problem refused whole unless that object carries an intent for it, shown to the person; a person is told, not stopped; nothing with open problems is converted (§4.4) |
 | D14 | How long a sketch lasts | As long as someone keeps it: ephemeral, deleted for good at will, no history beyond its undo (§4.2) |
 | D15 | Talking about a sketch | The space's comments (a thread pins to a sketch's object; agents work assigned threads; guests on review links wait for approval) and its activity (a `sketch` kind read off the sketch records) — nothing of its own (§4.8) |
-| D16 | Pictures | In Mongo, in the `sketch` collection: the bytes a document of their own beside the sketch (binary WebP at twice the shown size, capped), a tiny base64 preview inline on the object; a file only when the sketch is chosen (§4.2) |
+| D16 | Pictures | In Mongo, in the `sketch` collection: the bytes a document of their own beside the sketch (binary WebP at twice the shown size, capped), a tiny base64 preview inline on the object; never copied into the space — a chosen sketch leaves empty images to set (§4.2) |
 
 ## 6. Phases
 
