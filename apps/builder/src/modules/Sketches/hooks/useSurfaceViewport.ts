@@ -11,6 +11,8 @@ const WHEEL_ZOOM = 0.01;
 
 export type UseSurfaceViewport = {
   viewport: Viewport;
+  /** Zoom to `zoom` around the surface's middle. */
+  zoomTo: (zoom: number) => void;
   /** Zoom by `factor` around the surface's middle, or a point on screen. */
   zoomBy: (factor: number, origin?: { clientX: number; clientY: number }) => void;
   /** Show `box` (page pixels on the sketch) whole. */
@@ -75,6 +77,15 @@ const useSurfaceViewport = (surface: RefObject<HTMLElement | null>): UseSurfaceV
     [originOf, surface]
   );
 
+  const zoomTo = useCallback(
+    (zoom: number) => {
+      const rect = surface.current?.getBoundingClientRect();
+      const point = { x: (rect?.width ?? 0) / 2, y: (rect?.height ?? 0) / 2 };
+      setViewport(current => zoomAround(current, zoom / current.zoom, point));
+    },
+    [surface]
+  );
+
   const fit = useCallback(
     (box: Box) => {
       const rect = surface.current?.getBoundingClientRect();
@@ -122,7 +133,7 @@ const useSurfaceViewport = (surface: RefObject<HTMLElement | null>): UseSurfaceV
     window.addEventListener('pointerup', handleUp);
   }, []);
 
-  return { viewport, zoomBy, fit, toSketch, handlePanStart, panned };
+  return { viewport, zoomTo, zoomBy, fit, toSketch, handlePanStart, panned };
 };
 
 export default useSurfaceViewport;

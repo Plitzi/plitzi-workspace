@@ -8,6 +8,9 @@ export type Viewport = { x: number; y: number; zoom: number };
 export const MIN_ZOOM = 0.05;
 export const MAX_ZOOM = 4;
 
+/** The zooms the header offers for a sketch. */
+export const SKETCH_ZOOMS: readonly number[] = [0.1, 0.25, 0.5, 0.75, 1, 1.5, 2, 3, 4];
+
 const clampZoom = (zoom: number): number => Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, zoom));
 
 /** The viewport zoomed by `factor` around a point on screen (relative to the surface), which stays where it is. */

@@ -3,16 +3,41 @@ import { useCallback, use, useMemo, memo } from 'react';
 
 import AppContext from '@pmodules/App/AppContext';
 
-const zooms = [...Array(26).keys()].map(i => ({ label: `${50 + i * 10}%`, value: (0.5 + i * 0.1).toFixed(1) }));
+import { CANVAS_ZOOMS, FIT_VALUE, zoomOptionsOf } from './zoomOptions';
+import CanvasControlsContext from '../../CanvasControlsContext';
 
+/**
+ * How large what is in the canvas's place is drawn: the page's canvas, or a view that hands the header its own zoom
+ * (a sketch) — one list in the builder, never a second in the view.
+ */
 const ZoomButtons = () => {
-  const { zoom = 1, setZoom, displayMode } = use(AppContext);
+  const { zoom: canvasZoom = 1, setZoom: setCanvasZoom, displayMode } = use(AppContext);
+  const { controls } = use(CanvasControlsContext);
+  const zoom = controls ? controls.zoom : canvasZoom;
+  const fit = controls?.fit;
+  const { options, value } = useMemo(
+    () => zoomOptionsOf(controls ? controls.zoomLevels : CANVAS_ZOOMS, zoom),
+    [controls, zoom]
+  );
 
   const handleChange = useCallback(
-    (value: string) => {
-      setZoom(parseFloat(value));
+    (next: string) => {
+      if (next === FIT_VALUE) {
+        fit?.();
+
+        return;
+      }
+
+      const parsed = parseFloat(next);
+      if (controls) {
+        controls.setZoom(parsed);
+
+        return;
+      }
+
+      setCanvasZoom(parsed);
     },
-    [setZoom]
+    [controls, fit, setCanvasZoom]
   );
 
   const width = useMemo(() => {
@@ -30,13 +55,16 @@ const ZoomButtons = () => {
   return (
     <div className="flex items-center gap-2 min-[1920px]:gap-4">
       {/* The canvas's width in pixels, from 1,536 px up: a reading, and the room Publish needed under it. */}
-      <div className="hidden text-xs font-bold whitespace-nowrap min-[1920px]:inline">
-        {Math.floor(width / zoom)} PX
-      </div>
-      <Select size="xs" className="w-20" value={zoom.toFixed(1)} onChange={handleChange}>
-        {zooms.map(({ label, value }) => (
-          <option key={value} value={value}>
-            {label}
+      {!controls && (
+        <div className="hidden text-xs font-bold whitespace-nowrap min-[1920px]:inline">
+          {Math.floor(width / zoom)} PX
+        </div>
+      )}
+      <Select size="xs" className="w-20" value={value} onChange={handleChange}>
+        {fit && <option value={FIT_VALUE}>Show all</option>}
+        {options.map(option => (
+          <option key={option.value} value={option.value}>
+            {option.label}
           </option>
         ))}
       </Select>

@@ -1,5 +1,4 @@
 import Button from '@plitzi/plitzi-ui/Button';
-import IconGroup from '@plitzi/plitzi-ui/IconGroup';
 
 import AddObjectButton from './components/AddObjectButton';
 import { KIND_TOOLS, STRESS_COUNT } from '../../helpers/kinds';
@@ -14,33 +13,20 @@ export type SketchToolbarProps = {
   onAddPage: () => void;
   onCopyPage: () => void;
   onStress: () => void;
-  canUndo: boolean;
-  canRedo: boolean;
-  onUndo: () => void;
-  onRedo: () => void;
-  zoom: number;
-  onZoomIn: () => void;
-  onZoomOut: () => void;
-  onFit: () => void;
   objectCount: number;
   reading: FrameReading | undefined;
 };
 
-/** The sketch's commands, floating over it: what to add, undo, the zoom — and what the last drag measured. */
+/**
+ * The sketch's own commands, floating over it: what to add — and what the last drag measured. Its zoom and undo are the
+ * header's.
+ */
 const SketchToolbar = ({
   canAdd,
   onAdd,
   onAddPage,
   onCopyPage,
   onStress,
-  canUndo,
-  canRedo,
-  onUndo,
-  onRedo,
-  zoom,
-  onZoomIn,
-  onZoomOut,
-  onFit,
   objectCount,
   reading
 }: SketchToolbarProps) => (
@@ -78,27 +64,6 @@ const SketchToolbar = ({
         {`Fill with ${String(STRESS_COUNT)}`}
       </Button>
     </div>
-    <IconGroup size="md" gap={4}>
-      <IconGroup.Icon
-        icon="fa-solid fa-rotate-left"
-        title="Undo"
-        cursor="pointer"
-        disabled={!canUndo}
-        onClick={onUndo}
-      />
-      <IconGroup.Icon
-        icon="fa-solid fa-rotate-right"
-        title="Redo"
-        cursor="pointer"
-        disabled={!canRedo}
-        onClick={onRedo}
-      />
-      <IconGroup.Separator />
-      <IconGroup.Icon icon="fa-solid fa-magnifying-glass-minus" title="Zoom out" cursor="pointer" onClick={onZoomOut} />
-      <IconGroup.Icon icon="fa-solid fa-magnifying-glass-plus" title="Zoom in" cursor="pointer" onClick={onZoomIn} />
-      <IconGroup.Icon icon="fa-solid fa-expand" title="Show everything" cursor="pointer" onClick={onFit} />
-    </IconGroup>
-    <span className="text-ui-fg-muted text-xs tabular-nums">{`${String(Math.round(zoom * 100))}%`}</span>
     <span className="text-ui-fg-subtle text-xs tabular-nums" aria-live="polite">
       {`${String(objectCount)} objects`}
       {reading && ` · last drag ${String(reading.fps)} fps, slowest frame ${String(reading.worstMs)} ms`}

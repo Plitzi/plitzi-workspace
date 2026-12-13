@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import Notice from '@pmodules/App/components/Notice';
+import useCanvasControls from '@pmodules/App/hooks/useCanvasControls';
 
 import { commandOf, isTyping } from '../../helpers/keys';
 import { STRESS_COUNT } from '../../helpers/kinds';
 import { stressObjects } from '../../helpers/sample';
 import { copyOfPage, newId, newObject, newPage } from '../../helpers/sketchState';
-import { boundsOf } from '../../helpers/viewport';
+import { SKETCH_ZOOMS, boundsOf } from '../../helpers/viewport';
 import useFrameMeter from '../../hooks/useFrameMeter';
 import useSketch from '../../hooks/useSketch';
 import useSurfaceViewport from '../../hooks/useSurfaceViewport';
@@ -24,9 +25,6 @@ export type SketchEditorProps = {
   customCss: string;
 };
 
-/** How much a zoom button zooms. */
-const ZOOM_STEP = 1.25;
-
 /**
  * The sketch of a space, edited where the page's canvas is: the surface with its pages on the builder's dotted ground,
  * and floating over it the toolbar and the selected thing's values. Its keys are its own while it has the focus — a design tool's: arrows, ⌫, ⌘D, ⌘Z, ⌘[ and ⌘].
@@ -34,7 +32,7 @@ const ZOOM_STEP = 1.25;
 const SketchEditor = ({ storageKey, customCss }: SketchEditorProps) => {
   const surface = useRef<HTMLDivElement>(null);
   const { sketch, change, seal, undo, redo, canUndo, canRedo, discarded } = useSketch(storageKey);
-  const { viewport, zoomBy, fit, toSketch, handlePanStart, panned } = useSurfaceViewport(surface);
+  const { viewport, zoomTo, fit, toSketch, handlePanStart, panned } = useSurfaceViewport(surface);
   const meter = useFrameMeter();
   const measure = useMemo(() => ({ start: meter.start, stop: meter.stop }), [meter.start, meter.stop]);
   const [selection, setSelection] = useState<SketchSelection>(() =>
@@ -130,9 +128,21 @@ const SketchEditor = ({ storageKey, customCss }: SketchEditorProps) => {
     }
   }, [change, page]);
 
-  const handleZoomIn = useCallback(() => zoomBy(ZOOM_STEP), [zoomBy]);
-
-  const handleZoomOut = useCallback(() => zoomBy(1 / ZOOM_STEP), [zoomBy]);
+  // The header's zoom and undo work on the sketch while it is open: the builder's one set of them.
+  const controls = useMemo(
+    () => ({
+      zoom: viewport.zoom,
+      setZoom: zoomTo,
+      zoomLevels: SKETCH_ZOOMS,
+      fit: handleFit,
+      canUndo,
+      canRedo,
+      undo,
+      redo
+    }),
+    [canRedo, canUndo, handleFit, redo, undo, viewport.zoom, zoomTo]
+  );
+  useCanvasControls(controls);
 
   const handleKeyDown = useCallback(
     (e: ReactKeyboardEvent) => {
@@ -226,14 +236,6 @@ const SketchEditor = ({ storageKey, customCss }: SketchEditorProps) => {
         onAddPage={handleAddPage}
         onCopyPage={handleCopyPage}
         onStress={handleStress}
-        canUndo={canUndo}
-        canRedo={canRedo}
-        onUndo={undo}
-        onRedo={redo}
-        zoom={viewport.zoom}
-        onZoomIn={handleZoomIn}
-        onZoomOut={handleZoomOut}
-        onFit={handleFit}
         objectCount={objectCount}
         reading={meter.reading}
       />

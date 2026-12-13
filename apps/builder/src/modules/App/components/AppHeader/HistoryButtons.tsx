@@ -5,22 +5,42 @@ import { EventBridgeContext } from '@plitzi/sdk-event-bridge';
 import { ACTIVITY_PANEL_ID } from '@pmodules/History';
 import UndoableContext from '@pmodules/Undoable/UndoableContext';
 
+import CanvasControlsContext from '../../CanvasControlsContext';
 import SidebarPanelContext from '../../SidebarPanelContext';
 
+/**
+ * Undo and redo of what is in the canvas's place — the space's changes, or a view's own (a sketch) when it hands the
+ * header its controls — and the space's activity beside them.
+ */
 const HistoryButtons = () => {
   const { eventBridge } = use(EventBridgeContext);
-  const { canRedo, canUndo, undoableRedo, undoableUndo } = use(UndoableContext);
+  const space = use(UndoableContext);
+  const { controls } = use(CanvasControlsContext);
   const { openPanel } = use(SidebarPanelContext);
+  const canUndo = controls ? controls.canUndo : space.canUndo;
+  const canRedo = controls ? controls.canRedo : space.canRedo;
 
   const handleClickUndo = useCallback(() => {
+    if (controls) {
+      controls.undo();
+
+      return;
+    }
+
     void eventBridge.emit('builder', 'builderSetSelected', null);
-    undoableUndo();
-  }, [undoableUndo, eventBridge]);
+    space.undoableUndo();
+  }, [controls, eventBridge, space]);
 
   const handleClickRedo = useCallback(() => {
+    if (controls) {
+      controls.redo();
+
+      return;
+    }
+
     void eventBridge.emit('builder', 'builderSetSelected', null);
-    undoableRedo();
-  }, [undoableRedo, eventBridge]);
+    space.undoableRedo();
+  }, [controls, eventBridge, space]);
 
   const handleActivity = useCallback(() => openPanel(ACTIVITY_PANEL_ID), [openPanel]);
 
