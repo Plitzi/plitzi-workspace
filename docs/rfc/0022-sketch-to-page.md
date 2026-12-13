@@ -12,11 +12,12 @@
 
 ## 1. Summary
 
-A space gets a **canvas of sketches**, as a whiteboard or a design tool has: an open, zoomable surface where ideas for
-the space are composed freely and laid side by side — three takes on the home page, a new pricing table, how the
-product page would look with the reviews moved up. On a sketch **every object is free**: dragged anywhere, resized,
-turned, layered over and under the others until the page looks as wanted — a headline over a picture, a badge tilted
-across a card's corner, a shape behind a button. Sketches are compared, commented on and thrown away.
+A space gets **canvases of sketches** — one per piece of work ("Home redesign", "Checkout"), as a design tool keeps
+files — each an open, zoomable surface where ideas for the space are composed freely and laid side by side — three takes
+on the home page, a new pricing table, how the product page would look with the reviews moved up. On a sketch **every
+object is free**: dragged anywhere, resized, turned, layered over and under the others until the page looks as wanted —
+a headline over a picture, a badge tilted across a card's corner, a shape behind a button. Sketches are compared,
+commented on and thrown away.
 
 A sketch is for **a new page or a change to one that exists**: a page — or a part of it — is taken onto the canvas,
 changed freely there, and seen as the page would look changed, the page itself untouched (§4.1).
@@ -123,8 +124,9 @@ A sketch starts:
 ### 4.2 Completely apart from the space
 
 Sketches are stored **in a collection of their own**, never in the space's: the space's document is in `space` and its
-classes in `style` (`plitzi-sdk-server` `services/mongo/models`); sketches go in `sketch`, one document per sketch (its
-layers and objects, its tries, its links, its notes), naming its space by `spaceId` — so removing a space for good
+classes in `style` (`plitzi-sdk-server` `services/mongo/models`); canvases and sketches go in `sketch` — a document per
+canvas (its title, its notes, its flows) and one per sketch (its layers and objects, its tries, its links), each naming
+its canvas and its space by `spaceId` — so removing a space for good
 (`spaceDocuments.ts`, which asks every collection by `spaceId`) removes its sketches with no code of their own. Each
 object carries a version and a write changes one object, so a person and an agent working on the same sketch at once
 collide only on the same object.
@@ -200,7 +202,8 @@ layer, make a layer of a selection, set a layer's arrangement, link to a sketch,
 try a token's value. Each call answers with what it did not say — where an object landed, how large its text came out —
 and the sketch's open problems, as Pizarra's answers do. Every operation goes through `sdk-authoring` (§4.4).
 
-- `plitzi://sketches/{env}` lists the canvas: each sketch with its title, width, notes, where it came from, what it
+- `plitzi://canvases/{env}` lists the space's canvases (each with its sketches, its flows and how full it is);
+  `plitzi://canvases/{env}/{canvas}` a canvas: each sketch with its title, width, notes, where it came from, what it
   tries, its links; `plitzi://sketches/{env}/{id}` is a sketch in lines; an object's every field is there for the one
   that needs it.
 - **Pictures**: an agent places one by its address (fetched by the server through the outbound guard, checked, kept as
@@ -369,6 +372,7 @@ mentions, its breakpoint and theme, internal notes, the agent that wrote for a m
 `change`, `publish`, `action`, `access`, `comment`, `branch` and `review`, **read off the sketch records themselves** —
 never a second log. A sketch keeps no history, so the activity says what its record says:
 
+- **a canvas made or deleted** — by whom, under its title;
 - **made** — by whom, through which agent, from what (empty, a page, a part, a sketch);
 - **changed** — that it changed since the reader last looked, and who changed it last; never each operation;
 - **converted** — into which page (also the page's `change`, naming it);
@@ -432,7 +436,8 @@ and they can be **linked** to simulate moving through them, as a design tool's p
   it — and back goes back. Escape returns to the canvas at the sketch reached.
 - **States are sketches, reached by a link**: "open the menu" leads to the sketch with the menu open, "send" to the one
   with the errors — so a sketch stays static and the flow still shows what happens.
-- **A flow** is a named set of sketches with a first one ("Checkout: cart → details → confirmation"); the canvas may
+- **A flow** is a named set of sketches of one canvas, with a first one ("Checkout: cart → details → confirmation"); a
+  link never leaves its canvas; the canvas may
   hold several. Played from a review link, a client clicks through it.
 - **Seen on the canvas**: the links drawn as arrows between sketches when asked (a flow's map), hidden otherwise.
 - **An agent links too**: "the Pay button goes to b9" is one operation, its line `[goes to b9 "Checkout"]`;
@@ -453,25 +458,32 @@ asks exactly what the write it makes asks.
 | Anyone who can edit anything of it — content, design, code or tests (`spaceContent`, `spaceUpdate`, `spaceCode`, `spaceTests`) | makes, changes, links and deletes sketches — a content editor may explore a layout, and a designer the words |
 | Converting into a page, a page's content or a part | what that write asks: `spaceUpdate` (structure, pages) — and `spaceContent` alone for a sketch that changes only words and pictures of a part |
 | A token tried, written for the whole space | `spaceDesignSystem` while the design system is locked, as for any change of it |
-| Deleting someone else's sketch | anyone who may make sketches; the confirmation names whose it is |
+| Making a canvas; deleting someone else's sketch or canvas | anyone who may make sketches; the confirmation names whose it is and, for a canvas, how many sketches go with it |
 | A client on a review link | the canvas, group or flow shared with them: sees, plays, comments — their threads waiting for approval |
 | An agent | what the member it acts for may |
 
-### 4.12 The canvas's limits
+### 4.12 Canvases and their limits
 
-A canvas is one bounded surface per space, the same on every plan: **what fits on it fits**, as on a whiteboard.
+A space holds **canvases**, one per piece of work, each named and opened from the canvases' list; deleting a canvas
+deletes its sketches, after one confirmation that says how many. **How many canvases a space holds, and how much of
+pictures they keep between them, grow with the workspace's plan**; a canvas itself is the same bounded surface on every
+plan — **what fits on it fits**, as on a whiteboard.
 
-| Limit | Initial value |
-| --- | --- |
-| The canvas | 50,000 × 50,000 px — about thirty desktop pages side by side and fifteen rows of them |
-| Objects in one sketch | 2,000 |
-| One picture, as kept | 1 MB (WebP, at twice its shown size) |
-| Every picture of the canvas | 100 MB |
+| Limit | Free | Team | Business, Partner |
+| --- | --- | --- | --- |
+| Canvases in a space | 1 | 10 | 30 |
+| Pictures of all its canvases | 25 MB | 250 MB | 1 GB |
+| One canvas | 50,000 × 50,000 px — about thirty desktop pages side by side and fifteen rows of them | same | same |
+| Objects in one sketch | 2,000 | same | same |
+| One picture, as kept | 1 MB (WebP, at twice its shown size) | same | same |
 
 The values are a start, to be measured before they ship — against Mongo's cache and the nightly dump (plitzi-platform
-`docs/09-scaling.md`), the size of a sketch's document, and how the canvas draws at its fullest. A write past a limit
-is refused with what is used and what is left; the canvas shows how full it is. They are kept as the plans' other
-numbers are (a `plan` column), so a plan can differ later without a change of code.
+`docs/09-scaling.md`), the size of a sketch's document, and how a canvas draws at its fullest. They are kept as the
+plans' other numbers are (a `plan` column), so a plan changes them without a change of code. A write past a limit is
+refused with what is used and what is left, and the plan that has more, as the platform's other plan refusals say it;
+each canvas shows how full it is, and the canvases' list how many are left. A workspace that moves to a smaller plan
+keeps what it has — nothing is deleted for it — and makes no new canvas, picture or sketch past the new limits until
+it is under them.
 
 ### 4.13 Exporting
 
@@ -500,7 +512,7 @@ sketch. An export is a picture — no link back, no content to import again.
 | D14 | Realtime | As on Pizarra and in the builder, on the builder's own connection; Mongo keeps, realtime only carries (§4.9) |
 | D15 | Navigation | Links of the canvas between sketches, played as a prototype; flows; links become the pages' links when converted together (§4.10) |
 | D16 | Permissions | The space's, a little more open: anyone who may edit anything of it may sketch; converting asks what its write asks (§4.11) |
-| D17 | Limits | One bounded canvas per space, the same on every plan, what fits fits (§4.12) |
+| D17 | Limits | Canvases per space and pictures per space growing with the workspace's plan (Free 1 canvas); each canvas the same bounded surface on every plan, what fits fits (§4.12) |
 | D18 | How long a sketch lasts | As long as someone keeps it: deleted for good at will, nothing kept but a line in the activity (§4.2) |
 | D19 | Widths | Desktop first; tablet and phone sketches in a later phase |
 | D20 | Branches | Sketches belong to the space, not to a branch; a chosen sketch is written into the environment open |
@@ -552,12 +564,12 @@ fact). The code owns what is true; each surface says it once, in the owner's wor
 | --- | --- |
 | The code | `sdk-shared` `sketch/` (types); `sdk-authoring` (the sketch linter, `sketch-*` codes and `image-without-picture` in `AUTHORING_CODES`, the conversion both ways beside `decompile`, `explain` for sketches); `sdk-shared` `activity` (the `sketch` kind) and `comments` (a sketch as an anchor); `sdk-shared/websockets` (the sketch events) |
 | Authoring skill (`packages/sdk-authoring/skills/plitzi-authoring`) | a `reference/sketches.md` — what a sketch is, its checks and intents, when to use layers and arrangements — routed from `SKILL.md`; `reference/authoring-errors.md` generated with the new codes; budgets held by `skills.test.ts` |
-| MCP (`apps/mcp`) | `plitzi://sketches` resources and the sketch operations; the guide (`helpers/guide/`) with the sketch's ops and lines; the `sketch` kind in `plitzi_activity`; comments on a sketch's objects; `tests/guide.test.ts` failing until each is in the guide, the token budget raised with why |
-| CLI (`apps/cli`) | `plitzi space sketches` (the canvas), `plitzi space sketch <id>` (a sketch in lines), `plitzi space sketch export <id> --png/--pdf`, `plitzi space sketch delete <id>`; the `sketch` kind in `plitzi space activity`; `README.md` (every command and option) and the CLI skill (`skills/plitzi-cli`) |
+| MCP (`apps/mcp`) | `plitzi://canvases` and `plitzi://sketches` resources, the canvas and sketch operations; the guide (`helpers/guide/`) with the sketch's ops and lines; the `sketch` kind in `plitzi_activity`; comments on a sketch's objects; `tests/guide.test.ts` failing until each is in the guide, the token budget raised with why |
+| CLI (`apps/cli`) | `plitzi space canvases`, `plitzi space sketches <canvas>`, `plitzi space sketch <id>` (a sketch in lines), `plitzi space sketch export <id> --png/--pdf`, `plitzi space sketch delete <id>`; the `sketch` kind in `plitzi space activity`; `README.md` (every command and option) and the CLI skill (`skills/plitzi-cli`) |
 | Generated project `AGENTS.md` (`apps/cli/src/scaffold/project.ts`) | one line: sketches live in the space, not in a project, and are worked through the MCP |
 | `docs/en` | `sketches.md` — what this RFC becomes when it ships (the RFC is then deleted); `activity.md` (the `sketch` kind) |
 | This repo's `AGENTS.md` | the rules that go wrong most, once they are known: a sketch never writes to the space; every sketch write goes through `sdk-authoring` |
-| `plitzi-sdk-server` | the `sketch` collection and its API; permissions (§4.11) beside `SPACE_PERMISSIONS`; the canvas's limits as plan columns; the builder's activity and comments reading the new kind and anchor; its `AGENTS.md` and docs |
-| docs.plitzi.com (`plitzi-sdk-server` `prisma/seeds/spaces/platform/docs`) | a reference page for sketches (`docs-*.ts`), the team guide (`docs-guide-team.ts`) for review links of a canvas, and the pricing page's feature list; held by `docsAccuracy.test.ts` |
+| `plitzi-sdk-server` | the `sketch` collection and its API; permissions (§4.11) beside `SPACE_PERMISSIONS`; the canvases' limits as plan columns (§4.12); the builder's activity and comments reading the new kind and anchor; its `AGENTS.md` and docs |
+| docs.plitzi.com (`plitzi-sdk-server` `prisma/seeds/spaces/platform/docs`) | a reference page for sketches (`docs-*.ts`), the team guide (`docs-guide-team.ts`) for review links of a canvas, and the pricing page's feature list (canvases and pictures per plan); held by `docsAccuracy.test.ts` |
 | `plitzi-platform` | Mongo's sizing and the nightly dump's, with the canvas's pictures in both (`docs/09-scaling.md`, `docs/04-backup-restore.md`, the quota's comment) |
 | Releases | the pending `.changeset/release.md`, under the areas it touches |
