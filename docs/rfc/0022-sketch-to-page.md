@@ -611,9 +611,9 @@ added.
 
 ## 8. What changes where
 
-A feature is not done until every surface that describes it says it (`AGENTS.md` § Documentation — one owner per
-fact), **in the same words** (§ The words): sketch, page, layer, object, flow, note, reference — never "canvas",
-"board", "artboard" or "frame" for any of them, in code names, MCP resources and tools, CLI commands, the builder's labels and
+A feature is not done until every surface that describes it says it (`AGENTS.md` § Documentation — one owner per fact),
+**in the same words** (§ The words): sketch, page, layer, object, flow, note, reference — never "canvas", "board",
+"artboard" or "frame" for any of them, in code names, MCP resources and tools, CLI commands, the builder's labels and
 every doc. The code owns what is true; each surface says it once, in the owner's words:
 
 | Surface | What changes |
