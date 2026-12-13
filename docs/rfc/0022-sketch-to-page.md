@@ -216,8 +216,9 @@ written as authoring's are — where, what, and what to write instead (did-you-m
 **What is checked** — a sketch is a set of overlapping layers, and what makes one sound is checkable:
 
 - **What it is made of**: every kind, token, font, component, prop (against the component's declared props) and
-  picture exists; nothing on it is bound to data or carries an interaction (a sketch is static); every layer exists, none is inside itself; every
-  object has a size and sits in a layer; an arranged layer's members carry no position of their own.
+  picture exists; nothing on it is bound to data or carries an interaction (a sketch is static); every layer exists,
+  none is inside itself; every object has a size and sits in a layer; an arranged layer's members carry no position of
+  their own.
 - **How it reads**: text that does not fit its box (measured with its font, as the page will draw it); text covered by
   another object above it; an object outside its layer or the sketch; a control smaller than 44px; a button or link
   without words, an image without its text; text under 4.5:1 contrast against what is behind it; a picture shown
@@ -340,8 +341,7 @@ mentions, its breakpoint and theme, internal notes, the agent that wrote for a m
   guest writes waits for the team's approval before an agent may act on it — the rule that holds for pages holds here.
 - **Feedback follows the idea**: when a sketch becomes a page, its open threads move to the elements its objects
   became, so what was said about the hero is still on the hero; resolved ones go with the sketch.
-- **Ephemeral includes its talk**: deleting a sketch deletes its threads with it — the confirmation says how many —
-  as deleting a page's element does.
+- **Ephemeral includes its talk**: deleting a sketch deletes its threads with it — the confirmation says how many.
 
 **Activity** (`@plitzi/sdk-shared/activity`, `plitzi_activity`, the builder's activity). A `sketch` kind joins
 `change`, `publish`, `action`, `access`, `comment`, `branch` and `review`, **read off the sketch records themselves** —
@@ -398,7 +398,6 @@ for spaces' pages — Pizarra is one — and stay theirs.
 `sketch` collection. A connection that drops loses nothing — on reconnecting, the canvas reads the sketch again and
 carries on — and Redis, which carries the messages between servers, holds nothing a sketch needs to survive.
 
-
 ### 4.10 Flows: sketches linked into a navigation to try
 
 The canvas is infinite, so it holds a whole site's worth of sketches — the home, the pricing, the sign-in, the
@@ -447,21 +446,20 @@ checkout's three steps — and they can be **linked** to simulate moving through
 
 ## 6. Phases
 
-1. **Sketches and the editor**: the sketch model and its collection; its linter and codes in `sdk-authoring`; the canvas module with pictures and one live
-   sketch; direct editing (free placement, the layers panel, guides, arranged layers, the floating bar, the inspector, undo);
-   sketches empty or duplicated; notes; discard; the MCP's lines and operations; comments pinned to a sketch's objects
+1. **Sketches and the editor**: the sketch model and its collection; its linter and codes in `sdk-authoring`; the
+   canvas module with pictures and one live sketch; direct editing (free placement, the layers panel, guides, arranged
+   layers, the floating bar, the inspector, undo); sketches empty or duplicated; notes; discard; the MCP's lines and operations; comments pinned to a sketch's objects
    and the `sketch` kind of the activity (both the space's own, a new anchor and a new kind); realtime on the builder's
    connection (presence, cursors, objects moving live, an agent's work played); links between sketches and playing a
    flow; the plan's ceiling.
 2. **Into the space**: converting a sketch — layers and kinds mapped, looks into classes, free layers laid out by the
    agent from the picture (rules where sure), the phone and tablet check; make a page, replace a page; a token tried
-   decided change by change; a flow converted
-   at once, its links made the pages' links.
+   decided change by change; a flow converted at once, its links made the pages' links.
 3. **From the space**: an existing page onto a sketch as layers (measured from its render), and back with only what
    changed; phone sketches as a page's phone layout.
 4. **Together**: comparing sketches, review links of a canvas (clients' threads), threads following a sketch into its
-   page, following a person or an agent; blocks
-   repeated across sketches offered as components, ticked by the person, never made silently.
+   page, following a person or an agent; blocks repeated across sketches offered as components, ticked by the person,
+   never made silently.
 
 ## 7. Open questions
 
