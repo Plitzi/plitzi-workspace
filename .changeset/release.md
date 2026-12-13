@@ -1,0 +1,3 @@
+---
+'@plitzi/cli': patch
+---
