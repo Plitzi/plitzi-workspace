@@ -387,6 +387,29 @@ decided is how each layer places its members:
   at one moment (three cards written out, the disclosure open); they become the space's elements with that content, for
   the person to wire to data and flows on the space's page.
 
+**Choosing exactly what converts.** Converting is granular: before anything is written, the person picks **what** and
+**which**, and the review shows the result of that choice only.
+
+- **Which layers** — the whole page, or the layers ticked in its tree (the hero alone, the plan grid without its
+  heading); what is not ticked is not written, and on a page of the space being replaced it stays as it is.
+- **What of them**, each part on or off:
+
+| Part | What it writes | Off means |
+| --- | --- | --- |
+| **Structure** | the elements and containers: the layer tree, each object's kind, the layout found (§ Laid out above) | — always on: the rest hangs from it |
+| **Style** | the looks, as classes (new, or the space's own where they match) and the elements' own style | the space's page keeps its styles (replacing), or the new elements come unstyled |
+| **Content** | the words, a field's label and placeholder, a component's props as written on the page | replacing, each element keeps the words it has where it is matched; new elements take the page's words |
+| **Design tries** | the tokens tried, each decided as §4.6 says | the space's tokens untouched |
+| **Components changed** | a component changed on the page, as a change of it or a new one | instances of the space's component as it is |
+| **Images** | an empty `image` element where each of the sketch's own pictures was (§4.2) | no element in their place |
+| **Links** | a flow's links as the pages' links (§4.10) | the links not written |
+| **Comments** | the page's open threads moved to the elements they were on (§4.8) | the threads stay with the sketch |
+
+- **Presets** for what is chosen most: **"Structure and style"** (the layout and the look, nothing else — the
+  space's words, tokens and components untouched), **"Everything"**, and the last choice made in this sketch.
+- The phone and tablet check, the classes to rename and the images to set are those of what was chosen; a part left
+  off is said in the space's change ("from page p7 of sketch s3: structure and style of the hero").
+
 Then, as the sketch's page started:
 
 - **Make it a page** — slug, title and layout asked for; one change in the space's history naming the sketch's page.
@@ -574,6 +597,7 @@ content to import again.
 | D25 | The words | Sketch, page, layer, object, flow, note, reference — the same in the code, the MCP, the CLI, the builder and every doc (§ The words) |
 | D26 | What is loose on a sketch | Notes and references (pictures) outside every page, to look at while working; never converted — only what is inside a page counts (§4.1, §4.7) |
 | D27 | Guides | Alignment lines, equal spacing, distances and same sizes while dragging, snapping within a few screen pixels at any zoom, gaps snapping to the space's spacing tokens; ⌘ to move freely — after Pizarra's snapping, as Figma and Miro (§4.5) |
+| D28 | What converts | Granular: which layers (the page, or those ticked) and what of them — structure always, style, content, design tries, components, images, links and comments each on or off; presets "Structure and style" and "Everything" (§4.7) |
 
 ## 6. Phases
 
