@@ -20,7 +20,8 @@ card's corner, a shape behind a button. Sketches are compared, commented on and 
 
 **A sketch is static**: a picture of a page — a mockup — made of the space's elements. Nothing on it runs: no data, no
 interactions, no forms that send, no states that change. Another state — the menu open, a card hovered, the form with
-its errors — is another sketch beside it. What a page does is wired on the page, once it is one.
+its errors — is another sketch beside it, and the canvas may link one sketch to another to simulate moving through
+them (§4.10). What a page does is wired on the page, once it is one.
 
 **A sketch is ephemeral**: an experiment, not an asset. It is made to try something, and once tried it has given what
 it had — people delete sketches freely, one by one or a whole group, and nothing is lost by it. What lasts is what a
@@ -398,6 +399,28 @@ for spaces' pages — Pizarra is one — and stay theirs.
 carries on — and Redis, which carries the messages between servers, holds nothing a sketch needs to survive.
 
 
+### 4.10 Flows: sketches linked into a navigation to try
+
+The canvas is infinite, so it holds a whole site's worth of sketches — the home, the pricing, the sign-in, the
+checkout's three steps — and they can be **linked** to simulate moving through them, as a design tool's prototype does:
+
+- **A link is the canvas's, not the element's.** A button, a link or any object of a sketch may go to another sketch
+  of the canvas. The sketch stays static (§1): nothing on it runs; the canvas knows that this object leads there.
+- **Playing a flow**: a "Play" on a sketch, or on a flow, shows it alone, as a visitor would see it; pressing an object
+  that leads somewhere moves the view to the sketch it goes to — a short pan and zoom across the canvas, or straight to
+  it — and back goes back. The canvas around stays where it is: Escape returns to it at the sketch reached.
+- **States are sketches, reached by a link**: "open the menu" leads to the sketch with the menu open, "send" to the
+  one with the errors — so a sketch stays static and the flow still shows what happens.
+- **A flow** is a named set of sketches with a first one ("Checkout: cart → details → confirmation"), laid out on the
+  canvas as the person likes; the canvas may hold several. Played from a review link, a client clicks through it.
+- **Seen on the canvas**: the links drawn as arrows between sketches when asked (a flow's map), hidden otherwise.
+- **An agent links too**: "the Pay button goes to b9" is one operation; its lines say `[goes to b9 "Confirmation"]`;
+  `sdk-authoring` refuses a link to a sketch that does not exist, and a sketch deleted takes the links to it with it,
+  the confirmation saying which.
+- **Converted with the pages**: when the sketches of a flow become pages together, each link becomes a link of the
+  page to the page its sketch became — a real navigation, written as any link. A link to a sketch that is not
+  converted is dropped, and the review lists it.
+
 ## 5. Decisions
 
 | # | Question | Proposed |
@@ -420,6 +443,7 @@ carries on — and Redis, which carries the messages between servers, holds noth
 | D16 | Pictures | In Mongo, in the `sketch` collection: the bytes a document of their own beside the sketch (binary WebP at twice the shown size, capped), a tiny base64 preview inline on the object; never copied into the space — a chosen sketch leaves empty images to set (§4.2) |
 | D17 | Realtime | As on Pizarra and in the builder — presence, cursors in the sketch's coordinates, objects moving live, an agent's work played, following — on the builder's own connection; Mongo keeps, realtime only carries (§4.9) |
 | D18 | What a sketch does | Nothing: it is static — a mockup of the space's elements, with no data, interactions or states; another state is another sketch |
+| D19 | Navigation between sketches | Links of the canvas from an object to a sketch, played as a prototype (the view moves to the sketch reached); flows named with a first sketch; converted together, links become the pages' links (§4.10) |
 
 ## 6. Phases
 
@@ -427,10 +451,12 @@ carries on — and Redis, which carries the messages between servers, holds noth
    sketch; direct editing (free placement, the layers panel, guides, arranged layers, the floating bar, the inspector, undo);
    sketches empty or duplicated; notes; discard; the MCP's lines and operations; comments pinned to a sketch's objects
    and the `sketch` kind of the activity (both the space's own, a new anchor and a new kind); realtime on the builder's
-   connection (presence, cursors, objects moving live, an agent's work played); the plan's ceiling.
+   connection (presence, cursors, objects moving live, an agent's work played); links between sketches and playing a
+   flow; the plan's ceiling.
 2. **Into the space**: converting a sketch — layers and kinds mapped, looks into classes, free layers laid out by the
    agent from the picture (rules where sure), the phone and tablet check; make a page, replace a page; a token tried
-   decided change by change.
+   decided change by change; a flow converted
+   at once, its links made the pages' links.
 3. **From the space**: an existing page onto a sketch as layers (measured from its render), and back with only what
    changed; phone sketches as a page's phone layout.
 4. **Together**: comparing sketches, review links of a canvas (clients' threads), threads following a sketch into its
