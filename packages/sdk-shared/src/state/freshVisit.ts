@@ -36,4 +36,9 @@ export const asFreshVisit = (url: string): string => {
  * Whether the page in this window was opened as a first visit — read once, as it was opened: a link followed in it
  * leaves the parameter behind, and the visit stays a first one.
  */
-export const openedAsFreshVisit: boolean = typeof window !== 'undefined' && isFreshVisit(window.location.search);
+// A window without a location is a server render's (a shim, a test's document): no visit was opened in it.
+const openedLocation: unknown = typeof window === 'undefined' ? undefined : Reflect.get(window, 'location');
+const openedSearch: unknown =
+  typeof openedLocation === 'object' && openedLocation !== null ? Reflect.get(openedLocation, 'search') : undefined;
+
+export const openedAsFreshVisit: boolean = typeof openedSearch === 'string' && isFreshVisit(openedSearch);
