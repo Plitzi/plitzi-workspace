@@ -6,6 +6,7 @@ import { SITEMAP_EXCLUSION_WORDS } from '@plitzi/sdk-shared/navigation';
 import { PAGES_SECTIONS, SECTION_ICONS } from '../../../AppDirectory/sites';
 import { CARD_TONES } from '../../helpers/cardTones';
 import SitemapChip, { SitemapAccessChip, SitemapFlagChip } from '../SitemapChip';
+import SitemapChipRow from '../SitemapChipRow';
 import SitemapPath from '../SitemapPath';
 
 import type { SitemapEntry } from '../../types';
@@ -189,50 +190,48 @@ const SitemapNode = ({
           )}
         </div>
       </div>
-      <div className="mt-auto flex min-w-0 flex-wrap items-center gap-1.5 overflow-hidden">
-        {entry.type === 'page' && (
-          <>
-            {current && (
-              <SitemapChip
-                icon="fa-solid fa-pen"
-                className="border-primary-300 bg-primary-500 dark:border-primary-400 dark:bg-primary-400 text-white"
-              >
-                Editing
-              </SitemapChip>
-            )}
-            {entry.isDefault && (
-              <SitemapChip icon="fa-solid fa-house" title="The page the site opens on">
-                Home
-              </SitemapChip>
-            )}
-            <SitemapAccessChip page={entry} />
-            {entry.layout && (
-              <SitemapChip icon="fa-solid fa-border-all" title={`Inside the layout ${entry.layout}`}>
-                {entry.layout}
-              </SitemapChip>
-            )}
-            {entry.flag && <SitemapFlagChip gate={entry.flag} />}
-            {notFound && (
-              <SitemapChip
-                icon="fa-solid fa-file-circle-question"
-                title="Every address no other page answers lands here, sent with status 404"
-                className="border-amber-200 bg-amber-50 text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-300"
-              >
-                404 page
-              </SitemapChip>
-            )}
-            {entry.notInSitemap && !notFound && (
-              <SitemapChip
-                icon="fa-solid fa-eye-slash"
-                title={`Not in the site's sitemap.xml: ${SITEMAP_EXCLUSION_WORDS[entry.notInSitemap]}`}
-              >
-                Not in sitemap
-              </SitemapChip>
-            )}
-          </>
-        )}
-        {entry.type === 'folder' && <span className="text-ui-fg-muted text-xs">{itemsLabel}</span>}
-      </div>
+      {entry.type === 'page' && (
+        <SitemapChipRow>
+          {current && (
+            <SitemapChip
+              icon="fa-solid fa-pen"
+              className="border-primary-300 bg-primary-500 dark:border-primary-400 dark:bg-primary-400 text-white"
+            >
+              Editing
+            </SitemapChip>
+          )}
+          {entry.isDefault && (
+            <SitemapChip icon="fa-solid fa-house" title="The page the site opens on">
+              Home
+            </SitemapChip>
+          )}
+          <SitemapAccessChip page={entry} />
+          {entry.layout && (
+            <SitemapChip icon="fa-solid fa-border-all" title={`Inside the layout ${entry.layout}`}>
+              {entry.layout}
+            </SitemapChip>
+          )}
+          {entry.flag && <SitemapFlagChip gate={entry.flag} />}
+          {notFound && (
+            <SitemapChip
+              icon="fa-solid fa-file-circle-question"
+              title="Every address no other page answers lands here, sent with status 404"
+              className="border-amber-200 bg-amber-50 text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-300"
+            >
+              404 page
+            </SitemapChip>
+          )}
+          {entry.notInSitemap && !notFound && (
+            <SitemapChip
+              icon="fa-solid fa-eye-slash"
+              title={`Not in the site's sitemap.xml: ${SITEMAP_EXCLUSION_WORDS[entry.notInSitemap]}`}
+            >
+              Not in sitemap
+            </SitemapChip>
+          )}
+        </SitemapChipRow>
+      )}
+      {entry.type === 'folder' && <span className="text-ui-fg-muted mt-auto text-xs">{itemsLabel}</span>}
     </div>
   );
 };

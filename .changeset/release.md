@@ -434,4 +434,7 @@ and narrowed the same way by every surface that reads it; the team's comments ar
   chosen keeps its label beside its icon and the others show their icon alone, named in their title — an element's
   tools (Style, Settings, Bindings, Motion, Interactions) and "Try the preview as" have theirs. With room, labels
   alone, as before.
+- **The map's page cards keep their chips on one line**: every card is as tall as the others, and a second line of
+  chips (Editing, Home, who may open it, its layout…) was cut at its foot; those that do not fit are counted at the
+  end ("+2"), what they say in its title.
 
