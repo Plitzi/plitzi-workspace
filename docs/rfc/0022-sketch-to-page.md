@@ -3,37 +3,35 @@
 - **Status:** Proposal, rewritten — under review; no work started
 - **Author:** Plitzi
 - **Date:** 2026-10-01 (revised 2026-10-06; rewritten 2026-12-13 from "sketch to page" to boards)
-- **Scope:** the builder (`apps/builder`: the canvas, the board editor, choosing a board), a board format and its
-  conversion to and from the space's schema (`packages/sdk-authoring`), the MCP (`apps/mcp`: an agent reading and
-  writing boards), the screenshot service (the canvas's pictures), and `plitzi-sdk-server` (where boards are kept,
-  metering, the plan's ceiling)
+- **Scope:** the builder (`apps/builder`: the canvas, the board editor, choosing a board), the board model and its
+  conversion to and from the space's schema (`packages/sdk-shared`, `packages/sdk-authoring`), the MCP (`apps/mcp`: an
+  agent reading and changing boards), the screenshot service (the canvas's pictures), and `plitzi-sdk-server` (where
+  boards are kept, metering, the plan's ceiling)
 
 ---
 
 ## 1. Summary
 
-A space gets a **canvas of boards**, as a design tool has: an open, zoomable surface where ideas for the space are
-composed freely and laid side by side — three takes on the home page, two on the pricing table, the sign-in at phone
-width beside the desktop one. On a board things are **dragged anywhere, resized, layered over each other** until the
-page looks as wanted: a headline over a picture, a badge tilted across a card's corner, a shape behind a button. Boards
-are compared, commented on, kept or thrown away.
+A space gets a **canvas of boards**, as a whiteboard or a design tool has: an open, zoomable surface where ideas for
+the space are composed freely and laid side by side — three takes on the home page, two on the pricing table, the
+sign-in at phone width beside the desktop one. On a board **every object is free**: dragged anywhere, resized, turned,
+layered over and under the others until the page looks as wanted — a headline over a picture, a badge tilted across a
+card's corner, a shape behind a button. Boards are compared, commented on, kept or thrown away.
 
 A board is **completely apart from the space**: whatever is done on it — a page taken onto it rewritten, a colour, a
-class, a component, an image added — stays on the board. Nothing on the canvas is published, routed, counted as a page
+style, a component, an image added — stays on the board. Nothing on the canvas is published, routed, counted as a page
 or written in the space's change history, and nothing on it ever writes to the space. Exploring is free of risk;
 throwing an idea away leaves no trace.
 
 When one is right, a person **chooses it** and it is **converted into the space's schema**: a new page, or the content
 of one that exists — the one way from the canvas into the space.
 
-A board is written in a **text format made for agents**: HTML in Plitzi's vocabulary — a tag per element type, the
-space's class names, `{{ }}` for data, a `<style>` for what the board tries on the space's design. An agent reads a
-board at a glance and changes it with plain text edits, as it does a web page; and because every tag and attribute is
-one of Plitzi's, converting it to the schema is a mapping, never a guess. Boards are made by people on the canvas and by
-**agents** — Claude Code or any harness — through the MCP; Plitzi runs no model for this.
-
-The model is Figma's frames, or an AI design tool's artboards — with one difference that matters: there, what is
-chosen is a picture someone rebuilds; here, it is converted into the page.
+A board is **a set of objects, not a document**, after Pizarra's board and Miro's: each object is a Plitzi element kind
+(a heading, a button, an image, a frame, a component of the space…) with its box on the board, its layer and its look.
+An agent reads a board the way Pizarra's agent reads Pizarra — **one short line per object**: what it is, what it says,
+where it is, what it is in, how it looks — and changes it with operations on those objects by id. Because every object
+is already a kind of element of the space, converting a board into a page is a mapping, never a guess at what a
+rectangle meant. Plitzi runs no model for this: agents are the person's own, through the MCP.
 
 ## 2. Why, for Plitzi
 
@@ -44,7 +42,7 @@ chosen is a picture someone rebuilds; here, it is converted into the page.
   every width, and the wrong tool for "what if the photo bled under the headline". Boards give the free composition
   first, and the conversion turns it into a page.
 - **Exploring is what agents do best.** Asking for three directions is one sentence; reading them is a glance at the
-  canvas. The bottleneck today is where to put them — and a format agents read and write as easily as HTML.
+  canvas. The bottleneck today is where to put them, in a form an agent reads at a glance.
 - **It is the start of the work, where people decide whether to stay.** A first session that ends with four takes on
   their home page, one a click away from being the page, is the shortest way to show what Plitzi is.
 - **It serves the plans that sell collaboration.** An agency shows a client three directions on one link, the client
@@ -54,44 +52,54 @@ chosen is a picture someone rebuilds; here, it is converted into the page.
 
 | Piece | Where | What it gives this feature |
 | --- | --- | --- |
-| A tree kept beside the pages' | `SpaceComponent` (`sdk-shared` `types/SchemaTypes.ts`): a `flat` of its own, `rootId` | The precedent for something of the space that is not in `schema.flat` |
+| A free board of objects, and an agent that works on it | Pizarra (`plitzi-sdk-server` seed `showcase/pizarra`): `board/model.ts` (each element's box, `z`, `group`, `parent` frame, a frame's `layout: 'column'`, colours stored by name), `agent/describe.ts` (a board as one line per element), `agent/place.ts`/`tools.ts` (what an agent places, answered with what it did not say) | The model and the agent's reading to follow. Pizarra is a space, not a platform package: the board model is written in the workspace after it, not imported from it |
+| A tree kept beside the pages' | `SpaceComponent` (`sdk-shared` `types/SchemaTypes.ts`): a `flat` of its own | The precedent for something of the space that is not in `schema.flat` |
 | Pages the site never serves by their address | `pageType` `maintenance`/`unavailable` and `enabled: false` skipped by `routes.ts`; `sitemapPaths` leaving special types out | Every place a board would have to be left out of, were it inside the space (§4.2: it is not) |
-| HTML and Tailwind into the schema | `plitzi-sdk-server` `services/transformers/helpers/naturalToSchema` (`HtmlParser`, `CssParser`), to become the workspace's import engine (RFC 0024) | The parsing half of the board format: HTML and CSS into elements and classes |
-| The schema out as authoring, and back | `sdk-authoring` `decompile` (`specFromSpace`, `specToSource`, `roundtrip.test.ts`, `compareSpaces`) | The precedent and the test pattern for a lossless round trip between the schema and a text form |
-| Authoring's rules | `sdk-authoring` (lint, `AUTHORING_CODES`, did-you-mean refusals) | A converted board is held to the rules every page is; a board's text is refused with where and what to write |
-| Editing on a page | the builder: `BuilderOverlay` (selection, `BuilderOverlayDrag`), `Elements` (`useDragElement`), the StyleInspector (`sdk-style/builder`), the element settings panels | The properties side of the board editor: the inspector, the settings, the elements to drop |
+| Element kinds and their attributes | `sdk-elements` declarations, `plitzi explain <type>` | What an object of a board can be, and what it carries |
+| Authoring's rules | `sdk-authoring` (lint, `AUTHORING_CODES`, did-you-mean refusals) | A converted board is held to the rules every page is; a bad operation is refused with what to write |
+| Editing a page | the builder: `BuilderOverlay` (selection, `BuilderOverlayDrag`), `Elements` (`useDragElement`), the StyleInspector (`sdk-style/builder`), the element settings panels | The properties side of the board editor: the inspector, the settings, the elements to drop |
 | A pan-and-zoom canvas | plitzi-ui's `TreeCanvas`, used by the builder's space map (`App/components/SpaceMap`) | The surface to start from |
-| Authoring through the MCP; pictures | `apps/mcp` (`plitzi_apply`, `plitzi_look` and `look`), the screenshot service | Making a page from a chosen board; an agent seeing what a board draws; the canvas's thumbnails |
+| Pictures; writing pages through the MCP | `plitzi_look` and `look`, the screenshot service; `plitzi_apply` | An agent seeing a board; the canvas's thumbnails; the conversion's writes |
 | Comments, reviews, review links | `apps/builder` `modules/Comments` (pins, mentions), `Reviews` (`ReviewLinks`); review links from Team (`workspaceCatalog.ts`) | Commenting on a board; showing a canvas to a client |
 
-`plitzi_render` is not this: it draws a self-contained widget outside any space, for an agent to show something in a
-chat. A board belongs to a space, uses its design and becomes its page.
+`plitzi_render` is not this: it draws a self-contained widget outside any space. A board belongs to a space, uses its
+design and becomes its page.
 
 ## 4. The design
 
-### 4.1 What a board is, and where one starts
+### 4.1 What a board is: a frame of free objects
 
-A board is a **frame of layers** at a width (desktop, tablet or phone): elements placed freely or in stacks, over and
-under each other, using the space's classes, tokens and components by name, plus what the board tries on the space's
-design (§4.5). It has a title, a place on the canvas, notes, and where it came from.
+A board is a **frame at a width** (desktop, tablet or phone) holding **objects**. Each object is:
 
-A board starts:
+- **a kind** — an element kind of the space: `heading`, `text`, `button`, `link`, `image`, `icon`, `input`, a `shape`
+  (a rectangle or an ellipse: a background, a divider, a blob), a `frame` (a group with a box of its own, what becomes a
+  container), or a **component** of the space with its props;
+- **its box** — `x`, `y`, `width`, `height` in its frame, a `rotation`, and a **layer** (`z`: higher is on top);
+- **where it is** — its `frame` (it moves with it) and an optional `group` (picked up and moved as one, as Pizarra's);
+- **what it says or shows** — its text, its picture (an upload of the board), its link, a field's label and
+  placeholder, `{{ }}` for data as on a page;
+- **how it looks** — fill, colour, type (font, size, weight, line height), radius, border, shadow, opacity — colours
+  and fonts **by the space's token names** (`primary`, `surface`, `display`) as Pizarra stores colours by name, so a
+  board follows the space's design and both schemes; a value picked by hand is stored as picked;
+- optionally **a name** a person or an agent gives it ("hero", "plan card"), which the conversion keeps.
 
-- **empty**, to compose by hand;
-- **from an existing page** — "Explore on the canvas" on a page copies it onto a new board (§4.6's conversion the other
-  way), the page untouched; duplicate it to try several directions on the same page;
-- **from another board** — duplicated, to branch an idea;
-- **by an agent** — from a brief, a picture, a page or a board (§4.7).
+**Frames may arrange what is in them**, as Pizarra's column frame does: free (the default — members stay where they are
+put), or a `column`, `row` or `grid` with its gap, padding and alignment — a frame that stacks what is dropped into it.
+A board mixes both: a free hero of overlapping layers above a row of cards that arranges itself.
+
+A board starts **empty**, **from an existing page** ("Explore on the canvas": the page drawn, each element measured
+where it lands and made an object, stacks kept as arranged frames — the page untouched), **from another board**
+(duplicated), or **by an agent** (§4.6).
 
 ### 4.2 Completely apart from the space
 
 Boards are stored **beside the space, never inside its document**: their own record per space (the canvas, its boards
-as text, its notes, their uploads). Nothing on a board reaches the space until a person chooses it:
+and their objects, its notes, their uploads). Nothing on a board reaches the space until a person chooses it:
 
 | On a board | Where it lives | Reaches the space |
 | --- | --- | --- |
-| Its layers, text, structure | the board's text | only when the board is chosen and converted |
-| A token's value, a class changed or added, an element's style | the board's `<style>` (§4.5) | only change by change, when chosen |
+| Its objects: what they are, say and show, where they sit | the board | only when the board is chosen and converted |
+| A token's value tried, an object's look | the board (§4.5) | only change by change, when chosen |
 | A component changed on it (its definition, not one instance) | a copy of the component on the board | only when chosen, as a change of the component (or a new one) the person decides |
 | An image, a file or a font added | the board's own uploads | moved into the space's media when the board is chosen, with what uses them |
 | A page taken onto it | a copy; the page untouched | only by "replace a page" |
@@ -102,188 +110,150 @@ page count of the plan; the space's history and undo know nothing of the canvas 
 its last versions); discarding a board deletes a record.
 
 The separation is one way, on purpose: the space's design and components reach a board (it looks as the page would),
-nothing of a board reaches the space. A class or component the space removes later shows on the board as missing, and
+nothing of a board reaches the space. A token or component the space removes later shows on the board as missing, and
 choosing the board says so — a board is never repaired by changing the space.
 
-### 4.3 The board's text: HTML in Plitzi's vocabulary
+### 4.3 How an agent reads and changes a board
 
-A board is one text document an agent reads at a glance and edits as a web page:
+Never as JSON. As Pizarra's agent reads its board, **one line per object**, inside its frame, top layer last:
 
-```html
-<board title="Pricing — bold" width="1440" layout-of="main" from-page="pricing">
-  <style>
-    :board { --color-primary: #1e3a8a; }        /* a token tried on this board */
-    .plan-card { border-radius: 24px; }         /* a class of the space, changed on this board */
-    .hero-tag { rotate: -6deg; }                /* a class only this board has */
-  </style>
-
-  <container class="hero" layout="free" style="height: 640px">
-    <image src="upload:hero.jpg" style="left: 0; top: 0; width: 1440px; height: 640px" alt="Team at work" />
-    <heading level="1" class="display" style="left: 120px; top: 200px; width: 620px">Simple pricing</heading>
-    <text class="hero-tag" style="left: 700px; top: 170px">New</text>
-  </container>
-
-  <container class="plan-grid" layout="row" style="gap: 24px">
-    <component name="PlanCard" plan="Free" price="€0" />
-    <component name="PlanCard" plan="Team" price="€49" />
-  </container>
-</board>
+```
+board b7 "Pricing — bold" 1440×2200, desktop, from page "pricing"; tries: primary #1e3a8a
+- hero frame "hero" at (0, 0) 1440×640 [free]
+  - img1 image "Team at work" at (0, 0) 1440×640 [cover; z 1]
+  - h1 heading "Simple pricing" at (120, 200) 620×72 [font display 64 bold, colour surface; z 2]
+  - tag text "New" at (700, 170) 80×32 [fill accent, radius 16, turned -6°; z 3]
+- plans frame "plan grid" at (120, 720) 1200×480 [row, gap 24, align top]
+  - c1 component PlanCard plan="Free" price="€0" 384×480
+  - c2 component PlanCard plan="Team" price="€49" 384×480
 ```
 
-- **A tag is an element type** (`container`, `heading`, `image`, `list`, `disclosure`…), with that type's attributes
-  under their own names; `<component name>` is an instance of a space's component. The vocabulary is generated from the
-  element declarations, never typed out again, and `plitzi explain <type>` describes each.
-- **`class`** names the space's classes (or the board's own); **`style`** is the element's own style, in CSS.
-- **Layout says how children are placed**: `layout="free"` — each child at its `left`/`top`/`width`/`height`, layered
-  in document order (later on top), overlapping as they are drawn; `layout="row"`/`"column"`/`"grid"` — a stack or grid
-  with its gaps and alignment, as a page lays out. One board mixes both: a free hero over a stacked grid of cards.
-- **`{{ }}`** binds data as on a page (`{{ plans }}`, `{{ row.item.name }}`); interactions are named flows in a block
-  of their own, as the MCP writes them.
-- **`<style>`** is the board's design layer (§4.5): token values under `:board`, class rules, nothing else (no
-  selectors into elements, no scripts).
+and changes it with **operations on objects by id**, in the words a person would use: add (a kind, a box or "below
+h1, 24 apart", what it says, how it looks), move, resize, turn, restyle, bring forward or send back, group, put in a
+frame, set a frame's arrangement, duplicate, delete; and for the board, try a token's value. Each call answers with
+what it did not say — where an object landed, how large its text came out — and, asked, a picture of the board at its
+width (`look`), as Pizarra's answers do. A bad operation is refused with what to write (an unknown kind or token, a
+frame that does not exist), as authoring refuses.
 
-The format is a projection of the schema, held to it the way authoring is: **parsing and printing are deterministic,
-and a round trip is lossless** — every element type and attribute printed and parsed back to the same schema, one test
-per type (as `roundtrip.test.ts` holds authoring's). A board's text is stored printed: an agent's write is parsed,
-checked and printed again, so every board reads the same way. An unknown tag, attribute or class is refused where it is
-written, with the fix (did-you-mean), as authoring's refusals are.
+- `plitzi://boards/{env}` lists the canvas: each board with its title, width, notes, where it came from, what it tries
+  and a picture; `plitzi://boards/{env}/{id}` is a board in lines; an object's every field is there for the one that
+  needs it.
+- "Three takes" is three boards in one call, each with a note saying what it tries, grouped under the request.
+- A picture, a brief, a page or another board as the starting point is the agent's to read; the guide says how to
+  compose with the space's tokens and components rather than new values, and when a frame should arrange its members.
+- A person's hand edits and an agent's land on the same objects: an operation made against an older version of an
+  object is refused, as a stale write to the space is.
+
+An agent never chooses: making, changing and grouping boards is its; converting one into the space is a person's, as a
+review is approved by a person and never by an agent today.
 
 ### 4.4 The canvas and the board editor
 
 The canvas is in the builder, beside the pages: pan, zoom, boards as frames with their title, a phone board beside its
 desktop one, **notes** to group and explain ("Three directions for the pricing page — the second keeps the table").
 
-Editing a board is **direct, as in a design tool**:
+Editing a board is **direct, as on Pizarra or Miro**:
 
 - **Enter a board** (double-click, or Enter): it is live and editable where it sits; **Escape** steps back out, the
   canvas keeping its zoom and place.
-- **Select, drag, resize, rotate**: in a free area, an element goes where it is dropped, over or under others, with
-  smart guides and snapping to edges, centres and the spacing of its neighbours; handles to resize; shift to keep
-  proportions. In a stack, dragging reorders, with the drop line showing where.
-- **Layers**: a layers panel (the tree, with the order as drawn), bring forward and send back, group, hide and lock;
-  select through to what is under, alt-drag to duplicate.
+- **Select, drag, resize, turn**: an object goes exactly where it is dropped, over or under the others, with smart
+  guides and snapping to edges, centres and the spacing of its neighbours; handles to resize and turn; shift keeps
+  proportions; dropped into an arranged frame, it takes its place there, the drop line showing where.
+- **Layers**: bring forward and send back, group, hide, lock; a layers list for what is buried; select through to
+  what is under; alt-drag to duplicate.
 - **Change it at hand**: a small floating bar on the selection for what is changed most — fill, colour, type, radius,
-  shadow, opacity, the text itself (edited in place) — with the space's tokens first; the builder's StyleInspector and
-  settings in the side panel for everything else.
-- **Elements and components** dragged in from the builder's panels; pictures dropped from the desktop become uploads of
-  the board.
+  shadow, opacity, the text itself (edited in place) — the space's tokens first; the builder's inspector in the side
+  panel for the rest.
+- **Elements and components** dragged in from the builder's panels; pictures dropped from the desktop become uploads.
 - **Undo, redo, and the keyboard** a designer expects: copy, paste, duplicate, delete, arrows to nudge (shift: 10px),
   zoom to fit, zoom to the selection.
 
-A board is drawn by **converting it to the schema on the fly** — the same conversion choosing uses (§4.6) — and
-rendering that with the space's design and the board's `<style>` over it, so what a board shows is what the page will
-be. Off the entered board, the canvas shows **pictures** (the screenshot service, redrawn when the board or the space's
-design changes): many pictures and one live board, never ten live pages. Data is read-only and server actions are
-refused with the reason: a board shows, never writes.
+A board is **drawn as the page will look**: each object rendered as its element, with the space's design and the
+board's tries over it, at the place and layer the board gives it. Off the entered board, the canvas shows **pictures**
+(the screenshot service, redrawn when the board or the space's design changes): many pictures and one live board.
+Data is read-only and server actions are refused with the reason: a board shows, never writes.
 
 ### 4.5 Trying a design without changing the space's
 
-A colour, a font or a class changed on a board changes **that board only** — written in its `<style>`, never in the
-space's classes or tokens, which every page uses. Each board says what it tries ("2 tokens and 1 class differ from the
-space"); comparing two boards, or a board with the page it was taken from, shows the differences in content and in
-design.
+A colour, a font or a look changed on a board changes **that board only**: a token given another value is the board's
+try, an object's look is the object's. Nothing is written in the space's classes or tokens, which every page uses. Each
+board says what it tries ("primary is darker; 3 objects use colours that are no token"); comparing two boards, or a
+board with the page it was taken from, shows the differences.
 
-When a board is chosen, its design changes are listed one by one and the person decides for each: **for the whole
-space** (the token or class changes everywhere it is used, which the list says), **for this page only** (kept as the
-page's own style), or **not at all**.
+When a board is chosen, its tries are listed one by one and the person decides for each: **for the whole space** (the
+token changes everywhere it is used, which the list says), **for this page only**, or **not at all**.
 
 ### 4.6 Converting a chosen board into a page
 
-The conversion is a mapping, not an interpretation: each tag becomes its element, each class its class, each `{{ }}`
-its binding — the board's tree is the page's.
+Every object is already an element kind, so **what each one becomes is never guessed**: a heading a heading, a
+component its instance, a frame a container, a shape a container with its fill. What the conversion decides is **how
+the page is laid out and styled**, because a board places things at one width and a page must be right at every width:
 
-Layout is the one thing to decide, because free placement is right at one width and a page must be right at every
-width:
-
-- **Stacks and grids** convert as they are: containers laid out the same way, responsive like any page.
-- **Free areas** convert faithfully, as a container positioned relatively with its children placed absolutely — the
-  board exactly, at the board's width. Before the page is written, the person sees it at phone and tablet width
-  beside the board, with every free area that does not adapt marked, and for each one chooses:
-  - **keep it free** — right for a decoration, a hero composed over a picture, overlaid layers;
-  - **make it flow** — the converter turns it into stacks by the layers' alignment (rows of what shares a top,
-    columns of what shares a left, the gaps between them), shown before it is applied;
-  - **leave it to an agent** — the board is handed to the person's agent with what to make responsive, and its result
-    arrives as a new board to compare.
-- A phone board made for the same page is used as that page's phone layout where its layers match the desktop's.
+- **Arranged frames** convert as they are: containers laid out the same way, responsive like any page.
+- **Free frames** become flow where the objects allow it — rows of what shares a top, columns of what shares a left,
+  the gaps between them, overlaps and turned objects kept positioned over the flow as layers. The result is shown at
+  the board's width and at phone and tablet width beside the board, with every area still positioned marked, and for
+  each one the person chooses: **keep it positioned** (right for a hero composed over a picture, a decoration, a
+  badge), **make it flow** another way (a row, a column, a grid, chosen on it), or **leave it to an agent**, whose
+  result arrives as a new board to compare.
+- **Looks become classes**: objects that look the same become one class, named from what they are ("plan card",
+  "hero heading"); a look matching a class the space already has uses that class. The person sees the classes before
+  they are written, and renames or merges them.
+- A phone board made for the same page is used as that page's phone layout where its objects match the desktop's.
 
 Then **make it a page** (slug, title and layout asked for, one change in the space's history naming the board, into
 main or a branch to go through review) or **replace a page** (its address, SEO and settings kept; if the page changed
 since the board was taken from it, the person sees what changed on each side and chooses — never a silent overwrite).
-The written page is checked as any write: an element, class or component the space no longer has is refused with what
-to fix, never half-applied.
+The page is written through authoring and checked as any write: what the space no longer has is refused with what to
+fix, never half-applied.
 
-The other way, **a page onto a board**, is the same mapping reversed: containers stay stacks and grids, absolutely
-placed children become a free area, and the board reads as the page is built.
+### 4.7 Sharing a canvas
 
-### 4.7 How an agent works with boards
-
-Through the MCP, reading and writing the board's text as it reads and edits a file:
-
-- `plitzi://boards/{env}` lists the canvas: each board with its title, width, notes, where it came from, what design it
-  tries, and a picture; `plitzi://boards/{env}/{id}` is a board's whole text.
-- Writing a board is a whole text or exact replacements in it (old text → new text, as an editor's tool), refused
-  with where and what to write when the result does not parse or a class, tag or attribute is not the space's; the
-  answer carries the board printed and, asked for, its picture at desktop and phone widths (`look`).
-- "Three takes" is three boards in one call, each with a note saying what it tries, grouped under the request.
-- A picture, a brief, a page or another board as the starting point is the agent's to read; the guide says how to
-  compose with the space's own classes, tokens and components rather than new ones, and when to use stacks and when
-  free areas.
-- A person's hand edits and an agent's land on the same text: a write made against an older version of the board is
-  refused, as a stale write to the space is.
-
-An agent never chooses: making, changing and grouping boards is its; converting one into the space is a person's, as a
-review is approved by a person and never by an agent today.
-
-### 4.8 Sharing a canvas
-
-The canvas is shared with whoever can edit the space, edited together (each person's selection shown); comments pin to
-a board or an element on it. A **review link** (Team and Partner) shows a canvas, or a group of it, to someone outside —
-a client — who comments and says which one they prefer; the person decides.
+The canvas is shared with whoever can edit the space, edited together (each person's selection shown, as on Pizarra);
+comments pin to a board or an object on it. A **review link** (Team and Partner) shows a canvas, or a group of it, to
+someone outside — a client — who comments and says which one they prefer; the person decides.
 
 ## 5. Decisions
 
 | # | Question | Proposed |
 | --- | --- | --- |
 | D1 | Where boards live | Beside the space, never in its document; nothing on a board writes to the space until a person chooses it (§4.2) |
-| D2 | The board's format | HTML in Plitzi's vocabulary (§4.3): read and edited as text by agents, converted to the schema by mapping |
-| D3 | How things are placed | Freely (layered, overlapping) or in stacks and grids, mixed on one board |
-| D4 | How it is edited | Directly on the canvas, as a design tool: drag, resize, layers, guides, a floating bar; the builder's inspector beside |
-| D5 | Free areas when converted | Faithful (absolute in a relative container), each shown at phone width and kept, made to flow or left to an agent — the person decides |
-| D6 | A colour or class changed on a board | The board's `<style>`; the space's design is written only change by change when chosen (§4.5) |
-| D7 | Where a board starts | Empty, from an existing page (a copy), from another board, or by an agent |
-| D8 | Who chooses | A person, always |
-| D9 | What a board may run | Shown live; writes and server actions refused |
+| D2 | What a board is | A frame of free objects, each an element kind of the space with its box, layer and look, after Pizarra's model (§4.1) |
+| D3 | How an agent reads and writes one | One line per object, and operations on objects by id — never the JSON, never a markup to reparse (§4.3) |
+| D4 | How things are placed | Freely, layered and overlapping; frames may arrange their members (column, row, grid) |
+| D5 | How it is edited | Directly on the canvas, as on Pizarra or Miro: drag, resize, turn, layers, guides, a floating bar; the builder's inspector beside |
+| D6 | Converting a free composition | Into flow where the objects allow it, the rest kept positioned; shown at phone width, and each positioned area kept, re-laid or left to an agent by the person (§4.6) |
+| D7 | Looks on a board | Tokens by name; looks become classes when converted, matching the space's own where they can |
+| D8 | A token tried on a board | The board's; the space's design is written only change by change when chosen (§4.5) |
+| D9 | Who chooses | A person, always |
 | D10 | Plans | Boards on every plan, with a ceiling per space (a `plan` column: few on Free); review links of a canvas with the rest of review links (Team) |
 | D11 | Metering | A board's pictures and renders are what it costs Plitzi; counted per space against the plan, the model being the agent's |
 | D12 | Branches | Boards belong to the space, not to a branch; a chosen board is written into the environment open (main or a branch) |
 
 ## 6. Phases
 
-1. **The format and the conversion**: the board's text, its parser and printer from the element declarations, the
-   round trip held by tests for every element type, the conversion both ways (stacks; free areas kept faithful), the
-   store beside the space. Nothing visible yet — but agents can already read pages as boards and write boards through
-   the MCP, and every later phase stands on it.
-2. **The canvas and the editor**: boards on the canvas with pictures and one live board; direct editing (free and
-   stacked placement, layers, guides, the floating bar, the inspector, undo); the board's `<style>` and choosing its
-   changes; notes; make a page, replace a page; discard; the plan's ceiling.
-3. **Converting well**: the phone and tablet check before writing, "make it flow" by alignment, the agent's pass,
-   phone boards as a page's phone layout.
+1. **Boards and the editor**: the board model and its store beside the space; the canvas with pictures and one live
+   board; direct editing (free placement, layers, guides, arranged frames, the floating bar, the inspector, undo);
+   boards empty or duplicated; notes; discard; the MCP's lines and operations; the plan's ceiling.
+2. **Into the space**: converting a board — arranged frames as they are, free frames into flow where the objects
+   allow, looks into classes, the phone and tablet check, keep / re-lay / leave to an agent; make a page, replace a
+   page; a token tried decided change by change.
+3. **From the space**: an existing page onto a board (measured from its render); phone boards as a page's phone layout.
 4. **Together**: comparing boards, comments on a board, review links of a canvas, editing a canvas together; blocks
    repeated across boards offered as components, ticked by the person, never made silently.
 
 ## 7. Open questions
 
-- **How far "make it flow" goes by rule**: rows and columns by alignment are reliable; nested and overlapping groups
-  are not. Where rules stop and the agent's pass starts is to be measured on real boards, not guessed.
-- **One board per width, or one board with a layout per width**: Figma keeps a frame per device; a page has one tree
-  with styles per breakpoint. Proposed: a board per width, matched to the page's breakpoints when converted — to be
-  tried.
-- **A board's layout**: a board inside a layout of the space shows its header and footer as they are now (the board is
-  about its own content).
+- **How far flow is found by rule**: rows and columns by alignment are reliable; nested and overlapping groups are
+  not. Where rules stop and the agent's pass starts is to be measured on real boards, not guessed.
+- **One board per width, or one board with a layout per width**: a whiteboard keeps a frame per device; a page has one
+  tree with styles per breakpoint. Proposed: a board per width, matched to the page's breakpoints when converted — to
+  be tried.
+- **Objects a page has and a whiteboard does not**: a list over data, a disclosure, a form with its flows. Proposed: on
+  a board as the element (one row drawn, its data bound), arranged by a frame; their behaviour is the page's.
 - **Boards of pages that need data or a signed-in visitor**: drawn with the builder's preview data and visitor, as the
   builder draws a page today.
-- **How many boards a canvas holds well**: a limit per canvas for the store and the MCP's listing, measured.
-- **The format beyond boards**: the same text could be how the MCP shows any page to an agent — to decide once boards
-  have proved it.
+- **How many boards and objects a canvas holds well**: a limit per canvas for the store and the MCP's listing,
+  measured.
 - **Exporting a project** (`plitzi create --from`): does a project carry its canvas? Proposed: no — boards are
   exploration in the space, and a project is the space as code.

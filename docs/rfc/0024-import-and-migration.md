@@ -158,7 +158,7 @@ Each source is a mode of the engine and a mapping table; the engine, the report 
   API. After Webflow, if users ask.
 - **WordPress** is a different problem — a PHP theme, content in the block editor — closer to a CMS connector
   (`docs/en/connectors.md`) for the content plus a UI import for the theme's pages.
-- **Figma** is RFC 0022's (a picture an agent reads into a board), not a converter's.
+- **Figma** is RFC 0022's (a picture an agent composes into a board), not a converter's.
 
 ## 5. Phases
 
