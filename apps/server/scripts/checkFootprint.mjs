@@ -100,7 +100,8 @@ const BUDGET = {
   // 179: a page's type (`navigation/pageTypes`): its maintenance page, drawn while the space is under maintenance.
   // 180: where that page is kept for when the server cannot be reached (`navigation/offline`): its copy and the worker.
   // 181: a branch's name and environment (`branches`), which a branch's preview address is read by (`snapshotPreview`).
-  '@plitzi/sdk-shared': 181,
+  // 182: a first visit asked for (`state/freshVisit`): the painted cookie and the page cache leave it out then.
+  '@plitzi/sdk-shared': 182,
   '@plitzi/nexus': 0,
   '@plitzi/plitzi-ui': 0,
   '@plitzi/plitzi-sdk': 1,
