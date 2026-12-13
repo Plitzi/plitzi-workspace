@@ -157,7 +157,7 @@ layer, make a layer of a selection, set a layer's arrangement, duplicate, delete
 value. Each call answers with
 what it did not say — where an object landed, how large its text came out — and, asked, a picture of the sketch at its
 width (`look`), as Pizarra's answers do. A bad operation is refused with what to write (an unknown kind or token, a
-layer that does not exist), as authoring refuses.
+layer that does not exist, text that does not fit, an object covering another's words), as authoring refuses (§4.4).
 
 - `plitzi://sketches/{env}` lists the canvas: each sketch with its title, width, notes, where it came from, what it tries
   and a picture; `plitzi://sketches/{env}/{id}` is a sketch in lines; an object's every field is there for the one that
@@ -172,25 +172,45 @@ layer that does not exist), as authoring refuses.
 An agent never chooses: making, changing and grouping sketches is its; converting one into the space is a person's, as a
 review is approved by a person and never by an agent today.
 
-### 4.4 Validated by sdk-authoring
+### 4.4 Everything through sdk-authoring
 
-`sdk-authoring` is the one writer and validator of the space's documents; a sketch is one more document it owns. A
-sketch is a set of overlapping layers, and what makes one sound is checkable the way a page is:
+`sdk-authoring` is the one writer and validator of the space's documents; a sketch is one more document it owns, and
+**nothing reaches a sketch without passing through it** — an agent's operation, a person's edit on the canvas, a page
+taken onto a sketch, a sketch converted into a page. An agent has all the freedom of the canvas, so it is held to all
+of it: whatever it writes is checked before it lands, and a mistake is refused with what to do instead, never left
+for a person to find.
 
-- **The model and the rules live there**: the sketch's types in `sdk-shared` (a `sketch` folder, types only), its
-  linter in `sdk-authoring` beside the page's, its codes in `AUTHORING_CODES` (`sketch-*`), one test per code as every
-  code has, and its refusals written as authoring's are — where, what, and what to write instead (did-you-mean).
-- **What is an error** — what cannot be drawn or converted: a kind, token, component or prop the space does not have; a
-  layer that does not exist, or a layer inside itself; an object with no size; an upload that is not the sketch's.
-- **What is a warning** — drawn and said, never refused, because a sketch is an experiment: text that overflows its
-  box, an object outside its layer, a button without words, an image without its text, a colour that is no token,
-  text below 4.5:1 contrast, a free layer that will not adapt at phone width.
-- **One linter, every consumer**: the MCP's sketch operations (an error refuses, a warning rides on the answer), the
-  sketch editor (the issues of the sketch, as the builder's Space Issues lists a space's), and the conversion (a sketch
-  with errors is not converted; its warnings go into the review before the page is written).
-- **The conversion is authoring's too**: a sketch to a page and a page to a sketch live beside `decompile`, and the
-  page a sketch becomes is written through `authorSpace` and linted like any page — its accessibility and its style
-  rules included.
+**Where it lives**: the sketch's types in `sdk-shared` (a `sketch` folder, types only); its linter in `sdk-authoring`
+beside the page's; its codes in `AUTHORING_CODES` (`sketch-*`), one test per code as every code has; its refusals
+written as authoring's are — where, what, and what to write instead (did-you-mean).
+
+**What is checked** — a sketch is a set of overlapping layers, and what makes one sound is checkable:
+
+- **What it is made of**: every kind, token, font, component, prop (against the component's declared props), binding
+  (`{{ }}` against the data the page will have) and upload exists; every layer exists, none is inside itself; every
+  object has a size and sits in a layer; an arranged layer's members carry no position of their own.
+- **How it reads**: text that does not fit its box (measured with its font, as the page will draw it); text covered by
+  another object above it; an object outside its layer or the sketch; a control smaller than 44px; a button or link
+  without words, an image without its text; text under 4.5:1 contrast against what is behind it; a colour, size or
+  font that is no token where a token is close.
+- **How it will convert**: a free layer that will not adapt at phone width; a look that differs from a class of the
+  space by a hair (the class meant, or a new one?).
+
+**An agent is held to all of it.** An agent's write with any problem in what it wrote is **refused whole** — nothing of
+the batch lands — with every problem, where and what to write. What is meant on purpose is said on purpose: an
+object may carry an **intent** for a check it knowingly breaks ("overlaps the photo on purpose: the headline sits on
+it", "outside its layer: it bleeds off the edge"), and that check passes for that object alone. An intent is shown to
+the person beside the object, so nothing the agent chose to break is hidden. Every answer carries the state of the
+whole sketch — its open problems, its intents — and, asked, its picture.
+
+**A person is told, not stopped.** On the canvas the same checks run as a person works; what is wrong is marked on the
+object and listed in the sketch's issues (as the builder's Space Issues lists a space's), and the person fixes it, marks
+it intended, or leaves it — it is their experiment. What cannot be drawn at all (a kind or component that does not
+exist) is refused for anyone.
+
+**Converting is checked twice**: a sketch with open problems is not converted until each is fixed or marked intended,
+and the page it becomes is written through `authorSpace` and linted as any page — its accessibility and style rules
+included. The conversion both ways lives beside `decompile`.
 
 ### 4.5 The canvas and the sketch editor
 
@@ -290,7 +310,7 @@ someone outside — a client — who comments and says which one they prefer; th
 | D10 | Plans | Sketches on every plan, with a ceiling per space (a `plan` column: few on Free); review links of a canvas with the rest of review links (Team) |
 | D11 | Metering | A sketch's pictures and renders are what it costs Plitzi; counted per space against the plan, the model being the agent's |
 | D12 | Branches | Sketches belong to the space, not to a branch; a chosen sketch is written into the environment open (main or a branch) |
-| D13 | Who validates a sketch | `sdk-authoring`: its types in `sdk-shared`, its `sketch-*` codes, errors only for what cannot be drawn or converted, the rest warnings (§4.4) |
+| D13 | Who validates a sketch | `sdk-authoring`, for every write: an agent's write with any problem refused whole unless that object carries an intent for it, shown to the person; a person is told, not stopped; nothing with open problems is converted (§4.4) |
 | D14 | How long a sketch lasts | As long as someone keeps it: ephemeral, deleted for good at will, no history beyond its undo (§4.2) |
 
 ## 6. Phases
