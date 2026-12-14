@@ -1,6 +1,8 @@
 import clsx from 'clsx';
 import { memo, useCallback, useState } from 'react';
 
+import { followPointer } from '../../../../helpers/pointer';
+
 import type { SketchNote } from '@plitzi/sdk-shared/sketch';
 import type { ChangeEvent, PointerEvent as ReactPointerEvent } from 'react';
 
@@ -38,15 +40,12 @@ const NoteView = ({ note, selected, zoom, onSelect, onMove, onText, onDone }: No
         setAt(latest);
       };
       const handleUp = () => {
-        window.removeEventListener('pointermove', handleMove);
-        window.removeEventListener('pointerup', handleUp);
         setAt(undefined);
         if (latest) {
           onMove(note.id, latest.x, latest.y);
         }
       };
-      window.addEventListener('pointermove', handleMove);
-      window.addEventListener('pointerup', handleUp);
+      followPointer(e, handleMove, handleUp);
     },
     [editing, note.id, note.x, note.y, onMove, onSelect, zoom]
   );

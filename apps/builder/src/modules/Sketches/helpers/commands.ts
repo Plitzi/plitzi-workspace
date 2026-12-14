@@ -86,6 +86,30 @@ export const group = (page: SketchPage, ids: readonly string[]): { operations: S
   };
 };
 
+/** An empty free layer on a page, its middle at `at` (page pixels) — kept inside the page. */
+export const emptyLayer = (
+  page: SketchPage,
+  at: { x: number; y: number }
+): { operations: SketchOperation[]; id: string } => {
+  const id = newSketchNodeId('layer');
+  const width = Math.min(600, page.width);
+  const height = Math.min(320, page.height);
+  const box = {
+    x: Math.round(Math.min(Math.max(at.x - width / 2, 0), page.width - width)),
+    y: Math.round(Math.min(Math.max(at.y - height / 2, 0), page.height - height)),
+    width,
+    height,
+    rotation: 0
+  };
+
+  return {
+    id,
+    operations: [
+      { op: 'add', pageId: page.id, node: { type: 'layer', id, box, arrangement: { mode: 'free' }, look: {} } }
+    ]
+  };
+};
+
 /** A layer undone: what it holds put where it is drawn, in what held the layer, and the layer gone — ⇧⌘G. */
 export const ungroup = (page: SketchPage, layerId: string): SketchOperation[] => {
   const layer = Object.hasOwn(page.nodes, layerId) ? page.nodes[layerId] : undefined;

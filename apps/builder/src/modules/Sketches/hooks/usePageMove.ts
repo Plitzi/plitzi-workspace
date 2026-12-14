@@ -1,5 +1,7 @@
 import { useCallback, useState } from 'react';
 
+import { followPointer } from '../helpers/pointer';
+
 import type { SketchPage } from '@plitzi/sdk-shared/sketch';
 import type { PointerEvent as ReactPointerEvent } from 'react';
 
@@ -35,15 +37,12 @@ const usePageMove = (
         setAt(latest);
       };
       const handleUp = () => {
-        window.removeEventListener('pointermove', handleMove);
-        window.removeEventListener('pointerup', handleUp);
         setAt(undefined);
         if (latest) {
           onMove(page.id, latest.x, latest.y);
         }
       };
-      window.addEventListener('pointermove', handleMove);
-      window.addEventListener('pointerup', handleUp);
+      followPointer(e, handleMove, handleUp);
     },
     [onMove, page.id, page.x, page.y, zoom]
   );

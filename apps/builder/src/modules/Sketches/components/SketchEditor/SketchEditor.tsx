@@ -73,7 +73,7 @@ const SketchEditor = ({ sketchId, customCss, usage, picker, clipboard }: SketchE
   const confirmDeletion = useConfirmDeletion();
   const { sketch, pages, problems, change, seal, undo, redo, canUndo, canRedo, refusal } = document;
   const space = useSketchSpace();
-  const [tool, setTool] = useState<SketchTool>('select');
+  const [tool, setTool] = useState<SketchTool>('hand');
 
   const handleLook = useCallback(() => setFollowing(undefined), []);
 

@@ -1,6 +1,8 @@
 import clsx from 'clsx';
 import { memo, useCallback, useState } from 'react';
 
+import { followPointer } from '../../../../helpers/pointer';
+
 import type { SketchReference } from '@plitzi/sdk-shared/sketch';
 import type { PointerEvent as ReactPointerEvent } from 'react';
 
@@ -37,15 +39,12 @@ const ReferenceView = ({ reference, url, selected, zoom, onSelect, onMove }: Ref
         setAt(latest);
       };
       const handleUp = () => {
-        window.removeEventListener('pointermove', handleMove);
-        window.removeEventListener('pointerup', handleUp);
         setAt(undefined);
         if (latest) {
           onMove(reference.id, latest.x, latest.y);
         }
       };
-      window.addEventListener('pointermove', handleMove);
-      window.addEventListener('pointerup', handleUp);
+      followPointer(e, handleMove, handleUp);
     },
     [onMove, onSelect, reference.id, reference.x, reference.y, zoom]
   );

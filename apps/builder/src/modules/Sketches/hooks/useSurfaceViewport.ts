@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { isTyping } from '../helpers/keys';
+import { followPointer } from '../helpers/pointer';
 import { fitViewport, zoomAround } from '../helpers/viewport';
 
 import type { Box } from '../helpers/snapping';
@@ -65,6 +66,8 @@ const useSurfaceViewport = (
   const [viewport, setViewport] = useState<Viewport>({ x: 48, y: 48, zoom: 0.5 });
   const [size, setSize] = useState({ width: 0, height: 0 });
   const [spaceHeld, setSpaceHeld] = useState(false);
+  /** A drag of the view is under way: nothing under the pointer answers it. */
+  const [panning, setPanning] = useState(false);
   const panned = useRef(false);
 
   const attach = useCallback((next: HTMLDivElement | null) => {
@@ -210,6 +213,7 @@ const useSurfaceViewport = (
     e.stopPropagation();
     looked.current?.();
     panned.current = false;
+    setPanning(true);
     let lastX = e.clientX;
     let lastY = e.clientY;
     const handleMove = (move: PointerEvent) => {
@@ -222,12 +226,8 @@ const useSurfaceViewport = (
         setViewport(current => ({ ...current, x: current.x + dx, y: current.y + dy }));
       }
     };
-    const handleUp = () => {
-      window.removeEventListener('pointermove', handleMove);
-      window.removeEventListener('pointerup', handleUp);
-    };
-    window.addEventListener('pointermove', handleMove);
-    window.addEventListener('pointerup', handleUp);
+    const handleUp = () => setPanning(false);
+    followPointer(e, handleMove, handleUp);
   }, []);
 
   const handlePanCapture = useCallback(
@@ -260,7 +260,7 @@ const useSurfaceViewport = (
     toSketch,
     handlePanStart,
     handlePanCapture,
-    grabbing: spaceHeld || hand,
+    grabbing: spaceHeld || hand || panning,
     panned
   };
 };

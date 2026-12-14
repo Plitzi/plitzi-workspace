@@ -76,7 +76,7 @@ const SketchInspector = ({
   return (
     <aside
       aria-label="Selected"
-      className="border-ui-line bg-ui-panel absolute top-3 right-3 z-10 flex max-h-[calc(100%-24px)] w-72 flex-col gap-3 overflow-y-auto rounded-lg border p-3 shadow-md"
+      className="border-ui-line bg-ui-panel absolute top-3 right-3 z-10 flex max-h-[calc(100%-200px)] w-72 flex-col gap-3 overflow-y-auto rounded-lg border p-3 shadow-md"
     >
       {!selection && (
         <SketchOverview sketch={sketch} pages={pages} usage={usage} change={change} onDone={onDone} onPlay={onPlay} />

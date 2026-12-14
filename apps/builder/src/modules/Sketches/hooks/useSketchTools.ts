@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 
-import { addObject } from '../helpers/commands';
+import { addObject, emptyLayer } from '../helpers/commands';
 import { newSketchNodeId } from '../helpers/ids';
 import { isTyping } from '../helpers/keys';
 import { isPlacing, toolOfKey } from '../helpers/tools';
@@ -45,8 +45,8 @@ export type SketchToolsOptions = {
 };
 
 /**
- * The tool in hand, as on Pizarra and Figma: V selects, H (or space held) pans, P, N, T, R, B, I, L, F put down a page,
- * a note or an object where the next click is — then the tool goes back to selecting. ⌘+ and ⌘− zoom, ⌘0 is 100%,
+ * The tool in hand, as on Pizarra and Figma: V selects, H (or space held) pans, P, A, N, T, R, B, I, L, F put down a
+ * page, a layer, a note or an object where the next click is — then the tool goes back to selecting. ⌘+ and ⌘− zoom, ⌘0 is 100%,
  * ⇧1 shows everything; Escape drops the tool.
  */
 const useSketchTools = ({
@@ -141,7 +141,10 @@ const useSketchTools = ({
           return;
         }
 
-        const added = addObject(page, tool, { x: at.x - page.x, y: at.y - page.y }, componentId, true);
+        const added =
+          tool === 'layer'
+            ? emptyLayer(page, { x: at.x - page.x, y: at.y - page.y })
+            : addObject(page, tool, { x: at.x - page.x, y: at.y - page.y }, componentId, true);
         if (change(added.operations).length === 0) {
           setSelection({ kind: 'page', pageId: page.id, nodeIds: [added.id] });
         }

@@ -8,6 +8,7 @@ describe('the sketch tools', () => {
     expect(toolOfKey('H')).toBe('hand');
     expect(toolOfKey('t')).toBe('text');
     expect(toolOfKey('r')).toBe('shape');
+    expect(toolOfKey('a')).toBe('layer');
     expect(toolOfKey('z')).toBeUndefined();
   });
 

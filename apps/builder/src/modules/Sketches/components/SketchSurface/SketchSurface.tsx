@@ -160,7 +160,8 @@ const SketchSurface = ({
     <CanvasGround
       ref={ref}
       className={clsx('absolute inset-0 touch-none overflow-hidden select-none', {
-        '**:cursor-grab! active:**:cursor-grabbing!': cursor === 'grab',
+        // The hand: nothing on the sketch answers the pointer — no outline on hover, nothing taken by mistake.
+        'cursor-grab **:pointer-events-none! active:cursor-grabbing': cursor === 'grab',
         '**:cursor-crosshair!': cursor === 'crosshair'
       })}
       style={ground}

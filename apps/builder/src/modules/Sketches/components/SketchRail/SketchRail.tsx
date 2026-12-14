@@ -18,7 +18,7 @@ export type SketchRailProps = {
 
 type Toggle = 'group' | 'links' | 'layers';
 
-const Divider = () => <hr className="border-ui-line my-1 w-6" />;
+const Divider = () => <hr aria-hidden className="border-ui-line-strong my-1.5 w-6 border-t" />;
 
 /**
  * The sketch's tools down its left edge, centred, as Pizarra keeps them: select and the hand, then what is put down

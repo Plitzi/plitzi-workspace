@@ -1,6 +1,7 @@
 import clsx from 'clsx';
 import { useCallback, useMemo, useRef, useState } from 'react';
 
+import { followPointer } from '../../helpers/pointer';
 import { boundsOf } from '../../helpers/viewport';
 
 import type { Box } from '../../helpers/snapping';
@@ -114,11 +115,8 @@ const SketchMinimap = ({ sketch, pages, viewport, size, peers, onCenter, onZoomB
       const handleMove = (move: PointerEvent) => go(move.clientX, move.clientY);
       const handleUp = () => {
         setHeld(undefined);
-        window.removeEventListener('pointermove', handleMove);
-        window.removeEventListener('pointerup', handleUp);
       };
-      window.addEventListener('pointermove', handleMove);
-      window.addEventListener('pointerup', handleUp);
+      followPointer(e, handleMove, handleUp);
     },
     [frame, onCenter, pointAt]
   );
@@ -130,7 +128,7 @@ const SketchMinimap = ({ sketch, pages, viewport, size, peers, onCenter, onZoomB
   const handleToggle = useCallback(() => setOpen(current => !current), []);
 
   return (
-    <div className="border-ui-line bg-ui-panel absolute right-[19.5rem] bottom-3 z-10 flex flex-col overflow-hidden rounded-lg border shadow-md">
+    <div className="border-ui-line bg-ui-panel absolute right-3 bottom-3 z-20 flex flex-col overflow-hidden rounded-lg border shadow-md">
       {open && (
         <svg
           ref={svg}

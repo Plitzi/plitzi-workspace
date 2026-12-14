@@ -2,6 +2,7 @@ import { useCallback, useLayoutEffect, useRef, useState } from 'react';
 
 import { dragTo, reorderTo, startDrag } from '../helpers/drag';
 import { clearPreview, frameDocumentOf, previewInFrame } from '../helpers/frame';
+import { followPointer } from '../helpers/pointer';
 
 import type { DragSession } from '../helpers/drag';
 import type { Edges, Guide } from '../helpers/snapping';
@@ -71,8 +72,6 @@ const usePageDrag = (
       };
       const handleUp = () => {
         cancelAnimationFrame(pending);
-        window.removeEventListener('pointermove', handleMove);
-        window.removeEventListener('pointerup', handleUp);
         setDraft(undefined);
         setGuides([]);
         onMoving?.({});
@@ -87,8 +86,7 @@ const usePageDrag = (
           onCommit(latest);
         }
       };
-      window.addEventListener('pointermove', handleMove);
-      window.addEventListener('pointerup', handleUp);
+      followPointer(e, handleMove, handleUp);
     },
     [canvasHost, onCommit, onMoving, onReorder, page]
   );
