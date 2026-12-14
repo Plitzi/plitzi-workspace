@@ -1,3 +1,4 @@
+export * from './fromSpace';
 export * from './convert';
 export * from './describe';
 export * from './lint';
