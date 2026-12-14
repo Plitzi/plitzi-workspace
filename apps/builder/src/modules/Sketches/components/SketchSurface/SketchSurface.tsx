@@ -7,6 +7,7 @@ import NoteView from './components/NoteView';
 import PeersLayer from './components/PeersLayer';
 import ReferenceView from './components/ReferenceView';
 import SketchPageView from './components/SketchPageView';
+import SpaceBackdrop from './components/SpaceBackdrop';
 import { groundOf } from '../../helpers/viewport';
 
 import type { SketchGhost } from './components/PeersLayer';
@@ -164,6 +165,12 @@ const SketchSurface = ({
           transform: `translate(${String(viewport.x)}px, ${String(viewport.y)}px) scale(${String(viewport.zoom)})`
         }}
       >
+        {ordered.map(
+          page =>
+            page.source.kind === 'space-part' && (
+              <SpaceBackdrop key={`${page.id}:around`} page={page} source={page.source} customCss={customCss} />
+            )
+        )}
         {ordered.map(page => (
           <SketchPageView
             key={page.id}

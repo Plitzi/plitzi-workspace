@@ -150,8 +150,11 @@ const writtenOf = async (response: Response): Promise<Answer<SketchWritten>> => 
   };
 };
 
-export const createSketchAnswer = async (fetcher: SketchFetch, title: string): Promise<Answer<SketchWritten>> =>
-  writtenOf(await fetcher('', { method: 'POST', body: { title, pages: ['Page 1'] } }));
+export const createSketchAnswer = async (
+  fetcher: SketchFetch,
+  title: string,
+  pages: readonly string[] = ['Page 1']
+): Promise<Answer<SketchWritten>> => writtenOf(await fetcher('', { method: 'POST', body: { title, pages } }));
 
 export const writeSketchAnswer = async (
   fetcher: SketchFetch,

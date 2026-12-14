@@ -152,7 +152,17 @@ const newLayer = z
 const pageSource = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('empty') }).strict(),
   z.object({ kind: z.literal('space-page'), pageId: id }).strict(),
-  z.object({ kind: z.literal('space-part'), pageId: id, elementId: id }).strict(),
+  z
+    .object({
+      kind: z.literal('space-part'),
+      pageId: id,
+      elementId: id,
+      x: number,
+      y: number,
+      pageWidth: size,
+      pageHeight: size
+    })
+    .strict(),
   z.object({ kind: z.literal('sketch-page'), pageId: id }).strict()
 ]);
 

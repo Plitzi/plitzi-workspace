@@ -1,6 +1,7 @@
 import Card from '@plitzi/plitzi-ui/Card';
 import { get } from '@plitzi/plitzi-ui/helpers';
 import { usePopup } from '@plitzi/plitzi-ui/Popup';
+import { useToast } from '@plitzi/plitzi-ui/Toast';
 import { memo, useCallback, use, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 
 import { BuilderContext } from '@plitzi/sdk-shared/builder/contexts';
@@ -8,6 +9,7 @@ import { elementOf } from '@plitzi/sdk-shared/helpers';
 import { useBuilderStore, useBuilderStoreGetter } from '@plitzi/sdk-shared/store';
 import useSaveAsComponent from '@pmodules/Components/useSaveAsComponent';
 import { deleteKey, withModifier } from '@pmodules/Keyboard';
+import useExploreInSketch from '@pmodules/Sketches/hooks/useExploreInSketch';
 
 import BuilderContextMenuItem from './BuilderContextMenuItem';
 import BuilderContextSubMenu from './BuilderContextSubMenu';
@@ -35,6 +37,9 @@ const BuilderContextMenu = ({ width = 250, iframeDOM, zoom = 1, getWindow }: Bui
   const { builderElementPermissions, builderHandler } = use(BuilderContext);
   const saveAsComponent = useSaveAsComponent();
   const saveAsSnippet = useSaveAsSnippet();
+  const exploreInSketch = useExploreInSketch();
+  const { addToast } = useToast();
+  const [pages = []] = useBuilderStore('schema.pages');
   const componentConfig = useMemo(
     () => (element ? builderElementPermissions(element) : {}),
     [element, builderElementPermissions]
@@ -171,6 +176,22 @@ const BuilderContextMenu = ({ width = 250, iframeDOM, zoom = 1, getWindow }: Bui
     }
   };
 
+  // A page, or a container of one, drawn into a sketch as the canvas shows it: a component's tree is not a page's.
+  const rootPage = element && pages.includes(element.definition.rootId) ? element.definition.rootId : undefined;
+
+  const handleClickExplore = useCallback(async () => {
+    setShowMenu(false);
+    const canvas = iframeDOM?.contentWindow?.document;
+    if (!element || !rootPage || !canvas) {
+      return;
+    }
+
+    const refused = await exploreInSketch(element.id, rootPage, canvas);
+    if (refused) {
+      addToast(refused, { appeareance: 'warning', autoDismiss: true, placement: 'top-right' });
+    }
+  }, [addToast, element, exploreInSketch, iframeDOM, rootPage]);
+
   const handleClickCopy = useCallback(() => {
     iframeDOM?.contentWindow?.document.execCommand('copy');
   }, [iframeDOM]);
@@ -262,6 +283,11 @@ const BuilderContextMenu = ({ width = 250, iframeDOM, zoom = 1, getWindow }: Bui
           <BuilderContextMenuItem title="Open Tools" onClick={handleClickTools}>
             <i className="fa-solid fa-sliders" />
           </BuilderContextMenuItem>
+          {!!items && !!rootPage && (
+            <BuilderContextMenuItem title="Explore in a sketch" onClick={handleClickExplore}>
+              <i className="fa-solid fa-pen-ruler" />
+            </BuilderContextMenuItem>
+          )}
           {((!!items && canSnippet) || (canDelete && !!element?.definition.parentId)) && (
             <div className="bg-ui-active my-1 h-px" />
           )}

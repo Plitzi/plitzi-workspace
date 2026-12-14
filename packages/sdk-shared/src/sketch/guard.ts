@@ -130,7 +130,14 @@ const isSource = (value: unknown): value is SketchPageSource => {
     case 'sketch-page':
       return isString(value.pageId);
     case 'space-part':
-      return isString(value.pageId) && isString(value.elementId);
+      return (
+        isString(value.pageId) &&
+        isString(value.elementId) &&
+        isNumber(value.x) &&
+        isNumber(value.y) &&
+        isNumber(value.pageWidth) &&
+        isNumber(value.pageHeight)
+      );
     default:
       return false;
   }
