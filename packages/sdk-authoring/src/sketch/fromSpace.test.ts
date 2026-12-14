@@ -5,6 +5,7 @@ import { readSketchOperations } from '@plitzi/sdk-shared/sketch';
 import { sketchNodesFromSpace, sketchPaintOf } from './fromSpace';
 import { applySketchOperations } from './operations';
 import { context, sketch } from './tests/fixtures';
+import { sketchTakenOf } from './writeBack';
 
 import type { Element } from '@plitzi/sdk-shared';
 
@@ -74,7 +75,7 @@ describe('a page of the space drawn into a sketch', () => {
         title: 'About',
         width: drawn.width,
         height: drawn.height,
-        source: { kind: 'space-page', pageId: 'about' }
+        source: { kind: 'space-page', pageId: 'about', taken: sketchTakenOf(flat, Object.keys(flat), drawn.nodes, 1) }
       },
       { op: 'put', pageId: 'p1', nodes: drawn.nodes }
     ]);

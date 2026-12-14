@@ -149,9 +149,17 @@ const newLayer = z
   })
   .strict();
 
+const taken = z
+  .object({
+    at: number,
+    elements: z.record(z.string(), z.string().max(64)),
+    looks: z.record(z.string(), z.string().max(2000))
+  })
+  .strict();
+
 const pageSource = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('empty') }).strict(),
-  z.object({ kind: z.literal('space-page'), pageId: id }).strict(),
+  z.object({ kind: z.literal('space-page'), pageId: id, taken }).strict(),
   z
     .object({
       kind: z.literal('space-part'),
@@ -160,7 +168,8 @@ const pageSource = z.discriminatedUnion('kind', [
       x: number,
       y: number,
       pageWidth: size,
-      pageHeight: size
+      pageHeight: size,
+      taken
     })
     .strict(),
   z.object({ kind: z.literal('sketch-page'), pageId: id }).strict()

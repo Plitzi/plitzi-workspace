@@ -6,7 +6,14 @@ import { navigate } from '../interactions/steps';
 import type { ElementSpec, SnippetSpec } from '../schema/types';
 import type { CssInput, CssProps } from '../style/types';
 import type { StyleVariables } from '@plitzi/sdk-shared';
-import type { PlacedBox, SketchLook, SketchNode, SketchObject, SketchPage } from '@plitzi/sdk-shared/sketch';
+import type {
+  PlacedBox,
+  SketchArrangement,
+  SketchLook,
+  SketchNode,
+  SketchObject,
+  SketchPage
+} from '@plitzi/sdk-shared/sketch';
 
 /**
  * A sketch's page made a part of the space (RFC 0022 § Converting) — mapped, never guessed: each layer a container,
@@ -90,7 +97,7 @@ const TEXT_KINDS: ReadonlySet<SketchObject['kind']> = new Set(['heading', 'text'
 const px = (value: number): string => `${String(Math.round(value))}px`;
 
 /** A look as CSS, colours and shadows by the space's names — each name it reads added to `tokens`. */
-const lookCss = (look: SketchLook, tokens: Set<string>, shape?: SketchObject['shape']): CssProps => {
+export const sketchLookCss = (look: SketchLook, tokens: Set<string>, shape?: SketchObject['shape']): CssProps => {
   const token = (name: string): string => {
     tokens.add(name);
 
@@ -146,6 +153,30 @@ const lookCss = (look: SketchLook, tokens: Set<string>, shape?: SketchObject['sh
   }
 
   return css;
+};
+
+/** How an arranged layer places what it holds, as CSS: a grid, or a flex column or row; nothing for a free one. */
+export const sketchArrangementCss = (arranged: SketchArrangement): CssProps => {
+  if (arranged.mode === 'grid') {
+    return {
+      display: 'grid',
+      'grid-template-columns': `repeat(${String(arranged.columns)}, minmax(0, 1fr))`,
+      gap: px(arranged.gap),
+      padding: px(arranged.padding)
+    };
+  }
+
+  if (arranged.mode === 'free') {
+    return {};
+  }
+
+  return {
+    display: 'flex',
+    'flex-direction': arranged.mode,
+    gap: px(arranged.gap),
+    padding: px(arranged.padding),
+    'align-items': arranged.align === 'start' ? 'flex-start' : arranged.align === 'end' ? 'flex-end' : arranged.align
+  };
 };
 
 const slug = (words: string): string =>
@@ -281,7 +312,7 @@ export const sketchPageToSnippet = (page: SketchPage, options: SketchConvertOpti
   const objectElement = (object: SketchObject, own: CssInput): ElementSpec => {
     const id = unique(object.id);
     elements[object.id] = id;
-    const look = classFor(object, lookCss(object.look, tokens, object.shape));
+    const look = classFor(object, sketchLookCss(object.look, tokens, object.shape));
     const target = parts.has('links') && object.linkTo ? options.linkTargets?.[object.linkTo] : undefined;
     const attributes: Record<string, unknown> = {};
     switch (object.kind) {
@@ -361,24 +392,7 @@ export const sketchPageToSnippet = (page: SketchPage, options: SketchConvertOpti
     const css: CssInput = { ...own };
     let children: ElementSpec[];
     if (typeof layout === 'object') {
-      const { arranged } = layout;
-      if (arranged.mode === 'grid') {
-        Object.assign(css, {
-          display: 'grid',
-          'grid-template-columns': `repeat(${String(arranged.columns)}, minmax(0, 1fr))`,
-          gap: px(arranged.gap),
-          padding: px(arranged.padding)
-        });
-      } else if (arranged.mode !== 'free') {
-        Object.assign(css, {
-          display: 'flex',
-          'flex-direction': arranged.mode,
-          gap: px(arranged.gap),
-          padding: px(arranged.padding),
-          'align-items':
-            arranged.align === 'start' ? 'flex-start' : arranged.align === 'end' ? 'flex-end' : arranged.align
-        });
-      }
+      Object.assign(css, sketchArrangementCss(layout.arranged));
 
       children = members.map(member => nodeElement(member, sizeCss(member, placed[member.id])));
     } else if (layout === 'positioned') {
@@ -507,7 +521,7 @@ export const sketchPageToSnippet = (page: SketchPage, options: SketchConvertOpti
     elements[node.id] = id;
     const members = childrenOf(page, node.id).filter(written);
     const box = placed[node.id];
-    const lookClass = classFor(node, lookCss(node.look, tokens));
+    const lookClass = classFor(node, sketchLookCss(node.look, tokens));
     const layout = node.arrangement.mode === 'free' ? layoutFor(node.id, members) : { arranged: node.arrangement };
 
     return containerOf(

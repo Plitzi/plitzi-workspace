@@ -118,6 +118,11 @@ export const isSketchNode = (value: unknown): value is SketchNode => {
   );
 };
 
+const isStringRecord = (value: unknown): boolean => isRecord(value) && Object.values(value).every(isString);
+
+const isTaken = (value: unknown): boolean =>
+  isRecord(value) && isNumber(value.at) && isStringRecord(value.elements) && isStringRecord(value.looks);
+
 const isSource = (value: unknown): value is SketchPageSource => {
   if (!isRecord(value)) {
     return false;
@@ -127,6 +132,7 @@ const isSource = (value: unknown): value is SketchPageSource => {
     case 'empty':
       return true;
     case 'space-page':
+      return isString(value.pageId) && isTaken(value.taken);
     case 'sketch-page':
       return isString(value.pageId);
     case 'space-part':
@@ -136,7 +142,8 @@ const isSource = (value: unknown): value is SketchPageSource => {
         isNumber(value.x) &&
         isNumber(value.y) &&
         isNumber(value.pageWidth) &&
-        isNumber(value.pageHeight)
+        isNumber(value.pageHeight) &&
+        isTaken(value.taken)
       );
     default:
       return false;

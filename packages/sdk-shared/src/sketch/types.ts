@@ -134,10 +134,16 @@ export type SketchObject = SketchNodeBase & {
 export type SketchNode = SketchLayer | SketchObject;
 
 /** Where a page came from. */
+/**
+ * What was taken from the space, to tell later what changed on each side: a digest of each element as it was, and each
+ * layer's and object's look as drawn then.
+ */
+export type SketchTaken = { at: number; elements: Record<string, string>; looks: Record<string, string> };
+
 export type SketchPageSource =
   | { kind: 'empty' }
   /** A page of the space, drawn into the sketch. */
-  | { kind: 'space-page'; pageId: string }
+  | { kind: 'space-page'; pageId: string; taken: SketchTaken }
   /**
    * A part of a page of the space — a container — the rest of the page drawn around it: where the part sat on its page
    * when taken, and that page's width, to draw the page around it.
