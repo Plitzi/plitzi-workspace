@@ -149,17 +149,19 @@ laser (K) as a fading trail where it points, words said at the cursor (/) in a b
 rising where someone points.
 
 **Drafts**: a page is drawn as a design (the space's tokens and fonts) or as a draft (`fidelity`, `SKETCH_FIDELITIES`,
-`isSketchDraft`), its structure alone: a **wireframe** in plain greys or **hand-drawn** in pencil lines that wobble as a
-hand's (each outline drawn apart in a `::before`, through an SVG noise filter — `feTurbulence` into `feDisplacementMap`,
-`ensurePencil` — so its words stay crisp), handwriting (Balsamiq Sans or Excalifont where installed, else the system's)
-and paper (`helpers/wireframe.ts`, one set in both schemes) — a heading dark, a text lighter, a button and a field
-outlined, a picture crossed, nothing in colour (the page greyed: a component, a word's emoji), sizes, weights and
-alignment kept, nothing tried. The same layers and objects every way, switched from the page's floating tools or its
-inspector; the library says how the pages a person makes are drawn (`helpers/fidelity.ts`, kept per person) — a page, a
-template, a double click on the ground. What is dragged over a page drawn another way is drawn as it will be there
-(`DragGhost.restyle`, `paintOf`, the page's `data-fidelity`), and is once let go. How a draft's looks read is not
-checked (`sketch-contrast`), and it converts as structure (`SKETCH_DRAFT_LEFT_OUT`: its looks and tries left out,
-`asStructure` said), to be designed in the space.
+`isSketchDraft`), its structure alone: a **wireframe** in plain greys or **hand-drawn** as a sketch on a pad (after
+rough.js/Excalidraw, Doodle.css and Balsamiq): black ink on cream paper ruled with dots, each outline drawn apart and
+twice — a firm line in a `::before` and a lighter one past the corners in an `::after`, each through its own SVG pencil
+(`feTurbulence` into `feDisplacementMap`, `ensurePencil`) so lines wobble while words stay crisp — what is filled
+hatched, links underlined with a wave, a picture a box crossed in ink, things a little askew (half a degree at most, the
+same each time), handwriting (Balsamiq Sans or Excalifont where installed, else the system's) (`helpers/wireframe.ts`,
+one set in both schemes) — a heading dark, a text lighter, a button and a field outlined, a picture crossed, nothing in
+colour (the page greyed: a component, a word's emoji), sizes, weights and alignment kept, nothing tried. The same layers
+and objects every way, switched from the page's floating tools or its inspector; the library says how the pages a person
+makes are drawn (`helpers/fidelity.ts`, kept per person) — a page, a template, a double click on the ground. What is
+dragged over a page drawn another way is drawn as it will be there (`DragGhost.restyle`, `paintOf`, the page's
+`data-fidelity`), and is once let go. How a draft's looks read is not checked (`sketch-contrast`), and it converts as
+structure (`SKETCH_DRAFT_LEFT_OUT`: its looks and tries left out, `asStructure` said), to be designed in the space.
 
 **Widths**: a page per width. A tablet or phone page is drawn with that breakpoint's styles; written back to the space,
 its looks go to that breakpoint, its words and structure being one for every width.
