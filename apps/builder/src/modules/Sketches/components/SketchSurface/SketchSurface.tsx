@@ -27,6 +27,8 @@ export type SketchSurfaceProps = {
   size: { width: number; height: number };
   /** What a search found, by page: the rest dimmed. None when nothing is searched for. */
   found?: Record<string, ReadonlySet<string>>;
+  /** How many comment threads wait on each layer and object, by page. */
+  comments: ReadonlyMap<string, ReadonlyMap<string, number>>;
   onPanStart: (e: ReactPointerEvent<HTMLElement>) => void;
   /** The last pan moved: the click that ends it keeps the selection. */
   panned: RefObject<boolean>;
@@ -60,6 +62,7 @@ const SketchSurface = ({
   showLinks,
   size,
   found,
+  comments,
   onPanStart,
   panned,
   onSelect,
@@ -150,6 +153,7 @@ const SketchSurface = ({
             pictureUrls={pictureUrls}
             customCss={customCss}
             found={found ? (found[page.id] ?? EMPTY) : undefined}
+            comments={comments.get(page.id)}
             visible={
               size.width === 0 ||
               (page.x < view.x + view.width &&

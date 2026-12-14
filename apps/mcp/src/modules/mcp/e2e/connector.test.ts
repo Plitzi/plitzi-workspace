@@ -188,7 +188,10 @@ const widgetOperations = [
 // Raised to 95.9k for `plitzi_sketches` and `plitzi_sketch` (RFC 0022): a space's sketches read as lines and written
 // by operations. Their descriptions a line each, their fields a few words, the operations listed by name alone — every
 // operation's fields are the guide's (§ Sketches), checked whole as a write runs. Measured at 95.87k.
-const TOOLS_BUDGET_BYTES = 95_900;
+//
+// Raised to 96.1k for `sketchId` and `pageId` on `plitzi_comment`: a thread opened on a sketch page's object, as the
+// builder pins one (RFC 0022). Its fields a few words each; the guide says the rest. Measured at 96.04k.
+const TOOLS_BUDGET_BYTES = 96_100;
 
 // Close to the real size (~1.67 MB) on purpose: the page travels inline on every read, so growth must be
 // deliberate. What is left is mostly the SDK runtime and its stylesheet.

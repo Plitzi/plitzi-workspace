@@ -10,12 +10,16 @@ const SpaceCommentCreateMutation = /* GraphQL */ `
     $elementId: String!
     $context: Json!
     $body: String!
+    $sketchId: String
+    $pageId: String
   ) {
     SpaceCommentCreate(
       environment: $environment
       elementId: $elementId
       context: $context
       body: $body
+      sketchId: $sketchId
+      pageId: $pageId
     ) {
       ${COMMENT_THREAD_FIELDS}
     }

@@ -95,6 +95,11 @@ export type CommentThread = {
   elementId: string;
   /** The page (or layout, or component) the element is in, when the thread was opened. */
   pageId: string;
+  /**
+   * The sketch the thread is pinned in (RFC 0022): then `pageId` is the sketch's page and `elementId` a layer or an
+   * object of it. Deleting the page or the sketch deletes the thread.
+   */
+  sketchId?: string;
   context: CommentContext;
   status: CommentStatus;
   /** The first is what opened the thread; the rest, its replies, oldest first. */

@@ -131,8 +131,8 @@ const CommentsProvider = ({ children }: CommentsProviderProps) => {
   );
 
   const open = useCallback(
-    async (elementId: string, context: CommentContext, body: string) => {
-      const answer = await mutate('SpaceCommentCreate', { elementId, context, body }, true);
+    async (elementId: string, context: CommentContext, body: string, sketch?: { sketchId: string; pageId: string }) => {
+      const answer = await mutate('SpaceCommentCreate', { elementId, context, body, ...sketch }, true);
       if (!answer.result) {
         refused(answer.error, 'The comment could not be saved.');
 

@@ -7,6 +7,7 @@ import { SKETCH_ALIGNS } from '@plitzi/sdk-shared/sketch';
 import { nodeFieldOperation } from '../../../../helpers/inspector';
 import ChoiceField from '../ChoiceField';
 import InspectorField from '../InspectorField';
+import NodeComments from '../NodeComments';
 import ProblemRow from '../ProblemRow';
 
 import type { SketchSpace } from '@plitzi/sdk-authoring';
@@ -369,6 +370,7 @@ const NodeInspector = ({ page, node, pages, problems, space, change, onDone, onD
           ))}
         </ul>
       )}
+      <NodeComments sketchId={page.sketchId} pageId={page.id} nodeId={node.id} />
       <Button size="xs" intent="danger" onClick={onDelete}>
         Delete
       </Button>

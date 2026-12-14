@@ -3,6 +3,7 @@ export const COMMENT_THREAD_FIELDS = /* GraphQL */ `
   id
   elementId
   pageId
+  sketchId
   context {
     breakpoint
     state

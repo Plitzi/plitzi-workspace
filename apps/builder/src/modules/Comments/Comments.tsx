@@ -214,7 +214,8 @@ const Comments = () => {
                       key={thread.id}
                       thread={thread}
                       label={element?.definition.label || thread.elementId}
-                      removed={!element}
+                      // A sketch's object is no element of the space: never said removed for that.
+                      removed={!element && thread.sketchId === undefined}
                       forYou={isCommentPending(thread.status) && isForViewer(thread, viewer)}
                       onLink={links.find(link => link.id === thread.linkId)?.label}
                       onOpen={handleOpen}

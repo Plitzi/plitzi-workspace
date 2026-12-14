@@ -13,6 +13,8 @@ export type NodeHandleProps = {
   selected: boolean;
   /** What reads wrong on it, not said to be on purpose: marked, and said to a reader. */
   problems: readonly SketchIssue[];
+  /** How many comment threads on it still wait on someone. */
+  comments: number;
   zoom: number;
   onPointerDown: (e: ReactPointerEvent, nodeId: string) => void;
 };
@@ -21,7 +23,7 @@ export type NodeHandleProps = {
  * What a layer or an object of the page is picked and moved by: a box over its drawn element, named for a reader by
  * what it is and says. Drawn above the canvas, never in it — the canvas is the space's elements only.
  */
-const NodeHandle = ({ node, box, order, selected, problems, zoom, onPointerDown }: NodeHandleProps) => {
+const NodeHandle = ({ node, box, order, selected, problems, comments, zoom, onPointerDown }: NodeHandleProps) => {
   const handlePointerDown = useCallback((e: ReactPointerEvent) => onPointerDown(e, node.id), [node.id, onPointerDown]);
   const words = node.type === 'object' ? (node.kind === 'image' ? node.alt : node.text)?.trim() : node.name;
   const what = node.type === 'layer' ? 'layer' : node.kind;
@@ -31,7 +33,13 @@ const NodeHandle = ({ node, box, order, selected, problems, zoom, onPointerDown 
     <button
       type="button"
       aria-pressed={selected}
-      aria-label={[words ? `${what}: ${words}` : what, said].filter(Boolean).join(' — ')}
+      aria-label={[
+        words ? `${what}: ${words}` : what,
+        said,
+        comments > 0 ? `${String(comments)} comment thread${comments === 1 ? '' : 's'} waiting` : ''
+      ]
+        .filter(Boolean)
+        .join(' — ')}
       title={said || undefined}
       className={clsx('absolute outline-sky-500 hover:outline focus-visible:outline', {
         outline: selected,
@@ -56,6 +64,15 @@ const NodeHandle = ({ node, box, order, selected, problems, zoom, onPointerDown 
           className="absolute -top-1 -right-1 rounded-full bg-amber-500"
           style={{ width: 8 / zoom, height: 8 / zoom }}
         />
+      )}
+      {comments > 0 && (
+        <span
+          aria-hidden
+          className="bg-primary-600 absolute -top-2 -left-2 flex items-center justify-center rounded-full font-semibold text-white"
+          style={{ minWidth: 16 / zoom, height: 16 / zoom, fontSize: 10 / zoom, padding: `0 ${String(4 / zoom)}px` }}
+        >
+          {comments}
+        </span>
       )}
     </button>
   );

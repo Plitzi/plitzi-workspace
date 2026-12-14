@@ -5,6 +5,7 @@ import useCanvasControls from '@pmodules/App/hooks/useCanvasControls';
 import CommentsContext from '@pmodules/Comments/CommentsContext';
 
 import { addObject, duplicatePage, group } from '../../helpers/commands';
+import { waitingOn } from '../../helpers/comments';
 import { newSketchNodeId } from '../../helpers/ids';
 import { searchSketch } from '../../helpers/search';
 import { nodeIdsOf, pageIdOf } from '../../helpers/selection';
@@ -44,7 +45,7 @@ export type SketchEditorProps = {
  */
 const SketchEditor = ({ sketchId, customCss, usage, picker, clipboard }: SketchEditorProps) => {
   const surface = useRef<HTMLDivElement>(null);
-  const { viewerId, people } = use(CommentsContext);
+  const { viewerId, people, threads } = use(CommentsContext);
   const me = useMemo(
     () => ({ userId: viewerId, name: people.find(person => person.userId === viewerId)?.name ?? '' }),
     [people, viewerId]
@@ -85,6 +86,7 @@ const SketchEditor = ({ sketchId, customCss, usage, picker, clipboard }: SketchE
 
     return byPage;
   }, [hits, query]);
+  const comments = useMemo(() => waitingOn(threads, sketchId), [sketchId, threads]);
   const fitted = useRef(false);
 
   const handleFit = useCallback(() => fit(boundsOf(ordered)), [fit, ordered]);
@@ -301,6 +303,7 @@ const SketchEditor = ({ sketchId, customCss, usage, picker, clipboard }: SketchE
           showLinks={showLinks}
           size={size}
           found={found}
+          comments={comments}
           onPanStart={handlePanStart}
           panned={panned}
           onSelect={setSelection}

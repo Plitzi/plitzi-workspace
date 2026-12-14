@@ -439,10 +439,16 @@ export const threadsByPage = (
 ): { pageId: string; name: string; threads: CommentThread[] }[] => {
   const sections = new Map<string, CommentThread[]>();
   for (const thread of threads) {
-    sections.set(thread.pageId, [...(sections.get(thread.pageId) ?? []), thread]);
+    // A sketch's page is no page of the space: its threads are a section of their own, said as a sketch's.
+    const key = thread.sketchId ? `sketch:${thread.sketchId}:${thread.pageId}` : thread.pageId;
+    sections.set(key, [...(sections.get(key) ?? []), thread]);
   }
 
-  return [...sections].map(([pageId, listed]) => ({ pageId, name: pageName(pageId), threads: listed }));
+  return [...sections].map(([key, listed]) => ({
+    pageId: key,
+    name: listed[0].sketchId ? 'A sketch’s page' : pageName(key),
+    threads: listed
+  }));
 };
 
 /** What a thread's row says of it: the latest message, cut to a line. */

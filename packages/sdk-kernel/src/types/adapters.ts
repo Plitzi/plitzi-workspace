@@ -482,10 +482,11 @@ export type AuthoringAdapter = {
      * on one: a guest's words are no member's ask until someone of the team says so.
      */
     awaitingApproval: (spaceId: number, environment: Environment) => Promise<number>;
+    /** A thread on an element of the space, or — `sketch` — on a layer or an object of a sketch's page. */
     open: (
       spaceId: number,
       environment: Environment,
-      asked: { elementId: string; context: unknown; body: string },
+      asked: { elementId: string; context: unknown; body: string; sketch?: { sketchId: string; pageId: string } },
       write: SSRWriteContext
     ) => Promise<CommentWrite>;
     /** A reply — on a thread shared with a client, an internal note of the team when `internal`: the client never reads it. */

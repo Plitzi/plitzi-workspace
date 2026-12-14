@@ -5,10 +5,10 @@ import SidebarPanelContext from '@pmodules/App/SidebarPanelContext';
 
 import type { ReactNode } from 'react';
 
-export type SketchLinkProps = { sketchId: string; children: ReactNode };
+export type SketchLinkProps = { sketchId: string; children: ReactNode; title?: string };
 
 /** The way from the activity to a sketch: the Sketches view opened on it. A deleted one opens the sketches there are. */
-const SketchLink = ({ sketchId, children }: SketchLinkProps) => {
+const SketchLink = ({ sketchId, children, title = 'Open the sketch' }: SketchLinkProps) => {
   const { openPanel } = use(SidebarPanelContext);
   const [, setOpened] = useStorage<string>('builder-state.sketches.open', '');
 
@@ -21,7 +21,7 @@ const SketchLink = ({ sketchId, children }: SketchLinkProps) => {
     <button
       type="button"
       className="hover:text-primary-700 dark:hover:text-primary-300 min-w-0 cursor-pointer text-left break-words hover:underline"
-      title="Open the sketch"
+      title={title}
       onClick={handleClick}
     >
       {children}

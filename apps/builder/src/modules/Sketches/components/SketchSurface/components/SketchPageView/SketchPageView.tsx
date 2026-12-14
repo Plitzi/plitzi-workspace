@@ -31,6 +31,8 @@ export type SketchPageViewProps = {
   found?: ReadonlySet<string>;
   /** Out of the view: drawn as its frame and title, its canvas left out until it comes into view. */
   visible: boolean;
+  /** How many comment threads wait on each of its layers and objects. */
+  comments?: ReadonlyMap<string, number>;
   onSelect: (pageId: string, nodeIds: readonly string[], additive: boolean) => void;
   onPlace: (pageId: string, boxes: Record<string, SketchBox>) => void;
   onMovePage: (pageId: string, x: number, y: number) => void;
@@ -53,6 +55,7 @@ const SketchPageView = ({
   customCss,
   found,
   visible,
+  comments,
   onSelect,
   onPlace,
   onMovePage,
@@ -191,6 +194,7 @@ const SketchPageView = ({
               order={index + 1}
               selected={selected.includes(node.id)}
               problems={problemsOf.get(node.id) ?? NONE}
+              comments={comments?.get(node.id) ?? 0}
               zoom={zoom}
               onPointerDown={handleNodePointerDown}
             />

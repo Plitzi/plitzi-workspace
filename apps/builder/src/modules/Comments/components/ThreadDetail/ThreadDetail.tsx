@@ -1,5 +1,7 @@
 import { useCallback } from 'react';
 
+import { SketchLink } from '@pmodules/Sketches';
+
 import CommentThreadCard from '../CommentThreadCard';
 
 import type { CommentThread } from '@plitzi/sdk-shared/comments';
@@ -21,6 +23,11 @@ const ThreadDetail = ({ thread, onBack }: ThreadDetailProps) => {
           <i className="fa-solid fa-arrow-left text-[10px]" aria-hidden />
           All threads
         </button>
+        {thread.sketchId && (
+          <span className="text-ui-fg ml-auto text-xs">
+            <SketchLink sketchId={thread.sketchId}>Open the sketch</SketchLink>
+          </span>
+        )}
       </div>
       <ul className="flex min-h-0 grow flex-col overflow-y-auto">
         <CommentThreadCard thread={thread} focused={false} />

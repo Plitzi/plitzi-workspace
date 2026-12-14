@@ -2,10 +2,11 @@ import Icon from '@plitzi/plitzi-ui/Icon';
 import clsx from 'clsx';
 import { use } from 'react';
 
+import { SketchLink } from '@pmodules/Sketches';
+
 import ActivityCompactContext from '../../ActivityCompactContext';
 import { eventIcon, eventLabel, formatTime, MUTED } from '../../helpers';
 import ReasonLine from '../ReasonLine';
-import SketchLink from '../SketchLink';
 import ThreadLink from '../ThreadLink';
 
 import type { ActivityEvent } from '../../helpers';

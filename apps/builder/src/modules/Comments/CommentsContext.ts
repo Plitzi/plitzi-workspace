@@ -45,7 +45,13 @@ export type CommentsContextValue = {
   /** Brings a thread forward in the panel, or the threads of an element. */
   focusOn: (target: { threadId?: string; elementId?: string; elementIds?: string[] }) => void;
   /** Each write answers whether it was made; a refusal is said to the person in the server's words. */
-  open: (elementId: string, context: CommentContext, body: string) => Promise<boolean>;
+  /** A thread on an element of the space — or, `sketch`, on a layer or an object of a sketch's page. */
+  open: (
+    elementId: string,
+    context: CommentContext,
+    body: string,
+    sketch?: { sketchId: string; pageId: string }
+  ) => Promise<boolean>;
   /** A reply — on a thread shared with a client, an internal note of the team when `internal`. */
   reply: (threadId: string, body: string, internal?: boolean) => Promise<boolean>;
   setStatus: (threadId: string, status: CommentStatus) => Promise<boolean>;

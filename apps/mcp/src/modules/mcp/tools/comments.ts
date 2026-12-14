@@ -19,6 +19,7 @@ const asRead = (thread: CommentThread) => ({
   threadId: thread.id,
   elementId: thread.elementId,
   pageId: thread.pageId,
+  ...(thread.sketchId ? { sketchId: thread.sketchId } : {}),
   seenOn: thread.context,
   status: thread.status,
   messages: thread.messages.map(message => ({
@@ -97,6 +98,8 @@ export const commentShape = {
   threadId: z.string().min(1).optional().describe('All but open'),
   body: z.string().trim().min(1).max(COMMENT_BODY_MAX).optional().describe('For reply and open'),
   elementId: z.string().min(1).optional().describe('For open'),
+  sketchId: z.string().min(1).optional().describe("For open on a sketch's object"),
+  pageId: z.string().min(1).optional().describe('Its page'),
   breakpoint: z.enum(DISPLAY_MODES).optional().describe('For open; desktop'),
   assignee: z.string().trim().min(1).optional().describe('For assign: name or me'),
   internal: z.boolean().optional().describe('For reply on a sharedWithClient thread: the team only'),
@@ -105,6 +108,8 @@ export const commentShape = {
 
 type CommentInput = {
   action: 'reply' | 'claim' | 'addressed' | 'resolve' | 'open' | 'assign' | 'unassign';
+  sketchId?: string;
+  pageId?: string;
   assignee?: string;
   internal?: boolean;
   threadId?: string;
@@ -124,7 +129,7 @@ const missingFor = ({
   reason: asked
 }: CommentInput): string | undefined => {
   if (action === 'open') {
-    return elementId && body ? undefined : 'open needs elementId and body.';
+    return elementId && body ? undefined : 'open needs elementId and body (and sketchId with pageId, on a sketch).';
   }
 
   if (!threadId) {
@@ -203,7 +208,8 @@ export const commentTool = defineTool({
           return comments.open({
             elementId: input.elementId ?? '',
             context: { breakpoint: input.breakpoint ?? 'desktop' },
-            body: input.body ?? ''
+            body: input.body ?? '',
+            ...(input.sketchId && input.pageId ? { sketch: { sketchId: input.sketchId, pageId: input.pageId } } : {})
           });
         case 'reply':
           return comments.reply(input.threadId ?? '', input.body ?? '', input.internal === true);
