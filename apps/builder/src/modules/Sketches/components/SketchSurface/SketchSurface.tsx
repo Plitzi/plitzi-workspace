@@ -1,8 +1,9 @@
 import clsx from 'clsx';
-import { useCallback, useMemo } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 
 import CanvasGround from '@pmodules/Builder/components/CanvasGround';
 
+import GroupSelection from './components/GroupSelection';
 import LinkArrows from './components/LinkArrows';
 import MomentsLayer from './components/MomentsLayer';
 import NoteView from './components/NoteView';
@@ -10,10 +11,21 @@ import PeersLayer from './components/PeersLayer';
 import ReferenceView from './components/ReferenceView';
 import SketchPageView from './components/SketchPageView';
 import SpaceBackdrop from './components/SpaceBackdrop';
+import {
+  groupAligned,
+  groupItems,
+  groupMoved,
+  groupSaid,
+  inGroup,
+  itemsOf,
+  selectionOfItem
+} from '../../helpers/group';
 import { isLibraryDrag, libraryDragOf } from '../../helpers/library';
 import { groundOf } from '../../helpers/viewport';
+import useSketchMarquee from '../../hooks/useSketchMarquee';
 
 import type { SketchGhost } from './components/PeersLayer';
+import type { GroupAlign, SketchItem } from '../../helpers/group';
 import type { LibraryDragKind } from '../../helpers/library';
 import type { PagePlace } from '../../helpers/pagePlace';
 import type { SketchSelection } from '../../helpers/selection';
@@ -45,7 +57,6 @@ export type SketchSurfaceProps = {
   found?: Record<string, ReadonlySet<string>>;
   /** How many comment threads wait on each layer and object, by page. */
   comments: ReadonlyMap<string, ReadonlyMap<string, number>>;
-  onPanStart: (e: ReactPointerEvent<HTMLElement>) => void;
   /** Heard before anything under the pointer: a pan from anywhere, or the tool in hand putting something down. */
   onPointerDownCapture: (e: ReactPointerEvent<HTMLElement>) => void;
   /** What the pointer shows over everything: the hand, or a cross to put something down. */
@@ -106,7 +117,6 @@ const SketchSurface = ({
   size,
   found,
   comments,
-  onPanStart,
   onPointerDownCapture,
   cursor,
   panned,
@@ -153,14 +163,45 @@ const SketchSurface = ({
     [pages, sketch.pageIds]
   );
 
+  const items = useMemo(() => itemsOf(sketch, ordered), [ordered, sketch]);
+  const group = selection?.kind === 'many' ? selection : undefined;
+  const grouped = useMemo(() => (group ? groupItems(items, group) : []), [group, items]);
+  // How far a drag of several selected has them, while it does.
+  const [shift, setShift] = useState<{ x: number; y: number }>();
+  const marquee = useSketchMarquee(items, pages, viewport, selection, onSelect);
+  const shiftOf = (item: Pick<SketchItem, 'kind' | 'id'>) => (group && inGroup(group, item) ? shift : undefined);
+
   const handleClick = useCallback(
     (e: ReactPointerEvent<HTMLDivElement>) => {
-      if (e.target === e.currentTarget && !panned.current) {
+      // A rectangle's press ends as the rectangle says; a pan's is no click.
+      if (e.target === e.currentTarget && !panned.current && !marquee.pressing.current) {
         onSelect(undefined);
       }
     },
-    [onSelect, panned]
+    [marquee.pressing, onSelect, panned]
   );
+
+  const handleGroupMoved = useCallback(
+    (dx: number, dy: number) => {
+      const operations = groupMoved(grouped, dx, dy);
+      if (operations.length > 0) {
+        onChange(operations);
+      }
+    },
+    [grouped, onChange]
+  );
+
+  const handleGroupAlign = useCallback(
+    (align: GroupAlign) => {
+      const operations = groupAligned(grouped, align);
+      if (operations.length > 0) {
+        onChange(operations);
+      }
+    },
+    [grouped, onChange]
+  );
+
+  const handlePick = useCallback((item: SketchItem) => onSelect(selectionOfItem(item, pages)), [onSelect, pages]);
 
   const handleSelectNote = useCallback((noteId: string) => onSelect({ kind: 'note', noteId }), [onSelect]);
 
@@ -220,7 +261,7 @@ const SketchSurface = ({
       })}
       style={ground}
       onPointerDownCapture={onPointerDownCapture}
-      onPointerDown={onPanStart}
+      onPointerDown={marquee.begin}
       onPointerUp={handleClick}
       onDoubleClick={handleDoubleClick}
       onDragOver={handleDragOver}
@@ -245,6 +286,7 @@ const SketchSurface = ({
             key={page.id}
             page={page}
             zoom={viewport.zoom}
+            shift={shiftOf({ kind: 'page', id: page.id })}
             selectedIds={selection?.kind === 'page' && selection.pageId === page.id ? selection.nodeIds : undefined}
             problems={problems[page.id] ?? NO_ISSUES}
             pictureUrls={pictureUrls}
@@ -277,6 +319,7 @@ const SketchSurface = ({
             note={note}
             selected={selection?.kind === 'note' && selection.noteId === note.id}
             zoom={viewport.zoom}
+            shift={shiftOf({ kind: 'note', id: note.id })}
             onSelect={handleSelectNote}
             onMove={onMoveNote}
             onText={onNoteText}
@@ -290,10 +333,38 @@ const SketchSurface = ({
             url={pictureUrls[reference.picture.id]}
             selected={selection?.kind === 'reference' && selection.referenceId === reference.id}
             zoom={viewport.zoom}
+            shift={shiftOf({ kind: 'reference', id: reference.id })}
             onSelect={handleSelectReference}
             onMove={onMoveReference}
           />
         ))}
+        {group && (
+          <GroupSelection
+            items={grouped}
+            shift={shift}
+            said={groupSaid(group)}
+            zoom={viewport.zoom}
+            onShift={setShift}
+            onMoved={handleGroupMoved}
+            onPick={handlePick}
+            onAlign={handleGroupAlign}
+            onDelete={onDelete}
+          />
+        )}
+        {marquee.area && (
+          <div
+            aria-hidden
+            className="pointer-events-none! absolute border border-sky-500 bg-sky-500/10"
+            style={{
+              left: marquee.area.x,
+              top: marquee.area.y,
+              width: marquee.area.width,
+              height: marquee.area.height,
+              borderWidth: 1 / viewport.zoom,
+              zIndex: 2147483000
+            }}
+          />
+        )}
         {showLinks && <LinkArrows pages={ordered} zoom={viewport.zoom} />}
         <PeersLayer peers={peers} ghosts={ghosts} pages={pages} zoom={viewport.zoom} />
         <MomentsLayer moments={moments} zoom={viewport.zoom} />

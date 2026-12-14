@@ -13,7 +13,7 @@ import { searchSketch } from '../../helpers/search';
 import { nodeIdsOf, pageIdOf } from '../../helpers/selection';
 import { variationOf } from '../../helpers/variations';
 import { SKETCH_ZOOMS, boundsOf } from '../../helpers/viewport';
-import useConfirmDeletion from '../../hooks/useConfirmDeletion';
+import useDeleteSelected from '../../hooks/useDeleteSelected';
 import usePictureUrls from '../../hooks/usePictureUrls';
 import useSketchDocument from '../../hooks/useSketchDocument';
 import useSketchKeys from '../../hooks/useSketchKeys';
@@ -84,7 +84,6 @@ const SketchEditor = ({ sketchId, customCss, usage, picker, clipboard }: SketchE
   const [following, setFollowing] = useState<string>();
   /** The page being made a page of the space, its choices drawn over the sketch. */
   const [converting, setConverting] = useState<string>();
-  const confirmDeletion = useConfirmDeletion();
   const { sketch, pages, problems, change, seal, undo, redo, canUndo, canRedo, refusal } = document;
   const space = useSketchSpace();
   const [tool, setTool] = useState<SketchTool>('hand');
@@ -101,7 +100,6 @@ const SketchEditor = ({ sketchId, customCss, usage, picker, clipboard }: SketchE
     centerOn,
     size,
     toSketch,
-    handlePanStart,
     handlePanCapture,
     grabbing,
     panned
@@ -272,36 +270,16 @@ const SketchEditor = ({ sketchId, customCss, usage, picker, clipboard }: SketchE
     }
   }, [change, page, selectedIds]);
 
-  const deleteSelected = useCallback(async () => {
-    if (selection?.kind === 'note') {
-      change([{ op: 'deleteNote', id: selection.noteId }]);
-    } else if (selection?.kind === 'reference') {
-      change([{ op: 'deleteReference', id: selection.referenceId }]);
-    } else if (page && selectedIds.length > 0) {
-      change([{ op: 'delete', pageId: page.id, ids: selectedIds }]);
-    } else if (page) {
-      // ⌘Z brings a page back whole, but not its comment threads: only a page with threads is asked for.
-      const threadsOn = threads.filter(thread => thread.sketchId === sketchId && thread.pageId === page.id).length;
-      if (
-        threadsOn > 0 &&
-        !(await confirmDeletion({
-          kind: 'page',
-          title: page.title,
-          by: page.createdBy,
-          viewerId: me.userId,
-          threads: threadsOn
-        }))
-      ) {
-        return;
-      }
-
-      change([{ op: 'deletePage', pageId: page.id }]);
-    } else {
-      return;
-    }
-
-    setSelection(undefined);
-  }, [change, confirmDeletion, me.userId, page, selection, selectedIds, sketchId, threads]);
+  const deleteSelected = useDeleteSelected({
+    sketchId,
+    me,
+    threads,
+    change,
+    page,
+    selection,
+    selectedIds,
+    setSelection
+  });
 
   const handleDelete = useCallback(() => void deleteSelected(), [deleteSelected]);
 
@@ -511,7 +489,6 @@ const SketchEditor = ({ sketchId, customCss, usage, picker, clipboard }: SketchE
           size={size}
           found={found}
           comments={comments}
-          onPanStart={handlePanStart}
           onPointerDownCapture={handlePointerDownCapture}
           cursor={moments.laser ? 'crosshair' : cursor}
           panned={panned}

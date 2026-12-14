@@ -10,6 +10,8 @@ export type NoteViewProps = {
   note: SketchNote;
   selected: boolean;
   zoom: number;
+  /** How far a drag of several selected has it, while it does. */
+  shift?: { x: number; y: number };
   onSelect: (noteId: string) => void;
   onMove: (noteId: string, x: number, y: number) => void;
   onText: (noteId: string, text: string) => void;
@@ -17,7 +19,7 @@ export type NoteViewProps = {
 };
 
 /** Words laid on the sketch outside its pages, to group and explain them: moved by hand, written in place. */
-const NoteView = ({ note, selected, zoom, onSelect, onMove, onText, onDone }: NoteViewProps) => {
+const NoteView = ({ note, selected, zoom, shift, onSelect, onMove, onText, onDone }: NoteViewProps) => {
   const [at, setAt] = useState<{ x: number; y: number }>();
   const [editing, setEditing] = useState(false);
 
@@ -72,8 +74,8 @@ const NoteView = ({ note, selected, zoom, onSelect, onMove, onText, onDone }: No
         !editing && 'cursor-move'
       )}
       style={{
-        left: at?.x ?? note.x,
-        top: at?.y ?? note.y,
+        left: (at?.x ?? note.x) + (shift?.x ?? 0),
+        top: (at?.y ?? note.y) + (shift?.y ?? 0),
         width: note.width,
         minHeight: note.height,
         zIndex: note.z,

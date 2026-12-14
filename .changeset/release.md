@@ -28,10 +28,11 @@
   another by its code. A tray drags notes and elements straight onto a page, a double click makes a page, tools are
   numbered as Pizarra's, and the laser (K), words said at the cursor (/) and reactions are shown to everyone on the
   sketch. Another take on a page — another colour, mirrored — is made beside it to compare, light ↔ dark switches the
-  page itself (and back), a selected page and layer have floating tools of their own, and "Ask an agent" writes the
-  request to paste in one, naming the sketch and page. Every layer is free: auto-layout is an act ("Lay them out") that
-  leaves each thing where it put it, and whatever is dragged stays in sight and lands exactly where it is let go — onto
-  another layer, another page, or loose on the sketch, with no page around it. See `docs/en/sketches.md`.
+  page itself (and back), a selected page and layer have floating tools of their own, a rectangle over the sketch's
+  ground selects several pages, loose elements and notes to move, line up or delete together, and "Ask an agent" writes
+  the request to paste in one, naming the sketch and page. Every layer is free: auto-layout is an act ("Lay them out")
+  that leaves each thing where it put it, and whatever is dragged stays in sight and lands exactly where it is let go —
+  onto another layer, another page, or loose on the sketch, with no page around it. See `docs/en/sketches.md`.
 
 ## Authoring
 

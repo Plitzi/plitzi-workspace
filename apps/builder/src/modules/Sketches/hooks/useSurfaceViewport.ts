@@ -37,8 +37,6 @@ export type UseSurfaceViewport = {
   size: { width: number; height: number };
   /** A point on screen, on the sketch. */
   toSketch: (clientX: number, clientY: number) => { x: number; y: number };
-  /** Pan by dragging the empty surface. */
-  handlePanStart: (e: ReactPointerEvent<HTMLElement>) => void;
   /** Pan from anywhere, before what is under the pointer hears it: the middle button, space held, the hand. */
   handlePanCapture: (e: ReactPointerEvent<HTMLElement>) => void;
   /** Space is held, or the hand is in use: what the pointer shows. */
@@ -251,15 +249,6 @@ const useSurfaceViewport = (
     [hand, pan, spaceHeld]
   );
 
-  const handlePanStart = useCallback(
-    (e: ReactPointerEvent<HTMLElement>) => {
-      if (e.button === 0 && e.target === e.currentTarget) {
-        pan(e);
-      }
-    },
-    [pan]
-  );
-
   return {
     surface,
     attach,
@@ -270,7 +259,6 @@ const useSurfaceViewport = (
     centerOn,
     size,
     toSketch,
-    handlePanStart,
     handlePanCapture,
     grabbing: spaceHeld || hand || panning,
     panned

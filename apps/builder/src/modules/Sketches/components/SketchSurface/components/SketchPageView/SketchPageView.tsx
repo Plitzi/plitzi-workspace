@@ -32,6 +32,8 @@ import type { PointerEvent as ReactPointerEvent } from 'react';
 export type SketchPageViewProps = {
   page: SketchPage;
   zoom: number;
+  /** How far a drag of several selected has it, while it does. */
+  shift?: { x: number; y: number };
   /** The layers and objects of this page selected; none when the page itself is, undefined when something else is. */
   selectedIds: readonly string[] | undefined;
   problems: readonly SketchIssue[];
@@ -73,6 +75,7 @@ const NONE: readonly SketchIssue[] = [];
 const SketchPageView = ({
   page,
   zoom,
+  shift,
   selectedIds,
   problems,
   pictureUrls,
@@ -276,7 +279,10 @@ const SketchPageView = ({
   }, [onSelect, open, page.id, page.nodes]);
 
   return (
-    <div className="absolute" style={{ left: place?.x ?? page.x, top: place?.y ?? page.y, width }}>
+    <div
+      className="absolute"
+      style={{ left: (place?.x ?? page.x) + (shift?.x ?? 0), top: (place?.y ?? page.y) + (shift?.y ?? 0), width }}
+    >
       {!loose && (
         <div
           className="absolute bottom-full left-0 flex items-center"

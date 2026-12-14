@@ -1,6 +1,7 @@
 import { useCallback, useEffect } from 'react';
 
 import { copyOf, group, nudge, pasteOnto, ungroup } from '../helpers/commands';
+import { groupItems, groupMoved, itemsOf } from '../helpers/group';
 import { commandOf, isTyping } from '../helpers/keys';
 import { nodeIdsOf, pageIdOf } from '../helpers/selection';
 
@@ -79,6 +80,17 @@ const useSketchKeys = (
         case 'all':
           if (page) {
             setSelection({ kind: 'page', pageId: page.id, nodeIds: Object.keys(page.nodes) });
+          } else {
+            // Nothing on a page in hand: everything of the sketch, as a rectangle over all of it takes it.
+            const { sketch } = document;
+            if (sketch) {
+              setSelection({
+                kind: 'many',
+                pageIds: [...sketch.pageIds],
+                noteIds: sketch.notes.map(note => note.id),
+                referenceIds: sketch.references.map(reference => reference.id)
+              });
+            }
           }
 
           break;
@@ -125,14 +137,20 @@ const useSketchKeys = (
 
           break;
         case 'nudge':
-          if (page) {
+          if (selection?.kind === 'many' && document.sketch) {
+            const ordered = document.sketch.pageIds.flatMap(id => (Object.hasOwn(pages, id) ? [pages[id]] : []));
+            const moved = groupMoved(groupItems(itemsOf(document.sketch, ordered), selection), command.dx, command.dy);
+            if (moved.length > 0) {
+              change(moved, { mergeKey: 'nudge:many' });
+            }
+          } else if (page) {
             change(nudge(page, ids, command.dx, command.dy), { mergeKey: `nudge:${ids.join(',')}` });
           }
 
           break;
       }
     },
-    [change, clipboard, onDelete, pages, redo, root, selection, setSelection, undo]
+    [change, clipboard, document, onDelete, pages, redo, root, selection, setSelection, undo]
   );
 
   useEffect(() => {

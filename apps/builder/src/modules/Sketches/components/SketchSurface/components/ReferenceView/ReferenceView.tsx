@@ -12,12 +12,14 @@ export type ReferenceViewProps = {
   url?: string;
   selected: boolean;
   zoom: number;
+  /** How far a drag of several selected has it, while it does. */
+  shift?: { x: number; y: number };
   onSelect: (referenceId: string) => void;
   onMove: (referenceId: string, x: number, y: number) => void;
 };
 
 /** A picture laid loose on the sketch to look at while working — never converted, never the space's. */
-const ReferenceView = ({ reference, url, selected, zoom, onSelect, onMove }: ReferenceViewProps) => {
+const ReferenceView = ({ reference, url, selected, zoom, shift, onSelect, onMove }: ReferenceViewProps) => {
   const [at, setAt] = useState<{ x: number; y: number }>();
 
   const handlePointerDown = useCallback(
@@ -59,8 +61,8 @@ const ReferenceView = ({ reference, url, selected, zoom, onSelect, onMove }: Ref
         selected && 'outline'
       )}
       style={{
-        left: at?.x ?? reference.x,
-        top: at?.y ?? reference.y,
+        left: (at?.x ?? reference.x) + (shift?.x ?? 0),
+        top: (at?.y ?? reference.y) + (shift?.y ?? 0),
         width: reference.width,
         height: reference.height,
         zIndex: reference.z,
