@@ -1,3 +1,4 @@
+export * from './compare';
 export * from './writeBack';
 export * from './fromSpace';
 export * from './convert';

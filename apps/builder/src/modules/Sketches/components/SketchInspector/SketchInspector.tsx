@@ -84,6 +84,7 @@ const SketchInspector = ({
       {page && nodes.length === 0 && (
         <PageInspector
           page={page}
+          pages={pages}
           problems={pageProblems.filter(problem => problem.nodeId === undefined)}
           space={space}
           change={change}

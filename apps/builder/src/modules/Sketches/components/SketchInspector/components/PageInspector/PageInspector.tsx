@@ -4,6 +4,7 @@ import { useCallback, useMemo } from 'react';
 import { newSketchNodeId } from '../../../../helpers/ids';
 import { pageFieldOperation } from '../../../../helpers/inspector';
 import ChoiceField from '../ChoiceField';
+import ComparePages from '../ComparePages';
 import InspectorField from '../InspectorField';
 import ProblemRow from '../ProblemRow';
 import TryRow from '../TryRow';
@@ -13,6 +14,8 @@ import type { SketchIssue, SketchOperation, SketchPage } from '@plitzi/sdk-share
 
 export type PageInspectorProps = {
   page: SketchPage;
+  /** The sketch's pages, to compare this one with. */
+  pages: Record<string, SketchPage>;
   problems: readonly SketchIssue[];
   space: SketchSpace;
   change: (operations: SketchOperation[], options?: { mergeKey?: string }) => void;
@@ -24,7 +27,7 @@ export type PageInspectorProps = {
 const NO_INTENT = (): void => undefined;
 
 /** A page of the sketch: its title, size and note, the tokens it tries, a flow started from it, deleting it. */
-const PageInspector = ({ page, problems, space, change, onDone, onDelete, onConvert }: PageInspectorProps) => {
+const PageInspector = ({ page, pages, problems, space, change, onDone, onDelete, onConvert }: PageInspectorProps) => {
   const untried = useMemo(
     () => Object.keys(space.colors).filter(name => !Object.hasOwn(page.tries, name)),
     [page.tries, space.colors]
@@ -136,6 +139,7 @@ const PageInspector = ({ page, problems, space, change, onDone, onDelete, onConv
           ))}
         </ul>
       )}
+      <ComparePages page={page} pages={pages} />
       <Button size="xs" intent="secondary" onClick={handleFlow}>
         Start a flow here
       </Button>
