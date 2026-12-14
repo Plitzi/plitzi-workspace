@@ -412,9 +412,13 @@ export const sketchPageToSnippet = (page: SketchPage, options: SketchConvertOpti
           ? {
               'grid-template-columns': `repeat(${String(Math.max(...bands.map(band => band.length)))}, minmax(0, 1fr))`
             }
-          : // A row on a phone is a column: what sat side by side stacks.
-            { 'flex-direction': across ? { desktop: 'row', mobile: 'column' } : 'column' }),
-        gap: px(gapOf(all, across ? 'x' : 'y'))
+          : // A row on a phone is a column: what sat side by side stacks. Each keeps the size it was drawn at.
+            {
+              'flex-direction': across ? { desktop: 'row', mobile: 'column' } : 'column',
+              'align-items': 'flex-start'
+            }),
+        gap: px(gapOf(all, across ? 'x' : 'y')),
+        padding: insetOf(holder, all)
       });
 
       if (layout === 'column' && bands.some(band => band.length > 1)) {
@@ -459,6 +463,23 @@ export const sketchPageToSnippet = (page: SketchPage, options: SketchConvertOpti
   /** What is written of what a page holds: not what is hidden, nor a sketch's picture with images left off. */
   const written = (node: SketchNode): boolean =>
     !node.hidden && (parts.has('images') || node.type !== 'object' || node.kind !== 'image' || !node.picture);
+
+  /**
+   * Where what a free holder holds starts inside it, as drawn: its top, left and bottom inset kept at desktop width, a
+   * phone's own small margin there — so the page reads as drawn and does not keep a desktop's margins on a phone.
+   */
+  const insetOf = (holder: { id: string; height: number }, boxes: readonly PlacedBox[]): CssInput[string] => {
+    if (boxes.length === 0) {
+      return '0';
+    }
+
+    const origin = holder.id === page.id ? { x: 0, y: 0 } : placed[holder.id];
+    const top = Math.max(0, Math.min(...boxes.map(box => box.y)) - origin.y);
+    const left = Math.max(0, Math.min(...boxes.map(box => box.x)) - origin.x);
+    const bottom = Math.max(0, holder.height - (Math.max(...boxes.map(box => box.y + box.height)) - origin.y));
+
+    return { desktop: `${px(top)} 0 ${px(bottom)} ${px(left)}`, mobile: '16px' };
+  };
 
   /** The layout a free holder takes: the one said for it, or what the rules are sure of. */
   const layoutFor = (holderId: string, members: readonly SketchNode[]): SketchLayout => {

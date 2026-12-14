@@ -11,7 +11,7 @@ import type { PageFolder } from '@plitzi/sdk-shared';
 import type { PageTenant } from '@plitzi/sdk-shared/tenants';
 import type { MouseEvent } from 'react';
 
-const pageFormSchema = z.object({
+export const pageFormSchema = z.object({
   name: z.string().min(3, { message: 'Too Short' }).max(20, { message: 'Too Long' }),
   slug: z.string().regex(/^[a-z0-9-]+$/i),
   id: z.string().refine(isValidElementId, { message: 'Start with a letter, then letters, numbers and hyphens' }),

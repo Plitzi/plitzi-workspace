@@ -25,6 +25,8 @@ export type SketchInspectorProps = {
   onDelete: () => void;
   onGroup: () => void;
   onPlay: (pageId: string) => void;
+  /** A page chosen to be made a page of the space. */
+  onConvert: (pageId: string) => void;
 };
 
 const NONE: SketchIssue[] = [];
@@ -44,7 +46,8 @@ const SketchInspector = ({
   onDone,
   onDelete,
   onGroup,
-  onPlay
+  onPlay,
+  onConvert
 }: SketchInspectorProps) => {
   const page =
     selection?.kind === 'page' && Object.hasOwn(pages, selection.pageId) ? pages[selection.pageId] : undefined;
@@ -86,6 +89,7 @@ const SketchInspector = ({
           change={change}
           onDone={onDone}
           onDelete={onDelete}
+          onConvert={onConvert}
         />
       )}
       {page && nodes.length === 1 && (

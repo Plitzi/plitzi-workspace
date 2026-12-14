@@ -44,7 +44,9 @@ describe('a sketch page made a snippet', () => {
     expect(snippet.root.css).toMatchObject({
       display: 'flex',
       'flex-direction': { desktop: 'row', mobile: 'column' },
-      gap: '40px'
+      gap: '40px',
+      // Where the band was drawn, kept at desktop width; a phone's own margin.
+      padding: { desktop: '100px 0 600px 100px', mobile: '16px' }
     });
   });
 

@@ -17,6 +17,7 @@ import useSketchPictures from '../../hooks/useSketchPictures';
 import useSketchPresence from '../../hooks/useSketchPresence';
 import useSketchSpace from '../../hooks/useSketchSpace';
 import useSurfaceViewport from '../../hooks/useSurfaceViewport';
+import SketchConvert from '../SketchConvert';
 import SketchInspector from '../SketchInspector';
 import SketchLayers from '../SketchLayers';
 import SketchMinimap from '../SketchMinimap';
@@ -70,6 +71,8 @@ const SketchEditor = ({ sketchId, customCss, usage, picker, clipboard }: SketchE
   const document = useSketchDocument(sketchId, me, handleRemote);
   const presence = useSketchPresence(sketchId);
   const [following, setFollowing] = useState<string>();
+  /** The page being made a page of the space, its choices drawn over the sketch. */
+  const [converting, setConverting] = useState<string>();
   const { sketch, pages, problems, change, seal, undo, redo, canUndo, canRedo, refusal } = document;
   const space = useSketchSpace();
   const {
@@ -374,6 +377,8 @@ const SketchEditor = ({ sketchId, customCss, usage, picker, clipboard }: SketchE
     [centerOn, foundAt, hits, pages]
   );
 
+  const handleStopConverting = useCallback(() => setConverting(undefined), []);
+
   const handleKeyDown = useSketchKeys(document, selection, setSelection, handleDelete, clipboard);
 
   return (
@@ -455,6 +460,7 @@ const SketchEditor = ({ sketchId, customCss, usage, picker, clipboard }: SketchE
           onDelete={handleDelete}
           onGroup={handleGroup}
           onPlay={handlePlay}
+          onConvert={setConverting}
         />
       )}
       {sketch && <SketchMinimap sketch={sketch} pages={pages} viewport={viewport} size={size} onCenter={centerOn} />}
@@ -476,6 +482,15 @@ const SketchEditor = ({ sketchId, customCss, usage, picker, clipboard }: SketchE
       <p className="sr-only" aria-live="polite">
         {document.said}
       </p>
+      {sketch && converting && Object.hasOwn(pages, converting) && (
+        <SketchConvert
+          sketchId={sketchId}
+          page={pages[converting]}
+          pages={pages}
+          document={document}
+          onClose={handleStopConverting}
+        />
+      )}
       {playing && (
         <SketchPlayer
           pages={pages}

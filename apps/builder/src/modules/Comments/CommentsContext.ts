@@ -55,6 +55,16 @@ export type CommentsContextValue = {
   /** A reply — on a thread shared with a client, an internal note of the team when `internal`. */
   reply: (threadId: string, body: string, internal?: boolean) => Promise<boolean>;
   setStatus: (threadId: string, status: CommentStatus) => Promise<boolean>;
+  /**
+   * A sketch page's open threads moved onto the elements it became, once made a page of the space: how many moved, or
+   * `undefined` when refused (said).
+   */
+  followSketchPage: (page: {
+    sketchId: string;
+    pageId: string;
+    spacePageId: string;
+    elements: Record<string, string>;
+  }) => Promise<number | undefined>;
   edit: (threadId: string, messageId: string, body: string) => Promise<boolean>;
   remove: (threadId: string, messageId: string) => Promise<boolean>;
   /** The thread given to a person who reaches the space, or to nobody (`null`). */
@@ -118,6 +128,7 @@ const CommentsContext = createContext<CommentsContextValue>({
   open: nothing,
   reply: nothing,
   setStatus: nothing,
+  followSketchPage: () => Promise.resolve(undefined),
   edit: nothing,
   remove: nothing,
   assign: nothing,

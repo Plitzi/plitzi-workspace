@@ -49,6 +49,7 @@ const actions = {
   open: vi.fn(() => Promise.resolve(true)),
   reply: vi.fn(() => Promise.resolve(true)),
   setStatus: vi.fn(() => Promise.resolve(true)),
+  followSketchPage: vi.fn(() => Promise.resolve(0)),
   edit: vi.fn(() => Promise.resolve(true)),
   remove: vi.fn(() => Promise.resolve(true)),
   assign: vi.fn(() => Promise.resolve(true)),

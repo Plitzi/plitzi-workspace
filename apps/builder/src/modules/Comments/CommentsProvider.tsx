@@ -165,6 +165,23 @@ const CommentsProvider = ({ children }: CommentsProviderProps) => {
     [mutate, refused]
   );
 
+  const followSketchPage = useCallback(
+    async (page: { sketchId: string; pageId: string; spacePageId: string; elements: Record<string, string> }) => {
+      const answer = await mutate('SpaceCommentFollowSketchPage', page, true);
+      if (!answer.result) {
+        refused(answer.error, 'The sketch’s threads could not follow the page.');
+
+        return undefined;
+      }
+
+      const moved = answer.result;
+      setThreads(list => moved.reduce(withThread, list));
+
+      return moved.length;
+    },
+    [mutate, refused]
+  );
+
   const setStatus = useCallback(
     async (threadId: string, status: CommentStatus) => {
       const answer = await mutate('SpaceCommentSetStatus', { threadId, status }, true);
@@ -436,6 +453,7 @@ const CommentsProvider = ({ children }: CommentsProviderProps) => {
       open,
       reply,
       setStatus,
+      followSketchPage,
       edit,
       remove,
       assign,
@@ -460,6 +478,7 @@ const CommentsProvider = ({ children }: CommentsProviderProps) => {
     [
       approve,
       closePopover,
+      followSketchPage,
       openPopover,
       popover,
       canModerate,

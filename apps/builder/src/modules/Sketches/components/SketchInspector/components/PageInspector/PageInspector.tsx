@@ -18,12 +18,13 @@ export type PageInspectorProps = {
   change: (operations: SketchOperation[], options?: { mergeKey?: string }) => void;
   onDone: () => void;
   onDelete: () => void;
+  onConvert: (pageId: string) => void;
 };
 
 const NO_INTENT = (): void => undefined;
 
 /** A page of the sketch: its title, size and note, the tokens it tries, a flow started from it, deleting it. */
-const PageInspector = ({ page, problems, space, change, onDone, onDelete }: PageInspectorProps) => {
+const PageInspector = ({ page, problems, space, change, onDone, onDelete, onConvert }: PageInspectorProps) => {
   const untried = useMemo(
     () => Object.keys(space.colors).filter(name => !Object.hasOwn(page.tries, name)),
     [page.tries, space.colors]
@@ -61,9 +62,17 @@ const PageInspector = ({ page, problems, space, change, onDone, onDelete }: Page
     [change, page.id, page.title]
   );
 
+  const handleConvert = useCallback(() => onConvert(page.id), [onConvert, page.id]);
+
   return (
     <>
       <h3 className="text-ui-fg text-sm font-semibold">Page</h3>
+      {page.converted && (
+        <p className="text-ui-fg-muted text-xs">Made the space’s page {page.converted.spacePageId}.</p>
+      )}
+      <Button size="xs" intent="primary" onClick={handleConvert}>
+        {page.converted ? 'Make it a page again…' : 'Make it a page of the space…'}
+      </Button>
       <InspectorField name="title" label="Title" value={page.title} onChange={handleField} onDone={onDone} />
       <div className="grid grid-cols-2 gap-2">
         <InspectorField
