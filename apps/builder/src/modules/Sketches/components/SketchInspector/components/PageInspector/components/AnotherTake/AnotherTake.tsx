@@ -8,32 +8,51 @@ import type { SketchVariation } from '../../../../../../helpers/variations';
 export type AnotherTakeProps = {
   /** Another take made beside the page — or why it cannot be. */
   onVary: (variation: SketchVariation) => string | undefined;
+  /** The page has its ground and words swapped: light ↔ dark is pressed. */
+  swapped: boolean;
 };
 
-type TakeButtonProps = { id: SketchVariation; label: string; what: string; onTake: (id: SketchVariation) => void };
+type TakeButtonProps = {
+  id: SketchVariation;
+  label: string;
+  what: string;
+  pressed?: boolean;
+  onTake: (id: SketchVariation) => void;
+};
 
-const TakeButton = ({ id, label, what, onTake }: TakeButtonProps) => {
+const TakeButton = ({ id, label, what, pressed, onTake }: TakeButtonProps) => {
   const handleClick = useCallback(() => onTake(id), [id, onTake]);
 
   return (
-    <Button size="xs" intent="secondary" title={what} onClick={handleClick}>
+    <Button
+      size="xs"
+      intent={pressed ? 'primary' : 'secondary'}
+      title={what}
+      aria-pressed={pressed}
+      onClick={handleClick}
+    >
       {label}
     </Button>
   );
 };
 
-/** Another take on the page, made beside it to compare: in another colour, light and dark swapped, or mirrored. */
-const AnotherTake = ({ onVary }: AnotherTakeProps) => {
+/** Another take on the page: a copy beside it in another colour or mirrored, or light ↔ dark on the page itself. */
+const AnotherTake = ({ onVary, swapped }: AnotherTakeProps) => {
   const [refused, setRefused] = useState<string>();
 
   const handleTake = useCallback((id: SketchVariation) => setRefused(onVary(id)), [onVary]);
 
   return (
     <section aria-label="Another take" className="flex flex-col gap-1.5">
-      <h4 className="text-ui-fg text-xs font-semibold">Another take, beside it</h4>
+      <h4 className="text-ui-fg text-xs font-semibold">Another take</h4>
       <div className="flex flex-wrap gap-1">
         {VARIATIONS.map(variation => (
-          <TakeButton key={variation.id} {...variation} onTake={handleTake} />
+          <TakeButton
+            key={variation.id}
+            {...variation}
+            pressed={variation.id === 'inverted' && swapped}
+            onTake={handleTake}
+          />
         ))}
       </div>
       {refused && (

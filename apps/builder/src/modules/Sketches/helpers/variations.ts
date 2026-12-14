@@ -5,14 +5,61 @@ import { duplicatePage } from './commands';
 import type { SketchSpace } from '@plitzi/sdk-authoring';
 import type { SketchNode, SketchOperation, SketchPage } from '@plitzi/sdk-shared/sketch';
 
-/** Another take on a page, beside it to compare: in another colour, the other way round in light, or mirrored. */
+/**
+ * Another take on a page: in another colour or mirrored, made beside it to compare — or light ↔ dark, the page itself
+ * switched, and switched back the same way.
+ */
 export type SketchVariation = 'colour' | 'inverted' | 'mirrored';
 
 export const VARIATIONS: readonly { id: SketchVariation; label: string; what: string }[] = [
-  { id: 'colour', label: 'Another colour', what: 'The same page, its main colour tried in another hue' },
-  { id: 'inverted', label: 'Light ↔ dark', what: 'The same page with its ground and its words swapped' },
-  { id: 'mirrored', label: 'Mirrored', what: 'The same page laid out the other way round, left to right' }
+  { id: 'colour', label: 'Another colour', what: 'A copy beside it, its main colour tried in another hue' },
+  {
+    id: 'inverted',
+    label: 'Light ↔ dark',
+    what: 'This page with its ground and its words swapped — again to switch back'
+  },
+  { id: 'mirrored', label: 'Mirrored', what: 'A copy beside it, laid out the other way round, left to right' }
 ];
+
+/**
+ * A copy's title: the page's own, without what an earlier take added to it, then the take's — numbered when a page
+ * of the sketch has it already: "Home — another colour", "Home — another colour 2".
+ */
+export const takeTitle = (title: string, label: string, titles: readonly string[]): string => {
+  const takes = VARIATIONS.map(each => each.label.toLowerCase());
+  let base = title;
+  for (;;) {
+    const cut = takes
+      .map(take => new RegExp(` — ${take.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}( \\d+)?$`).exec(base))
+      .find(Boolean);
+    if (!cut) {
+      break;
+    }
+
+    base = base.slice(0, cut.index);
+  }
+
+  const named = `${base} — ${label.toLowerCase()}`;
+  let count = 1;
+  let candidate = named;
+  while (titles.includes(candidate)) {
+    count += 1;
+    candidate = `${named} ${String(count)}`;
+  }
+
+  return candidate;
+};
+
+/** Whether a page has its ground and words swapped: what light ↔ dark switches. */
+export const isSwapped = (page: SketchPage, space: Pick<SketchSpace, 'colors'>): boolean => {
+  const palette = sketchBlockPalette(space);
+
+  return (
+    page.tries[palette.surface] !== undefined &&
+    page.tries[palette.surface] === space.colors[palette.text] &&
+    page.tries[palette.text] === space.colors[palette.surface]
+  );
+};
 
 /** A hex colour turned around the colour wheel by `degrees`, as light and as strong; `undefined` for any other value. */
 export const turnHue = (value: string, degrees: number): string | undefined => {
@@ -104,16 +151,18 @@ const mirrored = (page: SketchPage, nodes: readonly SketchNode[]): SketchNode[] 
 };
 
 /**
- * Another take on a page, made beside it: its copy (`duplicatePage`) with its main colour turned, its ground and words
- * swapped, or its layout mirrored — what the space has to do it with, or why it cannot be done.
+ * Another take on a page: a copy beside it (`duplicatePage`) with its main colour turned or its layout mirrored, or the
+ * page itself switched light ↔ dark (and back) — what the space has to do it with, or why it cannot be done.
  */
 export const variationOf = (
   page: SketchPage,
   variation: SketchVariation,
-  space: Pick<SketchSpace, 'colors'>
+  space: Pick<SketchSpace, 'colors'>,
+  /** The sketch's pages' titles: a copy's is never one of them. */
+  titles: readonly string[] = []
 ): { ok: true; operations: SketchOperation[]; id: string } | { ok: false; reason: string } => {
   const label = VARIATIONS.find(each => each.id === variation)?.label ?? variation;
-  const copy = duplicatePage(page, `${page.title} — ${label.toLowerCase()}`);
+  const copy = duplicatePage(page, takeTitle(page.title, label, titles));
   const palette = sketchBlockPalette(space);
   const valueOf = (token: string) => page.tries[token] ?? space.colors[token];
   const tried = (tries: Record<string, string>): SketchOperation[] => [
@@ -146,16 +195,27 @@ export const variationOf = (
       return { ok: true, id: copy.id, operations: [...copy.operations, ...tried({ [palette.primary]: turned })] };
     }
     case 'inverted': {
-      const ground = Object.hasOwn(space.colors, palette.surface) ? valueOf(palette.surface) : undefined;
-      const words = Object.hasOwn(space.colors, palette.text) ? valueOf(palette.text) : undefined;
+      // The page itself switched, never a copy: and switched back the same way.
+      const ground = Object.hasOwn(space.colors, palette.surface) ? space.colors[palette.surface] : undefined;
+      const words = Object.hasOwn(space.colors, palette.text) ? space.colors[palette.text] : undefined;
       if (ground === undefined || words === undefined) {
         return { ok: false, reason: 'The space has no ground and words tokens (background and foreground) to swap.' };
       }
 
+      const swapped = isSwapped(page, space);
+
       return {
         ok: true,
-        id: copy.id,
-        operations: [...copy.operations, ...tried({ [palette.surface]: words, [palette.text]: ground })]
+        id: page.id,
+        operations: [
+          {
+            op: 'updatePage',
+            pageId: page.id,
+            tries: swapped
+              ? { [palette.surface]: null, [palette.text]: null }
+              : { [palette.surface]: words, [palette.text]: ground }
+          }
+        ]
       };
     }
     case 'mirrored':

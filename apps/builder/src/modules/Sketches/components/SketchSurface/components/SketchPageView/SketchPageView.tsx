@@ -16,6 +16,7 @@ import usePageDrag from '../../../../hooks/usePageDrag';
 import usePagePlace from '../../../../hooks/usePagePlace';
 import usePageSchema from '../../../../hooks/usePageSchema';
 import SelectionTools from '../../../SelectionTools';
+import PageTools from '../../../SelectionTools/components/PageTools';
 import EmptyPageStart from '../EmptyPageStart';
 import InlineText from '../InlineText';
 import NodeHandle from '../NodeHandle';
@@ -24,6 +25,7 @@ import ResizeHandle from '../ResizeHandle';
 
 import type { PagePlace } from '../../../../helpers/pagePlace';
 import type { Edges } from '../../../../helpers/snapping';
+import type { SketchVariation } from '../../../../helpers/variations';
 import type { SketchBox, SketchIssue, SketchOperation, SketchPage } from '@plitzi/sdk-shared/sketch';
 import type { PointerEvent as ReactPointerEvent } from 'react';
 
@@ -50,6 +52,12 @@ export type SketchPageViewProps = {
   onCarryOut: (pageId: string, drawn: Record<string, SketchBox>) => void;
   /** An empty page filled from a page template. */
   onFillPage: (pageId: string, templateId: string) => void;
+  /** The page chosen to be made a page of the space. */
+  onConvert: (pageId: string) => void;
+  /** What is selected deleted: the page, when it is. */
+  onDelete: () => void;
+  /** Another take on this page — or why it cannot be. */
+  onVary: (variation: SketchVariation) => string | undefined;
   onMoving: (pageId: string, boxes: Record<string, SketchBox>) => void;
   /** Steps written as they are: a member carried in its column, row or grid. */
   onChange: (operations: SketchOperation[]) => void;
@@ -77,6 +85,9 @@ const SketchPageView = ({
   onPlacePage,
   onPlay,
   onFillPage,
+  onConvert,
+  onDelete,
+  onVary,
   onCarryOut,
   onMoving,
   onChange
@@ -385,6 +396,18 @@ const SketchPageView = ({
             canvasHost={canvasHost}
             onDone={handleWritten}
             onCancel={handleStopEditing}
+          />
+        )}
+        {pageSelected && !loose && place === undefined && (
+          <PageTools
+            page={page}
+            zoom={zoom}
+            onChange={onChange}
+            onSelect={onSelect}
+            onPlay={onPlay}
+            onConvert={onConvert}
+            onDelete={onDelete}
+            onVary={onVary}
           />
         )}
         {selectionBox && draft === undefined && (

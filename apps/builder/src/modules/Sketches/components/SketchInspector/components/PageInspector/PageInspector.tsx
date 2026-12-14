@@ -7,6 +7,7 @@ import { SKETCH_PAGE_WIDTHS } from '@plitzi/sdk-shared/sketch';
 import AnotherTake from './components/AnotherTake';
 import { newSketchNodeId } from '../../../../helpers/ids';
 import { pageFieldOperation } from '../../../../helpers/inspector';
+import { isSwapped } from '../../../../helpers/variations';
 import ChoiceField from '../ChoiceField';
 import ComparePages from '../ComparePages';
 import InspectorField from '../InspectorField';
@@ -187,7 +188,7 @@ const PageInspector = ({
         </ul>
       )}
       <ComparePages page={page} pages={pages} />
-      <AnotherTake onVary={onVary} />
+      <AnotherTake onVary={onVary} swapped={isSwapped(page, space)} />
       <Button size="xs" intent="secondary" onClick={handleFlow}>
         Start a flow here
       </Button>

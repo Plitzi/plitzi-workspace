@@ -3,6 +3,7 @@ import { useCallback } from 'react';
 import FillTools from './components/FillTools';
 import TextTools from './components/TextTools';
 import ToolButton from './components/ToolButton';
+import { autoLayout } from '../../helpers/autoLayout';
 import { copyOf, group, pasteOnto, ungroup } from '../../helpers/commands';
 import { SKETCH_UI, keepFromPage } from '../../helpers/pointer';
 import { FILL_KINDS, TEXT_KINDS } from '../../helpers/quickStyle';
@@ -22,7 +23,8 @@ export type SelectionToolsProps = {
   onEdit: (nodeId: string) => void;
 };
 
-type Tool = 'duplicate' | 'group' | 'ungroup' | 'front' | 'back' | 'lock' | 'hide' | 'delete';
+type Tool =
+  'duplicate' | 'group' | 'ungroup' | 'front' | 'back' | 'lock' | 'hide' | 'delete' | 'column' | 'row' | 'grid';
 
 const Divider = () => <span aria-hidden className="bg-ui-line mx-0.5 h-4 w-px" />;
 
@@ -83,6 +85,23 @@ const SelectionTools = ({ page, ids, box, zoom, onChange, onSelect, onEdit }: Se
           break;
         }
 
+        case 'column':
+        case 'row':
+        case 'grid':
+          // Laid out once, each then free where it is put.
+          if (ids.length === 1) {
+            onChange(
+              autoLayout(
+                page,
+                ids[0],
+                tool === 'grid'
+                  ? { mode: 'grid', columns: 3, gap: 16, padding: 16, align: 'stretch' }
+                  : { mode: tool, gap: 16, padding: 16, align: 'start' }
+              )
+            );
+          }
+
+          break;
         case 'delete':
           onChange([{ op: 'delete', pageId: page.id, ids: [...ids] }]);
           onSelect(page.id, [], false);
@@ -139,6 +158,29 @@ const SelectionTools = ({ page, ids, box, zoom, onChange, onSelect, onEdit }: Se
           label="Make a layer of it (⌘G)"
           onUse={handleUse}
         />
+      )}
+      {single?.type === 'layer' && (
+        <>
+          <ToolButton<Tool>
+            tool="column"
+            icon="fa-solid fa-grip-lines"
+            label="Lay them out in a column, once: each stays free"
+            onUse={handleUse}
+          />
+          <ToolButton<Tool>
+            tool="row"
+            icon="fa-solid fa-grip-lines-vertical"
+            label="Lay them out in a row, once: each stays free"
+            onUse={handleUse}
+          />
+          <ToolButton<Tool>
+            tool="grid"
+            icon="fa-solid fa-table-cells"
+            label="Lay them out in a grid, once: each stays free"
+            onUse={handleUse}
+          />
+          <Divider />
+        </>
       )}
       {single?.type === 'layer' && (
         <ToolButton

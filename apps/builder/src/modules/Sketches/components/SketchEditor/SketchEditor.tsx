@@ -319,7 +319,12 @@ const SketchEditor = ({ sketchId, customCss, usage, picker, clipboard }: SketchE
         return undefined;
       }
 
-      const made = variationOf(page, variation, space);
+      const made = variationOf(
+        page,
+        variation,
+        space,
+        ordered.map(each => each.title)
+      );
       if (!made.ok) {
         return made.reason;
       }
@@ -330,7 +335,7 @@ const SketchEditor = ({ sketchId, customCss, usage, picker, clipboard }: SketchE
 
       return undefined;
     },
-    [change, page, space]
+    [change, ordered, page, space]
   );
 
   const handleTidy = useCallback(() => {
@@ -515,6 +520,9 @@ const SketchEditor = ({ sketchId, customCss, usage, picker, clipboard }: SketchE
           onPlace={handlePlace}
           onPlacePage={handlePlacePage}
           onFillPage={library.fill}
+          onConvert={setConverting}
+          onDelete={handleDelete}
+          onVary={handleVary}
           onCarryOut={handleCarryOut}
           onDropLibrary={handleDropLibrary}
           onPlay={handlePlay}

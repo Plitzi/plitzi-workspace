@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { turnHue, variationOf } from './variations';
+import { takeTitle, turnHue, variationOf } from './variations';
 
 import type { SketchNode, SketchPage } from '@plitzi/sdk-shared/sketch';
 
@@ -53,9 +53,24 @@ describe('another take on a page', () => {
     const triedColour = colour.ok ? colour.operations.find(operation => operation.op === 'updatePage') : undefined;
 
     expect(triedColour?.op === 'updatePage' ? triedColour.tries?.primary : undefined).toMatch(/^#[0-9a-f]{6}$/);
-    expect(inverted.ok && inverted.operations).toContainEqual(
-      expect.objectContaining({ op: 'updatePage', tries: { background: '#111111', foreground: '#ffffff' } })
+    // Light ↔ dark switches the page itself, never a copy — and again switches it back.
+    expect(inverted.ok && inverted.id).toBe('home');
+    expect(inverted.ok && inverted.operations).toEqual([
+      { op: 'updatePage', pageId: 'home', tries: { background: '#111111', foreground: '#ffffff' } }
+    ]);
+    const switched = { ...page([]), tries: { background: '#111111', foreground: '#ffffff' } };
+    const back = variationOf(switched, 'inverted', space);
+    expect(back.ok && back.operations).toEqual([
+      { op: 'updatePage', pageId: 'home', tries: { background: null, foreground: null } }
+    ]);
+  });
+
+  it('names a copy after the page, never after an earlier take, numbered when taken', () => {
+    expect(takeTitle('Home', 'Another colour', [])).toBe('Home — another colour');
+    expect(takeTitle('Home — another colour', 'Another colour', ['Home — another colour'])).toBe(
+      'Home — another colour 2'
     );
+    expect(takeTitle('Home — mirrored 2', 'Mirrored', [])).toBe('Home — mirrored');
   });
 
   it('says why it cannot, where the space has nothing to do it with', () => {

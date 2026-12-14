@@ -17,6 +17,7 @@ import type { SketchGhost } from './components/PeersLayer';
 import type { LibraryDragKind } from '../../helpers/library';
 import type { PagePlace } from '../../helpers/pagePlace';
 import type { SketchSelection } from '../../helpers/selection';
+import type { SketchVariation } from '../../helpers/variations';
 import type { Viewport } from '../../helpers/viewport';
 import type { ShownMoment, SketchPeer } from '../../hooks/useSketchPresence';
 import type { Sketch, SketchBox, SketchIssue, SketchOperation, SketchPage } from '@plitzi/sdk-shared/sketch';
@@ -57,6 +58,12 @@ export type SketchSurfaceProps = {
   onPlacePage: (pageId: string, place: PagePlace) => void;
   /** An empty page filled from a page template. */
   onFillPage: (pageId: string, templateId: string) => void;
+  /** A page chosen to be made a page of the space. */
+  onConvert: (pageId: string) => void;
+  /** What is selected deleted. */
+  onDelete: () => void;
+  /** Another take on the page selected — or why it cannot be. */
+  onVary: (variation: SketchVariation) => string | undefined;
   /** What was dragged off a page let go on the sketch. */
   onCarryOut: (pageId: string, drawn: Record<string, SketchBox>) => void;
   /** A block or a page template dragged out of the library and let go on the sketch, on screen. */
@@ -108,6 +115,9 @@ const SketchSurface = ({
   onPlace,
   onPlacePage,
   onFillPage,
+  onConvert,
+  onDelete,
+  onVary,
   onCarryOut,
   onDropLibrary,
   onPlay,
@@ -252,6 +262,9 @@ const SketchSurface = ({
             onPlace={onPlace}
             onPlacePage={onPlacePage}
             onFillPage={onFillPage}
+            onConvert={onConvert}
+            onDelete={onDelete}
+            onVary={onVary}
             onCarryOut={onCarryOut}
             onPlay={onPlay}
             onMoving={onMoving}
