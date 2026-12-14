@@ -34,10 +34,21 @@ vi.mock('@plitzi/sdk-shared/store', async () => {
   };
 });
 
-const kept = vi.hoisted(() => ({ acrossPages: true, followAgents: true }));
+const kept = vi.hoisted((): { acrossPages: boolean; followAgents: boolean; activeLeft: string[] } => ({
+  acrossPages: true,
+  followAgents: true,
+  activeLeft: []
+}));
 vi.mock('@plitzi/plitzi-ui/hooks/useStorage', async () => {
   const { useState } = await import('react');
-  const useStorage = (key: string) => useState(key.endsWith('followAgents') ? kept.followAgents : kept.acrossPages);
+  const useStorage = (key: string) =>
+    useState<unknown>(
+      key.endsWith('popupsActive.left')
+        ? kept.activeLeft
+        : key.endsWith('followAgents')
+          ? kept.followAgents
+          : kept.acrossPages
+    );
 
   return { default: useStorage };
 });
@@ -110,6 +121,7 @@ beforeEach(() => {
   addToast.mockClear();
   kept.acrossPages = true;
   kept.followAgents = true;
+  kept.activeLeft = [];
   store.state = {
     'collaboration.collaborators': [ana],
     'collaboration.following': undefined,
@@ -184,6 +196,19 @@ describe('CollaboratorPlacesProvider', () => {
 
     moveOn('pricing');
 
+    expect(navigate).not.toHaveBeenCalled();
+  });
+
+  // In a sketch the sketch's view goes with them: the canvas's page, out of sight, is left as it is.
+  it('never changes the page of the canvas to follow while a sketch is open', () => {
+    kept.activeLeft = ['sketches'];
+    mount();
+    moveOn('about');
+
+    act(() => places.follow('ana'));
+    moveOn('pricing');
+
+    expect(places.following).toBe('ana');
     expect(navigate).not.toHaveBeenCalled();
   });
 

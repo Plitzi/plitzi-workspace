@@ -33,6 +33,7 @@ import ContainerMap from './containers/ContainerMap';
 import ContainerServer from './containers/ContainerServer';
 import ContainerSettings from './containers/ContainerSettings';
 import ContainerTests from './containers/ContainerTests';
+import { POPUPS_ACTIVE_LEFT_KEY } from '../helpers/activeView';
 import { getPopups, isFullViewId } from '../helpers/utils';
 
 import type { FullViewId } from '../helpers/utils';
@@ -85,10 +86,7 @@ const AppContainer = ({ externalStyle = '' }: AppContainerProps) => {
   // into a scope already mounted drew nothing. A fresh scope holds the component's tree from its first render.
   const { component, scope } = useOpenComponent();
   const baseElementId = component ? component.rootId : currentPageId;
-  const [popupsActiveLeft, setPopupsActiveLeft] = useStorage<string[]>(
-    'builder-state.popupSidePanel.popupsActive.left',
-    []
-  );
+  const [popupsActiveLeft, setPopupsActiveLeft] = useStorage<string[]>(POPUPS_ACTIVE_LEFT_KEY, []);
   // The element's tools open the first time, nothing being kept yet; from then on, as the person leaves them.
   const [popupsActiveRight, setPopupsActiveRight] = useStorage<string[]>(
     'builder-state.popupSidePanel.popupsActive.right',

@@ -4,6 +4,7 @@ import { use, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { useBuilderStore, useBuilderStoreGetter, useBuilderStoreSetter } from '@plitzi/sdk-shared/store';
 import { RTEvent } from '@plitzi/sdk-shared/websockets';
+import { useInSketch } from '@pmodules/App/helpers/activeView';
 import { collaboratorTitle } from '@pmodules/Collaboration/CollaborationHelper';
 import FollowingBar from '@pmodules/Collaboration/components/FollowingBar';
 import CollaboratorPlacesContext from '@pmodules/Collaboration/contexts/CollaboratorPlacesContext';
@@ -32,6 +33,7 @@ const SUBSCRIBER = 'collaborator-places';
  * their cursor on it (`CollaboratorArea`), then keeps the canvas with them — onto the pages they open too, when the
  * person lets it — until it is pressed again, stopped from the bar, or Escape. An agent that joins is followed at once
  * when nobody is followed yet and the person keeps it so (`FOLLOW_AGENTS_KEY`). Nobody followed, nothing moves alone.
+ * In a sketch, the same following moves the sketch's view instead (`SketchEditor`), and the canvas's page stays.
  */
 const CollaboratorPlacesProvider = ({ children }: CollaboratorPlacesProviderProps) => {
   const { supportRealTime, subscriptionsRegisterCallback, subscriptionsUnregisterCallback } =
@@ -51,12 +53,14 @@ const CollaboratorPlacesProvider = ({ children }: CollaboratorPlacesProviderProp
   // instanceId (one per person and client), so one that left is forgotten, and its return is a join again.
   const met = useRef(new Set<string>());
   const [asked, setAsked] = useState<string | undefined>(undefined);
+  // A sketch drawn where the canvas is: following moves the sketch's view (`SketchEditor`), never the canvas's page.
+  const inSketch = useInSketch();
   // Read by the listeners, which are registered once.
-  const followed = useRef({ following, acrossPages });
+  const followed = useRef({ following, acrossPages, inSketch });
 
   useEffect(() => {
-    followed.current = { following, acrossPages };
-  }, [acrossPages, following]);
+    followed.current = { following, acrossPages, inSketch };
+  }, [acrossPages, following, inSketch]);
 
   const say = useCallback(
     (message: string) => addToast(message, { appeareance: 'info', autoDismiss: true, placement: 'top-right' }),
@@ -71,8 +75,9 @@ const CollaboratorPlacesProvider = ({ children }: CollaboratorPlacesProviderProp
   /** The followed collaborator opened another page: the canvas goes there with them, when the person lets it. */
   const moved = useCallback(
     (instanceId: string, before: CollaboratorPlace | undefined, place: CollaboratorPlace | undefined) => {
-      const { following: followedId, acrossPages: across } = followed.current;
+      const { following: followedId, acrossPages: across, inSketch: sketching } = followed.current;
       if (
+        sketching ||
         instanceId !== followedId ||
         !across ||
         !place ||
@@ -187,6 +192,11 @@ const CollaboratorPlacesProvider = ({ children }: CollaboratorPlacesProviderProp
       }
 
       setFollowing(instanceId);
+      // In a sketch, the sketch's view goes with them; the canvas's page is left as it is.
+      if (followed.current.inSketch) {
+        return;
+      }
+
       // Not seen anywhere yet — an agent between changes: the canvas goes with them from their next.
       const place = placeOf(instanceId);
       if (place) {
@@ -237,7 +247,8 @@ const CollaboratorPlacesProvider = ({ children }: CollaboratorPlacesProviderProp
   return (
     <CollaboratorPlacesContext value={value}>
       {children}
-      <FollowingBar />
+      {/* In a sketch, drawn by the sketch over its tray: here it would cover the tray's tools. */}
+      {!inSketch && <FollowingBar />}
     </CollaboratorPlacesContext>
   );
 };

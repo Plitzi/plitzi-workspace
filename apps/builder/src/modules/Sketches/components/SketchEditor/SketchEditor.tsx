@@ -4,6 +4,7 @@ import { sketchTidy } from '@plitzi/sdk-authoring';
 import { isSketchObjectKind, pageFootprint } from '@plitzi/sdk-shared/sketch';
 import Notice from '@pmodules/App/components/Notice';
 import useCanvasControls from '@pmodules/App/hooks/useCanvasControls';
+import CollaboratorPlacesContext from '@pmodules/Collaboration/contexts/CollaboratorPlacesContext';
 import CommentsContext from '@pmodules/Comments/CommentsContext';
 
 import { duplicatePage, group } from '../../helpers/commands';
@@ -80,14 +81,20 @@ const SketchEditor = ({ sketchId, customCss, usage, picker, clipboard }: SketchE
 
   const document = useSketchDocument(sketchId, me, handleRemote);
   const presence = useSketchPresence(sketchId);
-  const [following, setFollowing] = useState<string>();
+  // Whom this person follows: the builder's one choice (a header avatar, an agent joining, a peer's chip here).
+  const { following, follow, unfollow } = use(CollaboratorPlacesContext);
   /** The page being made a page of the space, its choices drawn over the sketch. */
   const [converting, setConverting] = useState<string>();
   const { sketch, pages, problems, change, seal, undo, redo, canUndo, canRedo, refusal } = document;
   const space = useSketchSpace();
   const [tool, setTool] = useState<SketchTool>('hand');
 
-  const handleLook = useCallback(() => setFollowing(undefined), []);
+  // The person moved the view themselves: following stops, or it would pull the view back.
+  const handleLook = useCallback(() => {
+    if (following !== undefined) {
+      unfollow();
+    }
+  }, [following, unfollow]);
 
   const {
     surface,
@@ -338,11 +345,6 @@ const SketchEditor = ({ sketchId, customCss, usage, picker, clipboard }: SketchE
     [centerOn, pages]
   );
 
-  const handleFollow = useCallback(
-    (instanceId: string) => setFollowing(current => (current === instanceId ? undefined : instanceId)),
-    []
-  );
-
   const handleMoving = useCallback(
     (movingPageId: string, boxes: Record<string, SketchBox>) => presence.moving(movingPageId, boxes),
     [presence]
@@ -528,7 +530,7 @@ const SketchEditor = ({ sketchId, customCss, usage, picker, clipboard }: SketchE
         onNextFound={handleNextFound}
         peers={presence.peers}
         following={following}
-        onFollow={handleFollow}
+        onFollow={follow}
         menu={menu}
         agent={agent}
       />

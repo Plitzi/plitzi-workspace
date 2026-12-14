@@ -133,14 +133,16 @@ holds, what differs, what each tries).
 **Together**, as Pizarra and the builder are: on the builder's realtime connection (`RTEvent.SKETCH`, relayed and never
 kept), each person's pointer in the sketch's own coordinates, their selection (outlined in their colour, their name at
 its top left corner — or their initial, or nothing, as the room there allows: `helpers/peerLabel.ts`), what they are
-moving while they move it, and their view to follow; an agent's write is played as the canvas plays one
-(`useSketchAgentReplay`, `SPACE_SKETCH_UPDATED`'s `by`): each layer and object it added or changed arrives in the order
-its page draws it, page after page, the agent's cursor and selection on each — drawn, named and followed as any
-collaborator's, told to this builder's sketch presence as the agent's. The same choice as the canvas's
-(`AGENT_REPLAY_KEY`) and a system's less motion apply it at once; the play only shows, what is kept is the whole write,
-so an edit meanwhile shows it all. And **moments**, shown to everyone and kept by no one (`helpers/moments.ts`, read
-from others as no more than they are): the laser (K) as a fading trail where it points, words said at the cursor (/) in
-a bubble with who said them, and reactions rising where someone points.
+moving while they move it, and their view to follow — the builder's one following (`collaboration.following`: a header
+avatar, an agent as it joins, a peer's chip): in a sketch it moves the sketch's view, never the canvas's page behind it,
+and its bar sits over the tray; an agent's write is played as the canvas plays one (`useSketchAgentReplay`,
+`SPACE_SKETCH_UPDATED`'s `by`): each layer and object it added or changed arrives in the order its page draws it, page
+after page, the agent's cursor and selection on each — drawn, named and followed as any collaborator's, told to this
+builder's sketch presence as the agent's. The same choice as the canvas's (`AGENT_REPLAY_KEY`) and a system's less
+motion apply it at once; the play only shows, what is kept is the whole write, so an edit meanwhile shows it all. And
+**moments**, shown to everyone and kept by no one (`helpers/moments.ts`, read from others as no more than they are): the
+laser (K) as a fading trail where it points, words said at the cursor (/) in a bubble with who said them, and reactions
+rising where someone points.
 
 **Widths**: a page per width. A tablet or phone page is drawn with that breakpoint's styles; written back to the space,
 its looks go to that breakpoint, its words and structure being one for every width.

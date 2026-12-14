@@ -3,10 +3,11 @@ import useStorage from '@plitzi/plitzi-ui/hooks/useStorage';
 import { useCallback, memo } from 'react';
 
 import { useBuilderStore } from '@plitzi/sdk-shared/store';
+import { POPUPS_ACTIVE_LEFT_KEY } from '@pmodules/App/helpers/activeView';
 
 const PageHeader = () => {
   const [[pageDefinitions, currentPageId]] = useBuilderStore(['pageDefinitions', 'navigation.currentPageId']);
-  const [, setPopupsActiveLeft] = useStorage<string[]>('builder-state.popupSidePanel.popupsActive.left', []);
+  const [, setPopupsActiveLeft] = useStorage<string[]>(POPUPS_ACTIVE_LEFT_KEY, []);
 
   const handleClick = useCallback(() => {
     setPopupsActiveLeft(state => (!state.includes('pages') ? [...state, 'pages'] : state.filter(p => p !== 'pages')));

@@ -3,6 +3,7 @@ import { use, useCallback, useEffect, useRef } from 'react';
 
 import { useBuilderStoreGetter } from '@plitzi/sdk-shared/store';
 import { RTEvent } from '@plitzi/sdk-shared/websockets';
+import { useInSketch } from '@pmodules/App/helpers/activeView';
 import {
   CURSOR_LINGERS_MS,
   finishOnto,
@@ -44,6 +45,8 @@ type Playing = {
 const useAgentReplay = (apply: (schema: Schema) => void) => {
   const [watch] = useStorage<boolean>(AGENT_REPLAY_KEY, true);
   const [acrossPages] = useStorage<boolean>(FOLLOW_ACROSS_PAGES_KEY, true);
+  // In a sketch, the canvas's page is not changed under it to follow the agent.
+  const inSketch = useInSketch();
   const { subscriptionsDeliver } = use(BuilderSubscriptionsContext);
   const getSchema = useBuilderStoreGetter('schema');
   const getPageId = useBuilderStoreGetter('navigation.currentPageId');
@@ -148,7 +151,7 @@ const useAgentReplay = (apply: (schema: Schema) => void) => {
       let steps = replayStepsOf(before, after, pageId);
       // Followed, and nothing of the page open changed: the canvas goes to the page the agent works on, to play it there.
       const elsewhere =
-        steps.length === 0 && acrossPages && getFollowing() === instanceId
+        steps.length === 0 && acrossPages && !inSketch && getFollowing() === instanceId
           ? pageChangedBy(before, after, pageId)
           : undefined;
       if (elsewhere !== undefined) {
@@ -170,7 +173,7 @@ const useAgentReplay = (apply: (schema: Schema) => void) => {
         playing.current.timer = setTimeout(advance, PAGE_OPENS_MS);
       }
     },
-    [acrossPages, advance, apply, finish, getFollowing, getNavigate, getPageId, getSchema, watch]
+    [acrossPages, advance, apply, finish, getFollowing, getNavigate, getPageId, getSchema, inSketch, watch]
   );
 
   // Leaving the builder mid-play: nothing left to draw, and no timer left behind.

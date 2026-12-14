@@ -2,6 +2,8 @@ import Input from '@plitzi/plitzi-ui/Input';
 import clsx from 'clsx';
 import { useCallback, useState } from 'react';
 
+import FollowingBar from '@pmodules/Collaboration/components/FollowingBar';
+
 import ReactionButton from './components/ReactionButton';
 import TrayChip from './components/TrayChip';
 import { REACTIONS, SAY_CHARS } from '../../helpers/moments';
@@ -79,6 +81,7 @@ const SketchTray = ({ onPick, laser, onLaser, saying, onSaying, onSay, onReact }
 
   return (
     <div className="absolute bottom-3 left-1/2 z-20 flex -translate-x-1/2 flex-col items-center gap-2">
+      <FollowingBar inline />
       {saying && (
         <form className="bg-ui-panel border-ui-line flex w-80 rounded-xl border p-1.5 shadow-md" onSubmit={handleSay}>
           <Input
