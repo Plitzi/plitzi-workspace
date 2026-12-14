@@ -23,6 +23,12 @@ export const ELEMENT_CODES = {
     fix: 'rename it in the plugin, as the warning names it (`variant` → `kind`, `from` → `start`)',
     authoringOnly: "the plugin's own declaration, which authoring is handed and a space's documents do not hold"
   },
+  'image-without-picture': {
+    kind: 'warned',
+    means: 'an `image` with no `src`, no `fallbackSrc` and nothing bound to its picture — an empty frame',
+    fix: 'its picture from the space’s media (`src`), or bound to data (`from`)',
+    holdsPublishing: 'an empty frame every visitor sees, where a sketch’s picture was or none was ever set'
+  },
   'unknown-variant': {
     kind: 'warned',
     means: 'a variant no class of the element and no style of its type declares — nothing applies',

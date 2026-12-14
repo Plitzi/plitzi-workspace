@@ -11,6 +11,7 @@ import {
   formControl,
   lintSpace,
   markdown,
+  spaceIssues,
   text
 } from '../../index';
 import { addElement, errorsOf, homeId, setFlow, step, warningsOf, withChange } from './tests/lintFixture';
@@ -494,6 +495,26 @@ describe('lintSpace', () => {
         .map(issue => issue.elementId);
 
       expect(flagged).toEqual(['hero']);
+    });
+
+    it('image-without-picture', () => {
+      const documents = withChange(({ schema }) => {
+        addElement(schema, { id: 'hole', type: 'image', attributes: { src: '', alt: 'A café' } });
+        addElement(schema, {
+          id: 'kept',
+          type: 'image',
+          attributes: { src: '', fallbackSrc: '/cup.png', alt: 'A cup' }
+        });
+        addElement(schema, { id: 'set', type: 'image', attributes: { src: '/hero.png', alt: 'The hero' } });
+      });
+      const flagged = lintSpace(documents)
+        .warnings.filter(issue => issue.code === 'image-without-picture')
+        .map(issue => issue.elementId);
+
+      expect(flagged).toEqual(['hole']);
+      // Written, and listed with what blocks publishing.
+      expect(spaceIssues(documents).errors.map(issue => issue.code)).toContain('image-without-picture');
+      expect(spaceIssues(documents).warnings.map(issue => issue.code)).not.toContain('image-without-picture');
     });
 
     it('click-on-static-element', () => {

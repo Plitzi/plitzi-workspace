@@ -42,7 +42,7 @@ export const authoringCodesTable = (kind: AuthoringCodeEntry['kind']): string =>
     .sort(([a], [b]) => a.localeCompare(b))
     .map(
       ([code, entry]) =>
-        `| \`${code}\` | ${cell(entry.means)}${entry.authoringOnly ? ` — said by \`author\` alone, which reads ${cell(entry.authoringOnly)}` : ''} | ${cell(entry.fix)} |`
+        `| \`${code}\` | ${cell(entry.means)}${entry.authoringOnly ? ` — said by \`author\` alone, which reads ${cell(entry.authoringOnly)}` : ''}${entry.holdsPublishing ? ` — holds the space from publishing: ${cell(entry.holdsPublishing)}` : ''} | ${cell(entry.fix)} |`
     );
 
   // A suggestion is not something wrong: its row is the long way it was written, and the short way.

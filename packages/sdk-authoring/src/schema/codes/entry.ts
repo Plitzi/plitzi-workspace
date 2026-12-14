@@ -13,4 +13,9 @@ export type AuthoringCodeEntry = {
    * documents alone, so the builder and the MCP, which read nothing else, say what authoring says.
    */
   authoringOnly?: string;
+  /**
+   * A warning that is written and that holds the space from publishing until it is fixed — why: what a visitor would
+   * meet. Authoring writes the page and says it; the space's issues list it with what blocks publishing.
+   */
+  holdsPublishing?: string;
 };

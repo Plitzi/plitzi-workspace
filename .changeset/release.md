@@ -12,7 +12,18 @@
 
 ## Builder
 
-- **Sketches, a first look** (RFC 0022): an entry of the sidebar beside the map that draws, in the canvas's place and
-  with both sidebars kept, a free surface of pages made of the space's own elements and design — dragged, resized and
-  lined up with guides, undone, nudged from the keyboard. It changes nothing of the space, and until sketches are
-  stored by the platform each is kept in the browser it was made in.
+- **Sketches** (RFC 0022): an entry of the sidebar beside the map that draws, in the canvas's place and with both
+  sidebars kept, a free surface of pages made of the space's own elements and design — dragged, resized and lined up
+  with guides, undone, nudged from the keyboard, played as a prototype through its links. Kept by the platform per
+  space (`sketchesPerSpace` and `sketchPictureMb` grow with the plan), worked on together — each person's pointer,
+  selection and drag live, a view to follow, an agent's writes played — commented on and listed in the activity. A
+  page is made a page of the space by choice: what of it (structure, style, content…) and which layers, its free
+  layers laid out as rows, columns or kept positioned, its looks made classes.
+
+## Authoring
+
+- **`image-without-picture`**: an `image` with no `src`, no `fallbackSrc` and nothing bound to its picture is an empty
+  frame. Written and warned — and, as the first code that holds a space from publishing (`holdsPublishing`), listed
+  with the space's errors by `spaceIssues`, so Space Issues, the MCP and the publish gate stop on it until it is set.
+- **`plitzi_sketches` and `plitzi_sketch`** over the MCP and **`plitzi space sketch`** in the CLI: a space's sketches
+  read as lines and written by operations, held to every check of `sdk-authoring`.

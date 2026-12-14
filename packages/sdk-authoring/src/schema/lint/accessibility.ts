@@ -231,6 +231,22 @@ const warnImageWithoutAlt = (ctx: LintContext, element: Element, where: string):
   );
 };
 
+/**
+ * An image with no picture is an empty frame on the page — a sketch's picture left to set when its page was made the
+ * space's, or an image dropped and never filled. Written, and held from publishing (`holdsPublishing`) until it has one.
+ */
+const warnImageWithoutPicture = (ctx: LintContext, element: Element, where: string): void => {
+  if (element.definition.type !== 'image' || says(ctx, element, 'src') || says(ctx, element, 'fallbackSrc')) {
+    return;
+  }
+
+  ctx.warn(
+    'image-without-picture',
+    `${where} has no picture: no \`src\`, no \`fallbackSrc\`, nothing bound to it — an empty frame every visitor would see, so the space is not published until it has one. Set it from the space's media (\`src\`) or bind it to data (\`from\`).`,
+    element.id
+  );
+};
+
 /** A frame says what it shows in `title`: without one a screen reader announces only that there is a frame. */
 const warnEmbedWithoutTitle = (ctx: LintContext, element: Element, where: string): void => {
   if (element.definition.type !== 'embed' || says(ctx, element, 'title')) {
@@ -344,6 +360,8 @@ export const lintAccessibility = (ctx: LintContext): void => {
     }
 
     const where = ctx.describe(element.id);
+    // Seen by everyone, in an illustration too.
+    warnImageWithoutPicture(ctx, element, where);
     // An illustration is skipped by the readers these rules are for: nothing in it is theirs to name or press.
     if (inIllustration(ctx, element.id)) {
       warnControlInIllustration(ctx, element, where);

@@ -101,6 +101,16 @@ export const AUTHORING_ONLY_CODES: ReadonlySet<string> = new Set(
 );
 
 /**
+ * The warnings that hold a space from publishing (`holdsPublishing`): written, and listed with what blocks it until
+ * fixed — the space's issues put them beside its errors, which is what the publish gate reads.
+ */
+export const PUBLISH_HOLDING_CODES: ReadonlySet<string> = new Set(
+  Object.entries(AUTHORING_CODES).flatMap(([code, entry]: [string, AuthoringCodeEntry]) =>
+    entry.holdsPublishing === undefined ? [] : [code]
+  )
+);
+
+/**
  * A declaration `authorSpace` will not write, with the code its row in `authoring-errors.md` is filed under.
  *
  * `reason` is the sentence alone; `message` leads with the code, so an error that escapes on its own still says where

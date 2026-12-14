@@ -23,6 +23,7 @@ import {
   locateClasses as locateClassesUnchecked,
   locateElements as locateElementsUnchecked,
   planFixes as planFixesUnchecked,
+  PUBLISH_HOLDING_CODES,
   suggestSpace as suggestSpaceUnchecked,
   toSpaceIssue,
   toSpaceSuggestion,
@@ -316,9 +317,12 @@ export const spaceIssues = (
       ? []
       : suggestSpace(space, { ...(pluginTypes ? { pluginTypes } : {}), ...(stylesheets ? { stylesheets } : {}) });
 
+  // What holds the space from publishing is listed with its errors — what the publish gate reads — though written.
+  const holding = warnings.filter(warning => PUBLISH_HOLDING_CODES.has(warning.code));
+
   return {
-    errors: errors.map(toSpaceIssue),
-    warnings: warnings.map(toSpaceIssue),
+    errors: [...errors, ...holding].map(toSpaceIssue),
+    warnings: warnings.filter(warning => !PUBLISH_HOLDING_CODES.has(warning.code)).map(toSpaceIssue),
     suggestions: suggestions.map(toSpaceSuggestion)
   };
 };

@@ -72,7 +72,7 @@ export const sketchesTool = defineTool({
 });
 
 export const sketchShape = {
-  action: z.enum(['create', 'write', 'delete']),
+  action: z.enum(['create', 'write', 'delete']).describe('Make, write or delete a sketch'),
   sketchId: z.string().min(1).optional().describe('For write and delete'),
   title: z.string().trim().min(1).max(120).optional().describe('For create'),
   pages: z.array(z.string().trim().min(1).max(120)).max(10).optional().describe('For create'),

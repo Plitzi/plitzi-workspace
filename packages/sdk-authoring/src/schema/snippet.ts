@@ -294,8 +294,15 @@ export const authorSnippet = (spec: SnippetSpec, options: AuthorSpaceOptions = {
     sourceTypes: options.sourceTypes
   });
 
-  // The space it was authored in is scaffolding: its name, icon and share picture are nobody's, and never said.
-  const own = warnings.filter(warning => !SPACE_IDENTITY_WARNINGS.includes(warning.code));
+  // The space it was authored in is scaffolding: its name, icon and share picture are nobody's, and never said. What
+  // the fragment's reading says of an element is said once, as it says it: the space's pass names the scaffolding's
+  // page ("on page …"), which the snippet does not have.
+  const saidOfFragment = new Set(snippetWarnings.map(warning => `${warning.code}:${warning.elementId ?? ''}`));
+  const own = warnings.filter(
+    warning =>
+      !SPACE_IDENTITY_WARNINGS.includes(warning.code) &&
+      (warning.elementId === undefined || !saidOfFragment.has(`${warning.code}:${warning.elementId}`))
+  );
 
   return { snippet, warnings: dedupe([...own, ...snippetWarnings]) };
 };

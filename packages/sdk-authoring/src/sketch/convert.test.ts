@@ -170,7 +170,7 @@ describe('a sketch page made a snippet', () => {
     expect(Object.keys(elements)).toEqual(['plans']);
   });
 
-  it('authors a whole page — layers, classes, an image to set, links, what stays positioned — with no warning', () => {
+  it('authors a whole page — layers, classes, an image to set, links, what stays positioned — saying only the image', () => {
     const drawn = page([
       layer('hero', { name: 'Hero', box: { x: 0, y: 0, width: 1440, height: 600, rotation: 0 } }),
       object('cover', {
@@ -211,6 +211,9 @@ describe('a sketch page made a snippet', () => {
       color: { ink: '#111111', surface: '#ffffff' },
       shadow: { soft: '0 1px 2px #0002' }
     });
-    expect(authorSnippet(snippet).warnings).toEqual([]);
+    // Written, the one image to set said — and held from publishing until it is.
+    expect(authorSnippet(snippet).warnings.map(warning => [warning.code, warning.elementId])).toEqual([
+      ['image-without-picture', 'cover']
+    ]);
   });
 });

@@ -191,7 +191,10 @@ const widgetOperations = [
 //
 // Raised to 96.1k for `sketchId` and `pageId` on `plitzi_comment`: a thread opened on a sketch page's object, as the
 // builder pins one (RFC 0022). Its fields a few words each; the guide says the rest. Measured at 96.04k.
-const TOOLS_BUDGET_BYTES = 96_100;
+//
+// Raised to 96.2k for the sketch operation `converted` (a page marked made a page of the space) and a description of
+// `plitzi_sketch`'s `action`, which the public reference holds every field to. Measured at 96.10k.
+const TOOLS_BUDGET_BYTES = 96_200;
 
 // Close to the real size (~1.67 MB) on purpose: the page travels inline on every read, so growth must be
 // deliberate. What is left is mostly the SDK runtime and its stylesheet.
