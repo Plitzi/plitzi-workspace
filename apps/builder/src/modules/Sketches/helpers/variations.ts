@@ -1,0 +1,170 @@
+import { sketchBlockPalette } from '@plitzi/sdk-authoring';
+
+import { duplicatePage } from './commands';
+
+import type { SketchSpace } from '@plitzi/sdk-authoring';
+import type { SketchNode, SketchOperation, SketchPage } from '@plitzi/sdk-shared/sketch';
+
+/** Another take on a page, beside it to compare: in another colour, the other way round in light, or mirrored. */
+export type SketchVariation = 'colour' | 'inverted' | 'mirrored';
+
+export const VARIATIONS: readonly { id: SketchVariation; label: string; what: string }[] = [
+  { id: 'colour', label: 'Another colour', what: 'The same page, its main colour tried in another hue' },
+  { id: 'inverted', label: 'Light ↔ dark', what: 'The same page with its ground and its words swapped' },
+  { id: 'mirrored', label: 'Mirrored', what: 'The same page laid out the other way round, left to right' }
+];
+
+/** A hex colour turned around the colour wheel by `degrees`, as light and as strong; `undefined` for any other value. */
+export const turnHue = (value: string, degrees: number): string | undefined => {
+  const hex = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(value.trim())?.[1];
+  if (!hex) {
+    return undefined;
+  }
+
+  const full = hex.length === 3 ? hex.replace(/./g, digit => digit + digit) : hex;
+  const [r, g, b] = [0, 2, 4].map(at => parseInt(full.slice(at, at + 2), 16) / 255);
+  const most = Math.max(r, g, b);
+  const least = Math.min(r, g, b);
+  const light = (most + least) / 2;
+  const chroma = most - least;
+  const saturation = chroma === 0 ? 0 : chroma / (1 - Math.abs(2 * light - 1));
+  const hue =
+    chroma === 0
+      ? 0
+      : most === r
+        ? 60 * (((g - b) / chroma) % 6)
+        : most === g
+          ? 60 * ((b - r) / chroma + 2)
+          : 60 * ((r - g) / chroma + 4);
+  const turned = (((hue + degrees) % 360) + 360) % 360;
+  const c = (1 - Math.abs(2 * light - 1)) * saturation;
+  const x = c * (1 - Math.abs(((turned / 60) % 2) - 1));
+  const m = light - c / 2;
+  const [r1, g1, b1] =
+    turned < 60
+      ? [c, x, 0]
+      : turned < 120
+        ? [x, c, 0]
+        : turned < 180
+          ? [0, c, x]
+          : turned < 240
+            ? [0, x, c]
+            : turned < 300
+              ? [x, 0, c]
+              : [c, 0, x];
+
+  return `#${[r1, g1, b1]
+    .map(each =>
+      Math.round((each + m) * 255)
+        .toString(16)
+        .padStart(2, '0')
+    )
+    .join('')}`;
+};
+
+/** What every member of what holds it is placed in, mirrored: a free one's x from the other side, a row's order turned. */
+const mirrored = (page: SketchPage, nodes: readonly SketchNode[]): SketchNode[] => {
+  const byId = new Map(nodes.map(node => [node.id, node]));
+  const widthOf = (parentId: string): number | undefined => {
+    if (parentId === page.id || !byId.has(parentId)) {
+      return page.width;
+    }
+
+    const parent = byId.get(parentId);
+
+    return parent?.type === 'layer' && parent.arrangement.mode === 'free' ? parent.box.width : undefined;
+  };
+  const rowOf = (parentId: string): boolean => {
+    const parent = byId.get(parentId);
+
+    return parent?.type === 'layer' && parent.arrangement.mode === 'row';
+  };
+  const rowOrders = new Map<string, number[]>();
+  for (const node of nodes) {
+    if (rowOf(node.parentId)) {
+      rowOrders.set(node.parentId, [...(rowOrders.get(node.parentId) ?? []), node.z]);
+    }
+  }
+
+  return nodes.map(node => {
+    if (rowOf(node.parentId)) {
+      // A row's members in the other order: the highest order the lowest's, and so on.
+      const orders = (rowOrders.get(node.parentId) ?? []).toSorted((a, b) => a - b);
+      const at = orders.indexOf(node.z);
+
+      return { ...node, z: orders[orders.length - 1 - at] };
+    }
+
+    const room = widthOf(node.parentId);
+
+    return room === undefined
+      ? node
+      : { ...node, box: { ...node.box, x: Math.round(room - node.box.x - node.box.width) } };
+  });
+};
+
+/**
+ * Another take on a page, made beside it: its copy (`duplicatePage`) with its main colour turned, its ground and words
+ * swapped, or its layout mirrored — what the space has to do it with, or why it cannot be done.
+ */
+export const variationOf = (
+  page: SketchPage,
+  variation: SketchVariation,
+  space: Pick<SketchSpace, 'colors'>
+): { ok: true; operations: SketchOperation[]; id: string } | { ok: false; reason: string } => {
+  const label = VARIATIONS.find(each => each.id === variation)?.label ?? variation;
+  const copy = duplicatePage(page, `${page.title} — ${label.toLowerCase()}`);
+  const palette = sketchBlockPalette(space);
+  const valueOf = (token: string) => page.tries[token] ?? space.colors[token];
+  const tried = (tries: Record<string, string>): SketchOperation[] => [
+    {
+      op: 'updatePage',
+      pageId: copy.id,
+      tries: {
+        ...Object.fromEntries(
+          Object.entries(page.tries).flatMap(([token, value]) => (value === undefined ? [] : [[token, value]]))
+        ),
+        ...tries
+      }
+    }
+  ];
+
+  switch (variation) {
+    case 'colour': {
+      const value = Object.hasOwn(space.colors, palette.primary) ? valueOf(palette.primary) : undefined;
+      const turned = value === undefined ? undefined : turnHue(value, 137);
+      if (!turned) {
+        return {
+          ok: false,
+          reason:
+            value === undefined
+              ? 'The space has no main colour token (primary, brand, accent) to try in another hue.'
+              : `Its main colour is written as ${value}, which only a hex colour is turned from: try a value of ${palette.primary} by hand in “Try another value of”.`
+        };
+      }
+
+      return { ok: true, id: copy.id, operations: [...copy.operations, ...tried({ [palette.primary]: turned })] };
+    }
+    case 'inverted': {
+      const ground = Object.hasOwn(space.colors, palette.surface) ? valueOf(palette.surface) : undefined;
+      const words = Object.hasOwn(space.colors, palette.text) ? valueOf(palette.text) : undefined;
+      if (ground === undefined || words === undefined) {
+        return { ok: false, reason: 'The space has no ground and words tokens (background and foreground) to swap.' };
+      }
+
+      return {
+        ok: true,
+        id: copy.id,
+        operations: [...copy.operations, ...tried({ [palette.surface]: words, [palette.text]: ground })]
+      };
+    }
+    case 'mirrored':
+      return {
+        ok: true,
+        id: copy.id,
+        operations: copy.operations.map(operation =>
+          operation.op === 'put' ? { ...operation, nodes: mirrored(page, operation.nodes) } : operation
+        )
+      };
+  }
+};

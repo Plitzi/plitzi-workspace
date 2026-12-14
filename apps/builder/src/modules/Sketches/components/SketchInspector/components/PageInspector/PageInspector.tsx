@@ -4,6 +4,7 @@ import { useCallback, useMemo } from 'react';
 import { SKETCH_PAGE_SIZES } from '@plitzi/sdk-authoring';
 import { SKETCH_PAGE_WIDTHS } from '@plitzi/sdk-shared/sketch';
 
+import AnotherTake from './components/AnotherTake';
 import { newSketchNodeId } from '../../../../helpers/ids';
 import { pageFieldOperation } from '../../../../helpers/inspector';
 import ChoiceField from '../ChoiceField';
@@ -13,10 +14,13 @@ import OverlapNotice from '../OverlapNotice';
 import ProblemRow from '../ProblemRow';
 import TryRow from '../TryRow';
 
+import type { SketchVariation } from '../../../../helpers/variations';
 import type { SketchSpace } from '@plitzi/sdk-authoring';
 import type { Sketch, SketchIssue, SketchOperation, SketchPage } from '@plitzi/sdk-shared/sketch';
 
 export type PageInspectorProps = {
+  /** Another take on the page made beside it — or why it cannot be. */
+  onVary: (variation: SketchVariation) => string | undefined;
   page: SketchPage;
   sketch: Sketch;
   /** The sketch's pages, to compare this one with. */
@@ -41,7 +45,8 @@ const PageInspector = ({
   change,
   onDone,
   onDelete,
-  onConvert
+  onConvert,
+  onVary
 }: PageInspectorProps) => {
   const untried = useMemo(
     () => Object.keys(space.colors).filter(name => !Object.hasOwn(page.tries, name)),
@@ -182,6 +187,7 @@ const PageInspector = ({
         </ul>
       )}
       <ComparePages page={page} pages={pages} />
+      <AnotherTake onVary={onVary} />
       <Button size="xs" intent="secondary" onClick={handleFlow}>
         Start a flow here
       </Button>

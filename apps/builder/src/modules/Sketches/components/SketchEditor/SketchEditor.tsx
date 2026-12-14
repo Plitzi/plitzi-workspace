@@ -10,6 +10,7 @@ import { duplicatePage, group } from '../../helpers/commands';
 import { waitingOn } from '../../helpers/comments';
 import { searchSketch } from '../../helpers/search';
 import { nodeIdsOf, pageIdOf } from '../../helpers/selection';
+import { variationOf } from '../../helpers/variations';
 import { SKETCH_ZOOMS, boundsOf } from '../../helpers/viewport';
 import useConfirmDeletion from '../../hooks/useConfirmDeletion';
 import usePictureUrls from '../../hooks/usePictureUrls';
@@ -37,6 +38,7 @@ import type { LibraryDragKind } from '../../helpers/library';
 import type { PagePlace } from '../../helpers/pagePlace';
 import type { SketchSelection } from '../../helpers/selection';
 import type { SketchTool } from '../../helpers/tools';
+import type { SketchVariation } from '../../helpers/variations';
 import type { SketchRemoteChange } from '../../hooks/useSketchDocument';
 import type { SketchClipboard } from '../../hooks/useSketchKeys';
 import type { SketchGhost } from '../SketchSurface/components/PeersLayer';
@@ -327,6 +329,26 @@ const SketchEditor = ({ sketchId, customCss, usage, picker, clipboard }: SketchE
 
   const handleToggleLayers = useCallback(() => setLayersOpen(open => !open), []);
 
+  const handleVary = useCallback(
+    (variation: SketchVariation): string | undefined => {
+      if (!page) {
+        return undefined;
+      }
+
+      const made = variationOf(page, variation, space);
+      if (!made.ok) {
+        return made.reason;
+      }
+
+      if (change(made.operations).length === 0) {
+        setSelection({ kind: 'page', pageId: made.id, nodeIds: [] });
+      }
+
+      return undefined;
+    },
+    [change, page, space]
+  );
+
   const handleTidy = useCallback(() => {
     const moves = sketch ? sketchTidy({ sketch, pages }) : [];
     if (moves.length > 0) {
@@ -335,6 +357,17 @@ const SketchEditor = ({ sketchId, customCss, usage, picker, clipboard }: SketchE
   }, [change, pages, sketch]);
 
   const handlePlay = useCallback((startPageId: string) => setPlaying(startPageId), []);
+
+  const agent = useMemo(
+    () =>
+      sketch
+        ? {
+            sketch: { id: sketch.id, title: sketch.title },
+            page: page ? { id: page.id, title: page.title } : undefined
+          }
+        : undefined,
+    [page, sketch]
+  );
 
   const menu = useMemo(
     () => (sketch ? { sketch, pages, usage, change, onPlay: handlePlay } : undefined),
@@ -543,6 +576,7 @@ const SketchEditor = ({ sketchId, customCss, usage, picker, clipboard }: SketchE
         following={following}
         onFollow={handleFollow}
         menu={menu}
+        agent={agent}
       />
       {library.open && (
         <SketchLibrary
@@ -569,6 +603,7 @@ const SketchEditor = ({ sketchId, customCss, usage, picker, clipboard }: SketchE
           onDelete={handleDelete}
           onGroup={handleGroup}
           onConvert={setConverting}
+          onVary={handleVary}
         />
       )}
       {sketch && (

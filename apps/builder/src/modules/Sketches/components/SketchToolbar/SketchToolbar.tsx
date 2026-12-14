@@ -1,10 +1,12 @@
 import Button from '@plitzi/plitzi-ui/Button';
 import Input from '@plitzi/plitzi-ui/Input';
 
+import AskAgent from './components/AskAgent';
 import PeerChip from './components/PeerChip';
 import SketchMenu from './components/SketchMenu';
 import SketchPicker from './components/SketchPicker';
 
+import type { AskAgentProps } from './components/AskAgent';
 import type { SketchMenuProps } from './components/SketchMenu';
 import type { SketchPickerProps } from './components/SketchPicker';
 import type { SketchPeer } from '../../hooks/useSketchPresence';
@@ -27,6 +29,8 @@ export type SketchToolbarProps = SketchPickerProps & {
   onFollow: (instanceId: string) => void;
   /** What the "…" holds: the open sketch's, once it is read. */
   menu?: SketchMenuProps;
+  /** Where an agent asked from here works: the open sketch, and the page in hand. */
+  agent?: AskAgentProps;
 };
 
 /**
@@ -45,6 +49,7 @@ const SketchToolbar = ({
   following,
   onFollow,
   menu,
+  agent,
   ...picker
 }: SketchToolbarProps) => (
   <div
@@ -65,6 +70,7 @@ const SketchToolbar = ({
       <Button.Icon icon="fa-solid fa-table-cells-large" />
       Tidy up
     </Button>
+    {agent && <AskAgent {...agent} />}
     {peers.length > 0 && (
       <div role="group" aria-label="Also here" className="flex items-center gap-1">
         {peers.map(peer => (

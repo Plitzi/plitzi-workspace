@@ -10,6 +10,7 @@ import { ARRANGEMENTS, arrangeOperations } from '../../helpers/arrange';
 
 import type { Arrangement } from '../../helpers/arrange';
 import type { SketchSelection } from '../../helpers/selection';
+import type { SketchVariation } from '../../helpers/variations';
 import type { SketchSpace } from '@plitzi/sdk-authoring';
 import type { Sketch, SketchIssue, SketchOperation, SketchPage } from '@plitzi/sdk-shared/sketch';
 
@@ -25,6 +26,8 @@ export type SketchInspectorProps = {
   onGroup: () => void;
   /** A page chosen to be made a page of the space. */
   onConvert: (pageId: string) => void;
+  /** Another take on the page in hand, made beside it — or why it cannot be. */
+  onVary: (variation: SketchVariation) => string | undefined;
 };
 
 const NONE: SketchIssue[] = [];
@@ -44,7 +47,8 @@ const SketchInspector = ({
   onDone,
   onDelete,
   onGroup,
-  onConvert
+  onConvert,
+  onVary
 }: SketchInspectorProps) => {
   const page =
     selection?.kind === 'page' && Object.hasOwn(pages, selection.pageId) ? pages[selection.pageId] : undefined;
@@ -90,6 +94,7 @@ const SketchInspector = ({
           onDone={onDone}
           onDelete={onDelete}
           onConvert={onConvert}
+          onVary={onVary}
         />
       )}
       {page && nodes.length === 1 && (

@@ -9,6 +9,7 @@ import {
   buildSketchBlock,
   sketchBlock
 } from '@plitzi/sdk-authoring';
+import { copyText } from '@plitzi/sdk-shared/helpers';
 
 import BlockPreview from './components/BlockPreview';
 import KeptActions from './components/KeptActions';
@@ -127,10 +128,13 @@ const SketchLibrary = ({ space, kept, onPick, onPaste, onDeleteKept, onClose }: 
         return;
       }
 
-      navigator.clipboard
-        .writeText(blockCode(block))
-        .then(() => setSaid(`The code of “${block.name}” is copied: paste it in another sketch's library.`))
-        .catch(() => setSaid('The browser did not let the code be copied: allow the clipboard and try again.'));
+      void copyText(blockCode(block)).then(done =>
+        setSaid(
+          done
+            ? `The code of “${block.name}” is copied: paste it in another sketch's library.`
+            : 'The browser did not let the code be copied: allow the clipboard and try again.'
+        )
+      );
     },
     [kept]
   );

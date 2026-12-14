@@ -27,7 +27,8 @@
   an empty page offers them in its middle; what a team lays out every time is kept as a block of the sketch, and
   carried to another by its code. A tray drags notes and elements straight onto a page, a double click makes a page,
   tools are numbered as Pizarra's, and the laser (K), words said at the cursor (/) and reactions are shown to everyone
-  on the sketch. See `docs/en/sketches.md`.
+  on the sketch. Another take on a page — another colour, light ↔ dark, mirrored — is made beside it to compare, and
+  "Ask an agent" writes the request to paste in one, naming the sketch and page. See `docs/en/sketches.md`.
 
 ## Authoring
 

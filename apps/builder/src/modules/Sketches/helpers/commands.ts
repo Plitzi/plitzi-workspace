@@ -169,10 +169,19 @@ export const nodeAt = (page: SketchPage, point: { x: number; y: number }): strin
   return inside.at(-1)?.[0];
 };
 
-/** Another take on a page: a copy of it with names of its own, laid right of the sketch's pages. */
-export const duplicatePage = (page: SketchPage): { operations: SketchOperation[]; id: string } => {
+/**
+ * Another take on a page: a copy of it with names of its own — at its width, with its note and the token values tried
+ * on it — laid clear of the sketch's pages.
+ */
+export const duplicatePage = (
+  page: SketchPage,
+  title = `${page.title} (copy)`
+): { operations: SketchOperation[]; id: string } => {
   const id = newSketchNodeId('page');
   const copies = copiesOf(Object.values(page.nodes), { ...page, id, nodes: {} }, false);
+  const tried = Object.fromEntries(
+    Object.entries(page.tries).flatMap(([token, value]) => (value === undefined ? [] : [[token, value]]))
+  );
 
   return {
     id,
@@ -180,11 +189,14 @@ export const duplicatePage = (page: SketchPage): { operations: SketchOperation[]
       {
         op: 'addPage',
         id,
-        title: `${page.title} (copy)`,
+        title,
+        breakpoint: page.breakpoint,
         width: page.width,
         height: page.height,
+        ...(page.note ? { note: page.note } : {}),
         source: { kind: 'sketch-page', pageId: page.id }
       },
+      ...(Object.keys(tried).length > 0 ? [{ op: 'updatePage' as const, pageId: id, tries: tried }] : []),
       ...(copies.nodes.length > 0 ? [{ op: 'put' as const, pageId: id, nodes: copies.nodes }] : [])
     ]
   };

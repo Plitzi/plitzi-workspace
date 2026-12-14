@@ -81,7 +81,12 @@ everyone on the sketch, put down again as copies with names of their own. A kept
 carries it to another sketch's library, of this space or another (`pasteBlock`, checked as a tree); kept, renamed and
 deleted blocks are undone like any write. Along the foot, a **tray** as Pizarra's: a note, a heading, a text, a
 button, an image or a field dragged straight onto a page (or clicked, then placed); a double click on the empty ground
-makes a page there. Everything moves: a page by its title or its own ground, and once selected is resized by its handles,
+makes a page there. **Another take** (the page's inspector, `helpers/variations.ts`) makes a copy beside it to
+compare: its main colour token tried in another hue, its ground and words tokens swapped (light ↔ dark) — both as the
+copy's `tries`, so the space is untouched — or its layout mirrored (free members from the other side, rows turned
+round). A copy keeps its width, note and tries. **Ask an agent** (the toolbar) writes the request a person pastes in
+their agent — the space, the sketch and the page in hand by name and id, the tools to read and write them — the agent
+joining over the MCP as the header's Agent sets up, its writes played on the sketch as a cursor. Everything moves: a page by its title or its own ground, and once selected is resized by its handles,
 a layer with all it holds (drawn with it while it moves), a member of a column, row or grid carried to another place in
 it. The minimap drags the view, and shows where each of the others looks and points. A page added without a place goes clear of
 everything (`sketchClearSpot`: every page with what is drawn around a part, every note and reference); a page that sits
