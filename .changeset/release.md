@@ -30,7 +30,7 @@
   on the sketch. Another take on a page — another colour, light ↔ dark, mirrored — is made beside it to compare, and
   "Ask an agent" writes the request to paste in one, naming the sketch and page. Every layer is free: auto-layout is
   an act ("Lay them out") that leaves each thing where it put it, and whatever is dragged stays in sight and lands
-  exactly where it is let go — onto another layer, another page, or a page of its own on the ground. See
+  exactly where it is let go — onto another layer, another page, or loose on the sketch, with no page around it. See
   `docs/en/sketches.md`.
 
 ## Authoring

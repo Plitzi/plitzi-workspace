@@ -117,9 +117,16 @@ const SketchPageView = ({
 
     return byNode;
   }, [open]);
+  const loose = page.source.kind === 'loose';
   const canvasCss = useMemo(
-    () => (found ? `${customCss}\n${dimmedCss(page, found)}` : customCss),
-    [customCss, found, page]
+    () =>
+      [
+        customCss,
+        found ? dimmedCss(page, found) : '',
+        // The loose page is no page: nothing of it is drawn but what it holds.
+        loose ? `html,body,.builder-iframe,[data-plitzi-el="${page.id}"]{background:transparent!important}` : ''
+      ].join('\n'),
+    [customCss, found, loose, page]
   );
   const single = selected.length === 1 && isMovable(page, selected[0]) ? selected[0] : undefined;
   const singleBox = single ? (draft?.[single] ?? placed[single]) : undefined;
@@ -195,43 +202,48 @@ const SketchPageView = ({
 
   return (
     <div className="absolute" style={{ left: place?.x ?? page.x, top: place?.y ?? page.y, width }}>
-      <div
-        className="absolute bottom-full left-0 flex items-center"
-        style={{ fontSize: 12 / zoom, marginBottom: 6 / zoom, gap: 8 / zoom, maxWidth: width }}
-      >
-        <button
-          type="button"
-          className={clsx('cursor-grab truncate text-left', {
-            'text-ui-fg': selectedIds !== undefined,
-            'text-ui-fg-muted': selectedIds === undefined
-          })}
-          onPointerDown={handleTitlePointerDown}
+      {!loose && (
+        <div
+          className="absolute bottom-full left-0 flex items-center"
+          style={{ fontSize: 12 / zoom, marginBottom: 6 / zoom, gap: 8 / zoom, maxWidth: width }}
         >
-          {page.title}
-        </button>
-        {open.length > 0 && (
           <button
             type="button"
-            className="cursor-pointer text-amber-500 hover:underline"
-            title="Select the next thing that reads wrong: the inspector says what and how to fix it"
-            onClick={handleNextProblem}
+            className={clsx('cursor-grab truncate text-left', {
+              'text-ui-fg': selectedIds !== undefined,
+              'text-ui-fg-muted': selectedIds === undefined
+            })}
+            onPointerDown={handleTitlePointerDown}
           >
-            {`${String(open.length)} to look at`}
+            {page.title}
           </button>
-        )}
-        <Button
-          size="xs"
-          intent="secondary"
-          title={`Play from "${page.title}"`}
-          aria-label={`Play from ${page.title}`}
-          style={{ transform: `scale(${String(1 / zoom)})`, transformOrigin: 'left center' }}
-          onClick={handlePlay}
-        >
-          <Button.Icon icon="fa-solid fa-play" />
-        </Button>
-      </div>
+          {open.length > 0 && (
+            <button
+              type="button"
+              className="cursor-pointer text-amber-500 hover:underline"
+              title="Select the next thing that reads wrong: the inspector says what and how to fix it"
+              onClick={handleNextProblem}
+            >
+              {`${String(open.length)} to look at`}
+            </button>
+          )}
+          <Button
+            size="xs"
+            intent="secondary"
+            title={`Play from "${page.title}"`}
+            aria-label={`Play from ${page.title}`}
+            style={{ transform: `scale(${String(1 / zoom)})`, transformOrigin: 'left center' }}
+            onClick={handlePlay}
+          >
+            <Button.Icon icon="fa-solid fa-play" />
+          </Button>
+        </div>
+      )}
       <div
-        className={clsx('relative bg-white shadow-sm', { 'outline outline-sky-500': pageSelected })}
+        className={clsx('relative', {
+          'bg-white shadow-sm': !loose,
+          'outline outline-sky-500': pageSelected && !loose
+        })}
         style={{ width, height, outlineWidth: 2 / zoom }}
       >
         <div ref={canvasHost} className="absolute inset-0 overflow-hidden">
@@ -250,7 +262,9 @@ const SketchPageView = ({
           aria-label={`Page ${page.title}`}
           className={clsx('absolute inset-0 group-data-[hand=true]/sketch:pointer-events-none', {
             // While something is dragged its outline follows it off the page, to show where it is let go.
-            'overflow-hidden': draft === undefined
+            'overflow-hidden': draft === undefined && !loose,
+            // The loose page has no ground: the pointer passes through it to the sketch, but for what it holds.
+            'pointer-events-none': loose
           })}
           onPointerDown={handlePagePointerDown}
         >
@@ -265,6 +279,7 @@ const SketchPageView = ({
               comments={comments?.get(node.id) ?? 0}
               zoom={zoom}
               outlines={displayBorderComponents}
+              reachable={loose}
               onPointerDown={handleNodePointerDown}
             />
           ))}
@@ -281,10 +296,11 @@ const SketchPageView = ({
               onPointerDown={handleResizePointerDown}
             />
           ))}
-        {order.length === 0 && page.width >= 360 && page.height >= 360 && (
+        {!loose && order.length === 0 && page.width >= 360 && page.height >= 360 && (
           <EmptyPageStart pageId={page.id} zoom={zoom} onFill={onFillPage} />
         )}
         {pageSelected &&
+          !loose &&
           HANDLE_SPOTS.map(spot => (
             <ResizeHandle
               key={spot.id}

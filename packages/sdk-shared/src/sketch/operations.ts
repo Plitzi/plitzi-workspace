@@ -173,7 +173,11 @@ const pageSource = z.discriminatedUnion('kind', [
     })
     .strict(),
   z.object({ kind: z.literal('space-component'), componentId: id, taken }).strict(),
-  z.object({ kind: z.literal('sketch-page'), pageId: id }).strict()
+  z.object({ kind: z.literal('sketch-page'), pageId: id }).strict(),
+  z
+    .object({ kind: z.literal('loose') })
+    .strict()
+    .describe('What is put down outside every page: drawn with no page around it, never converted')
 ]);
 
 const surfaceBox = { x: number, y: number, width: size.optional(), height: size.optional() };

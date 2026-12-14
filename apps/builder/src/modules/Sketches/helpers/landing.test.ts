@@ -144,11 +144,40 @@ describe('where something dragged lands', () => {
     expect(onGround?.operations[0]).toMatchObject({
       op: 'addPage',
       id: 'made',
+      source: { kind: 'loose' },
       x: 1100,
       y: 2000,
       width: 300,
       height: 50
     });
+    const loosePut = onGround?.operations.find(operation => operation.op === 'put');
+    expect(loosePut?.op === 'put' ? loosePut.nodes[0].box : undefined).toMatchObject({ x: 0, y: 0 });
+  });
+
+  it('loose on the ground, the loose page grows to hold what joins it, and goes once emptied', () => {
+    const loose: SketchPage = {
+      ...page,
+      id: 'loose',
+      title: 'Loose on the sketch',
+      source: { kind: 'loose' },
+      x: 2000,
+      y: 0,
+      width: 300,
+      height: 50,
+      nodes: { kept: { ...page.nodes.title, id: 'kept', parentId: 'loose', box: box(0, 0, 300, 50) } }
+    };
+    // The title let go left of what is loose already: the loose page starts there now.
+    const joined = carriedOut(page, { title: box(1500, 0, 300, 50) }, [page, loose], () => 'unused');
+    expect(joined?.pageId).toBe('loose');
+    expect(joined?.operations.slice(0, 2)).toEqual([
+      { op: 'updatePage', pageId: 'loose', x: 1500, y: 0, width: 800, height: 50 },
+      { op: 'update', pageId: 'loose', id: 'kept', box: { x: 500, y: 0 } }
+    ]);
+
+    // Its last thing let go on a page, the loose page goes.
+    const emptied = carriedOut(loose, { kept: box(-1900, 100, 300, 50) }, [page, loose], () => 'unused');
+    expect(emptied?.pageId).toBe('home');
+    expect(emptied?.operations.at(-1)).toEqual({ op: 'deletePage', pageId: 'loose' });
   });
 
   it('let go over a layer of another page, goes into it', () => {

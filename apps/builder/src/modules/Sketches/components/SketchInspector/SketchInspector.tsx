@@ -7,6 +7,7 @@ import NodeInspector from './components/NodeInspector';
 import PageInspector from './components/PageInspector';
 import PartInspector from './components/PartInspector';
 import { ARRANGEMENTS, arrangeOperations } from '../../helpers/arrange';
+import { isLoose } from '../../helpers/landing';
 
 import type { Arrangement } from '../../helpers/arrange';
 import type { SketchSelection } from '../../helpers/selection';
@@ -60,7 +61,9 @@ const SketchInspector = ({
   const note = selection?.kind === 'note' ? sketch.notes.find(each => each.id === selection.noteId) : undefined;
   const reference =
     selection?.kind === 'reference' ? sketch.references.find(each => each.id === selection.referenceId) : undefined;
-  const others = sketch.pageIds.flatMap(id => (Object.hasOwn(pages, id) ? [{ id, title: pages[id].title }] : []));
+  const others = sketch.pageIds.flatMap(id =>
+    Object.hasOwn(pages, id) && !isLoose(pages[id]) ? [{ id, title: pages[id].title }] : []
+  );
 
   const handleArrange = useCallback(
     (how: Arrangement) => {
@@ -83,7 +86,16 @@ const SketchInspector = ({
       aria-label="Selected"
       className="border-ui-line bg-ui-panel absolute top-3 right-3 z-10 flex max-h-[calc(100%-200px)] w-72 flex-col gap-3 overflow-y-auto rounded-lg border p-3 shadow-md"
     >
-      {page && nodes.length === 0 && (
+      {page && nodes.length === 0 && isLoose(page) && (
+        <>
+          <h3 className="text-ui-fg text-sm font-semibold">Loose on the sketch</h3>
+          <p className="text-ui-fg-subtle text-xs">
+            What is put down outside every page, to sort by hand: drag any of it onto a page, or into a layer of one. It
+            is never part of the space.
+          </p>
+        </>
+      )}
+      {page && nodes.length === 0 && !isLoose(page) && (
         <PageInspector
           page={page}
           sketch={sketch}

@@ -43,7 +43,10 @@ const NewSpaceForm = ({ sketch, pages }: NewSpaceFormProps) => {
   const fetcher = useSketchFetch();
   const [open, setOpen] = useState(false);
   const [name, setName] = useState(sketch.title);
-  const [chosen, setChosen] = useState<string[]>(sketch.pageIds);
+  // Its pages proper: what is loose on the sketch is never a page of a space.
+  const [chosen, setChosen] = useState<string[]>(() =>
+    sketch.pageIds.filter(id => Object.hasOwn(pages, id) && pages[id].source.kind !== 'loose')
+  );
   const [takeTries, setTakeTries] = useState(false);
   const [components, setComponents] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
@@ -97,7 +100,7 @@ const NewSpaceForm = ({ sketch, pages }: NewSpaceFormProps) => {
       <Input size="xs" label="Name" value={name} onChange={setName} />
       <ul className="flex flex-col gap-1">
         {sketch.pageIds.flatMap(id =>
-          Object.hasOwn(pages, id)
+          Object.hasOwn(pages, id) && pages[id].source.kind !== 'loose'
             ? [<Tick key={id} id={id} label={pages[id].title} checked={chosen.includes(id)} onToggle={handleToggle} />]
             : []
         )}

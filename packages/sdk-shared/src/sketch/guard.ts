@@ -131,6 +131,7 @@ const isSource = (value: unknown): value is SketchPageSource => {
 
   switch (value.kind) {
     case 'empty':
+    case 'loose':
       return true;
     case 'space-page':
       return isString(value.pageId) && isTaken(value.taken);

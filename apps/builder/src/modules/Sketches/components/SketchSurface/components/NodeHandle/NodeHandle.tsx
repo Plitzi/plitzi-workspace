@@ -18,6 +18,8 @@ export type NodeHandleProps = {
   zoom: number;
   /** The header's element outlines: drawn dark, light, or not at all. */
   outlines: 'black' | 'white' | 'none';
+  /** On the loose page, whose ground the pointer passes through: it takes the pointer itself. */
+  reachable?: boolean;
   onPointerDown: (e: ReactPointerEvent, nodeId: string) => void;
 };
 
@@ -34,6 +36,7 @@ const NodeHandle = ({
   comments,
   zoom,
   outlines,
+  reachable = false,
   onPointerDown
 }: NodeHandleProps) => {
   const handlePointerDown = useCallback((e: ReactPointerEvent) => onPointerDown(e, node.id), [node.id, onPointerDown]);
@@ -56,6 +59,7 @@ const NodeHandle = ({
       className={clsx(
         'absolute group-data-[hand=true]/sketch:pointer-events-none hover:outline hover:outline-sky-500 focus-visible:outline focus-visible:outline-sky-500',
         {
+          'pointer-events-auto': reachable,
           'outline outline-sky-500': selected,
           'cursor-move': !node.locked,
           'cursor-default': node.locked,

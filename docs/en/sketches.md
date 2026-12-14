@@ -94,26 +94,28 @@ nothing moves without being asked. Blocks and templates are laid out that way an
 column, row or grid an older sketch kept is made free, everything where it is drawn (`freeLayer`), the moment something
 is taken out of it or moved in it. What is let go outside what holds it goes into the innermost free layer that holds
 all of it, or the page (`helpers/landing.ts`), exactly where it was let go. Let go off its page (`carriedOut`), it goes
-onto the page under it — into the layer there under its middle — or, on the empty ground, onto a page of its own made
-there to its size (noted "Taken out of …", and gone when the last of it is taken away again). While it is dragged it is
-drawn as a copy over the page (`dragGhost`): the page's frame cuts what leaves it, and draws what it holds in its own
-order, so the element itself is hidden until it is let go and shown again where the page has it — never apart from its
-handles. The minimap drags the view, and shows where each of the others looks and points. A page added without a place
-goes clear of everything (`sketchClearSpot`: every page with what is drawn around a part, every note and reference); a
-page that sits on another is said in its inspector, with "Move it clear"; "Tidy up" (`sketchTidy`, the toolbar) lays the
-whole sketch out in rows, nothing on anything, as one change ⌘Z undoes. The header's element outlines draw every layer
-dashed and every object dotted — dark, light or not at all — as on the canvas. Nothing selected, nothing stands open
-beside the sketch: its name is the toolbar's picker, and the rest of its own — a new space of its pages, its flows, the
-pages nobody touches, what the plan allows — is behind the toolbar's "…". The sketch's keys are heard while the focus is
-on it or on nothing (a press on the sketch focuses nothing): Escape lets go of what is selected, then of the page. Each
-page is drawn by the space's renderer at its width (`PageCanvas`, the breakpoint's styles), so it looks as the space's
-page would. Every change is applied here first through `applySketchOperations` — the same function the server writes
-with — and then written: what the person sees is what is kept. Guides and snapping, groups and arrangements, the layers
-tree (the builder's own `Tree`, open while a page is in hand: each layer with what it holds, picked, renamed, dragged
-above, below or into another, hidden, locked or deleted from its row — `treeMove`), a minimap, search that dims what
-does not match, notes and references, pictures pasted or dropped (encoded as WebP in the browser), flows played with
-their links as hotspots, comments pinned to objects, and **comparing** a page with another (`sketchPageDifferences`:
-what only one holds, what differs, what each tries).
+onto the page under it — into the layer there under its middle — or, on the empty ground, **loose**: onto the sketch's
+loose page (`source: { kind: 'loose' }`, one a sketch), drawn with no page around it — no ground, no frame, no title,
+its ground letting the pointer through — fitted to what it holds and gone once it holds nothing, to sort by hand. It is
+never a page of the space: conversions, flows and the pages offered leave it out, and the MCP refuses to convert it.
+While it is dragged it is drawn as a copy over the page (`dragGhost`): the page's frame cuts what leaves it, and draws
+what it holds in its own order, so the element itself is hidden until it is let go and shown again where the page has it
+— never apart from its handles. The minimap drags the view, and shows where each of the others looks and points. A page
+added without a place goes clear of everything (`sketchClearSpot`: every page with what is drawn around a part, every
+note and reference); a page that sits on another is said in its inspector, with "Move it clear"; "Tidy up"
+(`sketchTidy`, the toolbar) lays the whole sketch out in rows, nothing on anything, as one change ⌘Z undoes. The
+header's element outlines draw every layer dashed and every object dotted — dark, light or not at all — as on the
+canvas. Nothing selected, nothing stands open beside the sketch: its name is the toolbar's picker, and the rest of its
+own — a new space of its pages, its flows, the pages nobody touches, what the plan allows — is behind the toolbar's "…".
+The sketch's keys are heard while the focus is on it or on nothing (a press on the sketch focuses nothing): Escape lets
+go of what is selected, then of the page. Each page is drawn by the space's renderer at its width (`PageCanvas`, the
+breakpoint's styles), so it looks as the space's page would. Every change is applied here first through
+`applySketchOperations` — the same function the server writes with — and then written: what the person sees is what is
+kept. Guides and snapping, groups and arrangements, the layers tree (the builder's own `Tree`, open while a page is in
+hand: each layer with what it holds, picked, renamed, dragged above, below or into another, hidden, locked or deleted
+from its row — `treeMove`), a minimap, search that dims what does not match, notes and references, pictures pasted or
+dropped (encoded as WebP in the browser), flows played with their links as hotspots, comments pinned to objects, and
+**comparing** a page with another (`sketchPageDifferences`: what only one holds, what differs, what each tries).
 
 **Together**, as Pizarra and the builder are: on the builder's realtime connection (`RTEvent.SKETCH`, relayed and never
 kept), each person's pointer in the sketch's own coordinates, their selection, what they are moving while they move it,

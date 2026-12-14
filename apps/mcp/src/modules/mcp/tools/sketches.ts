@@ -91,6 +91,14 @@ export const sketchesTool = defineTool({
     const titles = Object.fromEntries(Object.values(read.pages).map(page => [page.id, page.title]));
 
     const page = read.pages[pageId];
+    if (convert && page.source.kind === 'loose') {
+      return {
+        done: false,
+        reason:
+          'That is what is loose on the sketch, outside every page: it is never converted. Put what of it the person wants on a page of the sketch, and convert that page.'
+      };
+    }
+
     if (convert) {
       const conversion = sketchPageToSnippet(page, {
         name: convert.name ?? page.title,

@@ -14,7 +14,10 @@ export type ComparePagesProps = {
 /** This page beside another of the sketch: what only one holds, what both say or show differently, what each tries. */
 const ComparePages = ({ page, pages }: ComparePagesProps) => {
   const [otherId, setOtherId] = useState('');
-  const others = useMemo(() => Object.values(pages).filter(each => each.id !== page.id), [page.id, pages]);
+  const others = useMemo(
+    () => Object.values(pages).filter(each => each.id !== page.id && each.source.kind !== 'loose'),
+    [page.id, pages]
+  );
   const other = Object.hasOwn(pages, otherId) && otherId !== page.id ? pages[otherId] : undefined;
   const differences = useMemo(() => (other ? sketchPageDifferences(page, other) : undefined), [other, page]);
 

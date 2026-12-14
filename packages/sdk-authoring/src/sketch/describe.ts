@@ -80,6 +80,8 @@ const sourceOf = (source: SketchPageSource, titles: Record<string, string>): str
       return `, from the space's component ${source.componentId}`;
     case 'sketch-page':
       return `, from page ${source.pageId}${titles[source.pageId] ? ` ${quote(titles[source.pageId] ?? '')}` : ''}`;
+    case 'loose':
+      return ', loose on the sketch: what is put down outside every page, never converted';
   }
 };
 

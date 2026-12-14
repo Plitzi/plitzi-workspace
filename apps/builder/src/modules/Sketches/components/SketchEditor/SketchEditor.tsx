@@ -8,6 +8,7 @@ import CommentsContext from '@pmodules/Comments/CommentsContext';
 
 import { duplicatePage, group } from '../../helpers/commands';
 import { waitingOn } from '../../helpers/comments';
+import { isLoose } from '../../helpers/landing';
 import { searchSketch } from '../../helpers/search';
 import { nodeIdsOf, pageIdOf } from '../../helpers/selection';
 import { variationOf } from '../../helpers/variations';
@@ -125,6 +126,9 @@ const SketchEditor = ({ sketchId, customCss, usage, picker, clipboard }: SketchE
     () => (sketch?.pageIds ?? []).flatMap(id => (Object.hasOwn(pages, id) ? [pages[id]] : [])),
     [pages, sketch?.pageIds]
   );
+  // The pages proper: the loose page holds what is put down outside them, and is none.
+  const proper = useMemo(() => ordered.filter(each => !isLoose(each)), [ordered]);
+  const pageProper = page && !isLoose(page) ? page : undefined;
   const hits = useMemo(() => searchSketch(ordered, query), [ordered, query]);
   const found = useMemo(() => {
     if (query.trim() === '') {
@@ -235,8 +239,8 @@ const SketchEditor = ({ sketchId, customCss, usage, picker, clipboard }: SketchE
   const library = useSketchLibrary({
     sketch,
     pages,
-    ordered,
-    page,
+    ordered: proper,
+    page: pageProper,
     space,
     change,
     setSelection,
@@ -440,7 +444,7 @@ const SketchEditor = ({ sketchId, customCss, usage, picker, clipboard }: SketchE
     tool,
     setTool,
     root,
-    pages: ordered,
+    pages: proper,
     pageCount: sketch?.pageIds.length ?? 0,
     componentId: Object.keys(space.components).at(0),
     change,
@@ -546,7 +550,7 @@ const SketchEditor = ({ sketchId, customCss, usage, picker, clipboard }: SketchE
         sketches={pickerSketches}
         onRename={handleRename}
         openId={sketchId}
-        canDuplicate={page !== undefined}
+        canDuplicate={pageProper !== undefined}
         onDuplicatePage={handleDuplicatePage}
         onTidy={handleTidy}
         query={query}

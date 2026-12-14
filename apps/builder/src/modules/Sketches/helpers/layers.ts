@@ -97,5 +97,11 @@ export const layerTreeOf = (page: SketchPage, iconOf: (node: SketchNode) => stri
       ];
     });
 
-  return { id: page.id, label: page.title, hint: 'page', icon: 'fa-regular fa-file', items: itemsOf(page.id) };
+  return {
+    id: page.id,
+    label: page.title,
+    hint: page.source.kind === 'loose' ? 'loose' : 'page',
+    icon: page.source.kind === 'loose' ? 'fa-regular fa-object-ungroup' : 'fa-regular fa-file',
+    items: itemsOf(page.id)
+  };
 };

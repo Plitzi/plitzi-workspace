@@ -96,9 +96,6 @@ export const landing = (
   return [...freed, ...moves];
 };
 
-/** What a page made to hold what was taken out of another says of itself: how it is known to go when emptied. */
-const TAKEN_OUT = 'Taken out of';
-
 /** Whether a box's middle is off its page: let go there, what is dragged leaves the page. */
 export const offPage = (page: Pick<SketchPage, 'width' | 'height'>, boxes: readonly SketchBox[]): boolean => {
   if (boxes.length === 0) {
@@ -119,10 +116,52 @@ export const offPage = (page: Pick<SketchPage, 'width' | 'height'>, boxes: reado
   );
 };
 
+/** Whether a page is the sketch's loose one: what is put down outside every page, drawn with no page around it. */
+export const isLoose = (page: Pick<SketchPage, 'source'>): boolean => page.source.kind === 'loose';
+
+type Absolute = { id: string; box: SketchBox };
+
 /**
- * What is dragged off its page, let go on the sketch: onto the page under it — drawn where it was let go, on top of
- * what that page holds — or, on the empty ground, on a page of its own made there to its size. Copies with names of
- * their own are put there and the originals taken away, one change. `drawn` is each moved node's box on its page.
+ * The loose page fitted to what it holds once `tops` are its top layers and objects, each at its box on the sketch:
+ * the page moved and sized to their bounds, each put back where it is drawn — or the page gone when it holds none.
+ */
+const fitLoose = (loose: SketchPage, tops: readonly Absolute[]): SketchOperation[] => {
+  if (tops.length === 0) {
+    return [{ op: 'deletePage', pageId: loose.id }];
+  }
+
+  const bounds = {
+    x: Math.round(Math.min(...tops.map(top => top.box.x))),
+    y: Math.round(Math.min(...tops.map(top => top.box.y))),
+    width: 0,
+    height: 0
+  };
+  bounds.width = Math.max(1, Math.ceil(Math.max(...tops.map(top => top.box.x + top.box.width)) - bounds.x));
+  bounds.height = Math.max(1, Math.ceil(Math.max(...tops.map(top => top.box.y + top.box.height)) - bounds.y));
+
+  return [
+    { op: 'updatePage', pageId: loose.id, ...bounds },
+    ...tops.map((top): SketchOperation => ({
+      op: 'update',
+      pageId: loose.id,
+      id: top.id,
+      box: { x: Math.round(top.box.x - bounds.x), y: Math.round(top.box.y - bounds.y) }
+    }))
+  ];
+};
+
+/** The loose page's top layers and objects at their boxes on the sketch, but those `leaving`. */
+const looseTops = (loose: SketchPage, leaving: ReadonlySet<string>): Absolute[] =>
+  childrenOf(loose, loose.id)
+    .filter(node => !leaving.has(node.id))
+    .map(node => ({ id: node.id, box: { ...node.box, x: loose.x + node.box.x, y: loose.y + node.box.y } }));
+
+/**
+ * What is dragged off its page, let go on the sketch, exactly where it is let go: onto the page under it — into the
+ * free layer there that holds all of it — or, on the empty ground, loose: on the sketch's loose page, drawn with no
+ * page around it, which grows to hold it (and is made the first time). Copies with names of their own are put there and
+ * the originals taken away, one change; moved about the ground, what is loose only moves. `drawn` is each moved node's
+ * box on its page.
  */
 export const carriedOut = (
   source: SketchPage,
@@ -136,26 +175,35 @@ export const carriedOut = (
     return undefined;
   }
 
-  const boxes = roots.map(id => drawn[id]);
-  const left = Math.min(...boxes.map(box => box.x));
-  const top = Math.min(...boxes.map(box => box.y));
-  const width = Math.max(...boxes.map(box => box.x + box.width)) - left;
-  const height = Math.max(...boxes.map(box => box.y + box.height)) - top;
-  const middle = { x: source.x + left + width / 2, y: source.y + top + height / 2 };
-  const onto = pages.find(page => page.id !== source.id && contains({ ...page, rotation: 0 }, middle));
-  const made = onto
-    ? undefined
-    : {
-        id: newPageId(),
-        x: Math.round(source.x + left),
-        y: Math.round(source.y + top),
-        width: Math.max(1, Math.ceil(width)),
-        height: Math.max(1, Math.ceil(height))
-      };
-  const into: SketchPage = onto ?? { ...source, ...(made ?? {}), nodes: {} };
+  // Each where it was let go, on the sketch.
+  const absolute = roots.map(id => ({
+    id,
+    box: { ...drawn[id], x: source.x + drawn[id].x, y: source.y + drawn[id].y }
+  }));
+  const left = Math.min(...absolute.map(each => each.box.x));
+  const top = Math.min(...absolute.map(each => each.box.y));
+  const right = Math.max(...absolute.map(each => each.box.x + each.box.width));
+  const bottom = Math.max(...absolute.map(each => each.box.y + each.box.height));
+  const middle = { x: (left + right) / 2, y: (top + bottom) / 2 };
+  const onto = pages.find(
+    page => page.id !== source.id && !isLoose(page) && contains({ ...page, rotation: 0 }, middle)
+  );
+  const loose = pages.find(page => isLoose(page));
+  const leaving = new Set(roots);
+
+  // Moved about the ground, what is loose only moves: the loose page fitted to where everything now is.
+  if (!onto && isLoose(source)) {
+    return {
+      pageId: source.id,
+      ids: roots,
+      operations: fitLoose(source, [...looseTops(source, leaving), ...absolute])
+    };
+  }
+
+  const into: SketchPage = onto ?? loose ?? { ...source, id: newPageId(), source: { kind: 'loose' }, nodes: {} };
   const copies = copiesOf(withInner(source, roots), into, false);
-  const placedOnto = onto ? placeNodes(onto) : {};
   const rootOf = new Map(roots.map((id, index) => [copies.ids[index], id]));
+  const placedOnto = onto ? placeNodes(onto) : {};
   const nodes = copies.nodes.map(node => {
     const original = rootOf.get(node.id);
     if (original === undefined) {
@@ -163,8 +211,8 @@ export const carriedOut = (
     }
 
     const box = drawn[original];
-    const x = onto ? source.x + box.x - onto.x : box.x - left;
-    const y = onto ? source.y + box.y - onto.y : box.y - top;
+    const x = source.x + box.x - into.x;
+    const y = source.y + box.y - into.y;
     // On another page, into the free layer there that holds all of it, where it was let go.
     const parentId = onto ? containerAt(onto, { x, y, width: box.width, height: box.height }, []) : into.id;
     const origin = parentId === into.id ? { x: 0, y: 0 } : placedOnto[parentId];
@@ -183,33 +231,52 @@ export const carriedOut = (
       }
     };
   });
-  const name = roots.length === 1 ? (source.nodes[roots[0]].name ?? 'Taken out') : 'Taken out';
-  // A page made only to hold what was taken out goes when the last of it is taken away again.
-  const taken = new Set(withInner(source, roots).map(node => node.id));
-  // What they leave keeps its place: a column, row or grid they are taken out of is freed first.
+
+  // Loose, the page is fitted to all it holds: what was there, at its place on the sketch, and what is let go.
+  const ground: SketchOperation[] = onto
+    ? []
+    : loose
+      ? fitLoose(loose, [...looseTops(loose, new Set()), ...absolute])
+      : [
+          {
+            op: 'addPage',
+            id: into.id,
+            title: 'Loose on the sketch',
+            source: { kind: 'loose' },
+            x: Math.round(left),
+            y: Math.round(top),
+            width: Math.max(1, Math.ceil(right - left)),
+            height: Math.max(1, Math.ceil(bottom - top))
+          }
+        ];
+  // Put on the loose page as fitted: each copy where it was let go, from the fitted page's corner.
+  const fitted = ground.find(operation => operation.op === 'updatePage' || operation.op === 'addPage');
+  const corner =
+    fitted?.op === 'updatePage' || fitted?.op === 'addPage'
+      ? { x: fitted.x ?? into.x, y: fitted.y ?? into.y }
+      : { x: into.x, y: into.y };
+  const shifted = onto
+    ? nodes
+    : nodes.map(node =>
+        rootOf.has(node.id)
+          ? { ...node, box: { ...node.box, x: node.box.x + into.x - corner.x, y: node.box.y + into.y - corner.y } }
+          : node
+      );
+
+  // What they leave keeps its place: a column, row or grid they are taken out of is freed first. Taken from the loose
+  // page, it is fitted to what stays — or goes, emptied.
   const freedFrom = [...new Set(roots.map(id => source.nodes[id].parentId))]
     .filter(holder => holder !== source.id)
     .flatMap(holder => freeLayer(source, holder));
-  const emptied = source.note?.startsWith(TAKEN_OUT) === true && Object.keys(source.nodes).every(id => taken.has(id));
+  const leave: SketchOperation[] = isLoose(source)
+    ? looseTops(source, leaving).length === 0
+      ? [{ op: 'deletePage', pageId: source.id }]
+      : [{ op: 'delete', pageId: source.id, ids: roots }, ...fitLoose(source, looseTops(source, leaving))]
+    : [...freedFrom, { op: 'delete', pageId: source.id, ids: roots }];
 
   return {
     pageId: into.id,
     ids: copies.ids,
-    operations: [
-      ...(made
-        ? [
-            {
-              op: 'addPage' as const,
-              title: name,
-              breakpoint: source.breakpoint,
-              note: `${TAKEN_OUT} “${source.title}”.`,
-              ...made
-            }
-          ]
-        : []),
-      { op: 'put', pageId: into.id, nodes },
-      ...(emptied ? [] : freedFrom),
-      emptied ? { op: 'deletePage', pageId: source.id } : { op: 'delete', pageId: source.id, ids: roots }
-    ]
+    operations: [...ground, { op: 'put', pageId: into.id, nodes: shifted }, ...leave]
   };
 };

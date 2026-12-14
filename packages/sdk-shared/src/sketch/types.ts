@@ -161,7 +161,12 @@ export type SketchPageSource =
   /** A component of the space, drawn into the sketch as it renders: its tree, to be written back to it. */
   | { kind: 'space-component'; componentId: string; taken: SketchTaken }
   /** Another page of a sketch, duplicated. */
-  | { kind: 'sketch-page'; pageId: string };
+  | { kind: 'sketch-page'; pageId: string }
+  /**
+   * What is put down on the sketch outside every page, loose: one of these a sketch, drawn with no page around it — no
+   * ground, no frame, no title — as large as what it holds, and gone once it holds nothing. Never a page of the space.
+   */
+  | { kind: 'loose' };
 
 /**
  * The widths a page is drawn at — a page per width, each drawn with the space's styles for that breakpoint, and its
