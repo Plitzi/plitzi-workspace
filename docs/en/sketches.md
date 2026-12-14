@@ -95,15 +95,16 @@ a button, a link — their words written in place (a double click, `InlineText`:
 their font, size, weight, alignment and colour from the space's fonts and tokens; for a ground — a layer, a shape, a
 button, a field — its fill and corners; for a layer, its members laid out once in a column, a row or a grid; for all,
 duplicate, make a layer of it or undo the layer, bring to front, send to back, lock, hide, delete. A rectangle dragged
-over a page's ground selects what it touches (⇧ adds); over the sketch's own ground, the pages, loose elements, notes
-and references it touches (`helpers/group.ts`, ⌘A takes them all) — moved together by the rectangle around them or the
-arrows, lined up by an edge or a middle, deleted in one write that ⌘Z brings back; ⌥ held as a drag begins lets go
-copies. Everything moves: a page by its title or its own ground, and once selected is resized by its handles, a layer
-with all it holds (drawn with it while it moves), anything where it is let go. **Every layer is free**: auto-layout is
-an act, never a rule kept on a layer — "Lay them out" (the layer's inspector, `helpers/autoLayout.ts`) puts its members
-in a column, a row or a grid once, and each then keeps its own place, so nothing moves without being asked. Blocks and
-templates are laid out that way and written free (`blockOperations`). A column, row or grid an older sketch kept is made
-free, everything where it is drawn (`freeLayer`), the moment something is taken out of it or moved in it. What is let go
+over a page's ground selects what it touches (⇧ adds) — a selected page's ground moves the page instead, as a design
+tool's frame; over the sketch's own ground, the pages, loose elements, notes and references it touches
+(`helpers/group.ts`, ⌘A takes them all) — moved together by the rectangle around them or the arrows, lined up by an edge
+or a middle, deleted in one write that ⌘Z brings back; ⌥ held as a drag begins lets go copies. Everything moves: a page
+by its title, or by its own ground once selected, and once selected is resized by its handles, a layer with all it holds
+(drawn with it while it moves), anything where it is let go. **Every layer is free**: auto-layout is an act, never a
+rule kept on a layer — "Lay them out" (the layer's inspector, `helpers/autoLayout.ts`) puts its members in a column, a
+row or a grid once, and each then keeps its own place, so nothing moves without being asked. Blocks and templates are
+laid out that way and written free (`blockOperations`). A column, row or grid an older sketch kept is made free,
+everything where it is drawn (`freeLayer`), the moment something is taken out of it or moved in it. What is let go
 outside what holds it goes into the innermost free layer that holds all of it, or the page (`helpers/landing.ts`),
 exactly where it was let go. Let go off its page (`carriedOut`), it goes onto the page under it — into the layer there
 under its middle — or, on the empty ground, **loose**: onto the sketch's loose page (`source: { kind: 'loose' }`, one a

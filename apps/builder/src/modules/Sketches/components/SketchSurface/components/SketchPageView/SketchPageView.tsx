@@ -245,15 +245,23 @@ const SketchPageView = ({
 
   const handleStopEditing = useCallback(() => setEditing(undefined), []);
 
-  // The page's own ground: a rectangle dragged there selects what it touches, a click the page — the page moves by
-  // its title.
+  // The page's own ground, as a design tool's frame: selected, a drag there moves the page; else (or with ⇧) a
+  // rectangle dragged there selects what it touches, and a click the page.
   const handlePagePointerDown = useCallback(
     (e: ReactPointerEvent) => {
-      if (e.button === 0 && e.target === e.currentTarget) {
-        marquee.begin(e);
+      if (e.button !== 0 || e.target !== e.currentTarget) {
+        return;
       }
+
+      if (pageSelected && !e.shiftKey) {
+        beginPageMove(e);
+
+        return;
+      }
+
+      marquee.begin(e);
     },
-    [marquee]
+    [beginPageMove, marquee, pageSelected]
   );
 
   const handleTitlePointerDown = useCallback(
@@ -431,7 +439,13 @@ const SketchPageView = ({
           <div
             aria-hidden
             className="pointer-events-none absolute border border-sky-500 bg-sky-500/10"
-            style={{ ...marquee.area, borderWidth: 1 / zoom }}
+            style={{
+              left: marquee.area.x,
+              top: marquee.area.y,
+              width: marquee.area.width,
+              height: marquee.area.height,
+              borderWidth: 1 / zoom
+            }}
           />
         )}
         {guides.map(guide => (

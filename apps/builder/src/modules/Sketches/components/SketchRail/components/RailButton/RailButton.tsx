@@ -47,7 +47,7 @@ const RailButton = <T extends string>({
       {digit && (
         <span
           aria-hidden
-          className={clsx('absolute right-0.5 bottom-0 text-[8px] leading-none tabular-nums', {
+          className={clsx('absolute right-1 bottom-1 text-[8px] leading-none tabular-nums', {
             'text-white/80': pressed,
             'text-ui-fg-subtle': !pressed
           })}
