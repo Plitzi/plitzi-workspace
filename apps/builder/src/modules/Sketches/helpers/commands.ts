@@ -17,7 +17,9 @@ export const addObject = (
   page: SketchPage,
   kind: SketchObjectKind,
   at: { x: number; y: number },
-  componentId?: string
+  componentId?: string,
+  /** Put where it is asked, as a click puts it, rather than in the nearest clear spot. */
+  exact = false
 ): { operations: SketchOperation[]; id: string } => {
   const id = newSketchNodeId(kind);
   const sizes: Partial<Record<SketchObjectKind, { width: number; height: number }>> = {
@@ -37,7 +39,7 @@ export const addObject = (
     x: Math.round(Math.min(Math.max(at.x - size.width / 2, 0), Math.max(0, page.width - size.width))),
     y: Math.round(Math.min(Math.max(at.y - size.height / 2, 0), Math.max(0, page.height - size.height)))
   };
-  const spot = clearSpot(page, size, asked);
+  const spot = exact ? asked : clearSpot(page, size, asked);
 
   return {
     id,

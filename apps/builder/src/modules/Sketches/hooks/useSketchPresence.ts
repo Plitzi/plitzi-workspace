@@ -11,12 +11,23 @@ import type { SketchBox } from '@plitzi/sdk-shared/sketch';
 import type { RTPayload } from '@plitzi/sdk-shared/websockets';
 
 /** Someone else in the sketch, as this builder last heard them: never kept, gone when they go quiet. */
+export type SketchView = {
+  x: number;
+  y: number;
+  zoom: number;
+  width?: number;
+  height?: number;
+  pageId?: string;
+  nodeIds: string[];
+};
+
 export type SketchPeer = {
   instanceId: string;
   name: string;
   color: string;
   pointer?: { x: number; y: number };
-  view?: { x: number; y: number; zoom: number; pageId?: string; nodeIds: string[] };
+  /** Where they look: the middle of their view on the sketch, its size there, their zoom. */
+  view?: SketchView;
   moving?: { pageId: string; boxes: Record<string, SketchBox> };
   heardAt: number;
 };
@@ -32,7 +43,7 @@ export type UseSketchPresence = {
   peers: SketchPeer[];
   pointer: (x: number, y: number) => void;
   leave: () => void;
-  view: (view: { x: number; y: number; zoom: number; pageId?: string; nodeIds: string[] }) => void;
+  view: (view: SketchView) => void;
   moving: (pageId: string, boxes: Record<string, SketchBox>) => void;
 };
 
@@ -70,9 +81,12 @@ const useSketchPresence = (sketchId: string): UseSketchPresence => {
               return rest;
             }
             case 'view': {
-              const { x, y, zoom, pageId, nodeIds } = payload;
+              const { x, y, zoom, width, height, pageId, nodeIds } = payload;
 
-              return { ...previous, [payload.instanceId]: { ...now, view: { x, y, zoom, pageId, nodeIds } } };
+              return {
+                ...previous,
+                [payload.instanceId]: { ...now, view: { x, y, zoom, width, height, pageId, nodeIds } }
+              };
             }
             case 'moving': {
               const moving =
@@ -123,8 +137,7 @@ const useSketchPresence = (sketchId: string): UseSketchPresence => {
   const view = useMemo(
     () =>
       throttle(
-        (seen: { x: number; y: number; zoom: number; pageId?: string; nodeIds: string[] }) =>
-          send({ type: RTEvent.SKETCH, payload: { action: 'view', sketchId, ...seen } }),
+        (seen: SketchView) => send({ type: RTEvent.SKETCH, payload: { action: 'view', sketchId, ...seen } }),
         VIEW_MS
       ),
     [send, sketchId]

@@ -42,7 +42,18 @@ type PresenceBox = { x: number; y: number; width: number; height: number; rotati
 export type SketchPresence =
   | { action: 'pointer'; sketchId: string; x: number; y: number }
   | { action: 'leave'; sketchId: string }
-  | { action: 'view'; sketchId: string; x: number; y: number; zoom: number; pageId?: string; nodeIds: string[] }
+  | {
+      action: 'view';
+      sketchId: string;
+      /** The middle of the view, on the sketch; `width` and `height` what it shows of it. */
+      x: number;
+      y: number;
+      zoom: number;
+      width?: number;
+      height?: number;
+      pageId?: string;
+      nodeIds: string[];
+    }
   | { action: 'moving'; sketchId: string; pageId: string; boxes: Record<string, PresenceBox> };
 
 export const isRTEvent = (value: unknown): value is RTEvent => {

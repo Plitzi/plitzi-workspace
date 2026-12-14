@@ -1,15 +1,28 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
+import { isTyping } from '../helpers/keys';
 import { fitViewport, zoomAround } from '../helpers/viewport';
 
 import type { Box } from '../helpers/snapping';
 import type { Viewport } from '../helpers/viewport';
 import type { PointerEvent as ReactPointerEvent, RefObject } from 'react';
 
-/** How much one notch of the wheel, or a pinch's step, zooms. */
-const WHEEL_ZOOM = 0.01;
+/** How much a wheel's or a pinch's delta zooms: Pizarra's, gentle on a trackpad and a notch of a mouse alike. */
+const ZOOM_PER_DELTA = 1 / 300;
+
+/** A line of a wheel that counts in lines rather than pixels (Firefox with a mouse), in pixels. */
+const LINE = 16;
+
+/** Safari's pinch: a gesture with a scale, never a wheel with ⌘ as other browsers report it. */
+type GestureEvent = UIEvent & { scale: number; clientX: number; clientY: number };
+
+const isGesture = (event: Event): event is GestureEvent => 'scale' in event && typeof event.scale === 'number';
 
 export type UseSurfaceViewport = {
+  /** The surface's element, once it is there. */
+  surface: RefObject<HTMLDivElement | null>;
+  /** Hands the surface's element to the viewport: what its wheel, pinch and size are read from. */
+  attach: (element: HTMLDivElement | null) => void;
   viewport: Viewport;
   /** Zoom to `zoom` around the surface's middle. */
   zoomTo: (zoom: number) => void;
@@ -23,31 +36,49 @@ export type UseSurfaceViewport = {
   size: { width: number; height: number };
   /** A point on screen, on the sketch. */
   toSketch: (clientX: number, clientY: number) => { x: number; y: number };
-  /** Pan by dragging: on the empty surface, or with the middle button anywhere. */
+  /** Pan by dragging the empty surface. */
   handlePanStart: (e: ReactPointerEvent<HTMLElement>) => void;
+  /** Pan from anywhere, before what is under the pointer hears it: the middle button, space held, the hand. */
+  handlePanCapture: (e: ReactPointerEvent<HTMLElement>) => void;
+  /** Space is held, or the hand is in use: what the pointer shows. */
+  grabbing: boolean;
   /** The last pan moved: a click that ends one is not a click on what it ended over. */
   panned: RefObject<boolean>;
 };
 
 /**
- * Where the sketch is looked at: scrolled to pan, ⌘/Ctrl + wheel — or a pinch, which browsers report the same way — to
- * zoom around the pointer, so what is under it stays under it.
+ * Where the sketch is looked at, as on Pizarra and Figma: two fingers or the wheel pan (Shift across), ⌘/Ctrl + wheel
+ * or a pinch zooms around the pointer, so what is under it stays under it; space held, the middle button or the hand
+ * drag the view from anywhere, and the empty ground drags it too.
  */
-const useSurfaceViewport = (surface: RefObject<HTMLElement | null>): UseSurfaceViewport => {
+const useSurfaceViewport = (
+  hand = false,
+  /** The person moved the view themselves — a wheel, a pinch, a drag: following someone ends. */
+  onLook?: () => void
+): UseSurfaceViewport => {
+  const looked = useRef(onLook);
+  useEffect(() => {
+    looked.current = onLook;
+  }, [onLook]);
+  const surface = useRef<HTMLDivElement | null>(null);
+  const [element, setElement] = useState<HTMLDivElement | null>(null);
   const [viewport, setViewport] = useState<Viewport>({ x: 48, y: 48, zoom: 0.5 });
+  const [size, setSize] = useState({ width: 0, height: 0 });
+  const [spaceHeld, setSpaceHeld] = useState(false);
   const panned = useRef(false);
 
-  const originOf = useCallback(
-    (clientX: number, clientY: number) => {
-      const rect = surface.current?.getBoundingClientRect();
+  const attach = useCallback((next: HTMLDivElement | null) => {
+    surface.current = next;
+    setElement(next);
+  }, []);
 
-      return { x: clientX - (rect?.left ?? 0), y: clientY - (rect?.top ?? 0) };
-    },
-    [surface]
-  );
+  const originOf = useCallback((clientX: number, clientY: number) => {
+    const rect = surface.current?.getBoundingClientRect();
+
+    return { x: clientX - (rect?.left ?? 0), y: clientY - (rect?.top ?? 0) };
+  }, []);
 
   useEffect(() => {
-    const element = surface.current;
     if (!element) {
       return undefined;
     }
@@ -55,20 +86,82 @@ const useSurfaceViewport = (surface: RefObject<HTMLElement | null>): UseSurfaceV
     // Not React's onWheel: it is passive, and the page behind would scroll or zoom with the sketch.
     const handleWheel = (e: WheelEvent) => {
       e.preventDefault();
+      looked.current?.();
+      const scale = e.deltaMode === 1 ? LINE : 1;
       if (e.ctrlKey || e.metaKey) {
         const origin = originOf(e.clientX, e.clientY);
-        setViewport(current => zoomAround(current, Math.exp(-e.deltaY * WHEEL_ZOOM), origin));
+        setViewport(current => zoomAround(current, Math.exp(-e.deltaY * scale * ZOOM_PER_DELTA), origin));
 
         return;
       }
 
-      setViewport(current => ({ ...current, x: current.x - e.deltaX, y: current.y - e.deltaY }));
+      const dx = (e.shiftKey ? e.deltaY : e.deltaX) * scale;
+      const dy = (e.shiftKey ? 0 : e.deltaY) * scale;
+      setViewport(current => ({ ...current, x: current.x - dx, y: current.y - dy }));
     };
 
-    element.addEventListener('wheel', handleWheel, { passive: false });
+    let gestureFrom = 1;
+    const handleGestureStart = (e: Event) => {
+      e.preventDefault();
+      gestureFrom = 1;
+    };
+    const handleGestureChange = (e: Event) => {
+      if (!isGesture(e)) {
+        return;
+      }
 
-    return () => element.removeEventListener('wheel', handleWheel);
-  }, [originOf, surface]);
+      e.preventDefault();
+      looked.current?.();
+      const factor = e.scale / gestureFrom;
+      gestureFrom = e.scale;
+      const origin = originOf(e.clientX, e.clientY);
+      setViewport(current => zoomAround(current, factor, origin));
+    };
+
+    const measure = () => setSize({ width: element.clientWidth, height: element.clientHeight });
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(element);
+    element.addEventListener('wheel', handleWheel, { passive: false });
+    element.addEventListener('gesturestart', handleGestureStart, { passive: false });
+    element.addEventListener('gesturechange', handleGestureChange, { passive: false });
+
+    return () => {
+      observer.disconnect();
+      element.removeEventListener('wheel', handleWheel);
+      element.removeEventListener('gesturestart', handleGestureStart);
+      element.removeEventListener('gesturechange', handleGestureChange);
+    };
+  }, [element, originOf]);
+
+  // Space held is the hand for as long as it is held — never while somebody types.
+  useEffect(() => {
+    const handleDown = (e: KeyboardEvent) => {
+      if (e.code === 'Space' && !e.repeat && !isTyping(e.target)) {
+        // A focused button is still pressed by space; anywhere else it would scroll the page.
+        if (!(e.target instanceof HTMLButtonElement)) {
+          e.preventDefault();
+        }
+
+        setSpaceHeld(true);
+      }
+    };
+    const handleUp = (e: KeyboardEvent) => {
+      if (e.code === 'Space') {
+        setSpaceHeld(false);
+      }
+    };
+    const handleBlur = () => setSpaceHeld(false);
+    window.addEventListener('keydown', handleDown);
+    window.addEventListener('keyup', handleUp);
+    window.addEventListener('blur', handleBlur);
+
+    return () => {
+      window.removeEventListener('keydown', handleDown);
+      window.removeEventListener('keyup', handleUp);
+      window.removeEventListener('blur', handleBlur);
+    };
+  }, []);
 
   const zoomBy = useCallback(
     (factor: number, origin?: { clientX: number; clientY: number }) => {
@@ -78,55 +171,30 @@ const useSurfaceViewport = (surface: RefObject<HTMLElement | null>): UseSurfaceV
         : { x: (rect?.width ?? 0) / 2, y: (rect?.height ?? 0) / 2 };
       setViewport(current => zoomAround(current, factor, point));
     },
-    [originOf, surface]
+    [originOf]
   );
 
-  const zoomTo = useCallback(
-    (zoom: number) => {
-      const rect = surface.current?.getBoundingClientRect();
-      const point = { x: (rect?.width ?? 0) / 2, y: (rect?.height ?? 0) / 2 };
-      setViewport(current => zoomAround(current, zoom / current.zoom, point));
-    },
-    [surface]
-  );
+  const zoomTo = useCallback((zoom: number) => {
+    const rect = surface.current?.getBoundingClientRect();
+    const point = { x: (rect?.width ?? 0) / 2, y: (rect?.height ?? 0) / 2 };
+    setViewport(current => zoomAround(current, zoom / current.zoom, point));
+  }, []);
 
-  const fit = useCallback(
-    (box: Box) => {
-      const rect = surface.current?.getBoundingClientRect();
-      if (rect && rect.width > 0 && rect.height > 0) {
-        setViewport(fitViewport(box, { width: rect.width, height: rect.height }));
-      }
-    },
-    [surface]
-  );
-
-  const centerOn = useCallback(
-    (x: number, y: number) => {
-      const rect = surface.current?.getBoundingClientRect();
-      setViewport(current => ({
-        ...current,
-        x: (rect?.width ?? 0) / 2 - x * current.zoom,
-        y: (rect?.height ?? 0) / 2 - y * current.zoom
-      }));
-    },
-    [surface]
-  );
-
-  const [size, setSize] = useState({ width: 0, height: 0 });
-
-  useEffect(() => {
-    const element = surface.current;
-    if (!element) {
-      return undefined;
+  const fit = useCallback((box: Box) => {
+    const rect = surface.current?.getBoundingClientRect();
+    if (rect && rect.width > 0 && rect.height > 0) {
+      setViewport(fitViewport(box, { width: rect.width, height: rect.height }));
     }
+  }, []);
 
-    const measure = () => setSize({ width: element.clientWidth, height: element.clientHeight });
-    measure();
-    const observer = new ResizeObserver(measure);
-    observer.observe(element);
-
-    return () => observer.disconnect();
-  }, [surface]);
+  const centerOn = useCallback((x: number, y: number) => {
+    const rect = surface.current?.getBoundingClientRect();
+    setViewport(current => ({
+      ...current,
+      x: (rect?.width ?? 0) / 2 - x * current.zoom,
+      y: (rect?.height ?? 0) / 2 - y * current.zoom
+    }));
+  }, []);
 
   const toSketch = useCallback(
     (clientX: number, clientY: number) => {
@@ -137,13 +205,10 @@ const useSurfaceViewport = (surface: RefObject<HTMLElement | null>): UseSurfaceV
     [originOf, viewport]
   );
 
-  const handlePanStart = useCallback((e: ReactPointerEvent<HTMLElement>) => {
-    const onSurface = e.target === e.currentTarget;
-    if (e.button !== 1 && !(e.button === 0 && onSurface)) {
-      return;
-    }
-
+  const pan = useCallback((e: ReactPointerEvent<HTMLElement>) => {
     e.preventDefault();
+    e.stopPropagation();
+    looked.current?.();
     panned.current = false;
     let lastX = e.clientX;
     let lastY = e.clientY;
@@ -165,7 +230,39 @@ const useSurfaceViewport = (surface: RefObject<HTMLElement | null>): UseSurfaceV
     window.addEventListener('pointerup', handleUp);
   }, []);
 
-  return { viewport, zoomTo, zoomBy, fit, centerOn, size, toSketch, handlePanStart, panned };
+  const handlePanCapture = useCallback(
+    (e: ReactPointerEvent<HTMLElement>) => {
+      if (e.button === 1 || (e.button === 0 && (spaceHeld || hand))) {
+        pan(e);
+      }
+    },
+    [hand, pan, spaceHeld]
+  );
+
+  const handlePanStart = useCallback(
+    (e: ReactPointerEvent<HTMLElement>) => {
+      if (e.button === 0 && e.target === e.currentTarget) {
+        pan(e);
+      }
+    },
+    [pan]
+  );
+
+  return {
+    surface,
+    attach,
+    viewport,
+    zoomTo,
+    zoomBy,
+    fit,
+    centerOn,
+    size,
+    toSketch,
+    handlePanStart,
+    handlePanCapture,
+    grabbing: spaceHeld || hand,
+    panned
+  };
 };
 
 export default useSurfaceViewport;

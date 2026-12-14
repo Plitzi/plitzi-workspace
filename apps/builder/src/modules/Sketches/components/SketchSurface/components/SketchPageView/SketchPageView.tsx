@@ -5,7 +5,7 @@ import { memo, useCallback, useMemo, useRef } from 'react';
 import { placeNodes } from '@plitzi/sdk-shared/sketch';
 
 import { displayModeOf } from '../../../../helpers/convert';
-import { isMovable } from '../../../../helpers/drag';
+import { isArrangedMember, isMovable } from '../../../../helpers/drag';
 import { HANDLE_SPOTS } from '../../../../helpers/handles';
 import { drawOrderOf } from '../../../../helpers/pageSchema';
 import { dimmedCss } from '../../../../helpers/search';
@@ -17,7 +17,7 @@ import PageCanvas from '../PageCanvas';
 import ResizeHandle from '../ResizeHandle';
 
 import type { Edges } from '../../../../helpers/snapping';
-import type { SketchBox, SketchIssue, SketchPage } from '@plitzi/sdk-shared/sketch';
+import type { SketchBox, SketchIssue, SketchOperation, SketchPage } from '@plitzi/sdk-shared/sketch';
 import type { PointerEvent as ReactPointerEvent } from 'react';
 
 export type SketchPageViewProps = {
@@ -39,6 +39,8 @@ export type SketchPageViewProps = {
   onMovePage: (pageId: string, x: number, y: number) => void;
   onPlay: (pageId: string) => void;
   onMoving: (pageId: string, boxes: Record<string, SketchBox>) => void;
+  /** Steps written as they are: a member carried in its column, row or grid. */
+  onChange: (operations: SketchOperation[]) => void;
 };
 
 const NONE: readonly SketchIssue[] = [];
@@ -62,7 +64,8 @@ const SketchPageView = ({
   onPlace,
   onMovePage,
   onPlay,
-  onMoving
+  onMoving,
+  onChange
 }: SketchPageViewProps) => {
   const canvasHost = useRef<HTMLDivElement>(null);
   const schema = usePageSchema(page, pictureUrls);
@@ -72,7 +75,14 @@ const SketchPageView = ({
 
   const handleMoving = useCallback((boxes: Record<string, SketchBox>) => onMoving(page.id, boxes), [onMoving, page.id]);
 
-  const { draft, guides, beginMove, beginResize } = usePageDrag(page, zoom, canvasHost, handleCommit, handleMoving);
+  const { draft, guides, beginMove, beginResize, beginReorder } = usePageDrag(
+    page,
+    zoom,
+    canvasHost,
+    handleCommit,
+    handleMoving,
+    onChange
+  );
   const selected = useMemo(() => selectedIds ?? [], [selectedIds]);
   const placed = useMemo(() => placeNodes(page), [page]);
   const order = useMemo(() => drawOrderOf(page), [page]);
@@ -111,6 +121,14 @@ const SketchPageView = ({
         return;
       }
 
+      // A member of a column, row or grid is carried to another place in it: its layer places it.
+      if (isArrangedMember(page, nodeId)) {
+        onSelect(page.id, [nodeId], false);
+        beginReorder(e, nodeId);
+
+        return;
+      }
+
       const moving = selected.includes(nodeId) ? selected : [nodeId];
       if (!selected.includes(nodeId)) {
         onSelect(page.id, moving, false);
@@ -118,7 +136,7 @@ const SketchPageView = ({
 
       beginMove(e, moving);
     },
-    [beginMove, onSelect, page.id, selected]
+    [beginMove, beginReorder, onSelect, page, selected]
   );
 
   const handleResizePointerDown = useCallback(
@@ -130,14 +148,15 @@ const SketchPageView = ({
     [beginResize, single]
   );
 
+  // The page's own ground, between what is drawn on it, selects it and carries it — as its title does.
   const handlePagePointerDown = useCallback(
     (e: ReactPointerEvent) => {
       if (e.button === 0 && e.target === e.currentTarget) {
-        e.stopPropagation();
         onSelect(page.id, [], false);
+        beginPageMove(e);
       }
     },
-    [onSelect, page.id]
+    [beginPageMove, onSelect, page.id]
   );
 
   const handleTitlePointerDown = useCallback(

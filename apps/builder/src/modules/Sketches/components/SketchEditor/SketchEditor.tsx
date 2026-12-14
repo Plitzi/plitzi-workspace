@@ -4,9 +4,8 @@ import Notice from '@pmodules/App/components/Notice';
 import useCanvasControls from '@pmodules/App/hooks/useCanvasControls';
 import CommentsContext from '@pmodules/Comments/CommentsContext';
 
-import { addObject, duplicatePage, group } from '../../helpers/commands';
+import { duplicatePage, group } from '../../helpers/commands';
 import { waitingOn } from '../../helpers/comments';
-import { newSketchNodeId } from '../../helpers/ids';
 import { searchSketch } from '../../helpers/search';
 import { nodeIdsOf, pageIdOf } from '../../helpers/selection';
 import { SKETCH_ZOOMS, boundsOf } from '../../helpers/viewport';
@@ -17,28 +16,25 @@ import useSketchKeys from '../../hooks/useSketchKeys';
 import useSketchPictures from '../../hooks/useSketchPictures';
 import useSketchPresence from '../../hooks/useSketchPresence';
 import useSketchSpace from '../../hooks/useSketchSpace';
+import useSketchTools from '../../hooks/useSketchTools';
 import useSurfaceViewport from '../../hooks/useSurfaceViewport';
 import SketchConvert from '../SketchConvert';
 import SketchInspector from '../SketchInspector';
 import SketchLayers from '../SketchLayers';
 import SketchMinimap from '../SketchMinimap';
 import SketchPlayer from '../SketchPlayer';
+import SketchRail from '../SketchRail';
 import SketchSurface from '../SketchSurface';
 import SketchToolbar from '../SketchToolbar';
 
 import type { SketchSelection } from '../../helpers/selection';
+import type { SketchTool } from '../../helpers/tools';
 import type { SketchRemoteChange } from '../../hooks/useSketchDocument';
 import type { SketchClipboard } from '../../hooks/useSketchKeys';
 import type { SketchGhost } from '../SketchSurface/components/PeersLayer';
 import type { SketchPickerProps } from '../SketchToolbar/components/SketchPicker';
-import type {
-  SketchBox,
-  SketchNode,
-  SketchObjectKind,
-  SketchOperation,
-  SketchUsageRead
-} from '@plitzi/sdk-shared/sketch';
-import type { ClipboardEvent as ReactClipboardEvent, FormEvent, PointerEvent as ReactPointerEvent } from 'react';
+import type { SketchBox, SketchNode, SketchOperation, SketchUsageRead } from '@plitzi/sdk-shared/sketch';
+import type { ClipboardEvent as ReactClipboardEvent, FormEvent } from 'react';
 
 /** How long an agent's cursor stays on what it just wrote. */
 const GHOST_MS = 2000;
@@ -58,7 +54,7 @@ export type SketchEditorProps = {
  * over it the toolbar, the layers, the selected thing's values and the minimap. The header's zoom and undo work on it.
  */
 const SketchEditor = ({ sketchId, customCss, usage, picker, clipboard }: SketchEditorProps) => {
-  const surface = useRef<HTMLDivElement>(null);
+  const root = useRef<HTMLDivElement>(null);
   const { viewerId, people, threads } = use(CommentsContext);
   const me = useMemo(
     () => ({ userId: viewerId, name: people.find(person => person.userId === viewerId)?.name ?? '' }),
@@ -77,16 +73,25 @@ const SketchEditor = ({ sketchId, customCss, usage, picker, clipboard }: SketchE
   const confirmDeletion = useConfirmDeletion();
   const { sketch, pages, problems, change, seal, undo, redo, canUndo, canRedo, refusal } = document;
   const space = useSketchSpace();
+  const [tool, setTool] = useState<SketchTool>('select');
+
+  const handleLook = useCallback(() => setFollowing(undefined), []);
+
   const {
+    surface,
+    attach,
     viewport,
     zoomTo,
+    zoomBy,
     fit,
     centerOn,
     size,
     toSketch,
-    handlePanStart: panStart,
+    handlePanStart,
+    handlePanCapture,
+    grabbing,
     panned
-  } = useSurfaceViewport(surface);
+  } = useSurfaceViewport(tool === 'hand', handleLook);
   const [selection, setSelection] = useState<SketchSelection>();
   const [layersOpen, setLayersOpen] = useState(false);
   const [showLinks, setShowLinks] = useState(false);
@@ -152,7 +157,14 @@ const SketchEditor = ({ sketchId, customCss, usage, picker, clipboard }: SketchE
       x: (size.width / 2 - viewport.x) / viewport.zoom,
       y: (size.height / 2 - viewport.y) / viewport.zoom
     };
-    presence.view({ ...middle, zoom: viewport.zoom, ...(pageId ? { pageId } : {}), nodeIds: selectedIds });
+    presence.view({
+      ...middle,
+      zoom: viewport.zoom,
+      width: Math.round(size.width / viewport.zoom),
+      height: Math.round(size.height / viewport.zoom),
+      ...(pageId ? { pageId } : {}),
+      nodeIds: selectedIds
+    });
   }, [pageId, presence, selectedIds, size.height, size.width, viewport]);
 
   // Following someone: the view goes where theirs is, until this person moves it themselves.
@@ -225,30 +237,7 @@ const SketchEditor = ({ sketchId, customCss, usage, picker, clipboard }: SketchE
     const rect = surface.current?.getBoundingClientRect();
 
     return toSketch((rect?.left ?? 0) + (rect?.width ?? 0) / 2, (rect?.top ?? 0) + (rect?.height ?? 0) / 2);
-  }, [toSketch]);
-
-  const handleAdd = useCallback(
-    (kind: SketchObjectKind) => {
-      if (!page) {
-        return;
-      }
-
-      const at = middle();
-      const componentId = Object.keys(space.components).at(0);
-      const added = addObject(page, kind, { x: at.x - page.x, y: at.y - page.y }, componentId);
-      if (change(added.operations).length === 0) {
-        setSelection({ kind: 'page', pageId: page.id, nodeIds: [added.id] });
-      }
-    },
-    [change, middle, page, space.components]
-  );
-
-  const handleAddPage = useCallback(() => {
-    const id = newSketchNodeId('page');
-    if (change([{ op: 'addPage', id, title: `Page ${String((sketch?.pageIds.length ?? 0) + 1)}` }]).length === 0) {
-      setSelection({ kind: 'page', pageId: id, nodeIds: [] });
-    }
-  }, [change, sketch?.pageIds.length]);
+  }, [surface, toSketch]);
 
   const handleDuplicatePage = useCallback(() => {
     if (!page) {
@@ -260,14 +249,6 @@ const SketchEditor = ({ sketchId, customCss, usage, picker, clipboard }: SketchE
       setSelection({ kind: 'page', pageId: copy.id, nodeIds: [] });
     }
   }, [change, page]);
-
-  const handleAddNote = useCallback(() => {
-    const at = middle();
-    const id = newSketchNodeId('note');
-    if (change([{ op: 'addNote', id, text: '', x: Math.round(at.x - 180), y: Math.round(at.y - 60) }]).length === 0) {
-      setSelection({ kind: 'note', noteId: id });
-    }
-  }, [change, middle]);
 
   const handleGroup = useCallback(() => {
     if (page) {
@@ -317,14 +298,6 @@ const SketchEditor = ({ sketchId, customCss, usage, picker, clipboard }: SketchE
       }
     },
     [centerOn, pages]
-  );
-
-  const handlePanStart = useCallback(
-    (e: ReactPointerEvent<HTMLElement>) => {
-      setFollowing(undefined);
-      panStart(e);
-    },
-    [panStart]
   );
 
   const handleFollow = useCallback(
@@ -392,8 +365,29 @@ const SketchEditor = ({ sketchId, customCss, usage, picker, clipboard }: SketchE
 
   const handleKeyDown = useSketchKeys(document, selection, setSelection, handleDelete, clipboard);
 
+  const handleZoomBy = useCallback((factor: number) => zoomBy(factor), [zoomBy]);
+
+  const { handlePointerDownCapture, cursor, hint } = useSketchTools({
+    tool,
+    setTool,
+    root,
+    pages: ordered,
+    pageCount: sketch?.pageIds.length ?? 0,
+    componentId: Object.keys(space.components).at(0),
+    change,
+    setSelection,
+    toSketch,
+    zoomBy: handleZoomBy,
+    zoomTo,
+    fit: handleFit,
+    grabbing,
+    handlePanCapture,
+    onLook: handleLook
+  });
+
   return (
     <div
+      ref={root}
       tabIndex={-1}
       aria-label="Sketch"
       className="relative flex min-h-0 grow basis-0 flex-col overflow-hidden outline-none"
@@ -402,7 +396,7 @@ const SketchEditor = ({ sketchId, customCss, usage, picker, clipboard }: SketchE
     >
       {sketch && (
         <SketchSurface
-          ref={surface}
+          ref={attach}
           sketch={sketch}
           pages={pages}
           viewport={viewport}
@@ -415,6 +409,8 @@ const SketchEditor = ({ sketchId, customCss, usage, picker, clipboard }: SketchE
           found={found}
           comments={comments}
           onPanStart={handlePanStart}
+          onPointerDownCapture={handlePointerDownCapture}
+          cursor={cursor}
           panned={panned}
           onSelect={setSelection}
           onSelectNodes={handleSelectNodes}
@@ -431,22 +427,24 @@ const SketchEditor = ({ sketchId, customCss, usage, picker, clipboard }: SketchE
           onPointerAt={handlePointerAt}
           onPointerAway={presence.leave}
           onMoving={handleMoving}
+          onChange={change}
         />
       )}
-      <SketchToolbar
-        {...picker}
-        openId={sketchId}
-        canAdd={page !== undefined}
-        onAdd={handleAdd}
-        onAddPage={handleAddPage}
-        onDuplicatePage={handleDuplicatePage}
-        onAddNote={handleAddNote}
+      <SketchRail
+        tool={tool}
+        onTool={setTool}
         canGroup={selectedIds.length > 0}
         onGroup={handleGroup}
         showLinks={showLinks}
         onToggleLinks={handleToggleLinks}
         layersOpen={layersOpen}
         onToggleLayers={handleToggleLayers}
+      />
+      <SketchToolbar
+        {...picker}
+        openId={sketchId}
+        canDuplicate={page !== undefined}
+        onDuplicatePage={handleDuplicatePage}
         query={query}
         onQuery={handleQuery}
         found={hits.length}
@@ -474,7 +472,23 @@ const SketchEditor = ({ sketchId, customCss, usage, picker, clipboard }: SketchE
           onConvert={setConverting}
         />
       )}
-      {sketch && <SketchMinimap sketch={sketch} pages={pages} viewport={viewport} size={size} onCenter={centerOn} />}
+      {sketch && (
+        <SketchMinimap
+          sketch={sketch}
+          pages={pages}
+          viewport={viewport}
+          size={size}
+          peers={presence.peers}
+          onCenter={centerOn}
+          onZoomBy={handleZoomBy}
+          onFit={handleFit}
+        />
+      )}
+      {hint && (
+        <Notice tone="info" className="absolute top-1/2 left-16 z-20 -translate-y-1/2">
+          {hint}
+        </Notice>
+      )}
       {(refusal ?? pictures.refusal) && (
         <Notice tone="caution" className="absolute bottom-3 left-3 z-10 max-w-md">
           {refusal ?? pictures.refusal}

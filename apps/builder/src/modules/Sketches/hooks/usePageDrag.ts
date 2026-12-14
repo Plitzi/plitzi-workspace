@@ -1,11 +1,11 @@
 import { useCallback, useLayoutEffect, useRef, useState } from 'react';
 
-import { dragTo, startDrag } from '../helpers/drag';
+import { dragTo, reorderTo, startDrag } from '../helpers/drag';
 import { clearPreview, frameDocumentOf, previewInFrame } from '../helpers/frame';
 
 import type { DragSession } from '../helpers/drag';
 import type { Edges, Guide } from '../helpers/snapping';
-import type { SketchBox, SketchPage } from '@plitzi/sdk-shared/sketch';
+import type { SketchBox, SketchOperation, SketchPage } from '@plitzi/sdk-shared/sketch';
 import type { PointerEvent as ReactPointerEvent, RefObject } from 'react';
 
 export type UsePageDrag = {
@@ -14,6 +14,8 @@ export type UsePageDrag = {
   guides: Guide[];
   beginMove: (e: ReactPointerEvent, nodeIds: readonly string[]) => void;
   beginResize: (e: ReactPointerEvent, nodeId: string, edges: Edges) => void;
+  /** Carry a member of a column, row or grid to another place in it. */
+  beginReorder: (e: ReactPointerEvent, nodeId: string) => void;
 };
 
 /**
@@ -26,7 +28,9 @@ const usePageDrag = (
   canvasHost: RefObject<HTMLElement | null>,
   onCommit: (boxes: Record<string, SketchBox>) => void,
   /** What is being moved, drawn on the page, while it is — told to the others; nothing when it ends. */
-  onMoving?: (boxes: Record<string, SketchBox>) => void
+  onMoving?: (boxes: Record<string, SketchBox>) => void,
+  /** A member carried in its column, row or grid let go: the steps that take it to where it was dropped. */
+  onReorder?: (operations: SketchOperation[]) => void
 ): UsePageDrag => {
   const [draft, setDraft] = useState<Record<string, SketchBox>>();
   const [guides, setGuides] = useState<Guide[]>([]);
@@ -46,6 +50,7 @@ const usePageDrag = (
       e.preventDefault();
       e.stopPropagation();
       let latest: Record<string, SketchBox> | undefined;
+      let latestDrawn: Record<string, SketchBox> | undefined;
       let pending = 0;
 
       const handleMove = (move: PointerEvent) => {
@@ -53,6 +58,7 @@ const usePageDrag = (
         pending = requestAnimationFrame(() => {
           const result = dragTo(session, { x: move.clientX, y: move.clientY }, move.metaKey || move.ctrlKey);
           latest = result.boxes;
+          latestDrawn = result.drawn;
           setDraft(result.drawn);
           onMoving?.(result.drawn);
           setGuides(result.guides);
@@ -70,14 +76,21 @@ const usePageDrag = (
         setDraft(undefined);
         setGuides([]);
         onMoving?.({});
-        if (latest) {
+        const [carried] = Object.keys(session.origin);
+        if (session.kind === 'reorder' && carried && latestDrawn?.[carried]) {
+          const box = latestDrawn[carried];
+          const steps = reorderTo(page, carried, { x: box.x + box.width / 2, y: box.y + box.height / 2 });
+          if (steps.length > 0) {
+            onReorder?.(steps);
+          }
+        } else if (latest) {
           onCommit(latest);
         }
       };
       window.addEventListener('pointermove', handleMove);
       window.addEventListener('pointerup', handleUp);
     },
-    [canvasHost, onCommit, onMoving]
+    [canvasHost, onCommit, onMoving, onReorder, page]
   );
 
   const beginMove = useCallback(
@@ -92,7 +105,13 @@ const usePageDrag = (
     [page, run, zoom]
   );
 
-  return { draft, guides, beginMove, beginResize };
+  const beginReorder = useCallback(
+    (e: ReactPointerEvent, nodeId: string) =>
+      run(e, startDrag(page, [nodeId], { x: e.clientX, y: e.clientY }, zoom, 'reorder')),
+    [page, run, zoom]
+  );
+
+  return { draft, guides, beginMove, beginResize, beginReorder };
 };
 
 export default usePageDrag;

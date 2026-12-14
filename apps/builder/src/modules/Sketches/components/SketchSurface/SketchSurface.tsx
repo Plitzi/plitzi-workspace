@@ -1,3 +1,4 @@
+import clsx from 'clsx';
 import { useCallback, useMemo } from 'react';
 
 import CanvasGround from '@pmodules/Builder/components/CanvasGround';
@@ -14,11 +15,11 @@ import type { SketchGhost } from './components/PeersLayer';
 import type { SketchSelection } from '../../helpers/selection';
 import type { Viewport } from '../../helpers/viewport';
 import type { SketchPeer } from '../../hooks/useSketchPresence';
-import type { Sketch, SketchBox, SketchIssue, SketchPage } from '@plitzi/sdk-shared/sketch';
-import type { DragEvent, PointerEvent as ReactPointerEvent, RefObject } from 'react';
+import type { Sketch, SketchBox, SketchIssue, SketchOperation, SketchPage } from '@plitzi/sdk-shared/sketch';
+import type { DragEvent, PointerEvent as ReactPointerEvent, Ref, RefObject } from 'react';
 
 export type SketchSurfaceProps = {
-  ref: RefObject<HTMLDivElement | null>;
+  ref: Ref<HTMLDivElement>;
   sketch: Sketch;
   pages: Record<string, SketchPage>;
   viewport: Viewport;
@@ -34,6 +35,10 @@ export type SketchSurfaceProps = {
   /** How many comment threads wait on each layer and object, by page. */
   comments: ReadonlyMap<string, ReadonlyMap<string, number>>;
   onPanStart: (e: ReactPointerEvent<HTMLElement>) => void;
+  /** Heard before anything under the pointer: a pan from anywhere, or the tool in hand putting something down. */
+  onPointerDownCapture: (e: ReactPointerEvent<HTMLElement>) => void;
+  /** What the pointer shows over everything: the hand, or a cross to put something down. */
+  cursor?: 'grab' | 'crosshair';
   /** The last pan moved: the click that ends it keeps the selection. */
   panned: RefObject<boolean>;
   onSelect: (selection: SketchSelection) => void;
@@ -53,6 +58,7 @@ export type SketchSurfaceProps = {
   onPointerAt: (clientX: number, clientY: number) => void;
   onPointerAway: () => void;
   onMoving: (pageId: string, boxes: Record<string, SketchBox>) => void;
+  onChange: (operations: SketchOperation[]) => void;
 };
 
 const NO_ISSUES: SketchIssue[] = [];
@@ -74,6 +80,8 @@ const SketchSurface = ({
   found,
   comments,
   onPanStart,
+  onPointerDownCapture,
+  cursor,
   panned,
   onSelect,
   onSelectNodes,
@@ -89,7 +97,8 @@ const SketchSurface = ({
   ghosts,
   onPointerAt,
   onPointerAway,
-  onMoving
+  onMoving,
+  onChange
 }: SketchSurfaceProps) => {
   const ground = useMemo(() => groundOf(viewport), [viewport]);
   // What is in view, with half a view around it: a page beyond is its frame alone, its canvas left out.
@@ -150,8 +159,12 @@ const SketchSurface = ({
   return (
     <CanvasGround
       ref={ref}
-      className="absolute inset-0 touch-none overflow-hidden select-none"
+      className={clsx('absolute inset-0 touch-none overflow-hidden select-none', {
+        '**:cursor-grab! active:**:cursor-grabbing!': cursor === 'grab',
+        '**:cursor-crosshair!': cursor === 'crosshair'
+      })}
       style={ground}
+      onPointerDownCapture={onPointerDownCapture}
       onPointerDown={onPanStart}
       onPointerUp={handleClick}
       onDragOver={handleDragOver}
@@ -194,6 +207,7 @@ const SketchSurface = ({
             onMovePage={onMovePage}
             onPlay={onPlay}
             onMoving={onMoving}
+            onChange={onChange}
           />
         ))}
         {sketch.notes.map(note => (

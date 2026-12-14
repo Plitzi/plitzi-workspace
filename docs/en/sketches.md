@@ -55,7 +55,13 @@ only when the look gives their size (`sketchTextFits`): sized by the space's cla
 ## The editor
 
 `apps/builder` `modules/Sketches`. The sketch is drawn on the builder's own ground (`CanvasGround`); its zoom and undo
-are the header's (`CanvasControlsContext`). Each page is drawn by the space's renderer at its width (`PageCanvas`, the
+are the header's (`CanvasControlsContext`) too. It moves as Pizarra and Figma do: two fingers or the wheel pan (Shift
+across), ⌘/Ctrl + wheel or a pinch zoom around the pointer, space held, the middle button or the hand (H) drag the view
+from anywhere; ⌘+ / ⌘− / ⌘0 zoom, ⇧1 shows everything. Its tools run down the left edge (`SketchRail`): select (V), the
+hand, then what is put down where the next click is — a page (P), a note (N), each kind of object on the page under the
+pointer (T text, R shape, B button, I image, L link, F field). Everything moves: a page by its title or its own ground,
+a layer with all it holds (drawn with it while it moves), a member of a column, row or grid carried to another place in
+it. The minimap drags the view, and shows where each of the others looks and points. Each page is drawn by the space's renderer at its width (`PageCanvas`, the
 breakpoint's styles), so it looks as the space's page would. Every change is applied here first through
 `applySketchOperations` — the same function the server writes with — and then written: what the person sees is what is
 kept. Guides and snapping, groups and arrangements, a layers panel, a minimap, search that dims what does not match,

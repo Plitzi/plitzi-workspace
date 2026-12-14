@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { dragTo, isMovable, startDrag } from './drag';
+import { dragTo, isArrangedMember, isMovable, reorderTo, startDrag } from './drag';
 
 import type { SketchNode, SketchObject, SketchPage } from '@plitzi/sdk-shared/sketch';
 
@@ -88,5 +88,41 @@ describe('a drag on a sketch page', () => {
 
     expect(isMovable(page([column, object('m', 0, 0, 'hero')]), 'm')).toBe(false);
     expect(isMovable(page([locked]), 'l')).toBe(false);
+  });
+});
+
+describe('what a layer holds, and what a column places', () => {
+  it('goes with the layer while it is dragged, drawn there and never written', () => {
+    const session = startDrag(page([hero, object('a', 10, 10, 'hero')]), ['hero'], { x: 0, y: 0 }, 1, 'move');
+    const { boxes, drawn } = dragTo(session, { x: 50, y: 20 }, true);
+
+    expect(Object.keys(boxes)).toEqual(['hero']);
+    expect(drawn.hero).toMatchObject({ x: 250, y: 120 });
+    expect(drawn.a).toMatchObject({ x: 260, y: 130 });
+  });
+
+  it('is carried to another place in its column by where it is let go', () => {
+    const column: SketchNode = {
+      id: 'hero',
+      parentId: 'home',
+      type: 'layer',
+      arrangement: { mode: 'column', gap: 0, padding: 0, align: 'start' },
+      box: { x: 200, y: 100, width: 600, height: 400, rotation: 0 },
+      z: 1,
+      version: 1,
+      look: {}
+    };
+    const members = ['one', 'two', 'three'].map((id, index) => ({ ...object(id, 0, 0, 'hero'), z: index + 1 }));
+    const arranged = page([column, ...members]);
+
+    expect(isArrangedMember(arranged, 'one')).toBe(true);
+    expect(isMovable(arranged, 'one')).toBe(false);
+    // Dropped below the last: two steps forward, one place each.
+    expect(reorderTo(arranged, 'one', { x: 250, y: 1000 })).toEqual([
+      { op: 'order', pageId: 'home', id: 'one', to: 'forward' },
+      { op: 'order', pageId: 'home', id: 'one', to: 'forward' }
+    ]);
+    // Dropped above the first: where it is, nothing to write.
+    expect(reorderTo(arranged, 'one', { x: 250, y: 0 })).toEqual([]);
   });
 });

@@ -47,7 +47,7 @@ const SketchLayers = ({ page, selectedIds, onSelect, change }: SketchLayersProps
   return (
     <nav
       aria-label="Layers"
-      className="border-ui-line bg-ui-panel absolute top-16 left-3 z-10 flex max-h-[calc(100%-88px)] w-64 flex-col gap-2 overflow-y-auto rounded-lg border p-2 shadow-md"
+      className="border-ui-line bg-ui-panel absolute top-16 left-16 z-10 flex max-h-[calc(100%-88px)] w-64 flex-col gap-2 overflow-y-auto rounded-lg border p-2 shadow-md"
     >
       <h3 className="text-ui-fg px-1 text-sm font-semibold">{page ? `Layers of ${page.title}` : 'Layers'}</h3>
       {!page && <p className="text-ui-fg-subtle px-1 text-xs">Pick a page to see its layers.</p>}
