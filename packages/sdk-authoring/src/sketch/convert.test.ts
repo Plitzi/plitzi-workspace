@@ -151,7 +151,7 @@ describe('a sketch page made a snippet', () => {
       { name: 'pricing-shape', nodeIds: ['a', 'b'], reused: false },
       { name: 'alert-title', nodeIds: ['c'], reused: true }
     ]);
-    expect(Object.keys(snippet.classes ?? {})).toEqual(['pricing-shape']);
+    expect(Object.keys(snippet.classes)).toEqual(['pricing-shape']);
   });
 
   it('writes no class with style left off', () => {
@@ -298,6 +298,9 @@ describe('a sketch page made a snippet', () => {
 
     expect(positioned).toEqual(['home']);
     expect(imagesToSet).toEqual([]);
-    expect(snippet.root.children?.[0].attributes).toMatchObject({ src: 'data:image/webp;base64,pic1' });
+    expect(snippet.root.children?.[0]).toMatchObject({
+      id: 'drawn-hero',
+      attributes: { src: 'data:image/webp;base64,pic1' }
+    });
   });
 });

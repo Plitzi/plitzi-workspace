@@ -25,5 +25,11 @@
 - **`image-without-picture`**: an `image` with no `src`, no `fallbackSrc` and nothing bound to its picture is an empty
   frame. Written and warned — and, as the first code that holds a space from publishing (`holdsPublishing`), listed
   with the space's errors by `spaceIssues`, so Space Issues, the MCP and the publish gate stop on it until it is set.
+- **`declaredClasses`** (`authorSpace`/`authorSnippet` option): the classes the space a snippet goes into declares
+  already — named by its elements without being declared again, and never written. `addSpec` passes the space's: a
+  tree wears the space's own classes as they are, where naming one was refused (`class-undeclared`) and declaring it
+  again replaced it.
+- **Previews with operations** read the space whole (`adapters.space.editableDocument`, optional): a page server whose
+  `document` hands renders only their part of the style answered them 500.
 - **`plitzi_sketches` and `plitzi_sketch`** over the MCP and **`plitzi space sketch`** in the CLI: a space's sketches
   read as lines and written by operations, held to every check of `sdk-authoring`.

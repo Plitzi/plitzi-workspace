@@ -1,3 +1,4 @@
+import { isRecord } from '@plitzi/sdk-shared/helpers';
 import { EMPTY_SCHEMA } from '@plitzi/sdk-shared/schema';
 
 import { GLOBAL_SOURCES } from './bindings';
@@ -290,9 +291,14 @@ export const authorSnippet = (spec: SnippetSpec, options: AuthorSpaceOptions = {
 
   // The space it was authored as and the fragment that ships are two readings of the same document, so a structural
   // warning is raised by both; the step warnings only the space pass can produce.
+  // A class the space it goes into declares is carried by that space, never by the snippet.
   const snippetWarnings = assertSnippetValid(snippet, `authored snippet "${name}"`, {
     sourceTypes: options.sourceTypes
-  });
+  }).filter(
+    warning =>
+      warning.code !== 'SNIPPET_SELECTOR_NOT_CARRIED' ||
+      !options.declaredClasses?.some(name => isRecord(warning.details) && warning.details.selector === name)
+  );
 
   // The space it was authored in is scaffolding: its name, icon and share picture are nobody's, and never said. What
   // the fragment's reading says of an element is said once, as it says it: the space's pass names the scaffolding's

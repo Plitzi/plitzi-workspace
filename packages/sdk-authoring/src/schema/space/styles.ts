@@ -179,7 +179,7 @@ export const collectDeclarations = (
  * exists as a name, it simply has no rules.
  */
 const assertClass = (author: SpaceAuthor, name: string, where: string): void => {
-  if (author.classRules.has(name)) {
+  if (author.classRules.has(name) || author.options.declaredClasses?.includes(name)) {
     return;
   }
 

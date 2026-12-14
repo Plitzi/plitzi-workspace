@@ -186,7 +186,7 @@ export const sketchWriteBack = ({
           parentId: container,
           ...(beforeId ? { beforeId } : {}),
           spec,
-          classes: snippet.classes ?? {}
+          classes: snippet.classes
         });
       }
     });

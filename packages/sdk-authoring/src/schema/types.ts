@@ -745,6 +745,11 @@ export interface PluginDeclarationData {
 
 export interface AuthorSpaceOptions {
   /**
+   * Classes the space this is written into declares already — a snippet put into a page of it: named by its elements
+   * without being declared here, and never written, so the space's own stay as they are.
+   */
+  declaredClasses?: readonly string[];
+  /**
    * The step vocabulary to hold this space's flows to. Left out, flows are written as declared and only their
    * structure is checked.
    */

@@ -35,10 +35,10 @@ export const addSpecOp = z
     classes: z
       .record(z.string(), z.record(z.string(), z.unknown()))
       .optional()
-      .describe('The classes it names, as `styles(name, { … })` takes them')
+      .describe('New classes, as `styles(name, { … })` takes them; the space’s own are worn as they are')
   })
   .describe(
-    "An element tree in the authoring skill's vocabulary, with the classes it names; every id new, or one `replaces` frees"
+    "An element tree in the authoring skill's vocabulary, with the new classes it names; every id new, or one `replaces` frees"
   );
 
 export type AddSpec = z.infer<typeof addSpecOp>;
@@ -46,13 +46,26 @@ export type AddSpec = z.infer<typeof addSpecOp>;
 const AUTHORING_HINT =
   'Write it as the authoring skill does (its CHEATSHEET); plitzi_describe_operation { type: "addSpec" } gives the fields';
 
+/** The classes a space declares, by name: what a tree put into it may wear without declaring them again. */
+export const declaredClassesOf = (space: Pick<Space, 'style'>): string[] => [
+  ...new Set(
+    Object.values(space.style.platform).flatMap(items =>
+      Object.values(items)
+        .filter(item => item.type === 'class')
+        .map(item => item.name)
+    )
+  )
+];
+
 /**
  * The spec authored as a snippet: authoring reads every field it is handed and refuses what it cannot, in its words —
  * the shapes are its own, checked there, never here. A key of its own per call: an element the spec does not name is
  * given an id from it, new to the space.
  */
 export const authorSpec = (
-  op: Pick<AddSpec, 'spec' | 'classes'>
+  op: Pick<AddSpec, 'spec' | 'classes'>,
+  /** The classes the space declares: named by the tree as they are, never written again. */
+  declaredClasses: readonly string[] = []
 ): { authored: ReturnType<typeof authorSnippet> } | { error: string } => {
   try {
     const spec: SnippetSpec = {
@@ -64,7 +77,7 @@ export const authorSpec = (
       ...(op.classes ? { classes: op.classes } : {})
     };
 
-    return { authored: authorSnippet(spec) };
+    return { authored: authorSnippet(spec, { declaredClasses }) };
   } catch (error) {
     return { error: error instanceof Error ? error.message : String(error) };
   }
@@ -147,7 +160,7 @@ export const addSpec = (space: Space, env: Env, op: AddSpec): OpResult => {
     return target.error;
   }
 
-  const authoring = authorSpec(op);
+  const authoring = authorSpec(op, declaredClassesOf(space));
   if ('error' in authoring) {
     return fail('bad-value', 'spec', authoring.error, AUTHORING_HINT);
   }

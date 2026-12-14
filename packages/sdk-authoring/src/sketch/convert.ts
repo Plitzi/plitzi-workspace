@@ -65,6 +65,8 @@ export type SketchConvertOptions = {
    * the space, where a sketch's picture is an empty image to set.
    */
   pictureSrc?: (pictureId: string) => string | undefined;
+  /** Put before every element's id: a drawing's ids, none of which may be one the space already holds. */
+  idPrefix?: string;
   /** The space's page a linked sketch page became, by the sketch page's id: a link goes there, a button navigates. */
   linkTargets?: Readonly<Record<string, string>>;
 };
@@ -289,7 +291,8 @@ export const sketchPageToSnippet = (page: SketchPage, options: SketchConvertOpti
     return name;
   };
 
-  const unique = (wanted: string): string => {
+  const unique = (named: string): string => {
+    const wanted = `${options.idPrefix ?? ''}${named}`;
     let id = wanted;
     for (let n = 2; used.has(id); n += 1) {
       id = `${wanted}-${String(n)}`;
@@ -617,5 +620,11 @@ export const sketchDrawingOf = (
     }
   }
 
-  return sketchPageToSnippet(page, { ...options, name: page.title, parts: SKETCH_CONVERT_PARTS, layouts });
+  return sketchPageToSnippet(page, {
+    idPrefix: 'drawn-',
+    ...options,
+    name: page.title,
+    parts: SKETCH_CONVERT_PARTS,
+    layouts
+  });
 };

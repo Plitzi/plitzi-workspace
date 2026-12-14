@@ -348,4 +348,18 @@ describe('a snippet, dropped into a space', () => {
         .map(element => element.definition.styleSelectors.base)
     );
   });
+
+  it('names a class the space it goes into declares, without declaring it or carrying it', () => {
+    const root = { type: 'heading', id: 'title', attributes: { content: 'Hi' }, class: ['hero-title'] };
+
+    expect(() => authorSnippet({ name: 'Bare', description: '', root })).toThrow('class-undeclared');
+
+    const { snippet, warnings } = authorSnippet(
+      { name: 'Into the space', description: '', root },
+      { declaredClasses: ['hero-title'] }
+    );
+
+    expect(warnings).toEqual([]);
+    expect(Object.keys(snippet.style.platform.desktop)).not.toContain('hero-title');
+  });
 });

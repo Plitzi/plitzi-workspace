@@ -57,6 +57,33 @@ describe('an element written as authoring writes one', () => {
     expect(cap.saved().style.platform.desktop['promo-card']).toBeDefined();
   });
 
+  it('wears a class the space declares as it is, without declaring it again', async () => {
+    const space = buildSpace();
+    const withCard = capturing(space);
+    await apply({ operations: [card] }, space, withCard.persisters);
+    const declared = withCard.saved();
+    const before = JSON.stringify(declared.style.platform.desktop['promo-card']);
+    const cap = capturing(declared);
+
+    const result = await apply(
+      {
+        operations: [
+          {
+            type: 'addSpec',
+            pageRef: 'home',
+            spec: { type: 'container', id: 'again', class: ['promo-card'] }
+          }
+        ]
+      },
+      declared,
+      cap.persisters
+    );
+
+    expect(result.applied, JSON.stringify(result.errors)).toBe(true);
+    expect(cap.saved().schema.flat.again.definition.styleSelectors.base).toContain('promo-card');
+    expect(JSON.stringify(cap.saved().style.platform.desktop['promo-card'])).toBe(before);
+  });
+
   it('is refused in authoring’s own words for what authoring refuses', async () => {
     const cap = capturing(buildSpace());
     const result = await apply(
