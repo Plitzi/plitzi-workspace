@@ -10,6 +10,7 @@ import { readTool } from './read';
 import { publishTool, releasesTool, rollbackTool } from './releases';
 import { renderTool } from './render';
 import { searchTool } from './search';
+import { sketchesTool, sketchTool } from './sketches';
 import { testTool } from './test';
 import { tryFunctionTool } from './tryFunction';
 
@@ -40,6 +41,8 @@ export const tools: ToolDef[] = [
   activityTool,
   commentsTool,
   commentTool,
+  sketchesTool,
+  sketchTool,
   releasesTool,
   publishTool,
   rollbackTool,

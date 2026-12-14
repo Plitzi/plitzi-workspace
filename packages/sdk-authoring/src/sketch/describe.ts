@@ -1,7 +1,13 @@
 import { childrenOf } from '@plitzi/sdk-shared/sketch';
 
-import type { SketchProblem } from './problems';
-import type { Sketch, SketchLook, SketchNode, SketchPage, SketchPageSource } from '@plitzi/sdk-shared/sketch';
+import type {
+  Sketch,
+  SketchIssue,
+  SketchLook,
+  SketchNode,
+  SketchPage,
+  SketchPageSource
+} from '@plitzi/sdk-shared/sketch';
 
 /**
  * A sketch as an agent reads it — never its JSON: one line per page, layer and object, nested as the layers are, the
@@ -75,7 +81,7 @@ const sourceOf = (source: SketchPageSource, titles: Record<string, string>): str
   }
 };
 
-const nodeLine = (node: SketchNode, titles: Record<string, string>, problems: readonly SketchProblem[]): string => {
+const nodeLine = (node: SketchNode, titles: Record<string, string>, problems: readonly SketchIssue[]): string => {
   const at = `at (${round(node.box.x)}, ${round(node.box.y)}) ${round(node.box.width)}×${round(node.box.height)}`;
   const parts: string[] = [];
   let head: string;
@@ -160,7 +166,7 @@ export const describeSketchPage = (
   page: SketchPage,
   /** The sketch's pages' titles, for where links go. */
   titles: Record<string, string> = {},
-  problems: readonly SketchProblem[] = []
+  problems: readonly SketchIssue[] = []
 ): string => {
   const tries = Object.entries(page.tries).map(([name, value]) => `${name} ${value ?? ''}`);
   const lines = [

@@ -1,0 +1,151 @@
+import { z } from 'zod';
+
+import { describeSketch, describeSketchPage, describeSketchProblem } from '@plitzi/sdk-authoring';
+import { SKETCH_OPERATION_NAMES, readSketchOperations } from '@plitzi/sdk-shared/sketch';
+
+import { defineTool } from './shared/tool';
+
+import type { ToolContext } from './shared/tool';
+import type { SketchIssue, SketchWriteOutcome } from '@plitzi/sdk-shared/sketch';
+
+const NO_SKETCHES = { done: false, reason: 'This deployment keeps no sketches for its spaces' };
+
+/**
+ * A sketch is the space's to try ideas on, apart from it: nothing written here reaches the space's pages, and choosing
+ * a page to become the space's is a person's, never an agent's.
+ */
+const APART =
+  "Sketches are apart from the space: nothing here changes its pages. Read a page's lines before writing to it, " +
+  'write against the versions they show, and leave choosing a page for the space to the person.';
+
+const problemLines = (problems: readonly SketchIssue[]): string[] =>
+  problems.map(problem => `${problem.nodeId ?? problem.pageId ?? 'sketch'}: ${describeSketchProblem(problem)}`);
+
+export const sketchesShape = {
+  sketchId: z.string().min(1).optional().describe("Left out: the space's sketches"),
+  pageId: z.string().min(1).optional().describe("With sketchId: that page's layers and objects")
+};
+
+/** The space's sketches, a sketch, or a page of one — as lines, never JSON: what each is made of, and every id. */
+export const sketchesTool = defineTool({
+  name: 'plitzi_sketches',
+  title: 'Space sketches',
+  description: "The space's sketches, one sketch, or one page, as lines.",
+  inputShape: sketchesShape,
+  access: 'read',
+  documents: false,
+  run: async ({ sketchId, pageId }, ctx: ToolContext) => {
+    if (!ctx.sketches) {
+      return NO_SKETCHES;
+    }
+
+    if (!sketchId) {
+      const { sketches, usage } = await ctx.sketches.list();
+
+      return {
+        sketches: sketches.map(
+          sketch =>
+            `${sketch.id} "${sketch.title}" — ${String(sketch.pages)} pages, ${String(sketch.flows)} flows, by ${sketch.updatedBy.name || 'someone'}`
+        ),
+        usage: `${String(usage.sketches)} of ${usage.allowance.sketches === null ? 'any number of' : String(usage.allowance.sketches)} sketches`,
+        note: APART
+      };
+    }
+
+    const read = await ctx.sketches.read(sketchId);
+    if (!read) {
+      return { done: false, reason: `The space has no sketch ${sketchId}: plitzi_sketches lists them.` };
+    }
+
+    if (!pageId) {
+      return { lines: describeSketch(read.sketch, read.pages), note: APART };
+    }
+
+    if (!Object.hasOwn(read.pages, pageId)) {
+      return { done: false, reason: `The sketch has no page ${pageId}: read the sketch for its pages.` };
+    }
+
+    const titles = Object.fromEntries(Object.values(read.pages).map(page => [page.id, page.title]));
+
+    return { lines: describeSketchPage(read.pages[pageId], titles, read.problems[pageId] ?? []), note: APART };
+  }
+});
+
+export const sketchShape = {
+  action: z.enum(['create', 'write', 'delete']),
+  sketchId: z.string().min(1).optional().describe('For write and delete'),
+  title: z.string().trim().min(1).max(120).optional().describe('For create'),
+  pages: z.array(z.string().trim().min(1).max(120)).max(10).optional().describe('For create'),
+  // Each operation's fields are the guide's (§ Sketches) and checked whole as it runs: listed in full they were the
+  // largest schema of the connection.
+  operations: z
+    .array(z.looseObject({ op: z.enum(SKETCH_OPERATION_NAMES) }))
+    .min(1)
+    .max(500)
+    .optional()
+    .describe('For write: { op, … } as the guide says'),
+  reason: z.string().trim().min(1).optional().describe("For delete: the person's words")
+};
+
+const answered = (outcome: SketchWriteOutcome) =>
+  outcome.done
+    ? {
+        done: true,
+        answers: outcome.answers,
+        pages: outcome.pages.map(page => `${page.id} "${page.title}"`),
+        ...(outcome.deletedPages.length > 0 ? { deletedPages: outcome.deletedPages } : {}),
+        ...(outcome.problems.length > 0 ? { stillToLookAt: problemLines(outcome.problems) } : {})
+      }
+    : { done: false, reason: outcome.reason, problems: problemLines(outcome.problems) };
+
+/** Makes, writes and deletes the space's sketches for the member the agent acts for, held to all of sdk-authoring. */
+export const sketchTool = defineTool({
+  name: 'plitzi_sketch',
+  title: 'Write a sketch',
+  description: "Make a sketch, write its pages' layers and objects by id, or delete it.",
+  inputShape: sketchShape,
+  access: 'write',
+  documents: false,
+  run: async (input, ctx: ToolContext) => {
+    if (!ctx.sketches) {
+      return NO_SKETCHES;
+    }
+
+    switch (input.action) {
+      case 'create':
+        return answered(await ctx.sketches.create(input.title ?? 'Sketch', input.pages ?? ['Page 1']));
+      case 'write':
+        if (!input.sketchId || !input.operations) {
+          return { done: false, reason: 'write needs sketchId and operations: plitzi_sketches lists the sketches.' };
+        }
+
+        {
+          const read = readSketchOperations(input.operations);
+          if (!read.ok) {
+            return { done: false, reason: 'operations not as plitzi://guide § Sketches says', issues: read.issues };
+          }
+
+          return answered(await ctx.sketches.write(input.sketchId, read.operations));
+        }
+      case 'delete': {
+        if (!input.sketchId) {
+          return { done: false, reason: 'delete needs sketchId.' };
+        }
+
+        // A sketch is a person's work: deleted for good only when they said so, in their words.
+        if (!input.reason) {
+          return { done: false, reason: 'delete needs reason: the person’s words asking you to delete the sketch.' };
+        }
+
+        const removed = await ctx.sketches.remove(input.sketchId);
+
+        return removed.done
+          ? {
+              done: true,
+              deleted: `${input.sketchId}: ${String(removed.pages)} pages, ${String(removed.pictures)} pictures`
+            }
+          : { done: false, reason: removed.reason, problems: problemLines(removed.problems) };
+      }
+    }
+  }
+});

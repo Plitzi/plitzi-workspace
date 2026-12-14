@@ -34,6 +34,8 @@ describe('MCP tool registry (defineTool descriptors)', () => {
       'plitzi_search',
       'plitzi_set_attributes',
       'plitzi_set_classes',
+      'plitzi_sketch',
+      'plitzi_sketches',
       'plitzi_test',
       'plitzi_try_function'
     ]);

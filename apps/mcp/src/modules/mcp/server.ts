@@ -168,6 +168,7 @@ export const createMcpServer = async ({
   const saveData = authoring?.data?.save;
   const getActivity = authoring?.activity;
   const comments = authoring?.comments;
+  const sketches = authoring?.sketches;
   const getRenderCredential = authoring?.renderCredential;
   const releases = authoring?.releases;
   const reviews = authoring?.reviews;
@@ -274,6 +275,18 @@ export const createMcpServer = async ({
                 comments.reply(requireSpaceId(), MCP_ENV, threadId, body, write, internal ? { internal } : undefined),
               setStatus: (threadId, status) => comments.setStatus(requireSpaceId(), MCP_ENV, threadId, status, write),
               assign: (threadId, userId) => comments.assign(requireSpaceId(), MCP_ENV, threadId, userId, write)
+            }
+          }
+        : {}),
+      // Sketching writes nothing of the space's documents, but it is a write: a read-only connection reads sketches only.
+      ...(sketches
+        ? {
+            sketches: {
+              list: () => sketches.list(requireSpaceId()),
+              read: sketchId => sketches.read(requireSpaceId(), sketchId),
+              create: (title, pages) => sketches.create(requireWritableSpaceId(), title, pages, write),
+              write: (sketchId, operations) => sketches.write(requireWritableSpaceId(), sketchId, operations, write),
+              remove: sketchId => sketches.remove(requireWritableSpaceId(), sketchId, write)
             }
           }
         : {}),

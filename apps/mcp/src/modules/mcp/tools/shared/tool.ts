@@ -32,6 +32,16 @@ import type {
   SpaceDelivery
 } from '@plitzi/sdk-shared/handover';
 import type { ReviewRequestOutcome, ReviewStatus, VersionReview } from '@plitzi/sdk-shared/reviews';
+import type {
+  Sketch,
+  SketchIssue,
+  SketchOperation,
+  SketchPage,
+  SketchRefusal,
+  SketchSummary,
+  SketchUsageRead,
+  SketchWriteOutcome
+} from '@plitzi/sdk-shared/sketch';
 import type { ZodObject, ZodRawShape } from 'zod';
 
 /** Everything a tool needs at call time: the loaded space, the target environment, and the persisters (only the
@@ -73,6 +83,19 @@ export interface ToolContext {
     reply: (threadId: string, body: string, internal?: boolean) => Promise<CommentWrite>;
     setStatus: (threadId: string, status: CommentStatus) => Promise<CommentThread>;
     assign: (threadId: string, userId: number | null) => Promise<CommentThread>;
+  };
+  /** The space's sketches (RFC 0022), bound to it and to the member the agent acts for — when the host wired them.
+   *  plitzi_sketches reads them; plitzi_sketch writes them, every write held to sdk-authoring as an agent's is. */
+  sketches?: {
+    list: () => Promise<{ sketches: SketchSummary[]; usage: SketchUsageRead }>;
+    read: (
+      sketchId: string
+    ) => Promise<
+      { sketch: Sketch; pages: Record<string, SketchPage>; problems: Record<string, SketchIssue[]> } | undefined
+    >;
+    create: (title: string, pages: string[]) => Promise<SketchWriteOutcome>;
+    write: (sketchId: string, operations: SketchOperation[]) => Promise<SketchWriteOutcome>;
+    remove: (sketchId: string) => Promise<{ done: true; pages: number; pictures: number } | SketchRefusal>;
   };
   /** The space's maintenance, bound to it and to the member the agent acts for — when the host wired it. Only
    *  plitzi_maintenance uses it. */

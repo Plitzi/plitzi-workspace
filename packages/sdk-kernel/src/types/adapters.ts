@@ -49,6 +49,16 @@ import type {
 } from '@plitzi/sdk-shared/handover';
 import type { TSpaceEntitlements } from '@plitzi/sdk-shared/network';
 import type { ReviewRequestOutcome, ReviewStatus, VersionReview } from '@plitzi/sdk-shared/reviews';
+import type {
+  Sketch,
+  SketchIssue,
+  SketchOperation,
+  SketchPage,
+  SketchRefusal,
+  SketchSummary,
+  SketchUsageRead,
+  SketchWriteOutcome
+} from '@plitzi/sdk-shared/sketch';
 import type { TenantAddressing } from '@plitzi/sdk-shared/tenants';
 
 /**
@@ -437,6 +447,32 @@ export type AuthoringAdapter = {
    * reply, a status, an assignment — each told to the editors open on the space and kept in its activity. A refusal
    * rejects with what to write instead. When omitted, the MCP offers no `plitzi_comments` nor `plitzi_comment`.
    */
+  /**
+   * The space's sketches (RFC 0022): read, and written for the member an agent acts for — every write applied through
+   * `sdk-authoring` as an agent's is held to it, whole or not at all — each told to the builders open on the space. A
+   * refusal is answered, never thrown. When omitted, the MCP answers that the deployment keeps no sketches.
+   */
+  sketches?: {
+    list: (spaceId: number) => Promise<{ sketches: SketchSummary[]; usage: SketchUsageRead }>;
+    read: (
+      spaceId: number,
+      sketchId: string
+    ) => Promise<
+      { sketch: Sketch; pages: Record<string, SketchPage>; problems: Record<string, SketchIssue[]> } | undefined
+    >;
+    create: (spaceId: number, title: string, pages: string[], write: SSRWriteContext) => Promise<SketchWriteOutcome>;
+    write: (
+      spaceId: number,
+      sketchId: string,
+      operations: SketchOperation[],
+      write: SSRWriteContext
+    ) => Promise<SketchWriteOutcome>;
+    remove: (
+      spaceId: number,
+      sketchId: string,
+      write: SSRWriteContext
+    ) => Promise<{ done: true; pages: number; pictures: number } | SketchRefusal>;
+  };
   comments?: {
     list: (spaceId: number, environment: Environment, query: SSRCommentQuery) => Promise<CommentThread[]>;
     /** Who a message may mention and a thread be assigned to: everyone who reaches the space. */

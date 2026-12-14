@@ -1,17 +1,13 @@
-import { AUTHORING_CODES } from '../schema/codes';
+import { AUTHORING_CODES, authoringCodeEntry } from '../schema/codes';
 
 import type { SKETCH_CODES } from '../schema/codes/sketches';
+import type { SketchIssue } from '@plitzi/sdk-shared/sketch';
 
 export type SketchCode = keyof typeof SKETCH_CODES;
 
 /** Something wrong with a sketch: where — its page, its layer or object — what, and what to write instead. */
-export type SketchProblem = {
+export type SketchProblem = SketchIssue & {
   code: SketchCode;
-  message: string;
-  pageId?: string;
-  nodeId?: string;
-  /** What the object says it breaks this check for, on purpose: shown beside it, and an agent's write passes it. */
-  intended?: string;
 };
 
 /** Whether a code is of what a sketch is made of: refused for anyone, never passed by an intent. */
@@ -29,6 +25,9 @@ export const blockingSketchProblems = (
     isSketchMadeOfCode(problem.code) ? true : writer === 'agent' && problem.intended === undefined
   );
 
-/** A problem as a line, with the fix its code's row says. */
-export const describeSketchProblem = (problem: SketchProblem): string =>
-  `[${problem.code}] ${problem.message} — ${AUTHORING_CODES[problem.code].fix}`;
+/** A problem as a line, with the fix its code's row says — one read off an answer included, whose code is a string. */
+export const describeSketchProblem = (problem: SketchIssue): string => {
+  const fix = authoringCodeEntry(problem.code)?.fix;
+
+  return `[${problem.code}] ${problem.message}${fix ? ` — ${fix}` : ''}`;
+};

@@ -273,6 +273,9 @@ export const sketchOperationSchema = z.discriminatedUnion('op', [
 
 export const sketchOperationsSchema = z.array(sketchOperationSchema).min(1).max(500);
 
+/** Every operation's name, as a short listing of them says it (the MCP's tool): what each takes is the schema's. */
+export const SKETCH_OPERATION_NAMES = sketchOperationSchema.options.map(option => option.shape.op.value);
+
 /** One change to a sketch, by id, in the words a person would use. */
 export type SketchOperation = z.infer<typeof sketchOperationSchema>;
 

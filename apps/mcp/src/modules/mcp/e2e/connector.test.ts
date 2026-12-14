@@ -184,7 +184,11 @@ const widgetOperations = [
 //
 // Raised to 94.5k for `reason` on `plitzi_publish` and `plitzi_rollback`: why a release goes out, kept with it and shown
 // in the builder's Activity, as every write that saves a document says it. The shared field; measured at 94.45k.
-const TOOLS_BUDGET_BYTES = 94_500;
+//
+// Raised to 95.9k for `plitzi_sketches` and `plitzi_sketch` (RFC 0022): a space's sketches read as lines and written
+// by operations. Their descriptions a line each, their fields a few words, the operations listed by name alone — every
+// operation's fields are the guide's (§ Sketches), checked whole as a write runs. Measured at 95.87k.
+const TOOLS_BUDGET_BYTES = 95_900;
 
 // Close to the real size (~1.67 MB) on purpose: the page travels inline on every read, so growth must be
 // deliberate. What is left is mostly the SDK runtime and its stylesheet.

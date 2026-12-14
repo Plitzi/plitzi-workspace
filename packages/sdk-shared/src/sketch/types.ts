@@ -215,3 +215,32 @@ export type SketchSummary = Pick<Sketch, 'id' | 'title' | 'createdBy' | 'created
   flows: number;
   pictureBytes: number;
 };
+
+/**
+ * Something wrong with a sketch, as it travels — an API's answer, an adapter's: its code (`sketch-*`, whose rows are
+ * `sdk-authoring`'s), where, what, and the intent that passes it when one does.
+ */
+export type SketchIssue = { code: string; message: string; pageId?: string; nodeId?: string; intended?: string };
+
+/** How much of its plan a space's sketches use: `null` where the plan sets no ceiling. */
+export type SketchUsageRead = {
+  sketches: number;
+  pictureBytes: number;
+  allowance: { sketches: number | null; pictureBytes: number | null };
+};
+
+/** A sketch write refused: the code it is filed under, and every problem with where and what to write instead. */
+export type SketchRefusal = { done: false; reason: string; problems: SketchIssue[] };
+
+/** A sketch write answered: what it did that it did not say, and what still reads wrong where it wrote. */
+export type SketchWriteOutcome =
+  | {
+      done: true;
+      sketch: Sketch;
+      /** The pages the write changed, as they are now. */
+      pages: SketchPage[];
+      deletedPages: string[];
+      answers: string[];
+      problems: SketchIssue[];
+    }
+  | SketchRefusal;
