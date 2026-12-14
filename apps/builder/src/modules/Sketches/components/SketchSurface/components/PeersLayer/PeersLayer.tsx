@@ -2,6 +2,8 @@ import { useMemo } from 'react';
 
 import { placeNodes } from '@plitzi/sdk-shared/sketch';
 
+import LabelRow from './components/LabelRow';
+
 import type { SketchPeer } from '../../../../hooks/useSketchPresence';
 import type { SketchPage } from '@plitzi/sdk-shared/sketch';
 
@@ -17,9 +19,18 @@ export type PeersLayerProps = {
 
 type Outline = { key: string; x: number; y: number; width: number; height: number; color: string; dashed: boolean };
 
+/** The names over the top left corner of what is selected: one row for everyone who has it selected. */
+type Labels = {
+  key: string;
+  x: number;
+  y: number;
+  width: number;
+  names: { key: string; name: string; color: string }[];
+};
+
 /**
- * The others in the sketch, over it: each pointer with their name in their colour, what each has selected outlined,
- * what each is moving where it is now — and an agent's cursor where it just wrote. Drawn on the sketch's own
+ * The others in the sketch, over it: each pointer with their name in their colour, what each has selected outlined
+ * and named at its top left corner (as the room there allows), what each is moving where it is now — and an agent's cursor where it just wrote. Drawn on the sketch's own
  * coordinates, so it is where they see it at any zoom; a reader hears who is here from the toolbar, not from this.
  */
 const PeersLayer = ({ peers, ghosts, pages, zoom }: PeersLayerProps) => {
@@ -64,6 +75,22 @@ const PeersLayer = ({ peers, ghosts, pages, zoom }: PeersLayerProps) => {
     return drawn;
   }, [pages, peers]);
 
+  // What each has selected first, named: those who have the same thing selected share its corner.
+  const labels = useMemo(() => {
+    const byBox = new Map<string, Labels>();
+    for (const peer of peers) {
+      const first = outlines.find(outline => outline.key.startsWith(`${peer.instanceId}:sel:`));
+      if (first) {
+        const at = `${String(first.x)}:${String(first.y)}:${String(first.width)}`;
+        const row = byBox.get(at) ?? { key: at, x: first.x, y: first.y, width: first.width, names: [] };
+        row.names.push({ key: peer.instanceId, name: peer.name, color: peer.color });
+        byBox.set(at, row);
+      }
+    }
+
+    return [...byBox.values()];
+  }, [outlines, peers]);
+
   return (
     <div aria-hidden className="pointer-events-none absolute top-0 left-0" style={{ zIndex: 5 }}>
       {outlines.map(outline => (
@@ -78,6 +105,9 @@ const PeersLayer = ({ peers, ghosts, pages, zoom }: PeersLayerProps) => {
             outline: `${String(2 / zoom)}px ${outline.dashed ? 'dashed' : 'solid'} ${outline.color}`
           }}
         />
+      ))}
+      {labels.map(row => (
+        <LabelRow key={row.key} row={row} zoom={zoom} />
       ))}
       {peers.flatMap(peer =>
         peer.pointer

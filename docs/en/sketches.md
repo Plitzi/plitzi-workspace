@@ -131,11 +131,12 @@ as hotspots, comments pinned to objects, and **comparing** a page with another (
 holds, what differs, what each tries).
 
 **Together**, as Pizarra and the builder are: on the builder's realtime connection (`RTEvent.SKETCH`, relayed and never
-kept), each person's pointer in the sketch's own coordinates, their selection, what they are moving while they move it,
-and their view to follow; an agent's write is played as a cursor going to what it changed. And **moments**, shown to
-everyone and kept by no one (`helpers/moments.ts`, read from others as no more than they are): the laser (K) as a
-fading trail where it points, words said at the cursor (/) in a bubble with who said them, and reactions rising where
-someone points.
+kept), each person's pointer in the sketch's own coordinates, their selection (outlined in their colour, their name at
+its top left corner — or their initial, or nothing, as the room there allows: `helpers/peerLabel.ts`), what they are
+moving while they move it, and their view to follow; an agent's write is played as a cursor going to what it changed.
+And **moments**, shown to everyone and kept by no one (`helpers/moments.ts`, read from others as no more than they are):
+the laser (K) as a fading trail where it points, words said at the cursor (/) in a bubble with who said them, and
+reactions rising where someone points.
 
 **Widths**: a page per width. A tablet or phone page is drawn with that breakpoint's styles; written back to the space,
 its looks go to that breakpoint, its words and structure being one for every width.
