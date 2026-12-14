@@ -1104,6 +1104,13 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@fontsource/balsamiq-sans@npm:5.3.1":
+  version: 5.3.1
+  resolution: "@fontsource/balsamiq-sans@npm:5.3.1"
+  checksum: 10c0/6e0da993238f9781f60ee4610b3819ab12456ff6627c4a8f07aebe7d9fe12f4fbc6f4b14b089c06e7aa352484eaf8b73a512611d33008f79cf791f7dc1ecfe4b
+  languageName: node
+  linkType: hard
+
 "@fortawesome/fontawesome-free@npm:^7.3.1":
   version: 7.3.1
   resolution: "@fortawesome/fontawesome-free@npm:7.3.1"
@@ -2373,6 +2380,7 @@ __metadata:
     "@codemirror/lint": "npm:^6.9.8"
     "@codemirror/state": "npm:^6.7.6"
     "@codemirror/view": "npm:^6.43.15"
+    "@fontsource/balsamiq-sans": "npm:5.3.1"
     "@fortawesome/fontawesome-free": "npm:^7.3.1"
     "@plitzi/nexus": "npm:^1.5.1"
     "@plitzi/plitzi-sdk": "workspace:*"

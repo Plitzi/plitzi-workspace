@@ -1,5 +1,6 @@
 import { childrenOf, isPaintValue, placeNodes, sketchWordsCss } from '@plitzi/sdk-shared/sketch';
 
+import { HAND_FONT_FACES } from './handFont';
 import { draftGround, pencilLineCss, wireframeCss } from './wireframe';
 
 import type { Element } from '@plitzi/sdk-shared';
@@ -182,6 +183,10 @@ export const pageSchemaOf = (
       .concat(tries)
       .join(';')}}`
   ];
+
+  if (draft === 'hand-drawn') {
+    css.push(HAND_FONT_FACES);
+  }
 
   order.forEach((node, index) => {
     const type = node.type === 'layer' ? ELEMENT_TYPE_OF.layer : ELEMENT_TYPE_OF[node.kind];

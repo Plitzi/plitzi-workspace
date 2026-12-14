@@ -8,16 +8,17 @@ const BUTTON_BITS: Readonly<Record<number, number>> = { 0: 1, 1: 4, 2: 2 };
 /**
  * Follows a press until it ends, whatever ends it: let go, cancelled (the browser taking it for its own drag, a touch
  * turned into a scroll), the window losing the focus, or a move with the button no longer held — a release the page
- * never heard, outside the window or over a frame. `onEnd` is called once.
+ * never heard, outside the window or over a frame. `onEnd` is called once — with the release, when it was one: where
+ * the pointer was let go, which a move drawn a frame later may not have reached yet.
  */
 export const followPointer = (
   start: { pointerId: number; button: number },
   onMove: (move: PointerEvent) => void,
-  onEnd: () => void
+  onEnd: (release?: PointerEvent) => void
 ): void => {
   const bit = BUTTON_BITS[start.button] ?? 1;
   let ended = false;
-  const end = () => {
+  const end = (release?: PointerEvent) => {
     if (ended) {
       return;
     }
@@ -26,9 +27,9 @@ export const followPointer = (
     window.removeEventListener('pointermove', handleMove);
     window.removeEventListener('pointerup', handleUp);
     window.removeEventListener('pointercancel', handleUp);
-    window.removeEventListener('blur', end);
+    window.removeEventListener('blur', handleBlur);
     window.removeEventListener('dragstart', handleDragStart, true);
-    onEnd();
+    onEnd(release);
   };
   function handleMove(move: PointerEvent) {
     if (move.pointerId !== start.pointerId) {
@@ -45,8 +46,11 @@ export const followPointer = (
   }
   function handleUp(up: PointerEvent) {
     if (up.pointerId === start.pointerId) {
-      end();
+      end(up.type === 'pointerup' ? up : undefined);
     }
+  }
+  function handleBlur() {
+    end();
   }
   // The browser's own drag of a picture or a link would take the press away, and never let it go.
   function handleDragStart(e: DragEvent) {
@@ -55,7 +59,7 @@ export const followPointer = (
   window.addEventListener('pointermove', handleMove);
   window.addEventListener('pointerup', handleUp);
   window.addEventListener('pointercancel', handleUp);
-  window.addEventListener('blur', end);
+  window.addEventListener('blur', handleBlur);
   window.addEventListener('dragstart', handleDragStart, true);
 };
 

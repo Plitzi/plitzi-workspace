@@ -37,7 +37,11 @@ const usePagePlace = (
         latest = placed((move.clientX - startX) / zoom, (move.clientY - startY) / zoom);
         setPlace(latest);
       };
-      const handleUp = () => {
+      const handleUp = (release?: PointerEvent) => {
+        if (release && latest) {
+          latest = placed((release.clientX - startX) / zoom, (release.clientY - startY) / zoom);
+        }
+
         setPlace(undefined);
         if (latest) {
           onPlace(page.id, latest);

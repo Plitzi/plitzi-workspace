@@ -101,8 +101,20 @@ const usePageDrag = (
           }
         });
       };
-      const handleUp = () => {
+      const handleUp = (release?: PointerEvent) => {
         cancelAnimationFrame(pending);
+        // Let go before the last move was drawn — a quick drag: it lands where the pointer was let go, never a frame
+        // behind it.
+        if (release) {
+          const result = dragTo(
+            session,
+            { x: release.clientX, y: release.clientY },
+            release.metaKey || release.ctrlKey
+          );
+          latest = result.boxes;
+          latestDrawn = result.drawn;
+        }
+
         setDraft(undefined);
         setGuides([]);
         onMoving?.({});

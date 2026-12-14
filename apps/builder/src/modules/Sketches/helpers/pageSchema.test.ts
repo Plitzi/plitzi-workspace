@@ -192,6 +192,8 @@ describe('a sketch page as the space’s elements', () => {
       defaultsOf
     );
 
+    // Its handwriting carried with it, asked of no other server.
+    expect(css).toMatch(/@font-face\{font-family:'Balsamiq Sans'[^}]*src:url\(data:font\/woff2/);
     // Paper ruled with dots, nothing on it in colour.
     expect(css).toMatch(
       /"pricing"\][^}]*background:radial-gradient\([^}]*#fffdf8!important[^}]*filter:grayscale\(1\)!important/
