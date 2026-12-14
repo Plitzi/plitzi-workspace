@@ -1,39 +1,48 @@
-import { useCallback, useMemo } from 'react';
+import Tree from '@plitzi/plitzi-ui/Tree';
+import { useCallback, useMemo, useState } from 'react';
 
-import LayerRow from './components/LayerRow';
-import { layerLinesOf } from '../../helpers/layers';
+import { ancestorsOf } from '@plitzi/sdk-shared/sketch';
 
-import type { SketchOperation, SketchPage } from '@plitzi/sdk-shared/sketch';
+import LayerControls from './components/LayerControls';
+import { KIND_TOOLS } from '../../helpers/kinds';
+import { layerTreeOf, treeMove } from '../../helpers/layers';
+
+import type { DropPosition, TreeChangeState } from '@plitzi/plitzi-ui/Tree';
+import type { SketchNode, SketchOperation, SketchPage } from '@plitzi/sdk-shared/sketch';
 
 export type SketchLayersProps = {
   page: SketchPage | undefined;
   selectedIds: readonly string[];
   onSelect: (pageId: string, nodeIds: readonly string[], additive: boolean) => void;
   change: (operations: SketchOperation[]) => void;
+  onClose: () => void;
 };
 
+const iconOf = (node: SketchNode): string =>
+  node.type === 'layer'
+    ? 'fa-regular fa-object-group'
+    : (KIND_TOOLS.find(entry => entry.kind === node.kind)?.icon ?? 'fa-regular fa-square');
+
 /**
- * The selected page's layers and objects as a tree — the same words a reader hears and the agent's lines say — each
- * picked, hidden or locked from here; ⌘G makes a layer of what is selected.
+ * The page in hand as a tree, as the builder's Layers shows a space's page — the same tree: each layer with what it
+ * holds, opened and closed, picked, renamed by a double click, dragged above, below or into another, hidden or locked
+ * from its row. What is selected on the sketch is selected here, and the layers holding it are opened.
  */
-const SketchLayers = ({ page, selectedIds, onSelect, change }: SketchLayersProps) => {
-  const lines = useMemo(() => (page ? layerLinesOf(page) : []), [page]);
+const SketchLayers = ({ page, selectedIds, onSelect, change, onClose }: SketchLayersProps) => {
+  const [opened, setOpened] = useState<Record<string, boolean>>({});
+  const [hovered, setHovered] = useState<string>();
+  const items = useMemo(() => (page ? [layerTreeOf(page, iconOf)] : []), [page]);
+  const selected = page ? (selectedIds.at(0) ?? page.id) : undefined;
+  // What is selected is never hidden in a closed layer: the page and every layer holding it are open.
+  const itemsOpened = useMemo(() => {
+    if (!page) {
+      return opened;
+    }
 
-  const handleSelect = useCallback(
-    (nodeId: string, additive: boolean) => {
-      if (!page) {
-        return;
-      }
+    const holding = selectedIds.flatMap(id => (Object.hasOwn(page.nodes, id) ? ancestorsOf(page, id) : []));
 
-      const next = additive
-        ? selectedIds.includes(nodeId)
-          ? selectedIds.filter(id => id !== nodeId)
-          : [...selectedIds, nodeId]
-        : [nodeId];
-      onSelect(page.id, next, additive);
-    },
-    [onSelect, page, selectedIds]
-  );
+    return { ...opened, [page.id]: true, ...Object.fromEntries(holding.map(layer => [layer.id, true])) };
+  }, [opened, page, selectedIds]);
 
   const handleToggle = useCallback(
     (nodeId: string, field: 'hidden' | 'locked') => {
@@ -44,26 +53,112 @@ const SketchLayers = ({ page, selectedIds, onSelect, change }: SketchLayersProps
     [change, page]
   );
 
+  const handleDelete = useCallback(
+    (nodeId: string) => {
+      if (page && Object.hasOwn(page.nodes, nodeId)) {
+        change([{ op: 'delete', pageId: page.id, ids: [nodeId] }]);
+      }
+    },
+    [change, page]
+  );
+
+  const isDragAllowed = useCallback(
+    (id: string, drop: DropPosition) =>
+      page !== undefined &&
+      id !== page.id &&
+      (drop !== 'inside' || id === page.id || (Object.hasOwn(page.nodes, id) && page.nodes[id].type === 'layer')),
+    [page]
+  );
+
+  const handleChange = useCallback(
+    (state: TreeChangeState) => {
+      if (!page) {
+        return;
+      }
+
+      switch (state.action) {
+        case 'itemsOpened':
+          setOpened(state.data);
+          break;
+        case 'itemSelected':
+          if (state.data !== undefined) {
+            onSelect(page.id, state.data === page.id ? [] : [state.data], false);
+          }
+
+          break;
+        case 'itemHovered':
+          setHovered(state.data);
+          break;
+        case 'itemChanged': {
+          const { id, label } = state.data.item;
+          const name = label.trim().slice(0, 120);
+          if (name === '') {
+            break;
+          }
+
+          if (id === page.id) {
+            change([{ op: 'updatePage', pageId: page.id, title: name }]);
+          } else if (Object.hasOwn(page.nodes, id)) {
+            change([{ op: 'update', pageId: page.id, id, fields: { name } }]);
+          }
+
+          break;
+        }
+
+        case 'itemDragged': {
+          const { id, toId, dropPosition } = state.data;
+          const steps = treeMove(page, id, toId, dropPosition);
+          if (steps.length > 0) {
+            change(steps);
+          }
+
+          break;
+        }
+
+        default:
+      }
+    },
+    [change, onSelect, page]
+  );
+
+  const controls = useMemo(
+    () => (page ? <LayerControls page={page} onToggle={handleToggle} onDelete={handleDelete} /> : undefined),
+    [handleDelete, handleToggle, page]
+  );
+
   return (
     <nav
       aria-label="Layers"
-      className="border-ui-line bg-ui-panel absolute top-16 left-16 z-10 flex max-h-[calc(100%-88px)] w-64 flex-col gap-2 overflow-y-auto rounded-lg border p-2 shadow-md"
+      className="border-ui-line bg-ui-panel absolute top-16 left-16 z-10 flex max-h-[calc(100%-88px)] w-72 flex-col rounded-lg border shadow-md"
     >
-      <h3 className="text-ui-fg px-1 text-sm font-semibold">{page ? `Layers of ${page.title}` : 'Layers'}</h3>
-      {!page && <p className="text-ui-fg-subtle px-1 text-xs">Pick a page to see its layers.</p>}
-      {page && lines.length === 0 && <p className="text-ui-fg-subtle px-1 text-xs">The page is empty.</p>}
-      {lines.length > 0 && (
-        <ul role="tree" aria-multiselectable className="flex flex-col">
-          {lines.map(line => (
-            <LayerRow
-              key={line.node.id}
-              line={line}
-              selected={selectedIds.includes(line.node.id)}
-              onSelect={handleSelect}
-              onToggle={handleToggle}
-            />
-          ))}
-        </ul>
+      <div className="flex items-center gap-2 px-3 pt-2.5 pb-1">
+        <h3 className="text-ui-fg grow text-sm font-semibold">Layers</h3>
+        <button
+          type="button"
+          aria-label="Close the layers"
+          title="Close the layers — the rail opens them again"
+          className="text-ui-fg-muted hover:bg-ui-hover flex size-6 cursor-pointer items-center justify-center rounded"
+          onClick={onClose}
+        >
+          <i className="fa-solid fa-xmark text-xs" aria-hidden />
+        </button>
+      </div>
+      {!page && <p className="text-ui-fg-subtle px-3 pb-3 text-xs">Pick a page to see its layers.</p>}
+      {page && (
+        <div className="min-h-0 overflow-y-auto pb-2">
+          <Tree
+            className="w-full"
+            size="sm"
+            intent="primary"
+            items={items}
+            itemsOpened={itemsOpened}
+            itemHovered={hovered}
+            itemSelected={selected}
+            itemControls={controls}
+            isDragAllowed={isDragAllowed}
+            onChange={handleChange}
+          />
+        </div>
       )}
     </nav>
   );

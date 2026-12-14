@@ -106,7 +106,8 @@ const SketchEditor = ({ sketchId, customCss, usage, picker, clipboard }: SketchE
     panned
   } = useSurfaceViewport(tool === 'hand', handleLook);
   const [selection, setSelection] = useState<SketchSelection>();
-  const [layersOpen, setLayersOpen] = useState(false);
+  /** Whether the layers show: open while a page is in hand, unless the person said otherwise (`true`, `false`). */
+  const [layersSaid, setLayersSaid] = useState<boolean>();
   const [showLinks, setShowLinks] = useState(false);
   const [playing, setPlaying] = useState<string>();
   const [query, setQuery] = useState('');
@@ -302,7 +303,11 @@ const SketchEditor = ({ sketchId, customCss, usage, picker, clipboard }: SketchE
 
   const handleToggleLinks = useCallback(() => setShowLinks(shown => !shown), []);
 
-  const handleToggleLayers = useCallback(() => setLayersOpen(open => !open), []);
+  const layersOpen = layersSaid ?? page !== undefined;
+
+  const handleToggleLayers = useCallback(() => setLayersSaid(!layersOpen), [layersOpen]);
+
+  const handleCloseLayers = useCallback(() => setLayersSaid(false), []);
 
   const handleVary = useCallback(
     (variation: SketchVariation): string | undefined => {
@@ -565,7 +570,13 @@ const SketchEditor = ({ sketchId, customCss, usage, picker, clipboard }: SketchE
         />
       )}
       {layersOpen && !library.open && (
-        <SketchLayers page={page} selectedIds={selectedIds} onSelect={handleSelectNodes} change={change} />
+        <SketchLayers
+          page={page}
+          selectedIds={selectedIds}
+          onSelect={handleSelectNodes}
+          change={change}
+          onClose={handleCloseLayers}
+        />
       )}
       {sketch && (
         <SketchInspector

@@ -108,10 +108,12 @@ pages nobody touches, what the plan allows — is behind the toolbar's "…". Th
 on it or on nothing (a press on the sketch focuses nothing): Escape lets go of what is selected, then of the page. Each
 page is drawn by the space's renderer at its width (`PageCanvas`, the breakpoint's styles), so it looks as the space's
 page would. Every change is applied here first through `applySketchOperations` — the same function the server writes
-with — and then written: what the person sees is what is kept. Guides and snapping, groups and arrangements, a layers
-panel, a minimap, search that dims what does not match, notes and references, pictures pasted or dropped (encoded as
-WebP in the browser), flows played with their links as hotspots, comments pinned to objects, and **comparing** a page
-with another (`sketchPageDifferences`: what only one holds, what differs, what each tries).
+with — and then written: what the person sees is what is kept. Guides and snapping, groups and arrangements, the layers
+tree (the builder's own `Tree`, open while a page is in hand: each layer with what it holds, picked, renamed, dragged
+above, below or into another, hidden, locked or deleted from its row — `treeMove`), a minimap, search that dims what
+does not match, notes and references, pictures pasted or dropped (encoded as WebP in the browser), flows played with
+their links as hotspots, comments pinned to objects, and **comparing** a page with another (`sketchPageDifferences`:
+what only one holds, what differs, what each tries).
 
 **Together**, as Pizarra and the builder are: on the builder's realtime connection (`RTEvent.SKETCH`, relayed and never
 kept), each person's pointer in the sketch's own coordinates, their selection, what they are moving while they move it,
