@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { containerAt, landing } from './landing';
+import { carriedOut, containerAt, landing, offPage } from './landing';
 
 import type { SketchNode, SketchPage } from '@plitzi/sdk-shared/sketch';
 
@@ -107,5 +107,55 @@ describe('where something dragged lands', () => {
       { op: 'reparent', pageId: 'home', id: 'title', parentId: 'row' },
       { op: 'order', pageId: 'home', id: 'title', to: 'backward' }
     ]);
+  });
+
+  it('is off the page when its middle is', () => {
+    expect(offPage(page, [box(900, 100, 300, 50)])).toBe(true);
+    expect(offPage(page, [box(800, 100, 300, 50)])).toBe(false);
+  });
+
+  it('let go off the page onto another, goes to it where it was let go; on the ground, to a page of its own', () => {
+    const other: SketchPage = { ...page, id: 'other', x: 1200, y: 0, nodes: {} };
+    const ontoOther = carriedOut(page, { band: box(1300, 50, 1000, 300) }, [page, other], () => 'made');
+    const onGround = carriedOut(page, { title: box(1100, 2000, 300, 50) }, [page, other], () => 'made');
+
+    expect(ontoOther?.pageId).toBe('other');
+    expect(ontoOther?.operations.at(-1)).toEqual({ op: 'delete', pageId: 'home', ids: ['band'] });
+    const put = ontoOther?.operations.find(operation => operation.op === 'put');
+    const nodesPut = put?.op === 'put' ? put.nodes : [];
+    expect(nodesPut).toHaveLength(2);
+    expect(nodesPut[0]).toMatchObject({ parentId: 'other', box: { x: 100, y: 50, width: 1000, height: 300 } });
+    expect(nodesPut[1].parentId).toBe(nodesPut[0].id);
+
+    expect(onGround?.pageId).toBe('made');
+    expect(onGround?.operations[0]).toMatchObject({
+      op: 'addPage',
+      id: 'made',
+      x: 1100,
+      y: 2000,
+      width: 300,
+      height: 50
+    });
+  });
+
+  it('let go over a layer of another page, goes into it', () => {
+    const holder: SketchNode = {
+      id: 'holder',
+      parentId: 'other',
+      type: 'layer',
+      arrangement: { mode: 'free' },
+      box: box(100, 100, 600, 400),
+      z: 1,
+      version: 1,
+      look: {}
+    };
+    const other: SketchPage = { ...page, id: 'other', x: 1200, y: 0, nodes: { holder } };
+    const out = carriedOut(page, { title: box(1500, 300, 300, 50) }, [page, other], () => 'made');
+    const put = out?.operations.find(operation => operation.op === 'put');
+
+    expect(put?.op === 'put' ? put.nodes[0] : undefined).toMatchObject({
+      parentId: 'holder',
+      box: { x: 200, y: 200, width: 300, height: 50 }
+    });
   });
 });

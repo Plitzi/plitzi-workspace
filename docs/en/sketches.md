@@ -90,7 +90,11 @@ joining over the MCP as the header's Agent sets up, its writes played on the ske
 a layer with all it holds (drawn with it while it moves), a member of a column, row or grid carried to another place in
 it. What is let go outside what holds it leaves it for what is under its middle (`helpers/landing.ts`), as a design
 tool's frames take what is dropped on them: the page or a free layer, drawn where it was let go, or a column, row or
-grid, at the place its middle reached — never left drawn outside its layer, where another covered it. The minimap drags the view, and shows where each of the others looks and points. A page added without a place goes clear of
+grid, at the place its middle reached — never left drawn outside its layer, where another covered it. Let go off its
+page (`carriedOut`), it goes onto the page under it — into the layer there under its middle — or, on the empty ground,
+onto a page of its own made there to its size (noted "Taken out of …", and gone when the last of it is taken away
+again). While it is dragged it is drawn over everything, its outline following it off the page; when it is let go
+its drawn element is always handed back to the page, so it never stays apart from its handles. The minimap drags the view, and shows where each of the others looks and points. A page added without a place goes clear of
 everything (`sketchClearSpot`: every page with what is drawn around a part, every note and reference); a page that sits
 on another is said in its inspector, with "Move it clear"; "Tidy up" (`sketchTidy`, the toolbar)
 lays the whole sketch out in rows, nothing on anything, as one change ⌘Z undoes. The header's element outlines draw every

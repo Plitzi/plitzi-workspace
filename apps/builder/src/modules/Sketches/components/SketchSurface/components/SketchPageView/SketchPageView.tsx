@@ -42,6 +42,8 @@ export type SketchPageViewProps = {
   /** The page moved by its title, or resized by its handles while it is selected. */
   onPlacePage: (pageId: string, place: PagePlace) => void;
   onPlay: (pageId: string) => void;
+  /** What was dragged let go off this page: each moved node's box on it as it was let go. */
+  onCarryOut: (pageId: string, drawn: Record<string, SketchBox>) => void;
   /** An empty page filled from a page template. */
   onFillPage: (pageId: string, templateId: string) => void;
   onMoving: (pageId: string, boxes: Record<string, SketchBox>) => void;
@@ -71,6 +73,7 @@ const SketchPageView = ({
   onPlacePage,
   onPlay,
   onFillPage,
+  onCarryOut,
   onMoving,
   onChange
 }: SketchPageViewProps) => {
@@ -86,13 +89,19 @@ const SketchPageView = ({
 
   const handleMoving = useCallback((boxes: Record<string, SketchBox>) => onMoving(page.id, boxes), [onMoving, page.id]);
 
+  const handleCarryOut = useCallback(
+    (drawn: Record<string, SketchBox>) => onCarryOut(page.id, drawn),
+    [onCarryOut, page.id]
+  );
+
   const { draft, guides, beginMove, beginResize, beginReorder } = usePageDrag(
     page,
     zoom,
     canvasHost,
     handleCommit,
     handleMoving,
-    onChange
+    onChange,
+    handleCarryOut
   );
   const selected = useMemo(() => selectedIds ?? [], [selectedIds]);
   const placed = useMemo(() => placeNodes(page), [page]);
@@ -247,7 +256,10 @@ const SketchPageView = ({
         <div
           role="group"
           aria-label={`Page ${page.title}`}
-          className="absolute inset-0 overflow-hidden group-data-[hand=true]/sketch:pointer-events-none"
+          className={clsx('absolute inset-0 group-data-[hand=true]/sketch:pointer-events-none', {
+            // While something is dragged its outline follows it off the page, to show where it is let go.
+            'overflow-hidden': draft === undefined
+          })}
           onPointerDown={handlePagePointerDown}
         >
           {order.map((node, index) => (
@@ -277,7 +289,9 @@ const SketchPageView = ({
               onPointerDown={handleResizePointerDown}
             />
           ))}
-        {order.length === 0 && <EmptyPageStart pageId={page.id} zoom={zoom} onFill={onFillPage} />}
+        {order.length === 0 && page.width >= 360 && page.height >= 360 && (
+          <EmptyPageStart pageId={page.id} zoom={zoom} onFill={onFillPage} />
+        )}
         {pageSelected &&
           HANDLE_SPOTS.map(spot => (
             <ResizeHandle

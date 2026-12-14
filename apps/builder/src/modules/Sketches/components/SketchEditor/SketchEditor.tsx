@@ -18,6 +18,7 @@ import useSketchDocument from '../../hooks/useSketchDocument';
 import useSketchKeys from '../../hooks/useSketchKeys';
 import useSketchLibrary from '../../hooks/useSketchLibrary';
 import useSketchMoments from '../../hooks/useSketchMoments';
+import useSketchMoves from '../../hooks/useSketchMoves';
 import useSketchPictures from '../../hooks/useSketchPictures';
 import useSketchPresence from '../../hooks/useSketchPresence';
 import useSketchSpace from '../../hooks/useSketchSpace';
@@ -35,7 +36,6 @@ import SketchToolbar from '../SketchToolbar';
 import SketchTray from '../SketchTray';
 
 import type { LibraryDragKind } from '../../helpers/library';
-import type { PagePlace } from '../../helpers/pagePlace';
 import type { SketchSelection } from '../../helpers/selection';
 import type { SketchTool } from '../../helpers/tools';
 import type { SketchVariation } from '../../helpers/variations';
@@ -43,7 +43,7 @@ import type { SketchRemoteChange } from '../../hooks/useSketchDocument';
 import type { SketchClipboard } from '../../hooks/useSketchKeys';
 import type { SketchGhost } from '../SketchSurface/components/PeersLayer';
 import type { SketchPickerProps } from '../SketchToolbar/components/SketchPicker';
-import type { SketchBlock, SketchBox, SketchNode, SketchOperation, SketchUsageRead } from '@plitzi/sdk-shared/sketch';
+import type { SketchBlock, SketchBox, SketchNode, SketchUsageRead } from '@plitzi/sdk-shared/sketch';
 import type { ClipboardEvent as ReactClipboardEvent, FormEvent } from 'react';
 
 /** A sketch that keeps no blocks: one empty list, the same each render. */
@@ -221,33 +221,8 @@ const SketchEditor = ({ sketchId, customCss, usage, picker, clipboard }: SketchE
     setSelection({ kind: 'page', pageId: selectedPageId, nodeIds: [...nodeIds] });
   }, []);
 
-  const handlePlace = useCallback(
-    (placedPageId: string, boxes: Record<string, SketchBox>) =>
-      change(
-        Object.entries(boxes).map(([id, box]): SketchOperation => ({ op: 'update', pageId: placedPageId, id, box }))
-      ),
-    [change]
-  );
-
-  const handlePlacePage = useCallback(
-    (placedPageId: string, place: PagePlace) => change([{ op: 'updatePage', pageId: placedPageId, ...place }]),
-    [change]
-  );
-
-  const handleMoveNote = useCallback(
-    (noteId: string, x: number, y: number) => change([{ op: 'updateNote', id: noteId, x, y }]),
-    [change]
-  );
-
-  const handleNoteText = useCallback(
-    (noteId: string, text: string) => change([{ op: 'updateNote', id: noteId, text }], { mergeKey: `${noteId}:text` }),
-    [change]
-  );
-
-  const handleMoveReference = useCallback(
-    (referenceId: string, x: number, y: number) => change([{ op: 'updateReference', id: referenceId, x, y }]),
-    [change]
-  );
+  const { handlePlace, handleCarryOut, handlePlacePage, handleMoveNote, handleNoteText, handleMoveReference } =
+    useSketchMoves({ pages, ordered, change, setSelection });
 
   /** The middle of what is in view, on the sketch. */
   const middle = useCallback(() => {
@@ -531,6 +506,7 @@ const SketchEditor = ({ sketchId, customCss, usage, picker, clipboard }: SketchE
           onPlace={handlePlace}
           onPlacePage={handlePlacePage}
           onFillPage={library.fill}
+          onCarryOut={handleCarryOut}
           onDropLibrary={handleDropLibrary}
           onPlay={handlePlay}
           onMoveNote={handleMoveNote}

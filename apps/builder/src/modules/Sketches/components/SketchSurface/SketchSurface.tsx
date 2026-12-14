@@ -57,6 +57,8 @@ export type SketchSurfaceProps = {
   onPlacePage: (pageId: string, place: PagePlace) => void;
   /** An empty page filled from a page template. */
   onFillPage: (pageId: string, templateId: string) => void;
+  /** What was dragged off a page let go on the sketch. */
+  onCarryOut: (pageId: string, drawn: Record<string, SketchBox>) => void;
   /** A block or a page template dragged out of the library and let go on the sketch, on screen. */
   onDropLibrary: (kind: LibraryDragKind, id: string, clientX: number, clientY: number) => void;
   onPlay: (pageId: string) => void;
@@ -106,6 +108,7 @@ const SketchSurface = ({
   onPlace,
   onPlacePage,
   onFillPage,
+  onCarryOut,
   onDropLibrary,
   onPlay,
   onMoveNote,
@@ -249,6 +252,7 @@ const SketchSurface = ({
             onPlace={onPlace}
             onPlacePage={onPlacePage}
             onFillPage={onFillPage}
+            onCarryOut={onCarryOut}
             onPlay={onPlay}
             onMoving={onMoving}
             onChange={onChange}

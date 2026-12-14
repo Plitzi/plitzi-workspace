@@ -22,6 +22,8 @@ export const previewInFrame = (doc: Document, boxes: Record<string, SketchBox>):
     element.style.setProperty('top', `${String(box.y)}px`, 'important');
     element.style.setProperty('width', `${String(box.width)}px`, 'important');
     element.style.setProperty('height', `${String(box.height)}px`, 'important');
+    // Over everything while it moves: carried across a band drawn later, it would pass under it and be lost.
+    element.style.setProperty('z-index', '2147483000', 'important');
   }
 };
 
@@ -29,7 +31,7 @@ export const previewInFrame = (doc: Document, boxes: Record<string, SketchBox>):
 export const clearPreview = (doc: Document, ids: readonly string[]): void => {
   for (const id of ids) {
     const element = elementOf(doc, id);
-    for (const property of ['left', 'top', 'width', 'height']) {
+    for (const property of ['left', 'top', 'width', 'height', 'z-index']) {
       element?.style.removeProperty(property);
     }
   }

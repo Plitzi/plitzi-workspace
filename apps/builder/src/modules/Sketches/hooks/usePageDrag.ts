@@ -2,7 +2,7 @@ import { useCallback, useLayoutEffect, useRef, useState } from 'react';
 
 import { dragTo, reorderTo, startDrag } from '../helpers/drag';
 import { clearPreview, frameDocumentOf, previewInFrame } from '../helpers/frame';
-import { containerAt, landing } from '../helpers/landing';
+import { containerAt, landing, offPage } from '../helpers/landing';
 import { followPointer } from '../helpers/pointer';
 
 import type { DragSession } from '../helpers/drag';
@@ -36,7 +36,9 @@ const usePageDrag = (
    * What was dragged let go somewhere that changes what holds it — or a member carried in its column, row or grid: the
    * steps that take it there.
    */
-  onReorder?: (operations: SketchOperation[]) => void
+  onReorder?: (operations: SketchOperation[]) => void,
+  /** What was dragged let go off the page: each moved node's box on the page as it was let go. */
+  onCarryOut?: (drawn: Record<string, SketchBox>) => void
 ): UsePageDrag => {
   const [draft, setDraft] = useState<Record<string, SketchBox>>();
   const [guides, setGuides] = useState<Guide[]>([]);
@@ -80,9 +82,20 @@ const usePageDrag = (
         setDraft(undefined);
         setGuides([]);
         onMoving?.({});
+        // The drawn elements handed back to the page's CSS whatever comes of it: a drop that changes nothing would
+        // leave them where they were let go, away from their handles.
+        const doc = frameDocumentOf(canvasHost.current);
+        if (doc && previewed.current.length > 0) {
+          clearPreview(doc, previewed.current);
+          previewed.current = [];
+        }
+
         const moved = Object.keys(session.origin);
         const [carried] = moved;
-        if (session.kind === 'reorder' && carried && latestDrawn?.[carried]) {
+        const drawnMoved = Object.fromEntries(moved.flatMap(id => (latestDrawn?.[id] ? [[id, latestDrawn[id]]] : [])));
+        if (session.kind !== 'resize' && onCarryOut && offPage(page, Object.values(drawnMoved))) {
+          onCarryOut(drawnMoved);
+        } else if (session.kind === 'reorder' && carried && latestDrawn?.[carried]) {
           const box = latestDrawn[carried];
           const middle = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
           // Let go in its column, row or grid: another place in it. Anywhere else: out of it, where it was let go.
@@ -110,7 +123,7 @@ const usePageDrag = (
       };
       followPointer(e, handleMove, handleUp);
     },
-    [canvasHost, onCommit, onMoving, onReorder, page]
+    [canvasHost, onCarryOut, onCommit, onMoving, onReorder, page]
   );
 
   const beginMove = useCallback(
