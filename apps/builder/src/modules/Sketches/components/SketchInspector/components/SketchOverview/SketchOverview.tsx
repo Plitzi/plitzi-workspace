@@ -1,4 +1,7 @@
+import Button from '@plitzi/plitzi-ui/Button';
 import { useCallback, useMemo } from 'react';
+
+import { sketchTidy } from '@plitzi/sdk-authoring';
 
 import FlowRow from '../FlowRow';
 import InspectorField from '../InspectorField';
@@ -31,6 +34,13 @@ const SketchOverview = ({ sketch, pages, usage, change, onDone, onPlay }: Sketch
     [change, sketch.id]
   );
 
+  const handleTidy = useCallback(() => {
+    const moves = sketchTidy({ sketch, pages });
+    if (moves.length > 0) {
+      change(moves);
+    }
+  }, [change, pages, sketch]);
+
   const handleDeleteFlow = useCallback((flowId: string) => change([{ op: 'deleteFlow', id: flowId }]), [change]);
 
   return (
@@ -38,6 +48,14 @@ const SketchOverview = ({ sketch, pages, usage, change, onDone, onPlay }: Sketch
       <h3 className="text-ui-fg text-sm font-semibold">Sketch</h3>
       <InspectorField name="title" label="Title" value={sketch.title} onChange={handleTitle} onDone={onDone} />
       <NewSpaceForm sketch={sketch} pages={pages} />
+      <Button
+        size="xs"
+        intent="secondary"
+        title="Lay the sketch out in rows, nothing on anything — ⌘Z undoes it"
+        onClick={handleTidy}
+      >
+        Tidy up the sketch
+      </Button>
       <UntouchedPages sketch={sketch} pages={pages} change={change} />
       <h4 className="text-ui-fg text-xs font-semibold">Flows</h4>
       {sketch.flows.length === 0 && (

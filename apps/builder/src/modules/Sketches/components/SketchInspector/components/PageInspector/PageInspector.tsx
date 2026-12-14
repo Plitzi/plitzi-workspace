@@ -9,14 +9,16 @@ import { pageFieldOperation } from '../../../../helpers/inspector';
 import ChoiceField from '../ChoiceField';
 import ComparePages from '../ComparePages';
 import InspectorField from '../InspectorField';
+import OverlapNotice from '../OverlapNotice';
 import ProblemRow from '../ProblemRow';
 import TryRow from '../TryRow';
 
 import type { SketchSpace } from '@plitzi/sdk-authoring';
-import type { SketchIssue, SketchOperation, SketchPage } from '@plitzi/sdk-shared/sketch';
+import type { Sketch, SketchIssue, SketchOperation, SketchPage } from '@plitzi/sdk-shared/sketch';
 
 export type PageInspectorProps = {
   page: SketchPage;
+  sketch: Sketch;
   /** The sketch's pages, to compare this one with. */
   pages: Record<string, SketchPage>;
   problems: readonly SketchIssue[];
@@ -30,7 +32,17 @@ export type PageInspectorProps = {
 const NO_INTENT = (): void => undefined;
 
 /** A page of the sketch: its title, size and note, the tokens it tries, a flow started from it, deleting it. */
-const PageInspector = ({ page, pages, problems, space, change, onDone, onDelete, onConvert }: PageInspectorProps) => {
+const PageInspector = ({
+  page,
+  sketch,
+  pages,
+  problems,
+  space,
+  change,
+  onDone,
+  onDelete,
+  onConvert
+}: PageInspectorProps) => {
   const untried = useMemo(
     () => Object.keys(space.colors).filter(name => !Object.hasOwn(page.tries, name)),
     [page.tries, space.colors]
@@ -91,6 +103,7 @@ const PageInspector = ({ page, pages, problems, space, change, onDone, onDelete,
             : `Made the space’s page ${page.converted.spacePageId ?? ''}.`}
         </p>
       )}
+      <OverlapNotice page={page} sketch={sketch} pages={pages} change={change} />
       <Button size="xs" intent="primary" onClick={handleConvert}>
         {page.converted ? 'Into the space again…' : 'Into the space: a page or a component…'}
       </Button>

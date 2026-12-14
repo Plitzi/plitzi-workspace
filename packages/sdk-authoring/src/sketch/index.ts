@@ -8,5 +8,6 @@ export * from './describe';
 export * from './lint';
 export * from './measure';
 export * from './operations';
+export * from './placing';
 export * from './problems';
 export * from './space';

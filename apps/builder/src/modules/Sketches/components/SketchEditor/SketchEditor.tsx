@@ -1,5 +1,6 @@
 import { use, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
+import { sketchTidy } from '@plitzi/sdk-authoring';
 import { pageFootprint } from '@plitzi/sdk-shared/sketch';
 import Notice from '@pmodules/App/components/Notice';
 import useCanvasControls from '@pmodules/App/hooks/useCanvasControls';
@@ -291,6 +292,13 @@ const SketchEditor = ({ sketchId, customCss, usage, picker, clipboard }: SketchE
 
   const handleToggleLayers = useCallback(() => setLayersOpen(open => !open), []);
 
+  const handleTidy = useCallback(() => {
+    const moves = sketch ? sketchTidy({ sketch, pages }) : [];
+    if (moves.length > 0) {
+      change(moves);
+    }
+  }, [change, pages, sketch]);
+
   const handlePlay = useCallback((startPageId: string) => setPlaying(startPageId), []);
 
   const handleStopPlaying = useCallback(
@@ -454,6 +462,7 @@ const SketchEditor = ({ sketchId, customCss, usage, picker, clipboard }: SketchE
         onToggleLinks={handleToggleLinks}
         layersOpen={layersOpen}
         onToggleLayers={handleToggleLayers}
+        onTidy={handleTidy}
       />
       <SketchToolbar
         {...picker}

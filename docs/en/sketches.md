@@ -63,7 +63,10 @@ sketch answers, so nothing is moved by mistake; what holds things — a page (P)
 (A), a note (N); and the elements (T text, R shape, B button, I image, L link, F field…), each put down where the next
 click is. Everything moves: a page by its title or its own ground,
 a layer with all it holds (drawn with it while it moves), a member of a column, row or grid carried to another place in
-it. The minimap drags the view, and shows where each of the others looks and points. The header's element outlines draw every
+it. The minimap drags the view, and shows where each of the others looks and points. A page added without a place goes clear of
+everything (`sketchClearSpot`: every page with what is drawn around a part, every note and reference); a page that sits
+on another is said in its inspector, with "Move it clear"; "Tidy up" (`sketchTidy`, the rail and the sketch's overview)
+lays the whole sketch out in rows, nothing on anything, as one change ⌘Z undoes. The header's element outlines draw every
 layer dashed and every object dotted — dark, light or not at all — as on the canvas. The sketch's keys are heard while
 the focus is on it or on nothing (a press on the sketch focuses nothing): Escape lets go of what is selected, then of
 the page. Each page is drawn by the space's renderer at its width (`PageCanvas`, the

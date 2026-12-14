@@ -1,6 +1,5 @@
-import { SKETCH_LIMITS, pageFootprint } from '@plitzi/sdk-shared/sketch';
-
-import { SKETCH_PAGE_GAP, SKETCH_PAGE_SIZES } from './defaults';
+import { SKETCH_PAGE_SIZES } from './defaults';
+import { sketchClearSpot } from '../placing';
 import { Refused, finite, freshId, pageOf, setNote, stamp, touch, writePage } from './session';
 
 import type { Session } from './session';
@@ -14,48 +13,12 @@ type PageOperation = Extract<
 
 const pageTaken = (session: Session) => (id: string) => Object.hasOwn(session.pages, id);
 
-type Box = { x: number; y: number; width: number; height: number };
-
-/** How far the sketch reaches from its middle, each way. */
-const REACH = SKETCH_LIMITS.surface / 2;
-
-/**
- * Where a page goes when its place is not said: clear of everything on the sketch — every page with what is drawn
- * around it, every note and reference — right of it all on the last page's row, or below it all once the row reaches the
- * sketch's edge. Its own surroundings, for a part of a space's page, clear too. A place said is kept as said.
- */
+/** Where a page goes when its place is not said: clear of everything on the sketch (`sketchClearSpot`). */
 const nextSpot = (
   session: Session,
   size: { width: number; height: number },
-  source: SketchPageSource = { kind: 'empty' }
-): { x: number; y: number } => {
-  // How far the page sits inside what it takes: the rest of its space page drawn left of it and above it.
-  const inset = source.kind === 'space-part' ? { x: source.x, y: source.y } : { x: 0, y: 0 };
-  const taken: Box[] = [
-    ...session.sketch.pageIds.flatMap(id =>
-      Object.hasOwn(session.pages, id) ? [pageFootprint(session.pages[id])] : []
-    ),
-    ...session.sketch.notes,
-    ...session.sketch.references
-  ];
-  if (taken.length === 0) {
-    return inset;
-  }
-
-  const lastId = session.sketch.pageIds.at(-1);
-  const last =
-    lastId !== undefined && Object.hasOwn(session.pages, lastId) ? pageFootprint(session.pages[lastId]) : taken[0];
-  const right = Math.max(...taken.map(box => box.x + box.width));
-  const wide = source.kind === 'space-part' ? Math.max(source.pageWidth, inset.x + size.width) : size.width;
-  if (right + SKETCH_PAGE_GAP + wide <= REACH) {
-    return { x: right + SKETCH_PAGE_GAP + inset.x, y: last.y + inset.y };
-  }
-
-  return {
-    x: Math.min(...taken.map(box => box.x)) + inset.x,
-    y: Math.max(...taken.map(box => box.y + box.height)) + SKETCH_PAGE_GAP + inset.y
-  };
-};
+  source?: SketchPageSource
+): { x: number; y: number } => sketchClearSpot(session, size, source);
 
 const addPage = (session: Session, operation: Extract<PageOperation, { op: 'addPage' }>) => {
   const { author, now } = session.context;
