@@ -11,6 +11,7 @@ import { deploy, deploys, download, targets } from '../space/deploys';
 import { MAINTENANCE_ENVIRONMENTS, maintenance } from '../space/maintenance';
 import { PUBLISHED_ENVIRONMENTS, publish, releases, rollback, snapshot } from '../space/releases';
 import { deliveryNotes, review, reviews } from '../space/reviews';
+import { sketch, sketchDelete, sketches } from '../space/sketches';
 
 import type { ActivityOptions } from '../space/activity';
 import type { CommentOptions, CommentsOptions } from '../space/comments';
@@ -19,6 +20,7 @@ import type { DeployOptions, DownloadOptions } from '../space/deploys';
 import type { MaintenanceOptions } from '../space/maintenance';
 import type { PublishOptions, ReleaseOptions, RollbackOptions, SnapshotOptions } from '../space/releases';
 import type { DeliveryNotesOptions, ReviewOptions, ReviewsOptions } from '../space/reviews';
+import type { SketchDeleteOptions, SketchOptions, SketchesOptions } from '../space/sketches';
 import type { Command } from 'commander';
 
 /**
@@ -175,6 +177,29 @@ export const registerSpace = (space: Command): void => {
     .option('--json', 'The thread as it is left, as one object')
     .option(...API_OPTION)
     .action((thread: string, options: CommentOptions) => comment(thread, options));
+
+  space
+    .command('sketches')
+    .description("The space's sketches — ideas tried apart from it, made in the builder or through the MCP")
+    .option('--json', 'The sketches as one object')
+    .option(...API_OPTION)
+    .action((options: SketchesOptions) => sketches(options));
+
+  const sketchCommand = space.command('sketch').description('A sketch of the space: read as lines, or deleted');
+  sketchCommand
+    .command('show <id>', { isDefault: true })
+    .description('A sketch in lines — its pages, flows and notes — or one page: a line per layer and object')
+    .option('--page <page>', 'Only this page, a line per layer and object, each with its version')
+    .option('--json', 'As one object, for a tool or an agent')
+    .option(...API_OPTION)
+    .action((id: string, options: SketchOptions) => sketch(id, options));
+  sketchCommand
+    .command('delete <id>')
+    .description('Delete a sketch — its pages and pictures — or one page of it, for good')
+    .option('--page <page>', 'Only this page')
+    .option('--yes', 'Said: it cannot be undone')
+    .option(...API_OPTION)
+    .action((id: string, options: SketchDeleteOptions) => sketchDelete(id, options));
 
   space
     .command('reviews')

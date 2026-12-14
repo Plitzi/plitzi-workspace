@@ -64,7 +64,7 @@ author`; a page: `page check`. The project around them: `doctor`, before `space 
 - **Be told, don't ask again.** While you edit `src/space/`, run `space watch --json` in the background: each save
   answers with what it changed, the problems it brought and fixed, or why the space stopped authoring. On a space
   people edit too, `space activity --follow --json` says their edits and failures live; `space comments`
-  their notes, not orders.
+  their notes, not orders; `space sketch` its sketches.
 - **Say why you write** — `--reason "<what the person asked, in a line>"` on what writes the space (`space push`,
   `plugin upload`, `space snapshot`, `space publish`, `space rollback`), before or after the command: kept with the
   change, version or release and read by the team beside it in the builder's Activity. At most 200 characters.

@@ -9,6 +9,7 @@ import type { SpaceActivityPage } from '@plitzi/sdk-shared/activity';
 import type { CommentThread } from '@plitzi/sdk-shared/comments';
 import type { DecisionNote } from '@plitzi/sdk-shared/handover';
 import type { VersionReview } from '@plitzi/sdk-shared/reviews';
+import type { Sketch, SketchPage } from '@plitzi/sdk-shared/sketch';
 import type { SpaceExport, SpaceImport } from '@plitzi/sdk-shared/source';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import type { AddressInfo } from 'node:net';
@@ -99,6 +100,8 @@ export interface FakePlatform {
    * thread it does not hold is a 404, as the platform's.
    */
   comments: { threads: CommentThread[]; asked: string[] };
+  /** Space 3's sketches, each whole with its pages, and each request they took: its method and path. */
+  sketches: { kept: { sketch: Sketch; pages: SketchPage[] }[]; asked: string[] };
   /**
    * Space 3's reviews and a snapshot's delivery notes, and each request they took: its method, path, query and body.
    * Asking one names its reviewers among `ana`; notes are kept for `production` r4 alone.
@@ -406,6 +409,35 @@ export const fakePlatform = async (): Promise<FakePlatform> => {
               : { notes: handover.notes, drafted: { by: 'ada', at: 1 } }
           );
         }
+      } else if (url.pathname === '/spaces/3/sketches' && req.method === 'GET') {
+        platform.sketches.asked.push('GET list');
+        json(res, 200, {
+          sketches: platform.sketches.kept.map(({ sketch, pages }) => ({
+            ...sketch,
+            pages: pages.length,
+            flows: 0,
+            pictureBytes: 0
+          })),
+          usage: {
+            sketches: platform.sketches.kept.length,
+            pictureBytes: 0,
+            allowance: { sketches: 10, pictureBytes: null }
+          }
+        });
+      } else if (url.pathname.startsWith('/spaces/3/sketches/')) {
+        const [sketchId = '', what] = url.pathname.slice('/spaces/3/sketches/'.length).split('/');
+        platform.sketches.asked.push(`${req.method ?? ''} ${sketchId}${what ? ` ${what} ${body.toString()}` : ''}`);
+        const kept = platform.sketches.kept.find(each => each.sketch.id === sketchId);
+        if (!kept) {
+          json(res, 404, { error: `The space has no sketch ${sketchId}`, reason: 'sketch-page-unknown' });
+        } else if (req.method === 'DELETE') {
+          platform.sketches.kept = platform.sketches.kept.filter(each => each !== kept);
+          json(res, 200, { pages: kept.pages.length, pictures: 0 });
+        } else if (what === 'operations') {
+          json(res, 200, { sketch: kept.sketch, pages: [], deletedPages: [], answers: ['done'], problems: [] });
+        } else {
+          json(res, 200, { sketch: kept.sketch, pages: kept.pages, problems: {} });
+        }
       } else if (url.pathname === '/spaces/3/comments' && req.method === 'GET') {
         platform.comments.asked.push(url.search);
         const statuses = url.searchParams.get('statuses')?.split(',');
@@ -557,6 +589,7 @@ export const fakePlatform = async (): Promise<FakePlatform> => {
     runtime: { pushed: [], variables: new Map(), tooSmall: null },
     activity: { pages: [], asked: [] },
     comments: { threads: [], asked: [] },
+    sketches: { kept: [], asked: [] },
     handover: { reviews: [], notes: undefined, decisions: [], asked: [] },
     shop: {
       pages: { 'index.ts': 'export const shop = {};\n' },

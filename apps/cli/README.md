@@ -780,6 +780,25 @@ They are the platform's `GET /spaces/:spaceId/comments?statuses=&elementId=&mine
 mention), `POST …/comments/:threadId/replies`, `PUT …/comments/:threadId/status` and `PUT …/comments/:threadId/assignee`,
 under `spaceView` — the threads the MCP's `plitzi_comments` reads too.
 
+## `space sketches` and `space sketch`
+
+```bash
+plitzi space sketches                                        # the space's sketches: each title, id and how many pages
+plitzi space sketch <id>                                     # a sketch in lines: its pages, flows, notes, references
+plitzi space sketch <id> --page <page>                       # one page: a line per layer and object, each with its version
+plitzi space sketch <id> --json                              # as one object, what reads wrong on each page with it
+plitzi space sketch delete <id> --yes                        # the sketch, its pages and pictures, gone for good
+plitzi space sketch delete <id> --page <page> --yes          # one page of it
+```
+
+A space's sketches: open surfaces where ideas for it are tried apart from it, made in the builder (Sketches) or through
+the MCP (`plitzi_sketch`) — never in a project, and never written to the space. Read in the lines an agent reads them
+in: a page's layers nested, each object's kind, words, box, look and version, and what reads wrong on it (`! sketch-…`;
+`plitzi explain <code>` says the fix). `delete` asks `--yes`: a sketch is the person's work.
+
+They are the platform's `GET /spaces/:spaceId/sketches`, `GET …/sketches/:sketchId`, `POST …/sketches/:sketchId/operations`
+and `DELETE …/sketches/:sketchId` — read under `spaceView`, written by whoever may edit anything of the space.
+
 ## `space reviews`, `space review`, `space delivery-notes`, `space decisions` and `space decision`
 
 ```bash
