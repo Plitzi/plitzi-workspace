@@ -1,5 +1,7 @@
 import { useCallback } from 'react';
 
+import usePointerReach from '../../../../hooks/usePointerReach';
+
 import type { Edges } from '../../../../helpers/snapping';
 import type { PointerEvent as ReactPointerEvent } from 'react';
 
@@ -13,13 +15,10 @@ export type ResizeHandleProps = {
   onPointerDown: (e: ReactPointerEvent, edges: Edges) => void;
 };
 
-/** How large a handle is drawn, on screen. */
-const SIZE = 8;
-
 /** A corner or side of the selected object, pulled to resize it. */
 const ResizeHandle = ({ edges, x, y, zoom, cursor, onPointerDown }: ResizeHandleProps) => {
   const handlePointerDown = useCallback((e: ReactPointerEvent) => onPointerDown(e, edges), [edges, onPointerDown]);
-  const size = SIZE / zoom;
+  const size = usePointerReach().handle / zoom;
 
   return (
     <div

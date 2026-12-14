@@ -23,6 +23,10 @@ export type SketchSurfaceProps = {
   pictureUrls: Record<string, string>;
   customCss: string;
   showLinks: boolean;
+  /** The surface's size on screen: what pages are in view. */
+  size: { width: number; height: number };
+  /** What a search found, by page: the rest dimmed. None when nothing is searched for. */
+  found?: Record<string, ReadonlySet<string>>;
   onPanStart: (e: ReactPointerEvent<HTMLElement>) => void;
   /** The last pan moved: the click that ends it keeps the selection. */
   panned: RefObject<boolean>;
@@ -41,6 +45,8 @@ export type SketchSurfaceProps = {
 
 const NO_ISSUES: SketchIssue[] = [];
 
+const EMPTY: ReadonlySet<string> = new Set();
+
 /** The open sketch: an endless surface on the builder's ground, its pages, notes and references laid where they sit. */
 const SketchSurface = ({
   ref,
@@ -52,6 +58,8 @@ const SketchSurface = ({
   pictureUrls,
   customCss,
   showLinks,
+  size,
+  found,
   onPanStart,
   panned,
   onSelect,
@@ -66,6 +74,18 @@ const SketchSurface = ({
   onDropPicture
 }: SketchSurfaceProps) => {
   const ground = useMemo(() => groundOf(viewport), [viewport]);
+  // What is in view, with half a view around it: a page beyond is its frame alone, its canvas left out.
+  const view = useMemo(() => {
+    const width = size.width / viewport.zoom;
+    const height = size.height / viewport.zoom;
+
+    return {
+      x: -viewport.x / viewport.zoom - width / 2,
+      y: -viewport.y / viewport.zoom - height / 2,
+      width: width * 2,
+      height: height * 2
+    };
+  }, [size.height, size.width, viewport]);
   const ordered = useMemo(
     () => sketch.pageIds.flatMap(id => (Object.hasOwn(pages, id) ? [pages[id]] : [])),
     [pages, sketch.pageIds]
@@ -129,6 +149,14 @@ const SketchSurface = ({
             problems={problems[page.id] ?? NO_ISSUES}
             pictureUrls={pictureUrls}
             customCss={customCss}
+            found={found ? (found[page.id] ?? EMPTY) : undefined}
+            visible={
+              size.width === 0 ||
+              (page.x < view.x + view.width &&
+                page.x + page.width > view.x &&
+                page.y < view.y + view.height &&
+                page.y + page.height > view.y)
+            }
             onSelect={onSelectNodes}
             onPlace={onPlace}
             onMovePage={onMovePage}

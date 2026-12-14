@@ -1,4 +1,4 @@
-import { useCallback, useRef } from 'react';
+import { useCallback } from 'react';
 
 import { copyOf, group, nudge, pasteOnto, ungroup } from '../helpers/commands';
 import { commandOf, isTyping } from '../helpers/keys';
@@ -7,20 +7,23 @@ import { nodeIdsOf, pageIdOf } from '../helpers/selection';
 import type { SketchDocument } from './useSketchDocument';
 import type { SketchSelection } from '../helpers/selection';
 import type { SketchNode, SketchOperation } from '@plitzi/sdk-shared/sketch';
-import type { KeyboardEvent as ReactKeyboardEvent } from 'react';
+import type { KeyboardEvent as ReactKeyboardEvent, RefObject } from 'react';
 
 /**
  * The sketch's keys while it has the focus — a design tool's: arrows nudge (⇧ by 10), ⌫ deletes, ⌘D duplicates,
  * ⌘C/⌘V copy and paste, ⌘G and ⇧⌘G group and ungroup, ⌘[ and ⌘] send back and bring forward, ⌘A selects the
  * page's all, Escape lets go, ⌘Z and ⇧⌘Z undo and redo. A key in a field is the field's.
  */
+/** What was copied, kept while the sketches are open — so it pastes into another page or another sketch. */
+export type SketchClipboard = RefObject<{ pageId: string; nodes: SketchNode[] } | undefined>;
+
 const useSketchKeys = (
   document: SketchDocument,
   selection: SketchSelection,
   setSelection: (selection: SketchSelection) => void,
-  onDelete: () => void
+  onDelete: () => void,
+  clipboard: SketchClipboard
 ) => {
-  const clipboard = useRef<{ pageId: string; nodes: SketchNode[] } | undefined>(undefined);
   const { change, pages, undo, redo } = document;
 
   return useCallback(
@@ -122,7 +125,7 @@ const useSketchKeys = (
           break;
       }
     },
-    [change, onDelete, pages, redo, selection, setSelection, undo]
+    [change, clipboard, onDelete, pages, redo, selection, setSelection, undo]
   );
 };
 

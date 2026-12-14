@@ -3,6 +3,7 @@ import { childrenOf, placeNodes } from '@plitzi/sdk-shared/sketch';
 import { copiesOf, withInner } from './copies';
 import { newSketchNodeId } from './ids';
 import { KIND_WORDS } from './kinds';
+import { clearSpot } from './placing';
 
 import type { SketchNode, SketchObjectKind, SketchOperation, SketchPage } from '@plitzi/sdk-shared/sketch';
 
@@ -32,6 +33,11 @@ export const addObject = (
   };
   const size = sizes[kind] ?? { width: 200, height: 100 };
   const words = KIND_WORDS[kind];
+  const asked = {
+    x: Math.round(Math.min(Math.max(at.x - size.width / 2, 0), Math.max(0, page.width - size.width))),
+    y: Math.round(Math.min(Math.max(at.y - size.height / 2, 0), Math.max(0, page.height - size.height)))
+  };
+  const spot = clearSpot(page, size, asked);
 
   return {
     id,
@@ -43,12 +49,7 @@ export const addObject = (
           type: 'object',
           kind,
           id,
-          box: {
-            x: Math.round(Math.min(Math.max(at.x - size.width / 2, 0), Math.max(0, page.width - size.width))),
-            y: Math.round(Math.min(Math.max(at.y - size.height / 2, 0), Math.max(0, page.height - size.height))),
-            ...size,
-            rotation: 0
-          },
+          box: { ...spot, ...size, rotation: 0 },
           ...(words === undefined ? {} : { text: words }),
           ...(kind === 'image' ? { alt: '' } : {}),
           ...(kind === 'shape'

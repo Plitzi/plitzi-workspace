@@ -1,4 +1,5 @@
 import Button from '@plitzi/plitzi-ui/Button';
+import Input from '@plitzi/plitzi-ui/Input';
 
 import AddObjectButton from './components/AddObjectButton';
 import SketchPicker from './components/SketchPicker';
@@ -6,6 +7,7 @@ import { KIND_TOOLS } from '../../helpers/kinds';
 
 import type { SketchPickerProps } from './components/SketchPicker';
 import type { SketchObjectKind } from '@plitzi/sdk-shared/sketch';
+import type { FormEvent } from 'react';
 
 export type SketchToolbarProps = SketchPickerProps & {
   /** A page is selected: objects are added to it. */
@@ -20,6 +22,11 @@ export type SketchToolbarProps = SketchPickerProps & {
   onToggleLinks: () => void;
   layersOpen: boolean;
   onToggleLayers: () => void;
+  query: string;
+  onQuery: (query: string) => void;
+  /** How many a search found; Enter goes to the next. */
+  found: number;
+  onNextFound: (e: FormEvent) => void;
 };
 
 /**
@@ -38,6 +45,10 @@ const SketchToolbar = ({
   onToggleLinks,
   layersOpen,
   onToggleLayers,
+  query,
+  onQuery,
+  found,
+  onNextFound,
   ...picker
 }: SketchToolbarProps) => (
   <div
@@ -96,6 +107,18 @@ const SketchToolbar = ({
         Layers
       </Button>
     </div>
+    <form role="search" className="flex items-center gap-1" onSubmit={onNextFound}>
+      <Input
+        size="xs"
+        aria-label="Find on the sketch"
+        placeholder="Find: words, kind, token"
+        value={query}
+        onChange={onQuery}
+      />
+      {query !== '' && (
+        <span className="text-ui-fg-subtle text-xs tabular-nums" aria-live="polite">{`${String(found)} found`}</span>
+      )}
+    </form>
   </div>
 );
 

@@ -1,10 +1,14 @@
 import Button from '@plitzi/plitzi-ui/Button';
+import { useCallback, useMemo } from 'react';
 
+import ArrangeButton from './components/ArrangeButton';
 import NodeInspector from './components/NodeInspector';
 import PageInspector from './components/PageInspector';
 import PartInspector from './components/PartInspector';
 import SketchOverview from './components/SketchOverview';
+import { ARRANGEMENTS, arrangeOperations } from '../../helpers/arrange';
 
+import type { Arrangement } from '../../helpers/arrange';
 import type { SketchSelection } from '../../helpers/selection';
 import type { SketchSpace } from '@plitzi/sdk-authoring';
 import type { Sketch, SketchIssue, SketchOperation, SketchPage, SketchUsageRead } from '@plitzi/sdk-shared/sketch';
@@ -44,12 +48,27 @@ const SketchInspector = ({
 }: SketchInspectorProps) => {
   const page =
     selection?.kind === 'page' && Object.hasOwn(pages, selection.pageId) ? pages[selection.pageId] : undefined;
-  const nodes = page && selection?.kind === 'page' ? selection.nodeIds.filter(id => Object.hasOwn(page.nodes, id)) : [];
+  const nodes = useMemo(
+    () => (page && selection?.kind === 'page' ? selection.nodeIds.filter(id => Object.hasOwn(page.nodes, id)) : []),
+    [page, selection]
+  );
   const pageProblems = page ? (problems[page.id] ?? NONE) : NONE;
   const note = selection?.kind === 'note' ? sketch.notes.find(each => each.id === selection.noteId) : undefined;
   const reference =
     selection?.kind === 'reference' ? sketch.references.find(each => each.id === selection.referenceId) : undefined;
   const others = sketch.pageIds.flatMap(id => (Object.hasOwn(pages, id) ? [{ id, title: pages[id].title }] : []));
+
+  const handleArrange = useCallback(
+    (how: Arrangement) => {
+      if (page) {
+        const operations = arrangeOperations(page, nodes, how);
+        if (operations.length > 0) {
+          change(operations);
+        }
+      }
+    },
+    [change, nodes, page]
+  );
 
   return (
     <aside
@@ -86,6 +105,17 @@ const SketchInspector = ({
         <>
           <h3 className="text-ui-fg text-sm font-semibold">{`${String(nodes.length)} selected`}</h3>
           <p className="text-ui-fg-subtle text-xs">Drag one to move them together; arrows nudge them, ⇧ by 10.</p>
+          <div role="group" aria-label="Line them up" className="flex flex-wrap gap-1">
+            {ARRANGEMENTS.map(each => (
+              <ArrangeButton
+                key={each.id}
+                how={each.id}
+                icon={each.icon}
+                label={each.label}
+                onArrange={handleArrange}
+              />
+            ))}
+          </div>
           <Button size="xs" intent="secondary" onClick={onGroup}>
             Make a layer of them
           </Button>

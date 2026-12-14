@@ -7,6 +7,7 @@ import { placeNodes } from '@plitzi/sdk-shared/sketch';
 import { isMovable } from '../../../../helpers/drag';
 import { HANDLE_SPOTS } from '../../../../helpers/handles';
 import { drawOrderOf } from '../../../../helpers/pageSchema';
+import { dimmedCss } from '../../../../helpers/search';
 import usePageDrag from '../../../../hooks/usePageDrag';
 import usePageMove from '../../../../hooks/usePageMove';
 import usePageSchema from '../../../../hooks/usePageSchema';
@@ -26,6 +27,10 @@ export type SketchPageViewProps = {
   problems: readonly SketchIssue[];
   pictureUrls: Record<string, string>;
   customCss: string;
+  /** What a search found on this page: the rest is dimmed. None when nothing is searched for. */
+  found?: ReadonlySet<string>;
+  /** Out of the view: drawn as its frame and title, its canvas left out until it comes into view. */
+  visible: boolean;
   onSelect: (pageId: string, nodeIds: readonly string[], additive: boolean) => void;
   onPlace: (pageId: string, boxes: Record<string, SketchBox>) => void;
   onMovePage: (pageId: string, x: number, y: number) => void;
@@ -46,6 +51,8 @@ const SketchPageView = ({
   problems,
   pictureUrls,
   customCss,
+  found,
+  visible,
   onSelect,
   onPlace,
   onMovePage,
@@ -72,6 +79,10 @@ const SketchPageView = ({
 
     return byNode;
   }, [open]);
+  const canvasCss = useMemo(
+    () => (found ? `${customCss}\n${dimmedCss(page, found)}` : customCss),
+    [customCss, found, page]
+  );
   const single = selected.length === 1 && isMovable(page, selected[0]) ? selected[0] : undefined;
   const singleBox = single ? (draft?.[single] ?? placed[single]) : undefined;
 
@@ -164,7 +175,7 @@ const SketchPageView = ({
         style={{ width: page.width, height: page.height, outlineWidth: 2 / zoom }}
       >
         <div ref={canvasHost} className="absolute inset-0 overflow-hidden">
-          <PageCanvas schema={schema} width={page.width} height={page.height} customCss={customCss} />
+          {visible && <PageCanvas schema={schema} width={page.width} height={page.height} customCss={canvasCss} />}
         </div>
         <div
           role="group"

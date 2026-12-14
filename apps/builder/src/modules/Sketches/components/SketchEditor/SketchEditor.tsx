@@ -6,6 +6,7 @@ import CommentsContext from '@pmodules/Comments/CommentsContext';
 
 import { addObject, duplicatePage, group } from '../../helpers/commands';
 import { newSketchNodeId } from '../../helpers/ids';
+import { searchSketch } from '../../helpers/search';
 import { nodeIdsOf, pageIdOf } from '../../helpers/selection';
 import { SKETCH_ZOOMS, boundsOf } from '../../helpers/viewport';
 import usePictureUrls from '../../hooks/usePictureUrls';
@@ -22,9 +23,10 @@ import SketchSurface from '../SketchSurface';
 import SketchToolbar from '../SketchToolbar';
 
 import type { SketchSelection } from '../../helpers/selection';
+import type { SketchClipboard } from '../../hooks/useSketchKeys';
 import type { SketchPickerProps } from '../SketchToolbar/components/SketchPicker';
 import type { SketchBox, SketchObjectKind, SketchOperation, SketchUsageRead } from '@plitzi/sdk-shared/sketch';
-import type { ClipboardEvent as ReactClipboardEvent } from 'react';
+import type { ClipboardEvent as ReactClipboardEvent, FormEvent } from 'react';
 
 export type SketchEditorProps = {
   sketchId: string;
@@ -32,13 +34,15 @@ export type SketchEditorProps = {
   customCss: string;
   usage?: SketchUsageRead;
   picker: Omit<SketchPickerProps, 'openId'>;
+  /** What was copied, kept across the space's sketches. */
+  clipboard: SketchClipboard;
 };
 
 /**
  * A sketch of the space, edited where the page's canvas is: its surface on the builder's dotted ground, and floating
  * over it the toolbar, the layers, the selected thing's values and the minimap. The header's zoom and undo work on it.
  */
-const SketchEditor = ({ sketchId, customCss, usage, picker }: SketchEditorProps) => {
+const SketchEditor = ({ sketchId, customCss, usage, picker, clipboard }: SketchEditorProps) => {
   const surface = useRef<HTMLDivElement>(null);
   const { viewerId, people } = use(CommentsContext);
   const me = useMemo(
@@ -53,6 +57,8 @@ const SketchEditor = ({ sketchId, customCss, usage, picker }: SketchEditorProps)
   const [layersOpen, setLayersOpen] = useState(false);
   const [showLinks, setShowLinks] = useState(false);
   const [playing, setPlaying] = useState<string>();
+  const [query, setQuery] = useState('');
+  const [foundAt, setFoundAt] = useState(0);
   const pictureIds = useMemo(
     () => new Set([...document.pictures, ...(sketch?.references.map(reference => reference.picture.id) ?? [])]),
     [document.pictures, sketch?.references]
@@ -66,6 +72,19 @@ const SketchEditor = ({ sketchId, customCss, usage, picker }: SketchEditorProps)
     () => (sketch?.pageIds ?? []).flatMap(id => (Object.hasOwn(pages, id) ? [pages[id]] : [])),
     [pages, sketch?.pageIds]
   );
+  const hits = useMemo(() => searchSketch(ordered, query), [ordered, query]);
+  const found = useMemo(() => {
+    if (query.trim() === '') {
+      return undefined;
+    }
+
+    const byPage: Record<string, Set<string>> = {};
+    for (const hit of hits) {
+      (byPage[hit.pageId] ??= new Set()).add(hit.nodeId);
+    }
+
+    return byPage;
+  }, [hits, query]);
   const fitted = useRef(false);
 
   const handleFit = useCallback(() => fit(boundsOf(ordered)), [fit, ordered]);
@@ -234,7 +253,32 @@ const SketchEditor = ({ sketchId, customCss, usage, picker }: SketchEditorProps)
     [middle, pictures]
   );
 
-  const handleKeyDown = useSketchKeys(document, selection, setSelection, handleDelete);
+  const handleQuery = useCallback((next: string) => {
+    setQuery(next);
+    setFoundAt(0);
+  }, []);
+
+  const handleNextFound = useCallback(
+    (e: FormEvent) => {
+      e.preventDefault();
+      const hit = hits.at(foundAt % Math.max(1, hits.length));
+      if (!hit || !Object.hasOwn(pages, hit.pageId)) {
+        return;
+      }
+
+      const target = pages[hit.pageId];
+      const box = Object.hasOwn(target.nodes, hit.nodeId) ? target.nodes[hit.nodeId].box : undefined;
+      centerOn(
+        target.x + (box ? box.x + box.width / 2 : target.width / 2),
+        target.y + (box ? box.y + box.height / 2 : 0)
+      );
+      setSelection({ kind: 'page', pageId: hit.pageId, nodeIds: [hit.nodeId] });
+      setFoundAt(at => at + 1);
+    },
+    [centerOn, foundAt, hits, pages]
+  );
+
+  const handleKeyDown = useSketchKeys(document, selection, setSelection, handleDelete, clipboard);
 
   return (
     <div
@@ -255,6 +299,8 @@ const SketchEditor = ({ sketchId, customCss, usage, picker }: SketchEditorProps)
           pictureUrls={pictureUrls}
           customCss={customCss}
           showLinks={showLinks}
+          size={size}
+          found={found}
           onPanStart={handlePanStart}
           panned={panned}
           onSelect={setSelection}
@@ -283,6 +329,10 @@ const SketchEditor = ({ sketchId, customCss, usage, picker }: SketchEditorProps)
         onToggleLinks={handleToggleLinks}
         layersOpen={layersOpen}
         onToggleLayers={handleToggleLayers}
+        query={query}
+        onQuery={handleQuery}
+        found={hits.length}
+        onNextFound={handleNextFound}
       />
       {layersOpen && (
         <SketchLayers page={page} selectedIds={selectedIds} onSelect={handleSelectNodes} change={change} />
@@ -318,6 +368,9 @@ const SketchEditor = ({ sketchId, customCss, usage, picker }: SketchEditorProps)
           The sketch could not be read.
         </Notice>
       )}
+      <p className="sr-only" aria-live="polite">
+        {document.said}
+      </p>
       {playing && (
         <SketchPlayer
           pages={pages}

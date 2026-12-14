@@ -41,6 +41,8 @@ export type SketchDocument = {
   kept: (pictureId: string) => void;
   /** Why the last write was refused, until the next one. */
   refusal?: string;
+  /** What the last write did, in words — where things landed — for a reader to hear. */
+  said: string;
 };
 
 /**
@@ -57,6 +59,7 @@ const useSketchDocument = (sketchId: string, me: SketchAuthor): SketchDocument =
   const [problems, setProblems] = useState<Record<string, SketchIssue[]>>({});
   const [pictures, setPictures] = useState<Set<string>>(new Set());
   const [refusal, setRefusal] = useState<string>();
+  const [said, setSaid] = useState('');
   const [past, setPast] = useState<Step[]>([]);
   const [future, setFuture] = useState<Step[]>([]);
   const current = useRef<State | undefined>(undefined);
@@ -164,6 +167,7 @@ const useSketchDocument = (sketchId: string, me: SketchAuthor): SketchDocument =
       current.current = after;
       setState(after);
       setRefusal(undefined);
+      setSaid(result.answers.join('. '));
       setProblems(previous => {
         const next = { ...previous };
         for (const pageId of result.written) {
@@ -284,7 +288,8 @@ const useSketchDocument = (sketchId: string, me: SketchAuthor): SketchDocument =
     canUndo: past.length > 0,
     canRedo: future.length > 0,
     kept,
-    refusal
+    refusal,
+    said
   };
 };
 

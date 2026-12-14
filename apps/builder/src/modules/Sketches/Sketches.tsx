@@ -1,11 +1,13 @@
 import useStorage from '@plitzi/plitzi-ui/hooks/useStorage';
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 
 import { useBuilderStore } from '@plitzi/sdk-shared/store';
 
 import SketchEditor from './components/SketchEditor';
 import SketchesStart from './components/SketchesStart';
 import useSketchList from './hooks/useSketchList';
+
+import type { SketchClipboard } from './hooks/useSketchKeys';
 
 /**
  * Sketches (RFC 0022): a space's open surfaces where ideas are tried apart from it, drawn where the page's canvas is
@@ -17,6 +19,7 @@ const Sketches = () => {
   const { list, failed, create, remove } = useSketchList();
   const [opened, setOpened] = useStorage<string>('builder-state.sketches.open', '');
   const [refusal, setRefusal] = useState<string>();
+  const clipboard: SketchClipboard = useRef(undefined);
   const sketches = useMemo(() => list?.sketches ?? [], [list]);
   const openId = sketches.some(sketch => sketch.id === opened) ? opened : sketches.at(0)?.id;
   const allowance = list?.usage.allowance.sketches;
@@ -66,7 +69,16 @@ const Sketches = () => {
     );
   }
 
-  return <SketchEditor key={openId} sketchId={openId} customCss={customCss} usage={list?.usage} picker={picker} />;
+  return (
+    <SketchEditor
+      key={openId}
+      sketchId={openId}
+      customCss={customCss}
+      usage={list?.usage}
+      picker={picker}
+      clipboard={clipboard}
+    />
+  );
 };
 
 export default Sketches;
