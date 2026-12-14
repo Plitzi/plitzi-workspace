@@ -28,6 +28,7 @@ const run = (session: Session, operation: SketchOperation): void => {
     case 'order':
     case 'duplicate':
     case 'delete':
+    case 'put':
       runNodeOperation(session, operation);
 
       return;

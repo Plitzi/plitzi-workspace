@@ -30,7 +30,10 @@ import type {
   SketchPage
 } from '@plitzi/sdk-shared/sketch';
 
-type NodeOperation = Extract<SketchOperation, { op: 'add' | 'update' | 'reparent' | 'order' | 'duplicate' | 'delete' }>;
+type NodeOperation = Extract<
+  SketchOperation,
+  { op: 'add' | 'update' | 'reparent' | 'order' | 'duplicate' | 'delete' | 'put' }
+>;
 
 const TEXT_KINDS: ReadonlySet<SketchObjectKind> = new Set(['heading', 'text', 'button', 'link', 'input']);
 
@@ -288,6 +291,33 @@ const remove = (session: Session, operation: Extract<NodeOperation, { op: 'delet
   session.answers.push(`deleted ${String(count)} layer(s) and object(s) from "${page.title}"`);
 };
 
+/**
+ * Layers and objects put back as they were, and others taken away — undo and redo: each one put keeps its id and
+ * takes a version past the one it has now, so a write made against what it replaced is refused.
+ */
+const put = (session: Session, operation: Extract<NodeOperation, { op: 'put' }>) => {
+  const page = pageOf(session, operation.pageId);
+  const nodes = { ...page.nodes };
+  for (const id of operation.remove ?? []) {
+    if (Object.hasOwn(nodes, id)) {
+      // eslint-disable-next-line @typescript-eslint/no-dynamic-delete -- a node taken away
+      delete nodes[id];
+      touch(session, page.id, id);
+    }
+  }
+
+  for (const node of operation.nodes) {
+    const now = Object.hasOwn(page.nodes, node.id) ? page.nodes[node.id].version : 0;
+    nodes[node.id] = { ...node, version: Math.max(now, node.version) + 1 };
+    touch(session, page.id, node.id);
+  }
+
+  writePage(session, { ...page, nodes });
+  session.answers.push(
+    `put back ${String(operation.nodes.length)} and took away ${String(operation.remove?.length ?? 0)} on "${page.title}"`
+  );
+};
+
 /** A change to a page's layers and objects. */
 export const runNodeOperation = (session: Session, operation: NodeOperation): void => {
   switch (operation.op) {
@@ -328,5 +358,9 @@ export const runNodeOperation = (session: Session, operation: NodeOperation): vo
       return;
     case 'delete':
       remove(session, operation);
+
+      return;
+    case 'put':
+      put(session, operation);
   }
 };

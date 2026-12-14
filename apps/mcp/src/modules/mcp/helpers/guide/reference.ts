@@ -208,7 +208,7 @@ When you do hold several refs to open (e.g. from a skeleton), read them together
   take the height they come out at; \`members\` makes a layer of objects already there · \`update { pageId, id, version,
   box?, look?, fields?, arrangement?, intents? }\` (\`null\` takes a look or a field away) · \`reparent { pageId, id,
   parentId }\` · \`order { pageId, id, to: front|back|forward|backward }\` · \`duplicate { pageId, ids }\` · \`delete {
-  pageId, ids }\` · \`addNote { text, x, y }\`, \`updateNote\`, \`deleteNote\` · \`addReference\`, \`updateReference\`,
+  pageId, ids }\` · \`put { pageId, nodes, remove? }\` (layers and objects put back whole, as read — an undo) · \`addNote { text, x, y }\`, \`updateNote\`, \`deleteNote\` · \`addReference\`, \`updateReference\`,
   \`deleteReference\` · \`addFlow { name, startPageId, pageIds? }\`, \`updateFlow\`, \`deleteFlow\` · \`updateSketch {
   title }\`. A button or link goes to another page of the same sketch with \`linkTo\`, which a flow plays. Every write
   answers where each thing landed and how large it came out. **You are held to every check**: a write with any

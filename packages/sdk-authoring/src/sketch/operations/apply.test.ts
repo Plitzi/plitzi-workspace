@@ -157,6 +157,23 @@ describe('a batch of operations', () => {
     expect(apply([{ op: 'addFlow', name: 'Lost', startPageId: 'nowhere' }], 'person')).toMatchObject({ ok: false });
   });
 
+  it('puts layers and objects back as they were — undo — past the version they have now', () => {
+    const before = state().pages.home.nodes.title;
+    const moved = apply([{ op: 'update', pageId: 'home', id: 'title', box: { x: 300 } }], 'person');
+    expect(moved.ok).toBe(true);
+    if (!moved.ok) {
+      return;
+    }
+
+    const undone = applySketchOperations(
+      moved.state,
+      [{ op: 'put', pageId: 'home', nodes: [before], remove: [] }],
+      context({ writer: 'person' })
+    );
+
+    expect(undone.ok && undone.state.pages.home.nodes.title).toMatchObject({ box: { x: 120 }, version: 3 });
+  });
+
   it('refuses a page past the sketch’s edge', () => {
     expect(apply([{ op: 'addPage', title: 'Far', x: 30_000, y: 0 }], 'person')).toMatchObject({
       ok: false,

@@ -80,7 +80,8 @@ const isArrangement = (value: unknown): value is SketchArrangement => {
 
 const isIntents = (value: unknown): boolean => isRecord(value) && Object.values(value).every(isString);
 
-const isNode = (value: unknown): value is SketchNode => {
+/** Whether a value is a layer or an object of a page, whole. */
+export const isSketchNode = (value: unknown): value is SketchNode => {
   if (
     !isRecord(value) ||
     !isString(value.id) ||
@@ -184,7 +185,7 @@ export const readSketchPage = (value: unknown): SketchPage | undefined => {
 
   const nodes: Record<string, SketchNode> = {};
   for (const [id, node] of Object.entries(value.nodes)) {
-    if (!isNode(node) || node.id !== id) {
+    if (!isSketchNode(node) || node.id !== id) {
       return undefined;
     }
 

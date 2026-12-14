@@ -1,6 +1,9 @@
 import { z } from 'zod';
 
+import { isSketchNode } from './guard';
 import { SKETCH_ALIGNS, SKETCH_OBJECT_KINDS, SKETCH_SHAPES, SKETCH_TEXT_ALIGNS } from './types';
+
+import type { SketchNode } from './types';
 
 /**
  * The operations that write a sketch (RFC 0022) — the one way any of it changes, for the builder, an agent over the MCP
@@ -215,6 +218,17 @@ export const sketchOperationSchema = z.discriminatedUnion('op', [
     })
     .strict(),
   z.object({ op: z.literal('duplicate'), pageId: id, ids: z.array(id).min(1).max(500) }).strict(),
+  z
+    .object({
+      op: z.literal('put'),
+      pageId: id,
+      nodes: z
+        .array(z.custom<SketchNode>(isSketchNode, { message: 'expected a layer or an object, whole' }))
+        .max(2000)
+        .describe('Layers and objects put back as they were — what undo and redo write'),
+      remove: z.array(id).max(2000).optional().describe('And these taken away')
+    })
+    .strict(),
   z.object({ op: z.literal('delete'), pageId: id, ids: z.array(id).min(1).max(2000) }).strict(),
   z.object({ op: z.literal('addNote'), id: id.optional(), text: z.string().max(5000), ...surfaceBox }).strict(),
   z
