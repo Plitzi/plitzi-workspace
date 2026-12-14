@@ -84,7 +84,7 @@ const PageTools = ({ page, zoom, onChange, onSelect, onPlay, onConvert, onDelete
       {...SKETCH_UI}
       role="toolbar"
       aria-label={`Page ${page.title}`}
-      className="border-ui-line bg-ui-panel absolute flex items-center gap-0.5 rounded-lg border p-0.5 shadow-md"
+      className="border-ui-line bg-ui-panel absolute flex w-max items-center gap-0.5 rounded-lg border p-0.5 shadow-md"
       style={{
         left: 0,
         top: 0,

@@ -120,7 +120,7 @@ const SelectionTools = ({ page, ids, box, zoom, onChange, onSelect, onEdit }: Se
       {...SKETCH_UI}
       role="toolbar"
       aria-label="What is selected"
-      className="border-ui-line bg-ui-panel absolute flex origin-bottom items-center gap-0.5 rounded-lg border p-0.5 shadow-md"
+      className="border-ui-line bg-ui-panel absolute flex w-max origin-bottom items-center gap-0.5 rounded-lg border p-0.5 shadow-md"
       style={{
         left: box.x + box.width / 2,
         top: box.y,

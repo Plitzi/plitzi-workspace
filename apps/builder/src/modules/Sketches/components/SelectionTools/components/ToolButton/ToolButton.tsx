@@ -22,11 +22,14 @@ const ToolButton = <T extends string>({ tool, icon, label, pressed, danger, text
       title={label}
       aria-label={label}
       aria-pressed={pressed}
-      className={clsx('flex h-7 min-w-7 cursor-pointer items-center justify-center gap-1 rounded-md px-1 text-xs', {
-        'bg-ui-active text-ui-fg': pressed,
-        'text-ui-fg-muted hover:bg-ui-hover hover:text-ui-fg': !pressed && !danger,
-        'text-red-600 hover:bg-red-500/10 dark:text-red-400': danger
-      })}
+      className={clsx(
+        'flex h-7 min-w-7 shrink-0 cursor-pointer items-center justify-center gap-1 rounded-md px-1 text-xs whitespace-nowrap',
+        {
+          'bg-ui-active text-ui-fg': pressed,
+          'text-ui-fg-muted hover:bg-ui-hover hover:text-ui-fg': !pressed && !danger,
+          'text-red-600 hover:bg-red-500/10 dark:text-red-400': danger
+        }
+      )}
       onClick={handleClick}
     >
       {icon !== '' && <i className={icon} aria-hidden />}
