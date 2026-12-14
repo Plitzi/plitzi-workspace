@@ -32,6 +32,11 @@ title, nothing of its content. Everything names its `spaceId`, so removing a spa
 their own. A write takes a short lease per sketch and is refused when a layer or object it names changed since it was
 read (each carries a `version`).
 
+A sketch or a page is deleted after one confirmation, which says what goes with it and who made it when it is someone
+else's; a sketch also offers clearing its pages nobody has changed in three months, as a list to confirm. A page the
+sketch lists that does not read — kept in a shape this version does not know — is said (`sketch-unreadable`): nothing
+else is written to the sketch until it is deleted, which always works.
+
 Nothing of a sketch reaches the space — not its pages, its pictures, its tries — until a person chooses a page:
 publishing, the sitemap and the plan's page count never see one. **A sketch's pictures never reach the space** (nor a
 snippet or a new space made of it): where one was, the space gets an empty `image`, its size and words kept, to set from
