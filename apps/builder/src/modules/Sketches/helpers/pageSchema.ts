@@ -222,9 +222,10 @@ export const pageSchemaOf = (
         .map(rule => `${rule}!important`)
         .join(';')}}`
     );
-    const line = draft === 'hand-drawn' ? pencilLineCss(node) : undefined;
-    if (line) {
-      css.push(`[data-plitzi-el="${node.id}"]::before{${line.map(rule => `${rule}!important`).join(';')}}`);
+    const lines = draft === 'hand-drawn' ? pencilLineCss(node) : undefined;
+    if (lines) {
+      css.push(`[data-plitzi-el="${node.id}"]::before{${lines.before.map(rule => `${rule}!important`).join(';')}}`);
+      css.push(`[data-plitzi-el="${node.id}"]::after{${lines.after.map(rule => `${rule}!important`).join(';')}}`);
     }
   });
 

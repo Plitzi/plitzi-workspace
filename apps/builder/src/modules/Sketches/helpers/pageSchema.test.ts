@@ -192,11 +192,20 @@ describe('a sketch page as the space’s elements', () => {
       defaultsOf
     );
 
-    expect(css).toMatch(/"pricing"\][^}]*background:#fffdf8!important[^}]*filter:grayscale\(1\)!important/);
-    expect(css).toMatch(/"cta"\]\{[^}]*Balsamiq Sans[^}]*border:none!important/);
-    // Its line drawn apart, through the pencil, so its words stay as written.
+    // Paper ruled with dots, nothing on it in colour.
     expect(css).toMatch(
-      /"cta"\]::before\{[^}]*border:2px solid #3a3a3a!important[^}]*filter:url\(#plitzi-sketch-pencil\)!important/
+      /"pricing"\][^}]*background:radial-gradient\([^}]*#fffdf8!important[^}]*filter:grayscale\(1\)!important/
+    );
+    // Filled as a hand fills: hatched; its words in handwriting, its line drawn apart.
+    expect(css).toMatch(
+      /"cta"\]\{[^}]*Balsamiq Sans[^}]*background:repeating-linear-gradient\(-45deg[^}]*border:none!important/
+    );
+    // Its line drawn twice, as a hand does: firm through one pencil, lighter and past the corners through the other.
+    expect(css).toMatch(
+      /"cta"\]::before\{[^}]*border:2px solid #222222!important[^}]*filter:url\(#plitzi-sketch-pencil\)!important/
+    );
+    expect(css).toMatch(
+      /"cta"\]::after\{[^}]*inset:-3px -2px -2px -3px!important[^}]*filter:url\(#plitzi-sketch-pencil-2\)!important/
     );
     expect(css).not.toContain('var(--primary)');
   });
