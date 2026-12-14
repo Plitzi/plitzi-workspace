@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 
 import { addObject, emptyLayer } from '../helpers/commands';
+import { drawnAs } from '../helpers/fidelity';
 import { newSketchNodeId } from '../helpers/ids';
 import { isTyping } from '../helpers/keys';
 import { isOnSketchUi } from '../helpers/pointer';
@@ -8,7 +9,7 @@ import { isPlacing, toolOfKey } from '../helpers/tools';
 
 import type { SketchSelection } from '../helpers/selection';
 import type { SketchTool } from '../helpers/tools';
-import type { SketchOperation, SketchPage } from '@plitzi/sdk-shared/sketch';
+import type { SketchFidelity, SketchOperation, SketchPage } from '@plitzi/sdk-shared/sketch';
 import type { Dispatch, PointerEvent as ReactPointerEvent, RefObject, SetStateAction } from 'react';
 
 /** One step of the zoom keys. */
@@ -34,6 +35,8 @@ export type SketchToolsOptions = {
   root: RefObject<HTMLElement | null>;
   pages: readonly SketchPage[];
   pageCount: number;
+  /** How the pages it makes are drawn: the person's choice, in the library. */
+  newPagesAs: SketchFidelity;
   componentId: string | undefined;
   change: (operations: SketchOperation[]) => unknown[];
   setSelection: (selection: SketchSelection) => void;
@@ -65,6 +68,7 @@ const useSketchTools = ({
   root,
   pages,
   pageCount,
+  newPagesAs,
   componentId,
   change,
   setSelection,
@@ -143,9 +147,12 @@ const useSketchTools = ({
       if (what === 'page') {
         const id = newSketchNodeId('page');
         if (
-          change([
-            { op: 'addPage', id, title: `Page ${String(pageCount + 1)}`, x: Math.round(at.x), y: Math.round(at.y) }
-          ]).length === 0
+          change(
+            drawnAs(
+              [{ op: 'addPage', id, title: `Page ${String(pageCount + 1)}`, x: Math.round(at.x), y: Math.round(at.y) }],
+              newPagesAs
+            )
+          ).length === 0
         ) {
           setSelection({ kind: 'page', pageId: id, nodeIds: [] });
         }
@@ -175,7 +182,7 @@ const useSketchTools = ({
 
       setTool('select');
     },
-    [change, componentId, pageCount, pages, setSelection, setTool]
+    [change, componentId, newPagesAs, pageCount, pages, setSelection, setTool]
   );
 
   const placeAt = useCallback((at: { x: number; y: number }) => putAt(tool, at), [putAt, tool]);

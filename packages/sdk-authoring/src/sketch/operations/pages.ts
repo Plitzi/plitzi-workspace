@@ -1,3 +1,5 @@
+import { SKETCH_FIDELITY_SAID, isSketchDraft } from '@plitzi/sdk-shared/sketch';
+
 import { SKETCH_PAGE_SIZES } from './defaults';
 import { sketchClearSpot } from '../placing';
 import {
@@ -48,7 +50,7 @@ const addPage = (session: Session, operation: Extract<PageOperation, { op: 'addP
     width,
     height,
     breakpoint: operation.breakpoint ?? 'desktop',
-    ...(operation.fidelity === 'wireframe' ? { fidelity: 'wireframe' as const } : {}),
+    ...(operation.fidelity && isSketchDraft(operation) ? { fidelity: operation.fidelity } : {}),
     source: operation.source ?? { kind: 'empty' },
     tries: {},
     ...(operation.note ? { note: operation.note } : {}),
@@ -62,7 +64,7 @@ const addPage = (session: Session, operation: Extract<PageOperation, { op: 'addP
   stamp(session, { ...session.sketch, pageIds: [...session.sketch.pageIds, id] });
   touch(session, id);
   session.answers.push(
-    `page ${id} "${page.title}" added at (${String(page.x)}, ${String(page.y)}) ${String(page.width)}×${String(page.height)}${page.fidelity === 'wireframe' ? ', a wireframe' : ''}`
+    `page ${id} "${page.title}" added at (${String(page.x)}, ${String(page.y)}) ${String(page.width)}×${String(page.height)}${page.fidelity ? `, ${SKETCH_FIDELITY_SAID[page.fidelity]}` : ''}`
   );
 };
 
@@ -74,13 +76,11 @@ const updatePage = (session: Session, operation: Extract<PageOperation, { op: 'u
   const drawn: SketchPage =
     operation.fidelity === undefined
       ? page
-      : operation.fidelity === 'wireframe'
-        ? { ...page, fidelity: 'wireframe' }
-        : asDesign;
+      : operation.fidelity === 'design'
+        ? asDesign
+        : { ...page, fidelity: operation.fidelity };
   if (operation.fidelity !== undefined && operation.fidelity !== (page.fidelity ?? 'design')) {
-    session.answers.push(
-      `page ${page.id} "${page.title}" is drawn as ${operation.fidelity === 'wireframe' ? 'a wireframe' : 'a design'}`
-    );
+    session.answers.push(`page ${page.id} "${page.title}" is drawn as ${SKETCH_FIDELITY_SAID[operation.fidelity]}`);
   }
 
   for (const key of ['x', 'y', 'width', 'height'] as const) {

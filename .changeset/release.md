@@ -42,10 +42,12 @@
 
 ## Authoring
 
-- **Wireframes on a sketch**: a page is drawn as a design or as a wireframe (`fidelity`, `SKETCH_FIDELITIES`) — the
-  same layers and objects in plain greys, its structure alone, switched back and forth from the page's tools; it
-  converts as structure (`SKETCH_WIREFRAME_LEFT_OUT`, `asStructure`). An agent makes one with `addPage { fidelity:
-'wireframe' }`.
+- **Drafts on a sketch**: a page is drawn as a design or as a draft (`fidelity`, `SKETCH_FIDELITIES`) — a wireframe in
+  plain greys or hand-drawn in pencil, the same layers and objects as their structure alone, switched from the page's
+  tools; the library says how new pages are drawn, and what is dragged onto a page drawn another way is drawn as it will
+  be there. A draft converts as structure (`SKETCH_DRAFT_LEFT_OUT`, `asStructure`); an agent makes one with `addPage {
+fidelity: 'wireframe' | 'hand-drawn' }`. Moving something, a middle lines up before a nearer edge, so centring shows
+  down a page as across it.
 - **An agent tells a sketch from the space**: the MCP's first words, the guide (§ Sketches) and `plitzi_sketches`,
   `plitzi_sketch` and `plitzi_add_page` each say a sketch's pages are not the space's and which tool makes which; the
   guide lists `add`'s own `id` (what a layer holds names it in the same write), `textAlign`'s values and the sizes a

@@ -11,9 +11,9 @@ own. Sketches live in the space, not in a project: read and write them over the 
 - **Read before writing**: a page in lines gives every layer and object with its `v`ersion; write against those
   versions, or the write is refused as stale. Give what you `add` an `id` of yours, and what a layer holds names it as
   `parentId` in the same write.
-- **Wireframes**: a page with `fidelity: 'wireframe'` is drawn in greys, its structure alone — for a layout asked for
-  before its design; switched to `design` it is the same layers and objects in the space's tokens. It converts as
-  structure.
+- **Drafts**: a page with `fidelity: 'wireframe'` (greys) or `'hand-drawn'` (pencil) is its structure alone — for a
+  layout asked for before its design; switched to `design` it is the same layers and objects in the space's tokens. It
+  converts as structure.
 - **Sizes**: a button, link or field is at least 44px each way (`sketch-small-control`); words given a `fontSize` must
   fit their box (`sketch-text-overflow`).
 - **Build as it should convert**: a layer for what belongs together; a `row`, `column` or `grid` layer for what sits side

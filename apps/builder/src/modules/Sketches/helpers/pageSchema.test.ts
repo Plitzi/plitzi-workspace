@@ -171,6 +171,36 @@ describe('a sketch page as the space’s elements', () => {
     expect(css).toMatch(/"photo"\][^}]*object-position:-99999px 0!important/);
   });
 
+  it('draws a hand-drawn draft in pencil and handwriting, on paper, nothing in colour', () => {
+    const { css } = pageSchemaOf(
+      {
+        ...page([
+          {
+            id: 'cta',
+            parentId: 'pricing',
+            type: 'object',
+            kind: 'button',
+            text: 'Start',
+            box: { x: 0, y: 0, width: 160, height: 48, rotation: 0 },
+            z: 1,
+            version: 1,
+            look: { fill: 'primary' }
+          }
+        ]),
+        fidelity: 'hand-drawn'
+      },
+      defaultsOf
+    );
+
+    expect(css).toMatch(/"pricing"\][^}]*background:#fffdf8!important[^}]*filter:grayscale\(1\)!important/);
+    expect(css).toMatch(/"cta"\]\{[^}]*Balsamiq Sans[^}]*border:none!important/);
+    // Its line drawn apart, through the pencil, so its words stay as written.
+    expect(css).toMatch(
+      /"cta"\]::before\{[^}]*border:2px solid #3a3a3a!important[^}]*filter:url\(#plitzi-sketch-pencil\)!important/
+    );
+    expect(css).not.toContain('var(--primary)');
+  });
+
   it('gives the page the token values it tries, and refuses a value that would break out of its rule', () => {
     expect(pageSchemaOf(page([], { primary: '#111111' }), defaultsOf).css).toContain('--primary:#111111');
     expect(pageSchemaOf(page([], { primary: 'red;} body{display:none' }), defaultsOf).css).not.toContain(

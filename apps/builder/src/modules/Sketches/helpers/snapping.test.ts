@@ -21,6 +21,18 @@ describe('where a moved box stops', () => {
     expect(box.x + box.width / 2).toBe(500);
   });
 
+  // Down a page something is always just above: its edge or a gap from it was nearer, and nothing ever centred.
+  it('centres before an edge or a gap that is nearer, and draws the centre’s guide', () => {
+    const band = { x: 0, y: 100, width: 1000, height: 200 };
+    const above = { x: 100, y: 120, width: 200, height: 52 };
+    const stops = stopsOf([band, above], page);
+    // Its middle 4px off the band's (200); its top 1px off a gap of 8 below the one above (180).
+    const { box, guides } = snapMove({ x: 400, y: 181, width: 100, height: 46 }, stops, 6);
+
+    expect(box.y + box.height / 2).toBe(200);
+    expect(guides).toContainEqual(expect.objectContaining({ axis: 'y', at: 200 }));
+  });
+
   it('keeps a standard distance from a neighbour', () => {
     const stops = stopsOf([card], page);
     const { box } = snapMove({ x: 330, y: 100, width: 80, height: 100 }, stops, 6);

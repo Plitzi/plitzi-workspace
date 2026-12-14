@@ -10,17 +10,19 @@ import {
   sketchBlock
 } from '@plitzi/sdk-authoring';
 import { copyText } from '@plitzi/sdk-shared/helpers';
+import ViewTabs from '@pmodules/App/components/ViewTabs';
 
 import BlockPreview from './components/BlockPreview';
 import KeptActions from './components/KeptActions';
 import LibraryTile from './components/LibraryTile';
 import { blockCode } from '../../helpers/blockCode';
 import { keptPreview, stackedPreview } from '../../helpers/blockPreview';
+import { FIDELITY_TABS } from '../../helpers/fidelity';
 import { keepFavourites, libraryMatches, readFavourites } from '../../helpers/library';
 
 import type { LibraryDragKind } from '../../helpers/library';
 import type { SketchSpace } from '@plitzi/sdk-authoring';
-import type { SketchBlock } from '@plitzi/sdk-shared/sketch';
+import type { SketchBlock, SketchFidelity } from '@plitzi/sdk-shared/sketch';
 import type { FormEvent } from 'react';
 
 export type SketchLibraryProps = {
@@ -33,6 +35,9 @@ export type SketchLibraryProps = {
   onPaste: (code: string) => string | undefined;
   onDeleteKept: (id: string) => void;
   onClose: () => void;
+  /** How the pages it makes are drawn — a design, or a draft to start from — and the person choosing it. */
+  newPagesAs: SketchFidelity;
+  onNewPagesAs: (fidelity: SketchFidelity) => void;
 };
 
 /** How wide the previews are drawn: a desktop page's. */
@@ -44,7 +49,16 @@ const PREVIEW_WIDTH = 1440;
  * each drawn small in the space's own colours, searched as it is typed, starred to come first, put down with a click
  * or dragged where it goes.
  */
-const SketchLibrary = ({ space, kept, onPick, onPaste, onDeleteKept, onClose }: SketchLibraryProps) => {
+const SketchLibrary = ({
+  space,
+  kept,
+  onPick,
+  onPaste,
+  onDeleteKept,
+  onClose,
+  newPagesAs,
+  onNewPagesAs
+}: SketchLibraryProps) => {
   const [query, setQuery] = useState('');
   const [code, setCode] = useState('');
   const [said, setSaid] = useState<string>();
@@ -186,6 +200,16 @@ const SketchLibrary = ({ space, kept, onPick, onPaste, onDeleteKept, onClose }: 
           value={query}
           autoFocus
           onChange={setQuery}
+        />
+      </div>
+      <div className="flex flex-col gap-1 px-3">
+        <span className="text-ui-fg-subtle text-xs">New pages drawn as</span>
+        <ViewTabs
+          label="New pages drawn as"
+          size="xs"
+          tabs={FIDELITY_TABS}
+          selected={newPagesAs}
+          onSelect={onNewPagesAs}
         />
       </div>
       <div className="flex min-h-0 flex-col gap-3 overflow-y-auto px-2 pb-3">

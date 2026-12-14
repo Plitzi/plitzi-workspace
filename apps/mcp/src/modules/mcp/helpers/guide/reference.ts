@@ -202,9 +202,9 @@ When you do hold several refs to open (e.g. from a skeleton), read them together
   \`{ sketchId, pageId }\` a page — one line per layer and object, nested, each with its \`v\`ersion and what reads wrong
   (\`! sketch-…\`). \`plitzi_sketch { action: 'create', title, pages }\` makes one; \`{ action: 'write', sketchId,
   operations }\` applies \`[{ op, … }]\` whole or not at all; \`delete\` only with the person's words as \`reason\`.
-  Operations: \`addPage { title, breakpoint?: desktop|tablet|phone, fidelity?: design|wireframe, width?, height?, x?, y?, note? }\` · \`updatePage { pageId, title?, note?, x?, y?,
-  width?, height?, tries?, fidelity? }\` (a **wireframe** is the same layers and objects drawn in greys, its structure
-  alone — for a layout asked for before its design; it converts as structure, its looks and tries left out) (\`tries\`: a token's value tried on this page, \`null\` stops it) · \`duplicatePage {
+  Operations: \`addPage { title, breakpoint?: desktop|tablet|phone, fidelity?: design|wireframe|hand-drawn, width?, height?, x?, y?, note? }\` · \`updatePage { pageId, title?, note?, x?, y?,
+  width?, height?, tries?, fidelity? }\` (a draft — a **wireframe** in greys, **hand-drawn** in pencil — is the same layers
+  and objects as their structure alone, for a layout asked for before its design; it converts as structure) (\`tries\`: a token's value tried on this page, \`null\` stops it) · \`duplicatePage {
   pageId, title? }\` · \`deletePage { pageId }\` · \`converted { pageId, spacePageId }\` (once it is made a page of the
   space; held to who may change its pages) — or \`componentId\` instead, once it is made a component or written into
   one; the person chooses which · \`add { pageId, node }\`, \`node\` an object \`{ type: 'object', id?, kind,

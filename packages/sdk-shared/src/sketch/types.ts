@@ -177,12 +177,23 @@ export const SKETCH_PAGE_WIDTHS = ['desktop', 'tablet', 'phone'] as const;
 export type SketchPageWidth = (typeof SKETCH_PAGE_WIDTHS)[number];
 
 /**
- * How finished a page is drawn: `design`, in the space's tokens and fonts — or `wireframe`, in plain greys, its
- * structure alone. The same layers and objects either way, switched back and forth; a wireframe converts as structure.
+ * How finished a page is drawn: `design`, in the space's tokens and fonts — or a draft, its structure alone:
+ * `wireframe` in plain greys, `hand-drawn` in pencil lines and handwriting. The same layers and objects every way,
+ * switched back and forth; a draft converts as structure.
  */
-export const SKETCH_FIDELITIES = ['design', 'wireframe'] as const;
+export const SKETCH_FIDELITIES = ['design', 'wireframe', 'hand-drawn'] as const;
 
 export type SketchFidelity = (typeof SKETCH_FIDELITIES)[number];
+
+/** How a page is drawn, said in a line. */
+export const SKETCH_FIDELITY_SAID: Readonly<Record<SketchFidelity, string>> = {
+  design: 'a design',
+  wireframe: 'a wireframe',
+  'hand-drawn': 'hand-drawn'
+};
+
+/** Whether a page is drawn as a draft — a wireframe, or hand-drawn — its structure alone, never its looks. */
+export const isSketchDraft = (page: { fidelity?: SketchFidelity }): boolean => (page.fidelity ?? 'design') !== 'design';
 
 /** Who made or last changed something: a member, through an agent's application when one wrote it. */
 export type SketchAuthor = { userId: number | null; name: string; client?: string };
@@ -199,7 +210,7 @@ export type SketchPage = {
   width: number;
   height: number;
   breakpoint: SketchPageWidth;
-  /** Drawn as a wireframe; a design when not said. */
+  /** Drawn as a draft — a wireframe, or hand-drawn; a design when not said. */
   fidelity?: SketchFidelity;
   source: SketchPageSource;
   /** Tokens of the space given another value on this page only, by name: what it tries. */

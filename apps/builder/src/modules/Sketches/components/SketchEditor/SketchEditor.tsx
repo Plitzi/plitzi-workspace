@@ -1,3 +1,4 @@
+import useStorage from '@plitzi/plitzi-ui/hooks/useStorage';
 import { use, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { sketchTidy } from '@plitzi/sdk-authoring';
@@ -9,6 +10,7 @@ import CommentsContext from '@pmodules/Comments/CommentsContext';
 
 import { duplicatePage, group } from '../../helpers/commands';
 import { waitingOn } from '../../helpers/comments';
+import { NEW_PAGES_KEY, fidelityOf } from '../../helpers/fidelity';
 import { isLoose } from '../../helpers/landing';
 import { searchSketch } from '../../helpers/search';
 import { nodeIdsOf, pageIdOf } from '../../helpers/selection';
@@ -226,7 +228,11 @@ const SketchEditor = ({ sketchId, customCss, usage, picker, clipboard }: SketchE
     return toSketch((rect?.left ?? 0) + (rect?.width ?? 0) / 2, (rect?.top ?? 0) + (rect?.height ?? 0) / 2);
   }, [surface, toSketch]);
 
+  // How the pages this person makes are drawn — a design, or a draft to start from: theirs, kept across sketches.
+  const [newPagesKept, setNewPagesAs] = useStorage<string>(NEW_PAGES_KEY, 'design');
+  const newPagesAs = fidelityOf(newPagesKept);
   const library = useSketchLibrary({
+    newPagesAs,
     sketch,
     pages,
     ordered: proper,
@@ -416,6 +422,7 @@ const SketchEditor = ({ sketchId, customCss, usage, picker, clipboard }: SketchE
     root,
     pages: proper,
     pageCount: sketch?.pageIds.length ?? 0,
+    newPagesAs,
     componentId: Object.keys(space.components).at(0),
     change,
     setSelection,
@@ -542,6 +549,8 @@ const SketchEditor = ({ sketchId, customCss, usage, picker, clipboard }: SketchE
           onPaste={library.paste}
           onDeleteKept={library.deleteKept}
           onClose={library.close}
+          newPagesAs={newPagesAs}
+          onNewPagesAs={setNewPagesAs}
         />
       )}
       {layersOpen && !library.open && (

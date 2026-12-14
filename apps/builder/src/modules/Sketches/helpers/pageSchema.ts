@@ -1,9 +1,9 @@
 import { childrenOf, isPaintValue, placeNodes, sketchWordsCss } from '@plitzi/sdk-shared/sketch';
 
-import { WIREFRAME_GREYS, wireframeCss } from './wireframe';
+import { draftGround, pencilLineCss, wireframeCss } from './wireframe';
 
 import type { Element } from '@plitzi/sdk-shared';
-import type { SketchLook, SketchNode, SketchObject, SketchPage } from '@plitzi/sdk-shared/sketch';
+import type { SketchFidelity, SketchLook, SketchNode, SketchObject, SketchPage } from '@plitzi/sdk-shared/sketch';
 
 /** What an element kind starts with, as its declaration says (`ComponentContext.componentDefinitions`). */
 export type ElementDefaults = { label?: string; attributes?: Record<string, unknown> };
@@ -100,6 +100,13 @@ const attributesOf = (
   }
 };
 
+/**
+ * How a layer or an object is painted on a page drawn as `fidelity` — its looks on a design, greys on a wireframe — as
+ * CSS declarations: what a drag's copy takes over a page drawn the other way from its own.
+ */
+export const paintOf = (page: SketchPage, node: SketchNode, fidelity: SketchFidelity): string[] =>
+  fidelity === 'design' ? lookCss(node.look) : wireframeCss(page, node, fidelity);
+
 /** A page as the space's own elements: the tree the canvas draws, and the CSS that places and paints each. */
 export type PageSchema = { rootId: string; flat: Record<string, Element>; css: string };
 
@@ -153,9 +160,9 @@ export const pageSchemaOf = (
       }
     }
   };
-  const wireframe = page.fidelity === 'wireframe';
-  // A wireframe tries nothing: it is drawn in greys, whatever the tokens are.
-  const tries = Object.entries(wireframe ? {} : page.tries)
+  const draft = page.fidelity === undefined || page.fidelity === 'design' ? undefined : page.fidelity;
+  // A draft tries nothing: it is drawn in greys or pencil, whatever the tokens are.
+  const tries = Object.entries(draft ? {} : page.tries)
     .map(([name, value]) => [name, safe(value)] as const)
     .filter(([name, value]) => NAME.test(name) && value !== undefined)
     .map(([name, value]) => `--${name}:${value ?? ''}`);
@@ -166,7 +173,9 @@ export const pageSchemaOf = (
       `height:${String(page.height)}px`,
       'overflow:hidden',
       'margin:0',
-      wireframe ? `background:${WIREFRAME_GREYS.ground}` : ''
+      draft ? `background:${draftGround(draft)}` : '',
+      // Nothing of a draft in colour — the space's components, a word's emoji — but what its hand draws.
+      draft ? 'filter:grayscale(1)' : ''
     ]
       .filter(Boolean)
       .map(rule => `${rule}!important`)
@@ -202,7 +211,7 @@ export const pageSchemaOf = (
       box.rotation === 0 ? '' : `transform:rotate(${String(box.rotation)}deg)`,
       node.type === 'object' && node.kind === 'image' ? 'object-fit:cover' : '',
       node.type === 'object' && node.shape === 'ellipse' ? 'border-radius:50%' : '',
-      ...(wireframe ? wireframeCss(page, node) : lookCss(node.look)),
+      ...(draft ? wireframeCss(page, node, draft, true) : lookCss(node.look)),
       ...Object.entries(node.type === 'object' ? sketchWordsCss(node) : {}).map(
         ([property, value]) => `${property}:${value}`
       )
@@ -213,6 +222,10 @@ export const pageSchemaOf = (
         .map(rule => `${rule}!important`)
         .join(';')}}`
     );
+    const line = draft === 'hand-drawn' ? pencilLineCss(node) : undefined;
+    if (line) {
+      css.push(`[data-plitzi-el="${node.id}"]::before{${line.map(rule => `${rule}!important`).join(';')}}`);
+    }
   });
 
   return { rootId, flat, css: css.join('\n') };

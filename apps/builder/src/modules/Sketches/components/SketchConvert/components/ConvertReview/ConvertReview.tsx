@@ -15,7 +15,7 @@ const ConvertReview = ({ page, conversion, warnings }: ConvertReviewProps) => (
   <div className="flex flex-col gap-2 text-xs">
     {conversion.asStructure && (
       <p className="text-ui-fg-muted">
-        A wireframe: its structure becomes the space’s, its looks and tries do not — design it in the space after.
+        A draft: its structure becomes the space’s, its looks and tries do not — design it in the space after.
       </p>
     )}
     {conversion.classes.length > 0 && (

@@ -27,7 +27,37 @@ const copyLook = (from: Element, to: Element): void => {
 };
 
 /** What a drag draws while it moves: each moved element's copy, wherever it goes. */
-export type DragGhost = { move: (boxes: Record<string, SketchBox>) => void; remove: () => void };
+export type DragGhost = {
+  move: (boxes: Record<string, SketchBox>) => void;
+  /**
+   * Each copy painted as a page drawn the other way would paint it — CSS declarations by node, the space's tokens
+   * read off its frame — or, with nothing, as its own page paints it again.
+   */
+  restyle: (paints: Readonly<Record<string, readonly string[]>> | undefined) => void;
+  remove: () => void;
+};
+
+/** What a copy's inner elements take from the copy itself once it is painted anew: never their own frame's. */
+const INHERITED = [
+  'color',
+  // Its frame's colour, copied as it was computed: it paints the words over `color`, so a new colour never showed.
+  '-webkit-text-fill-color',
+  'font-family',
+  'background-color',
+  'background-image',
+  'border-color'
+];
+
+/** A declaration's value with the space's tokens read off an element of its frame, where they are defined. */
+const resolved = (value: string, from: Element): string => {
+  const view = from.ownerDocument.defaultView;
+
+  return view
+    ? value.replace(/var\(--([\w-]+)\)/g, (_, name: string) =>
+        view.getComputedStyle(from).getPropertyValue(`--${name}`).trim()
+      )
+    : value;
+};
 
 /**
  * Copies of the elements a drag moves, drawn over the page in its own coordinates, outside its frame — which cuts
@@ -41,6 +71,10 @@ export const dragGhost = (doc: Document, host: HTMLElement, ids: readonly string
   layer.style.cssText =
     'position:absolute;left:0;top:0;width:0;height:0;overflow:visible;pointer-events:none;z-index:30';
   const copies = new Map<string, HTMLElement>();
+  const sources = new Map<string, HTMLElement>();
+  // Each copy's own look, and its inner elements', to paint it as its page does again.
+  const looks = new Map<HTMLElement, string>();
+  const boxes = new Map<string, SketchBox>();
   const hidden: HTMLElement[] = [];
   for (const id of ids) {
     const element = elementOf(doc, id);
@@ -60,6 +94,13 @@ export const dragGhost = (doc: Document, host: HTMLElement, ids: readonly string
     copy.style.setProperty('margin', '0');
     copy.style.setProperty('pointer-events', 'none');
     copies.set(id, copy);
+    sources.set(id, element);
+    for (const each of [copy, ...copy.querySelectorAll('*')]) {
+      if (each instanceof HTMLElement) {
+        looks.set(each, each.style.cssText);
+      }
+    }
+
     layer.append(copy);
     element.style.setProperty('visibility', 'hidden', 'important');
     hidden.push(element);
@@ -67,15 +108,54 @@ export const dragGhost = (doc: Document, host: HTMLElement, ids: readonly string
 
   host.append(layer);
 
+  const place = (copy: HTMLElement, box: SketchBox) => {
+    copy.style.setProperty('left', `${String(box.x)}px`);
+    copy.style.setProperty('top', `${String(box.y)}px`);
+    copy.style.setProperty('width', `${String(box.width)}px`);
+    copy.style.setProperty('height', `${String(box.height)}px`);
+  };
+
   return {
-    move: boxes => {
-      for (const [id, box] of Object.entries(boxes)) {
+    move: moved => {
+      for (const [id, box] of Object.entries(moved)) {
+        boxes.set(id, box);
         const copy = copies.get(id);
         if (copy) {
-          copy.style.setProperty('left', `${String(box.x)}px`);
-          copy.style.setProperty('top', `${String(box.y)}px`);
-          copy.style.setProperty('width', `${String(box.width)}px`);
-          copy.style.setProperty('height', `${String(box.height)}px`);
+          place(copy, box);
+        }
+      }
+    },
+    restyle: paints => {
+      for (const [id, copy] of copies) {
+        for (const [each, look] of looks) {
+          if (each === copy || copy.contains(each)) {
+            each.style.cssText = look;
+          }
+        }
+
+        const box = boxes.get(id);
+        if (box) {
+          place(copy, box);
+        }
+
+        const paint = paints?.[id];
+        const source = sources.get(id);
+        if (!paint || !source) {
+          continue;
+        }
+
+        for (const inner of copy.querySelectorAll('*')) {
+          if (inner instanceof HTMLElement) {
+            INHERITED.forEach(property => inner.style.removeProperty(property));
+          }
+        }
+
+        copy.style.setProperty('-webkit-text-fill-color', 'currentcolor', 'important');
+        for (const declaration of paint) {
+          const at = declaration.indexOf(':');
+          if (at > 0) {
+            copy.style.setProperty(declaration.slice(0, at), resolved(declaration.slice(at + 1), source), 'important');
+          }
         }
       }
     },

@@ -141,7 +141,8 @@ const PageInspector = ({
         value={page.fidelity ?? 'design'}
         options={[
           { value: 'design', label: 'A design, in the space’s tokens' },
-          { value: 'wireframe', label: 'A wireframe, its structure in greys' }
+          { value: 'wireframe', label: 'A wireframe, its structure in greys' },
+          { value: 'hand-drawn', label: 'Hand-drawn, its structure in pencil' }
         ]}
         onChange={handleFidelity}
       />

@@ -1,3 +1,7 @@
+import { SKETCH_FIDELITIES } from '@plitzi/sdk-shared/sketch';
+
+import type { SketchFidelity } from '@plitzi/sdk-shared/sketch';
+
 /** The `buttons` bit of each `button`: main, middle, secondary. */
 const BUTTON_BITS: Readonly<Record<number, number>> = { 0: 1, 1: 4, 2: 2 };
 
@@ -67,3 +71,22 @@ export const SKETCH_UI = { 'data-sketch-ui': '' } as const;
 /** Whether a press landed on one of the sketch's own controls drawn over it. */
 export const isOnSketchUi = (target: EventTarget | null): boolean =>
   target instanceof Element && target.closest('[data-sketch-ui]') !== null;
+
+/** What marks a page's ground with how it is drawn, read by what is dragged over it. */
+export const pageFidelityMark = (fidelity: SketchFidelity | undefined) => ({ 'data-fidelity': fidelity ?? 'design' });
+
+/**
+ * How the page under a point is drawn — a design or a wireframe — or nothing when no page is there: the sketch's
+ * ground, where what is let go is loose.
+ */
+export const fidelityUnder = (doc: Document, x: number, y: number): SketchFidelity | undefined => {
+  for (const element of doc.elementsFromPoint(x, y)) {
+    const said = element.closest('[data-fidelity]')?.getAttribute('data-fidelity');
+    const fidelity = SKETCH_FIDELITIES.find(each => each === said);
+    if (fidelity) {
+      return fidelity;
+    }
+  }
+
+  return undefined;
+};

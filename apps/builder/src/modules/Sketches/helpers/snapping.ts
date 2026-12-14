@@ -18,7 +18,7 @@ export const SNAP_DISTANCE = 6;
 export const GAPS = [24, 8] as const;
 
 /** Where something lines up along one axis, and the span it covers across it (for the guide's length). */
-type Stop = { at: number; from: number; to: number };
+type Stop = { at: number; from: number; to: number; middle?: true };
 
 export type Stops = { x: Stop[]; y: Stop[] };
 
@@ -42,7 +42,11 @@ const stopsOfBox = (box: Box, axis: Axis, withGaps: boolean): Stop[] => {
   const start = startOf(box, axis);
   const size = sizeOf(box, axis);
   const span = across(box, axis);
-  const own = [start, start + size / 2, start + size].map(at => ({ at, ...span }));
+  const own = [
+    { at: start, ...span },
+    { at: start + size / 2, ...span, middle: true as const },
+    { at: start + size, ...span }
+  ];
   if (!withGaps) {
     return own;
   }
@@ -99,7 +103,14 @@ export const snapMove = (box: Box, stops: Stops, reach: number): Snapped => {
   for (const axis of ['x', 'y'] as const) {
     const start = startOf(box, axis);
     const size = sizeOf(box, axis);
-    const found = nearest([start, start + size / 2, start + size], stops[axis], reach);
+    // Centred first, as design tools do: a middle within reach of another's middle (or the page's) wins over an edge
+    // or a standard gap nearer — down a page, things stacked above and below always offer one.
+    const found =
+      nearest(
+        [start + size / 2],
+        stops[axis].filter(stop => stop.middle),
+        reach
+      ) ?? nearest([start, start + size / 2, start + size], stops[axis], reach);
     if (!found) {
       continue;
     }

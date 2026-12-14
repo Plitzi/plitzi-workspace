@@ -1,16 +1,18 @@
-import Button from '@plitzi/plitzi-ui/Button';
 import clsx from 'clsx';
-import { memo, use, useCallback, useMemo, useRef, useState } from 'react';
+import { memo, use, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { placeNodes } from '@plitzi/sdk-shared/sketch';
 import AppContext from '@pmodules/App/AppContext';
 
 import { displayModeOf } from '../../../../helpers/convert';
 import { isMovable } from '../../../../helpers/drag';
+import { frameDocumentOf } from '../../../../helpers/frame';
 import { HANDLE_SPOTS } from '../../../../helpers/handles';
 import { drawOrderOf } from '../../../../helpers/pageSchema';
+import { pageFidelityMark } from '../../../../helpers/pointer';
 import { TEXT_KINDS } from '../../../../helpers/quickStyle';
 import { dimmedCss } from '../../../../helpers/search';
+import { ensurePencil } from '../../../../helpers/wireframe';
 import useMarquee from '../../../../hooks/useMarquee';
 import usePageDrag from '../../../../hooks/usePageDrag';
 import usePagePlace from '../../../../hooks/usePagePlace';
@@ -96,6 +98,26 @@ const SketchPageView = ({
   onChange
 }: SketchPageViewProps) => {
   const canvasHost = useRef<HTMLDivElement>(null);
+  // A hand-drawn page draws its lines through a pencil its frame has to hold: put there once it has a body.
+  const handDrawn = page.fidelity === 'hand-drawn';
+  useEffect(() => {
+    if (!handDrawn || !visible) {
+      return undefined;
+    }
+
+    let frame = 0;
+    const hold = () => {
+      const doc = frameDocumentOf(canvasHost.current);
+      if (doc?.body) {
+        ensurePencil(doc);
+      } else {
+        frame = requestAnimationFrame(hold);
+      }
+    };
+    hold();
+
+    return () => cancelAnimationFrame(frame);
+  }, [handDrawn, visible, page]);
   const { displayBorderComponents } = use(AppContext);
   const schema = usePageSchema(page, pictureUrls);
   const { place, beginPageMove, beginPageResize } = usePagePlace(page, zoom, onPlacePage);
@@ -293,12 +315,13 @@ const SketchPageView = ({
     >
       {!loose && (
         <div
-          className="absolute bottom-full left-0 flex items-center"
-          style={{ fontSize: 12 / zoom, marginBottom: 6 / zoom, gap: 8 / zoom, maxWidth: width }}
+          className="border-ui-line bg-ui-panel/90 absolute bottom-full left-0 flex origin-bottom-left items-center gap-1.5 rounded-md border py-0.5 pr-0.5 pl-2 text-xs shadow-sm"
+          // At the screen's size whatever the zoom, clear of the page's edge.
+          style={{ transform: `translateY(-${String(8 / zoom)}px) scale(${String(1 / zoom)})`, maxWidth: width * zoom }}
         >
           <button
             type="button"
-            className={clsx('cursor-grab truncate text-left', {
+            className={clsx('cursor-grab truncate text-left font-medium', {
               'text-ui-fg': selectedIds !== undefined,
               'text-ui-fg-muted': selectedIds === undefined
             })}
@@ -309,23 +332,22 @@ const SketchPageView = ({
           {open.length > 0 && (
             <button
               type="button"
-              className="cursor-pointer text-amber-500 hover:underline"
+              className="shrink-0 cursor-pointer text-amber-500 hover:underline"
               title="Select the next thing that reads wrong: the inspector says what and how to fix it"
               onClick={handleNextProblem}
             >
               {`${String(open.length)} to look at`}
             </button>
           )}
-          <Button
-            size="xs"
-            intent="secondary"
+          <button
+            type="button"
             title={`Play from "${page.title}"`}
             aria-label={`Play from ${page.title}`}
-            style={{ transform: `scale(${String(1 / zoom)})`, transformOrigin: 'left center' }}
+            className="text-ui-fg-muted hover:bg-ui-hover hover:text-ui-fg flex size-6 shrink-0 cursor-pointer items-center justify-center rounded"
             onClick={handlePlay}
           >
-            <Button.Icon icon="fa-solid fa-play" />
-          </Button>
+            <i className="fa-solid fa-play text-[10px]" aria-hidden />
+          </button>
         </div>
       )}
       <div
@@ -347,6 +369,7 @@ const SketchPageView = ({
           )}
         </div>
         <div
+          {...pageFidelityMark(page.fidelity)}
           role="group"
           aria-label={`Page ${page.title}`}
           className={clsx('absolute inset-0 group-data-[hand=true]/sketch:pointer-events-none', {

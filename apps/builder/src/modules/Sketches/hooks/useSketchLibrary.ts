@@ -4,12 +4,13 @@ import { sketchBlock, sketchPageTemplate } from '@plitzi/sdk-authoring';
 
 import { readBlockCode } from '../helpers/blockCode';
 import { blockOnPage, keptOnPage, templateIntoPage, templatePage } from '../helpers/blocks';
+import { drawnAs } from '../helpers/fidelity';
 import { newSketchNodeId } from '../helpers/ids';
 
 import type { LibraryDragKind } from '../helpers/library';
 import type { SketchSelection } from '../helpers/selection';
 import type { SketchPageTemplate, SketchSpace } from '@plitzi/sdk-authoring';
-import type { Sketch, SketchOperation, SketchPage } from '@plitzi/sdk-shared/sketch';
+import type { SketchFidelity, Sketch, SketchOperation, SketchPage } from '@plitzi/sdk-shared/sketch';
 
 export type UseSketchLibrary = {
   open: boolean;
@@ -29,6 +30,8 @@ export type UseSketchLibrary = {
 
 export type SketchLibraryOptions = {
   sketch: Sketch | undefined;
+  /** How the pages it makes are drawn: the person's choice, in the library. */
+  newPagesAs: SketchFidelity;
   pages: Record<string, SketchPage>;
   ordered: readonly SketchPage[];
   /** The page selected, if one is. */
@@ -67,7 +70,8 @@ const useSketchLibrary = ({
   change,
   setSelection,
   centerOn,
-  middle
+  middle,
+  newPagesAs
 }: SketchLibraryOptions): UseSketchLibrary => {
   const [open, setOpen] = useState(false);
 
@@ -82,7 +86,7 @@ const useSketchLibrary = ({
       }
 
       const made = templatePage(template, { sketch, pages }, space, at ? { at } : {});
-      if (change(made.operations).length === 0) {
+      if (change(drawnAs(made.operations, newPagesAs)).length === 0) {
         setSelection({ kind: 'page', pageId: made.id, nodeIds: [] });
         const addPage = made.operations[0];
         if (addPage.op === 'addPage' && addPage.x !== undefined && addPage.y !== undefined) {
@@ -90,7 +94,7 @@ const useSketchLibrary = ({
         }
       }
     },
-    [centerOn, change, pages, setSelection, sketch, space]
+    [centerOn, change, newPagesAs, pages, setSelection, sketch, space]
   );
 
   const putBlock = useCallback(

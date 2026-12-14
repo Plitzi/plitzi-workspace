@@ -1,7 +1,14 @@
 import { z } from 'zod';
 
 import { isSketchNode } from './guard';
-import { SKETCH_ALIGNS, SKETCH_FIDELITIES, SKETCH_OBJECT_KINDS, SKETCH_PAGE_WIDTHS, SKETCH_SHAPES, SKETCH_TEXT_ALIGNS } from './types';
+import {
+  SKETCH_ALIGNS,
+  SKETCH_FIDELITIES,
+  SKETCH_OBJECT_KINDS,
+  SKETCH_PAGE_WIDTHS,
+  SKETCH_SHAPES,
+  SKETCH_TEXT_ALIGNS
+} from './types';
 
 import type { SketchNode } from './types';
 
@@ -190,7 +197,10 @@ export const sketchOperationSchema = z.discriminatedUnion('op', [
       id: id.optional(),
       title: z.string().min(1).max(120),
       breakpoint: z.enum(SKETCH_PAGE_WIDTHS).optional().describe('The width it is drawn at; desktop when not said'),
-      fidelity: z.enum(SKETCH_FIDELITIES).optional().describe('wireframe: drawn in greys, its structure; design when not said'),
+      fidelity: z
+        .enum(SKETCH_FIDELITIES)
+        .optional()
+        .describe('A draft — wireframe (greys) or hand-drawn (pencil) — is its structure alone; design when not said'),
       width: size.optional(),
       height: size.optional(),
       x: number.optional(),

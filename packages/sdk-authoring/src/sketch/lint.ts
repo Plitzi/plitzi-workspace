@@ -1,5 +1,12 @@
 import { AA_TEXT, contrastRatio, over, parseColor } from '@plitzi/sdk-shared/color';
-import { SKETCH_LIMITS, ancestorsOf, childrenOf, isPaintValue, placeNodes } from '@plitzi/sdk-shared/sketch';
+import {
+  SKETCH_LIMITS,
+  ancestorsOf,
+  childrenOf,
+  isPaintValue,
+  isSketchDraft,
+  placeNodes
+} from '@plitzi/sdk-shared/sketch';
 
 import { sketchTextFits, sketchTypeOf } from './measure';
 
@@ -360,8 +367,8 @@ export const lintSketchPage = (
       say('sketch-covered', `${at} is under ${cover.id}`, node);
     }
 
-    // A wireframe is drawn in greys, never in its looks: how they read is for when it is a design.
-    const ink = page.fidelity === 'wireframe' ? undefined : colorOf(node.look.color);
+    // A draft is drawn in greys or pencil, never in its looks: how they read is for when it is a design.
+    const ink = isSketchDraft(page) ? undefined : colorOf(node.look.color);
     if (!ink) {
       continue;
     }

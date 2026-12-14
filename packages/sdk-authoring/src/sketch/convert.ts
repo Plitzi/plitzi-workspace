@@ -1,4 +1,4 @@
-import { childrenOf, isPaintValue, placeNodes, sketchWordsCss } from '@plitzi/sdk-shared/sketch';
+import { childrenOf, isPaintValue, isSketchDraft, placeNodes, sketchWordsCss } from '@plitzi/sdk-shared/sketch';
 
 import { onClick } from '../elements/steps';
 import { navigate } from '../interactions/steps';
@@ -64,8 +64,8 @@ export type SketchConvertOptions = {
   linkTargets?: Readonly<Record<string, string>>;
 };
 
-/** What of a page a wireframe never converts: its greys are how it is drawn, never looks for the space. */
-export const SKETCH_WIREFRAME_LEFT_OUT: ReadonlySet<SketchConvertPart> = new Set(['style', 'tries']);
+/** What of a page a draft (a wireframe, hand-drawn) never converts: how it is drawn, never looks for the space. */
+export const SKETCH_DRAFT_LEFT_OUT: ReadonlySet<SketchConvertPart> = new Set(['style', 'tries']);
 
 export type SketchConversion = {
   /** The snippet the page makes: its classes plain rules, each a look the conversion named. */
@@ -82,7 +82,7 @@ export type SketchConversion = {
   droppedLinks: string[];
   /** The tokens the page tries, with design tries chosen: each the person's to take into the space or leave, one by one. */
   tries: Record<string, string>;
-  /** The page is a wireframe: its structure converted, its looks and tries left out — designed in the space after. */
+  /** The page is a draft: its structure converted, its looks and tries left out — designed in the space after. */
   asStructure: boolean;
 };
 
@@ -241,8 +241,8 @@ const gapOf = (boxes: readonly PlacedBox[], axis: 'x' | 'y'): number => {
 
 /** Turns a sketch's page into a snippet of the space's elements, as `options` choose. */
 export const sketchPageToSnippet = (page: SketchPage, options: SketchConvertOptions): SketchConversion => {
-  const asStructure = page.fidelity === 'wireframe';
-  const parts = new Set(options.parts.filter(part => !asStructure || !SKETCH_WIREFRAME_LEFT_OUT.has(part)));
+  const asStructure = isSketchDraft(page);
+  const parts = new Set(options.parts.filter(part => !asStructure || !SKETCH_DRAFT_LEFT_OUT.has(part)));
   const placed = placeNodes(page);
   const elements: Record<string, string> = {};
   const classes = new Map<string, { css: CssProps; nodeIds: string[]; reused: boolean }>();

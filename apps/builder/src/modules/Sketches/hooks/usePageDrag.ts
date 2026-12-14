@@ -3,12 +3,13 @@ import { useCallback, useState } from 'react';
 import { dragTo, startDrag } from '../helpers/drag';
 import { dragGhost, frameDocumentOf } from '../helpers/frame';
 import { copiedTo, landing, offPage } from '../helpers/landing';
-import { followPointer } from '../helpers/pointer';
+import { paintOf } from '../helpers/pageSchema';
+import { fidelityUnder, followPointer } from '../helpers/pointer';
 
 import type { DragSession } from '../helpers/drag';
 import type { DragGhost } from '../helpers/frame';
 import type { Edges, Guide } from '../helpers/snapping';
-import type { SketchBox, SketchOperation, SketchPage } from '@plitzi/sdk-shared/sketch';
+import type { SketchBox, SketchFidelity, SketchOperation, SketchPage } from '@plitzi/sdk-shared/sketch';
 import type { PointerEvent as ReactPointerEvent, RefObject } from 'react';
 
 export type UsePageDrag = {
@@ -17,6 +18,27 @@ export type UsePageDrag = {
   guides: Guide[];
   beginMove: (e: ReactPointerEvent, nodeIds: readonly string[]) => void;
   beginResize: (e: ReactPointerEvent, nodeId: string, edges: Edges) => void;
+};
+
+/**
+ * How the nodes a drag moves are painted over a page drawn as `fidelity`: a design starts from the words its frame
+ * sets (the space's font and colour), as a wireframe's greys replaced them.
+ */
+const paintsAs = (
+  doc: Document,
+  page: SketchPage,
+  ids: readonly string[],
+  fidelity: SketchFidelity
+): Record<string, string[]> => {
+  const view = doc.defaultView;
+  const body = view ? view.getComputedStyle(doc.body) : undefined;
+  const words = fidelity === 'design' && body ? [`font-family:${body.fontFamily}`, `color:${body.color}`] : [];
+
+  return Object.fromEntries(
+    ids.flatMap(id =>
+      Object.hasOwn(page.nodes, id) ? [[id, [...words, ...paintOf(page, page.nodes[id], fidelity)]]] : []
+    )
+  );
 };
 
 /**
@@ -51,6 +73,9 @@ const usePageDrag = (
       let ghost: DragGhost | undefined;
       // ⌥ held as it begins, as in design tools: what is let go is copies.
       const copying = e.altKey;
+      // Over a page drawn the other way — a wireframe, a design, the loose ground — what moves is drawn as it will be.
+      const own = page.fidelity ?? 'design';
+      let shownAs: SketchFidelity = own;
 
       const handleMove = (move: PointerEvent) => {
         cancelAnimationFrame(pending);
@@ -69,6 +94,11 @@ const usePageDrag = (
           }
 
           ghost?.move(result.drawn);
+          const under = fidelityUnder(host?.ownerDocument ?? document, move.clientX, move.clientY) ?? 'design';
+          if (ghost && doc && under !== shownAs) {
+            shownAs = under;
+            ghost.restyle(under === own ? undefined : paintsAs(doc, page, Object.keys(result.drawn), under));
+          }
         });
       };
       const handleUp = () => {

@@ -126,12 +126,13 @@ pages nobody touches, what the plan allows — is behind the toolbar's "…". Th
 on it or on nothing (a press on the sketch focuses nothing): Escape lets go of what is selected, then of the page. Each
 page is drawn by the space's renderer at its width (`PageCanvas`, the breakpoint's styles), so it looks as the space's
 page would. Every change is applied here first through `applySketchOperations` — the same function the server writes
-with — and then written: what the person sees is what is kept. Guides and snapping, groups and arrangements, the layers
-tree (the builder's own `Tree`, open while a page is in hand: each layer with what it holds, picked, renamed, dragged
-above, below or into another, hidden, locked or deleted from its row — `treeMove`), a minimap, search that dims what
-does not match, notes and references, pictures pasted or dropped (encoded as WebP in the browser), flows played with
-their links as hotspots, comments pinned to objects, and **comparing** a page with another (`sketchPageDifferences`:
-what only one holds, what differs, what each tries).
+with — and then written: what the person sees is what is kept. Guides and snapping (a middle within reach of another's,
+or the page's, before a nearer edge or gap: `snapMove`), groups and arrangements, the layers tree (the builder's own
+`Tree`, open while a page is in hand: each layer with what it holds, picked, renamed, dragged above, below or into
+another, hidden, locked or deleted from its row — `treeMove`), a minimap, search that dims what does not match, notes
+and references, pictures pasted or dropped (encoded as WebP in the browser), flows played with their links as hotspots,
+comments pinned to objects, and **comparing** a page with another (`sketchPageDifferences`: what only one holds, what
+differs, what each tries).
 
 **Together**, as Pizarra and the builder are: on the builder's realtime connection (`RTEvent.SKETCH`, relayed and never
 kept), each person's pointer in the sketch's own coordinates, their selection (outlined in their colour, their name at
@@ -147,12 +148,18 @@ motion apply it at once; the play only shows, what is kept is the whole write, s
 laser (K) as a fading trail where it points, words said at the cursor (/) in a bubble with who said them, and reactions
 rising where someone points.
 
-**Wireframes**: a page is drawn as a design (the space's tokens and fonts) or as a wireframe (`fidelity: 'wireframe'`,
-`SKETCH_FIDELITIES`): the same layers and objects in plain greys (`helpers/wireframe.ts`, one set in both schemes) — a
-heading dark, a text lighter, a button and a field outlined, a picture crossed, a component greyed, sizes, weights,
-alignment and corners kept, nothing tried — switched back and forth from the page's floating tools or its inspector.
-How its looks read is not checked while it is one (`sketch-contrast`), and it converts as structure
-(`SKETCH_WIREFRAME_LEFT_OUT`: its looks and tries left out, `asStructure` said), to be designed in the space.
+**Drafts**: a page is drawn as a design (the space's tokens and fonts) or as a draft (`fidelity`, `SKETCH_FIDELITIES`,
+`isSketchDraft`), its structure alone: a **wireframe** in plain greys or **hand-drawn** in pencil lines that wobble as a
+hand's (each outline drawn apart in a `::before`, through an SVG noise filter — `feTurbulence` into `feDisplacementMap`,
+`ensurePencil` — so its words stay crisp), handwriting (Balsamiq Sans or Excalifont where installed, else the system's)
+and paper (`helpers/wireframe.ts`, one set in both schemes) — a heading dark, a text lighter, a button and a field
+outlined, a picture crossed, nothing in colour (the page greyed: a component, a word's emoji), sizes, weights and
+alignment kept, nothing tried. The same layers and objects every way, switched from the page's floating tools or its
+inspector; the library says how the pages a person makes are drawn (`helpers/fidelity.ts`, kept per person) — a page, a
+template, a double click on the ground. What is dragged over a page drawn another way is drawn as it will be there
+(`DragGhost.restyle`, `paintOf`, the page's `data-fidelity`), and is once let go. How a draft's looks read is not
+checked (`sketch-contrast`), and it converts as structure (`SKETCH_DRAFT_LEFT_OUT`: its looks and tries left out,
+`asStructure` said), to be designed in the space.
 
 **Widths**: a page per width. A tablet or phone page is drawn with that breakpoint's styles; written back to the space,
 its looks go to that breakpoint, its words and structure being one for every width.

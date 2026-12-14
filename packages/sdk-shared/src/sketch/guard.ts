@@ -1,4 +1,12 @@
-import { SKETCH_ALIGNS, SKETCH_FIDELITIES, SKETCH_PAGE_WIDTHS, SKETCH_SHAPES, SKETCH_TEXT_ALIGNS, isSketchObjectKind } from './types';
+import {
+  SKETCH_ALIGNS,
+  SKETCH_FIDELITIES,
+  SKETCH_PAGE_WIDTHS,
+  SKETCH_SHAPES,
+  SKETCH_TEXT_ALIGNS,
+  isSketchDraft,
+  isSketchObjectKind
+} from './types';
 import { isRecord } from '../helpers/isRecord';
 
 import type {
@@ -247,7 +255,10 @@ export const readSketchPage = (value: unknown): SketchPage | undefined => {
     width: value.width,
     height: value.height,
     breakpoint: value.breakpoint,
-    ...(value.fidelity === 'wireframe' ? { fidelity: 'wireframe' as const } : {}),
+    // A design is a page that says no fidelity: one way to be one.
+    ...(isSketchDraft({ fidelity: SKETCH_FIDELITIES.find(each => each === value.fidelity) })
+      ? { fidelity: SKETCH_FIDELITIES.find(each => each === value.fidelity) }
+      : {}),
     source: value.source,
     tries,
     ...(isString(value.note) ? { note: value.note } : {}),

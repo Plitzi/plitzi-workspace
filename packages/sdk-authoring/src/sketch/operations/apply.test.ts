@@ -284,4 +284,11 @@ describe('a wireframe', () => {
     expect(back.ok && 'fidelity' in back.state.pages.home).toBe(false);
     expect(back.ok && Object.keys(back.state.pages.home.nodes)).toEqual(['title']);
   });
+
+  it('is hand-drawn as well: a draft too, said so, and back to a design the same way', () => {
+    const drawn = apply([{ op: 'updatePage', pageId: 'home', fidelity: 'hand-drawn' }]);
+
+    expect(drawn.ok && drawn.state.pages.home.fidelity).toBe('hand-drawn');
+    expect(drawn.ok && drawn.answers.join(' ')).toContain('hand-drawn');
+  });
 });
