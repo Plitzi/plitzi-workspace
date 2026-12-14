@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { authorSnippet } from '../index';
-import { sketchLinkTargetsOf, sketchPageToSnippet, SKETCH_CONVERT_PRESETS } from './convert';
+import { sketchDrawingOf, sketchLinkTargetsOf, sketchPageToSnippet, SKETCH_CONVERT_PRESETS } from './convert';
 import { sketchSpaceClassesOf } from './space';
 import { author, layer, object, page } from './tests/fixtures';
 
@@ -284,5 +284,20 @@ describe('a sketch page made a snippet', () => {
     };
 
     expect(sketchLinkTargetsOf(pages, new Set(['pricing-page']))).toEqual({ pricing: 'pricing-page' });
+  });
+
+  it('draws a page as it is, for an export: free layers where they were put, the sketch’s pictures shown', () => {
+    const drawn = page([
+      object('hero', { kind: 'image', picture: { id: 'pic1', width: 400, height: 300, preview: '' } }),
+      object('lead', { box: { x: 500, y: 100, width: 400, height: 40, rotation: 0 } })
+    ]);
+
+    const { snippet, imagesToSet, positioned } = sketchDrawingOf(drawn, {
+      pictureSrc: id => `data:image/webp;base64,${id}`
+    });
+
+    expect(positioned).toEqual(['home']);
+    expect(imagesToSet).toEqual([]);
+    expect(snippet.root.children?.[0].attributes).toMatchObject({ src: 'data:image/webp;base64,pic1' });
   });
 });

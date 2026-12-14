@@ -14,7 +14,8 @@ export type HttpScreenshotClientConfig = {
   fetchImpl?: typeof fetch;
 };
 
-const composeUrl = (base: string, pagePath: string, token?: string): string => {
+/** A preview as a browser opens it: the page server's base, the page's path and the preview's token. */
+export const composePreviewUrl = (base: string, pagePath: string, token?: string): string => {
   const url = new URL(pagePath, base);
   if (token) {
     url.searchParams.set(PREVIEW_TOKEN_PARAM, token);
@@ -62,7 +63,7 @@ export const createHttpScreenshotClient = ({
     quality,
     subject
   }: ScreenshotInput): Promise<ScreenshotResult> {
-    const url = composeUrl(renderBaseUrl, pagePath, token);
+    const url = composePreviewUrl(renderBaseUrl, pagePath, token);
 
     let res: Response;
     try {

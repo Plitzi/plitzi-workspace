@@ -60,12 +60,18 @@ export type SketchConvertOptions = {
   spaceClasses?: Readonly<Record<string, Readonly<Record<string, string | number>>>>;
   /** The space's tokens: the snippet carries those its looks read, so it is whole on its own and the same in the space. */
   spaceVariables?: Partial<StyleVariables>;
+  /**
+   * Where a sketch's own picture is drawn from, for a drawing of the page (an export) — never for what is written to
+   * the space, where a sketch's picture is an empty image to set.
+   */
+  pictureSrc?: (pictureId: string) => string | undefined;
   /** The space's page a linked sketch page became, by the sketch page's id: a link goes there, a button navigates. */
   linkTargets?: Readonly<Record<string, string>>;
 };
 
 export type SketchConversion = {
-  snippet: SnippetSpec;
+  /** The snippet the page makes: its classes plain rules, each a look the conversion named. */
+  snippet: Omit<SnippetSpec, 'classes'> & { classes: Record<string, CssProps> };
   /** The element each layer and object became. */
   elements: Record<string, string>;
   /** The classes written, each with the layers and objects that wear it — new ones, and the space's reused. */
@@ -342,10 +348,13 @@ export const sketchPageToSnippet = (page: SketchPage, options: SketchConvertOpti
         break;
       case 'image':
         // A sketch's own picture never reaches the space: an empty image in its place, to set from the space's media.
-        attributes.src = object.picture ? '' : (object.src ?? '');
-        attributes.alt = object.alt ?? '';
-        if (object.picture || !object.src) {
-          imagesToSet.push(id);
+        {
+          const drawn = object.picture ? options.pictureSrc?.(object.picture.id) : undefined;
+          attributes.src = drawn ?? (object.picture ? '' : (object.src ?? ''));
+          attributes.alt = object.alt ?? '';
+          if (!drawn && (object.picture || !object.src)) {
+            imagesToSet.push(id);
+          }
         }
 
         break;
@@ -592,3 +601,21 @@ export const sketchLinkTargetsOf = (
       page.converted && spacePages.has(page.converted.spacePageId) ? [[page.id, page.converted.spacePageId]] : []
     )
   );
+
+/**
+ * A sketch's page as it is drawn, for an export: what converts, every free layer kept where it was put, the sketch's
+ * pictures drawn from `pictureSrc` — a picture of the page, never written to the space.
+ */
+export const sketchDrawingOf = (
+  page: SketchPage,
+  options: Omit<SketchConvertOptions, 'parts' | 'layouts' | 'name'>
+): SketchConversion => {
+  const layouts: Record<string, SketchLayout> = { [page.id]: 'positioned' };
+  for (const node of Object.values(page.nodes)) {
+    if (node.type === 'layer' && node.arrangement.mode === 'free') {
+      layouts[node.id] = 'positioned';
+    }
+  }
+
+  return sketchPageToSnippet(page, { ...options, name: page.title, parts: SKETCH_CONVERT_PARTS, layouts });
+};
