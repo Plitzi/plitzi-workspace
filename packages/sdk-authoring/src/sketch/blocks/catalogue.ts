@@ -1,3 +1,4 @@
+import { INTERFACE_BLOCKS } from './interface';
 import { MARKETING_BLOCKS } from './marketing';
 import { sketchBlockPalette } from './palette';
 import { USE_BLOCKS } from './screens';
@@ -8,9 +9,11 @@ import type { SketchBlockEntry } from './types';
 import type { SketchSpace } from '../space';
 
 /** Every block of the library, in its sections' order. */
-export const SKETCH_BLOCKS: readonly SketchBlockEntry[] = [...MARKETING_BLOCKS, ...USE_BLOCKS].sort(
-  (a, b) => SKETCH_BLOCK_SECTIONS.indexOf(a.section) - SKETCH_BLOCK_SECTIONS.indexOf(b.section)
-);
+export const SKETCH_BLOCKS: readonly SketchBlockEntry[] = [
+  ...MARKETING_BLOCKS,
+  ...USE_BLOCKS,
+  ...INTERFACE_BLOCKS
+].sort((a, b) => SKETCH_BLOCK_SECTIONS.indexOf(a.section) - SKETCH_BLOCK_SECTIONS.indexOf(b.section));
 
 /** A block of the library by its id. */
 export const sketchBlock = (id: string): SketchBlockEntry | undefined => SKETCH_BLOCKS.find(block => block.id === id);
