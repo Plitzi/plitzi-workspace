@@ -19,7 +19,7 @@ import type { SketchPageSource } from '@plitzi/sdk-shared/sketch';
 const EXPLORATIONS = 'Explorations';
 
 /**
- * "Explore in a sketch" (RFC 0022): a page of the space, or a container of one, drawn into a sketch as the canvas shows
+ * "Explore in a sketch": a page of the space, or a container of one, drawn into a sketch as the canvas shows
  * it — into the sketch open, or a new one — and that sketch opened on it. The space is untouched. What it answers is
  * why it could not, or nothing.
  */

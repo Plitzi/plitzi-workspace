@@ -1,5 +1,5 @@
 /**
- * Sketches (`docs/rfc/0022-sketch-to-page.md`): a space's open surfaces where ideas are composed freely before they are
+ * Sketches (`docs/en/sketches.md`): a space's open surfaces where ideas are composed freely before they are
  * pages. One set of words, the same in the code, the MCP, the CLI, the builder and every doc: a **sketch** holds
  * **pages** (each a root layer: a mockup of one page of the space), **notes** and **references** loose beside them, and
  * **flows** through its pages; a page holds **layers** (what become containers) and **objects** (the space's elements).

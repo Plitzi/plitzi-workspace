@@ -6,7 +6,7 @@ import type { SketchNode, SketchPage } from '@plitzi/sdk-shared/sketch';
 
 /**
  * Blocks drawn more than once — the same header on every page, the same card three times — that a conversion may
- * make one component of the space, each only if the person says so (RFC 0022): never made silently.
+ * make one component of the space, each only if the person says so: never made silently.
  */
 export type SketchRepeatedBlock = {
   /** What tells this block from another: a digest of its shape, as drawn. */

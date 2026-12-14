@@ -278,7 +278,7 @@ export const spaceEventSchemas = {
    * on (`SPACE_WIDE_EVENTS`): what its Activity and Branches panels read again, so nobody reloads to see it.
    */
   /**
-   * A sketch written (RFC 0022): the sketch as it is now, the pages the write changed, whole, and the ones it deleted —
+   * A sketch written: the sketch as it is now, the pages the write changed, whole, and the ones it deleted —
    * a builder replaces what it holds of them. Sketches belong to the space, not to an environment.
    */
   SPACE_SKETCH_UPDATED: z.object({

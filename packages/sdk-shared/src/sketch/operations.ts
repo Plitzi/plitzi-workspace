@@ -6,7 +6,7 @@ import { SKETCH_ALIGNS, SKETCH_OBJECT_KINDS, SKETCH_PAGE_WIDTHS, SKETCH_SHAPES, 
 import type { SketchNode } from './types';
 
 /**
- * The operations that write a sketch (RFC 0022) — the one way any of it changes, for the builder, an agent over the MCP
+ * The operations that write a sketch — the one way any of it changes, for the builder, an agent over the MCP
  * and a client of the API alike — as a schema each of them reads its input with, and the types that come of it. What an
  * operation does is `sdk-authoring`'s (`applySketchOperations`); what it is made of is here.
  */

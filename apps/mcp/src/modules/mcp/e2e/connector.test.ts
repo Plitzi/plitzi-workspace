@@ -185,12 +185,12 @@ const widgetOperations = [
 // Raised to 94.5k for `reason` on `plitzi_publish` and `plitzi_rollback`: why a release goes out, kept with it and shown
 // in the builder's Activity, as every write that saves a document says it. The shared field; measured at 94.45k.
 //
-// Raised to 95.9k for `plitzi_sketches` and `plitzi_sketch` (RFC 0022): a space's sketches read as lines and written
+// Raised to 95.9k for `plitzi_sketches` and `plitzi_sketch`: a space's sketches read as lines and written
 // by operations. Their descriptions a line each, their fields a few words, the operations listed by name alone — every
 // operation's fields are the guide's (§ Sketches), checked whole as a write runs. Measured at 95.87k.
 //
 // Raised to 96.1k for `sketchId` and `pageId` on `plitzi_comment`: a thread opened on a sketch page's object, as the
-// builder pins one (RFC 0022). Its fields a few words each; the guide says the rest. Measured at 96.04k.
+// builder pins one. Its fields a few words each; the guide says the rest. Measured at 96.04k.
 //
 // Raised to 96.2k for the sketch operation `converted` (a page marked made a page of the space) and a description of
 // `plitzi_sketch`'s `action`, which the public reference holds every field to. Measured at 96.10k.

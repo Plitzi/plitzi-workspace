@@ -12,7 +12,7 @@ import type { Element, Schema, Style } from '@plitzi/sdk-shared';
 import type { SketchPage } from '@plitzi/sdk-shared/sketch';
 
 /**
- * A new space from pages of a sketch (RFC 0022 § From a sketch to a template): each page converted as a page is made
+ * A new space from pages of a sketch: each page converted as a page is made
  * one of the space's — every part, its layouts as found, its links to the others written — on the design system of the
  * space the sketch is of (its style, its tokens with the tries taken when asked) and the components the pages use. Its
  * pictures stay empty images, to set before it is published and offered as a template.

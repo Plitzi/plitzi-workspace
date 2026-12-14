@@ -189,7 +189,7 @@ export const getPopups = ({
     // The space as a map — its pages, what they run, what runs alone and what it all reaches: beside Pages, in place of
     // the canvas.
     fullView('map', 2, activeIds, 'fa-solid fa-map', 'Map'),
-    // Ideas tried on a free surface before any of them is the space's (RFC 0022): beside the map, in place of the canvas.
+    // Ideas tried on a free surface before any of them is the space's: beside the map, in place of the canvas.
     fullView('sketches', 3, activeIds, 'fa-solid fa-pen-ruler', 'Sketches'),
     panel('variables', 4, activeIds, {
       icon: (

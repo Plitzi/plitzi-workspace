@@ -89,7 +89,7 @@ export interface ToolContext {
     setStatus: (threadId: string, status: CommentStatus) => Promise<CommentThread>;
     assign: (threadId: string, userId: number | null) => Promise<CommentThread>;
   };
-  /** The space's sketches (RFC 0022), bound to it and to the member the agent acts for — when the host wired them.
+  /** The space's sketches, bound to it and to the member the agent acts for — when the host wired them.
    *  plitzi_sketches reads them; plitzi_sketch writes them, every write held to sdk-authoring as an agent's is. */
   sketches?: {
     list: () => Promise<{ sketches: SketchSummary[]; usage: SketchUsageRead }>;

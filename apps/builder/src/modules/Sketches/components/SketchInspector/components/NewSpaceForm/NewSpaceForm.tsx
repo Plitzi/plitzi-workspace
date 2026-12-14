@@ -35,7 +35,7 @@ const Tick = ({ id, label, checked, onToggle }: TickProps) => {
 };
 
 /**
- * A new space made of pages of the sketch (RFC 0022 § From a sketch to a template): on this space's design system,
+ * A new space made of pages of the sketch: on this space's design system,
  * its pages converted and linked, its images to set — then published, and offered as a template from its own panel.
  * Each block drawn more than once is said, and made a component only when the person ticks it.
  */

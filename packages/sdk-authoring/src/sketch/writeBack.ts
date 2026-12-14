@@ -10,7 +10,7 @@ import type { Element } from '@plitzi/sdk-shared';
 import type { SketchNode, SketchObject, SketchPage, SketchTaken } from '@plitzi/sdk-shared/sketch';
 
 /**
- * A sketch's page taken from the space, written back (RFC 0022 § Replace a page): only what changed on the sketch, the
+ * A sketch's page taken from the space, written back: only what changed on the sketch, the
  * rest of the space's page kept as it is — its bindings, flows and settings with it. Each element is told from what was
  * taken by a digest of it then, and each look by how it was drawn then.
  */

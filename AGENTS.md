@@ -504,6 +504,17 @@ After finishing any set of code changes, always run:
   before the page leaves goes into its `PAGE_HEAD_ATTRIBUTES`, or it may read a section the page went without.
 - **One linter, four consumers**: a document rule goes in `packages/sdk-authoring/src/schema/lint/` and is seen by
   `authorSpace`, the MCP, the builder's Space Issues and the publish gate. One test per code (a meta-test enforces it).
+- **A sketch never writes to the space**, and every sketch write — the builder's, the server's, an agent's — goes
+  through `applySketchOperations` (`sdk-authoring` `sketch/`): the builder applies a change itself first with the same
+  function, so what it shows is what is kept. Its words are one set — sketch, page, layer, object, flow, note,
+  reference — never "canvas", "board" or "frame" (`docs/en/sketches.md`).
+- **A snippet is authored in a space of its own**, whose one page is scaffolding: the classes and page ids of the space
+  it goes into are said to authoring (`declaredClasses`, `declaredPages`), never declared again — `addSpec` passes the
+  space's classes; declared in `classes`, the space's own would be replaced.
+- **A warned code may hold publishing** (`holdsPublishing`, `image-without-picture` first): written and warned by
+  authoring, listed with the errors by `spaceIssues` — what the publish gate reads.
+- **A preview with operations applies them to the space whole** (`adapters.space.editableDocument`): a render's
+  `document` may carry only its part of the style, and operations on it failed.
 - **Four checks, never confused**: `author` (the document), `lint` (how the source is written), `check` (a rendered
   page), `doctor` (the CLI project, never the space). Each report states its scope and names the others.
 - **An MCP tool answers in one JSON reply** (`enableJsonResponse`, stateless): it cannot send progress, so a call that

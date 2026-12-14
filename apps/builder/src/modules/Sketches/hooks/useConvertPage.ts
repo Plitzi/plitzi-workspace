@@ -28,7 +28,7 @@ export type ConvertOutcome =
   { done: true; spacePageId: string; threadsMoved: number; imagesToSet: number } | { done: false; reason: string };
 
 /**
- * A sketch's page made a page of the space, as the person chose (RFC 0022 § Converting): the page made, what converts
+ * A sketch's page made a page of the space, as the person chose: the page made, what converts
  * written into it as one snippet, the tokens they took changed, the sketch's page marked converted and its open
  * threads moved onto the elements they were on. Each step said if it cannot be done; nothing is half-written past the
  * page itself, which the person then sees as it is.

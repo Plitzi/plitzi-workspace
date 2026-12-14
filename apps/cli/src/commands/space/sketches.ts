@@ -12,7 +12,7 @@ import type { AccountOptions } from '../account/account';
 import type { SketchIssue, SketchPage } from '@plitzi/sdk-shared/sketch';
 
 /**
- * `plitzi space sketches` and `plitzi space sketch`: a space's sketches (RFC 0022) — ideas tried apart from it — read as
+ * `plitzi space sketches` and `plitzi space sketch`: a space's sketches — ideas tried apart from it — read as
  * the person signed in: the list, a sketch, or a page in lines, as an agent reads them; and deleted, for good, when the
  * person says so. Sketches live in the space, not in a project: they are written in the builder or through the MCP.
  *

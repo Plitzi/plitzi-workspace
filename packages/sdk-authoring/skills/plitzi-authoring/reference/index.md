@@ -31,6 +31,7 @@ Read one only when the task names its subject.
 | [structure.md](structure.md) | A space bigger than one screen: files, helpers, naming, keeping it short |
 | [testing.md](testing.md) | Any test: `inspectPage`, handles, fixtures, catching a flash from the first frame, shortcuts, counting renders |
 | [performance.md](performance.md) | A page with many elements, a busy flow, something that feels slow: what renders, what it costs, how to measure it |
+| [sketches.md](sketches.md) | Trying ideas for a space apart from it, over the MCP: reading and writing a sketch, its checks and intents, a page the person chose made the space's |
 | [snippets-and-export.md](snippets-and-export.md) | Publishing a snippet; turning an exported JSON — or a server action — into code |
 | [accessibility.md](accessibility.md) | Icon buttons, fields, images, clickable cards, toggles, headings, landmarks, a canvas — anything a screen reader or a browser agent has to use |
 | [review-checklist.md](review-checklist.md) | Before you say it is done |

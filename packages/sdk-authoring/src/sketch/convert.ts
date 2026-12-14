@@ -16,7 +16,7 @@ import type {
 } from '@plitzi/sdk-shared/sketch';
 
 /**
- * A sketch's page made a part of the space (RFC 0022 § Converting) — mapped, never guessed: each layer a container,
+ * A sketch's page made a part of the space — mapped, never guessed: each layer a container,
  * each object its element kind, a component its instance, the layer tree the page's tree. What is judged is how each
  * free layer places what it holds: as the person or their agent says (`layouts`), else by the rules that are sure — a
  * band of what shares a height a row, bands one under another a column — and what overlaps kept positioned. The result

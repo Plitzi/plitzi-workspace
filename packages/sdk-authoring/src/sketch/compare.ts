@@ -1,7 +1,7 @@
 import type { SketchNode, SketchPage } from '@plitzi/sdk-shared/sketch';
 
 /**
- * Two pages of a sketch side by side, told apart (RFC 0022 § Trying a design): what is only on one, what both hold but
+ * Two pages of a sketch side by side, told apart: what is only on one, what both hold but
  * say or show differently, the tokens each tries. A layer or object is the same on both by its id (two takes of one
  * page of the space share the elements' ids), else by its name, else by its kind and words.
  */

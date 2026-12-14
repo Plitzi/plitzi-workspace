@@ -8,7 +8,7 @@ import type {
 } from '@plitzi/sdk-shared/sketch';
 
 /**
- * A page of the space, or a part of one, drawn into a sketch (RFC 0022 § A sketch's page starts): each container a
+ * A page of the space, or a part of one, drawn into a sketch: each container a
  * layer, each element an object where the page's render put it, a stack kept as an arranged layer, the space's pictures
  * and classes as they are. Every node keeps its element's id, so what changes on the sketch can be told from what was
  * taken and written back.

@@ -12,13 +12,17 @@
 
 ## Builder
 
-- **Sketches** (RFC 0022): an entry of the sidebar beside the map that draws, in the canvas's place and with both
-  sidebars kept, a free surface of pages made of the space's own elements and design — dragged, resized and lined up
-  with guides, undone, nudged from the keyboard, played as a prototype through its links. Kept by the platform per
-  space (`sketchesPerSpace` and `sketchPictureMb` grow with the plan), worked on together — each person's pointer,
-  selection and drag live, a view to follow, an agent's writes played — commented on and listed in the activity. A
-  page is made a page of the space by choice: what of it (structure, style, content…) and which layers, its free
-  layers laid out as rows, columns or kept positioned, its looks made classes.
+- **Sketches**: an entry of the sidebar beside the map that draws, on the builder's own ground and with both sidebars
+  kept, a free surface of pages made of the space's own elements and design — at desktop, tablet or phone width —
+  dragged, resized and lined up with guides, grouped into layers that stack as rows, columns or grids, undone, played as
+  a prototype through their links, compared page with page. Kept by the platform per space (`sketchesPerSpace` and
+  `sketchPictureMb` grow with the plan), worked on together — each person's pointer, selection and drag live, a view
+  to follow, an agent's writes played — commented on and listed in the activity. Nothing of it reaches the space until
+  a person chooses: a page made a page of the space (what of it and which layers, its free layers laid out, its looks
+  made classes, seen at three widths first), a flow at once, a snippet, or a new space of its pages — blocks drawn more
+  than once offered, one by one, as components. "Explore in a sketch" on a page or a container of the canvas draws it
+  into one, the rest of the page dimmed around a part, and writes back only what changed, saying what changed in the
+  space meanwhile. See `docs/en/sketches.md`.
 
 ## Authoring
 

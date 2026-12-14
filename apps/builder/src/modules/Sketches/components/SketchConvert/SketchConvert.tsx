@@ -50,7 +50,7 @@ export type SketchConvertProps = {
 };
 
 /**
- * A sketch's page made a page of the space, as the person chooses (RFC 0022 § Converting): what of it and which
+ * A sketch's page made a page of the space, as the person chooses: what of it and which
  * layers, how each free layer is laid out, the tokens it tried taken or left — seen as it will be at its width, a
  * tablet's and a phone's, with the classes it writes, the images to set and what will not adapt. Nothing is written
  * until the person says so.

@@ -10,7 +10,7 @@ import useSketchList from './hooks/useSketchList';
 import type { SketchClipboard } from './hooks/useSketchKeys';
 
 /**
- * Sketches (RFC 0022): a space's open surfaces where ideas are tried apart from it, drawn where the page's canvas is
+ * Sketches: a space's open surfaces where ideas are tried apart from it, drawn where the page's canvas is
  * with the space's own elements and design. The one open is the one left open, or the latest changed.
  */
 const Sketches = () => {

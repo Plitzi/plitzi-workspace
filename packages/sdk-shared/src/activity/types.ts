@@ -158,7 +158,7 @@ export type ReviewActivity = {
 };
 
 /**
- * What happened to a sketch (RFC 0022), read off the sketch's own records — never a log of its own: a sketch made or
+ * What happened to a sketch, read off the sketch's own records — never a log of its own: a sketch made or
  * deleted, a page made, changed since it was last looked at (who changed it last, never each operation), converted into
  * the space, or deleted. A deleted one leaves this line alone, under its title.
  */

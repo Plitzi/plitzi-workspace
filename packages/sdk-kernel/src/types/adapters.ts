@@ -454,7 +454,7 @@ export type AuthoringAdapter = {
    * rejects with what to write instead. When omitted, the MCP offers no `plitzi_comments` nor `plitzi_comment`.
    */
   /**
-   * The space's sketches (RFC 0022): read, and written for the member an agent acts for — every write applied through
+   * The space's sketches: read, and written for the member an agent acts for — every write applied through
    * `sdk-authoring` as an agent's is held to it, whole or not at all — each told to the builders open on the space. A
    * refusal is answered, never thrown. When omitted, the MCP answers that the deployment keeps no sketches.
    */

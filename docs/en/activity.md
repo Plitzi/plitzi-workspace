@@ -30,6 +30,7 @@ Each kind is a record the platform already writes, for its own reasons:
 | `change` | the draft's [change history](./history.md) (`space_changes`) | its `seq` |
 | `publish` | the space's log, the `space-change` lines a version, its flags or a deployment write | the row's `id` |
 | `action` | the action runs that need attention — a run that did not complete, a refusal | when it was recorded, and its id |
+| `sketch` | the [sketches](./sketches.md)' own records — a sketch made or deleted, a page made, changed (its latest change only), converted or deleted (the `gone` records keep that one was, by whom, under what title) | when, and the line's key |
 
 A feed written beside them would be a second copy that could disagree with the first, written on every save. So the
 cursor is one position **per record**, opaque to the reader (base64 JSON, refused unless this server gave it out), and

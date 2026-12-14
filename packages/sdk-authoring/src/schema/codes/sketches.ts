@@ -1,7 +1,7 @@
 import type { AuthoringCodeEntry } from './entry';
 
 /**
- * Sketches (`docs/rfc/0022-sketch-to-page.md`): what a page of a sketch is made of — refused for anyone, whatever an
+ * Sketches (`docs/en/sketches.md`): what a page of a sketch is made of — refused for anyone, whatever an
  * intent says — and how it reads and will convert — warned, and refused of an agent unless the object carries an intent
  * for that code.
  */

@@ -27,7 +27,7 @@ export enum RTEvent {
   ELEMENT = 11,
   COLLABORATOR_CONNECTED = 12,
   COLLABORATOR_DISCONNECTED = 13,
-  /** Who is in a sketch and what they do there (RFC 0022): pointers, views, selections and what is being moved. */
+  /** Who is in a sketch and what they do there: pointers, views, selections and what is being moved. */
   SKETCH = 14
 }
 

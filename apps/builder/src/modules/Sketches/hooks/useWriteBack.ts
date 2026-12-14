@@ -22,8 +22,7 @@ export const writtenTo = (source: TakenSource): string =>
 const ownClass = (elementId: string): string => `${elementId}--own`;
 
 /**
- * A sketch's page written back to the page or the part it was taken from, where it changed (RFC 0022 § Replace a
- * page): the plan sdk-authoring makes, done through the builder's own writes — each an undoable change of the space,
+ * A sketch's page written back to the page or the part it was taken from, where it changed: the plan sdk-authoring makes, done through the builder's own writes — each an undoable change of the space,
  * told to the other editors — then the sketch's page marked written, with what is taken now.
  */
 const useWriteBack = (document: Pick<SketchDocument, 'change'>) => {

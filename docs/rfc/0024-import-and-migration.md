@@ -24,7 +24,7 @@ Webflow migration on top of it.
 
 **The engine is deterministic; an agent is optional.** Conversion that can be done by rule is done by rule, so an
 import is repeatable, testable and free. What a rule cannot decide — that these twelve divs are a card grid, that this
-script is a tab switcher — is left to an agent the person already works with, through the MCP, as in RFC 0022. Plitzi
+script is a tab switcher — is left to an agent the person already works with, through the MCP, as with [sketches](../en/sketches.md). Plitzi
 runs no model for this.
 
 ## 2. What exists already
@@ -146,9 +146,8 @@ The fixtures that exist become the start of that suite; real exports (with permi
 ### 4.7 An agent finishes, if the person wants
 
 The deterministic import is faithful; it is not always idiomatic. With the report and the screenshots, an agent —
-connected through the MCP, as in RFC 0022 — can do what rules cannot: name classes for what they are, turn a scripted
-widget into the built-in element and its flows, merge near-duplicate classes. Its changes arrive as pages of a sketch (RFC
-0022) the person compares with the import and chooses from, never as a silent rewrite.
+connected through the MCP, as with [sketches](../en/sketches.md) — can do what rules cannot: name classes for what they are, turn a scripted
+widget into the built-in element and its flows, merge near-duplicate classes. Its changes arrive as pages of a sketch the person compares with the import and chooses from, never as a silent rewrite.
 
 ### 4.8 Other platforms, later
 
@@ -158,7 +157,7 @@ Each source is a mode of the engine and a mapping table; the engine, the report 
   API. After Webflow, if users ask.
 - **WordPress** is a different problem — a PHP theme, content in the block editor — closer to a CMS connector
   (`docs/en/connectors.md`) for the content plus a UI import for the theme's pages.
-- **Figma** is RFC 0022's (a picture an agent composes into a sketch's page), not a converter's.
+- **Figma** is a sketch's (a picture an agent composes into a sketch's page — [sketches](../en/sketches.md)), not a converter's.
 
 ## 5. Phases
 
@@ -169,7 +168,7 @@ Each source is a mode of the engine and a mapping table; the engine, the report 
 4. **Fidelity.** The screenshot comparison, a threshold per fixture in CI.
 5. **Tailwind v4.**
 6. **Webflow migration.** The code export and CMS CSVs first; the Data API after.
-7. **The agent's pass**, on RFC 0022's sketches.
+7. **The agent's pass**, on [sketches](../en/sketches.md).
 
 Phases 1–3 are worth doing on their own: they put import where developers and agents work.
 

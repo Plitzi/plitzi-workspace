@@ -39,7 +39,7 @@ export type UseSketchPresence = {
 /**
  * Who else is in this sketch and what they do — their pointers in the sketch's own coordinates (exact on every screen at
  * any zoom), what they look at and have selected, what they are moving while they move it — on the builder's own
- * connection (RFC 0022 § Realtime): no socket of its own, nothing kept.
+ * connection: no socket of its own, nothing kept.
  */
 const useSketchPresence = (sketchId: string): UseSketchPresence => {
   const { supportRealTime, subscriptionsPush, subscriptionsRegisterCallback, subscriptionsUnregisterCallback } =

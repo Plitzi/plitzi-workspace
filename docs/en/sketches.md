@@ -1,0 +1,141 @@
+# Sketches
+
+A **sketch** is an open surface of the builder where ideas for a space are tried apart from it — three takes on a
+page, a new pricing table — and nothing of it reaches the space until a person chooses one of its pages. A person draws
+in the builder's Sketches view (the canvas's dotted ground, both sidebars kept: comments and activity work there); an
+agent reads and writes a sketch over the MCP; the CLI reads and deletes them.
+
+## The words
+
+One set, in code names, MCP tools, CLI commands, the builder's labels and every doc — never "canvas", "board",
+"artboard" or "frame" for any of them:
+
+| Word | What it is |
+| --- | --- |
+| **sketch** | the surface: a title, its pages, notes, references and flows |
+| **page** | a mockup of one page of the space, at one width (desktop, tablet, phone), placed on the sketch |
+| **layer** | what becomes a container: it holds objects and other layers; `free`, or a `column`/`row`/`grid` that places what it holds |
+| **object** | an element kind of the space — `heading`, `text`, `button`, `link`, `image`, `icon`, `input`, `shape`, `component` — with its box, its order (`z`) and its look |
+| **flow** | pages linked into a navigation to try, played as a prototype |
+| **note**, **reference** | words, and pictures, loose on the sketch outside every page: never converted |
+
+The model is `@plitzi/sdk-shared/sketch` (types, the operations' schema, layout, guards); everything that writes or
+checks one is `@plitzi/sdk-authoring` (`sketch/`). Looks name the space's tokens (`primary`) so a page follows the
+space's design and both schemes; a value is stored only where no token fits.
+
+## Apart from the space
+
+Sketches live in Mongo's `sketch` collection (`plitzi-sdk-server` `services/sketches/store.ts`): a record per sketch,
+one per page (its layers and objects, its tries, where it came from), one per picture (WebP bytes, never base64, never a
+file), and `gone` records that keep, for the activity, that a sketch or page was deleted — by whom, when, under what
+title, nothing of its content. Everything names its `spaceId`, so removing a space removes its sketches with no code of
+their own. A write takes a short lease per sketch and is refused when a layer or object it names changed since it was
+read (each carries a `version`).
+
+Nothing of a sketch reaches the space — not its pages, its pictures, its tries — until a person chooses a page:
+publishing, the sitemap and the plan's page count never see one. **A sketch's pictures never reach the space** (nor a
+snippet or a new space made of it): where one was, the space gets an empty `image`, its size and words kept, to set from
+the space's media. Until it is, `image-without-picture` holds the space from publishing (see below).
+
+## Checks: told, not stopped — unless an agent
+
+`lintSketchPage` (`sdk-authoring` `sketch/lint.ts`, the `sketch-*` codes in `AUTHORING_CODES`) reads what a page is
+made of (a token, class, component or page that does not exist; `{{ }}`, a sketch being static; a place given to a
+member of an arranged layer) and how it reads and will convert (`sketch-outside`, `sketch-covered`, `sketch-contrast`,
+`sketch-side-by-side`…). A person is told and never stopped but for what a page is made of; an agent is refused whole
+on any problem in what it wrote, unless an **intent** on that object says the break is on purpose (`intents:
+{ 'sketch-covered': 'the headline sits on the photo' }`), which the person sees. Words are measured for whether they fit
+only when the look gives their size (`sketchTextFits`): sized by the space's classes, a server cannot lay them out.
+
+## The editor
+
+`apps/builder` `modules/Sketches`. The sketch is drawn on the builder's own ground (`CanvasGround`); its zoom and undo
+are the header's (`CanvasControlsContext`). Each page is drawn by the space's renderer at its width (`PageCanvas`, the
+breakpoint's styles), so it looks as the space's page would. Every change is applied here first through
+`applySketchOperations` — the same function the server writes with — and then written: what the person sees is what is
+kept. Guides and snapping, groups and arrangements, a layers panel, a minimap, search that dims what does not match,
+notes and references, pictures pasted or dropped (encoded as WebP in the browser), flows played with their links as
+hotspots, comments pinned to objects, and **comparing** a page with another (`sketchPageDifferences`: what only one
+holds, what differs, what each tries).
+
+**Together**, as Pizarra and the builder are: on the builder's realtime connection (`RTEvent.SKETCH`, relayed and never
+kept), each person's pointer in the sketch's own coordinates, their selection, what they are moving while they move it,
+and their view to follow; an agent's write is played as a cursor going to what it changed.
+
+**Widths**: a page per width. A tablet or phone page is drawn with that breakpoint's styles; written back to the space,
+its looks go to that breakpoint, its words and structure being one for every width.
+
+## From a sketch into the space
+
+A page is made one of the space's by a person (`sketchPageToSnippet`, the builder's conversion view, or an agent the
+person asked through `plitzi_sketches { convert }`). **Mapped, never guessed**: each layer a container, each object its
+element kind, a component its instance. What is judged is how each **free layer** places what it holds: as the person
+(or their agent, looking at the page) says, else by the rules that are sure — a band of what shares a height a row that
+stacks on a phone, bands a column, the inset it was drawn at kept as padding — and kept positioned where things overlap,
+which the review marks. **Looks become classes**: the same look one class, the space's own where it matches.
+
+What converts is chosen: which top layers, and which parts — structure (always), style, content, design tries,
+components, images, links, comments — with the presets "Structure and style" and "Everything". It is seen first, drawn
+at the page's width, a tablet's and a phone's, with the classes it writes, the images to set and the links it cannot
+write. Then:
+
+- **Make it a page** — a new page holding the conversion as one snippet; the tokens taken changed; the sketch's page
+  marked `converted` (the activity's `page-converted`); its open comment threads moved onto the elements they were on.
+- **A flow at once** — every page of the flow, named before any is written, so each one's links and buttons go to the
+  others (a link in page mode, a button by a click that navigates).
+- **A snippet** — what converts, as chosen, saved to the space's assets.
+- **A new space of its pages** — `sketchSpaceFrom`: the pages chosen, linked to each other, on this space's design
+  system and the components they use, the tries taken when asked. **Blocks drawn more than once** across the pages
+  (`sketchRepeatedBlocks`) are each listed, unticked, and made a component — its other places instances of it — only
+  when the person ticks it. The new space is a space like any (it counts as one); once its images are set and it is
+  published, its Template panel offers it as a template.
+
+Conversions never decide for the person: who chooses a page is a person, never an agent on its own.
+
+## From the space into a sketch
+
+"Explore in a sketch", on a page or a container of the canvas (`sketchNodesFromSpace`): what the canvas drew of it,
+measured in place, becomes a sketch page — each container a layer as it stacks, each element an object where it was, its
+classes and look (colours by the space's tokens), every node keeping its element's id. A part keeps where it sat on its
+page, and the rest of that page is drawn around it, dimmed, from the space as it is now.
+
+Such a page records **what was taken** (a digest of each element, each node's look as drawn). Its conversion view then
+offers **writing it back** (`sketchWriteBack`) where it changed and only there: words, pictures and fields as attributes,
+a look as the element's own class (`<id>--own`, so no shared class is touched), the members of each container in their
+order now, what was removed, what is new converted into its container. Positions inside a free layer are the space's
+page's to lay out, and said so. What changed in the space since it was taken is shown, and written over only when the
+person says so — never silently.
+
+## Agents and the CLI
+
+- MCP: `plitzi_sketches` (the space's sketches, a sketch, or a page in lines — every id and `v`ersion — or, with
+  `convert`, a page as an `addSpec` and the steps after it) and `plitzi_sketch` (`create`, `write` operations whole or
+  not at all, `delete` with the person's words). The operations and their fields are the guide's § Sketches. An agent
+  places pictures from the space's media (`src`): a sketch's own pictures are a person's, encoded in their browser.
+- CLI: `plitzi space sketches`, `plitzi space sketch <id> [--page <page>] [--json]`, `plitzi space sketch delete <id>
+  [--page <page>] --yes`.
+
+Sketches are not exported or printed, and have no review links: decided so, to keep them simple. Their team talks about
+them in the space's comments.
+
+## Who may, and how much
+
+- Anyone who may open the space sees its sketches; anyone who may edit anything of it (`spaceContent`, `spaceUpdate`,
+  `spaceCode`, `spaceTests`) makes, changes and deletes them (`SKETCH_WRITE_PERMISSIONS`).
+- Making a page of the space asks what that write asks; marking a sketch page `converted`, and moving its threads, ask
+  `spaceUpdate`; a new space of its pages asks `spaceCreate` and to administer its workspace.
+- A space holds as many sketches, and as much of their pictures, as its workspace's plan says (`sketchesPerSpace`,
+  `sketchPictureMb`; `sketchAllowance`); a sketch is the same bounded surface on every plan (`SKETCH_LIMITS`). A write
+  past a limit is refused with what is used and the plan that has more.
+
+## Comments and activity
+
+A thread can be pinned to a sketch page's object (`CommentThread.sketchId`); it is the space's thread, listed under
+"A sketch's page", and deleted with the sketch or the page. The activity's `sketch` kind is read off the sketch's own
+records — made, deleted, a page made, changed (its latest change, never each operation), converted, deleted.
+
+## `image-without-picture`, the first code that holds publishing
+
+An `image` with no `src`, no `fallbackSrc` and nothing bound to its picture is an empty frame. It is a warned code that
+declares `holdsPublishing`: authoring writes the page and says it, and `spaceIssues` lists it with the space's errors —
+what Space Issues, the MCP and the publish gate read — so the space is not published until it is set.

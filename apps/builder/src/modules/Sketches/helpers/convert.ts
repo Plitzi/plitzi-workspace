@@ -7,7 +7,7 @@ import type { SketchConvertPart, SketchLayout } from '@plitzi/sdk-authoring';
 import type { DisplayMode, Element, Snippet, Style, StyleVariables } from '@plitzi/sdk-shared';
 import type { SketchPage, SketchPageWidth } from '@plitzi/sdk-shared/sketch';
 
-/** The widths a converted page is checked at, beside the sketch's own (RFC 0022 § Converting). */
+/** The widths a converted page is checked at, beside the sketch's own. */
 export const CONVERT_WIDTHS = { desktop: 0, tablet: 768, phone: 390 } as const;
 
 export type ConvertWidth = keyof typeof CONVERT_WIDTHS;
