@@ -280,3 +280,38 @@ export const carriedOut = (
     operations: [...ground, { op: 'put', pageId: into.id, nodes: shifted }, ...leave]
   };
 };
+
+/**
+ * Copies of what was dragged with ⌥, let go where the drag left it — each with a name of its own and what a layer
+ * holds with it, in what held the original, on top of it — the originals left as they were.
+ */
+export const copiedTo = (
+  page: SketchPage,
+  own: Record<string, SketchBox>
+): { operations: SketchOperation[]; ids: string[] } => {
+  const moved = Object.keys(own).filter(id => Object.hasOwn(page.nodes, id));
+  const roots = moved.filter(id => !ancestorsOf(page, id).some(layer => moved.includes(layer.id)));
+  if (roots.length === 0) {
+    return { operations: [], ids: [] };
+  }
+
+  const copies = copiesOf(withInner(page, roots), page, false);
+  const rootOf = new Map(roots.map((id, index) => [copies.ids[index], id]));
+  const nodes = copies.nodes.map(node => {
+    const original = rootOf.get(node.id);
+    if (original === undefined) {
+      return node;
+    }
+
+    const holder = page.nodes[original].parentId;
+    const above = Math.max(0, ...childrenOf(page, holder).map(each => each.z));
+
+    return { ...node, parentId: holder, z: above + node.z, box: { ...node.box, ...own[original] } };
+  });
+  // A column, row or grid copied into is freed first, everything where it is drawn: nothing moves that was not moved.
+  const freed = [...new Set(roots.map(id => page.nodes[id].parentId))]
+    .filter(holder => holder !== page.id)
+    .flatMap(holder => freeLayer(page, holder));
+
+  return { operations: [...freed, { op: 'put', pageId: page.id, nodes }], ids: copies.ids };
+};

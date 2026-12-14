@@ -87,7 +87,11 @@ another hue, its ground and words tokens swapped (light ↔ dark) — both as th
 **Ask an agent** (the toolbar) writes the request a person pastes in their agent — the space, the sketch and the page in
 hand by name and id, the tools to read and write them — the agent joining over the MCP as the header's Agent sets up,
 its writes played on the sketch as a cursor. What is selected has its tools floating over it, as Figma's
-(`SelectionTools`): duplicate, make a layer of it or undo the layer, bring to front, send to back, lock, hide, delete.
+(`SelectionTools`), so the inspector is seldom needed: for words — a heading, a text, a button, a link — their words
+written in place (a double click, `InlineText`: an editor over them in their own look), their font, size, weight,
+alignment and colour from the space's fonts and tokens; for a ground — a layer, a shape, a button, a field — its fill
+and corners; for all, duplicate, make a layer of it or undo the layer, bring to front, send to back, lock, hide, delete.
+A rectangle dragged over a page's ground selects what it touches (⇧ adds); ⌥ held as a drag begins lets go copies.
 Everything moves: a page by its title or its own ground, and once selected is resized by its handles, a layer with all
 it holds (drawn with it while it moves), anything where it is let go. **Every layer is free**: auto-layout is an act,
 never a rule kept on a layer — "Lay them out" (the layer's inspector, `helpers/autoLayout.ts`) puts its members in a

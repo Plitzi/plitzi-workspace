@@ -1,6 +1,6 @@
 import Button from '@plitzi/plitzi-ui/Button';
 import clsx from 'clsx';
-import { memo, use, useCallback, useMemo, useRef } from 'react';
+import { memo, use, useCallback, useMemo, useRef, useState } from 'react';
 
 import { placeNodes } from '@plitzi/sdk-shared/sketch';
 import AppContext from '@pmodules/App/AppContext';
@@ -9,15 +9,18 @@ import { displayModeOf } from '../../../../helpers/convert';
 import { isMovable } from '../../../../helpers/drag';
 import { HANDLE_SPOTS } from '../../../../helpers/handles';
 import { drawOrderOf } from '../../../../helpers/pageSchema';
+import { TEXT_KINDS } from '../../../../helpers/quickStyle';
 import { dimmedCss } from '../../../../helpers/search';
+import useMarquee from '../../../../hooks/useMarquee';
 import usePageDrag from '../../../../hooks/usePageDrag';
 import usePagePlace from '../../../../hooks/usePagePlace';
 import usePageSchema from '../../../../hooks/usePageSchema';
+import SelectionTools from '../../../SelectionTools';
 import EmptyPageStart from '../EmptyPageStart';
+import InlineText from '../InlineText';
 import NodeHandle from '../NodeHandle';
 import PageCanvas from '../PageCanvas';
 import ResizeHandle from '../ResizeHandle';
-import SelectionTools from '../SelectionTools';
 
 import type { PagePlace } from '../../../../helpers/pagePlace';
 import type { Edges } from '../../../../helpers/snapping';
@@ -90,6 +93,16 @@ const SketchPageView = ({
 
   const handleMoving = useCallback((boxes: Record<string, SketchBox>) => onMoving(page.id, boxes), [onMoving, page.id]);
 
+  const handleCopied = useCallback(
+    (operations: SketchOperation[], ids: string[]) => {
+      if (operations.length > 0) {
+        onChange(operations);
+        onSelect(page.id, ids, false);
+      }
+    },
+    [onChange, onSelect, page.id]
+  );
+
   const handleCarryOut = useCallback(
     (drawn: Record<string, SketchBox>) => onCarryOut(page.id, drawn),
     [onCarryOut, page.id]
@@ -102,7 +115,8 @@ const SketchPageView = ({
     handleCommit,
     handleMoving,
     onChange,
-    handleCarryOut
+    handleCarryOut,
+    handleCopied
   );
   const selected = useMemo(() => selectedIds ?? [], [selectedIds]);
   const placed = useMemo(() => placeNodes(page), [page]);
@@ -187,14 +201,45 @@ const SketchPageView = ({
   );
 
   // The page's own ground, between what is drawn on it, selects it and carries it — as its title does.
+  const marquee = useMarquee(page, zoom, selected, onSelect);
+  // Words being written in place, if any: only a heading's, a text's, a button's or a link's.
+  const [editing, setEditing] = useState<string>();
+  const edited = editing !== undefined && Object.hasOwn(page.nodes, editing) ? page.nodes[editing] : undefined;
+  const editedWords = edited?.type === 'object' && TEXT_KINDS.has(edited.kind) ? edited : undefined;
+
+  const handleEdit = useCallback(
+    (nodeId: string) => {
+      const node = Object.hasOwn(page.nodes, nodeId) ? page.nodes[nodeId] : undefined;
+      if (node?.type === 'object' && TEXT_KINDS.has(node.kind)) {
+        onSelect(page.id, [nodeId], false);
+        setEditing(nodeId);
+      }
+    },
+    [onSelect, page]
+  );
+
+  const handleWritten = useCallback(
+    (text: string) => {
+      if (editedWords && text !== (editedWords.text ?? '')) {
+        onChange([{ op: 'update', pageId: page.id, id: editedWords.id, fields: { text } }]);
+      }
+
+      setEditing(undefined);
+    },
+    [editedWords, onChange, page.id]
+  );
+
+  const handleStopEditing = useCallback(() => setEditing(undefined), []);
+
+  // The page's own ground: a rectangle dragged there selects what it touches, a click the page — the page moves by
+  // its title.
   const handlePagePointerDown = useCallback(
     (e: ReactPointerEvent) => {
       if (e.button === 0 && e.target === e.currentTarget) {
-        onSelect(page.id, [], false);
-        beginPageMove(e);
+        marquee.begin(e);
       }
     },
-    [beginPageMove, onSelect, page.id]
+    [marquee]
   );
 
   const handleTitlePointerDown = useCallback(
@@ -299,6 +344,7 @@ const SketchPageView = ({
               zoom={zoom}
               outlines={displayBorderComponents}
               reachable={loose}
+              onEdit={handleEdit}
               onPointerDown={handleNodePointerDown}
             />
           ))}
@@ -331,6 +377,16 @@ const SketchPageView = ({
               onPointerDown={beginPageResize}
             />
           ))}
+        {editedWords && Object.hasOwn(placed, editedWords.id) && (
+          <InlineText
+            key={editedWords.id}
+            object={editedWords}
+            box={placed[editedWords.id]}
+            canvasHost={canvasHost}
+            onDone={handleWritten}
+            onCancel={handleStopEditing}
+          />
+        )}
         {selectionBox && draft === undefined && (
           <SelectionTools
             page={page}
@@ -339,6 +395,14 @@ const SketchPageView = ({
             zoom={zoom}
             onChange={onChange}
             onSelect={onSelect}
+            onEdit={handleEdit}
+          />
+        )}
+        {marquee.area && (
+          <div
+            aria-hidden
+            className="pointer-events-none absolute border border-sky-500 bg-sky-500/10"
+            style={{ ...marquee.area, borderWidth: 1 / zoom }}
           />
         )}
         {guides.map(guide => (

@@ -1,10 +1,14 @@
-import clsx from 'clsx';
 import { useCallback } from 'react';
 
-import { copyOf, group, pasteOnto, ungroup } from '../../../../helpers/commands';
-import { keepFromPage } from '../../../../helpers/pointer';
+import FillTools from './components/FillTools';
+import TextTools from './components/TextTools';
+import ToolButton from './components/ToolButton';
+import { copyOf, group, pasteOnto, ungroup } from '../../helpers/commands';
+import { keepFromPage } from '../../helpers/pointer';
+import { FILL_KINDS, TEXT_KINDS } from '../../helpers/quickStyle';
+import useSketchSpace from '../../hooks/useSketchSpace';
 
-import type { SketchBox, SketchOperation, SketchPage } from '@plitzi/sdk-shared/sketch';
+import type { SketchBox, SketchObject, SketchOperation, SketchPage } from '@plitzi/sdk-shared/sketch';
 
 export type SelectionToolsProps = {
   page: SketchPage;
@@ -14,49 +18,27 @@ export type SelectionToolsProps = {
   zoom: number;
   onChange: (operations: SketchOperation[]) => void;
   onSelect: (pageId: string, nodeIds: readonly string[], additive: boolean) => void;
+  /** Words written in place, on the sketch. */
+  onEdit: (nodeId: string) => void;
 };
 
 type Tool = 'duplicate' | 'group' | 'ungroup' | 'front' | 'back' | 'lock' | 'hide' | 'delete';
 
-type ToolButtonProps = {
-  tool: Tool;
-  icon: string;
-  label: string;
-  pressed?: boolean;
-  danger?: boolean;
-  onUse: (tool: Tool) => void;
-};
-
-const ToolButton = ({ tool, icon, label, pressed, danger, onUse }: ToolButtonProps) => {
-  const handleClick = useCallback(() => onUse(tool), [onUse, tool]);
-
-  return (
-    <button
-      type="button"
-      title={label}
-      aria-label={label}
-      aria-pressed={pressed}
-      className={clsx('flex size-7 cursor-pointer items-center justify-center rounded-md text-xs', {
-        'bg-ui-active text-ui-fg': pressed,
-        'text-ui-fg-muted hover:bg-ui-hover hover:text-ui-fg': !pressed && !danger,
-        'text-red-600 hover:bg-red-500/10 dark:text-red-400': danger
-      })}
-      onClick={handleClick}
-    >
-      <i className={icon} aria-hidden />
-    </button>
-  );
-};
-
 const Divider = () => <span aria-hidden className="bg-ui-line mx-0.5 h-4 w-px" />;
 
 /**
- * What is selected's own tools, floating over it as Figma's and Pizarra's: duplicate, make a layer of it (or undo the
- * layer), bring to front or send to back, lock, hide, delete — drawn at the screen's size whatever the zoom, gone while
- * it moves.
+ * What is selected's own tools, floating over it as Figma's and Pizarra's — so the inspector is seldom needed: for words,
+ * their words written in place, font, size, weight, alignment and colour; for a ground, its fill and corners; for all,
+ * duplicate, make a layer of it (or undo the layer), bring to front or send to back, lock, hide, delete. Drawn at the
+ * screen's size whatever the zoom, gone while it moves.
  */
-const SelectionTools = ({ page, ids, box, zoom, onChange, onSelect }: SelectionToolsProps) => {
+const SelectionTools = ({ page, ids, box, zoom, onChange, onSelect, onEdit }: SelectionToolsProps) => {
+  const space = useSketchSpace();
   const nodes = ids.flatMap(id => (Object.hasOwn(page.nodes, id) ? [page.nodes[id]] : []));
+  // What the tools style depends on what is selected: words their font, size, weight and colour; a ground its fill.
+  const words = nodes.filter((node): node is SketchObject => node.type === 'object' && TEXT_KINDS.has(node.kind));
+  const grounds = nodes.filter(node => node.type === 'layer' || FILL_KINDS.has(node.kind));
+  const styled = words.length === nodes.length || grounds.length === nodes.length;
   const locked = nodes.length > 0 && nodes.every(node => node.locked === true);
   const hidden = nodes.length > 0 && nodes.every(node => node.hidden === true);
   const single = nodes.length === 1 ? nodes[0] : undefined;
@@ -127,9 +109,33 @@ const SelectionTools = ({ page, ids, box, zoom, onChange, onSelect }: SelectionT
       }}
       onPointerDown={keepFromPage}
     >
-      <ToolButton tool="duplicate" icon="fa-regular fa-clone" label="Duplicate (⌘D)" onUse={handleUse} />
+      {styled && words.length === nodes.length && (
+        <>
+          <TextTools
+            page={page}
+            objects={words}
+            colors={space.colors}
+            fonts={[...space.fonts]}
+            onChange={onChange}
+            onEdit={onEdit}
+          />
+          <Divider />
+        </>
+      )}
+      {styled && grounds.length === nodes.length && (
+        <>
+          <FillTools page={page} nodes={grounds} colors={space.colors} onChange={onChange} />
+          <Divider />
+        </>
+      )}
+      <ToolButton<Tool> tool="duplicate" icon="fa-regular fa-clone" label="Duplicate (⌘D)" onUse={handleUse} />
       {sameParent && (
-        <ToolButton tool="group" icon="fa-regular fa-object-group" label="Make a layer of it (⌘G)" onUse={handleUse} />
+        <ToolButton<Tool>
+          tool="group"
+          icon="fa-regular fa-object-group"
+          label="Make a layer of it (⌘G)"
+          onUse={handleUse}
+        />
       )}
       {single?.type === 'layer' && (
         <ToolButton
@@ -140,8 +146,8 @@ const SelectionTools = ({ page, ids, box, zoom, onChange, onSelect }: SelectionT
         />
       )}
       <Divider />
-      <ToolButton tool="front" icon="fa-solid fa-arrow-up" label="Bring to front (⌘])" onUse={handleUse} />
-      <ToolButton tool="back" icon="fa-solid fa-arrow-down" label="Send to back (⌘[)" onUse={handleUse} />
+      <ToolButton<Tool> tool="front" icon="fa-solid fa-arrow-up" label="Bring to front (⌘])" onUse={handleUse} />
+      <ToolButton<Tool> tool="back" icon="fa-solid fa-arrow-down" label="Send to back (⌘[)" onUse={handleUse} />
       <Divider />
       <ToolButton
         tool="lock"

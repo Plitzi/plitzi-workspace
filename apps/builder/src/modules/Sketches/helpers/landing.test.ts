@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { carriedOut, containerAt, landing, offPage } from './landing';
+import { carriedOut, containerAt, copiedTo, landing, offPage } from './landing';
 
 import type { SketchNode, SketchPage } from '@plitzi/sdk-shared/sketch';
 
@@ -198,6 +198,18 @@ describe('where something dragged lands', () => {
     expect(put?.op === 'put' ? put.nodes[0] : undefined).toMatchObject({
       parentId: 'holder',
       box: { x: 200, y: 200, width: 300, height: 50 }
+    });
+  });
+
+  it('copies what was dragged with ⌥ where it was let go, beside the original', () => {
+    const copied = copiedTo(page, { title: box(300, 200, 300, 50) });
+    const put = copied.operations.find(operation => operation.op === 'put');
+
+    expect(copied.ids).toHaveLength(1);
+    expect(put?.op === 'put' ? put.nodes[0] : undefined).toMatchObject({
+      id: copied.ids[0],
+      parentId: 'band',
+      box: { x: 300, y: 200, width: 300, height: 50 }
     });
   });
 });

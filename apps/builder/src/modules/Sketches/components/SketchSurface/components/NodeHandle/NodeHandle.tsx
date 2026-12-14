@@ -20,6 +20,8 @@ export type NodeHandleProps = {
   outlines: 'black' | 'white' | 'none';
   /** On the loose page, whose ground the pointer passes through: it takes the pointer itself. */
   reachable?: boolean;
+  /** A double click on words: they are written in place. */
+  onEdit?: (nodeId: string) => void;
   onPointerDown: (e: ReactPointerEvent, nodeId: string) => void;
 };
 
@@ -37,9 +39,12 @@ const NodeHandle = ({
   zoom,
   outlines,
   reachable = false,
+  onEdit,
   onPointerDown
 }: NodeHandleProps) => {
   const handlePointerDown = useCallback((e: ReactPointerEvent) => onPointerDown(e, node.id), [node.id, onPointerDown]);
+
+  const handleDoubleClick = useCallback(() => onEdit?.(node.id), [node.id, onEdit]);
   const words = node.type === 'object' ? (node.kind === 'image' ? node.alt : node.text)?.trim() : node.name;
   const what = node.type === 'layer' ? 'layer' : node.kind;
   const said = problems.map(problem => problem.message).join('; ');
@@ -81,6 +86,7 @@ const NodeHandle = ({
         outlineWidth: (selected ? 2 : 1) / zoom
       }}
       onPointerDown={handlePointerDown}
+      onDoubleClick={handleDoubleClick}
     >
       {problems.length > 0 && (
         <span

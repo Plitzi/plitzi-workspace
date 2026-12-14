@@ -87,3 +87,41 @@ export const dragGhost = (doc: Document, host: HTMLElement, ids: readonly string
     }
   };
 };
+
+/** What words look like as their frame draws them: what an editor over them copies, to write them where they are. */
+const WORDS_LOOK = [
+  'font-family',
+  'font-size',
+  'font-weight',
+  'font-style',
+  'line-height',
+  'letter-spacing',
+  'text-transform',
+  'text-align',
+  'color',
+  'padding-top',
+  'padding-right',
+  'padding-bottom',
+  'padding-left'
+] as const;
+
+/**
+ * The look of an element's words as its frame computes it, and its element hidden while they are written over it —
+ * `show` hands it back.
+ */
+export const wordsOf = (
+  doc: Document,
+  id: string
+): { look: Partial<Record<(typeof WORDS_LOOK)[number], string>>; show: () => void } | undefined => {
+  const element = elementOf(doc, id);
+  const view = doc.defaultView;
+  if (!element || !view) {
+    return undefined;
+  }
+
+  const computed = view.getComputedStyle(element);
+  const look = Object.fromEntries(WORDS_LOOK.map(property => [property, computed.getPropertyValue(property)]));
+  element.style.setProperty('visibility', 'hidden', 'important');
+
+  return { look, show: () => element.style.removeProperty('visibility') };
+};

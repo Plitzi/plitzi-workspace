@@ -2,7 +2,7 @@ import { useCallback, useState } from 'react';
 
 import { dragTo, startDrag } from '../helpers/drag';
 import { dragGhost, frameDocumentOf } from '../helpers/frame';
-import { landing, offPage } from '../helpers/landing';
+import { copiedTo, landing, offPage } from '../helpers/landing';
 import { followPointer } from '../helpers/pointer';
 
 import type { DragSession } from '../helpers/drag';
@@ -34,7 +34,9 @@ const usePageDrag = (
   /** What was dragged let go somewhere that changes what holds it, or frees what held it: the steps that write it. */
   onReorder?: (operations: SketchOperation[]) => void,
   /** What was dragged let go off the page: each moved node's box on the page as it was let go. */
-  onCarryOut?: (drawn: Record<string, SketchBox>) => void
+  onCarryOut?: (drawn: Record<string, SketchBox>) => void,
+  /** ⌥ held as the drag began: copies are let go instead, the originals left where they were — the copies' names. */
+  onCopied?: (operations: SketchOperation[], ids: string[]) => void
 ): UsePageDrag => {
   const [draft, setDraft] = useState<Record<string, SketchBox>>();
   const [guides, setGuides] = useState<Guide[]>([]);
@@ -47,6 +49,8 @@ const usePageDrag = (
       let latestDrawn: Record<string, SketchBox> | undefined;
       let pending = 0;
       let ghost: DragGhost | undefined;
+      // ⌥ held as it begins, as in design tools: what is let go is copies.
+      const copying = e.altKey;
 
       const handleMove = (move: PointerEvent) => {
         cancelAnimationFrame(pending);
@@ -77,6 +81,13 @@ const usePageDrag = (
         ghost = undefined;
 
         const moved = Object.keys(session.origin);
+        if (copying && session.kind === 'move' && latest && onCopied) {
+          const copied = copiedTo(page, latest);
+          onCopied(copied.operations, copied.ids);
+
+          return;
+        }
+
         const drawnMoved = Object.fromEntries(moved.flatMap(id => (latestDrawn?.[id] ? [[id, latestDrawn[id]]] : [])));
         if (session.kind !== 'resize' && onCarryOut && offPage(page, Object.values(drawnMoved))) {
           onCarryOut(drawnMoved);
@@ -94,7 +105,7 @@ const usePageDrag = (
       };
       followPointer(e, handleMove, handleUp);
     },
-    [canvasHost, onCarryOut, onCommit, onMoving, onReorder, page]
+    [canvasHost, onCarryOut, onCommit, onCopied, onMoving, onReorder, page]
   );
 
   const beginMove = useCallback(
