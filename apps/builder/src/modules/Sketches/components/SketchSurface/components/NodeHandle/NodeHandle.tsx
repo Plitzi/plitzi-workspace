@@ -83,7 +83,9 @@ const NodeHandle = ({
         height: box.height,
         zIndex: order,
         transform: box.rotation === 0 ? undefined : `rotate(${String(box.rotation)}deg)`,
-        outlineWidth: (selected ? 2 : 1) / zoom
+        outlineWidth: (selected ? 2 : 1) / zoom,
+        // Drawn inside its box: one against the page's edge is never cut by the page, which holds what it draws.
+        outlineOffset: -(selected ? 2 : 1) / zoom
       }}
       onPointerDown={handlePointerDown}
       onDoubleClick={handleDoubleClick}
