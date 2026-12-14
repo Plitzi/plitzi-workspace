@@ -4,12 +4,15 @@ import CanvasGround from '@pmodules/Builder/components/CanvasGround';
 
 import LinkArrows from './components/LinkArrows';
 import NoteView from './components/NoteView';
+import PeersLayer from './components/PeersLayer';
 import ReferenceView from './components/ReferenceView';
 import SketchPageView from './components/SketchPageView';
 import { groundOf } from '../../helpers/viewport';
 
+import type { SketchGhost } from './components/PeersLayer';
 import type { SketchSelection } from '../../helpers/selection';
 import type { Viewport } from '../../helpers/viewport';
+import type { SketchPeer } from '../../hooks/useSketchPresence';
 import type { Sketch, SketchBox, SketchIssue, SketchPage } from '@plitzi/sdk-shared/sketch';
 import type { DragEvent, PointerEvent as ReactPointerEvent, RefObject } from 'react';
 
@@ -43,6 +46,12 @@ export type SketchSurfaceProps = {
   onDone: () => void;
   /** A picture dropped from the desktop, where on screen it landed. */
   onDropPicture: (file: File, clientX: number, clientY: number) => void;
+  peers: readonly SketchPeer[];
+  ghosts: readonly SketchGhost[];
+  /** The pointer moved over the sketch, or left it: told to the others. */
+  onPointerAt: (clientX: number, clientY: number) => void;
+  onPointerAway: () => void;
+  onMoving: (pageId: string, boxes: Record<string, SketchBox>) => void;
 };
 
 const NO_ISSUES: SketchIssue[] = [];
@@ -74,7 +83,12 @@ const SketchSurface = ({
   onNoteText,
   onMoveReference,
   onDone,
-  onDropPicture
+  onDropPicture,
+  peers,
+  ghosts,
+  onPointerAt,
+  onPointerAway,
+  onMoving
 }: SketchSurfaceProps) => {
   const ground = useMemo(() => groundOf(viewport), [viewport]);
   // What is in view, with half a view around it: a page beyond is its frame alone, its canvas left out.
@@ -110,6 +124,11 @@ const SketchSurface = ({
     [onSelect]
   );
 
+  const handlePointerMove = useCallback(
+    (e: ReactPointerEvent<HTMLDivElement>) => onPointerAt(e.clientX, e.clientY),
+    [onPointerAt]
+  );
+
   const handleDragOver = useCallback((e: DragEvent) => {
     if (e.dataTransfer.types.includes('Files')) {
       e.preventDefault();
@@ -136,6 +155,8 @@ const SketchSurface = ({
       onPointerUp={handleClick}
       onDragOver={handleDragOver}
       onDrop={handleDrop}
+      onPointerMove={handlePointerMove}
+      onPointerLeave={onPointerAway}
     >
       <div
         className="pointer-events-none absolute top-0 left-0 origin-top-left *:pointer-events-auto"
@@ -165,6 +186,7 @@ const SketchSurface = ({
             onPlace={onPlace}
             onMovePage={onMovePage}
             onPlay={onPlay}
+            onMoving={onMoving}
           />
         ))}
         {sketch.notes.map(note => (
@@ -191,6 +213,7 @@ const SketchSurface = ({
           />
         ))}
         {showLinks && <LinkArrows pages={ordered} zoom={viewport.zoom} />}
+        <PeersLayer peers={peers} ghosts={ghosts} pages={pages} zoom={viewport.zoom} />
       </div>
     </CanvasGround>
   );

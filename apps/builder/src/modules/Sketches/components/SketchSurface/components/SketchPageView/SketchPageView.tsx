@@ -37,6 +37,7 @@ export type SketchPageViewProps = {
   onPlace: (pageId: string, boxes: Record<string, SketchBox>) => void;
   onMovePage: (pageId: string, x: number, y: number) => void;
   onPlay: (pageId: string) => void;
+  onMoving: (pageId: string, boxes: Record<string, SketchBox>) => void;
 };
 
 const NONE: readonly SketchIssue[] = [];
@@ -59,7 +60,8 @@ const SketchPageView = ({
   onSelect,
   onPlace,
   onMovePage,
-  onPlay
+  onPlay,
+  onMoving
 }: SketchPageViewProps) => {
   const canvasHost = useRef<HTMLDivElement>(null);
   const schema = usePageSchema(page, pictureUrls);
@@ -67,7 +69,9 @@ const SketchPageView = ({
 
   const handleCommit = useCallback((boxes: Record<string, SketchBox>) => onPlace(page.id, boxes), [onPlace, page.id]);
 
-  const { draft, guides, beginMove, beginResize } = usePageDrag(page, zoom, canvasHost, handleCommit);
+  const handleMoving = useCallback((boxes: Record<string, SketchBox>) => onMoving(page.id, boxes), [onMoving, page.id]);
+
+  const { draft, guides, beginMove, beginResize } = usePageDrag(page, zoom, canvasHost, handleCommit, handleMoving);
   const selected = useMemo(() => selectedIds ?? [], [selectedIds]);
   const placed = useMemo(() => placeNodes(page), [page]);
   const order = useMemo(() => drawOrderOf(page), [page]);

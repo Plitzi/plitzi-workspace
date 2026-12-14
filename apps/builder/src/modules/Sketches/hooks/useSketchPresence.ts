@@ -1,0 +1,165 @@
+import { throttle } from '@plitzi/plitzi-ui/helpers';
+import { use, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+
+import { useBuilderStore } from '@plitzi/sdk-shared/store';
+import { RTEvent } from '@plitzi/sdk-shared/websockets';
+import { collaboratorTitle } from '@pmodules/Collaboration/CollaborationHelper';
+import BuilderSubscriptionsContext from '@pmodules/Network/contexts/BuilderSubscriptionsContext';
+
+import type { SubscriptionCollaborator } from '@plitzi/sdk-shared';
+import type { SketchBox } from '@plitzi/sdk-shared/sketch';
+import type { RTPayload } from '@plitzi/sdk-shared/websockets';
+
+/** Someone else in the sketch, as this builder last heard them: never kept, gone when they go quiet. */
+export type SketchPeer = {
+  instanceId: string;
+  name: string;
+  color: string;
+  pointer?: { x: number; y: number };
+  view?: { x: number; y: number; zoom: number; pageId?: string; nodeIds: string[] };
+  moving?: { pageId: string; boxes: Record<string, SketchBox> };
+  heardAt: number;
+};
+
+/** How often a pointer and a drag are sent, and a view. */
+const POINTER_MS = 50;
+const VIEW_MS = 250;
+
+/** How long someone silent is still shown: a tab put away stops sending, and its pointer should not linger. */
+const QUIET_MS = 15_000;
+
+export type UseSketchPresence = {
+  peers: SketchPeer[];
+  pointer: (x: number, y: number) => void;
+  leave: () => void;
+  view: (view: { x: number; y: number; zoom: number; pageId?: string; nodeIds: string[] }) => void;
+  moving: (pageId: string, boxes: Record<string, SketchBox>) => void;
+};
+
+/**
+ * Who else is in this sketch and what they do — their pointers in the sketch's own coordinates (exact on every screen at
+ * any zoom), what they look at and have selected, what they are moving while they move it — on the builder's own
+ * connection (RFC 0022 § Realtime): no socket of its own, nothing kept.
+ */
+const useSketchPresence = (sketchId: string): UseSketchPresence => {
+  const { supportRealTime, subscriptionsPush, subscriptionsRegisterCallback, subscriptionsUnregisterCallback } =
+    use(BuilderSubscriptionsContext);
+  const [collaborators] = useBuilderStore('collaboration.collaborators');
+  const [heard, setHeard] = useState<Record<string, Omit<SketchPeer, 'name' | 'color'>>>({});
+  const live = useRef(supportRealTime);
+  live.current = supportRealTime;
+
+  useEffect(() => {
+    const subscriber = `sketch:${sketchId}`;
+    subscriptionsRegisterCallback(
+      RTEvent.SKETCH,
+      (payload: RTPayload<RTEvent.SKETCH>) => {
+        if (payload.sketchId !== sketchId) {
+          return;
+        }
+
+        setHeard(previous => {
+          const before = previous[payload.instanceId] ?? { instanceId: payload.instanceId, heardAt: 0 };
+          const now = { ...before, heardAt: Date.now() };
+          switch (payload.action) {
+            case 'pointer':
+              return { ...previous, [payload.instanceId]: { ...now, pointer: { x: payload.x, y: payload.y } } };
+            case 'leave': {
+              const { [payload.instanceId]: _gone, ...rest } = previous;
+
+              return rest;
+            }
+            case 'view': {
+              const { x, y, zoom, pageId, nodeIds } = payload;
+
+              return { ...previous, [payload.instanceId]: { ...now, view: { x, y, zoom, pageId, nodeIds } } };
+            }
+            case 'moving': {
+              const moving =
+                Object.keys(payload.boxes).length > 0 ? { pageId: payload.pageId, boxes: payload.boxes } : undefined;
+
+              return { ...previous, [payload.instanceId]: { ...now, moving } };
+            }
+          }
+        });
+      },
+      subscriber
+    );
+
+    return () => subscriptionsUnregisterCallback(RTEvent.SKETCH, subscriber);
+  }, [sketchId, subscriptionsRegisterCallback, subscriptionsUnregisterCallback]);
+
+  // The quiet ones are let go of.
+  useEffect(() => {
+    const timer = window.setInterval(() => {
+      setHeard(previous => {
+        const kept = Object.entries(previous).filter(([, peer]) => Date.now() - peer.heardAt < QUIET_MS);
+
+        return kept.length === Object.keys(previous).length ? previous : Object.fromEntries(kept);
+      });
+    }, QUIET_MS / 3);
+
+    return () => window.clearInterval(timer);
+  }, []);
+
+  const send = useCallback(
+    (payload: Parameters<typeof subscriptionsPush>[0]) => {
+      if (live.current) {
+        subscriptionsPush(payload);
+      }
+    },
+    [subscriptionsPush]
+  );
+
+  const pointer = useMemo(
+    () =>
+      throttle(
+        (x: number, y: number) => send({ type: RTEvent.SKETCH, payload: { action: 'pointer', sketchId, x, y } }),
+        POINTER_MS
+      ),
+    [send, sketchId]
+  );
+
+  const view = useMemo(
+    () =>
+      throttle(
+        (seen: { x: number; y: number; zoom: number; pageId?: string; nodeIds: string[] }) =>
+          send({ type: RTEvent.SKETCH, payload: { action: 'view', sketchId, ...seen } }),
+        VIEW_MS
+      ),
+    [send, sketchId]
+  );
+
+  const moving = useMemo(
+    () =>
+      throttle(
+        (pageId: string, boxes: Record<string, SketchBox>) =>
+          send({ type: RTEvent.SKETCH, payload: { action: 'moving', sketchId, pageId, boxes } }),
+        POINTER_MS
+      ),
+    [send, sketchId]
+  );
+
+  const leave = useCallback(
+    () => send({ type: RTEvent.SKETCH, payload: { action: 'leave', sketchId } }),
+    [send, sketchId]
+  );
+
+  useEffect(() => () => leave(), [leave]);
+
+  const peers = useMemo(() => {
+    const byInstance = new Map<string, SubscriptionCollaborator>(
+      collaborators.map(collaborator => [collaborator.instanceId, collaborator])
+    );
+
+    return Object.values(heard).flatMap(peer => {
+      const collaborator = byInstance.get(peer.instanceId);
+
+      return collaborator ? [{ ...peer, name: collaboratorTitle(collaborator), color: collaborator.color }] : [];
+    });
+  }, [collaborators, heard]);
+
+  return useMemo(() => ({ peers, pointer, leave, view, moving }), [leave, moving, peers, pointer, view]);
+};
+
+export default useSketchPresence;

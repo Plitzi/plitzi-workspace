@@ -1,0 +1,123 @@
+import { useMemo } from 'react';
+
+import { placeNodes } from '@plitzi/sdk-shared/sketch';
+
+import type { SketchPeer } from '../../../../hooks/useSketchPresence';
+import type { SketchPage } from '@plitzi/sdk-shared/sketch';
+
+/** Where an agent just wrote, shown for a moment: its cursor goes to what it made or changed (`agentReplay`). */
+export type SketchGhost = { id: string; x: number; y: number; label: string };
+
+export type PeersLayerProps = {
+  peers: readonly SketchPeer[];
+  ghosts: readonly SketchGhost[];
+  pages: Record<string, SketchPage>;
+  zoom: number;
+};
+
+type Outline = { key: string; x: number; y: number; width: number; height: number; color: string; dashed: boolean };
+
+/**
+ * The others in the sketch, over it: each pointer with their name in their colour, what each has selected outlined,
+ * what each is moving where it is now — and an agent's cursor where it just wrote. Drawn on the sketch's own
+ * coordinates, so it is where they see it at any zoom; a reader hears who is here from the toolbar, not from this.
+ */
+const PeersLayer = ({ peers, ghosts, pages, zoom }: PeersLayerProps) => {
+  const outlines = useMemo(() => {
+    const drawn: Outline[] = [];
+    for (const peer of peers) {
+      const viewPage =
+        peer.view?.pageId && Object.hasOwn(pages, peer.view.pageId) ? pages[peer.view.pageId] : undefined;
+      if (viewPage && peer.view) {
+        const placed = placeNodes(viewPage);
+        for (const id of peer.view.nodeIds) {
+          const box = Object.hasOwn(placed, id) ? placed[id] : undefined;
+          if (box) {
+            drawn.push({
+              key: `${peer.instanceId}:sel:${id}`,
+              ...box,
+              x: viewPage.x + box.x,
+              y: viewPage.y + box.y,
+              color: peer.color,
+              dashed: false
+            });
+          }
+        }
+      }
+
+      const movingPage =
+        peer.moving && Object.hasOwn(pages, peer.moving.pageId) ? pages[peer.moving.pageId] : undefined;
+      if (movingPage && peer.moving) {
+        for (const [id, box] of Object.entries(peer.moving.boxes)) {
+          drawn.push({
+            key: `${peer.instanceId}:mov:${id}`,
+            ...box,
+            x: movingPage.x + box.x,
+            y: movingPage.y + box.y,
+            color: peer.color,
+            dashed: true
+          });
+        }
+      }
+    }
+
+    return drawn;
+  }, [pages, peers]);
+
+  return (
+    <div aria-hidden className="pointer-events-none absolute top-0 left-0" style={{ zIndex: 5 }}>
+      {outlines.map(outline => (
+        <div
+          key={outline.key}
+          className="absolute"
+          style={{
+            left: outline.x,
+            top: outline.y,
+            width: outline.width,
+            height: outline.height,
+            outline: `${String(2 / zoom)}px ${outline.dashed ? 'dashed' : 'solid'} ${outline.color}`
+          }}
+        />
+      ))}
+      {peers.flatMap(peer =>
+        peer.pointer
+          ? [
+              <div
+                key={`${peer.instanceId}:pointer`}
+                className="absolute origin-top-left transition-transform duration-75"
+                style={{
+                  transform: `translate(${String(peer.pointer.x)}px, ${String(peer.pointer.y)}px) scale(${String(1 / zoom)})`
+                }}
+              >
+                <svg width="18" height="18" viewBox="0 0 18 18" style={{ color: peer.color }}>
+                  <path d="M1 1 L16 8 L9 10 L7 17 Z" fill="currentColor" stroke="white" strokeWidth="1.5" />
+                </svg>
+                <span
+                  className="absolute top-4 left-3 rounded px-1.5 py-0.5 text-xs whitespace-nowrap text-white"
+                  style={{ background: peer.color }}
+                >
+                  {peer.name}
+                </span>
+              </div>
+            ]
+          : []
+      )}
+      {ghosts.map(ghost => (
+        <div
+          key={ghost.id}
+          className="absolute origin-top-left"
+          style={{ transform: `translate(${String(ghost.x)}px, ${String(ghost.y)}px) scale(${String(1 / zoom)})` }}
+        >
+          <svg width="18" height="18" viewBox="0 0 18 18" className="text-violet-500">
+            <path d="M1 1 L16 8 L9 10 L7 17 Z" fill="currentColor" stroke="white" strokeWidth="1.5" />
+          </svg>
+          <span className="absolute top-4 left-3 rounded bg-violet-500 px-1.5 py-0.5 text-xs whitespace-nowrap text-white">
+            {ghost.label}
+          </span>
+        </div>
+      ))}
+    </div>
+  );
+};
+
+export default PeersLayer;

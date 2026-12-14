@@ -50,7 +50,14 @@ export type SketchDocument = {
  * and changed here — at once, through `sdk-authoring` as the server applies it, then written in order. The server's
  * answer is what stays; a refusal reads the sketch again, so what is shown is never what was not kept.
  */
-const useSketchDocument = (sketchId: string, me: SketchAuthor): SketchDocument => {
+/** What someone else wrote on a page, as it arrived: which layers and objects, and who — an agent by its application. */
+export type SketchRemoteChange = { pageId: string; nodeIds: string[]; by: SketchAuthor };
+
+const useSketchDocument = (
+  sketchId: string,
+  me: SketchAuthor,
+  onRemote?: (change: SketchRemoteChange) => void
+): SketchDocument => {
   const fetcher = useSketchFetch();
   const space = useSketchSpace();
   const { subscriptionManager } = useBuilderNetwork();
@@ -66,6 +73,8 @@ const useSketchDocument = (sketchId: string, me: SketchAuthor): SketchDocument =
   const queue = useRef<Promise<void>>(Promise.resolve());
   const pending = useRef(0);
   const missed = useRef(false);
+  const remote = useRef(onRemote);
+  remote.current = onRemote;
 
   const load = useCallback(async () => {
     const answer = await readSketchAnswer(fetcher, sketchId);
@@ -116,6 +125,14 @@ const useSketchDocument = (sketchId: string, me: SketchAuthor): SketchDocument =
 
       const next = { sketch, pages: { ...before.pages } };
       for (const page of pages) {
+        const was = Object.hasOwn(before.pages, page.id) ? before.pages[page.id] : undefined;
+        const nodeIds = Object.values(page.nodes)
+          .filter(node => was?.nodes[node.id]?.version !== node.version)
+          .map(node => node.id);
+        if (nodeIds.length > 0) {
+          remote.current?.({ pageId: page.id, nodeIds, by: page.updatedBy });
+        }
+
         next.pages[page.id] = page;
       }
 

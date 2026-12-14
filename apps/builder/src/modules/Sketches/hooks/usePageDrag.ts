@@ -24,7 +24,9 @@ const usePageDrag = (
   page: SketchPage,
   zoom: number,
   canvasHost: RefObject<HTMLElement | null>,
-  onCommit: (boxes: Record<string, SketchBox>) => void
+  onCommit: (boxes: Record<string, SketchBox>) => void,
+  /** What is being moved, drawn on the page, while it is — told to the others; nothing when it ends. */
+  onMoving?: (boxes: Record<string, SketchBox>) => void
 ): UsePageDrag => {
   const [draft, setDraft] = useState<Record<string, SketchBox>>();
   const [guides, setGuides] = useState<Guide[]>([]);
@@ -52,6 +54,7 @@ const usePageDrag = (
           const result = dragTo(session, { x: move.clientX, y: move.clientY }, move.metaKey || move.ctrlKey);
           latest = result.boxes;
           setDraft(result.drawn);
+          onMoving?.(result.drawn);
           setGuides(result.guides);
           const doc = frameDocumentOf(canvasHost.current);
           if (doc) {
@@ -66,6 +69,7 @@ const usePageDrag = (
         window.removeEventListener('pointerup', handleUp);
         setDraft(undefined);
         setGuides([]);
+        onMoving?.({});
         if (latest) {
           onCommit(latest);
         }
@@ -73,7 +77,7 @@ const usePageDrag = (
       window.addEventListener('pointermove', handleMove);
       window.addEventListener('pointerup', handleUp);
     },
-    [canvasHost, onCommit]
+    [canvasHost, onCommit, onMoving]
   );
 
   const beginMove = useCallback(

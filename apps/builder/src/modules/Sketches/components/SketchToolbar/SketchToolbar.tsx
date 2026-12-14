@@ -2,10 +2,12 @@ import Button from '@plitzi/plitzi-ui/Button';
 import Input from '@plitzi/plitzi-ui/Input';
 
 import AddObjectButton from './components/AddObjectButton';
+import PeerChip from './components/PeerChip';
 import SketchPicker from './components/SketchPicker';
 import { KIND_TOOLS } from '../../helpers/kinds';
 
 import type { SketchPickerProps } from './components/SketchPicker';
+import type { SketchPeer } from '../../hooks/useSketchPresence';
 import type { SketchObjectKind } from '@plitzi/sdk-shared/sketch';
 import type { FormEvent } from 'react';
 
@@ -27,6 +29,10 @@ export type SketchToolbarProps = SketchPickerProps & {
   /** How many a search found; Enter goes to the next. */
   found: number;
   onNextFound: (e: FormEvent) => void;
+  /** Who else is in the sketch, and whose view this one follows. */
+  peers: readonly SketchPeer[];
+  following?: string;
+  onFollow: (instanceId: string) => void;
 };
 
 /**
@@ -49,6 +55,9 @@ const SketchToolbar = ({
   onQuery,
   found,
   onNextFound,
+  peers,
+  following,
+  onFollow,
   ...picker
 }: SketchToolbarProps) => (
   <div
@@ -107,6 +116,13 @@ const SketchToolbar = ({
         Layers
       </Button>
     </div>
+    {peers.length > 0 && (
+      <div role="group" aria-label="Also here" className="flex items-center gap-1">
+        {peers.map(peer => (
+          <PeerChip key={peer.instanceId} peer={peer} following={following === peer.instanceId} onFollow={onFollow} />
+        ))}
+      </div>
+    )}
     <form role="search" className="flex items-center gap-1" onSubmit={onNextFound}>
       <Input
         size="xs"

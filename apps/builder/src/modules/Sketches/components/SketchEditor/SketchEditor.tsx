@@ -14,6 +14,7 @@ import usePictureUrls from '../../hooks/usePictureUrls';
 import useSketchDocument from '../../hooks/useSketchDocument';
 import useSketchKeys from '../../hooks/useSketchKeys';
 import useSketchPictures from '../../hooks/useSketchPictures';
+import useSketchPresence from '../../hooks/useSketchPresence';
 import useSketchSpace from '../../hooks/useSketchSpace';
 import useSurfaceViewport from '../../hooks/useSurfaceViewport';
 import SketchInspector from '../SketchInspector';
@@ -24,10 +25,21 @@ import SketchSurface from '../SketchSurface';
 import SketchToolbar from '../SketchToolbar';
 
 import type { SketchSelection } from '../../helpers/selection';
+import type { SketchRemoteChange } from '../../hooks/useSketchDocument';
 import type { SketchClipboard } from '../../hooks/useSketchKeys';
+import type { SketchGhost } from '../SketchSurface/components/PeersLayer';
 import type { SketchPickerProps } from '../SketchToolbar/components/SketchPicker';
-import type { SketchBox, SketchObjectKind, SketchOperation, SketchUsageRead } from '@plitzi/sdk-shared/sketch';
-import type { ClipboardEvent as ReactClipboardEvent, FormEvent } from 'react';
+import type {
+  SketchBox,
+  SketchNode,
+  SketchObjectKind,
+  SketchOperation,
+  SketchUsageRead
+} from '@plitzi/sdk-shared/sketch';
+import type { ClipboardEvent as ReactClipboardEvent, FormEvent, PointerEvent as ReactPointerEvent } from 'react';
+
+/** How long an agent's cursor stays on what it just wrote. */
+const GHOST_MS = 2000;
 
 export type SketchEditorProps = {
   sketchId: string;
@@ -50,10 +62,26 @@ const SketchEditor = ({ sketchId, customCss, usage, picker, clipboard }: SketchE
     () => ({ userId: viewerId, name: people.find(person => person.userId === viewerId)?.name ?? '' }),
     [people, viewerId]
   );
-  const document = useSketchDocument(sketchId, me);
+  const [ghosts, setGhosts] = useState<SketchGhost[]>([]);
+  const ghostRemote = useRef<(change: SketchRemoteChange) => void>(() => undefined);
+
+  const handleRemote = useCallback((change: SketchRemoteChange) => ghostRemote.current(change), []);
+
+  const document = useSketchDocument(sketchId, me, handleRemote);
+  const presence = useSketchPresence(sketchId);
+  const [following, setFollowing] = useState<string>();
   const { sketch, pages, problems, change, seal, undo, redo, canUndo, canRedo, refusal } = document;
   const space = useSketchSpace();
-  const { viewport, zoomTo, fit, centerOn, size, toSketch, handlePanStart, panned } = useSurfaceViewport(surface);
+  const {
+    viewport,
+    zoomTo,
+    fit,
+    centerOn,
+    size,
+    toSketch,
+    handlePanStart: panStart,
+    panned
+  } = useSurfaceViewport(surface);
   const [selection, setSelection] = useState<SketchSelection>();
   const [layersOpen, setLayersOpen] = useState(false);
   const [showLinks, setShowLinks] = useState(false);
@@ -90,6 +118,46 @@ const SketchEditor = ({ sketchId, customCss, usage, picker, clipboard }: SketchE
   const fitted = useRef(false);
 
   const handleFit = useCallback(() => fit(boundsOf(ordered)), [fit, ordered]);
+
+  // An agent's write played: its cursor goes, for a moment, to the middle of what it made or changed.
+  useEffect(() => {
+    ghostRemote.current = ({ pageId: changed, nodeIds, by }) => {
+      if (!by.client || !Object.hasOwn(pages, changed)) {
+        return;
+      }
+
+      const target = pages[changed];
+      const node = nodeIds
+        .flatMap((id): SketchNode[] => (Object.hasOwn(target.nodes, id) ? [target.nodes[id]] : []))
+        .at(0);
+      const ghost = {
+        id: `${changed}:${String(Date.now())}`,
+        x: target.x + (node ? node.box.x + node.box.width / 2 : target.width / 2),
+        y: target.y + (node ? node.box.y + node.box.height / 2 : 0),
+        label: `${by.client} for ${by.name || 'a member'}`
+      };
+      setGhosts(previous => [...previous, ghost]);
+      window.setTimeout(() => setGhosts(previous => previous.filter(each => each.id !== ghost.id)), GHOST_MS);
+    };
+  }, [pages]);
+
+  // What this person looks at and has selected, told to the others as it changes.
+  useEffect(() => {
+    const middle = {
+      x: (size.width / 2 - viewport.x) / viewport.zoom,
+      y: (size.height / 2 - viewport.y) / viewport.zoom
+    };
+    presence.view({ ...middle, zoom: viewport.zoom, ...(pageId ? { pageId } : {}), nodeIds: selectedIds });
+  }, [pageId, presence, selectedIds, size.height, size.width, viewport]);
+
+  // Following someone: the view goes where theirs is, until this person moves it themselves.
+  const followed = presence.peers.find(peer => peer.instanceId === following);
+  useEffect(() => {
+    if (followed?.view) {
+      zoomTo(followed.view.zoom);
+      centerOn(followed.view.x, followed.view.y);
+    }
+  }, [centerOn, followed?.view, zoomTo]);
 
   // Shown whole as it opens: the pages are wherever they were left.
   useEffect(() => {
@@ -239,6 +307,32 @@ const SketchEditor = ({ sketchId, customCss, usage, picker, clipboard }: SketchE
     [centerOn, pages]
   );
 
+  const handlePanStart = useCallback(
+    (e: ReactPointerEvent<HTMLElement>) => {
+      setFollowing(undefined);
+      panStart(e);
+    },
+    [panStart]
+  );
+
+  const handleFollow = useCallback(
+    (instanceId: string) => setFollowing(current => (current === instanceId ? undefined : instanceId)),
+    []
+  );
+
+  const handlePointerAt = useCallback(
+    (clientX: number, clientY: number) => {
+      const at = toSketch(clientX, clientY);
+      presence.pointer(Math.round(at.x), Math.round(at.y));
+    },
+    [presence, toSketch]
+  );
+
+  const handleMoving = useCallback(
+    (movingPageId: string, boxes: Record<string, SketchBox>) => presence.moving(movingPageId, boxes),
+    [presence]
+  );
+
   const handleDropPicture = useCallback(
     (file: File, clientX: number, clientY: number) => void pictures.place(file, toSketch(clientX, clientY)),
     [pictures, toSketch]
@@ -316,6 +410,11 @@ const SketchEditor = ({ sketchId, customCss, usage, picker, clipboard }: SketchE
           onMoveReference={handleMoveReference}
           onDone={seal}
           onDropPicture={handleDropPicture}
+          peers={presence.peers}
+          ghosts={ghosts}
+          onPointerAt={handlePointerAt}
+          onPointerAway={presence.leave}
+          onMoving={handleMoving}
         />
       )}
       <SketchToolbar
@@ -336,6 +435,9 @@ const SketchEditor = ({ sketchId, customCss, usage, picker, clipboard }: SketchE
         onQuery={handleQuery}
         found={hits.length}
         onNextFound={handleNextFound}
+        peers={presence.peers}
+        following={following}
+        onFollow={handleFollow}
       />
       {layersOpen && (
         <SketchLayers page={page} selectedIds={selectedIds} onSelect={handleSelectNodes} change={change} />

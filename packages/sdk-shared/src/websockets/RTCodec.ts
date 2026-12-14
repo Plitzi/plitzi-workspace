@@ -26,8 +26,24 @@ export enum RTEvent {
   MOUSE = 10,
   ELEMENT = 11,
   COLLABORATOR_CONNECTED = 12,
-  COLLABORATOR_DISCONNECTED = 13
+  COLLABORATOR_DISCONNECTED = 13,
+  /** Who is in a sketch and what they do there (RFC 0022): pointers, views, selections and what is being moved. */
+  SKETCH = 14
 }
+
+/** A box on a sketch page, as presence carries one being moved. */
+type PresenceBox = { x: number; y: number; width: number; height: number; rotation: number };
+
+/**
+ * What a person does on a sketch, as it travels: where their pointer is (the sketch's own coordinates — the same on
+ * every screen at any zoom, as Pizarra's), what they look at and have selected, and what they are moving while they
+ * move it (streamed while it lasts; the sketch is written once, when it ends). Nothing of it is kept.
+ */
+export type SketchPresence =
+  | { action: 'pointer'; sketchId: string; x: number; y: number }
+  | { action: 'leave'; sketchId: string }
+  | { action: 'view'; sketchId: string; x: number; y: number; zoom: number; pageId?: string; nodeIds: string[] }
+  | { action: 'moving'; sketchId: string; pageId: string; boxes: Record<string, PresenceBox> };
 
 export const isRTEvent = (value: unknown): value is RTEvent => {
   return typeof value === 'number' && value in RTEvent;
@@ -66,7 +82,8 @@ export type RTMessageManagedClient =
       payload: { action: 'hovered'; rootId: string; id?: string } | { action: 'selected'; rootId: string; id?: string };
     }
   | { type: RTEvent.COLLABORATOR_CONNECTED; payload: SubscriptionCollaborator }
-  | { type: RTEvent.COLLABORATOR_DISCONNECTED; payload: SubscriptionCollaborator };
+  | { type: RTEvent.COLLABORATOR_DISCONNECTED; payload: SubscriptionCollaborator }
+  | { type: RTEvent.SKETCH; payload: SketchPresence };
 
 export type RTMessageManagedServer =
   | { type: RTEvent.INIT; payload: { collaborators: SubscriptionCollaborator[] } & { instanceId: string } }
@@ -95,7 +112,8 @@ export type RTMessageManagedServer =
         | { action: 'selected'; rootId: string; id?: string; instanceId: string };
     }
   | { type: RTEvent.COLLABORATOR_CONNECTED; payload: SubscriptionCollaborator }
-  | { type: RTEvent.COLLABORATOR_DISCONNECTED; payload: SubscriptionCollaborator };
+  | { type: RTEvent.COLLABORATOR_DISCONNECTED; payload: SubscriptionCollaborator }
+  | { type: RTEvent.SKETCH; payload: SketchPresence & { instanceId: string } };
 
 /** What a message of one event carries, as the server sends it. */
 export type RTPayload<E extends RTEvent> = Extract<RTMessageManagedServer, { type: E }>['payload'];
