@@ -176,6 +176,7 @@ The space is not written until these are fixed.
 | `sketch-size` | a box with no size, or a number that is not finite | a width and a height of at least 1px |
 | `sketch-stale` | a write made against an older version of an object: someone changed it since it was read | read the page again and write against what is there now |
 | `sketch-token` | a colour, font or shadow named as a token the space does not have | one of the space's tokens (the refusal lists the nearest), or a value: `#1e3a8a` |
+| `sketch-unreadable` | a page of the sketch kept in a shape this version cannot read: nothing else is written to the sketch while it is there | delete that page — `plitzi space sketch delete <sketch> --page <page> --yes`, or from the sketch in the builder |
 | `slot-children` | children handed to an instance outside its slots | `children: { slotName: [ … ] }`; a component with no slots takes no children |
 | `slot-not-class` | a `slots` entry that is not a class — rules written in place, or nothing — which a slot cannot wear | the rules as a `styles()` declaration, handed to the slot beside its other classes |
 | `slot-unknown` | a component slot that is not an element of its tree | the id of an element inside the component — usually an empty container |

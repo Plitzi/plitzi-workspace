@@ -90,7 +90,13 @@ export const listSketches = async (fetcher: SketchFetch): Promise<Answer<SketchL
   };
 };
 
-export type SketchRead = { sketch: Sketch; pages: SketchPage[]; problems: Record<string, SketchIssue[]> };
+export type SketchRead = {
+  sketch: Sketch;
+  pages: SketchPage[];
+  problems: Record<string, SketchIssue[]>;
+  /** Pages the sketch lists that do not read: nothing else is written to it until they are deleted. */
+  unreadable: string[];
+};
 
 export const readSketchAnswer = async (fetcher: SketchFetch, sketchId: string): Promise<Answer<SketchRead>> => {
   const response = await fetcher(`/${encodeURIComponent(sketchId)}`);
@@ -112,7 +118,11 @@ export const readSketchAnswer = async (fetcher: SketchFetch, sketchId: string): 
     }
   }
 
-  return { ok: true, value: { sketch, pages, problems } };
+  const unreadablePages = Array.isArray(body.unreadable)
+    ? body.unreadable.filter((each): each is string => typeof each === 'string')
+    : [];
+
+  return { ok: true, value: { sketch, pages, problems, unreadable: unreadablePages } };
 };
 
 export type SketchWritten = {

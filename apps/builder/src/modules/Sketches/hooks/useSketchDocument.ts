@@ -41,6 +41,10 @@ export type SketchDocument = {
   kept: (pictureId: string) => void;
   /** Why the last write was refused, until the next one. */
   refusal?: string;
+  /** Pages the sketch lists that do not read, kept in a shape this version cannot read. */
+  unreadable: string[];
+  /** Deletes them, so the sketch can be written again. */
+  deleteUnreadable: () => Promise<void>;
   /** What the last write did, in words — where things landed — for a reader to hear. */
   said: string;
 };
@@ -67,6 +71,7 @@ const useSketchDocument = (
   const [pictures, setPictures] = useState<Set<string>>(new Set());
   const [refusal, setRefusal] = useState<string>();
   const [said, setSaid] = useState('');
+  const [unreadable, setUnreadable] = useState<string[]>([]);
   const [past, setPast] = useState<Step[]>([]);
   const [future, setFuture] = useState<Step[]>([]);
   const current = useRef<State | undefined>(undefined);
@@ -91,6 +96,7 @@ const useSketchDocument = (
     current.current = read;
     setState(read);
     setProblems(answer.value.problems);
+    setUnreadable(answer.value.unreadable);
     setPictures(
       new Set(
         answer.value.pages.flatMap(page =>
@@ -288,6 +294,17 @@ const useSketchDocument = (
     }
   }, [future, send]);
 
+  // Written past the editor's own reading — which cannot hold a page that does not read — then the sketch read again.
+  const deleteUnreadable = useCallback(async () => {
+    const answer = await writeSketchAnswer(
+      fetcher,
+      sketchId,
+      unreadable.map(pageId => ({ op: 'deletePage' as const, pageId }))
+    );
+    setRefusal(answer.ok ? undefined : answer.reason);
+    await load();
+  }, [fetcher, load, sketchId, unreadable]);
+
   const kept = useCallback((pictureId: string) => {
     setPictures(previous => new Set([...previous, pictureId]));
   }, []);
@@ -306,7 +323,9 @@ const useSketchDocument = (
     canRedo: future.length > 0,
     kept,
     refusal,
-    said
+    said,
+    unreadable,
+    deleteUnreadable
   };
 };
 

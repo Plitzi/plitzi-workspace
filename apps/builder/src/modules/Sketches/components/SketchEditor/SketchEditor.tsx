@@ -379,6 +379,8 @@ const SketchEditor = ({ sketchId, customCss, usage, picker, clipboard }: SketchE
 
   const handleStopConverting = useCallback(() => setConverting(undefined), []);
 
+  const handleDeleteUnreadable = useCallback(() => void document.deleteUnreadable(), [document]);
+
   const handleKeyDown = useSketchKeys(document, selection, setSelection, handleDelete, clipboard);
 
   return (
@@ -467,6 +469,16 @@ const SketchEditor = ({ sketchId, customCss, usage, picker, clipboard }: SketchE
       {(refusal ?? pictures.refusal) && (
         <Notice tone="caution" className="absolute bottom-3 left-3 z-10 max-w-md">
           {refusal ?? pictures.refusal}
+        </Notice>
+      )}
+      {document.unreadable.length > 0 && (
+        <Notice tone="caution" className="absolute top-14 left-3 z-10 max-w-md">
+          <span>
+            {`${document.unreadable.length === 1 ? 'A page' : `${String(document.unreadable.length)} pages`} of this sketch could not be read — kept in a shape this version does not know. Nothing else is saved to the sketch until ${document.unreadable.length === 1 ? 'it is' : 'they are'} deleted. `}
+            <button type="button" className="cursor-pointer underline" onClick={handleDeleteUnreadable}>
+              Delete {document.unreadable.length === 1 ? 'it' : 'them'}
+            </button>
+          </span>
         </Notice>
       )}
       {document.status === 'missing' && (
