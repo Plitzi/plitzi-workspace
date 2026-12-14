@@ -76,6 +76,8 @@ const sourceOf = (source: SketchPageSource, titles: Record<string, string>): str
       return `, from the space's page ${source.pageId}`;
     case 'space-part':
       return `, from ${source.elementId} of the space's page ${source.pageId}`;
+    case 'space-component':
+      return `, from the space's component ${source.componentId}`;
     case 'sketch-page':
       return `, from page ${source.pageId}${titles[source.pageId] ? ` ${quote(titles[source.pageId] ?? '')}` : ''}`;
   }
@@ -172,8 +174,10 @@ export const describeSketchPage = (
   const lines = [
     `page ${page.id} ${quote(page.title)} ${round(page.width)}×${round(page.height)} at (${round(page.x)}, ${round(page.y)}), ${page.breakpoint}${sourceOf(page.source, titles)}${tries.length > 0 ? `; tries: ${tries.join(', ')}` : ''}`
   ];
-  if (page.converted) {
+  if (page.converted?.spacePageId) {
     lines.push(`  made the space's page ${page.converted.spacePageId}`);
+  } else if (page.converted?.componentId) {
+    lines.push(`  made, or written into, the space's component ${page.converted.componentId}`);
   }
 
   if (page.note) {

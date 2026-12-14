@@ -165,6 +165,7 @@ The space is not written until these are fixed.
 | `sketch-arranged-position` | a member of a column, row or grid layer given a place of its own | x and y 0 — the layer places it; or a free layer |
 | `sketch-class` | a class the space does not have | one of the space's classes, or a look of the object's own |
 | `sketch-component` | a component the space does not have, or a prop it does not declare | one of the space's components and its declared props |
+| `sketch-converted` | `converted` names both a page and a component of the space, or neither | one of the two: `spacePageId` for the page it was made, `componentId` for the component it was made or written into |
 | `sketch-data` | words bound to data (`{{ … }}`): a sketch is static | the words as they should read; wiring is done on the space's page once it is one |
 | `sketch-field` | a field the object's kind does not carry — a picture on a heading, a placeholder on a button | the fields its kind takes: words for text kinds, a picture or `src` and `alt` for an image |
 | `sketch-limit` | past what one sketch holds: its surface, the layers and objects of a page, its pages, the depth of layers or the length of words | fewer — or another page or sketch; the refusal says what is used and what is left |

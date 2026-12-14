@@ -1,5 +1,5 @@
 import { SKETCH_PAGE_GAP, SKETCH_PAGE_SIZES } from './defaults';
-import { finite, freshId, pageOf, setNote, stamp, touch, writePage } from './session';
+import { Refused, finite, freshId, pageOf, setNote, stamp, touch, writePage } from './session';
 
 import type { Session } from './session';
 import type { SketchOperation } from './types';
@@ -91,17 +91,31 @@ const converted = (session: Session, operation: Extract<PageOperation, { op: 'co
   const page = pageOf(session, operation.pageId);
   const { author, now } = session.context;
   const { source } = page;
+  const { spacePageId, componentId } = operation;
+  if ((spacePageId === undefined) === (componentId === undefined)) {
+    throw new Refused(
+      'sketch-converted',
+      `\`converted\` on page \`${page.id}\` names ${spacePageId ? 'both a page and a component' : 'neither a page nor a component'}`,
+      { pageId: page.id }
+    );
+  }
+
   // Written back to what it was taken from, the page is that again: what was taken is what is there now.
   const retaken =
-    operation.taken && (source.kind === 'space-page' || source.kind === 'space-part')
+    operation.taken &&
+    (source.kind === 'space-page' || source.kind === 'space-part' || source.kind === 'space-component')
       ? { ...source, taken: operation.taken }
       : source;
   writePage(session, {
     ...page,
     source: retaken,
-    converted: { spacePageId: operation.spacePageId, at: now, by: author }
+    converted: { ...(spacePageId ? { spacePageId } : { componentId }), at: now, by: author }
   });
-  session.answers.push(`page ${page.id} "${page.title}" made the space's page ${operation.spacePageId}`);
+  session.answers.push(
+    spacePageId
+      ? `page ${page.id} "${page.title}" made the space's page ${spacePageId}`
+      : `page ${page.id} "${page.title}" made, or written into, the space's component ${componentId ?? ''}`
+  );
 };
 
 const duplicatePage = (session: Session, operation: Extract<PageOperation, { op: 'duplicatePage' }>) => {

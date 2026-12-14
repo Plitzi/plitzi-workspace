@@ -14,6 +14,7 @@ import { useSaveSnippet } from '@pmodules/Builder/hooks/useSaveAsSnippet';
 import useUploadSnippet from '@pmodules/Builder/hooks/useUploadSnippet';
 import { useSpaceAccess } from '@pmodules/Space/hooks/useSpaceEntitlements';
 
+import ComponentSection from './components/ComponentSection';
 import ConvertPreview from './components/ConvertPreview';
 import ConvertReview from './components/ConvertReview';
 import LayoutChoice from './components/LayoutChoice';
@@ -253,6 +254,7 @@ const SketchConvert = ({ sketchId, page, pages, flows, document, onClose }: Sket
         {(page.source.kind === 'space-page' || page.source.kind === 'space-part') && (
           <WriteBackSection page={page} source={page.source} against={against} document={document} allowed={allowed} />
         )}
+        <ComponentSection page={page} conversion={conversion} against={against} document={document} allowed={allowed} />
         <div className="flex flex-col gap-2">
           <h3 className="text-ui-fg text-xs font-semibold">The new page</h3>
           {page.breakpoint !== 'desktop' && (

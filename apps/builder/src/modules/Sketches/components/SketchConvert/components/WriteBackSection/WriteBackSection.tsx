@@ -7,10 +7,11 @@ import { useBuilderStore } from '@plitzi/sdk-shared/store';
 import Notice from '@pmodules/App/components/Notice';
 
 import { counted } from '../../../../helpers/convert';
-import useWriteBack, { writtenTo } from '../../../../hooks/useWriteBack';
+import { takenFromWords, takenTreeOf } from '../../../../helpers/trees';
+import useWriteBack from '../../../../hooks/useWriteBack';
 
+import type { TakenSource } from '../../../../helpers/trees';
 import type { SketchDocument } from '../../../../hooks/useSketchDocument';
-import type { TakenSource } from '../../../../hooks/useWriteBack';
 import type { SketchConvertOptions } from '@plitzi/sdk-authoring';
 import type { SketchPage } from '@plitzi/sdk-shared/sketch';
 import type { ChangeEvent } from 'react';
@@ -28,13 +29,15 @@ export type WriteBackSectionProps = {
  * in the space meanwhile shown, for the person to write over it or not: never a silent overwrite.
  */
 const WriteBackSection = ({ page, source, against, document, allowed }: WriteBackSectionProps) => {
-  const [flat = {}] = useBuilderStore('schema.flat');
+  const [[pagesFlat = {}, components = {}]] = useBuilderStore(['schema.flat', 'schema.components']);
   const writeBack = useWriteBack(document);
   const [overwrite, setOverwrite] = useState(false);
   const [busy, setBusy] = useState(false);
   const [said, setSaid] = useState<{ tone: 'success' | 'danger'; text: string }>();
-  const rootId = writtenTo(source);
-  const there = Object.hasOwn(flat, rootId);
+  const tree = useMemo(() => takenTreeOf({ flat: pagesFlat, components }, source), [components, pagesFlat, source]);
+  const there = tree !== undefined;
+  const flat = useMemo(() => tree?.flat ?? {}, [tree]);
+  const rootId = tree?.rootId ?? '';
   const changedThere = useMemo(
     () => (there ? sketchSpaceChangedSince(flat, source.taken) : []),
     [flat, source.taken, there]
@@ -57,7 +60,7 @@ const WriteBackSection = ({ page, source, against, document, allowed }: WriteBac
     setSaid(refused ? { tone: 'danger', text: refused } : { tone: 'success', text: 'Written back to the space.' });
   }, [against, page, source, writeBack]);
 
-  const where = source.kind === 'space-part' ? `the part “${rootId}” of its page` : 'its page';
+  const where = takenFromWords(source, rootId);
 
   return (
     <div className="border-ui-line flex flex-col gap-2 rounded border p-2">
@@ -74,7 +77,12 @@ const WriteBackSection = ({ page, source, against, document, allowed }: WriteBac
                 counted(plan.added.length, 'new part', 'new parts'),
                 counted(plan.removed.length, 'removed', 'removed')
               ].join(' · ')}
-          . Where things sit in a free layer is the space’s page’s to lay out: positions are not written back.
+          . Where things sit in a free layer is the space’s to lay out: positions are not written back.
+        </p>
+      )}
+      {plan && plan.bound.length > 0 && (
+        <p className="text-ui-fg-muted text-xs">
+          {`Words bound to data (${plan.bound.join(', ')}) are drawn as one place showed them and never written back: ${source.kind === 'space-component' ? 'each instance gives its own' : 'they come from where they are bound'}.`}
         </p>
       )}
       {page.breakpoint !== 'desktop' && (

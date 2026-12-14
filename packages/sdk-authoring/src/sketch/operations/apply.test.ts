@@ -196,6 +196,21 @@ describe('a batch of operations', () => {
     expect(copied.ok && copied.state.pages.page1.converted).toBeUndefined();
   });
 
+  it('marks a page made, or written into, a component of the space — and names one of the two', () => {
+    const marked = apply([{ op: 'converted', pageId: 'home', componentId: 'card' }], 'person');
+    expect(marked.ok && marked.state.pages.home.converted).toMatchObject({ componentId: 'card' });
+    expect(marked.ok && marked.answers).toEqual([
+      'page home "Home" made, or written into, the space\'s component card'
+    ]);
+
+    for (const both of [{}, { spacePageId: 'pricing', componentId: 'card' }]) {
+      expect(apply([{ op: 'converted', pageId: 'home', ...both }], 'person')).toMatchObject({
+        ok: false,
+        problems: [expect.objectContaining({ code: 'sketch-converted' })]
+      });
+    }
+  });
+
   it('adds a page at a phone’s width, its size a phone’s screen', () => {
     const result = apply([{ op: 'addPage', title: 'Home on a phone', breakpoint: 'phone' }], 'person');
 

@@ -158,6 +158,8 @@ export type SketchPageSource =
       pageHeight: number;
       taken: SketchTaken;
     }
+  /** A component of the space, drawn into the sketch as it renders: its tree, to be written back to it. */
+  | { kind: 'space-component'; componentId: string; taken: SketchTaken }
   /** Another page of a sketch, duplicated. */
   | { kind: 'sketch-page'; pageId: string };
 
@@ -192,7 +194,8 @@ export type SketchPage = {
   /** Its layers and objects, by id. */
   nodes: Record<string, SketchNode>;
   /** Last made a page of the space: which, when and by whom — what the activity says and the page shows. */
-  converted?: { spacePageId: string; at: number; by: SketchAuthor };
+  /** What it was made of the space: a page (`spacePageId`), or a component (`componentId`) — made or updated. */
+  converted?: { spacePageId?: string; componentId?: string; at: number; by: SketchAuthor };
   createdBy: SketchAuthor;
   createdAt: number;
   updatedBy: SketchAuthor;

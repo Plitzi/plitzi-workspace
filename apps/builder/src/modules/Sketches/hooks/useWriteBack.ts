@@ -5,29 +5,26 @@ import { EventBridgeContext } from '@plitzi/sdk-event-bridge';
 import { descendants } from '@plitzi/sdk-schema';
 import { useBuilderStoreGetter } from '@plitzi/sdk-shared/store';
 
-import { displayModeOf, insertionOf } from '../helpers/convert';
+import { authoringIn, displayModeOf, insertionOf } from '../helpers/convert';
+import { takenTreeOf } from '../helpers/trees';
 import { whenHolds } from '../helpers/wait';
 
 import type { SketchDocument } from './useSketchDocument';
+import type { TakenSource } from '../helpers/trees';
 import type { SketchConvertOptions, SketchWriteBack } from '@plitzi/sdk-authoring';
 import type { DisplayMode, Element, EventBridgeEvent } from '@plitzi/sdk-shared';
-import type { SketchPage, SketchPageSource } from '@plitzi/sdk-shared/sketch';
-
-export type TakenSource = Extract<SketchPageSource, { kind: 'space-page' | 'space-part' }>;
-
-/** The element a sketch page taken from the space writes back to: the page, or the part. */
-export const writtenTo = (source: TakenSource): string =>
-  source.kind === 'space-part' ? source.elementId : source.pageId;
+import type { SketchPage } from '@plitzi/sdk-shared/sketch';
 
 const ownClass = (elementId: string): string => `${elementId}--own`;
 
 /**
- * A sketch's page written back to the page or the part it was taken from, where it changed: the plan sdk-authoring makes, done through the builder's own writes — each an undoable change of the space,
+ * A sketch's page written back to the page, the part or the component it was taken from, where it changed: the plan sdk-authoring makes, done through the builder's own writes — each an undoable change of the space,
  * told to the other editors — then the sketch's page marked written, with what is taken now.
  */
 const useWriteBack = (document: Pick<SketchDocument, 'change'>) => {
   const { eventBridge } = use(EventBridgeContext);
   const getSchema = useBuilderStoreGetter('schema');
+  const getStyle = useBuilderStoreGetter('style');
 
   const emit = useCallback(
     (event: EventBridgeEvent, ...data: unknown[]) => eventBridge.emit('main', event, ...data),
@@ -74,11 +71,14 @@ const useWriteBack = (document: Pick<SketchDocument, 'change'>) => {
       source: TakenSource,
       convert: Pick<SketchConvertOptions, 'spaceClasses' | 'spaceVariables' | 'linkTargets'>
     ): Promise<string | undefined> => {
-      const rootId = writtenTo(source);
-      const { flat } = getSchema();
-      if (!Object.hasOwn(flat, rootId)) {
+      const tree = takenTreeOf(getSchema(), source);
+      if (!tree) {
         return 'What it was taken from is no longer in the space: make it a page instead.';
       }
+
+      const { flat, rootId, treeRootId } = tree;
+      // Read again after each write: the tree is the space's as it is now, the component's included.
+      const now = (): Readonly<Record<string, Element>> => takenTreeOf(getSchema(), source)?.flat ?? {};
 
       const plan = sketchWriteBack({ page, flat, rootId, taken: source.taken, convert });
       for (const { elementId, set } of plan.attributes) {
@@ -95,17 +95,15 @@ const useWriteBack = (document: Pick<SketchDocument, 'change'>) => {
       for (const { parentId, beforeId, spec, classes } of plan.added) {
         let authored;
         try {
-          authored = authorSnippet({
-            name: spec.id ?? 'part',
-            description: 'From a sketch',
-            classes,
-            root: spec
-          }).snippet;
+          authored = authorSnippet(
+            { name: spec.id ?? 'part', description: 'From a sketch', classes, root: spec },
+            authoringIn(getStyle())
+          ).snippet;
         } catch (error) {
           return error instanceof SpaceRefusedError ? error.message : String(error);
         }
 
-        const insertion = insertionOf(authored, source.pageId);
+        const insertion = insertionOf(authored, treeRootId);
         if (insertion) {
           insertion.baseElement.definition.parentId = parentId;
           await emit(
@@ -122,29 +120,29 @@ const useWriteBack = (document: Pick<SketchDocument, 'change'>) => {
 
       for (const { elementId, items } of plan.orders) {
         for (const id of items) {
-          const now = getSchema().flat;
-          const from = Object.hasOwn(now, id) ? now[id].definition.parentId : undefined;
+          const current = now();
+          const from = Object.hasOwn(current, id) ? current[id].definition.parentId : undefined;
           if (from) {
             await emit('schemaMoveElement', from, elementId, id, 'inside');
           }
         }
       }
 
-      await writeLooks(getSchema().flat, plan.looks, displayModeOf(page.breakpoint));
-      await whenHolds(() => plan.removed.every(id => !Object.hasOwn(getSchema().flat, id)));
+      await writeLooks(now(), plan.looks, displayModeOf(page.breakpoint));
+      await whenHolds(() => plan.removed.every(id => !Object.hasOwn(now(), id)));
 
-      const after = getSchema().flat;
+      const after = now();
       const taken = sketchTakenOf(
         after,
         [rootId, ...descendants(after, rootId)],
         Object.values(page.nodes),
         Date.now()
       );
-      document.change([{ op: 'converted', pageId: page.id, spacePageId: source.pageId, taken }]);
+      document.change([{ op: 'converted', pageId: page.id, ...tree.into, taken }]);
 
       return undefined;
     },
-    [document, emit, getSchema, writeLooks]
+    [document, emit, getSchema, getStyle, writeLooks]
   );
 };
 

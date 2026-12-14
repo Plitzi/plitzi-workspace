@@ -85,10 +85,14 @@ const PageInspector = ({ page, pages, problems, space, change, onDone, onDelete,
     <>
       <h3 className="text-ui-fg text-sm font-semibold">Page</h3>
       {page.converted && (
-        <p className="text-ui-fg-muted text-xs">Made the space’s page {page.converted.spacePageId}.</p>
+        <p className="text-ui-fg-muted text-xs">
+          {page.converted.componentId
+            ? `Made, or written into, the space’s component ${page.converted.componentId}.`
+            : `Made the space’s page ${page.converted.spacePageId ?? ''}.`}
+        </p>
       )}
       <Button size="xs" intent="primary" onClick={handleConvert}>
-        {page.converted ? 'Make it a page again…' : 'Make it a page of the space…'}
+        {page.converted ? 'Into the space again…' : 'Into the space: a page or a component…'}
       </Button>
       <InspectorField name="title" label="Title" value={page.title} onChange={handleField} onDone={onDone} />
       <ChoiceField

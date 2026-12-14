@@ -59,11 +59,43 @@ describe('a sketch page taken from the space, written back', () => {
 
     expect(sketchWriteBack({ page: page(nodes), flat, rootId: 'about', taken: was, convert })).toEqual({
       attributes: [],
+      bound: [],
       looks: [],
       orders: [],
       added: [],
       removed: []
     });
+  });
+
+  it('draws words bound to a component’s props as they rendered, and never writes over the binding', () => {
+    const card: Record<string, Element> = {
+      card: element('card', 'container', {}, ['name']),
+      name: element('name', 'heading', { content: '{{ props.name }}' }, undefined, 'card')
+    };
+    const drawn = sketchNodesFromSpace({
+      flat: card,
+      rootId: 'card',
+      pageId: 'home',
+      measured: {
+        card: { box: { x: 0, y: 0, width: 400, height: 200 } },
+        name: { box: { x: 0, y: 0, width: 400, height: 40 }, text: ' Ana López ' }
+      }
+    });
+    const name = byId(drawn.nodes).name as SketchObject; // A heading is drawn as an object.
+
+    expect(name.text).toBe('Ana López');
+
+    const edited = { ...name, text: 'Someone else' };
+    const plan = sketchWriteBack({
+      page: page([edited]),
+      flat: card,
+      rootId: 'card',
+      taken: sketchTakenOf(card, ['card', 'name'], drawn.nodes, 1),
+      convert
+    });
+
+    expect(plan.attributes).toEqual([]);
+    expect(plan.bound).toEqual(['name']);
   });
 
   it('writes the words changed, a look changed to the element’s own, what was removed and the order now', () => {

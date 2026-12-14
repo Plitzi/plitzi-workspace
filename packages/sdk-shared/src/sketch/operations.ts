@@ -172,6 +172,7 @@ const pageSource = z.discriminatedUnion('kind', [
       taken
     })
     .strict(),
+  z.object({ kind: z.literal('space-component'), componentId: id, taken }).strict(),
   z.object({ kind: z.literal('sketch-page'), pageId: id }).strict()
 ]);
 
@@ -218,7 +219,13 @@ export const sketchOperationSchema = z.discriminatedUnion('op', [
     .object({
       op: z.literal('converted'),
       pageId: id,
-      spacePageId: z.string().min(1).max(200).describe('The page of the space it was made into'),
+      spacePageId: z.string().min(1).max(200).optional().describe('The page of the space it was made into'),
+      componentId: z
+        .string()
+        .min(1)
+        .max(200)
+        .optional()
+        .describe('Or the component of the space it was made, or written into — one of the two'),
       taken: taken.optional().describe('Written back to what it was taken from: what is taken now')
     })
     .strict(),

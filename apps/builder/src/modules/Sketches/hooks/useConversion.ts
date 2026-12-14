@@ -10,7 +10,7 @@ import {
 import { EMPTY_SCHEMA } from '@plitzi/sdk-shared/schema';
 import { useBuilderStore } from '@plitzi/sdk-shared/store';
 
-import { freeHoldersOf, previewStyleOf } from '../helpers/convert';
+import { authoringIn, freeHoldersOf, previewStyleOf } from '../helpers/convert';
 
 import type { SketchConversion, SketchConvertOptions, SketchConvertPart, SketchLayout } from '@plitzi/sdk-authoring';
 import type { Schema, Snippet, Style } from '@plitzi/sdk-shared';
@@ -62,7 +62,7 @@ const useConversion = (page: SketchPage, pages: Record<string, SketchPage>, choi
 
   const written = useMemo(() => {
     try {
-      const { snippet, warnings } = authorSnippet(conversion.snippet);
+      const { snippet, warnings } = authorSnippet(conversion.snippet, authoringIn({ platform: style.platform }));
 
       return {
         authored: {
@@ -76,7 +76,7 @@ const useConversion = (page: SketchPage, pages: Record<string, SketchPage>, choi
     } catch (error) {
       return { refusal: error instanceof SpaceRefusedError ? error.message : String(error) };
     }
-  }, [conversion.snippet]);
+  }, [conversion.snippet, style.platform]);
 
   const preview = useMemo(() => {
     if (!written.authored) {

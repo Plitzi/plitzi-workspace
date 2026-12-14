@@ -20,6 +20,8 @@ export type SpaceMeasure = {
   look?: SketchLook;
   /** How a container places what it holds, read off its render: a flex or grid stack, or free. */
   arrangement?: SketchArrangement;
+  /** The words as drawn: what a sketch shows where the element's words are bound (`{{ props.title }}`). */
+  text?: string;
 };
 
 export type SketchFromSpace = {
@@ -44,6 +46,9 @@ const KIND_OF_TYPE: Readonly<Record<string, SketchObjectKind>> = {
 
 const words = (value: unknown): string | undefined => (typeof value === 'string' && value !== '' ? value : undefined);
 
+/** Whether an attribute's value is bound to data — a component's prop, a variable — rather than words of its own. */
+export const isBoundWords = (value: unknown): boolean => typeof value === 'string' && value.includes('{{');
+
 /** The space's classes an element wears, as its base selector lists them. */
 const classesOf = (element: Element): string[] =>
   element.definition.styleSelectors.base.split(/\s+/).filter(name => name !== '');
@@ -51,14 +56,16 @@ const classesOf = (element: Element): string[] =>
 const objectOf = (
   element: Element,
   base: Omit<SketchObject, 'kind' | 'type' | 'look'>,
-  look: SketchLook
+  look: SketchLook,
+  drawn?: string
 ): SketchObject => {
   const { attributes } = element;
   const known = Object.hasOwn(KIND_OF_TYPE, element.definition.type);
   const kind: SketchObjectKind = known ? KIND_OF_TYPE[element.definition.type] : 'shape';
   const object: SketchObject = { ...base, type: 'object', kind, look };
-  const text =
-    kind === 'icon' ? words(attributes.icon) : kind === 'input' ? words(attributes.label) : words(attributes.content);
+  const own = kind === 'icon' ? attributes.icon : kind === 'input' ? attributes.label : attributes.content;
+  // A sketch is static: words bound to data are drawn as the canvas showed them.
+  const text = isBoundWords(own) ? words(drawn?.trim()) : words(own);
   const classes = classesOf(element);
 
   return {
@@ -119,7 +126,7 @@ export const sketchNodesFromSpace = ({
     };
     const isLayer = items.length > 0 && !Object.hasOwn(KIND_OF_TYPE, element.definition.type);
     if (!isLayer) {
-      nodes.push(objectOf(element, base, measure.look ?? {}));
+      nodes.push(objectOf(element, base, measure.look ?? {}, measure.text));
 
       return;
     }

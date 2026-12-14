@@ -77,6 +77,11 @@ export const SKETCH_CODES = {
     means: 'words bound to data (`{{ … }}`): a sketch is static',
     fix: "the words as they should read; wiring is done on the space's page once it is one"
   },
+  'sketch-converted': {
+    kind: 'refused',
+    means: '`converted` names both a page and a component of the space, or neither',
+    fix: 'one of the two: `spacePageId` for the page it was made, `componentId` for the component it was made or written into'
+  },
   'sketch-field': {
     kind: 'refused',
     means: "a field the object's kind does not carry — a picture on a heading, a placeholder on a button",

@@ -17,3 +17,6 @@ own. Sketches live in the space, not in a project: read and write them over the 
   space — a converted page gets an empty image there, and `image-without-picture` holds publishing until it is set.
 - **When the person chooses a page**: `plitzi_sketches { sketchId, pageId, convert }` gives it as an `addSpec` and the
   steps after it; lay out what it keeps `positioned` with `layouts`, as you see the page should adapt.
+- **A page into a component**: the person decides — a new component, or one of the space's updated (the one a page was
+  taken from, written back where it changed; any other has what it holds replaced). Mark it with `converted {
+  pageId, componentId }` once it is written; a page made a page of the space says `spacePageId`.

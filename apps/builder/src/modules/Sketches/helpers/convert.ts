@@ -3,7 +3,7 @@ import { pageFolderOf, slugOfName } from '@plitzi/sdk-shared/navigation';
 import { childrenOf } from '@plitzi/sdk-shared/sketch';
 import { generateCache } from '@plitzi/sdk-style';
 
-import type { SketchConvertPart, SketchLayout } from '@plitzi/sdk-authoring';
+import type { AuthorSpaceOptions, SketchConvertPart, SketchLayout } from '@plitzi/sdk-authoring';
 import type { DisplayMode, Element, Snippet, Style, StyleVariables } from '@plitzi/sdk-shared';
 import type { SketchPage, SketchPageWidth } from '@plitzi/sdk-shared/sketch';
 
@@ -196,3 +196,13 @@ export const displayModeOf = (breakpoint: SketchPageWidth): DisplayMode =>
 
 /** A sketch page's width for what the canvas shows: a phone's for its mobile breakpoint. */
 export const pageWidthOf = (mode: DisplayMode): SketchPageWidth => (mode === 'mobile' ? 'phone' : mode);
+
+/**
+ * What a conversion is authored against: the classes the space declares already, which what converts names and never
+ * carries — a page taken from the space wears them.
+ */
+export const authoringIn = (style: Pick<Style, 'platform'>): AuthorSpaceOptions => ({
+  declaredClasses: Object.values(style.platform.desktop)
+    .filter(item => item.type === 'class')
+    .map(item => item.name)
+});

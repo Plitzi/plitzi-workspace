@@ -2,6 +2,7 @@ import { childrenOf, descendantsOf } from '@plitzi/sdk-shared/sketch';
 
 import { sketchArrangementCss, sketchLookCss, sketchPageToSnippet } from './convert';
 import { digest } from './digest';
+import { isBoundWords } from './fromSpace';
 
 import type { SketchConvertOptions } from './convert';
 import type { ElementSpec, SnippetSpec } from '../schema/types';
@@ -44,6 +45,11 @@ export const sketchSpaceChangedSince = (flat: Readonly<Record<string, Element>>,
 export type SketchWriteBack = {
   /** An element's words, picture or field changed: the attributes to set. */
   attributes: { elementId: string; set: Record<string, string> }[];
+  /**
+   * Elements whose words are bound to data — a component's props, a variable: drawn as they rendered and never written
+   * back, so a binding is never replaced by the words one place showed.
+   */
+  bound: string[];
   /** A look or an arrangement changed: the rules for the element's own class, `<id>--own`. */
   looks: { elementId: string; css: CssProps }[];
   /** Each container whose members changed, with them in their order now: what to move where. */
@@ -75,15 +81,20 @@ const WORD_FIELDS: Readonly<Partial<Record<SketchObject['kind'], readonly (reado
 const attributeText = (value: unknown): string =>
   typeof value === 'string' ? value : typeof value === 'number' ? String(value) : '';
 
-/** The words, picture or field an object says that its element does not. */
+/** The words, picture or field an object says that its element does not — never over words bound to data. */
 const attributesOf = (node: SketchObject, element: Element): Record<string, string> =>
   Object.fromEntries(
     (WORD_FIELDS[node.kind] ?? []).flatMap(([field, attribute]) => {
       const said = node[field] ?? '';
+      const own = element.attributes[attribute];
 
-      return said === attributeText(element.attributes[attribute]) ? [] : [[attribute, said]];
+      return isBoundWords(own) || said === attributeText(own) ? [] : [[attribute, said]];
     })
   );
+
+/** Whether any of an object's fields is bound to data in its element: drawn as it rendered, never written back. */
+const hasBoundWords = (node: SketchObject, element: Element): boolean =>
+  (WORD_FIELDS[node.kind] ?? []).some(([, attribute]) => isBoundWords(element.attributes[attribute]));
 
 /**
  * What to write to the space for a sketch's page taken from `rootId` (a page or a container of one): every change on
@@ -102,7 +113,7 @@ export const sketchWriteBack = ({
   taken: SketchTaken;
   convert: Pick<SketchConvertOptions, 'spaceClasses' | 'spaceVariables' | 'linkTargets'>;
 }): SketchWriteBack => {
-  const plan: SketchWriteBack = { attributes: [], looks: [], orders: [], added: [], removed: [] };
+  const plan: SketchWriteBack = { attributes: [], bound: [], looks: [], orders: [], added: [], removed: [] };
   const known = (id: string): boolean => Object.hasOwn(taken.elements, id) && Object.hasOwn(flat, id);
   const containerOf = (parentId: string): string => (parentId === page.id ? rootId : parentId);
 
@@ -119,6 +130,10 @@ export const sketchWriteBack = ({
 
     const element = flat[node.id];
     if (node.type === 'object') {
+      if (hasBoundWords(node, element)) {
+        plan.bound.push(node.id);
+      }
+
       const set = attributesOf(node, element);
       if (Object.keys(set).length > 0) {
         plan.attributes.push({ elementId: node.id, set });

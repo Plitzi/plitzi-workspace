@@ -203,7 +203,8 @@ When you do hold several refs to open (e.g. from a skeleton), read them together
   Operations: \`addPage { title, breakpoint?: desktop|tablet|phone, width?, height?, x?, y?, note? }\` · \`updatePage { pageId, title?, note?, x?, y?,
   width?, height?, tries? }\` (\`tries\`: a token's value tried on this page, \`null\` stops it) · \`duplicatePage {
   pageId, title? }\` · \`deletePage { pageId }\` · \`converted { pageId, spacePageId }\` (once it is made a page of the
-  space; held to who may change its pages) · \`add { pageId, node }\`, \`node\` an object \`{ type: 'object', kind,
+  space; held to who may change its pages) — or \`componentId\` instead, once it is made a component or written into
+  one; the person chooses which · \`add { pageId, node }\`, \`node\` an object \`{ type: 'object', kind,
   parentId?, box?, place?, text?, placeholder?, src?, alt?, shape?, component?: { id, props }, classes?, look?,
   linkTo?, name?, intents? }\` or a layer \`{ type: 'layer', parentId?, name?, box?, place?, arrangement?, look?,
   members? }\` — \`place: { beside, side: below|above|right|left, gap? }\` puts it beside another; words given no height

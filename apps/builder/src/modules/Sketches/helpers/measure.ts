@@ -88,10 +88,14 @@ export const measureInCanvas = (
   flat: Readonly<Record<string, Element>>,
   elementId: string,
   rootId: string,
-  colors: Readonly<Record<string, string>>
+  colors: Readonly<Record<string, string>>,
+  /** How each element is found on the canvas: by its id and its tree's root unless said. */
+  find?: (id: string) => HTMLElement | null
 ): Record<string, SpaceMeasure> => {
-  const nodeOf = (id: string): HTMLElement | null =>
-    canvas.querySelector<HTMLElement>(`[data-id="${CSS.escape(id)}"][data-root-id="${CSS.escape(rootId)}"]`);
+  const nodeOf =
+    find ??
+    ((id: string): HTMLElement | null =>
+      canvas.querySelector<HTMLElement>(`[data-id="${CSS.escape(id)}"][data-root-id="${CSS.escape(rootId)}"]`));
   const top = nodeOf(elementId);
   const window = canvas.defaultView;
   if (!top || !window) {
@@ -119,6 +123,8 @@ export const measureInCanvas = (
         height: rect.height / scale
       },
       look: lookOf(style, colors, WORDS.has(element.definition.type)),
+      // The words as drawn: what the sketch shows where the element's own are bound to data.
+      ...(WORDS.has(element.definition.type) ? { text: node.innerText } : {}),
       ...((element.definition.items?.length ?? 0) > 0 ? { arrangement: arrangementOf(style) } : {})
     };
   }
@@ -150,4 +156,22 @@ export const placeOnPage = (
     pageWidth: Math.max(1, Math.round(page.offsetWidth)),
     pageHeight: Math.max(1, Math.round(page.offsetHeight))
   };
+};
+
+/**
+ * How a component's elements are found on the canvas: open on its own, each by its id and the component's root; else
+ * inside the first instance of it drawn, where each carries only its id (`data-plitzi-el`). Nothing when it is drawn
+ * nowhere.
+ */
+export const componentNodes = (canvas: Document, rootId: string): ((id: string) => HTMLElement | null) | undefined => {
+  const root = CSS.escape(rootId);
+  if (canvas.querySelector(`[data-id="${root}"][data-root-id="${root}"]`)) {
+    return id => canvas.querySelector<HTMLElement>(`[data-id="${CSS.escape(id)}"][data-root-id="${root}"]`);
+  }
+
+  const instance = canvas.querySelector<HTMLElement>(`[data-plitzi-el="${root}"][data-plitzi-instance]`);
+
+  return instance
+    ? id => (id === rootId ? instance : instance.querySelector<HTMLElement>(`[data-plitzi-el="${CSS.escape(id)}"]`))
+    : undefined;
 };

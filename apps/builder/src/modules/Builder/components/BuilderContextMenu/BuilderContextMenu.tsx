@@ -4,6 +4,7 @@ import { usePopup } from '@plitzi/plitzi-ui/Popup';
 import { useToast } from '@plitzi/plitzi-ui/Toast';
 import { memo, useCallback, use, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 
+import { isInstance } from '@plitzi/sdk-schema';
 import { BuilderContext } from '@plitzi/sdk-shared/builder/contexts';
 import { elementOf } from '@plitzi/sdk-shared/helpers';
 import { useBuilderStore, useBuilderStoreGetter } from '@plitzi/sdk-shared/store';
@@ -37,7 +38,8 @@ const BuilderContextMenu = ({ width = 250, iframeDOM, zoom = 1, getWindow }: Bui
   const { builderElementPermissions, builderHandler } = use(BuilderContext);
   const saveAsComponent = useSaveAsComponent();
   const saveAsSnippet = useSaveAsSnippet();
-  const exploreInSketch = useExploreInSketch();
+  const { explore: exploreInSketch, exploreComponent } = useExploreInSketch();
+  const [components] = useBuilderStore('schema.components');
   const { addToast } = useToast();
   const [pages = []] = useBuilderStore('schema.pages');
   const componentConfig = useMemo(
@@ -192,6 +194,26 @@ const BuilderContextMenu = ({ width = 250, iframeDOM, zoom = 1, getWindow }: Bui
     }
   }, [addToast, element, exploreInSketch, iframeDOM, rootPage]);
 
+  // The component an instance places, or the one an element of a component open on the canvas belongs to.
+  const componentToExplore = !element
+    ? undefined
+    : isInstance(element) && typeof element.attributes.referenceId === 'string'
+      ? element.attributes.referenceId
+      : Object.values(components).find(component => component.rootId === element.definition.rootId)?.id;
+
+  const handleClickExploreComponent = useCallback(async () => {
+    setShowMenu(false);
+    const canvas = iframeDOM?.contentWindow?.document;
+    if (!componentToExplore || !canvas) {
+      return;
+    }
+
+    const refused = await exploreComponent(componentToExplore, canvas);
+    if (refused) {
+      addToast(refused, { appeareance: 'warning', autoDismiss: true, placement: 'top-right' });
+    }
+  }, [addToast, componentToExplore, exploreComponent, iframeDOM]);
+
   const handleClickCopy = useCallback(() => {
     iframeDOM?.contentWindow?.document.execCommand('copy');
   }, [iframeDOM]);
@@ -285,6 +307,11 @@ const BuilderContextMenu = ({ width = 250, iframeDOM, zoom = 1, getWindow }: Bui
           </BuilderContextMenuItem>
           {!!items && !!rootPage && (
             <BuilderContextMenuItem title="Explore in a sketch" onClick={handleClickExplore}>
+              <i className="fa-solid fa-pen-ruler" />
+            </BuilderContextMenuItem>
+          )}
+          {!!componentToExplore && (
+            <BuilderContextMenuItem title="Explore its component in a sketch" onClick={handleClickExploreComponent}>
               <i className="fa-solid fa-pen-ruler" />
             </BuilderContextMenuItem>
           )}

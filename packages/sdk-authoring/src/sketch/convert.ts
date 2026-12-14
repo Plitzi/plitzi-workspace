@@ -590,6 +590,8 @@ export const sketchLinkTargetsOf = (
 ): Record<string, string> =>
   Object.fromEntries(
     Object.values(pages).flatMap(page =>
-      page.converted && spacePages.has(page.converted.spacePageId) ? [[page.id, page.converted.spacePageId]] : []
+      page.converted?.spacePageId && spacePages.has(page.converted.spacePageId)
+        ? [[page.id, page.converted.spacePageId]]
+        : []
     )
   );

@@ -135,6 +135,8 @@ const isSource = (value: unknown): value is SketchPageSource => {
       return isString(value.pageId) && isTaken(value.taken);
     case 'sketch-page':
       return isString(value.pageId);
+    case 'space-component':
+      return isString(value.componentId) && isTaken(value.taken);
     case 'space-part':
       return (
         isString(value.pageId) &&
@@ -173,7 +175,12 @@ const isFlow = (value: unknown): value is SketchFlow =>
   value.pageIds.every(isString);
 
 const isConverted = (value: unknown): value is NonNullable<SketchPage['converted']> =>
-  isRecord(value) && isString(value.spacePageId) && isNumber(value.at) && isAuthor(value.by);
+  isRecord(value) &&
+  (isString(value.spacePageId) || isString(value.componentId)) &&
+  (value.spacePageId === undefined || isString(value.spacePageId)) &&
+  (value.componentId === undefined || isString(value.componentId)) &&
+  isNumber(value.at) &&
+  isAuthor(value.by);
 
 /** A page read off untyped data, whole, or `undefined`; a node whose key is not its id is no page's. */
 export const readSketchPage = (value: unknown): SketchPage | undefined => {

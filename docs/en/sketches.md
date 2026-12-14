@@ -103,11 +103,19 @@ write. Then:
   when the person ticks it. The new space is a space like any (it counts as one); once its images are set and it is
   published, its Template panel offers it as a template.
 
+- **As a component** — the person decides what it becomes: **a new component** of the space, named; or **one of the
+  space's updated**, chosen from a list that says how many places show each. The component a page was taken from is
+  chosen by default, and written back where it changed (below); any other has what it holds replaced by the page as it
+  converts — after a confirmation naming how many places show it, its props kept, refused when it declares slots its
+  instances fill. The sketch's page is marked `converted` with the `componentId`.
+
 Conversions never decide for the person: who chooses a page is a person, never an agent on its own.
 
 ## From the space into a sketch
 
-"Explore in a sketch", on a page or a container of the canvas (`sketchNodesFromSpace`): what the canvas drew of it,
+"Explore in a sketch", on a page or a container of the canvas (`sketchNodesFromSpace`), and "Explore its component in a
+sketch" on an instance or on an element of a component open on the canvas (`space-component`: its tree, measured where
+the canvas draws it): what the canvas drew of it,
 measured in place, becomes a sketch page — each container a layer as it stacks, each element an object where it was, its
 classes and look (colours by the space's tokens), every node keeping its element's id. A part keeps where it sat on its
 page, and the rest of that page is drawn around it, dimmed, from the space as it is now.

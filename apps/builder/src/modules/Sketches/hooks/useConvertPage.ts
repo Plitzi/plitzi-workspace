@@ -6,7 +6,7 @@ import { useBuilderStoreGetter } from '@plitzi/sdk-shared/store';
 import { pageFormSchema } from '@pmodules/App/models/PageForm';
 import CommentsContext from '@pmodules/Comments/CommentsContext';
 
-import { insertionOf, takenBy } from '../helpers/convert';
+import { authoringIn, insertionOf, takenBy } from '../helpers/convert';
 import { whenHolds } from '../helpers/wait';
 
 import type { SketchDocument } from './useSketchDocument';
@@ -37,6 +37,7 @@ const useConvertPage = (document: Pick<SketchDocument, 'change'>) => {
   const { eventBridge } = use(EventBridgeContext);
   const { followSketchPage } = use(CommentsContext);
   const getSchema = useBuilderStoreGetter('schema');
+  const getSchemaStyle = useBuilderStoreGetter('style');
 
   return useCallback(
     async ({ sketchId, page, conversion, names, tries, comments }: ConvertRequest): Promise<ConvertOutcome> => {
@@ -60,7 +61,7 @@ const useConvertPage = (document: Pick<SketchDocument, 'change'>) => {
 
       let authored;
       try {
-        authored = authorSnippet(conversion.snippet).snippet;
+        authored = authorSnippet(conversion.snippet, authoringIn(getSchemaStyle())).snippet;
       } catch (error) {
         return { done: false, reason: error instanceof SpaceRefusedError ? error.message : String(error) };
       }
@@ -110,7 +111,7 @@ const useConvertPage = (document: Pick<SketchDocument, 'change'>) => {
 
       return { done: true, spacePageId: names.id, threadsMoved, imagesToSet: conversion.imagesToSet.length };
     },
-    [document, eventBridge, followSketchPage, getSchema]
+    [document, eventBridge, followSketchPage, getSchema, getSchemaStyle]
   );
 };
 
