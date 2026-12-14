@@ -10,6 +10,11 @@
   the examples ask for it, CI runs it (`.nvmrc`), and `plitzi doctor` warns of 24.22.1 now as `node-unpatched`, saying
   `nvm install 24.24.0`.
 
+## Server
+
+- **The grant screen keeps its button in sight**: a member of many spaces saw a list as long as all of them, "Allow
+  access" far below it. The list scrolls in a room of its own, shadows at its edges saying there is more.
+
 ## Builder
 
 - **Sketches**: an entry of the sidebar beside the map that draws, on the builder's own ground and with both sidebars

@@ -196,6 +196,24 @@ describe('the grant screen / who is asking', () => {
     expect(markup).not.toContain('<img src=x');
     expect(markup).toContain('evil.test');
   });
+
+  // A member of many spaces: the list scrolls in a room of its own, and the grant button after it stays in sight.
+  it('keeps a long list of spaces in a scrolling room of its own, the grant button after it', () => {
+    const markup = renderConsentPage({
+      action: '/authorize',
+      hidden: {},
+      targets: Array.from({ length: 60 }, (_, index) => ({
+        value: `s${String(index)}`,
+        label: `Space ${String(index)}`
+      })),
+      user: { id: '1', label: 'ada' },
+      client: { name: 'Some Connector', redirectHost: 'host.test', loopback: false },
+      branding: {}
+    });
+
+    expect(markup).toMatch(/ul\.targets \{[^}]*max-height: min\(46vh, 420px\); overflow-y: auto;/);
+    expect(markup.indexOf('Space 59')).toBeLessThan(markup.indexOf('Allow access'));
+  });
 });
 
 /**
