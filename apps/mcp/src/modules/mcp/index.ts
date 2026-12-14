@@ -4,7 +4,7 @@ export { apply, search, read, validateOperations, operation, tools } from './too
 export { computeVersion } from './helpers';
 export { createHttpPreviewClient } from './previewClient';
 export { createLocalScreenshotClient, resolveLocalBrowser } from './localScreenshotClient';
-export { composePreviewUrl, createHttpScreenshotClient } from './screenshotClient';
+export { createHttpScreenshotClient } from './screenshotClient';
 export { outlineOfSnapshot, outlineOfTree, unnamedControls } from './accessibilityOutline';
 
 export type { McpRequestOptions } from './handler';

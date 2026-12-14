@@ -1,4 +1,3 @@
-import Button from '@plitzi/plitzi-ui/Button';
 import { useCallback, useMemo } from 'react';
 
 import FlowRow from '../FlowRow';
@@ -13,13 +12,12 @@ export type SketchOverviewProps = {
   change: (operations: SketchOperation[], options?: { mergeKey?: string }) => void;
   onDone: () => void;
   onPlay: (pageId: string) => void;
-  onExport: (title: string, pageIds: readonly string[]) => void;
 };
 
 const megabytes = (bytes: number): string => `${(bytes / 1024 / 1024).toFixed(1)} MB`;
 
 /** The sketch itself, nothing selected: its title, its flows, and how much of the plan the space's sketches use. */
-const SketchOverview = ({ sketch, pages, usage, change, onDone, onPlay, onExport }: SketchOverviewProps) => {
+const SketchOverview = ({ sketch, pages, usage, change, onDone, onPlay }: SketchOverviewProps) => {
   const titles = useMemo(() => Object.fromEntries(Object.values(pages).map(page => [page.id, page.title])), [pages]);
 
   const handleTitle = useCallback(
@@ -33,20 +31,10 @@ const SketchOverview = ({ sketch, pages, usage, change, onDone, onPlay, onExport
 
   const handleDeleteFlow = useCallback((flowId: string) => change([{ op: 'deleteFlow', id: flowId }]), [change]);
 
-  const handleExport = useCallback(
-    () => onExport(sketch.title, sketch.pageIds),
-    [onExport, sketch.pageIds, sketch.title]
-  );
-
   return (
     <>
       <h3 className="text-ui-fg text-sm font-semibold">Sketch</h3>
       <InspectorField name="title" label="Title" value={sketch.title} onChange={handleTitle} onDone={onDone} />
-      {sketch.pageIds.length > 0 && (
-        <Button size="xs" intent="secondary" onClick={handleExport}>
-          Export the sketch as a PDF
-        </Button>
-      )}
       <h4 className="text-ui-fg text-xs font-semibold">Flows</h4>
       {sketch.flows.length === 0 && (
         <p className="text-ui-fg-subtle text-xs">
@@ -56,14 +44,7 @@ const SketchOverview = ({ sketch, pages, usage, change, onDone, onPlay, onExport
       {sketch.flows.length > 0 && (
         <ul className="flex flex-col gap-2">
           {sketch.flows.map(flow => (
-            <FlowRow
-              key={flow.id}
-              flow={flow}
-              titles={titles}
-              onPlay={onPlay}
-              onDelete={handleDeleteFlow}
-              onExport={onExport}
-            />
+            <FlowRow key={flow.id} flow={flow} titles={titles} onPlay={onPlay} onDelete={handleDeleteFlow} />
           ))}
         </ul>
       )}
