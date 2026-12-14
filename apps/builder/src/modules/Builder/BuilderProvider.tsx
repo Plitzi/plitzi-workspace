@@ -12,10 +12,10 @@ import { useBuilderStore, useBuilderStoreGetter, useBuilderStoreSync } from '@pl
 import { generateCache } from '@plitzi/sdk-style';
 import useCollaboratorElements from '@pmodules/Collaboration/hooks/useCollaboratorElements';
 import { getInitialItems, makeIdMinter } from '@pmodules/Elements/ElementHelper';
-import useBuilderNetwork from '@pmodules/Network/hooks/useBuilderNetwork';
 import { useSpaceAccess } from '@pmodules/Space/hooks/useSpaceEntitlements';
 
 import { isInRoot } from './helpers/elementChain';
+import useUploadSnippet from './hooks/useUploadSnippet';
 
 import type { EventBridgeCallback } from '@plitzi/sdk-event-bridge';
 import type {
@@ -47,7 +47,7 @@ const BuilderProvider = ({
   onHandler,
   onBaseElementChange
 }: BuilderProviderProps) => {
-  const { mutate } = useBuilderNetwork();
+  const uploadSnippet = useUploadSnippet();
   const [baseContext, setBaseContext] = useStateMemo(() => ({ baseElementId: baseElementIdProp }), [baseElementIdProp]);
   const { componentDefinitions, getComponent } = use(ComponentContext);
   const { baseElementId } = baseContext;
@@ -376,24 +376,10 @@ const BuilderProvider = ({
         schema: { flat: elements.acum, variables },
         style: { ...elementsStyle, cache: generateCache(elementsStyle) }
       };
-      const file = new File([JSON.stringify(snippet, null, 2)], `${name}.json`, {
-        type: 'application/json',
-        lastModified: Date.now()
-      });
-      const { error } = await mutate(
-        'SpaceAddResource',
-        { cdnIdentifier, bucketIdentifier, resource: file, type: 'snippet', compression: undefined },
-        false,
-        false,
-        { customFetch: true }
-      );
-      if (error) {
-        return { saved: false, reason: error instanceof Error ? error.message : error };
-      }
 
-      return { saved: true };
+      return uploadSnippet({ cdnIdentifier, bucketIdentifier }, snippet);
     },
-    [getSchema, getStyle, mutate]
+    [getSchema, getStyle, uploadSnippet]
   );
 
   const setVisibility = useCallback(

@@ -10,6 +10,8 @@ import { useBuilderStoreGetter } from '@plitzi/sdk-shared/store';
 import Notice from '@pmodules/App/components/Notice';
 import ViewTabs from '@pmodules/App/components/ViewTabs';
 import SidebarPanelContext from '@pmodules/App/SidebarPanelContext';
+import { useSaveSnippet } from '@pmodules/Builder/hooks/useSaveAsSnippet';
+import useUploadSnippet from '@pmodules/Builder/hooks/useUploadSnippet';
 import { useSpaceAccess } from '@pmodules/Space/hooks/useSpaceEntitlements';
 
 import ConvertPreview from './components/ConvertPreview';
@@ -90,6 +92,8 @@ const SketchConvert = ({ sketchId, page, pages, flows, document, onClose }: Sket
     tries
   });
   const convert = useConvertPage(document);
+  const saveSnippet = useSaveSnippet();
+  const uploadSnippet = useUploadSnippet();
   const topLayers = useMemo(() => childrenOf(page, page.id).filter(node => !node.hidden), [page]);
   const allowed = may('spaceUpdate');
   const flow = flows.find(each => each.pageIds.includes(page.id) || each.startPageId === page.id);
@@ -200,6 +204,20 @@ const SketchConvert = ({ sketchId, page, pages, flows, document, onClose }: Sket
     setFlowSaid(`The flow’s pages are now the space’s: ${made.join(', ')}.`);
     setBusy(false);
   }, [against, convert, flowPages, getSchema, parts, setLastParts, sketchId]);
+
+  // What converts, as chosen, kept as a snippet of the space's assets: a section explored once, at hand for every page.
+  const handleSaveSnippet = useCallback(async () => {
+    if (!authored) {
+      return;
+    }
+
+    await saveSnippet(({ name, description, cdnIdentifier, bucketIdentifier }) =>
+      uploadSnippet(
+        { cdnIdentifier, bucketIdentifier },
+        { ...authored.snippet, definition: { ...authored.snippet.definition, name, description: description ?? '' } }
+      )
+    );
+  }, [authored, saveSnippet, uploadSnippet]);
 
   const handleOpenPage = useCallback(() => {
     if (outcome?.done) {
@@ -322,6 +340,9 @@ const SketchConvert = ({ sketchId, page, pages, flows, document, onClose }: Sket
           onClick={handleConvert}
         >
           {busy ? 'Making the page…' : 'Make the page'}
+        </Button>
+        <Button size="xs" intent="secondary" disabled={!allowed || !authored} onClick={handleSaveSnippet}>
+          Save as a snippet
         </Button>
         {flow && flowPages.length > 1 && (
           <Button size="xs" intent="secondary" disabled={!allowed || busy} onClick={handleConvertFlow}>
