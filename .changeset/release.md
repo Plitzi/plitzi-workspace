@@ -42,6 +42,10 @@
 
 ## Authoring
 
+- **An agent tells a sketch from the space**: the MCP's first words, the guide (§ Sketches) and `plitzi_sketches`,
+  `plitzi_sketch` and `plitzi_add_page` each say a sketch's pages are not the space's and which tool makes which; the
+  guide lists `add`'s own `id` (what a layer holds names it in the same write), `textAlign`'s values and the sizes a
+  sketch holds controls and words to.
 - **A sketch's words measured fairly**: `sketch-text-overflow` counted a space after a line's last word, so a line that
   fit was broken and a box that held its words was refused (a 60px two-line heading read as three lines). A space is
   counted between words only.

@@ -54,7 +54,7 @@ export const sketchesShape = {
 export const sketchesTool = defineTool({
   name: 'plitzi_sketches',
   title: 'Space sketches',
-  description: "The space's sketches, one sketch, or one page, as lines.",
+  description: "The space's sketches, one sketch, or one page, as lines: mockups apart from the space's pages.",
   inputShape: sketchesShape,
   access: 'read',
   run: async ({ sketchId, pageId, convert }, ctx: ToolContext) => {
@@ -160,7 +160,7 @@ const answered = (outcome: SketchWriteOutcome) =>
 export const sketchTool = defineTool({
   name: 'plitzi_sketch',
   title: 'Write a sketch',
-  description: "Make a sketch, write its pages' layers and objects by id, or delete it.",
+  description: "Make a sketch, write its pages' layers and objects by id, or delete it. Never the space's pages.",
   inputShape: sketchShape,
   access: 'write',
   documents: false,

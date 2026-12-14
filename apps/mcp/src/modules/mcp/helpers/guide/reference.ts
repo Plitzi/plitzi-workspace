@@ -188,13 +188,15 @@ When you do hold several refs to open (e.g. from a skeleton), read them together
   waiting on the elements it wrote.
 - \`plitzi_sketches { sketchId?, pageId? }\` and \`plitzi_sketch { action, sketchId?, title?, pages?, operations?, reason? }\`
   — **Sketches**: open surfaces where ideas for the space are tried apart from it — three takes on a page, a new
-  pricing table — never written to the space; choosing a sketch's page for the space is the person's. A sketch holds
+  pricing table — never written to the space, and the space's tools (\`plitzi_apply\`, \`plitzi_add_page\`,
+  \`plitzi_search\`) never reach one: a page the person asks for on their site is the space's, a sketch only when
+  they ask for one. Choosing a sketch's page for the space is the person's. A sketch holds
   **pages** (a mockup of one page each, desktop, laid side by side), **notes** and **references** (pictures) loose
   beside them, and **flows** through its pages. A page holds **layers** (what become containers: \`free\`, or a
   \`column\`/\`row\`/\`grid\` that places what it holds) and **objects** — \`heading\`, \`text\`, \`button\`, \`link\`,
   \`image\`, \`icon\`, \`input\`, \`shape\`, \`component\` — each with its \`box\` (\`x\`, \`y\` in what holds it,
   \`width\`, \`height\`, \`rotation\`), its order \`z\` and its \`look\` (\`fill\`, \`color\`, \`font\`, \`fontSize\`,
-  \`fontWeight\`, \`lineHeight\`, \`textAlign\`, \`radius\`, \`border\`, \`shadow\`, \`opacity\`): colours and fonts by the
+  \`fontWeight\`, \`lineHeight\`, \`textAlign\`: \`start|center|end\`, \`radius\`, \`border\`, \`shadow\`, \`opacity\`): colours and fonts by the
   space's token names (\`primary\`), a value (\`#1e3a8a\`) only where no token fits. Words as they should read, never
   \`{{ }}\`: a sketch is static. Read before writing: \`plitzi_sketches\` lists them, \`{ sketchId }\` a sketch in lines,
   \`{ sketchId, pageId }\` a page — one line per layer and object, nested, each with its \`v\`ersion and what reads wrong
@@ -204,11 +206,12 @@ When you do hold several refs to open (e.g. from a skeleton), read them together
   width?, height?, tries? }\` (\`tries\`: a token's value tried on this page, \`null\` stops it) · \`duplicatePage {
   pageId, title? }\` · \`deletePage { pageId }\` · \`converted { pageId, spacePageId }\` (once it is made a page of the
   space; held to who may change its pages) — or \`componentId\` instead, once it is made a component or written into
-  one; the person chooses which · \`add { pageId, node }\`, \`node\` an object \`{ type: 'object', kind,
+  one; the person chooses which · \`add { pageId, node }\`, \`node\` an object \`{ type: 'object', id?, kind,
   parentId?, box?, place?, text?, placeholder?, src?, alt?, shape?, component?: { id, props }, classes?, look?,
-  linkTo?, name?, intents? }\` or a layer \`{ type: 'layer', parentId?, name?, box?, place?, arrangement?, look?,
+  linkTo?, name?, intents? }\` or a layer \`{ type: 'layer', id?, parentId?, name?, box?, place?, arrangement?, look?,
   members? }\` — \`place: { beside, side: below|above|right|left, gap? }\` puts it beside another; words given no height
-  take the height they come out at; \`members\` makes a layer of objects already there · \`update { pageId, id, version,
+  take the height they come out at; \`id\` (yours to choose, unique on the page) lets what a layer holds name it as
+  its \`parentId\` in the same write; \`members\` makes a layer of objects already there · \`update { pageId, id, version,
   box?, look?, fields?, arrangement?, intents? }\` (\`null\` takes a look or a field away) · \`reparent { pageId, id,
   parentId }\` · \`order { pageId, id, to: front|back|forward|backward }\` · \`duplicate { pageId, ids }\` · \`delete {
   pageId, ids }\` · \`put { pageId, nodes, remove? }\` (layers and objects put back whole, as read — an undo) · \`addNote { text, x, y }\`, \`updateNote\`, \`deleteNote\` · \`addReference\`, \`updateReference\`,
@@ -216,7 +219,9 @@ When you do hold several refs to open (e.g. from a skeleton), read them together
   name, pageId, ids }\` (layers and objects of a page kept on the sketch to put down again — the person's library;
   \`pasteBlock { name, nodes }\` keeps one from its code), \`updateBlock { id, name }\`, \`deleteBlock\` · \`updateSketch {
   title }\`. A button or link goes to another page of the same sketch with \`linkTo\`, which a flow plays. Every write
-  answers where each thing landed and how large it came out. **You are held to every check**: a write with any
+  answers where each thing landed and how large it came out. A button, link or field is at least 44px each way
+  (\`sketch-small-control\`); words given a \`fontSize\` must fit their box (\`sketch-text-overflow\`); a link's words
+  sit down the middle of its box, as a button's, and a heading's or text's start at its top. **You are held to every check**: a write with any
   problem in what it writes is refused whole, every problem with what to write instead (\`plitzi explain <code>\`).
   What it is made of — a token, class, component or page that does not exist, \`{{ }}\`, a place given to a member of
   an arranged layer — has no way round; a check of how it reads or will convert (\`sketch-outside\`,

@@ -5,8 +5,14 @@ tokens. Nothing on a sketch changes the space, and choosing a page for the space
 own. Sketches live in the space, not in a project: read and write them over the MCP (`plitzi_sketches`,
 `plitzi_sketch`; the operations are its guide's § Sketches), read them with `plitzi space sketch <id> [--page <page>]`.
 
+- **Not the space**: a page the person asks for on their site is the space's (`plitzi_add_page`, `plitzi_apply`, or
+  `src/space/` in a project); a sketch only when they ask for one — a mockup, an idea to try. The space's tools never
+  read or write a sketch, and a sketch's write never reaches the space.
 - **Read before writing**: a page in lines gives every layer and object with its `v`ersion; write against those
-  versions, or the write is refused as stale.
+  versions, or the write is refused as stale. Give what you `add` an `id` of yours, and what a layer holds names it as
+  `parentId` in the same write.
+- **Sizes**: a button, link or field is at least 44px each way (`sketch-small-control`); words given a `fontSize` must
+  fit their box (`sketch-text-overflow`).
 - **Build as it should convert**: a layer for what belongs together; a `row`, `column` or `grid` layer for what sits side
   by side — a free layer of loose objects is laid out by guesswork when it becomes the space's. Use the space's tokens
   (`primary`), classes and components by name; real words, never `{{ }}`.

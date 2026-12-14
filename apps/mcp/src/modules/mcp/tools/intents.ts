@@ -311,7 +311,8 @@ export const placeComponentTool = defineTool({
 export const addPageTool = defineTool({
   name: 'plitzi_add_page',
   title: 'Add a page',
-  description: 'A new page at a slug, inside a layout when the space has one for it (plitzi://schema/{env}/pages).',
+  description:
+    "A new page of the space at a slug, inside a layout when the space has one for it (plitzi://schema/{env}/pages); a sketch's is plitzi_sketch.",
   inputShape: {
     reason,
     threadId,

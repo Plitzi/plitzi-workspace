@@ -43,6 +43,11 @@ export const serverInstructions =
   'back with plitzi space push): an edit here while one is out makes that push refuse until it pulls — tell the ' +
   'person. A job for a team of agents is never several agents on one space here: it is done on a project (plitzi ' +
   'create --from, then plitzi run start) and pushed once. ' +
+  'SKETCHES are not the space: a sketch (plitzi_sketches, plitzi_sketch) is a surface of mockup pages where ideas ' +
+  'are tried apart from it — nothing written there reaches the space, and the space tools (plitzi_apply, ' +
+  'plitzi_add_page, plitzi_search…) never read or write a sketch. Work on a sketch only when the person asks for ' +
+  'one (a sketch, a mockup, an idea to try out); a page they ask for on their site is the space’s. Making a ' +
+  'sketch’s page the space’s is the person’s choice (plitzi://guide § Sketches). ' +
   'Separately, to SHOW the user a small self-contained widget (offline, no space or backend) instead of editing ' +
   'the space — a card, hero, pricing table, a visual answer — use plitzi_render; read plitzi://render/guide for it.';
 
