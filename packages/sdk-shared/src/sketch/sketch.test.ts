@@ -142,3 +142,25 @@ describe('a paint', () => {
     expect(['#1e3a8a', 'rgb(0, 0, 0)', 'oklch(0.7 0.1 200)'].every(isPaintValue)).toBe(true);
   });
 });
+
+describe('operations read off a request', () => {
+  it('reads a batch whole, and says where each one is wrong', async () => {
+    const { readSketchOperations } = await import('.');
+
+    expect(
+      readSketchOperations([
+        { op: 'add', pageId: 'home', node: { type: 'object', kind: 'heading', text: 'Hi', look: { color: 'primary' } } }
+      ])
+    ).toMatchObject({ ok: true });
+    expect(
+      readSketchOperations([{ op: 'add', pageId: 'home', node: { type: 'object', kind: 'video' } }])
+    ).toMatchObject({
+      ok: false,
+      issues: [expect.stringContaining('0.node')]
+    });
+    expect(readSketchOperations([{ op: 'update', pageId: 'home', id: 't', look: { fill: null } }])).toMatchObject({
+      ok: true
+    });
+    expect(readSketchOperations([])).toMatchObject({ ok: false });
+  });
+});

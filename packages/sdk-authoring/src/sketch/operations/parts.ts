@@ -1,4 +1,4 @@
-import { NOTE_SIZE } from './defaults';
+import { SKETCH_NOTE_SIZE } from './defaults';
 import { Refused, finite, freshId, stamp } from './session';
 
 import type { Session } from './session';
@@ -45,8 +45,8 @@ export const runPartOperation = (session: Session, operation: PartOperation): vo
         text: operation.text,
         x: operation.x,
         y: operation.y,
-        width: operation.width ?? NOTE_SIZE.width,
-        height: operation.height ?? NOTE_SIZE.height,
+        width: operation.width ?? SKETCH_NOTE_SIZE.width,
+        height: operation.height ?? SKETCH_NOTE_SIZE.height,
         z: topOfSurface(session)
       };
       stamp(session, { ...sketch, notes: [...sketch.notes, note] });

@@ -15,17 +15,20 @@ export type SketchProblem = {
 };
 
 /** Whether a code is of what a sketch is made of: refused for anyone, never passed by an intent. */
-export const isMadeOfCode = (code: SketchCode): boolean => AUTHORING_CODES[code].kind === 'refused';
+export const isSketchMadeOfCode = (code: SketchCode): boolean => AUTHORING_CODES[code].kind === 'refused';
 
 /**
  * What stops a write. A person is told and not stopped, but for what a sketch is made of; an agent is held to it all,
  * and only an intent passes a check of how a page reads or will convert.
  */
-export const blockingProblems = (problems: readonly SketchProblem[], writer: 'person' | 'agent'): SketchProblem[] =>
+export const blockingSketchProblems = (
+  problems: readonly SketchProblem[],
+  writer: 'person' | 'agent'
+): SketchProblem[] =>
   problems.filter(problem =>
-    isMadeOfCode(problem.code) ? true : writer === 'agent' && problem.intended === undefined
+    isSketchMadeOfCode(problem.code) ? true : writer === 'agent' && problem.intended === undefined
   );
 
 /** A problem as a line, with the fix its code's row says. */
-export const describeProblem = (problem: SketchProblem): string =>
+export const describeSketchProblem = (problem: SketchProblem): string =>
   `[${problem.code}] ${problem.message} — ${AUTHORING_CODES[problem.code].fix}`;

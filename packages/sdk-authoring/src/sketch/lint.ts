@@ -1,7 +1,7 @@
 import { AA_TEXT, contrastRatio, over, parseColor } from '@plitzi/sdk-shared/color';
 import { SKETCH_LIMITS, ancestorsOf, childrenOf, isPaintValue, placeNodes } from '@plitzi/sdk-shared/sketch';
 
-import { textFits, typeOf } from './measure';
+import { sketchTextFits, sketchTypeOf } from './measure';
 
 import type { SketchCode, SketchProblem } from './problems';
 import type { SketchSpace } from './space';
@@ -303,7 +303,7 @@ export const lintSketchPage = (
       say('sketch-outside', `${at} reaches outside ${parent ? `layer ${parent.id}` : 'its page'}`, node);
     }
 
-    if (TEXT_KINDS.has(node.kind) && node.text && !textFits(node)) {
+    if (TEXT_KINDS.has(node.kind) && node.text && !sketchTextFits(node)) {
       say(
         'sketch-text-overflow',
         `${at}'s words do not fit ${String(node.box.width)}×${String(node.box.height)}`,
@@ -377,7 +377,7 @@ export const lintSketchPage = (
     }
 
     const ratio = contrastRatio(over(ink, ground), ground);
-    const { size } = typeOf(node);
+    const { size } = sketchTypeOf(node);
     const needed = isLarge(size, node.look.fontWeight) ? 3 : AA_TEXT;
     if (ratio < needed) {
       say('sketch-contrast', `${at} reads at ${ratio.toFixed(1)}:1; it needs ${String(needed)}:1`, node);

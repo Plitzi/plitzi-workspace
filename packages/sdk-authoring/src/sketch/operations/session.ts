@@ -1,6 +1,6 @@
 import { childrenOf, placeNodes } from '@plitzi/sdk-shared/sketch';
 
-import { DEFAULT_GAP } from './defaults';
+import { SKETCH_GAP } from './defaults';
 
 import type { SketchLookPatch, SketchObjectFields, SketchPlacement, SketchWriteContext } from './types';
 import type { SketchCode, SketchProblem } from '../problems';
@@ -141,7 +141,7 @@ export const placeNew = (
       });
     }
 
-    const gap = place.gap ?? DEFAULT_GAP;
+    const gap = place.gap ?? SKETCH_GAP;
     const { x, y, width, height } = other.box;
     switch (place.side) {
       case 'below':
@@ -164,7 +164,7 @@ export const placeNew = (
     node.box.y + node.box.height > low.box.y + low.box.height ? node : low
   );
 
-  return { x: lowest.box.x, y: lowest.box.y + lowest.box.height + DEFAULT_GAP };
+  return { x: lowest.box.x, y: lowest.box.y + lowest.box.height + SKETCH_GAP };
 };
 
 /** Where a node is drawn, as an answer says it. */

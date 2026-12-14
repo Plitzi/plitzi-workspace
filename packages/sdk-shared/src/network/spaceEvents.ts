@@ -11,6 +11,7 @@ import { StyleVariableCategory } from '../types/StyleTypes';
 import type { SpaceActivityKind } from '../activity/types';
 import type { CommentThread } from '../comments/types';
 import type { VersionReview } from '../reviews';
+import type { Sketch, SketchPage } from '../sketch/types';
 import type {
   DropPosition,
   Element,
@@ -276,6 +277,23 @@ export const spaceEventSchemas = {
    * publish, a branch's life, a review, a comment, an access — told to every builder open on the space, whatever it is
    * on (`SPACE_WIDE_EVENTS`): what its Activity and Branches panels read again, so nobody reloads to see it.
    */
+  /**
+   * A sketch written (RFC 0022): the sketch as it is now, the pages the write changed, whole, and the ones it deleted —
+   * a builder replaces what it holds of them. Sketches belong to the space, not to an environment.
+   */
+  SPACE_SKETCH_UPDATED: z.object({
+    sketch: z.custom<Sketch>(value => isRecord(value) && typeof value.id === 'string', {
+      message: 'expected a sketch with an id'
+    }),
+    pages: z.array(
+      z.custom<SketchPage>(value => isRecord(value) && typeof value.id === 'string', {
+        message: 'expected a sketch page with an id'
+      })
+    ),
+    deletedPages: z.array(z.string())
+  }),
+  /** A sketch deleted, with its pages and pictures. */
+  SPACE_SKETCH_REMOVED: z.object({ sketchId: z.string() }),
   SPACE_ACTIVITY_ADDED: z.object({
     kind: z.custom<SpaceActivityKind>(isSpaceActivityKind, { message: 'expected a kind of activity' }),
     environment: z.string()
@@ -283,7 +301,12 @@ export const spaceEventSchemas = {
 } as const;
 
 /** The events told to a space's every builder, whatever environment each is open on. */
-export const SPACE_WIDE_EVENTS: readonly SpaceEventName[] = ['SPACE_ACTIVITY_ADDED'];
+export const SPACE_WIDE_EVENTS: readonly SpaceEventName[] = [
+  'SPACE_ACTIVITY_ADDED',
+  // A sketch is the space's, not a branch's: every builder open on it sees it change.
+  'SPACE_SKETCH_UPDATED',
+  'SPACE_SKETCH_REMOVED'
+];
 
 export type SpaceEventName = keyof typeof spaceEventSchemas;
 

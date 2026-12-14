@@ -1,4 +1,4 @@
-import { PAGE_GAP, PAGE_SIZE } from './defaults';
+import { SKETCH_PAGE_GAP, SKETCH_PAGE_SIZE } from './defaults';
 import { finite, freshId, pageOf, setNote, stamp, touch, writePage } from './session';
 
 import type { Session } from './session';
@@ -17,7 +17,7 @@ const nextSpot = (session: Session): { x: number; y: number } => {
   const lastId = session.sketch.pageIds.at(-1);
   const last = lastId === undefined ? undefined : session.pages[lastId];
 
-  return last ? { x: last.x + last.width + PAGE_GAP, y: last.y } : { x: 0, y: 0 };
+  return last ? { x: last.x + last.width + SKETCH_PAGE_GAP, y: last.y } : { x: 0, y: 0 };
 };
 
 const addPage = (session: Session, operation: Extract<PageOperation, { op: 'addPage' }>) => {
@@ -32,8 +32,8 @@ const addPage = (session: Session, operation: Extract<PageOperation, { op: 'addP
     title: operation.title,
     x: operation.x ?? spot.x,
     y: operation.y ?? spot.y,
-    width: operation.width ?? PAGE_SIZE.width,
-    height: operation.height ?? PAGE_SIZE.height,
+    width: operation.width ?? SKETCH_PAGE_SIZE.width,
+    height: operation.height ?? SKETCH_PAGE_SIZE.height,
     breakpoint: 'desktop',
     source: operation.source ?? { kind: 'empty' },
     tries: {},

@@ -1,6 +1,6 @@
 import { childrenOf, descendantsOf, placeNodes, topZ } from '@plitzi/sdk-shared/sketch';
 
-import { DEFAULT_GAP, KIND_SIZES, LAYER_SIZE } from './defaults';
+import { SKETCH_GAP, SKETCH_KIND_SIZES, SKETCH_LAYER_SIZE } from './defaults';
 import {
   Refused,
   applyFields,
@@ -17,7 +17,7 @@ import {
   where,
   writePage
 } from './session';
-import { textHeight } from '../measure';
+import { sketchTextHeight } from '../measure';
 
 import type { Session } from './session';
 import type { SketchNewLayer, SketchNewObject, SketchOperation } from './types';
@@ -67,7 +67,7 @@ const addLayer = (session: Session, page: SketchPage, spec: SketchNewLayer): Ske
       : undefined;
   const size = around
     ? { width: around.right - around.x, height: around.bottom - around.y }
-    : { width: spec.box?.width ?? LAYER_SIZE.width, height: spec.box?.height ?? LAYER_SIZE.height };
+    : { width: spec.box?.width ?? SKETCH_LAYER_SIZE.width, height: spec.box?.height ?? SKETCH_LAYER_SIZE.height };
   const at = around ?? placeNew(page, parentId, size, spec.place);
   const arranged = isArranged(page, parentId);
   const layer: SketchLayer = {
@@ -102,7 +102,7 @@ const addObject = (session: Session, page: SketchPage, spec: SketchNewObject): S
   const parentId = parentOf(page, spec.parentId);
   const id = freshId(session, spec.kind, isTaken(page), spec.id);
   checkBox(id, spec.box);
-  const base = KIND_SIZES[spec.kind];
+  const base = SKETCH_KIND_SIZES[spec.kind];
   const width = spec.box?.width ?? base.width;
   const draft = applyFields(
     {
@@ -121,7 +121,7 @@ const addObject = (session: Session, page: SketchPage, spec: SketchNewObject): S
   // Words given no height take the height they come out at, in the width they were given.
   const height =
     spec.box?.height ??
-    (TEXT_KINDS.has(spec.kind) && draft.text ? Math.max(base.height, Math.ceil(textHeight(draft))) : base.height);
+    (TEXT_KINDS.has(spec.kind) && draft.text ? Math.max(base.height, Math.ceil(sketchTextHeight(draft))) : base.height);
   const at = placeNew(page, parentId, { width, height }, spec.place);
   const arranged = isArranged(page, parentId);
   const object: SketchObject = {
@@ -247,7 +247,7 @@ const duplicate = (session: Session, operation: Extract<NodeOperation, { op: 'du
 
     const shifted = isArranged(page, original.parentId)
       ? original.box
-      : { ...original.box, x: original.box.x + DEFAULT_GAP, y: original.box.y + DEFAULT_GAP };
+      : { ...original.box, x: original.box.x + SKETCH_GAP, y: original.box.y + SKETCH_GAP };
     const top = topZ({ nodes }, original.parentId) + 1;
     for (const node of [original, ...inner]) {
       const id = ids.get(node.id) ?? node.id;

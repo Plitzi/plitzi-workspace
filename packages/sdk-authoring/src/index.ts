@@ -160,6 +160,7 @@ export * from './explain';
 export * from './elements';
 export * from './interactions';
 export * from './schema';
+export * from './sketch';
 export * from './import';
 export * from './spaceMap';
 export * from './spaces';

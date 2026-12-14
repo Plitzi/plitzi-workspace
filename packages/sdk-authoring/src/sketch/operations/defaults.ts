@@ -1,7 +1,7 @@
 import type { SketchObjectKind } from '@plitzi/sdk-shared/sketch';
 
 /** A kind's size when it is added with none: what it usually is on a desktop page. */
-export const KIND_SIZES: Readonly<Record<SketchObjectKind, { width: number; height: number }>> = {
+export const SKETCH_KIND_SIZES: Readonly<Record<SketchObjectKind, { width: number; height: number }>> = {
   heading: { width: 560, height: 56 },
   text: { width: 480, height: 48 },
   button: { width: 180, height: 48 },
@@ -14,16 +14,16 @@ export const KIND_SIZES: Readonly<Record<SketchObjectKind, { width: number; heig
 };
 
 /** A layer's size when it is made with none and holds nothing yet. */
-export const LAYER_SIZE = { width: 1200, height: 400 } as const;
+export const SKETCH_LAYER_SIZE = { width: 1200, height: 400 } as const;
 
 /** A page's size when it is made with none: a desktop's. */
-export const PAGE_SIZE = { width: 1440, height: 1200 } as const;
+export const SKETCH_PAGE_SIZE = { width: 1440, height: 1200 } as const;
 
 /** How far apart pages are laid on a sketch, side by side. */
-export const PAGE_GAP = 160;
+export const SKETCH_PAGE_GAP = 160;
 
 /** How far apart something is put beside another when no gap is said. */
-export const DEFAULT_GAP = 24;
+export const SKETCH_GAP = 24;
 
 /** A note's size when it is made with none. */
-export const NOTE_SIZE = { width: 360, height: 120 } as const;
+export const SKETCH_NOTE_SIZE = { width: 360, height: 120 } as const;

@@ -17,7 +17,7 @@ const LETTER = 0.52;
 const TOLERANCE = 1.15;
 
 /** An object's words: their size and their leading. */
-export const typeOf = (object: SketchObject): { size: number; leading: number } => {
+export const sketchTypeOf = (object: SketchObject): { size: number; leading: number } => {
   const base = TYPE[object.kind] ?? { size: 16, leading: 1.5 };
 
   return { size: object.look.fontSize ?? base.size, leading: object.look.lineHeight ?? base.leading };
@@ -27,13 +27,13 @@ export const typeOf = (object: SketchObject): { size: number; leading: number } 
  * How tall an object's words come out in its width, estimated from their length at their size — the server's reading,
  * where no font is laid out; the editor measures them as they are drawn.
  */
-export const textHeight = (object: SketchObject): number => {
+export const sketchTextHeight = (object: SketchObject): number => {
   const words = object.text?.trim() ?? '';
   if (words === '') {
     return 0;
   }
 
-  const { size, leading } = typeOf(object);
+  const { size, leading } = sketchTypeOf(object);
   const room = Math.max(1, object.box.width);
   let lines = 0;
   for (const paragraph of words.split('\n')) {
@@ -58,4 +58,5 @@ export const textHeight = (object: SketchObject): number => {
 };
 
 /** Whether an object's words fit its box. */
-export const textFits = (object: SketchObject): boolean => textHeight(object) <= object.box.height * TOLERANCE;
+export const sketchTextFits = (object: SketchObject): boolean =>
+  sketchTextHeight(object) <= object.box.height * TOLERANCE;

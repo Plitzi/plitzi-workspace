@@ -5,7 +5,7 @@ import { runPageOperation } from './pages';
 import { runPartOperation } from './parts';
 import { Refused } from './session';
 import { lintSketch, lintSketchPage } from '../lint';
-import { blockingProblems } from '../problems';
+import { blockingSketchProblems } from '../problems';
 
 import type { Session } from './session';
 import type { SketchOperation, SketchState, SketchWriteContext, SketchWriteResult } from './types';
@@ -90,7 +90,7 @@ export const applySketchOperations = (
     }));
   const sketchProblems = session.sketchChanged ? lintSketch(sketch, new Set(Object.keys(pages)), context.pictures) : [];
   const problems = [...sketchProblems, ...edges, ...pageProblems];
-  const blocking = blockingProblems(problems, context.writer);
+  const blocking = blockingSketchProblems(problems, context.writer);
   if (blocking.length > 0) {
     return { ok: false, problems: blocking };
   }
