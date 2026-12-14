@@ -242,6 +242,42 @@ export const addComponent = (
   return true;
 };
 
+/**
+ * An element and all under it, replaced by an instance of a component already declared — the same tree, made one: the
+ * instance takes its place among its parent's items. Returns false, changing nothing, when there is no such component,
+ * element or parent, or the instance's name is taken.
+ */
+export const replaceWithInstance = (
+  schema: ElementDocument,
+  componentId: SpaceComponent['id'],
+  elementId: Element['id'],
+  instanceId: Element['id']
+): boolean => {
+  const component = Object.hasOwn(schema.components, componentId) ? schema.components[componentId] : undefined;
+  const tree = treeOf(schema, elementId);
+  const element = tree?.flat[elementId];
+  const parent = element?.definition.parentId ? tree?.flat[element.definition.parentId] : undefined;
+  if (
+    !component ||
+    !tree ||
+    !element ||
+    !parent?.definition.items ||
+    !isValidElementId(instanceId) ||
+    documentIds(schema).has(instanceId)
+  ) {
+    return false;
+  }
+
+  for (const id of [elementId, ...descendants(tree.flat, elementId)]) {
+    Reflect.deleteProperty(tree.flat, id);
+  }
+
+  tree.flat[instanceId] = instanceFor(component, instanceId, element);
+  parent.definition.items = parent.definition.items.map(id => (id === elementId ? instanceId : id));
+
+  return true;
+};
+
 /** Changes what a component declares — never its tree, which is edited element by element like any other. */
 export const updateComponent = (
   schema: Pick<Schema, 'components'>,

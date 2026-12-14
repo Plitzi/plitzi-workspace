@@ -1,6 +1,7 @@
 import { childrenOf, descendantsOf } from '@plitzi/sdk-shared/sketch';
 
 import { sketchArrangementCss, sketchLookCss, sketchPageToSnippet } from './convert';
+import { digest } from './digest';
 
 import type { SketchConvertOptions } from './convert';
 import type { ElementSpec, SnippetSpec } from '../schema/types';
@@ -13,18 +14,6 @@ import type { SketchNode, SketchObject, SketchPage, SketchTaken } from '@plitzi/
  * rest of the space's page kept as it is — its bindings, flows and settings with it. Each element is told from what was
  * taken by a digest of it then, and each look by how it was drawn then.
  */
-
-/** A short, stable digest of a value: what tells an element or a look as it was from as it is. */
-const digest = (value: unknown): string => {
-  const text = JSON.stringify(value);
-  let hash = 0x811c9dc5;
-  for (let index = 0; index < text.length; index += 1) {
-    hash ^= text.charCodeAt(index);
-    hash = Math.imul(hash, 0x01000193);
-  }
-
-  return (hash >>> 0).toString(16).padStart(8, '0');
-};
 
 /** What of an element tells it changed: its type, words and settings, and what it holds. */
 const elementDigest = (element: Element): string =>

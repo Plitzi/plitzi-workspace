@@ -10,6 +10,7 @@ import {
   instancesOf,
   removeComponent,
   renameElement,
+  replaceWithInstance,
   treeOf,
   updateComponent
 } from './components';
@@ -151,6 +152,28 @@ describe('addComponent', () => {
     expect(
       addComponent(schema, { id: 'other', rootId: 'card', flat: { card: element('card', 'container', 'card') } })
     ).toBe(false);
+  });
+});
+
+describe('replaceWithInstance', () => {
+  it('puts an instance of a component in the place of a subtree, which goes', () => {
+    const schema = document();
+
+    expect(replaceWithInstance(schema, 'badge', 'card', 'badge-1')).toBe(true);
+    expect(schema.flat.home.definition.items).toEqual(['badge-1']);
+    expect(schema.flat['card-title']).toBeUndefined();
+    expect(schema.flat['badge-1'].attributes).toEqual({ referenceType: 'component', referenceId: 'badge' });
+    expect(validateSchema(schema).errors).toEqual([]);
+  });
+
+  it('changes nothing for a component, an element or a name that is not there to take', () => {
+    const schema = document();
+    const before = JSON.stringify(schema);
+
+    expect(replaceWithInstance(schema, 'nope', 'card', 'x-1')).toBe(false);
+    expect(replaceWithInstance(schema, 'badge', 'nope', 'x-1')).toBe(false);
+    expect(replaceWithInstance(schema, 'badge', 'card', 'card-title')).toBe(false);
+    expect(JSON.stringify(schema)).toBe(before);
   });
 });
 

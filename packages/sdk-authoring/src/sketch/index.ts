@@ -1,3 +1,4 @@
+export * from './repeated';
 export * from './spaceFrom';
 export * from './compare';
 export * from './writeBack';

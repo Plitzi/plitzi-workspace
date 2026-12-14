@@ -1,4 +1,4 @@
-import { slugifyElementId, uniqueElementId } from '@plitzi/sdk-schema';
+import { addComponent, documentIds, replaceWithInstance, slugifyElementId, uniqueElementId } from '@plitzi/sdk-schema';
 import { slugOfName } from '@plitzi/sdk-shared/navigation';
 import { generateCache } from '@plitzi/sdk-style';
 
@@ -6,6 +6,7 @@ import { authorSnippet } from '../schema';
 import { sketchPageToSnippet } from './convert';
 import { sketchSpaceClassesOf } from './space';
 
+import type { SketchRepeatedBlock } from './repeated';
 import type { AuthorSpaceOptions } from '../schema/types';
 import type { Element, Schema, Style } from '@plitzi/sdk-shared';
 import type { SketchPage } from '@plitzi/sdk-shared/sketch';
@@ -56,12 +57,15 @@ export const sketchSpaceFrom = ({
   pages,
   source,
   takeTries,
+  components = [],
   options = {}
 }: {
   pages: readonly SketchPage[];
   source: { schema: Schema; style: Style };
   /** The tokens the pages try become the new space's: the first page that tries one decides it. */
   takeTries: boolean;
+  /** Blocks repeated across the pages the person chose to make components: each one component, instances in place. */
+  components?: readonly Pick<SketchRepeatedBlock, 'label' | 'occurrences'>[];
   options?: AuthorSpaceOptions;
 }): SketchSpaceFrom => {
   const ids = new Set<string>();
@@ -89,7 +93,9 @@ export const sketchSpaceFrom = ({
 
   const flat: Record<string, Element> = {};
   const platform: Style['platform'] = { desktop: {}, tablet: {}, mobile: {} };
-  const components = new Set<string>();
+  const used = new Set<string>();
+  /** The element each layer or object of each page became, by page and node. */
+  const elementOf = new Map<string, string>();
   let imagesToSet = 0;
   pages.forEach((page, index) => {
     const { pageId, slug } = made[index];
@@ -110,6 +116,10 @@ export const sketchSpaceFrom = ({
     }
 
     const named = (id: string): string => rename.get(id) ?? id;
+    for (const [nodeId, elementId] of Object.entries(conversion.elements)) {
+      elementOf.set(`${page.id}:${nodeId}`, named(elementId));
+    }
+
     for (const element of Object.values(snippet.schema.flat)) {
       const id = named(element.id);
       const top = element.id === snippet.definition.baseElementId;
@@ -124,7 +134,7 @@ export const sketchSpaceFrom = ({
         }
       };
       if (element.definition.type === 'reference' && typeof element.attributes.referenceId === 'string') {
-        components.add(element.attributes.referenceId);
+        used.add(element.attributes.referenceId);
       }
     }
 
@@ -162,16 +172,51 @@ export const sketchSpaceFrom = ({
     variables: { ...source.style.variables, color }
   };
 
+  const schema: Schema = {
+    ...source.schema,
+    settings,
+    tests: undefined,
+    flat,
+    pages: made.map(each => each.pageId),
+    pageFolders: [],
+    components: Object.fromEntries(Object.entries(source.schema.components).filter(([id]) => used.has(id)))
+  };
+
+  // Each block chosen: a component of its first occurrence, an instance of it in the place of every other.
+  for (const block of components) {
+    const [first, ...others] = block.occurrences.flatMap(
+      ({ pageId, nodeId }) => elementOf.get(`${pageId}:${nodeId}`) ?? []
+    );
+    if (!first) {
+      continue;
+    }
+
+    const names = documentIds(schema);
+    const id = uniqueElementId(
+      slugifyElementId(slugOfName(block.label)) || 'block',
+      candidate => names.has(candidate) || Object.hasOwn(schema.components, candidate)
+    );
+    const instance = (): string => {
+      const taken = documentIds(schema);
+
+      return uniqueElementId(`${id}-instance`, candidate => taken.has(candidate));
+    };
+
+    if (
+      addComponent(
+        schema,
+        { id, label: block.label, rootId: '', flat: {} },
+        { elementId: first, instanceId: instance() }
+      )
+    ) {
+      for (const elementId of others) {
+        replaceWithInstance(schema, id, elementId, instance());
+      }
+    }
+  }
+
   return {
-    schema: {
-      ...source.schema,
-      settings,
-      tests: undefined,
-      flat,
-      pages: made.map(each => each.pageId),
-      pageFolders: [],
-      components: Object.fromEntries(Object.entries(source.schema.components).filter(([id]) => components.has(id)))
-    },
+    schema,
     style: { ...style, cache: generateCache(style) },
     made,
     imagesToSet
