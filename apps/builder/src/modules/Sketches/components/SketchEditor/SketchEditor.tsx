@@ -487,6 +487,7 @@ const SketchEditor = ({ sketchId, customCss, usage, picker, clipboard }: SketchE
           sketchId={sketchId}
           page={pages[converting]}
           pages={pages}
+          flows={sketch.flows}
           document={document}
           onClose={handleStopConverting}
         />

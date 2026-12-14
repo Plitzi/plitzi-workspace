@@ -3,7 +3,7 @@ import useStorage from '@plitzi/plitzi-ui/hooks/useStorage';
 import Input from '@plitzi/plitzi-ui/Input';
 import { use, useCallback, useMemo, useState } from 'react';
 
-import { SKETCH_CONVERT_PRESETS } from '@plitzi/sdk-authoring';
+import { SKETCH_CONVERT_PRESETS, sketchPageToSnippet } from '@plitzi/sdk-authoring';
 import { EventBridgeContext } from '@plitzi/sdk-event-bridge';
 import { childrenOf } from '@plitzi/sdk-shared/sketch';
 import { useBuilderStoreGetter } from '@plitzi/sdk-shared/store';
@@ -20,6 +20,7 @@ import {
   CONVERT_PARTS,
   CONVERT_WIDTHS,
   WIDTH_TABS,
+  flowPlanOf,
   isConvertPart,
   nodeNameOf,
   pageNamesFor,
@@ -33,12 +34,14 @@ import type { ConvertWidth } from '../../helpers/convert';
 import type { ConvertOutcome } from '../../hooks/useConvertPage';
 import type { SketchDocument } from '../../hooks/useSketchDocument';
 import type { SketchConvertPart, SketchLayout } from '@plitzi/sdk-authoring';
-import type { SketchPage } from '@plitzi/sdk-shared/sketch';
+import type { SketchFlow, SketchPage } from '@plitzi/sdk-shared/sketch';
 
 export type SketchConvertProps = {
   sketchId: string;
   page: SketchPage;
   pages: Record<string, SketchPage>;
+  /** The sketch's flows: one this page is in may be made pages of the space at once. */
+  flows: readonly SketchFlow[];
   document: Pick<SketchDocument, 'change'>;
   onClose: () => void;
 };
@@ -49,7 +52,7 @@ export type SketchConvertProps = {
  * tablet's and a phone's, with the classes it writes, the images to set and what will not adapt. Nothing is written
  * until the person says so.
  */
-const SketchConvert = ({ sketchId, page, pages, document, onClose }: SketchConvertProps) => {
+const SketchConvert = ({ sketchId, page, pages, flows, document, onClose }: SketchConvertProps) => {
   const { may } = useSpaceAccess();
   const { eventBridge } = use(EventBridgeContext);
   const { openPanel } = use(SidebarPanelContext);
@@ -78,7 +81,7 @@ const SketchConvert = ({ sketchId, page, pages, document, onClose }: SketchConve
         : {},
     [page.tries, parts, taken]
   );
-  const { conversion, holders, authored, refusal, preview } = useConversion(page, pages, {
+  const { conversion, against, holders, authored, refusal, preview } = useConversion(page, pages, {
     name: names.name,
     parts,
     layers,
@@ -88,6 +91,15 @@ const SketchConvert = ({ sketchId, page, pages, document, onClose }: SketchConve
   const convert = useConvertPage(document);
   const topLayers = useMemo(() => childrenOf(page, page.id).filter(node => !node.hidden), [page]);
   const allowed = may('spaceUpdate');
+  const flow = flows.find(each => each.pageIds.includes(page.id) || each.startPageId === page.id);
+  const flowPages = useMemo(
+    () =>
+      flow
+        ? [...new Set([flow.startPageId, ...flow.pageIds])].flatMap(id => (Object.hasOwn(pages, id) ? [pages[id]] : []))
+        : [],
+    [flow, pages]
+  );
+  const [flowSaid, setFlowSaid] = useState<string>();
 
   const handlePart = useCallback((id: string, on: boolean) => {
     if (isConvertPart(id)) {
@@ -146,6 +158,48 @@ const SketchConvert = ({ sketchId, page, pages, document, onClose }: SketchConve
     setOutcome(done);
   }, [conversion, convert, names, page, parts, setLastParts, sketchId, tries]);
 
+  // Each page of the flow as chosen here, every layer and the layouts found; each written in turn, the first refusal
+  // stopping the rest and said.
+  const handleConvertFlow = useCallback(async () => {
+    setBusy(true);
+    setLastParts(parts);
+    const plan = flowPlanOf(flowPages, takenBy(getSchema()));
+    const linkTargets = {
+      ...against.linkTargets,
+      ...Object.fromEntries(plan.map(each => [each.page.id, each.names.id]))
+    };
+    const made: string[] = [];
+    for (const { page: each, names: named } of plan) {
+      const flowConversion = sketchPageToSnippet(each, {
+        ...against,
+        linkTargets,
+        name: named.name,
+        parts
+      });
+      const done = await convert({
+        sketchId,
+        page: each,
+        conversion: flowConversion,
+        names: named,
+        tries: {},
+        comments: parts.includes('comments')
+      });
+      if (!done.done) {
+        setFlowSaid(
+          `“${each.title}” could not be made (${done.reason}). Made before it: ${made.join(', ') || 'none'}.`
+        );
+        setBusy(false);
+
+        return;
+      }
+
+      made.push(`/${named.slug}`);
+    }
+
+    setFlowSaid(`The flow’s pages are now the space’s: ${made.join(', ')}.`);
+    setBusy(false);
+  }, [against, convert, flowPages, getSchema, parts, setLastParts, sketchId]);
+
   const handleOpenPage = useCallback(() => {
     if (outcome?.done) {
       openPanel('pages');
@@ -175,6 +229,7 @@ const SketchConvert = ({ sketchId, page, pages, document, onClose }: SketchConve
           </Notice>
         )}
         {outcome && !outcome.done && <Notice tone="danger">{outcome.reason}</Notice>}
+        {flowSaid && <Notice tone="info">{flowSaid}</Notice>}
         {!allowed && <Notice tone="caution">Making a page of the space is for who may change its pages.</Notice>}
         <div className="flex flex-col gap-2">
           <h3 className="text-ui-fg text-xs font-semibold">The new page</h3>
@@ -264,6 +319,11 @@ const SketchConvert = ({ sketchId, page, pages, document, onClose }: SketchConve
         >
           {busy ? 'Making the page…' : 'Make the page'}
         </Button>
+        {flow && flowPages.length > 1 && (
+          <Button size="xs" intent="secondary" disabled={!allowed || busy} onClick={handleConvertFlow}>
+            {`Make the flow “${flow.name}” pages (${String(flowPages.length)})`}
+          </Button>
+        )}
         {outcome?.done && (
           <Button size="xs" intent="secondary" onClick={handleOpenPage}>
             Open the page

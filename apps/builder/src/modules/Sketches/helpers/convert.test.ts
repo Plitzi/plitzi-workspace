@@ -1,6 +1,15 @@
 import { describe, expect, it } from 'vitest';
 
-import { freeHoldersOf, insertionOf, linkTargetsOf, pageNamesFor, spaceClassesOf, takenBy, withPart } from './convert';
+import {
+  flowPlanOf,
+  freeHoldersOf,
+  insertionOf,
+  linkTargetsOf,
+  pageNamesFor,
+  spaceClassesOf,
+  takenBy,
+  withPart
+} from './convert';
 
 import type { Element, Snippet, Style } from '@plitzi/sdk-shared';
 import type { SketchLayer, SketchNode, SketchPage } from '@plitzi/sdk-shared/sketch';
@@ -95,6 +104,15 @@ describe('making a sketch page a page of the space', () => {
 
     expect(taken.slugs).toEqual(new Set(['pricing']));
     expect(pageNamesFor('  Pricing ', taken)).toEqual({ name: 'Pricing', slug: 'pricing-2', id: 'pricing-2' });
+  });
+
+  it('names a flow’s pages before any is made, free of the space and of each other', () => {
+    const plan = flowPlanOf([page('a'), page('b')], { ids: new Set(['home']), slugs: new Set(['home']) });
+
+    expect(plan.map(each => each.names)).toEqual([
+      { name: 'Home', slug: 'home-2', id: 'home-2' },
+      { name: 'Home', slug: 'home-3', id: 'home-3' }
+    ]);
   });
 
   it('keeps structure on whatever is switched', () => {

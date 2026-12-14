@@ -199,3 +199,23 @@ export const withPart = (
 
 export const isConvertPart = (value: string): value is SketchConvertPart =>
   CONVERT_PARTS.some(entry => entry.part === value);
+
+/**
+ * The pages of a flow made pages of the space together: each named before any is written — free in the space and of
+ * each other — so each one's links and buttons go to the others.
+ */
+export const flowPlanOf = (
+  flowPages: readonly SketchPage[],
+  taken: { ids: ReadonlySet<string>; slugs: ReadonlySet<string> }
+): { page: SketchPage; names: { name: string; slug: string; id: string } }[] => {
+  const ids = new Set(taken.ids);
+  const slugs = new Set(taken.slugs);
+
+  return flowPages.map(page => {
+    const names = pageNamesFor(page.title, { ids, slugs });
+    ids.add(names.id);
+    slugs.add(names.slug);
+
+    return { page, names };
+  });
+};

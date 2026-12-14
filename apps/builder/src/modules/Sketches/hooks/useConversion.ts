@@ -6,7 +6,7 @@ import { useBuilderStore } from '@plitzi/sdk-shared/store';
 
 import { freeHoldersOf, linkTargetsOf, previewStyleOf, spaceClassesOf } from '../helpers/convert';
 
-import type { SketchConversion, SketchConvertPart, SketchLayout } from '@plitzi/sdk-authoring';
+import type { SketchConversion, SketchConvertOptions, SketchConvertPart, SketchLayout } from '@plitzi/sdk-authoring';
 import type { Schema, Snippet, Style } from '@plitzi/sdk-shared';
 import type { SketchPage } from '@plitzi/sdk-shared/sketch';
 
@@ -21,6 +21,8 @@ export type ConversionChoice = {
 
 export type Conversion = {
   conversion: SketchConversion;
+  /** What every page of this sketch converts against: the space's classes and tokens, the pages already made. */
+  against: Pick<SketchConvertOptions, 'spaceClasses' | 'spaceVariables' | 'linkTargets'>;
   holders: { id: string; label: string }[];
   /** As authoring writes it, with what it says of it — or why it will not. */
   authored?: { snippet: Snippet; warnings: { code: string; message: string }[] };
@@ -86,7 +88,12 @@ const useConversion = (page: SketchPage, pages: Record<string, SketchPage>, choi
 
   const holders = useMemo(() => freeHoldersOf(page, choice.layers), [choice.layers, page]);
 
-  return { conversion, holders, ...written, ...(preview ? { preview } : {}) };
+  const against = useMemo(
+    () => ({ spaceClasses, spaceVariables: style.variables, linkTargets }),
+    [linkTargets, spaceClasses, style.variables]
+  );
+
+  return { conversion, against, holders, ...written, ...(preview ? { preview } : {}) };
 };
 
 export default useConversion;
