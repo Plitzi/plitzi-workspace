@@ -14,6 +14,8 @@ export type SketchToolbarProps = SketchPickerProps & {
   /** A page is selected: it can be duplicated. */
   canDuplicate: boolean;
   onDuplicatePage: () => void;
+  /** Lays the sketch out in rows, nothing on anything: one change ⌘Z undoes. */
+  onTidy: () => void;
   query: string;
   onQuery: (query: string) => void;
   /** How many a search found; Enter goes to the next. */
@@ -34,6 +36,7 @@ export type SketchToolbarProps = SketchPickerProps & {
 const SketchToolbar = ({
   canDuplicate,
   onDuplicatePage,
+  onTidy,
   query,
   onQuery,
   found,
@@ -52,6 +55,15 @@ const SketchToolbar = ({
     <SketchPicker {...picker} />
     <Button size="xs" intent="secondary" disabled={!canDuplicate} onClick={onDuplicatePage}>
       Duplicate page
+    </Button>
+    <Button
+      size="xs"
+      intent="secondary"
+      title="Tidy up: the sketch laid out in rows, nothing on anything — ⌘Z undoes it"
+      onClick={onTidy}
+    >
+      <Button.Icon icon="fa-solid fa-table-cells-large" />
+      Tidy up
     </Button>
     {peers.length > 0 && (
       <div role="group" aria-label="Also here" className="flex items-center gap-1">

@@ -11,12 +11,13 @@ import { HANDLE_SPOTS } from '../../../../helpers/handles';
 import { drawOrderOf } from '../../../../helpers/pageSchema';
 import { dimmedCss } from '../../../../helpers/search';
 import usePageDrag from '../../../../hooks/usePageDrag';
-import usePageMove from '../../../../hooks/usePageMove';
+import usePagePlace from '../../../../hooks/usePagePlace';
 import usePageSchema from '../../../../hooks/usePageSchema';
 import NodeHandle from '../NodeHandle';
 import PageCanvas from '../PageCanvas';
 import ResizeHandle from '../ResizeHandle';
 
+import type { PagePlace } from '../../../../helpers/pagePlace';
 import type { Edges } from '../../../../helpers/snapping';
 import type { SketchBox, SketchIssue, SketchOperation, SketchPage } from '@plitzi/sdk-shared/sketch';
 import type { PointerEvent as ReactPointerEvent } from 'react';
@@ -37,7 +38,8 @@ export type SketchPageViewProps = {
   comments?: ReadonlyMap<string, number>;
   onSelect: (pageId: string, nodeIds: readonly string[], additive: boolean) => void;
   onPlace: (pageId: string, boxes: Record<string, SketchBox>) => void;
-  onMovePage: (pageId: string, x: number, y: number) => void;
+  /** The page moved by its title, or resized by its handles while it is selected. */
+  onPlacePage: (pageId: string, place: PagePlace) => void;
   onPlay: (pageId: string) => void;
   onMoving: (pageId: string, boxes: Record<string, SketchBox>) => void;
   /** Steps written as they are: a member carried in its column, row or grid. */
@@ -63,7 +65,7 @@ const SketchPageView = ({
   comments,
   onSelect,
   onPlace,
-  onMovePage,
+  onPlacePage,
   onPlay,
   onMoving,
   onChange
@@ -71,7 +73,10 @@ const SketchPageView = ({
   const canvasHost = useRef<HTMLDivElement>(null);
   const { displayBorderComponents } = use(AppContext);
   const schema = usePageSchema(page, pictureUrls);
-  const { at, beginPageMove } = usePageMove(page, zoom, onMovePage);
+  const { place, beginPageMove, beginPageResize } = usePagePlace(page, zoom, onPlacePage);
+  const width = place?.width ?? page.width;
+  const height = place?.height ?? page.height;
+  const pageSelected = selectedIds?.length === 0;
 
   const handleCommit = useCallback((boxes: Record<string, SketchBox>) => onPlace(page.id, boxes), [onPlace, page.id]);
 
@@ -184,10 +189,10 @@ const SketchPageView = ({
   }, [onSelect, open, page.id, page.nodes]);
 
   return (
-    <div className="absolute" style={{ left: at?.x ?? page.x, top: at?.y ?? page.y, width: page.width }}>
+    <div className="absolute" style={{ left: place?.x ?? page.x, top: place?.y ?? page.y, width }}>
       <div
         className="absolute bottom-full left-0 flex items-center"
-        style={{ fontSize: 12 / zoom, marginBottom: 6 / zoom, gap: 8 / zoom, maxWidth: page.width }}
+        style={{ fontSize: 12 / zoom, marginBottom: 6 / zoom, gap: 8 / zoom, maxWidth: width }}
       >
         <button
           type="button"
@@ -221,15 +226,15 @@ const SketchPageView = ({
         </Button>
       </div>
       <div
-        className={clsx('relative bg-white shadow-sm', { 'outline outline-sky-500': selectedIds?.length === 0 })}
-        style={{ width: page.width, height: page.height, outlineWidth: 2 / zoom }}
+        className={clsx('relative bg-white shadow-sm', { 'outline outline-sky-500': pageSelected })}
+        style={{ width, height, outlineWidth: 2 / zoom }}
       >
         <div ref={canvasHost} className="absolute inset-0 overflow-hidden">
           {visible && (
             <PageCanvas
               schema={schema}
-              width={page.width}
-              height={page.height}
+              width={width}
+              height={height}
               customCss={canvasCss}
               displayMode={displayModeOf(page.breakpoint)}
             />
@@ -266,6 +271,18 @@ const SketchPageView = ({
               zoom={zoom}
               cursor={spot.cursor}
               onPointerDown={handleResizePointerDown}
+            />
+          ))}
+        {pageSelected &&
+          HANDLE_SPOTS.map(spot => (
+            <ResizeHandle
+              key={spot.id}
+              edges={spot.edges}
+              x={width * spot.fx}
+              y={height * spot.fy}
+              zoom={zoom}
+              cursor={spot.cursor}
+              onPointerDown={beginPageResize}
             />
           ))}
         {guides.map(guide => (

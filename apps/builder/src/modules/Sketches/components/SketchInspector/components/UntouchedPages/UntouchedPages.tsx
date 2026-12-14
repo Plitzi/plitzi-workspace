@@ -31,10 +31,10 @@ const UntouchedPages = ({ sketch, pages, change }: UntouchedPagesProps) => {
   const handleClear = useCallback(async () => {
     const answer: unknown = await showDialog(
       <Modal.Header>
-        <h4>{`Delete ${String(untouched.length)} untouched page${untouched.length === 1 ? '' : 's'}`}</h4>
+        <h4 className="text-sm font-semibold">{`Delete ${String(untouched.length)} untouched page${untouched.length === 1 ? '' : 's'}?`}</h4>
       </Modal.Header>,
       <Modal.Body>
-        <div className="flex flex-col gap-2 px-3 py-2 text-sm">
+        <div className="flex flex-col gap-2 text-sm">
           <span>Nobody has changed these in three months; they go for good, with their threads:</span>
           <ul className="list-disc pl-5">
             {untouched.map(page => (
@@ -43,7 +43,10 @@ const UntouchedPages = ({ sketch, pages, change }: UntouchedPagesProps) => {
           </ul>
           <span>This cannot be undone.</span>
         </div>
-      </Modal.Body>
+      </Modal.Body>,
+      undefined,
+      { size: 'sm' },
+      true
     );
     if (answer === true) {
       change(untouched.map(page => ({ op: 'deletePage', pageId: page.id })));

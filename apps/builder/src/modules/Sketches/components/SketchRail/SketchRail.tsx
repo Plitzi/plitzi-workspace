@@ -14,11 +14,9 @@ export type SketchRailProps = {
   onToggleLinks: () => void;
   layersOpen: boolean;
   onToggleLayers: () => void;
-  /** Lays the sketch out in rows, nothing on anything. */
-  onTidy: () => void;
 };
 
-type Toggle = 'group' | 'links' | 'layers' | 'tidy';
+type Toggle = 'group' | 'links' | 'layers';
 
 const Divider = () => <hr aria-hidden className="border-ui-line-strong my-1.5 w-6 border-t" />;
 
@@ -34,8 +32,7 @@ const SketchRail = ({
   showLinks,
   onToggleLinks,
   layersOpen,
-  onToggleLayers,
-  onTidy
+  onToggleLayers
 }: SketchRailProps) => {
   const handleToggle = useCallback(
     (which: Toggle) => {
@@ -43,13 +40,11 @@ const SketchRail = ({
         onGroup();
       } else if (which === 'links') {
         onToggleLinks();
-      } else if (which === 'tidy') {
-        onTidy();
       } else {
         onToggleLayers();
       }
     },
-    [onGroup, onTidy, onToggleLayers, onToggleLinks]
+    [onGroup, onToggleLayers, onToggleLinks]
   );
 
   return (
@@ -96,12 +91,6 @@ const SketchRail = ({
         icon="fa-solid fa-layer-group"
         label="The page's layers"
         pressed={layersOpen}
-        onPress={handleToggle}
-      />
-      <RailButton<Toggle>
-        value="tidy"
-        icon="fa-solid fa-table-cells-large"
-        label="Tidy up: the sketch in rows, nothing on anything (⌘Z undoes it)"
         onPress={handleToggle}
       />
     </div>

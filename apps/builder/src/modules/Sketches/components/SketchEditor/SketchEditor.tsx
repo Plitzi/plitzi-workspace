@@ -29,6 +29,7 @@ import SketchRail from '../SketchRail';
 import SketchSurface from '../SketchSurface';
 import SketchToolbar from '../SketchToolbar';
 
+import type { PagePlace } from '../../helpers/pagePlace';
 import type { SketchSelection } from '../../helpers/selection';
 import type { SketchTool } from '../../helpers/tools';
 import type { SketchRemoteChange } from '../../hooks/useSketchDocument';
@@ -218,8 +219,8 @@ const SketchEditor = ({ sketchId, customCss, usage, picker, clipboard }: SketchE
     [change]
   );
 
-  const handleMovePage = useCallback(
-    (movedPageId: string, x: number, y: number) => change([{ op: 'updatePage', pageId: movedPageId, x, y }]),
+  const handlePlacePage = useCallback(
+    (placedPageId: string, place: PagePlace) => change([{ op: 'updatePage', pageId: placedPageId, ...place }]),
     [change]
   );
 
@@ -273,8 +274,18 @@ const SketchEditor = ({ sketchId, customCss, usage, picker, clipboard }: SketchE
     } else if (page && selectedIds.length > 0) {
       change([{ op: 'delete', pageId: page.id, ids: selectedIds }]);
     } else if (page) {
-      // A page goes for good, with its threads: asked once, naming whose it is.
-      if (!(await confirmDeletion({ kind: 'page', title: page.title, by: page.createdBy, viewerId: me.userId }))) {
+      // ⌘Z brings a page back whole, but not its comment threads: only a page with threads is asked for.
+      const threadsOn = threads.filter(thread => thread.sketchId === sketchId && thread.pageId === page.id).length;
+      if (
+        threadsOn > 0 &&
+        !(await confirmDeletion({
+          kind: 'page',
+          title: page.title,
+          by: page.createdBy,
+          viewerId: me.userId,
+          threads: threadsOn
+        }))
+      ) {
         return;
       }
 
@@ -284,7 +295,7 @@ const SketchEditor = ({ sketchId, customCss, usage, picker, clipboard }: SketchE
     }
 
     setSelection(undefined);
-  }, [change, confirmDeletion, me.userId, page, selection, selectedIds]);
+  }, [change, confirmDeletion, me.userId, page, selection, selectedIds, sketchId, threads]);
 
   const handleDelete = useCallback(() => void deleteSelected(), [deleteSelected]);
 
@@ -443,7 +454,7 @@ const SketchEditor = ({ sketchId, customCss, usage, picker, clipboard }: SketchE
           onSelect={setSelection}
           onSelectNodes={handleSelectNodes}
           onPlace={handlePlace}
-          onMovePage={handleMovePage}
+          onPlacePage={handlePlacePage}
           onPlay={handlePlay}
           onMoveNote={handleMoveNote}
           onNoteText={handleNoteText}
@@ -467,7 +478,6 @@ const SketchEditor = ({ sketchId, customCss, usage, picker, clipboard }: SketchE
         onToggleLinks={handleToggleLinks}
         layersOpen={layersOpen}
         onToggleLayers={handleToggleLayers}
-        onTidy={handleTidy}
       />
       <SketchToolbar
         {...picker}
@@ -476,6 +486,7 @@ const SketchEditor = ({ sketchId, customCss, usage, picker, clipboard }: SketchE
         openId={sketchId}
         canDuplicate={page !== undefined}
         onDuplicatePage={handleDuplicatePage}
+        onTidy={handleTidy}
         query={query}
         onQuery={handleQuery}
         found={hits.length}

@@ -13,6 +13,26 @@ export const SKETCH_ZOOMS: readonly number[] = [0.1, 0.25, 0.5, 0.75, 1, 1.5, 2,
 
 const clampZoom = (zoom: number): number => Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, zoom));
 
+/** How much one wheel event's delta zooms, per pixel: a trackpad's pinch, or ⌘ with the wheel. */
+const ZOOM_PER_PIXEL = 0.01;
+
+/** The most one event zooms by, in pixels of delta: a mouse's notch (100px and more) is a step, never a leap. */
+const ZOOM_STEP_MOST = 10;
+
+/** A wheel's line, in pixels (Firefox with a mouse counts lines). */
+const WHEEL_LINE = 16;
+
+/**
+ * How much one wheel event zooms the view: a pinch's small deltas follow the fingers closely, a mouse's notch is a
+ * step of about a tenth — each held to `ZOOM_STEP_MOST`, so neither leaps.
+ */
+export const wheelZoomFactor = (deltaY: number, deltaMode = 0): number => {
+  const delta = deltaY * (deltaMode === 1 ? WHEEL_LINE : 1);
+  const held = Math.max(-ZOOM_STEP_MOST, Math.min(ZOOM_STEP_MOST, delta));
+
+  return Math.exp(-held * ZOOM_PER_PIXEL);
+};
+
 /** The viewport zoomed by `factor` around a point on screen (relative to the surface), which stays where it is. */
 export const zoomAround = (viewport: Viewport, factor: number, origin: { x: number; y: number }): Viewport => {
   const zoom = clampZoom(viewport.zoom * factor);

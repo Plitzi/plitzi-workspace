@@ -12,6 +12,7 @@ import SpaceBackdrop from './components/SpaceBackdrop';
 import { groundOf } from '../../helpers/viewport';
 
 import type { SketchGhost } from './components/PeersLayer';
+import type { PagePlace } from '../../helpers/pagePlace';
 import type { SketchSelection } from '../../helpers/selection';
 import type { Viewport } from '../../helpers/viewport';
 import type { SketchPeer } from '../../hooks/useSketchPresence';
@@ -44,7 +45,7 @@ export type SketchSurfaceProps = {
   onSelect: (selection: SketchSelection) => void;
   onSelectNodes: (pageId: string, nodeIds: readonly string[], additive: boolean) => void;
   onPlace: (pageId: string, boxes: Record<string, SketchBox>) => void;
-  onMovePage: (pageId: string, x: number, y: number) => void;
+  onPlacePage: (pageId: string, place: PagePlace) => void;
   onPlay: (pageId: string) => void;
   onMoveNote: (noteId: string, x: number, y: number) => void;
   onNoteText: (noteId: string, text: string) => void;
@@ -86,7 +87,7 @@ const SketchSurface = ({
   onSelect,
   onSelectNodes,
   onPlace,
-  onMovePage,
+  onPlacePage,
   onPlay,
   onMoveNote,
   onNoteText,
@@ -207,7 +208,7 @@ const SketchSurface = ({
             }
             onSelect={onSelectNodes}
             onPlace={onPlace}
-            onMovePage={onMovePage}
+            onPlacePage={onPlacePage}
             onPlay={onPlay}
             onMoving={onMoving}
             onChange={onChange}

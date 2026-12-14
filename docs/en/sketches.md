@@ -32,8 +32,9 @@ title, nothing of its content. Everything names its `spaceId`, so removing a spa
 their own. A write takes a short lease per sketch and is refused when a layer or object it names changed since it was
 read (each carries a `version`).
 
-A sketch or a page is deleted after one confirmation, which says what goes with it and who made it when it is someone
-else's; a sketch also offers clearing its pages nobody has changed in three months, as a list to confirm. A page the
+A sketch is deleted after one confirmation, which says what goes with it and who made it when it is someone else's; a
+page at once — ⌘Z brings it back whole — unless comment threads are on it, which no undo brings back, and it is asked
+the same way; a sketch also offers clearing its pages nobody has changed in three months, as a list to confirm. A page the
 sketch lists that does not read — kept in a shape this version does not know — is said (`sketch-unreadable`): nothing
 else is written to the sketch until it is deleted, which always works.
 
@@ -56,16 +57,17 @@ only when the look gives their size (`sketchTextFits`): sized by the space's cla
 
 `apps/builder` `modules/Sketches`. The sketch is drawn on the builder's own ground (`CanvasGround`); its zoom and undo
 are the header's (`CanvasControlsContext`) too. It moves as Pizarra and Figma do: two fingers or the wheel pan (Shift
-across), ⌘/Ctrl + wheel or a pinch zoom around the pointer, space held, the middle button or the hand (H) drag the view
+across), ⌘/Ctrl + wheel or a pinch zoom around the pointer (`wheelZoomFactor`: a pinch followed closely, a
+mouse's notch a step; drawn once a frame), space held, the middle button or the hand (H) drag the view
 from anywhere; ⌘+ / ⌘− / ⌘0 zoom, ⇧1 shows everything. Its tools run down the left edge (`SketchRail`),
 in three groups: the pointers — select (V) and the hand (H), the one in use as the sketch opens, which nothing on the
 sketch answers, so nothing is moved by mistake; what holds things — a page (P), a layer on the page under the pointer
 (A), a note (N); and the elements (T text, R shape, B button, I image, L link, F field…), each put down where the next
-click is. Everything moves: a page by its title or its own ground,
+click is. Everything moves: a page by its title or its own ground, and once selected is resized by its handles,
 a layer with all it holds (drawn with it while it moves), a member of a column, row or grid carried to another place in
 it. The minimap drags the view, and shows where each of the others looks and points. A page added without a place goes clear of
 everything (`sketchClearSpot`: every page with what is drawn around a part, every note and reference); a page that sits
-on another is said in its inspector, with "Move it clear"; "Tidy up" (`sketchTidy`, the rail)
+on another is said in its inspector, with "Move it clear"; "Tidy up" (`sketchTidy`, the toolbar)
 lays the whole sketch out in rows, nothing on anything, as one change ⌘Z undoes. The header's element outlines draw every
 layer dashed and every object dotted — dark, light or not at all — as on the canvas. Nothing selected, nothing stands open
 beside the sketch: its name is the toolbar's picker, and the rest of its own — a new space of its pages, its flows, the

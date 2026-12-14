@@ -64,13 +64,16 @@ const ComponentSection = ({ page, conversion, against, document, allowed }: Comp
 
     const answer: unknown = await showDialog(
       <Modal.Header>
-        <h4>{`Replace what “${componentLabel(chosen)}” holds`}</h4>
+        <h4 className="text-sm font-semibold">{`Replace what “${componentLabel(chosen)}” holds?`}</h4>
       </Modal.Header>,
       <Modal.Body>
-        <p className="px-3 py-2 text-sm">
+        <p className="text-sm">
           {`It becomes “${page.title}” as it converts${places > 0 ? `, in the ${String(places)} place${places === 1 ? '' : 's'} that show it` : ''}. Its props stay; what is inside it now goes. You can undo it from the header.`}
         </p>
-      </Modal.Body>
+      </Modal.Body>,
+      undefined,
+      { size: 'sm' },
+      true
     );
     if (answer !== true) {
       return;

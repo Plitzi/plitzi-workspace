@@ -12,29 +12,34 @@ export type DeletionAsked = {
   viewerId: number | null;
   /** A sketch's pages, which go with it. */
   pages?: number;
+  /** A page's comment threads, which go with it and no undo brings back. */
+  threads?: number;
 };
 
 /**
- * One confirmation before a sketch or a page goes for good, saying what goes with it and whose it is when it is
- * someone else's: what is deleted cannot be brought back.
+ * One small confirmation before a sketch, or a page's comment threads, go for good — saying what goes with it and whose
+ * it is when it is someone else's. A page itself comes back with ⌘Z; its threads do not.
  */
 const useConfirmDeletion = () => {
   const { showDialog } = useModal();
 
   return useCallback(
-    async ({ kind, title, by, viewerId, pages }: DeletionAsked): Promise<boolean> => {
+    async ({ kind, title, by, viewerId, pages, threads = 0 }: DeletionAsked): Promise<boolean> => {
       const whose = by.userId !== viewerId && by.name ? `${by.name} made it. ` : '';
       const withIt =
         kind === 'sketch'
-          ? `Its ${pages === 1 ? 'page' : `${String(pages ?? 0)} pages`}, their pictures and comment threads go with it.`
-          : 'Its comment threads go with it.';
+          ? `Its ${pages === 1 ? 'page' : `${String(pages ?? 0)} pages`}, their pictures and comment threads go with it. This cannot be undone.`
+          : `Its ${threads === 1 ? 'comment thread goes' : `${String(threads)} comment threads go`} with it: ⌘Z brings the page back, not ${threads === 1 ? 'it' : 'them'}.`;
       const answer: unknown = await showDialog(
         <Modal.Header>
-          <h4>{`Delete the ${kind} “${title}”`}</h4>
+          <h4 className="text-sm font-semibold">{`Delete the ${kind} “${title}”?`}</h4>
         </Modal.Header>,
         <Modal.Body>
-          <p className="px-3 py-2 text-sm">{`${whose}${withIt} This cannot be undone.`}</p>
-        </Modal.Body>
+          <p className="text-sm">{`${whose}${withIt}`}</p>
+        </Modal.Body>,
+        undefined,
+        { size: 'sm' },
+        true
       );
 
       return answer === true;

@@ -2,17 +2,17 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { isTyping } from '../helpers/keys';
 import { followPointer } from '../helpers/pointer';
-import { fitViewport, zoomAround } from '../helpers/viewport';
+import { fitViewport, wheelZoomFactor, zoomAround } from '../helpers/viewport';
 
 import type { Box } from '../helpers/snapping';
 import type { Viewport } from '../helpers/viewport';
 import type { PointerEvent as ReactPointerEvent, RefObject } from 'react';
 
-/** How much a wheel's or a pinch's delta zooms: Pizarra's, gentle on a trackpad and a notch of a mouse alike. */
-const ZOOM_PER_DELTA = 1 / 300;
-
 /** A line of a wheel that counts in lines rather than pixels (Firefox with a mouse), in pixels. */
 const LINE = 16;
+
+/** What the wheel and the pinch asked since the view was last drawn: drawn once a frame, all of it. */
+type Asked = { dx: number; dy: number; factor: number; origin: { x: number; y: number } };
 
 /** Safari's pinch: a gesture with a scale, never a wheel with ⌘ as other browsers report it. */
 type GestureEvent = UIEvent & { scale: number; clientX: number; clientY: number };
@@ -86,21 +86,34 @@ const useSurfaceViewport = (
       return undefined;
     }
 
+    // A trackpad sends a wheel or a gesture event many times a frame: what they ask is summed and drawn once a frame,
+    // so the view follows the fingers without drawing the sketch more often than the screen does.
+    let asked: Asked | undefined;
+    let frame = 0;
+    const draw = () => {
+      frame = 0;
+      const { dx, dy, factor, origin } = asked ?? { dx: 0, dy: 0, factor: 1, origin: { x: 0, y: 0 } };
+      asked = undefined;
+      setViewport(current => zoomAround({ ...current, x: current.x - dx, y: current.y - dy }, factor, origin));
+    };
+    const ask = (dx: number, dy: number, factor: number, origin: { x: number; y: number }) => {
+      looked.current?.();
+      asked = { dx: (asked?.dx ?? 0) + dx, dy: (asked?.dy ?? 0) + dy, factor: (asked?.factor ?? 1) * factor, origin };
+      frame ||= requestAnimationFrame(draw);
+    };
+
     // Not React's onWheel: it is passive, and the page behind would scroll or zoom with the sketch.
     const handleWheel = (e: WheelEvent) => {
       e.preventDefault();
-      looked.current?.();
-      const scale = e.deltaMode === 1 ? LINE : 1;
+      const origin = originOf(e.clientX, e.clientY);
       if (e.ctrlKey || e.metaKey) {
-        const origin = originOf(e.clientX, e.clientY);
-        setViewport(current => zoomAround(current, Math.exp(-e.deltaY * scale * ZOOM_PER_DELTA), origin));
+        ask(0, 0, wheelZoomFactor(e.deltaY, e.deltaMode), origin);
 
         return;
       }
 
-      const dx = (e.shiftKey ? e.deltaY : e.deltaX) * scale;
-      const dy = (e.shiftKey ? 0 : e.deltaY) * scale;
-      setViewport(current => ({ ...current, x: current.x - dx, y: current.y - dy }));
+      const scale = e.deltaMode === 1 ? LINE : 1;
+      ask((e.shiftKey ? e.deltaY : e.deltaX) * scale, (e.shiftKey ? 0 : e.deltaY) * scale, 1, origin);
     };
 
     let gestureFrom = 1;
@@ -114,11 +127,9 @@ const useSurfaceViewport = (
       }
 
       e.preventDefault();
-      looked.current?.();
       const factor = e.scale / gestureFrom;
       gestureFrom = e.scale;
-      const origin = originOf(e.clientX, e.clientY);
-      setViewport(current => zoomAround(current, factor, origin));
+      ask(0, 0, factor, originOf(e.clientX, e.clientY));
     };
 
     const measure = () => setSize({ width: element.clientWidth, height: element.clientHeight });
@@ -130,6 +141,7 @@ const useSurfaceViewport = (
     element.addEventListener('gesturechange', handleGestureChange, { passive: false });
 
     return () => {
+      cancelAnimationFrame(frame);
       observer.disconnect();
       element.removeEventListener('wheel', handleWheel);
       element.removeEventListener('gesturestart', handleGestureStart);
