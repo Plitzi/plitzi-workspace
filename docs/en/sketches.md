@@ -88,7 +88,9 @@ round). A copy keeps its width, note and tries. **Ask an agent** (the toolbar) w
 their agent — the space, the sketch and the page in hand by name and id, the tools to read and write them — the agent
 joining over the MCP as the header's Agent sets up, its writes played on the sketch as a cursor. Everything moves: a page by its title or its own ground, and once selected is resized by its handles,
 a layer with all it holds (drawn with it while it moves), a member of a column, row or grid carried to another place in
-it. The minimap drags the view, and shows where each of the others looks and points. A page added without a place goes clear of
+it. What is let go outside what holds it leaves it for what is under its middle (`helpers/landing.ts`), as a design
+tool's frames take what is dropped on them: the page or a free layer, drawn where it was let go, or a column, row or
+grid, at the place its middle reached — never left drawn outside its layer, where another covered it. The minimap drags the view, and shows where each of the others looks and points. A page added without a place goes clear of
 everything (`sketchClearSpot`: every page with what is drawn around a part, every note and reference); a page that sits
 on another is said in its inspector, with "Move it clear"; "Tidy up" (`sketchTidy`, the toolbar)
 lays the whole sketch out in rows, nothing on anything, as one change ⌘Z undoes. The header's element outlines draw every
