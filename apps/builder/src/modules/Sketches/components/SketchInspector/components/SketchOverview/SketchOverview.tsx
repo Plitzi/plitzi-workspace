@@ -2,6 +2,7 @@ import { useCallback, useMemo } from 'react';
 
 import FlowRow from '../FlowRow';
 import InspectorField from '../InspectorField';
+import NewSpaceForm from '../NewSpaceForm';
 
 import type { Sketch, SketchOperation, SketchPage, SketchUsageRead } from '@plitzi/sdk-shared/sketch';
 
@@ -35,6 +36,7 @@ const SketchOverview = ({ sketch, pages, usage, change, onDone, onPlay }: Sketch
     <>
       <h3 className="text-ui-fg text-sm font-semibold">Sketch</h3>
       <InspectorField name="title" label="Title" value={sketch.title} onChange={handleTitle} onDone={onDone} />
+      <NewSpaceForm sketch={sketch} pages={pages} />
       <h4 className="text-ui-fg text-xs font-semibold">Flows</h4>
       {sketch.flows.length === 0 && (
         <p className="text-ui-fg-subtle text-xs">

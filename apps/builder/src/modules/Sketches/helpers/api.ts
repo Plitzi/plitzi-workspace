@@ -193,3 +193,28 @@ export const keepPictureAnswer = async (
 /** Where a picture's bytes are read from, under the sketches' path. */
 export const picturePath = (sketchId: string, pictureId: string): string =>
   `/${encodeURIComponent(sketchId)}/pictures/${encodeURIComponent(pictureId)}`;
+
+/** A new space made of pages of a sketch: which, and how many images it is left to set. */
+export type SketchNewSpace = { id: number; name: string; imagesToSet: number };
+
+export const newSpaceAnswer = async (
+  fetcher: SketchFetch,
+  sketchId: string,
+  request: { name: string; pageIds: readonly string[]; takeTries: boolean }
+): Promise<Answer<SketchNewSpace>> => {
+  const response = await fetcher(`/${encodeURIComponent(sketchId)}/space`, { method: 'POST', body: request });
+  if (!response.ok) {
+    return refusalOf(response);
+  }
+
+  const body: unknown = await response.json();
+  const space = isRecord(body) && isRecord(body.space) ? body.space : undefined;
+  if (!isRecord(body) || !space || typeof space.id !== 'number' || typeof space.name !== 'string') {
+    return unreadable;
+  }
+
+  return {
+    ok: true,
+    value: { id: space.id, name: space.name, imagesToSet: typeof body.imagesToSet === 'number' ? body.imagesToSet : 0 }
+  };
+};
