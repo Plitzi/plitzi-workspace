@@ -157,6 +157,46 @@ export type ReviewActivity = {
   message: string;
 };
 
+/**
+ * What happened to a sketch (RFC 0022), read off the sketch's own records — never a log of its own: a sketch made or
+ * deleted, a page made, changed since it was last looked at (who changed it last, never each operation), converted into
+ * the space, or deleted. A deleted one leaves this line alone, under its title.
+ */
+export type SketchEvent =
+  | 'sketch-made'
+  | 'sketch-deleted'
+  | 'page-made'
+  | 'page-changed'
+  | 'page-converted'
+  | 'page-deleted';
+
+export const SKETCH_EVENTS: readonly SketchEvent[] = [
+  'sketch-made',
+  'sketch-deleted',
+  'page-made',
+  'page-changed',
+  'page-converted',
+  'page-deleted'
+];
+
+export type SketchActivity = {
+  kind: 'sketch';
+  at: number;
+  /** Who did it, or the member an agent did it for. */
+  author: ChangeAuthor;
+  /** The application an agent did it through (`Claude`). */
+  client?: string;
+  event: SketchEvent;
+  sketchId: string;
+  pageId?: string;
+  /** The sketch's or the page's title, as it was. */
+  title: string;
+  /** The page of the space a converted page became. */
+  spacePageId?: string;
+  /** The line a person reads: who did what to which sketch or page. */
+  message: string;
+};
+
 export type SpaceActivity =
   | ChangeActivity
   | PublishActivity
@@ -164,7 +204,8 @@ export type SpaceActivity =
   | AccessActivity
   | CommentActivity
   | BranchActivity
-  | ReviewActivity;
+  | ReviewActivity
+  | SketchActivity;
 
 export type SpaceActivityKind = SpaceActivity['kind'];
 
@@ -175,7 +216,8 @@ export const SPACE_ACTIVITY_KINDS: readonly SpaceActivityKind[] = [
   'access',
   'comment',
   'branch',
-  'review'
+  'review',
+  'sketch'
 ];
 
 /**

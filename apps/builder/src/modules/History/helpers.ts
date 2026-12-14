@@ -11,6 +11,7 @@ import type {
   CommentActivity,
   PublishActivity,
   ReviewActivity,
+  SketchActivity,
   SpaceActivityFilter,
   SpaceActivityKind
 } from '@plitzi/sdk-shared/activity';
@@ -34,7 +35,13 @@ export type ChangeRecord = TActivityChange;
 
 /** What the activity says besides a change: a version that went out, an action that failed, an access given or taken. */
 export type ActivityEvent =
-  PublishActivity | ActionActivity | AccessActivity | CommentActivity | BranchActivity | ReviewActivity;
+  | PublishActivity
+  | ActionActivity
+  | AccessActivity
+  | CommentActivity
+  | BranchActivity
+  | ReviewActivity
+  | SketchActivity;
 
 /** Saves close enough together to read as one piece of work. A guess to revisit against real sessions (RFC 0003). */
 export const GROUP_WINDOW_MS = 60_000;
@@ -234,7 +241,8 @@ export const KIND_FILTERS: readonly { value: '' | SpaceActivityKind; label: stri
   { value: 'access', label: 'Access' },
   { value: 'comment', label: 'Comments' },
   { value: 'branch', label: 'Branches' },
-  { value: 'review', label: 'Reviews' }
+  { value: 'review', label: 'Reviews' },
+  { value: 'sketch', label: 'Sketches' }
 ];
 
 /**
@@ -292,6 +300,8 @@ export const eventIcon = (event: ActivityEvent): string => {
         : event.event === 'approved'
           ? 'fa-solid fa-circle-check'
           : 'fa-solid fa-clipboard-check';
+    case 'sketch':
+      return 'fa-solid fa-pen-ruler';
   }
 };
 
@@ -388,6 +398,8 @@ const eventKey = (event: ActivityEvent): string => {
       return `branch-${event.branch}-${event.event}-${String(event.at)}`;
     case 'review':
       return `review-${event.reviewId}-${event.event}-${String(event.at)}`;
+    case 'sketch':
+      return `sketch-${event.sketchId}-${event.pageId ?? ''}-${event.event}-${String(event.at)}`;
   }
 };
 

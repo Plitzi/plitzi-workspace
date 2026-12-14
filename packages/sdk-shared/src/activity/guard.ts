@@ -33,6 +33,8 @@ const isActivity = (value: unknown): value is SpaceActivity => {
       return typeof value.message === 'string' && typeof value.branch === 'string' && isRecord(value.author);
     case 'review':
       return typeof value.message === 'string' && typeof value.reviewId === 'string' && isRecord(value.author);
+    case 'sketch':
+      return typeof value.message === 'string' && typeof value.sketchId === 'string' && isRecord(value.author);
     default:
       return false;
   }

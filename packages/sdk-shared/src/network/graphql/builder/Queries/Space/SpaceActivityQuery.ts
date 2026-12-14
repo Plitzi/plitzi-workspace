@@ -4,7 +4,8 @@ import type {
   BranchActivity,
   CommentActivity,
   PublishActivity,
-  ReviewActivity
+  ReviewActivity,
+  SketchActivity
 } from '../../../../../activity';
 import type { SpaceChange } from '../../../../../history';
 
@@ -34,7 +35,8 @@ export type TSpaceActivityItem =
   | AccessActivity
   | CommentActivity
   | BranchActivity
-  | ReviewActivity;
+  | ReviewActivity
+  | SketchActivity;
 
 /** A page of the space's activity, newest first. `nextBefore` pages further back; null at the end. */
 export type TSpaceActivity = {
@@ -167,6 +169,21 @@ const SpaceActivityQuery = /* GraphQL */ `
           reviewId
           environment
           revision
+          message
+        }
+        ... on SpaceActivitySketch {
+          kind
+          at
+          author {
+            userId
+            name
+          }
+          client
+          event
+          sketchId
+          pageId
+          title
+          spacePageId
           message
         }
       }

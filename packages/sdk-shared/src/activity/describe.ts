@@ -45,6 +45,7 @@ export const activityLine = (activity: SpaceActivity): string => {
     case 'comment':
     case 'branch':
     case 'review':
+    case 'sketch':
       return activity.message;
     case 'action': {
       const why = activity.reason ?? activity.error;

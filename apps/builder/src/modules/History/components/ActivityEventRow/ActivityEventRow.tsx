@@ -5,6 +5,7 @@ import { use } from 'react';
 import ActivityCompactContext from '../../ActivityCompactContext';
 import { eventIcon, eventLabel, formatTime, MUTED } from '../../helpers';
 import ReasonLine from '../ReasonLine';
+import SketchLink from '../SketchLink';
 import ThreadLink from '../ThreadLink';
 
 import type { ActivityEvent } from '../../helpers';
@@ -37,7 +38,8 @@ const ActivityEventRow = ({ event }: ActivityEventRowProps) => {
           'text-primary-600 dark:text-primary-300': event.kind === 'comment',
           'text-emerald-600 dark:text-emerald-400': event.kind === 'publish',
           'text-amber-600 dark:text-amber-400': event.kind === 'branch',
-          'text-violet-600 dark:text-violet-300': event.kind === 'review' && !failed
+          'text-violet-600 dark:text-violet-300': event.kind === 'review' && !failed,
+          'text-ui-fg-muted': event.kind === 'sketch'
         })}
       />
       <span className={clsx('flex min-w-0 grow gap-0.5', { 'flex-col': !compact, 'items-baseline gap-2': compact })}>
@@ -46,13 +48,18 @@ const ActivityEventRow = ({ event }: ActivityEventRowProps) => {
             <ThreadLink threadId={event.threadId}>{eventLabel(event)}</ThreadLink>
           </span>
         )}
-        {event.kind !== 'comment' && (
+        {event.kind === 'sketch' && (
+          <span className="text-ui-fg">
+            <SketchLink sketchId={event.sketchId}>{eventLabel(event)}</SketchLink>
+          </span>
+        )}
+        {event.kind !== 'comment' && event.kind !== 'sketch' && (
           <span className={clsx('text-ui-fg min-w-0', { 'break-words': !compact, truncate: compact })}>
             {eventLabel(event)}
           </span>
         )}
         <span className={clsx('shrink-0 text-[11px]', MUTED, { 'ml-auto': compact })}>
-          {event.kind === 'publish' || event.kind === 'branch' || event.kind === 'review'
+          {event.kind === 'publish' || event.kind === 'branch' || event.kind === 'review' || event.kind === 'sketch'
             ? `${event.author.name || 'Someone'} · ${formatTime(event.at)}`
             : formatTime(event.at)}
         </span>
