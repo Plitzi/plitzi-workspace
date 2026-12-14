@@ -42,6 +42,13 @@
 
 ## Authoring
 
+- **A sketch's words measured fairly**: `sketch-text-overflow` counted a space after a line's last word, so a line that
+  fit was broken and a box that held its words was refused (a 60px two-line heading read as three lines). A space is
+  counted between words only.
+- **A sketch's link lays its words down the middle of its box** (`sketchWordsCss`, `@plitzi/sdk-shared/sketch`), as a
+  button's are — drawn so on the sketch, written so when it is converted or written back: a link at least as tall as a
+  finger no longer has its words on its top.
+
 - **`image-without-picture`**: an `image` with no `src`, no `fallbackSrc` and nothing bound to its picture is an empty
   frame. Written and warned — and, as the first code that holds a space from publishing (`holdsPublishing`), listed
   with the space's errors by `spaceIssues`, so Space Issues, the MCP and the publish gate stop on it until it is set.

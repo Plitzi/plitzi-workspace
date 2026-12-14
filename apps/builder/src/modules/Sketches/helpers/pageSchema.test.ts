@@ -83,6 +83,40 @@ describe('a sketch page as the space’s elements', () => {
     expect(css).toContain('transform:rotate(-6deg)!important');
   });
 
+  // As converting it writes (`sketchWordsCss`): a link's words down the middle of its box, never on its top.
+  it('draws a link’s words down the middle of its box, a heading’s from its top', () => {
+    const { css } = pageSchemaOf(
+      page([
+        {
+          id: 'more',
+          parentId: 'pricing',
+          type: 'object',
+          kind: 'link',
+          text: 'See prices',
+          box: { x: 0, y: 0, width: 200, height: 44, rotation: 0 },
+          z: 1,
+          version: 1,
+          look: { textAlign: 'center' }
+        },
+        {
+          id: 'title',
+          parentId: 'pricing',
+          type: 'object',
+          kind: 'heading',
+          text: 'Simple pricing',
+          box: { x: 0, y: 60, width: 300, height: 60, rotation: 0 },
+          z: 2,
+          version: 1,
+          look: {}
+        }
+      ]),
+      defaultsOf
+    );
+
+    expect(css).toContain('align-items:center!important;justify-content:center!important');
+    expect(css).not.toMatch(/"title"\][^}]*align-items/);
+  });
+
   it('gives the page the token values it tries, and refuses a value that would break out of its rule', () => {
     expect(pageSchemaOf(page([], { primary: '#111111' }), defaultsOf).css).toContain('--primary:#111111');
     expect(pageSchemaOf(page([], { primary: 'red;} body{display:none' }), defaultsOf).css).not.toContain(

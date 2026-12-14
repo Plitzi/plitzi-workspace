@@ -1,4 +1,4 @@
-import { childrenOf, descendantsOf } from '@plitzi/sdk-shared/sketch';
+import { childrenOf, descendantsOf, sketchWordsCss } from '@plitzi/sdk-shared/sketch';
 
 import { sketchArrangementCss, sketchLookCss, sketchPageToSnippet } from './convert';
 import { digest } from './digest';
@@ -145,7 +145,7 @@ export const sketchWriteBack = ({
         elementId: node.id,
         css: {
           ...sketchLookCss(node.look, new Set(), node.type === 'object' ? node.shape : undefined),
-          ...(node.type === 'layer' ? sketchArrangementCss(node.arrangement) : {})
+          ...(node.type === 'object' ? sketchWordsCss(node) : sketchArrangementCss(node.arrangement))
         }
       });
     }

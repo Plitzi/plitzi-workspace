@@ -1,4 +1,4 @@
-import { childrenOf, isPaintValue, placeNodes } from '@plitzi/sdk-shared/sketch';
+import { childrenOf, isPaintValue, placeNodes, sketchWordsCss } from '@plitzi/sdk-shared/sketch';
 
 import { onClick } from '../elements/steps';
 import { navigate } from '../interactions/steps';
@@ -313,7 +313,7 @@ export const sketchPageToSnippet = (page: SketchPage, options: SketchConvertOpti
   const objectElement = (object: SketchObject, own: CssInput): ElementSpec => {
     const id = unique(object.id);
     elements[object.id] = id;
-    const look = classFor(object, sketchLookCss(object.look, tokens, object.shape));
+    const look = classFor(object, { ...sketchLookCss(object.look, tokens, object.shape), ...sketchWordsCss(object) });
     const target = parts.has('links') && object.linkTo ? options.linkTargets?.[object.linkTo] : undefined;
     const attributes: Record<string, unknown> = {};
     switch (object.kind) {

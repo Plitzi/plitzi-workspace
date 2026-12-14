@@ -154,6 +154,24 @@ describe('a sketch page made a snippet', () => {
     expect(Object.keys(snippet.classes)).toEqual(['pricing-shape']);
   });
 
+  // A link is at least as tall as a finger: its words down the middle of its box, as a button's are.
+  it('lays a link’s words down the middle of its box, across it as its alignment says', () => {
+    const drawn = page([
+      object('more', {
+        kind: 'link',
+        text: 'See prices',
+        look: { textAlign: 'end' },
+        box: { x: 100, y: 80, width: 200, height: 44, rotation: 0 }
+      })
+    ]);
+
+    const { snippet } = sketchPageToSnippet(drawn, everything);
+
+    expect(Object.values(snippet.classes)).toContainEqual(
+      expect.objectContaining({ display: 'inline-flex', 'align-items': 'center', 'justify-content': 'flex-end' })
+    );
+  });
+
   it('writes no class with style left off', () => {
     const drawn = page([object('a', { kind: 'shape', look: { fill: 'primary' } })]);
 

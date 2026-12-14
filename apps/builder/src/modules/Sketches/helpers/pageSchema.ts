@@ -1,4 +1,4 @@
-import { childrenOf, isPaintValue, placeNodes } from '@plitzi/sdk-shared/sketch';
+import { childrenOf, isPaintValue, placeNodes, sketchWordsCss } from '@plitzi/sdk-shared/sketch';
 
 import type { Element } from '@plitzi/sdk-shared';
 import type { SketchLook, SketchNode, SketchObject, SketchPage } from '@plitzi/sdk-shared/sketch';
@@ -196,7 +196,10 @@ export const pageSchemaOf = (
       box.rotation === 0 ? '' : `transform:rotate(${String(box.rotation)}deg)`,
       node.type === 'object' && node.kind === 'image' ? 'object-fit:cover' : '',
       node.type === 'object' && node.shape === 'ellipse' ? 'border-radius:50%' : '',
-      ...lookCss(node.look)
+      ...lookCss(node.look),
+      ...Object.entries(node.type === 'object' ? sketchWordsCss(node) : {}).map(
+        ([property, value]) => `${property}:${value}`
+      )
     ];
     css.push(
       `[data-plitzi-el="${node.id}"]{${rules

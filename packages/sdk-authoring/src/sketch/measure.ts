@@ -35,18 +35,23 @@ export const sketchTextHeight = (object: SketchObject): number => {
 
   const { size, leading } = sketchTypeOf(object);
   const room = Math.max(1, object.box.width);
+  const letter = size * LETTER;
   let lines = 0;
   for (const paragraph of words.split('\n')) {
     let line = 0;
     lines += 1;
     for (const word of paragraph.split(/\s+/).filter(Boolean)) {
-      const width = (word.length + 1) * size * LETTER;
-      if (line > 0 && line + width > room) {
+      const width = word.length * letter;
+      // A space only between words: the one after a line's last word takes no room, and counted it broke lines
+      // that fit.
+      const next = line === 0 ? width : line + letter + width;
+      if (line > 0 && next > room) {
         lines += 1;
-        line = 0;
+        line = width;
+      } else {
+        line = next;
       }
 
-      line += width;
       while (line > room) {
         lines += 1;
         line -= room;

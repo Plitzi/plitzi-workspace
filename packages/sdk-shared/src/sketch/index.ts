@@ -5,3 +5,4 @@ export * from './operations';
 export * from './paint';
 export * from './tree';
 export * from './types';
+export * from './words';
