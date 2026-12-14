@@ -25,7 +25,9 @@
   space meanwhile. A sketch starts fast from a library (+) of whole pages and blocks — a top bar, heroes, pricing,
   forms, a dashboard… — laid out for the page's width and painted with the space's own tokens, clicked or dragged in;
   an empty page offers them in its middle; what a team lays out every time is kept as a block of the sketch, and
-  carried to another by its code. See `docs/en/sketches.md`.
+  carried to another by its code. A tray drags notes and elements straight onto a page, a double click makes a page,
+  tools are numbered as Pizarra's, and the laser (K), words said at the cursor (/) and reactions are shown to everyone
+  on the sketch. See `docs/en/sketches.md`.
 
 ## Authoring
 

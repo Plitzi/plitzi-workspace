@@ -54,7 +54,11 @@ export type SketchPresence =
       pageId?: string;
       nodeIds: string[];
     }
-  | { action: 'moving'; sketchId: string; pageId: string; boxes: Record<string, PresenceBox> };
+  | { action: 'moving'; sketchId: string; pageId: string; boxes: Record<string, PresenceBox> }
+  /** A moment, shown to everyone and kept by no one: the laser where it points, words said at the cursor, a reaction. */
+  | { action: 'laser'; sketchId: string; x: number; y: number }
+  | { action: 'say'; sketchId: string; x: number; y: number; text: string }
+  | { action: 'react'; sketchId: string; x: number; y: number; emoji: string };
 
 export const isRTEvent = (value: unknown): value is RTEvent => {
   return typeof value === 'number' && value in RTEvent;

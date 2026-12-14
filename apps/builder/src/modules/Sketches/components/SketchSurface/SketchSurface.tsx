@@ -4,6 +4,7 @@ import { useCallback, useMemo } from 'react';
 import CanvasGround from '@pmodules/Builder/components/CanvasGround';
 
 import LinkArrows from './components/LinkArrows';
+import MomentsLayer from './components/MomentsLayer';
 import NoteView from './components/NoteView';
 import PeersLayer from './components/PeersLayer';
 import ReferenceView from './components/ReferenceView';
@@ -17,9 +18,15 @@ import type { LibraryDragKind } from '../../helpers/library';
 import type { PagePlace } from '../../helpers/pagePlace';
 import type { SketchSelection } from '../../helpers/selection';
 import type { Viewport } from '../../helpers/viewport';
-import type { SketchPeer } from '../../hooks/useSketchPresence';
+import type { ShownMoment, SketchPeer } from '../../hooks/useSketchPresence';
 import type { Sketch, SketchBox, SketchIssue, SketchOperation, SketchPage } from '@plitzi/sdk-shared/sketch';
-import type { DragEvent, PointerEvent as ReactPointerEvent, Ref, RefObject } from 'react';
+import type {
+  DragEvent,
+  MouseEvent as ReactMouseEvent,
+  PointerEvent as ReactPointerEvent,
+  Ref,
+  RefObject
+} from 'react';
 
 export type SketchSurfaceProps = {
   ref: Ref<HTMLDivElement>;
@@ -63,6 +70,10 @@ export type SketchSurfaceProps = {
   ghosts: readonly SketchGhost[];
   /** The pointer moved over the sketch, or left it: told to the others. */
   onPointerAt: (clientX: number, clientY: number) => void;
+  /** The laser, words and reactions alive now. */
+  moments: readonly ShownMoment[];
+  /** A double click on the empty ground: a page there. */
+  onNewPageAt: (clientX: number, clientY: number) => void;
   onPointerAway: () => void;
   onMoving: (pageId: string, boxes: Record<string, SketchBox>) => void;
   onChange: (operations: SketchOperation[]) => void;
@@ -105,6 +116,8 @@ const SketchSurface = ({
   peers,
   ghosts,
   onPointerAt,
+  moments,
+  onNewPageAt,
   onPointerAway,
   onMoving,
   onChange
@@ -148,6 +161,15 @@ const SketchSurface = ({
     [onPointerAt]
   );
 
+  const handleDoubleClick = useCallback(
+    (e: ReactMouseEvent<HTMLDivElement>) => {
+      if (e.target === e.currentTarget) {
+        onNewPageAt(e.clientX, e.clientY);
+      }
+    },
+    [onNewPageAt]
+  );
+
   const handleDragOver = useCallback((e: DragEvent) => {
     if (e.dataTransfer.types.includes('Files') || isLibraryDrag(e.dataTransfer)) {
       e.preventDefault();
@@ -187,6 +209,7 @@ const SketchSurface = ({
       onPointerDownCapture={onPointerDownCapture}
       onPointerDown={onPanStart}
       onPointerUp={handleClick}
+      onDoubleClick={handleDoubleClick}
       onDragOver={handleDragOver}
       onDrop={handleDrop}
       onPointerMove={handlePointerMove}
@@ -256,6 +279,7 @@ const SketchSurface = ({
         ))}
         {showLinks && <LinkArrows pages={ordered} zoom={viewport.zoom} />}
         <PeersLayer peers={peers} ghosts={ghosts} pages={pages} zoom={viewport.zoom} />
+        <MomentsLayer moments={moments} zoom={viewport.zoom} />
       </div>
     </CanvasGround>
   );

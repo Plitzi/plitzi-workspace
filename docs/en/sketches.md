@@ -79,7 +79,9 @@ middle. What a team lays out every time is **kept** on the sketch (`keepBlock`, 
 its layers and objects whole, the top ones held by the block (`SKETCH_BLOCK_ROOT`), at the top of the library for
 everyone on the sketch, put down again as copies with names of their own. A kept block's code (`plitzi-block:…`)
 carries it to another sketch's library, of this space or another (`pasteBlock`, checked as a tree); kept, renamed and
-deleted blocks are undone like any write. Everything moves: a page by its title or its own ground, and once selected is resized by its handles,
+deleted blocks are undone like any write. Along the foot, a **tray** as Pizarra's: a note, a heading, a text, a
+button, an image or a field dragged straight onto a page (or clicked, then placed); a double click on the empty ground
+makes a page there. Everything moves: a page by its title or its own ground, and once selected is resized by its handles,
 a layer with all it holds (drawn with it while it moves), a member of a column, row or grid carried to another place in
 it. The minimap drags the view, and shows where each of the others looks and points. A page added without a place goes clear of
 everything (`sketchClearSpot`: every page with what is drawn around a part, every note and reference); a page that sits
@@ -99,7 +101,10 @@ holds, what differs, what each tries).
 
 **Together**, as Pizarra and the builder are: on the builder's realtime connection (`RTEvent.SKETCH`, relayed and never
 kept), each person's pointer in the sketch's own coordinates, their selection, what they are moving while they move it,
-and their view to follow; an agent's write is played as a cursor going to what it changed.
+and their view to follow; an agent's write is played as a cursor going to what it changed. And **moments**, shown to
+everyone and kept by no one (`helpers/moments.ts`, read from others as no more than they are): the laser (K) as a
+fading trail where it points, words said at the cursor (/) in a bubble with who said them, and reactions rising where
+someone points.
 
 **Widths**: a page per width. A tablet or phone page is drawn with that breakpoint's styles; written back to the space,
 its looks go to that breakpoint, its words and structure being one for every width.

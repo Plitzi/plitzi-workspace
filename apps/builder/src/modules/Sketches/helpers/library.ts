@@ -2,14 +2,17 @@
 export const LIBRARY_DRAG = {
   block: 'application/x-plitzi-sketch-block',
   template: 'application/x-plitzi-sketch-template',
-  kept: 'application/x-plitzi-sketch-kept'
+  kept: 'application/x-plitzi-sketch-kept',
+  /** An object of a kind, off the tray. */
+  object: 'application/x-plitzi-sketch-object',
+  note: 'application/x-plitzi-sketch-note'
 } as const;
 
 export type LibraryDragKind = keyof typeof LIBRARY_DRAG;
 
 /** What a drag from the library carries, if it is one. */
 export const libraryDragOf = (data: DataTransfer): { kind: LibraryDragKind; id: string } | undefined => {
-  for (const kind of ['block', 'template', 'kept'] as const) {
+  for (const kind of ['block', 'template', 'kept', 'object', 'note'] as const) {
     const id = data.getData(LIBRARY_DRAG[kind]);
     if (id !== '') {
       return { kind, id };

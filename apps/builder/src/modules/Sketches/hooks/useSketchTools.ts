@@ -17,6 +17,8 @@ const ZOOM_STEP = 1.25;
 const HINT_MS = 2500;
 
 export type UseSketchTools = {
+  /** Something put down at a point of the sketch — off the tray — as the tool for it would put it. */
+  putAt: (what: SketchTool, at: { x: number; y: number }) => void;
   /** Heard before anything under the pointer: a pan, or the tool in hand putting something down there. */
   handlePointerDownCapture: (e: ReactPointerEvent<HTMLElement>) => void;
   cursor: 'grab' | 'crosshair' | undefined;
@@ -44,12 +46,16 @@ export type SketchToolsOptions = {
   onLook: () => void;
   /** + opens and closes the library. */
   onLibrary: () => void;
+  /** K takes the laser up or puts it down. */
+  onLaser: () => void;
+  /** / opens the box to say something at the cursor. */
+  onSay: () => void;
 };
 
 /**
  * The tool in hand, as on Pizarra and Figma: V selects, H (or space held) pans, P, A, N, T, R, B, I, L, F — or each
  * tool's number down the rail — put down a page, a layer, a note or an object where the next click is, then the tool
- * goes back to selecting; + opens the library. ⌘+ and ⌘− zoom, ⌘0 is 100%,
+ * goes back to selecting; + opens the library, K takes the laser, / says something at the cursor. ⌘+ and ⌘− zoom, ⌘0 is 100%,
  * ⇧1 shows everything; Escape drops a tool that puts something down.
  */
 const useSketchTools = ({
@@ -68,7 +74,9 @@ const useSketchTools = ({
   grabbing,
   handlePanCapture,
   onLook,
-  onLibrary
+  onLibrary,
+  onLaser,
+  onSay
 }: SketchToolsOptions): UseSketchTools => {
   const [hint, setHint] = useState<string>();
 
@@ -104,6 +112,12 @@ const useSketchTools = ({
       } else if (!command && (e.key === '+' || (e.shiftKey && e.code === 'Equal'))) {
         e.preventDefault();
         onLibrary();
+      } else if (!command && !e.shiftKey && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        onLaser();
+      } else if (!command && e.key === '/') {
+        e.preventDefault();
+        onSay();
       } else if (!command && e.shiftKey && e.code === 'Digit1') {
         e.preventDefault();
         fit();
@@ -121,11 +135,11 @@ const useSketchTools = ({
     window.addEventListener('keydown', handleKeyDown);
 
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [fit, onLibrary, root, setTool, zoomBy, zoomTo]);
+  }, [fit, onLaser, onLibrary, onSay, root, setTool, zoomBy, zoomTo]);
 
-  const placeAt = useCallback(
-    (at: { x: number; y: number }) => {
-      if (tool === 'page') {
+  const putAt = useCallback(
+    (what: SketchTool, at: { x: number; y: number }) => {
+      if (what === 'page') {
         const id = newSketchNodeId('page');
         if (
           change([
@@ -134,25 +148,25 @@ const useSketchTools = ({
         ) {
           setSelection({ kind: 'page', pageId: id, nodeIds: [] });
         }
-      } else if (tool === 'note') {
+      } else if (what === 'note') {
         const id = newSketchNodeId('note');
         if (change([{ op: 'addNote', id, text: '', x: Math.round(at.x), y: Math.round(at.y) }]).length === 0) {
           setSelection({ kind: 'note', noteId: id });
         }
-      } else if (tool !== 'select' && tool !== 'hand') {
+      } else if (what !== 'select' && what !== 'hand') {
         const page = pages.findLast(
           each => at.x >= each.x && at.x <= each.x + each.width && at.y >= each.y && at.y <= each.y + each.height
         );
         if (!page) {
-          setHint('Click on a page to put it there.');
+          setHint('Put it on a page: a page holds what it is made of.');
 
           return;
         }
 
         const added =
-          tool === 'layer'
+          what === 'layer'
             ? emptyLayer(page, { x: at.x - page.x, y: at.y - page.y })
-            : addObject(page, tool, { x: at.x - page.x, y: at.y - page.y }, componentId, true);
+            : addObject(page, what, { x: at.x - page.x, y: at.y - page.y }, componentId, true);
         if (change(added.operations).length === 0) {
           setSelection({ kind: 'page', pageId: page.id, nodeIds: [added.id] });
         }
@@ -160,8 +174,10 @@ const useSketchTools = ({
 
       setTool('select');
     },
-    [change, componentId, pageCount, pages, setSelection, setTool, tool]
+    [change, componentId, pageCount, pages, setSelection, setTool]
   );
+
+  const placeAt = useCallback((at: { x: number; y: number }) => putAt(tool, at), [putAt, tool]);
 
   const handlePointerDownCapture = useCallback(
     (e: ReactPointerEvent<HTMLElement>) => {
@@ -184,6 +200,7 @@ const useSketchTools = ({
   );
 
   return {
+    putAt,
     handlePointerDownCapture,
     cursor: grabbing ? 'grab' : isPlacing(tool) ? 'crosshair' : undefined,
     hint

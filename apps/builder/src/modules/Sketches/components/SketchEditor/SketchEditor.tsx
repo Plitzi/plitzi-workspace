@@ -1,7 +1,7 @@
 import { use, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { sketchTidy } from '@plitzi/sdk-authoring';
-import { pageFootprint } from '@plitzi/sdk-shared/sketch';
+import { isSketchObjectKind, pageFootprint } from '@plitzi/sdk-shared/sketch';
 import Notice from '@pmodules/App/components/Notice';
 import useCanvasControls from '@pmodules/App/hooks/useCanvasControls';
 import CommentsContext from '@pmodules/Comments/CommentsContext';
@@ -16,6 +16,7 @@ import usePictureUrls from '../../hooks/usePictureUrls';
 import useSketchDocument from '../../hooks/useSketchDocument';
 import useSketchKeys from '../../hooks/useSketchKeys';
 import useSketchLibrary from '../../hooks/useSketchLibrary';
+import useSketchMoments from '../../hooks/useSketchMoments';
 import useSketchPictures from '../../hooks/useSketchPictures';
 import useSketchPresence from '../../hooks/useSketchPresence';
 import useSketchSpace from '../../hooks/useSketchSpace';
@@ -30,6 +31,7 @@ import SketchPlayer from '../SketchPlayer';
 import SketchRail from '../SketchRail';
 import SketchSurface from '../SketchSurface';
 import SketchToolbar from '../SketchToolbar';
+import SketchTray from '../SketchTray';
 
 import type { LibraryDragKind } from '../../helpers/library';
 import type { PagePlace } from '../../helpers/pagePlace';
@@ -264,11 +266,9 @@ const SketchEditor = ({ sketchId, customCss, usage, picker, clipboard }: SketchE
     middle
   });
 
-  const handleDropLibrary = useCallback(
-    (kind: LibraryDragKind, id: string, clientX: number, clientY: number) =>
-      library.drop(kind, id, toSketch(clientX, clientY)),
-    [library, toSketch]
-  );
+  const moments = useSketchMoments({ presence, toSketch, middle });
+
+  const handleSayOpen = useCallback(() => moments.setSaying(true), [moments]);
 
   const handleDuplicatePage = useCallback(() => {
     if (!page) {
@@ -358,14 +358,6 @@ const SketchEditor = ({ sketchId, customCss, usage, picker, clipboard }: SketchE
     []
   );
 
-  const handlePointerAt = useCallback(
-    (clientX: number, clientY: number) => {
-      const at = toSketch(clientX, clientY);
-      presence.pointer(Math.round(at.x), Math.round(at.y));
-    },
-    [presence, toSketch]
-  );
-
   const handleMoving = useCallback(
     (movingPageId: string, boxes: Record<string, SketchBox>) => presence.moving(movingPageId, boxes),
     [presence]
@@ -431,7 +423,7 @@ const SketchEditor = ({ sketchId, customCss, usage, picker, clipboard }: SketchE
     [picker.sketches, sketch, sketchId]
   );
 
-  const { handlePointerDownCapture, cursor, hint } = useSketchTools({
+  const { putAt, handlePointerDownCapture, cursor, hint } = useSketchTools({
     tool,
     setTool,
     root,
@@ -447,8 +439,33 @@ const SketchEditor = ({ sketchId, customCss, usage, picker, clipboard }: SketchE
     grabbing,
     handlePanCapture,
     onLook: handleLook,
-    onLibrary: library.toggle
+    onLibrary: library.toggle,
+    onLaser: moments.toggleLaser,
+    onSay: handleSayOpen
   });
+
+  // Off the library or the tray, let go on the sketch: a block, a page, a kept block — or a note or an object, put
+  // down as its tool would put it.
+  const handleDropLibrary = useCallback(
+    (kind: LibraryDragKind, id: string, clientX: number, clientY: number) => {
+      const at = toSketch(clientX, clientY);
+      if (kind === 'note') {
+        putAt('note', at);
+      } else if (kind === 'object' && isSketchObjectKind(id)) {
+        putAt(id, at);
+      } else {
+        library.drop(kind, id, at);
+      }
+    },
+    [library, putAt, toSketch]
+  );
+
+  const handleNewPageAt = useCallback(
+    (clientX: number, clientY: number) => library.drop('template', 'blank', toSketch(clientX, clientY)),
+    [library, toSketch]
+  );
+
+  const handleTrayPick = useCallback((what: SketchTool) => setTool(what), []);
 
   return (
     <div
@@ -474,7 +491,7 @@ const SketchEditor = ({ sketchId, customCss, usage, picker, clipboard }: SketchE
           comments={comments}
           onPanStart={handlePanStart}
           onPointerDownCapture={handlePointerDownCapture}
-          cursor={cursor}
+          cursor={moments.laser ? 'crosshair' : cursor}
           panned={panned}
           onSelect={setSelection}
           onSelectNodes={handleSelectNodes}
@@ -490,7 +507,9 @@ const SketchEditor = ({ sketchId, customCss, usage, picker, clipboard }: SketchE
           onDropPicture={handleDropPicture}
           peers={presence.peers}
           ghosts={ghosts}
-          onPointerAt={handlePointerAt}
+          onPointerAt={moments.pointerAt}
+          moments={presence.moments}
+          onNewPageAt={handleNewPageAt}
           onPointerAway={presence.leave}
           onMoving={handleMoving}
           onChange={change}
@@ -564,6 +583,15 @@ const SketchEditor = ({ sketchId, customCss, usage, picker, clipboard }: SketchE
           onFit={handleFit}
         />
       )}
+      <SketchTray
+        onPick={handleTrayPick}
+        laser={moments.laser}
+        onLaser={moments.toggleLaser}
+        saying={moments.saying}
+        onSaying={moments.setSaying}
+        onSay={moments.say}
+        onReact={moments.react}
+      />
       {hint && (
         <Notice tone="info" className="absolute top-1/2 left-16 z-20 -translate-y-1/2">
           {hint}

@@ -6,6 +6,9 @@ import { RTEvent } from '@plitzi/sdk-shared/websockets';
 import { collaboratorTitle } from '@pmodules/Collaboration/CollaborationHelper';
 import BuilderSubscriptionsContext from '@pmodules/Network/contexts/BuilderSubscriptionsContext';
 
+import { MOMENT_LIFE, liveMoments, readMoment } from '../helpers/moments';
+
+import type { SketchMoment, SketchMomentKind } from '../helpers/moments';
 import type { SubscriptionCollaborator } from '@plitzi/sdk-shared';
 import type { SketchBox } from '@plitzi/sdk-shared/sketch';
 import type { RTPayload } from '@plitzi/sdk-shared/websockets';
@@ -39,8 +42,15 @@ const VIEW_MS = 250;
 /** How long someone silent is still shown: a tab put away stops sending, and its pointer should not linger. */
 const QUIET_MS = 15_000;
 
+/** A moment as it is drawn: whose, in their colour. */
+export type ShownMoment = SketchMoment & { color?: string; name?: string };
+
 export type UseSketchPresence = {
   peers: SketchPeer[];
+  /** The laser, words and reactions alive now — this person's own among them. */
+  moments: ShownMoment[];
+  /** A moment of this person's, shown here and sent to the others. */
+  moment: (kind: SketchMomentKind, x: number, y: number, text?: string) => void;
   pointer: (x: number, y: number) => void;
   leave: () => void;
   view: (view: SketchView) => void;
@@ -57,6 +67,7 @@ const useSketchPresence = (sketchId: string): UseSketchPresence => {
     use(BuilderSubscriptionsContext);
   const [collaborators] = useBuilderStore('collaboration.collaborators');
   const [heard, setHeard] = useState<Record<string, Omit<SketchPeer, 'name' | 'color'>>>({});
+  const [moments, setMoments] = useState<SketchMoment[]>([]);
   const live = useRef(supportRealTime);
   live.current = supportRealTime;
 
@@ -67,6 +78,14 @@ const useSketchPresence = (sketchId: string): UseSketchPresence => {
       (payload: RTPayload<RTEvent.SKETCH>) => {
         if (payload.sketchId !== sketchId) {
           return;
+        }
+
+        const said = readMoment(payload);
+        if (said) {
+          setMoments(previous => [
+            ...previous,
+            { ...said, id: crypto.randomUUID(), instanceId: payload.instanceId, at: Date.now() }
+          ]);
         }
 
         setHeard(previous => {
@@ -94,6 +113,11 @@ const useSketchPresence = (sketchId: string): UseSketchPresence => {
 
               return { ...previous, [payload.instanceId]: { ...now, moving } };
             }
+            case 'laser':
+              return { ...previous, [payload.instanceId]: { ...now, pointer: { x: payload.x, y: payload.y } } };
+            case 'say':
+            case 'react':
+              return { ...previous, [payload.instanceId]: now };
           }
         });
       },
@@ -102,6 +126,23 @@ const useSketchPresence = (sketchId: string): UseSketchPresence => {
 
     return () => subscriptionsUnregisterCallback(RTEvent.SKETCH, subscriber);
   }, [sketchId, subscriptionsRegisterCallback, subscriptionsUnregisterCallback]);
+
+  // A moment goes when its life is over: checked while any is alive, never otherwise.
+  useEffect(() => {
+    if (moments.length === 0) {
+      return undefined;
+    }
+
+    const timer = window.setInterval(() => {
+      setMoments(previous => {
+        const alive = liveMoments(previous, Date.now());
+
+        return alive.length === previous.length ? previous : alive;
+      });
+    }, MOMENT_LIFE.laser / 3);
+
+    return () => window.clearInterval(timer);
+  }, [moments.length]);
 
   // The quiet ones are let go of.
   useEffect(() => {
@@ -153,6 +194,33 @@ const useSketchPresence = (sketchId: string): UseSketchPresence => {
     [send, sketchId]
   );
 
+  const sendLaser = useMemo(
+    () =>
+      throttle(
+        (x: number, y: number) => send({ type: RTEvent.SKETCH, payload: { action: 'laser', sketchId, x, y } }),
+        POINTER_MS / 2
+      ),
+    [send, sketchId]
+  );
+
+  const moment = useCallback(
+    (kind: SketchMomentKind, x: number, y: number, text?: string) => {
+      const at = { x: Math.round(x), y: Math.round(y) };
+      setMoments(previous => [
+        ...previous,
+        { id: crypto.randomUUID(), instanceId: 'me', kind, ...at, text, at: Date.now() }
+      ]);
+      if (kind === 'laser') {
+        sendLaser(at.x, at.y);
+      } else if (kind === 'say' && text) {
+        send({ type: RTEvent.SKETCH, payload: { action: 'say', sketchId, ...at, text } });
+      } else if (kind === 'react' && text) {
+        send({ type: RTEvent.SKETCH, payload: { action: 'react', sketchId, ...at, emoji: text } });
+      }
+    },
+    [send, sendLaser, sketchId]
+  );
+
   const leave = useCallback(
     () => send({ type: RTEvent.SKETCH, payload: { action: 'leave', sketchId } }),
     [send, sketchId]
@@ -172,7 +240,20 @@ const useSketchPresence = (sketchId: string): UseSketchPresence => {
     });
   }, [collaborators, heard]);
 
-  return useMemo(() => ({ peers, pointer, leave, view, moving }), [leave, moving, peers, pointer, view]);
+  const shown = useMemo(() => {
+    const byInstance = new Map(peers.map(peer => [peer.instanceId, peer]));
+
+    return moments.map(each => {
+      const peer = byInstance.get(each.instanceId);
+
+      return peer ? { ...each, color: peer.color, name: peer.name } : each;
+    });
+  }, [moments, peers]);
+
+  return useMemo(
+    () => ({ peers, moments: shown, moment, pointer, leave, view, moving }),
+    [leave, moment, moving, peers, pointer, shown, view]
+  );
 };
 
 export default useSketchPresence;
