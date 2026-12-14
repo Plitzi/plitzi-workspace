@@ -1,0 +1,216 @@
+import { describe, expect, it } from 'vitest';
+
+import { authorSnippet } from '../index';
+import { sketchPageToSnippet, SKETCH_CONVERT_PRESETS } from './convert';
+import { layer, object, page } from './tests/fixtures';
+
+import type { ElementSpec } from '../schema/types';
+
+const everything = { name: 'Pricing', parts: SKETCH_CONVERT_PRESETS.everything };
+
+const childrenOf = (spec: ElementSpec): ElementSpec[] => spec.children ?? [];
+
+describe('a sketch page made a snippet', () => {
+  it('maps each object to its element kind and authors with no warning', () => {
+    const drawn = page([
+      object('title', {
+        kind: 'heading',
+        text: 'Simple pricing',
+        box: { x: 100, y: 80, width: 600, height: 60, rotation: 0 }
+      }),
+      object('lead', { text: 'Pay for what you use', box: { x: 100, y: 180, width: 600, height: 40, rotation: 0 } }),
+      object('start', { kind: 'button', text: 'Start', box: { x: 100, y: 260, width: 160, height: 48, rotation: 0 } })
+    ]);
+
+    const { snippet, elements, positioned } = sketchPageToSnippet(drawn, everything);
+    const authored = authorSnippet(snippet);
+
+    expect(childrenOf(snippet.root).map(child => child.type)).toEqual(['heading', 'text', 'button']);
+    expect(childrenOf(snippet.root)[0].attributes).toMatchObject({ content: 'Simple pricing' });
+    expect(Object.keys(elements)).toEqual(['title', 'lead', 'start']);
+    expect(positioned).toEqual([]);
+    expect(authored.warnings).toEqual([]);
+  });
+
+  it('makes a band of what shares a height a row, stacked on a phone', () => {
+    const drawn = page([
+      object('a', { box: { x: 100, y: 100, width: 300, height: 200, rotation: 0 } }),
+      object('b', { box: { x: 440, y: 100, width: 300, height: 200, rotation: 0 } }),
+      object('c', { box: { x: 780, y: 100, width: 300, height: 200, rotation: 0 } })
+    ]);
+
+    const { snippet } = sketchPageToSnippet(drawn, everything);
+
+    expect(snippet.root.css).toMatchObject({
+      display: 'flex',
+      'flex-direction': { desktop: 'row', mobile: 'column' },
+      gap: '40px'
+    });
+  });
+
+  it('keeps positioned what overlaps, and says so', () => {
+    const drawn = page([
+      object('picture', { kind: 'image', box: { x: 0, y: 0, width: 1440, height: 600, rotation: 0 } }),
+      object('over', {
+        kind: 'heading',
+        text: 'Over the picture',
+        box: { x: 100, y: 200, width: 600, height: 60, rotation: 0 }
+      })
+    ]);
+
+    const { snippet, positioned } = sketchPageToSnippet(drawn, everything);
+
+    expect(positioned).toEqual(['home']);
+    expect(childrenOf(snippet.root).find(child => child.id === 'over')?.css).toMatchObject({
+      position: 'absolute',
+      left: '100px',
+      top: '200px'
+    });
+  });
+
+  it('places a free layer as the person or their agent says', () => {
+    const drawn = page([
+      object('picture', { kind: 'image', box: { x: 0, y: 0, width: 1440, height: 600, rotation: 0 } }),
+      object('over', { kind: 'heading', text: 'Over', box: { x: 100, y: 200, width: 600, height: 60, rotation: 0 } })
+    ]);
+
+    const { positioned, snippet } = sketchPageToSnippet(drawn, { ...everything, layouts: { home: 'column' } });
+
+    expect(positioned).toEqual([]);
+    expect(snippet.root.css).toMatchObject({ display: 'flex', 'flex-direction': 'column' });
+  });
+
+  it('converts an arranged layer as it is', () => {
+    const grid = layer('plans', { arrangement: { mode: 'grid', columns: 3, gap: 24, padding: 16, align: 'start' } });
+    const drawn = page([grid, object('one', { parentId: 'plans' }), object('two', { parentId: 'plans' })]);
+
+    const { snippet } = sketchPageToSnippet(drawn, everything);
+    const plans = childrenOf(snippet.root)[0];
+
+    expect(plans.css).toMatchObject({
+      display: 'grid',
+      'grid-template-columns': 'repeat(3, minmax(0, 1fr))',
+      gap: '24px'
+    });
+    expect(childrenOf(plans)).toHaveLength(2);
+  });
+
+  it('leaves an empty image where a sketch’s own picture was, to set from the space’s media', () => {
+    const drawn = page([
+      object('hero', { kind: 'image', picture: { id: 'pic1', width: 1440, height: 600, preview: '' }, alt: 'A café' })
+    ]);
+
+    const { snippet, imagesToSet } = sketchPageToSnippet(drawn, everything);
+
+    expect(childrenOf(snippet.root)[0].attributes).toMatchObject({ src: '', alt: 'A café' });
+    expect(imagesToSet).toEqual(['hero']);
+  });
+
+  it('makes the same look one class, and wears the space’s own where it matches', () => {
+    const look = { fill: 'primary', radius: 8 };
+    const drawn = page([
+      object('a', { kind: 'shape', look, box: { x: 100, y: 100, width: 200, height: 200, rotation: 0 } }),
+      object('b', { kind: 'shape', look, box: { x: 400, y: 100, width: 200, height: 200, rotation: 0 } }),
+      object('c', {
+        kind: 'heading',
+        text: 'Hi',
+        look: { color: '#ff0000' },
+        box: { x: 100, y: 400, width: 400, height: 60, rotation: 0 }
+      })
+    ]);
+
+    const { classes, snippet } = sketchPageToSnippet(drawn, {
+      ...everything,
+      spaceClasses: { 'alert-title': { color: '#ff0000' } }
+    });
+
+    expect(classes).toEqual([
+      { name: 'pricing-shape', nodeIds: ['a', 'b'], reused: false },
+      { name: 'alert-title', nodeIds: ['c'], reused: true }
+    ]);
+    expect(Object.keys(snippet.classes ?? {})).toEqual(['pricing-shape']);
+  });
+
+  it('writes no class with style left off', () => {
+    const drawn = page([object('a', { kind: 'shape', look: { fill: 'primary' } })]);
+
+    expect(sketchPageToSnippet(drawn, { name: 'Bare', parts: ['structure'] }).classes).toEqual([]);
+  });
+
+  it('writes a link to a page converted with it, and says the others not written', () => {
+    const drawn = page([
+      object('pricing', {
+        kind: 'link',
+        text: 'Pricing',
+        linkTo: 'p2',
+        box: { x: 100, y: 100, width: 100, height: 24, rotation: 0 }
+      }),
+      object('contact', {
+        kind: 'link',
+        text: 'Contact',
+        linkTo: 'p3',
+        box: { x: 300, y: 100, width: 100, height: 24, rotation: 0 }
+      })
+    ]);
+
+    const { snippet, droppedLinks } = sketchPageToSnippet(drawn, { ...everything, linkTargets: { p2: '/pricing' } });
+
+    expect(childrenOf(snippet.root)[0].attributes).toMatchObject({ href: '/pricing' });
+    expect(droppedLinks).toEqual(['contact']);
+  });
+
+  it('converts only the layers chosen', () => {
+    const drawn = page([
+      layer('hero', { box: { x: 0, y: 0, width: 1440, height: 400, rotation: 0 } }),
+      layer('plans', { box: { x: 0, y: 400, width: 1440, height: 400, rotation: 0 } })
+    ]);
+
+    const { elements } = sketchPageToSnippet(drawn, { ...everything, layers: ['plans'] });
+
+    expect(Object.keys(elements)).toEqual(['plans']);
+  });
+
+  it('authors a whole page — layers, classes, an image to set, links, what stays positioned — with no warning', () => {
+    const drawn = page([
+      layer('hero', { name: 'Hero', box: { x: 0, y: 0, width: 1440, height: 600, rotation: 0 } }),
+      object('cover', {
+        parentId: 'hero',
+        kind: 'image',
+        picture: { id: 'pic1', width: 1440, height: 600, preview: '' },
+        alt: 'A café',
+        box: { x: 0, y: 0, width: 1440, height: 600, rotation: 0 }
+      }),
+      object('title', {
+        parentId: 'hero',
+        kind: 'heading',
+        text: 'Lumen',
+        look: { color: 'ink', fontSize: 64 },
+        box: { x: 120, y: 200, width: 800, height: 80, rotation: 0 }
+      }),
+      layer('plans', {
+        arrangement: { mode: 'row', gap: 24, padding: 32, align: 'stretch' },
+        box: { x: 0, y: 600, width: 1440, height: 300, rotation: 0 }
+      }),
+      object('basic', { parentId: 'plans', kind: 'shape', look: { fill: 'surface', radius: 12, shadow: 'soft' } }),
+      object('pro', { parentId: 'plans', kind: 'shape', look: { fill: 'surface', radius: 12, shadow: 'soft' } }),
+      object('more', { parentId: 'plans', kind: 'link', text: 'See all', linkTo: 'p2' })
+    ]);
+
+    const { snippet, positioned, imagesToSet } = sketchPageToSnippet(drawn, {
+      ...everything,
+      linkTargets: { p2: '/plans' },
+      spaceVariables: {
+        color: { ink: '#111111', surface: '#ffffff', unread: '#000000' },
+        shadow: { soft: '0 1px 2px #0002' }
+      }
+    });
+
+    expect(positioned).toEqual(['hero']);
+    expect(imagesToSet).toEqual(['cover']);
+    expect(snippet.variables).toEqual({
+      color: { ink: '#111111', surface: '#ffffff' },
+      shadow: { soft: '0 1px 2px #0002' }
+    });
+    expect(authorSnippet(snippet).warnings).toEqual([]);
+  });
+});

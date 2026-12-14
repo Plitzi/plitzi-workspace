@@ -170,6 +170,8 @@ export type SketchPage = {
   note?: string;
   /** Its layers and objects, by id. */
   nodes: Record<string, SketchNode>;
+  /** Last made a page of the space: which, when and by whom — what the activity says and the page shows. */
+  converted?: { spacePageId: string; at: number; by: SketchAuthor };
   createdBy: SketchAuthor;
   createdAt: number;
   updatedBy: SketchAuthor;

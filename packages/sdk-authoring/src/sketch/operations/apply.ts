@@ -19,6 +19,7 @@ const run = (session: Session, operation: SketchOperation): void => {
     case 'updatePage':
     case 'duplicatePage':
     case 'deletePage':
+    case 'converted':
       runPageOperation(session, operation);
 
       return;

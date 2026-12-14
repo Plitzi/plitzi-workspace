@@ -193,6 +193,13 @@ export const sketchOperationSchema = z.discriminatedUnion('op', [
     .object({ op: z.literal('duplicatePage'), pageId: id, id: id.optional(), title: z.string().max(120).optional() })
     .strict(),
   z.object({ op: z.literal('deletePage'), pageId: id }).strict(),
+  z
+    .object({
+      op: z.literal('converted'),
+      pageId: id,
+      spacePageId: z.string().min(1).max(200).describe('The page of the space it was made into')
+    })
+    .strict(),
   z.object({ op: z.literal('add'), pageId: id, node: z.discriminatedUnion('type', [newObject, newLayer]) }).strict(),
   z
     .object({

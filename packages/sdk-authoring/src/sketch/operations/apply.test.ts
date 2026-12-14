@@ -180,4 +180,19 @@ describe('a batch of operations', () => {
       problems: [expect.objectContaining({ code: 'sketch-limit' })]
     });
   });
+
+  it('marks a page made a page of the space, by who wrote it and when — and a copy of it is not', () => {
+    const marked = apply([{ op: 'converted', pageId: 'home', spacePageId: 'pricing' }], 'person');
+    expect(marked.ok).toBe(true);
+    if (!marked.ok) {
+      return;
+    }
+
+    const { home } = marked.state.pages;
+    expect(home.converted).toEqual({ spacePageId: 'pricing', at: home.updatedAt, by: home.updatedBy });
+    expect(marked.answers).toEqual(['page home "Home" made the space\'s page pricing']);
+
+    const copied = apply([{ op: 'duplicatePage', pageId: 'home' }], 'person', marked.state);
+    expect(copied.ok && copied.state.pages.page1.converted).toBeUndefined();
+  });
 });

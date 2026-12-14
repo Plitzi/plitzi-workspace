@@ -172,6 +172,10 @@ export const describeSketchPage = (
   const lines = [
     `page ${page.id} ${quote(page.title)} ${round(page.width)}×${round(page.height)} at (${round(page.x)}, ${round(page.y)}), ${page.breakpoint}${sourceOf(page.source, titles)}${tries.length > 0 ? `; tries: ${tries.join(', ')}` : ''}`
   ];
+  if (page.converted) {
+    lines.push(`  made the space's page ${page.converted.spacePageId}`);
+  }
+
   if (page.note) {
     lines.push(`  note: ${page.note}`);
   }

@@ -7,7 +7,7 @@ import type { SketchNode, SketchObject, SketchPage } from '@plitzi/sdk-shared/sk
 
 type PageOperation = Extract<
   SketchOperation,
-  { op: 'updateSketch' | 'addPage' | 'updatePage' | 'duplicatePage' | 'deletePage' }
+  { op: 'updateSketch' | 'addPage' | 'updatePage' | 'duplicatePage' | 'deletePage' | 'converted' }
 >;
 
 const pageTaken = (session: Session) => (id: string) => Object.hasOwn(session.pages, id);
@@ -85,6 +85,14 @@ const updatePage = (session: Session, operation: Extract<PageOperation, { op: 'u
   );
 };
 
+/** A page made a page of the space: said on it, and in the activity, by who wrote it and when. */
+const converted = (session: Session, operation: Extract<PageOperation, { op: 'converted' }>) => {
+  const page = pageOf(session, operation.pageId);
+  const { author, now } = session.context;
+  writePage(session, { ...page, converted: { spacePageId: operation.spacePageId, at: now, by: author } });
+  session.answers.push(`page ${page.id} "${page.title}" made the space's page ${operation.spacePageId}`);
+};
+
 const duplicatePage = (session: Session, operation: Extract<PageOperation, { op: 'duplicatePage' }>) => {
   const { author, now } = session.context;
   const page = pageOf(session, operation.pageId);
@@ -113,8 +121,9 @@ const duplicatePage = (session: Session, operation: Extract<PageOperation, { op:
   }
 
   const spot = nextSpot(session);
+  const { converted: _original, ...copied } = page;
   session.pages[id] = {
-    ...page,
+    ...copied,
     id,
     title: operation.title ?? `${page.title} (copy)`,
     ...spot,
@@ -187,5 +196,9 @@ export const runPageOperation = (session: Session, operation: PageOperation): vo
       return;
     case 'deletePage':
       deletePage(session, operation);
+
+      return;
+    case 'converted':
+      converted(session, operation);
   }
 };
