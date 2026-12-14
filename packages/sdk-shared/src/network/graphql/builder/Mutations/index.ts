@@ -68,6 +68,7 @@ import SpaceCommentCreateMutation from './Space/SpaceCommentCreateMutation';
 import SpaceCommentDeleteMessageMutation from './Space/SpaceCommentDeleteMessageMutation';
 import SpaceCommentDeleteThreadMutation from './Space/SpaceCommentDeleteThreadMutation';
 import SpaceCommentEditMessageMutation from './Space/SpaceCommentEditMessageMutation';
+import SpaceCommentFollowSketchPageMutation from './Space/SpaceCommentFollowSketchPageMutation';
 import SpaceCommentReplyMutation from './Space/SpaceCommentReplyMutation';
 import SpaceCommentRevertMutation from './Space/SpaceCommentRevertMutation';
 import SpaceCommentSetMessageInternalMutation from './Space/SpaceCommentSetMessageInternalMutation';
@@ -200,6 +201,7 @@ import type { TSpaceCommentCreateMutation } from './Space/SpaceCommentCreateMuta
 import type { TSpaceCommentDeleteMessageMutation } from './Space/SpaceCommentDeleteMessageMutation';
 import type { TSpaceCommentDeleteThreadMutation } from './Space/SpaceCommentDeleteThreadMutation';
 import type { TSpaceCommentEditMessageMutation } from './Space/SpaceCommentEditMessageMutation';
+import type { TSpaceCommentFollowSketchPageMutation } from './Space/SpaceCommentFollowSketchPageMutation';
 import type { TSpaceCommentReplyMutation } from './Space/SpaceCommentReplyMutation';
 import type { TSpaceCommentRevertMutation } from './Space/SpaceCommentRevertMutation';
 import type { TSpaceCommentSetMessageInternalMutation } from './Space/SpaceCommentSetMessageInternalMutation';
@@ -364,6 +366,7 @@ export type BuilderMutationsMap = {
   SpaceCommentApprove: TSpaceCommentApproveMutation;
   SpaceReviewLinkCreate: TSpaceReviewLinkCreateMutation;
   SpaceReviewLinkRevoke: TSpaceReviewLinkRevokeMutation;
+  SpaceCommentFollowSketchPage: TSpaceCommentFollowSketchPageMutation;
   SpaceCommentSetStatus: TSpaceCommentSetStatusMutation;
   SpaceCommentEditMessage: TSpaceCommentEditMessageMutation;
   SpaceCommentDeleteMessage: TSpaceCommentDeleteMessageMutation;
@@ -511,6 +514,7 @@ const BuilderMutations: Record<keyof BuilderMutationsMap, string> = {
   SpaceCommentApprove: SpaceCommentApproveMutation,
   SpaceReviewLinkCreate: SpaceReviewLinkCreateMutation,
   SpaceReviewLinkRevoke: SpaceReviewLinkRevokeMutation,
+  SpaceCommentFollowSketchPage: SpaceCommentFollowSketchPageMutation,
   SpaceCommentSetStatus: SpaceCommentSetStatusMutation,
   SpaceCommentEditMessage: SpaceCommentEditMessageMutation,
   SpaceCommentDeleteMessage: SpaceCommentDeleteMessageMutation,
