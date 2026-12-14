@@ -22,6 +22,7 @@ import { FLOW_CODES } from './flows';
 import { PAGE_CODES } from './pages';
 import { SELECTOR_CODES } from './selectors';
 import { SERVER_CODES } from './server';
+import { SKETCH_CODES } from './sketches';
 import { SPACE_CODES } from './space';
 import { SUGGESTION_CODES } from './suggestions';
 import { TEST_CODES } from './tests';
@@ -54,6 +55,7 @@ export const AUTHORING_CODES = {
   ...SERVER_CODES,
   ...ACCESSIBILITY_CODES,
   ...TEST_CODES,
+  ...SKETCH_CODES,
   ...SUGGESTION_CODES
 } as const satisfies Record<string, AuthoringCodeEntry>;
 

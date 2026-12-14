@@ -1,0 +1,217 @@
+/**
+ * Sketches (`docs/rfc/0022-sketch-to-page.md`): a space's open surfaces where ideas are composed freely before they are
+ * pages. One set of words, the same in the code, the MCP, the CLI, the builder and every doc: a **sketch** holds
+ * **pages** (each a root layer: a mockup of one page of the space), **notes** and **references** loose beside them, and
+ * **flows** through its pages; a page holds **layers** (what become containers) and **objects** (the space's elements).
+ */
+
+/** What an object is: an element kind of the space, a shape (a box its look paints), or a component with its props. */
+export const SKETCH_OBJECT_KINDS = [
+  'heading',
+  'text',
+  'button',
+  'link',
+  'image',
+  'icon',
+  'input',
+  'shape',
+  'component'
+] as const;
+
+export type SketchObjectKind = (typeof SKETCH_OBJECT_KINDS)[number];
+
+export const isSketchObjectKind = (value: unknown): value is SketchObjectKind =>
+  SKETCH_OBJECT_KINDS.some(kind => kind === value);
+
+/** A shape's outline. */
+export const SKETCH_SHAPES = ['rectangle', 'ellipse'] as const;
+
+export type SketchShape = (typeof SKETCH_SHAPES)[number];
+
+/**
+ * A box, in the coordinates of what holds it — a page's top left for what is on the page, a layer's for what is in it.
+ * `rotation` in degrees, clockwise.
+ */
+export type SketchBox = { x: number; y: number; width: number; height: number; rotation: number };
+
+/**
+ * A colour as a sketch keeps it: a token of the space by its name (`primary`, `surface`) — so a page follows the space's
+ * design and both schemes — or a value picked by hand (`#1e3a8a`, `rgb(…)`), kept as picked.
+ */
+export type SketchPaint = string;
+
+export const SKETCH_TEXT_ALIGNS = ['start', 'center', 'end'] as const;
+
+export type SketchTextAlign = (typeof SKETCH_TEXT_ALIGNS)[number];
+
+/** How an object or a layer looks beyond what its kind draws: colours and fonts by the space's names first. */
+export type SketchLook = {
+  fill?: SketchPaint;
+  color?: SketchPaint;
+  /** A font of the space by its name (`display`, `body`), or a family. */
+  font?: string;
+  fontSize?: number;
+  fontWeight?: number;
+  lineHeight?: number;
+  textAlign?: SketchTextAlign;
+  radius?: number;
+  border?: { width: number; color: SketchPaint };
+  /** A shadow of the space by its name, or a CSS shadow. */
+  shadow?: string;
+  /** 0 to 1. */
+  opacity?: number;
+};
+
+/** How a layer places what it holds: where each is put (`free`), or itself — in a column, a row or a grid. */
+export const SKETCH_ARRANGEMENTS = ['free', 'column', 'row', 'grid'] as const;
+
+export type SketchArrangementMode = (typeof SKETCH_ARRANGEMENTS)[number];
+
+export const SKETCH_ALIGNS = ['start', 'center', 'end', 'stretch'] as const;
+
+export type SketchAlign = (typeof SKETCH_ALIGNS)[number];
+
+export type SketchArrangement =
+  | { mode: 'free' }
+  | { mode: 'column' | 'row'; gap: number; padding: number; align: SketchAlign }
+  | { mode: 'grid'; columns: number; gap: number; padding: number; align: SketchAlign };
+
+/**
+ * A picture of the sketch: its bytes are kept apart (the `sketch` collection, never a file and never the space's
+ * media), named here with its size as kept and a few hundred bytes of preview drawn while it loads.
+ */
+export type SketchPicture = { id: string; width: number; height: number; preview: string };
+
+/**
+ * What a check of how a page reads or converts is knowingly broken for, by its code: "overlaps the photo on purpose".
+ * Shown beside the object; never for what it is made of.
+ */
+export type SketchIntents = Partial<Record<string, string>>;
+
+type SketchNodeBase = {
+  id: string;
+  /** What holds it: its page's id, or a layer's. */
+  parentId: string;
+  /** What a person or an agent calls it ("hero", "plan card"), kept by the conversion. */
+  name?: string;
+  box: SketchBox;
+  /** Its order in what holds it: higher is on top. */
+  z: number;
+  /** Raised by every write to it: a write against an older one is refused. */
+  version: number;
+  hidden?: boolean;
+  locked?: boolean;
+  intents?: SketchIntents;
+};
+
+/** A box of a page that holds objects and layers: what becomes a container of the space's page. */
+export type SketchLayer = SketchNodeBase & { type: 'layer'; arrangement: SketchArrangement; look: SketchLook };
+
+/** An element of the space placed on a page. */
+export type SketchObject = SketchNodeBase & {
+  type: 'object';
+  kind: SketchObjectKind;
+  /** What it says: a heading's, a text's, a button's or a link's words; an icon's name; an input's label. */
+  text?: string;
+  /** An input's placeholder. */
+  placeholder?: string;
+  /** An image: a picture of the sketch, or one of the space's media by its address. Neither: an empty image. */
+  picture?: SketchPicture;
+  src?: string;
+  /** An image's words for who cannot see it. */
+  alt?: string;
+  /** A shape's outline. */
+  shape?: SketchShape;
+  /** A component of the space and its props. */
+  component?: { id: string; props: Record<string, unknown> };
+  /** The space's classes it wears. */
+  classes?: string[];
+  look: SketchLook;
+  /** The page of the same sketch pressing it goes to, when a flow is played. */
+  linkTo?: string;
+};
+
+export type SketchNode = SketchLayer | SketchObject;
+
+/** Where a page came from. */
+export type SketchPageSource =
+  | { kind: 'empty' }
+  /** A page of the space, drawn into the sketch. */
+  | { kind: 'space-page'; pageId: string }
+  /** A part of a page of the space — a container — the rest of the page drawn around it. */
+  | { kind: 'space-part'; pageId: string; elementId: string }
+  /** Another page of a sketch, duplicated. */
+  | { kind: 'sketch-page'; pageId: string };
+
+/** The widths a page is drawn at. Desktop first; tablet and phone in a later phase. */
+export const SKETCH_PAGE_WIDTHS = ['desktop'] as const;
+
+export type SketchPageWidth = (typeof SKETCH_PAGE_WIDTHS)[number];
+
+/** Who made or last changed something: a member, through an agent's application when one wrote it. */
+export type SketchAuthor = { userId: number | null; name: string; client?: string };
+
+/** A page of a sketch: a root layer — a mockup of one page of the space — laid on the sketch beside the others. */
+export type SketchPage = {
+  id: string;
+  sketchId: string;
+  title: string;
+  /** Where it sits on the sketch. */
+  x: number;
+  y: number;
+  /** Its size, in CSS pixels of the page. */
+  width: number;
+  height: number;
+  breakpoint: SketchPageWidth;
+  source: SketchPageSource;
+  /** Tokens of the space given another value on this page only, by name: what it tries. */
+  tries: Partial<Record<string, string>>;
+  /** What this page tries, in a sentence ("the darker one, with the table"). */
+  note?: string;
+  /** Its layers and objects, by id. */
+  nodes: Record<string, SketchNode>;
+  createdBy: SketchAuthor;
+  createdAt: number;
+  updatedBy: SketchAuthor;
+  updatedAt: number;
+};
+
+/** Text laid on a sketch, outside its pages, to group and explain them. */
+export type SketchNote = { id: string; text: string; x: number; y: number; width: number; height: number; z: number };
+
+/** A picture laid loose on a sketch, outside its pages, to look at while working: never converted. */
+export type SketchReference = {
+  id: string;
+  title: string;
+  picture: SketchPicture;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  z: number;
+};
+
+/** Pages of one sketch linked into a navigation to play, from its first. */
+export type SketchFlow = { id: string; name: string; startPageId: string; pageIds: string[] };
+
+/** A sketch: an open surface of a space, one per piece of work. */
+export type Sketch = {
+  id: string;
+  title: string;
+  /** Its pages, in their order. */
+  pageIds: string[];
+  notes: SketchNote[];
+  references: SketchReference[];
+  flows: SketchFlow[];
+  createdBy: SketchAuthor;
+  createdAt: number;
+  updatedBy: SketchAuthor;
+  updatedAt: number;
+};
+
+/** A sketch as a list shows it: its title, how many pages and flows, how much of its pictures it keeps. */
+export type SketchSummary = Pick<Sketch, 'id' | 'title' | 'createdBy' | 'createdAt' | 'updatedBy' | 'updatedAt'> & {
+  pages: number;
+  flows: number;
+  pictureBytes: number;
+};

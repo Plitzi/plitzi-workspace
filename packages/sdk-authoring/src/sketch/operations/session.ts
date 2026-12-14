@@ -1,0 +1,255 @@
+import { childrenOf, placeNodes } from '@plitzi/sdk-shared/sketch';
+
+import { DEFAULT_GAP } from './defaults';
+
+import type { SketchLookPatch, SketchObjectFields, SketchPlacement, SketchWriteContext } from './types';
+import type { SketchCode, SketchProblem } from '../problems';
+import type { Sketch, SketchLayer, SketchLook, SketchNode, SketchObject, SketchPage } from '@plitzi/sdk-shared/sketch';
+
+/** A write that cannot go on: the batch stops, nothing of it lands. */
+export class Refused extends Error {
+  readonly problem: SketchProblem;
+
+  constructor(code: SketchCode, message: string, at: { pageId?: string; nodeId?: string } = {}) {
+    super(message);
+    this.problem = { code, message, ...at };
+  }
+}
+
+/** A batch as it runs: the sketch and pages it has made so far, and what it touched, deleted and said. */
+export type Session = {
+  context: SketchWriteContext;
+  sketch: Sketch;
+  pages: Record<string, SketchPage>;
+  /** The pages written, each with the layers and objects the batch changed on it. */
+  touched: Map<string, Set<string>>;
+  deleted: Set<string>;
+  answers: string[];
+  sketchChanged: boolean;
+};
+
+const ID = /^[A-Za-z][A-Za-z0-9_-]*$/;
+
+export const touch = (session: Session, pageId: string, nodeId?: string): void => {
+  const set = session.touched.get(pageId) ?? new Set<string>();
+  if (nodeId) {
+    set.add(nodeId);
+  }
+
+  session.touched.set(pageId, set);
+};
+
+export const stamp = (session: Session, sketch: Sketch): void => {
+  session.sketch = { ...sketch, updatedBy: session.context.author, updatedAt: session.context.now };
+  session.sketchChanged = true;
+};
+
+export const pageOf = (session: Session, pageId: string): SketchPage => {
+  if (!Object.hasOwn(session.pages, pageId) || !session.sketch.pageIds.includes(pageId)) {
+    throw new Refused('sketch-page-unknown', `the sketch has no page \`${pageId}\``, { pageId });
+  }
+
+  return session.pages[pageId];
+};
+
+export const writePage = (session: Session, page: SketchPage): SketchPage => {
+  const written = { ...page, updatedBy: session.context.author, updatedAt: session.context.now };
+  session.pages[page.id] = written;
+  touch(session, page.id);
+
+  return written;
+};
+
+/** A new id — the one wanted when it is free and well formed — never one `taken` says is used. */
+export const freshId = (session: Session, prefix: string, taken: (id: string) => boolean, wanted?: string): string => {
+  if (wanted !== undefined) {
+    if (!ID.test(wanted) || taken(wanted)) {
+      throw new Refused('sketch-parent', `\`${wanted}\` is no free id: a letter first, then letters, digits, - and _`);
+    }
+
+    return wanted;
+  }
+
+  let id = session.context.newId(prefix);
+  while (taken(id)) {
+    id = session.context.newId(prefix);
+  }
+
+  return id;
+};
+
+export const finite = (value: number | undefined, what: string): void => {
+  if (value !== undefined && !Number.isFinite(value)) {
+    throw new Refused('sketch-size', `${what} is not a number`);
+  }
+};
+
+export const nodeOf = (page: SketchPage, id: string, version?: number): SketchNode => {
+  if (!Object.hasOwn(page.nodes, id)) {
+    throw new Refused('sketch-node-unknown', `page "${page.title}" has no layer or object \`${id}\``, {
+      pageId: page.id,
+      nodeId: id
+    });
+  }
+
+  const node = page.nodes[id];
+  if (version !== undefined && version !== node.version) {
+    throw new Refused(
+      'sketch-stale',
+      `${node.id} is at version ${String(node.version)}, the write was made against ${String(version)}`,
+      { pageId: page.id, nodeId: id }
+    );
+  }
+
+  return node;
+};
+
+/** What a new node goes in: a layer of the page, or the page. */
+export const parentOf = (page: SketchPage, parentId: string | undefined): string => {
+  const id = parentId ?? page.id;
+  if (id !== page.id && (!Object.hasOwn(page.nodes, id) || page.nodes[id].type !== 'layer')) {
+    throw new Refused('sketch-parent', `\`${id}\` is no layer of page "${page.title}"`, { pageId: page.id });
+  }
+
+  return id;
+};
+
+/** Whether what `parentId` holds is placed by it: a column, row or grid layer. */
+export const isArranged = (page: SketchPage, parentId: string): boolean => {
+  if (parentId === page.id || !Object.hasOwn(page.nodes, parentId)) {
+    return false;
+  }
+
+  const parent = page.nodes[parentId];
+
+  return parent.type === 'layer' && parent.arrangement.mode !== 'free';
+};
+
+/** Where something new goes: beside what it names, or under what its parent holds. */
+export const placeNew = (
+  page: SketchPage,
+  parentId: string,
+  size: { width: number; height: number },
+  place: SketchPlacement | undefined
+): { x: number; y: number } => {
+  if (place) {
+    const other = nodeOf(page, place.beside);
+    if (other.parentId !== parentId) {
+      throw new Refused('sketch-parent', `${other.id} is not in the same layer as what is placed beside it`, {
+        pageId: page.id,
+        nodeId: other.id
+      });
+    }
+
+    const gap = place.gap ?? DEFAULT_GAP;
+    const { x, y, width, height } = other.box;
+    switch (place.side) {
+      case 'below':
+        return { x, y: y + height + gap };
+      case 'above':
+        return { x, y: y - size.height - gap };
+      case 'right':
+        return { x: x + width + gap, y };
+      case 'left':
+        return { x: x - size.width - gap, y };
+    }
+  }
+
+  const siblings = childrenOf(page, parentId);
+  if (siblings.length === 0) {
+    return { x: 0, y: 0 };
+  }
+
+  const lowest = siblings.reduce((low, node) =>
+    node.box.y + node.box.height > low.box.y + low.box.height ? node : low
+  );
+
+  return { x: lowest.box.x, y: lowest.box.y + lowest.box.height + DEFAULT_GAP };
+};
+
+/** Where a node is drawn, as an answer says it. */
+export const where = (page: SketchPage, node: SketchNode): string => {
+  const placed = placeNodes(page);
+  const box = Object.hasOwn(placed, node.id) ? placed[node.id] : node.box;
+  const inLayer = node.parentId === page.id ? '' : ` in layer ${node.parentId}`;
+  const round = (value: number) => String(Math.round(value));
+
+  return `at (${round(box.x)}, ${round(box.y)}) ${round(box.width)}×${round(box.height)}${inLayer}`;
+};
+
+/** An optional field set, or taken away with `null`; left as it is when not said. */
+const setField = <T extends object, K extends keyof T>(target: T, key: K, value: T[K] | null | undefined): void => {
+  if (value === undefined) {
+    return;
+  }
+
+  if (value === null) {
+    // eslint-disable-next-line @typescript-eslint/no-dynamic-delete -- an optional field taken away
+    delete target[key];
+
+    return;
+  }
+
+  target[key] = value;
+};
+
+export const patchLook = (look: SketchLook, patch: SketchLookPatch | undefined): SketchLook => {
+  const next: SketchLook = { ...look };
+  if (!patch) {
+    return next;
+  }
+
+  setField(next, 'fill', patch.fill);
+  setField(next, 'color', patch.color);
+  setField(next, 'font', patch.font);
+  setField(next, 'fontSize', patch.fontSize);
+  setField(next, 'fontWeight', patch.fontWeight);
+  setField(next, 'lineHeight', patch.lineHeight);
+  setField(next, 'textAlign', patch.textAlign);
+  setField(next, 'radius', patch.radius);
+  setField(next, 'border', patch.border);
+  setField(next, 'shadow', patch.shadow);
+  setField(next, 'opacity', patch.opacity);
+
+  return next;
+};
+
+export const applyFields = (object: SketchObject, fields: SketchObjectFields | undefined): SketchObject => {
+  const next: SketchObject = { ...object };
+  if (!fields) {
+    return next;
+  }
+
+  setField(next, 'name', fields.name);
+  setField(next, 'text', fields.text);
+  setField(next, 'placeholder', fields.placeholder);
+  setField(next, 'picture', fields.picture);
+  setField(next, 'src', fields.src);
+  setField(next, 'alt', fields.alt);
+  setField(next, 'shape', fields.shape);
+  setField(next, 'component', fields.component);
+  setField(next, 'classes', fields.classes);
+  setField(next, 'linkTo', fields.linkTo);
+  setField(next, 'hidden', fields.hidden);
+  setField(next, 'locked', fields.locked);
+
+  return next;
+};
+
+/** What of the fields a layer carries: its name, and whether it is hidden or locked. */
+export const applyLayerFields = (layer: SketchLayer, fields: SketchObjectFields | undefined): SketchLayer => {
+  const next: SketchLayer = { ...layer };
+  setField(next, 'name', fields?.name);
+  setField(next, 'hidden', fields?.hidden);
+  setField(next, 'locked', fields?.locked);
+
+  return next;
+};
+
+/** A page's note set, or taken away with `null`. */
+export const setNote = (page: SketchPage, note: string | null | undefined): SketchPage => {
+  const next = { ...page };
+  setField(next, 'note', note);
+
+  return next;
+};

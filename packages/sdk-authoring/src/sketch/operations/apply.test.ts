@@ -1,0 +1,166 @@
+import { describe, expect, it } from 'vitest';
+
+import { applySketchOperations } from './apply';
+import { context, layer, object, page, sketch } from '../tests/fixtures';
+
+import type { SketchOperation, SketchState } from './types';
+import type { SketchNode } from '@plitzi/sdk-shared/sketch';
+
+const state = (
+  nodes: SketchNode[] = [
+    object('title', {
+      text: 'Simple pricing',
+      kind: 'heading',
+      box: { x: 120, y: 100, width: 600, height: 60, rotation: 0 }
+    })
+  ]
+): SketchState => ({
+  sketch: sketch(['home']),
+  pages: { home: page(nodes) }
+});
+
+const apply = (operations: SketchOperation[], writer: 'person' | 'agent' = 'agent', from = state()) =>
+  applySketchOperations(from, operations, context({ writer }));
+
+describe('a batch of operations', () => {
+  it('adds an object beside another, its words given the height they come out at, and says where it landed', () => {
+    const result = apply([
+      {
+        op: 'add',
+        pageId: 'home',
+        node: {
+          type: 'object',
+          kind: 'text',
+          text: 'Pay for what you use, monthly or yearly.',
+          box: { width: 600 },
+          place: { beside: 'title', side: 'below' }
+        }
+      }
+    ]);
+
+    expect(result.ok).toBe(true);
+    if (!result.ok) {
+      return;
+    }
+
+    expect(result.state.pages.home.nodes.text1.box).toMatchObject({ x: 120, y: 184, width: 600 });
+    expect(result.answers[0]).toBe('added text text1 at (120, 184) 600×48');
+    expect(result.written).toEqual(['home']);
+  });
+
+  it('refuses an agent the whole batch on a problem in what it wrote, and passes it with an intent', () => {
+    const outside = {
+      op: 'add',
+      pageId: 'home',
+      node: { type: 'object', kind: 'text', text: 'Bleeds', box: { x: 1300, y: 0, width: 400, height: 40 } }
+    } as const;
+    const refused = apply([{ op: 'updatePage', pageId: 'home', title: 'Renamed' }, outside]);
+    const intended = apply([
+      { ...outside, node: { ...outside.node, intents: { 'sketch-outside': 'bleeds off the edge' } } }
+    ]);
+
+    expect(refused).toEqual({ ok: false, problems: [expect.objectContaining({ code: 'sketch-outside' })] });
+    expect(intended.ok).toBe(true);
+  });
+
+  it('tells a person what reads wrong without stopping them, and stops anyone on what it is made of', () => {
+    const outside = apply([{ op: 'update', pageId: 'home', id: 'title', box: { x: 1300 } }], 'person');
+    const token = apply([{ op: 'update', pageId: 'home', id: 'title', look: { color: 'nope' } }], 'person');
+
+    expect(outside.ok && outside.problems.map(problem => problem.code)).toEqual(['sketch-outside']);
+    expect(token.ok).toBe(false);
+  });
+
+  it('refuses a write against an older version, and raises the version of what it changes', () => {
+    expect(apply([{ op: 'update', pageId: 'home', id: 'title', version: 0, box: { y: 0 } }])).toEqual({
+      ok: false,
+      problems: [expect.objectContaining({ code: 'sketch-stale', nodeId: 'title' })]
+    });
+
+    const moved = apply([{ op: 'update', pageId: 'home', id: 'title', version: 1, box: { y: 0 } }]);
+    expect(moved.ok && moved.state.pages.home.nodes.title.version).toBe(2);
+  });
+
+  it('makes a layer of objects, keeping where they are drawn', () => {
+    const result = apply([{ op: 'add', pageId: 'home', node: { type: 'layer', name: 'hero', members: ['title'] } }]);
+
+    expect(result.ok).toBe(true);
+    if (result.ok) {
+      expect(result.state.pages.home.nodes.layer1.box).toMatchObject({ x: 120, y: 100, width: 600, height: 60 });
+      expect(result.state.pages.home.nodes.title).toMatchObject({ parentId: 'layer1', box: { x: 0, y: 0 } });
+    }
+  });
+
+  it('refuses a layer put inside itself', () => {
+    const from = state([layer('outer'), layer('inner', { parentId: 'outer' })]);
+
+    expect(apply([{ op: 'reparent', pageId: 'home', id: 'outer', parentId: 'inner' }], 'person', from)).toEqual({
+      ok: false,
+      problems: [expect.objectContaining({ code: 'sketch-parent' })]
+    });
+  });
+
+  it('brings to the front and sends back within the layer', () => {
+    const from = state([
+      object('a', { z: 1 }),
+      object('b', { z: 2, box: { x: 100, y: 300, width: 400, height: 60, rotation: 0 } })
+    ]);
+    const result = apply([{ op: 'order', pageId: 'home', id: 'a', to: 'front' }], 'person', from);
+
+    expect(result.ok && [result.state.pages.home.nodes.b.z, result.state.pages.home.nodes.a.z]).toEqual([1, 2]);
+  });
+
+  it('duplicates a page with names of its own, and deleting a page takes the links to it off the others', () => {
+    const linked = state([
+      object('cta', { kind: 'button', text: 'Next', box: { x: 0, y: 0, width: 200, height: 48, rotation: 0 } })
+    ]);
+    const copied = apply([{ op: 'duplicatePage', pageId: 'home', title: 'Home B' }], 'person', linked);
+    expect(copied.ok).toBe(true);
+    if (!copied.ok) {
+      return;
+    }
+
+    const copy = copied.state.pages.page1;
+    expect(copy).toMatchObject({ title: 'Home B', x: 1600, source: { kind: 'sketch-page', pageId: 'home' } });
+    expect(Object.keys(copy.nodes)).toEqual(['button2']);
+
+    const withLink = applySketchOperations(
+      copied.state,
+      [{ op: 'update', pageId: 'home', id: 'cta', fields: { linkTo: 'page1' } }],
+      context({ writer: 'person' })
+    );
+    expect(withLink.ok).toBe(true);
+    if (!withLink.ok) {
+      return;
+    }
+
+    const gone = applySketchOperations(
+      withLink.state,
+      [{ op: 'deletePage', pageId: 'page1' }],
+      context({ writer: 'person' })
+    );
+    expect(gone.ok && gone.state.pages.home.nodes.cta).not.toHaveProperty('linkTo');
+    expect(gone.ok && gone.deleted).toEqual(['page1']);
+    expect(gone.ok && gone.answers[0]).toContain('links to it taken off cta on "Home"');
+  });
+
+  it('lays notes and flows on the sketch, and refuses a flow through a page it does not have', () => {
+    const result = apply(
+      [
+        { op: 'addNote', text: 'Three takes', x: 0, y: -200 },
+        { op: 'addFlow', name: 'Main', startPageId: 'home' }
+      ],
+      'person'
+    );
+
+    expect(result.ok && result.state.sketch.notes[0]).toMatchObject({ text: 'Three takes', width: 360 });
+    expect(apply([{ op: 'addFlow', name: 'Lost', startPageId: 'nowhere' }], 'person')).toMatchObject({ ok: false });
+  });
+
+  it('refuses a page past the sketch’s edge', () => {
+    expect(apply([{ op: 'addPage', title: 'Far', x: 30_000, y: 0 }], 'person')).toMatchObject({
+      ok: false,
+      problems: [expect.objectContaining({ code: 'sketch-limit' })]
+    });
+  });
+});

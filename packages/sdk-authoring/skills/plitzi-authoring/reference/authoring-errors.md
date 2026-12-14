@@ -162,6 +162,20 @@ The space is not written until these are fixed.
 | `share-image-invalid` | a page's `seoImage` that is neither a file of the site, an address nor a template — or a `seoImageAlt` with no picture | `seoImage: '/og/home.png'` (in public/), `'https://…'` or `'{{ apiContainer_room.cover }}'`, with `seoImageAlt` saying what it shows |
 | `shorthand-ambiguous` | a shorthand one of whose parts is a bare `var(--x)` — `background: var(--surface)` — which longhand it is depends on what the variable holds | the longhand it is: `'background-color': 'var(--x)'` for a colour, `'background-image'` for a gradient or a picture |
 | `shorthand-unread` | a `font` shorthand with a part the expansion reads as none of its longhands — a `var()` size, a system font — or without the size and family CSS requires | the longhands it means: `'font-size': 'var(--size)'`, `'font-family': …`; a CSS-wide keyword (`font: inherit`) is read whole |
+| `sketch-arranged-position` | a member of a column, row or grid layer given a place of its own | x and y 0 — the layer places it; or a free layer |
+| `sketch-class` | a class the space does not have | one of the space's classes, or a look of the object's own |
+| `sketch-component` | a component the space does not have, or a prop it does not declare | one of the space's components and its declared props |
+| `sketch-data` | words bound to data (`{{ … }}`): a sketch is static | the words as they should read; wiring is done on the space's page once it is one |
+| `sketch-field` | a field the object's kind does not carry — a picture on a heading, a placeholder on a button | the fields its kind takes: words for text kinds, a picture or `src` and `alt` for an image |
+| `sketch-limit` | past what one sketch holds: its surface, the layers and objects of a page, its pages, the depth of layers or the length of words | fewer — or another page or sketch; the refusal says what is used and what is left |
+| `sketch-link` | a link to a page that is not in the same sketch | a page of this sketch — a link never leaves its sketch |
+| `sketch-node-unknown` | an operation naming a layer or object the page does not have | an id from the page's lines |
+| `sketch-page-unknown` | a page, note, reference or flow the sketch does not have | an id from the sketch's lines |
+| `sketch-parent` | a layer or object held by something that is not its page or a layer of it — or inside itself | its page's id, or a layer's (`plitzi://sketches/{env}/{id}/pages/{page}` lists them) |
+| `sketch-picture` | a picture the sketch does not keep | a picture placed on the sketch, or one of the space's media by its address (`src`) |
+| `sketch-size` | a box with no size, or a number that is not finite | a width and a height of at least 1px |
+| `sketch-stale` | a write made against an older version of an object: someone changed it since it was read | read the page again and write against what is there now |
+| `sketch-token` | a colour, font or shadow named as a token the space does not have | one of the space's tokens (the refusal lists the nearest), or a value: `#1e3a8a` |
 | `slot-children` | children handed to an instance outside its slots | `children: { slotName: [ … ] }`; a component with no slots takes no children |
 | `slot-not-class` | a `slots` entry that is not a class — rules written in place, or nothing — which a slot cannot wear | the rules as a `styles()` declaration, handed to the slot beside its other classes |
 | `slot-unknown` | a component slot that is not an element of its tree | the id of an element inside the component — usually an empty container |
@@ -287,6 +301,15 @@ The space renders, and renders something you probably did not mean. Fix every on
 | `server-when-unknown` | a server provider's `when` that reads what the browser alone holds — a `state`, a variable, a browser provider — so the page server resolves it whatever it says | wait on what the server knows (`navigation`, `auth`, a server provider’s answer), or ask it from the browser with a `query` |
 | `site-language-missing` | no `settings.language` — its pages carry no `lang`, and a screen reader guesses | `settings.language: 'en'` (`es`, `es-MX`) |
 | `site-name-missing` | no `settings.siteName` — a tab and a shared link call the site by a page title alone | `settings.siteName: 'My site'` |
+| `sketch-blurred` | a picture shown larger than it was kept: it blurs | smaller, or a larger picture |
+| `sketch-contrast` | words under 4.5:1 against what is behind them | a darker or lighter colour, or another ground |
+| `sketch-covered` | words covered by another object above them | move one, or send the cover back; an intent when it overlaps on purpose |
+| `sketch-no-words` | a button or link with no words, or an image without words for who cannot see it | its words, or the image's `alt` ("" for one that only decorates, said on purpose with an intent) |
+| `sketch-not-token` | a colour picked by hand that is all but one of the space's tokens | the token by its name, so the page follows the design and both schemes |
+| `sketch-outside` | an object outside its layer or its page, cut where it leaves it | inside, or a larger layer; an intent when it bleeds off the edge on purpose |
+| `sketch-side-by-side` | a free layer with objects side by side: it will not stack at phone width when converted | a row or a grid layer for what sits side by side; an intent when the conversion is to lay it out |
+| `sketch-small-control` | a button, link or field smaller than 44px each way: hard to press | at least 44px high and wide |
+| `sketch-text-overflow` | words that do not fit their box at their size | a larger box, fewer words, or a smaller size |
 | `span-holds-block` | a `container` with `subType: 'span'` holding a block, or with `'p'` holding anything that renders a `<div>` (a `text`, a plain `container`) — which the browser closes the paragraph before | a `div` (leave `subType` out), or words and inline elements: `paragraph(…)`, a `span` container, a `link` |
 | `state-key-has-runtime-prefix` | a state key written with `runtime.state.` in front — the state callbacks already write below it | `key: 'cart'`, not `'runtime.state.cart'` |
 | `state-toggled-in-branches` | two `setState` of one key, each under a `when` on that key — the second flips back what the first wrote | `toggleState({ key })`; for something shown by default, a key named for hiding it |
