@@ -177,79 +177,102 @@ export const where = (page: SketchPage, node: SketchNode): string => {
   return `at (${round(box.x)}, ${round(box.y)}) ${round(box.width)}×${round(box.height)}${inLayer}`;
 };
 
-/** An optional field set, or taken away with `null`; left as it is when not said. */
-const setField = <T extends object, K extends keyof T>(target: T, key: K, value: T[K] | null | undefined): void => {
+/** A record without some of its keys, as a new one. */
+export const withoutKeys = <V>(record: Readonly<Record<string, V>>, keys: ReadonlySet<string>): Record<string, V> =>
+  Object.fromEntries(Object.entries(record).filter(([key]) => !keys.has(key)));
+
+/** A record with entries set, and taken away where they say `null`, as a new one. */
+export const applyEntries = <V>(
+  record: Readonly<Record<string, V | undefined>>,
+  changes: Readonly<Record<string, V | null>> | undefined
+): Record<string, V> => {
+  const kept = Object.entries(record).flatMap(([key, value]): [string, V][] =>
+    value === undefined || (changes !== undefined && Object.hasOwn(changes, key)) ? [] : [[key, value]]
+  );
+  const set = Object.entries(changes ?? {}).flatMap(([key, value]): [string, V][] =>
+    value === null ? [] : [[key, value]]
+  );
+
+  return Object.fromEntries([...kept, ...set]);
+};
+
+/** The fields of an object it may be without. */
+type OptionalKey<T> = { [K in keyof T]-?: object extends Pick<T, K> ? K : never }[keyof T];
+
+/** An optional field set, or taken away with `null`, as a new object; the same one when not said. */
+const withField = <T extends object, K extends OptionalKey<T>>(
+  target: T,
+  key: K,
+  value: T[K] | null | undefined
+): T => {
   if (value === undefined) {
-    return;
+    return target;
   }
 
   if (value === null) {
-    // eslint-disable-next-line @typescript-eslint/no-dynamic-delete -- an optional field taken away
-    delete target[key];
+    const { [key]: _gone, ...rest } = target;
 
-    return;
+    // Without an optional field it is still a T: the compiler cannot follow that for a key it knows only as generic.
+    return rest as T;
   }
 
-  target[key] = value;
+  return { ...target, [key]: value };
 };
 
 export const patchLook = (look: SketchLook, patch: SketchLookPatch | undefined): SketchLook => {
-  const next: SketchLook = { ...look };
+  let next: SketchLook = { ...look };
   if (!patch) {
     return next;
   }
 
-  setField(next, 'fill', patch.fill);
-  setField(next, 'color', patch.color);
-  setField(next, 'font', patch.font);
-  setField(next, 'fontSize', patch.fontSize);
-  setField(next, 'fontWeight', patch.fontWeight);
-  setField(next, 'lineHeight', patch.lineHeight);
-  setField(next, 'textAlign', patch.textAlign);
-  setField(next, 'radius', patch.radius);
-  setField(next, 'border', patch.border);
-  setField(next, 'shadow', patch.shadow);
-  setField(next, 'opacity', patch.opacity);
+  next = withField(next, 'fill', patch.fill);
+  next = withField(next, 'color', patch.color);
+  next = withField(next, 'font', patch.font);
+  next = withField(next, 'fontSize', patch.fontSize);
+  next = withField(next, 'fontWeight', patch.fontWeight);
+  next = withField(next, 'lineHeight', patch.lineHeight);
+  next = withField(next, 'textAlign', patch.textAlign);
+  next = withField(next, 'radius', patch.radius);
+  next = withField(next, 'border', patch.border);
+  next = withField(next, 'shadow', patch.shadow);
+  next = withField(next, 'opacity', patch.opacity);
 
   return next;
 };
 
 export const applyFields = (object: SketchObject, fields: SketchObjectFields | undefined): SketchObject => {
-  const next: SketchObject = { ...object };
+  let next: SketchObject = { ...object };
   if (!fields) {
     return next;
   }
 
-  setField(next, 'name', fields.name);
-  setField(next, 'text', fields.text);
-  setField(next, 'placeholder', fields.placeholder);
-  setField(next, 'picture', fields.picture);
-  setField(next, 'src', fields.src);
-  setField(next, 'alt', fields.alt);
-  setField(next, 'shape', fields.shape);
-  setField(next, 'component', fields.component);
-  setField(next, 'classes', fields.classes);
-  setField(next, 'linkTo', fields.linkTo);
-  setField(next, 'hidden', fields.hidden);
-  setField(next, 'locked', fields.locked);
+  next = withField(next, 'name', fields.name);
+  next = withField(next, 'text', fields.text);
+  next = withField(next, 'placeholder', fields.placeholder);
+  next = withField(next, 'picture', fields.picture);
+  next = withField(next, 'src', fields.src);
+  next = withField(next, 'alt', fields.alt);
+  next = withField(next, 'shape', fields.shape);
+  next = withField(next, 'component', fields.component);
+  next = withField(next, 'classes', fields.classes);
+  next = withField(next, 'linkTo', fields.linkTo);
+  next = withField(next, 'hidden', fields.hidden);
+  next = withField(next, 'locked', fields.locked);
 
   return next;
 };
 
 /** What of the fields a layer carries: its name, and whether it is hidden or locked. */
 export const applyLayerFields = (layer: SketchLayer, fields: SketchObjectFields | undefined): SketchLayer => {
-  const next: SketchLayer = { ...layer };
-  setField(next, 'name', fields?.name);
-  setField(next, 'hidden', fields?.hidden);
-  setField(next, 'locked', fields?.locked);
+  let next: SketchLayer = { ...layer };
+  next = withField(next, 'name', fields?.name);
+  next = withField(next, 'hidden', fields?.hidden);
+  next = withField(next, 'locked', fields?.locked);
 
   return next;
 };
 
 /** A page's note set, or taken away with `null`. */
 export const setNote = (page: SketchPage, note: string | null | undefined): SketchPage => {
-  const next = { ...page };
-  setField(next, 'note', note);
-
-  return next;
+  return withField(page, 'note', note);
 };

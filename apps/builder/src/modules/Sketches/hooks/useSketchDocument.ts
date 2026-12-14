@@ -143,15 +143,11 @@ const useSketchDocument = (
         });
       }
 
-      const next = { sketch, pages: { ...before.pages } };
-      for (const page of pages) {
-        next.pages[page.id] = page;
-      }
-
-      for (const pageId of deletedPages) {
-        // eslint-disable-next-line @typescript-eslint/no-dynamic-delete -- a page another editor deleted
-        delete next.pages[pageId];
-      }
+      // The pages it wrote replace what this builder holds of them; those another editor deleted go.
+      const gone = new Set(deletedPages);
+      const written = new Map(pages.map(page => [page.id, page]));
+      const kept = Object.entries(before.pages).filter(([id]) => !gone.has(id) && !written.has(id));
+      const next = { sketch, pages: Object.fromEntries([...kept, ...written].filter(([id]) => !gone.has(id))) };
 
       current.current = next;
       setState(next);

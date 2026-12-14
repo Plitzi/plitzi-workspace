@@ -3,6 +3,7 @@ import { childrenOf, descendantsOf, placeNodes, topZ } from '@plitzi/sdk-shared/
 import { SKETCH_GAP, SKETCH_KIND_SIZES, SKETCH_LAYER_SIZE } from './defaults';
 import {
   Refused,
+  applyEntries,
   applyFields,
   applyLayerFields,
   finite,
@@ -15,6 +16,7 @@ import {
   placeNew,
   touch,
   where,
+  withoutKeys,
   writePage
 } from './session';
 import { sketchTextHeight } from '../measure';
@@ -145,15 +147,7 @@ const update = (session: Session, operation: Extract<NodeOperation, { op: 'updat
   const page = pageOf(session, operation.pageId);
   const node = nodeOf(page, operation.id, operation.version);
   checkBox(node.id, operation.box);
-  const intents = { ...node.intents };
-  for (const [code, why] of Object.entries(operation.intents ?? {})) {
-    if (why === null) {
-      // eslint-disable-next-line @typescript-eslint/no-dynamic-delete -- an intent taken back
-      delete intents[code];
-    } else {
-      intents[code] = why;
-    }
-  }
+  const intents = applyEntries(node.intents ?? {}, operation.intents);
 
   const common = {
     box: { ...node.box, ...operation.box },
@@ -275,20 +269,15 @@ const duplicate = (session: Session, operation: Extract<NodeOperation, { op: 'du
 
 const remove = (session: Session, operation: Extract<NodeOperation, { op: 'delete' }>) => {
   const page = pageOf(session, operation.pageId);
-  const nodes = { ...page.nodes };
-  let count = 0;
-  for (const node of operation.ids.map(id => nodeOf(page, id))) {
-    for (const gone of [node, ...(node.type === 'layer' ? descendantsOf(page, node.id) : [])]) {
-      if (Object.hasOwn(nodes, gone.id)) {
-        // eslint-disable-next-line @typescript-eslint/no-dynamic-delete -- the node goes
-        delete nodes[gone.id];
-        count += 1;
-      }
-    }
-  }
+  const gone = new Set(
+    operation.ids
+      .map(id => nodeOf(page, id))
+      .flatMap(node => [node, ...(node.type === 'layer' ? descendantsOf(page, node.id) : [])])
+      .map(node => node.id)
+  );
 
-  writePage(session, { ...page, nodes });
-  session.answers.push(`deleted ${String(count)} layer(s) and object(s) from "${page.title}"`);
+  writePage(session, { ...page, nodes: withoutKeys(page.nodes, gone) });
+  session.answers.push(`deleted ${String(gone.size)} layer(s) and object(s) from "${page.title}"`);
 };
 
 /**
@@ -297,14 +286,12 @@ const remove = (session: Session, operation: Extract<NodeOperation, { op: 'delet
  */
 const put = (session: Session, operation: Extract<NodeOperation, { op: 'put' }>) => {
   const page = pageOf(session, operation.pageId);
-  const nodes = { ...page.nodes };
-  for (const id of operation.remove ?? []) {
-    if (Object.hasOwn(nodes, id)) {
-      // eslint-disable-next-line @typescript-eslint/no-dynamic-delete -- a node taken away
-      delete nodes[id];
-      touch(session, page.id, id);
-    }
+  const removed = new Set((operation.remove ?? []).filter(id => Object.hasOwn(page.nodes, id)));
+  for (const id of removed) {
+    touch(session, page.id, id);
   }
+
+  const nodes = withoutKeys(page.nodes, removed);
 
   for (const node of operation.nodes) {
     const now = Object.hasOwn(page.nodes, node.id) ? page.nodes[node.id].version : 0;

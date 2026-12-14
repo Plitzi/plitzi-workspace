@@ -1,6 +1,17 @@
 import { SKETCH_PAGE_SIZES } from './defaults';
 import { sketchClearSpot } from '../placing';
-import { Refused, finite, freshId, pageOf, setNote, stamp, touch, writePage } from './session';
+import {
+  Refused,
+  applyEntries,
+  finite,
+  freshId,
+  pageOf,
+  setNote,
+  stamp,
+  touch,
+  withoutKeys,
+  writePage
+} from './session';
 
 import type { Session } from './session';
 import type { SketchOperation } from './types';
@@ -56,15 +67,7 @@ const addPage = (session: Session, operation: Extract<PageOperation, { op: 'addP
 
 const updatePage = (session: Session, operation: Extract<PageOperation, { op: 'updatePage' }>) => {
   const page = pageOf(session, operation.pageId);
-  const tries = { ...page.tries };
-  for (const [name, value] of Object.entries(operation.tries ?? {})) {
-    if (value === null) {
-      // eslint-disable-next-line @typescript-eslint/no-dynamic-delete -- a try taken back
-      delete tries[name];
-    } else {
-      tries[name] = value;
-    }
-  }
+  const tries = applyEntries(page.tries, operation.tries);
 
   for (const key of ['x', 'y', 'width', 'height'] as const) {
     finite(operation[key], `the page's ${key}`);
@@ -168,8 +171,7 @@ const duplicatePage = (session: Session, operation: Extract<PageOperation, { op:
 
 const deletePage = (session: Session, operation: Extract<PageOperation, { op: 'deletePage' }>) => {
   const page = pageOf(session, operation.pageId);
-  // eslint-disable-next-line @typescript-eslint/no-dynamic-delete -- the page goes
-  delete session.pages[page.id];
+  session.pages = withoutKeys(session.pages, new Set([page.id]));
   session.touched.delete(page.id);
   session.deleted.add(page.id);
   const flows = session.sketch.flows
