@@ -2,7 +2,7 @@ import { useCallback } from 'react';
 
 import { SKETCH_PAGE_TEMPLATES } from '@plitzi/sdk-authoring';
 
-import { keepFromPage } from '../../../../helpers/pointer';
+import { SKETCH_UI, keepFromPage } from '../../../../helpers/pointer';
 
 export type EmptyPageStartProps = {
   pageId: string;
@@ -43,6 +43,7 @@ const EmptyPageStart = ({ pageId, zoom, onFill }: EmptyPageStartProps) => (
     role="group"
   >
     <div
+      {...SKETCH_UI}
       className="bg-ui-panel/95 border-ui-line pointer-events-auto flex max-w-96 flex-col items-center gap-2 rounded-xl border p-4 text-center shadow-md"
       style={{ transform: `scale(${String(1 / zoom)})` }}
       onPointerDown={keepFromPage}

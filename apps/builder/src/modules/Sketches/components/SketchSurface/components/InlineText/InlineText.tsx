@@ -1,6 +1,7 @@
 import { useCallback, useLayoutEffect, useRef, useState } from 'react';
 
 import { frameDocumentOf, wordsOf } from '../../../../helpers/frame';
+import { SKETCH_UI } from '../../../../helpers/pointer';
 
 import type { SketchBox, SketchObject } from '@plitzi/sdk-shared/sketch';
 import type { ChangeEvent, CSSProperties, KeyboardEvent, PointerEvent as ReactPointerEvent, RefObject } from 'react';
@@ -71,9 +72,10 @@ const InlineText = ({ object, box, canvasHost, onDone, onCancel }: InlineTextPro
 
   return (
     <textarea
+      {...SKETCH_UI}
       ref={field}
       aria-label={`The words of ${object.kind}`}
-      className="absolute z-20 resize-none overflow-hidden border-0 bg-transparent outline-2 outline-sky-500"
+      className="absolute resize-none overflow-hidden border-0 bg-transparent outline-2 outline-sky-500"
       style={{
         ...look,
         left: box.x,
@@ -81,7 +83,8 @@ const InlineText = ({ object, box, canvasHost, onDone, onCancel }: InlineTextPro
         width: box.width,
         height: box.height,
         margin: 0,
-        boxSizing: 'border-box'
+        boxSizing: 'border-box',
+        zIndex: 2147483000
       }}
       value={text}
       onChange={handleChange}

@@ -57,3 +57,13 @@ export const followPointer = (
 
 /** Keeps a press on something drawn over a page — an offer, a button — from starting a drag of the page under it. */
 export const keepFromPage = (e: { stopPropagation: () => void }): void => e.stopPropagation();
+
+/**
+ * What marks the sketch's own controls drawn over it — floating tools, an editor, an offer: a press there is theirs,
+ * never the hand's, a tool's or what is drawn behind them.
+ */
+export const SKETCH_UI = { 'data-sketch-ui': '' } as const;
+
+/** Whether a press landed on one of the sketch's own controls drawn over it. */
+export const isOnSketchUi = (target: EventTarget | null): boolean =>
+  target instanceof Element && target.closest('[data-sketch-ui]') !== null;

@@ -4,7 +4,7 @@ import FillTools from './components/FillTools';
 import TextTools from './components/TextTools';
 import ToolButton from './components/ToolButton';
 import { copyOf, group, pasteOnto, ungroup } from '../../helpers/commands';
-import { keepFromPage } from '../../helpers/pointer';
+import { SKETCH_UI, keepFromPage } from '../../helpers/pointer';
 import { FILL_KINDS, TEXT_KINDS } from '../../helpers/quickStyle';
 import useSketchSpace from '../../hooks/useSketchSpace';
 
@@ -98,6 +98,7 @@ const SelectionTools = ({ page, ids, box, zoom, onChange, onSelect, onEdit }: Se
 
   return (
     <div
+      {...SKETCH_UI}
       role="toolbar"
       aria-label="What is selected"
       className="border-ui-line bg-ui-panel absolute flex origin-bottom items-center gap-0.5 rounded-lg border p-0.5 shadow-md"
@@ -105,7 +106,9 @@ const SelectionTools = ({ page, ids, box, zoom, onChange, onSelect, onEdit }: Se
         left: box.x + box.width / 2,
         top: box.y,
         transform: `translate(-50%, calc(-100% - ${String(10 / zoom)}px)) scale(${String(1 / zoom)})`,
-        transformOrigin: 'bottom center'
+        transformOrigin: 'bottom center',
+        // Over every handle of the page, whose order is each one's place in it.
+        zIndex: 2147483000
       }}
       onPointerDown={keepFromPage}
     >

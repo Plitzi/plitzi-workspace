@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { addObject, emptyLayer } from '../helpers/commands';
 import { newSketchNodeId } from '../helpers/ids';
 import { isTyping } from '../helpers/keys';
+import { isOnSketchUi } from '../helpers/pointer';
 import { isPlacing, toolOfKey } from '../helpers/tools';
 
 import type { SketchSelection } from '../helpers/selection';
@@ -181,6 +182,11 @@ const useSketchTools = ({
 
   const handlePointerDownCapture = useCallback(
     (e: ReactPointerEvent<HTMLElement>) => {
+      // A press on the sketch's own controls is theirs: no pan, nothing put down.
+      if (isOnSketchUi(e.target)) {
+        return;
+      }
+
       handlePanCapture(e);
       if (e.defaultPrevented) {
         onLook();
