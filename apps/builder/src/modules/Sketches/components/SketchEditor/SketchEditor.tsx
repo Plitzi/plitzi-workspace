@@ -15,6 +15,7 @@ import useConfirmDeletion from '../../hooks/useConfirmDeletion';
 import usePictureUrls from '../../hooks/usePictureUrls';
 import useSketchDocument from '../../hooks/useSketchDocument';
 import useSketchKeys from '../../hooks/useSketchKeys';
+import useSketchLibrary from '../../hooks/useSketchLibrary';
 import useSketchPictures from '../../hooks/useSketchPictures';
 import useSketchPresence from '../../hooks/useSketchPresence';
 import useSketchSpace from '../../hooks/useSketchSpace';
@@ -23,12 +24,14 @@ import useSurfaceViewport from '../../hooks/useSurfaceViewport';
 import SketchConvert from '../SketchConvert';
 import SketchInspector from '../SketchInspector';
 import SketchLayers from '../SketchLayers';
+import SketchLibrary from '../SketchLibrary';
 import SketchMinimap from '../SketchMinimap';
 import SketchPlayer from '../SketchPlayer';
 import SketchRail from '../SketchRail';
 import SketchSurface from '../SketchSurface';
 import SketchToolbar from '../SketchToolbar';
 
+import type { LibraryDragKind } from '../../helpers/library';
 import type { PagePlace } from '../../helpers/pagePlace';
 import type { SketchSelection } from '../../helpers/selection';
 import type { SketchTool } from '../../helpers/tools';
@@ -246,6 +249,24 @@ const SketchEditor = ({ sketchId, customCss, usage, picker, clipboard }: SketchE
     return toSketch((rect?.left ?? 0) + (rect?.width ?? 0) / 2, (rect?.top ?? 0) + (rect?.height ?? 0) / 2);
   }, [surface, toSketch]);
 
+  const library = useSketchLibrary({
+    sketch,
+    pages,
+    ordered,
+    page,
+    space,
+    change,
+    setSelection,
+    centerOn,
+    middle
+  });
+
+  const handleDropLibrary = useCallback(
+    (kind: LibraryDragKind, id: string, clientX: number, clientY: number) =>
+      library.drop(kind, id, toSketch(clientX, clientY)),
+    [library, toSketch]
+  );
+
   const handleDuplicatePage = useCallback(() => {
     if (!page) {
       return;
@@ -422,7 +443,8 @@ const SketchEditor = ({ sketchId, customCss, usage, picker, clipboard }: SketchE
     fit: handleFit,
     grabbing,
     handlePanCapture,
-    onLook: handleLook
+    onLook: handleLook,
+    onLibrary: library.toggle
   });
 
   return (
@@ -455,6 +477,8 @@ const SketchEditor = ({ sketchId, customCss, usage, picker, clipboard }: SketchE
           onSelectNodes={handleSelectNodes}
           onPlace={handlePlace}
           onPlacePage={handlePlacePage}
+          onFillPage={library.fill}
+          onDropLibrary={handleDropLibrary}
           onPlay={handlePlay}
           onMoveNote={handleMoveNote}
           onNoteText={handleNoteText}
@@ -477,6 +501,8 @@ const SketchEditor = ({ sketchId, customCss, usage, picker, clipboard }: SketchE
         showLinks={showLinks}
         onToggleLinks={handleToggleLinks}
         layersOpen={layersOpen}
+        libraryOpen={library.open}
+        onToggleLibrary={library.toggle}
         onToggleLayers={handleToggleLayers}
       />
       <SketchToolbar
@@ -496,7 +522,8 @@ const SketchEditor = ({ sketchId, customCss, usage, picker, clipboard }: SketchE
         onFollow={handleFollow}
         menu={menu}
       />
-      {layersOpen && (
+      {library.open && <SketchLibrary space={space} onPick={library.pick} onClose={library.close} />}
+      {layersOpen && !library.open && (
         <SketchLayers page={page} selectedIds={selectedIds} onSelect={handleSelectNodes} change={change} />
       )}
       {sketch && (

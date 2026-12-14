@@ -8,7 +8,14 @@ import type { SketchObjectKind } from '@plitzi/sdk-shared/sketch';
  */
 export type SketchTool = 'select' | 'hand' | 'page' | 'layer' | 'note' | SketchObjectKind;
 
-export type SketchToolEntry = { tool: SketchTool; icon: string; label: string; key?: string };
+export type SketchToolEntry = {
+  tool: SketchTool;
+  icon: string;
+  label: string;
+  key?: string;
+  /** Its number key, as Pizarra numbers its tools: drawn small on its button. */
+  digit?: string;
+};
 
 /** A key per kind, as design tools give them: T text, R a shape (rectangle), B button, I image, L link, F field. */
 const TOOL_KEY_OF: Partial<Record<SketchObjectKind, string>> = {
@@ -24,7 +31,7 @@ const TOOL_KEY_OF: Partial<Record<SketchObjectKind, string>> = {
  * The rail, top to bottom, in groups: the pointers (select, the hand); what holds things (a page, a layer on it, a note
  * beside it); the elements a page is made of.
  */
-export const TOOL_GROUPS: readonly (readonly SketchToolEntry[])[] = [
+const LETTERED: readonly (readonly SketchToolEntry[])[] = [
   [
     { tool: 'select', icon: 'fa-solid fa-arrow-pointer', label: 'Select and move', key: 'v' },
     { tool: 'hand', icon: 'fa-regular fa-hand', label: 'Move the view (or hold space)', key: 'h' }
@@ -42,9 +49,29 @@ export const TOOL_GROUPS: readonly (readonly SketchToolEntry[])[] = [
   }))
 ];
 
-/** The tool a plain key picks, if any. */
+/**
+ * The rail as it is drawn: each tool with its letter and, in order down the rail, a number — every tool but the hand,
+ * which is H and space held — up to 9.
+ */
+export const TOOL_GROUPS: readonly (readonly SketchToolEntry[])[] = (() => {
+  let next = 0;
+
+  return LETTERED.map(group =>
+    group.map(entry => {
+      if (entry.tool === 'hand' || next >= 9) {
+        return entry;
+      }
+
+      next += 1;
+
+      return { ...entry, digit: String(next) };
+    })
+  );
+})();
+
+/** The tool a plain key picks — its letter or its number — if any. */
 export const toolOfKey = (key: string): SketchTool | undefined =>
-  TOOL_GROUPS.flat().find(entry => entry.key === key.toLowerCase())?.tool;
+  TOOL_GROUPS.flat().find(entry => entry.key === key.toLowerCase() || entry.digit === key)?.tool;
 
 /** Whether a tool puts something down where it is clicked. */
 export const isPlacing = (tool: SketchTool): boolean => tool !== 'select' && tool !== 'hand';

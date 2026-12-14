@@ -9,9 +9,11 @@ import PeersLayer from './components/PeersLayer';
 import ReferenceView from './components/ReferenceView';
 import SketchPageView from './components/SketchPageView';
 import SpaceBackdrop from './components/SpaceBackdrop';
+import { isLibraryDrag, libraryDragOf } from '../../helpers/library';
 import { groundOf } from '../../helpers/viewport';
 
 import type { SketchGhost } from './components/PeersLayer';
+import type { LibraryDragKind } from '../../helpers/library';
 import type { PagePlace } from '../../helpers/pagePlace';
 import type { SketchSelection } from '../../helpers/selection';
 import type { Viewport } from '../../helpers/viewport';
@@ -46,6 +48,10 @@ export type SketchSurfaceProps = {
   onSelectNodes: (pageId: string, nodeIds: readonly string[], additive: boolean) => void;
   onPlace: (pageId: string, boxes: Record<string, SketchBox>) => void;
   onPlacePage: (pageId: string, place: PagePlace) => void;
+  /** An empty page filled from a page template. */
+  onFillPage: (pageId: string, templateId: string) => void;
+  /** A block or a page template dragged out of the library and let go on the sketch, on screen. */
+  onDropLibrary: (kind: LibraryDragKind, id: string, clientX: number, clientY: number) => void;
   onPlay: (pageId: string) => void;
   onMoveNote: (noteId: string, x: number, y: number) => void;
   onNoteText: (noteId: string, text: string) => void;
@@ -88,6 +94,8 @@ const SketchSurface = ({
   onSelectNodes,
   onPlace,
   onPlacePage,
+  onFillPage,
+  onDropLibrary,
   onPlay,
   onMoveNote,
   onNoteText,
@@ -141,20 +149,28 @@ const SketchSurface = ({
   );
 
   const handleDragOver = useCallback((e: DragEvent) => {
-    if (e.dataTransfer.types.includes('Files')) {
+    if (e.dataTransfer.types.includes('Files') || isLibraryDrag(e.dataTransfer)) {
       e.preventDefault();
     }
   }, []);
 
   const handleDrop = useCallback(
     (e: DragEvent) => {
+      const fromLibrary = libraryDragOf(e.dataTransfer);
+      if (fromLibrary) {
+        e.preventDefault();
+        onDropLibrary(fromLibrary.kind, fromLibrary.id, e.clientX, e.clientY);
+
+        return;
+      }
+
       const file = [...e.dataTransfer.files].find(each => each.type.startsWith('image/'));
       if (file) {
         e.preventDefault();
         onDropPicture(file, e.clientX, e.clientY);
       }
     },
-    [onDropPicture]
+    [onDropLibrary, onDropPicture]
   );
 
   return (
@@ -209,6 +225,7 @@ const SketchSurface = ({
             onSelect={onSelectNodes}
             onPlace={onPlace}
             onPlacePage={onPlacePage}
+            onFillPage={onFillPage}
             onPlay={onPlay}
             onMoving={onMoving}
             onChange={onChange}

@@ -13,6 +13,7 @@ import { dimmedCss } from '../../../../helpers/search';
 import usePageDrag from '../../../../hooks/usePageDrag';
 import usePagePlace from '../../../../hooks/usePagePlace';
 import usePageSchema from '../../../../hooks/usePageSchema';
+import EmptyPageStart from '../EmptyPageStart';
 import NodeHandle from '../NodeHandle';
 import PageCanvas from '../PageCanvas';
 import ResizeHandle from '../ResizeHandle';
@@ -41,6 +42,8 @@ export type SketchPageViewProps = {
   /** The page moved by its title, or resized by its handles while it is selected. */
   onPlacePage: (pageId: string, place: PagePlace) => void;
   onPlay: (pageId: string) => void;
+  /** An empty page filled from a page template. */
+  onFillPage: (pageId: string, templateId: string) => void;
   onMoving: (pageId: string, boxes: Record<string, SketchBox>) => void;
   /** Steps written as they are: a member carried in its column, row or grid. */
   onChange: (operations: SketchOperation[]) => void;
@@ -67,6 +70,7 @@ const SketchPageView = ({
   onPlace,
   onPlacePage,
   onPlay,
+  onFillPage,
   onMoving,
   onChange
 }: SketchPageViewProps) => {
@@ -273,6 +277,7 @@ const SketchPageView = ({
               onPointerDown={handleResizePointerDown}
             />
           ))}
+        {order.length === 0 && <EmptyPageStart pageId={page.id} zoom={zoom} onFill={onFillPage} />}
         {pageSelected &&
           HANDLE_SPOTS.map(spot => (
             <ResizeHandle

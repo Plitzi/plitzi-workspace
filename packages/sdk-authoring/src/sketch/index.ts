@@ -1,5 +1,6 @@
 export * from './repeated';
 export * from './spaceFrom';
+export * from './blocks';
 export * from './compare';
 export * from './writeBack';
 export * from './fromSpace';

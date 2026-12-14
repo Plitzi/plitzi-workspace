@@ -14,15 +14,18 @@ export type SketchRailProps = {
   onToggleLinks: () => void;
   layersOpen: boolean;
   onToggleLayers: () => void;
+  libraryOpen: boolean;
+  onToggleLibrary: () => void;
 };
 
-type Toggle = 'group' | 'links' | 'layers';
+type Toggle = 'group' | 'links' | 'layers' | 'library';
 
 const Divider = () => <hr aria-hidden className="border-ui-line-strong my-1.5 w-6 border-t" />;
 
 /**
  * The sketch's tools down its left edge, centred, as Pizarra keeps them: select and the hand, then what is put down
- * where it is clicked — a page, a note, each kind of object on a page — then grouping, the links and the layers.
+ * where it is clicked — a page, a note, each kind of object on a page — then the library, grouping, the links and the
+ * layers.
  */
 const SketchRail = ({
   tool,
@@ -32,7 +35,9 @@ const SketchRail = ({
   showLinks,
   onToggleLinks,
   layersOpen,
-  onToggleLayers
+  onToggleLayers,
+  libraryOpen,
+  onToggleLibrary
 }: SketchRailProps) => {
   const handleToggle = useCallback(
     (which: Toggle) => {
@@ -40,11 +45,13 @@ const SketchRail = ({
         onGroup();
       } else if (which === 'links') {
         onToggleLinks();
+      } else if (which === 'library') {
+        onToggleLibrary();
       } else {
         onToggleLayers();
       }
     },
-    [onGroup, onToggleLayers, onToggleLinks]
+    [onGroup, onToggleLayers, onToggleLibrary, onToggleLinks]
   );
 
   return (
@@ -64,12 +71,22 @@ const SketchRail = ({
               icon={entry.icon}
               label={entry.label}
               shortcut={entry.key}
+              digit={entry.digit}
               pressed={tool === entry.tool}
               onPress={onTool}
             />
           ))}
         </Fragment>
       ))}
+      <Divider />
+      <RailButton<Toggle>
+        value="library"
+        icon="fa-solid fa-plus"
+        label="Library: pages and blocks to start from"
+        shortcut="+"
+        pressed={libraryOpen}
+        onPress={handleToggle}
+      />
       <Divider />
       <RailButton<Toggle>
         value="group"

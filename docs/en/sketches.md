@@ -63,7 +63,19 @@ from anywhere; ⌘+ / ⌘− / ⌘0 zoom, ⇧1 shows everything. Its tools run d
 in three groups: the pointers — select (V) and the hand (H), the one in use as the sketch opens, which nothing on the
 sketch answers, so nothing is moved by mistake; what holds things — a page (P), a layer on the page under the pointer
 (A), a note (N); and the elements (T text, R shape, B button, I image, L link, F field…), each put down where the next
-click is. Everything moves: a page by its title or its own ground, and once selected is resized by its handles,
+click is. Every tool but the hand is also numbered down the rail, as Pizarra's are (1 select, 2 page…).
+
+**Starting fast** — a new space has nothing to bring in, so a sketch starts from what `sdk-authoring` `sketch/blocks/`
+lays out: **blocks** (a top bar, heroes, features, logos, numbers, testimonials, pricing, questions, a call to action,
+forms, posts, an article, a dashboard, a footer — `SKETCH_BLOCKS`) and **page templates** of them (landing, pricing,
+sign in, dashboard, blog, contact — `SKETCH_PAGE_TEMPLATES`). Each is built for the page's width (desktop, tablet,
+phone) out of column, row and grid layers that convert as they read, and painted with the space's own tokens by their
+usual names (`sketchBlockPalette`: `background`, `foreground`, `card`, `primary`, `primary-foreground`…), plain values
+where it has none; every block at every width is written by an agent with nothing to look at (`blocks.test.ts`). The
+builder's library (+, the rail) shows them drawn small in the space's colours, searched as typed and starred per
+person: a click puts a block under what the page in hand holds (a page of its own when there is none) or makes a page
+from a template clear of the rest; a drag puts either where it is let go. An empty page offers the templates in its
+middle. Everything moves: a page by its title or its own ground, and once selected is resized by its handles,
 a layer with all it holds (drawn with it while it moves), a member of a column, row or grid carried to another place in
 it. The minimap drags the view, and shows where each of the others looks and points. A page added without a place goes clear of
 everything (`sketchClearSpot`: every page with what is drawn around a part, every note and reference); a page that sits

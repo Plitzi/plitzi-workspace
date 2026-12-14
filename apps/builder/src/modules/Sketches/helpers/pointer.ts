@@ -54,3 +54,6 @@ export const followPointer = (
   window.addEventListener('blur', end);
   window.addEventListener('dragstart', handleDragStart, true);
 };
+
+/** Keeps a press on something drawn over a page — an offer, a button — from starting a drag of the page under it. */
+export const keepFromPage = (e: { stopPropagation: () => void }): void => e.stopPropagation();

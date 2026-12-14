@@ -42,11 +42,14 @@ export type SketchToolsOptions = {
   handlePanCapture: (e: ReactPointerEvent<HTMLElement>) => void;
   /** The person moved the view themselves: following someone ends. */
   onLook: () => void;
+  /** + opens and closes the library. */
+  onLibrary: () => void;
 };
 
 /**
- * The tool in hand, as on Pizarra and Figma: V selects, H (or space held) pans, P, A, N, T, R, B, I, L, F put down a
- * page, a layer, a note or an object where the next click is — then the tool goes back to selecting. ⌘+ and ⌘− zoom, ⌘0 is 100%,
+ * The tool in hand, as on Pizarra and Figma: V selects, H (or space held) pans, P, A, N, T, R, B, I, L, F — or each
+ * tool's number down the rail — put down a page, a layer, a note or an object where the next click is, then the tool
+ * goes back to selecting; + opens the library. ⌘+ and ⌘− zoom, ⌘0 is 100%,
  * ⇧1 shows everything; Escape drops a tool that puts something down.
  */
 const useSketchTools = ({
@@ -64,7 +67,8 @@ const useSketchTools = ({
   fit,
   grabbing,
   handlePanCapture,
-  onLook
+  onLook,
+  onLibrary
 }: SketchToolsOptions): UseSketchTools => {
   const [hint, setHint] = useState<string>();
 
@@ -97,6 +101,9 @@ const useSketchTools = ({
       } else if (command && e.key === '0') {
         e.preventDefault();
         zoomTo(1);
+      } else if (!command && (e.key === '+' || (e.shiftKey && e.code === 'Equal'))) {
+        e.preventDefault();
+        onLibrary();
       } else if (!command && e.shiftKey && e.code === 'Digit1') {
         e.preventDefault();
         fit();
@@ -114,7 +121,7 @@ const useSketchTools = ({
     window.addEventListener('keydown', handleKeyDown);
 
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [fit, root, setTool, zoomBy, zoomTo]);
+  }, [fit, onLibrary, root, setTool, zoomBy, zoomTo]);
 
   const placeAt = useCallback(
     (at: { x: number; y: number }) => {
