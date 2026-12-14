@@ -1,74 +1,99 @@
+import Button from '@plitzi/plitzi-ui/Button';
 import clsx from 'clsx';
 import { memo, useCallback, useMemo, useRef } from 'react';
 
+import { placeNodes } from '@plitzi/sdk-shared/sketch';
+
+import { isMovable } from '../../../../helpers/drag';
 import { HANDLE_SPOTS } from '../../../../helpers/handles';
+import { drawOrderOf } from '../../../../helpers/pageSchema';
 import usePageDrag from '../../../../hooks/usePageDrag';
 import usePageMove from '../../../../hooks/usePageMove';
 import usePageSchema from '../../../../hooks/usePageSchema';
-import ObjectHandle from '../ObjectHandle';
+import NodeHandle from '../NodeHandle';
 import PageCanvas from '../PageCanvas';
 import ResizeHandle from '../ResizeHandle';
 
 import type { Edges } from '../../../../helpers/snapping';
-import type { SketchBox, SketchPage } from '../../../../model';
+import type { SketchBox, SketchIssue, SketchPage } from '@plitzi/sdk-shared/sketch';
 import type { PointerEvent as ReactPointerEvent } from 'react';
 
 export type SketchPageViewProps = {
   page: SketchPage;
   zoom: number;
-  /** The objects of this page selected; none when the page itself is, undefined when another page is. */
+  /** The layers and objects of this page selected; none when the page itself is, undefined when something else is. */
   selectedIds: readonly string[] | undefined;
+  problems: readonly SketchIssue[];
+  pictureUrls: Record<string, string>;
   customCss: string;
-  onSelect: (pageId: string, objectIds: readonly string[], additive: boolean) => void;
+  onSelect: (pageId: string, nodeIds: readonly string[], additive: boolean) => void;
   onPlace: (pageId: string, boxes: Record<string, SketchBox>) => void;
   onMovePage: (pageId: string, x: number, y: number) => void;
-  measure: { start: () => void; stop: () => void };
+  onPlay: (pageId: string) => void;
 };
 
+const NONE: readonly SketchIssue[] = [];
+
 /**
- * A page of the sketch where it sits on it: its title (dragged to move the page), its objects drawn as the space's
- * elements, and over them the handles that pick, move and resize them, with the guides a drag lines up with.
+ * A page of the sketch where it sits on it: its title (dragged to move the page) and Play, its layers and objects drawn
+ * as the space's elements, and over them the handles that pick, move and resize them — marked where they read wrong —
+ * with the guides a drag lines up with.
  */
 const SketchPageView = ({
   page,
   zoom,
   selectedIds,
+  problems,
+  pictureUrls,
   customCss,
   onSelect,
   onPlace,
   onMovePage,
-  measure
+  onPlay
 }: SketchPageViewProps) => {
   const canvasHost = useRef<HTMLDivElement>(null);
-  const schema = usePageSchema(page);
+  const schema = usePageSchema(page, pictureUrls);
   const { at, beginPageMove } = usePageMove(page, zoom, onMovePage);
 
   const handleCommit = useCallback((boxes: Record<string, SketchBox>) => onPlace(page.id, boxes), [onPlace, page.id]);
 
-  const { draft, guides, beginMove, beginResize } = usePageDrag(page, zoom, canvasHost, handleCommit, measure);
+  const { draft, guides, beginMove, beginResize } = usePageDrag(page, zoom, canvasHost, handleCommit);
   const selected = useMemo(() => selectedIds ?? [], [selectedIds]);
-  const single = selected.length === 1 ? page.objects.find(object => object.id === selected[0]) : undefined;
-  const singleBox = single ? (draft?.[single.id] ?? single) : undefined;
+  const placed = useMemo(() => placeNodes(page), [page]);
+  const order = useMemo(() => drawOrderOf(page), [page]);
+  const open = useMemo(() => problems.filter(problem => problem.intended === undefined), [problems]);
+  const problemsOf = useMemo(() => {
+    const byNode = new Map<string, SketchIssue[]>();
+    for (const problem of open) {
+      if (problem.nodeId) {
+        byNode.set(problem.nodeId, [...(byNode.get(problem.nodeId) ?? []), problem]);
+      }
+    }
 
-  const handleObjectPointerDown = useCallback(
-    (e: ReactPointerEvent, objectId: string) => {
+    return byNode;
+  }, [open]);
+  const single = selected.length === 1 && isMovable(page, selected[0]) ? selected[0] : undefined;
+  const singleBox = single ? (draft?.[single] ?? placed[single]) : undefined;
+
+  const handleNodePointerDown = useCallback(
+    (e: ReactPointerEvent, nodeId: string) => {
       if (e.button !== 0) {
         return;
       }
 
+      e.stopPropagation();
       if (e.shiftKey) {
-        e.stopPropagation();
         onSelect(
           page.id,
-          selected.includes(objectId) ? selected.filter(id => id !== objectId) : [...selected, objectId],
+          selected.includes(nodeId) ? selected.filter(id => id !== nodeId) : [...selected, nodeId],
           true
         );
 
         return;
       }
 
-      const moving = selected.includes(objectId) ? selected : [objectId];
-      if (!selected.includes(objectId)) {
+      const moving = selected.includes(nodeId) ? selected : [nodeId];
+      if (!selected.includes(nodeId)) {
         onSelect(page.id, moving, false);
       }
 
@@ -80,7 +105,7 @@ const SketchPageView = ({
   const handleResizePointerDown = useCallback(
     (e: ReactPointerEvent, edges: Edges) => {
       if (single) {
-        beginResize(e, single.id, edges);
+        beginResize(e, single, edges);
       }
     },
     [beginResize, single]
@@ -104,19 +129,36 @@ const SketchPageView = ({
     [beginPageMove, onSelect, page.id]
   );
 
+  const handlePlay = useCallback(() => onPlay(page.id), [onPlay, page.id]);
+
   return (
     <div className="absolute" style={{ left: at?.x ?? page.x, top: at?.y ?? page.y, width: page.width }}>
-      <button
-        type="button"
-        className={clsx('absolute bottom-full left-0 cursor-grab truncate text-left', {
-          'text-ui-fg': selectedIds !== undefined,
-          'text-ui-fg-muted': selectedIds === undefined
-        })}
-        style={{ fontSize: 12 / zoom, marginBottom: 6 / zoom, maxWidth: page.width }}
-        onPointerDown={handleTitlePointerDown}
+      <div
+        className="absolute bottom-full left-0 flex items-center"
+        style={{ fontSize: 12 / zoom, marginBottom: 6 / zoom, gap: 8 / zoom, maxWidth: page.width }}
       >
-        {page.title}
-      </button>
+        <button
+          type="button"
+          className={clsx('cursor-grab truncate text-left', {
+            'text-ui-fg': selectedIds !== undefined,
+            'text-ui-fg-muted': selectedIds === undefined
+          })}
+          onPointerDown={handleTitlePointerDown}
+        >
+          {page.title}
+        </button>
+        {open.length > 0 && <span className="text-amber-500">{`${String(open.length)} to look at`}</span>}
+        <Button
+          size="xs"
+          intent="secondary"
+          title={`Play from "${page.title}"`}
+          aria-label={`Play from ${page.title}`}
+          style={{ transform: `scale(${String(1 / zoom)})`, transformOrigin: 'left center' }}
+          onClick={handlePlay}
+        >
+          <Button.Icon icon="fa-solid fa-play" />
+        </Button>
+      </div>
       <div
         className={clsx('relative bg-white shadow-sm', { 'outline outline-sky-500': selectedIds?.length === 0 })}
         style={{ width: page.width, height: page.height, outlineWidth: 2 / zoom }}
@@ -130,14 +172,16 @@ const SketchPageView = ({
           className="absolute inset-0 overflow-hidden"
           onPointerDown={handlePagePointerDown}
         >
-          {page.objects.map(object => (
-            <ObjectHandle
-              key={object.id}
-              object={object}
-              box={draft?.[object.id] ?? object}
-              selected={selected.includes(object.id)}
+          {order.map((node, index) => (
+            <NodeHandle
+              key={node.id}
+              node={node}
+              box={draft?.[node.id] ?? placed[node.id]}
+              order={index + 1}
+              selected={selected.includes(node.id)}
+              problems={problemsOf.get(node.id) ?? NONE}
               zoom={zoom}
-              onPointerDown={handleObjectPointerDown}
+              onPointerDown={handleNodePointerDown}
             />
           ))}
         </div>

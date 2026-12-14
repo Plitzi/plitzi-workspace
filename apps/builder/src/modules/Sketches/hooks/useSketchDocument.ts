@@ -1,0 +1,291 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+
+import { applySketchOperations } from '@plitzi/sdk-authoring';
+import useBuilderNetwork from '@pmodules/Network/hooks/useBuilderNetwork';
+
+import useSketchFetch from './useSketchFetch';
+import useSketchSpace from './useSketchSpace';
+import { readSketchAnswer, writeSketchAnswer } from '../helpers/api';
+import { operationsBack } from '../helpers/undo';
+
+import type { Sketch, SketchAuthor, SketchIssue, SketchOperation, SketchPage } from '@plitzi/sdk-shared/sketch';
+
+/** How many steps back undo reaches. */
+const HISTORY_DEPTH = 100;
+
+type State = { sketch: Sketch; pages: Record<string, SketchPage> };
+
+/** A step of undo: what takes it back, and what does it again. */
+type Step = { back: SketchOperation[]; again: SketchOperation[]; mergeKey?: string };
+
+export type SketchDocument = {
+  status: 'loading' | 'ready' | 'missing' | 'failed';
+  sketch?: Sketch;
+  pages: Record<string, SketchPage>;
+  /** What reads wrong on each page — the server's reading, and this builder's after its own writes. */
+  problems: Record<string, SketchIssue[]>;
+  /** The pictures the sketch keeps, by id — a new one is added as it is kept. */
+  pictures: ReadonlySet<string>;
+  /**
+   * A change, seen at once and written through the server, one step of undo — or merged into the last one of the same
+   * `mergeKey` (the keystrokes of one field). Refused here as the server would, it is answered and not sent.
+   */
+  change: (operations: SketchOperation[], options?: { mergeKey?: string }) => SketchIssue[];
+  /** Ends a run of merged changes: a field left. */
+  seal: () => void;
+  undo: () => void;
+  redo: () => void;
+  canUndo: boolean;
+  canRedo: boolean;
+  /** A picture just kept, known before the sketch is read again. */
+  kept: (pictureId: string) => void;
+  /** Why the last write was refused, until the next one. */
+  refusal?: string;
+};
+
+/**
+ * An open sketch: read from the platform, kept as the other editors and agents change it (`SPACE_SKETCH_UPDATED`),
+ * and changed here — at once, through `sdk-authoring` as the server applies it, then written in order. The server's
+ * answer is what stays; a refusal reads the sketch again, so what is shown is never what was not kept.
+ */
+const useSketchDocument = (sketchId: string, me: SketchAuthor): SketchDocument => {
+  const fetcher = useSketchFetch();
+  const space = useSketchSpace();
+  const { subscriptionManager } = useBuilderNetwork();
+  const [status, setStatus] = useState<SketchDocument['status']>('loading');
+  const [state, setState] = useState<State>();
+  const [problems, setProblems] = useState<Record<string, SketchIssue[]>>({});
+  const [pictures, setPictures] = useState<Set<string>>(new Set());
+  const [refusal, setRefusal] = useState<string>();
+  const [past, setPast] = useState<Step[]>([]);
+  const [future, setFuture] = useState<Step[]>([]);
+  const current = useRef<State | undefined>(undefined);
+  const queue = useRef<Promise<void>>(Promise.resolve());
+  const pending = useRef(0);
+  const missed = useRef(false);
+
+  const load = useCallback(async () => {
+    const answer = await readSketchAnswer(fetcher, sketchId);
+    if (!answer.ok) {
+      setStatus(answer.problems.some(problem => problem.code === 'sketch-page-unknown') ? 'missing' : 'failed');
+
+      return;
+    }
+
+    const read = {
+      sketch: answer.value.sketch,
+      pages: Object.fromEntries(answer.value.pages.map(page => [page.id, page]))
+    };
+    current.current = read;
+    setState(read);
+    setProblems(answer.value.problems);
+    setPictures(
+      new Set(
+        answer.value.pages.flatMap(page =>
+          Object.values(page.nodes).flatMap(node => (node.type === 'object' && node.picture ? [node.picture.id] : []))
+        )
+      )
+    );
+    setStatus('ready');
+  }, [fetcher, sketchId]);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  // What others wrote: taken as it comes, unless this builder is writing — then the sketch is read again after.
+  useEffect(() => {
+    const offUpdated = subscriptionManager.subscribe('SPACE_SKETCH_UPDATED', ({ sketch, pages, deletedPages }) => {
+      if (sketch.id !== sketchId) {
+        return;
+      }
+
+      if (pending.current > 0) {
+        missed.current = true;
+
+        return;
+      }
+
+      const before = current.current;
+      if (!before) {
+        return;
+      }
+
+      const next = { sketch, pages: { ...before.pages } };
+      for (const page of pages) {
+        next.pages[page.id] = page;
+      }
+
+      for (const pageId of deletedPages) {
+        // eslint-disable-next-line @typescript-eslint/no-dynamic-delete -- a page another editor deleted
+        delete next.pages[pageId];
+      }
+
+      current.current = next;
+      setState(next);
+    });
+    const offRemoved = subscriptionManager.subscribe('SPACE_SKETCH_REMOVED', ({ sketchId: removed }) => {
+      if (removed === sketchId) {
+        setStatus('missing');
+      }
+    });
+
+    return () => {
+      offUpdated();
+      offRemoved();
+    };
+  }, [sketchId, subscriptionManager]);
+
+  /** Applies operations here and sends them: what the server answers replaces what was guessed. */
+  const send = useCallback(
+    (
+      operations: SketchOperation[]
+    ): { ok: true; before: State; after: State } | { ok: false; problems: SketchIssue[] } => {
+      const before = current.current;
+      if (!before) {
+        return { ok: false, problems: [] };
+      }
+
+      const result = applySketchOperations(before, operations, {
+        space,
+        pictures,
+        author: me,
+        writer: 'person',
+        now: Date.now(),
+        newId: prefix => `${prefix}-${crypto.randomUUID().slice(0, 8)}`
+      });
+      if (!result.ok) {
+        setRefusal(result.problems.map(problem => problem.message).join('; '));
+
+        return { ok: false, problems: result.problems };
+      }
+
+      const after = result.state;
+      current.current = after;
+      setState(after);
+      setRefusal(undefined);
+      setProblems(previous => {
+        const next = { ...previous };
+        for (const pageId of result.written) {
+          next[pageId] = result.problems.filter(problem => problem.pageId === pageId);
+        }
+
+        return next;
+      });
+      pending.current += 1;
+      queue.current = queue.current.then(async () => {
+        const answer = await writeSketchAnswer(fetcher, sketchId, operations).catch(() => undefined);
+        pending.current -= 1;
+        if (!answer?.ok) {
+          setRefusal(answer ? answer.reason : 'The sketch could not be saved: it was read again.');
+          await load();
+
+          return;
+        }
+
+        if (pending.current === 0) {
+          if (missed.current) {
+            missed.current = false;
+            await load();
+
+            return;
+          }
+
+          const kept = current.current ?? after;
+          const next = { sketch: answer.value.sketch, pages: { ...kept.pages } };
+          for (const page of answer.value.pages) {
+            next.pages[page.id] = page;
+          }
+
+          current.current = next;
+          setState(next);
+        }
+      });
+
+      return { ok: true, before, after };
+    },
+    [fetcher, load, me, pictures, sketchId, space]
+  );
+
+  const change = useCallback(
+    (operations: SketchOperation[], options: { mergeKey?: string } = {}): SketchIssue[] => {
+      const sent = send(operations);
+      if (!sent.ok) {
+        return sent.problems;
+      }
+
+      const back = operationsBack(sent.after, sent.before);
+      setFuture([]);
+      setPast(previous => {
+        const last = previous.at(-1);
+        if (options.mergeKey !== undefined && last?.mergeKey === options.mergeKey) {
+          // The run's first `back` still takes it all back; `again` grows by what was written since.
+          return [...previous.slice(0, -1), { ...last, again: [...last.again, ...operations] }];
+        }
+
+        return [...previous, { back, again: operations, mergeKey: options.mergeKey }].slice(-HISTORY_DEPTH);
+      });
+
+      return [];
+    },
+    [send]
+  );
+
+  const seal = useCallback(() => {
+    setPast(previous => {
+      const last = previous.at(-1);
+
+      return last?.mergeKey === undefined
+        ? previous
+        : [...previous.slice(0, -1), { back: last.back, again: last.again }];
+    });
+  }, []);
+
+  const undo = useCallback(() => {
+    const step = past.at(-1);
+    if (!step) {
+      return;
+    }
+
+    const sent = send(step.back);
+    setPast(previous => previous.slice(0, -1));
+    if (sent.ok) {
+      setFuture(previous => [{ back: operationsBack(sent.after, sent.before), again: step.again }, ...previous]);
+    }
+  }, [past, send]);
+
+  const redo = useCallback(() => {
+    const step = future.at(0);
+    if (!step) {
+      return;
+    }
+
+    const sent = send(step.again);
+    setFuture(previous => previous.slice(1));
+    if (sent.ok) {
+      setPast(previous => [...previous, { back: operationsBack(sent.after, sent.before), again: step.again }]);
+    }
+  }, [future, send]);
+
+  const kept = useCallback((pictureId: string) => {
+    setPictures(previous => new Set([...previous, pictureId]));
+  }, []);
+
+  return {
+    status,
+    sketch: state?.sketch,
+    pages: state?.pages ?? {},
+    problems,
+    pictures,
+    change,
+    seal,
+    undo,
+    redo,
+    canUndo: past.length > 0,
+    canRedo: future.length > 0,
+    kept,
+    refusal
+  };
+};
+
+export default useSketchDocument;

@@ -5,27 +5,26 @@ import { clearPreview, frameDocumentOf, previewInFrame } from '../helpers/frame'
 
 import type { DragSession } from '../helpers/drag';
 import type { Edges, Guide } from '../helpers/snapping';
-import type { SketchBox, SketchPage } from '../model';
+import type { SketchBox, SketchPage } from '@plitzi/sdk-shared/sketch';
 import type { PointerEvent as ReactPointerEvent, RefObject } from 'react';
 
 export type UsePageDrag = {
-  /** Where the drag has each object it moves, until it ends. */
+  /** Where the drag has each node it moves drawn on the page, until it ends. */
   draft: Record<string, SketchBox> | undefined;
   guides: Guide[];
-  beginMove: (e: ReactPointerEvent, objectIds: readonly string[]) => void;
-  beginResize: (e: ReactPointerEvent, objectId: string, edges: Edges) => void;
+  beginMove: (e: ReactPointerEvent, nodeIds: readonly string[]) => void;
+  beginResize: (e: ReactPointerEvent, nodeId: string, edges: Edges) => void;
 };
 
 /**
  * Moving and resizing a page's objects by hand: the handles follow the pointer, the drawn elements are moved in their
- * frame, and the sketch is changed once, when the pointer is let go — one step of undo. `measure` frames the drag.
+ * frame, and the sketch is changed once, when the pointer is let go — one step of undo.
  */
 const usePageDrag = (
   page: SketchPage,
   zoom: number,
   canvasHost: RefObject<HTMLElement | null>,
-  onCommit: (boxes: Record<string, SketchBox>) => void,
-  measure: { start: () => void; stop: () => void }
+  onCommit: (boxes: Record<string, SketchBox>) => void
 ): UsePageDrag => {
   const [draft, setDraft] = useState<Record<string, SketchBox>>();
   const [guides, setGuides] = useState<Guide[]>([]);
@@ -46,19 +45,18 @@ const usePageDrag = (
       e.stopPropagation();
       let latest: Record<string, SketchBox> | undefined;
       let pending = 0;
-      measure.start();
 
       const handleMove = (move: PointerEvent) => {
         cancelAnimationFrame(pending);
         pending = requestAnimationFrame(() => {
           const result = dragTo(session, { x: move.clientX, y: move.clientY }, move.metaKey || move.ctrlKey);
           latest = result.boxes;
-          setDraft(result.boxes);
+          setDraft(result.drawn);
           setGuides(result.guides);
           const doc = frameDocumentOf(canvasHost.current);
           if (doc) {
-            previewInFrame(doc, result.boxes);
-            previewed.current = Object.keys(result.boxes);
+            previewInFrame(doc, result.drawn);
+            previewed.current = Object.keys(result.drawn);
           }
         });
       };
@@ -66,7 +64,6 @@ const usePageDrag = (
         cancelAnimationFrame(pending);
         window.removeEventListener('pointermove', handleMove);
         window.removeEventListener('pointerup', handleUp);
-        measure.stop();
         setDraft(undefined);
         setGuides([]);
         if (latest) {
@@ -76,18 +73,18 @@ const usePageDrag = (
       window.addEventListener('pointermove', handleMove);
       window.addEventListener('pointerup', handleUp);
     },
-    [canvasHost, measure, onCommit]
+    [canvasHost, onCommit]
   );
 
   const beginMove = useCallback(
-    (e: ReactPointerEvent, objectIds: readonly string[]) =>
-      run(e, startDrag(page, objectIds, { x: e.clientX, y: e.clientY }, zoom, 'move')),
+    (e: ReactPointerEvent, nodeIds: readonly string[]) =>
+      run(e, startDrag(page, nodeIds, { x: e.clientX, y: e.clientY }, zoom, 'move')),
     [page, run, zoom]
   );
 
   const beginResize = useCallback(
-    (e: ReactPointerEvent, objectId: string, edges: Edges) =>
-      run(e, startDrag(page, [objectId], { x: e.clientX, y: e.clientY }, zoom, 'resize', edges)),
+    (e: ReactPointerEvent, nodeId: string, edges: Edges) =>
+      run(e, startDrag(page, [nodeId], { x: e.clientX, y: e.clientY }, zoom, 'resize', edges)),
     [page, run, zoom]
   );
 

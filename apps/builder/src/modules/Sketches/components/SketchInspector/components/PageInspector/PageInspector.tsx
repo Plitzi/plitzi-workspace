@@ -1,0 +1,140 @@
+import Button from '@plitzi/plitzi-ui/Button';
+import { useCallback, useMemo } from 'react';
+
+import { newSketchNodeId } from '../../../../helpers/ids';
+import { pageFieldOperation } from '../../../../helpers/inspector';
+import ChoiceField from '../ChoiceField';
+import InspectorField from '../InspectorField';
+import ProblemRow from '../ProblemRow';
+import TryRow from '../TryRow';
+
+import type { SketchSpace } from '@plitzi/sdk-authoring';
+import type { SketchIssue, SketchOperation, SketchPage } from '@plitzi/sdk-shared/sketch';
+
+export type PageInspectorProps = {
+  page: SketchPage;
+  problems: readonly SketchIssue[];
+  space: SketchSpace;
+  change: (operations: SketchOperation[], options?: { mergeKey?: string }) => void;
+  onDone: () => void;
+  onDelete: () => void;
+};
+
+const NO_INTENT = (): void => undefined;
+
+/** A page of the sketch: its title, size and note, the tokens it tries, a flow started from it, deleting it. */
+const PageInspector = ({ page, problems, space, change, onDone, onDelete }: PageInspectorProps) => {
+  const untried = useMemo(
+    () => Object.keys(space.colors).filter(name => !Object.hasOwn(page.tries, name)),
+    [page.tries, space.colors]
+  );
+
+  const handleField = useCallback(
+    (name: string, value: string) => {
+      const operation = pageFieldOperation(page, name, value);
+      if (operation) {
+        change([operation], { mergeKey: `${page.id}:${name}` });
+      }
+    },
+    [change, page]
+  );
+
+  const handleTry = useCallback(
+    (token: string, value: string | null) =>
+      change([{ op: 'updatePage', pageId: page.id, tries: { [token]: value } }], {
+        mergeKey: `${page.id}:try:${token}`
+      }),
+    [change, page.id]
+  );
+
+  const handleAddTry = useCallback(
+    (_name: string, token: string) => {
+      if (token !== '') {
+        change([{ op: 'updatePage', pageId: page.id, tries: { [token]: space.colors[token] ?? '' } }]);
+      }
+    },
+    [change, page.id, space.colors]
+  );
+
+  const handleFlow = useCallback(
+    () => change([{ op: 'addFlow', id: newSketchNodeId('flow'), name: page.title, startPageId: page.id }]),
+    [change, page.id, page.title]
+  );
+
+  return (
+    <>
+      <h3 className="text-ui-fg text-sm font-semibold">Page</h3>
+      <InspectorField name="title" label="Title" value={page.title} onChange={handleField} onDone={onDone} />
+      <div className="grid grid-cols-2 gap-2">
+        <InspectorField
+          name="width"
+          label="Width"
+          kind="number"
+          value={page.width}
+          onChange={handleField}
+          onDone={onDone}
+        />
+        <InspectorField
+          name="height"
+          label="Height"
+          kind="number"
+          value={page.height}
+          onChange={handleField}
+          onDone={onDone}
+        />
+      </div>
+      <InspectorField
+        name="note"
+        label="What it tries"
+        kind="textarea"
+        placeholder="The darker one, with the table"
+        value={page.note ?? ''}
+        onChange={handleField}
+        onDone={onDone}
+      />
+      <h4 className="text-ui-fg text-xs font-semibold">Tokens tried on this page</h4>
+      {Object.keys(page.tries).length > 0 && (
+        <ul className="flex flex-col gap-2">
+          {Object.entries(page.tries).map(([token, value]) => (
+            <TryRow key={token} token={token} value={value ?? ''} onChange={handleTry} onDone={onDone} />
+          ))}
+        </ul>
+      )}
+      {untried.length > 0 && (
+        <ChoiceField
+          name="try"
+          label="Try another value of"
+          value=""
+          options={[
+            { value: '', label: 'A colour of the space…' },
+            ...untried.map(name => ({ value: name, label: name }))
+          ]}
+          onChange={handleAddTry}
+        />
+      )}
+      <p className="text-ui-fg-subtle text-xs">
+        Nothing tried here changes the space: only this page is drawn with it.
+      </p>
+      {problems.length > 0 && (
+        <ul className="flex flex-col gap-2" aria-label="What reads wrong">
+          {problems.map(problem => (
+            <ProblemRow
+              key={`${problem.code}:${problem.message}`}
+              problem={problem}
+              canIntend={false}
+              onIntend={NO_INTENT}
+            />
+          ))}
+        </ul>
+      )}
+      <Button size="xs" intent="secondary" onClick={handleFlow}>
+        Start a flow here
+      </Button>
+      <Button size="xs" intent="danger" onClick={onDelete}>
+        Delete page
+      </Button>
+    </>
+  );
+};
+
+export default PageInspector;

@@ -1,132 +1,82 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { use, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import Notice from '@pmodules/App/components/Notice';
 import useCanvasControls from '@pmodules/App/hooks/useCanvasControls';
+import CommentsContext from '@pmodules/Comments/CommentsContext';
 
-import { commandOf, isTyping } from '../../helpers/keys';
-import { STRESS_COUNT } from '../../helpers/kinds';
-import { stressObjects } from '../../helpers/sample';
-import { copyOfPage, newId, newObject, newPage } from '../../helpers/sketchState';
+import { addObject, duplicatePage, group } from '../../helpers/commands';
+import { newSketchNodeId } from '../../helpers/ids';
+import { nodeIdsOf, pageIdOf } from '../../helpers/selection';
 import { SKETCH_ZOOMS, boundsOf } from '../../helpers/viewport';
-import useFrameMeter from '../../hooks/useFrameMeter';
-import useSketch from '../../hooks/useSketch';
+import usePictureUrls from '../../hooks/usePictureUrls';
+import useSketchDocument from '../../hooks/useSketchDocument';
+import useSketchKeys from '../../hooks/useSketchKeys';
+import useSketchPictures from '../../hooks/useSketchPictures';
+import useSketchSpace from '../../hooks/useSketchSpace';
 import useSurfaceViewport from '../../hooks/useSurfaceViewport';
 import SketchInspector from '../SketchInspector';
+import SketchLayers from '../SketchLayers';
+import SketchMinimap from '../SketchMinimap';
+import SketchPlayer from '../SketchPlayer';
 import SketchSurface from '../SketchSurface';
 import SketchToolbar from '../SketchToolbar';
 
-import type { SketchBox, SketchObjectKind, SketchSelection } from '../../model';
-import type { KeyboardEvent as ReactKeyboardEvent } from 'react';
+import type { SketchSelection } from '../../helpers/selection';
+import type { SketchPickerProps } from '../SketchToolbar/components/SketchPicker';
+import type { SketchBox, SketchObjectKind, SketchOperation, SketchUsageRead } from '@plitzi/sdk-shared/sketch';
+import type { ClipboardEvent as ReactClipboardEvent } from 'react';
 
 export type SketchEditorProps = {
-  /** Where this browser keeps the space's sketch. */
-  storageKey: string;
+  sketchId: string;
   /** The space's own CSS: the pages are drawn with it. */
   customCss: string;
+  usage?: SketchUsageRead;
+  picker: Omit<SketchPickerProps, 'openId'>;
 };
 
 /**
- * The sketch of a space, edited where the page's canvas is: the surface with its pages on the builder's dotted ground,
- * and floating over it the toolbar and the selected thing's values. Its keys are its own while it has the focus — a design tool's: arrows, ⌫, ⌘D, ⌘Z, ⌘[ and ⌘].
+ * A sketch of the space, edited where the page's canvas is: its surface on the builder's dotted ground, and floating
+ * over it the toolbar, the layers, the selected thing's values and the minimap. The header's zoom and undo work on it.
  */
-const SketchEditor = ({ storageKey, customCss }: SketchEditorProps) => {
+const SketchEditor = ({ sketchId, customCss, usage, picker }: SketchEditorProps) => {
   const surface = useRef<HTMLDivElement>(null);
-  const { sketch, change, seal, undo, redo, canUndo, canRedo, discarded } = useSketch(storageKey);
-  const { viewport, zoomTo, fit, toSketch, handlePanStart, panned } = useSurfaceViewport(surface);
-  const meter = useFrameMeter();
-  const measure = useMemo(() => ({ start: meter.start, stop: meter.stop }), [meter.start, meter.stop]);
-  const [selection, setSelection] = useState<SketchSelection>(() =>
-    sketch.pages.length > 0 ? { pageId: sketch.pages[0].id, objectIds: [] } : undefined
+  const { viewerId, people } = use(CommentsContext);
+  const me = useMemo(
+    () => ({ userId: viewerId, name: people.find(person => person.userId === viewerId)?.name ?? '' }),
+    [people, viewerId]
   );
-  const page = sketch.pages.find(candidate => candidate.id === selection?.pageId);
-  const selectedObjects = useMemo(
-    () => (page && selection ? page.objects.filter(object => selection.objectIds.includes(object.id)) : []),
-    [page, selection]
+  const document = useSketchDocument(sketchId, me);
+  const { sketch, pages, problems, change, seal, undo, redo, canUndo, canRedo, refusal } = document;
+  const space = useSketchSpace();
+  const { viewport, zoomTo, fit, centerOn, size, toSketch, handlePanStart, panned } = useSurfaceViewport(surface);
+  const [selection, setSelection] = useState<SketchSelection>();
+  const [layersOpen, setLayersOpen] = useState(false);
+  const [showLinks, setShowLinks] = useState(false);
+  const [playing, setPlaying] = useState<string>();
+  const pictureIds = useMemo(
+    () => new Set([...document.pictures, ...(sketch?.references.map(reference => reference.picture.id) ?? [])]),
+    [document.pictures, sketch?.references]
   );
-  const objectCount = useMemo(() => sketch.pages.reduce((count, each) => count + each.objects.length, 0), [sketch]);
+  const pictureUrls = usePictureUrls(sketchId, pictureIds);
+  const pictures = useSketchPictures(sketchId, document);
+  const pageId = pageIdOf(selection);
+  const page = pageId && Object.hasOwn(pages, pageId) ? pages[pageId] : undefined;
+  const selectedIds = nodeIdsOf(selection);
+  const ordered = useMemo(
+    () => (sketch?.pageIds ?? []).flatMap(id => (Object.hasOwn(pages, id) ? [pages[id]] : [])),
+    [pages, sketch?.pageIds]
+  );
+  const fitted = useRef(false);
 
-  const handleFit = useCallback(() => fit(boundsOf(sketch.pages)), [fit, sketch.pages]);
+  const handleFit = useCallback(() => fit(boundsOf(ordered)), [fit, ordered]);
 
   // Shown whole as it opens: the pages are wherever they were left.
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- once, as it opens; later changes keep the view
-  useEffect(handleFit, []);
-
-  const handleSelect = useCallback((pageId: string | undefined, objectIds: readonly string[]) => {
-    setSelection(pageId ? { pageId, objectIds: [...objectIds] } : undefined);
-  }, []);
-
-  const handlePlace = useCallback(
-    (pageId: string, boxes: Record<string, SketchBox>) => change({ type: 'place', pageId, boxes }),
-    [change]
-  );
-
-  const handleMovePage = useCallback(
-    (pageId: string, x: number, y: number) => change({ type: 'movePage', pageId, x, y }),
-    [change]
-  );
-
-  const centreOnPage = useCallback(() => {
-    const rect = surface.current?.getBoundingClientRect();
-    const middle = toSketch((rect?.left ?? 0) + (rect?.width ?? 0) / 2, (rect?.top ?? 0) + (rect?.height ?? 0) / 2);
-
-    return page
-      ? {
-          x: Math.min(Math.max(middle.x - page.x, 0), page.width),
-          y: Math.min(Math.max(middle.y - page.y, 0), page.height)
-        }
-      : { x: 0, y: 0 };
-  }, [page, toSketch]);
-
-  const handleAdd = useCallback(
-    (kind: SketchObjectKind) => {
-      if (!page) {
-        return;
-      }
-
-      const object = newObject(kind, centreOnPage());
-      change({ type: 'addObjects', pageId: page.id, objects: [object] });
-      setSelection({ pageId: page.id, objectIds: [object.id] });
-    },
-    [centreOnPage, change, page]
-  );
-
-  const handleAddPage = useCallback(() => {
-    const added = newPage(sketch, `Page ${String(sketch.pages.length + 1)}`);
-    change({ type: 'addPage', page: added });
-    setSelection({ pageId: added.id, objectIds: [] });
-    fit(boundsOf([...sketch.pages, added]));
-  }, [change, fit, sketch]);
-
-  const handleCopyPage = useCallback(() => {
-    if (!page) {
-      return;
+  useEffect(() => {
+    if (!fitted.current && ordered.length > 0) {
+      fitted.current = true;
+      handleFit();
     }
-
-    const copy = copyOfPage(sketch, page);
-    change({ type: 'addPage', page: copy });
-    setSelection({ pageId: copy.id, objectIds: [] });
-    fit(boundsOf([...sketch.pages, copy]));
-  }, [change, fit, page, sketch]);
-
-  const handleStress = useCallback(() => {
-    if (page) {
-      change({ type: 'addObjects', pageId: page.id, objects: stressObjects(page, STRESS_COUNT) });
-    }
-  }, [change, page]);
-
-  const handleRemove = useCallback(() => {
-    if (page && selection && selection.objectIds.length > 0) {
-      change({ type: 'remove', pageId: page.id, objectIds: selection.objectIds });
-      setSelection({ pageId: page.id, objectIds: [] });
-    }
-  }, [change, page, selection]);
-
-  const handleRemovePage = useCallback(() => {
-    if (page) {
-      change({ type: 'removePage', pageId: page.id });
-      setSelection(undefined);
-    }
-  }, [change, page]);
+  }, [handleFit, ordered.length]);
 
   // The header's zoom and undo work on the sketch while it is open: the builder's one set of them.
   const controls = useMemo(
@@ -144,71 +94,147 @@ const SketchEditor = ({ storageKey, customCss }: SketchEditorProps) => {
   );
   useCanvasControls(controls);
 
-  const handleKeyDown = useCallback(
-    (e: ReactKeyboardEvent) => {
-      if (isTyping(e.target)) {
+  const handleSelectNodes = useCallback((selectedPageId: string, nodeIds: readonly string[]) => {
+    setSelection({ kind: 'page', pageId: selectedPageId, nodeIds: [...nodeIds] });
+  }, []);
+
+  const handlePlace = useCallback(
+    (placedPageId: string, boxes: Record<string, SketchBox>) =>
+      change(
+        Object.entries(boxes).map(([id, box]): SketchOperation => ({ op: 'update', pageId: placedPageId, id, box }))
+      ),
+    [change]
+  );
+
+  const handleMovePage = useCallback(
+    (movedPageId: string, x: number, y: number) => change([{ op: 'updatePage', pageId: movedPageId, x, y }]),
+    [change]
+  );
+
+  const handleMoveNote = useCallback(
+    (noteId: string, x: number, y: number) => change([{ op: 'updateNote', id: noteId, x, y }]),
+    [change]
+  );
+
+  const handleNoteText = useCallback(
+    (noteId: string, text: string) => change([{ op: 'updateNote', id: noteId, text }], { mergeKey: `${noteId}:text` }),
+    [change]
+  );
+
+  const handleMoveReference = useCallback(
+    (referenceId: string, x: number, y: number) => change([{ op: 'updateReference', id: referenceId, x, y }]),
+    [change]
+  );
+
+  /** The middle of what is in view, on the sketch. */
+  const middle = useCallback(() => {
+    const rect = surface.current?.getBoundingClientRect();
+
+    return toSketch((rect?.left ?? 0) + (rect?.width ?? 0) / 2, (rect?.top ?? 0) + (rect?.height ?? 0) / 2);
+  }, [toSketch]);
+
+  const handleAdd = useCallback(
+    (kind: SketchObjectKind) => {
+      if (!page) {
         return;
       }
 
-      const command = commandOf(e.nativeEvent);
-      if (!command) {
-        return;
-      }
-
-      e.preventDefault();
-      e.stopPropagation();
-      const ids = selection?.objectIds ?? [];
-      switch (command.type) {
-        case 'undo':
-          undo();
-
-          return;
-        case 'redo':
-          redo();
-
-          return;
-        case 'deselect':
-          setSelection(page ? { pageId: page.id, objectIds: [] } : undefined);
-
-          return;
-        case 'all':
-          if (page) {
-            setSelection({ pageId: page.id, objectIds: page.objects.map(object => object.id) });
-          }
-
-          return;
-        default:
-      }
-
-      if (!page || ids.length === 0) {
-        return;
-      }
-
-      switch (command.type) {
-        case 'delete':
-          handleRemove();
-          break;
-        case 'duplicate': {
-          const copies = Object.fromEntries(ids.map(id => [id, newId('copy')]));
-          change({ type: 'duplicate', pageId: page.id, objectIds: ids, ids: copies });
-          setSelection({ pageId: page.id, objectIds: Object.values(copies) });
-          break;
-        }
-        case 'front':
-        case 'back':
-          change({ type: 'reorder', pageId: page.id, objectIds: ids, to: command.type });
-          break;
-        case 'nudge': {
-          const boxes = Object.fromEntries(
-            selectedObjects.map(object => [object.id, { x: object.x + command.dx, y: object.y + command.dy }])
-          );
-          change({ type: 'place', pageId: page.id, boxes }, `nudge:${ids.join(',')}`);
-          break;
-        }
+      const at = middle();
+      const componentId = Object.keys(space.components).at(0);
+      const added = addObject(page, kind, { x: at.x - page.x, y: at.y - page.y }, componentId);
+      if (change(added.operations).length === 0) {
+        setSelection({ kind: 'page', pageId: page.id, nodeIds: [added.id] });
       }
     },
-    [change, handleRemove, page, redo, selectedObjects, selection, undo]
+    [change, middle, page, space.components]
   );
+
+  const handleAddPage = useCallback(() => {
+    const id = newSketchNodeId('page');
+    if (change([{ op: 'addPage', id, title: `Page ${String((sketch?.pageIds.length ?? 0) + 1)}` }]).length === 0) {
+      setSelection({ kind: 'page', pageId: id, nodeIds: [] });
+    }
+  }, [change, sketch?.pageIds.length]);
+
+  const handleDuplicatePage = useCallback(() => {
+    if (!page) {
+      return;
+    }
+
+    const copy = duplicatePage(page);
+    if (change(copy.operations).length === 0) {
+      setSelection({ kind: 'page', pageId: copy.id, nodeIds: [] });
+    }
+  }, [change, page]);
+
+  const handleAddNote = useCallback(() => {
+    const at = middle();
+    const id = newSketchNodeId('note');
+    if (change([{ op: 'addNote', id, text: '', x: Math.round(at.x - 180), y: Math.round(at.y - 60) }]).length === 0) {
+      setSelection({ kind: 'note', noteId: id });
+    }
+  }, [change, middle]);
+
+  const handleGroup = useCallback(() => {
+    if (page) {
+      const grouped = group(page, selectedIds);
+      if (grouped.operations.length > 0 && change(grouped.operations).length === 0 && grouped.id) {
+        setSelection({ kind: 'page', pageId: page.id, nodeIds: [grouped.id] });
+      }
+    }
+  }, [change, page, selectedIds]);
+
+  const handleDelete = useCallback(() => {
+    if (selection?.kind === 'note') {
+      change([{ op: 'deleteNote', id: selection.noteId }]);
+    } else if (selection?.kind === 'reference') {
+      change([{ op: 'deleteReference', id: selection.referenceId }]);
+    } else if (page && selectedIds.length > 0) {
+      change([{ op: 'delete', pageId: page.id, ids: selectedIds }]);
+    } else if (page) {
+      change([{ op: 'deletePage', pageId: page.id }]);
+    } else {
+      return;
+    }
+
+    setSelection(undefined);
+  }, [change, page, selection, selectedIds]);
+
+  const handleToggleLinks = useCallback(() => setShowLinks(shown => !shown), []);
+
+  const handleToggleLayers = useCallback(() => setLayersOpen(open => !open), []);
+
+  const handlePlay = useCallback((startPageId: string) => setPlaying(startPageId), []);
+
+  const handleStopPlaying = useCallback(
+    (reached: string) => {
+      setPlaying(undefined);
+      if (Object.hasOwn(pages, reached)) {
+        const each = pages[reached];
+        centerOn(each.x + each.width / 2, each.y + each.height / 2);
+        setSelection({ kind: 'page', pageId: reached, nodeIds: [] });
+      }
+    },
+    [centerOn, pages]
+  );
+
+  const handleDropPicture = useCallback(
+    (file: File, clientX: number, clientY: number) => void pictures.place(file, toSketch(clientX, clientY)),
+    [pictures, toSketch]
+  );
+
+  const handlePaste = useCallback(
+    (e: ReactClipboardEvent) => {
+      const file = [...e.clipboardData.files].find(each => each.type.startsWith('image/'));
+      if (file) {
+        e.preventDefault();
+        void pictures.place(file, middle());
+      }
+    },
+    [middle, pictures]
+  );
+
+  const handleKeyDown = useSketchKeys(document, selection, setSelection, handleDelete);
 
   return (
     <div
@@ -216,43 +242,90 @@ const SketchEditor = ({ storageKey, customCss }: SketchEditorProps) => {
       aria-label="Sketch"
       className="relative flex min-h-0 grow basis-0 flex-col overflow-hidden outline-none"
       onKeyDown={handleKeyDown}
+      onPaste={handlePaste}
     >
-      <SketchSurface
-        ref={surface}
-        sketch={sketch}
-        viewport={viewport}
-        selection={selection}
-        customCss={customCss}
-        onPanStart={handlePanStart}
-        panned={panned}
-        onSelect={handleSelect}
-        onPlace={handlePlace}
-        onMovePage={handleMovePage}
-        measure={measure}
-      />
+      {sketch && (
+        <SketchSurface
+          ref={surface}
+          sketch={sketch}
+          pages={pages}
+          viewport={viewport}
+          selection={selection}
+          problems={problems}
+          pictureUrls={pictureUrls}
+          customCss={customCss}
+          showLinks={showLinks}
+          onPanStart={handlePanStart}
+          panned={panned}
+          onSelect={setSelection}
+          onSelectNodes={handleSelectNodes}
+          onPlace={handlePlace}
+          onMovePage={handleMovePage}
+          onPlay={handlePlay}
+          onMoveNote={handleMoveNote}
+          onNoteText={handleNoteText}
+          onMoveReference={handleMoveReference}
+          onDone={seal}
+          onDropPicture={handleDropPicture}
+        />
+      )}
       <SketchToolbar
+        {...picker}
+        openId={sketchId}
         canAdd={page !== undefined}
         onAdd={handleAdd}
         onAddPage={handleAddPage}
-        onCopyPage={handleCopyPage}
-        onStress={handleStress}
-        objectCount={objectCount}
-        reading={meter.reading}
+        onDuplicatePage={handleDuplicatePage}
+        onAddNote={handleAddNote}
+        canGroup={selectedIds.length > 0}
+        onGroup={handleGroup}
+        showLinks={showLinks}
+        onToggleLinks={handleToggleLinks}
+        layersOpen={layersOpen}
+        onToggleLayers={handleToggleLayers}
       />
-      {page && (
+      {layersOpen && (
+        <SketchLayers page={page} selectedIds={selectedIds} onSelect={handleSelectNodes} change={change} />
+      )}
+      {sketch && (
         <SketchInspector
-          page={page}
-          objects={selectedObjects}
+          sketch={sketch}
+          pages={pages}
+          selection={selection}
+          problems={problems}
+          space={space}
+          usage={usage}
           change={change}
           onDone={seal}
-          onRemove={handleRemove}
-          onRemovePage={handleRemovePage}
+          onDelete={handleDelete}
+          onGroup={handleGroup}
+          onPlay={handlePlay}
         />
       )}
-      {discarded && (
-        <Notice tone="caution" className="absolute bottom-3 left-3">
-          The sketch kept in this browser could not be read, and a new one was started.
+      {sketch && <SketchMinimap sketch={sketch} pages={pages} viewport={viewport} size={size} onCenter={centerOn} />}
+      {(refusal ?? pictures.refusal) && (
+        <Notice tone="caution" className="absolute bottom-3 left-3 z-10 max-w-md">
+          {refusal ?? pictures.refusal}
         </Notice>
+      )}
+      {document.status === 'missing' && (
+        <Notice tone="caution" className="absolute bottom-3 left-3 z-10">
+          This sketch is no longer there: someone deleted it.
+        </Notice>
+      )}
+      {document.status === 'failed' && (
+        <Notice tone="danger" className="absolute bottom-3 left-3 z-10">
+          The sketch could not be read.
+        </Notice>
+      )}
+      {playing && (
+        <SketchPlayer
+          pages={pages}
+          startPageId={playing}
+          pictureUrls={pictureUrls}
+          customCss={customCss}
+          onClose={handleStopPlaying}
+        />
       )}
     </div>
   );

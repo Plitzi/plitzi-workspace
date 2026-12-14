@@ -5,10 +5,10 @@ import { ComponentContext } from '@plitzi/sdk-shared/elements';
 import { pageSchemaOf } from '../helpers/pageSchema';
 
 import type { ElementDefaults, PageSchema } from '../helpers/pageSchema';
-import type { SketchPage } from '../model';
+import type { SketchPage } from '@plitzi/sdk-shared/sketch';
 
 /** A page as the space's own elements, each kind starting from what its declaration says (its label, its defaults). */
-const usePageSchema = (page: SketchPage): PageSchema => {
+const usePageSchema = (page: SketchPage, pictureUrls: Record<string, string>): PageSchema => {
   const { componentDefinitions } = use(ComponentContext);
 
   const defaultsOf = useCallback(
@@ -22,7 +22,12 @@ const usePageSchema = (page: SketchPage): PageSchema => {
     [componentDefinitions]
   );
 
-  return useMemo(() => pageSchemaOf(page, defaultsOf), [page, defaultsOf]);
+  const pictureUrl = useCallback(
+    (id: string) => (Object.hasOwn(pictureUrls, id) ? pictureUrls[id] : undefined),
+    [pictureUrls]
+  );
+
+  return useMemo(() => pageSchemaOf(page, defaultsOf, pictureUrl), [page, defaultsOf, pictureUrl]);
 };
 
 export default usePageSchema;

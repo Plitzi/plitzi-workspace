@@ -1,0 +1,164 @@
+import { childrenOf, placeNodes } from '@plitzi/sdk-shared/sketch';
+
+import { copiesOf, withInner } from './copies';
+import { newSketchNodeId } from './ids';
+import { KIND_WORDS } from './kinds';
+
+import type { SketchNode, SketchObjectKind, SketchOperation, SketchPage } from '@plitzi/sdk-shared/sketch';
+
+/**
+ * What the editor's commands write — each the operations of `sdk-authoring` it is, with the names of anything new
+ * given here, so what this builder shows and what the server keeps are the same things by the same names.
+ */
+
+/** A new object of a kind on a page, centred on `at` (the page's coordinates): its operation and its name. */
+export const addObject = (
+  page: SketchPage,
+  kind: SketchObjectKind,
+  at: { x: number; y: number },
+  componentId?: string
+): { operations: SketchOperation[]; id: string } => {
+  const id = newSketchNodeId(kind);
+  const sizes: Partial<Record<SketchObjectKind, { width: number; height: number }>> = {
+    heading: { width: 560, height: 56 },
+    text: { width: 480, height: 48 },
+    button: { width: 180, height: 48 },
+    link: { width: 160, height: 44 },
+    input: { width: 320, height: 72 },
+    image: { width: 480, height: 320 },
+    icon: { width: 48, height: 48 },
+    shape: { width: 320, height: 200 },
+    component: { width: 384, height: 320 }
+  };
+  const size = sizes[kind] ?? { width: 200, height: 100 };
+  const words = KIND_WORDS[kind];
+
+  return {
+    id,
+    operations: [
+      {
+        op: 'add',
+        pageId: page.id,
+        node: {
+          type: 'object',
+          kind,
+          id,
+          box: {
+            x: Math.round(Math.min(Math.max(at.x - size.width / 2, 0), Math.max(0, page.width - size.width))),
+            y: Math.round(Math.min(Math.max(at.y - size.height / 2, 0), Math.max(0, page.height - size.height))),
+            ...size,
+            rotation: 0
+          },
+          ...(words === undefined ? {} : { text: words }),
+          ...(kind === 'image' ? { alt: '' } : {}),
+          ...(kind === 'shape'
+            ? { shape: 'rectangle' as const, look: { fill: 'rgba(127, 127, 127, 0.16)', radius: 16 } }
+            : {}),
+          ...(kind === 'component' && componentId ? { component: { id: componentId, props: {} } } : {})
+        }
+      }
+    ]
+  };
+};
+
+/** A layer made of what is selected — of one parent — keeping where each is drawn: ⌘G. */
+export const group = (page: SketchPage, ids: readonly string[]): { operations: SketchOperation[]; id?: string } => {
+  const nodes = ids.flatMap(id => (Object.hasOwn(page.nodes, id) ? [page.nodes[id]] : []));
+  const parents = new Set(nodes.map(node => node.parentId));
+  if (nodes.length === 0 || parents.size !== 1) {
+    return { operations: [] };
+  }
+
+  const id = newSketchNodeId('layer');
+
+  return {
+    id,
+    operations: [
+      {
+        op: 'add',
+        pageId: page.id,
+        node: { type: 'layer', id, parentId: nodes[0].parentId, members: nodes.map(node => node.id) }
+      }
+    ]
+  };
+};
+
+/** A layer undone: what it holds put where it is drawn, in what held the layer, and the layer gone — ⇧⌘G. */
+export const ungroup = (page: SketchPage, layerId: string): SketchOperation[] => {
+  const layer = Object.hasOwn(page.nodes, layerId) ? page.nodes[layerId] : undefined;
+  if (layer?.type !== 'layer') {
+    return [];
+  }
+
+  return [
+    ...childrenOf(page, layer.id).map((child): SketchOperation => ({
+      op: 'reparent',
+      pageId: page.id,
+      id: child.id,
+      parentId: layer.parentId
+    })),
+    { op: 'delete', pageId: page.id, ids: [layer.id] }
+  ];
+};
+
+/** What is selected moved by the arrows: a pixel, ten with ⇧ — what a column places is left where it is. */
+export const nudge = (page: SketchPage, ids: readonly string[], dx: number, dy: number): SketchOperation[] =>
+  ids.flatMap(id => {
+    const node = Object.hasOwn(page.nodes, id) ? page.nodes[id] : undefined;
+
+    return node && !node.locked
+      ? [{ op: 'update' as const, pageId: page.id, id, box: { x: node.box.x + dx, y: node.box.y + dy } }]
+      : [];
+  });
+
+/** Copies of what is selected, put on a page with names of their own: ⌘D on the same page, ⌘V on any. */
+export const pasteOnto = (
+  page: SketchPage,
+  nodes: readonly SketchNode[],
+  samePage: boolean
+): { operations: SketchOperation[]; ids: string[] } => {
+  const copies = copiesOf(nodes, page, samePage);
+
+  return copies.nodes.length === 0
+    ? { operations: [], ids: [] }
+    : { operations: [{ op: 'put', pageId: page.id, nodes: copies.nodes }], ids: copies.ids };
+};
+
+/** What is selected, with what each layer of it holds: what a copy takes. */
+export const copyOf = (page: SketchPage, ids: readonly string[]): SketchNode[] => withInner(page, ids);
+
+/** The node of a page under a point (the page's coordinates): the one drawn on top, a layer only where nothing is. */
+export const nodeAt = (page: SketchPage, point: { x: number; y: number }): string | undefined => {
+  const placed = placeNodes(page);
+  const inside = Object.entries(placed).filter(
+    ([id, box]) =>
+      !page.nodes[id].hidden &&
+      point.x >= box.x &&
+      point.x <= box.x + box.width &&
+      point.y >= box.y &&
+      point.y <= box.y + box.height
+  );
+
+  return inside.at(-1)?.[0];
+};
+
+/** Another take on a page: a copy of it with names of its own, laid right of the sketch's pages. */
+export const duplicatePage = (page: SketchPage): { operations: SketchOperation[]; id: string } => {
+  const id = newSketchNodeId('page');
+  const copies = copiesOf(Object.values(page.nodes), { ...page, id, nodes: {} }, false);
+
+  return {
+    id,
+    operations: [
+      {
+        op: 'addPage',
+        id,
+        title: `${page.title} (copy)`,
+        width: page.width,
+        height: page.height,
+        source: { kind: 'sketch-page', pageId: page.id }
+      },
+      ...(copies.nodes.length > 0 ? [{ op: 'put' as const, pageId: id, nodes: copies.nodes }] : [])
+    ]
+  };
+};

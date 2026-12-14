@@ -17,6 +17,10 @@ export type UseSurfaceViewport = {
   zoomBy: (factor: number, origin?: { clientX: number; clientY: number }) => void;
   /** Show `box` (page pixels on the sketch) whole. */
   fit: (box: Box) => void;
+  /** Look at a point of the sketch, at the zoom it is at. */
+  centerOn: (x: number, y: number) => void;
+  /** The surface's size on screen. */
+  size: { width: number; height: number };
   /** A point on screen, on the sketch. */
   toSketch: (clientX: number, clientY: number) => { x: number; y: number };
   /** Pan by dragging: on the empty surface, or with the middle button anywhere. */
@@ -96,6 +100,34 @@ const useSurfaceViewport = (surface: RefObject<HTMLElement | null>): UseSurfaceV
     [surface]
   );
 
+  const centerOn = useCallback(
+    (x: number, y: number) => {
+      const rect = surface.current?.getBoundingClientRect();
+      setViewport(current => ({
+        ...current,
+        x: (rect?.width ?? 0) / 2 - x * current.zoom,
+        y: (rect?.height ?? 0) / 2 - y * current.zoom
+      }));
+    },
+    [surface]
+  );
+
+  const [size, setSize] = useState({ width: 0, height: 0 });
+
+  useEffect(() => {
+    const element = surface.current;
+    if (!element) {
+      return undefined;
+    }
+
+    const measure = () => setSize({ width: element.clientWidth, height: element.clientHeight });
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(element);
+
+    return () => observer.disconnect();
+  }, [surface]);
+
   const toSketch = useCallback(
     (clientX: number, clientY: number) => {
       const point = originOf(clientX, clientY);
@@ -133,7 +165,7 @@ const useSurfaceViewport = (surface: RefObject<HTMLElement | null>): UseSurfaceV
     window.addEventListener('pointerup', handleUp);
   }, []);
 
-  return { viewport, zoomTo, zoomBy, fit, toSketch, handlePanStart, panned };
+  return { viewport, zoomTo, zoomBy, fit, centerOn, size, toSketch, handlePanStart, panned };
 };
 
 export default useSurfaceViewport;

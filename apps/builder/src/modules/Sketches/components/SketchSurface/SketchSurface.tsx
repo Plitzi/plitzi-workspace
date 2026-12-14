@@ -2,52 +2,107 @@ import { useCallback, useMemo } from 'react';
 
 import CanvasGround from '@pmodules/Builder/components/CanvasGround';
 
+import LinkArrows from './components/LinkArrows';
+import NoteView from './components/NoteView';
+import ReferenceView from './components/ReferenceView';
 import SketchPageView from './components/SketchPageView';
 import { groundOf } from '../../helpers/viewport';
 
+import type { SketchSelection } from '../../helpers/selection';
 import type { Viewport } from '../../helpers/viewport';
-import type { Sketch, SketchBox, SketchSelection } from '../../model';
-import type { PointerEvent as ReactPointerEvent, RefObject } from 'react';
+import type { Sketch, SketchBox, SketchIssue, SketchPage } from '@plitzi/sdk-shared/sketch';
+import type { DragEvent, PointerEvent as ReactPointerEvent, RefObject } from 'react';
 
 export type SketchSurfaceProps = {
   ref: RefObject<HTMLDivElement | null>;
   sketch: Sketch;
+  pages: Record<string, SketchPage>;
   viewport: Viewport;
   selection: SketchSelection;
+  problems: Record<string, SketchIssue[]>;
+  pictureUrls: Record<string, string>;
   customCss: string;
+  showLinks: boolean;
   onPanStart: (e: ReactPointerEvent<HTMLElement>) => void;
   /** The last pan moved: the click that ends it keeps the selection. */
   panned: RefObject<boolean>;
-  onSelect: (pageId: string | undefined, objectIds: readonly string[], additive: boolean) => void;
+  onSelect: (selection: SketchSelection) => void;
+  onSelectNodes: (pageId: string, nodeIds: readonly string[], additive: boolean) => void;
   onPlace: (pageId: string, boxes: Record<string, SketchBox>) => void;
   onMovePage: (pageId: string, x: number, y: number) => void;
-  measure: { start: () => void; stop: () => void };
+  onPlay: (pageId: string) => void;
+  onMoveNote: (noteId: string, x: number, y: number) => void;
+  onNoteText: (noteId: string, text: string) => void;
+  onMoveReference: (referenceId: string, x: number, y: number) => void;
+  onDone: () => void;
+  /** A picture dropped from the desktop, where on screen it landed. */
+  onDropPicture: (file: File, clientX: number, clientY: number) => void;
 };
 
-/** The open sketch: an endless surface, its pages laid where they sit on it, panned and zoomed as one. */
+const NO_ISSUES: SketchIssue[] = [];
+
+/** The open sketch: an endless surface on the builder's ground, its pages, notes and references laid where they sit. */
 const SketchSurface = ({
   ref,
   sketch,
+  pages,
   viewport,
   selection,
+  problems,
+  pictureUrls,
   customCss,
+  showLinks,
   onPanStart,
   panned,
   onSelect,
+  onSelectNodes,
   onPlace,
   onMovePage,
-  measure
+  onPlay,
+  onMoveNote,
+  onNoteText,
+  onMoveReference,
+  onDone,
+  onDropPicture
 }: SketchSurfaceProps) => {
+  const ground = useMemo(() => groundOf(viewport), [viewport]);
+  const ordered = useMemo(
+    () => sketch.pageIds.flatMap(id => (Object.hasOwn(pages, id) ? [pages[id]] : [])),
+    [pages, sketch.pageIds]
+  );
+
   const handleClick = useCallback(
     (e: ReactPointerEvent<HTMLDivElement>) => {
       if (e.target === e.currentTarget && !panned.current) {
-        onSelect(undefined, [], false);
+        onSelect(undefined);
       }
     },
     [onSelect, panned]
   );
 
-  const ground = useMemo(() => groundOf(viewport), [viewport]);
+  const handleSelectNote = useCallback((noteId: string) => onSelect({ kind: 'note', noteId }), [onSelect]);
+
+  const handleSelectReference = useCallback(
+    (referenceId: string) => onSelect({ kind: 'reference', referenceId }),
+    [onSelect]
+  );
+
+  const handleDragOver = useCallback((e: DragEvent) => {
+    if (e.dataTransfer.types.includes('Files')) {
+      e.preventDefault();
+    }
+  }, []);
+
+  const handleDrop = useCallback(
+    (e: DragEvent) => {
+      const file = [...e.dataTransfer.files].find(each => each.type.startsWith('image/'));
+      if (file) {
+        e.preventDefault();
+        onDropPicture(file, e.clientX, e.clientY);
+      }
+    },
+    [onDropPicture]
+  );
 
   return (
     <CanvasGround
@@ -56,6 +111,8 @@ const SketchSurface = ({
       style={ground}
       onPointerDown={onPanStart}
       onPointerUp={handleClick}
+      onDragOver={handleDragOver}
+      onDrop={handleDrop}
     >
       <div
         className="pointer-events-none absolute top-0 left-0 origin-top-left *:pointer-events-auto"
@@ -63,19 +120,45 @@ const SketchSurface = ({
           transform: `translate(${String(viewport.x)}px, ${String(viewport.y)}px) scale(${String(viewport.zoom)})`
         }}
       >
-        {sketch.pages.map(page => (
+        {ordered.map(page => (
           <SketchPageView
             key={page.id}
             page={page}
             zoom={viewport.zoom}
-            selectedIds={selection?.pageId === page.id ? selection.objectIds : undefined}
+            selectedIds={selection?.kind === 'page' && selection.pageId === page.id ? selection.nodeIds : undefined}
+            problems={problems[page.id] ?? NO_ISSUES}
+            pictureUrls={pictureUrls}
             customCss={customCss}
-            onSelect={onSelect}
+            onSelect={onSelectNodes}
             onPlace={onPlace}
             onMovePage={onMovePage}
-            measure={measure}
+            onPlay={onPlay}
           />
         ))}
+        {sketch.notes.map(note => (
+          <NoteView
+            key={note.id}
+            note={note}
+            selected={selection?.kind === 'note' && selection.noteId === note.id}
+            zoom={viewport.zoom}
+            onSelect={handleSelectNote}
+            onMove={onMoveNote}
+            onText={onNoteText}
+            onDone={onDone}
+          />
+        ))}
+        {sketch.references.map(reference => (
+          <ReferenceView
+            key={reference.id}
+            reference={reference}
+            url={pictureUrls[reference.picture.id]}
+            selected={selection?.kind === 'reference' && selection.referenceId === reference.id}
+            zoom={viewport.zoom}
+            onSelect={handleSelectReference}
+            onMove={onMoveReference}
+          />
+        ))}
+        {showLinks && <LinkArrows pages={ordered} zoom={viewport.zoom} />}
       </div>
     </CanvasGround>
   );

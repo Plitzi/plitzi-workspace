@@ -1,91 +1,93 @@
 import { describe, expect, it } from 'vitest';
 
-import { pageSchemaOf } from './pageSchema';
+import { pageSchemaOf, paintCss } from './pageSchema';
 
-import type { SketchObject, SketchPage } from '../model';
+import type { SketchNode, SketchPage } from '@plitzi/sdk-shared/sketch';
 
-const object = (overrides: Partial<SketchObject>): SketchObject => ({
-  id: 'title',
-  kind: 'heading',
-  x: 10,
-  y: 20,
-  width: 300,
-  height: 60,
-  rotation: 0,
-  z: 1,
-  text: 'Simple pricing',
-  classes: '',
-  look: {},
-  ...overrides
-});
+const author = { userId: 1, name: 'ana' };
 
-const page = (objects: SketchObject[]): SketchPage => ({
+const page = (nodes: SketchNode[], tries: Record<string, string> = {}): SketchPage => ({
   id: 'pricing',
+  sketchId: 's1',
   title: 'Pricing',
   x: 0,
   y: 0,
   width: 1440,
   height: 900,
-  objects
+  breakpoint: 'desktop',
+  source: { kind: 'empty' },
+  tries,
+  nodes: Object.fromEntries(nodes.map(node => [node.id, node])),
+  createdBy: author,
+  createdAt: 1,
+  updatedBy: author,
+  updatedAt: 1
 });
 
 const defaultsOf = (type: string) =>
   type === 'heading' ? { label: 'Heading', attributes: { content: 'Heading', subType: 'h1' } } : undefined;
 
-describe('a page as the space’s elements', () => {
-  it('is a container at the page’s size holding each object as its element kind, in order', () => {
-    const { rootId, flat } = pageSchemaOf(
-      page([object({}), object({ id: 'cta', kind: 'button', text: 'Start' }), object({ id: 'blob', kind: 'shape' })]),
+describe('a sketch page as the space’s elements', () => {
+  it('draws each layer and object as an element, where the page places it and in the order it is drawn', () => {
+    const { flat, css } = pageSchemaOf(
+      page([
+        {
+          id: 'hero',
+          parentId: 'pricing',
+          type: 'layer',
+          arrangement: { mode: 'free' },
+          box: { x: 100, y: 50, width: 800, height: 400, rotation: 0 },
+          z: 1,
+          version: 1,
+          look: { fill: 'primary' }
+        },
+        {
+          id: 'title',
+          parentId: 'hero',
+          type: 'object',
+          kind: 'heading',
+          text: 'Simple pricing',
+          box: { x: 20, y: 30, width: 300, height: 60, rotation: -6 },
+          z: 1,
+          version: 1,
+          look: { color: '#fff' }
+        },
+        {
+          id: 'cta',
+          parentId: 'pricing',
+          type: 'object',
+          kind: 'component',
+          component: { id: 'PlanCard', props: { plan: 'Team' } },
+          box: { x: 0, y: 500, width: 300, height: 200, rotation: 0 },
+          z: 2,
+          version: 1,
+          look: {}
+        }
+      ]),
       defaultsOf
     );
 
-    expect(rootId).toBe('pricing');
-    expect(flat.pricing.definition).toMatchObject({
-      type: 'container',
-      rootId: 'pricing',
-      items: ['title', 'cta', 'blob']
-    });
+    expect(flat.pricing.definition.items).toEqual(['hero', 'title', 'cta']);
     expect(flat.title).toMatchObject({
       attributes: { content: 'Simple pricing', subType: 'h2' },
-      definition: { type: 'heading', label: 'Heading', rootId: 'pricing', parentId: 'pricing' }
+      definition: { type: 'heading', label: 'Heading' }
     });
-    expect(flat.cta.attributes).toMatchObject({ content: 'Start' });
-    expect(flat.blob.definition.type).toBe('container');
-  });
-
-  it('wears the space’s classes an object names', () => {
-    const { flat } = pageSchemaOf(page([object({ classes: ' hero-title  display ' })]), defaultsOf);
-
-    expect(flat.title.definition.styleSelectors.base).toBe('hero-title  display');
-  });
-
-  it('places each object over what its classes say, turned and layered as the sketch has it', () => {
-    const { css } = pageSchemaOf(page([object({ rotation: -6, z: 3 })]), defaultsOf);
-
-    expect(css).toContain('[data-plitzi-el="pricing"]{position:relative!important;width:1440px!important');
+    expect(flat.cta.attributes).toMatchObject({ referenceType: 'component', referenceId: 'PlanCard', plan: 'Team' });
     expect(css).toContain(
-      '[data-plitzi-el="title"]{position:absolute!important;left:10px!important;top:20px!important;width:300px!important'
+      '[data-plitzi-el="hero"]{position:absolute!important;left:100px!important;top:50px!important'
     );
-    expect(css).toContain('z-index:3!important;transform:rotate(-6deg)!important');
+    expect(css).toContain('background:var(--primary)!important');
+    expect(css).toContain(
+      '[data-plitzi-el="title"]{position:absolute!important;left:120px!important;top:80px!important'
+    );
+    expect(css).toContain('transform:rotate(-6deg)!important');
   });
 
-  it('paints a look of colours and tokens, and refuses a value that would break out of its rule', () => {
-    const painted = pageSchemaOf(
-      page([object({ look: { fill: 'var(--primary)', color: '#fff', fontSize: 64, radius: 16 } })]),
-      defaultsOf
-    ).css;
-    const smuggled = pageSchemaOf(page([object({ look: { fill: 'red;} body{display:none' } })]), defaultsOf).css;
-
-    expect(painted).toContain('background:var(--primary)!important;color:#fff!important;font-size:64px!important');
-    expect(painted).toContain('border-radius:16px!important');
-    expect(smuggled).not.toContain('display:none');
-    expect(smuggled).not.toContain('background:');
-  });
-
-  it('leaves out an object whose name its markup could not carry', () => {
-    const { flat, css } = pageSchemaOf(page([object({ id: '1-bad"name' }), object({ id: 'ok' })]), defaultsOf);
-
-    expect(Object.keys(flat)).toEqual(['pricing', 'ok']);
-    expect(css).not.toContain('bad');
+  it('gives the page the token values it tries, and refuses a value that would break out of its rule', () => {
+    expect(pageSchemaOf(page([], { primary: '#111111' }), defaultsOf).css).toContain('--primary:#111111');
+    expect(pageSchemaOf(page([], { primary: 'red;} body{display:none' }), defaultsOf).css).not.toContain(
+      'display:none'
+    );
+    expect(paintCss('red;} x')).toBeUndefined();
   });
 });

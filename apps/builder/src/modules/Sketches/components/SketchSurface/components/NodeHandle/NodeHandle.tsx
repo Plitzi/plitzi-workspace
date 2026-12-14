@@ -1,0 +1,64 @@
+import clsx from 'clsx';
+import { memo, useCallback } from 'react';
+
+import type { SketchBox, SketchIssue, SketchNode } from '@plitzi/sdk-shared/sketch';
+import type { PointerEvent as ReactPointerEvent } from 'react';
+
+export type NodeHandleProps = {
+  node: SketchNode;
+  /** Where it is drawn on the page now: a drag's, over the page's. */
+  box: SketchBox;
+  /** Its place in the order the page is drawn: what is on top takes the pointer first. */
+  order: number;
+  selected: boolean;
+  /** What reads wrong on it, not said to be on purpose: marked, and said to a reader. */
+  problems: readonly SketchIssue[];
+  zoom: number;
+  onPointerDown: (e: ReactPointerEvent, nodeId: string) => void;
+};
+
+/**
+ * What a layer or an object of the page is picked and moved by: a box over its drawn element, named for a reader by
+ * what it is and says. Drawn above the canvas, never in it — the canvas is the space's elements only.
+ */
+const NodeHandle = ({ node, box, order, selected, problems, zoom, onPointerDown }: NodeHandleProps) => {
+  const handlePointerDown = useCallback((e: ReactPointerEvent) => onPointerDown(e, node.id), [node.id, onPointerDown]);
+  const words = node.type === 'object' ? (node.kind === 'image' ? node.alt : node.text)?.trim() : node.name;
+  const what = node.type === 'layer' ? 'layer' : node.kind;
+  const said = problems.map(problem => problem.message).join('; ');
+
+  return (
+    <button
+      type="button"
+      aria-pressed={selected}
+      aria-label={[words ? `${what}: ${words}` : what, said].filter(Boolean).join(' — ')}
+      title={said || undefined}
+      className={clsx('absolute outline-sky-500 hover:outline focus-visible:outline', {
+        outline: selected,
+        'cursor-move': !node.locked,
+        'cursor-default': node.locked,
+        'outline-dashed': node.type === 'layer' && !selected
+      })}
+      style={{
+        left: box.x,
+        top: box.y,
+        width: box.width,
+        height: box.height,
+        zIndex: order,
+        transform: box.rotation === 0 ? undefined : `rotate(${String(box.rotation)}deg)`,
+        outlineWidth: (selected ? 2 : 1) / zoom
+      }}
+      onPointerDown={handlePointerDown}
+    >
+      {problems.length > 0 && (
+        <span
+          aria-hidden
+          className="absolute -top-1 -right-1 rounded-full bg-amber-500"
+          style={{ width: 8 / zoom, height: 8 / zoom }}
+        />
+      )}
+    </button>
+  );
+};
+
+export default memo(NodeHandle);

@@ -1,4 +1,4 @@
-import type { SketchBox } from '../model';
+import type { SketchBox } from '@plitzi/sdk-shared/sketch';
 
 /** The page's canvas document: the frame the builder draws it in, inside `host`. */
 export const frameDocumentOf = (host: HTMLElement | null): Document | undefined =>

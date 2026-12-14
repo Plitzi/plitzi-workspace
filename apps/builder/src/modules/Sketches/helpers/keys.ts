@@ -1,6 +1,9 @@
 /** What a key pressed on the sketch asks for. */
 export type SketchCommand =
-  | { type: 'delete' | 'duplicate' | 'undo' | 'redo' | 'front' | 'back' | 'deselect' | 'all' }
+  | {
+      type:
+        'delete' | 'duplicate' | 'undo' | 'redo' | 'front' | 'back' | 'deselect' | 'all' | 'group' | 'ungroup' | 'copy';
+    }
   | { type: 'nudge'; dx: number; dy: number };
 
 const ARROWS: Readonly<Record<string, [number, number]>> = {
@@ -42,6 +45,10 @@ export const commandOf = (
       return { type: 'redo' };
     case 'd':
       return { type: 'duplicate' };
+    case 'g':
+      return { type: e.shiftKey ? 'ungroup' : 'group' };
+    case 'c':
+      return { type: 'copy' };
     case 'a':
       return { type: 'all' };
     case ']':

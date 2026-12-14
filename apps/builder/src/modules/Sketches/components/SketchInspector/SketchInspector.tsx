@@ -1,192 +1,102 @@
 import Button from '@plitzi/plitzi-ui/Button';
-import { useCallback } from 'react';
 
-import InspectorField from './components/InspectorField';
-import { objectFieldAction, pageFieldAction } from '../../helpers/inspector';
+import NodeInspector from './components/NodeInspector';
+import PageInspector from './components/PageInspector';
+import PartInspector from './components/PartInspector';
+import SketchOverview from './components/SketchOverview';
 
-import type { SketchAction } from '../../helpers/sketchState';
-import type { SketchObject, SketchPage } from '../../model';
+import type { SketchSelection } from '../../helpers/selection';
+import type { SketchSpace } from '@plitzi/sdk-authoring';
+import type { Sketch, SketchIssue, SketchOperation, SketchPage, SketchUsageRead } from '@plitzi/sdk-shared/sketch';
 
 export type SketchInspectorProps = {
-  page: SketchPage;
-  /** The page's objects selected: one is edited here, several are said and removed together. */
-  objects: SketchObject[];
-  change: (action: SketchAction, mergeKey?: string) => void;
+  sketch: Sketch;
+  pages: Record<string, SketchPage>;
+  selection: SketchSelection;
+  problems: Record<string, SketchIssue[]>;
+  space: SketchSpace;
+  usage?: SketchUsageRead;
+  change: (operations: SketchOperation[], options?: { mergeKey?: string }) => void;
   onDone: () => void;
-  onRemove: () => void;
-  onRemovePage: () => void;
+  onDelete: () => void;
+  onGroup: () => void;
+  onPlay: (pageId: string) => void;
 };
 
+const NONE: SketchIssue[] = [];
+
 /**
- * What is selected, floating over the sketch to change by its values — an object's words, the space's classes, its
- * look and its box; a page's — beside the builder's own sidebars, which stay as they are on a page's canvas.
+ * What is selected, floating over the sketch to change by its values — an object, a layer, a page, a note or a
+ * reference; the sketch itself when nothing is — beside the builder's own sidebars, which stay as they are.
  */
-const SketchInspector = ({ page, objects, change, onDone, onRemove, onRemovePage }: SketchInspectorProps) => {
-  const [object] = objects;
-
-  const handleObjectField = useCallback(
-    (name: string, value: string) => {
-      const action = objects.length === 1 ? objectFieldAction(page, objects[0], name, value) : undefined;
-      if (action) {
-        change(action, `${objects[0].id}:${name}`);
-      }
-    },
-    [change, objects, page]
-  );
-
-  const handlePageField = useCallback(
-    (name: string, value: string) => {
-      const action = pageFieldAction(page, name, value);
-      if (action) {
-        change(action, `${page.id}:${name}`);
-      }
-    },
-    [change, page]
-  );
+const SketchInspector = ({
+  sketch,
+  pages,
+  selection,
+  problems,
+  space,
+  usage,
+  change,
+  onDone,
+  onDelete,
+  onGroup,
+  onPlay
+}: SketchInspectorProps) => {
+  const page =
+    selection?.kind === 'page' && Object.hasOwn(pages, selection.pageId) ? pages[selection.pageId] : undefined;
+  const nodes = page && selection?.kind === 'page' ? selection.nodeIds.filter(id => Object.hasOwn(page.nodes, id)) : [];
+  const pageProblems = page ? (problems[page.id] ?? NONE) : NONE;
+  const note = selection?.kind === 'note' ? sketch.notes.find(each => each.id === selection.noteId) : undefined;
+  const reference =
+    selection?.kind === 'reference' ? sketch.references.find(each => each.id === selection.referenceId) : undefined;
+  const others = sketch.pageIds.flatMap(id => (Object.hasOwn(pages, id) ? [{ id, title: pages[id].title }] : []));
 
   return (
     <aside
       aria-label="Selected"
-      className="border-ui-line bg-ui-panel absolute top-3 right-3 flex max-h-[calc(100%-24px)] w-64 flex-col gap-3 overflow-y-auto rounded-lg border p-3 shadow-md"
+      className="border-ui-line bg-ui-panel absolute top-3 right-3 z-10 flex max-h-[calc(100%-24px)] w-72 flex-col gap-3 overflow-y-auto rounded-lg border p-3 shadow-md"
     >
-      {objects.length === 0 && (
-        <>
-          <h3 className="text-ui-fg text-sm font-semibold">Page</h3>
-          <InspectorField name="title" label="Title" value={page.title} onChange={handlePageField} onDone={onDone} />
-          <div className="grid grid-cols-2 gap-2">
-            <InspectorField
-              name="width"
-              label="Width"
-              kind="number"
-              value={page.width}
-              onChange={handlePageField}
-              onDone={onDone}
-            />
-            <InspectorField
-              name="height"
-              label="Height"
-              kind="number"
-              value={page.height}
-              onChange={handlePageField}
-              onDone={onDone}
-            />
-          </div>
-          <p className="text-ui-fg-subtle text-xs">
-            Drag the page by its title. Add objects from the toolbar: they land in the middle of what is in view.
-          </p>
-          <Button size="xs" intent="danger" onClick={onRemovePage}>
-            Delete page
-          </Button>
-        </>
+      {!selection && (
+        <SketchOverview sketch={sketch} pages={pages} usage={usage} change={change} onDone={onDone} onPlay={onPlay} />
       )}
-      {objects.length > 1 && (
+      {page && nodes.length === 0 && (
+        <PageInspector
+          page={page}
+          problems={pageProblems.filter(problem => problem.nodeId === undefined)}
+          space={space}
+          change={change}
+          onDone={onDone}
+          onDelete={onDelete}
+        />
+      )}
+      {page && nodes.length === 1 && (
+        <NodeInspector
+          key={nodes[0]}
+          page={page}
+          node={page.nodes[nodes[0]]}
+          pages={others}
+          problems={pageProblems.filter(problem => problem.nodeId === nodes[0])}
+          space={space}
+          change={change}
+          onDone={onDone}
+          onDelete={onDelete}
+        />
+      )}
+      {page && nodes.length > 1 && (
         <>
-          <h3 className="text-ui-fg text-sm font-semibold">{`${String(objects.length)} objects`}</h3>
+          <h3 className="text-ui-fg text-sm font-semibold">{`${String(nodes.length)} selected`}</h3>
           <p className="text-ui-fg-subtle text-xs">Drag one to move them together; arrows nudge them, ⇧ by 10.</p>
-          <Button size="xs" intent="danger" onClick={onRemove}>
+          <Button size="xs" intent="secondary" onClick={onGroup}>
+            Make a layer of them
+          </Button>
+          <Button size="xs" intent="danger" onClick={onDelete}>
             Delete
           </Button>
         </>
       )}
-      {objects.length === 1 && (
-        <>
-          <h3 className="text-ui-fg text-sm font-semibold first-letter:uppercase">{object.kind}</h3>
-          {object.kind !== 'shape' && (
-            <InspectorField
-              name="text"
-              label={object.kind === 'image' ? 'Picture address' : 'Words'}
-              kind={object.kind === 'image' ? 'text' : 'textarea'}
-              value={object.text}
-              onChange={handleObjectField}
-              onDone={onDone}
-            />
-          )}
-          <InspectorField
-            name="classes"
-            label="Classes of the space"
-            placeholder="hero-title primary"
-            value={object.classes}
-            onChange={handleObjectField}
-            onDone={onDone}
-          />
-          <div className="grid grid-cols-2 gap-2">
-            <InspectorField
-              name="fill"
-              label="Fill"
-              placeholder="var(--primary)"
-              value={object.look.fill ?? ''}
-              onChange={handleObjectField}
-              onDone={onDone}
-            />
-            <InspectorField
-              name="color"
-              label="Text colour"
-              placeholder="#111"
-              value={object.look.color ?? ''}
-              onChange={handleObjectField}
-              onDone={onDone}
-            />
-            <InspectorField
-              name="fontSize"
-              label="Text size"
-              kind="number"
-              value={object.look.fontSize ?? ''}
-              onChange={handleObjectField}
-              onDone={onDone}
-            />
-            <InspectorField
-              name="radius"
-              label="Corners"
-              kind="number"
-              value={object.look.radius ?? ''}
-              onChange={handleObjectField}
-              onDone={onDone}
-            />
-            <InspectorField
-              name="x"
-              label="X"
-              kind="number"
-              value={object.x}
-              onChange={handleObjectField}
-              onDone={onDone}
-            />
-            <InspectorField
-              name="y"
-              label="Y"
-              kind="number"
-              value={object.y}
-              onChange={handleObjectField}
-              onDone={onDone}
-            />
-            <InspectorField
-              name="width"
-              label="Width"
-              kind="number"
-              value={object.width}
-              onChange={handleObjectField}
-              onDone={onDone}
-            />
-            <InspectorField
-              name="height"
-              label="Height"
-              kind="number"
-              value={object.height}
-              onChange={handleObjectField}
-              onDone={onDone}
-            />
-            <InspectorField
-              name="rotation"
-              label="Turn (°)"
-              kind="number"
-              value={object.rotation}
-              onChange={handleObjectField}
-              onDone={onDone}
-            />
-          </div>
-          <Button size="xs" intent="danger" onClick={onRemove}>
-            Delete
-          </Button>
-        </>
+      {note && <PartInspector part={{ kind: 'note', note }} change={change} onDone={onDone} onDelete={onDelete} />}
+      {reference && (
+        <PartInspector part={{ kind: 'reference', reference }} change={change} onDone={onDone} onDelete={onDelete} />
       )}
     </aside>
   );

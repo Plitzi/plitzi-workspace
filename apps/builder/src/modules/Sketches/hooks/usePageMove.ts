@@ -1,6 +1,6 @@
 import { useCallback, useState } from 'react';
 
-import type { SketchPage } from '../model';
+import type { SketchPage } from '@plitzi/sdk-shared/sketch';
 import type { PointerEvent as ReactPointerEvent } from 'react';
 
 export type UsePageMove = {

@@ -81,14 +81,14 @@ describe('what a sketch page is made of', () => {
 
 describe('how a sketch page reads', () => {
   it('sketch-text-overflow: words that do not fit their box', () => {
-    expect(
-      codesOf([
-        object('t', {
-          text: 'A sentence long enough to need several lines in a box this narrow',
-          box: { x: 0, y: 0, width: 120, height: 24, rotation: 0 }
-        })
-      ])
-    ).toContain('sketch-text-overflow');
+    const narrow = { x: 0, y: 0, width: 120, height: 24, rotation: 0 };
+    const words = 'A sentence long enough to need several lines in a box this narrow';
+
+    expect(codesOf([object('t', { text: words, box: narrow, look: { fontSize: 16 } })])).toContain(
+      'sketch-text-overflow'
+    );
+    // Sized by the space's classes, which a server does not lay out: not guessed at.
+    expect(codesOf([object('t', { text: words, box: narrow })])).not.toContain('sketch-text-overflow');
   });
 
   it('sketch-covered: words under another object', () => {

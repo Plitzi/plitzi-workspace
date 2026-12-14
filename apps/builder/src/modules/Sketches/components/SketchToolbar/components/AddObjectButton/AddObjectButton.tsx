@@ -1,7 +1,7 @@
 import Button from '@plitzi/plitzi-ui/Button';
 import { useCallback } from 'react';
 
-import type { SketchObjectKind } from '../../../../model';
+import type { SketchObjectKind } from '@plitzi/sdk-shared/sketch';
 
 export type AddObjectButtonProps = {
   kind: SketchObjectKind;

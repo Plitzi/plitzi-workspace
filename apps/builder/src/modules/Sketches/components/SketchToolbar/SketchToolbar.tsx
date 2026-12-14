@@ -1,40 +1,51 @@
 import Button from '@plitzi/plitzi-ui/Button';
 
 import AddObjectButton from './components/AddObjectButton';
-import { KIND_TOOLS, STRESS_COUNT } from '../../helpers/kinds';
+import SketchPicker from './components/SketchPicker';
+import { KIND_TOOLS } from '../../helpers/kinds';
 
-import type { FrameReading } from '../../hooks/useFrameMeter';
-import type { SketchObjectKind } from '../../model';
+import type { SketchPickerProps } from './components/SketchPicker';
+import type { SketchObjectKind } from '@plitzi/sdk-shared/sketch';
 
-export type SketchToolbarProps = {
+export type SketchToolbarProps = SketchPickerProps & {
   /** A page is selected: objects are added to it. */
   canAdd: boolean;
   onAdd: (kind: SketchObjectKind) => void;
   onAddPage: () => void;
-  onCopyPage: () => void;
-  onStress: () => void;
-  objectCount: number;
-  reading: FrameReading | undefined;
+  onDuplicatePage: () => void;
+  onAddNote: () => void;
+  canGroup: boolean;
+  onGroup: () => void;
+  showLinks: boolean;
+  onToggleLinks: () => void;
+  layersOpen: boolean;
+  onToggleLayers: () => void;
 };
 
 /**
- * The sketch's own commands, floating over it: what to add — and what the last drag measured. Its zoom and undo are the
- * header's.
+ * The sketch's own commands, floating over it: which sketch, what to add, grouping, the links and the layers. Its zoom
+ * and undo are the header's.
  */
 const SketchToolbar = ({
   canAdd,
   onAdd,
   onAddPage,
-  onCopyPage,
-  onStress,
-  objectCount,
-  reading
+  onDuplicatePage,
+  onAddNote,
+  canGroup,
+  onGroup,
+  showLinks,
+  onToggleLinks,
+  layersOpen,
+  onToggleLayers,
+  ...picker
 }: SketchToolbarProps) => (
   <div
     role="toolbar"
     aria-label="Sketch"
-    className="border-ui-line bg-ui-panel absolute top-3 left-3 flex max-w-[calc(100%-24px)] flex-wrap items-center gap-2 rounded-lg border px-2 py-1.5 shadow-md"
+    className="border-ui-line bg-ui-panel absolute top-3 left-3 z-10 flex max-w-[calc(100%-24px)] flex-wrap items-center gap-2 rounded-lg border px-2 py-1.5 shadow-md"
   >
+    <SketchPicker {...picker} />
     <div className="flex items-center gap-1">
       {KIND_TOOLS.map(tool => (
         <AddObjectButton
@@ -51,23 +62,40 @@ const SketchToolbar = ({
       <Button size="xs" intent="secondary" onClick={onAddPage}>
         New page
       </Button>
-      <Button size="xs" intent="secondary" disabled={!canAdd} onClick={onCopyPage}>
-        Copy page
+      <Button size="xs" intent="secondary" disabled={!canAdd} onClick={onDuplicatePage}>
+        Duplicate page
+      </Button>
+      <Button size="xs" intent="secondary" onClick={onAddNote}>
+        Note
       </Button>
       <Button
         size="xs"
         intent="secondary"
-        disabled={!canAdd}
-        title="Add 200 objects to measure the editor"
-        onClick={onStress}
+        disabled={!canGroup}
+        title="Make a layer of what is selected (⌘G)"
+        onClick={onGroup}
       >
-        {`Fill with ${String(STRESS_COUNT)}`}
+        Group
+      </Button>
+      <Button
+        size="xs"
+        intent={showLinks ? 'primary' : 'secondary'}
+        aria-pressed={showLinks}
+        title="Show where each link goes"
+        onClick={onToggleLinks}
+      >
+        Links
+      </Button>
+      <Button
+        size="xs"
+        intent={layersOpen ? 'primary' : 'secondary'}
+        aria-pressed={layersOpen}
+        title="The page's layers"
+        onClick={onToggleLayers}
+      >
+        Layers
       </Button>
     </div>
-    <span className="text-ui-fg-subtle text-xs tabular-nums" aria-live="polite">
-      {`${String(objectCount)} objects`}
-      {reading && ` · last drag ${String(reading.fps)} fps, slowest frame ${String(reading.worstMs)} ms`}
-    </span>
   </div>
 );
 

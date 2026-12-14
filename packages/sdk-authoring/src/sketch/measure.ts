@@ -57,6 +57,9 @@ export const sketchTextHeight = (object: SketchObject): number => {
   return lines * size * leading;
 };
 
-/** Whether an object's words fit its box. */
+/**
+ * Whether an object's words fit its box — said only when its look gives their size: without it, the space's classes
+ * size them, which a server does not lay out, and a guess at them would say words do not fit that do.
+ */
 export const sketchTextFits = (object: SketchObject): boolean =>
-  sketchTextHeight(object) <= object.box.height * TOLERANCE;
+  object.look.fontSize === undefined || sketchTextHeight(object) <= object.box.height * TOLERANCE;
