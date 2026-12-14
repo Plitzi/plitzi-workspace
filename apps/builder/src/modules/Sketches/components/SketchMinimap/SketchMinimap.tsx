@@ -1,6 +1,8 @@
 import clsx from 'clsx';
 import { useCallback, useMemo, useRef, useState } from 'react';
 
+import { pageFootprint } from '@plitzi/sdk-shared/sketch';
+
 import { followPointer } from '../../helpers/pointer';
 import { boundsOf } from '../../helpers/viewport';
 
@@ -54,6 +56,12 @@ const SketchMinimap = ({ sketch, pages, viewport, size, peers, onCenter, onZoomB
   const [held, setHeld] = useState<Box>();
   const boxes = useMemo(
     () => [
+      // A part's page drawn around it takes its room too: drawn behind the page, fainter.
+      ...sketch.pageIds.flatMap(id =>
+        Object.hasOwn(pages, id) && pages[id].source.kind === 'space-part'
+          ? [{ ...pageFootprint(pages[id]), id, kind: 'around' as const }]
+          : []
+      ),
       ...sketch.pageIds.flatMap(id => (Object.hasOwn(pages, id) ? [{ ...pages[id], kind: 'page' as const }] : [])),
       ...sketch.notes.map(note => ({ ...note, kind: 'note' as const })),
       ...sketch.references.map(reference => ({ ...reference, kind: 'reference' as const }))
@@ -151,6 +159,7 @@ const SketchMinimap = ({ sketch, pages, viewport, size, peers, onCenter, onZoomB
               rx={line * 2}
               className={clsx({
                 'fill-zinc-400 dark:fill-zinc-500': box.kind === 'page',
+                'fill-zinc-400/30 dark:fill-zinc-500/30': box.kind === 'around',
                 'fill-amber-300': box.kind === 'note',
                 'fill-zinc-300 dark:fill-zinc-600': box.kind === 'reference'
               })}

@@ -101,3 +101,23 @@ export const placeNodes = (page: Pick<SketchPage, 'id' | 'nodes' | 'width' | 'he
 
   return placed;
 };
+
+/** What a page takes of the sketch: itself, and for a part of a space's page the rest of that page drawn around it. */
+export const pageFootprint = (
+  page: Pick<SketchPage, 'x' | 'y' | 'width' | 'height' | 'source'>
+): { x: number; y: number; width: number; height: number } => {
+  if (page.source.kind !== 'space-part') {
+    return { x: page.x, y: page.y, width: page.width, height: page.height };
+  }
+
+  const around = { x: page.x - page.source.x, y: page.y - page.source.y };
+  const right = Math.max(page.x + page.width, around.x + page.source.pageWidth);
+  const bottom = Math.max(page.y + page.height, around.y + page.source.pageHeight);
+
+  return {
+    x: Math.min(page.x, around.x),
+    y: Math.min(page.y, around.y),
+    width: right - Math.min(page.x, around.x),
+    height: bottom - Math.min(page.y, around.y)
+  };
+};

@@ -1,5 +1,6 @@
 import { use, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
+import { pageFootprint } from '@plitzi/sdk-shared/sketch';
 import Notice from '@pmodules/App/components/Notice';
 import useCanvasControls from '@pmodules/App/hooks/useCanvasControls';
 import CommentsContext from '@pmodules/Comments/CommentsContext';
@@ -127,7 +128,11 @@ const SketchEditor = ({ sketchId, customCss, usage, picker, clipboard }: SketchE
   const comments = useMemo(() => waitingOn(threads, sketchId), [sketchId, threads]);
   const fitted = useRef(false);
 
-  const handleFit = useCallback(() => fit(boundsOf(ordered)), [fit, ordered]);
+  // Everything on the sketch, a part's page drawn around it included.
+  const handleFit = useCallback(
+    () => fit(boundsOf([...ordered.map(pageFootprint), ...(sketch?.notes ?? []), ...(sketch?.references ?? [])])),
+    [fit, ordered, sketch?.notes, sketch?.references]
+  );
 
   // An agent's write played: its cursor goes, for a moment, to the middle of what it made or changed.
   useEffect(() => {

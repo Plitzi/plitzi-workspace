@@ -73,6 +73,8 @@ const BuilderAreaOverlay = ({
     window.document.addEventListener('keyup', handleKeyUp);
     const iframeDOM = refIframe.current;
     if (iframeDOM && iframeDOM.contentWindow) {
+      // A sideways swipe of two fingers over the page being edited scrolls it, never takes the browser back (macOS).
+      iframeDOM.contentWindow.document.documentElement.style.overscrollBehaviorX = 'none';
       iframeDOM.contentWindow.document.addEventListener('keydown', handleKeyDown);
       iframeDOM.contentWindow.document.addEventListener('keyup', handleKeyUp);
     }

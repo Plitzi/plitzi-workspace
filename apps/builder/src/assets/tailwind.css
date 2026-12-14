@@ -22,6 +22,13 @@
 }
 
 @layer base {
+  /* The builder is an app, not a page: a sideways swipe of two fingers (macOS) moves the canvas or the sketch, never the
+     browser back or forward. */
+  html,
+  body {
+    overscroll-behavior: none;
+  }
+
   /* Tailwind 4 gives a button the arrow: every control the builder draws says it can be pressed, as plitzi-ui's do. */
   button:not(:disabled),
   [role='button']:not([aria-disabled='true']) {

@@ -211,6 +211,54 @@ describe('a batch of operations', () => {
     }
   });
 
+  it('puts a page whose place is not said clear of everything: a part’s page around it, a note, its own surroundings', () => {
+    const taken = { at: 1, elements: {}, looks: {} };
+    // A part 400 px into a space page 2000 wide, so what is drawn around it reaches x 1600.
+    const part = {
+      ...page([]),
+      source: {
+        kind: 'space-part' as const,
+        pageId: 'home',
+        elementId: 'hero',
+        x: 400,
+        y: 100,
+        pageWidth: 2000,
+        pageHeight: 1200,
+        taken
+      }
+    };
+    const note = { id: 'n1', text: 'later', x: 2500, y: 0, width: 300, height: 200, z: 1 };
+    const from: SketchState = { sketch: sketch(['home'], { notes: [note] }), pages: { home: part } };
+    const added = apply(
+      [
+        { op: 'addPage', id: 'beside', title: 'Beside' },
+        {
+          op: 'addPage',
+          id: 'other',
+          title: 'Another part',
+          width: 600,
+          height: 300,
+          source: { ...part.source, x: 300, y: 50 }
+        },
+        { op: 'addPage', id: 'placed', title: 'Placed', x: 10, y: 10 }
+      ],
+      'person',
+      from
+    );
+    expect(added.ok).toBe(true);
+    if (!added.ok) {
+      return;
+    }
+
+    const { beside, other, placed } = added.state.pages;
+    // Right of the note (2800), the gap kept, on the row of what was last.
+    expect(beside.x).toBeGreaterThan(2800);
+    // Its own surroundings start clear of the page before it: the page sits 300 into them.
+    expect(other.x - 300).toBeGreaterThan(beside.x + beside.width);
+    // A place said is kept as said.
+    expect(placed).toMatchObject({ x: 10, y: 10 });
+  });
+
   it('adds a page at a phone’s width, its size a phone’s screen', () => {
     const result = apply([{ op: 'addPage', title: 'Home on a phone', breakpoint: 'phone' }], 'person');
 

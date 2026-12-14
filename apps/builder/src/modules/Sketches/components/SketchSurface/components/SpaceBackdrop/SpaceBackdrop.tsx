@@ -38,7 +38,8 @@ const SpaceBackdrop = ({ page, source, customCss }: SpaceBackdropProps) => {
   return (
     <div
       aria-hidden
-      className="pointer-events-none absolute flex opacity-30"
+      // Never in the way: a press on it is a press on the sketch's ground — a drag of the view.
+      className="pointer-events-none! absolute flex opacity-30 **:pointer-events-none!"
       style={{ left: page.x - source.x, top: page.y - source.y, width: source.pageWidth, height: source.pageHeight }}
     >
       <BuilderContext value={context}>
