@@ -200,7 +200,7 @@ export type SketchNewSpace = { id: number; name: string; imagesToSet: number };
 export const newSpaceAnswer = async (
   fetcher: SketchFetch,
   sketchId: string,
-  request: { name: string; pageIds: readonly string[]; takeTries: boolean }
+  request: { name: string; pageIds: readonly string[]; takeTries: boolean; components: readonly string[] }
 ): Promise<Answer<SketchNewSpace>> => {
   const response = await fetcher(`/${encodeURIComponent(sketchId)}/space`, { method: 'POST', body: request });
   if (!response.ok) {

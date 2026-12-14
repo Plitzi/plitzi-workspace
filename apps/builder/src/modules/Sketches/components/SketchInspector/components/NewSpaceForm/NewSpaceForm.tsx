@@ -1,8 +1,9 @@
 import Button from '@plitzi/plitzi-ui/Button';
 import Checkbox from '@plitzi/plitzi-ui/Checkbox';
 import Input from '@plitzi/plitzi-ui/Input';
-import { useCallback, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 
+import { sketchRepeatedBlocks } from '@plitzi/sdk-authoring';
 import Notice from '@pmodules/App/components/Notice';
 
 import { newSpaceAnswer } from '../../../../helpers/api';
@@ -17,18 +18,18 @@ export type NewSpaceFormProps = {
   pages: Record<string, SketchPage>;
 };
 
-type PageTickProps = { page: SketchPage; checked: boolean; onToggle: (pageId: string, on: boolean) => void };
+type TickProps = { id: string; label: string; checked: boolean; onToggle: (id: string, on: boolean) => void };
 
-/** One page of the sketch, ticked into the new space or not. */
-const PageTick = ({ page, checked, onToggle }: PageTickProps) => {
+/** One thing ticked into the new space or not: a page of the sketch, a repeated block made a component. */
+const Tick = ({ id, label, checked, onToggle }: TickProps) => {
   const handleChange = useCallback(
-    (e: ChangeEvent<HTMLInputElement>) => onToggle(page.id, e.target.checked),
-    [onToggle, page.id]
+    (e: ChangeEvent<HTMLInputElement>) => onToggle(id, e.target.checked),
+    [id, onToggle]
   );
 
   return (
     <li>
-      <Checkbox size="xs" id={`new-space-${page.id}`} label={page.title} checked={checked} onChange={handleChange} />
+      <Checkbox size="xs" id={`new-space-${id}`} label={label} checked={checked} onChange={handleChange} />
     </li>
   );
 };
@@ -36,6 +37,7 @@ const PageTick = ({ page, checked, onToggle }: PageTickProps) => {
 /**
  * A new space made of pages of the sketch (RFC 0022 § From a sketch to a template): on this space's design system,
  * its pages converted and linked, its images to set — then published, and offered as a template from its own panel.
+ * Each block drawn more than once is said, and made a component only when the person ticks it.
  */
 const NewSpaceForm = ({ sketch, pages }: NewSpaceFormProps) => {
   const fetcher = useSketchFetch();
@@ -43,9 +45,17 @@ const NewSpaceForm = ({ sketch, pages }: NewSpaceFormProps) => {
   const [name, setName] = useState(sketch.title);
   const [chosen, setChosen] = useState<string[]>(sketch.pageIds);
   const [takeTries, setTakeTries] = useState(false);
+  const [components, setComponents] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
   const [made, setMade] = useState<SketchNewSpace>();
   const [refused, setRefused] = useState<string>();
+  const blocks = useMemo(
+    () =>
+      sketchRepeatedBlocks(
+        sketch.pageIds.filter(id => chosen.includes(id) && Object.hasOwn(pages, id)).map(id => pages[id])
+      ),
+    [chosen, pages, sketch.pageIds]
+  );
 
   const handleOpen = useCallback(() => setOpen(true), []);
 
@@ -55,15 +65,23 @@ const NewSpaceForm = ({ sketch, pages }: NewSpaceFormProps) => {
     []
   );
 
+  const handleBlock = useCallback(
+    (key: string, on: boolean) =>
+      setComponents(current => (on ? [...new Set([...current, key])] : current.filter(each => each !== key))),
+    []
+  );
+
   const handleTries = useCallback((e: ChangeEvent<HTMLInputElement>) => setTakeTries(e.target.checked), []);
 
   const handleMake = useCallback(async () => {
     setBusy(true);
-    const answer = await newSpaceAnswer(fetcher, sketch.id, { name, pageIds: chosen, takeTries });
+    // Only the blocks still repeated across the pages chosen: a tick on one that no longer is says nothing.
+    const keys = components.filter(key => blocks.some(block => block.key === key));
+    const answer = await newSpaceAnswer(fetcher, sketch.id, { name, pageIds: chosen, takeTries, components: keys });
     setBusy(false);
     setMade(answer.ok ? answer.value : undefined);
     setRefused(answer.ok ? undefined : answer.reason);
-  }, [chosen, fetcher, name, sketch.id, takeTries]);
+  }, [blocks, chosen, components, fetcher, name, sketch.id, takeTries]);
 
   if (!open) {
     return (
@@ -80,10 +98,28 @@ const NewSpaceForm = ({ sketch, pages }: NewSpaceFormProps) => {
       <ul className="flex flex-col gap-1">
         {sketch.pageIds.flatMap(id =>
           Object.hasOwn(pages, id)
-            ? [<PageTick key={id} page={pages[id]} checked={chosen.includes(id)} onToggle={handleToggle} />]
+            ? [<Tick key={id} id={id} label={pages[id].title} checked={chosen.includes(id)} onToggle={handleToggle} />]
             : []
         )}
       </ul>
+      {blocks.length > 0 && (
+        <>
+          <p className="text-ui-fg-muted text-xs">
+            Drawn more than once: make each one a component of the new space, its other places instances of it?
+          </p>
+          <ul className="flex flex-col gap-1" aria-label="Repeated blocks">
+            {blocks.map(block => (
+              <Tick
+                key={block.key}
+                id={block.key}
+                label={`${block.label} (${String(block.occurrences.length)} times)`}
+                checked={components.includes(block.key)}
+                onToggle={handleBlock}
+              />
+            ))}
+          </ul>
+        </>
+      )}
       <Checkbox
         size="xs"
         id="new-space-tries"
