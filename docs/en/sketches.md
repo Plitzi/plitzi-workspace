@@ -65,9 +65,11 @@ click is. Everything moves: a page by its title or its own ground,
 a layer with all it holds (drawn with it while it moves), a member of a column, row or grid carried to another place in
 it. The minimap drags the view, and shows where each of the others looks and points. A page added without a place goes clear of
 everything (`sketchClearSpot`: every page with what is drawn around a part, every note and reference); a page that sits
-on another is said in its inspector, with "Move it clear"; "Tidy up" (`sketchTidy`, the rail and the sketch's overview)
+on another is said in its inspector, with "Move it clear"; "Tidy up" (`sketchTidy`, the rail)
 lays the whole sketch out in rows, nothing on anything, as one change ⌘Z undoes. The header's element outlines draw every
-layer dashed and every object dotted — dark, light or not at all — as on the canvas. The sketch's keys are heard while
+layer dashed and every object dotted — dark, light or not at all — as on the canvas. Nothing selected, nothing stands open
+beside the sketch: its name is the toolbar's picker, and the rest of its own — a new space of its pages, its flows, the
+pages nobody touches, what the plan allows — is behind the toolbar's "…". The sketch's keys are heard while
 the focus is on it or on nothing (a press on the sketch focuses nothing): Escape lets go of what is selected, then of
 the page. Each page is drawn by the space's renderer at its width (`PageCanvas`, the
 breakpoint's styles), so it looks as the space's page would. Every change is applied here first through

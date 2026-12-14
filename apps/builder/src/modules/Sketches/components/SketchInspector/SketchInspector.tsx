@@ -5,13 +5,12 @@ import ArrangeButton from './components/ArrangeButton';
 import NodeInspector from './components/NodeInspector';
 import PageInspector from './components/PageInspector';
 import PartInspector from './components/PartInspector';
-import SketchOverview from './components/SketchOverview';
 import { ARRANGEMENTS, arrangeOperations } from '../../helpers/arrange';
 
 import type { Arrangement } from '../../helpers/arrange';
 import type { SketchSelection } from '../../helpers/selection';
 import type { SketchSpace } from '@plitzi/sdk-authoring';
-import type { Sketch, SketchIssue, SketchOperation, SketchPage, SketchUsageRead } from '@plitzi/sdk-shared/sketch';
+import type { Sketch, SketchIssue, SketchOperation, SketchPage } from '@plitzi/sdk-shared/sketch';
 
 export type SketchInspectorProps = {
   sketch: Sketch;
@@ -19,12 +18,10 @@ export type SketchInspectorProps = {
   selection: SketchSelection;
   problems: Record<string, SketchIssue[]>;
   space: SketchSpace;
-  usage?: SketchUsageRead;
   change: (operations: SketchOperation[], options?: { mergeKey?: string }) => void;
   onDone: () => void;
   onDelete: () => void;
   onGroup: () => void;
-  onPlay: (pageId: string) => void;
   /** A page chosen to be made a page of the space. */
   onConvert: (pageId: string) => void;
 };
@@ -33,7 +30,8 @@ const NONE: SketchIssue[] = [];
 
 /**
  * What is selected, floating over the sketch to change by its values — an object, a layer, a page, a note or a
- * reference; the sketch itself when nothing is — beside the builder's own sidebars, which stay as they are.
+ * reference — beside the builder's own sidebars, which stay as they are. Nothing selected, nothing shown: the sketch's
+ * own is its toolbar's.
  */
 const SketchInspector = ({
   sketch,
@@ -41,12 +39,10 @@ const SketchInspector = ({
   selection,
   problems,
   space,
-  usage,
   change,
   onDone,
   onDelete,
   onGroup,
-  onPlay,
   onConvert
 }: SketchInspectorProps) => {
   const page =
@@ -73,14 +69,15 @@ const SketchInspector = ({
     [change, nodes, page]
   );
 
+  if (!selection) {
+    return null;
+  }
+
   return (
     <aside
       aria-label="Selected"
       className="border-ui-line bg-ui-panel absolute top-3 right-3 z-10 flex max-h-[calc(100%-200px)] w-72 flex-col gap-3 overflow-y-auto rounded-lg border p-3 shadow-md"
     >
-      {!selection && (
-        <SketchOverview sketch={sketch} pages={pages} usage={usage} change={change} onDone={onDone} onPlay={onPlay} />
-      )}
       {page && nodes.length === 0 && (
         <PageInspector
           page={page}

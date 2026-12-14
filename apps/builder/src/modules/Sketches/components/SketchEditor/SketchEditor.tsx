@@ -301,6 +301,11 @@ const SketchEditor = ({ sketchId, customCss, usage, picker, clipboard }: SketchE
 
   const handlePlay = useCallback((startPageId: string) => setPlaying(startPageId), []);
 
+  const menu = useMemo(
+    () => (sketch ? { sketch, pages, usage, change, onPlay: handlePlay } : undefined),
+    [change, handlePlay, pages, sketch, usage]
+  );
+
   const handleStopPlaying = useCallback(
     (reached: string) => {
       setPlaying(undefined);
@@ -478,6 +483,7 @@ const SketchEditor = ({ sketchId, customCss, usage, picker, clipboard }: SketchE
         peers={presence.peers}
         following={following}
         onFollow={handleFollow}
+        menu={menu}
       />
       {layersOpen && (
         <SketchLayers page={page} selectedIds={selectedIds} onSelect={handleSelectNodes} change={change} />
@@ -489,12 +495,10 @@ const SketchEditor = ({ sketchId, customCss, usage, picker, clipboard }: SketchE
           selection={selection}
           problems={problems}
           space={space}
-          usage={usage}
           change={change}
           onDone={seal}
           onDelete={handleDelete}
           onGroup={handleGroup}
-          onPlay={handlePlay}
           onConvert={setConverting}
         />
       )}

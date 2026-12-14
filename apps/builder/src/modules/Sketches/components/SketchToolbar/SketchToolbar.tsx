@@ -2,8 +2,10 @@ import Button from '@plitzi/plitzi-ui/Button';
 import Input from '@plitzi/plitzi-ui/Input';
 
 import PeerChip from './components/PeerChip';
+import SketchMenu from './components/SketchMenu';
 import SketchPicker from './components/SketchPicker';
 
+import type { SketchMenuProps } from './components/SketchMenu';
 import type { SketchPickerProps } from './components/SketchPicker';
 import type { SketchPeer } from '../../hooks/useSketchPresence';
 import type { FormEvent } from 'react';
@@ -21,11 +23,13 @@ export type SketchToolbarProps = SketchPickerProps & {
   peers: readonly SketchPeer[];
   following?: string;
   onFollow: (instanceId: string) => void;
+  /** What the "…" holds: the open sketch's, once it is read. */
+  menu?: SketchMenuProps;
 };
 
 /**
- * Along the sketch's top, beside its tools: which sketch, who else is in it, and finding on it. What is put on it is the
- * rail's; its zoom is the minimap's and the header's.
+ * Along the sketch's top, beside its tools: which sketch, who else is in it, finding on it, and the rest of the sketch's
+ * own behind "…". What is put on it is the rail's; its zoom is the minimap's and the header's.
  */
 const SketchToolbar = ({
   canDuplicate,
@@ -37,6 +41,7 @@ const SketchToolbar = ({
   peers,
   following,
   onFollow,
+  menu,
   ...picker
 }: SketchToolbarProps) => (
   <div
@@ -67,6 +72,7 @@ const SketchToolbar = ({
         <span className="text-ui-fg-subtle text-xs tabular-nums" aria-live="polite">{`${String(found)} found`}</span>
       )}
     </form>
+    {menu && <SketchMenu {...menu} />}
   </div>
 );
 
