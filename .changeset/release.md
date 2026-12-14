@@ -17,22 +17,23 @@
   dragged, resized and lined up with guides, grouped into layers that stack as rows, columns or grids, undone, played as
   a prototype through their links, compared page with page. Kept by the platform per space (`sketchesPerSpace` and
   `sketchPictureMb` grow with the plan), worked on together — each person's pointer, selection and drag live, a view to
-  follow, an agent's writes played — commented on and listed in the activity. Nothing of it reaches the space until a
-  person chooses: a page made a page of the space (what of it and which layers, its free layers laid out, its looks made
-  classes, seen at three widths first), a flow at once, a snippet, or a new space of its pages — blocks drawn more than
-  once offered, one by one, as components. "Explore in a sketch" on a page or a container of the canvas draws it into
-  one, the rest of the page dimmed around a part, and writes back only what changed, saying what changed in the space
-  meanwhile. A sketch starts fast from a library (+) of whole pages and blocks — a top bar, heroes, pricing, forms, a
-  dashboard… — laid out for the page's width and painted with the space's own tokens, clicked or dragged in; an empty
-  page offers them in its middle; what a team lays out every time is kept as a block of the sketch, and carried to
-  another by its code. A tray drags notes and elements straight onto a page, a double click makes a page, tools are
-  numbered as Pizarra's, and the laser (K), words said at the cursor (/) and reactions are shown to everyone on the
-  sketch. Another take on a page — another colour, mirrored — is made beside it to compare, light ↔ dark switches the
-  page itself (and back), a selected page and layer have floating tools of their own, a rectangle over the sketch's
-  ground selects several pages, loose elements and notes to move, line up or delete together, and "Ask an agent" writes
-  the request to paste in one, naming the sketch and page. Every layer is free: auto-layout is an act ("Lay them out")
-  that leaves each thing where it put it, and whatever is dragged stays in sight and lands exactly where it is let go —
-  onto another layer, another page, or loose on the sketch, with no page around it. See `docs/en/sketches.md`.
+  follow, an agent's writes played as they arrive, one thing at a time as on the canvas — commented on and listed in the
+  activity. Nothing of it reaches the space until a person chooses: a page made a page of the space (what of it and
+  which layers, its free layers laid out, its looks made classes, seen at three widths first), a flow at once, a
+  snippet, or a new space of its pages — blocks drawn more than once offered, one by one, as components. "Explore in a
+  sketch" on a page or a container of the canvas draws it into one, the rest of the page dimmed around a part, and
+  writes back only what changed, saying what changed in the space meanwhile. A sketch starts fast from a library (+) of
+  whole pages and blocks — a top bar, heroes, pricing, forms, a dashboard… — laid out for the page's width and painted
+  with the space's own tokens, clicked or dragged in; an empty page offers them in its middle; what a team lays out
+  every time is kept as a block of the sketch, and carried to another by its code. A tray drags notes and elements
+  straight onto a page, a double click makes a page, tools are numbered as Pizarra's, and the laser (K), words said at
+  the cursor (/) and reactions are shown to everyone on the sketch. Another take on a page — another colour, mirrored —
+  is made beside it to compare, light ↔ dark switches the page itself (and back), a selected page and layer have
+  floating tools of their own, a rectangle over the sketch's ground selects several pages, loose elements and notes to
+  move, line up or delete together, and "Ask an agent" writes the request to paste in one, naming the sketch and page.
+  Every layer is free: auto-layout is an act ("Lay them out") that leaves each thing where it put it, and whatever is
+  dragged stays in sight and lands exactly where it is let go — onto another layer, another page, or loose on the
+  sketch, with no page around it. See `docs/en/sketches.md`.
 
 ## Authoring
 

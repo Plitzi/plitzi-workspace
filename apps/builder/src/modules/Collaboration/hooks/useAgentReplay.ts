@@ -3,7 +3,14 @@ import { use, useCallback, useEffect, useRef } from 'react';
 
 import { useBuilderStoreGetter } from '@plitzi/sdk-shared/store';
 import { RTEvent } from '@plitzi/sdk-shared/websockets';
-import { finishOnto, pageChangedBy, replayStepMs, replayStepsOf } from '@pmodules/Collaboration/helpers/agentReplay';
+import {
+  CURSOR_LINGERS_MS,
+  finishOnto,
+  pageChangedBy,
+  prefersReducedMotion,
+  replayStepMs,
+  replayStepsOf
+} from '@pmodules/Collaboration/helpers/agentReplay';
 import { FOLLOW_ACROSS_PAGES_KEY } from '@pmodules/Collaboration/helpers/collaboratorPlaces';
 import BuilderSubscriptionsContext from '@pmodules/Network/contexts/BuilderSubscriptionsContext';
 
@@ -12,9 +19,6 @@ import type { ReplayStep } from '@pmodules/Collaboration/helpers/agentReplay';
 
 /** Whether an agent's changes are played on the canvas as they arrive, or applied at once: the person's to choose. */
 export const AGENT_REPLAY_KEY = 'builder-state.agent.watchBuild';
-
-/** How long the agent's cursor stays on the last thing it changed before it goes. */
-const CURSOR_LINGERS_MS = 1500;
 
 /** How long a page opened to follow the agent has to draw before its change plays on it. */
 const PAGE_OPENS_MS = 400;
@@ -27,14 +31,6 @@ type Playing = {
   /** The document the canvas was last handed by this play: anything else in the store is someone else's edit. */
   shown: Schema['flat'];
   timer?: ReturnType<typeof setTimeout>;
-};
-
-const reducedMotion = (): boolean => {
-  try {
-    return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  } catch {
-    return false;
-  }
 };
 
 /**
@@ -141,7 +137,7 @@ const useAgentReplay = (apply: (schema: Schema) => void) => {
     (instanceId: string, after: Schema) => {
       // A change arriving while another plays: that one ends where it should, and this one starts from there.
       finish();
-      if (!watch || reducedMotion()) {
+      if (!watch || prefersReducedMotion()) {
         apply(after);
 
         return;

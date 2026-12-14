@@ -15,6 +15,7 @@ import { variationOf } from '../../helpers/variations';
 import { SKETCH_ZOOMS, boundsOf } from '../../helpers/viewport';
 import useDeleteSelected from '../../hooks/useDeleteSelected';
 import usePictureUrls from '../../hooks/usePictureUrls';
+import useSketchAgentReplay from '../../hooks/useSketchAgentReplay';
 import useSketchDocument from '../../hooks/useSketchDocument';
 import useSketchKeys from '../../hooks/useSketchKeys';
 import useSketchLibrary from '../../hooks/useSketchLibrary';
@@ -42,16 +43,15 @@ import type { SketchTool } from '../../helpers/tools';
 import type { SketchVariation } from '../../helpers/variations';
 import type { SketchRemoteChange } from '../../hooks/useSketchDocument';
 import type { SketchClipboard } from '../../hooks/useSketchKeys';
-import type { SketchGhost } from '../SketchSurface/components/PeersLayer';
 import type { SketchPickerProps } from '../SketchToolbar/components/SketchPicker';
-import type { SketchBlock, SketchBox, SketchNode, SketchUsageRead } from '@plitzi/sdk-shared/sketch';
+import type { SketchBlock, SketchBox, SketchUsageRead } from '@plitzi/sdk-shared/sketch';
 import type { ClipboardEvent as ReactClipboardEvent, FormEvent } from 'react';
+
+/** A sketch not read yet: no pages, the same list each render. */
+const NO_PAGES: readonly string[] = [];
 
 /** A sketch that keeps no blocks: one empty list, the same each render. */
 const NO_BLOCKS: readonly SketchBlock[] = [];
-
-/** How long an agent's cursor stays on what it just wrote. */
-const GHOST_MS = 2000;
 
 export type SketchEditorProps = {
   sketchId: string;
@@ -74,10 +74,9 @@ const SketchEditor = ({ sketchId, customCss, usage, picker, clipboard }: SketchE
     () => ({ userId: viewerId, name: people.find(person => person.userId === viewerId)?.name ?? '' }),
     [people, viewerId]
   );
-  const [ghosts, setGhosts] = useState<SketchGhost[]>([]);
-  const ghostRemote = useRef<(change: SketchRemoteChange) => void>(() => undefined);
+  const playRemote = useRef<(change: SketchRemoteChange) => void>(() => undefined);
 
-  const handleRemote = useCallback((change: SketchRemoteChange) => ghostRemote.current(change), []);
+  const handleRemote = useCallback((change: SketchRemoteChange) => playRemote.current(change), []);
 
   const document = useSketchDocument(sketchId, me, handleRemote);
   const presence = useSketchPresence(sketchId);
@@ -149,27 +148,13 @@ const SketchEditor = ({ sketchId, customCss, usage, picker, clipboard }: SketchE
     [fit, ordered, sketch?.notes, sketch?.references]
   );
 
-  // An agent's write played: its cursor goes, for a moment, to the middle of what it made or changed.
+  // An agent's write played as it arrives, as the builder's canvas plays one: what is drawn while it plays.
+  const replay = useSketchAgentReplay({ sketchId, pages, pageOrder: sketch?.pageIds ?? NO_PAGES, zoom: viewport.zoom });
+  const { play: playAgentWrite } = replay;
   useEffect(() => {
-    ghostRemote.current = ({ pageId: changed, nodeIds, by }) => {
-      if (!by.client || !Object.hasOwn(pages, changed)) {
-        return;
-      }
-
-      const target = pages[changed];
-      const node = nodeIds
-        .flatMap((id): SketchNode[] => (Object.hasOwn(target.nodes, id) ? [target.nodes[id]] : []))
-        .at(0);
-      const ghost = {
-        id: `${changed}:${String(Date.now())}`,
-        x: target.x + (node ? node.box.x + node.box.width / 2 : target.width / 2),
-        y: target.y + (node ? node.box.y + node.box.height / 2 : 0),
-        label: `${by.client} for ${by.name || 'a member'}`
-      };
-      setGhosts(previous => [...previous, ghost]);
-      window.setTimeout(() => setGhosts(previous => previous.filter(each => each.id !== ghost.id)), GHOST_MS);
-    };
-  }, [pages]);
+    playRemote.current = playAgentWrite;
+  }, [playAgentWrite]);
+  const drawnPages = useMemo(() => (replay.shown ? { ...pages, ...replay.shown } : pages), [pages, replay.shown]);
 
   // What this person looks at and has selected, told to the others as it changes.
   useEffect(() => {
@@ -479,7 +464,7 @@ const SketchEditor = ({ sketchId, customCss, usage, picker, clipboard }: SketchE
         <SketchSurface
           ref={attach}
           sketch={sketch}
-          pages={pages}
+          pages={drawnPages}
           viewport={viewport}
           selection={selection}
           problems={problems}
@@ -509,7 +494,6 @@ const SketchEditor = ({ sketchId, customCss, usage, picker, clipboard }: SketchE
           onDone={seal}
           onDropPicture={handleDropPicture}
           peers={presence.peers}
-          ghosts={ghosts}
           onPointerAt={moments.pointerAt}
           moments={presence.moments}
           onNewPageAt={handleNewPageAt}

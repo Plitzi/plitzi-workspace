@@ -279,7 +279,8 @@ export const spaceEventSchemas = {
    */
   /**
    * A sketch written: the sketch as it is now, the pages the write changed, whole, and the ones it deleted —
-   * a builder replaces what it holds of them. Sketches belong to the space, not to an environment.
+   * a builder replaces what it holds of them. Sketches belong to the space, not to an environment. `by`: the
+   * collaborator who wrote it, as `SPACE_UPDATED`'s — an agent over the MCP — so a builder plays the write as it arrives.
    */
   SPACE_SKETCH_UPDATED: z.object({
     sketch: z.custom<Sketch>(value => isRecord(value) && typeof value.id === 'string', {
@@ -290,7 +291,8 @@ export const spaceEventSchemas = {
         message: 'expected a sketch page with an id'
       })
     ),
-    deletedPages: z.array(z.string())
+    deletedPages: z.array(z.string()),
+    by: z.object({ instanceId: z.string() }).optional()
   }),
   /** A sketch deleted, with its pages and pictures. */
   SPACE_SKETCH_REMOVED: z.object({ sketchId: z.string() }),

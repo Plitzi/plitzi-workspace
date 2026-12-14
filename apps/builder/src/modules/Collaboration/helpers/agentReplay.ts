@@ -13,6 +13,18 @@ export const MAX_REPLAY_STEPS = 40;
 export const REPLAY_TOTAL_MS = 2400;
 export const REPLAY_STEP_MS = { min: 60, max: 260 } as const;
 
+/** How long the agent's cursor stays on the last thing it changed before it goes. */
+export const CURSOR_LINGERS_MS = 1500;
+
+/** Whether the person asked the system for less motion: an agent's change is then applied at once, never played. */
+export const prefersReducedMotion = (): boolean => {
+  try {
+    return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  } catch {
+    return false;
+  }
+};
+
 /** How long each moment of a change of `steps` moments lasts. */
 export const replayStepMs = (steps: number): number =>
   Math.min(REPLAY_STEP_MS.max, Math.max(REPLAY_STEP_MS.min, Math.round(REPLAY_TOTAL_MS / Math.max(steps, 1))));

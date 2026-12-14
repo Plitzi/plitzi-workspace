@@ -8,6 +8,7 @@ import useSketchSpace from './useSketchSpace';
 import { readSketchAnswer, writeSketchAnswer } from '../helpers/api';
 import { operationsBack } from '../helpers/undo';
 
+import type { SketchPageChange } from '../helpers/agentReplay';
 import type { Sketch, SketchAuthor, SketchIssue, SketchOperation, SketchPage } from '@plitzi/sdk-shared/sketch';
 
 /** How many steps back undo reaches. */
@@ -54,8 +55,11 @@ export type SketchDocument = {
  * and changed here — at once, through `sdk-authoring` as the server applies it, then written in order. The server's
  * answer is what stays; a refusal reads the sketch again, so what is shown is never what was not kept.
  */
-/** What someone else wrote on a page, as it arrived: which layers and objects, and who — an agent by its application. */
-export type SketchRemoteChange = { pageId: string; nodeIds: string[]; by: SketchAuthor };
+/**
+ * What an agent wrote, as it arrived: the pages it changed, as they were and are — and the agent, by the collaborator
+ * the builders show (`by` of `SPACE_SKETCH_UPDATED`), so the write is played as it arrives.
+ */
+export type SketchRemoteChange = { by: string; changes: SketchPageChange[] };
 
 const useSketchDocument = (
   sketchId: string,
@@ -113,7 +117,7 @@ const useSketchDocument = (
 
   // What others wrote: taken as it comes, unless this builder is writing — then the sketch is read again after.
   useEffect(() => {
-    const offUpdated = subscriptionManager.subscribe('SPACE_SKETCH_UPDATED', ({ sketch, pages, deletedPages }) => {
+    const offUpdated = subscriptionManager.subscribe('SPACE_SKETCH_UPDATED', ({ sketch, pages, deletedPages, by }) => {
       if (sketch.id !== sketchId) {
         return;
       }
@@ -129,16 +133,18 @@ const useSketchDocument = (
         return;
       }
 
+      if (by) {
+        remote.current?.({
+          by: by.instanceId,
+          changes: pages.map(page => ({
+            before: Object.hasOwn(before.pages, page.id) ? before.pages[page.id] : undefined,
+            after: page
+          }))
+        });
+      }
+
       const next = { sketch, pages: { ...before.pages } };
       for (const page of pages) {
-        const was = Object.hasOwn(before.pages, page.id) ? before.pages[page.id] : undefined;
-        const nodeIds = Object.values(page.nodes)
-          .filter(node => was?.nodes[node.id]?.version !== node.version)
-          .map(node => node.id);
-        if (nodeIds.length > 0) {
-          remote.current?.({ pageId: page.id, nodeIds, by: page.updatedBy });
-        }
-
         next.pages[page.id] = page;
       }
 

@@ -88,15 +88,15 @@ or its layout mirrored (free members from the other side, rows turned round). A 
 **Light ↔ dark** is no copy: it swaps the page's own ground and words tokens in its `tries`, and pressed again takes
 them back. **Ask an agent** (the toolbar) writes the request a person pastes in their agent — the space, the sketch and
 the page in hand by name and id, the tools to read and write them — the agent joining over the MCP as the header's Agent
-sets up, its writes played on the sketch as a cursor. A page selected has its own over its title — its width (desktop,
-tablet, phone), duplicate, another take, light ↔ dark, play, into the space, delete. What is selected on it has its
-tools floating over it, as Figma's (`SelectionTools`), so the inspector is seldom needed: for words — a heading, a text,
-a button, a link — their words written in place (a double click, `InlineText`: an editor over them in their own look),
-their font, size, weight, alignment and colour from the space's fonts and tokens; for a ground — a layer, a shape, a
-button, a field — its fill and corners; for a layer, its members laid out once in a column, a row or a grid; for all,
-duplicate, make a layer of it or undo the layer, bring to front, send to back, lock, hide, delete. A rectangle dragged
-over a page's ground selects what it touches (⇧ adds) — a selected page's ground moves the page instead, as a design
-tool's frame; over the sketch's own ground, the pages, loose elements, notes and references it touches
+sets up, its writes played on the sketch as they arrive. A page selected has its own over its title — its width
+(desktop, tablet, phone), duplicate, another take, light ↔ dark, play, into the space, delete. What is selected on it
+has its tools floating over it, as Figma's (`SelectionTools`), so the inspector is seldom needed: for words — a heading,
+a text, a button, a link — their words written in place (a double click, `InlineText`: an editor over them in their own
+look), their font, size, weight, alignment and colour from the space's fonts and tokens; for a ground — a layer, a
+shape, a button, a field — its fill and corners; for a layer, its members laid out once in a column, a row or a grid;
+for all, duplicate, make a layer of it or undo the layer, bring to front, send to back, lock, hide, delete. A rectangle
+dragged over a page's ground selects what it touches (⇧ adds) — a selected page's ground moves the page instead, as a
+design tool's frame; over the sketch's own ground, the pages, loose elements, notes and references it touches
 (`helpers/group.ts`, ⌘A takes them all) — moved together by the rectangle around them or the arrows, lined up by an edge
 or a middle, deleted in one write that ⌘Z brings back; ⌥ held as a drag begins lets go copies. Everything moves: a page
 by its title, or by its own ground once selected, and once selected is resized by its handles, a layer with all it holds
@@ -133,10 +133,14 @@ holds, what differs, what each tries).
 **Together**, as Pizarra and the builder are: on the builder's realtime connection (`RTEvent.SKETCH`, relayed and never
 kept), each person's pointer in the sketch's own coordinates, their selection (outlined in their colour, their name at
 its top left corner — or their initial, or nothing, as the room there allows: `helpers/peerLabel.ts`), what they are
-moving while they move it, and their view to follow; an agent's write is played as a cursor going to what it changed.
-And **moments**, shown to everyone and kept by no one (`helpers/moments.ts`, read from others as no more than they are):
-the laser (K) as a fading trail where it points, words said at the cursor (/) in a bubble with who said them, and
-reactions rising where someone points.
+moving while they move it, and their view to follow; an agent's write is played as the canvas plays one
+(`useSketchAgentReplay`, `SPACE_SKETCH_UPDATED`'s `by`): each layer and object it added or changed arrives in the order
+its page draws it, page after page, the agent's cursor and selection on each — drawn, named and followed as any
+collaborator's, told to this builder's sketch presence as the agent's. The same choice as the canvas's
+(`AGENT_REPLAY_KEY`) and a system's less motion apply it at once; the play only shows, what is kept is the whole write,
+so an edit meanwhile shows it all. And **moments**, shown to everyone and kept by no one (`helpers/moments.ts`, read
+from others as no more than they are): the laser (K) as a fading trail where it points, words said at the cursor (/) in
+a bubble with who said them, and reactions rising where someone points.
 
 **Widths**: a page per width. A tablet or phone page is drawn with that breakpoint's styles; written back to the space,
 its looks go to that breakpoint, its words and structure being one for every width.

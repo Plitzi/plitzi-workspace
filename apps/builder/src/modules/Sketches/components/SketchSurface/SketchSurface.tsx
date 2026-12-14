@@ -24,7 +24,6 @@ import { isLibraryDrag, libraryDragOf } from '../../helpers/library';
 import { groundOf } from '../../helpers/viewport';
 import useSketchMarquee from '../../hooks/useSketchMarquee';
 
-import type { SketchGhost } from './components/PeersLayer';
 import type { GroupAlign, SketchItem } from '../../helpers/group';
 import type { LibraryDragKind } from '../../helpers/library';
 import type { PagePlace } from '../../helpers/pagePlace';
@@ -87,7 +86,6 @@ export type SketchSurfaceProps = {
   /** A picture dropped from the desktop, where on screen it landed. */
   onDropPicture: (file: File, clientX: number, clientY: number) => void;
   peers: readonly SketchPeer[];
-  ghosts: readonly SketchGhost[];
   /** The pointer moved over the sketch, or left it: told to the others. */
   onPointerAt: (clientX: number, clientY: number) => void;
   /** The laser, words and reactions alive now. */
@@ -137,7 +135,6 @@ const SketchSurface = ({
   onDone,
   onDropPicture,
   peers,
-  ghosts,
   onPointerAt,
   moments,
   onNewPageAt,
@@ -366,7 +363,7 @@ const SketchSurface = ({
           />
         )}
         {showLinks && <LinkArrows pages={ordered} zoom={viewport.zoom} />}
-        <PeersLayer peers={peers} ghosts={ghosts} pages={pages} zoom={viewport.zoom} />
+        <PeersLayer peers={peers} pages={pages} zoom={viewport.zoom} />
         <MomentsLayer moments={moments} zoom={viewport.zoom} />
       </div>
     </CanvasGround>
