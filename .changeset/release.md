@@ -28,7 +28,10 @@
   carried to another by its code. A tray drags notes and elements straight onto a page, a double click makes a page,
   tools are numbered as Pizarra's, and the laser (K), words said at the cursor (/) and reactions are shown to everyone
   on the sketch. Another take on a page — another colour, light ↔ dark, mirrored — is made beside it to compare, and
-  "Ask an agent" writes the request to paste in one, naming the sketch and page. See `docs/en/sketches.md`.
+  "Ask an agent" writes the request to paste in one, naming the sketch and page. Every layer is free: auto-layout is
+  an act ("Lay them out") that leaves each thing where it put it, and whatever is dragged stays in sight and lands
+  exactly where it is let go — onto another layer, another page, or a page of its own on the ground. See
+  `docs/en/sketches.md`.
 
 ## Authoring
 
@@ -42,8 +45,11 @@
 - **Previews with operations** read the space whole (`adapters.space.editableDocument`, optional): a page server whose
   `document` hands renders only their part of the style answered them 500.
 - **Sketch blocks** (`SKETCH_BLOCKS`, `SKETCH_PAGE_TEMPLATES`, `blockOperations`, `sketchTemplateOperations`): blocks
-  and page templates as the operations that write them, at any page width and in a space's tokens
+  and page templates as the operations that write them — laid out, then written as free layers — at any page width
+  and in a space's tokens
   (`sketchBlockPalette`) — every one written by an agent with nothing to look at. A sketch keeps blocks of its own
   (`keepBlock`, `pasteBlock`, `updateBlock`, `deleteBlock`; `Sketch.blocks`), in the MCP's operations too.
+- **`sketch-positioned`** replaces `sketch-side-by-side`: a free layer is said only when what it holds overlaps — the
+  one layout the conversion keeps where it was drawn; what sits side by side converts as a row that stacks on a phone.
 - **`plitzi_sketches` and `plitzi_sketch`** over the MCP and **`plitzi space sketch`** in the CLI: a space's sketches
   read as lines and written by operations, held to every check of `sdk-authoring`.

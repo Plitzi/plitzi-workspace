@@ -7,6 +7,7 @@ import type { SketchOperation, SketchPageWidth } from '@plitzi/sdk-shared/sketch
 /** What a new page can start as: a name, what it is for, and the blocks it is made of, top to bottom. */
 export type SketchPageTemplate = { id: string; title: string; what: string; blocks: readonly string[] };
 
+/** The page templates a new page starts from, in the order the library offers them: blank first. */
 export const SKETCH_PAGE_TEMPLATES: readonly SketchPageTemplate[] = [
   { id: 'blank', title: 'Blank', what: 'An empty page', blocks: [] },
   {

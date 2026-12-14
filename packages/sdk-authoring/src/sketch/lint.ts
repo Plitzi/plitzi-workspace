@@ -390,19 +390,26 @@ export const lintSketchPage = (
       continue;
     }
 
+    // What overlaps is kept where it was drawn: the one layout the conversion cannot make adapt to a phone. What sits
+    // side by side converts as a row that stacks there, and is no problem.
     const members = childrenOf(page, layer.id).filter(member => !member.hidden);
-    const beside = members.some((first, index) =>
+    const overlapping = members.some((first, index) =>
       members.slice(index + 1).some(second => {
         const a = placed[first.id];
         const b = placed[second.id];
-        const sameRows = Math.min(a.y + a.height, b.y + b.height) - Math.max(a.y, b.y) > 0;
-        const apart = a.x + a.width <= b.x || b.x + b.width <= a.x;
 
-        return sameRows && apart;
+        return (
+          Math.min(a.x + a.width, b.x + b.width) - Math.max(a.x, b.x) > 1 &&
+          Math.min(a.y + a.height, b.y + b.height) - Math.max(a.y, b.y) > 1
+        );
       })
     );
-    if (beside) {
-      say('sketch-side-by-side', `layer ${layer.id} holds objects side by side`, layer);
+    if (overlapping) {
+      say(
+        'sketch-positioned',
+        `layer ${layer.id} holds things that overlap: they convert where they were drawn`,
+        layer
+      );
     }
   }
 

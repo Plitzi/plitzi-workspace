@@ -1,14 +1,13 @@
-import { childrenOf, placeNodes } from '@plitzi/sdk-shared/sketch';
+import { placeNodes } from '@plitzi/sdk-shared/sketch';
 
 import { SNAP_DISTANCE, boundsOfBoxes, snapMove, snapResize, stopsOf } from './snapping';
 
 import type { Box, Edges, Guide, Stops } from './snapping';
-import type { SketchBox, SketchOperation, SketchPage } from '@plitzi/sdk-shared/sketch';
+import type { SketchBox, SketchPage } from '@plitzi/sdk-shared/sketch';
 
 /** A drag begun on a page: what it moves, from where, and what it may line up with — all in the page's coordinates. */
 export type DragSession = {
-  /** `reorder`: a member of a column, row or grid carried to another place in it. */
-  kind: 'move' | 'resize' | 'reorder';
+  kind: 'move' | 'resize';
   /** Where the pointer went down, on screen. */
   startX: number;
   startY: number;
@@ -48,6 +47,10 @@ export const isMovable = (page: SketchPage, nodeId: string): boolean => {
   return parent === undefined || parent.type !== 'layer' || parent.arrangement.mode === 'free';
 };
 
+/** Whether a node may be dragged by hand: any but a locked one — a member of a column, row or grid too, freed as it goes. */
+export const isDraggable = (page: SketchPage, nodeId: string): boolean =>
+  Object.hasOwn(page.nodes, nodeId) && page.nodes[nodeId].locked !== true;
+
 /** A drag over the selected nodes of a page: everything else drawn on it, and the page itself, are what they line up with. */
 export const startDrag = (
   page: SketchPage,
@@ -57,12 +60,20 @@ export const startDrag = (
   kind: DragSession['kind'],
   edges: Edges = {}
 ): DragSession => {
-  const moving = new Set(
-    kind === 'reorder'
-      ? nodeIds.filter(id => isArrangedMember(page, id)).slice(0, 1)
-      : nodeIds.filter(id => isMovable(page, id))
-  );
+  const moving = new Set(nodeIds.filter(id => isDraggable(page, id)));
   const drawn = placeNodes(page);
+  // Its own box as it is drawn, in what holds it: a member of a column, row or grid has no place of its own until
+  // the drag frees it there.
+  const ownBox = (id: string): SketchBox => {
+    const node = page.nodes[id];
+    if (!isArrangedMember(page, id)) {
+      return node.box;
+    }
+
+    const holder = drawn[node.parentId];
+
+    return { ...drawn[id], x: drawn[id].x - holder.x, y: drawn[id].y - holder.y };
+  };
   // What a moved layer holds moves with it: it is no stop to line up with.
   const inside = (id: string): boolean => {
     let parentId = Object.hasOwn(page.nodes, id) ? page.nodes[id].parentId : page.id;
@@ -85,7 +96,7 @@ export const startDrag = (
     startX: pointer.x,
     startY: pointer.y,
     zoom,
-    origin: Object.fromEntries([...moving].map(id => [id, page.nodes[id].box])),
+    origin: Object.fromEntries([...moving].map(id => [id, ownBox(id)])),
     placed: Object.fromEntries([...moving].map(id => [id, drawn[id]])),
     carried: Object.fromEntries(
       Object.keys(drawn)
@@ -131,19 +142,6 @@ export const dragTo = (session: DragSession, pointer: { x: number; y: number }, 
       Object.entries(session.carried).map(([id, from]) => [id, { ...from, x: from.x + shiftX, y: from.y + shiftY }])
     );
 
-  if (session.kind === 'reorder') {
-    const shifted = (from: SketchBox) => ({ ...from, x: Math.round(from.x + dx), y: Math.round(from.y + dy) });
-
-    return {
-      boxes: {},
-      drawn: {
-        ...carry(Math.round(dx), Math.round(dy)),
-        ...Object.fromEntries(ids.map(id => [id, shifted(session.placed[id])]))
-      },
-      guides: []
-    };
-  }
-
   if (session.kind === 'resize' && ids.length === 1) {
     const [id] = ids;
     const from = session.placed[id];
@@ -177,45 +175,4 @@ export const dragTo = (session: DragSession, pointer: { x: number; y: number }, 
     drawn: { ...carry(shiftX, shiftY), ...Object.fromEntries(ids.map(id => [id, shifted(session.placed[id])])) },
     guides
   };
-};
-
-/**
- * Where a member of a column, row or grid lands when it is let go with its middle at `drop` (on the page): before each
- * other member whose middle it passed — along a row, down a column, in a grid by rows then across — written as the
- * steps that take it there, one place each.
- */
-export const reorderTo = (page: SketchPage, nodeId: string, drop: { x: number; y: number }): SketchOperation[] => {
-  const node = Object.hasOwn(page.nodes, nodeId) ? page.nodes[nodeId] : undefined;
-  const parent = node && Object.hasOwn(page.nodes, node.parentId) ? page.nodes[node.parentId] : undefined;
-  if (!node || parent?.type !== 'layer' || parent.arrangement.mode === 'free') {
-    return [];
-  }
-
-  const { mode } = parent.arrangement;
-  const drawn = placeNodes(page);
-  const siblings = childrenOf(page, parent.id);
-  const index = siblings.findIndex(sibling => sibling.id === nodeId);
-  const before = (id: string): boolean => {
-    const box = drawn[id];
-    const middle = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
-    if (mode === 'row') {
-      return middle.x < drop.x;
-    }
-
-    if (mode === 'column') {
-      return middle.y < drop.y;
-    }
-
-    // A grid: a row above, or the same row and to the left.
-    return box.y + box.height <= drop.y || (box.y <= drop.y && middle.x < drop.x);
-  };
-  const to = siblings.filter(sibling => sibling.id !== nodeId && !sibling.hidden && before(sibling.id)).length;
-  const steps = to - index;
-
-  return Array.from({ length: Math.abs(steps) }, () => ({
-    op: 'order',
-    pageId: page.id,
-    id: nodeId,
-    to: steps > 0 ? 'forward' : 'backward'
-  }));
 };

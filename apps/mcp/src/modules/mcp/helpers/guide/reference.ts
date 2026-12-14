@@ -220,10 +220,10 @@ When you do hold several refs to open (e.g. from a skeleton), read them together
   problem in what it writes is refused whole, every problem with what to write instead (\`plitzi explain <code>\`).
   What it is made of — a token, class, component or page that does not exist, \`{{ }}\`, a place given to a member of
   an arranged layer — has no way round; a check of how it reads or will convert (\`sketch-outside\`,
-  \`sketch-covered\`, \`sketch-contrast\`, \`sketch-side-by-side\`…) you break on purpose passes with an intent on that
+  \`sketch-covered\`, \`sketch-contrast\`, \`sketch-positioned\`…) you break on purpose passes with an intent on that
   object, \`intents: { 'sketch-covered': 'the headline sits on the photo' }\`, which the person sees. Make layers of
-  what belongs together, a \`row\` or \`grid\` for what sits side by side, and use the space's tokens and components —
-  a page converts into the space the way it is built. Write against the \`v\`ersions you read: a stale write is refused.
+  what belongs together, what sits side by side in one band (it converts as a row that stacks on a phone) and nothing
+  on anything, and use the space's tokens and components — a page converts into the space the way it is built. Write against the \`v\`ersions you read: a stale write is refused.
   When the person chooses a page for the space, \`plitzi_sketches { sketchId, pageId, convert: { parts?, layers?,
   layouts? } }\` gives it as an \`addSpec\` and the steps after it; a free layer it keeps \`positioned\` you lay out
   in \`layouts\` as you see it should adapt.

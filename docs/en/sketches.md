@@ -48,7 +48,7 @@ the space's media. Until it is, `image-without-picture` holds the space from pub
 `lintSketchPage` (`sdk-authoring` `sketch/lint.ts`, the `sketch-*` codes in `AUTHORING_CODES`) reads what a page is
 made of (a token, class, component or page that does not exist; `{{ }}`, a sketch being static; a place given to a
 member of an arranged layer) and how it reads and will convert (`sketch-outside`, `sketch-covered`, `sketch-contrast`,
-`sketch-side-by-side`…). A person is told and never stopped but for what a page is made of; an agent is refused whole
+`sketch-positioned`…). A person is told and never stopped but for what a page is made of; an agent is refused whole
 on any problem in what it wrote, unless an **intent** on that object says the break is on purpose (`intents:
 { 'sketch-covered': 'the headline sits on the photo' }`), which the person sees. Words are measured for whether they fit
 only when the look gives their size (`sketchTextFits`): sized by the space's classes, a server cannot lay them out.
@@ -72,43 +72,46 @@ sign in, dashboard, blog, contact — `SKETCH_PAGE_TEMPLATES`). Each is built fo
 phone) out of column, row and grid layers that convert as they read, and painted with the space's own tokens by their
 usual names (`sketchBlockPalette`: `background`, `foreground`, `card`, `primary`, `primary-foreground`…), plain values
 where it has none; every block at every width is written by an agent with nothing to look at (`blocks.test.ts`). The
-builder's library (+, the rail) shows them drawn small in the space's colours, searched as typed and starred per
-person: a click puts a block under what the page in hand holds (a page of its own when there is none) or makes a page
-from a template clear of the rest; a drag puts either where it is let go. An empty page offers the templates in its
-middle. What a team lays out every time is **kept** on the sketch (`keepBlock`, "Keep as a block" in the inspector):
-its layers and objects whole, the top ones held by the block (`SKETCH_BLOCK_ROOT`), at the top of the library for
-everyone on the sketch, put down again as copies with names of their own. A kept block's code (`plitzi-block:…`)
-carries it to another sketch's library, of this space or another (`pasteBlock`, checked as a tree); kept, renamed and
-deleted blocks are undone like any write. Along the foot, a **tray** as Pizarra's: a note, a heading, a text, a
-button, an image or a field dragged straight onto a page (or clicked, then placed); a double click on the empty ground
-makes a page there. **Another take** (the page's inspector, `helpers/variations.ts`) makes a copy beside it to
-compare: its main colour token tried in another hue, its ground and words tokens swapped (light ↔ dark) — both as the
-copy's `tries`, so the space is untouched — or its layout mirrored (free members from the other side, rows turned
-round). A copy keeps its width, note and tries. **Ask an agent** (the toolbar) writes the request a person pastes in
-their agent — the space, the sketch and the page in hand by name and id, the tools to read and write them — the agent
-joining over the MCP as the header's Agent sets up, its writes played on the sketch as a cursor. Everything moves: a page by its title or its own ground, and once selected is resized by its handles,
-a layer with all it holds (drawn with it while it moves), a member of a column, row or grid carried to another place in
-it. What is let go outside what holds it leaves it for what is under its middle (`helpers/landing.ts`), as a design
-tool's frames take what is dropped on them: the page or a free layer, drawn where it was let go, or a column, row or
-grid, at the place its middle reached — never left drawn outside its layer, where another covered it. Let go off its
-page (`carriedOut`), it goes onto the page under it — into the layer there under its middle — or, on the empty ground,
-onto a page of its own made there to its size (noted "Taken out of …", and gone when the last of it is taken away
-again). While it is dragged it is drawn over everything, its outline following it off the page; when it is let go
-its drawn element is always handed back to the page, so it never stays apart from its handles. The minimap drags the view, and shows where each of the others looks and points. A page added without a place goes clear of
+builder's library (+, the rail) shows them drawn small in the space's colours, searched as typed and starred per person:
+a click puts a block under what the page in hand holds (a page of its own when there is none) or makes a page from a
+template clear of the rest; a drag puts either where it is let go. An empty page offers the templates in its middle.
+What a team lays out every time is **kept** on the sketch (`keepBlock`, "Keep as a block" in the inspector): its layers
+and objects whole, the top ones held by the block (`SKETCH_BLOCK_ROOT`), at the top of the library for everyone on the
+sketch, put down again as copies with names of their own. A kept block's code (`plitzi-block:…`) carries it to another
+sketch's library, of this space or another (`pasteBlock`, checked as a tree); kept, renamed and deleted blocks are
+undone like any write. Along the foot, a **tray** as Pizarra's: a note, a heading, a text, a button, an image or a field
+dragged straight onto a page (or clicked, then placed); a double click on the empty ground makes a page there. **Another
+take** (the page's inspector, `helpers/variations.ts`) makes a copy beside it to compare: its main colour token tried in
+another hue, its ground and words tokens swapped (light ↔ dark) — both as the copy's `tries`, so the space is untouched
+— or its layout mirrored (free members from the other side, rows turned round). A copy keeps its width, note and tries.
+**Ask an agent** (the toolbar) writes the request a person pastes in their agent — the space, the sketch and the page in
+hand by name and id, the tools to read and write them — the agent joining over the MCP as the header's Agent sets up,
+its writes played on the sketch as a cursor. Everything moves: a page by its title or its own ground, and once selected
+is resized by its handles, a layer with all it holds (drawn with it while it moves), anything where it is let go.
+**Every layer is free**: auto-layout is an act, never a rule kept on a layer — "Lay them out" (the layer's inspector,
+`helpers/autoLayout.ts`) puts its members in a column, a row or a grid once, and each then keeps its own place, so
+nothing moves without being asked. Blocks and templates are laid out that way and written free (`blockOperations`). A
+column, row or grid an older sketch kept is made free, everything where it is drawn (`freeLayer`), the moment something
+is taken out of it or moved in it. What is let go outside what holds it goes into the free layer under its middle, or
+the page (`helpers/landing.ts`), exactly where it was let go. Let go off its page (`carriedOut`), it goes onto the page
+under it — into the layer there under its middle — or, on the empty ground, onto a page of its own made there to its
+size (noted "Taken out of …", and gone when the last of it is taken away again). While it is dragged it is drawn as a
+copy over the page (`dragGhost`): the page's frame cuts what leaves it, and draws what it holds in its own order, so the
+element itself is hidden until it is let go and shown again where the page has it — never apart from its handles. The
+minimap drags the view, and shows where each of the others looks and points. A page added without a place goes clear of
 everything (`sketchClearSpot`: every page with what is drawn around a part, every note and reference); a page that sits
-on another is said in its inspector, with "Move it clear"; "Tidy up" (`sketchTidy`, the toolbar)
-lays the whole sketch out in rows, nothing on anything, as one change ⌘Z undoes. The header's element outlines draw every
-layer dashed and every object dotted — dark, light or not at all — as on the canvas. Nothing selected, nothing stands open
-beside the sketch: its name is the toolbar's picker, and the rest of its own — a new space of its pages, its flows, the
-pages nobody touches, what the plan allows — is behind the toolbar's "…". The sketch's keys are heard while
-the focus is on it or on nothing (a press on the sketch focuses nothing): Escape lets go of what is selected, then of
-the page. Each page is drawn by the space's renderer at its width (`PageCanvas`, the
-breakpoint's styles), so it looks as the space's page would. Every change is applied here first through
-`applySketchOperations` — the same function the server writes with — and then written: what the person sees is what is
-kept. Guides and snapping, groups and arrangements, a layers panel, a minimap, search that dims what does not match,
-notes and references, pictures pasted or dropped (encoded as WebP in the browser), flows played with their links as
-hotspots, comments pinned to objects, and **comparing** a page with another (`sketchPageDifferences`: what only one
-holds, what differs, what each tries).
+on another is said in its inspector, with "Move it clear"; "Tidy up" (`sketchTidy`, the toolbar) lays the whole sketch
+out in rows, nothing on anything, as one change ⌘Z undoes. The header's element outlines draw every layer dashed and
+every object dotted — dark, light or not at all — as on the canvas. Nothing selected, nothing stands open beside the
+sketch: its name is the toolbar's picker, and the rest of its own — a new space of its pages, its flows, the pages
+nobody touches, what the plan allows — is behind the toolbar's "…". The sketch's keys are heard while the focus is on it
+or on nothing (a press on the sketch focuses nothing): Escape lets go of what is selected, then of the page. Each page
+is drawn by the space's renderer at its width (`PageCanvas`, the breakpoint's styles), so it looks as the space's page
+would. Every change is applied here first through `applySketchOperations` — the same function the server writes with —
+and then written: what the person sees is what is kept. Guides and snapping, groups and arrangements, a layers panel, a
+minimap, search that dims what does not match, notes and references, pictures pasted or dropped (encoded as WebP in the
+browser), flows played with their links as hotspots, comments pinned to objects, and **comparing** a page with another
+(`sketchPageDifferences`: what only one holds, what differs, what each tries).
 
 **Together**, as Pizarra and the builder are: on the builder's realtime connection (`RTEvent.SKETCH`, relayed and never
 kept), each person's pointer in the sketch's own coordinates, their selection, what they are moving while they move it,

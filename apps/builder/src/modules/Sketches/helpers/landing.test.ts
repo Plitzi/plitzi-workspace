@@ -102,10 +102,21 @@ describe('where something dragged lands', () => {
     ]);
   });
 
-  it('joins a row at the place its middle reached', () => {
+  it('never joins a row, which would place it elsewhere: it stays where it is let go, over it', () => {
+    expect(containerAt(page, { x: 200, y: 450 }, ['title'])).toBe('home');
     expect(landing(page, { title: box(150, 425, 100, 50) }, {})).toEqual([
-      { op: 'reparent', pageId: 'home', id: 'title', parentId: 'row' },
-      { op: 'order', pageId: 'home', id: 'title', to: 'backward' }
+      { op: 'reparent', pageId: 'home', id: 'title', parentId: 'home' },
+      { op: 'update', pageId: 'home', id: 'title', box: { x: 150, y: 425, width: 100, height: 50 } }
+    ]);
+  });
+
+  it('frees the row it is taken out of first, so what stays in it does not move', () => {
+    expect(landing(page, { a: box(100, 650, 200, 100) }, {})).toEqual([
+      { op: 'update', pageId: 'home', id: 'row', arrangement: { mode: 'free' } },
+      { op: 'update', pageId: 'home', id: 'a', box: { x: 0, y: 0, width: 200, height: 100 } },
+      { op: 'update', pageId: 'home', id: 'b', box: { x: 200, y: 0, width: 200, height: 100 } },
+      { op: 'reparent', pageId: 'home', id: 'a', parentId: 'home' },
+      { op: 'update', pageId: 'home', id: 'a', box: { x: 100, y: 650, width: 200, height: 100 } }
     ]);
   });
 

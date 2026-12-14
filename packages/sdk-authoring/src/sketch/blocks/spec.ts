@@ -1,6 +1,9 @@
+import { placeNodes } from '@plitzi/sdk-shared/sketch';
+
 import type {
   SketchAlign,
   SketchLook,
+  SketchNode,
   SketchObjectKind,
   SketchOperation,
   SketchShape
@@ -104,61 +107,77 @@ export const grid = (width: number, columns: number, options: LayerOptions, chil
 
 /**
  * A block as the operations that add it to a page: its top layer at `at` in `parentId` (the page, or a free layer), and
- * each member inside what holds it, placed there by its column, row or grid. Every node named by `newId`.
+ * each member inside what holds it where its column, row or grid lays it out — then left there, every layer free, so
+ * each thing keeps its own place and moving one moves nothing else. Every node named by `newId`.
  */
 export const blockOperations = (
   block: BlockLayer,
   target: { pageId: string; parentId?: string; at: { x: number; y: number } },
   newId: (prefix: string) => string
 ): { operations: SketchOperation[]; id: string } => {
-  const operations: SketchOperation[] = [];
-  const add = (node: BlockNode, parentId: string | undefined, at: { x: number; y: number }): string => {
+  // Laid out once, as the sketch lays out an arranged layer (`placeNodes`), on a page of its own.
+  const ROOT = 'laid-out';
+  const nodes: Record<string, SketchNode> = {};
+  const written: { id: string; parentId: string; node: BlockNode }[] = [];
+  const lay = (node: BlockNode, parentId: string, z: number): string => {
     const id = newId(node.type === 'layer' ? 'layer' : node.kind);
-    const box = {
-      x: Math.round(at.x),
-      y: Math.round(at.y),
-      width: Math.round(node.width),
-      height: Math.round(node.height)
-    };
+    const box = { x: 0, y: 0, width: node.width, height: node.height, rotation: 0 };
+    nodes[id] =
+      node.type === 'layer'
+        ? { id, parentId, type: 'layer', arrangement: node.arrangement, box, z, version: 1, look: {} }
+        : { id, parentId, type: 'object', kind: node.kind, box, z, version: 1, look: {} };
+    written.push({ id, parentId, node });
     if (node.type === 'layer') {
-      operations.push({
+      node.children.forEach((child, index) => lay(child, id, index + 1));
+    }
+
+    return id;
+  };
+  const id = lay(block, ROOT, 1);
+  const placed = placeNodes({ id: ROOT, nodes, width: block.width, height: block.height });
+
+  const operations = written.map(({ id: nodeId, parentId, node }): SketchOperation => {
+    const at = placed[nodeId];
+    const origin = parentId === ROOT ? { x: -target.at.x, y: -target.at.y } : placed[parentId];
+    const box = {
+      x: Math.round(at.x - origin.x),
+      y: Math.round(at.y - origin.y),
+      width: Math.round(at.width),
+      height: Math.round(at.height)
+    };
+    const holder = parentId === ROOT ? target.parentId : parentId;
+    if (node.type === 'layer') {
+      return {
         op: 'add',
         pageId: target.pageId,
         node: {
           type: 'layer',
-          id,
-          ...(parentId === undefined ? {} : { parentId }),
+          id: nodeId,
+          ...(holder === undefined ? {} : { parentId: holder }),
           ...(node.name === undefined ? {} : { name: node.name }),
           box,
-          arrangement: node.arrangement,
+          arrangement: { mode: 'free' },
           look: node.look ?? {}
         }
-      });
-      for (const child of node.children) {
-        add(child, id, { x: 0, y: 0 });
-      }
-
-      return id;
+      };
     }
 
     const { type: _type, kind, width: _width, height: _height, look, ...fields } = node;
-    operations.push({
+
+    return {
       op: 'add',
       pageId: target.pageId,
       node: {
         type: 'object',
         kind,
-        id,
-        ...(parentId === undefined ? {} : { parentId }),
+        id: nodeId,
+        ...(holder === undefined ? {} : { parentId: holder }),
         box,
         look: look ?? {},
         ...fields
       }
-    });
-
-    return id;
-  };
-  const id = add(block, target.parentId, target.at);
+    };
+  });
 
   return { operations, id };
 };

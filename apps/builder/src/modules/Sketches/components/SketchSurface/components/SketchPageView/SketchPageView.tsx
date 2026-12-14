@@ -6,7 +6,7 @@ import { placeNodes } from '@plitzi/sdk-shared/sketch';
 import AppContext from '@pmodules/App/AppContext';
 
 import { displayModeOf } from '../../../../helpers/convert';
-import { isArrangedMember, isMovable } from '../../../../helpers/drag';
+import { isMovable } from '../../../../helpers/drag';
 import { HANDLE_SPOTS } from '../../../../helpers/handles';
 import { drawOrderOf } from '../../../../helpers/pageSchema';
 import { dimmedCss } from '../../../../helpers/search';
@@ -94,7 +94,7 @@ const SketchPageView = ({
     [onCarryOut, page.id]
   );
 
-  const { draft, guides, beginMove, beginResize, beginReorder } = usePageDrag(
+  const { draft, guides, beginMove, beginResize } = usePageDrag(
     page,
     zoom,
     canvasHost,
@@ -141,14 +141,6 @@ const SketchPageView = ({
         return;
       }
 
-      // A member of a column, row or grid is carried to another place in it: its layer places it.
-      if (isArrangedMember(page, nodeId)) {
-        onSelect(page.id, [nodeId], false);
-        beginReorder(e, nodeId);
-
-        return;
-      }
-
       const moving = selected.includes(nodeId) ? selected : [nodeId];
       if (!selected.includes(nodeId)) {
         onSelect(page.id, moving, false);
@@ -156,7 +148,7 @@ const SketchPageView = ({
 
       beginMove(e, moving);
     },
-    [beginMove, beginReorder, onSelect, page, selected]
+    [beginMove, onSelect, page, selected]
   );
 
   const handleResizePointerDown = useCallback(

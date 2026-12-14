@@ -127,9 +127,10 @@ export const SKETCH_CODES = {
     means: "a colour picked by hand that is all but one of the space's tokens",
     fix: 'the token by its name, so the page follows the design and both schemes'
   },
-  'sketch-side-by-side': {
+  'sketch-positioned': {
     kind: 'warned',
-    means: 'a free layer with objects side by side: it will not stack at phone width when converted',
-    fix: 'a row or a grid layer for what sits side by side; an intent when the conversion is to lay it out'
+    means:
+      'a free layer whose layers and objects overlap: it converts with each where it was drawn, and does not adapt at phone width',
+    fix: 'move them apart, so what shares a height reads as a row that stacks on a phone; an intent when they overlap on purpose'
   }
 } as const satisfies Record<string, AuthoringCodeEntry>;

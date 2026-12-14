@@ -154,16 +154,23 @@ describe('how a sketch page reads', () => {
 });
 
 describe('how a sketch page will convert', () => {
-  it('sketch-side-by-side: a free layer with objects side by side', () => {
+  it('sketch-positioned: a free layer whose things overlap — side by side is a row that stacks, and fine', () => {
     const hero = layer('hero');
 
     expect(
       codesOf([
         hero,
         object('a', { parentId: 'hero', box: { x: 0, y: 0, width: 300, height: 60, rotation: 0 } }),
+        object('b', { parentId: 'hero', box: { x: 200, y: 20, width: 300, height: 60, rotation: 0 } })
+      ])
+    ).toContain('sketch-positioned');
+    expect(
+      codesOf([
+        hero,
+        object('a', { parentId: 'hero', box: { x: 0, y: 0, width: 300, height: 60, rotation: 0 } }),
         object('b', { parentId: 'hero', box: { x: 400, y: 0, width: 300, height: 60, rotation: 0 } })
       ])
-    ).toContain('sketch-side-by-side');
+    ).not.toContain('sketch-positioned');
   });
 });
 

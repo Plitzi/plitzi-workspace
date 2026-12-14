@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { dragTo, isArrangedMember, isMovable, reorderTo, startDrag } from './drag';
+import { dragTo, isArrangedMember, isMovable, startDrag } from './drag';
 
 import type { SketchNode, SketchObject, SketchPage } from '@plitzi/sdk-shared/sketch';
 
@@ -101,7 +101,7 @@ describe('what a layer holds, and what a column places', () => {
     expect(drawn.a).toMatchObject({ x: 260, y: 130 });
   });
 
-  it('is carried to another place in its column by where it is let go', () => {
+  it('takes a member of a column from where its column draws it, to be freed there', () => {
     const column: SketchNode = {
       id: 'hero',
       parentId: 'home',
@@ -117,12 +117,8 @@ describe('what a layer holds, and what a column places', () => {
 
     expect(isArrangedMember(arranged, 'one')).toBe(true);
     expect(isMovable(arranged, 'one')).toBe(false);
-    // Dropped below the last: two steps forward, one place each.
-    expect(reorderTo(arranged, 'one', { x: 250, y: 1000 })).toEqual([
-      { op: 'order', pageId: 'home', id: 'one', to: 'forward' },
-      { op: 'order', pageId: 'home', id: 'one', to: 'forward' }
-    ]);
-    // Dropped above the first: where it is, nothing to write.
-    expect(reorderTo(arranged, 'one', { x: 250, y: 0 })).toEqual([]);
+    const session = startDrag(arranged, ['two'], { x: 0, y: 0 }, 1, 'move');
+    // The second of three in a column with no gaps, each as tall as its box: drawn under the first.
+    expect(session.origin.two).toMatchObject({ x: 0, y: members[0].box.height });
   });
 });

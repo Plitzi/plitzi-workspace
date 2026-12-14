@@ -2,9 +2,9 @@ import Button from '@plitzi/plitzi-ui/Button';
 import { useCallback, useId, useMemo } from 'react';
 
 import { isSketchMadeOfCode } from '@plitzi/sdk-authoring';
-import { SKETCH_ALIGNS } from '@plitzi/sdk-shared/sketch';
 
 import { nodeFieldOperation } from '../../../../helpers/inspector';
+import AutoLayoutSection from '../AutoLayoutSection';
 import ChoiceField from '../ChoiceField';
 import InspectorField from '../InspectorField';
 import KeepBlock from '../KeepBlock';
@@ -12,13 +12,7 @@ import NodeComments from '../NodeComments';
 import ProblemRow from '../ProblemRow';
 
 import type { SketchSpace } from '@plitzi/sdk-authoring';
-import type {
-  SketchArrangement,
-  SketchIssue,
-  SketchNode,
-  SketchOperation,
-  SketchPage
-} from '@plitzi/sdk-shared/sketch';
+import type { SketchIssue, SketchNode, SketchOperation, SketchPage } from '@plitzi/sdk-shared/sketch';
 
 export type NodeInspectorProps = {
   page: SketchPage;
@@ -31,15 +25,6 @@ export type NodeInspectorProps = {
   onDone: () => void;
   onDelete: () => void;
 };
-
-const ARRANGEMENTS = [
-  { value: 'free', label: 'Free — where each is put' },
-  { value: 'column', label: 'Column' },
-  { value: 'row', label: 'Row' },
-  { value: 'grid', label: 'Grid' }
-] as const;
-
-const ALIGNS = SKETCH_ALIGNS.map(value => ({ value, label: value }));
 
 const isCode = (code: string): code is Parameters<typeof isSketchMadeOfCode>[0] => code.startsWith('sketch-');
 
@@ -68,61 +53,7 @@ const NodeInspector = ({ page, node, pages, problems, space, change, onDone, onD
 
       if (name === 'component' && node.type === 'object') {
         change([{ op: 'update', pageId: page.id, id: node.id, fields: { component: { id: value, props: {} } } }]);
-
-        return;
       }
-
-      if (node.type !== 'layer') {
-        return;
-      }
-
-      const current = node.arrangement;
-      const align = SKETCH_ALIGNS.find(each => each === value);
-      const spaced = current.mode === 'free' ? { gap: 24, padding: 0, align: 'start' as const } : current;
-      const arrangement: SketchArrangement | undefined =
-        name === 'mode'
-          ? value === 'free'
-            ? { mode: 'free' }
-            : value === 'grid'
-              ? { mode: 'grid', columns: 3, gap: spaced.gap, padding: spaced.padding, align: spaced.align }
-              : value === 'column' || value === 'row'
-                ? { mode: value, gap: spaced.gap, padding: spaced.padding, align: spaced.align }
-                : undefined
-          : name === 'align' && current.mode !== 'free' && align
-            ? { ...current, align }
-            : undefined;
-      if (arrangement) {
-        change([{ op: 'update', pageId: page.id, id: node.id, arrangement }]);
-      }
-    },
-    [change, node, page.id]
-  );
-
-  const handleSpacing = useCallback(
-    (name: string, value: string) => {
-      const number = Number(value);
-      if (node.type !== 'layer' || node.arrangement.mode === 'free' || !Number.isFinite(number) || number < 0) {
-        return;
-      }
-
-      const key = name === 'gap' || name === 'padding' || name === 'columns' ? name : undefined;
-      if (!key || (key === 'columns' && node.arrangement.mode !== 'grid')) {
-        return;
-      }
-
-      change(
-        [
-          {
-            op: 'update',
-            pageId: page.id,
-            id: node.id,
-            arrangement: { ...node.arrangement, [key]: Math.round(number) }
-          }
-        ],
-        {
-          mergeKey: `${node.id}:${name}`
-        }
-      );
     },
     [change, node, page.id]
   );
@@ -225,54 +156,7 @@ const NodeInspector = ({ page, node, pages, problems, space, change, onDone, onD
           onDone={onDone}
         />
       )}
-      {layer && (
-        <div className="grid grid-cols-2 gap-2">
-          <ChoiceField
-            name="mode"
-            label="Arranges"
-            value={layer.arrangement.mode}
-            options={ARRANGEMENTS}
-            onChange={handleChoice}
-          />
-          {layer.arrangement.mode !== 'free' && (
-            <>
-              <ChoiceField
-                name="align"
-                label="Align"
-                value={layer.arrangement.align}
-                options={ALIGNS}
-                onChange={handleChoice}
-              />
-              <InspectorField
-                name="gap"
-                label="Gap"
-                kind="number"
-                value={layer.arrangement.gap}
-                onChange={handleSpacing}
-                onDone={onDone}
-              />
-              <InspectorField
-                name="padding"
-                label="Padding"
-                kind="number"
-                value={layer.arrangement.padding}
-                onChange={handleSpacing}
-                onDone={onDone}
-              />
-            </>
-          )}
-          {layer.arrangement.mode === 'grid' && (
-            <InspectorField
-              name="columns"
-              label="Columns"
-              kind="number"
-              value={layer.arrangement.columns}
-              onChange={handleSpacing}
-              onDone={onDone}
-            />
-          )}
-        </div>
-      )}
+      {layer && <AutoLayoutSection page={page} layer={layer} change={change} />}
       <div className="grid grid-cols-2 gap-2">
         <InspectorField
           name="fill"

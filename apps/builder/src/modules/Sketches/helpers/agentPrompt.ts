@@ -19,7 +19,7 @@ export const agentPrompt = ({ space, sketch, page }: AgentPlace, ask: string): s
     `In the Plitzi space "${space}", ${where}: ${ask.trim() || 'what this page needs next'}.`,
     '',
     `Read it first with plitzi_sketches { sketchId: "${sketch.id}"${page ? `, pageId: "${page.id}"` : ''} }, then write with plitzi_sketch { action: "write" }.`,
-    "Use the space's own tokens and components, a row or a grid for what sits side by side, and layers for what belongs together, so it converts as it reads.",
+    "Use the space's own tokens and components, layers for what belongs together, and nothing on anything: what sits side by side converts as a row that stacks on a phone.",
     'It is a sketch: nothing of it reaches the space until I choose a page.'
   ].join('\n');
 };

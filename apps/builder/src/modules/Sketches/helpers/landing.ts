@@ -1,5 +1,6 @@
 import { ancestorsOf, childrenOf, descendantsOf, placeNodes } from '@plitzi/sdk-shared/sketch';
 
+import { freeLayer } from './autoLayout';
 import { copiesOf, withInner } from './copies';
 
 import type { SketchBox, SketchOperation, SketchPage } from '@plitzi/sdk-shared/sketch';
@@ -10,8 +11,8 @@ const contains = (box: SketchBox, point: Point): boolean =>
   point.x >= box.x && point.x <= box.x + box.width && point.y >= box.y && point.y <= box.y + box.height;
 
 /**
- * What a node let go with its middle at `drop` (on the page) lands in: the innermost layer under it, of those not being
- * moved nor inside what is — else the page. What is drawn later is on top, so it is found first.
+ * What a node let go with its middle at `drop` (on the page) lands in: the innermost free layer under it, of those not
+ * being moved nor inside what is — else the page. What is drawn later is on top, so it is found first.
  */
 export const containerAt = (page: SketchPage, drop: Point, moving: readonly string[]): string => {
   const away = new Set(moving);
@@ -31,7 +32,9 @@ export const containerAt = (page: SketchPage, drop: Point, moving: readonly stri
         continue;
       }
 
-      return search(child.id) ?? child.id;
+      // A column, row or grid would place it somewhere else than where it is let go: never what it lands in,
+      // though a free layer inside one may be.
+      return search(child.id) ?? (child.arrangement.mode === 'free' ? child.id : undefined);
     }
 
     return undefined;
@@ -41,10 +44,10 @@ export const containerAt = (page: SketchPage, drop: Point, moving: readonly stri
 };
 
 /**
- * Where what was dragged lands, as the steps that write it: kept in what holds it when let go over it, else moved into
- * what is under its middle — the page, or a layer — drawn where it was let go; into a column, row or grid, at the
- * place its middle reached among the members. `drawn` is each moved node's box on the page as it was let go, `own`
- * its box in what held it.
+ * Where what was dragged lands, as the steps that write it, each thing exactly where it was let go: kept in what holds
+ * it when let go over it, else moved into the free layer under its middle, or the page. A column, row or grid it is
+ * taken from — or moved in — is first made free with everything else where it is drawn (`freeLayer`), so nothing moves
+ * that was not moved. `drawn` is each moved node's box on the page as it was let go, `own` its box in what held it.
  */
 export const landing = (
   page: SketchPage,
@@ -53,13 +56,12 @@ export const landing = (
 ): SketchOperation[] => {
   const ids = Object.keys(drawn).filter(id => Object.hasOwn(page.nodes, id));
   const placed = placeNodes(page);
-  const arranged = (id: string) => {
-    const layer = id === page.id ? undefined : page.nodes[id];
+  const holders = [...new Set(ids.map(id => page.nodes[id].parentId))].filter(
+    holder => holder !== page.id && !ids.includes(holder)
+  );
+  const freed = holders.flatMap(holder => freeLayer(page, holder));
 
-    return layer?.type === 'layer' && layer.arrangement.mode !== 'free' ? layer.arrangement.mode : undefined;
-  };
-
-  return ids.flatMap((id): SketchOperation[] => {
+  const moves = ids.flatMap((id): SketchOperation[] => {
     const node = page.nodes[id];
     const box = drawn[id];
     const middle = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
@@ -68,45 +70,20 @@ export const landing = (
       return Object.hasOwn(own, id) ? [{ op: 'update', pageId: page.id, id, box: own[id] }] : [];
     }
 
-    const reparent: SketchOperation = { op: 'reparent', pageId: page.id, id, parentId: into };
-    const mode = arranged(into);
-    if (!mode) {
-      const origin = into === page.id ? { x: 0, y: 0 } : placed[into];
-
-      return [
-        reparent,
-        {
-          op: 'update',
-          pageId: page.id,
-          id,
-          box: {
-            x: Math.round(box.x - origin.x),
-            y: Math.round(box.y - origin.y),
-            width: box.width,
-            height: box.height
-          }
-        }
-      ];
-    }
-
-    // Into a column, row or grid: last, then back past each member its middle did not reach.
-    const members = childrenOf(page, into).filter(member => !member.hidden && !ids.includes(member.id));
-    const past = members.filter(member => {
-      const at = placed[member.id];
-      const centre = { x: at.x + at.width / 2, y: at.y + at.height / 2 };
-
-      return mode === 'row'
-        ? centre.x > middle.x
-        : mode === 'column'
-          ? centre.y > middle.y
-          : at.y > middle.y || (at.y <= middle.y && at.y + at.height >= middle.y && centre.x > middle.x);
-    }).length;
+    const origin = into === page.id ? { x: 0, y: 0 } : placed[into];
 
     return [
-      reparent,
-      ...Array.from({ length: past }, (): SketchOperation => ({ op: 'order', pageId: page.id, id, to: 'backward' }))
+      { op: 'reparent', pageId: page.id, id, parentId: into },
+      {
+        op: 'update',
+        pageId: page.id,
+        id,
+        box: { x: Math.round(box.x - origin.x), y: Math.round(box.y - origin.y), width: box.width, height: box.height }
+      }
     ];
   });
+
+  return [...freed, ...moves];
 };
 
 /** What a page made to hold what was taken out of another says of itself: how it is known to go when emptied. */
@@ -178,12 +155,9 @@ export const carriedOut = (
     const box = drawn[original];
     const x = onto ? source.x + box.x - onto.x : box.x - left;
     const y = onto ? source.y + box.y - onto.y : box.y - top;
-    // On another page, into the layer under its middle there too: a free one where it was let go, or the end of a
-    // column, row or grid.
+    // On another page, into the free layer under its middle there too, where it was let go.
     const parentId = onto ? containerAt(onto, { x: x + box.width / 2, y: y + box.height / 2 }, []) : into.id;
-    const holder = parentId === into.id ? undefined : into.nodes[parentId];
-    const arranged = holder?.type === 'layer' && holder.arrangement.mode !== 'free';
-    const origin = holder ? placedOnto[parentId] : { x: 0, y: 0 };
+    const origin = parentId === into.id ? { x: 0, y: 0 } : placedOnto[parentId];
     const above = Math.max(0, ...childrenOf(into, parentId).map(each => each.z));
 
     return {
@@ -192,8 +166,8 @@ export const carriedOut = (
       z: above + node.z,
       box: {
         ...node.box,
-        x: arranged ? 0 : Math.round(x - origin.x),
-        y: arranged ? 0 : Math.round(y - origin.y),
+        x: Math.round(x - origin.x),
+        y: Math.round(y - origin.y),
         width: box.width,
         height: box.height
       }
@@ -202,6 +176,10 @@ export const carriedOut = (
   const name = roots.length === 1 ? (source.nodes[roots[0]].name ?? 'Taken out') : 'Taken out';
   // A page made only to hold what was taken out goes when the last of it is taken away again.
   const taken = new Set(withInner(source, roots).map(node => node.id));
+  // What they leave keeps its place: a column, row or grid they are taken out of is freed first.
+  const freedFrom = [...new Set(roots.map(id => source.nodes[id].parentId))]
+    .filter(holder => holder !== source.id)
+    .flatMap(holder => freeLayer(source, holder));
   const emptied = source.note?.startsWith(TAKEN_OUT) === true && Object.keys(source.nodes).every(id => taken.has(id));
 
   return {
@@ -220,6 +198,7 @@ export const carriedOut = (
           ]
         : []),
       { op: 'put', pageId: into.id, nodes },
+      ...(emptied ? [] : freedFrom),
       emptied ? { op: 'deletePage', pageId: source.id } : { op: 'delete', pageId: source.id, ids: roots }
     ]
   };

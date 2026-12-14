@@ -310,7 +310,7 @@ The space renders, and renders something you probably did not mean. Fix every on
 | `sketch-no-words` | a button or link with no words, or an image without words for who cannot see it | its words, or the image's `alt` ("" for one that only decorates, said on purpose with an intent) |
 | `sketch-not-token` | a colour picked by hand that is all but one of the space's tokens | the token by its name, so the page follows the design and both schemes |
 | `sketch-outside` | an object outside its layer or its page, cut where it leaves it | inside, or a larger layer; an intent when it bleeds off the edge on purpose |
-| `sketch-side-by-side` | a free layer with objects side by side: it will not stack at phone width when converted | a row or a grid layer for what sits side by side; an intent when the conversion is to lay it out |
+| `sketch-positioned` | a free layer whose layers and objects overlap: it converts with each where it was drawn, and does not adapt at phone width | move them apart, so what shares a height reads as a row that stacks on a phone; an intent when they overlap on purpose |
 | `sketch-small-control` | a button, link or field smaller than 44px each way: hard to press | at least 44px high and wide |
 | `sketch-text-overflow` | words that do not fit their box at their size | a larger box, fewer words, or a smaller size |
 | `span-holds-block` | a `container` with `subType: 'span'` holding a block, or with `'p'` holding anything that renders a `<div>` (a `text`, a plain `container`) — which the browser closes the paragraph before | a `div` (leave `subType` out), or words and inline elements: `paragraph(…)`, a `span` container, a `link` |
