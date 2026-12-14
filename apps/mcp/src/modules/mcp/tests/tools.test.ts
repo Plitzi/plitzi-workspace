@@ -114,6 +114,42 @@ describe('MCP createPreview (draft build, pre-render error paths)', () => {
     }
   });
 
+  // A render's document carries its part of the style alone (no `platform`): operations are applied to the whole.
+  it('applies operations to the document as an edit reads it, when the host gives one', async () => {
+    const whole = { schema: buildSpace().schema, style: buildSpace().style };
+    const { platform: _never, ...renderPart } = whole.style;
+    const asked: string[] = [];
+    const config = {
+      adapters: {
+        space: {
+          document: () => {
+            asked.push('document');
+
+            return Promise.resolve({ ...whole, style: renderPart });
+          },
+          editableDocument: () => {
+            asked.push('editable');
+
+            return Promise.resolve(whole);
+          }
+        }
+      }
+    } as unknown as Parameters<typeof createPreview>[1]; // The space adapter alone: what the draft is read through.
+
+    const res = await createPreview(
+      {
+        spaceId: 1,
+        operations: [{ type: 'upsertElement', pageRef: 'no-such-page', element: { ref: 'x', type: 'button' } }]
+      },
+      config,
+      unusedRender,
+      unusedPlugins
+    );
+
+    expect(asked).toEqual(['editable']);
+    expect(res).toMatchObject({ ok: false, error: 'bad-value' });
+  });
+
   // A look at "dashboard" on a space without one rendered its home — "/" — and answered it as the page asked for.
   it('refuses a page the space does not have, naming the nearest, before any render', async () => {
     const offline = { schema: buildSpace().schema, style: buildSpace().style };

@@ -92,7 +92,10 @@ export const createPreview = async (
   const env = (body.env ?? 'main') as Environment;
   const revision = env === 'main' ? 0 : (body.revision ?? 0);
 
-  const offlineData = await config.adapters.space.document(body.spaceId, env, revision);
+  // Operations are applied to the document whole, as an edit reads it; a render alone reads what a page needs.
+  const edits = body.operations !== undefined && body.operations.length > 0;
+  const read = (edits ? config.adapters.space.editableDocument : undefined) ?? config.adapters.space.document;
+  const offlineData = await read(body.spaceId, env, revision);
   if (!offlineData) {
     return {
       ok: false,

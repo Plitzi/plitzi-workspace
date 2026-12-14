@@ -258,6 +258,12 @@ export type SpaceAdapter = {
    *  it keeps of a page by that address (a publish moves no key). So does `version`. */
   document?: (spaceId: number, environment: string, revision?: number) => Promise<OfflineDataRaw | undefined>;
   /**
+   * The space whole — its style's `platform` with it — as an edit reads it: what a preview applies operations to before
+   * it renders. Given when `document` hands a render only its part of the style (a page never needs the editor's
+   * `platform`); absent, `document` is read, and has to hold the whole style.
+   */
+  editableDocument?: (spaceId: number, environment: string, revision?: number) => Promise<OfflineDataRaw | undefined>;
+  /**
    * What the space's document is at, without reading it — anything that changes whenever the document does (a row's
    * `updatedAt`, a hash); undefined, there is no such document. Given, the server keeps the documents it parsed in this
    * process and reads one again (`document`) only when this answers otherwise, so a request asks a few bytes rather
