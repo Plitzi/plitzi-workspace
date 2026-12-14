@@ -1,5 +1,6 @@
 import { SKETCH_LIMITS } from '@plitzi/sdk-shared/sketch';
 
+import { runBlockOperation } from './blocks';
 import { runNodeOperation } from './nodes';
 import { runPageOperation } from './pages';
 import { runPartOperation } from './parts';
@@ -31,6 +32,13 @@ const run = (session: Session, operation: SketchOperation): void => {
     case 'delete':
     case 'put':
       runNodeOperation(session, operation);
+
+      return;
+    case 'keepBlock':
+    case 'pasteBlock':
+    case 'updateBlock':
+    case 'deleteBlock':
+      runBlockOperation(session, operation);
 
       return;
     default:

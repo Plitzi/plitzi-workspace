@@ -1,8 +1,8 @@
 import { blockOperations } from '@plitzi/sdk-authoring';
-import { placeNodes } from '@plitzi/sdk-shared/sketch';
+import { SKETCH_BLOCK_ROOT, placeNodes } from '@plitzi/sdk-shared/sketch';
 
 import type { BlockLayer } from '@plitzi/sdk-authoring';
-import type { SketchNode, SketchObjectKind } from '@plitzi/sdk-shared/sketch';
+import type { SketchBlock, SketchNode, SketchObjectKind } from '@plitzi/sdk-shared/sketch';
 
 /** A box of a block's preview: what it is, where the layout puts it. */
 export type PreviewBox = {
@@ -84,4 +84,32 @@ export const stackedPreview = (
   }
 
   return { width: Math.max(1, ...layers.map(layer => layer.width)), height: y, boxes };
+};
+
+/** A kept block drawn small: its layers and objects where the sketch's layout puts them, in the space's colours. */
+export const keptPreview = (
+  block: Pick<SketchBlock, 'nodes' | 'width' | 'height'>,
+  colors: Record<string, string>
+): { width: number; height: number; boxes: PreviewBox[] } => {
+  const paint = (value: string | undefined) => (value === undefined ? undefined : (colors[value] ?? value));
+  const nodes = Object.fromEntries(block.nodes.map(node => [node.id, node]));
+  const placed = placeNodes({ id: SKETCH_BLOCK_ROOT, nodes, width: block.width, height: block.height });
+
+  return {
+    width: block.width,
+    height: block.height,
+    boxes: block.nodes.flatMap(node =>
+      Object.hasOwn(placed, node.id)
+        ? [
+            {
+              id: node.id,
+              what: node.type === 'layer' ? ('layer' as const) : node.kind,
+              ...placed[node.id],
+              fill: paint(node.look.fill),
+              color: paint(node.look.color)
+            }
+          ]
+        : []
+    )
+  };
 };

@@ -1,14 +1,15 @@
 /** What the library's tiles carry when dragged onto the sketch, by what they are. */
 export const LIBRARY_DRAG = {
   block: 'application/x-plitzi-sketch-block',
-  template: 'application/x-plitzi-sketch-template'
+  template: 'application/x-plitzi-sketch-template',
+  kept: 'application/x-plitzi-sketch-kept'
 } as const;
 
 export type LibraryDragKind = keyof typeof LIBRARY_DRAG;
 
 /** What a drag from the library carries, if it is one. */
 export const libraryDragOf = (data: DataTransfer): { kind: LibraryDragKind; id: string } | undefined => {
-  for (const kind of ['block', 'template'] as const) {
+  for (const kind of ['block', 'template', 'kept'] as const) {
     const id = data.getData(LIBRARY_DRAG[kind]);
     if (id !== '') {
       return { kind, id };

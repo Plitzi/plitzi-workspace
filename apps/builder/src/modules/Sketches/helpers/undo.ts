@@ -5,7 +5,7 @@ type State = { sketch: Sketch; pages: Record<string, SketchPage> };
 /**
  * The operations that take a sketch from `after` back to `before` — undo, and with the two swapped redo: each page
  * changed put back as it was (its layers and objects whole, by `put`; made again when it was deleted, taken away when
- * it was made), its own fields and the sketch's notes, references, flows and title set back. Only what changed is
+ * it was made), its own fields and the sketch's notes, references, flows, kept blocks and title set back. Only what changed is
  * written, so what someone else did meanwhile elsewhere stays.
  */
 export const operationsBack = (after: State, before: State): SketchOperation[] => {
@@ -147,6 +147,21 @@ export const operationsBack = (after: State, before: State): SketchOperation[] =
         startPageId: flow.startPageId,
         pageIds: flow.pageIds
       });
+    }
+  }
+
+  const wasBlocks = wasSketch.blocks ?? [];
+  const isBlocks = isSketch.blocks ?? [];
+  for (const block of isBlocks.filter(each => !wasBlocks.some(old => old.id === each.id))) {
+    operations.push({ op: 'deleteBlock', id: block.id });
+  }
+
+  for (const block of wasBlocks) {
+    const now = isBlocks.find(each => each.id === block.id);
+    if (!now) {
+      operations.push({ op: 'pasteBlock', id: block.id, name: block.name, nodes: block.nodes });
+    } else if (now.name !== block.name) {
+      operations.push({ op: 'updateBlock', id: block.id, name: block.name });
     }
   }
 

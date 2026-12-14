@@ -39,8 +39,11 @@ import type { SketchRemoteChange } from '../../hooks/useSketchDocument';
 import type { SketchClipboard } from '../../hooks/useSketchKeys';
 import type { SketchGhost } from '../SketchSurface/components/PeersLayer';
 import type { SketchPickerProps } from '../SketchToolbar/components/SketchPicker';
-import type { SketchBox, SketchNode, SketchOperation, SketchUsageRead } from '@plitzi/sdk-shared/sketch';
+import type { SketchBlock, SketchBox, SketchNode, SketchOperation, SketchUsageRead } from '@plitzi/sdk-shared/sketch';
 import type { ClipboardEvent as ReactClipboardEvent, FormEvent } from 'react';
+
+/** A sketch that keeps no blocks: one empty list, the same each render. */
+const NO_BLOCKS: readonly SketchBlock[] = [];
 
 /** How long an agent's cursor stays on what it just wrote. */
 const GHOST_MS = 2000;
@@ -522,7 +525,16 @@ const SketchEditor = ({ sketchId, customCss, usage, picker, clipboard }: SketchE
         onFollow={handleFollow}
         menu={menu}
       />
-      {library.open && <SketchLibrary space={space} onPick={library.pick} onClose={library.close} />}
+      {library.open && (
+        <SketchLibrary
+          space={space}
+          kept={sketch?.blocks ?? NO_BLOCKS}
+          onPick={library.pick}
+          onPaste={library.paste}
+          onDeleteKept={library.deleteKept}
+          onClose={library.close}
+        />
+      )}
       {layersOpen && !library.open && (
         <SketchLayers page={page} selectedIds={selectedIds} onSelect={handleSelectNodes} change={change} />
       )}

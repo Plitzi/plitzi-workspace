@@ -15,6 +15,8 @@ export type LibraryTileProps = {
   /** Starred: first in the library. A tile without it cannot be starred. */
   starred?: boolean;
   onStar?: (id: string) => void;
+  /** Buttons of its own, over its preview: a kept block's. */
+  actions?: ReactNode;
   onPick: (kind: LibraryDragKind, id: string) => void;
 };
 
@@ -22,7 +24,7 @@ export type LibraryTileProps = {
  * A block or a page template of the library: its preview, its name and what it is for. A click puts it down, a drag
  * puts it where it is let go; the star keeps it first.
  */
-const LibraryTile = ({ kind, id, title, what, preview, starred, onStar, onPick }: LibraryTileProps) => {
+const LibraryTile = ({ kind, id, title, what, preview, starred, onStar, actions, onPick }: LibraryTileProps) => {
   const handlePick = useCallback(() => onPick(kind, id), [id, kind, onPick]);
 
   const handleStar = useCallback(() => onStar?.(id), [id, onStar]);
@@ -49,6 +51,7 @@ const LibraryTile = ({ kind, id, title, what, preview, starred, onStar, onPick }
         <span className="text-ui-fg truncate text-xs font-medium">{title}</span>
         <span className="text-ui-fg-subtle line-clamp-2 text-[11px] leading-snug">{what}</span>
       </button>
+      {actions}
       {onStar && (
         <button
           type="button"

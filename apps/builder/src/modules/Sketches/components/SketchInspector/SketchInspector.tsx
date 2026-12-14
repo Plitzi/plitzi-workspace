@@ -2,6 +2,7 @@ import Button from '@plitzi/plitzi-ui/Button';
 import { useCallback, useMemo } from 'react';
 
 import ArrangeButton from './components/ArrangeButton';
+import KeepBlock from './components/KeepBlock';
 import NodeInspector from './components/NodeInspector';
 import PageInspector from './components/PageInspector';
 import PartInspector from './components/PartInspector';
@@ -18,7 +19,7 @@ export type SketchInspectorProps = {
   selection: SketchSelection;
   problems: Record<string, SketchIssue[]>;
   space: SketchSpace;
-  change: (operations: SketchOperation[], options?: { mergeKey?: string }) => void;
+  change: (operations: SketchOperation[], options?: { mergeKey?: string }) => readonly SketchIssue[];
   onDone: () => void;
   onDelete: () => void;
   onGroup: () => void;
@@ -122,6 +123,7 @@ const SketchInspector = ({
           <Button size="xs" intent="secondary" onClick={onGroup}>
             Make a layer of them
           </Button>
+          <KeepBlock page={page} ids={nodes} suggested="A block" change={change} />
           <Button size="xs" intent="danger" onClick={onDelete}>
             Delete
           </Button>

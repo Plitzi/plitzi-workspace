@@ -24,7 +24,8 @@
   into one, the rest of the page dimmed around a part, and writes back only what changed, saying what changed in the
   space meanwhile. A sketch starts fast from a library (+) of whole pages and blocks — a top bar, heroes, pricing,
   forms, a dashboard… — laid out for the page's width and painted with the space's own tokens, clicked or dragged in;
-  an empty page offers them in its middle. See `docs/en/sketches.md`.
+  an empty page offers them in its middle; what a team lays out every time is kept as a block of the sketch, and
+  carried to another by its code. See `docs/en/sketches.md`.
 
 ## Authoring
 
@@ -39,6 +40,7 @@
   `document` hands renders only their part of the style answered them 500.
 - **Sketch blocks** (`SKETCH_BLOCKS`, `SKETCH_PAGE_TEMPLATES`, `blockOperations`, `sketchTemplateOperations`): blocks
   and page templates as the operations that write them, at any page width and in a space's tokens
-  (`sketchBlockPalette`) — every one written by an agent with nothing to look at.
+  (`sketchBlockPalette`) — every one written by an agent with nothing to look at. A sketch keeps blocks of its own
+  (`keepBlock`, `pasteBlock`, `updateBlock`, `deleteBlock`; `Sketch.blocks`), in the MCP's operations too.
 - **`plitzi_sketches` and `plitzi_sketch`** over the MCP and **`plitzi space sketch`** in the CLI: a space's sketches
   read as lines and written by operations, held to every check of `sdk-authoring`.

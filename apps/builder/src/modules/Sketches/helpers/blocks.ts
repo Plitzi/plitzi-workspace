@@ -8,10 +8,11 @@ import {
 } from '@plitzi/sdk-authoring';
 import { childrenOf } from '@plitzi/sdk-shared/sketch';
 
+import { copiesOf } from './copies';
 import { newSketchNodeId } from './ids';
 
 import type { SketchBlockEntry, SketchPageTemplate, SketchSpace } from '@plitzi/sdk-authoring';
-import type { Sketch, SketchOperation, SketchPage, SketchPageWidth } from '@plitzi/sdk-shared/sketch';
+import type { Sketch, SketchBlock, SketchOperation, SketchPage, SketchPageWidth } from '@plitzi/sdk-shared/sketch';
 
 /** Where the page's content ends: the bottom of what sits on it, or its top when nothing does. */
 export const contentBottom = (page: Pick<SketchPage, 'id' | 'nodes'>): number =>
@@ -83,4 +84,36 @@ export const templateIntoPage = (
   const title = page.title.startsWith('Page ') && template.id !== 'blank' ? { title: template.title } : {};
 
   return [{ op: 'updatePage', pageId: page.id, height: Math.max(page.height, Math.ceil(y)), ...title }, ...operations];
+};
+
+/**
+ * A kept block put on a page: copies of its layers and objects with names of their own, its top left where it is
+ * dropped (`at`, in the page's coordinates) or under what the page holds — the page made taller when it reaches past it.
+ */
+export const keptOnPage = (
+  page: SketchPage,
+  block: SketchBlock,
+  at?: { x: number; y: number }
+): { operations: SketchOperation[]; ids: string[] } => {
+  // Where it is dropped, else centred across the page.
+  const left = Math.round(Math.max(0, Math.min(at?.x ?? (page.width - block.width) / 2, page.width - block.width)));
+  const top = Math.round(Math.max(0, at?.y ?? contentBottom(page)));
+  const copies = copiesOf(block.nodes, page, false);
+  const roots = new Set(copies.ids);
+  // On top of what the page holds, in the block's own order.
+  const above = Math.max(0, ...childrenOf(page, page.id).map(node => node.z));
+  const nodes = copies.nodes.map(node =>
+    roots.has(node.id)
+      ? { ...node, z: above + node.z, box: { ...node.box, x: node.box.x + left, y: node.box.y + top } }
+      : node
+  );
+  const reaches = Math.ceil(top + block.height);
+
+  return {
+    ids: copies.ids,
+    operations: [
+      ...(reaches > page.height ? [{ op: 'updatePage' as const, pageId: page.id, height: reaches }] : []),
+      { op: 'put', pageId: page.id, nodes }
+    ]
+  };
 };

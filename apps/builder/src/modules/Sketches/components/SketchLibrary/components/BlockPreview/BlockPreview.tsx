@@ -1,20 +1,14 @@
-import { useMemo } from 'react';
-
-import { stackedPreview } from '../../../../helpers/blockPreview';
-
-import type { BlockLayer } from '@plitzi/sdk-authoring';
+import type { PreviewBox } from '../../../../helpers/blockPreview';
 
 export type BlockPreviewProps = {
-  /** What is drawn, top to bottom: one block, or a page template's blocks. */
-  layers: readonly BlockLayer[];
-  /** The space's colours by token. */
-  colors: Record<string, string>;
+  /** The size of what is drawn, and each of its layers and objects where it lands. */
+  width: number;
+  height: number;
+  boxes: readonly PreviewBox[];
 };
 
 /** A block, or a page of them, drawn small: each layer and object where it lands, in the space's colours. */
-const BlockPreview = ({ layers, colors }: BlockPreviewProps) => {
-  const { width, height, boxes } = useMemo(() => stackedPreview(layers, colors), [colors, layers]);
-
+const BlockPreview = ({ width, height, boxes }: BlockPreviewProps) => {
   return (
     <svg
       aria-hidden

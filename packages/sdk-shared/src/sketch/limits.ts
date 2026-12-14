@@ -17,7 +17,10 @@ export const SKETCH_LIMITS = {
   titleChars: 120,
   textChars: 5_000,
   /** How deep layers nest in a page. */
-  depth: 12
+  depth: 12,
+  /** Blocks kept on one sketch, and the layers and objects of one. */
+  blocksPerSketch: 100,
+  nodesPerBlock: 500
 } as const;
 
 /** How many sketches a space holds and how many bytes of pictures they keep between them: the plan's. */

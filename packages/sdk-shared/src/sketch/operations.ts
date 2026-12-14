@@ -318,7 +318,30 @@ export const sketchOperationSchema = z.discriminatedUnion('op', [
       pageIds: z.array(id).max(200).optional()
     })
     .strict(),
-  z.object({ op: z.literal('deleteFlow'), id }).strict()
+  z.object({ op: z.literal('deleteFlow'), id }).strict(),
+  z
+    .object({
+      op: z.literal('keepBlock'),
+      id: id.optional(),
+      name: z.string().min(1).max(120),
+      pageId: id,
+      ids: z.array(id).min(1).max(500).describe('Layers and objects of the page kept, what each layer holds with it')
+    })
+    .strict(),
+  z
+    .object({
+      op: z.literal('pasteBlock'),
+      id: id.optional(),
+      name: z.string().min(1).max(120),
+      nodes: z
+        .array(z.custom<SketchNode>(isSketchNode, { message: 'expected a layer or an object, whole' }))
+        .min(1)
+        .max(500)
+        .describe("A kept block's layers and objects, as its code carries them: the top ones held by `block`")
+    })
+    .strict(),
+  z.object({ op: z.literal('updateBlock'), id, name: z.string().min(1).max(120) }).strict(),
+  z.object({ op: z.literal('deleteBlock'), id }).strict()
 ]);
 
 export const sketchOperationsSchema = z.array(sketchOperationSchema).min(1).max(500);

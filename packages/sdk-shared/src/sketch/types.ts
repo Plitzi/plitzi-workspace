@@ -220,6 +220,23 @@ export type SketchReference = {
 /** Pages of one sketch linked into a navigation to play, from its first. */
 export type SketchFlow = { id: string; name: string; startPageId: string; pageIds: string[] };
 
+/** What the top layers and objects of a kept block are held by: the block itself, never a page. */
+export const SKETCH_BLOCK_ROOT = 'block';
+
+/**
+ * A block kept on a sketch to put down again — what a person selected, whole, as Pizarra keeps a template: its layers
+ * and objects as they were, the top ones held by `SKETCH_BLOCK_ROOT` and placed from its top left, its size.
+ */
+export type SketchBlock = {
+  id: string;
+  name: string;
+  nodes: SketchNode[];
+  width: number;
+  height: number;
+  createdBy: SketchAuthor;
+  createdAt: number;
+};
+
 /** A sketch: an open surface of a space, one per piece of work. */
 export type Sketch = {
   id: string;
@@ -229,6 +246,8 @@ export type Sketch = {
   notes: SketchNote[];
   references: SketchReference[];
   flows: SketchFlow[];
+  /** Blocks kept to put down again, from its library: none until one is kept. */
+  blocks?: SketchBlock[];
   createdBy: SketchAuthor;
   createdAt: number;
   updatedBy: SketchAuthor;

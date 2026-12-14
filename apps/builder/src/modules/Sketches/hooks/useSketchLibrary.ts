@@ -2,7 +2,9 @@ import { useCallback, useState } from 'react';
 
 import { sketchBlock, sketchPageTemplate } from '@plitzi/sdk-authoring';
 
-import { blockOnPage, templateIntoPage, templatePage } from '../helpers/blocks';
+import { readBlockCode } from '../helpers/blockCode';
+import { blockOnPage, keptOnPage, templateIntoPage, templatePage } from '../helpers/blocks';
+import { newSketchNodeId } from '../helpers/ids';
 
 import type { LibraryDragKind } from '../helpers/library';
 import type { SketchSelection } from '../helpers/selection';
@@ -19,6 +21,10 @@ export type UseSketchLibrary = {
   drop: (kind: LibraryDragKind, id: string, at: { x: number; y: number }) => void;
   /** An empty page filled from a template. */
   fill: (pageId: string, templateId: string) => void;
+  /** A block's code kept on the sketch — or why it cannot be. */
+  paste: (code: string) => string | undefined;
+  /** A kept block let go of. */
+  deleteKept: (id: string) => void;
 };
 
 export type SketchLibraryOptions = {
@@ -28,7 +34,7 @@ export type SketchLibraryOptions = {
   /** The page selected, if one is. */
   page: SketchPage | undefined;
   space: Pick<SketchSpace, 'colors'>;
-  change: (operations: SketchOperation[]) => unknown[];
+  change: (operations: SketchOperation[]) => readonly { message: string }[];
   setSelection: (selection: SketchSelection) => void;
   centerOn: (x: number, y: number) => void;
   /** The middle of the view, on the sketch. */
@@ -111,8 +117,29 @@ const useSketchLibrary = ({
     [centerOn, change, newPage, setSelection, space]
   );
 
+  const putKept = useCallback(
+    (blockId: string, target: SketchPage | undefined, at?: { x: number; y: number }) => {
+      const block = sketch?.blocks?.find(each => each.id === blockId);
+      if (!block || !target) {
+        return;
+      }
+
+      const put = keptOnPage(target, block, at);
+      if (change(put.operations).length === 0) {
+        setSelection({ kind: 'page', pageId: target.id, nodeIds: put.ids });
+      }
+    },
+    [change, setSelection, sketch?.blocks]
+  );
+
   const pick = useCallback(
     (kind: LibraryDragKind, id: string) => {
+      if (kind === 'kept') {
+        putKept(id, page ?? pageInView(ordered, middle()));
+
+        return;
+      }
+
       if (kind === 'template') {
         const template = sketchPageTemplate(id);
         if (template) {
@@ -124,11 +151,18 @@ const useSketchLibrary = ({
 
       putBlock(id, page ?? pageInView(ordered, middle()));
     },
-    [middle, newPage, ordered, page, putBlock]
+    [middle, newPage, ordered, page, putBlock, putKept]
   );
 
   const drop = useCallback(
     (kind: LibraryDragKind, id: string, at: { x: number; y: number }) => {
+      if (kind === 'kept') {
+        const target = ordered.find(each => contains(each, at));
+        putKept(id, target, target ? { x: at.x - target.x, y: at.y - target.y } : undefined);
+
+        return;
+      }
+
       if (kind === 'template') {
         const template = sketchPageTemplate(id);
         if (template) {
@@ -141,7 +175,7 @@ const useSketchLibrary = ({
       const target = ordered.find(each => contains(each, at));
       putBlock(id, target, target ? at.y - target.y : undefined, at);
     },
-    [newPage, ordered, putBlock]
+    [newPage, ordered, putBlock, putKept]
   );
 
   const fill = useCallback(
@@ -155,7 +189,23 @@ const useSketchLibrary = ({
     [change, pages, space]
   );
 
-  return { open, toggle, close, pick, drop, fill };
+  const paste = useCallback(
+    (code: string): string | undefined => {
+      const read = readBlockCode(code);
+      if (!read.ok) {
+        return read.reason;
+      }
+
+      const refused = change([{ op: 'pasteBlock', id: newSketchNodeId('block'), name: read.name, nodes: read.nodes }]);
+
+      return refused.length > 0 ? refused.map(problem => problem.message).join('; ') : undefined;
+    },
+    [change]
+  );
+
+  const deleteKept = useCallback((id: string) => change([{ op: 'deleteBlock', id }]), [change]);
+
+  return { open, toggle, close, pick, drop, fill, paste, deleteKept };
 };
 
 export default useSketchLibrary;

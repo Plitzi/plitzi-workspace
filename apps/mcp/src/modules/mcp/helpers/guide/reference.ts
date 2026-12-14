@@ -212,7 +212,9 @@ When you do hold several refs to open (e.g. from a skeleton), read them together
   box?, look?, fields?, arrangement?, intents? }\` (\`null\` takes a look or a field away) · \`reparent { pageId, id,
   parentId }\` · \`order { pageId, id, to: front|back|forward|backward }\` · \`duplicate { pageId, ids }\` · \`delete {
   pageId, ids }\` · \`put { pageId, nodes, remove? }\` (layers and objects put back whole, as read — an undo) · \`addNote { text, x, y }\`, \`updateNote\`, \`deleteNote\` · \`addReference\`, \`updateReference\`,
-  \`deleteReference\` · \`addFlow { name, startPageId, pageIds? }\`, \`updateFlow\`, \`deleteFlow\` · \`updateSketch {
+  \`deleteReference\` · \`addFlow { name, startPageId, pageIds? }\`, \`updateFlow\`, \`deleteFlow\` · \`keepBlock {
+  name, pageId, ids }\` (layers and objects of a page kept on the sketch to put down again — the person's library;
+  \`pasteBlock { name, nodes }\` keeps one from its code), \`updateBlock { id, name }\`, \`deleteBlock\` · \`updateSketch {
   title }\`. A button or link goes to another page of the same sketch with \`linkTo\`, which a flow plays. Every write
   answers where each thing landed and how large it came out. **You are held to every check**: a write with any
   problem in what it writes is refused whole, every problem with what to write instead (\`plitzi explain <code>\`).

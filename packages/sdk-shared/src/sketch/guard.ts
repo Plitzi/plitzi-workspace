@@ -5,6 +5,7 @@ import type {
   Sketch,
   SketchArrangement,
   SketchAuthor,
+  SketchBlock,
   SketchBox,
   SketchFlow,
   SketchLook,
@@ -174,6 +175,17 @@ const isFlow = (value: unknown): value is SketchFlow =>
   Array.isArray(value.pageIds) &&
   value.pageIds.every(isString);
 
+const isBlock = (value: unknown): value is SketchBlock =>
+  isRecord(value) &&
+  isString(value.id) &&
+  isString(value.name) &&
+  Array.isArray(value.nodes) &&
+  value.nodes.every(isSketchNode) &&
+  isNumber(value.width) &&
+  isNumber(value.height) &&
+  isAuthor(value.createdBy) &&
+  isNumber(value.createdAt);
+
 const isConverted = (value: unknown): value is NonNullable<SketchPage['converted']> =>
   isRecord(value) &&
   (isString(value.spacePageId) || isString(value.componentId)) &&
@@ -259,6 +271,7 @@ export const readSketch = (value: unknown): Sketch | undefined => {
     !value.references.every(isReference) ||
     !Array.isArray(value.flows) ||
     !value.flows.every(isFlow) ||
+    (value.blocks !== undefined && (!Array.isArray(value.blocks) || !value.blocks.every(isBlock))) ||
     !isAuthor(value.createdBy) ||
     !isNumber(value.createdAt) ||
     !isAuthor(value.updatedBy) ||
@@ -274,6 +287,7 @@ export const readSketch = (value: unknown): Sketch | undefined => {
     notes: value.notes,
     references: value.references,
     flows: value.flows,
+    ...(Array.isArray(value.blocks) && value.blocks.length > 0 ? { blocks: value.blocks.filter(isBlock) } : {}),
     createdBy: value.createdBy,
     createdAt: value.createdAt,
     updatedBy: value.updatedBy,

@@ -75,7 +75,11 @@ where it has none; every block at every width is written by an agent with nothin
 builder's library (+, the rail) shows them drawn small in the space's colours, searched as typed and starred per
 person: a click puts a block under what the page in hand holds (a page of its own when there is none) or makes a page
 from a template clear of the rest; a drag puts either where it is let go. An empty page offers the templates in its
-middle. Everything moves: a page by its title or its own ground, and once selected is resized by its handles,
+middle. What a team lays out every time is **kept** on the sketch (`keepBlock`, "Keep as a block" in the inspector):
+its layers and objects whole, the top ones held by the block (`SKETCH_BLOCK_ROOT`), at the top of the library for
+everyone on the sketch, put down again as copies with names of their own. A kept block's code (`plitzi-block:…`)
+carries it to another sketch's library, of this space or another (`pasteBlock`, checked as a tree); kept, renamed and
+deleted blocks are undone like any write. Everything moves: a page by its title or its own ground, and once selected is resized by its handles,
 a layer with all it holds (drawn with it while it moves), a member of a column, row or grid carried to another place in
 it. The minimap drags the view, and shows where each of the others looks and points. A page added without a place goes clear of
 everything (`sketchClearSpot`: every page with what is drawn around a part, every note and reference); a page that sits

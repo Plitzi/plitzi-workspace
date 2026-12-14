@@ -1,3 +1,4 @@
+import Button from '@plitzi/plitzi-ui/Button';
 import Input from '@plitzi/plitzi-ui/Input';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 
@@ -10,16 +11,26 @@ import {
 } from '@plitzi/sdk-authoring';
 
 import BlockPreview from './components/BlockPreview';
+import KeptActions from './components/KeptActions';
 import LibraryTile from './components/LibraryTile';
+import { blockCode } from '../../helpers/blockCode';
+import { keptPreview, stackedPreview } from '../../helpers/blockPreview';
 import { keepFavourites, libraryMatches, readFavourites } from '../../helpers/library';
 
 import type { LibraryDragKind } from '../../helpers/library';
 import type { SketchSpace } from '@plitzi/sdk-authoring';
+import type { SketchBlock } from '@plitzi/sdk-shared/sketch';
+import type { FormEvent } from 'react';
 
 export type SketchLibraryProps = {
   space: Pick<SketchSpace, 'colors'>;
-  /** A block or a page template chosen: put on the page in view, or made a page. */
+  /** The blocks kept on this sketch. */
+  kept: readonly SketchBlock[];
+  /** A block, a kept block or a page template chosen: put on the page in view, or made a page. */
   onPick: (kind: LibraryDragKind, id: string) => void;
+  /** A block's code pasted: kept on this sketch — or why it cannot be. */
+  onPaste: (code: string) => string | undefined;
+  onDeleteKept: (id: string) => void;
   onClose: () => void;
 };
 
@@ -27,16 +38,41 @@ export type SketchLibraryProps = {
 const PREVIEW_WIDTH = 1440;
 
 /**
- * Everything a sketch is quickly made of, as Pizarra's library holds its elements: whole pages to start from, and blocks
- * — a top bar, a hero, pricing, a form… — each drawn small in the space's own colours, searched as it is typed,
- * starred to come first, put down with a click or dragged where it goes.
+ * Everything a sketch is quickly made of, as Pizarra's library holds its elements: whole pages to start from, the
+ * blocks kept on this sketch (and pasted from another's code), and blocks — a top bar, a hero, pricing, a form… —
+ * each drawn small in the space's own colours, searched as it is typed, starred to come first, put down with a click
+ * or dragged where it goes.
  */
-const SketchLibrary = ({ space, onPick, onClose }: SketchLibraryProps) => {
+const SketchLibrary = ({ space, kept, onPick, onPaste, onDeleteKept, onClose }: SketchLibraryProps) => {
   const [query, setQuery] = useState('');
+  const [code, setCode] = useState('');
+  const [said, setSaid] = useState<string>();
   const [favourites, setFavourites] = useState(readFavourites);
   const built = useMemo(
     () => new Map(SKETCH_BLOCKS.map(block => [block.id, buildSketchBlock(block, PREVIEW_WIDTH, space)])),
     [space]
+  );
+  const blockPreviews = useMemo(
+    () => new Map([...built.entries()].map(([id, layer]) => [id, stackedPreview([layer], space.colors)])),
+    [built, space.colors]
+  );
+  const templatePreviews = useMemo(
+    () =>
+      new Map(
+        SKETCH_PAGE_TEMPLATES.map(template => [
+          template.id,
+          stackedPreview(
+            template.blocks.flatMap(id => built.get(id) ?? []),
+            space.colors
+          )
+        ])
+      ),
+    [built, space.colors]
+  );
+  const keptShown = useMemo(
+    // The latest kept first.
+    () => [...kept].reverse().filter(block => libraryMatches(query, block.name, 'kept')),
+    [kept, query]
   );
   const templates = useMemo(
     () => SKETCH_PAGE_TEMPLATES.filter(template => libraryMatches(query, template.title, template.what, 'page')),
@@ -51,7 +87,7 @@ const SketchLibrary = ({ space, onPick, onClose }: SketchLibraryProps) => {
     [blocks, favourites]
   );
 
-  // Escape closes it, as it closes a menu; typing in its search is not the sketch's.
+  // Escape closes it, as it closes a menu.
   useEffect(() => {
     const handleKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
@@ -72,23 +108,53 @@ const SketchLibrary = ({ space, onPick, onClose }: SketchLibraryProps) => {
     });
   }, []);
 
+  const handlePaste = useCallback(
+    (e: FormEvent) => {
+      e.preventDefault();
+      const refused = onPaste(code);
+      setSaid(refused ?? 'Kept: it is the first of this sketch’s blocks above.');
+      if (refused === undefined) {
+        setCode('');
+      }
+    },
+    [code, onPaste]
+  );
+
+  const handleCopyKept = useCallback(
+    (id: string) => {
+      const block = kept.find(each => each.id === id);
+      if (!block) {
+        return;
+      }
+
+      navigator.clipboard
+        .writeText(blockCode(block))
+        .then(() => setSaid(`The code of “${block.name}” is copied: paste it in another sketch's library.`))
+        .catch(() => setSaid('The browser did not let the code be copied: allow the clipboard and try again.'));
+    },
+    [kept]
+  );
+
   const tileOf = (id: string) => {
     const block = sketchBlock(id);
-    const layer = built.get(id);
+    const preview = blockPreviews.get(id);
 
-    return block && layer ? (
-      <LibraryTile
-        key={id}
-        kind="block"
-        id={id}
-        title={block.title}
-        what={block.what}
-        preview={<BlockPreview layers={[layer]} colors={space.colors} />}
-        starred={favourites.includes(id)}
-        onStar={handleStar}
-        onPick={onPick}
-      />
-    ) : null;
+    return (
+      block &&
+      preview && (
+        <LibraryTile
+          key={id}
+          kind="block"
+          id={id}
+          title={block.title}
+          what={block.what}
+          preview={<BlockPreview {...preview} />}
+          starred={favourites.includes(id)}
+          onStar={handleStar}
+          onPick={onPick}
+        />
+      )
+    );
   };
 
   return (
@@ -119,6 +185,51 @@ const SketchLibrary = ({ space, onPick, onClose }: SketchLibraryProps) => {
         />
       </div>
       <div className="flex min-h-0 flex-col gap-3 overflow-y-auto px-2 pb-3">
+        <section aria-label="Kept on this sketch" className="flex flex-col gap-1.5">
+          <h4 className="text-ui-fg-subtle px-1.5 pb-1 text-[11px] font-semibold uppercase">Kept on this sketch</h4>
+          {kept.length === 0 && (
+            <p className="text-ui-fg-subtle px-1.5 text-xs">
+              What you lay out every time: select it and “Keep as a block” in its inspector. It shows up here, for
+              everyone on this sketch.
+            </p>
+          )}
+          {keptShown.length > 0 && (
+            <ul className="grid grid-cols-2 gap-1">
+              {keptShown.map(block => (
+                <LibraryTile
+                  key={block.id}
+                  kind="kept"
+                  id={block.id}
+                  title={block.name}
+                  what={`${String(block.nodes.length)} layers and objects`}
+                  preview={<BlockPreview {...keptPreview(block, space.colors)} />}
+                  actions={
+                    <KeptActions id={block.id} name={block.name} onCopyCode={handleCopyKept} onDelete={onDeleteKept} />
+                  }
+                  onPick={onPick}
+                />
+              ))}
+            </ul>
+          )}
+          <form className="flex items-center gap-1 px-1.5" onSubmit={handlePaste}>
+            <Input
+              size="xs"
+              className="grow"
+              aria-label="A block's code"
+              placeholder="Paste a block's code"
+              value={code}
+              onChange={setCode}
+            />
+            <Button size="xs" intent="secondary" type="submit" disabled={code.trim() === ''}>
+              Add
+            </Button>
+          </form>
+          {said && (
+            <p className="text-ui-fg-subtle px-1.5 text-xs" aria-live="polite">
+              {said}
+            </p>
+          )}
+        </section>
         {starred.length > 0 && (
           <section aria-label="Starred">
             <h4 className="text-ui-fg-subtle px-1.5 pb-1 text-[11px] font-semibold uppercase">Starred</h4>
@@ -129,19 +240,23 @@ const SketchLibrary = ({ space, onPick, onClose }: SketchLibraryProps) => {
           <section aria-label="Pages">
             <h4 className="text-ui-fg-subtle px-1.5 pb-1 text-[11px] font-semibold uppercase">Pages</h4>
             <ul className="grid grid-cols-2 gap-1">
-              {templates.map(template => (
-                <LibraryTile
-                  key={template.id}
-                  kind="template"
-                  id={template.id}
-                  title={template.title}
-                  what={template.what}
-                  preview={
-                    <BlockPreview layers={template.blocks.flatMap(id => built.get(id) ?? [])} colors={space.colors} />
-                  }
-                  onPick={onPick}
-                />
-              ))}
+              {templates.map(template => {
+                const preview = templatePreviews.get(template.id);
+
+                return (
+                  preview && (
+                    <LibraryTile
+                      key={template.id}
+                      kind="template"
+                      id={template.id}
+                      title={template.title}
+                      what={template.what}
+                      preview={<BlockPreview {...preview} />}
+                      onPick={onPick}
+                    />
+                  )
+                );
+              })}
             </ul>
           </section>
         )}
@@ -157,7 +272,7 @@ const SketchLibrary = ({ space, onPick, onClose }: SketchLibraryProps) => {
             )
           );
         })}
-        {templates.length === 0 && blocks.length === 0 && (
+        {templates.length === 0 && blocks.length === 0 && keptShown.length === 0 && (
           <p className="text-ui-fg-subtle px-1.5 text-xs">{`Nothing called “${query}”.`}</p>
         )}
       </div>

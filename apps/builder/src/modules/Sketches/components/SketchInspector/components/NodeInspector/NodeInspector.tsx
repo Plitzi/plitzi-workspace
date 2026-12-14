@@ -7,6 +7,7 @@ import { SKETCH_ALIGNS } from '@plitzi/sdk-shared/sketch';
 import { nodeFieldOperation } from '../../../../helpers/inspector';
 import ChoiceField from '../ChoiceField';
 import InspectorField from '../InspectorField';
+import KeepBlock from '../KeepBlock';
 import NodeComments from '../NodeComments';
 import ProblemRow from '../ProblemRow';
 
@@ -26,7 +27,7 @@ export type NodeInspectorProps = {
   pages: readonly { id: string; title: string }[];
   problems: readonly SketchIssue[];
   space: SketchSpace;
-  change: (operations: SketchOperation[], options?: { mergeKey?: string }) => void;
+  change: (operations: SketchOperation[], options?: { mergeKey?: string }) => readonly SketchIssue[];
   onDone: () => void;
   onDelete: () => void;
 };
@@ -371,6 +372,12 @@ const NodeInspector = ({ page, node, pages, problems, space, change, onDone, onD
         </ul>
       )}
       <NodeComments sketchId={page.sketchId} pageId={page.id} nodeId={node.id} />
+      <KeepBlock
+        page={page}
+        ids={[node.id]}
+        suggested={node.name ?? (node.type === 'layer' ? 'A block' : `A ${node.kind}`)}
+        change={change}
+      />
       <Button size="xs" intent="danger" onClick={onDelete}>
         Delete
       </Button>
