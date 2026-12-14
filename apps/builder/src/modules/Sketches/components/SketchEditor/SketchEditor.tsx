@@ -10,6 +10,7 @@ import { newSketchNodeId } from '../../helpers/ids';
 import { searchSketch } from '../../helpers/search';
 import { nodeIdsOf, pageIdOf } from '../../helpers/selection';
 import { SKETCH_ZOOMS, boundsOf } from '../../helpers/viewport';
+import useExportPdf from '../../hooks/useExportPdf';
 import usePictureUrls from '../../hooks/usePictureUrls';
 import useSketchDocument from '../../hooks/useSketchDocument';
 import useSketchKeys from '../../hooks/useSketchKeys';
@@ -73,6 +74,8 @@ const SketchEditor = ({ sketchId, customCss, usage, picker, clipboard }: SketchE
   const [following, setFollowing] = useState<string>();
   /** The page being made a page of the space, its choices drawn over the sketch. */
   const [converting, setConverting] = useState<string>();
+  const exportPdf = useExportPdf();
+  const [exportRefused, setExportRefused] = useState<string>();
   const { sketch, pages, problems, change, seal, undo, redo, canUndo, canRedo, refusal } = document;
   const space = useSketchSpace();
   const {
@@ -379,6 +382,13 @@ const SketchEditor = ({ sketchId, customCss, usage, picker, clipboard }: SketchE
 
   const handleStopConverting = useCallback(() => setConverting(undefined), []);
 
+  const handleExport = useCallback(
+    (title: string, pageIds: readonly string[]) => {
+      void exportPdf(sketchId, title, pageIds).then(setExportRefused);
+    },
+    [exportPdf, sketchId]
+  );
+
   const handleKeyDown = useSketchKeys(document, selection, setSelection, handleDelete, clipboard);
 
   return (
@@ -461,12 +471,13 @@ const SketchEditor = ({ sketchId, customCss, usage, picker, clipboard }: SketchE
           onGroup={handleGroup}
           onPlay={handlePlay}
           onConvert={setConverting}
+          onExport={handleExport}
         />
       )}
       {sketch && <SketchMinimap sketch={sketch} pages={pages} viewport={viewport} size={size} onCenter={centerOn} />}
-      {(refusal ?? pictures.refusal) && (
+      {(refusal ?? pictures.refusal ?? exportRefused) && (
         <Notice tone="caution" className="absolute bottom-3 left-3 z-10 max-w-md">
-          {refusal ?? pictures.refusal}
+          {refusal ?? pictures.refusal ?? exportRefused}
         </Notice>
       )}
       {document.status === 'missing' && (

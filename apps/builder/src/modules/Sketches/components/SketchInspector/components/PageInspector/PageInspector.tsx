@@ -25,12 +25,23 @@ export type PageInspectorProps = {
   onDone: () => void;
   onDelete: () => void;
   onConvert: (pageId: string) => void;
+  onExport: (title: string, pageIds: readonly string[]) => void;
 };
 
 const NO_INTENT = (): void => undefined;
 
 /** A page of the sketch: its title, size and note, the tokens it tries, a flow started from it, deleting it. */
-const PageInspector = ({ page, pages, problems, space, change, onDone, onDelete, onConvert }: PageInspectorProps) => {
+const PageInspector = ({
+  page,
+  pages,
+  problems,
+  space,
+  change,
+  onDone,
+  onDelete,
+  onConvert,
+  onExport
+}: PageInspectorProps) => {
   const untried = useMemo(
     () => Object.keys(space.colors).filter(name => !Object.hasOwn(page.tries, name)),
     [page.tries, space.colors]
@@ -69,6 +80,8 @@ const PageInspector = ({ page, pages, problems, space, change, onDone, onDelete,
   );
 
   const handleConvert = useCallback(() => onConvert(page.id), [onConvert, page.id]);
+
+  const handleExport = useCallback(() => onExport(page.title, [page.id]), [onExport, page.id, page.title]);
 
   // Another width is another screen: the page takes that width, its height kept.
   const handleWidth = useCallback(
@@ -165,6 +178,9 @@ const PageInspector = ({ page, pages, problems, space, change, onDone, onDelete,
         </ul>
       )}
       <ComparePages page={page} pages={pages} />
+      <Button size="xs" intent="secondary" onClick={handleExport}>
+        Export as a PDF
+      </Button>
       <Button size="xs" intent="secondary" onClick={handleFlow}>
         Start a flow here
       </Button>

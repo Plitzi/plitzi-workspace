@@ -193,3 +193,29 @@ export const keepPictureAnswer = async (
 /** Where a picture's bytes are read from, under the sketches' path. */
 export const picturePath = (sketchId: string, pictureId: string): string =>
   `/${encodeURIComponent(sketchId)}/pictures/${encodeURIComponent(pictureId)}`;
+
+/** Where a page of a sketch is drawn for an export, and at what size. */
+export type SketchDrawing = { url: string; width: number; height: number };
+
+export const drawingAnswer = async (
+  fetcher: SketchFetch,
+  sketchId: string,
+  pageId: string
+): Promise<Answer<SketchDrawing>> => {
+  const response = await fetcher(`/${encodeURIComponent(sketchId)}/drawing`, { method: 'POST', body: { pageId } });
+  if (!response.ok) {
+    return refusalOf(response);
+  }
+
+  const body: unknown = await response.json();
+  if (
+    !isRecord(body) ||
+    typeof body.url !== 'string' ||
+    typeof body.width !== 'number' ||
+    typeof body.height !== 'number'
+  ) {
+    return unreadable;
+  }
+
+  return { ok: true, value: { url: body.url, width: body.width, height: body.height } };
+};

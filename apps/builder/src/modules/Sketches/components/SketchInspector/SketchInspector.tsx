@@ -27,6 +27,8 @@ export type SketchInspectorProps = {
   onPlay: (pageId: string) => void;
   /** A page chosen to be made a page of the space. */
   onConvert: (pageId: string) => void;
+  /** Pages of the sketch, in order, as a PDF. */
+  onExport: (title: string, pageIds: readonly string[]) => void;
 };
 
 const NONE: SketchIssue[] = [];
@@ -47,7 +49,8 @@ const SketchInspector = ({
   onDelete,
   onGroup,
   onPlay,
-  onConvert
+  onConvert,
+  onExport
 }: SketchInspectorProps) => {
   const page =
     selection?.kind === 'page' && Object.hasOwn(pages, selection.pageId) ? pages[selection.pageId] : undefined;
@@ -79,7 +82,15 @@ const SketchInspector = ({
       className="border-ui-line bg-ui-panel absolute top-3 right-3 z-10 flex max-h-[calc(100%-24px)] w-72 flex-col gap-3 overflow-y-auto rounded-lg border p-3 shadow-md"
     >
       {!selection && (
-        <SketchOverview sketch={sketch} pages={pages} usage={usage} change={change} onDone={onDone} onPlay={onPlay} />
+        <SketchOverview
+          sketch={sketch}
+          pages={pages}
+          usage={usage}
+          change={change}
+          onDone={onDone}
+          onPlay={onPlay}
+          onExport={onExport}
+        />
       )}
       {page && nodes.length === 0 && (
         <PageInspector
@@ -91,6 +102,7 @@ const SketchInspector = ({
           onDone={onDone}
           onDelete={onDelete}
           onConvert={onConvert}
+          onExport={onExport}
         />
       )}
       {page && nodes.length === 1 && (
