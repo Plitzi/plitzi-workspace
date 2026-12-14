@@ -36,25 +36,6 @@ export const LAYOUT_CHOICES: readonly { value: SketchLayout | 'found'; label: st
 export const isLayoutChoice = (value: string): value is SketchLayout | 'found' =>
   LAYOUT_CHOICES.some(choice => choice.value === value);
 
-const kebab = (name: string): string => name.replace(/[A-Z]/g, letter => `-${letter.toLowerCase()}`);
-
-/** The space's classes, each with its own rules at desktop width as CSS reads them: what a converted look is matched to. */
-export const spaceClassesOf = (platform: Style['platform']): Record<string, Record<string, string | number>> =>
-  Object.fromEntries(
-    Object.values(platform.desktop)
-      .filter(item => item.type === 'class')
-      .map(item => [
-        item.name,
-        Object.fromEntries(
-          Object.entries(
-            (Object.hasOwn(item.attributes, 'base') ? item.attributes.base.default : undefined) ?? {}
-          ).flatMap(([property, value]) =>
-            typeof value === 'string' || typeof value === 'number' ? [[kebab(property), value]] : []
-          )
-        )
-      ])
-  );
-
 /** The layers a page's chosen part holds that place what they hold freely — the page itself first, a holder too. */
 export const freeHoldersOf = (page: SketchPage, layers: readonly string[]): { id: string; label: string }[] => {
   const chosen = new Set(layers);
@@ -76,20 +57,6 @@ export const freeHoldersOf = (page: SketchPage, layers: readonly string[]): { id
 
   return holders;
 };
-
-/**
- * Where each of a sketch's pages already made a page of the space is now, by the sketch page's id: what a converted
- * link or button goes to. A page of the space since deleted is no place to go.
- */
-export const linkTargetsOf = (
-  pages: Record<string, SketchPage>,
-  spacePages: ReadonlySet<string>
-): Record<string, string> =>
-  Object.fromEntries(
-    Object.values(pages).flatMap(page =>
-      page.converted && spacePages.has(page.converted.spacePageId) ? [[page.id, page.converted.spacePageId]] : []
-    )
-  );
 
 /** The addresses and ids a new page may not take: the pages at the top of the space, and every id it holds. */
 export const takenBy = (

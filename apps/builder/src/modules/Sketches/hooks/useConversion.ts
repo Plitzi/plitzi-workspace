@@ -1,10 +1,16 @@
 import { useMemo } from 'react';
 
-import { SpaceRefusedError, authorSnippet, sketchPageToSnippet } from '@plitzi/sdk-authoring';
+import {
+  SpaceRefusedError,
+  authorSnippet,
+  sketchLinkTargetsOf,
+  sketchPageToSnippet,
+  sketchSpaceClassesOf
+} from '@plitzi/sdk-authoring';
 import { EMPTY_SCHEMA } from '@plitzi/sdk-shared/schema';
 import { useBuilderStore } from '@plitzi/sdk-shared/store';
 
-import { freeHoldersOf, linkTargetsOf, previewStyleOf, spaceClassesOf } from '../helpers/convert';
+import { freeHoldersOf, previewStyleOf } from '../helpers/convert';
 
 import type { SketchConversion, SketchConvertOptions, SketchConvertPart, SketchLayout } from '@plitzi/sdk-authoring';
 import type { Schema, Snippet, Style } from '@plitzi/sdk-shared';
@@ -37,8 +43,8 @@ export type Conversion = {
  */
 const useConversion = (page: SketchPage, pages: Record<string, SketchPage>, choice: ConversionChoice): Conversion => {
   const [[style, spacePages = []]] = useBuilderStore(['style', 'schema.pages']);
-  const spaceClasses = useMemo(() => spaceClassesOf(style.platform), [style.platform]);
-  const linkTargets = useMemo(() => linkTargetsOf(pages, new Set(spacePages)), [pages, spacePages]);
+  const spaceClasses = useMemo(() => sketchSpaceClassesOf(style.platform), [style.platform]);
+  const linkTargets = useMemo(() => sketchLinkTargetsOf(pages, new Set(spacePages)), [pages, spacePages]);
 
   const conversion = useMemo(
     () =>

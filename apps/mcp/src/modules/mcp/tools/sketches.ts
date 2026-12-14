@@ -1,6 +1,14 @@
 import { z } from 'zod';
 
-import { describeSketch, describeSketchPage, describeSketchProblem } from '@plitzi/sdk-authoring';
+import {
+  SKETCH_CONVERT_PARTS,
+  describeSketch,
+  describeSketchPage,
+  describeSketchProblem,
+  sketchLinkTargetsOf,
+  sketchPageToSnippet,
+  sketchSpaceClassesOf
+} from '@plitzi/sdk-authoring';
 import { SKETCH_OPERATION_NAMES, readSketchOperations } from '@plitzi/sdk-shared/sketch';
 
 import { defineTool } from './shared/tool';
@@ -18,12 +26,28 @@ const APART =
   "Sketches are apart from the space: nothing here changes its pages. Read a page's lines before writing to it, " +
   'write against the versions they show, and leave choosing a page for the space to the person.';
 
+/** What an agent does with a converted page, in order, once the person chose it. */
+const CONVERT_STEPS = (pageId: string): string =>
+  'Only for a page the person chose. plitzi_add_page; plitzi_apply [this addSpec, pageRef the new page]; then ' +
+  `plitzi_sketch write [{ op: 'converted', pageId: '${pageId}', spacePageId }]. Look at the page first and pass ` +
+  '`layouts` for what `positioned` lists that should adapt; say the images to set, and each token of `tries` only ' +
+  'if the person takes it.';
+
 const problemLines = (problems: readonly SketchIssue[]): string[] =>
   problems.map(problem => `${problem.nodeId ?? problem.pageId ?? 'sketch'}: ${describeSketchProblem(problem)}`);
 
 export const sketchesShape = {
   sketchId: z.string().min(1).optional().describe("Left out: the space's sketches"),
-  pageId: z.string().min(1).optional().describe("With sketchId: that page's layers and objects")
+  pageId: z.string().min(1).optional().describe("With sketchId: that page's layers and objects"),
+  convert: z
+    .object({
+      name: z.string().min(1).max(120).optional(),
+      parts: z.array(z.enum(SKETCH_CONVERT_PARTS)).optional(),
+      layers: z.array(z.string()).optional(),
+      layouts: z.record(z.string(), z.enum(['row', 'column', 'grid', 'positioned'])).optional()
+    })
+    .optional()
+    .describe('With pageId: the page as an addSpec (guide § Sketches)')
 };
 
 /** The space's sketches, a sketch, or a page of one — as lines, never JSON: what each is made of, and every id. */
@@ -33,8 +57,7 @@ export const sketchesTool = defineTool({
   description: "The space's sketches, one sketch, or one page, as lines.",
   inputShape: sketchesShape,
   access: 'read',
-  documents: false,
-  run: async ({ sketchId, pageId }, ctx: ToolContext) => {
+  run: async ({ sketchId, pageId, convert }, ctx: ToolContext) => {
     if (!ctx.sketches) {
       return NO_SKETCHES;
     }
@@ -67,7 +90,34 @@ export const sketchesTool = defineTool({
 
     const titles = Object.fromEntries(Object.values(read.pages).map(page => [page.id, page.title]));
 
-    return { lines: describeSketchPage(read.pages[pageId], titles, read.problems[pageId] ?? []), note: APART };
+    const page = read.pages[pageId];
+    if (convert) {
+      const conversion = sketchPageToSnippet(page, {
+        name: convert.name ?? page.title,
+        parts: convert.parts ?? SKETCH_CONVERT_PARTS,
+        ...(convert.layers ? { layers: convert.layers } : {}),
+        ...(convert.layouts ? { layouts: convert.layouts } : {}),
+        spaceClasses: sketchSpaceClassesOf(ctx.space.style.platform),
+        spaceVariables: ctx.space.style.variables,
+        linkTargets: sketchLinkTargetsOf(read.pages, new Set(ctx.space.schema.pages))
+      });
+
+      return {
+        addSpec: {
+          type: 'addSpec',
+          pageRef: '<the new page>',
+          spec: conversion.snippet.root,
+          classes: conversion.snippet.classes
+        },
+        positioned: conversion.positioned,
+        imagesToSet: conversion.imagesToSet,
+        notLinked: conversion.droppedLinks,
+        tries: conversion.tries,
+        next: CONVERT_STEPS(pageId)
+      };
+    }
+
+    return { lines: describeSketchPage(page, titles, read.problems[pageId] ?? []), note: APART };
   }
 });
 

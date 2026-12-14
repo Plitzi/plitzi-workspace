@@ -72,3 +72,22 @@ export const sketchSpaceOf = (
 
   return { colors, shadows: new Set(Object.keys(style.variables.shadow ?? {})), spacing, fonts, classes, components };
 };
+
+const kebab = (name: string): string => name.replace(/[A-Z]/g, letter => `-${letter.toLowerCase()}`);
+
+/** The space's classes, each with its own rules at desktop width as CSS reads them: what a converted look is matched to. */
+export const sketchSpaceClassesOf = (platform: Style['platform']): Record<string, Record<string, string | number>> =>
+  Object.fromEntries(
+    Object.values(platform.desktop)
+      .filter(item => item.type === 'class')
+      .map(item => [
+        item.name,
+        Object.fromEntries(
+          Object.entries(
+            (Object.hasOwn(item.attributes, 'base') ? item.attributes.base.default : undefined) ?? {}
+          ).flatMap(([property, value]) =>
+            typeof value === 'string' || typeof value === 'number' ? [[kebab(property), value]] : []
+          )
+        )
+      ])
+  );

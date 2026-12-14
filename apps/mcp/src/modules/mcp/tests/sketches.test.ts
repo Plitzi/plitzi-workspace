@@ -50,7 +50,15 @@ const sketch = {
   updatedAt: 1
 };
 
-const context = (sketches: ToolContext['sketches']): ToolContext => ({ sketches }) as unknown as ToolContext;
+// Only what the sketch tools read of a context: its sketches, and the space's pages and style a conversion is made against.
+const context = (sketches: ToolContext['sketches']): ToolContext =>
+  ({
+    sketches,
+    space: {
+      schema: { pages: [] },
+      style: { platform: { desktop: {}, tablet: {}, mobile: {} }, variables: {} }
+    }
+  }) as unknown as ToolContext;
 
 const adapter = () => ({
   list: vi.fn(() =>
@@ -103,6 +111,22 @@ describe('the sketch tools', () => {
     expect(refused).toMatchObject({ done: false, issues: [expect.stringContaining('0.look')] });
     expect(sketches.write).toHaveBeenCalledTimes(1);
     expect(written).toMatchObject({ done: true, answers: ['title now at (120, 0) 600×60'] });
+  });
+
+  it('gives a page as the space’s elements, an addSpec to write, with the steps after it', async () => {
+    const result = await sketchesTool.execute(
+      { sketchId: 's1', pageId: 'home', convert: { parts: ['structure', 'content'] } },
+      context(adapter())
+    );
+
+    expect(result).toMatchObject({
+      addSpec: {
+        type: 'addSpec',
+        spec: { type: 'container', children: [{ type: 'heading', attributes: { content: 'Simple pricing' } }] }
+      },
+      positioned: []
+    });
+    expect(JSON.stringify(result)).toContain("op: 'converted', pageId: 'home'");
   });
 
   it('deletes a sketch only with the person’s words', async () => {

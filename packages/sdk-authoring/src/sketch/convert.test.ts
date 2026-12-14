@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest';
 
 import { authorSnippet } from '../index';
-import { sketchPageToSnippet, SKETCH_CONVERT_PRESETS } from './convert';
-import { layer, object, page } from './tests/fixtures';
+import { sketchLinkTargetsOf, sketchPageToSnippet, SKETCH_CONVERT_PRESETS } from './convert';
+import { sketchSpaceClassesOf } from './space';
+import { author, layer, object, page } from './tests/fixtures';
 
 import type { ElementSpec } from '../schema/types';
+import type { Style } from '@plitzi/sdk-shared';
 
 const everything = { name: 'Pricing', parts: SKETCH_CONVERT_PRESETS.everything };
 
@@ -253,5 +255,34 @@ describe('a sketch page made a snippet', () => {
       ['page-path-unknown', 'more'],
       ['image-without-picture', 'cover']
     ]);
+  });
+  it('reads the space’s classes by their rules at desktop width, as CSS names them', () => {
+    const platform = {
+      desktop: {
+        'plan-card': {
+          name: 'plan-card',
+          type: 'class',
+          attributes: { base: { default: { backgroundColor: '#fff', borderTopLeftRadius: '8px' } } },
+          cache: ''
+        },
+        heading: { name: 'heading', type: 'element', attributes: {}, cache: '' }
+      },
+      tablet: {},
+      mobile: {}
+    } as unknown as Style['platform']; // Only the fields a class is read by; a whole StyleItem carries its cache too.
+
+    expect(sketchSpaceClassesOf(platform)).toEqual({
+      'plan-card': { 'background-color': '#fff', 'border-top-left-radius': '8px' }
+    });
+  });
+
+  it('links to the pages already made, while they are still in the space', () => {
+    const pages = {
+      home: page([], { id: 'home' }),
+      pricing: page([], { id: 'pricing', converted: { spacePageId: 'pricing-page', at: 1, by: author } }),
+      gone: page([], { id: 'gone', converted: { spacePageId: 'old', at: 1, by: author } })
+    };
+
+    expect(sketchLinkTargetsOf(pages, new Set(['pricing-page']))).toEqual({ pricing: 'pricing-page' });
   });
 });

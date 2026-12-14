@@ -1,17 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
-import {
-  flowPlanOf,
-  freeHoldersOf,
-  insertionOf,
-  linkTargetsOf,
-  pageNamesFor,
-  spaceClassesOf,
-  takenBy,
-  withPart
-} from './convert';
+import { flowPlanOf, freeHoldersOf, insertionOf, pageNamesFor, takenBy, withPart } from './convert';
 
-import type { Element, Snippet, Style } from '@plitzi/sdk-shared';
+import type { Element, Snippet } from '@plitzi/sdk-shared';
 import type { SketchLayer, SketchNode, SketchPage } from '@plitzi/sdk-shared/sketch';
 
 const author = { userId: 1, name: 'ana' };
@@ -61,37 +52,11 @@ const element = (id: string, parentId?: string): Element => ({
 });
 
 describe('making a sketch page a page of the space', () => {
-  it('reads the space’s classes by their rules at desktop width, as CSS names them', () => {
-    const platform = {
-      desktop: {
-        'plan-card': {
-          name: 'plan-card',
-          type: 'class',
-          attributes: { base: { default: { backgroundColor: '#fff', borderTopLeftRadius: '8px' } } },
-          cache: ''
-        },
-        heading: { name: 'heading', type: 'element', attributes: {}, cache: '' }
-      },
-      tablet: {},
-      mobile: {}
-    } as unknown as Style['platform']; // Only the fields a class is read by; a whole StyleItem carries its cache too.
-
-    expect(spaceClassesOf(platform)).toEqual({
-      'plan-card': { 'background-color': '#fff', 'border-top-left-radius': '8px' }
-    });
-  });
-
   it('lists the free layers that convert, the page first, in what was chosen', () => {
     const drawn = page('home', [layer('hero', 'free'), layer('plans', 'row'), layer('inner', 'free', 'plans')]);
 
     expect(freeHoldersOf(drawn, []).map(holder => holder.id)).toEqual(['home', 'hero', 'inner']);
     expect(freeHoldersOf(drawn, ['plans']).map(holder => holder.id)).toEqual(['home', 'inner']);
-  });
-
-  it('links to the pages already made, while they are still in the space', () => {
-    const pages = { home: page('home'), pricing: page('pricing', [], 'pricing-page'), gone: page('gone', [], 'old') };
-
-    expect(linkTargetsOf(pages, new Set(['pricing-page']))).toEqual({ pricing: 'pricing-page' });
   });
 
   it('names the new page from the sketch page’s title, its address and id free in the space', () => {

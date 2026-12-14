@@ -194,7 +194,10 @@ const widgetOperations = [
 //
 // Raised to 96.2k for the sketch operation `converted` (a page marked made a page of the space) and a description of
 // `plitzi_sketch`'s `action`, which the public reference holds every field to. Measured at 96.10k.
-const TOOLS_BUDGET_BYTES = 96_200;
+//
+// Raised to 96.7k for `convert` on `plitzi_sketches`: a page the person chose given as an `addSpec`, its parts, layers
+// and the layouts the agent sees fit — the fields bare, the guide (§ Sketches) says the rest. Measured at 96.61k.
+const TOOLS_BUDGET_BYTES = 96_700;
 
 // Close to the real size (~1.67 MB) on purpose: the page travels inline on every read, so growth must be
 // deliberate. What is left is mostly the SDK runtime and its stylesheet.

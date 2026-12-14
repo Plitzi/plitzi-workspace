@@ -564,3 +564,17 @@ export const sketchPageToSnippet = (page: SketchPage, options: SketchConvertOpti
       : {}
   };
 };
+
+/**
+ * Where each of a sketch's pages already made a page of the space is now, by the sketch page's id: what a converted
+ * link or button goes to. A page of the space since deleted is no place to go.
+ */
+export const sketchLinkTargetsOf = (
+  pages: Record<string, SketchPage>,
+  spacePages: ReadonlySet<string>
+): Record<string, string> =>
+  Object.fromEntries(
+    Object.values(pages).flatMap(page =>
+      page.converted && spacePages.has(page.converted.spacePageId) ? [[page.id, page.converted.spacePageId]] : []
+    )
+  );
