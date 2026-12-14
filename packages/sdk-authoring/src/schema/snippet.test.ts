@@ -3,7 +3,8 @@ import { describe, expect, it } from 'vitest';
 import { descendants, fitSnippet, FlatMap, SchemaReducer } from '@plitzi/sdk-schema';
 import { mergeSnippetStyle } from '@plitzi/sdk-shared/style';
 
-import { elementSourceTypes } from '../elements';
+import { elementSourceTypes, onClick } from '../elements';
+import { navigate } from '../interactions';
 import { authorSpace, authorSnippet, validateSpace, validateSnippet } from './index';
 import { IDENTITY } from './tests/space';
 
@@ -361,5 +362,22 @@ describe('a snippet, dropped into a space', () => {
 
     expect(warnings).toEqual([]);
     expect(Object.keys(snippet.style.platform.desktop)).not.toContain('hero-title');
+  });
+
+  it('names the pages of the space it goes into, held only against those declared', () => {
+    const root = {
+      type: 'button',
+      id: 'go',
+      attributes: { content: 'Pricing' },
+      flows: [[onClick(), navigate({ urlType: 'page', url: 'pricing' })]]
+    };
+
+    expect(() => authorSnippet({ name: 'Go', description: '', root })).not.toThrow();
+    expect(() => authorSnippet({ name: 'Go', description: '', root }, { declaredPages: ['home'] })).toThrow(
+      'page-target-unknown'
+    );
+    expect(() =>
+      authorSnippet({ name: 'Go', description: '', root }, { declaredPages: ['home', 'pricing'] })
+    ).not.toThrow();
   });
 });

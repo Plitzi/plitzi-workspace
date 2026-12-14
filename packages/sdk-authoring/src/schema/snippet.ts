@@ -277,7 +277,8 @@ export const authorSnippet = (spec: SnippetSpec, options: AuthorSpaceOptions = {
       theme: spec.theme,
       pages: [{ name, slug: '', body: [root] }]
     },
-    options
+    // Its one page is scaffolding: a page id it names is one of the space it goes into, held only against those named.
+    { ...options, declaredPages: options.declaredPages ?? [] }
   );
 
   const page = schema.flat[schema.pages[0]];

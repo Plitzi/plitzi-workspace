@@ -50,10 +50,10 @@ export const checkPageTarget = (
   }
 
   // A document with no pages — a template, dropped into a space later — has nothing to hold a page id against.
-  if (ctx.pageIds.size > 0 && !ctx.pageIds.has(target)) {
+  if (ctx.pageTargets.size > 0 && !ctx.pageTargets.has(target)) {
     ctx.error(
       'page-target-unknown',
-      `${where} names the page "${target}", and no page has that id${didYouMean(target, ctx.pageIds) || '.'} A page is named by its \`id\`; a path is written with its leading slash ('/about').`,
+      `${where} names the page "${target}", and no page has that id${didYouMean(target, ctx.pageTargets) || '.'} A page is named by its \`id\`; a path is written with its leading slash ('/about').`,
       id
     );
   }

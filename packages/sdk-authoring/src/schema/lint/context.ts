@@ -66,6 +66,8 @@ export class LintContext {
 
   readonly flat: Schema['flat'];
   readonly pageIds: ReadonlySet<string>;
+  /** What a page id a step or a link names may be: the document's pages, or those declared (`declaredPages`). */
+  readonly pageTargets: ReadonlySet<string>;
   /** Layout shells: roots that are not pages. */
   readonly layoutIds: ReadonlySet<string>;
   /** Every element that publishes a source, by id, and the prefix it publishes it under. */
@@ -87,6 +89,7 @@ export class LintContext {
   ) {
     this.flat = component ? component.flat : schema.flat;
     this.pageIds = new Set(component ? [] : schema.pages);
+    this.pageTargets = catalogs.declaredPages ? new Set(catalogs.declaredPages) : this.pageIds;
     this.layoutIds = new Set(
       Object.values(this.flat)
         .filter(element => !element.definition.parentId && element.definition.type === 'layoutContainer')

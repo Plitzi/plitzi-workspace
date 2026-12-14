@@ -750,6 +750,12 @@ export interface AuthorSpaceOptions {
    */
   declaredClasses?: readonly string[];
   /**
+   * The pages a page id may name — a link's or a navigation's — when they are not the document's own: those of the space
+   * a snippet goes into. A snippet is authored in a space of its own whose one page is scaffolding, so without them its
+   * page ids are held against nothing, as a document with no pages is.
+   */
+  declaredPages?: readonly string[];
+  /**
    * The step vocabulary to hold this space's flows to. Left out, flows are written as declared and only their
    * structure is checked.
    */
