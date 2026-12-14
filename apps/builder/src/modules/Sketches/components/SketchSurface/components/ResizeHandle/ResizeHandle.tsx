@@ -24,7 +24,17 @@ const ResizeHandle = ({ edges, x, y, zoom, cursor, onPointerDown }: ResizeHandle
     <div
       aria-hidden
       className="absolute rounded-xs border border-sky-500 bg-white group-data-[hand=true]/sketch:pointer-events-none"
-      style={{ left: x - size / 2, top: y - size / 2, width: size, height: size, cursor, borderWidth: 1 / zoom }}
+      style={{
+        left: x - size / 2,
+        top: y - size / 2,
+        width: size,
+        height: size,
+        cursor,
+        borderWidth: 1 / zoom,
+        // Over every handle of the page — whose order is each one's place in it, and whose outline would cover it —
+        // and under the floating tools.
+        zIndex: 2147482000
+      }}
       onPointerDown={handlePointerDown}
     />
   );
