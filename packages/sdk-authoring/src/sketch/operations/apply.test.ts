@@ -195,4 +195,12 @@ describe('a batch of operations', () => {
     const copied = apply([{ op: 'duplicatePage', pageId: 'home' }], 'person', marked.state);
     expect(copied.ok && copied.state.pages.page1.converted).toBeUndefined();
   });
+
+  it('adds a page at a phone’s width, its size a phone’s screen', () => {
+    const result = apply([{ op: 'addPage', title: 'Home on a phone', breakpoint: 'phone' }], 'person');
+
+    expect(result.ok && Object.values(result.state.pages).find(each => each.title === 'Home on a phone')).toMatchObject(
+      { breakpoint: 'phone', width: 390, height: 844 }
+    );
+  });
 });

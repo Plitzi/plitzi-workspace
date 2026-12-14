@@ -6,6 +6,7 @@ import { ComponentContext } from '@plitzi/sdk-shared/elements';
 import BuilderArea from '@pmodules/Builder/components/BuilderArea';
 
 import type { PageSchema } from '../../../../helpers/pageSchema';
+import type { DisplayMode } from '@plitzi/sdk-shared';
 
 export type PageCanvasProps = {
   schema: PageSchema;
@@ -13,13 +14,15 @@ export type PageCanvasProps = {
   height: number;
   /** The space's own CSS, under the page's. */
   customCss: string;
+  /** The space's breakpoint it is drawn at: a page's width. */
+  displayMode: DisplayMode;
 };
 
 /**
  * A page of the sketch drawn as the space draws it: its objects as the space's elements, in a canvas of the builder's
  * with the space's design — tokens, classes, fonts. A picture: what is picked and moved is the handles over it.
  */
-const PageCanvas = ({ schema, width, height, customCss }: PageCanvasProps) => {
+const PageCanvas = ({ schema, width, height, customCss, displayMode }: PageCanvasProps) => {
   const builderContext = use(BuilderContext);
   const { getComponent } = use(ComponentContext);
   const scope = useMemo(() => ({ schema: { flat: schema.flat } }), [schema.flat]);
@@ -42,7 +45,7 @@ const PageCanvas = ({ schema, width, height, customCss }: PageCanvasProps) => {
             bare
             previewMode
             showHeader={false}
-            displayMode="desktop"
+            displayMode={displayMode}
             customCss={`${customCss}\n${schema.css}`}
             studio={false}
           />

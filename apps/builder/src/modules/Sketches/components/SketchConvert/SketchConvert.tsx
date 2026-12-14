@@ -255,6 +255,11 @@ const SketchConvert = ({ sketchId, page, pages, flows, document, onClose }: Sket
         )}
         <div className="flex flex-col gap-2">
           <h3 className="text-ui-fg text-xs font-semibold">The new page</h3>
+          {page.breakpoint !== 'desktop' && (
+            <p className="text-ui-fg-muted text-xs">
+              {`Drawn at a ${page.breakpoint}’s width: a new page made of it looks like this at every width until its other breakpoints are set.`}
+            </p>
+          )}
           <Input size="xs" label="Name" value={names.name} onChange={handleName} />
           <Input size="xs" label="Address" value={names.slug} onChange={handleSlug} />
         </div>

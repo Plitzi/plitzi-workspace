@@ -5,12 +5,12 @@ import { EventBridgeContext } from '@plitzi/sdk-event-bridge';
 import { descendants } from '@plitzi/sdk-schema';
 import { useBuilderStoreGetter } from '@plitzi/sdk-shared/store';
 
-import { insertionOf } from '../helpers/convert';
+import { displayModeOf, insertionOf } from '../helpers/convert';
 import { whenHolds } from '../helpers/wait';
 
 import type { SketchDocument } from './useSketchDocument';
 import type { SketchConvertOptions, SketchWriteBack } from '@plitzi/sdk-authoring';
-import type { Element, EventBridgeEvent } from '@plitzi/sdk-shared';
+import type { DisplayMode, Element, EventBridgeEvent } from '@plitzi/sdk-shared';
 import type { SketchPage, SketchPageSource } from '@plitzi/sdk-shared/sketch';
 
 export type TakenSource = Extract<SketchPageSource, { kind: 'space-page' | 'space-part' }>;
@@ -36,7 +36,7 @@ const useWriteBack = (document: Pick<SketchDocument, 'change'>) => {
   );
 
   const writeLooks = useCallback(
-    async (flat: Readonly<Record<string, Element>>, looks: SketchWriteBack['looks']) => {
+    async (flat: Readonly<Record<string, Element>>, looks: SketchWriteBack['looks'], mode: DisplayMode) => {
       for (const { elementId, css } of looks) {
         const name = ownClass(elementId);
         // Authoring expands the rules into what the style editor reads back, as every class is written.
@@ -50,8 +50,9 @@ const useWriteBack = (document: Pick<SketchDocument, 'change'>) => {
           ? authored.snippet.style.platform.desktop[name]
           : undefined;
         const rules = (item && Object.hasOwn(item.attributes, 'base') ? item.attributes.base.default : undefined) ?? {};
-        await emit('styleAddSelector', 'desktop', name, 'class', undefined, rules, { styleSelector: 'base' });
-        await emit('styleUpdateSelector', 'desktop', name, undefined, rules, { styleSelector: 'base' });
+        // At the width the page was drawn at: a phone's look is the page's at its mobile breakpoint.
+        await emit('styleAddSelector', mode, name, 'class', undefined, rules, { styleSelector: 'base' });
+        await emit('styleUpdateSelector', mode, name, undefined, rules, { styleSelector: 'base' });
         const element = flat[elementId];
         const base = element.definition.styleSelectors.base.split(/\s+/).filter(each => each !== '');
         if (!base.includes(name)) {
@@ -130,7 +131,7 @@ const useWriteBack = (document: Pick<SketchDocument, 'change'>) => {
         }
       }
 
-      await writeLooks(getSchema().flat, plan.looks);
+      await writeLooks(getSchema().flat, plan.looks, displayModeOf(page.breakpoint));
       await whenHolds(() => plan.removed.every(id => !Object.hasOwn(getSchema().flat, id)));
 
       const after = getSchema().flat;

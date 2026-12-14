@@ -77,6 +77,11 @@ const WriteBackSection = ({ page, source, against, document, allowed }: WriteBac
           . Where things sit in a free layer is the space’s page’s to lay out: positions are not written back.
         </p>
       )}
+      {page.breakpoint !== 'desktop' && (
+        <p className="text-ui-fg-muted text-xs">
+          {`Drawn at a ${page.breakpoint}’s width: its looks go to the page’s ${page.breakpoint === 'phone' ? 'mobile' : 'tablet'} breakpoint; words and structure are one for every width.`}
+        </p>
+      )}
       {changedThere.length > 0 && (
         <>
           <Notice tone="caution">

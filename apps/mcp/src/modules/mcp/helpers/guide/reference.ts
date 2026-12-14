@@ -200,7 +200,7 @@ When you do hold several refs to open (e.g. from a skeleton), read them together
   \`{ sketchId, pageId }\` a page — one line per layer and object, nested, each with its \`v\`ersion and what reads wrong
   (\`! sketch-…\`). \`plitzi_sketch { action: 'create', title, pages }\` makes one; \`{ action: 'write', sketchId,
   operations }\` applies \`[{ op, … }]\` whole or not at all; \`delete\` only with the person's words as \`reason\`.
-  Operations: \`addPage { title, width?, height?, x?, y?, note? }\` · \`updatePage { pageId, title?, note?, x?, y?,
+  Operations: \`addPage { title, breakpoint?: desktop|tablet|phone, width?, height?, x?, y?, note? }\` · \`updatePage { pageId, title?, note?, x?, y?,
   width?, height?, tries? }\` (\`tries\`: a token's value tried on this page, \`null\` stops it) · \`duplicatePage {
   pageId, title? }\` · \`deletePage { pageId }\` · \`converted { pageId, spacePageId }\` (once it is made a page of the
   space; held to who may change its pages) · \`add { pageId, node }\`, \`node\` an object \`{ type: 'object', kind,

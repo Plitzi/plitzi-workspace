@@ -4,8 +4,8 @@ import { childrenOf } from '@plitzi/sdk-shared/sketch';
 import { generateCache } from '@plitzi/sdk-style';
 
 import type { SketchConvertPart, SketchLayout } from '@plitzi/sdk-authoring';
-import type { Element, Snippet, Style, StyleVariables } from '@plitzi/sdk-shared';
-import type { SketchPage } from '@plitzi/sdk-shared/sketch';
+import type { DisplayMode, Element, Snippet, Style, StyleVariables } from '@plitzi/sdk-shared';
+import type { SketchPage, SketchPageWidth } from '@plitzi/sdk-shared/sketch';
 
 /** The widths a converted page is checked at, beside the sketch's own (RFC 0022 § Converting). */
 export const CONVERT_WIDTHS = { desktop: 0, tablet: 768, phone: 390 } as const;
@@ -189,3 +189,10 @@ export const flowPlanOf = (
 
 /** A number with its noun, one or many: "1 look", "3 looks". */
 export const counted = (n: number, one: string, many: string): string => `${String(n)} ${n === 1 ? one : many}`;
+
+/** The space's breakpoint a sketch page's width is drawn and written at. */
+export const displayModeOf = (breakpoint: SketchPageWidth): DisplayMode =>
+  breakpoint === 'phone' ? 'mobile' : breakpoint;
+
+/** A sketch page's width for what the canvas shows: a phone's for its mobile breakpoint. */
+export const pageWidthOf = (mode: DisplayMode): SketchPageWidth => (mode === 'mobile' ? 'phone' : mode);

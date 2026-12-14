@@ -4,6 +4,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { placeNodes } from '@plitzi/sdk-shared/sketch';
 
 import PlayHotspot from './components/PlayHotspot';
+import { displayModeOf } from '../../helpers/convert';
 import { layerLabelOf } from '../../helpers/layers';
 import usePageSchema from '../../hooks/usePageSchema';
 import PageCanvas from '../SketchSurface/components/PageCanvas';
@@ -95,7 +96,13 @@ const SketchPlayer = ({ pages, startPageId, pictureUrls, customCss, onClose }: S
       <div ref={stage} className="min-h-0 grow overflow-auto p-6">
         <div className="relative mx-auto origin-top" style={{ width: page.width * scale, height: page.height * scale }}>
           <div className="absolute top-0 left-0 origin-top-left" style={{ transform: `scale(${String(scale)})` }}>
-            <PageCanvas schema={schema} width={page.width} height={page.height} customCss={customCss} />
+            <PageCanvas
+              schema={schema}
+              width={page.width}
+              height={page.height}
+              customCss={customCss}
+              displayMode={displayModeOf(page.breakpoint)}
+            />
             <div className="absolute inset-0">
               {links.map(link => (
                 <PlayHotspot key={link.id} box={placed[link.id]} label={link.label} to={link.to} onGo={handleGo} />

@@ -1,4 +1,4 @@
-import { SKETCH_PAGE_GAP, SKETCH_PAGE_SIZE } from './defaults';
+import { SKETCH_PAGE_GAP, SKETCH_PAGE_SIZES } from './defaults';
 import { finite, freshId, pageOf, setNote, stamp, touch, writePage } from './session';
 
 import type { Session } from './session';
@@ -32,9 +32,9 @@ const addPage = (session: Session, operation: Extract<PageOperation, { op: 'addP
     title: operation.title,
     x: operation.x ?? spot.x,
     y: operation.y ?? spot.y,
-    width: operation.width ?? SKETCH_PAGE_SIZE.width,
-    height: operation.height ?? SKETCH_PAGE_SIZE.height,
-    breakpoint: 'desktop',
+    width: operation.width ?? SKETCH_PAGE_SIZES[operation.breakpoint ?? 'desktop'].width,
+    height: operation.height ?? SKETCH_PAGE_SIZES[operation.breakpoint ?? 'desktop'].height,
+    breakpoint: operation.breakpoint ?? 'desktop',
     source: operation.source ?? { kind: 'empty' },
     tries: {},
     ...(operation.note ? { note: operation.note } : {}),
@@ -74,6 +74,7 @@ const updatePage = (session: Session, operation: Extract<PageOperation, { op: 'u
       {
         ...page,
         ...(operation.title === undefined ? {} : { title: operation.title }),
+        ...(operation.breakpoint === undefined ? {} : { breakpoint: operation.breakpoint }),
         ...(operation.x === undefined ? {} : { x: operation.x }),
         ...(operation.y === undefined ? {} : { y: operation.y }),
         ...(operation.width === undefined ? {} : { width: operation.width }),

@@ -4,6 +4,7 @@ import { memo, useCallback, useMemo, useRef } from 'react';
 
 import { placeNodes } from '@plitzi/sdk-shared/sketch';
 
+import { displayModeOf } from '../../../../helpers/convert';
 import { isMovable } from '../../../../helpers/drag';
 import { HANDLE_SPOTS } from '../../../../helpers/handles';
 import { drawOrderOf } from '../../../../helpers/pageSchema';
@@ -182,7 +183,15 @@ const SketchPageView = ({
         style={{ width: page.width, height: page.height, outlineWidth: 2 / zoom }}
       >
         <div ref={canvasHost} className="absolute inset-0 overflow-hidden">
-          {visible && <PageCanvas schema={schema} width={page.width} height={page.height} customCss={canvasCss} />}
+          {visible && (
+            <PageCanvas
+              schema={schema}
+              width={page.width}
+              height={page.height}
+              customCss={canvasCss}
+              displayMode={displayModeOf(page.breakpoint)}
+            />
+          )}
         </div>
         <div
           role="group"

@@ -1,6 +1,9 @@
 import Button from '@plitzi/plitzi-ui/Button';
 import { useCallback, useMemo } from 'react';
 
+import { SKETCH_PAGE_SIZES } from '@plitzi/sdk-authoring';
+import { SKETCH_PAGE_WIDTHS } from '@plitzi/sdk-shared/sketch';
+
 import { newSketchNodeId } from '../../../../helpers/ids';
 import { pageFieldOperation } from '../../../../helpers/inspector';
 import ChoiceField from '../ChoiceField';
@@ -67,6 +70,17 @@ const PageInspector = ({ page, pages, problems, space, change, onDone, onDelete,
 
   const handleConvert = useCallback(() => onConvert(page.id), [onConvert, page.id]);
 
+  // Another width is another screen: the page takes that width, its height kept.
+  const handleWidth = useCallback(
+    (_name: string, value: string) => {
+      const width = SKETCH_PAGE_WIDTHS.find(each => each === value);
+      if (width && width !== page.breakpoint) {
+        change([{ op: 'updatePage', pageId: page.id, breakpoint: width, width: SKETCH_PAGE_SIZES[width].width }]);
+      }
+    },
+    [change, page.breakpoint, page.id]
+  );
+
   return (
     <>
       <h3 className="text-ui-fg text-sm font-semibold">Page</h3>
@@ -77,6 +91,17 @@ const PageInspector = ({ page, pages, problems, space, change, onDone, onDelete,
         {page.converted ? 'Make it a page again…' : 'Make it a page of the space…'}
       </Button>
       <InspectorField name="title" label="Title" value={page.title} onChange={handleField} onDone={onDone} />
+      <ChoiceField
+        name="breakpoint"
+        label="Drawn at"
+        value={page.breakpoint}
+        options={[
+          { value: 'desktop', label: 'Desktop' },
+          { value: 'tablet', label: 'Tablet' },
+          { value: 'phone', label: 'Phone' }
+        ]}
+        onChange={handleWidth}
+      />
       <div className="grid grid-cols-2 gap-2">
         <InspectorField
           name="width"

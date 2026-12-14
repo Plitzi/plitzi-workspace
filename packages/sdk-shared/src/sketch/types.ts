@@ -161,8 +161,11 @@ export type SketchPageSource =
   /** Another page of a sketch, duplicated. */
   | { kind: 'sketch-page'; pageId: string };
 
-/** The widths a page is drawn at. Desktop first; tablet and phone in a later phase. */
-export const SKETCH_PAGE_WIDTHS = ['desktop'] as const;
+/**
+ * The widths a page is drawn at — a page per width, each drawn with the space's styles for that breakpoint, and its
+ * looks written to that breakpoint of the space's page it is written back to.
+ */
+export const SKETCH_PAGE_WIDTHS = ['desktop', 'tablet', 'phone'] as const;
 
 export type SketchPageWidth = (typeof SKETCH_PAGE_WIDTHS)[number];
 

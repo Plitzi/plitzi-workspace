@@ -9,6 +9,7 @@ import SidebarPanelContext from '@pmodules/App/SidebarPanelContext';
 import useSketchFetch from './useSketchFetch';
 import useSketchSpace from './useSketchSpace';
 import { createSketchAnswer, writeSketchAnswer } from '../helpers/api';
+import { pageWidthOf } from '../helpers/convert';
 import { newSketchNodeId } from '../helpers/ids';
 import { measureInCanvas, placeOnPage } from '../helpers/measure';
 
@@ -26,6 +27,7 @@ const useExploreInSketch = () => {
   const fetcher = useSketchFetch();
   const space = useSketchSpace();
   const getSchema = useBuilderStoreGetter('schema');
+  const getDisplayMode = useBuilderStoreGetter('displayMode');
   const { openPanel } = use(SidebarPanelContext);
   const [opened, setOpened] = useStorage<string>('builder-state.sketches.open', '');
 
@@ -71,7 +73,15 @@ const useExploreInSketch = () => {
       }
 
       const written = await writeSketchAnswer(fetcher, sketchId, [
-        { op: 'addPage', id: sketchPageId, title, width: drawn.width, height: drawn.height, source },
+        {
+          op: 'addPage',
+          id: sketchPageId,
+          title,
+          breakpoint: pageWidthOf(getDisplayMode()),
+          width: drawn.width,
+          height: drawn.height,
+          source
+        },
         { op: 'put', pageId: sketchPageId, nodes: drawn.nodes }
       ]);
       if (!written.ok) {
@@ -83,7 +93,7 @@ const useExploreInSketch = () => {
 
       return undefined;
     },
-    [fetcher, getSchema, openPanel, opened, setOpened, space.colors]
+    [fetcher, getDisplayMode, getSchema, openPanel, opened, setOpened, space.colors]
   );
 };
 
