@@ -363,9 +363,20 @@ const SketchEditor = ({ sketchId, customCss, usage, picker, clipboard }: SketchE
 
   const handleDeleteUnreadable = useCallback(() => void document.deleteUnreadable(), [document]);
 
-  const handleKeyDown = useSketchKeys(document, selection, setSelection, handleDelete, clipboard);
+  useSketchKeys(document, selection, setSelection, handleDelete, clipboard, root);
 
   const handleZoomBy = useCallback((factor: number) => zoomBy(factor), [zoomBy]);
+
+  const handleRename = useCallback(
+    (title: string) => change([{ op: 'updateSketch', title }], { mergeKey: `${sketchId}:title` }),
+    [change, sketchId]
+  );
+
+  // The open sketch as it is now: the list is read again only when the server says, and this writer is not told.
+  const pickerSketches = useMemo(
+    () => picker.sketches.map(each => (each.id === sketchId && sketch ? { ...each, title: sketch.title } : each)),
+    [picker.sketches, sketch, sketchId]
+  );
 
   const { handlePointerDownCapture, cursor, hint } = useSketchTools({
     tool,
@@ -391,7 +402,6 @@ const SketchEditor = ({ sketchId, customCss, usage, picker, clipboard }: SketchE
       tabIndex={-1}
       aria-label="Sketch"
       className="relative flex min-h-0 grow basis-0 flex-col overflow-hidden outline-none"
-      onKeyDown={handleKeyDown}
       onPaste={handlePaste}
     >
       {sketch && (
@@ -442,6 +452,8 @@ const SketchEditor = ({ sketchId, customCss, usage, picker, clipboard }: SketchE
       />
       <SketchToolbar
         {...picker}
+        sketches={pickerSketches}
+        onRename={handleRename}
         openId={sketchId}
         canDuplicate={page !== undefined}
         onDuplicatePage={handleDuplicatePage}

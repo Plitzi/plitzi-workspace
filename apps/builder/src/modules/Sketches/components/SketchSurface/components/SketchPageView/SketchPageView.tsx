@@ -1,8 +1,9 @@
 import Button from '@plitzi/plitzi-ui/Button';
 import clsx from 'clsx';
-import { memo, useCallback, useMemo, useRef } from 'react';
+import { memo, use, useCallback, useMemo, useRef } from 'react';
 
 import { placeNodes } from '@plitzi/sdk-shared/sketch';
+import AppContext from '@pmodules/App/AppContext';
 
 import { displayModeOf } from '../../../../helpers/convert';
 import { isArrangedMember, isMovable } from '../../../../helpers/drag';
@@ -68,6 +69,7 @@ const SketchPageView = ({
   onChange
 }: SketchPageViewProps) => {
   const canvasHost = useRef<HTMLDivElement>(null);
+  const { displayBorderComponents } = use(AppContext);
   const schema = usePageSchema(page, pictureUrls);
   const { at, beginPageMove } = usePageMove(page, zoom, onMovePage);
 
@@ -169,6 +171,18 @@ const SketchPageView = ({
 
   const handlePlay = useCallback(() => onPlay(page.id), [onPlay, page.id]);
 
+  // Each click the next thing that reads wrong, selected: the inspector says what and how to fix it.
+  const shownProblem = useRef(-1);
+  const handleNextProblem = useCallback(() => {
+    if (open.length === 0) {
+      return;
+    }
+
+    shownProblem.current = (shownProblem.current + 1) % open.length;
+    const { nodeId } = open[shownProblem.current];
+    onSelect(page.id, nodeId && Object.hasOwn(page.nodes, nodeId) ? [nodeId] : [], false);
+  }, [onSelect, open, page.id, page.nodes]);
+
   return (
     <div className="absolute" style={{ left: at?.x ?? page.x, top: at?.y ?? page.y, width: page.width }}>
       <div
@@ -185,7 +199,16 @@ const SketchPageView = ({
         >
           {page.title}
         </button>
-        {open.length > 0 && <span className="text-amber-500">{`${String(open.length)} to look at`}</span>}
+        {open.length > 0 && (
+          <button
+            type="button"
+            className="cursor-pointer text-amber-500 hover:underline"
+            title="Select the next thing that reads wrong: the inspector says what and how to fix it"
+            onClick={handleNextProblem}
+          >
+            {`${String(open.length)} to look at`}
+          </button>
+        )}
         <Button
           size="xs"
           intent="secondary"
@@ -215,7 +238,7 @@ const SketchPageView = ({
         <div
           role="group"
           aria-label={`Page ${page.title}`}
-          className="absolute inset-0 overflow-hidden"
+          className="absolute inset-0 overflow-hidden group-data-[hand=true]/sketch:pointer-events-none"
           onPointerDown={handlePagePointerDown}
         >
           {order.map((node, index) => (
@@ -228,6 +251,7 @@ const SketchPageView = ({
               problems={problemsOf.get(node.id) ?? NONE}
               comments={comments?.get(node.id) ?? 0}
               zoom={zoom}
+              outlines={displayBorderComponents}
               onPointerDown={handleNodePointerDown}
             />
           ))}

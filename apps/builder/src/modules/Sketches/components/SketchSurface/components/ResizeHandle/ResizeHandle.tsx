@@ -23,7 +23,7 @@ const ResizeHandle = ({ edges, x, y, zoom, cursor, onPointerDown }: ResizeHandle
   return (
     <div
       aria-hidden
-      className="absolute rounded-xs border border-sky-500 bg-white"
+      className="absolute rounded-xs border border-sky-500 bg-white group-data-[hand=true]/sketch:pointer-events-none"
       style={{ left: x - size / 2, top: y - size / 2, width: size, height: size, cursor, borderWidth: 1 / zoom }}
       onPointerDown={handlePointerDown}
     />

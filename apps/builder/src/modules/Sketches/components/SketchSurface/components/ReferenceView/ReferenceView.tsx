@@ -55,7 +55,7 @@ const ReferenceView = ({ reference, url, selected, zoom, onSelect, onMove }: Ref
       aria-pressed={selected}
       aria-label={`Reference: ${reference.title}`}
       className={clsx(
-        'absolute cursor-move overflow-hidden rounded-sm bg-zinc-200 outline-sky-500',
+        'absolute cursor-move overflow-hidden rounded-sm bg-zinc-200 outline-sky-500 group-data-[hand=true]/sketch:pointer-events-none',
         selected && 'outline'
       )}
       style={{

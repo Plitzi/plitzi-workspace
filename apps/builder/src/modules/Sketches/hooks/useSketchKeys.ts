@@ -1,4 +1,4 @@
-import { useCallback } from 'react';
+import { useCallback, useEffect } from 'react';
 
 import { copyOf, group, nudge, pasteOnto, ungroup } from '../helpers/commands';
 import { commandOf, isTyping } from '../helpers/keys';
@@ -7,7 +7,7 @@ import { nodeIdsOf, pageIdOf } from '../helpers/selection';
 import type { SketchDocument } from './useSketchDocument';
 import type { SketchSelection } from '../helpers/selection';
 import type { SketchNode, SketchOperation } from '@plitzi/sdk-shared/sketch';
-import type { KeyboardEvent as ReactKeyboardEvent, RefObject } from 'react';
+import type { RefObject } from 'react';
 
 /**
  * The sketch's keys while it has the focus — a design tool's: arrows nudge (⇧ by 10), ⌫ deletes, ⌘D duplicates,
@@ -22,17 +22,23 @@ const useSketchKeys = (
   selection: SketchSelection,
   setSelection: (selection: SketchSelection) => void,
   onDelete: () => void,
-  clipboard: SketchClipboard
-) => {
+  clipboard: SketchClipboard,
+  /** The editor: keys pressed in it, or with nothing focused, are the sketch's. */
+  root: RefObject<HTMLElement | null>
+): void => {
   const { change, pages, undo, redo } = document;
 
-  return useCallback(
-    (e: ReactKeyboardEvent) => {
-      if (isTyping(e.target)) {
+  const handleKeyDown = useCallback(
+    (e: KeyboardEvent) => {
+      // Heard on the window — a press on the sketch focuses nothing — but only when the focus is the sketch's.
+      const { target } = e;
+      const ours =
+        target === window.document.body || (target instanceof Node && root.current?.contains(target) === true);
+      if (!ours || isTyping(target)) {
         return;
       }
 
-      const command = commandOf(e.nativeEvent);
+      const command = commandOf(e);
       const pageId = pageIdOf(selection);
       const page = pageId && Object.hasOwn(pages, pageId) ? pages[pageId] : undefined;
       const ids = nodeIdsOf(selection);
@@ -67,7 +73,8 @@ const useSketchKeys = (
           redo();
           break;
         case 'deselect':
-          setSelection(page ? { kind: 'page', pageId: page.id, nodeIds: [] } : undefined);
+          // What is selected on a page lets go to the page; the page, a note or a reference to nothing.
+          setSelection(page && ids.length > 0 ? { kind: 'page', pageId: page.id, nodeIds: [] } : undefined);
           break;
         case 'all':
           if (page) {
@@ -125,8 +132,14 @@ const useSketchKeys = (
           break;
       }
     },
-    [change, clipboard, onDelete, pages, redo, selection, setSelection, undo]
+    [change, clipboard, onDelete, pages, redo, root, selection, setSelection, undo]
   );
+
+  useEffect(() => {
+    window.addEventListener('keydown', handleKeyDown);
+
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [handleKeyDown]);
 };
 
 export default useSketchKeys;

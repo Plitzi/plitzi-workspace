@@ -63,7 +63,10 @@ sketch answers, so nothing is moved by mistake; what holds things — a page (P)
 (A), a note (N); and the elements (T text, R shape, B button, I image, L link, F field…), each put down where the next
 click is. Everything moves: a page by its title or its own ground,
 a layer with all it holds (drawn with it while it moves), a member of a column, row or grid carried to another place in
-it. The minimap drags the view, and shows where each of the others looks and points. Each page is drawn by the space's renderer at its width (`PageCanvas`, the
+it. The minimap drags the view, and shows where each of the others looks and points. The header's element outlines draw every
+layer dashed and every object dotted — dark, light or not at all — as on the canvas. The sketch's keys are heard while
+the focus is on it or on nothing (a press on the sketch focuses nothing): Escape lets go of what is selected, then of
+the page. Each page is drawn by the space's renderer at its width (`PageCanvas`, the
 breakpoint's styles), so it looks as the space's page would. Every change is applied here first through
 `applySketchOperations` — the same function the server writes with — and then written: what the person sees is what is
 kept. Guides and snapping, groups and arrangements, a layers panel, a minimap, search that dims what does not match,

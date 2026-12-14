@@ -16,6 +16,8 @@ export type NodeHandleProps = {
   /** How many comment threads on it still wait on someone. */
   comments: number;
   zoom: number;
+  /** The header's element outlines: drawn dark, light, or not at all. */
+  outlines: 'black' | 'white' | 'none';
   onPointerDown: (e: ReactPointerEvent, nodeId: string) => void;
 };
 
@@ -23,7 +25,17 @@ export type NodeHandleProps = {
  * What a layer or an object of the page is picked and moved by: a box over its drawn element, named for a reader by
  * what it is and says. Drawn above the canvas, never in it — the canvas is the space's elements only.
  */
-const NodeHandle = ({ node, box, order, selected, problems, comments, zoom, onPointerDown }: NodeHandleProps) => {
+const NodeHandle = ({
+  node,
+  box,
+  order,
+  selected,
+  problems,
+  comments,
+  zoom,
+  outlines,
+  onPointerDown
+}: NodeHandleProps) => {
   const handlePointerDown = useCallback((e: ReactPointerEvent) => onPointerDown(e, node.id), [node.id, onPointerDown]);
   const words = node.type === 'object' ? (node.kind === 'image' ? node.alt : node.text)?.trim() : node.name;
   const what = node.type === 'layer' ? 'layer' : node.kind;
@@ -41,12 +53,20 @@ const NodeHandle = ({ node, box, order, selected, problems, comments, zoom, onPo
         .filter(Boolean)
         .join(' — ')}
       title={said || undefined}
-      className={clsx('absolute outline-sky-500 hover:outline focus-visible:outline', {
-        outline: selected,
-        'cursor-move': !node.locked,
-        'cursor-default': node.locked,
-        'outline-dashed': node.type === 'layer' && !selected
-      })}
+      className={clsx(
+        'absolute group-data-[hand=true]/sketch:pointer-events-none hover:outline hover:outline-sky-500 focus-visible:outline focus-visible:outline-sky-500',
+        {
+          'outline outline-sky-500': selected,
+          'cursor-move': !node.locked,
+          'cursor-default': node.locked,
+          'outline-dashed': node.type === 'layer' && !selected,
+          // The header's element outlines: every layer dashed and every object dotted, dark or light — or none.
+          'outline outline-dotted': outlines !== 'none' && !selected && node.type === 'object',
+          outline: outlines !== 'none' && !selected && node.type === 'layer',
+          'outline-zinc-900/35': outlines === 'black' && !selected,
+          'outline-white/45': outlines === 'white' && !selected
+        }
+      )}
       style={{
         left: box.x,
         top: box.y,

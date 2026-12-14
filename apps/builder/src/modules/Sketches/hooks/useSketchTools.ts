@@ -8,7 +8,7 @@ import { isPlacing, toolOfKey } from '../helpers/tools';
 import type { SketchSelection } from '../helpers/selection';
 import type { SketchTool } from '../helpers/tools';
 import type { SketchOperation, SketchPage } from '@plitzi/sdk-shared/sketch';
-import type { PointerEvent as ReactPointerEvent, RefObject } from 'react';
+import type { Dispatch, PointerEvent as ReactPointerEvent, RefObject, SetStateAction } from 'react';
 
 /** One step of the zoom keys. */
 const ZOOM_STEP = 1.25;
@@ -26,7 +26,7 @@ export type UseSketchTools = {
 
 export type SketchToolsOptions = {
   tool: SketchTool;
-  setTool: (tool: SketchTool) => void;
+  setTool: Dispatch<SetStateAction<SketchTool>>;
   /** The editor: keys pressed in it, or with nothing focused, are the sketch's. */
   root: RefObject<HTMLElement | null>;
   pages: readonly SketchPage[];
@@ -47,7 +47,7 @@ export type SketchToolsOptions = {
 /**
  * The tool in hand, as on Pizarra and Figma: V selects, H (or space held) pans, P, A, N, T, R, B, I, L, F put down a
  * page, a layer, a note or an object where the next click is — then the tool goes back to selecting. ⌘+ and ⌘− zoom, ⌘0 is 100%,
- * ⇧1 shows everything; Escape drops the tool.
+ * ⇧1 shows everything; Escape drops a tool that puts something down.
  */
 const useSketchTools = ({
   tool,
@@ -101,7 +101,8 @@ const useSketchTools = ({
         e.preventDefault();
         fit();
       } else if (!command && !e.shiftKey && e.key === 'Escape') {
-        setTool('select');
+        // A tool that puts something down is dropped; the hand or select stays what it is.
+        setTool(current => (isPlacing(current) ? 'select' : current));
       } else if (!command && !e.shiftKey && !e.repeat) {
         const picked = toolOfKey(e.key);
         if (picked) {

@@ -159,9 +159,11 @@ const SketchSurface = ({
   return (
     <CanvasGround
       ref={ref}
-      className={clsx('absolute inset-0 touch-none overflow-hidden select-none', {
-        // The hand: nothing on the sketch answers the pointer — no outline on hover, nothing taken by mistake.
-        'cursor-grab **:pointer-events-none! active:cursor-grabbing': cursor === 'grab',
+      // The hand: what is drawn on the sketch stops answering the pointer (`group-data-[hand=true]/sketch`) — no outline
+      // on hover, nothing taken by mistake — while a page's own buttons still answer.
+      data-hand={cursor === 'grab' ? 'true' : undefined}
+      className={clsx('group/sketch absolute inset-0 touch-none overflow-hidden select-none', {
+        'cursor-grab active:cursor-grabbing': cursor === 'grab',
         '**:cursor-crosshair!': cursor === 'crosshair'
       })}
       style={ground}

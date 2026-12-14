@@ -67,7 +67,7 @@ const NoteView = ({ note, selected, zoom, onSelect, onMove, onText, onDone }: No
       role="note"
       aria-label={`Note: ${note.text}`}
       className={clsx(
-        'absolute rounded-md bg-amber-100 p-3 text-zinc-900 shadow-sm outline-sky-500',
+        'absolute rounded-md bg-amber-100 p-3 text-zinc-900 shadow-sm outline-sky-500 group-data-[hand=true]/sketch:pointer-events-none',
         selected && 'outline',
         !editing && 'cursor-move'
       )}
