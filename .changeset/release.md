@@ -42,6 +42,10 @@
 
 ## Authoring
 
+- **Wireframes on a sketch**: a page is drawn as a design or as a wireframe (`fidelity`, `SKETCH_FIDELITIES`) — the
+  same layers and objects in plain greys, its structure alone, switched back and forth from the page's tools; it
+  converts as structure (`SKETCH_WIREFRAME_LEFT_OUT`, `asStructure`). An agent makes one with `addPage { fidelity:
+'wireframe' }`.
 - **An agent tells a sketch from the space**: the MCP's first words, the guide (§ Sketches) and `plitzi_sketches`,
   `plitzi_sketch` and `plitzi_add_page` each say a sketch's pages are not the space's and which tool makes which; the
   guide lists `add`'s own `id` (what a layer holds names it in the same write), `textAlign`'s values and the sizes a

@@ -1,4 +1,4 @@
-import { SKETCH_ALIGNS, SKETCH_PAGE_WIDTHS, SKETCH_SHAPES, SKETCH_TEXT_ALIGNS, isSketchObjectKind } from './types';
+import { SKETCH_ALIGNS, SKETCH_FIDELITIES, SKETCH_PAGE_WIDTHS, SKETCH_SHAPES, SKETCH_TEXT_ALIGNS, isSketchObjectKind } from './types';
 import { isRecord } from '../helpers/isRecord';
 
 import type {
@@ -207,6 +207,7 @@ export const readSketchPage = (value: unknown): SketchPage | undefined => {
     !isNumber(value.width) ||
     !isNumber(value.height) ||
     !oneOf(SKETCH_PAGE_WIDTHS)(value.breakpoint) ||
+    !optional(value.fidelity, oneOf(SKETCH_FIDELITIES)) ||
     !isSource(value.source) ||
     !isRecord(value.tries) ||
     !Object.values(value.tries).every(isString) ||
@@ -246,6 +247,7 @@ export const readSketchPage = (value: unknown): SketchPage | undefined => {
     width: value.width,
     height: value.height,
     breakpoint: value.breakpoint,
+    ...(value.fidelity === 'wireframe' ? { fidelity: 'wireframe' as const } : {}),
     source: value.source,
     tries,
     ...(isString(value.note) ? { note: value.note } : {}),

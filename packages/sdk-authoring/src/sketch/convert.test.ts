@@ -172,6 +172,19 @@ describe('a sketch page made a snippet', () => {
     );
   });
 
+  it('converts a wireframe as structure: its looks and tries left out, and says so', () => {
+    const drawn = page([object('a', { kind: 'shape', look: { fill: 'primary' } })], {
+      fidelity: 'wireframe',
+      tries: { primary: '#ff0000' }
+    });
+
+    const conversion = sketchPageToSnippet(drawn, everything);
+
+    expect(conversion.asStructure).toBe(true);
+    expect(conversion.classes).toEqual([]);
+    expect(conversion.tries).toEqual({});
+  });
+
   it('writes no class with style left off', () => {
     const drawn = page([object('a', { kind: 'shape', look: { fill: 'primary' } })]);
 

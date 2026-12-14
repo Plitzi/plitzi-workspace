@@ -1,5 +1,7 @@
 import { childrenOf, isPaintValue, placeNodes, sketchWordsCss } from '@plitzi/sdk-shared/sketch';
 
+import { WIREFRAME_GREYS, wireframeCss } from './wireframe';
+
 import type { Element } from '@plitzi/sdk-shared';
 import type { SketchLook, SketchNode, SketchObject, SketchPage } from '@plitzi/sdk-shared/sketch';
 
@@ -151,7 +153,9 @@ export const pageSchemaOf = (
       }
     }
   };
-  const tries = Object.entries(page.tries)
+  const wireframe = page.fidelity === 'wireframe';
+  // A wireframe tries nothing: it is drawn in greys, whatever the tokens are.
+  const tries = Object.entries(wireframe ? {} : page.tries)
     .map(([name, value]) => [name, safe(value)] as const)
     .filter(([name, value]) => NAME.test(name) && value !== undefined)
     .map(([name, value]) => `--${name}:${value ?? ''}`);
@@ -161,8 +165,10 @@ export const pageSchemaOf = (
       `width:${String(page.width)}px`,
       `height:${String(page.height)}px`,
       'overflow:hidden',
-      'margin:0'
+      'margin:0',
+      wireframe ? `background:${WIREFRAME_GREYS.ground}` : ''
     ]
+      .filter(Boolean)
       .map(rule => `${rule}!important`)
       .concat(tries)
       .join(';')}}`
@@ -196,7 +202,7 @@ export const pageSchemaOf = (
       box.rotation === 0 ? '' : `transform:rotate(${String(box.rotation)}deg)`,
       node.type === 'object' && node.kind === 'image' ? 'object-fit:cover' : '',
       node.type === 'object' && node.shape === 'ellipse' ? 'border-radius:50%' : '',
-      ...lookCss(node.look),
+      ...(wireframe ? wireframeCss(page, node) : lookCss(node.look)),
       ...Object.entries(node.type === 'object' ? sketchWordsCss(node) : {}).map(
         ([property, value]) => `${property}:${value}`
       )

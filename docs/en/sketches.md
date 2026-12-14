@@ -147,6 +147,13 @@ motion apply it at once; the play only shows, what is kept is the whole write, s
 laser (K) as a fading trail where it points, words said at the cursor (/) in a bubble with who said them, and reactions
 rising where someone points.
 
+**Wireframes**: a page is drawn as a design (the space's tokens and fonts) or as a wireframe (`fidelity: 'wireframe'`,
+`SKETCH_FIDELITIES`): the same layers and objects in plain greys (`helpers/wireframe.ts`, one set in both schemes) — a
+heading dark, a text lighter, a button and a field outlined, a picture crossed, a component greyed, sizes, weights,
+alignment and corners kept, nothing tried — switched back and forth from the page's floating tools or its inspector.
+How its looks read is not checked while it is one (`sketch-contrast`), and it converts as structure
+(`SKETCH_WIREFRAME_LEFT_OUT`: its looks and tries left out, `asStructure` said), to be designed in the space.
+
 **Widths**: a page per width. A tablet or phone page is drawn with that breakpoint's styles; written back to the space,
 its looks go to that breakpoint, its words and structure being one for every width.
 

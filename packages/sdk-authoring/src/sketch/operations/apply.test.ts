@@ -267,3 +267,21 @@ describe('a batch of operations', () => {
     );
   });
 });
+
+describe('a wireframe', () => {
+  it('is made as one, switched to a design and back: the same layers and objects, drawn the other way', () => {
+    const made = apply([{ op: 'addPage', id: 'draft', title: 'Draft', fidelity: 'wireframe' }]);
+
+    expect(made.ok && made.state.pages.draft.fidelity).toBe('wireframe');
+    expect(made.ok && made.answers.join(' ')).toContain('a wireframe');
+
+    const designed = apply([{ op: 'updatePage', pageId: 'home', fidelity: 'wireframe' }]);
+    const back = designed.ok
+      ? applySketchOperations(designed.state, [{ op: 'updatePage', pageId: 'home', fidelity: 'design' }], context())
+      : designed;
+
+    expect(designed.ok && designed.state.pages.home.fidelity).toBe('wireframe');
+    expect(back.ok && 'fidelity' in back.state.pages.home).toBe(false);
+    expect(back.ok && Object.keys(back.state.pages.home.nodes)).toEqual(['title']);
+  });
+});

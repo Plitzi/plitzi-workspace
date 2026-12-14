@@ -25,13 +25,13 @@ export type PageToolsProps = {
   onVary: (variation: SketchVariation) => string | undefined;
 };
 
-type PageTool = SketchPageWidth | 'duplicate' | `vary-${SketchVariation}` | 'play' | 'convert' | 'delete';
+type PageTool = SketchPageWidth | 'wireframe' | 'duplicate' | `vary-${SketchVariation}` | 'play' | 'convert' | 'delete';
 
 const Divider = () => <span aria-hidden className="bg-ui-line mx-0.5 h-4 w-px" />;
 
 /**
  * A page's own tools, floating over it when it is selected, as a design tool's frame has them: its width (desktop,
- * tablet, phone), a copy of it, another take beside it (another colour, mirrored), light ↔ dark on itself, play it,
+ * tablet, phone), wireframe or design, a copy of it, another take beside it (another colour, mirrored), light ↔ dark on itself, play it,
  * make it a page of the space, delete it — drawn at the screen's size whatever the zoom, above its title.
  */
 const PageTools = ({ page, zoom, onChange, onSelect, onPlay, onConvert, onDelete, onVary }: PageToolsProps) => {
@@ -48,6 +48,12 @@ const PageTools = ({ page, zoom, onChange, onSelect, onPlay, onConvert, onDelete
             onChange([{ op: 'updatePage', pageId: page.id, breakpoint: tool, width: SKETCH_PAGE_SIZES[tool].width }]);
           }
 
+          break;
+        case 'wireframe':
+          // The same layers and objects, drawn the other way: its structure in greys, or its design.
+          onChange([
+            { op: 'updatePage', pageId: page.id, fidelity: page.fidelity === 'wireframe' ? 'design' : 'wireframe' }
+          ]);
           break;
         case 'duplicate': {
           const copy = duplicatePage(page);
@@ -114,6 +120,18 @@ const PageTools = ({ page, zoom, onChange, onSelect, onPlay, onConvert, onDelete
         icon="fa-solid fa-mobile-screen-button"
         label="Phone width"
         pressed={page.breakpoint === 'phone'}
+        onUse={handleUse}
+      />
+      <Divider />
+      <ToolButton<PageTool>
+        tool="wireframe"
+        icon="fa-solid fa-pen-ruler"
+        label={
+          page.fidelity === 'wireframe'
+            ? 'Wireframe: draw it as a design'
+            : 'Draw it as a wireframe: its structure in greys'
+        }
+        pressed={page.fidelity === 'wireframe'}
         onUse={handleUse}
       />
       <Divider />

@@ -3,7 +3,7 @@ import useStorage from '@plitzi/plitzi-ui/hooks/useStorage';
 import Input from '@plitzi/plitzi-ui/Input';
 import { use, useCallback, useMemo, useState } from 'react';
 
-import { SKETCH_CONVERT_PRESETS, sketchPageToSnippet } from '@plitzi/sdk-authoring';
+import { SKETCH_CONVERT_PRESETS, SKETCH_WIREFRAME_LEFT_OUT, sketchPageToSnippet } from '@plitzi/sdk-authoring';
 import { EventBridgeContext } from '@plitzi/sdk-event-bridge';
 import { childrenOf } from '@plitzi/sdk-shared/sketch';
 import { useBuilderStoreGetter } from '@plitzi/sdk-shared/store';
@@ -65,6 +65,7 @@ const SketchConvert = ({ sketchId, page, pages, flows, document, onClose }: Sket
     ...SKETCH_CONVERT_PRESETS.everything
   ]);
   const [parts, setParts] = useState<SketchConvertPart[]>(lastParts);
+  const wireframe = page.fidelity === 'wireframe';
   const [layers, setLayers] = useState<string[]>([]);
   const [layouts, setLayouts] = useState<Record<string, SketchLayout>>({});
   const [names, setNames] = useState(() => pageNamesFor(page.title, takenBy(getSchema())));
@@ -284,8 +285,11 @@ const SketchConvert = ({ sketchId, page, pages, flows, document, onClose }: Sket
                 id={entry.part}
                 label={entry.label}
                 hint={entry.off}
-                checked={entry.part === 'structure' || parts.includes(entry.part)}
-                disabled={entry.part === 'structure'}
+                checked={
+                  entry.part === 'structure' ||
+                  (parts.includes(entry.part) && !(wireframe && SKETCH_WIREFRAME_LEFT_OUT.has(entry.part)))
+                }
+                disabled={entry.part === 'structure' || (wireframe && SKETCH_WIREFRAME_LEFT_OUT.has(entry.part))}
                 onToggle={handlePart}
               />
             ))}

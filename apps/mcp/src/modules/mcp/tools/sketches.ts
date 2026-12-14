@@ -121,6 +121,9 @@ export const sketchesTool = defineTool({
         imagesToSet: conversion.imagesToSet,
         notLinked: conversion.droppedLinks,
         tries: conversion.tries,
+        ...(conversion.asStructure
+          ? { asStructure: 'A wireframe: its structure converts, its looks and tries do not — design it in the space.' }
+          : {}),
         next: CONVERT_STEPS(pageId)
       };
     }

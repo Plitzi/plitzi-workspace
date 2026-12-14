@@ -2,7 +2,7 @@ import Button from '@plitzi/plitzi-ui/Button';
 import { useCallback, useMemo } from 'react';
 
 import { SKETCH_PAGE_SIZES } from '@plitzi/sdk-authoring';
-import { SKETCH_PAGE_WIDTHS } from '@plitzi/sdk-shared/sketch';
+import { SKETCH_FIDELITIES, SKETCH_PAGE_WIDTHS } from '@plitzi/sdk-shared/sketch';
 
 import AnotherTake from './components/AnotherTake';
 import { newSketchNodeId } from '../../../../helpers/ids';
@@ -99,6 +99,16 @@ const PageInspector = ({
     [change, page.breakpoint, page.id]
   );
 
+  const handleFidelity = useCallback(
+    (_name: string, value: string) => {
+      const fidelity = SKETCH_FIDELITIES.find(each => each === value);
+      if (fidelity && fidelity !== (page.fidelity ?? 'design')) {
+        change([{ op: 'updatePage', pageId: page.id, fidelity }]);
+      }
+    },
+    [change, page.fidelity, page.id]
+  );
+
   return (
     <>
       <h3 className="text-ui-fg text-sm font-semibold">Page</h3>
@@ -124,6 +134,16 @@ const PageInspector = ({
           { value: 'phone', label: 'Phone' }
         ]}
         onChange={handleWidth}
+      />
+      <ChoiceField
+        name="fidelity"
+        label="Drawn as"
+        value={page.fidelity ?? 'design'}
+        options={[
+          { value: 'design', label: 'A design, in the space’s tokens' },
+          { value: 'wireframe', label: 'A wireframe, its structure in greys' }
+        ]}
+        onChange={handleFidelity}
       />
       <div className="grid grid-cols-2 gap-2">
         <InspectorField

@@ -176,6 +176,14 @@ export const SKETCH_PAGE_WIDTHS = ['desktop', 'tablet', 'phone'] as const;
 
 export type SketchPageWidth = (typeof SKETCH_PAGE_WIDTHS)[number];
 
+/**
+ * How finished a page is drawn: `design`, in the space's tokens and fonts — or `wireframe`, in plain greys, its
+ * structure alone. The same layers and objects either way, switched back and forth; a wireframe converts as structure.
+ */
+export const SKETCH_FIDELITIES = ['design', 'wireframe'] as const;
+
+export type SketchFidelity = (typeof SKETCH_FIDELITIES)[number];
+
 /** Who made or last changed something: a member, through an agent's application when one wrote it. */
 export type SketchAuthor = { userId: number | null; name: string; client?: string };
 
@@ -191,6 +199,8 @@ export type SketchPage = {
   width: number;
   height: number;
   breakpoint: SketchPageWidth;
+  /** Drawn as a wireframe; a design when not said. */
+  fidelity?: SketchFidelity;
   source: SketchPageSource;
   /** Tokens of the space given another value on this page only, by name: what it tries. */
   tries: Partial<Record<string, string>>;

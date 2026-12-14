@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
 import { isSketchNode } from './guard';
-import { SKETCH_ALIGNS, SKETCH_OBJECT_KINDS, SKETCH_PAGE_WIDTHS, SKETCH_SHAPES, SKETCH_TEXT_ALIGNS } from './types';
+import { SKETCH_ALIGNS, SKETCH_FIDELITIES, SKETCH_OBJECT_KINDS, SKETCH_PAGE_WIDTHS, SKETCH_SHAPES, SKETCH_TEXT_ALIGNS } from './types';
 
 import type { SketchNode } from './types';
 
@@ -190,6 +190,7 @@ export const sketchOperationSchema = z.discriminatedUnion('op', [
       id: id.optional(),
       title: z.string().min(1).max(120),
       breakpoint: z.enum(SKETCH_PAGE_WIDTHS).optional().describe('The width it is drawn at; desktop when not said'),
+      fidelity: z.enum(SKETCH_FIDELITIES).optional().describe('wireframe: drawn in greys, its structure; design when not said'),
       width: size.optional(),
       height: size.optional(),
       x: number.optional(),
@@ -204,6 +205,7 @@ export const sketchOperationSchema = z.discriminatedUnion('op', [
       pageId: id,
       title: z.string().min(1).max(120).optional(),
       breakpoint: z.enum(SKETCH_PAGE_WIDTHS).optional(),
+      fidelity: z.enum(SKETCH_FIDELITIES).optional(),
       note: z.string().max(5000).nullable().optional(),
       x: number.optional(),
       y: number.optional(),

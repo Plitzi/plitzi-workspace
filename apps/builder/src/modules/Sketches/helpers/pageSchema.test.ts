@@ -117,6 +117,60 @@ describe('a sketch page as the space’s elements', () => {
     expect(css).not.toMatch(/"title"\][^}]*align-items/);
   });
 
+  // The same layers and objects, drawn as structure: greys, never the space's tokens, and nothing tried.
+  it('draws a wireframe in greys: a heading dark, a button outlined, a picture crossed, no try', () => {
+    const { css } = pageSchemaOf(
+      {
+        ...page(
+          [
+            {
+              id: 'title',
+              parentId: 'pricing',
+              type: 'object',
+              kind: 'heading',
+              text: 'Simple pricing',
+              box: { x: 0, y: 0, width: 300, height: 60, rotation: 0 },
+              z: 1,
+              version: 1,
+              look: { color: 'primary', fontSize: 40 }
+            },
+            {
+              id: 'cta',
+              parentId: 'pricing',
+              type: 'object',
+              kind: 'button',
+              text: 'Start',
+              box: { x: 0, y: 80, width: 160, height: 48, rotation: 0 },
+              z: 2,
+              version: 1,
+              look: { fill: 'primary', radius: 10 }
+            },
+            {
+              id: 'photo',
+              parentId: 'pricing',
+              type: 'object',
+              kind: 'image',
+              box: { x: 0, y: 140, width: 300, height: 200, rotation: 0 },
+              z: 3,
+              version: 1,
+              look: {}
+            }
+          ],
+          { primary: '#ff0000' }
+        ),
+        fidelity: 'wireframe'
+      },
+      defaultsOf
+    );
+
+    expect(css).not.toContain('var(--primary)');
+    expect(css).not.toContain('--primary:#ff0000');
+    expect(css).toMatch(/"title"\][^}]*color:#27272a!important[^}]*/);
+    expect(css).toMatch(/"title"\][^}]*font-size:40px!important/);
+    expect(css).toMatch(/"cta"\][^}]*border:1px solid #a1a1aa!important[^}]*border-radius:10px!important/);
+    expect(css).toMatch(/"photo"\][^}]*object-position:-99999px 0!important/);
+  });
+
   it('gives the page the token values it tries, and refuses a value that would break out of its rule', () => {
     expect(pageSchemaOf(page([], { primary: '#111111' }), defaultsOf).css).toContain('--primary:#111111');
     expect(pageSchemaOf(page([], { primary: 'red;} body{display:none' }), defaultsOf).css).not.toContain(

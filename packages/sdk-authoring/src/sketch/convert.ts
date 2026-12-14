@@ -64,6 +64,9 @@ export type SketchConvertOptions = {
   linkTargets?: Readonly<Record<string, string>>;
 };
 
+/** What of a page a wireframe never converts: its greys are how it is drawn, never looks for the space. */
+export const SKETCH_WIREFRAME_LEFT_OUT: ReadonlySet<SketchConvertPart> = new Set(['style', 'tries']);
+
 export type SketchConversion = {
   /** The snippet the page makes: its classes plain rules, each a look the conversion named. */
   snippet: Omit<SnippetSpec, 'classes'> & { classes: Record<string, CssProps> };
@@ -79,6 +82,8 @@ export type SketchConversion = {
   droppedLinks: string[];
   /** The tokens the page tries, with design tries chosen: each the person's to take into the space or leave, one by one. */
   tries: Record<string, string>;
+  /** The page is a wireframe: its structure converted, its looks and tries left out — designed in the space after. */
+  asStructure: boolean;
 };
 
 const KIND_TYPE: Readonly<Record<SketchObject['kind'], string>> = {
@@ -236,7 +241,8 @@ const gapOf = (boxes: readonly PlacedBox[], axis: 'x' | 'y'): number => {
 
 /** Turns a sketch's page into a snippet of the space's elements, as `options` choose. */
 export const sketchPageToSnippet = (page: SketchPage, options: SketchConvertOptions): SketchConversion => {
-  const parts = new Set(options.parts);
+  const asStructure = page.fidelity === 'wireframe';
+  const parts = new Set(options.parts.filter(part => !asStructure || !SKETCH_WIREFRAME_LEFT_OUT.has(part)));
   const placed = placeNodes(page);
   const elements: Record<string, string> = {};
   const classes = new Map<string, { css: CssProps; nodeIds: string[]; reused: boolean }>();
@@ -576,7 +582,8 @@ export const sketchPageToSnippet = (page: SketchPage, options: SketchConvertOpti
       ? Object.fromEntries(
           Object.entries(page.tries).flatMap(([name, value]) => (value === undefined ? [] : [[name, value]]))
         )
-      : {}
+      : {},
+    asStructure
   };
 };
 

@@ -360,7 +360,8 @@ export const lintSketchPage = (
       say('sketch-covered', `${at} is under ${cover.id}`, node);
     }
 
-    const ink = colorOf(node.look.color);
+    // A wireframe is drawn in greys, never in its looks: how they read is for when it is a design.
+    const ink = page.fidelity === 'wireframe' ? undefined : colorOf(node.look.color);
     if (!ink) {
       continue;
     }

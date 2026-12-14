@@ -48,6 +48,7 @@ const addPage = (session: Session, operation: Extract<PageOperation, { op: 'addP
     width,
     height,
     breakpoint: operation.breakpoint ?? 'desktop',
+    ...(operation.fidelity === 'wireframe' ? { fidelity: 'wireframe' as const } : {}),
     source: operation.source ?? { kind: 'empty' },
     tries: {},
     ...(operation.note ? { note: operation.note } : {}),
@@ -61,13 +62,26 @@ const addPage = (session: Session, operation: Extract<PageOperation, { op: 'addP
   stamp(session, { ...session.sketch, pageIds: [...session.sketch.pageIds, id] });
   touch(session, id);
   session.answers.push(
-    `page ${id} "${page.title}" added at (${String(page.x)}, ${String(page.y)}) ${String(page.width)}×${String(page.height)}`
+    `page ${id} "${page.title}" added at (${String(page.x)}, ${String(page.y)}) ${String(page.width)}×${String(page.height)}${page.fidelity === 'wireframe' ? ', a wireframe' : ''}`
   );
 };
 
 const updatePage = (session: Session, operation: Extract<PageOperation, { op: 'updatePage' }>) => {
   const page = pageOf(session, operation.pageId);
   const tries = applyEntries(page.tries, operation.tries);
+  // A design is a page that says no fidelity: one way to be one.
+  const { fidelity: _drawnAs, ...asDesign } = page;
+  const drawn: SketchPage =
+    operation.fidelity === undefined
+      ? page
+      : operation.fidelity === 'wireframe'
+        ? { ...page, fidelity: 'wireframe' }
+        : asDesign;
+  if (operation.fidelity !== undefined && operation.fidelity !== (page.fidelity ?? 'design')) {
+    session.answers.push(
+      `page ${page.id} "${page.title}" is drawn as ${operation.fidelity === 'wireframe' ? 'a wireframe' : 'a design'}`
+    );
+  }
 
   for (const key of ['x', 'y', 'width', 'height'] as const) {
     finite(operation[key], `the page's ${key}`);
@@ -77,7 +91,7 @@ const updatePage = (session: Session, operation: Extract<PageOperation, { op: 'u
     session,
     setNote(
       {
-        ...page,
+        ...drawn,
         ...(operation.title === undefined ? {} : { title: operation.title }),
         ...(operation.breakpoint === undefined ? {} : { breakpoint: operation.breakpoint }),
         ...(operation.x === undefined ? {} : { x: operation.x }),

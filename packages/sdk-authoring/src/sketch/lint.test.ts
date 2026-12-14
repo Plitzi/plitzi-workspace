@@ -116,6 +116,15 @@ describe('how a sketch page reads', () => {
 
   it('sketch-contrast: words too faint on what is behind them', () => {
     expect(codesOf([object('t', { look: { color: '#dddddd', fill: '#ffffff' } })])).toContain('sketch-contrast');
+    // A wireframe is drawn in greys, not in its looks: how they read is for when it is a design.
+    expect(
+      lintSketchPage(
+        page([object('t', { look: { color: '#dddddd', fill: '#ffffff' } })], { fidelity: 'wireframe' }),
+        sketch(['home']),
+        space,
+        new Set()
+      ).map(problem => problem.code)
+    ).not.toContain('sketch-contrast');
     expect(codesOf([object('t', { look: { color: 'ink', fill: 'surface' } })])).not.toContain('sketch-contrast');
   });
 

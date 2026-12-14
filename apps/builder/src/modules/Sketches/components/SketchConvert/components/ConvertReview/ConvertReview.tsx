@@ -13,6 +13,11 @@ export type ConvertReviewProps = {
 /** What the person should know before it is written: the classes, the images to set, what will not adapt or link. */
 const ConvertReview = ({ page, conversion, warnings }: ConvertReviewProps) => (
   <div className="flex flex-col gap-2 text-xs">
+    {conversion.asStructure && (
+      <p className="text-ui-fg-muted">
+        A wireframe: its structure becomes the space’s, its looks and tries do not — design it in the space after.
+      </p>
+    )}
     {conversion.classes.length > 0 && (
       <div>
         <h4 className="text-ui-fg font-semibold">Classes</h4>

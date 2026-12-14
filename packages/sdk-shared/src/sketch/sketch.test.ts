@@ -114,6 +114,8 @@ describe('reading a sketch back', () => {
 
     expect(readSketchPage(JSON.parse(JSON.stringify(written)))).toEqual(written);
     expect(readSketchPage({ ...written, nodes: { other: written.nodes.t } })).toBeUndefined();
+    expect(readSketchPage({ ...written, fidelity: 'wireframe' })?.fidelity).toBe('wireframe');
+    expect(readSketchPage({ ...written, fidelity: 'sketchy' })).toBeUndefined();
     expect(readSketchPage({ ...written, nodes: { t: { ...written.nodes.t, kind: 'video' } } })).toBeUndefined();
 
     const converted = { ...written, converted: { spacePageId: 'pricing', at: 2, by: written.createdBy } };
