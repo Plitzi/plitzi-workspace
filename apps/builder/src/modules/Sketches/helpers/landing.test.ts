@@ -87,6 +87,8 @@ describe('where something dragged lands', () => {
     expect(containerAt(page, { x: 50, y: 50 }, ['title'])).toBe('band');
     expect(containerAt(page, { x: 50, y: 50 }, ['band'])).toBe('home');
     expect(containerAt(page, { x: 50, y: 700 }, ['title'])).toBe('home');
+    // Larger than the layer under it: the page, never left reaching out of what holds it.
+    expect(containerAt(page, { x: 50, y: 250, width: 300, height: 100 }, ['title'])).toBe('home');
   });
 
   it('stays in what holds it when let go over it', () => {

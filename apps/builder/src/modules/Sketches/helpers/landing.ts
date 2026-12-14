@@ -10,11 +10,22 @@ type Point = { x: number; y: number };
 const contains = (box: SketchBox, point: Point): boolean =>
   point.x >= box.x && point.x <= box.x + box.width && point.y >= box.y && point.y <= box.y + box.height;
 
+/** Whether `box` holds all of `area`, give or take a pixel. */
+const holds = (box: SketchBox, area: Area): boolean =>
+  area.x >= box.x - 1 &&
+  area.y >= box.y - 1 &&
+  area.x + area.width <= box.x + box.width + 1 &&
+  area.y + area.height <= box.y + box.height + 1;
+
+/** Where something is let go on its page: a box, or a point (a box of no size). */
+type Area = { x: number; y: number; width: number; height: number };
+
 /**
- * What a node let go with its middle at `drop` (on the page) lands in: the innermost free layer under it, of those not
- * being moved nor inside what is — else the page. What is drawn later is on top, so it is found first.
+ * What something let go over `area` (on the page) lands in: the innermost free layer that holds all of it — so it is
+ * never left reaching out of what holds it — of those not being moved nor inside what is; else the page.
  */
-export const containerAt = (page: SketchPage, drop: Point, moving: readonly string[]): string => {
+export const containerAt = (page: SketchPage, drop: Point | Area, moving: readonly string[]): string => {
+  const area: Area = 'width' in drop ? drop : { ...drop, width: 0, height: 0 };
   const away = new Set(moving);
   for (const id of moving) {
     const node = page.nodes[id];
@@ -28,7 +39,7 @@ export const containerAt = (page: SketchPage, drop: Point, moving: readonly stri
   const placed = placeNodes(page);
   const search = (parentId: string): string | undefined => {
     for (const child of childrenOf(page, parentId).toReversed()) {
-      if (child.type !== 'layer' || away.has(child.id) || child.hidden || !contains(placed[child.id], drop)) {
+      if (child.type !== 'layer' || away.has(child.id) || child.hidden || !holds(placed[child.id], area)) {
         continue;
       }
 
@@ -45,7 +56,7 @@ export const containerAt = (page: SketchPage, drop: Point, moving: readonly stri
 
 /**
  * Where what was dragged lands, as the steps that write it, each thing exactly where it was let go: kept in what holds
- * it when let go over it, else moved into the free layer under its middle, or the page. A column, row or grid it is
+ * it when let go over it, else moved into the innermost free layer that holds all of it, or the page. A column, row or grid it is
  * taken from — or moved in — is first made free with everything else where it is drawn (`freeLayer`), so nothing moves
  * that was not moved. `drawn` is each moved node's box on the page as it was let go, `own` its box in what held it.
  */
@@ -64,8 +75,7 @@ export const landing = (
   const moves = ids.flatMap((id): SketchOperation[] => {
     const node = page.nodes[id];
     const box = drawn[id];
-    const middle = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
-    const into = containerAt(page, middle, ids);
+    const into = containerAt(page, box, ids);
     if (into === node.parentId) {
       return Object.hasOwn(own, id) ? [{ op: 'update', pageId: page.id, id, box: own[id] }] : [];
     }
@@ -155,8 +165,8 @@ export const carriedOut = (
     const box = drawn[original];
     const x = onto ? source.x + box.x - onto.x : box.x - left;
     const y = onto ? source.y + box.y - onto.y : box.y - top;
-    // On another page, into the free layer under its middle there too, where it was let go.
-    const parentId = onto ? containerAt(onto, { x: x + box.width / 2, y: y + box.height / 2 }, []) : into.id;
+    // On another page, into the free layer there that holds all of it, where it was let go.
+    const parentId = onto ? containerAt(onto, { x, y, width: box.width, height: box.height }, []) : into.id;
     const origin = parentId === into.id ? { x: 0, y: 0 } : placedOnto[parentId];
     const above = Math.max(0, ...childrenOf(into, parentId).map(each => each.z));
 
