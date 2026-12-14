@@ -17,6 +17,7 @@ import EmptyPageStart from '../EmptyPageStart';
 import NodeHandle from '../NodeHandle';
 import PageCanvas from '../PageCanvas';
 import ResizeHandle from '../ResizeHandle';
+import SelectionTools from '../SelectionTools';
 
 import type { PagePlace } from '../../../../helpers/pagePlace';
 import type { Edges } from '../../../../helpers/snapping';
@@ -129,6 +130,24 @@ const SketchPageView = ({
     [customCss, found, loose, page]
   );
   const single = selected.length === 1 && isMovable(page, selected[0]) ? selected[0] : undefined;
+  // Around what is selected, as drawn: where its tools float.
+  const selectionBox = useMemo(() => {
+    const boxes = selected.flatMap(id => (Object.hasOwn(placed, id) ? [placed[id]] : []));
+    if (boxes.length === 0) {
+      return undefined;
+    }
+
+    const x = Math.min(...boxes.map(box => box.x));
+    const y = Math.min(...boxes.map(box => box.y));
+
+    return {
+      x,
+      y,
+      width: Math.max(...boxes.map(box => box.x + box.width)) - x,
+      height: Math.max(...boxes.map(box => box.y + box.height)) - y,
+      rotation: 0
+    };
+  }, [placed, selected]);
   const singleBox = single ? (draft?.[single] ?? placed[single]) : undefined;
 
   const handleNodePointerDown = useCallback(
@@ -312,6 +331,16 @@ const SketchPageView = ({
               onPointerDown={beginPageResize}
             />
           ))}
+        {selectionBox && draft === undefined && (
+          <SelectionTools
+            page={page}
+            ids={selected}
+            box={selectionBox}
+            zoom={zoom}
+            onChange={onChange}
+            onSelect={onSelect}
+          />
+        )}
         {guides.map(guide => (
           <div
             key={`${guide.axis}:${String(guide.at)}`}
