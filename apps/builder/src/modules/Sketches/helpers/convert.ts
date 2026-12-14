@@ -186,3 +186,6 @@ export const flowPlanOf = (
     return { page, names };
   });
 };
+
+/** A number with its noun, one or many: "1 look", "3 looks". */
+export const counted = (n: number, one: string, many: string): string => `${String(n)} ${n === 1 ? one : many}`;

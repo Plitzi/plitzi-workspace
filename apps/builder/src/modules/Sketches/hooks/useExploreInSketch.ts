@@ -1,7 +1,8 @@
 import useStorage from '@plitzi/plitzi-ui/hooks/useStorage';
 import { use, useCallback } from 'react';
 
-import { sketchNodesFromSpace } from '@plitzi/sdk-authoring';
+import { sketchNodesFromSpace, sketchTakenOf } from '@plitzi/sdk-authoring';
+import { descendants } from '@plitzi/sdk-schema';
 import { useBuilderStoreGetter } from '@plitzi/sdk-shared/store';
 import SidebarPanelContext from '@pmodules/App/SidebarPanelContext';
 
@@ -44,9 +45,10 @@ const useExploreInSketch = () => {
         return 'The part is not on the canvas: open its page and try again.';
       }
 
+      const taken = sketchTakenOf(flat, [elementId, ...descendants(flat, elementId)], drawn.nodes, Date.now());
       const source: SketchPageSource = place
-        ? { kind: 'space-part', pageId, elementId, ...place }
-        : { kind: 'space-page', pageId };
+        ? { kind: 'space-part', pageId, elementId, ...place, taken }
+        : { kind: 'space-page', pageId, taken };
       // A page by its name ("Home"), an element by its label in the tree.
       const label = (id: string): string => {
         const named = Object.hasOwn(flat, id) ? flat[id] : undefined;

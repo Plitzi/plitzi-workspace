@@ -16,6 +16,7 @@ import ConvertPreview from './components/ConvertPreview';
 import ConvertReview from './components/ConvertReview';
 import LayoutChoice from './components/LayoutChoice';
 import PartToggle from './components/PartToggle';
+import WriteBackSection from './components/WriteBackSection';
 import {
   CONVERT_PARTS,
   CONVERT_WIDTHS,
@@ -231,6 +232,9 @@ const SketchConvert = ({ sketchId, page, pages, flows, document, onClose }: Sket
         {outcome && !outcome.done && <Notice tone="danger">{outcome.reason}</Notice>}
         {flowSaid && <Notice tone="info">{flowSaid}</Notice>}
         {!allowed && <Notice tone="caution">Making a page of the space is for who may change its pages.</Notice>}
+        {(page.source.kind === 'space-page' || page.source.kind === 'space-part') && (
+          <WriteBackSection page={page} source={page.source} against={against} document={document} allowed={allowed} />
+        )}
         <div className="flex flex-col gap-2">
           <h3 className="text-ui-fg text-xs font-semibold">The new page</h3>
           <Input size="xs" label="Name" value={names.name} onChange={handleName} />

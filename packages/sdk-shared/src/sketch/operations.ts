@@ -216,7 +216,8 @@ export const sketchOperationSchema = z.discriminatedUnion('op', [
     .object({
       op: z.literal('converted'),
       pageId: id,
-      spacePageId: z.string().min(1).max(200).describe('The page of the space it was made into')
+      spacePageId: z.string().min(1).max(200).describe('The page of the space it was made into'),
+      taken: taken.optional().describe('Written back to what it was taken from: what is taken now')
     })
     .strict(),
   z.object({ op: z.literal('add'), pageId: id, node: z.discriminatedUnion('type', [newObject, newLayer]) }).strict(),

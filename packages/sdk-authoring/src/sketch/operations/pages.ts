@@ -89,7 +89,17 @@ const updatePage = (session: Session, operation: Extract<PageOperation, { op: 'u
 const converted = (session: Session, operation: Extract<PageOperation, { op: 'converted' }>) => {
   const page = pageOf(session, operation.pageId);
   const { author, now } = session.context;
-  writePage(session, { ...page, converted: { spacePageId: operation.spacePageId, at: now, by: author } });
+  const { source } = page;
+  // Written back to what it was taken from, the page is that again: what was taken is what is there now.
+  const retaken =
+    operation.taken && (source.kind === 'space-page' || source.kind === 'space-part')
+      ? { ...source, taken: operation.taken }
+      : source;
+  writePage(session, {
+    ...page,
+    source: retaken,
+    converted: { spacePageId: operation.spacePageId, at: now, by: author }
+  });
   session.answers.push(`page ${page.id} "${page.title}" made the space's page ${operation.spacePageId}`);
 };
 

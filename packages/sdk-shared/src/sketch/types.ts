@@ -156,6 +156,7 @@ export type SketchPageSource =
       y: number;
       pageWidth: number;
       pageHeight: number;
+      taken: SketchTaken;
     }
   /** Another page of a sketch, duplicated. */
   | { kind: 'sketch-page'; pageId: string };
