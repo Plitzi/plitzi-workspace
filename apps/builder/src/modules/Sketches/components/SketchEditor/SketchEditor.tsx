@@ -10,6 +10,7 @@ import { newSketchNodeId } from '../../helpers/ids';
 import { searchSketch } from '../../helpers/search';
 import { nodeIdsOf, pageIdOf } from '../../helpers/selection';
 import { SKETCH_ZOOMS, boundsOf } from '../../helpers/viewport';
+import useConfirmDeletion from '../../hooks/useConfirmDeletion';
 import usePictureUrls from '../../hooks/usePictureUrls';
 import useSketchDocument from '../../hooks/useSketchDocument';
 import useSketchKeys from '../../hooks/useSketchKeys';
@@ -73,6 +74,7 @@ const SketchEditor = ({ sketchId, customCss, usage, picker, clipboard }: SketchE
   const [following, setFollowing] = useState<string>();
   /** The page being made a page of the space, its choices drawn over the sketch. */
   const [converting, setConverting] = useState<string>();
+  const confirmDeletion = useConfirmDeletion();
   const { sketch, pages, problems, change, seal, undo, redo, canUndo, canRedo, refusal } = document;
   const space = useSketchSpace();
   const {
@@ -276,7 +278,7 @@ const SketchEditor = ({ sketchId, customCss, usage, picker, clipboard }: SketchE
     }
   }, [change, page, selectedIds]);
 
-  const handleDelete = useCallback(() => {
+  const deleteSelected = useCallback(async () => {
     if (selection?.kind === 'note') {
       change([{ op: 'deleteNote', id: selection.noteId }]);
     } else if (selection?.kind === 'reference') {
@@ -284,13 +286,20 @@ const SketchEditor = ({ sketchId, customCss, usage, picker, clipboard }: SketchE
     } else if (page && selectedIds.length > 0) {
       change([{ op: 'delete', pageId: page.id, ids: selectedIds }]);
     } else if (page) {
+      // A page goes for good, with its threads: asked once, naming whose it is.
+      if (!(await confirmDeletion({ kind: 'page', title: page.title, by: page.createdBy, viewerId: me.userId }))) {
+        return;
+      }
+
       change([{ op: 'deletePage', pageId: page.id }]);
     } else {
       return;
     }
 
     setSelection(undefined);
-  }, [change, page, selection, selectedIds]);
+  }, [change, confirmDeletion, me.userId, page, selection, selectedIds]);
+
+  const handleDelete = useCallback(() => void deleteSelected(), [deleteSelected]);
 
   const handleToggleLinks = useCallback(() => setShowLinks(shown => !shown), []);
 

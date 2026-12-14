@@ -1,10 +1,12 @@
 import useStorage from '@plitzi/plitzi-ui/hooks/useStorage';
-import { useCallback, useMemo, useRef, useState } from 'react';
+import { use, useCallback, useMemo, useRef, useState } from 'react';
 
 import { useBuilderStore } from '@plitzi/sdk-shared/store';
+import CommentsContext from '@pmodules/Comments/CommentsContext';
 
 import SketchEditor from './components/SketchEditor';
 import SketchesStart from './components/SketchesStart';
+import useConfirmDeletion from './hooks/useConfirmDeletion';
 import useSketchList from './hooks/useSketchList';
 
 import type { SketchClipboard } from './hooks/useSketchKeys';
@@ -17,6 +19,8 @@ const Sketches = () => {
   const [[storedCss]] = useBuilderStore(['schema.settings.customCss']);
   const customCss = typeof storedCss === 'string' ? storedCss : '';
   const { list, failed, create, remove } = useSketchList();
+  const confirmDeletion = useConfirmDeletion();
+  const { viewerId } = use(CommentsContext);
   const [opened, setOpened] = useStorage<string>('builder-state.sketches.open', '');
   const [refusal, setRefusal] = useState<string>();
   const clipboard: SketchClipboard = useRef(undefined);
@@ -43,13 +47,25 @@ const Sketches = () => {
   const handleCreateClick = useCallback(() => void handleCreate(), [handleCreate]);
 
   const handleDelete = useCallback(async () => {
-    if (!openId) {
+    const summary = sketches.find(each => each.id === openId);
+    if (!openId || !summary) {
+      return;
+    }
+
+    const confirmed = await confirmDeletion({
+      kind: 'sketch',
+      title: summary.title,
+      by: summary.createdBy,
+      viewerId,
+      pages: summary.pages
+    });
+    if (!confirmed) {
       return;
     }
 
     const refused = await remove(openId);
     setRefusal(refused);
-  }, [openId, remove]);
+  }, [confirmDeletion, openId, remove, sketches, viewerId]);
 
   const handleDeleteClick = useCallback(() => void handleDelete(), [handleDelete]);
 
