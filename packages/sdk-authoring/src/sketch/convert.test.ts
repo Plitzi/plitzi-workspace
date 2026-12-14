@@ -106,6 +106,25 @@ describe('a sketch page made a snippet', () => {
     expect(imagesToSet).toEqual(['hero']);
   });
 
+  it('writes nothing where a sketch’s picture was with images left off', () => {
+    const drawn = page([
+      object('hero', { kind: 'image', picture: { id: 'pic1', width: 400, height: 300, preview: '' } }),
+      object('lead', { box: { x: 100, y: 500, width: 400, height: 40, rotation: 0 } })
+    ]);
+
+    const { elements, imagesToSet } = sketchPageToSnippet(drawn, { name: 'Bare', parts: ['structure', 'content'] });
+
+    expect(Object.keys(elements)).toEqual(['lead']);
+    expect(imagesToSet).toEqual([]);
+  });
+
+  it('hands over the tokens the page tries only with design tries chosen', () => {
+    const drawn = page([], { tries: { primary: '#0f766e' } });
+
+    expect(sketchPageToSnippet(drawn, everything).tries).toEqual({ primary: '#0f766e' });
+    expect(sketchPageToSnippet(drawn, { name: 'Bare', parts: ['structure', 'style'] }).tries).toEqual({});
+  });
+
   it('makes the same look one class, and wears the space’s own where it matches', () => {
     const look = { fill: 'primary', radius: 8 };
     const drawn = page([
@@ -150,12 +169,27 @@ describe('a sketch page made a snippet', () => {
         text: 'Contact',
         linkTo: 'p3',
         box: { x: 300, y: 100, width: 100, height: 24, rotation: 0 }
+      }),
+      object('start', {
+        kind: 'button',
+        text: 'Start',
+        linkTo: 'p2',
+        box: { x: 500, y: 100, width: 120, height: 40, rotation: 0 }
       })
     ]);
 
-    const { snippet, droppedLinks } = sketchPageToSnippet(drawn, { ...everything, linkTargets: { p2: '/pricing' } });
+    const { snippet, droppedLinks } = sketchPageToSnippet(drawn, {
+      ...everything,
+      linkTargets: { p2: 'pricing-page' }
+    });
 
-    expect(childrenOf(snippet.root)[0].attributes).toMatchObject({ href: '/pricing' });
+    expect(childrenOf(snippet.root)[0].attributes).toMatchObject({ href: 'pricing-page', mode: 'page' });
+    expect(childrenOf(snippet.root)[2].flows).toEqual([
+      [
+        expect.objectContaining({ action: 'onClick' }),
+        expect.objectContaining({ action: 'navigate', params: { urlType: 'page', url: 'pricing-page' } })
+      ]
+    ]);
     expect(droppedLinks).toEqual(['contact']);
   });
 
@@ -170,7 +204,7 @@ describe('a sketch page made a snippet', () => {
     expect(Object.keys(elements)).toEqual(['plans']);
   });
 
-  it('authors a whole page — layers, classes, an image to set, links, what stays positioned — saying only the image', () => {
+  it('authors a whole page — layers, classes, an image to set, links, what stays positioned — saying the image to set', () => {
     const drawn = page([
       layer('hero', { name: 'Hero', box: { x: 0, y: 0, width: 1440, height: 600, rotation: 0 } }),
       object('cover', {
@@ -211,8 +245,10 @@ describe('a sketch page made a snippet', () => {
       color: { ink: '#111111', surface: '#ffffff' },
       shadow: { soft: '0 1px 2px #0002' }
     });
-    // Written, the one image to set said — and held from publishing until it is.
+    // Written, the image to set said — held from publishing until it is — and the link to a page the snippet alone does
+    // not hold (the space does).
     expect(authorSnippet(snippet).warnings.map(warning => [warning.code, warning.elementId])).toEqual([
+      ['page-path-unknown', 'more'],
       ['image-without-picture', 'cover']
     ]);
   });

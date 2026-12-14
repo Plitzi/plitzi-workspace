@@ -1,5 +1,8 @@
 import { childrenOf, isPaintValue, placeNodes } from '@plitzi/sdk-shared/sketch';
 
+import { onClick } from '../elements/steps';
+import { navigate } from '../interactions/steps';
+
 import type { ElementSpec, SnippetSpec } from '../schema/types';
 import type { CssInput, CssProps } from '../style/types';
 import type { StyleVariables } from '@plitzi/sdk-shared';
@@ -50,7 +53,7 @@ export type SketchConvertOptions = {
   spaceClasses?: Readonly<Record<string, Readonly<Record<string, string | number>>>>;
   /** The space's tokens: the snippet carries those its looks read, so it is whole on its own and the same in the space. */
   spaceVariables?: Partial<StyleVariables>;
-  /** Where a linked sketch page goes in the space, by its id — a page converted with it. */
+  /** The space's page a linked sketch page became, by the sketch page's id: a link goes there, a button navigates. */
   linkTargets?: Readonly<Record<string, string>>;
 };
 
@@ -66,6 +69,8 @@ export type SketchConversion = {
   positioned: string[];
   /** Links not written: to a page that does not convert with this one. */
   droppedLinks: string[];
+  /** The tokens the page tries, with design tries chosen: each the person's to take into the space or leave, one by one. */
+  tries: Record<string, string>;
 };
 
 const KIND_TYPE: Readonly<Record<SketchObject['kind'], string>> = {
@@ -277,6 +282,7 @@ export const sketchPageToSnippet = (page: SketchPage, options: SketchConvertOpti
     const id = unique(object.id);
     elements[object.id] = id;
     const look = classFor(object, lookCss(object.look, tokens, object.shape));
+    const target = parts.has('links') && object.linkTo ? options.linkTargets?.[object.linkTo] : undefined;
     const attributes: Record<string, unknown> = {};
     switch (object.kind) {
       case 'heading':
@@ -288,18 +294,14 @@ export const sketchPageToSnippet = (page: SketchPage, options: SketchConvertOpti
         }
 
         break;
-      case 'link': {
+      case 'link':
         attributes.content = object.text ?? '';
-        const target = object.linkTo ? options.linkTargets?.[object.linkTo] : undefined;
-        if (parts.has('links') && target) {
+        if (target) {
           attributes.href = target;
-          attributes.mode = 'internal';
-        } else if (object.linkTo) {
-          droppedLinks.push(object.id);
+          attributes.mode = 'page';
         }
 
         break;
-      }
       case 'icon':
         attributes.icon = object.text ?? 'fas fa-star';
         break;
@@ -328,7 +330,9 @@ export const sketchPageToSnippet = (page: SketchPage, options: SketchConvertOpti
         break;
     }
 
-    if (object.kind !== 'button' && object.kind !== 'link' && object.linkTo) {
+    // A link goes to the page as its href, a button by a click that navigates; one to a page not in the space is said.
+    const linked = target !== undefined && (object.kind === 'link' || object.kind === 'button');
+    if (object.linkTo && !linked) {
       droppedLinks.push(object.id);
     }
 
@@ -339,6 +343,9 @@ export const sketchPageToSnippet = (page: SketchPage, options: SketchConvertOpti
       id,
       ...(object.name ? { meta: { label: object.name } } : {}),
       attributes,
+      ...(linked && object.kind === 'button'
+        ? { flows: [[onClick(), navigate({ urlType: 'page', url: target })]] }
+        : {}),
       ...styled(classList, own)
     };
   };
@@ -449,6 +456,10 @@ export const sketchPageToSnippet = (page: SketchPage, options: SketchConvertOpti
     };
   };
 
+  /** What is written of what a page holds: not what is hidden, nor a sketch's picture with images left off. */
+  const written = (node: SketchNode): boolean =>
+    !node.hidden && (parts.has('images') || node.type !== 'object' || node.kind !== 'image' || !node.picture);
+
   /** The layout a free holder takes: the one said for it, or what the rules are sure of. */
   const layoutFor = (holderId: string, members: readonly SketchNode[]): SketchLayout => {
     const said = options.layouts?.[holderId];
@@ -473,7 +484,7 @@ export const sketchPageToSnippet = (page: SketchPage, options: SketchConvertOpti
 
     const id = unique(node.id);
     elements[node.id] = id;
-    const members = childrenOf(page, node.id).filter(member => !member.hidden);
+    const members = childrenOf(page, node.id).filter(written);
     const box = placed[node.id];
     const lookClass = classFor(node, lookCss(node.look, tokens));
     const layout = node.arrangement.mode === 'free' ? layoutFor(node.id, members) : { arranged: node.arrangement };
@@ -494,7 +505,7 @@ export const sketchPageToSnippet = (page: SketchPage, options: SketchConvertOpti
   }
 
   const chosen = new Set(options.layers ?? []);
-  const top = childrenOf(page, page.id).filter(node => !node.hidden && (chosen.size === 0 || chosen.has(node.id)));
+  const top = childrenOf(page, page.id).filter(node => written(node) && (chosen.size === 0 || chosen.has(node.id)));
   const root = containerOf(
     { id: page.id, label: options.name, width: page.width, height: page.height, look: {} },
     top,
@@ -524,6 +535,11 @@ export const sketchPageToSnippet = (page: SketchPage, options: SketchConvertOpti
     classes: [...classes.entries()].map(([name, entry]) => ({ name, nodeIds: entry.nodeIds, reused: entry.reused })),
     imagesToSet,
     positioned,
-    droppedLinks
+    droppedLinks,
+    tries: parts.has('tries')
+      ? Object.fromEntries(
+          Object.entries(page.tries).flatMap(([name, value]) => (value === undefined ? [] : [[name, value]]))
+        )
+      : {}
   };
 };
