@@ -60,6 +60,22 @@ describe('the Google Fonts mirror', () => {
     expect(asked[0]?.userAgent).toContain('Chrome/');
   });
 
+  it('serves the stylesheet asked with the head’s `&amp;` as written, as a crawler that reads the HTML raw asks', async () => {
+    const { asked, fetch } = google();
+    const mirror = createGoogleFontsMirror({ fetch });
+
+    const plain = await mirror(css2('?family=Geist:wght@400;700&family=Geist+Mono:wght@400&display=swap'));
+    const escaped = await mirror(css2('?family=Geist:wght@400;700&amp;family=Geist+Mono:wght@400&amp;display=swap'));
+
+    expect(escaped.status).toBe(200);
+    expect(escaped.body).toBe(plain.body);
+    // The same stylesheet, kept once: Google is asked for it a single time.
+    expect(fetch).toHaveBeenCalledTimes(1);
+    expect(asked[0]?.url).toBe(
+      'https://fonts.googleapis.com/css2?family=Geist:wght@400;700&family=Geist+Mono:wght@400&display=swap'
+    );
+  });
+
   it('asks Google once for a stylesheet and a file, however many pages ask at once and after', async () => {
     const { fetch } = google();
     const mirror = createGoogleFontsMirror({ fetch });

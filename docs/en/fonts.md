@@ -92,7 +92,8 @@ files ride the connection the page came on — no lookup, handshake and connecti
 text is drawn in its face — and the visitor's address is not handed to Google for a typeface. The server puts the
 address in the page (`Server.googleFontsUrl`), so the SDK writes the same head once it runs. A server that cannot
 reach Google sends the browser there instead, and says so in its log; `fonts: { google: false }` links Google
-itself. The builder canvas and a page with no Plitzi server behind it ask Google, as before.
+itself. A stylesheet asked with the head's `&amp;` left undecoded — a link-preview crawler reading the HTML raw — is
+the same one: the separators are read as `&`, not refused. The builder canvas and a page with no Plitzi server behind it ask Google, as before.
 
 ---
 

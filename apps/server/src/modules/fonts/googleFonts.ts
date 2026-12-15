@@ -101,7 +101,10 @@ export type GoogleFontsRequest = { path: string; query: Record<string, string>; 
  * nothing, for a request that is not one a page writes (a `text` subset, a family past the bound).
  */
 const css2Query = (search: string): string | undefined => {
-  const params = new URLSearchParams(search);
+  // A page writes its separators `&amp;` in the head's HTML, as it must; a crawler that reads that HTML without
+  // decoding it (Facebook's link previews) asks with them as they are. A family never holds a literal `&amp;` — one would
+  // come escaped, `%26` — so they are read as the separators they are, and the stylesheet is the page's own.
+  const params = new URLSearchParams(search.replaceAll('&amp;', '&'));
   const families = params.getAll('family');
   if (
     families.length === 0 ||
