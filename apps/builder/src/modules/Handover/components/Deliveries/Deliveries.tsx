@@ -93,10 +93,7 @@ const Deliveries = () => {
           <Select size="xs" label="Version" value={picked} onChange={handlePick}>
             <option value="">Pick a snapshot…</option>
             {snapshots.map(snapshot => (
-              <option
-                key={snapshotKey(snapshot)}
-                value={snapshotKey(snapshot)}
-              >
+              <option key={snapshotKey(snapshot)} value={snapshotKey(snapshot)}>
                 {versionTitle(snapshot)}
                 {snapshot.description ? ` — ${snapshot.description}` : ''}
               </option>

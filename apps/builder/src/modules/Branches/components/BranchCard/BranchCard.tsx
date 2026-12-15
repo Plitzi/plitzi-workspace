@@ -93,7 +93,7 @@ const BranchCard = ({ branch, tone, current, moved = 0, onChanged }: BranchCardP
   const handleReview = useCallback(() => {
     askFor({ environment: branch.environment, branch: branch.name, revision: branch.seq });
     openPanel(REVIEWS_PANEL_ID);
-  }, [askFor, branch.environment, branch.seq, openPanel]);
+  }, [askFor, branch.environment, branch.name, branch.seq, openPanel]);
 
   const handleSeeReview = useCallback(() => {
     if (review) {
@@ -127,7 +127,7 @@ const BranchCard = ({ branch, tone, current, moved = 0, onChanged }: BranchCardP
 
     setChoices({});
     onChanged();
-  }, [branch.name, choices, current, mutate, onChanged]);
+  }, [branch.name, choices, current, mutate, onChanged, reload]);
 
   const handleAskRemove = useCallback(() => setRemoving(true), []);
 

@@ -36,7 +36,8 @@ type RegisteredHandler = SpaceEventHandler<SpaceEventName>;
  * on the first registration, and closed when the last one goes.
  */
 const useSubscriptionsManager = ({ onMessage, client, place = DRAFT, disabled }: UseSubscriptionsManagerProps) => {
-  // Compared and sent by what it says, not by the object: a place said again the same keeps its stream.
+  // Held by what it says — its environment and branch — not by the object: a place said again the same keeps its stream.
+  const { environment, branch } = place;
   const key = placeKey(place);
   const handlers = useRef(new Map<SpaceEventName, Set<RegisteredHandler>>());
   const stream = useRef<{ unsubscribe(): void } | undefined>(undefined);
@@ -79,14 +80,15 @@ const useSubscriptionsManager = ({ onMessage, client, place = DRAFT, disabled }:
     }
 
     stream.current = client
-      .subscribe<TSpaceEventSubscription>({ query: gql(SpaceEventSubscription), variables: variablesAt(place) })
+      .subscribe<TSpaceEventSubscription>({
+        query: gql(SpaceEventSubscription),
+        variables: variablesAt({ environment, ...(branch === undefined ? {} : { branch }) })
+      })
       .subscribe({
         next: dispatch,
         error: err => onMessage?.(`Subscription Error: ${err}`, 'error')
       });
-    // `key` says `place` whole: the stream is opened again only when where the builder works does change.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [client, key, dispatch, onMessage]);
+  }, [client, environment, branch, dispatch, onMessage]);
 
   const closeStream = useCallback(() => {
     stream.current?.unsubscribe();

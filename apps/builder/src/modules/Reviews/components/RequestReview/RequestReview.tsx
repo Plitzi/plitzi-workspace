@@ -77,10 +77,7 @@ const RequestReview = ({ onClose }: RequestReviewProps) => {
         <option value="">Pick a snapshot…</option>
         {draft?.branch !== undefined && <option value={snapshotKey(draft)}>{versionTitle(draft)}</option>}
         {snapshots.map(snapshot => (
-          <option
-            key={snapshotKey(snapshot)}
-            value={snapshotKey(snapshot)}
-          >
+          <option key={snapshotKey(snapshot)} value={snapshotKey(snapshot)}>
             {revisionTitle(snapshot.environment, snapshot.revision)}
             {snapshot.description ? ` — ${snapshot.description}` : ''}
           </option>
