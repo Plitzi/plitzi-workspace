@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { RTEvent } from '@plitzi/sdk-shared/websockets';
 import AppContext from '@pmodules/App/AppContext';
+import SidebarPanelContext from '@pmodules/App/SidebarPanelContext';
 import CollaboratorPlacesContext from '@pmodules/Collaboration/contexts/CollaboratorPlacesContext';
 import BuilderSubscriptionsContext from '@pmodules/Network/contexts/BuilderSubscriptionsContext';
 
@@ -103,14 +104,17 @@ const Probe = () => {
 };
 
 const setZoom = vi.fn();
+const openPanel = vi.fn();
 const mount = () =>
   render(
     <AppContext value={{ zoom: 1, setZoom } as unknown as AppContextValue}>
-      <BuilderSubscriptionsContext value={subscriptions}>
-        <CollaboratorPlacesProvider>
-          <Probe />
-        </CollaboratorPlacesProvider>
-      </BuilderSubscriptionsContext>
+      <SidebarPanelContext value={{ openPanel }}>
+        <BuilderSubscriptionsContext value={subscriptions}>
+          <CollaboratorPlacesProvider>
+            <Probe />
+          </CollaboratorPlacesProvider>
+        </BuilderSubscriptionsContext>
+      </SidebarPanelContext>
     </AppContext>
   );
 
@@ -123,6 +127,7 @@ const moveOn = (rootId: string) =>
 beforeEach(() => {
   listeners.clear();
   navigate.mockClear();
+  openPanel.mockClear();
   setZoom.mockClear();
   addToast.mockClear();
   kept.acrossPages = true;
@@ -235,16 +240,27 @@ describe('CollaboratorPlacesProvider', () => {
     expect(navigate).not.toHaveBeenCalled();
   });
 
-  // In a sketch the sketch's view goes with them: the canvas's page, out of sight, is left as it is.
-  it('never changes the page of the canvas to follow while a sketch is open', () => {
+  // An agent turning a sketch page into the space's was followed in the sketch while it wrote the page: a builder in a
+  // sketch draws no canvas, so a place on a page says the followed one left the sketch — and the sketch is left too.
+  it('leaves a sketch for the page the followed collaborator went to work on', () => {
     kept.activeLeft = ['sketches'];
     mount();
-    moveOn('about');
 
     act(() => places.follow('ana'));
     moveOn('pricing');
 
-    expect(places.following).toBe('ana');
+    expect(openPanel).toHaveBeenCalledWith('pages');
+    expect(navigate).toHaveBeenCalledWith('pricing');
+  });
+
+  it('stays in a sketch while it follows nobody, or nobody on a page', () => {
+    kept.activeLeft = ['sketches'];
+    mount();
+
+    moveOn('pricing');
+    act(() => places.follow('ana'));
+
+    expect(openPanel).not.toHaveBeenCalled();
     expect(navigate).not.toHaveBeenCalled();
   });
 

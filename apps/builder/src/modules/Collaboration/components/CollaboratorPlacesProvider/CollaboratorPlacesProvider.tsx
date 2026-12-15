@@ -6,6 +6,7 @@ import { useBuilderStore, useBuilderStoreGetter, useBuilderStoreSetter } from '@
 import { RTEvent } from '@plitzi/sdk-shared/websockets';
 import AppContext from '@pmodules/App/AppContext';
 import { useInSketch } from '@pmodules/App/helpers/activeView';
+import SidebarPanelContext from '@pmodules/App/SidebarPanelContext';
 import { collaboratorTitle } from '@pmodules/Collaboration/CollaborationHelper';
 import FollowingBar from '@pmodules/Collaboration/components/FollowingBar';
 import CollaboratorPlacesContext from '@pmodules/Collaboration/contexts/CollaboratorPlacesContext';
@@ -35,7 +36,8 @@ const SUBSCRIBER = 'collaborator-places';
  * person lets it — until it is pressed again, stopped from the bar, or Escape. An agent that joins is followed at once
  * when nobody is followed yet and the person keeps it so (`FOLLOW_AGENTS_KEY`). Who is followed is looked at at their
  * zoom too, as they change it. Nobody followed, nothing moves alone.
- * In a sketch, the same following moves the sketch's view instead (`SketchEditor`), and the canvas's page stays.
+ * In a sketch, the same following moves the sketch's view instead (`SketchEditor`); who goes to a page of the space
+ * from there is followed out of the sketch, onto it.
  */
 const CollaboratorPlacesProvider = ({ children }: CollaboratorPlacesProviderProps) => {
   const { supportRealTime, subscriptionsRegisterCallback, subscriptionsUnregisterCallback } =
@@ -59,6 +61,8 @@ const CollaboratorPlacesProvider = ({ children }: CollaboratorPlacesProviderProp
   const inSketch = useInSketch();
   // The canvas's zoom: who is followed is looked at as they look, their zoom with their page.
   const { zoom, setZoom } = use(AppContext);
+  // Out of a sketch, to the canvas: the way a sketch page made the space's leaves it (`SketchConvert`).
+  const { openPanel } = use(SidebarPanelContext);
   // Read by the listeners, which are registered once.
   const followed = useRef({ following, acrossPages, inSketch, zoom });
 
@@ -76,26 +80,32 @@ const CollaboratorPlacesProvider = ({ children }: CollaboratorPlacesProviderProp
     [setState]
   );
 
-  /** The followed collaborator opened another page: the canvas goes there with them, when the person lets it. */
+  /**
+   * The followed collaborator opened another page: the canvas goes there with them, when the person lets it. Followed
+   * from a sketch, a page of theirs says they left it — a builder in a sketch draws no canvas, and sends no place on
+   * one — so the sketch is left for the canvas too: an agent turning a sketch page into the space's was otherwise
+   * followed in the sketch while it wrote the page.
+   */
   const moved = useCallback(
     (instanceId: string, before: CollaboratorPlace | undefined, place: CollaboratorPlace | undefined) => {
       const { following: followedId, acrossPages: across, inSketch: sketching } = followed.current;
-      if (
-        sketching ||
-        instanceId !== followedId ||
-        !across ||
-        !place ||
-        before?.rootId === place.rootId ||
-        place.rootId === getPageId() ||
-        !getSchema().pages.includes(place.rootId)
-      ) {
+      if (instanceId !== followedId || !across || !place || !getSchema().pages.includes(place.rootId)) {
         return;
       }
 
-      getNavigate()(place.rootId);
+      if (sketching) {
+        openPanel('pages');
+      } else if (before?.rootId === place.rootId || place.rootId === getPageId()) {
+        return;
+      }
+
+      if (place.rootId !== getPageId()) {
+        getNavigate()(place.rootId);
+      }
+
       setAsked(instanceId);
     },
-    [getNavigate, getPageId, getSchema]
+    [getNavigate, getPageId, getSchema, openPanel]
   );
 
   useEffect(() => {
