@@ -7,3 +7,4 @@ export * from './guide';
 export * from './interactions';
 export * from './log';
 export * from './opResult';
+export * from './serverVersion';

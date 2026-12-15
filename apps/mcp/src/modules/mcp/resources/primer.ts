@@ -17,6 +17,7 @@ import {
   fontsUri,
   interactionsUri,
   layoutsUri,
+  mcpVersion,
   pagesUri,
   primerUri,
   flagsUri,
@@ -37,6 +38,7 @@ import { definitionRefs, fontsToAI, styleVariablesToAI } from '../tools/operatio
 
 import type { Space } from '../helpers';
 import type { Env, ResourceEnvelope } from '../types';
+import type { OpenBranch } from '@plitzi/sdk-shared/branches';
 import type { TSpaceEntitlements } from '@plitzi/sdk-shared/network';
 
 /**
@@ -146,6 +148,13 @@ const planOf = ({ tierLabel, capabilities, journeysPerSpace, serverRunsPerMonth 
   };
 };
 
+/**
+ * The space's open branches, each an `environment` a call may name: those a review holds are read only until it is
+ * decided. A branch not listed is refused — never read as the draft.
+ */
+const branchesOf = (branches: OpenBranch[]) =>
+  branches.map(({ environment, underReview }) => (underReview ? { environment, underReview } : { environment }));
+
 /** How many of each kind the primer names; past it, how many more — `plitzi_test` lists them whole. */
 const TESTS_NAMED = 40;
 
@@ -231,6 +240,11 @@ export const readPrimerResource = (space: Space, env: Env, uri: string): Resourc
 
   return envelope({
     guide: guideQuickstart,
+    // Which build answers — what a run's report names when it says what it worked against.
+    server: { name: 'plitzi-mcp', version: mcpVersion() },
+    // Where this primer was read, and where else the agent may work: every call names its environment again.
+    environment: env,
+    ...(space.branches ? { branches: branchesOf(space.branches) } : {}),
     ...(space.entitlements ? { plan: planOf(space.entitlements) } : {}),
     ...(tests ? { tests } : {}),
     cssProperties,

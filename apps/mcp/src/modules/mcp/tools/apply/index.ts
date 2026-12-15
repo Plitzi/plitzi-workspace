@@ -6,9 +6,10 @@ import { generateCache } from '@plitzi/sdk-style';
 import { changedResources, conflictMessage, detectConflicts, resolvedElements } from './writeResult';
 import { dataFileUri, dataUri, functionFileUri, functionsUri } from '../../helpers';
 import { waitingOn } from '../comments';
-import { environment, operations } from '../operations';
+import { operations } from '../operations';
 import { draftBatch } from '../shared/draftBatch';
 import { effectsOf } from '../shared/effects';
+import { environment } from '../shared/environment';
 import { fullPage, lookAt, pageRef, routeParams, viewport } from '../shared/look';
 import { reason, threadId } from '../shared/reason';
 import { AGAIN, REPEATED, batchKey, forgetRefused, noteRefused, timesRefused } from '../shared/repeats';
@@ -16,7 +17,7 @@ import { defineTool, imageResult } from '../shared/tool';
 
 import type { Space } from '../../helpers';
 import type { ApplyInput, Env, Persisters, ValidationError, WriteResponse } from '../../types';
-import type { DataSaveResult, FunctionsSaveResult } from '@plitzi/sdk-shared';
+import type { DataSaveResult, FunctionsRefusal, FunctionsSaveResult } from '@plitzi/sdk-shared';
 
 export const applyShape = {
   environment,
@@ -70,14 +71,29 @@ const functionsErrors = (saved: Exclude<FunctionsSaveResult, { ok: true }>, env:
         message: problem.message,
         hint: `Fix it with upsertFunctionFile; read ${functionFileUri(env, problem.file ?? 'index.ts')} for the file`
       }))
-    : [
-        {
-          code: 'changed-since',
-          path: 'functions',
-          message: saved.refusal.error,
-          hint: `Read ${functionsUri(env)} again and redo the change on the current files`
-        }
-      ];
+    : [functionsRefusalError(saved.refusal, env)];
+
+/** Each refusal said as what it is: a copy moved on, no bucket to keep code in, or the platform's runner away. */
+const functionsRefusalError = (refusal: FunctionsRefusal, env: Env): ValidationError => {
+  switch (refusal.limit) {
+    case 'version':
+      return {
+        code: 'changed-since',
+        path: 'functions',
+        message: refusal.error,
+        hint: `Read ${functionsUri(env)} again and redo the change on the current files`
+      };
+    case 'storage':
+      return { code: 'not-allowed', path: 'functions', message: refusal.error, hint: 'Do what the message says first' };
+    case 'runner':
+      return {
+        code: 'unanswered',
+        path: 'functions',
+        message: refusal.error,
+        hint: 'The platform’s fault, not the code’s: send the same batch again in a minute, unchanged'
+      };
+  }
+};
 
 const dataErrors = (saved: Exclude<DataSaveResult, { ok: true }>, env: Env): ValidationError[] =>
   'problems' in saved

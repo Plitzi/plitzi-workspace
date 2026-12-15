@@ -69,6 +69,27 @@ describe('function file ops', () => {
     expect(schema).not.toHaveBeenCalled();
   });
 
+  it('say a runner the platform could not reach as the platform’s, never sending the agent to fix the code', async () => {
+    const { persisters } = saving({
+      ok: false,
+      refusal: { status: 503, limit: 'runner', error: 'No functions runner answered: nothing was saved' }
+    });
+    const result = await apply(
+      { operations: [{ type: 'upsertFunctionFile', path: 'index.ts', content: 'export default { tasks: [] };' }] },
+      withFunctions(),
+      persisters
+    );
+
+    expect(result.errors).toEqual([
+      {
+        code: 'unanswered',
+        path: 'functions',
+        message: 'No functions runner answered: nothing was saved',
+        hint: 'The platform’s fault, not the code’s: send the same batch again in a minute, unchanged'
+      }
+    ]);
+  });
+
   it('say so on a deployment that runs no functions', async () => {
     const result = await apply(
       { operations: [{ type: 'upsertFunctionFile', path: 'index.ts', content: '' }] },

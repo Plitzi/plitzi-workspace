@@ -8,12 +8,14 @@ import {
   readResource,
   resourceErrorMessage
 } from '../resources';
+import { environment } from './shared/environment';
 import { defineTool } from './shared/tool';
 
 import type { Space } from '../helpers';
 import type { Env, ReadHit, ReadInput, ReadResponse } from '../types';
 
 export const readShape = {
+  environment,
   uris: z
     .array(z.string())
     .min(1)

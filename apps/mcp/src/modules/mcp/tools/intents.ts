@@ -5,6 +5,7 @@ import { closest } from '@plitzi/sdk-authoring';
 import { apply } from './apply';
 import { findElementByRef, findLayoutByRef, findRootByRef } from '../helpers';
 import { scalar } from './operations/schema/shared';
+import { environment } from './shared/environment';
 import { reason, threadId } from './shared/reason';
 import { defineTool } from './shared/tool';
 
@@ -131,6 +132,7 @@ export const setAttributesTool = defineTool({
     'Set or remove attributes of one element — its words (`content`), a link’s `href`, an image’s `src` and `alt`, a ' +
     'field’s `label`… — by its ref. plitzi://explain/{type} lists what a type takes.',
   inputShape: {
+    environment,
     reason,
     threadId,
     ref: z.string().describe('The element, by its ref'),
@@ -182,6 +184,7 @@ export const setClassesTool = defineTool({
     'Add classes to one element, or take them off; the ones it wears and you do not name stay. A class is a ' +
     'definition of the space (plitzi://definitions/{env}).',
   inputShape: {
+    environment,
     reason,
     threadId,
     ref: z.string().describe('The element, by its ref'),
@@ -236,6 +239,7 @@ export const bindAttributeTool = defineTool({
     'Feed one attribute of an element from a data source — a list’s `items` from `apiContainer_products.data`, a ' +
     'heading’s `content` from a field. Sources: plitzi://data-sources/{env}.',
   inputShape: {
+    environment,
     reason,
     threadId,
     ref: z.string().describe('The element, by its ref'),
@@ -275,6 +279,7 @@ export const placeComponentTool = defineTool({
     'Place an instance of one of the space’s components inside an element, handing it its props. ' +
     'plitzi://schema/{env}/components lists them and what each takes.',
   inputShape: {
+    environment,
     reason,
     threadId,
     component: z.string().describe('The component, by its ref'),
@@ -314,6 +319,7 @@ export const addPageTool = defineTool({
   description:
     "A new page of the space at a slug, inside a layout when the space has one for it (plitzi://schema/{env}/pages); a sketch's is plitzi_sketch.",
   inputShape: {
+    environment,
     reason,
     threadId,
     ref: z.string().describe('Its ref: "pricing"'),

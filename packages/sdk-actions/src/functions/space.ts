@@ -17,6 +17,7 @@ import type { FunctionScope } from './scope';
 import type { ActionTask, ActionTaskRegistry, RegisteredTask } from '../engine/types';
 import type { FunctionsManifest, FunctionsProblem, FunctionAskedLimits } from '@plitzi/sdk-shared';
 import type {
+  FunctionFailureReason,
   FunctionsBundle,
   FunctionLimits,
   FunctionRunner,
@@ -249,9 +250,22 @@ export const functionsInHand = ({
 }): SpaceFunctions => ({ bundle: { id: bundle.id, load: () => Promise.resolve(bundle.code) }, manifest });
 
 /** A source made ready to store: the bundle whole — storing is the one place its code travels — and what it declared. */
+/**
+ * `unavailable`: no runner answered to read the code (unreachable, gone mid-read, or full) — the platform's failure,
+ * said apart from the code's problems so nobody is sent to fix code that is not at fault. Its detail (an address, a
+ * socket error) is the platform's to log, never the writer's to read.
+ */
 export type PreparedFunctions =
   | { ok: true; functions: { bundle: FunctionsBundle; manifest: FunctionsManifest } }
-  | { ok: false; problems: FunctionsProblem[] };
+  | { ok: false; problems: FunctionsProblem[] }
+  | { ok: false; unavailable: { reason: FunctionFailureReason; detail: string } };
+
+/** Why a source was not made ready, in one text: each problem of the code, or what kept the runner from reading it. */
+export const whyNotPrepared = (prepared: Exclude<PreparedFunctions, { ok: true }>): string =>
+  'problems' in prepared ? prepared.problems.map(problem => problem.message).join('\n') : prepared.unavailable.detail;
+
+/** The runner's own failures: the code was never read, so nothing about it is known. */
+const PLATFORM_FAILURES: ReadonlySet<FunctionFailureReason> = new Set(['unreachable', 'lost', 'busy']);
 
 /**
  * A space's source made ready to save: built, read by the runner, and checked — the only way a space's functions are
@@ -282,6 +296,10 @@ export const prepareFunctions = async (
   try {
     declared = await runner.describe(bundle);
   } catch (error) {
+    if (error instanceof FunctionFailure && PLATFORM_FAILURES.has(error.reason)) {
+      return { ok: false, unavailable: { reason: error.reason, detail: error.message } };
+    }
+
     return {
       ok: false,
       problems: [{ message: error instanceof Error ? error.message : String(error) }]

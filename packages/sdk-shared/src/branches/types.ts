@@ -110,5 +110,15 @@ export type BranchComparison = {
   elements: string[];
 };
 
+/**
+ * A branch an agent may work on: open — made, neither merged nor removed — and whether a review holds it read only
+ * until its reviewers decide. What the MCP checks a `branch:<name>` against, and lists in its primer.
+ */
+export type OpenBranch = {
+  name: string;
+  environment: BranchEnvironment;
+  underReview: boolean;
+};
+
 /** How a conflict is settled, at a merge or an update from the draft: the branch's version stays, or the draft's. */
 export type MergeChoice = 'branch' | 'main';

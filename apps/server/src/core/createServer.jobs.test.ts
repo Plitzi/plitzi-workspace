@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { createActionsModule } from '@plitzi/sdk-actions';
 import { createMemoryJobQueue } from '@plitzi/sdk-actions';
-import { functionsInHand } from '@plitzi/sdk-actions/functions';
+import { functionsInHand, whyNotPrepared } from '@plitzi/sdk-actions/functions';
 import { unusedPort } from '@plitzi/sdk-kernel/http';
 import { createIsolateRunner } from '@plitzi/sdk-runtime/runner';
 
@@ -75,7 +75,7 @@ beforeAll(async () => {
     functions: { runner }
   }).prepareFunctions(SPACE_SOURCE);
   if (!prepared.ok) {
-    throw new Error(prepared.problems.map(problem => problem.message).join('\n'));
+    throw new Error(whyNotPrepared(prepared));
   }
 
   const functions: SpaceFunctions = functionsInHand(prepared.functions);

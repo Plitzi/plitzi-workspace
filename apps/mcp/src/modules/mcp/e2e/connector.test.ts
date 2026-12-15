@@ -201,7 +201,11 @@ const widgetOperations = [
 // Raised to 96.9k for a line on \`plitzi_sketches\`, \`plitzi_sketch\` and \`plitzi_add_page\` each saying a sketch's
 // pages are not the space's, and which tool makes which — so an agent asked for a page of the site never reaches for a
 // sketch, nor one asked for a mockup for the space. Measured at 96.80k.
-const TOOLS_BUDGET_BYTES = 96_900;
+//
+// Raised to 98.1k for `environment` on every tool that reads or writes the documents (search, read, look, the four
+// intents beside apply): a branch the guide promised was ignored and its writes landed on the draft; each call now
+// names where it works, in one line. Measured at 97.99k.
+const TOOLS_BUDGET_BYTES = 98_100;
 
 // Close to the real size (~1.67 MB) on purpose: the page travels inline on every read, so growth must be
 // deliberate. What is left is mostly the SDK runtime and its stylesheet.

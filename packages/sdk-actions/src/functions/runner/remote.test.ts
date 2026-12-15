@@ -6,7 +6,7 @@ import { FUNCTIONS_PROTOCOL, FunctionFailure } from '@plitzi/sdk-shared/function
 
 import { createRemoteRunner } from './remote';
 import { actionsModuleOf } from '../../engine/module';
-import { functionsInHand } from '../space';
+import { functionsInHand, whyNotPrepared } from '../space';
 import { invocation, LIMITS, SECRET } from '../tests/runnerFixtures';
 
 import type { FunctionsRunnerService } from '@plitzi/sdk-runtime/runner';
@@ -80,7 +80,7 @@ describe('the runner service, through the remote runner', () => {
     });
     const prepared = await probe.prepareFunctions(SOURCE);
     if (!prepared.ok) {
-      throw new Error(prepared.problems.map(problem => problem.message).join('\n'));
+      throw new Error(whyNotPrepared(prepared));
     }
 
     const functions: SpaceFunctions = functionsInHand(prepared.functions);

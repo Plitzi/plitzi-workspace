@@ -132,9 +132,11 @@ export type FunctionsDraft = {
 
 /**
  * Why nothing was saved: `version`, the draft moved on since the copy this save started from; `storage`, the space has
- * no private bucket to keep server code in (the error says how to add one).
+ * no private bucket to keep server code in (the error says how to add one); `runner`, no functions runner answered to
+ * read the code — the platform's failure, never the code's, so saving the same files again later is the fix.
  */
-export type FunctionsRefusal = { status: 409; error: string; limit: 'version' | 'storage' };
+export type FunctionsRefusal =
+  { status: 409; error: string; limit: 'version' | 'storage' } | { status: 503; error: string; limit: 'runner' };
 
 export type FunctionsSaveResult =
   | { ok: true; version: string; manifest: FunctionsManifest }

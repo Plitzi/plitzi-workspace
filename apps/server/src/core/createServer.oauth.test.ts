@@ -4,7 +4,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { createActionsModule } from '@plitzi/sdk-actions';
 import { DEFAULT_FUNCTION_CEILINGS } from '@plitzi/sdk-actions/functions';
-import { functionsInHand } from '@plitzi/sdk-actions/functions';
+import { functionsInHand, whyNotPrepared } from '@plitzi/sdk-actions/functions';
 import { unusedPort } from '@plitzi/sdk-kernel/http';
 import { createIsolateRunner } from '@plitzi/sdk-runtime/runner';
 
@@ -148,7 +148,7 @@ beforeAll(async () => {
     functions: { runner }
   }).prepareFunctions(SPACE_SOURCE);
   if (!prepared.ok) {
-    throw new Error(prepared.problems.map(problem => problem.message).join('\n'));
+    throw new Error(whyNotPrepared(prepared));
   }
 
   // The deployment's ceiling, not the default 100 ms of CPU: a first, cold run under the whole workspace's tests spent

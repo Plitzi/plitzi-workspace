@@ -113,7 +113,6 @@ export const isStyleOp = (type: OperationType): boolean => STYLE_OP_TYPES.has(ty
 export const MAX_OPS = 1000;
 
 // Shared input fragments for the batch tools (apply / validate), which co-locate their own full shapes.
-export const environment = z.string().optional().describe('Environment; default main');
 export const operations = z
   .array(operation)
   .max(MAX_OPS)

@@ -5,7 +5,7 @@ export { loadFunctions, loadFunctionsSource, readFunctionsDir } from './load';
 export { createLocalFunctions } from './local';
 export { createRemoteRunner } from './runner/remote';
 export { functionTryEntry, TRY_STEP } from './tryEntry';
-export { functionsInHand } from './space';
+export { functionsInHand, whyNotPrepared } from './space';
 export { readManifest } from './manifest';
 export { oauthCallbackUrlOn } from './oauth';
 

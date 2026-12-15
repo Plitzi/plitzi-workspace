@@ -1,5 +1,7 @@
 import { z } from 'zod';
 
+import { environment } from './environment';
+
 import type { Space } from '../../helpers';
 import type { ResourceProxy } from '../../proxy';
 import type { PreviewClient, ScreenshotClient, ScreenshotImage } from '../../types';
@@ -205,6 +207,8 @@ export interface ToolDef {
   compactInputShape?: ZodRawShape;
   spaceless?: boolean;
   documents?: false;
+  /** Its input carries the shared `environment` field: the host loads and saves the environment the call names. */
+  worksOnEnvironment: boolean;
   ui?: McpUiToolMeta;
   execute: (args: unknown, ctx: ToolContext) => unknown;
   /** Present when the tool degrades to a space-less connection (see ToolSpec.runPublic); its absence is what tells
@@ -229,6 +233,7 @@ export const defineTool = <Shape extends ZodRawShape>(spec: ToolSpec<Shape>): To
     compactInputShape: spec.compactInputShape,
     spaceless: spec.spaceless,
     documents: spec.documents,
+    worksOnEnvironment: spec.inputShape.environment === environment,
     ui: spec.ui,
     execute: (args, ctx) => spec.run(parse(args), ctx),
     ...(runPublic ? { executePublic: (args: unknown, env: Env) => runPublic(parse(args), env) } : {})

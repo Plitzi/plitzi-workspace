@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { registerAppTool } from '@modelcontextprotocol/ext-apps/server';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 
+import { isBranchEnvironment } from '@plitzi/sdk-shared/branches';
 import { isRecord } from '@plitzi/sdk-shared/helpers';
 
 import { registerApps } from './apps';
@@ -11,12 +12,14 @@ import {
   emptySpace,
   emptySpaceMessage,
   isCallToolResult,
+  mcpVersion,
   noSpaceErrorCode,
   NoSpaceError,
   readOnlyGrantErrorCode,
   ReadOnlyGrantError,
   serverInstructions,
-  widgetsOnlyInstructions
+  widgetsOnlyInstructions,
+  WorkingEnvironmentError
 } from './helpers';
 import { MAINTENANCE_FREEZE_CODE, platformFreeze, writeFreeze } from './maintenanceFreeze';
 import { proxyForTool } from './proxy';
@@ -27,14 +30,10 @@ import { maintenanceTool } from './tools/maintenance';
 import type { Space } from './helpers';
 import type { ResourceProxy } from './proxy';
 import type { Persisters, ToolContext, ToolDef } from './tools';
-import type { PreviewClient, ScreenshotClient } from './types';
+import type { Env, PreviewClient, ScreenshotClient } from './types';
 import type { CallToolResult } from '@modelcontextprotocol/sdk/types.js';
 import type { SSRAdapters, ServerLogger, SSRGrant, SSRWriteContext } from '@plitzi/sdk-kernel/types';
-import type { Environment } from '@plitzi/sdk-shared';
-
-/** The package's version, written in by the build's `define`. Declared beside its one use rather than as a global, so
- *  this file still compiles where another package's typecheck reads it from source. */
-declare const VERSION: string;
+import type { OpenBranch } from '@plitzi/sdk-shared/branches';
 
 /** The MCP service is stateless: every request resolves its own `spaceId` (from the request JWT) and reads the
  *  space fresh through the adapters — schema and style are two documents, read/written independently. The spaceId
@@ -63,8 +62,8 @@ export interface McpServerContext {
   proxy?: ResourceProxy;
 }
 
-// The MCP tools only ever operate on the active-editing environment.
-const MCP_ENV: Environment = 'main';
+// What a call works on when it names nothing — and what every tool without an `environment` reads: the draft.
+const DRAFT: Env = 'main';
 
 const asText = (data: unknown): CallToolResult => ({ content: [{ type: 'text', text: JSON.stringify(data) }] });
 
@@ -119,16 +118,64 @@ export const createMcpServer = async ({
   // What an agent reads and writes of the space's draft: the deployment's `adapters.authoring`, each part optional.
   const authoring = adapters.authoring;
 
-  const loadSpace = async (): Promise<Space> => {
+  // The space's open branches, asked at most once per request: what a `branch:<name>` is checked against.
+  let openBranches: Promise<OpenBranch[] | undefined> | undefined;
+  const branchesOf = (): Promise<OpenBranch[] | undefined> =>
+    (openBranches ??= authoring?.branches ? authoring.branches(requireSpaceId()) : Promise.resolve(undefined));
+
+  /**
+   * The environment a call works on: the draft unless it names an open branch. Anything else is refused with what it
+   * may write — a name not open, a published environment, a branch's write while its review holds it — never worked
+   * on as the draft.
+   */
+  const workingEnvironmentOf = async (tool: ToolDef, args: unknown): Promise<Env> => {
+    const asked = tool.worksOnEnvironment && isRecord(args) ? args.environment : undefined;
+    if (asked === undefined || asked === DRAFT) {
+      return DRAFT;
+    }
+
+    const branches = await branchesOf();
+    const open = (branches ?? []).map(branch => branch.environment);
+    const valid = [DRAFT, ...open];
+    if (!isBranchEnvironment(asked)) {
+      throw new WorkingEnvironmentError(
+        `environment is "main" (the draft) or "branch:<name>" of an open branch — ${JSON.stringify(asked)} is neither. A ` +
+          'published environment is not edited: change the draft, then publish it (plitzi_releases).',
+        valid
+      );
+    }
+
+    const branch = branches?.find(each => each.environment === asked);
+    if (!branch) {
+      throw new WorkingEnvironmentError(
+        branches === undefined
+          ? `This deployment keeps no branches: work on "main".`
+          : `This space has no open branch "${asked}"${open.length > 0 ? ` — its open ones are ${open.join(', ')}` : ', and none is open'}. A branch is made in the builder's Branches panel; one merged or removed is gone.`,
+        valid
+      );
+    }
+
+    if (branch.underReview && tool.access === 'write' && !(isRecord(args) && args.dryRun === true)) {
+      throw new WorkingEnvironmentError(
+        `${asked} is under review (BRANCH_UNDER_REVIEW): read only until its reviewers decide. Wait for the verdict ` +
+          '(plitzi_reviews), or ask the person to withdraw the review.',
+        [DRAFT]
+      );
+    }
+
+    return asked;
+  };
+
+  const loadSpace = async (env: Env): Promise<Space> => {
     const id = requireSpaceId();
     // The catalog is optional reference data (plugin type semantics); a failure to load it must never block the
     // space read, so it is fetched best-effort and degrades to built-in-only type descriptions. Connectors are
     // read the same way: a deployment that wires no connector adapter still edits pages and styles.
     const [schema, style, catalog, connectors, actions, actionTasks, functions, data, entitlements] = await Promise.all(
       [
-        authoring?.schema?.get(id, MCP_ENV),
-        authoring?.style?.get(id, MCP_ENV),
-        authoring?.components?.(id, MCP_ENV).catch(() => undefined),
+        authoring?.schema?.get(id, env),
+        authoring?.style?.get(id, env),
+        authoring?.components?.(id, env).catch(() => undefined),
         authoring?.connectors?.list(id).catch(() => undefined),
         authoring?.actions?.list(id).catch(() => undefined),
         authoring?.actions?.tasks?.(id).catch(() => undefined),
@@ -137,6 +184,7 @@ export const createMcpServer = async ({
         authoring?.entitlements?.(id).catch(() => undefined)
       ]
     );
+    const branches = await branchesOf().catch(() => undefined);
     if (!schema || !style) {
       throw new Error(emptySpaceMessage);
     }
@@ -150,7 +198,8 @@ export const createMcpServer = async ({
       actionTasks,
       ...(functions ? { functions } : {}),
       ...(data ? { data } : {}),
-      ...(entitlements ? { entitlements } : {})
+      ...(entitlements ? { entitlements } : {}),
+      ...(branches ? { branches } : {})
     };
   };
 
@@ -190,9 +239,9 @@ export const createMcpServer = async ({
 
     return { ...requestWrite, ...(reason ? { reason } : {}), ...(threadId ? { threadId } : {}) };
   };
-  const persistersFor = (write: SSRWriteContext): Persisters => ({
-    schema: saveSchema ? schema => saveSchema(requireWritableSpaceId(), MCP_ENV, schema, write) : undefined,
-    style: saveStyle ? style => saveStyle(requireWritableSpaceId(), MCP_ENV, style, write) : undefined,
+  const persistersFor = (write: SSRWriteContext, env: Env): Persisters => ({
+    schema: saveSchema ? schema => saveSchema(requireWritableSpaceId(), env, schema, write) : undefined,
+    style: saveStyle ? style => saveStyle(requireWritableSpaceId(), env, style, write) : undefined,
     saveConnector: saveConnector ? entry => saveConnector(requireWritableSpaceId(), entry) : undefined,
     deleteConnector: deleteConnector ? id => deleteConnector(requireWritableSpaceId(), id) : undefined,
     saveAction: saveAction ? entry => saveAction(requireWritableSpaceId(), entry) : undefined,
@@ -201,7 +250,7 @@ export const createMcpServer = async ({
       ? (files, base) => saveFunctions(requireWritableSpaceId(), files, base, write)
       : undefined,
     saveData: saveData ? (files, base) => saveData(requireWritableSpaceId(), files, base, write) : undefined,
-    tests: saveSchema ? schema => saveSchema(requireTestableSpaceId(), MCP_ENV, schema, write) : undefined
+    tests: saveSchema ? schema => saveSchema(requireTestableSpaceId(), env, schema, write) : undefined
   });
 
   // Under maintenance an agent writes nothing (`maintenanceFreeze`): asked once per request, before its first write.
@@ -209,23 +258,33 @@ export const createMcpServer = async ({
   const frozen = (): Promise<string | undefined> =>
     (freeze ??= writeFreeze(spaceId !== undefined && maintenance ? () => maintenance.status(spaceId) : undefined));
 
-  // Load the space at most once per request, and only on first read/write — never for the handshake.
-  let spacePromise: Promise<Space> | undefined;
-  const getSpace = (): Promise<Space> => (spacePromise ??= loadSpace());
+  // Load each environment at most once per request, and only on first read/write — never for the handshake.
+  const loaded = new Map<Env, Promise<Space>>();
+  const getSpace = (env: Env): Promise<Space> => {
+    const known = loaded.get(env);
+    if (known) {
+      return known;
+    }
+
+    const loading = loadSpace(env);
+    loaded.set(env, loading);
+
+    return loading;
+  };
 
   const server = new McpServer(
-    { name: 'plitzi-mcp', version: VERSION },
+    { name: 'plitzi-mcp', version: mcpVersion() },
     { instructions: hasSpace ? serverInstructions : widgetsOnlyInstructions }
   );
 
   const getChanges = authoring?.changes;
   registerResources(
     server,
-    getSpace,
-    MCP_ENV,
+    () => getSpace(DRAFT),
+    DRAFT,
     log,
     hasSpace,
-    getChanges ? query => getChanges(requireSpaceId(), MCP_ENV, query) : undefined
+    getChanges ? query => getChanges(requireSpaceId(), DRAFT, query) : undefined
   );
 
   // Every MCP App's ui:// page. They carry their own script and styles, so they are always registered; the
@@ -237,11 +296,12 @@ export const createMcpServer = async ({
   // the client gave up on is not waited out.
   const toolContext = async (tool: ToolDef, args: unknown, signal: AbortSignal): Promise<ToolContext> => {
     const write = writeOf(args);
+    const env = await workingEnvironmentOf(tool, args);
 
     return {
-      space: tool.documents === false ? emptySpace() : await getSpace(),
-      env: MCP_ENV,
-      persisters: persistersFor(write),
+      space: tool.documents === false ? emptySpace() : await getSpace(env),
+      env,
+      persisters: persistersFor(write, env),
       spaceId: requireSpaceId(),
       preview,
       screenshot,
@@ -263,18 +323,18 @@ export const createMcpServer = async ({
             comments: {
               // A connection no member made is nobody's "me": asked for its threads, it has none.
               list: ({ forMe, ...query }) =>
-                comments.list(requireSpaceId(), MCP_ENV, {
+                comments.list(requireSpaceId(), DRAFT, {
                   ...query,
                   ...(forMe ? { forUserId: grant?.userId ?? -1 } : {})
                 }),
               people: () => comments.people(requireSpaceId()),
-              awaitingApproval: () => comments.awaitingApproval(requireSpaceId(), MCP_ENV),
+              awaitingApproval: () => comments.awaitingApproval(requireSpaceId(), DRAFT),
               ...(grant?.userId === undefined ? {} : { me: grant.userId }),
-              open: asked => comments.open(requireSpaceId(), MCP_ENV, asked, write),
+              open: asked => comments.open(requireSpaceId(), DRAFT, asked, write),
               reply: (threadId, body, internal) =>
-                comments.reply(requireSpaceId(), MCP_ENV, threadId, body, write, internal ? { internal } : undefined),
-              setStatus: (threadId, status) => comments.setStatus(requireSpaceId(), MCP_ENV, threadId, status, write),
-              assign: (threadId, userId) => comments.assign(requireSpaceId(), MCP_ENV, threadId, userId, write)
+                comments.reply(requireSpaceId(), DRAFT, threadId, body, write, internal ? { internal } : undefined),
+              setStatus: (threadId, status) => comments.setStatus(requireSpaceId(), DRAFT, threadId, status, write),
+              assign: (threadId, userId) => comments.assign(requireSpaceId(), DRAFT, threadId, userId, write)
             }
           }
         : {}),
@@ -345,8 +405,8 @@ export const createMcpServer = async ({
   // auth: hand it an empty placeholder space instead of resolving the request's. It authors its own throwaway one.
   const spacelessContext = (tool: string): ToolContext => ({
     space: emptySpace(),
-    env: MCP_ENV,
-    persisters: persistersFor(requestWrite),
+    env: DRAFT,
+    persisters: persistersFor(requestWrite, DRAFT),
     preview,
     screenshot,
     proxy: proxyForTool(proxy, tool)
@@ -363,7 +423,7 @@ export const createMcpServer = async ({
       return async (args, signal) => tool.execute(args, await toolContext(tool, args, signal));
     }
 
-    return tool.executePublic ? args => tool.executePublic?.(args, MCP_ENV) : undefined;
+    return tool.executePublic ? args => tool.executePublic?.(args, DRAFT) : undefined;
   };
 
   // What this connection lists: a tool with nothing to do here (one that needs a space, on a guest grant) never appears.
@@ -406,6 +466,11 @@ export const createMcpServer = async ({
         // Same reasoning: a read-only bearer is a state of the connection, not a broken server.
         if (error instanceof ReadOnlyGrantError) {
           return asText({ error: readOnlyGrantErrorCode, message: error.message });
+        }
+
+        // An environment the call cannot work on is the agent's to correct, with what it may write instead.
+        if (error instanceof WorkingEnvironmentError) {
+          return asText({ error: 'bad-value', message: error.message, validValues: error.validValues });
         }
 
         throw error;

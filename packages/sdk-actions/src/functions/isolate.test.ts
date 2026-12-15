@@ -1,5 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 
+import { FunctionFailure } from '@plitzi/sdk-shared/functions';
+
 import { actionsModuleOf } from '../engine/module';
 import { ASKS_ENOUGH, runner, SIGNING_SECRET, sourceOf, spaceWith } from './tests/isolateSpace';
 import { createSigning } from '../engine/runtime/signing';
@@ -35,13 +37,35 @@ describe('preparing a space’s functions', () => {
     });
 
     expect(prepared.ok).toBe(false);
-    expect(!prepared.ok && prepared.problems[0]?.message).toContain('Namespace "kv" is reserved');
+    expect(!prepared.ok && 'problems' in prepared && prepared.problems[0]?.message).toContain(
+      'Namespace "kv" is reserved'
+    );
   });
 
   it('refuses a bundle with no default export', async () => {
     const prepared = await module.prepareFunctions({ 'index.ts': 'export const tasks = [];' });
 
-    expect(!prepared.ok && prepared.problems[0]?.message).toContain('its definition by default');
+    expect(!prepared.ok && 'problems' in prepared && prepared.problems[0]?.message).toContain(
+      'its definition by default'
+    );
+  });
+
+  it('says a runner that never answered apart from the code’s problems, its detail kept for the platform', async () => {
+    const away = actionsModuleOf({
+      lookups: { getAction: () => Promise.resolve(undefined) },
+      functions: {
+        runner: {
+          ...runner,
+          describe: () =>
+            Promise.reject(new FunctionFailure('unreachable', 'No functions runner could be reached (ECONNREFUSED)'))
+        }
+      }
+    });
+
+    expect(await away.prepareFunctions(sourceOf('return 1;'))).toEqual({
+      ok: false,
+      unavailable: { reason: 'unreachable', detail: 'No functions runner could be reached (ECONNREFUSED)' }
+    });
   });
 
   it('is refused on a server with no runner', async () => {

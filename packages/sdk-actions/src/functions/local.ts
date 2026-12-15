@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 
 import { dataDirLookup } from '@plitzi/sdk-kernel/data';
 
-import { functionsInHand } from './space';
+import { functionsInHand, whyNotPrepared } from './space';
 import { functionTryEntry } from './tryEntry';
 import { createActionsModule } from '../engine/module';
 import { credentialsFromEnv } from '../engine/runtime/credentials';
@@ -81,8 +81,9 @@ export const createLocalFunctions = ({
   return {
     load: async source => {
       const prepared = await module.prepareFunctions(source);
+      // The runner is this machine's own: what kept it from reading the code is said whole, as a problem to see.
       if (!prepared.ok) {
-        return prepared;
+        return 'problems' in prepared ? prepared : { ok: false, problems: [{ message: whyNotPrepared(prepared) }] };
       }
 
       loaded = functionsInHand(prepared.functions);

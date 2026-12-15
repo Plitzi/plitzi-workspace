@@ -1,9 +1,11 @@
 import { z } from 'zod';
 
+import { environment } from './shared/environment';
 import { fullPage, lookAt, pageRef, routeParams, viewport } from './shared/look';
 import { defineTool, imageResult } from './shared/tool';
 
 export const lookShape = {
+  environment,
   pageRef,
   routeParams,
   view: z

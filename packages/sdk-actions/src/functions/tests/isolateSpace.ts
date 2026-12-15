@@ -1,7 +1,7 @@
 import { createIsolateRunner } from '@plitzi/sdk-runtime/runner';
 
 import { actionsModuleOf } from '../../engine/module';
-import { functionsInHand } from '../space';
+import { functionsInHand, whyNotPrepared } from '../space';
 
 import type { FunctionsConfig } from '../config';
 import type { IsolateRunner } from '@plitzi/sdk-runtime/runner';
@@ -112,7 +112,7 @@ export const spaceWith = async (
   });
   const prepared = await probe.prepareFunctions(source);
   if (!prepared.ok) {
-    throw new Error(prepared.problems.map(problem => problem.message).join('\n'));
+    throw new Error(whyNotPrepared(prepared));
   }
 
   const functions: SpaceFunctions = { ...functionsInHand(prepared.functions), ...(limits ? { limits } : {}) };

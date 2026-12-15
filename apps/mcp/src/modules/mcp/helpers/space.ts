@@ -13,6 +13,7 @@ import type {
   Schema,
   Style
 } from '@plitzi/sdk-shared';
+import type { OpenBranch } from '@plitzi/sdk-shared/branches';
 import type { TSpaceEntitlements } from '@plitzi/sdk-shared/network';
 
 /** The working view the tools read and mutate: the two Plitzi schemas (elements + style), which the platform
@@ -37,6 +38,8 @@ export interface Space {
   catalog?: ComponentCatalog;
   /** What the space's plan includes, read-only like `catalog`: absent on a deployment that sells no plans. */
   entitlements?: TSpaceEntitlements;
+  /** The space's open branches, read-only: what the primer lists. Absent on a deployment that keeps none. */
+  branches?: OpenBranch[];
   /**
    * The whole document, when `schema` is a view of one tree of it — a component's, which an op addressed to a
    * component edits as if it were the space's only tree. What a new name has to be free of is still all of it.
@@ -61,7 +64,8 @@ export const cloneSpace = (space: Space): Space => ({
   ...(space.data ? { data: structuredClone(space.data) } : {}),
   ...(space.actionTasks ? { actionTasks: space.actionTasks } : {}),
   ...(space.catalog ? { catalog: space.catalog } : {}),
-  ...(space.entitlements ? { entitlements: space.entitlements } : {})
+  ...(space.entitlements ? { entitlements: space.entitlements } : {}),
+  ...(space.branches ? { branches: space.branches } : {})
 });
 
 // A valid, fully-empty space — no cloud, no page, no styles. The seed a space-independent tool (plitzi_render)
@@ -555,6 +559,21 @@ export const readOnlyGrantMessage = (reason?: string): string =>
 
 /** Raised when a write runs under a grant that carries no write authority. Like NoSpaceError this is a STATE of
  *  the connection rather than a failed call, so the host renders it as a result the agent can act on. */
+/**
+ * An `environment` the call cannot work on: neither the draft nor an open branch, or a branch held by its review for a
+ * write. Said as a result the agent reads, with the values it may write — never read as the draft instead, which wrote
+ * a branch's changes to the draft while every answer said they were saved.
+ */
+export class WorkingEnvironmentError extends Error {
+  readonly validValues: string[];
+
+  constructor(message: string, validValues: string[]) {
+    super(message);
+    this.name = 'WorkingEnvironmentError';
+    this.validValues = validValues;
+  }
+}
+
 export class ReadOnlyGrantError extends Error {
   constructor(reason?: string) {
     super(readOnlyGrantMessage(reason));
