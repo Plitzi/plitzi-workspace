@@ -1,5 +1,24 @@
 # @plitzi/plitzi-sdk
 
+## 0.40.1
+
+### Patch Changes
+
+- cd06921: Released with every `@plitzi` package at this version. What changed in each, and what to do when you upgrade, is in
+  `@plitzi/cli`'s `CHANGELOG.md`: one copy of the notes, not one per package.
+- Updated dependencies [cd06921]
+  - @plitzi/sdk-auth@0.40.1
+  - @plitzi/sdk-dev-tools@0.40.1
+  - @plitzi/sdk-elements@0.40.1
+  - @plitzi/sdk-event-bridge@0.40.1
+  - @plitzi/sdk-interactions@0.40.1
+  - @plitzi/sdk-navigation@0.40.1
+  - @plitzi/sdk-plugins@0.40.1
+  - @plitzi/sdk-schema@0.40.1
+  - @plitzi/sdk-shared@0.40.1
+  - @plitzi/sdk-style@0.40.1
+  - @plitzi/sdk-variables@0.40.1
+
 ## 0.40.0
 
 ### Minor Changes

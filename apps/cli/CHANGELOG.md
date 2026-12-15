@@ -1,5 +1,18 @@
 # @plitzi/cli
 
+## 0.40.1
+
+### Patch Changes
+
+- cd06921: ## Server
+
+  - **The Google Fonts mirror reads `&amp;` as `&`**: a crawler that reads a page's head without decoding it (Facebook's
+    link previews) asked `/_plitzi/fonts/google/css2?family=…&amp;family=…` and was answered 400; it now gets the page's
+    own stylesheet, the same one kept once.
+
+- Updated dependencies [cd06921]
+  - @plitzi/sdk-authoring@0.40.1
+
 ## 0.40.0
 
 ### Minor Changes
