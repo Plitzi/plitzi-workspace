@@ -39,7 +39,10 @@ export type ChangeActivity = {
   touched: string[];
   /** How many more it touched than `touched` lists. */
   moreTouched?: number;
-  /** A merge's: what the branch brought, change by change, by whoever made each there. */
+  /**
+   * A merge's: what the branch brought, change by change, by whoever made each there — its latest
+   * {@link ACTIVITY_INHERITED_MAX}, each by its first line; the builder's history has them all.
+   */
   inherits?: InheritedChanges;
 };
 
@@ -289,3 +292,5 @@ export const ACTIVITY_LIMIT_DEFAULT = 20;
 export const ACTIVITY_LIMIT_MAX = 100;
 
 export const ACTIVITY_TOUCHED_MAX = 20;
+
+export const ACTIVITY_INHERITED_MAX = 20;

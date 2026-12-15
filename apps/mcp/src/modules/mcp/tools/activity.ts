@@ -66,7 +66,7 @@ export const activityTool = defineTool({
   description:
     'What happened on the space since you last looked — an edit by a person or another agent, a version out, an ' +
     'action failing — waited for. Start without `after`, then pass back `cursor`. On a branch, name it: its edits, ' +
-    'not the draft’s.',
+    'not the draft’s. A merge says in `inherits` who made each change of the branch.',
   inputShape: activityShape,
   access: 'read',
   documents: false,
