@@ -86,6 +86,22 @@ const SpaceActivityQuery = /* GraphQL */ `
           summary
           entries
           truncated
+          inherits {
+            branch
+            more
+            changes {
+              seq
+              at
+              author {
+                userId
+                name
+              }
+              origin
+              client
+              reason
+              summary
+            }
+          }
         }
         ... on SpaceActivityPublish {
           kind

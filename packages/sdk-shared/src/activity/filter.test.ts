@@ -68,7 +68,9 @@ describe('readActivityFilter', () => {
   it('refuses the key a branch is kept by, naming the name to write', () => {
     const read = readActivityFilter({ branch: 'branch:spring-menu' });
 
-    expect(!read.ok && read.error).toBe('branch is the branch\'s name alone: write "spring-menu", not "branch:spring-menu".');
+    expect(!read.ok && read.error).toBe(
+      'branch is the branch\'s name alone: write "spring-menu", not "branch:spring-menu".'
+    );
   });
 
   it('refuses a branch that is not a name', () => {

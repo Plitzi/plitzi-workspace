@@ -222,7 +222,7 @@ export const formatClock = (at: number): string => CLOCK.format(new Date(at));
  * — a person by their name, or the kind of writer when no person was behind it. A builder change's `client` is a tab's
  * id, which names nobody.
  */
-export const authorLabel = (change: ChangeRecord): string => {
+export const authorLabel = (change: Pick<ChangeRecord, 'author' | 'origin' | 'client'>): string => {
   if (change.origin === 'mcp' && change.client) {
     return agentTitle(change.client, change.author.name);
   }

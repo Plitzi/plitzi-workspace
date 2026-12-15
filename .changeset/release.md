@@ -71,6 +71,11 @@
   write says them in two headers (`x-plitzi-environment`, `x-plitzi-branch` — `x-plitzi-documents` is gone), the live
   stream subscribes with both, and the inbox, the branch chip, the review hold and the canvas's render read them. The
   canvas rendered a branch with `branch:<name>` as its environment.
+- **A merge keeps who made what on the branch**: the draft's history and activity said a merge as one change of whoever
+  merged, and the branch's own history went with it. The merge's change now carries what the branch brought, each
+  change by its author, through what (builder, agent, CLI) and why; the History panel unfolds it under the merge, and
+  `plitzi_activity`/`plitzi space activity` say "brings N changes of the branch x, by …". A branch never merged adds
+  nothing to the draft's activity.
 - **A setting changed by another collaborator reaches every builder**: `SPACE_UPDATE_SETTINGS` carried a word, a
   number or a switch alone, and a receiving builder refused a list, a record (the visitors' roles, the tenants'
   contract) or a removal — the change waited for a reload. Its `value` is whatever a setting holds.

@@ -1,5 +1,5 @@
 import type { CommentEventKind, CommentPerson, CommentStatus, CommentVisibility } from '../comments/types';
-import type { ChangeAuthor, ChangeDocument, ChangeOrigin, ChangeStep } from '../history/types';
+import type { ChangeAuthor, ChangeDocument, ChangeOrigin, ChangeStep, InheritedChanges } from '../history/types';
 
 /**
  * What happened on a space, as an agent or a person following it reads it: the draft changed, a version went out, an
@@ -39,6 +39,8 @@ export type ChangeActivity = {
   touched: string[];
   /** How many more it touched than `touched` lists. */
   moreTouched?: number;
+  /** A merge's: what the branch brought, change by change, by whoever made each there. */
+  inherits?: InheritedChanges;
 };
 
 /** A version of the space went out: published to an environment, its flags published, or deployed. */

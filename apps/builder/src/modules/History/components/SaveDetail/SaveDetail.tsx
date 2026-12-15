@@ -3,6 +3,7 @@ import clsx from 'clsx';
 import { describeChange } from '@plitzi/sdk-shared/history';
 
 import { detailedEntries, formatClock, formatTime, MUTED, offeredRestores } from '../../helpers';
+import BranchBrought from '../BranchBrought';
 import ChangeEntry from '../ChangeEntry';
 import ChangeLine from '../ChangeLine';
 
@@ -38,6 +39,7 @@ const SaveDetail = ({ change }: SaveDetailProps) => {
             ))}
           </ul>
         )}
+        {change.inherits && <BranchBrought inherits={change.inherits} />}
         {change.truncated && (
           <p className={clsx('text-[11px]', MUTED)}>
             Too large to keep whole: it names what changed, without the values.

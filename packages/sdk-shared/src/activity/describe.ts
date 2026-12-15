@@ -1,5 +1,5 @@
 import type { SpaceActivity } from './types';
-import type { ChangeOrigin } from '../history/types';
+import type { ChangeOrigin, InheritedChanges } from '../history/types';
 
 const ORIGIN_WORDS: Record<ChangeOrigin, string> = {
   builder: 'in the builder',
@@ -11,6 +11,21 @@ const ORIGIN_WORDS: Record<ChangeOrigin, string> = {
 };
 
 const byWhom = (name: string): string => name || 'somebody';
+
+/**
+ * What a merge brought, said after it: how many changes of the branch, and whose — each change a person or an agent made
+ * there, named as the activity names them, never the merger's alone.
+ */
+export const inheritedWords = (inherits: InheritedChanges | undefined): string => {
+  if (!inherits) {
+    return '';
+  }
+
+  const count = inherits.changes.length + inherits.more;
+  const authors = [...new Set(inherits.changes.map(change => byWhom(change.author.name)))];
+
+  return ` — brings ${String(count)} change${count === 1 ? '' : 's'} of the branch ${inherits.branch}${authors.length > 0 ? `, by ${authors.join(', ')}` : ''}`;
+};
 
 /** The first line of a change's summary, and how many more it has. */
 const headline = (summary: string): string => {
@@ -40,7 +55,7 @@ export const activityLine = (activity: SpaceActivity): string => {
 
       const where = activity.branch === undefined ? '' : ` on the branch ${activity.branch}`;
 
-      return `${who} ${ORIGIN_WORDS[activity.origin]}${where}, ${activity.document} #${String(activity.seq)}: ${headline(activity.summary)}${asked}`;
+      return `${who} ${ORIGIN_WORDS[activity.origin]}${where}, ${activity.document} #${String(activity.seq)}: ${headline(activity.summary)}${asked}${inheritedWords(activity.inherits)}`;
     }
     case 'publish':
     case 'access':

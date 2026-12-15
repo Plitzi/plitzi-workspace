@@ -52,6 +52,11 @@ as the draft. The cursor holds the branch it was given out for — `change` and 
 records — and is refused for other documents, saying which to name. A review of a branch says it the same way:
 `environment` and, apart, `branch`.
 
+A branch's changes reach the draft's activity when it merges, and only then: the merge is one `change` of the draft, by
+whoever merged, and it carries `inherits` — `{ branch, changes, more }`, the branch's latest 200 changes of that document
+(oldest first, each with its `author`, `origin`, `client`, `reason` and `summary`, as it was made there) and how many came
+before. A branch never merged adds nothing to the draft's activity, and the builder's history unfolds a merge into them.
+
 ## Waiting
 
 With nothing after the cursor, a read waits — up to `wait` seconds — and answers the moment something is there:

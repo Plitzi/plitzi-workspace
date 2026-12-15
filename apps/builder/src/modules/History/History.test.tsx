@@ -115,6 +115,47 @@ describe('History', () => {
     expect(reveal).toHaveBeenCalledWith({ id: 'hero', rootId: 'home', ancestors: ['home'] });
   });
 
+  // A merge was one change of whoever merged: who made what on the branch was lost with the branch.
+  it('unfolds a merge into the branch’s changes, each by whoever made it there', () => {
+    const merge: ChangeRecord = {
+      ...personEdit,
+      seq: 3,
+      author: { userId: 2, name: 'Bruno' },
+      reason: 'Merge of the branch menu',
+      inherits: {
+        branch: 'menu',
+        more: 1,
+        changes: [
+          {
+            seq: 7,
+            at: Date.UTC(2026, 8, 21, 9),
+            author: { userId: 1, name: 'Ana' },
+            origin: 'builder',
+            summary: 'Added element card'
+          },
+          {
+            seq: 8,
+            at: Date.UTC(2026, 8, 21, 10),
+            author: { userId: 1, name: 'Ana' },
+            origin: 'mcp',
+            client: 'Claude',
+            reason: 'Name the card',
+            summary: 'Updated element card\nUpdated element hero'
+          }
+        ]
+      }
+    };
+    timeline({ items: [merge], snapshots: [] });
+    const { getByText } = render(<History />);
+
+    fireEvent.click(getByText('Added element “card”'));
+
+    expect(getByText('From the branch menu: 3 changes')).toBeTruthy();
+    expect(getByText('1 earlier, not kept')).toBeTruthy();
+    expect(getByText(': Updated element card')).toBeTruthy();
+    expect(getByText('— “Name the card”', { exact: false })).toBeTruthy();
+  });
+
   it('says what went out between the changes, and who published it', () => {
     const { container, getByText } = render(<History />);
     const text = container.textContent;

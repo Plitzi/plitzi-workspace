@@ -110,6 +110,35 @@ export type ChangeEntry = {
 export type ChangeAuthor = { userId: number | null; name: string };
 
 /** One save that changed something: who, from where, and every entity it touched. */
+/** One change a branch brought the draft as it merged: who made it on the branch, through what, when, and what it did. */
+export type InheritedChange = {
+  /** Its place in the branch's history, as it was. */
+  seq: number;
+  /** Milliseconds. */
+  at: number;
+  author: ChangeAuthor;
+  origin: ChangeOrigin;
+  client?: string;
+  reason?: string;
+  summary: string;
+};
+
+/** The most a merge keeps of what its branch brought, per document: its latest, and how many came before. */
+export const INHERITED_CHANGES_MOST = 200;
+
+/**
+ * What a branch brought the draft, kept with the change that merged it — never changes of the draft of their own: the
+ * merge is the one change the draft holds, and these say who made what of it, on the branch. A branch never merged
+ * brings nothing to the draft's history.
+ */
+export type InheritedChanges = {
+  branch: string;
+  /** Its latest, at most {@link INHERITED_CHANGES_MOST}, oldest first. */
+  changes: InheritedChange[];
+  /** How many earlier ones the branch had than `changes` keeps. */
+  more: number;
+};
+
 export type SpaceChange = {
   spaceId: number;
   environment: string;
@@ -137,4 +166,6 @@ export type SpaceChange = {
   summary: string;
   /** The entries name what changed but carry no values: the whole change was too large to store as one record. */
   truncated?: boolean;
+  /** A merge's: what the branch brought, change by change, by whoever made each there. */
+  inherits?: InheritedChanges;
 };

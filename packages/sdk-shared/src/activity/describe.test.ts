@@ -34,6 +34,38 @@ describe('activityLine', () => {
     ).toBe('ana in the builder on the branch spring-menu, schema #2: Added button “cta” to “hero”');
   });
 
+  // A merge recorded once, by whoever merged: the people and agents who made the branch's changes went unnamed.
+  it('says what a merge brought from the branch, and whose', () => {
+    const inherited = (seq: number, name: string, userId: number) => ({
+      seq,
+      at: 0,
+      author: { userId, name },
+      origin: 'builder' as const,
+      summary: 'Changed the content of text “hero”'
+    });
+
+    expect(
+      activityLine({
+        kind: 'change',
+        at: 0,
+        seq: 9,
+        document: 'schema',
+        author: { userId: 1, name: 'carla' },
+        origin: 'builder',
+        reason: 'Merge of the branch menu',
+        summary: 'Changed the content of text “hero”',
+        touched: ['hero'],
+        inherits: {
+          branch: 'menu',
+          changes: [inherited(1, 'ana', 3), inherited(2, 'bruno', 4), inherited(3, 'ana', 3)],
+          more: 2
+        }
+      })
+    ).toBe(
+      'carla in the builder, schema #9: Changed the content of text “hero” — “Merge of the branch menu” — brings 5 changes of the branch menu, by ana, bruno'
+    );
+  });
+
   it('names an agent by its application, for the member it writes for — never a builder tab by its id', () => {
     const change = {
       kind: 'change' as const,
