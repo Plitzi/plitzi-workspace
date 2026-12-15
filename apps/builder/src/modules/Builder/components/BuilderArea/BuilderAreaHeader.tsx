@@ -223,7 +223,7 @@ const BuilderAreaHeader = ({
             )}
             <Icon icon="fas fa-cog" className="cursor-pointer" title="Domain Settings" onClick={handleClickSettings} />
             {mode === 'normal' && (
-              <a href={domain} target="__blank" className="" title="Go to your space">
+              <a href={domain} target="_blank" rel="noreferrer" title="Go to your space" aria-label="Go to your space, in a new tab">
                 <Icon icon="fa-solid fa-arrow-up-right-from-square" />
               </a>
             )}

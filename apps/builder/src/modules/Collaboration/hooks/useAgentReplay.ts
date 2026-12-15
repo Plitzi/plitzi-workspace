@@ -3,6 +3,7 @@ import { use, useCallback, useEffect, useRef } from 'react';
 
 import { useBuilderStoreGetter } from '@plitzi/sdk-shared/store';
 import { RTEvent } from '@plitzi/sdk-shared/websockets';
+import AppContext from '@pmodules/App/AppContext';
 import { useInSketch } from '@pmodules/App/helpers/activeView';
 import {
   CURSOR_LINGERS_MS,
@@ -48,6 +49,10 @@ const useAgentReplay = (apply: (schema: Schema) => void) => {
   // In a sketch, the canvas's page is not changed under it to follow the agent.
   const inSketch = useInSketch();
   const { subscriptionsDeliver } = use(BuilderSubscriptionsContext);
+  // The agent looks at the person's page at the person's zoom: following it moves the canvas, never zooms it.
+  const { zoom } = use(AppContext);
+  const zoomNow = useRef(zoom);
+  zoomNow.current = zoom;
   const getSchema = useBuilderStoreGetter('schema');
   const getPageId = useBuilderStoreGetter('navigation.currentPageId');
   const getFollowing = useBuilderStoreGetter('collaboration.following');
@@ -72,7 +77,17 @@ const useAgentReplay = (apply: (schema: Schema) => void) => {
 
         subscriptionsDeliver({
           type: RTEvent.MOUSE,
-          payload: { action: 'mouseMove', rootId, instanceId, anchorId: id, x: 0.5, y: 0.5, dx: 0, dy: 0, zoom: 1 }
+          payload: {
+            action: 'mouseMove',
+            rootId,
+            instanceId,
+            anchorId: id,
+            x: 0.5,
+            y: 0.5,
+            dx: 0,
+            dy: 0,
+            zoom: zoomNow.current
+          }
         });
         subscriptionsDeliver({ type: RTEvent.ELEMENT, payload: { action: 'selected', rootId, id, instanceId } });
       });

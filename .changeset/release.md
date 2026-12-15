@@ -41,6 +41,11 @@
   where it put it, and whatever is dragged stays in sight and lands exactly where it is let go — onto another layer,
   another page, or loose on the sketch, with no page around it. See `docs/en/sketches.md`.
 
+- Following a collaborator on the canvas looks at the page at their zoom too, as they change it; an agent's replay
+  keeps the person's own zoom. A sketch page made a page of the space keeps its links in the preview, takes its comments
+  with it, and is no longer refused when its top layer is named as the page (a snippet named as the page it goes into
+  kept pointing at that page — \`fitSnippet\`). The canvas's link to the space is named for a screen reader.
+
 ## Authoring
 
 - **Drafts on a sketch**: a page is drawn as a design or as a draft (`fidelity`, `SKETCH_FIDELITIES`) — a wireframe in

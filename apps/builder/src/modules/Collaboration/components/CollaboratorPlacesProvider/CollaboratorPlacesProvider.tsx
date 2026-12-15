@@ -4,6 +4,7 @@ import { use, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { useBuilderStore, useBuilderStoreGetter, useBuilderStoreSetter } from '@plitzi/sdk-shared/store';
 import { RTEvent } from '@plitzi/sdk-shared/websockets';
+import AppContext from '@pmodules/App/AppContext';
 import { useInSketch } from '@pmodules/App/helpers/activeView';
 import { collaboratorTitle } from '@pmodules/Collaboration/CollaborationHelper';
 import FollowingBar from '@pmodules/Collaboration/components/FollowingBar';
@@ -32,7 +33,8 @@ const SUBSCRIBER = 'collaborator-places';
  * never re-renders the editor — and following one: a header avatar pressed goes to the page they have open and to
  * their cursor on it (`CollaboratorArea`), then keeps the canvas with them — onto the pages they open too, when the
  * person lets it — until it is pressed again, stopped from the bar, or Escape. An agent that joins is followed at once
- * when nobody is followed yet and the person keeps it so (`FOLLOW_AGENTS_KEY`). Nobody followed, nothing moves alone.
+ * when nobody is followed yet and the person keeps it so (`FOLLOW_AGENTS_KEY`). Who is followed is looked at at their
+ * zoom too, as they change it. Nobody followed, nothing moves alone.
  * In a sketch, the same following moves the sketch's view instead (`SketchEditor`), and the canvas's page stays.
  */
 const CollaboratorPlacesProvider = ({ children }: CollaboratorPlacesProviderProps) => {
@@ -55,12 +57,14 @@ const CollaboratorPlacesProvider = ({ children }: CollaboratorPlacesProviderProp
   const [asked, setAsked] = useState<string | undefined>(undefined);
   // A sketch drawn where the canvas is: following moves the sketch's view (`SketchEditor`), never the canvas's page.
   const inSketch = useInSketch();
+  // The canvas's zoom: who is followed is looked at as they look, their zoom with their page.
+  const { zoom, setZoom } = use(AppContext);
   // Read by the listeners, which are registered once.
-  const followed = useRef({ following, acrossPages, inSketch });
+  const followed = useRef({ following, acrossPages, inSketch, zoom });
 
   useEffect(() => {
-    followed.current = { following, acrossPages, inSketch };
-  }, [acrossPages, following, inSketch]);
+    followed.current = { following, acrossPages, inSketch, zoom };
+  }, [acrossPages, following, inSketch, zoom]);
 
   const say = useCallback(
     (message: string) => addToast(message, { appeareance: 'info', autoDismiss: true, placement: 'top-right' }),
@@ -106,6 +110,17 @@ const CollaboratorPlacesProvider = ({ children }: CollaboratorPlacesProviderProp
         const place = placeAfterMouse(before, payload);
         places.current.set(payload.instanceId, place);
         moved(payload.instanceId, before, place);
+        // Their zoom, as they change it: what they see is the size they see it at. In a sketch, its own view.
+        const { following: followedId, inSketch: sketching, zoom: own } = followed.current;
+        if (
+          payload.action === 'mouseMove' &&
+          payload.instanceId === followedId &&
+          !sketching &&
+          payload.zoom > 0 &&
+          Math.abs(payload.zoom - own) > 0.001
+        ) {
+          setZoom(payload.zoom);
+        }
       },
       SUBSCRIBER
     );
@@ -138,7 +153,7 @@ const CollaboratorPlacesProvider = ({ children }: CollaboratorPlacesProviderProp
       subscriptionsUnregisterCallback(RTEvent.ELEMENT, SUBSCRIBER);
       subscriptionsUnregisterCallback(RTEvent.COLLABORATOR_DISCONNECTED, SUBSCRIBER);
     };
-  }, [moved, setFollowing, subscriptionsRegisterCallback, subscriptionsUnregisterCallback, supportRealTime]);
+  }, [moved, setFollowing, setZoom, subscriptionsRegisterCallback, subscriptionsUnregisterCallback, supportRealTime]);
 
   // An ask the canvas cannot answer — the page never drew it, the builder is previewing — is dropped, never kept for
   // a later visit to that page.

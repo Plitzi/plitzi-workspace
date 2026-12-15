@@ -3,11 +3,13 @@ import { use } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { RTEvent } from '@plitzi/sdk-shared/websockets';
+import AppContext from '@pmodules/App/AppContext';
 import CollaboratorPlacesContext from '@pmodules/Collaboration/contexts/CollaboratorPlacesContext';
 import BuilderSubscriptionsContext from '@pmodules/Network/contexts/BuilderSubscriptionsContext';
 
 import CollaboratorPlacesProvider from './CollaboratorPlacesProvider';
 
+import type { AppContextValue } from '@pmodules/App/AppContext';
 import type { CollaboratorPlacesContextValue } from '@pmodules/Collaboration/contexts/CollaboratorPlacesContext';
 import type { BuilderSubscriptionsContextValue } from '@pmodules/Network/contexts/BuilderSubscriptionsContext';
 
@@ -100,13 +102,16 @@ const Probe = () => {
   return null;
 };
 
+const setZoom = vi.fn();
 const mount = () =>
   render(
-    <BuilderSubscriptionsContext value={subscriptions}>
-      <CollaboratorPlacesProvider>
-        <Probe />
-      </CollaboratorPlacesProvider>
-    </BuilderSubscriptionsContext>
+    <AppContext value={{ zoom: 1, setZoom } as unknown as AppContextValue}>
+      <BuilderSubscriptionsContext value={subscriptions}>
+        <CollaboratorPlacesProvider>
+          <Probe />
+        </CollaboratorPlacesProvider>
+      </BuilderSubscriptionsContext>
+    </AppContext>
   );
 
 const deliver = (type: RTEvent, payload: Record<string, unknown>) =>
@@ -118,6 +123,7 @@ const moveOn = (rootId: string) =>
 beforeEach(() => {
   listeners.clear();
   navigate.mockClear();
+  setZoom.mockClear();
   addToast.mockClear();
   kept.acrossPages = true;
   kept.followAgents = true;
@@ -135,6 +141,19 @@ beforeEach(() => {
 });
 
 describe('CollaboratorPlacesProvider', () => {
+  it('looks at who it follows at their zoom, as they change it — and at its own when it follows nobody', () => {
+    mount();
+    deliver(RTEvent.MOUSE, { action: 'mouseMove', rootId: 'home', anchorId: 'team', x: 0, y: 0, dx: 0, dy: 0, zoom: 0.5 });
+
+    expect(setZoom).not.toHaveBeenCalled();
+
+    act(() => places.follow('ana'));
+    deliver(RTEvent.MOUSE, { action: 'mouseMove', rootId: 'home', anchorId: 'team', x: 0, y: 0, dx: 0, dy: 0, zoom: 0.5 });
+
+    expect(setZoom).toHaveBeenCalledWith(0.5);
+  });
+
+
   it('follows a collaborator: opens the page they have open and asks the canvas to show them on it', () => {
     mount();
     moveOn('about');
