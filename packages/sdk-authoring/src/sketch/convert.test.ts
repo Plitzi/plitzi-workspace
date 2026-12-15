@@ -34,6 +34,48 @@ describe('a sketch page made a snippet', () => {
     expect(authored.warnings).toEqual([]);
   });
 
+  // A converted form's fields had no label, and their labels were texts beside them no screen reader tied to them.
+  it('makes the words drawn just above a field its label, and no element of their own', () => {
+    const drawn = page([
+      object('email-label', { text: 'Email', box: { x: 100, y: 100, width: 120, height: 20, rotation: 0 } }),
+      object('email', {
+        kind: 'input',
+        text: '',
+        placeholder: 'ana@example.com',
+        box: { x: 100, y: 128, width: 320, height: 40, rotation: 0 }
+      }),
+      object('note', { text: 'We never share it', box: { x: 100, y: 260, width: 320, height: 20, rotation: 0 } }),
+      object('named', { kind: 'input', text: 'Phone', box: { x: 100, y: 300, width: 320, height: 40, rotation: 0 } })
+    ]);
+
+    const { snippet } = sketchPageToSnippet(drawn, everything);
+    const children = childrenOf(snippet.root);
+
+    expect(children.map(child => child.id)).toEqual(['email', 'note', 'named']);
+    expect(children[0].attributes).toMatchObject({ label: 'Email', placeholder: 'ana@example.com' });
+    // Too far above to be its label, and a field that says its own words keeps them.
+    expect(children[1].attributes).toMatchObject({ content: 'We never share it' });
+    expect(children[2].attributes).toMatchObject({ label: 'Phone' });
+    expect(authorSnippet(snippet).warnings).toEqual([]);
+  });
+
+  // `font-family: font-display` named no font: a token is written as the space's variable, a family as itself.
+  it('writes a font the space has as a token as its variable, and a family as its name', () => {
+    const drawn = page([
+      object('title', { kind: 'heading', text: 'Hi', look: { font: 'font-display' } }),
+      object('lead', { text: 'There', look: { font: 'Source Serif 4' } })
+    ]);
+
+    const { snippet } = sketchPageToSnippet(drawn, {
+      ...everything,
+      spaceVariables: { custom: { 'font-display': '"Fraunces", serif' } }
+    });
+    const families = Object.values(snippet.classes).map(css => css['font-family']);
+
+    expect(families.sort()).toEqual(['"Source Serif 4"', 'var(--font-display)']);
+    expect(snippet.variables).toEqual({ custom: { 'font-display': '"Fraunces", serif' } });
+  });
+
   it('makes a band of what shares a height a row, stacked on a phone', () => {
     const drawn = page([
       object('a', { box: { x: 100, y: 100, width: 300, height: 200, rotation: 0 } }),

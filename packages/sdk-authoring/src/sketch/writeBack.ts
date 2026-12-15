@@ -1,8 +1,9 @@
-import { childrenOf, descendantsOf, sketchWordsCss } from '@plitzi/sdk-shared/sketch';
+import { childrenOf, descendantsOf, placeNodes, sketchWordsCss } from '@plitzi/sdk-shared/sketch';
 
-import { sketchArrangementCss, sketchLookCss, sketchPageToSnippet } from './convert';
+import { sketchArrangementCss, sketchFontTokensOf, sketchLookCss, sketchPageToSnippet } from './convert';
 import { digest } from './digest';
 import { isBoundWords } from './fromSpace';
+import { sketchFieldLabelsOf } from './labels';
 
 import type { SketchConvertOptions } from './convert';
 import type { ElementSpec, SnippetSpec } from '../schema/types';
@@ -81,11 +82,14 @@ const WORD_FIELDS: Readonly<Partial<Record<SketchObject['kind'], readonly (reado
 const attributeText = (value: unknown): string =>
   typeof value === 'string' ? value : typeof value === 'number' ? String(value) : '';
 
-/** The words, picture or field an object says that its element does not — never over words bound to data. */
-const attributesOf = (node: SketchObject, element: Element): Record<string, string> =>
+/**
+ * The words, picture or field an object says that its element does not — never over words bound to data. A field's
+ * label drawn above it (`label`, `sketchFieldLabelsOf`) is its words, as converting made them.
+ */
+const attributesOf = (node: SketchObject, element: Element, label: string | undefined): Record<string, string> =>
   Object.fromEntries(
     (WORD_FIELDS[node.kind] ?? []).flatMap(([field, attribute]) => {
-      const said = node[field] ?? '';
+      const said = (field === 'text' && !node.text?.trim() ? label : undefined) ?? node[field] ?? '';
       const own = element.attributes[attribute];
 
       return isBoundWords(own) || said === attributeText(own) ? [] : [[attribute, said]];
@@ -114,6 +118,9 @@ export const sketchWriteBack = ({
   convert: Pick<SketchConvertOptions, 'spaceClasses' | 'spaceVariables' | 'linkTargets'>;
 }): SketchWriteBack => {
   const plan: SketchWriteBack = { attributes: [], bound: [], looks: [], orders: [], added: [], removed: [] };
+  // What converting made a field's label is the field's words, and no element of its own to add again.
+  const fieldLabels = sketchFieldLabelsOf(page, placeNodes(page));
+  const labelTexts = new Set([...fieldLabels.values()].map(text => text.id));
   const known = (id: string): boolean => Object.hasOwn(taken.elements, id) && Object.hasOwn(flat, id);
   const containerOf = (parentId: string): string => (parentId === page.id ? rootId : parentId);
 
@@ -134,7 +141,7 @@ export const sketchWriteBack = ({
         plan.bound.push(node.id);
       }
 
-      const set = attributesOf(node, element);
+      const set = attributesOf(node, element, fieldLabels.get(node.id)?.text);
       if (Object.keys(set).length > 0) {
         plan.attributes.push({ elementId: node.id, set });
       }
@@ -144,7 +151,12 @@ export const sketchWriteBack = ({
       plan.looks.push({
         elementId: node.id,
         css: {
-          ...sketchLookCss(node.look, new Set(), node.type === 'object' ? node.shape : undefined),
+          ...sketchLookCss(
+            node.look,
+            new Set(),
+            node.type === 'object' ? node.shape : undefined,
+            sketchFontTokensOf(convert.spaceVariables)
+          ),
           ...(node.type === 'object' ? sketchWordsCss(node) : sketchArrangementCss(node.arrangement))
         }
       });
@@ -163,7 +175,7 @@ export const sketchWriteBack = ({
       continue;
     }
 
-    const members = childrenOf(page, parentId);
+    const members = childrenOf(page, parentId).filter(member => !labelTexts.has(member.id));
     const items = members.map(member => member.id);
     members.forEach((member, index) => {
       if (known(member.id)) {

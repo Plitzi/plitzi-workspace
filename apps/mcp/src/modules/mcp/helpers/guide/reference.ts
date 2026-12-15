@@ -237,7 +237,9 @@ When you do hold several refs to open (e.g. from a skeleton), read them together
   on anything, and use the space's tokens and components — a page converts into the space the way it is built. Write against the \`v\`ersions you read: a stale write is refused.
   When the person chooses a page for the space, \`plitzi_sketches { sketchId, pageId, convert: { parts?, layers?,
   layouts? } }\` gives it as an \`addSpec\` and the steps after it; a free layer it keeps \`positioned\` you lay out
-  in \`layouts\` as you see it should adapt.
+  in \`layouts\` as you see it should adapt. Ask the person each of \`ask\` first — its slug, the layout that frames
+  it and the layers that layout already draws (left out with \`layers\`), where its \`notLinked\` links go (\`maybe\`
+  names the space's page of that title) — and convert again with the answers: a sketch says none of them.
 - \`plitzi_releases { domain? }\`, \`plitzi_publish { domain, environment, revision?, deploy?, reason? }\`, \`plitzi_rollback { domain, to?, reason? }\`
   — the space's releases: what each domain serves, where its site is (\`where\`: Plitzi, or a copy on a
   provider) and what it asks (\`asks\`), and what a rollback would put back, one domain's history,

@@ -51,11 +51,11 @@ const sketch = {
 };
 
 // Only what the sketch tools read of a context: its sketches, and the space's pages and style a conversion is made against.
-const context = (sketches: ToolContext['sketches']): ToolContext =>
+const context = (sketches: ToolContext['sketches'], schema: Record<string, unknown> = {}): ToolContext =>
   ({
     sketches,
     space: {
-      schema: { pages: [] },
+      schema: { flat: {}, pages: [], components: {}, pageFolders: [], ...schema },
       style: { platform: { desktop: {}, tablet: {}, mobile: {} }, variables: {} }
     }
   }) as unknown as ToolContext;
@@ -127,6 +127,63 @@ describe('the sketch tools', () => {
       positioned: []
     });
     expect(JSON.stringify(result)).toContain("op: 'converted', pageId: 'home'");
+  });
+
+  // Converted with no question asked, a page came out at a slug nobody chose, inside a layout that drew its header
+  // again, with a link the space's own page of that title could have taken.
+  it('asks the person what the sketch does not say before the page is written', async () => {
+    const drawn: SketchPage = {
+      ...page,
+      nodes: {
+        ...page.nodes,
+        header: {
+          id: 'header',
+          parentId: 'home',
+          type: 'layer',
+          name: 'Header',
+          arrangement: { mode: 'free' },
+          box: { x: 0, y: 0, width: 1440, height: 80, rotation: 0 },
+          z: 0,
+          version: 1,
+          look: {}
+        },
+        join: {
+          id: 'join',
+          parentId: 'home',
+          type: 'object',
+          kind: 'link',
+          text: 'Community',
+          linkTo: 'community',
+          box: { x: 120, y: 200, width: 200, height: 30, rotation: 0 },
+          z: 2,
+          version: 1,
+          look: {}
+        }
+      }
+    };
+    const community = { ...page, id: 'community', title: 'Community', nodes: {} };
+    const sketches = {
+      ...adapter(),
+      read: vi.fn(() => Promise.resolve({ sketch, pages: { home: drawn, community }, problems: {} }))
+    };
+    const element = (id: string, type: string, name: string) => ({
+      id,
+      attributes: { name },
+      definition: { rootId: id, label: type, type, items: [], styleSelectors: { base: '' } }
+    });
+
+    const result = (await sketchesTool.execute(
+      { sketchId: 's1', pageId: 'home', convert: {} },
+      context(sketches, {
+        flat: { site: element('site', 'layoutContainer', 'Site'), people: element('people', 'page', 'Community') },
+        pages: ['people']
+      })
+    )) as { ask: string[]; notLinked: unknown[] };
+
+    expect(result.ask[0]).toContain('slug');
+    expect(result.ask[1]).toContain('site ("Site")');
+    expect(result.ask[1]).toContain('header ("Header")');
+    expect(result.notLinked).toEqual([{ nodeId: 'join', to: 'Community', maybe: 'people' }]);
   });
 
   it('deletes a sketch only with the person’s words', async () => {

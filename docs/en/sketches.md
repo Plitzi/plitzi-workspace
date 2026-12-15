@@ -207,7 +207,10 @@ person asked through `plitzi_sketches { convert }`). **Mapped, never guessed**: 
 element kind, a component its instance. What is judged is how each **free layer** places what it holds: as the person
 (or their agent, looking at the page) says, else by the rules that are sure — a band of what shares a height a row that
 stacks on a phone, bands a column, the inset it was drawn at kept as padding — and kept positioned where things overlap,
-which the review marks. **Looks become classes**: the same look one class, the space's own where it matches.
+which the review marks. **Looks become classes**: the same look one class, the space's own where it matches; a font
+the space has as a token (`custom`) is its `var(--name)`, any other its family. **A field's label is the words drawn
+just above it** (`sketchFieldLabelsOf`: a text in the same layer, at most 24 px above, over half its width): its
+`label`, and no element of its own — written back the same way.
 
 What converts is chosen: which top layers, and which parts — structure (always), style, content, design tries,
 components, images, links, comments — with the presets "Structure and style" and "Everything". It is seen first, drawn

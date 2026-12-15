@@ -11,6 +11,7 @@ import {
 } from '@plitzi/sdk-authoring';
 import { SKETCH_OPERATION_NAMES, readSketchOperations } from '@plitzi/sdk-shared/sketch';
 
+import { getLayoutElements } from '../helpers';
 import { defineTool } from './shared/tool';
 
 import type { ToolContext } from './shared/tool';
@@ -26,9 +27,34 @@ const APART =
   "Sketches are apart from the space: nothing here changes its pages. Read a page's lines before writing to it, " +
   'write against the versions they show, and leave choosing a page for the space to the person.';
 
+/**
+ * What the person decides before a converted page is written, which a sketch does not say: where it lives, what frames
+ * it, where its links go. Asked, not guessed — a page added at a slug nobody chose, inside a layout that already draws
+ * its header, came out with two headers at an address to be moved.
+ */
+const askBeforeConverting = (
+  layouts: readonly { id: string; label: string }[],
+  topLayers: readonly string[],
+  notLinked: readonly { to: string }[]
+): string[] => [
+  'Its address: the slug the page is reached at, and the folder it sits in.',
+  ...(layouts.length > 0
+    ? [
+        `Which layout frames it — the space has ${layouts.map(layout => `${layout.id} ("${layout.label}")`).join(', ')} — ` +
+          `and which of the sketch's top layers that layout already draws (a header, a footer)${topLayers.length > 0 ? `: ${topLayers.join(', ')}` : ''}. Leave those out with \`layers\`.`
+      ]
+    : []),
+  ...(notLinked.length > 0
+    ? [
+        `Where its links go that no page of the space is yet: ${[...new Set(notLinked.map(link => link.to))].join(', ')}.`
+      ]
+    : []),
+  'Whether its words are final, or stand in for data the page should read.'
+];
+
 /** What an agent does with a converted page, in order, once the person chose it. */
 const CONVERT_STEPS = (pageId: string): string =>
-  'Only for a page the person chose. plitzi_add_page; plitzi_apply [this addSpec, pageRef the new page]; then ' +
+  'Only for a page the person chose, once they answered `ask`. plitzi_add_page; plitzi_apply [this addSpec, pageRef the new page]; then ' +
   `plitzi_sketch write [{ op: 'converted', pageId: '${pageId}', spacePageId }]. Look at the page first and pass ` +
   '`layouts` for what `positioned` lists that should adapt; say the images to set, and each token of `tries` only ' +
   'if the person takes it.';
@@ -110,7 +136,32 @@ export const sketchesTool = defineTool({
         linkTargets: sketchLinkTargetsOf(read.pages, new Set(ctx.space.schema.pages))
       });
 
+      // A link to a sketch page the space has no converted page of: said with the page of the space titled the same,
+      // when there is one, for the person to confirm.
+      const spacePages = Object.fromEntries(
+        ctx.space.schema.pages.flatMap(id => {
+          const name = Object.hasOwn(ctx.space.schema.flat, id) ? ctx.space.schema.flat[id].attributes.name : undefined;
+
+          return typeof name === 'string' ? [[name.trim().toLowerCase(), id]] : [];
+        })
+      );
+      const notLinked = conversion.droppedLinks.map(nodeId => {
+        const node = Object.hasOwn(page.nodes, nodeId) ? page.nodes[nodeId] : undefined;
+        const to = node?.type === 'object' && node.linkTo ? (titles[node.linkTo] ?? node.linkTo) : '';
+        const maybe = spacePages[to.trim().toLowerCase()];
+
+        return { nodeId, to, ...(maybe ? { maybe } : {}) };
+      });
+      const layouts = getLayoutElements(ctx.space.schema).map(layout => ({
+        id: layout.id,
+        label: typeof layout.attributes.name === 'string' ? layout.attributes.name : layout.id
+      }));
+      const topLayers = Object.values(page.nodes)
+        .filter(node => node.type === 'layer' && node.parentId === page.id)
+        .map(node => (node.name ? `${node.id} ("${node.name}")` : node.id));
+
       return {
+        ask: askBeforeConverting(layouts, topLayers, notLinked),
         addSpec: {
           type: 'addSpec',
           pageRef: '<the new page>',
@@ -119,7 +170,7 @@ export const sketchesTool = defineTool({
         },
         positioned: conversion.positioned,
         imagesToSet: conversion.imagesToSet,
-        notLinked: conversion.droppedLinks,
+        notLinked,
         tries: conversion.tries,
         ...(conversion.asStructure
           ? { asStructure: 'A wireframe: its structure converts, its looks and tries do not — design it in the space.' }

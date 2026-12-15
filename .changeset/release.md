@@ -25,6 +25,17 @@
   before this keeps its stale `layoutSlot`: `upsertPage { ref, layoutContainer: null }` clears it.
 - **The guide says the sketch `look`'s shapes**: `border` is `{ width, color }`, `radius` px, `shadow` as CSS writes it.
 
+- **Converting a sketch page asks first**: `plitzi_sketches { convert }` answers `ask` — the page's slug, the layout
+  that frames it and the sketch's top layers it may already draw (a header twice), where its unlinked links go — and
+  `notLinked` names each link's page and the space's page of that title (`maybe`).
+
+## Authoring
+
+- **A converted field has its label**: the words drawn just above a sketch's input become its `formControl` `label`,
+  not a text beside it no screen reader tied to it; written back the same way.
+- **A sketch's font token converts as the space's variable**: `font: 'font-display'` was written
+  `font-family: font-display`, which names no font; a token is `var(--font-display)`, a family its name.
+
 ## Server
 
 - **`AuthoringAdapter` works on branches**: `schema`, `style`, `components` and `changes` take a `SpaceBranch`

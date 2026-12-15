@@ -1,5 +1,6 @@
 import { childrenOf, isPaintValue, isSketchDraft, placeNodes, sketchWordsCss } from '@plitzi/sdk-shared/sketch';
 
+import { sketchFieldLabelsOf } from './labels';
 import { onClick } from '../elements/steps';
 import { navigate } from '../interactions/steps';
 
@@ -102,8 +103,24 @@ const TEXT_KINDS: ReadonlySet<SketchObject['kind']> = new Set(['heading', 'text'
 
 const px = (value: number): string => `${String(Math.round(value))}px`;
 
-/** A look as CSS, colours and shadows by the space's names — each name it reads added to `tokens`. */
-export const sketchLookCss = (look: SketchLook, tokens: Set<string>, shape?: SketchObject['shape']): CssProps => {
+/** The font tokens of a space — its `custom` variables, which a sketch's `font` may name as it names a family. */
+export const sketchFontTokensOf = (variables: Partial<StyleVariables> | undefined): ReadonlySet<string> =>
+  new Set(Object.keys(variables?.custom ?? {}));
+
+/** A font family as CSS writes one: a name with a space in it quoted, a generic one (`serif`) as it is. */
+const familyCss = (family: string): string => (/\s/.test(family) && !/^["']/.test(family) ? `"${family}"` : family);
+
+/**
+ * A look as CSS, colours, shadows and font tokens by the space's names — each name it reads added to `tokens`. A
+ * `font` the space has as a token (`fontTokens`) is `var(--name)`; any other is the family itself — written as the
+ * token's bare name, `font-family: font-display` named no font at all.
+ */
+export const sketchLookCss = (
+  look: SketchLook,
+  tokens: Set<string>,
+  shape?: SketchObject['shape'],
+  fontTokens: ReadonlySet<string> = new Set()
+): CssProps => {
   const token = (name: string): string => {
     tokens.add(name);
 
@@ -121,7 +138,7 @@ export const sketchLookCss = (look: SketchLook, tokens: Set<string>, shape?: Ske
   }
 
   if (look.font !== undefined) {
-    css['font-family'] = look.font;
+    css['font-family'] = fontTokens.has(look.font) ? token(look.font) : familyCss(look.font);
   }
 
   if (look.fontSize !== undefined) {
@@ -251,6 +268,10 @@ export const sketchPageToSnippet = (page: SketchPage, options: SketchConvertOpti
   const droppedLinks: string[] = [];
   const used = new Set<string>();
   const tokens = new Set<string>();
+  const fontTokens = sketchFontTokensOf(options.spaceVariables);
+  // The words drawn above a field are its label, never an element beside it (`sketchFieldLabelsOf`).
+  const fieldLabels = sketchFieldLabelsOf(page, placed);
+  const labelTexts = new Set([...fieldLabels.values()].map(text => text.id));
   let wrapperCount = 0;
 
   /** The class a look wears: the space's own when it is the same, one made for it otherwise, shared by the same look. */
@@ -319,7 +340,10 @@ export const sketchPageToSnippet = (page: SketchPage, options: SketchConvertOpti
   const objectElement = (object: SketchObject, own: CssInput): ElementSpec => {
     const id = unique(object.id);
     elements[object.id] = id;
-    const look = classFor(object, { ...sketchLookCss(object.look, tokens, object.shape), ...sketchWordsCss(object) });
+    const look = classFor(object, {
+      ...sketchLookCss(object.look, tokens, object.shape, fontTokens),
+      ...sketchWordsCss(object)
+    });
     const target = parts.has('links') && object.linkTo ? options.linkTargets?.[object.linkTo] : undefined;
     const attributes: Record<string, unknown> = {};
     switch (object.kind) {
@@ -344,7 +368,7 @@ export const sketchPageToSnippet = (page: SketchPage, options: SketchConvertOpti
         attributes.icon = object.text ?? 'fas fa-star';
         break;
       case 'input':
-        attributes.label = object.text ?? '';
+        attributes.label = object.text?.trim() ? object.text : (fieldLabels.get(object.id)?.text ?? '');
         attributes.placeholder = object.placeholder ?? '';
         break;
       case 'image':
@@ -391,12 +415,13 @@ export const sketchPageToSnippet = (page: SketchPage, options: SketchConvertOpti
   /** A container placing `members` as its layout says: arranged as drawn, or a free layer's found or chosen one. */
   const containerOf = (
     holder: { id: string; label?: string; width: number; height: number; look: SketchLook },
-    members: readonly SketchNode[],
+    drawn: readonly SketchNode[],
     layout: SketchLayout | { arranged: Extract<SketchNode, { type: 'layer' }>['arrangement'] },
     own: CssInput,
     lookClass: string | undefined
   ): ElementSpec => {
     const css: CssInput = { ...own };
+    const members = drawn.filter(member => !labelTexts.has(member.id));
     let children: ElementSpec[];
     if (typeof layout === 'object') {
       Object.assign(css, sketchArrangementCss(layout.arranged));
@@ -528,7 +553,7 @@ export const sketchPageToSnippet = (page: SketchPage, options: SketchConvertOpti
     elements[node.id] = id;
     const members = childrenOf(page, node.id).filter(written);
     const box = placed[node.id];
-    const lookClass = classFor(node, sketchLookCss(node.look, tokens));
+    const lookClass = classFor(node, sketchLookCss(node.look, tokens, undefined, fontTokens));
     const layout = node.arrangement.mode === 'free' ? layoutFor(node.id, members) : { arranged: node.arrangement };
 
     return containerOf(

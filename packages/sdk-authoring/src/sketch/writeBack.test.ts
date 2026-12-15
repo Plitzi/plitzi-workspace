@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { sketchNodesFromSpace } from './fromSpace';
-import { page } from './tests/fixtures';
+import { object, page } from './tests/fixtures';
 import { sketchSpaceChangedSince, sketchTakenOf, sketchWriteBack } from './writeBack';
 
 import type { Element } from '@plitzi/sdk-shared';
@@ -65,6 +65,28 @@ describe('a sketch page taken from the space, written back', () => {
       added: [],
       removed: []
     });
+  });
+
+  it('keeps the words drawn above a field as its label, and never adds them again as an element', () => {
+    const form: Record<string, Element> = {
+      about: element('about', 'page', { name: 'About' }, ['email']),
+      email: element('email', 'formControl', { label: 'Email', placeholder: '' }, undefined, 'about')
+    };
+    const nodes: SketchNode[] = [
+      object('email-label', { text: 'Email', box: { x: 100, y: 100, width: 120, height: 20, rotation: 0 } }),
+      object('email', {
+        kind: 'input',
+        text: '',
+        placeholder: '',
+        box: { x: 100, y: 128, width: 320, height: 40, rotation: 0 }
+      })
+    ];
+    const was = sketchTakenOf(form, ['about', 'email'], nodes, 1);
+
+    const plan = sketchWriteBack({ page: page(nodes), flat: form, rootId: 'about', taken: was, convert });
+
+    expect(plan.added).toEqual([]);
+    expect(plan.attributes).toEqual([]);
   });
 
   it('draws words bound to a component’s props as they rendered, and never writes over the binding', () => {
