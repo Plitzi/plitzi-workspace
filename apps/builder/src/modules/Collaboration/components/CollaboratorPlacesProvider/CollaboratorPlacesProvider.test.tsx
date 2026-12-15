@@ -143,16 +143,33 @@ beforeEach(() => {
 describe('CollaboratorPlacesProvider', () => {
   it('looks at who it follows at their zoom, as they change it — and at its own when it follows nobody', () => {
     mount();
-    deliver(RTEvent.MOUSE, { action: 'mouseMove', rootId: 'home', anchorId: 'team', x: 0, y: 0, dx: 0, dy: 0, zoom: 0.5 });
+    deliver(RTEvent.MOUSE, {
+      action: 'mouseMove',
+      rootId: 'home',
+      anchorId: 'team',
+      x: 0,
+      y: 0,
+      dx: 0,
+      dy: 0,
+      zoom: 0.5
+    });
 
     expect(setZoom).not.toHaveBeenCalled();
 
     act(() => places.follow('ana'));
-    deliver(RTEvent.MOUSE, { action: 'mouseMove', rootId: 'home', anchorId: 'team', x: 0, y: 0, dx: 0, dy: 0, zoom: 0.5 });
+    deliver(RTEvent.MOUSE, {
+      action: 'mouseMove',
+      rootId: 'home',
+      anchorId: 'team',
+      x: 0,
+      y: 0,
+      dx: 0,
+      dy: 0,
+      zoom: 0.5
+    });
 
     expect(setZoom).toHaveBeenCalledWith(0.5);
   });
-
 
   it('follows a collaborator: opens the page they have open and asks the canvas to show them on it', () => {
     mount();
