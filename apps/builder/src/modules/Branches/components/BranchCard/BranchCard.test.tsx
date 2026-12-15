@@ -8,7 +8,7 @@ import BranchCard from './BranchCard';
 
 import type { BranchComparison, BranchSummary } from '@plitzi/sdk-shared/branches';
 import type { VersionReview } from '@plitzi/sdk-shared/reviews';
-import type { ReviewsContextValue } from '@pmodules/Reviews';
+import type { ReviewsContextValue } from '@pmodules/Reviews/ReviewsContext';
 
 vi.mock('@pmodules/Network/hooks/useBuilderNetwork', () => ({ default: vi.fn() }));
 
