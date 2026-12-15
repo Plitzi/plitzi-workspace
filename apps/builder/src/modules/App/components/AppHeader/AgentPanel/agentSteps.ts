@@ -74,11 +74,7 @@ export type AgentId = (typeof AGENTS)[number]['id'];
 /** Signing in, step by step: where each thing is typed, and the browser where the space is chosen. */
 const signInSteps = (agent: (typeof AGENTS)[number], name: string): AgentStep[] => {
   const { signIn } = agent;
-  const browser = {
-    say:
-      `Plitzi opens in your browser: sign in, and choose ${name} — the agent sees that space alone, and none of it ` +
-      'until it is chosen.'
-  };
+  const browser = { say: `Plitzi opens in your browser: sign in, and choose ${name}.` };
   if ('terminal' in signIn) {
     return [{ say: 'In a terminal:', code: signIn.terminal }, browser];
   }
@@ -138,7 +134,7 @@ export const agentSteps = (
               text: 'terminal' in agent.signIn ? agent.signIn.terminal : agent.signIn.type,
               kind: 'steps',
               steps: signInSteps(agent, name),
-              note: `For another space later, sign out of ${SERVER} in ${agent.label} and sign in again, choosing it.`
+              note: `It sees ${name} alone. For another space, sign out of ${SERVER} in ${agent.label} and sign in again.`
             },
             ...(agent.id === 'claude'
               ? [
