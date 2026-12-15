@@ -174,7 +174,7 @@ export const describeSketchPage = (
 ): string => {
   const tries = Object.entries(page.tries).map(([name, value]) => `${name} ${value ?? ''}`);
   const lines = [
-    `page ${page.id} ${quote(page.title)} ${round(page.width)}×${round(page.height)} at (${round(page.x)}, ${round(page.y)}), ${page.breakpoint}${page.fidelity ? `, ${SKETCH_FIDELITY_SAID[page.fidelity]}` : ''}${page.scheme ? `, ${page.scheme}` : ''}${sourceOf(page.source, titles)}${tries.length > 0 ? `; tries: ${tries.join(', ')}` : ''}`
+    `page ${page.id} ${quote(page.title)} ${round(page.width)}×${round(page.height)} at (${round(page.x)}, ${round(page.y)}), ${page.breakpoint}${page.fidelity ? `, ${SKETCH_FIDELITY_SAID[page.fidelity]}` : ''}${sourceOf(page.source, titles)}${tries.length > 0 ? `; tries: ${tries.join(', ')}` : ''}`
   ];
   if (page.converted?.spacePageId) {
     lines.push(`  made the space's page ${page.converted.spacePageId}`);

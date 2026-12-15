@@ -312,14 +312,12 @@ describe('a wireframe', () => {
     expect(back.ok && Object.keys(back.state.pages.home.nodes)).toEqual(['title']);
   });
 
-  it('is drawn light or dark whatever the canvas, and in the canvas’s scheme again with null', () => {
-    const dark = apply([{ op: 'updatePage', pageId: 'home', scheme: 'dark' }]);
-    const back = dark.ok
-      ? applySketchOperations(dark.state, [{ op: 'updatePage', pageId: 'home', scheme: null }], context())
-      : dark;
+  it('says what an update changed on a page, and that nothing did when nothing asked differs', () => {
+    const moved = apply([{ op: 'updatePage', pageId: 'home', x: 40, y: 0, title: 'Start' }], 'person');
+    const same = apply([{ op: 'updatePage', pageId: 'home', x: 0, y: 0 }], 'person');
 
-    expect(dark.ok && dark.state.pages.home.scheme).toBe('dark');
-    expect(back.ok && 'scheme' in back.state.pages.home).toBe(false);
+    expect(moved.ok && moved.answers).toEqual(['page home "Home" renamed "Start", moved to (40, 0)']);
+    expect(same.ok && same.answers).toEqual(['page home "Home" left as it was: nothing asked differs from what it is']);
   });
 
   it('is hand-drawn as well: a draft too, said so, and back to a design the same way', () => {

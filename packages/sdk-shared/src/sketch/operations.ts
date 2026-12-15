@@ -4,7 +4,6 @@ import { isSketchNode } from './guard';
 import {
   SKETCH_ALIGNS,
   SKETCH_FIDELITIES,
-  SKETCH_SCHEMES,
   SKETCH_OBJECT_KINDS,
   SKETCH_PAGE_WIDTHS,
   SKETCH_SHAPES,
@@ -202,7 +201,6 @@ export const sketchOperationSchema = z.discriminatedUnion('op', [
         .enum(SKETCH_FIDELITIES)
         .optional()
         .describe('A draft — wireframe (greys) or hand-drawn (pencil) — is its structure alone; design when not said'),
-      scheme: z.enum(SKETCH_SCHEMES).optional().describe("Drawn light or dark whatever the canvas's scheme"),
       width: size.optional(),
       height: size.optional(),
       x: number.optional(),
@@ -218,7 +216,6 @@ export const sketchOperationSchema = z.discriminatedUnion('op', [
       title: z.string().min(1).max(120).optional(),
       breakpoint: z.enum(SKETCH_PAGE_WIDTHS).optional(),
       fidelity: z.enum(SKETCH_FIDELITIES).optional(),
-      scheme: z.enum(SKETCH_SCHEMES).nullable().optional().describe("Light or dark on this page; null: the canvas's"),
       note: z.string().max(5000).nullable().optional(),
       x: number.optional(),
       y: number.optional(),

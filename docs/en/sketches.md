@@ -93,9 +93,10 @@ copy's `tries`, so the space is untouched), its layout mirrored (free members fr
 or its tablet and phone versions (`helpers/responsive.ts`): copies at each narrower width laid out again by `reflowed` —
 its rows and, in each, its columns (a hero's words beside its picture) kept side by side while each has room, else
 wrapped as words wrap, cards of one width sharing a line; words as tall as they come out, pictures their shape, headings
-smaller on a phone; every layer written free. A copy keeps its width, note and tries. **Light ↔ dark** is no copy: the
-page is drawn in the other scheme (`scheme`), every token of the space as it is in that scheme — its frame given a theme
-of its own (`PageCanvas`), whatever the canvas is set to; the inspector's "Drawn in" sets it back to the canvas's. **Ask
+smaller on a phone; every layer written free. A copy keeps its width, note and tries. **Light or dark** is the
+builder's: every page is drawn in the canvas's theme (its header's switch) by the same canvas the space's pages are
+(`PageCanvas` is the builder's `BuilderArea`) — a page has no scheme of its own, so a sketch never says one thing while
+showing another. **Ask
 an agent** (the toolbar) writes the request a person pastes in their agent — the space, the sketch and the page in hand
 by name and id, the tools to read and write them — the agent joining over the MCP as the header's Agent sets up, its
 writes played on the sketch as they arrive. A page selected has its own over its title — its width (desktop, tablet,

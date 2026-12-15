@@ -7,7 +7,7 @@ import type { SketchNode, SketchOperation, SketchPage } from '@plitzi/sdk-shared
 
 /**
  * Another take on a page, made beside it to compare: in another colour, mirrored, or at a tablet's and a phone's width
- * (`narrowerVersions`). Light ↔ dark is no take: the page itself drawn in the other scheme (`scheme`).
+ * (`narrowerVersions`).
  */
 export type SketchVariation = 'colour' | 'mirrored' | 'widths';
 

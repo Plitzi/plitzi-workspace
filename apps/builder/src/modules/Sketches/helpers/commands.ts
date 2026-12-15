@@ -219,7 +219,6 @@ export const duplicatePage = (
         title,
         breakpoint: page.breakpoint,
         ...(page.fidelity ? { fidelity: page.fidelity } : {}),
-        ...(page.scheme ? { scheme: page.scheme } : {}),
         width: page.width,
         height: page.height,
         ...(page.note ? { note: page.note } : {}),

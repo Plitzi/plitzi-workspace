@@ -1,7 +1,6 @@
 import { useCallback } from 'react';
 
 import { SKETCH_PAGE_SIZES } from '@plitzi/sdk-authoring';
-import { SPACE_THEME_AREA, useTheme } from '@plitzi/sdk-shared/theme/react';
 
 import { duplicatePage } from '../../../../helpers/commands';
 import { SKETCH_UI, keepFromPage } from '../../../../helpers/pointer';
@@ -20,7 +19,7 @@ export type PageToolsProps = {
   onConvert: (pageId: string) => void;
   /** The page deleted — asked first when comment threads are on it. */
   onDelete: () => void;
-  /** Another take: a copy beside it, or light ↔ dark on the page itself. */
+  /** Another take: a copy beside it. */
   onVary: (variation: SketchVariation) => string | undefined;
 };
 
@@ -30,7 +29,6 @@ type PageTool =
   | 'hand-drawn'
   | 'duplicate'
   | `vary-${SketchVariation}`
-  | 'scheme'
   | 'play'
   | 'convert'
   | 'delete';
@@ -39,14 +37,10 @@ const Divider = () => <span aria-hidden className="bg-ui-line mx-0.5 h-4 w-px" /
 
 /**
  * A page's own tools, floating over it when it is selected, as a design tool's frame has them: its width (desktop,
- * tablet, phone), a design or a draft (wireframe, hand-drawn), a copy of it, another take beside it (another colour, mirrored), light ↔ dark on itself, play it,
+ * tablet, phone), a design or a draft (wireframe, hand-drawn), a copy of it, another take beside it (another colour, mirrored), play it,
  * make it a page of the space, delete it — drawn at the screen's size whatever the zoom, above its title.
  */
 const PageTools = ({ page, zoom, onChange, onSelect, onPlay, onConvert, onDelete, onVary }: PageToolsProps) => {
-  // Light ↔ dark: the page drawn in the other scheme than it shows now — the canvas's, when it has none of its own.
-  const { resolvedTheme } = useTheme(SPACE_THEME_AREA);
-  const shownIn = page.scheme ?? resolvedTheme;
-
   const handleUse = useCallback(
     (tool: PageTool) => {
       switch (tool) {
@@ -73,9 +67,6 @@ const PageTools = ({ page, zoom, onChange, onSelect, onPlay, onConvert, onDelete
         case 'vary-colour':
           onVary('colour');
           break;
-        case 'scheme':
-          onChange([{ op: 'updatePage', pageId: page.id, scheme: shownIn === 'dark' ? 'light' : 'dark' }]);
-          break;
         case 'vary-mirrored':
           onVary('mirrored');
           break;
@@ -93,7 +84,7 @@ const PageTools = ({ page, zoom, onChange, onSelect, onPlay, onConvert, onDelete
           break;
       }
     },
-    [onChange, onConvert, onDelete, onPlay, onSelect, onVary, page, shownIn]
+    [onChange, onConvert, onDelete, onPlay, onSelect, onVary, page]
   );
 
   return (
@@ -162,13 +153,6 @@ const PageTools = ({ page, zoom, onChange, onSelect, onPlay, onConvert, onDelete
         tool="vary-colour"
         icon="fa-solid fa-palette"
         label="Another take beside it: its main colour in another hue"
-        onUse={handleUse}
-      />
-      <ToolButton<PageTool>
-        tool="scheme"
-        icon="fa-solid fa-circle-half-stroke"
-        label={shownIn === 'dark' ? 'Light ↔ dark: draw it light' : 'Light ↔ dark: draw it dark'}
-        pressed={page.scheme !== undefined}
         onUse={handleUse}
       />
       <ToolButton<PageTool>

@@ -2,7 +2,7 @@ import Button from '@plitzi/plitzi-ui/Button';
 import { useCallback, useMemo } from 'react';
 
 import { SKETCH_PAGE_SIZES } from '@plitzi/sdk-authoring';
-import { SKETCH_FIDELITIES, SKETCH_PAGE_WIDTHS, SKETCH_SCHEMES } from '@plitzi/sdk-shared/sketch';
+import { SKETCH_FIDELITIES, SKETCH_PAGE_WIDTHS } from '@plitzi/sdk-shared/sketch';
 
 import { newSketchNodeId } from '../../../../helpers/ids';
 import { pageFieldOperation } from '../../../../helpers/inspector';
@@ -98,16 +98,6 @@ const PageInspector = ({
     [change, page.breakpoint, page.id]
   );
 
-  const handleScheme = useCallback(
-    (_name: string, value: string) => {
-      const scheme = SKETCH_SCHEMES.find(each => each === value) ?? null;
-      if (scheme !== (page.scheme ?? null)) {
-        change([{ op: 'updatePage', pageId: page.id, scheme }]);
-      }
-    },
-    [change, page.id, page.scheme]
-  );
-
   const handleFidelity = useCallback(
     (_name: string, value: string) => {
       const fidelity = SKETCH_FIDELITIES.find(each => each === value);
@@ -143,17 +133,6 @@ const PageInspector = ({
           { value: 'phone', label: 'Phone' }
         ]}
         onChange={handleWidth}
-      />
-      <ChoiceField
-        name="scheme"
-        label="Drawn in"
-        value={page.scheme ?? 'canvas'}
-        options={[
-          { value: 'canvas', label: 'The canvas’s scheme' },
-          { value: 'light', label: 'Light' },
-          { value: 'dark', label: 'Dark' }
-        ]}
-        onChange={handleScheme}
       />
       <ChoiceField
         name="fidelity"

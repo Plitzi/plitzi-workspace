@@ -33,8 +33,7 @@
   every time is kept as a block of the sketch, and carried to another by its code. A tray drags notes and elements
   straight onto a page, a double click makes a page, tools are numbered as Pizarra's, and the laser (K), words said at
   the cursor (/) and reactions are shown to everyone on the sketch. ⌘K finds and runs anything by its name, a right click opens a menu of the same actions, ⌥ held shows distances to the neighbours, ⌥⌘C/⌥⌘V copy a look onto others, a selected page has a + between its sections and a section is swapped for another block in its place. Another take on a page — another colour, mirrored, its tablet and phone versions laid out again for each width —
-  is made beside it to compare, light ↔ dark draws the page itself in the other scheme — every token as it is there,
-  whatever the canvas is set to, a selected page and layer have floating tools of their own, collaborators' selections —
+  is made beside it to compare (light or dark is the builder's canvas theme, as the space's pages are), a selected page and layer have floating tools of their own, collaborators' selections —
   a page, notes, several things at once — are outlined and named, a rectangle over the sketch's ground selects several
   pages, loose elements and notes to move, line up or delete together, and "Ask an agent" writes the request to paste in
   one, naming the sketch and page. Every layer is free: auto-layout is an act ("Lay them out") that leaves each thing

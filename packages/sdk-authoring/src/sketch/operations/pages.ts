@@ -51,7 +51,6 @@ const addPage = (session: Session, operation: Extract<PageOperation, { op: 'addP
     height,
     breakpoint: operation.breakpoint ?? 'desktop',
     ...(operation.fidelity && isSketchDraft(operation) ? { fidelity: operation.fidelity } : {}),
-    ...(operation.scheme ? { scheme: operation.scheme } : {}),
     source: operation.source ?? { kind: 'empty' },
     tries: {},
     ...(operation.note ? { note: operation.note } : {}),
@@ -80,45 +79,53 @@ const updatePage = (session: Session, operation: Extract<PageOperation, { op: 'u
       : operation.fidelity === 'design'
         ? asDesign
         : { ...page, fidelity: operation.fidelity };
-  // Light or dark on this page, or — null — the canvas's again.
-  const { scheme: _scheme, ...asCanvas } = drawn;
-  const schemed: SketchPage =
-    operation.scheme === undefined
-      ? drawn
-      : operation.scheme === null
-        ? asCanvas
-        : { ...drawn, scheme: operation.scheme };
-  if (operation.scheme !== undefined && operation.scheme !== (page.scheme ?? null)) {
-    session.answers.push(
-      `page ${page.id} "${page.title}" is drawn ${operation.scheme === null ? "in the canvas's scheme" : operation.scheme}`
-    );
-  }
-
-  if (operation.fidelity !== undefined && operation.fidelity !== (page.fidelity ?? 'design')) {
-    session.answers.push(`page ${page.id} "${page.title}" is drawn as ${SKETCH_FIDELITY_SAID[operation.fidelity]}`);
+  const { fidelity } = operation;
+  const redrawn = fidelity !== undefined && fidelity !== (page.fidelity ?? 'design');
+  if (fidelity !== undefined && redrawn) {
+    session.answers.push(`page ${page.id} "${page.title}" is drawn as ${SKETCH_FIDELITY_SAID[fidelity]}`);
   }
 
   for (const key of ['x', 'y', 'width', 'height'] as const) {
     finite(operation[key], `the page's ${key}`);
   }
 
-  writePage(
-    session,
-    setNote(
-      {
-        ...schemed,
-        ...(operation.title === undefined ? {} : { title: operation.title }),
-        ...(operation.breakpoint === undefined ? {} : { breakpoint: operation.breakpoint }),
-        ...(operation.x === undefined ? {} : { x: operation.x }),
-        ...(operation.y === undefined ? {} : { y: operation.y }),
-        ...(operation.width === undefined ? {} : { width: operation.width }),
-        ...(operation.height === undefined ? {} : { height: operation.height }),
-        tries
-      },
-      operation.note
-    )
+  const next = setNote(
+    {
+      ...drawn,
+      ...(operation.title === undefined ? {} : { title: operation.title }),
+      ...(operation.breakpoint === undefined ? {} : { breakpoint: operation.breakpoint }),
+      ...(operation.x === undefined ? {} : { x: operation.x }),
+      ...(operation.y === undefined ? {} : { y: operation.y }),
+      ...(operation.width === undefined ? {} : { width: operation.width }),
+      ...(operation.height === undefined ? {} : { height: operation.height }),
+      tries
+    },
+    operation.note
   );
+  writePage(session, next);
+  // Read off before and after: what changed, said; nothing asked that differs, said too — never an empty answer.
+  const changed = pageChanges(page, next);
+  if (changed.length > 0) {
+    session.answers.push(`page ${page.id} "${page.title}" ${changed.join(', ')}`);
+  } else if (!redrawn) {
+    session.answers.push(`page ${page.id} "${page.title}" left as it was: nothing asked differs from what it is`);
+  }
 };
+
+/** What an update changed on a page, besides its fidelity (said on its own), as words. */
+const pageChanges = (before: SketchPage, after: SketchPage): string[] => [
+  ...(after.title === before.title ? [] : [`renamed "${after.title}"`]),
+  ...(after.breakpoint === before.breakpoint ? [] : [`drawn at ${after.breakpoint} width`]),
+  ...(after.x === before.x && after.y === before.y ? [] : [`moved to (${String(after.x)}, ${String(after.y)})`]),
+  ...(after.width === before.width && after.height === before.height
+    ? []
+    : [`now ${String(after.width)}×${String(after.height)}`]),
+  ...(after.note === before.note ? [] : [after.note === undefined ? 'its note taken off' : 'its note written']),
+  ...(sameEntries(after.tries, before.tries) ? [] : ['what it tries changed'])
+];
+
+const sameEntries = (a: Partial<Record<string, string>>, b: Partial<Record<string, string>>): boolean =>
+  Object.keys(a).length === Object.keys(b).length && Object.entries(a).every(([key, value]) => b[key] === value);
 
 /** A page made a page of the space: said on it, and in the activity, by who wrote it and when. */
 const converted = (session: Session, operation: Extract<PageOperation, { op: 'converted' }>) => {

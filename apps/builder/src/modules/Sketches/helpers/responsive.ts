@@ -73,7 +73,6 @@ export const narrowerVersions = (
         title: `${page.title} · ${breakpoint}`,
         breakpoint,
         ...(page.fidelity ? { fidelity: page.fidelity } : {}),
-        ...(page.scheme ? { scheme: page.scheme } : {}),
         width,
         height,
         x: left,
