@@ -128,8 +128,25 @@ const fitSnippet = (
   snippet: { data: Element; initialItems?: Elements; style?: SnippetStyle }
 ): { data: Element; initialItems: Elements; style?: SnippetStyle } => {
   const arriving = structuredClone({ ...snippet.initialItems, [snippet.data.id]: snippet.data });
+  // What the snippet names of the space it goes into — the root every element is under, the parent its top goes in —
+  // is the space's, never one of its own: a snippet named as its page (`home` into `home`) had them repointed with its
+  // top's rename, its top its own parent, and the space refused it.
+  const intoSpace = {
+    parentId: snippet.data.definition.parentId,
+    rootIds: Object.fromEntries(Object.values(arriving).map(element => [element.id, element.definition.rootId]))
+  };
   const taken = documentIds(space.schema);
   const renamedIds = remapCollidingIds(arriving, candidate => taken.has(candidate));
+  for (const [id, rootId] of Object.entries(intoSpace.rootIds)) {
+    arriving[renamedIds[id] ?? id].definition.rootId = rootId;
+  }
+
+  const top = arriving[renamedIds[snippet.data.id] ?? snippet.data.id];
+  if (intoSpace.parentId === undefined) {
+    delete top.definition.parentId;
+  } else {
+    top.definition.parentId = intoSpace.parentId;
+  }
   const renamedClasses = snippet.style
     ? collidingClasses(space.style.platform, snippet.style.platform)
     : new Map<string, string>();

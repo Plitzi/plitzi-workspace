@@ -71,6 +71,20 @@ describe('fitSnippet', () => {
     expect(initialItems.cta.definition.parentId).toBe(data.id);
   });
 
+  it('keeps pointing at the page it goes into when its top is named as that page', () => {
+    const named = {
+      data: element('home', 'container', 'home', ['cta']),
+      initialItems: { cta: element('cta', 'button', 'home') }
+    };
+    const { data, initialItems } = fitSnippet({ schema: space(), style: spaceStyle }, named);
+
+    // Its top renamed, as the space holds `home` — and still in the page `home`, under it, as is what it holds.
+    expect(data.id).toBe('home-2');
+    expect(data.definition).toMatchObject({ rootId: 'home', parentId: 'home', items: ['cta'] });
+    expect(initialItems.cta.definition).toMatchObject({ rootId: 'home', parentId: 'home-2' });
+    expect(dropped(space(), { data, initialItems }).flat.home.definition.items).toEqual(['hero', 'home-2']);
+  });
+
   it('leaves what it was given alone', () => {
     const arriving = hero();
     fitSnippet({ schema: space(), style: spaceStyle }, arriving);
