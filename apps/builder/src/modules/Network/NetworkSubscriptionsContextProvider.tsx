@@ -30,7 +30,7 @@ const NetworkSubscriptionsContextProvider = ({
   // A plain map, not state: registering a listener is not a render input, and several listeners per event
   // (one collaborator area each) have to coexist without re-rendering the tree that holds them.
   const callbacksRef = useRef(new Map<RTEvent, Map<string, RTCallback>>());
-  const { webKey, instanceId, server } = useBuilderNetwork();
+  const { webKey, instanceId, server, environment } = useBuilderNetwork();
   const credential = use(BuilderCredentialContext);
   // The credential the socket was last opened with: the one a refusal of its session names.
   const opened = useRef('');
@@ -86,8 +86,9 @@ const NetworkSubscriptionsContextProvider = ({
   const url = useCallback(() => {
     opened.current = credential.current;
 
-    return `${server.websocketServer}?instanceId=${instanceId}&token=${webKey}&userToken=${opened.current}`;
-  }, [credential, instanceId, server.websocketServer, webKey]);
+    // What it works on joins the room: who edits a branch is no collaborator of the draft's, nor of another branch's.
+    return `${server.websocketServer}?instanceId=${instanceId}&token=${webKey}&userToken=${opened.current}&environment=${encodeURIComponent(environment)}`;
+  }, [credential, environment, instanceId, server.websocketServer, webKey]);
 
   const onSessionRefused = useCallback(
     async (reason: string) =>

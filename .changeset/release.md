@@ -12,7 +12,8 @@
   preview there. A branch that is not open, a published environment, or a branch given as an environment
   (`"branch:x"`) is refused (`bad-value`, saying what to write), never read as the draft; a write on a branch a review
   holds is refused, its dry run still answered. The primer lists the open branches (`branches`, by name) and where it
-  was read (`environment`); a URI of a branch's documents says which `branch` to name.
+  was read (`environment`); a URI of a branch's documents says which `branch` to name. `plitzi_reviews` asks and
+  answers a branch's review the same way (`branch`, apart from `environment`).
 - **The primer says which server answers**: `server: { name, version }`, the same version the handshake carries.
 - **A functions runner the platform could not reach is the platform's failure**: saving functions answers
   `unanswered` with "send the same batch again", never a problem of the code with an internal address in it.
@@ -29,6 +30,12 @@
 - **Converting a sketch page asks first**: `plitzi_sketches { convert }` answers `ask` — the page's slug, the layout
   that frames it and the sketch's top layers it may already draw (a header twice), where its unlinked links go — and
   `notLinked` names each link's page and the space's page of that title (`maybe`).
+
+## Builder
+
+- **A builder says which environment it works on as it joins the space's realtime room** (`environment` on the
+  socket's address): the platform keeps who works on a branch apart from who works on the draft — the collaborators
+  shown, their cursors and selections — and a sketch, which is the space's, in every room.
 
 ## Authoring
 
