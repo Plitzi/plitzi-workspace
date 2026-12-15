@@ -82,3 +82,20 @@ describe('what a payload has to look like', () => {
     expect(validateSpaceEvent('STYLE_UPDATED', { platform: {}, variables: {} }).ok).toBe(false);
   });
 });
+
+// A setting is a word, a switch, a list or a record — the visitors' roles, the tenants' contract — or nothing, removed:
+// held to primitives, a receiving builder refused the event, and another collaborator's change never reached it.
+describe('a setting changed, as the builders read it', () => {
+  it('carries whatever a setting holds, removed included', () => {
+    expect(validateSpaceEvent('SPACE_UPDATE_SETTINGS', { path: 'visitorRoles', value: { roles: ['member'] } }).ok).toBe(
+      true
+    );
+    expect(validateSpaceEvent('SPACE_UPDATE_SETTINGS', { path: 'tenants', value: undefined }).ok).toBe(true);
+    expect(validateSpaceEvent('SPACE_UPDATE_SETTINGS', { path: 'title', value: 'Shop' }).ok).toBe(true);
+  });
+
+  it('names the setting it changes', () => {
+    expect(validateSpaceEvent('SPACE_UPDATE_SETTINGS', { value: 'Shop' }).ok).toBe(false);
+  });
+});
+

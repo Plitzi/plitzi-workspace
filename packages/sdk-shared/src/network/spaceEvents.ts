@@ -11,6 +11,7 @@ import { StyleVariableCategory } from '../types/StyleTypes';
 import type { SpaceActivityKind } from '../activity/types';
 import type { CommentThread } from '../comments/types';
 import type { VersionReview } from '../reviews';
+import type { SchemaSettingValue } from '../schema/schemaSettings';
 import type { Sketch, SketchPage } from '../sketch/types';
 import type {
   DropPosition,
@@ -185,7 +186,11 @@ export const spaceEventSchemas = {
   /** Its address or its settings changed. */
   SPACE_UPDATE_PLUGIN: z.object({ plugin }),
   SPACE_REMOVE_PLUGIN: z.object({ pluginType: z.string() }),
-  SPACE_UPDATE_SETTINGS: z.object({ path: z.string(), value: z.union([z.string(), z.number(), z.boolean()]) }),
+  /**
+   * A setting set by its path — `''` for them all — to whatever a setting holds: a word, a switch, a list, a record
+   * (the visitors' roles, the tenants' contract), or nothing, removed.
+   */
+  SPACE_UPDATE_SETTINGS: z.object({ path: z.string(), value: z.custom<SchemaSettingValue>(() => true) }),
   /** The space's tests saved whole: an open builder lists them as they are now. */
   SPACE_UPDATE_TESTS: z.object({ tests: z.custom<SpaceTests>(isRecord) }),
   /**
