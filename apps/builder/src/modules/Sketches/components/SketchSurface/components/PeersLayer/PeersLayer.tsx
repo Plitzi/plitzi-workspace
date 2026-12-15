@@ -5,11 +5,13 @@ import { placeNodes } from '@plitzi/sdk-shared/sketch';
 import LabelRow from './components/LabelRow';
 
 import type { SketchPeer } from '../../../../hooks/useSketchPresence';
-import type { SketchPage } from '@plitzi/sdk-shared/sketch';
+import type { SketchNote, SketchPage, SketchReference } from '@plitzi/sdk-shared/sketch';
 
 export type PeersLayerProps = {
   peers: readonly SketchPeer[];
   pages: Record<string, SketchPage>;
+  notes: readonly SketchNote[];
+  references: readonly SketchReference[];
   zoom: number;
 };
 
@@ -29,12 +31,33 @@ type Labels = {
  * and named at its top left corner (as the room there allows), what each is moving where it is now — an agent's own as it plays its writes (`useSketchAgentReplay`). Drawn on the sketch's own
  * coordinates, so it is where they see it at any zoom; a reader hears who is here from the toolbar, not from this.
  */
-const PeersLayer = ({ peers, pages, zoom }: PeersLayerProps) => {
+const PeersLayer = ({ peers, pages, notes, references, zoom }: PeersLayerProps) => {
   const outlines = useMemo(() => {
     const drawn: Outline[] = [];
     for (const peer of peers) {
       const viewPage =
         peer.view?.pageId && Object.hasOwn(pages, peer.view.pageId) ? pages[peer.view.pageId] : undefined;
+      const selected = (key: string, box: { x: number; y: number; width: number; height: number }) =>
+        drawn.push({ key: `${peer.instanceId}:sel:${key}`, ...box, color: peer.color, dashed: false });
+      // A page selected itself — in hand with nothing on it selected — and several pages, notes and references.
+      if (viewPage && peer.view?.nodeIds.length === 0) {
+        selected(viewPage.id, viewPage);
+      }
+
+      for (const id of peer.view?.pageIds ?? []) {
+        if (Object.hasOwn(pages, id)) {
+          selected(id, pages[id]);
+        }
+      }
+
+      for (const note of notes.filter(each => peer.view?.noteIds?.includes(each.id))) {
+        selected(note.id, note);
+      }
+
+      for (const reference of references.filter(each => peer.view?.referenceIds?.includes(each.id))) {
+        selected(reference.id, reference);
+      }
+
       if (viewPage && peer.view) {
         const placed = placeNodes(viewPage);
         for (const id of peer.view.nodeIds) {
@@ -69,7 +92,7 @@ const PeersLayer = ({ peers, pages, zoom }: PeersLayerProps) => {
     }
 
     return drawn;
-  }, [pages, peers]);
+  }, [notes, pages, peers, references]);
 
   // What each has selected first, named: those who have the same thing selected share its corner.
   const labels = useMemo(() => {

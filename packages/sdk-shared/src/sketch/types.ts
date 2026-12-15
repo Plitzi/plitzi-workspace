@@ -185,6 +185,11 @@ export const SKETCH_FIDELITIES = ['design', 'wireframe', 'hand-drawn'] as const;
 
 export type SketchFidelity = (typeof SKETCH_FIDELITIES)[number];
 
+/** The colour schemes a page may be drawn in, whatever the builder's canvas is set to. */
+export const SKETCH_SCHEMES = ['light', 'dark'] as const;
+
+export type SketchScheme = (typeof SKETCH_SCHEMES)[number];
+
 /** How a page is drawn, said in a line. */
 export const SKETCH_FIDELITY_SAID: Readonly<Record<SketchFidelity, string>> = {
   design: 'a design',
@@ -212,6 +217,11 @@ export type SketchPage = {
   breakpoint: SketchPageWidth;
   /** Drawn as a draft — a wireframe, or hand-drawn; a design when not said. */
   fidelity?: SketchFidelity;
+  /**
+   * Drawn in this scheme, the space's tokens as they are in it — light ↔ dark tried on one page; the canvas's scheme
+   * when not said.
+   */
+  scheme?: SketchScheme;
   source: SketchPageSource;
   /** Tokens of the space given another value on this page only, by name: what it tries. */
   tries: Partial<Record<string, string>>;

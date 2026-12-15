@@ -365,6 +365,7 @@ const SketchPageView = ({
               height={height}
               customCss={canvasCss}
               displayMode={displayModeOf(page.breakpoint)}
+              scheme={page.scheme}
             />
           )}
         </div>

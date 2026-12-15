@@ -14,6 +14,8 @@ own. Sketches live in the space, not in a project: read and write them over the 
 - **Drafts**: a page with `fidelity: 'wireframe'` (greys) or `'hand-drawn'` (pencil) is its structure alone — for a
   layout asked for before its design; switched to `design` it is the same layers and objects in the space's tokens. It
   converts as structure.
+- **Light or dark**: `scheme: 'light' | 'dark'` draws one page in that scheme, every token as it is there; `null` (on
+  `updatePage`) the canvas's again.
 - **Sizes**: a button, link or field is at least 44px each way (`sketch-small-control`); words given a `fontSize` must
   fit their box (`sketch-text-overflow`).
 - **Build as it should convert**: a layer for what belongs together; a `row`, `column` or `grid` layer for what sits side

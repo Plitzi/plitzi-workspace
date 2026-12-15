@@ -177,9 +177,14 @@ const SketchEditor = ({ sketchId, customCss, usage, picker, clipboard }: SketchE
       width: Math.round(size.width / viewport.zoom),
       height: Math.round(size.height / viewport.zoom),
       ...(pageId ? { pageId } : {}),
-      nodeIds: selectedIds
+      nodeIds: selectedIds,
+      ...(selection?.kind === 'many'
+        ? { pageIds: selection.pageIds, noteIds: selection.noteIds, referenceIds: selection.referenceIds }
+        : {}),
+      ...(selection?.kind === 'note' ? { noteIds: [selection.noteId] } : {}),
+      ...(selection?.kind === 'reference' ? { referenceIds: [selection.referenceId] } : {})
     });
-  }, [pageId, presence, selectedIds, size.height, size.width, viewport]);
+  }, [pageId, presence, selection, selectedIds, size.height, size.width, viewport]);
 
   // Following someone: the view goes where theirs is, until this person moves it themselves.
   const followed = presence.peers.find(peer => peer.instanceId === following);

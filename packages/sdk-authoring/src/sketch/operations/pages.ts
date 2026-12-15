@@ -51,6 +51,7 @@ const addPage = (session: Session, operation: Extract<PageOperation, { op: 'addP
     height,
     breakpoint: operation.breakpoint ?? 'desktop',
     ...(operation.fidelity && isSketchDraft(operation) ? { fidelity: operation.fidelity } : {}),
+    ...(operation.scheme ? { scheme: operation.scheme } : {}),
     source: operation.source ?? { kind: 'empty' },
     tries: {},
     ...(operation.note ? { note: operation.note } : {}),
@@ -79,6 +80,20 @@ const updatePage = (session: Session, operation: Extract<PageOperation, { op: 'u
       : operation.fidelity === 'design'
         ? asDesign
         : { ...page, fidelity: operation.fidelity };
+  // Light or dark on this page, or — null — the canvas's again.
+  const { scheme: _scheme, ...asCanvas } = drawn;
+  const schemed: SketchPage =
+    operation.scheme === undefined
+      ? drawn
+      : operation.scheme === null
+        ? asCanvas
+        : { ...drawn, scheme: operation.scheme };
+  if (operation.scheme !== undefined && operation.scheme !== (page.scheme ?? null)) {
+    session.answers.push(
+      `page ${page.id} "${page.title}" is drawn ${operation.scheme === null ? "in the canvas's scheme" : operation.scheme}`
+    );
+  }
+
   if (operation.fidelity !== undefined && operation.fidelity !== (page.fidelity ?? 'design')) {
     session.answers.push(`page ${page.id} "${page.title}" is drawn as ${SKETCH_FIDELITY_SAID[operation.fidelity]}`);
   }
@@ -91,7 +106,7 @@ const updatePage = (session: Session, operation: Extract<PageOperation, { op: 'u
     session,
     setNote(
       {
-        ...drawn,
+        ...schemed,
         ...(operation.title === undefined ? {} : { title: operation.title }),
         ...(operation.breakpoint === undefined ? {} : { breakpoint: operation.breakpoint }),
         ...(operation.x === undefined ? {} : { x: operation.x }),

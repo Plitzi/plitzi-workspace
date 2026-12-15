@@ -285,6 +285,16 @@ describe('a wireframe', () => {
     expect(back.ok && Object.keys(back.state.pages.home.nodes)).toEqual(['title']);
   });
 
+  it('is drawn light or dark whatever the canvas, and in the canvas’s scheme again with null', () => {
+    const dark = apply([{ op: 'updatePage', pageId: 'home', scheme: 'dark' }]);
+    const back = dark.ok
+      ? applySketchOperations(dark.state, [{ op: 'updatePage', pageId: 'home', scheme: null }], context())
+      : dark;
+
+    expect(dark.ok && dark.state.pages.home.scheme).toBe('dark');
+    expect(back.ok && 'scheme' in back.state.pages.home).toBe(false);
+  });
+
   it('is hand-drawn as well: a draft too, said so, and back to a design the same way', () => {
     const drawn = apply([{ op: 'updatePage', pageId: 'home', fidelity: 'hand-drawn' }]);
 

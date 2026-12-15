@@ -22,6 +22,10 @@ export type SketchView = {
   height?: number;
   pageId?: string;
   nodeIds: string[];
+  /** What else they have selected: several pages, notes, references. */
+  pageIds?: string[];
+  noteIds?: string[];
+  referenceIds?: string[];
 };
 
 export type SketchPeer = {
@@ -100,11 +104,14 @@ const useSketchPresence = (sketchId: string): UseSketchPresence => {
               return rest;
             }
             case 'view': {
-              const { x, y, zoom, width, height, pageId, nodeIds } = payload;
+              const { x, y, zoom, width, height, pageId, nodeIds, pageIds, noteIds, referenceIds } = payload;
 
               return {
                 ...previous,
-                [payload.instanceId]: { ...now, view: { x, y, zoom, width, height, pageId, nodeIds } }
+                [payload.instanceId]: {
+                  ...now,
+                  view: { x, y, zoom, width, height, pageId, nodeIds, pageIds, noteIds, referenceIds }
+                }
               };
             }
             case 'moving': {

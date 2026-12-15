@@ -46,23 +46,12 @@ describe('another take on a page', () => {
     expect(turnHue('oklch(0.6 0.2 30)', 90)).toBeUndefined();
   });
 
-  it('tries its main colour in another hue, and its ground and words swapped, on a copy', () => {
+  it('tries its main colour in another hue, on a copy', () => {
     const colour = variationOf(page([]), 'colour', space);
-    const inverted = variationOf(page([]), 'inverted', space);
-
     const triedColour = colour.ok ? colour.operations.find(operation => operation.op === 'updatePage') : undefined;
 
+    expect(colour.ok && colour.id).not.toBe('home');
     expect(triedColour?.op === 'updatePage' ? triedColour.tries?.primary : undefined).toMatch(/^#[0-9a-f]{6}$/);
-    // Light ↔ dark switches the page itself, never a copy — and again switches it back.
-    expect(inverted.ok && inverted.id).toBe('home');
-    expect(inverted.ok && inverted.operations).toEqual([
-      { op: 'updatePage', pageId: 'home', tries: { background: '#111111', foreground: '#ffffff' } }
-    ]);
-    const switched = { ...page([]), tries: { background: '#111111', foreground: '#ffffff' } };
-    const back = variationOf(switched, 'inverted', space);
-    expect(back.ok && back.operations).toEqual([
-      { op: 'updatePage', pageId: 'home', tries: { background: null, foreground: null } }
-    ]);
   });
 
   it('names a copy after the page, never after an earlier take, numbered when taken', () => {

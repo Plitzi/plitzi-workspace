@@ -53,6 +53,10 @@ export type SketchPresence =
       height?: number;
       pageId?: string;
       nodeIds: string[];
+      /** What else is selected: several pages at once, notes, references — what a page in hand does not say. */
+      pageIds?: string[];
+      noteIds?: string[];
+      referenceIds?: string[];
     }
   | { action: 'moving'; sketchId: string; pageId: string; boxes: Record<string, PresenceBox> }
   /** A moment, shown to everyone and kept by no one: the laser where it points, words said at the cursor, a reaction. */

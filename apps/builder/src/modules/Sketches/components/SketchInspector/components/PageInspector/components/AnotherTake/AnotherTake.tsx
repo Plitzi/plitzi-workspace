@@ -8,8 +8,6 @@ import type { SketchVariation } from '../../../../../../helpers/variations';
 export type AnotherTakeProps = {
   /** Another take made beside the page — or why it cannot be. */
   onVary: (variation: SketchVariation) => string | undefined;
-  /** The page has its ground and words swapped: light ↔ dark is pressed. */
-  swapped: boolean;
 };
 
 type TakeButtonProps = {
@@ -36,8 +34,8 @@ const TakeButton = ({ id, label, what, pressed, onTake }: TakeButtonProps) => {
   );
 };
 
-/** Another take on the page: a copy beside it in another colour or mirrored, or light ↔ dark on the page itself. */
-const AnotherTake = ({ onVary, swapped }: AnotherTakeProps) => {
+/** Another take on the page, made beside it to compare: in another colour, or mirrored. */
+const AnotherTake = ({ onVary }: AnotherTakeProps) => {
   const [refused, setRefused] = useState<string>();
 
   const handleTake = useCallback((id: SketchVariation) => setRefused(onVary(id)), [onVary]);
@@ -47,12 +45,7 @@ const AnotherTake = ({ onVary, swapped }: AnotherTakeProps) => {
       <h4 className="text-ui-fg text-xs font-semibold">Another take</h4>
       <div className="flex flex-wrap gap-1">
         {VARIATIONS.map(variation => (
-          <TakeButton
-            key={variation.id}
-            {...variation}
-            pressed={variation.id === 'inverted' && swapped}
-            onTake={handleTake}
-          />
+          <TakeButton key={variation.id} {...variation} onTake={handleTake} />
         ))}
       </div>
       {refused && (

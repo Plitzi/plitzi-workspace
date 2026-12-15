@@ -2,6 +2,7 @@ import {
   SKETCH_ALIGNS,
   SKETCH_FIDELITIES,
   SKETCH_PAGE_WIDTHS,
+  SKETCH_SCHEMES,
   SKETCH_SHAPES,
   SKETCH_TEXT_ALIGNS,
   isSketchDraft,
@@ -216,6 +217,7 @@ export const readSketchPage = (value: unknown): SketchPage | undefined => {
     !isNumber(value.height) ||
     !oneOf(SKETCH_PAGE_WIDTHS)(value.breakpoint) ||
     !optional(value.fidelity, oneOf(SKETCH_FIDELITIES)) ||
+    !optional(value.scheme, oneOf(SKETCH_SCHEMES)) ||
     !isSource(value.source) ||
     !isRecord(value.tries) ||
     !Object.values(value.tries).every(isString) ||
@@ -258,6 +260,9 @@ export const readSketchPage = (value: unknown): SketchPage | undefined => {
     // A design is a page that says no fidelity: one way to be one.
     ...(isSketchDraft({ fidelity: SKETCH_FIDELITIES.find(each => each === value.fidelity) })
       ? { fidelity: SKETCH_FIDELITIES.find(each => each === value.fidelity) }
+      : {}),
+    ...(SKETCH_SCHEMES.some(each => each === value.scheme)
+      ? { scheme: SKETCH_SCHEMES.find(each => each === value.scheme) }
       : {}),
     source: value.source,
     tries,

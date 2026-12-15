@@ -1,11 +1,10 @@
 import { useCallback } from 'react';
 
 import { SKETCH_PAGE_SIZES } from '@plitzi/sdk-authoring';
+import { SPACE_THEME_AREA, useTheme } from '@plitzi/sdk-shared/theme/react';
 
 import { duplicatePage } from '../../../../helpers/commands';
 import { SKETCH_UI, keepFromPage } from '../../../../helpers/pointer';
-import { isSwapped } from '../../../../helpers/variations';
-import useSketchSpace from '../../../../hooks/useSketchSpace';
 import ToolButton from '../ToolButton';
 
 import type { SketchVariation } from '../../../../helpers/variations';
@@ -31,6 +30,7 @@ type PageTool =
   | 'hand-drawn'
   | 'duplicate'
   | `vary-${SketchVariation}`
+  | 'scheme'
   | 'play'
   | 'convert'
   | 'delete';
@@ -43,8 +43,9 @@ const Divider = () => <span aria-hidden className="bg-ui-line mx-0.5 h-4 w-px" /
  * make it a page of the space, delete it — drawn at the screen's size whatever the zoom, above its title.
  */
 const PageTools = ({ page, zoom, onChange, onSelect, onPlay, onConvert, onDelete, onVary }: PageToolsProps) => {
-  const space = useSketchSpace();
-  const swapped = isSwapped(page, space);
+  // Light ↔ dark: the page drawn in the other scheme than it shows now — the canvas's, when it has none of its own.
+  const { resolvedTheme } = useTheme(SPACE_THEME_AREA);
+  const shownIn = page.scheme ?? resolvedTheme;
 
   const handleUse = useCallback(
     (tool: PageTool) => {
@@ -72,8 +73,8 @@ const PageTools = ({ page, zoom, onChange, onSelect, onPlay, onConvert, onDelete
         case 'vary-colour':
           onVary('colour');
           break;
-        case 'vary-inverted':
-          onVary('inverted');
+        case 'scheme':
+          onChange([{ op: 'updatePage', pageId: page.id, scheme: shownIn === 'dark' ? 'light' : 'dark' }]);
           break;
         case 'vary-mirrored':
           onVary('mirrored');
@@ -89,7 +90,7 @@ const PageTools = ({ page, zoom, onChange, onSelect, onPlay, onConvert, onDelete
           break;
       }
     },
-    [onChange, onConvert, onDelete, onPlay, onSelect, onVary, page]
+    [onChange, onConvert, onDelete, onPlay, onSelect, onVary, page, shownIn]
   );
 
   return (
@@ -161,10 +162,10 @@ const PageTools = ({ page, zoom, onChange, onSelect, onPlay, onConvert, onDelete
         onUse={handleUse}
       />
       <ToolButton<PageTool>
-        tool="vary-inverted"
+        tool="scheme"
         icon="fa-solid fa-circle-half-stroke"
-        label={swapped ? 'Light ↔ dark: back as it was' : 'Light ↔ dark: this page, switched'}
-        pressed={swapped}
+        label={shownIn === 'dark' ? 'Light ↔ dark: draw it light' : 'Light ↔ dark: draw it dark'}
+        pressed={page.scheme !== undefined}
         onUse={handleUse}
       />
       <ToolButton<PageTool>

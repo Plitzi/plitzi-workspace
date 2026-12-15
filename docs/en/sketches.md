@@ -89,65 +89,67 @@ a text, a button, an image or a field dragged straight onto a page (or clicked, 
 empty ground makes a page there. **Another take** (the page's floating tools or its inspector, `helpers/variations.ts`)
 makes a copy beside it to compare, named after the page and numbered: its main colour token tried in another hue (the
 copy's `tries`, so the space is untouched) or its layout mirrored (free members from the other side, rows turned round).
-A copy keeps its width, note and tries. **Light ↔ dark** is no copy: it swaps the page's own ground and words tokens in
-its `tries`, and pressed again takes them back. **Ask an agent** (the toolbar) writes the request a person pastes in
-their agent — the space, the sketch and the page in hand by name and id, the tools to read and write them — the agent
-joining over the MCP as the header's Agent sets up, its writes played on the sketch as they arrive. A page selected has
-its own over its title — its width (desktop, tablet, phone), duplicate, another take, light ↔ dark, play, into the
-space, delete. What is selected on it has its tools floating over it, as Figma's (`SelectionTools`), so the inspector is
-seldom needed: for words — a heading, a text, a button, a link — their words written in place (a double click,
-`InlineText`: an editor over them in their own look), their font, size, weight, alignment and colour from the space's
-fonts and tokens; for a ground — a layer, a shape, a button, a field — its fill and corners; for a layer, its members
-laid out once in a column, a row or a grid; for all, duplicate, make a layer of it or undo the layer, bring to front,
-send to back, lock, hide, delete. A rectangle dragged over a page's ground selects what it touches (⇧ adds) — a selected
-page's ground moves the page instead, as in a design tool; over the sketch's own ground, the pages, loose elements,
-notes and references it touches (`helpers/group.ts`, ⌘A takes them all) — moved together by the rectangle around them or
-the arrows, lined up by an edge or a middle, deleted in one write that ⌘Z brings back; ⌥ held as a drag begins lets go
-copies. Everything moves: a page by its title, or by its own ground once selected, and once selected is resized by its
-handles, a layer with all it holds (drawn with it while it moves), anything where it is let go. **Every layer is free**:
-auto-layout is an act, never a rule kept on a layer — "Lay them out" (the layer's floating tools or its inspector,
-`helpers/autoLayout.ts`) puts its members in a column, a row or a grid once, and each then keeps its own place, so
-nothing moves without being asked. Blocks and templates are laid out that way and written free (`blockOperations`). A
-column, row or grid an older sketch kept is made free, everything where it is drawn (`freeLayer`), the moment something
-is taken out of it or moved in it. What is let go outside what holds it goes into the innermost free layer that holds
-all of it, or the page (`helpers/landing.ts`), exactly where it was let go. Let go off its page (`carriedOut`), it goes
-onto the page under it — into the layer there under its middle — or, on the empty ground, **loose**: onto the sketch's
-loose page (`source: { kind: 'loose' }`, one a sketch), drawn with no page around it — no ground, no border, no title,
-its ground letting the pointer through — fitted to what it holds and gone once it holds nothing, to sort by hand. It is
-never a page of the space: conversions, flows and the pages offered leave it out, and the MCP refuses to convert it.
-While it is dragged it is drawn as a copy over the page (`dragGhost`): the page's edge cuts what leaves it, and draws
-what it holds in its own order, so the element itself is hidden until it is let go and shown again where the page has it
-— never apart from its handles. The minimap drags the view, and shows where each of the others looks and points. A page
-added without a place goes clear of everything (`sketchClearSpot`: every page with what is drawn around a part, every
-note and reference); a page that sits on another is said in its inspector, with "Move it clear"; "Tidy up"
-(`sketchTidy`, the toolbar) lays the whole sketch out in rows, nothing on anything, as one change ⌘Z undoes. The
-header's element outlines draw every layer dashed and every object dotted — dark, light or not at all — as on the
-canvas. Nothing selected, nothing stands open beside the sketch: its name is the toolbar's picker, and the rest of its
-own — a new space of its pages, its flows, the pages nobody touches, what the plan allows — is behind the toolbar's "…".
-The sketch's keys are heard while the focus is on it or on nothing (a press on the sketch focuses nothing): Escape lets
-go of what is selected, then of the page. Each page is drawn by the space's renderer at its width (`PageCanvas`, the
-breakpoint's styles), so it looks as the space's page would. Every change is applied here first through
-`applySketchOperations` — the same function the server writes with — and then written: what the person sees is what is
-kept. Guides and snapping (a middle within reach of another's, or the page's, before a nearer edge or gap: `snapMove`),
-groups and arrangements, the layers tree (the builder's own `Tree`, open while a page is in hand: each layer with what
-it holds, picked, renamed, dragged above, below or into another, hidden, locked or deleted from its row — `treeMove`), a
-minimap, search that dims what does not match, notes and references, pictures pasted or dropped (encoded as WebP in the
-browser), flows played with their links as hotspots, comments pinned to objects, and **comparing** a page with another
-(`sketchPageDifferences`: what only one holds, what differs, what each tries).
+A copy keeps its width, note and tries. **Light ↔ dark** is no copy: the page is drawn in the other scheme (`scheme`),
+every token of the space as it is in that scheme — its frame given a theme of its own (`PageCanvas`), whatever the
+canvas is set to; the inspector's "Drawn in" sets it back to the canvas's. **Ask an agent** (the toolbar) writes the
+request a person pastes in their agent — the space, the sketch and the page in hand by name and id, the tools to read
+and write them — the agent joining over the MCP as the header's Agent sets up, its writes played on the sketch as they
+arrive. A page selected has its own over its title — its width (desktop, tablet, phone), duplicate, another take, light
+↔ dark, play, into the space, delete. What is selected on it has its tools floating over it, as Figma's
+(`SelectionTools`), so the inspector is seldom needed: for words — a heading, a text, a button, a link — their words
+written in place (a double click, `InlineText`: an editor over them in their own look), their font, size, weight,
+alignment and colour from the space's fonts and tokens; for a ground — a layer, a shape, a button, a field — its fill
+and corners; for a layer, its members laid out once in a column, a row or a grid; for all, duplicate, make a layer of it
+or undo the layer, bring to front, send to back, lock, hide, delete. A rectangle dragged over a page's ground selects
+what it touches (⇧ adds) — a selected page's ground moves the page instead, as in a design tool; over the sketch's own
+ground, the pages, loose elements, notes and references it touches (`helpers/group.ts`, ⌘A takes them all) — moved
+together by the rectangle around them or the arrows, lined up by an edge or a middle, deleted in one write that ⌘Z
+brings back; ⌥ held as a drag begins lets go copies. Everything moves: a page by its title, or by its own ground once
+selected, and once selected is resized by its handles, a layer with all it holds (drawn with it while it moves),
+anything where it is let go. **Every layer is free**: auto-layout is an act, never a rule kept on a layer — "Lay them
+out" (the layer's floating tools or its inspector, `helpers/autoLayout.ts`) puts its members in a column, a row or a
+grid once, and each then keeps its own place, so nothing moves without being asked. Blocks and templates are laid out
+that way and written free (`blockOperations`). A column, row or grid an older sketch kept is made free, everything where
+it is drawn (`freeLayer`), the moment something is taken out of it or moved in it. What is let go outside what holds it
+goes into the innermost free layer that holds all of it, or the page (`helpers/landing.ts`), exactly where it was let
+go. Let go off its page (`carriedOut`), it goes onto the page under it — into the layer there under its middle — or, on
+the empty ground, **loose**: onto the sketch's loose page (`source: { kind: 'loose' }`, one a sketch), drawn with no
+page around it — no ground, no border, no title, its ground letting the pointer through — fitted to what it holds and
+gone once it holds nothing, to sort by hand. It is never a page of the space: conversions, flows and the pages offered
+leave it out, and the MCP refuses to convert it. While it is dragged it is drawn as a copy over the page (`dragGhost`):
+the page's edge cuts what leaves it, and draws what it holds in its own order, so the element itself is hidden until it
+is let go and shown again where the page has it — never apart from its handles. The minimap drags the view, and shows
+where each of the others looks and points. A page added without a place goes clear of everything (`sketchClearSpot`:
+every page with what is drawn around a part, every note and reference); a page that sits on another is said in its
+inspector, with "Move it clear"; "Tidy up" (`sketchTidy`, the toolbar) lays the whole sketch out in rows, nothing on
+anything, as one change ⌘Z undoes. The header's element outlines draw every layer dashed and every object dotted — dark,
+light or not at all — as on the canvas. Nothing selected, nothing stands open beside the sketch: its name is the
+toolbar's picker, and the rest of its own — a new space of its pages, its flows, the pages nobody touches, what the plan
+allows — is behind the toolbar's "…". The sketch's keys are heard while the focus is on it or on nothing (a press on the
+sketch focuses nothing): Escape lets go of what is selected, then of the page. Each page is drawn by the space's
+renderer at its width (`PageCanvas`, the breakpoint's styles), so it looks as the space's page would. Every change is
+applied here first through `applySketchOperations` — the same function the server writes with — and then written: what
+the person sees is what is kept. Guides and snapping (a middle within reach of another's, or the page's, before a nearer
+edge or gap: `snapMove`), groups and arrangements, the layers tree (the builder's own `Tree`, open while a page is in
+hand: each layer with what it holds, picked, renamed, dragged above, below or into another, hidden, locked or deleted
+from its row — `treeMove`), a minimap, search that dims what does not match, notes and references, pictures pasted or
+dropped (encoded as WebP in the browser), flows played with their links as hotspots, comments pinned to objects, and
+**comparing** a page with another (`sketchPageDifferences`: what only one holds, what differs, what each tries).
 
 **Together**, as Pizarra and the builder are: on the builder's realtime connection (`RTEvent.SKETCH`, relayed and never
-kept), each person's pointer in the sketch's own coordinates, their selection (outlined in their colour, their name at
-its top left corner — or their initial, or nothing, as the room there allows: `helpers/peerLabel.ts`), what they are
-moving while they move it, and their view to follow — the builder's one following (`collaboration.following`: a header
-avatar, an agent as it joins, a peer's chip): in a sketch it moves the sketch's view, never the canvas's page behind it,
-and its bar sits over the tray; an agent's write is played as the canvas plays one (`useSketchAgentReplay`,
-`SPACE_SKETCH_UPDATED`'s `by`): each layer and object it added or changed arrives in the order its page draws it, page
-after page, the agent's cursor and selection on each — drawn, named and followed as any collaborator's, told to this
-builder's sketch presence as the agent's. The same choice as the canvas's (`AGENT_REPLAY_KEY`) and a system's less
-motion apply it at once; the play only shows, what is kept is the whole write, so an edit meanwhile shows it all. And
-**moments**, shown to everyone and kept by no one (`helpers/moments.ts`, read from others as no more than they are): the
-laser (K) as a fading trail where it points, words said at the cursor (/) in a bubble with who said them, and reactions
-rising where someone points.
+kept), each person's pointer in the sketch's own coordinates, their selection — objects and layers, a page in hand,
+several pages, notes and references (`pageIds`, `noteIds`, `referenceIds` beside `nodeIds`) — (outlined in their colour,
+their name at its top left corner — or their initial, or nothing, as the room there allows: `helpers/peerLabel.ts`),
+what they are moving while they move it, and their view to follow — the builder's one following
+(`collaboration.following`: a header avatar, an agent as it joins, a peer's chip): in a sketch it moves the sketch's
+view, never the canvas's page behind it, and its bar sits over the tray; an agent's write is played as the canvas plays
+one (`useSketchAgentReplay`, `SPACE_SKETCH_UPDATED`'s `by`): each layer and object it added or changed arrives in the
+order its page draws it, page after page, the agent's cursor and selection on each — drawn, named and followed as any
+collaborator's, told to this builder's sketch presence as the agent's. The same choice as the canvas's
+(`AGENT_REPLAY_KEY`) and a system's less motion apply it at once; the play only shows, what is kept is the whole write,
+so an edit meanwhile shows it all. And **moments**, shown to everyone and kept by no one (`helpers/moments.ts`, read
+from others as no more than they are): the laser (K) as a fading trail where it points, words said at the cursor (/) in
+a bubble with who said them, and reactions rising where someone points.
 
 **Drafts**: a page is drawn as a design (the space's tokens and fonts) or as a draft (`fidelity`, `SKETCH_FIDELITIES`,
 `isSketchDraft`), its structure alone: a **wireframe** in plain greys or **hand-drawn** as a sketch on a pad (after

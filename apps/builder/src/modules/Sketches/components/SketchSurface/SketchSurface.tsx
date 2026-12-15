@@ -363,7 +363,13 @@ const SketchSurface = ({
           />
         )}
         {showLinks && <LinkArrows pages={ordered} zoom={viewport.zoom} />}
-        <PeersLayer peers={peers} pages={pages} zoom={viewport.zoom} />
+        <PeersLayer
+          peers={peers}
+          pages={pages}
+          notes={sketch.notes}
+          references={sketch.references}
+          zoom={viewport.zoom}
+        />
         <MomentsLayer moments={moments} zoom={viewport.zoom} />
       </div>
     </CanvasGround>
