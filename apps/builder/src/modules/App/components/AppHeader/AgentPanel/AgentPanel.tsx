@@ -33,20 +33,21 @@ const WayButton = ({ id, label, active, onChoose }: WayButtonProps) => {
 };
 
 /**
- * Working on this space with an AI agent — Claude Code, OpenCode, Gemini CLI or Codex — in three tabs: what to set up
- * once, as a collaborator over the MCP or on the person's computer with the CLI (this space's address written in);
- * what to tell the agent that way, each a line to copy; and how its changes show in this builder.
+ * Working on this space with an AI agent — Claude Code, OpenCode, Gemini CLI or Codex. The agent and the way — as a
+ * collaborator over the MCP, or on the person's computer with the CLI — are chosen above the two tabs they change: what
+ * to set up once (this space's address written in) and what to tell the agent, each a line to copy. How its changes
+ * show in this builder is neither's: its settings open from the gear, for any agent and either way.
  */
 const AgentPanel = (space: AgentSpace) => {
   // Read once, as the panel opens: the agent, the way and the tab chosen last.
   const [choice, setChoice] = useState<AgentChoice>(readChoice);
+  const [settingsOpen, setSettingsOpen] = useState(false);
   const ways = agentSteps(space, choice.agent);
   // A deployment with no MCP server offers the computer alone.
   const offered = WAYS.filter(each => each.id === 'local' || ways.collaborator);
   const way = offered.some(each => each.id === choice.way) ? choice.way : 'local';
   const steps = (way === 'collaborator' ? ways.collaborator : undefined) ?? ways.local;
   const chosen = WAYS.find(each => each.id === way);
-  const agentLabel = AGENTS.find(each => each.id === choice.agent)?.label ?? '';
 
   const choose = useCallback((next: Partial<AgentChoice>) => {
     setChoice(previous => {
@@ -70,17 +71,21 @@ const AgentPanel = (space: AgentSpace) => {
 
   const handleTab = useCallback((tab: AgentTab) => choose({ tab }), [choose]);
 
+  const handleSettings = useCallback(() => setSettingsOpen(open => !open), []);
+
   return (
-    <div className="flex flex-col">
-      <div className="bg-ui-panel border-ui-line sticky top-0 z-10 flex flex-col gap-3 rounded-t-xl border-b px-4 pt-4 pb-3">
-        <div className="flex items-center gap-3">
-          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-linear-to-br from-violet-500 to-fuchsia-500 text-white">
-            <i className="fa-solid fa-wand-magic-sparkles text-sm" />
+    <div className="flex flex-col gap-4 p-4">
+      <div className="flex items-center gap-3">
+        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-linear-to-br from-violet-500 to-fuchsia-500 text-white">
+          <i className="fa-solid fa-wand-magic-sparkles text-sm" />
+        </span>
+        <div className="flex min-w-0 grow flex-col">
+          <span className="text-ui-fg text-sm font-semibold">{settingsOpen ? 'Agent settings' : 'AI agent'}</span>
+          <span className="text-ui-fg-subtle truncate text-xs">
+            {settingsOpen ? 'How its changes show here, for any agent' : `On ${space.name}`}
           </span>
-          <div className="flex min-w-0 grow flex-col">
-            <span className="text-ui-fg text-sm font-semibold">AI agent</span>
-            <span className="text-ui-fg-subtle truncate text-xs">On {space.name}</span>
-          </div>
+        </div>
+        {!settingsOpen && (
           <div className="w-36 shrink-0">
             <Select size="xs" aria-label="Agent" value={choice.agent} onChange={handleAgent}>
               {AGENTS.map(each => (
@@ -90,52 +95,63 @@ const AgentPanel = (space: AgentSpace) => {
               ))}
             </Select>
           </div>
-        </div>
-        <ViewTabs tabs={TABS} selected={choice.tab} onSelect={handleTab} label="About the agent" />
+        )}
+        <button
+          type="button"
+          aria-label="Settings"
+          aria-pressed={settingsOpen}
+          title={settingsOpen ? 'Back to setting it up' : 'How its changes show here'}
+          className={clsx(
+            'focus-visible:ring-primary-500 flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-lg border outline-none focus-visible:ring-2',
+            {
+              'border-primary-500 bg-primary-50 text-primary-700 dark:bg-primary-500/15 dark:text-primary-300':
+                settingsOpen,
+              'border-ui-line text-ui-fg-subtle hover:text-ui-fg hover:bg-ui-hover': !settingsOpen
+            }
+          )}
+          onClick={handleSettings}
+        >
+          <i className={clsx('fa-solid text-xs', { 'fa-xmark': settingsOpen, 'fa-gear': !settingsOpen })} />
+        </button>
       </div>
-      <div className="flex flex-col gap-4 px-4 pt-3 pb-4">
-        {choice.tab === 'setup' && (
-          <>
-            <div className="flex flex-col gap-1.5">
-              {offered.length > 1 && (
-                <div className="bg-ui-raised flex rounded-lg p-0.5" role="group" aria-label="How it works on the space">
-                  {offered.map(each => (
-                    <WayButton
-                      key={each.id}
-                      id={each.id}
-                      label={each.label}
-                      active={way === each.id}
-                      onChoose={handleWay}
-                    />
-                  ))}
-                </div>
-              )}
-              {chosen && <span className="text-ui-fg-subtle text-[11px] leading-snug">{chosen.says}</span>}
-            </div>
-            {steps.setup.map((line, index) => (
-              <AgentLine key={line.id} line={line} step={index + 1} />
-            ))}
-            {way === 'local' && (
+      {settingsOpen && <AgentSettings />}
+      {!settingsOpen && (
+        <>
+          <div className="flex flex-col gap-1.5">
+            {offered.length > 1 && (
+              <div className="bg-ui-raised flex rounded-lg p-0.5" role="group" aria-label="How it works on the space">
+                {offered.map(each => (
+                  <WayButton
+                    key={each.id}
+                    id={each.id}
+                    label={each.label}
+                    active={way === each.id}
+                    onChoose={handleWay}
+                  />
+                ))}
+              </div>
+            )}
+            {chosen && <span className="text-ui-fg-subtle text-[11px] leading-snug">{chosen.says}</span>}
+          </div>
+          <div className="border-ui-line flex flex-col gap-4 border-t pt-4">
+            <ViewTabs
+              tabs={TABS}
+              selected={choice.tab}
+              onSelect={handleTab}
+              label="Setting it up, or what to tell it"
+            />
+            {choice.tab === 'setup' &&
+              steps.setup.map((line, index) => <AgentLine key={line.id} line={line} step={index + 1} />)}
+            {choice.tab === 'setup' && way === 'local' && (
               <span className="text-ui-fg-subtle text-[11px] leading-snug">
                 Not both ways at once: while it is out as a project, a change made here or over the MCP makes its push
                 wait for a pull.
               </span>
             )}
-          </>
-        )}
-        {choice.tab === 'prompts' && (
-          <>
-            <span className="text-ui-fg-subtle text-[11px] leading-snug">
-              What to tell {agentLabel} {way === 'collaborator' ? 'as a collaborator' : 'on your computer'} — the way
-              chosen in Set up.
-            </span>
-            {steps.prompts.map(line => (
-              <AgentLine key={line.id} line={line} />
-            ))}
-          </>
-        )}
-        {choice.tab === 'settings' && <AgentSettings />}
-      </div>
+            {choice.tab === 'prompts' && steps.prompts.map(line => <AgentLine key={line.id} line={line} />)}
+          </div>
+        </>
+      )}
     </div>
   );
 };

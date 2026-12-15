@@ -28,7 +28,7 @@ describe('AgentPanel', () => {
 
     fireEvent.click(screen.getByRole('tab', { name: 'Prompts' }));
 
-    expect(screen.getByText(/What to tell Gemini CLI as a collaborator/)).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Copy: To start' })).toBeTruthy();
     expect(screen.queryByText(/gemini mcp add/)).toBeNull();
   });
 
@@ -47,14 +47,18 @@ describe('AgentPanel', () => {
     render(<AgentPanel name="Ceniza" permanentUrl="ceniza" mcpServer={MCP} />);
 
     expect(screen.getByLabelText<HTMLSelectElement>('Agent').value).toBe('opencode');
+    expect(screen.getByRole('button', { name: 'On your computer' }).getAttribute('aria-pressed')).toBe('true');
     expect(screen.getByRole('tab', { name: 'Prompts' }).getAttribute('aria-selected')).toBe('true');
-    expect(screen.getByText(/What to tell OpenCode on your computer/)).toBeTruthy();
+    expect(screen.getByText(/plitzi space pull/)).toBeTruthy();
   });
 
-  it('sets how its changes show here, whichever way it works, the speed only while they are watched', () => {
+  it('sets how its changes show here from the gear, apart from the agent and the way, the speed only while watched', () => {
     const { unmount } = render(<AgentPanel name="Ceniza" permanentUrl="ceniza" mcpServer={MCP} />);
-    fireEvent.click(screen.getByRole('button', { name: 'On your computer' }));
-    fireEvent.click(screen.getByRole('tab', { name: 'Settings' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Settings' }));
+
+    expect(screen.queryByLabelText('Agent')).toBeNull();
+    expect(screen.queryByRole('tab', { name: 'Set up' })).toBeNull();
+
     const speed = screen.getByLabelText<HTMLInputElement>('Build speed');
 
     expect(speed.getAttribute('aria-valuetext')).toBe('Auto');
@@ -66,6 +70,7 @@ describe('AgentPanel', () => {
     unmount();
 
     render(<AgentPanel name="Ceniza" permanentUrl="ceniza" mcpServer={MCP} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Settings' }));
 
     expect(screen.getByLabelText('Build speed').getAttribute('aria-valuetext')).toBe('250 ms');
 

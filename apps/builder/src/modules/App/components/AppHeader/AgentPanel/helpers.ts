@@ -18,16 +18,12 @@ export const WAYS: { id: Way; label: string; says: string }[] = [
   }
 ];
 
-/**
- * What the panel shows: what to set up once — the way chosen there —, what to tell the agent that way, and how its
- * changes show in this builder, whichever way they came.
- */
-export type AgentTab = 'setup' | 'prompts' | 'settings';
+/** What the panel shows for the agent and the way chosen above its tabs: what to set up once, and what to tell it. */
+export type AgentTab = 'setup' | 'prompts';
 
 export const TABS: { id: AgentTab; label: string; icon: string }[] = [
   { id: 'setup', label: 'Set up', icon: 'fa-solid fa-plug' },
-  { id: 'prompts', label: 'Prompts', icon: 'fa-regular fa-comment' },
-  { id: 'settings', label: 'Settings', icon: 'fa-solid fa-sliders' }
+  { id: 'prompts', label: 'Prompts', icon: 'fa-regular fa-comment' }
 ];
 
 const isTab = (value: unknown): value is AgentTab => TABS.some(tab => tab.id === value);
