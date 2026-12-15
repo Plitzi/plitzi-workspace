@@ -4,7 +4,7 @@ import Input from '@plitzi/plitzi-ui/Input';
 import Select from '@plitzi/plitzi-ui/Select';
 import { useCallback, useRef, useState } from 'react';
 
-import { WORKING_ENVIRONMENT_HEADER } from '@plitzi/sdk-shared/branches';
+import { WORKING_DOCUMENTS_HEADER } from '@plitzi/sdk-shared/branches';
 import { FontValidationError, parseSpaceFont } from '@plitzi/sdk-shared/style';
 import Notice from '@pmodules/App/components/Notice';
 import { platformFetch } from '@pmodules/Network/helpers/platformVersion';
@@ -50,7 +50,7 @@ const AddHostedFont = ({ fonts, onAdd, onUpdate }: AddHostedFontProps) => {
         headers: {
           'plitzi-access-token': userKey,
           'Content-Type': 'application/octet-stream',
-          [WORKING_ENVIRONMENT_HEADER]: environment
+          [WORKING_DOCUMENTS_HEADER]: environment
         },
         body: await file.arrayBuffer()
       });

@@ -2,7 +2,7 @@ import { ModalProvider } from '@plitzi/plitzi-ui/Modal';
 
 import { AuthContextProvider } from '@plitzi/sdk-auth';
 import { EventBridgeContextProvider } from '@plitzi/sdk-event-bridge';
-import { branchEnvironment, isBranchName } from '@plitzi/sdk-shared/branches';
+import { branchDocumentsKey, isBranchName } from '@plitzi/sdk-shared/branches';
 import ActionsContextProvider from '@pmodules/Actions/ActionsContextProvider';
 import BranchWatch from '@pmodules/Branches/components/BranchWatch';
 import ConnectorsContextProvider from '@pmodules/Connectors/ConnectorsContextProvider';
@@ -19,7 +19,7 @@ import JourneyVisitor from '@pmodules/Tests/studio/JourneyVisitor';
 import UndoableContextProducer from '@pmodules/Undoable/UndoableContextProducer';
 
 import type { Environment, Server } from '@plitzi/sdk-shared';
-import type { SpaceBranch } from '@plitzi/sdk-shared/branches';
+import type { DocumentsKey } from '@plitzi/sdk-shared/branches';
 import type { ReactNode } from 'react';
 
 export type AppProviderProps = {
@@ -39,10 +39,10 @@ export type AppProviderProps = {
  * What the builder works on: the environment it was opened for — or, opened on the draft with `?branch=<name>`, that
  * branch, a draft of its own.
  */
-const workingOn = (environment: Environment, search: string): SpaceBranch => {
+const workingOn = (environment: Environment, search: string): DocumentsKey => {
   const asked = new URLSearchParams(search).get('branch');
 
-  return environment === 'main' && isBranchName(asked) ? branchEnvironment(asked) : environment;
+  return environment === 'main' && isBranchName(asked) ? branchDocumentsKey(asked) : environment;
 };
 
 const AppProvider = ({

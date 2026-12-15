@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-import { branchEnvironment, branchNameOf, isBranchEnvironment } from '@plitzi/sdk-shared/branches';
+import { branchDocumentsKey, branchNameOf, isBranchDocumentsKey } from '@plitzi/sdk-shared/branches';
 import { REVIEW_STATUSES, reviewRead } from '@plitzi/sdk-shared/reviews';
 
 import { defineTool } from './shared/tool';
@@ -28,7 +28,7 @@ const branch = z.string().describe('A branch as it is now, by name — apart fro
  */
 const versionOf = (asked: { environment?: string; branch?: string }): string | { refused: string } | undefined => {
   if (asked.branch === undefined) {
-    return isBranchEnvironment(asked.environment)
+    return isBranchDocumentsKey(asked.environment)
       ? { refused: `A branch is named apart: { branch: "${branchNameOf(asked.environment)}" }` }
       : asked.environment;
   }
@@ -37,7 +37,7 @@ const versionOf = (asked: { environment?: string; branch?: string }): string | {
     return { refused: `A branch is made from main: "${asked.branch}" is not one of ${asked.environment}` };
   }
 
-  return branchEnvironment(asked.branch);
+  return branchDocumentsKey(asked.branch);
 };
 
 

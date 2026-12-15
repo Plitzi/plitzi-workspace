@@ -1,4 +1,4 @@
-import { branchNameOf, isBranchEnvironment } from '../branches';
+import { branchNameOf, isBranchDocumentsKey } from '../branches';
 
 import type { VersionReview } from './types';
 
@@ -10,6 +10,6 @@ export type ReviewRead = Omit<VersionReview, 'environment'> & { environment: str
 
 /** A review said as its client reads it: a branch's, of `main`, by name. */
 export const reviewRead = (review: VersionReview): ReviewRead =>
-  isBranchEnvironment(review.environment)
+  isBranchDocumentsKey(review.environment)
     ? { ...review, environment: 'main', branch: branchNameOf(review.environment) }
     : review;

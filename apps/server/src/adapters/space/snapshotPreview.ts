@@ -1,6 +1,6 @@
 import { timingSafeEqual } from 'node:crypto';
 
-import { branchEnvironment, isBranchName } from '@plitzi/sdk-shared/branches';
+import { branchDocumentsKey, isBranchName } from '@plitzi/sdk-shared/branches';
 
 import { refuse } from './types';
 
@@ -212,7 +212,7 @@ export const snapshotPreview = ({ suffix, keyOf, spaceIdOf, find }: SnapshotPrev
     return {
       spaceId: space.spaceId,
       ...(isBranchAddress(address)
-        ? { environment: 'main' as const, revision: 0, documents: branchEnvironment(address.branch) }
+        ? { environment: 'main' as const, revision: 0, documents: branchDocumentsKey(address.branch) }
         : { environment: address.environment, revision: address.revision }),
       noindex: true,
       ...(space.security ? { security: space.security } : {}),

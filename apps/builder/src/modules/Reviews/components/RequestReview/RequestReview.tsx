@@ -4,7 +4,7 @@ import Select from '@plitzi/plitzi-ui/Select';
 import TextArea from '@plitzi/plitzi-ui/TextArea';
 import { use, useCallback, useMemo, useState } from 'react';
 
-import { isBranchEnvironment } from '@plitzi/sdk-shared/branches';
+import { isBranchDocumentsKey } from '@plitzi/sdk-shared/branches';
 import { revisionTitle } from '@pmodules/App/helpers/environments';
 import useGraphQL from '@pmodules/Network/hooks/useGraphQL';
 
@@ -76,7 +76,7 @@ const RequestReview = ({ onClose }: RequestReviewProps) => {
       <h4 className="text-xs font-semibold">Ask for a review</h4>
       <Select size="xs" label="Version" value={chosen} onChange={handleVersion}>
         <option value="">Pick a snapshot…</option>
-        {draft && isBranchEnvironment(draft.environment) && (
+        {draft && isBranchDocumentsKey(draft.environment) && (
           <option value={snapshotKey(draft.environment, draft.revision)}>
             {versionTitle(draft.environment, draft.revision)}
           </option>

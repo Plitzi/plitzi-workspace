@@ -38,7 +38,7 @@ import type {
   Style
 } from '@plitzi/sdk-shared';
 import type { ActivityReader, SpaceActivityPage, SpaceActivityQuery } from '@plitzi/sdk-shared/activity';
-import type { OpenBranch, SpaceBranch } from '@plitzi/sdk-shared/branches';
+import type { OpenBranch, DocumentsKey } from '@plitzi/sdk-shared/branches';
 import type { CommentPerson, CommentStatus, CommentThread, CommentWrite } from '@plitzi/sdk-shared/comments';
 import type { FlagOverrides } from '@plitzi/sdk-shared/flags';
 import type {
@@ -353,22 +353,22 @@ export type AuthoringAdapter = {
   admit?: (req: SSRRequest, calls: number) => Promise<{ error: string } | undefined>;
   /** The element schema and the style document, whole (with `platform`/`mode`), for the MCP tools to read and write. */
   schema?: {
-    get: (spaceId: number, environment: SpaceBranch) => Promise<Schema | undefined>;
+    get: (spaceId: number, environment: DocumentsKey) => Promise<Schema | undefined>;
     /** Persist the schema mutated by `apply`. Omitted, `apply` reports `persisted: false`. */
-    save?: (spaceId: number, environment: SpaceBranch, schema: Schema, write: SSRWriteContext) => Promise<void>;
+    save?: (spaceId: number, environment: DocumentsKey, schema: Schema, write: SSRWriteContext) => Promise<void>;
   };
   style?: {
-    get: (spaceId: number, environment: SpaceBranch) => Promise<Style | undefined>;
+    get: (spaceId: number, environment: DocumentsKey) => Promise<Style | undefined>;
     /**
      * Persist the style mutated by `apply`, as given: `style.cache` arrives already compiled — the renderer serves that
      * string and nothing else, so recomputing it is not a detail to delegate. Omitted, `apply` reports `persisted: false`.
      */
-    save?: (spaceId: number, environment: SpaceBranch, style: Style, write: SSRWriteContext) => Promise<void>;
+    save?: (spaceId: number, environment: DocumentsKey, style: Style, write: SSRWriteContext) => Promise<void>;
   };
   /** Read the semantic catalog of the space's PLUGIN (custom) element types — label/description/category from
    *  each installed plugin's manifest — so the MCP `plitzi://types` resource can explain what custom elements do.
    *  The MCP already knows the built-in types. When omitted, custom types surface with their observed label only. */
-  components?: (spaceId: number, environment: SpaceBranch) => Promise<ComponentCatalog | undefined>;
+  components?: (spaceId: number, environment: DocumentsKey) => Promise<ComponentCatalog | undefined>;
   /**
    * The space's connectors, so the MCP can list them and author provider elements against them. Space-level server-side
    * state: the manifests name endpoints and an auth scheme, so this never feeds a browser. Without `save`/`delete`,
@@ -439,7 +439,7 @@ export type AuthoringAdapter = {
   renderCredential?: (spaceId: number) => Promise<string | undefined>;
   /** The space's change history, read-only: what every writer saved, and for whom. When omitted, the MCP offers no
    *  history resource. */
-  changes?: (spaceId: number, environment: SpaceBranch, query: SSRChangeQuery) => Promise<SSRChangePage>;
+  changes?: (spaceId: number, environment: DocumentsKey, query: SSRChangeQuery) => Promise<SSRChangePage>;
   /**
    * The space's open branches (`OpenBranch`): what an agent's `branch:<name>` is checked against — a name not among
    * them is refused, naming them, and never read as the draft — and what the primer lists. When omitted, the MCP works

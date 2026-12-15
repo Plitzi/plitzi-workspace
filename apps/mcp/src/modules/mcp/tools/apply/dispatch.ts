@@ -1,4 +1,4 @@
-import { isBranchEnvironment } from '@plitzi/sdk-shared/branches';
+import { isBranchDocumentsKey } from '@plitzi/sdk-shared/branches';
 
 import { componentView, fail, findComponentByRef, pageUri } from '../../helpers';
 import { isStyleOp } from '../operations';
@@ -58,7 +58,7 @@ const NOT_ON_A_BRANCH: ReadonlySet<Operation['type']> = new Set([
 ]);
 
 const executeOp = (space: Space, env: Env, op: Operation): OpResult => {
-  if (isBranchEnvironment(env) && NOT_ON_A_BRANCH.has(op.type)) {
+  if (isBranchDocumentsKey(env) && NOT_ON_A_BRANCH.has(op.type)) {
     return fail(
       'not-on-a-branch',
       op.type,

@@ -1,4 +1,4 @@
-import { branchNameOf, isBranchEnvironment } from '@plitzi/sdk-shared/branches';
+import { branchNameOf, isBranchDocumentsKey } from '@plitzi/sdk-shared/branches';
 
 import type { Env } from '../types';
 
@@ -7,7 +7,7 @@ import type { Env } from '../types';
  * A branch is never written where an environment goes: `branch:<name>` is only the key its documents are kept by.
  */
 export const placeSegment = (env: Env): string =>
-  isBranchEnvironment(env) ? `main/branches/${branchNameOf(env)}` : env;
+  isBranchDocumentsKey(env) ? `main/branches/${branchNameOf(env)}` : env;
 
 // Single source of truth for every plitzi:// resource URI: the builders below, the family list the canonical/alias
 // logic reads, and the small `afterPrefix` parser the resolvers use. Nothing else in the module hand-writes a

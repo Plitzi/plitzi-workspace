@@ -4,7 +4,7 @@ import { useToast } from '@plitzi/plitzi-ui/Toast';
 import { useCallback, use, useEffect, useMemo, useState } from 'react';
 
 import { pluginParseDefinition } from '@plitzi/sdk-plugins';
-import { branchNameOf, isBranchEnvironment, WORKING_ENVIRONMENT_HEADER } from '@plitzi/sdk-shared/branches';
+import { branchNameOf, isBranchDocumentsKey, WORKING_DOCUMENTS_HEADER } from '@plitzi/sdk-shared/branches';
 import { behindText } from '@plitzi/sdk-shared/clients';
 import { ComponentContext } from '@plitzi/sdk-shared/elements';
 import { BuilderQueries, BuilderMutations } from '@plitzi/sdk-shared/network/graphql/builder';
@@ -20,8 +20,8 @@ import packageSettings from '../../../package.json';
 import type { BuilderRefusal as BuilderRefusalReason } from './components/BuilderRefusal';
 import type { ApolloClient, FetchPolicy } from '@apollo/client/core';
 import type { Server, ComponentDefinition } from '@plitzi/sdk-shared';
-import type { SpaceBranch } from '@plitzi/sdk-shared/branches';
-import type { BranchEnvironment } from '@plitzi/sdk-shared/branches';
+import type { DocumentsKey } from '@plitzi/sdk-shared/branches';
+import type { BranchDocumentsKey } from '@plitzi/sdk-shared/branches';
 import type { BuilderQueriesMap, BuilderMutationsMap, SpaceEventMap } from '@plitzi/sdk-shared/network';
 import type { BuilderNetworkContextValue, NetworkInternalContextValue } from '@plitzi/sdk-shared/network/react';
 import type { ReactNode } from 'react';
@@ -33,7 +33,7 @@ export type NetworkContextProviderProps = {
   userKey?: string;
   instanceId: string;
   server: Server;
-  environment?: SpaceBranch;
+  environment?: DocumentsKey;
 };
 
 const NetworkContextProvider = ({
@@ -130,7 +130,7 @@ const NetworkContextProvider = ({
           context: {
             // What this builder works on, said with every write — those that name no environment too: on a branch the
             // platform refuses whatever is not the branch's design, so nothing reaches the draft from inside one.
-            headers: { [WORKING_ENVIRONMENT_HEADER]: environment },
+            headers: { [WORKING_DOCUMENTS_HEADER]: environment },
             fetchOptions: {
               customFetch: false,
               ...uploadOptions
@@ -170,7 +170,7 @@ const NetworkContextProvider = ({
   // A branch merged or removed since the address was made has no documents: the builder goes back to the draft, which
   // says why — never the refusal of a space that is not there, when only the branch is gone.
   const leaveBranch = useCallback(
-    async (branch: BranchEnvironment) => {
+    async (branch: BranchDocumentsKey) => {
       const name = branchNameOf(branch);
       const answer = await query('SpaceBranches', {}, 'network-only', true).catch(() => undefined);
       const merged = answer?.result?.SpaceBranches.branches.find(each => each.name === name)?.merged;
@@ -188,7 +188,7 @@ const NetworkContextProvider = ({
       const response = await query('Init', { environment }, 'network-only', true);
       if (response.success && response.result) {
         const { Space } = response.result;
-        if (!Space && isBranchEnvironment(environment)) {
+        if (!Space && isBranchDocumentsKey(environment)) {
           leaving = true;
           await leaveBranch(environment);
 

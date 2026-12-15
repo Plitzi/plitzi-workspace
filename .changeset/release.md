@@ -70,6 +70,12 @@
 
 ## Server
 
+- **The key a branch's documents are kept by is called so**: `SpaceBranch` is `DocumentsKey`, `BranchEnvironment`
+  `BranchDocumentsKey`, `branchEnvironment()`/`isBranchEnvironment()` `branchDocumentsKey()`/`isBranchDocumentsKey()`
+  (`@plitzi/sdk-shared/branches`), and the builder's header `x-plitzi-environment` is `x-plitzi-documents`
+  (`WORKING_DOCUMENTS_HEADER`) — `branch:<name>` is where a branch's documents are kept, never an environment.
+  Code that imported the old names imports the new ones.
+
 - **Export and import name a branch apart**: `GET /spaces/:id/export?branch=<name>` (and `SpaceExport.version`
   answers `{ environment: "main", branch }`), `SpaceImport.branch` for a push to one; the reviews' REST takes and answers
   `branch` apart too (`ReviewRead`, `reviewRead` in `@plitzi/sdk-shared/reviews`). A branch said as an environment is

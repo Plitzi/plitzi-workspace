@@ -1,22 +1,22 @@
 import type { Environment } from '../types/CommonTypes';
 
 /**
- * A branch: a named copy of the draft, edited apart — in the builder, by an agent, by `plitzi space push --branch` —
- * put to review, then merged into the draft. Its documents are an environment of their own, `branch:<name>`: every
- * writer reaches it as it reaches the draft, and none publishes it. Never a published environment (`Environment`),
- * which stays the draft and the three a version is kept in.
+ * A branch: a named copy of the draft, edited apart — in the builder, by an agent, by `plitzi space push` from a project
+ * that follows one — put to review, then merged into the draft. It is made from an environment (`main`, today) and is
+ * never one: people and agents name it apart (`WorkingPlace`). Its documents are kept apart under their own key,
+ * `branch:<name>` (`BranchDocumentsKey`) — where they are kept, never what anybody works on.
  */
 
 export const BRANCH_PREFIX = 'branch:';
 
-export type BranchEnvironment = `branch:${string}`;
+export type BranchDocumentsKey = `branch:${string}`;
 
 /**
- * Where a space's documents live, read as git reads branches: the draft (`main`) is the trunk, each environment a branch
- * that publishing moves forward, and a `branch:<name>` one made to work on apart — carrying the design alone, merged into
- * the draft once approved.
+ * The key a space's documents are kept by: an environment's (`main`, a published one), or a branch's own
+ * (`branch:<name>`). Storage and the platform's own calls only — what is said to people and agents is a `WorkingPlace`
+ * (`workingPlaceOf`, `documentsOf`).
  */
-export type SpaceBranch = Environment | BranchEnvironment;
+export type DocumentsKey = Environment | BranchDocumentsKey;
 
 /**
  * A branch's name: lowercase words with one dash between each, 40 characters at most, as it reads in an address — its
@@ -30,12 +30,12 @@ export const BRANCH_NAME_MOST = 40;
 export const isBranchName = (value: unknown): value is string =>
   typeof value === 'string' && value.length <= BRANCH_NAME_MOST && BRANCH_NAME.test(value);
 
-export const isBranchEnvironment = (value: unknown): value is BranchEnvironment =>
+export const isBranchDocumentsKey = (value: unknown): value is BranchDocumentsKey =>
   typeof value === 'string' && value.startsWith(BRANCH_PREFIX) && isBranchName(value.slice(BRANCH_PREFIX.length));
 
-export const branchEnvironment = (name: string): BranchEnvironment => `branch:${name}`;
+export const branchDocumentsKey = (name: string): BranchDocumentsKey => `branch:${name}`;
 
-export const branchNameOf = (environment: BranchEnvironment): string => environment.slice(BRANCH_PREFIX.length);
+export const branchNameOf = (documents: BranchDocumentsKey): string => documents.slice(BRANCH_PREFIX.length);
 
 /**
  * Where something is worked on, as people and agents say it: an environment and, apart from it, a branch of it (made
@@ -43,19 +43,20 @@ export const branchNameOf = (environment: BranchEnvironment): string => environm
  */
 export type WorkingPlace = { environment: Environment; branch?: string };
 
-/** The place a documents' address names: a branch's is the branch, of `main`. */
-export const workingPlaceOf = (documents: SpaceBranch): WorkingPlace =>
-  isBranchEnvironment(documents) ? { environment: 'main', branch: branchNameOf(documents) } : { environment: documents };
+/** The place a documents' key names: a branch's is the branch, of `main`. */
+export const workingPlaceOf = (documents: DocumentsKey): WorkingPlace =>
+  isBranchDocumentsKey(documents) ? { environment: 'main', branch: branchNameOf(documents) } : { environment: documents };
 
 /** Where a place's documents are kept: a branch's own, or the environment's. */
-export const documentsOf = ({ environment, branch }: WorkingPlace): SpaceBranch =>
-  branch === undefined ? environment : branchEnvironment(branch);
+export const documentsOf = ({ environment, branch }: WorkingPlace): DocumentsKey =>
+  branch === undefined ? environment : branchDocumentsKey(branch);
 
 /**
- * What a builder says it works on with each write (`main`, or `branch:<name>`): on a branch, the platform takes only
- * what writes the branch's design, whatever the write names — the draft is never changed from inside a branch.
+ * The documents a builder works on, said with each write (`main`, or a branch's `branch:<name>`): on a branch, the
+ * platform takes only what writes the branch's design, whatever the write names — the draft is never changed from
+ * inside a branch.
  */
-export const WORKING_ENVIRONMENT_HEADER = 'x-plitzi-environment';
+export const WORKING_DOCUMENTS_HEADER = 'x-plitzi-documents';
 
 /** A branch as the builder lists it: its name, who made it and when, how many changes it holds, whether it was merged. */
 /** One change made on a branch: when, by whom, and what it did, said as the Activity says it. */
@@ -72,7 +73,7 @@ export const BRANCH_CHANGES_LISTED = 20;
 
 export type BranchSummary = {
   name: string;
-  environment: BranchEnvironment;
+  environment: BranchDocumentsKey;
   createdBy: { userId: number | null; name: string };
   /** Milliseconds. */
   createdAt: number;
@@ -130,7 +131,7 @@ export type BranchComparison = {
  */
 export type OpenBranch = {
   name: string;
-  environment: BranchEnvironment;
+  environment: BranchDocumentsKey;
   underReview: boolean;
 };
 

@@ -4,7 +4,7 @@ import Input from '@plitzi/plitzi-ui/Input';
 import clsx from 'clsx';
 import { use, useCallback, useMemo, useState } from 'react';
 
-import { branchNameOf, isBranchEnvironment } from '@plitzi/sdk-shared/branches';
+import { branchNameOf, isBranchDocumentsKey } from '@plitzi/sdk-shared/branches';
 import Notice from '@pmodules/App/components/Notice';
 import PanelToolbar from '@pmodules/App/components/PanelToolbar';
 import { refusalOf } from '@pmodules/Comments/helpers';
@@ -50,7 +50,7 @@ const Branches = () => {
   const [name, setName] = useState('');
   const [making, setMaking] = useState(false);
   const [refused, setRefused] = useState<string | undefined>();
-  const here = isBranchEnvironment(environment) ? branchNameOf(environment) : undefined;
+  const here = isBranchDocumentsKey(environment) ? branchNameOf(environment) : undefined;
   const { review: holding } = use(BranchHoldContext);
   const [picked, setPicked] = useState<string | undefined>();
   // The branch shown alone, its whole line: for a long history, or one the graph left out.

@@ -1,7 +1,7 @@
 import Button from '@plitzi/plitzi-ui/Button';
 import { use, useCallback, useState } from 'react';
 
-import { branchEnvironment } from '@plitzi/sdk-shared/branches';
+import { branchDocumentsKey } from '@plitzi/sdk-shared/branches';
 import { useBuilderStore } from '@plitzi/sdk-shared/store';
 import AppContext from '@pmodules/App/AppContext';
 import { GUTTER, PANEL_WIDTH, PreviewDockContext } from '@pmodules/Builder/components/BuilderArea/previewDockRoom';
@@ -34,7 +34,7 @@ const BranchCompareCanvas = ({ branch }: BranchCompareCanvasProps) => {
     (environments: string[]) =>
       setChanged(previous => ({
         draft: previous.draft + (environments.includes('main') ? 1 : 0),
-        branch: previous.branch + (environments.includes(branchEnvironment(branch)) ? 1 : 0)
+        branch: previous.branch + (environments.includes(branchDocumentsKey(branch)) ? 1 : 0)
       })),
     [branch]
   );

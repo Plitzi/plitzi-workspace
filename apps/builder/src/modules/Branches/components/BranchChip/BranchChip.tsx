@@ -1,6 +1,6 @@
 import { use, useCallback } from 'react';
 
-import { branchNameOf, isBranchEnvironment } from '@plitzi/sdk-shared/branches';
+import { branchNameOf, isBranchDocumentsKey } from '@plitzi/sdk-shared/branches';
 import SidebarPanelContext from '@pmodules/App/SidebarPanelContext';
 import useBuilderNetwork from '@pmodules/Network/hooks/useBuilderNetwork';
 import BranchHoldContext from '@pmodules/Reviews/BranchHoldContext';
@@ -15,7 +15,7 @@ const BranchChip = () => {
 
   const handleOpen = useCallback(() => openPanel(BRANCHES_PANEL_ID), [openPanel]);
 
-  if (!isBranchEnvironment(environment)) {
+  if (!isBranchDocumentsKey(environment)) {
     return null;
   }
 

@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { registerAppTool } from '@modelcontextprotocol/ext-apps/server';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 
-import { branchNameOf, isBranchEnvironment } from '@plitzi/sdk-shared/branches';
+import { branchNameOf, isBranchDocumentsKey } from '@plitzi/sdk-shared/branches';
 import { isRecord } from '@plitzi/sdk-shared/helpers';
 
 import { registerApps } from './apps';
@@ -135,7 +135,7 @@ export const createMcpServer = async ({
     const name = asked.branch;
     if (environment !== DRAFT) {
       throw new WorkingEnvironmentError(
-        isBranchEnvironment(environment)
+        isBranchDocumentsKey(environment)
           ? `A branch is not an environment: name it apart — { environment: "main", branch: "${branchNameOf(environment)}" }.`
           : `environment is "main", the draft — ${JSON.stringify(environment)} is not one an agent edits: change the ` +
               `draft, then publish it (plitzi_releases)${name === undefined ? '' : '. A branch is made from main'}.`,

@@ -4,7 +4,7 @@ import { useToast } from '@plitzi/plitzi-ui/Toast';
 import { use, useCallback, useMemo, useState } from 'react';
 
 import { isStyleVariableCategory } from '@plitzi/sdk-shared';
-import { isBranchEnvironment } from '@plitzi/sdk-shared/branches';
+import { isBranchDocumentsKey } from '@plitzi/sdk-shared/branches';
 import { BuilderContext } from '@plitzi/sdk-shared/builder/contexts';
 import { useBuilderStore } from '@plitzi/sdk-shared/store';
 import { checkTenantsContract } from '@plitzi/sdk-shared/tenants';
@@ -67,7 +67,7 @@ const Variables = () => {
       routeParams,
       queryParams,
       hostname,
-      environment: isBranchEnvironment(environment) ? 'main' : environment
+      environment: isBranchDocumentsKey(environment) ? 'main' : environment
     }),
     [routeParams, queryParams, hostname, environment]
   );

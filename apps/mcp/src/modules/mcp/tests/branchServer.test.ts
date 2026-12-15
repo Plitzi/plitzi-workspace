@@ -7,7 +7,7 @@ import { createMcpServer } from '../server';
 
 import type { SSRAdapters } from '@plitzi/sdk-kernel/types';
 import type { Schema } from '@plitzi/sdk-shared';
-import type { OpenBranch, SpaceBranch } from '@plitzi/sdk-shared/branches';
+import type { OpenBranch, DocumentsKey } from '@plitzi/sdk-shared/branches';
 
 /**
  * A branch named by a call is where that call works: read, written and checked there. Every answer said a branch's
@@ -20,8 +20,8 @@ const OPEN: OpenBranch[] = [
 ];
 
 const connect = async (branches: OpenBranch[] | null = OPEN) => {
-  const saved = vi.fn<(environment: SpaceBranch, schema: Schema) => void>();
-  const read = vi.fn<(environment: SpaceBranch) => void>();
+  const saved = vi.fn<(environment: DocumentsKey, schema: Schema) => void>();
+  const read = vi.fn<(environment: DocumentsKey) => void>();
   const adapters: Partial<SSRAdapters> = {
     authoring: {
       schema: {

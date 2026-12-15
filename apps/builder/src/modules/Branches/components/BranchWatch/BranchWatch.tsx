@@ -1,7 +1,7 @@
 import { useToast } from '@plitzi/plitzi-ui/Toast';
 import { useEffect } from 'react';
 
-import { branchNameOf, isBranchEnvironment } from '@plitzi/sdk-shared/branches';
+import { branchNameOf, isBranchDocumentsKey } from '@plitzi/sdk-shared/branches';
 import useBuilderNetwork from '@pmodules/Network/hooks/useBuilderNetwork';
 
 import { closedNotice, draftUrlAfter } from '../../helpers';
@@ -19,7 +19,7 @@ const leave = (closed: BranchClosed) => window.location.assign(draftUrlAfter(win
 const BranchWatch = () => {
   const { environment, subscriptionManager } = useBuilderNetwork();
   const { addToast } = useToast();
-  const branch = isBranchEnvironment(environment) ? branchNameOf(environment) : undefined;
+  const branch = isBranchDocumentsKey(environment) ? branchNameOf(environment) : undefined;
 
   useEffect(
     () =>
