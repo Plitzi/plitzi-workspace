@@ -9,6 +9,11 @@ import type { SketchNode, SketchPage } from '@plitzi/sdk-shared/sketch';
 import type { BuilderSubscriptionsContextValue } from '@pmodules/Network/contexts/BuilderSubscriptionsContext';
 import type { ReactNode } from 'react';
 
+const store = vi.hoisted((): { following: string | undefined } => ({ following: undefined }));
+vi.mock('@plitzi/sdk-shared/store', () => ({
+  useBuilderStoreGetter: () => () => store.following
+}));
+
 const author = { userId: 1, name: 'ana' };
 
 const node = (id: string, parentId: string, z: number): SketchNode => ({
@@ -69,6 +74,8 @@ beforeEach(() => {
   vi.useFakeTimers();
   window.localStorage.clear();
   deliver.mockClear();
+  // Followed: the agent whose write is played. Anyone else's is shown whole at once.
+  store.following = 'agent-1-claude';
 });
 
 afterEach(() => {
@@ -138,5 +145,34 @@ describe('useSketchAgentReplay', () => {
 
     expect(result.current.shown).toBeUndefined();
     expect(deliver).not.toHaveBeenCalled();
+  });
+
+  // Two agents at work, one followed: the other's writes were played too, slowing the sketch.
+  it('shows the write of an agent the person does not follow at once, with no cursor', () => {
+    const { result, rerender } = render({ home: before });
+
+    act(() => result.current.play({ by: 'agent-9-codex', changes: [{ before, after }] }));
+    rerender({ kept: { home: after } });
+
+    expect(result.current.shown).toBeUndefined();
+    expect(deliver).not.toHaveBeenCalled();
+  });
+
+  // Another agent wrote while the followed one's write was being played: that one is shown whole, never left half drawn.
+  it('shows the write being played whole when another collaborator’s arrives', () => {
+    const { result, rerender } = render({ home: before });
+    act(() => result.current.play({ by: 'agent-1-claude', changes: [{ before, after }] }));
+    rerender({ kept: { home: after } });
+    expect(result.current.shown).toBeDefined();
+
+    act(() => result.current.play({ by: 'agent-9-codex', changes: [{ before: after, after }] }));
+
+    expect(result.current.shown).toBeUndefined();
+    act(() => {
+      vi.advanceTimersByTime(2000);
+    });
+    // Its cursor let go, as at a play's end; nothing more of it drawn.
+    expect(said().at(-1)).toBe('agent-1-claude:leave');
+    expect(said()).not.toContain('agent-1-claude:view:two');
   });
 });

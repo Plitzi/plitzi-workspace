@@ -208,9 +208,17 @@ export const pageChangedBy = (before: Schema, after: Schema, pageId: string | un
 /**
  * What an agent's change still had to show, put on a document someone else changed meanwhile — the person, or another
  * collaborator — instead of the one it was played on: each element yet to arrive as the agent saved it, its parent
- * holding it, and everything else as it now is. Played whole, the agent's document would undo their edit.
+ * holding it, and everything else as it now is. `shown` is the document the play last handed the canvas: an element,
+ * or a parent's list, that differs from it there was changed by someone else since, and is kept as they left it — the
+ * agent's element never written over their edit, a list they changed given the agent's new members where the agent put
+ * them. Played whole, the agent's document would undo their edit.
  */
-export const finishOnto = (current: Schema, after: Schema, pending: readonly string[]): Schema => {
+export const finishOnto = (
+  current: Schema,
+  after: Schema,
+  pending: readonly string[],
+  shown: Schema['flat'] = current.flat
+): Schema => {
   if (pending.length === 0) {
     return current;
   }
@@ -223,6 +231,7 @@ export const finishOnto = (current: Schema, after: Schema, pending: readonly str
     }
   }
 
+  const touched = (id: string): boolean => Object.hasOwn(current.flat, id) && current.flat[id] !== shown[id];
   const flat = { ...current.flat };
   for (const id of pending) {
     const element = after.flat[id] as Element | undefined;
@@ -230,16 +239,45 @@ export const finishOnto = (current: Schema, after: Schema, pending: readonly str
       continue;
     }
 
-    flat[id] = element;
+    // Theirs kept as they left it; held by its parent all the same.
+    if (!touched(id)) {
+      flat[id] = element;
+    }
+
     const parentId = parents.get(id);
     const parent = parentId === undefined ? undefined : (after.flat[parentId] as Element | undefined);
-    if (parentId !== undefined && parent) {
-      const now = flat[parentId] as Element | undefined;
-      flat[parentId] = now
-        ? { ...now, definition: { ...now.definition, items: parent.definition.items ?? [] } }
-        : parent;
+    if (parentId === undefined || !parent) {
+      continue;
     }
+
+    const now = flat[parentId] as Element | undefined;
+    if (!now) {
+      flat[parentId] = parent;
+      continue;
+    }
+
+    // Its list as the agent left it — or, changed by someone else since, theirs with the agent's member where it put it.
+    const items = touched(parentId)
+      ? withMember(now.definition.items ?? [], parent.definition.items ?? [], id)
+      : (parent.definition.items ?? []);
+    flat[parentId] = { ...now, definition: { ...now.definition, items } };
   }
 
   return { ...current, flat };
+};
+
+/** `items` holding `id` where `agents` has it, after the member it follows there — added when it is not, kept when it is. */
+const withMember = (items: readonly string[], agents: readonly string[], id: string): string[] => {
+  if (items.includes(id)) {
+    return [...items];
+  }
+
+  const at = agents.indexOf(id);
+  const before = agents
+    .slice(0, at)
+    .reverse()
+    .find(member => items.includes(member));
+  const index = before === undefined ? 0 : items.indexOf(before) + 1;
+
+  return [...items.slice(0, index), id, ...items.slice(index)];
 };

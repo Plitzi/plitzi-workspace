@@ -2,6 +2,7 @@ import useStorage from '@plitzi/plitzi-ui/hooks/useStorage';
 import { use, useCallback, useEffect, useRef, useState } from 'react';
 
 import { placeNodes } from '@plitzi/sdk-shared/sketch';
+import { useBuilderStoreGetter } from '@plitzi/sdk-shared/store';
 import { RTEvent } from '@plitzi/sdk-shared/websockets';
 import {
   CURSOR_LINGERS_MS,
@@ -37,7 +38,8 @@ export type SketchAgentReplay = {
 type Playing = { by: string; changes: readonly SketchPageChange[]; steps: SketchReplayStep[]; next: number };
 
 /**
- * Plays an agent's write on the sketch as the builder's canvas plays one on a page (`useAgentReplay`): each layer and
+ * Plays the write of the agent the person follows on the sketch as the builder's canvas plays one on a page
+ * (`useAgentReplay`) — anyone else's shown whole at once: each layer and
  * object it added or changed arrives in order, at the person's pace (`AGENT_REPLAY_PACE_KEY`), the agent's cursor going
  * to each and selecting it — told to this builder's sketch presence as the agent's, so it is drawn, named and followed
  * as any collaborator is (followed, the view goes with it, to whichever page it works on). Applied at once when the
@@ -51,6 +53,7 @@ const useSketchAgentReplay = ({ sketchId, pages, pageOrder, zoom }: SketchAgentR
   const pace = useRef(replayPaceOf(keptPace));
   pace.current = replayPaceOf(keptPace);
   const { subscriptionsDeliver } = use(BuilderSubscriptionsContext);
+  const getFollowing = useBuilderStoreGetter('collaboration.following');
   const [shown, setShown] = useState<Record<string, SketchPage>>();
   const playing = useRef<Playing | undefined>(undefined);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
@@ -153,7 +156,8 @@ const useSketchAgentReplay = ({ sketchId, pages, pageOrder, zoom }: SketchAgentR
     ({ by, changes }: SketchRemoteChange) => {
       // A write arriving while another plays: that one is shown whole, and this one starts from there.
       finish();
-      if (!watch || prefersReducedMotion()) {
+      // Played only for whom the person follows: everyone else's writes are shown whole at once.
+      if (!watch || prefersReducedMotion() || getFollowing() !== by) {
         return;
       }
 
@@ -165,7 +169,7 @@ const useSketchAgentReplay = ({ sketchId, pages, pageOrder, zoom }: SketchAgentR
       playing.current = { by, changes, steps, next: 0 };
       advance();
     },
-    [advance, finish, watch]
+    [advance, finish, getFollowing, watch]
   );
 
   // Leaving the sketch mid-play: nothing left to draw, and no timer left behind.

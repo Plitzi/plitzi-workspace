@@ -40,8 +40,9 @@ type Playing = {
 };
 
 /**
- * Plays an agent's change on the canvas as it arrives: each element it added or changed on the page open comes in
- * order, its cursor going to each — the person sees the page being built rather than finding it done. Followed (a
+ * Plays the change of the agent the person follows on the canvas as it arrives: each element it added or changed on
+ * the page open comes in order, its cursor going to each — the person sees the page being built rather than finding it
+ * done. Anyone else's change lands at once: many at work never slow the canvas, and no play is drawn over another. Followed (a
  * header avatar pressed), the canvas goes with its cursor (`CollaboratorArea`'s `follows`) and, when the person lets
  * it (`FOLLOW_ACROSS_PAGES_KEY`), to the page it changed when that is not the one open. Applied at once
  * when the person chose so (`AGENT_REPLAY_KEY`), asks the system for less motion, or nothing on the page open changed.
@@ -126,8 +127,18 @@ const useAgentReplay = (apply: (schema: Schema) => void) => {
     const current = getSchema();
     const pending = play.steps.slice(play.next).map(step => step.focus.id);
     const edited = current.flat !== play.shown;
-    apply(edited ? finishOnto(current, play.after, pending) : play.after);
+    apply(edited ? finishOnto(current, play.after, pending, play.shown) : play.after);
   }, [apply, getSchema]);
+
+  /**
+   * Ends the play under way where it is, drawing nothing more of it: a newer write of the whole document arrived, which
+   * holds everything the play had yet to show — finished onto the older one first, the canvas would pass through a
+   * document the platform no longer keeps.
+   */
+  const stop = useCallback(() => {
+    clearTimeout(playing.current?.timer);
+    playing.current = undefined;
+  }, []);
 
   const advance = useCallback(() => {
     const play = playing.current;
@@ -161,9 +172,12 @@ const useAgentReplay = (apply: (schema: Schema) => void) => {
 
   const play = useCallback(
     (instanceId: string, after: Schema) => {
-      // A change arriving while another plays: that one ends where it should, and this one starts from there.
-      finish();
-      if (!watch || prefersReducedMotion()) {
+      // A write arriving while another plays is the document whole, and newer: the play ends where it is, and this one
+      // goes on from what the canvas shows — the rest of the one before shown with it.
+      stop();
+      // Played only for whom the person follows: everyone else's writes land at once, so many at work never slow the
+      // canvas down, and no play is ever drawn over another's.
+      if (!watch || prefersReducedMotion() || getFollowing() !== instanceId) {
         apply(after);
 
         return;
@@ -196,7 +210,7 @@ const useAgentReplay = (apply: (schema: Schema) => void) => {
         playing.current.timer = setTimeout(advance, PAGE_OPENS_MS);
       }
     },
-    [acrossPages, advance, apply, finish, getFollowing, getNavigate, getPageId, getSchema, inSketch, watch]
+    [acrossPages, advance, apply, getFollowing, getNavigate, getPageId, getSchema, inSketch, stop, watch]
   );
 
   // Leaving the builder mid-play: nothing left to draw, and no timer left behind.

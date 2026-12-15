@@ -48,7 +48,8 @@ const delivered = () =>
 beforeEach(() => {
   vi.useFakeTimers();
   window.localStorage.clear();
-  store.state = { schema: before, 'navigation.currentPageId': 'home' };
+  // Followed: the agent whose change is played. Anyone else's lands at once.
+  store.state = { schema: before, 'navigation.currentPageId': 'home', 'collaboration.following': 'agent-4-claude' };
   deliver.mockClear();
   apply.mockClear();
 });
@@ -87,6 +88,62 @@ describe('useAgentReplay', () => {
     expect(apply).toHaveBeenCalledTimes(1);
     expect(apply).toHaveBeenCalledWith(after);
     expect(deliver).not.toHaveBeenCalled();
+  });
+
+  // Two agents at work, one followed: the other's writes slowed the canvas, played as the followed one's were.
+  it('applies at once, with no cursor, the change of an agent the person does not follow', () => {
+    const { result } = renderHook(() => useAgentReplay(apply), { wrapper });
+
+    act(() => result.current('agent-9-codex', after));
+
+    expect(apply).toHaveBeenCalledTimes(1);
+    expect(apply).toHaveBeenCalledWith(after);
+    expect(deliver).not.toHaveBeenCalled();
+  });
+
+  // Another agent wrote while the followed one's change was arriving: its write holds the whole document, newer.
+  it('ends the play on another’s write, landing the newer document whole — never an older one after it', async () => {
+    const { result } = renderHook(() => useAgentReplay(apply), { wrapper });
+    act(() => result.current('agent-4-claude', after));
+    const newer = schemaOf([...Object.values(after.flat), el('footer')]);
+    newer.flat.home = el('home', ['hero', 'card', 'footer']);
+    apply.mockClear();
+
+    act(() => result.current('agent-9-codex', newer));
+    await act(() => vi.runAllTimersAsync());
+
+    expect(apply.mock.calls.map(([schema]) => schema)).toEqual([newer]);
+    expect(store.state.schema).toBe(newer);
+  });
+
+  // The followed agent wrote again before its first change had all arrived: the rest is shown with the next one.
+  it('goes on from what the canvas shows when the followed agent writes again, ending in its latest', async () => {
+    const { result } = renderHook(() => useAgentReplay(apply), { wrapper });
+    act(() => result.current('agent-4-claude', after));
+    const newer = schemaOf([...Object.values(after.flat), el('footer')]);
+    newer.flat.home = el('home', ['hero', 'card', 'footer']);
+
+    act(() => result.current('agent-4-claude', newer));
+    await act(() => vi.runAllTimersAsync());
+
+    const shown = apply.mock.calls.map(([schema]) => Object.keys(schema.flat).length);
+    expect(shown).toEqual([...shown].sort((a, b) => a - b));
+    expect(JSON.stringify(store.state.schema)).toBe(JSON.stringify(newer));
+    expect(delivered()).toContain('mouse:mouseMove:footer');
+  });
+
+  // Someone else changed an element the play had yet to show: theirs is kept, never the agent's written over it.
+  it('keeps someone else’s edit of what had yet to arrive as the play ends', async () => {
+    const { result } = renderHook(() => useAgentReplay(apply), { wrapper });
+    act(() => result.current('agent-4-claude', after));
+    const shown = store.state.schema as Schema;
+    store.state.schema = { ...shown, flat: { ...shown.flat, title: el('title', [], { content: 'Theirs' }) } };
+
+    await act(() => vi.runAllTimersAsync());
+
+    const done = apply.mock.calls[apply.mock.calls.length - 1][0];
+    expect(done.flat.title.attributes).toEqual({ content: 'Theirs' });
+    expect(done.flat.card.definition.items).toEqual(['title']);
   });
 
   // The person edited the hero while the card was arriving: the card is finished onto their edit, not over it.
@@ -146,6 +203,7 @@ describe('useAgentReplay', () => {
     });
 
     it('never leaves the page open for an agent nobody follows', () => {
+      store.state['collaboration.following'] = undefined;
       const { result } = renderHook(() => useAgentReplay(apply), { wrapper });
 
       act(() => result.current('agent-4-claude', elsewhere));
@@ -153,18 +211,5 @@ describe('useAgentReplay', () => {
       expect(navigate).not.toHaveBeenCalled();
       expect(apply).toHaveBeenCalledWith(elsewhere);
     });
-  });
-
-  it('finishes a change still playing when the next one arrives, and plays that one from there', async () => {
-    const next = schemaOf([...Object.values(after.flat), el('footer')]);
-    next.flat.home = el('home', ['hero', 'card', 'footer']);
-    const { result } = renderHook(() => useAgentReplay(apply), { wrapper });
-
-    act(() => result.current('agent-4-claude', after));
-    act(() => result.current('agent-4-claude', next));
-    await act(() => vi.runAllTimersAsync());
-
-    expect(JSON.stringify(apply.mock.calls[1][0])).toBe(JSON.stringify(after));
-    expect(JSON.stringify(apply.mock.calls[apply.mock.calls.length - 1][0])).toBe(JSON.stringify(next));
   });
 });

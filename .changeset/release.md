@@ -73,6 +73,12 @@
   and followed on. The builder's address names a place whole: `?environment=` beside `?branch=` (`placeUrl`).
   `ENVIRONMENTS_OF_A_SPACE`/`isEnvironmentOfASpace` (`@plitzi/sdk-shared/branches`) say what a place's environment is.
 
+- **Watching an agent build is for whom the person follows**: its change is played element by element (and its sketch
+  writes thing by thing), at the person's pace; anyone else's lands at once — many at work never slow the canvas, and no
+  play is drawn over another's. A newer write arriving mid-play lands whole from what the canvas shows, never through
+  the older document first; and finishing a play over someone's edit never writes the agent's element over theirs
+  (`finishOnto` keeps what they changed, their list given the agent's new member where it put it).
+
 ## Authoring
 
 - **A converted field has its label**: the words drawn just above a sketch's input become its `formControl` `label`,

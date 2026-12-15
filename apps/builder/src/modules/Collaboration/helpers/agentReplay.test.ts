@@ -162,6 +162,32 @@ describe('finishOnto', () => {
   it('is the document as it is when nothing had yet to arrive', () => {
     expect(finishOnto(before, after, [])).toBe(before);
   });
+
+  // A pending element someone else changed meanwhile was written over with the agent's: their edit was lost.
+  it('never writes the agent’s element over one someone else changed since the play showed it', () => {
+    const [first] = replayStepsOf(before, after, 'home');
+    const theirs = el('card-title', 'home', [], { content: 'Theirs' });
+    const edited = { ...first.schema, flat: { ...first.schema.flat, 'card-title': theirs } };
+
+    const done = finishOnto(edited, after, ['cta', 'card', 'card-title'], first.schema.flat);
+
+    expect(done.flat['card-title']).toBe(theirs);
+    expect(done.flat.cta).toBeDefined();
+  });
+
+  // Someone else reordered the page while the agent's card was arriving: their order stays, the card where the agent put it.
+  it('gives a list someone else changed the agent’s new member where the agent put it, keeping their order', () => {
+    const [first] = replayStepsOf(before, after, 'home');
+    const reordered = {
+      ...first.schema.flat.home,
+      definition: { ...first.schema.flat.home.definition, items: ['x', 'hero'] }
+    };
+    const edited = { ...first.schema, flat: { ...first.schema.flat, home: reordered } };
+
+    const done = finishOnto(edited, after, ['cta', 'card', 'card-title'], first.schema.flat);
+
+    expect(done.flat.home.definition.items).toEqual(['x', 'hero', 'card']);
+  });
 });
 
 describe('pageChangedBy', () => {
