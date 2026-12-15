@@ -21,7 +21,7 @@ describe('plitzi_reviews', () => {
     expect(reviews.list).toHaveBeenCalledWith({ status: 'changes-requested' });
 
     await reviewsTool.execute(
-      { action: 'request', environment: 'branch:spring-menu', reviewers: ['ana'], note: 'The menu is in' },
+      { action: 'request', branch: 'spring-menu', reviewers: ['ana'], note: 'The menu is in' },
       ctx
     );
     expect(reviews.request).toHaveBeenCalledWith({
@@ -30,6 +30,25 @@ describe('plitzi_reviews', () => {
       note: 'The menu is in'
     });
     expect(Object.keys(reviewsTool.inputShape)).not.toContain('verdict');
+  });
+
+  // A branch is made from main, never an environment of its own: named apart, and read back apart.
+  it('names a branch apart from its environment, asked and answered', async () => {
+    const review = { id: 'r1', environment: 'branch:spring-menu', revision: 3, status: 'open' };
+    const reviews = { list: vi.fn(() => Promise.resolve([review])), request: vi.fn() };
+    const ctx = contextWith({ reviews } as unknown as Pick<ToolContext, 'reviews'>); // a review's other fields unread
+
+    expect(await reviewsTool.execute({ branch: 'spring-menu' }, ctx)).toEqual({
+      reviews: [{ ...review, environment: 'main', branch: 'spring-menu' }]
+    });
+    expect(reviews.list).toHaveBeenCalledWith({ environment: 'branch:spring-menu' });
+    expect(await reviewsTool.execute({ environment: 'branch:spring-menu' }, ctx)).toEqual({
+      done: false,
+      reason: 'A branch is named apart: { branch: "spring-menu" }'
+    });
+    expect(await reviewsTool.execute({ environment: 'production', branch: 'spring-menu' }, ctx)).toMatchObject({
+      done: false
+    });
   });
 
   it('asks for the environment of a request, and says when the deployment keeps no reviews', async () => {

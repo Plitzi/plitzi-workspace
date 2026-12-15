@@ -255,9 +255,9 @@ When you do hold several refs to open (e.g. from a skeleton), read them together
   and nothing of it runs — no action, function, job or schedule. Refused unless the version shown there has that
   page; its own people see that page too. \`off\` opens it again. Only when asked. While any environment is under
   maintenance, or Plitzi is, every write is refused (\`UNDER_MAINTENANCE\`) but \`off\` — read, and say so.
-- \`plitzi_reviews { action?, environment?, status?, revision?, reviewers?, note? }\` — the reviews of the space's
-  versions: where each stands, who said what (their notes), what it waits for; \`request\` asks one — of a snapshot
-  (its latest unless named) or a branch as it is now — of the people named, who may approve. Changes asked for are
+- \`plitzi_reviews { action?, environment?, branch?, status?, revision?, reviewers?, note? }\` — the reviews of the
+  space's versions: where each stands, who said what (their notes), what it waits for; \`request\` asks one — of a
+  snapshot (\`environment\`, its latest unless named) or a \`branch\` as it is now — of the people named, who may approve. Changes asked for are
   answered by making them, then asking again with a \`note\` saying what changed; a \`rejected\` one is reworked and
   asked again the same way, or dropped. Never a verdict: a person's.
 - \`plitzi_deliveries { environment?, revision?, notes? }\` — the versions delivered with their notes; with a snapshot,

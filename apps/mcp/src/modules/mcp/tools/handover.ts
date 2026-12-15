@@ -1,10 +1,12 @@
 import { z } from 'zod';
 
+import { branchEnvironment, branchNameOf, isBranchEnvironment } from '@plitzi/sdk-shared/branches';
 import { REVIEW_STATUSES } from '@plitzi/sdk-shared/reviews';
 
 import { defineTool } from './shared/tool';
 
 import type { ToolContext } from './shared/tool';
+import type { VersionReview } from '@plitzi/sdk-shared/reviews';
 
 /**
  * A space's reviews, deliveries and decisions, for an agent: where each review stands and who said what, a review
@@ -18,7 +20,32 @@ const notWired = {
   reason: 'This deployment keeps no reviews, deliveries nor decisions for its spaces'
 } as const;
 
-const environment = z.string().describe('An environment, or `branch:<name>`');
+const environment = z.string().describe('The snapshot’s environment; a branch’s is main');
+const branch = z.string().describe('A branch as it is now, by name — apart from its environment');
+
+/**
+ * The version a review is of, as the platform keeps it: a snapshot's environment, or a branch's documents. Named
+ * apart, as the builder says them — a branch is made from `main`, never an environment of its own.
+ */
+const versionOf = (asked: { environment?: string; branch?: string }): string | { refused: string } | undefined => {
+  if (asked.branch === undefined) {
+    return isBranchEnvironment(asked.environment)
+      ? { refused: `A branch is named apart: { branch: "${branchNameOf(asked.environment)}" }` }
+      : asked.environment;
+  }
+
+  if (asked.environment !== undefined && asked.environment !== 'main') {
+    return { refused: `A branch is made from main: "${asked.branch}" is not one of ${asked.environment}` };
+  }
+
+  return branchEnvironment(asked.branch);
+};
+
+/** A review as the agent reads it: a branch's said by its name, its environment main. */
+const asRead = (review: VersionReview) =>
+  isBranchEnvironment(review.environment)
+    ? { ...review, environment: 'main', branch: branchNameOf(review.environment) }
+    : review;
 
 export const reviewsTool = defineTool({
   name: 'plitzi_reviews',
@@ -29,6 +56,7 @@ export const reviewsTool = defineTool({
   inputShape: {
     action: z.enum(['request']).optional().describe('Left out: the reviews'),
     environment: environment.optional(),
+    branch: branch.optional(),
     status: z.enum(REVIEW_STATUSES).optional().describe('Only these'),
     revision: z.number().int().positive().optional().describe('`request`: its latest when left out'),
     reviewers: z.array(z.string()).optional().describe('`request`: names of people who may approve'),
@@ -36,30 +64,37 @@ export const reviewsTool = defineTool({
   },
   access: 'write',
   documents: false,
-  run: async ({ action, environment: asked, status, revision, reviewers, note }, ctx: ToolContext) => {
+  run: async ({ action, environment: env, branch: name, status, revision, reviewers, note }, ctx: ToolContext) => {
     if (!ctx.reviews) {
       return notWired;
     }
 
+    const asked = versionOf({ environment: env, branch: name });
+    if (typeof asked === 'object') {
+      return { done: false, reason: asked.refused };
+    }
+
     if (action === undefined) {
-      return {
-        reviews: await ctx.reviews.list({
-          ...(asked === undefined ? {} : { environment: asked }),
-          ...(status === undefined ? {} : { status })
-        })
-      };
+      const reviews = await ctx.reviews.list({
+        ...(asked === undefined ? {} : { environment: asked }),
+        ...(status === undefined ? {} : { status })
+      });
+
+      return { reviews: reviews.map(asRead) };
     }
 
     if (asked === undefined) {
-      return { done: false, reason: '`request` needs the `environment` of the version to review' };
+      return { done: false, reason: '`request` needs the `environment` of the snapshot, or the `branch`, to review' };
     }
 
-    return ctx.reviews.request({
+    const outcome = await ctx.reviews.request({
       environment: asked,
       ...(revision === undefined ? {} : { revision }),
       ...(reviewers === undefined ? {} : { reviewers }),
       ...(note === undefined ? {} : { note })
     });
+
+    return outcome.done ? { ...outcome, review: asRead(outcome.review) } : outcome;
   }
 });
 
