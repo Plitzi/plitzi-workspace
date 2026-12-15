@@ -10,6 +10,7 @@ import {
   finishOnto,
   pageChangedBy,
   prefersReducedMotion,
+  replayPaceOf,
   replayStepMs,
   replayStepsOf
 } from '@pmodules/Collaboration/helpers/agentReplay';
@@ -21,6 +22,9 @@ import type { ReplayStep } from '@pmodules/Collaboration/helpers/agentReplay';
 
 /** Whether an agent's changes are played on the canvas as they arrive, or applied at once: the person's to choose. */
 export const AGENT_REPLAY_KEY = 'builder-state.agent.watchBuild';
+
+/** How long each element of a change played takes to arrive (`ReplayPace`): the person's to choose too. */
+export const AGENT_REPLAY_PACE_KEY = 'builder-state.agent.replayPace';
 
 /** How long a page opened to follow the agent has to draw before its change plays on it. */
 const PAGE_OPENS_MS = 400;
@@ -45,6 +49,10 @@ type Playing = {
  */
 const useAgentReplay = (apply: (schema: Schema) => void) => {
   const [watch] = useStorage<boolean>(AGENT_REPLAY_KEY, true);
+  const [keptPace] = useStorage<unknown>(AGENT_REPLAY_PACE_KEY, 'auto');
+  // Read as each moment is timed: a pace changed mid-play holds from the next element on.
+  const pace = useRef(replayPaceOf(keptPace));
+  pace.current = replayPaceOf(keptPace);
   const [acrossPages] = useStorage<boolean>(FOLLOW_ACROSS_PAGES_KEY, true);
   // In a sketch, the canvas's page is not changed under it to follow the agent.
   const inSketch = useInSketch();
@@ -148,7 +156,7 @@ const useAgentReplay = (apply: (schema: Schema) => void) => {
       return;
     }
 
-    play.timer = setTimeout(advance, replayStepMs(play.steps.length));
+    play.timer = setTimeout(advance, replayStepMs(play.steps.length, pace.current));
   }, [apply, finish, getPageId, getSchema, leave, point]);
 
   const play = useCallback(

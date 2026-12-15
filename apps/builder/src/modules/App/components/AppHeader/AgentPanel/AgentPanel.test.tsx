@@ -40,6 +40,27 @@ describe('AgentPanel', () => {
     expect(screen.getByText('opencode')).toBeTruthy();
   });
 
+  it('sets how quickly its changes arrive, kept for the next time, and only while they are watched', () => {
+    const { unmount } = render(<AgentPanel name="Ceniza" permanentUrl="ceniza" mcpServer={MCP} />);
+    const speed = screen.getByLabelText<HTMLInputElement>('Build speed');
+
+    expect(speed.getAttribute('aria-valuetext')).toBe('Auto');
+
+    fireEvent.change(speed, { target: { value: '6' } });
+
+    expect(speed.getAttribute('aria-valuetext')).toBe('250 ms');
+    expect(screen.getByText(/a page of a hundred takes about 25 s/)).toBeTruthy();
+    unmount();
+
+    render(<AgentPanel name="Ceniza" permanentUrl="ceniza" mcpServer={MCP} />);
+
+    expect(screen.getByLabelText('Build speed').getAttribute('aria-valuetext')).toBe('250 ms');
+
+    fireEvent.click(screen.getByLabelText(/Watch it build/));
+
+    expect(screen.getByLabelText<HTMLInputElement>('Build speed').disabled).toBe(true);
+  });
+
   it('offers the computer alone where the deployment runs no MCP server', () => {
     render(<AgentPanel name="Ceniza" permanentUrl="ceniza" />);
 

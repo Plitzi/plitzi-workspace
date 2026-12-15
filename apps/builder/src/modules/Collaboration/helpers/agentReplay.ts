@@ -30,8 +30,24 @@ export const prefersReducedMotion = (): boolean => {
   }
 };
 
-/** How long each moment of a change of `steps` moments lasts. */
-export const replayStepMs = (steps: number): number => {
+/**
+ * How long each layer or element of an agent's change takes to arrive, as the person sets it beside "Watch it build":
+ * `auto` paces the change by its size (below), a number of milliseconds is each one's, however big the change.
+ */
+export type ReplayPace = 'auto' | number;
+
+/** The paces the person can choose besides `auto`, from the quickest. */
+export const REPLAY_PACES_MS = [60, 90, 120, 160, 200, 250, 300, 400, 500] as const;
+
+/** The pace kept for this browser, read defensively: anything but one of the paces offered is `auto`. */
+export const replayPaceOf = (kept: unknown): ReplayPace => REPLAY_PACES_MS.find(ms => ms === kept) ?? 'auto';
+
+/** How long each moment of a change of `steps` moments lasts, at the person's pace. */
+export const replayStepMs = (steps: number, pace: ReplayPace = 'auto'): number => {
+  if (pace !== 'auto') {
+    return pace;
+  }
+
   const total = Math.min(REPLAY_TOTAL_MS.max, Math.max(REPLAY_TOTAL_MS.min, steps * REPLAY_MOMENT_MS));
 
   return Math.min(REPLAY_STEP_MS.max, Math.max(REPLAY_STEP_MS.min, Math.round(total / Math.max(steps, 1))));

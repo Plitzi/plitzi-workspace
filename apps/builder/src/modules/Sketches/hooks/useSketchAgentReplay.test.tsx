@@ -111,6 +111,25 @@ describe('useSketchAgentReplay', () => {
     expect(result.current.shown).toBeUndefined();
   });
 
+  it('gives each thing the pace the person chose, however small the write', () => {
+    window.localStorage.setItem('builder-state', JSON.stringify({ agent: { replayPace: 500 } }));
+    const { result, rerender } = render({ home: before });
+
+    act(() => result.current.play({ by: 'agent-1-claude', changes: [{ before, after }] }));
+    rerender({ kept: { home: after } });
+    act(() => {
+      vi.advanceTimersByTime(490);
+    });
+
+    expect(result.current.shown).toBeDefined();
+
+    act(() => {
+      vi.advanceTimersByTime(10);
+    });
+
+    expect(result.current.shown).toBeUndefined();
+  });
+
   it('applies the write at once when the person chose not to watch', () => {
     window.localStorage.setItem('builder-state', JSON.stringify({ agent: { watchBuild: false } }));
     const { result } = render({ home: before });

@@ -3,8 +3,13 @@ import { use, useCallback, useEffect, useRef, useState } from 'react';
 
 import { placeNodes } from '@plitzi/sdk-shared/sketch';
 import { RTEvent } from '@plitzi/sdk-shared/websockets';
-import { CURSOR_LINGERS_MS, prefersReducedMotion, replayStepMs } from '@pmodules/Collaboration/helpers/agentReplay';
-import { AGENT_REPLAY_KEY } from '@pmodules/Collaboration/hooks/useAgentReplay';
+import {
+  CURSOR_LINGERS_MS,
+  prefersReducedMotion,
+  replayPaceOf,
+  replayStepMs
+} from '@pmodules/Collaboration/helpers/agentReplay';
+import { AGENT_REPLAY_KEY, AGENT_REPLAY_PACE_KEY } from '@pmodules/Collaboration/hooks/useAgentReplay';
 import BuilderSubscriptionsContext from '@pmodules/Network/contexts/BuilderSubscriptionsContext';
 
 import { sketchReplayStepsOf } from '../helpers/agentReplay';
@@ -33,14 +38,18 @@ type Playing = { by: string; changes: readonly SketchPageChange[]; steps: Sketch
 
 /**
  * Plays an agent's write on the sketch as the builder's canvas plays one on a page (`useAgentReplay`): each layer and
- * object it added or changed arrives in order, the agent's cursor going to each and selecting it — told to this
- * builder's sketch presence as the agent's, so it is drawn, named and followed as any collaborator is (followed, the
- * view goes with it, to whichever page it works on). Applied at once when the person chose so (`AGENT_REPLAY_KEY`) or
+ * object it added or changed arrives in order, at the person's pace (`AGENT_REPLAY_PACE_KEY`), the agent's cursor going
+ * to each and selecting it — told to this builder's sketch presence as the agent's, so it is drawn, named and followed
+ * as any collaborator is (followed, the view goes with it, to whichever page it works on). Applied at once when the person chose so (`AGENT_REPLAY_KEY`) or
  * asks the system for less motion. The play only shows: what is kept is the whole write from the start, so an edit
  * meanwhile — the person's or another's — ends it, everything shown at once.
  */
 const useSketchAgentReplay = ({ sketchId, pages, pageOrder, zoom }: SketchAgentReplayOptions): SketchAgentReplay => {
   const [watch] = useStorage<boolean>(AGENT_REPLAY_KEY, true);
+  const [keptPace] = useStorage<unknown>(AGENT_REPLAY_PACE_KEY, 'auto');
+  // Read as each moment is timed: a pace changed mid-play holds from the next layer or object on.
+  const pace = useRef(replayPaceOf(keptPace));
+  pace.current = replayPaceOf(keptPace);
   const { subscriptionsDeliver } = use(BuilderSubscriptionsContext);
   const [shown, setShown] = useState<Record<string, SketchPage>>();
   const playing = useRef<Playing | undefined>(undefined);
@@ -137,7 +146,7 @@ const useSketchAgentReplay = ({ sketchId, pages, pageOrder, zoom }: SketchAgentR
     }
 
     setShown(step.pages);
-    timer.current = setTimeout(advance, replayStepMs(play.steps.length));
+    timer.current = setTimeout(advance, replayStepMs(play.steps.length, pace.current));
   }, [finish, leave, point]);
 
   const play = useCallback(

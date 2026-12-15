@@ -3,13 +3,16 @@ import clsx from 'clsx';
 import { useCallback, useState } from 'react';
 
 import { clipboardWriter } from '@plitzi/sdk-shared/helpers';
+import { replayPaceOf } from '@pmodules/Collaboration/helpers/agentReplay';
 import { FOLLOW_AGENTS_KEY } from '@pmodules/Collaboration/helpers/collaboratorPlaces';
-import { AGENT_REPLAY_KEY } from '@pmodules/Collaboration/hooks/useAgentReplay';
+import { AGENT_REPLAY_KEY, AGENT_REPLAY_PACE_KEY } from '@pmodules/Collaboration/hooks/useAgentReplay';
 
 import { AGENTS, agentSteps, isAgentId } from './agentSteps';
+import AgentPace from './components/AgentPace';
 import AgentSwitch from './components/AgentSwitch';
 
 import type { AgentId, AgentLine, AgentSpace } from './agentSteps';
+import type { ReplayPace } from '@pmodules/Collaboration/helpers/agentReplay';
 
 type Way = 'collaborator' | 'local';
 
@@ -136,6 +139,7 @@ const AgentPanel = (space: AgentSpace) => {
   const [copied, setCopied] = useState<Copied | undefined>(undefined);
   // Only how its changes reach this canvas: one by one with its cursor, or all at once — what is saved is the same.
   const [watchBuild, setWatchBuild] = useStorage<boolean>(AGENT_REPLAY_KEY, true);
+  const [keptPace, setPace] = useStorage<ReplayPace>(AGENT_REPLAY_PACE_KEY, 'auto');
   // Whether it is followed as it joins — the canvas going where it works — or only when its avatar is pressed.
   const [followAgents, setFollowAgents] = useStorage<boolean>(FOLLOW_AGENTS_KEY, true);
   const ways = agentSteps(space, agent);
@@ -227,6 +231,7 @@ const AgentPanel = (space: AgentSpace) => {
             checked={watchBuild}
             onChange={setWatchBuild}
           />
+          <AgentPace id="agent-replay-pace" pace={replayPaceOf(keptPace)} disabled={!watchBuild} onChange={setPace} />
           <AgentSwitch
             id="agent-follow-joins"
             label="Follow it when it joins"

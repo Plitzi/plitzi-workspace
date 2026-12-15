@@ -7,6 +7,7 @@ import {
   REPLAY_MOMENT_MS,
   REPLAY_STEP_MS,
   REPLAY_TOTAL_MS,
+  replayPaceOf,
   replayStepMs,
   replayStepsOf
 } from './agentReplay';
@@ -126,6 +127,22 @@ describe('replayStepMs', () => {
     expect(replayStepMs(MAX_REPLAY_STEPS)).toBe(Math.round(REPLAY_TOTAL_MS.max / MAX_REPLAY_STEPS));
     expect(replayStepMs(100)).toBe(REPLAY_MOMENT_MS);
     expect(replayStepMs(16)).toBe(150);
+  });
+
+  it('gives each moment the pace the person chose, however many there are', () => {
+    expect(replayStepMs(1, 400)).toBe(400);
+    expect(replayStepMs(MAX_REPLAY_STEPS, 400)).toBe(400);
+    expect(replayStepMs(16, 'auto')).toBe(150);
+  });
+});
+
+describe('replayPaceOf', () => {
+  it('reads a pace offered as itself, and anything else kept as auto', () => {
+    expect(replayPaceOf(250)).toBe(250);
+    expect(replayPaceOf('auto')).toBe('auto');
+    expect(replayPaceOf(251)).toBe('auto');
+    expect(replayPaceOf('250')).toBe('auto');
+    expect(replayPaceOf(undefined)).toBe('auto');
   });
 });
 
