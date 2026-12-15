@@ -138,7 +138,8 @@ const SketchTray = ({ onPick, laser, onLaser, saying, onSaying, onSay, onReact }
           className="text-ui-fg-muted hover:bg-ui-hover hover:text-ui-fg flex size-9 cursor-pointer items-center justify-center rounded-lg text-sm"
           onClick={handleOpenSay}
         >
-          <i className="fa-regular fa-comment" aria-hidden />
+          {/* Not a comment — kept, answered — but a word everyone on the sketch sees for a moment: its own icon. */}
+          <i className="fa-solid fa-bullhorn" aria-hidden />
         </button>
         <button
           type="button"

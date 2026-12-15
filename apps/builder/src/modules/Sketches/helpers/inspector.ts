@@ -1,3 +1,5 @@
+import { SKETCH_TEXT_ALIGNS } from '@plitzi/sdk-shared/sketch';
+
 import type {
   SketchLookPatch,
   SketchNode,
@@ -22,7 +24,8 @@ const LOOK_FIELDS: Readonly<Record<string, true>> = {
   lineHeight: true,
   radius: true,
   shadow: true,
-  opacity: true
+  opacity: true,
+  textAlign: true
 };
 
 /** A look field set — or taken away, its words emptied — as the look's own types take it. */
@@ -36,6 +39,11 @@ const lookPatchOf = (name: string, value: string): SketchLookPatch | undefined =
     case 'font':
     case 'shadow':
       return { [name]: cleared ? null : words };
+    case 'textAlign': {
+      const align = SKETCH_TEXT_ALIGNS.find(each => each === words);
+
+      return cleared ? { textAlign: null } : align ? { textAlign: align } : undefined;
+    }
     case 'fontSize':
     case 'fontWeight':
     case 'lineHeight':
@@ -53,7 +61,7 @@ const TEXT_FIELDS = new Set(['text', 'placeholder', 'alt', 'src', 'name']);
 
 /** What typing `value` into a layer's or an object's field writes: none when it is not a value that field takes. */
 export const nodeFieldOperation = (
-  page: SketchPage,
+  page: Pick<SketchPage, 'id'>,
   node: SketchNode,
   name: string,
   value: string
@@ -104,4 +112,30 @@ export const pageFieldOperation = (page: SketchPage, name: string, value: string
   return (name === 'width' || name === 'height') && parsed !== undefined && parsed >= 1
     ? { op: 'updatePage', pageId: page.id, [name]: Math.round(parsed) }
     : undefined;
+};
+
+/**
+ * A border changed by its width or its colour, the other kept — a width given none draws in `fallbackColor` — and
+ * taken off with a width of 0 or none: a border is the two together, never one alone.
+ */
+export const borderOperation = (
+  page: Pick<SketchPage, 'id'>,
+  node: SketchNode,
+  changed: { width?: string; color?: string },
+  fallbackColor: string
+): SketchOperation | undefined => {
+  const at = { op: 'update' as const, pageId: page.id, id: node.id };
+  const current = node.look.border;
+  const width = changed.width === undefined ? (current?.width ?? 1) : numberOf(changed.width);
+  if (changed.width !== undefined && changed.width.trim() !== '' && width === undefined) {
+    return undefined;
+  }
+
+  if (width === undefined || width <= 0) {
+    return current ? { ...at, look: { border: null } } : undefined;
+  }
+
+  const color = changed.color === undefined || changed.color === '' ? (current?.color ?? fallbackColor) : changed.color;
+
+  return { ...at, look: { border: { width, color } } };
 };

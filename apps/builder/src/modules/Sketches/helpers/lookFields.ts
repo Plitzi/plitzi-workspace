@@ -5,11 +5,23 @@ import { FILL_KINDS, TEXT_KINDS } from './quickStyle';
 import type { SketchNode } from '@plitzi/sdk-shared/sketch';
 
 /** The look's values a layer or an object shows in the inspector: only those that change how it is drawn. */
-export type LookField = 'fill' | 'color' | 'font' | 'fontSize' | 'fontWeight' | 'radius' | 'shadow' | 'opacity';
+export type LookField =
+  | 'fill'
+  | 'color'
+  | 'font'
+  | 'fontSize'
+  | 'fontWeight'
+  | 'lineHeight'
+  | 'textAlign'
+  | 'radius'
+  | 'border'
+  | 'shadow'
+  | 'opacity';
 
 /**
- * Which of the look's values a layer or object takes: words their colour, font, size and weight (an icon its colour
- * and size); a ground — a layer, a shape, a button, a field, a picture — its fill, corners and shadow; all, opacity.
+ * Which of the look's values a layer or object takes: words their colour, font, size, weight, leading and alignment
+ * (an icon its colour and size); a ground — a layer, a shape, a button, a field, a picture — its fill, corners, border
+ * and shadow; all, opacity.
  * A value that changes nothing it draws is not offered: a text's fill, a layer's font.
  */
 export const lookFieldsOf = (node: SketchNode): ReadonlySet<LookField> => {
@@ -17,13 +29,13 @@ export const lookFieldsOf = (node: SketchNode): ReadonlySet<LookField> => {
   const grounded = node.type === 'layer' || FILL_KINDS.has(node.kind);
   const worded = node.type === 'object' && (TEXT_KINDS.has(node.kind) || node.kind === 'input');
   if (grounded) {
-    for (const field of ['fill', 'radius', 'shadow'] as const) {
+    for (const field of ['fill', 'radius', 'border', 'shadow'] as const) {
       fields.add(field);
     }
   }
 
   if (worded) {
-    for (const field of ['color', 'font', 'fontSize', 'fontWeight'] as const) {
+    for (const field of ['color', 'font', 'fontSize', 'fontWeight', 'lineHeight', 'textAlign'] as const) {
       fields.add(field);
     }
   }
@@ -59,6 +71,14 @@ export const defaultWeightOf = (node: SketchNode): number =>
 /** The size words are drawn at when none is set: their kind's. */
 export const defaultSizeOf = (node: SketchNode): number | undefined =>
   node.type === 'object' ? sketchTypeOf({ ...node, look: { ...node.look, fontSize: undefined } }).size : undefined;
+
+/** The leading words are drawn at when none is set: their kind's. */
+export const defaultLeadingOf = (node: SketchNode): number | undefined =>
+  node.type === 'object' ? sketchTypeOf({ ...node, look: { ...node.look, lineHeight: undefined } }).leading : undefined;
+
+/** The colour a border is drawn in when it is given a width and no colour: the space's `border`, else its first. */
+export const borderFallbackOf = (colors: Readonly<Record<string, string>>): string =>
+  Object.hasOwn(colors, 'border') ? 'border' : (Object.keys(colors).at(0) ?? '#d4d4d8');
 
 /** The weights to pick from: the default first, said with what it is, then each by its name — and one set by hand. */
 export const weightChoicesOf = (node: SketchNode): { value: string; label: string }[] => {

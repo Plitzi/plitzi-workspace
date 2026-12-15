@@ -1,8 +1,16 @@
 import { useCallback, useState } from 'react';
 
-import { nodeFieldOperation } from '../../../../helpers/inspector';
-import { defaultSizeOf, lookFieldsOf, shadowChoicesOf, weightChoicesOf } from '../../../../helpers/lookFields';
+import { borderOperation, nodeFieldOperation } from '../../../../helpers/inspector';
+import {
+  borderFallbackOf,
+  defaultLeadingOf,
+  defaultSizeOf,
+  lookFieldsOf,
+  shadowChoicesOf,
+  weightChoicesOf
+} from '../../../../helpers/lookFields';
 import { fontChoicesOf } from '../../../../helpers/quickStyle';
+import AlignField from '../AlignField';
 import AutoLayoutSection from '../AutoLayoutSection';
 import ChoiceField from '../ChoiceField';
 import ColorField from '../ColorField';
@@ -66,6 +74,30 @@ const NodeInspector = ({ page, node, pages, space, change, onDone, onDelete }: N
   const handleOpacity = useCallback(
     (percent: number) => handleField('opacity', percent >= 100 ? '' : String(percent / 100)),
     [handleField]
+  );
+
+  const handleAlign = useCallback(
+    (align: string) => {
+      handleField('textAlign', align);
+      onDone();
+    },
+    [handleField, onDone]
+  );
+
+  // A border is its width and its colour together: either changed keeps the other.
+  const handleBorder = useCallback(
+    (name: string, value: string) => {
+      const operation = borderOperation(
+        page,
+        node,
+        name === 'borderWidth' ? { width: value } : { color: value },
+        borderFallbackOf(space.colors)
+      );
+      if (operation) {
+        change([operation], { mergeKey: `${node.id}:border` });
+      }
+    },
+    [change, node, page, space.colors]
   );
 
   const handleKeeping = useCallback(() => setKeeping(previous => !previous), []);
@@ -210,6 +242,20 @@ const NodeInspector = ({ page, node, pages, space, change, onDone, onDelete }: N
               />
             )}
           </div>
+          <div className="grid grid-cols-[minmax(0,1fr)_4.5rem] gap-1.5">
+            {fields.has('textAlign') && <AlignField value={node.look.textAlign} onChange={handleAlign} />}
+            {fields.has('lineHeight') && (
+              <InspectorField
+                name="lineHeight"
+                label="Line height"
+                kind="number"
+                placeholder={String(defaultLeadingOf(node) ?? '')}
+                value={node.look.lineHeight ?? ''}
+                onChange={handleField}
+                onDone={onDone}
+              />
+            )}
+          </div>
           {fields.has('color') && (
             <ColorField
               name="color"
@@ -249,6 +295,23 @@ const NodeInspector = ({ page, node, pages, space, change, onDone, onDelete }: N
               value={node.look.shadow ?? ''}
               options={shadowChoicesOf(space.shadows, node.look.shadow)}
               onChange={handlePicked}
+            />
+            <InspectorField
+              name="borderWidth"
+              label="Border · px"
+              kind="number"
+              placeholder="0"
+              value={node.look.border?.width ?? ''}
+              onChange={handleBorder}
+              onDone={onDone}
+            />
+            <ColorField
+              name="borderColor"
+              label="Border colour"
+              value={node.look.border?.color}
+              colors={space.colors}
+              onChange={handleBorder}
+              onDone={onDone}
             />
           </div>
         </section>
