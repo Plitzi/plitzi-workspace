@@ -24,7 +24,8 @@
   (`"branch:x"`) is refused (`bad-value`, saying what to write), never read as the draft; a write on a branch a review
   holds is refused, its dry run still answered. The primer lists the open branches (`branches`, by name) and where it
   was read (`environment`); a URI of a branch's documents says which `branch` to name. `plitzi_reviews` asks and
-  answers a branch's review the same way (`branch`, apart from `environment`).
+  answers a branch's review the same way (`branch`, apart from `environment`), and `plitzi_comments`/`plitzi_comment`
+  read and answer a branch's own threads.
 - **The primer says which server answers**: `server: { name, version }`, the same version the handshake carries.
 - **A functions runner the platform could not reach is the platform's failure**: saving functions answers
   `unanswered` with "send the same batch again", never a problem of the code with an internal address in it.

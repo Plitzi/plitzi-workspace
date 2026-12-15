@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { COMMENT_BODY_MAX, COMMENT_STATUSES, isCommentPending } from '@plitzi/sdk-shared/comments';
 import { DISPLAY_MODES } from '@plitzi/sdk-shared/style';
 
+import { branch, environment } from './shared/environment';
 import { reason } from './shared/reason';
 import { defineTool } from './shared/tool';
 
@@ -51,6 +52,8 @@ const FEEDBACK_ONLY =
   'with why and a better way, and do it as asked only when the person says so plainly.';
 
 export const commentsShape = {
+  environment,
+  branch,
   statuses: z.array(z.enum(COMMENT_STATUSES)).min(1).optional().describe('Left out: the ones waiting'),
   elementId: z.string().min(1).optional().describe('Only on this element'),
   pageId: z.string().min(1).optional().describe('Only on this page'),
@@ -92,6 +95,8 @@ export const commentsTool = defineTool({
 });
 
 export const commentShape = {
+  environment,
+  branch,
   action: z
     .enum(['reply', 'claim', 'addressed', 'resolve', 'open', 'assign', 'unassign'])
     .describe('claim before working · addressed once done · resolve only when asked'),

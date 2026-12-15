@@ -171,7 +171,8 @@ When you do hold several refs to open (e.g. from a skeleton), read them together
   writes are left out and counted (\`skippedMine\`; \`mine: true\` keeps them). \`kinds\`, \`origin\`, \`entityId\`
   and \`userId\` narrow it (\`origin\` and \`entityId\` read changes alone); follow a cursor with the filter it came
   with. On a space people edit too, call it before a write that rests on what you read earlier.
-- \`plitzi_comments { statuses?, elementId?, pageId?, forMe? }\` — the feedback people left, pinned to elements: each
+- \`plitzi_comments { statuses?, elementId?, pageId?, forMe?, branch? }\` — the feedback people left, pinned to elements (a
+  branch's own, with \`branch\`): each
   thread, where it was seen (\`seenOn\`), what was said, whom it names and who it is assigned to; the ones still waiting by
   default, \`forMe\` only those assigned to the member you act for or naming them — "attend what is mine" — and
   \`people\`, whom \`@name\` and \`assignee\` may name. \`plitzi_comment { action, threadId?, body?, elementId?, assignee? }\`

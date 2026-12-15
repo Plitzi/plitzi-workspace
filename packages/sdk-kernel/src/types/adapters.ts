@@ -487,25 +487,25 @@ export type AuthoringAdapter = {
     ) => Promise<{ done: true; pages: number; pictures: number } | SketchRefusal>;
   };
   comments?: {
-    list: (spaceId: number, environment: Environment, query: SSRCommentQuery) => Promise<CommentThread[]>;
+    list: (spaceId: number, environment: DocumentsKey, query: SSRCommentQuery) => Promise<CommentThread[]>;
     /** Who a message may mention and a thread be assigned to: everyone who reaches the space. */
     people: (spaceId: number) => Promise<CommentPerson[]>;
     /**
      * How many threads a guest wrote in wait for the team's approval. `list` never answers them, nor do the writes act
      * on one: a guest's words are no member's ask until someone of the team says so.
      */
-    awaitingApproval: (spaceId: number, environment: Environment) => Promise<number>;
+    awaitingApproval: (spaceId: number, environment: DocumentsKey) => Promise<number>;
     /** A thread on an element of the space, or — `sketch` — on a layer or an object of a sketch's page. */
     open: (
       spaceId: number,
-      environment: Environment,
+      environment: DocumentsKey,
       asked: { elementId: string; context: unknown; body: string; sketch?: { sketchId: string; pageId: string } },
       write: SSRWriteContext
     ) => Promise<CommentWrite>;
     /** A reply — on a thread shared with a client, an internal note of the team when `internal`: the client never reads it. */
     reply: (
       spaceId: number,
-      environment: Environment,
+      environment: DocumentsKey,
       threadId: string,
       body: string,
       write: SSRWriteContext,
@@ -513,7 +513,7 @@ export type AuthoringAdapter = {
     ) => Promise<CommentWrite>;
     setStatus: (
       spaceId: number,
-      environment: Environment,
+      environment: DocumentsKey,
       threadId: string,
       status: CommentStatus,
       write: SSRWriteContext
@@ -521,7 +521,7 @@ export type AuthoringAdapter = {
     /** The thread given to a person who reaches the space, or to nobody (`null`). */
     assign: (
       spaceId: number,
-      environment: Environment,
+      environment: DocumentsKey,
       threadId: string,
       userId: number | null,
       write: SSRWriteContext

@@ -205,7 +205,10 @@ const widgetOperations = [
 // Raised to 98.3k for `environment` and, apart from it, `branch` on every tool that reads or writes the documents
 // (search, read, look, the intents beside apply): a branch the guide promised was ignored and its writes landed on
 // the draft; each call now names where it works, a few words each. Measured at 98.16k.
-const TOOLS_BUDGET_BYTES = 98_300;
+//
+// Raised to 98.7k for `environment` and `branch` on plitzi_comments and plitzi_comment: a branch carries its own
+// threads, and an agent read and answered the draft's whatever the branch it worked on. Measured at 98.60k.
+const TOOLS_BUDGET_BYTES = 98_700;
 
 // Close to the real size (~1.67 MB) on purpose: the page travels inline on every read, so growth must be
 // deliberate. What is left is mostly the SDK runtime and its stylesheet.
