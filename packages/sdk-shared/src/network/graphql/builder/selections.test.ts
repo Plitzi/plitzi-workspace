@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
-import SpaceBranchesQuery from './Queries/Space/SpaceBranchesQuery';
 import { REVIEW_FIELDS } from './Queries/Space/reviewFields';
+import SpaceBranchesQuery from './Queries/Space/SpaceBranchesQuery';
 
 import type { BranchSummary } from '../../../branches/types';
 import type { VersionReview } from '../../../reviews/types';
