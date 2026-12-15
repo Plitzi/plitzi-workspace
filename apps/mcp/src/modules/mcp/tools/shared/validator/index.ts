@@ -4,6 +4,7 @@ import { treeOf, isValidElementId } from '@plitzi/sdk-schema';
 import {
   batchDeclaredElements,
   batchDeclaredFolders,
+  batchSluggedPages,
   batchDeclaredPages,
   batchDeclaredStyleVars,
   batchDeclaredVariants,
@@ -151,6 +152,7 @@ export const validateOperations = (
 ): ValidationResult => {
   const batchPages = batchDeclaredPages(ops);
   const batchFolders = batchDeclaredFolders(ops);
+  const batchSlugged = batchSluggedPages(ops);
   const batchConnectors = batchDeclaredConnectors(ops);
   const folderRefs = (): unknown[] => pageFoldersOf(space.schema).map(f => f.id);
   const ctx = buildValidationCtx(space, ops, mode);
@@ -362,8 +364,10 @@ export const validateOperations = (
         // Nudge toward giving a new page an explicit slug (good practice: a clean, stable route). Only on create,
         // and lenient — the ref is used as a fallback slug, so a missing slug never fails the batch. A 404, maintenance
         // or unavailable page has no address of its own: told to set one, an agent would write a slug never used.
+        // Read off the batch, not this op alone: a page made in one op and given its layout in the next has its slug.
         if (
           op.slug === undefined &&
+          !batchSlugged.has(op.ref) &&
           (op.pageType === undefined || op.pageType === 'page') &&
           !findPageByRef(space.schema, op.ref)
         ) {

@@ -220,6 +220,13 @@ export const upsertPage = (space: Space, env: Env, op: UpsertPage): OpResult => 
     }
   }
 
+  // A slot is a place inside one shell: a page taken out of its layout, or moved to another without naming a slot
+  // there, keeps none — left, it named a container of a shell the page no longer renders in.
+  const shellBefore = findPageByRef(space.schema, op.ref)?.attributes.layout ?? '';
+  if (layoutValue !== undefined && layoutValue !== shellBefore && slotValue === undefined) {
+    slotValue = '';
+  }
+
   if (op.tenant && space.schema.settings.tenants === undefined) {
     return fail(
       'wrong-options',

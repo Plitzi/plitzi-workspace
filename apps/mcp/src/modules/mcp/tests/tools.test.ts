@@ -158,6 +158,47 @@ describe('MCP createPreview (draft build, pre-render error paths)', () => {
     expect(res).toEqual({ ok: false, error: 'missing', message: 'The space has no page "hom" — did you mean "home"?' });
   });
 
+  // A look at the maintenance page drew the home: it has no address of its own, and "/" was taken for it.
+  describe('a page drawn in another’s place', () => {
+    const withPage = (id: string, attributes: Record<string, unknown>) => {
+      const space = buildSpace();
+      space.schema.flat[id] = {
+        id,
+        attributes: { name: id, ...attributes },
+        definition: { rootId: id, label: 'Page', type: 'page', items: [], styleSelectors: { base: '' } }
+      };
+      space.schema.pages = [...space.schema.pages, id];
+
+      return { schema: space.schema, style: space.style };
+    };
+    const previewOf = (id: string, attributes: Record<string, unknown>) =>
+      createPreview(
+        { spaceId: 1, pageRef: id, includeHtml: false },
+        configWith(withPage(id, attributes)),
+        unusedRender,
+        unusedPlugins
+      );
+
+    it('opens the maintenance page where its copy is kept, with no maintenance begun', async () => {
+      expect(await previewOf('down', { pageType: 'maintenance' })).toMatchObject({
+        ok: true,
+        pagePath: '/_plitzi/maintenance'
+      });
+    });
+
+    it('opens the unavailable page kept for a server away at its copy, and says why one for a provider alone has none', async () => {
+      expect(await previewOf('away', { pageType: 'unavailable', unavailableWhen: ['serverDown'] })).toMatchObject({
+        ok: true,
+        pagePath: '/_plitzi/unavailable'
+      });
+      expect(await previewOf('away', { pageType: 'unavailable', unavailableWhen: ['providerFailed'] })).toMatchObject({
+        ok: false,
+        error: 'missing',
+        message: expect.stringContaining('add serverDown to its unavailableWhen') as unknown
+      });
+    });
+  });
+
   // A space's record page — `/spaces/:spaceId`, for signed-in visitors — was opened at `/:spaceId`: its folder left
   // out, its parameter not filled, every look the space's 404 and its hint blaming the browser.
   describe('a page in a folder, at a path with a parameter, for signed-in visitors', () => {

@@ -152,7 +152,8 @@ When you do hold several refs to open (e.g. from a skeleton), read them together
   with no name listed in \`unnamed\`, as text and far cheaper than an image; \`"html"\` its markup; \`"image"\` a PNG,
   the way to SEE overflow and misalignment (desktop, mobile or \`both\`); \`"both"\` image and outline. A change not
   saved yet is seen with \`plitzi_apply\`'s \`dryRun\` and \`look\`, the same views. It needs the SSR render service
-  (refused \`not-allowed\` without it); without a browser, an image or an outline falls back to the HTML, said.
+  (refused \`not-allowed\` without it); without a browser, an image or an outline falls back to the HTML, said. The
+  maintenance page, and an unavailable one kept for a server away, are looked at as drawn then — nothing is begun.
 - A branch is the env \`branch:<name>\`, made in the builder's Branches panel; the primer lists the open ones
   (\`branches\`). Name it as \`environment\` on EVERY call that works on it — apply, search, read, look, the intents —
   and its URIs say so (\`plitzi://schema/branch:<name>/…\`); a call that names none works on the draft. One not open is
@@ -199,7 +200,8 @@ When you do hold several refs to open (e.g. from a skeleton), read them together
   \`column\`/\`row\`/\`grid\` that places what it holds) and **objects** — \`heading\`, \`text\`, \`button\`, \`link\`,
   \`image\`, \`icon\`, \`input\`, \`shape\`, \`component\` — each with its \`box\` (\`x\`, \`y\` in what holds it,
   \`width\`, \`height\`, \`rotation\`), its order \`z\` and its \`look\` (\`fill\`, \`color\`, \`font\`, \`fontSize\`,
-  \`fontWeight\`, \`lineHeight\`, \`textAlign\`: \`start|center|end\`, \`radius\`, \`border\`, \`shadow\`, \`opacity\`): colours and fonts by the
+  \`fontWeight\`, \`lineHeight\`, \`textAlign\`: \`start|center|end\`, \`radius\` px, \`border\`: \`{ width, color }\` — solid,
+  no style —, \`shadow\` as CSS writes it: \`0 2px 8px #0002\`, \`opacity\` 0–1): colours and fonts by the
   space's token names (\`primary\`), a value (\`#1e3a8a\`) only where no token fits. Words as they should read, never
   \`{{ }}\`: a sketch is static. Read before writing: \`plitzi_sketches\` lists them, \`{ sketchId }\` a sketch in lines,
   \`{ sketchId, pageId }\` a page — one line per layer and object, nested, each with its \`v\`ersion and what reads wrong

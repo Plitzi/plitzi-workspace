@@ -385,6 +385,28 @@ describe('MCP page slug is relative (leading slash stripped)', () => {
     expect(page.slug).toBe('posts/:postId');
     expect(page.routeParams).toEqual(['postId']);
   });
+
+  it('asks for a slug only when no op of the batch gives the new page one', async () => {
+    const given = await apply(
+      {
+        dryRun: true,
+        operations: [
+          { type: 'upsertPage', ref: 'tools', label: 'Tools', slug: 'tools' },
+          { type: 'upsertPage', ref: 'tools', label: 'Tools', folder: '' }
+        ]
+      },
+      buildSpace()
+    );
+    const missing = await apply(
+      { dryRun: true, operations: [{ type: 'upsertPage', ref: 'tools', label: 'Tools' }] },
+      buildSpace()
+    );
+
+    expect((given.warnings ?? []).some(warning => warning.includes('without a slug'))).toBe(false);
+    expect(missing.warnings?.some(warning => warning.startsWith('Page "tools" is being created without a slug'))).toBe(
+      true
+    );
+  });
 });
 describe('MCP patchElement (I3/R3 — partial merge)', () => {
   it('changes only the listed prop, preserving the rest', async () => {

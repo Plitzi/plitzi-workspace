@@ -16,6 +16,15 @@
 - **A functions runner the platform could not reach is the platform's failure**: saving functions answers
   `unanswered` with "send the same batch again", never a problem of the code with an internal address in it.
 
+- **`plitzi_look` opens the maintenance page**, and an unavailable page kept for a server away, where the page
+  server keeps their copies (`/_plitzi/maintenance`, `/_plitzi/unavailable`): it drew the home, since neither has an
+  address of its own. An unavailable page drawn only for a failed provider is refused, saying how to see it.
+- **A page made in one op and given its slug in another of the same batch** is no longer told it has none.
+- **A page taken out of its layout keeps no slot of it**: `upsertPage { layout: null }` (or another layout without a
+  slot) clears `layoutContainer`, which named a container of a shell the page no longer renders in. A page detached
+  before this keeps its stale `layoutSlot`: `upsertPage { ref, layoutContainer: null }` clears it.
+- **The guide says the sketch `look`'s shapes**: `border` is `{ width, color }`, `radius` px, `shadow` as CSS writes it.
+
 ## Server
 
 - **`AuthoringAdapter` works on branches**: `schema`, `style`, `components` and `changes` take a `SpaceBranch`

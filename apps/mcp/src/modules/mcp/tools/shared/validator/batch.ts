@@ -26,6 +26,10 @@ export const batchDeclaredVars = (ops: Operation[]): string[] => {
 export const batchDeclaredStyleVars = (ops: Operation[]): string[] =>
   ops.flatMap(op => (op.type === 'upsertStyleVariable' ? [op.name] : []));
 
+/** The pages some upsertPage of the batch gives a slug: one written without it there is given it all the same. */
+export const batchSluggedPages = (ops: Operation[]): Set<string> =>
+  new Set(ops.flatMap(op => (op.type === 'upsertPage' && op.slug !== undefined ? [op.ref] : [])));
+
 // Page refs the batch itself creates via upsertPage, so a later op in the same batch can target the new page
 // (e.g. "create a page AND fill it in one apply") without a false "page does not exist". Runtime still enforces
 // order: an element op that runs before its page is created fails with a clear pageRef error.

@@ -2,13 +2,20 @@ import { randomUUID } from 'node:crypto';
 
 import { closest } from '@plitzi/sdk-authoring';
 import { buildBody } from '@plitzi/sdk-server/ssr';
-import { getPageFullPath, getSlugParams } from '@plitzi/sdk-shared/navigation';
+import {
+  getPageFullPath,
+  getSlugParams,
+  MAINTENANCE_COPY_PATH,
+  pageTypeOf,
+  UNAVAILABLE_COPY_PATH,
+  unavailableWhenOf
+} from '@plitzi/sdk-shared/navigation';
 
 import { computeVersion, findPageByRef, getPageElements } from '../modules/mcp/helpers';
 import { draftBatch } from '../modules/mcp/tools/shared/draftBatch';
 
 import type { PreviewRequestBody, PreviewResult } from '../modules/mcp/types';
-import type { SSRRequest } from '@plitzi/sdk-kernel/types';
+import type { SSRContext, SSRRequest } from '@plitzi/sdk-kernel/types';
 import type { SSRPageServerConfig, SSRTemplateFn } from '@plitzi/sdk-server';
 import type { PluginManager } from '@plitzi/sdk-server/ssr';
 import type { Environment, Schema } from '@plitzi/sdk-shared';
@@ -16,7 +23,37 @@ import type { Environment, Schema } from '@plitzi/sdk-shared';
 /** A route parameter, as a slug spells it: `:spaceId` or `{{spaceId}}`. */
 const ROUTE_PARAM = /:([A-Za-z0-9_-]+)|{{\s*([A-Za-z0-9_-]+)\s*}}/g;
 
-type ResolvedPage = { path: string; signedInOnly: boolean } | { refused: string };
+type ResolvedPage = { path: string; signedInOnly: boolean; ctx?: SSRContext } | { refused: string };
+
+/**
+ * A page drawn in another's place, never at an address of its own — the maintenance page, the unavailable page — is
+ * looked at where the page server keeps its copy, drawn as it is then: no maintenance or outage is begun to see it.
+ */
+const standInOf = (page: { id: string; attributes: Record<string, unknown> }): ResolvedPage | undefined => {
+  const type = pageTypeOf(page.attributes);
+  if (type === 'maintenance') {
+    return {
+      path: MAINTENANCE_COPY_PATH,
+      signedInOnly: false,
+      ctx: { spaceMaintenance: { since: new Date().toISOString() }, maintenanceCopy: true }
+    };
+  }
+
+  if (type !== 'unavailable') {
+    return undefined;
+  }
+
+  // Its copy is the one kept for a server that cannot be reached: a page drawn only for a failed provider has none.
+  if (!unavailableWhenOf(page.attributes).includes('serverDown')) {
+    return {
+      refused:
+        `"${page.id}" is drawn only in a failed page's place (unavailableWhen: ${unavailableWhenOf(page.attributes).join(', ') || 'none'}), ` +
+        'and has no copy to look at: add serverDown to its unavailableWhen to see it on its own.'
+    };
+  }
+
+  return { path: UNAVAILABLE_COPY_PATH, signedInOnly: false, ctx: { unavailableCopy: 'serverDown' } };
+};
 
 /**
  * The address of the page asked for — its folders' slugs before its own, as a link to it resolves, its parameters
@@ -41,6 +78,11 @@ const resolvePage = (schema: Schema, pageRef?: string, routeParams: Record<strin
     };
   }
 
+  const standIn = standInOf(page);
+  if (standIn) {
+    return standIn;
+  }
+
   const pattern = getPageFullPath(schema.flat, schema.pageFolders, page.id, true);
   const missing = getSlugParams(pattern).filter(name => !routeParams[name]);
   if (missing.length > 0) {
@@ -63,7 +105,7 @@ const isStringRecord = (value: unknown): value is Record<string, string> =>
   !Array.isArray(value) &&
   Object.values(value).every(entry => typeof entry === 'string');
 
-const syntheticRequest = (pagePath: string): SSRRequest => ({
+const syntheticRequest = (pagePath: string, ctx: SSRContext = {}): SSRRequest => ({
   method: 'GET',
   path: pagePath,
   search: '',
@@ -72,7 +114,7 @@ const syntheticRequest = (pagePath: string): SSRRequest => ({
   protocol: 'https',
   headers: {},
   query: {},
-  ctx: {}
+  ctx
 });
 
 /** Build a preview of a page: apply any unsaved `operations` to a clone (never persisted), render the resulting
@@ -140,7 +182,7 @@ export const createPreview = async (
   let html: string | undefined;
   if (body.includeHtml !== false) {
     ({ body: html } = await buildBody(
-      syntheticRequest(pagePath),
+      syntheticRequest(pagePath, resolved.ctx),
       config,
       body.spaceId,
       env,

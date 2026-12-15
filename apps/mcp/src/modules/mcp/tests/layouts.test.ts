@@ -135,6 +135,8 @@ describe('MCP shared layouts', () => {
     const pages = readResource(cap.saved(), 'main', 'plitzi://schema/main/pages')?.data as AIPageSummary[];
 
     expect(pages.find(page => page.ref === 'home')?.layout).toBeUndefined();
+    // Its slot went with it: a container of a shell the page no longer renders in.
+    expect(pages.find(page => page.ref === 'home')?.layoutSlot).toBeUndefined();
   });
 
   it('refuses to delete a shell that pages still render inside, and names them', async () => {
