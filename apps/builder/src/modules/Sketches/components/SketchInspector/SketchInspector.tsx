@@ -1,5 +1,4 @@
-import Button from '@plitzi/plitzi-ui/Button';
-import { use, useCallback, useMemo } from 'react';
+import { use, useCallback, useMemo, useState } from 'react';
 
 import { sketchPageOverlaps } from '@plitzi/sdk-authoring';
 import { isCommentPending } from '@plitzi/sdk-shared/comments';
@@ -8,6 +7,7 @@ import ViewTabs from '@pmodules/App/components/ViewTabs';
 import CommentsContext from '@pmodules/Comments/CommentsContext';
 
 import ArrangeButton from './components/ArrangeButton';
+import InspectorAction from './components/InspectorAction';
 import InspectorComments from './components/InspectorComments';
 import { threadsOn } from './components/InspectorComments/helpers';
 import InspectorIssues from './components/InspectorIssues';
@@ -117,6 +117,10 @@ const SketchInspector = ({
     Object.hasOwn(pages, id) && !isLoose(pages[id]) ? [{ id, title: pages[id].title }] : []
   );
 
+  const [keeping, setKeeping] = useState(false);
+
+  const handleKeeping = useCallback(() => setKeeping(previous => !previous), []);
+
   const handleArrange = useCallback(
     (how: Arrangement) => {
       if (page) {
@@ -185,7 +189,23 @@ const SketchInspector = ({
       )}
       {page && nodes.length > 1 && (
         <>
-          <h3 className="text-ui-fg text-sm font-semibold">{`${String(nodes.length)} selected`}</h3>
+          <div className="flex items-center gap-0.5">
+            <h3 className="text-ui-fg grow text-sm font-semibold">{`${String(nodes.length)} selected`}</h3>
+            <InspectorAction icon="fa-regular fa-object-group" label="Make a layer of them (⌘G)" onAct={onGroup} />
+            <InspectorAction
+              icon="fa-regular fa-bookmark"
+              label="Keep them as a block, to put down again from the library"
+              pressed={keeping}
+              onAct={handleKeeping}
+            />
+            <InspectorAction
+              icon="fa-regular fa-trash-can"
+              label="Delete them — ⌘Z brings them back"
+              danger
+              onAct={onDelete}
+            />
+          </div>
+          {keeping && <KeepBlock page={page} ids={nodes} suggested="A block" change={change} />}
           <p className="text-ui-fg-subtle text-xs">Drag one to move them together; arrows nudge them, ⇧ by 10.</p>
           <div role="group" aria-label="Line them up" className="flex flex-wrap gap-1">
             {ARRANGEMENTS.map(each => (
@@ -198,13 +218,6 @@ const SketchInspector = ({
               />
             ))}
           </div>
-          <Button size="xs" intent="secondary" onClick={onGroup}>
-            Make a layer of them
-          </Button>
-          <KeepBlock page={page} ids={nodes} suggested="A block" change={change} />
-          <Button size="xs" intent="danger" onClick={onDelete}>
-            Delete
-          </Button>
         </>
       )}
       {note && <PartInspector part={{ kind: 'note', note }} change={change} onDone={onDone} onDelete={onDelete} />}

@@ -9,6 +9,7 @@ import { pageFieldOperation } from '../../../../helpers/inspector';
 import AnotherTake from '../AnotherTake';
 import ChoiceField from '../ChoiceField';
 import ComparePages from '../ComparePages';
+import InspectorAction from '../InspectorAction';
 import InspectorField from '../InspectorField';
 import TryRow from '../TryRow';
 
@@ -93,7 +94,20 @@ const PageInspector = ({ page, pages, space, change, onDone, onDelete, onConvert
 
   return (
     <>
-      <h3 className="text-ui-fg text-sm font-semibold">Page</h3>
+      <div className="flex items-center gap-0.5">
+        <h3 className="text-ui-fg grow text-sm font-semibold">Page</h3>
+        <InspectorAction
+          icon="fa-solid fa-route"
+          label="Start a flow here: a prototype that plays from this page"
+          onAct={handleFlow}
+        />
+        <InspectorAction
+          icon="fa-regular fa-trash-can"
+          label="Delete the page — ⌘Z brings it back"
+          danger
+          onAct={onDelete}
+        />
+      </div>
       {page.converted && (
         <p className="text-ui-fg-muted text-xs">
           {page.converted.componentId
@@ -147,9 +161,9 @@ const PageInspector = ({ page, pages, space, change, onDone, onDelete, onConvert
       </div>
       <InspectorField
         name="note"
-        label="What it tries"
+        label="Note"
         kind="textarea"
-        placeholder="The darker one, with the table"
+        placeholder="What it is for, or what it tries: the darker one, with the table"
         value={page.note ?? ''}
         onChange={handleField}
         onDone={onDone}
@@ -179,12 +193,6 @@ const PageInspector = ({ page, pages, space, change, onDone, onDelete, onConvert
       </p>
       <ComparePages page={page} pages={pages} />
       <AnotherTake onVary={onVary} />
-      <Button size="xs" intent="secondary" onClick={handleFlow}>
-        Start a flow here
-      </Button>
-      <Button size="xs" intent="danger" onClick={onDelete}>
-        Delete page
-      </Button>
     </>
   );
 };

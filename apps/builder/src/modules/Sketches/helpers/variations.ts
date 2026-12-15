@@ -11,15 +11,39 @@ import type { SketchNode, SketchOperation, SketchPage } from '@plitzi/sdk-shared
  */
 export type SketchVariation = 'colour' | 'mirrored' | 'widths';
 
-export const VARIATIONS: readonly { id: SketchVariation; label: string; what: string }[] = [
-  { id: 'colour', label: 'Another colour', what: 'A copy beside it, its main colour tried in another hue' },
-  { id: 'mirrored', label: 'Mirrored', what: 'A copy beside it, laid out the other way round, left to right' },
+export const VARIATIONS: readonly {
+  id: SketchVariation;
+  label: string;
+  /** Its name where room is short: the inspector's row of takes. */
+  short: string;
+  icon: string;
+  what: string;
+}[] = [
+  {
+    id: 'colour',
+    label: 'Another colour',
+    short: 'Colour',
+    icon: 'fa-solid fa-palette',
+    what: 'A copy beside it, its main colour tried in another hue'
+  },
+  {
+    id: 'mirrored',
+    label: 'Mirrored',
+    short: 'Mirrored',
+    icon: 'fa-solid fa-arrows-left-right',
+    what: 'A copy beside it, laid out the other way round, left to right'
+  },
   {
     id: 'widths',
     label: 'Tablet and phone',
+    short: 'Widths',
+    icon: 'fa-solid fa-mobile-screen',
     what: 'Copies beside it at a tablet’s and a phone’s width, laid out again for each: what has no room is stacked'
   }
 ];
+
+/** A take by its id, as the list above has it. */
+export const takeOf = (id: SketchVariation) => VARIATIONS.find(each => each.id === id) ?? VARIATIONS[0];
 
 /**
  * A copy's title: the page's own, without what an earlier take added to it, then the take's — numbered when a page

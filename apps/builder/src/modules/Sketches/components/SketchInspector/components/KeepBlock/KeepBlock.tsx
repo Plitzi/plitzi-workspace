@@ -40,19 +40,29 @@ const KeepBlock = ({ page, ids, suggested, change }: KeepBlockProps) => {
 
   return (
     <form className="flex flex-col gap-1.5" onSubmit={handleKeep}>
-      <Input
-        size="xs"
-        aria-label="The block's name"
-        placeholder={`Name it — ${suggested}`}
-        value={name}
-        maxLength={120}
-        onChange={setName}
-        onKeyDown={handleKeyDown}
-      />
-      <Button size="xs" intent="secondary" type="submit" title="Keep it in this sketch's library, to put down again">
-        <Button.Icon icon="fa-regular fa-bookmark" />
-        Keep as a block
-      </Button>
+      <div className="flex items-center gap-1">
+        <div className="min-w-0 grow">
+          <Input
+            size="xs"
+            aria-label="The block's name"
+            placeholder={`Name it — ${suggested}`}
+            value={name}
+            maxLength={120}
+            onChange={setName}
+            onKeyDown={handleKeyDown}
+          />
+        </div>
+        <Button
+          size="xs"
+          intent="primary"
+          type="submit"
+          iconPlacement="before"
+          aria-label="Keep as a block"
+          title="Keep it in this sketch's library, to put down again"
+        >
+          <Button.Icon icon="fa-solid fa-check" />
+        </Button>
+      </div>
       {kept && (
         <p className="text-ui-fg-subtle text-xs" aria-live="polite">
           {kept}

@@ -13,23 +13,19 @@ export type AnotherTakeProps = {
 type TakeButtonProps = {
   id: SketchVariation;
   label: string;
+  short: string;
+  icon: string;
   what: string;
-  pressed?: boolean;
   onTake: (id: SketchVariation) => void;
 };
 
-const TakeButton = ({ id, label, what, pressed, onTake }: TakeButtonProps) => {
+const TakeButton = ({ id, label, short, icon, what, onTake }: TakeButtonProps) => {
   const handleClick = useCallback(() => onTake(id), [id, onTake]);
 
   return (
-    <Button
-      size="xs"
-      intent={pressed ? 'primary' : 'secondary'}
-      title={what}
-      aria-pressed={pressed}
-      onClick={handleClick}
-    >
-      {label}
+    <Button size="xs" intent="secondary" iconPlacement="before" aria-label={label} title={what} onClick={handleClick}>
+      <Button.Icon icon={icon} />
+      {short}
     </Button>
   );
 };
@@ -43,7 +39,7 @@ const AnotherTake = ({ onVary }: AnotherTakeProps) => {
   return (
     <section aria-label="Another take" className="flex flex-col gap-1.5">
       <h4 className="text-ui-fg text-xs font-semibold">Another take</h4>
-      <div className="flex flex-wrap gap-1">
+      <div className="grid grid-cols-3 gap-1">
         {VARIATIONS.map(variation => (
           <TakeButton key={variation.id} {...variation} onTake={handleTake} />
         ))}

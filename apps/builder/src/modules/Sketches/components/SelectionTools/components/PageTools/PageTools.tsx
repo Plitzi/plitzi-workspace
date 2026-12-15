@@ -4,6 +4,7 @@ import { SKETCH_PAGE_SIZES } from '@plitzi/sdk-authoring';
 
 import { duplicatePage } from '../../../../helpers/commands';
 import { SKETCH_UI, keepFromPage } from '../../../../helpers/pointer';
+import { takeOf } from '../../../../helpers/variations';
 import ToolButton from '../ToolButton';
 
 import type { SketchVariation } from '../../../../helpers/variations';
@@ -151,20 +152,20 @@ const PageTools = ({ page, zoom, onChange, onSelect, onPlay, onConvert, onDelete
       <ToolButton<PageTool> tool="duplicate" icon="fa-regular fa-clone" label="Duplicate the page" onUse={handleUse} />
       <ToolButton<PageTool>
         tool="vary-colour"
-        icon="fa-solid fa-palette"
+        icon={takeOf('colour').icon}
         label="Another take beside it: its main colour in another hue"
         onUse={handleUse}
       />
       <ToolButton<PageTool>
         tool="vary-mirrored"
-        icon="fa-solid fa-arrows-left-right"
+        icon={takeOf('mirrored').icon}
         label="Another take beside it: mirrored"
         onUse={handleUse}
       />
       {page.breakpoint !== 'phone' && (
         <ToolButton<PageTool>
           tool="vary-widths"
-          icon="fa-solid fa-mobile-screen"
+          icon={takeOf('widths').icon}
           label="Tablet and phone beside it: laid out again for each width"
           onUse={handleUse}
         />

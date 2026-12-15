@@ -133,7 +133,9 @@ toolbar's picker, and the rest of its own — a new space of its pages, its flow
 allows — is behind the toolbar's "…". The toolbar is one row: as wide as it holds on a wide window, the sketch's whole
 width below 1080 px, and narrower still its search folds into a button and its actions keep their icons alone; the
 open panel (layers or library) and the inspector sit under it. The inspector of a page, or of one layer or object, is
-three tabs (`InspectorTab`): **Properties**; **Issues**, what reads wrong there — a page's own and all on it, each a
+three tabs (`InspectorTab`): **Properties** — only the look's values that change how it is drawn (`lookFieldsOf`),
+each with its control: colours by token name with a swatch to pick any, weights and shadows by name, opacity as a
+percentage, sizes with their unit and default; **Issues**, what reads wrong there — a page's own and all on it, each a
 card with what it means and how to fix it in its code's words and a click from its layer, an overlap among them; and
 **Comments**, its threads read and answered in place and a new one written. Each tab's count is what asks for a look
 (issues not on purpose, threads waiting). The sketch's marks open them (`SketchInspectContext`): a page's "to look at"

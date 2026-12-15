@@ -47,7 +47,11 @@
 - A sketch's inspector is three tabs — Properties, Issues, Comments — each with what asks for a look counted: issues
   are cards that say what they mean and how to fix them, a page's listing everything on it a click from its layer;
   comments are read, answered and written in place. A layer's dot opens its issues, its count its comments, and
-  "Comment on it" among the selection's tools puts the pointer in a new comment. A sketch's thread in the Comments
+  "Comment on it" among the selection's tools puts the pointer in a new comment. Properties show only what changes how
+  each is drawn — a text's words, a ground's fill, corners and shadow — each with its control: colours from the
+  space's by name with a swatch to pick any, weights and shadows by name, opacity as a percentage (100% unset), sizes
+  with their unit and default; keeping as a block, deleting and starting a flow are icons beside the title, and the
+  takes one row. A sketch's thread in the Comments
   panel no longer reads as on a removed element.
 - Sketches fit smaller windows: the toolbar is one row (its search folds into a button, its actions into icons) and
   the layers, library and inspector sit under it; the layers fold to their header; the minimap is smaller on a

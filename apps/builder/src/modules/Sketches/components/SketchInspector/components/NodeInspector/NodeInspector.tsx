@@ -1,12 +1,15 @@
-import Button from '@plitzi/plitzi-ui/Button';
-import { useCallback, useId, useMemo } from 'react';
+import { useCallback, useState } from 'react';
 
 import { nodeFieldOperation } from '../../../../helpers/inspector';
+import { defaultSizeOf, lookFieldsOf, shadowChoicesOf, weightChoicesOf } from '../../../../helpers/lookFields';
 import { fontChoicesOf } from '../../../../helpers/quickStyle';
 import AutoLayoutSection from '../AutoLayoutSection';
 import ChoiceField from '../ChoiceField';
+import ColorField from '../ColorField';
+import InspectorAction from '../InspectorAction';
 import InspectorField from '../InspectorField';
 import KeepBlock from '../KeepBlock';
+import OpacityField from '../OpacityField';
 
 import type { SketchSpace } from '@plitzi/sdk-authoring';
 import type { SketchIssue, SketchNode, SketchOperation, SketchPage } from '@plitzi/sdk-shared/sketch';
@@ -24,8 +27,7 @@ export type NodeInspectorProps = {
 
 /** A layer or an object, to change by its values: what it says, the space's classes, its look, its box, its link. */
 const NodeInspector = ({ page, node, pages, space, change, onDone, onDelete }: NodeInspectorProps) => {
-  const tokens = useId();
-  const tokenNames = useMemo(() => Object.keys(space.colors), [space.colors]);
+  const [keeping, setKeeping] = useState(false);
 
   const handleField = useCallback(
     (name: string, value: string) => {
@@ -37,8 +39,8 @@ const NodeInspector = ({ page, node, pages, space, change, onDone, onDelete }: N
     [change, node, page]
   );
 
-  // A font picked is one step of undo, as a field left is.
-  const handleFont = useCallback(
+  // A value picked from a list is one step of undo, as a field left is.
+  const handlePicked = useCallback(
     (name: string, value: string) => {
       handleField(name, value);
       onDone();
@@ -61,22 +63,43 @@ const NodeInspector = ({ page, node, pages, space, change, onDone, onDelete }: N
     [change, node, page.id]
   );
 
+  const handleOpacity = useCallback(
+    (percent: number) => handleField('opacity', percent >= 100 ? '' : String(percent / 100)),
+    [handleField]
+  );
+
+  const handleKeeping = useCallback(() => setKeeping(previous => !previous), []);
+
   const what = node.type === 'layer' ? 'Layer' : node.kind;
+  // Only what changes how it is drawn: a text has no fill, a layer no font.
+  const fields = lookFieldsOf(node);
   const object = node.type === 'object' ? node : undefined;
   const layer = node.type === 'layer' ? node : undefined;
 
   return (
     <>
-      <h3 className="text-ui-fg text-sm font-semibold first-letter:uppercase">{what}</h3>
-      <datalist id={tokens}>
-        {tokenNames.map(name => (
-          <option key={name} value={name} />
-        ))}
-      </datalist>
+      <div className="flex items-center gap-0.5">
+        <h3 className="text-ui-fg grow text-sm font-semibold first-letter:uppercase">{what}</h3>
+        <InspectorAction
+          icon="fa-regular fa-bookmark"
+          label="Keep it as a block, to put down again from the library"
+          pressed={keeping}
+          onAct={handleKeeping}
+        />
+        <InspectorAction icon="fa-regular fa-trash-can" label="Delete — ⌘Z brings it back" danger onAct={onDelete} />
+      </div>
+      {keeping && (
+        <KeepBlock
+          page={page}
+          ids={[node.id]}
+          suggested={node.name ?? (node.type === 'layer' ? 'A block' : `A ${node.kind}`)}
+          change={change}
+        />
+      )}
       <InspectorField
         name="name"
         label="Name"
-        placeholder="hero"
+        placeholder="No name"
         value={node.name ?? ''}
         onChange={handleField}
         onDone={onDone}
@@ -145,93 +168,94 @@ const NodeInspector = ({ page, node, pages, space, change, onDone, onDelete }: N
         <InspectorField
           name="classes"
           label="Classes of the space"
-          placeholder="hero-title"
+          placeholder="None"
           value={(object.classes ?? []).join(' ')}
           onChange={handleField}
           onDone={onDone}
         />
       )}
       {layer && <AutoLayoutSection page={page} layer={layer} change={change} />}
-      {/* The look, then the place: several to a row, each named in a line over it. */}
-      <div className="flex flex-col gap-1.5">
-        <div className="grid grid-cols-2 gap-1.5">
-          <InspectorField
+      {/* The look by what it does — words, then the ground — then the place, each value with the control it takes. */}
+      {(fields.has('font') || fields.has('color')) && (
+        <section aria-label="Text" className="flex flex-col gap-1.5">
+          <h4 className="text-ui-fg-subtle text-[11px] font-semibold tracking-wide uppercase">Text</h4>
+          {fields.has('font') && (
+            <ChoiceField
+              name="font"
+              label="Font"
+              value={node.look.font ?? ''}
+              options={fontChoicesOf(space.fonts, node.look.font)}
+              onChange={handlePicked}
+            />
+          )}
+          <div className="grid grid-cols-2 gap-1.5">
+            {fields.has('fontSize') && (
+              <InspectorField
+                name="fontSize"
+                label="Size · px"
+                kind="number"
+                placeholder={String(defaultSizeOf(node) ?? '')}
+                value={node.look.fontSize ?? ''}
+                onChange={handleField}
+                onDone={onDone}
+              />
+            )}
+            {fields.has('fontWeight') && (
+              <ChoiceField
+                name="fontWeight"
+                label="Weight"
+                value={node.look.fontWeight === undefined ? '' : String(node.look.fontWeight)}
+                options={weightChoicesOf(node)}
+                onChange={handlePicked}
+              />
+            )}
+          </div>
+          {fields.has('color') && (
+            <ColorField
+              name="color"
+              label="Colour"
+              value={node.look.color}
+              colors={space.colors}
+              onChange={handleField}
+              onDone={onDone}
+            />
+          )}
+        </section>
+      )}
+      {fields.has('fill') && (
+        <section aria-label="Fill and shape" className="flex flex-col gap-1.5">
+          <h4 className="text-ui-fg-subtle text-[11px] font-semibold tracking-wide uppercase">Fill and shape</h4>
+          <ColorField
             name="fill"
             label="Fill"
-            placeholder="surface"
-            list={tokens}
-            value={node.look.fill ?? ''}
+            value={node.look.fill}
+            colors={space.colors}
             onChange={handleField}
             onDone={onDone}
           />
-          <InspectorField
-            name="color"
-            label="Text colour"
-            placeholder="ink"
-            list={tokens}
-            value={node.look.color ?? ''}
-            onChange={handleField}
-            onDone={onDone}
-          />
-        </div>
-        <div className="grid grid-cols-[minmax(0,1fr)_3.5rem_3.5rem] gap-1.5">
-          <ChoiceField
-            name="font"
-            label="Font"
-            value={node.look.font ?? ''}
-            options={fontChoicesOf(space.fonts, node.look.font)}
-            onChange={handleFont}
-          />
-          <InspectorField
-            name="fontSize"
-            label="Size"
-            kind="number"
-            value={node.look.fontSize ?? ''}
-            onChange={handleField}
-            onDone={onDone}
-          />
-          <InspectorField
-            name="fontWeight"
-            label="Weight"
-            kind="number"
-            value={node.look.fontWeight ?? ''}
-            onChange={handleField}
-            onDone={onDone}
-          />
-        </div>
-        <div className="grid grid-cols-[minmax(0,1fr)_3.25rem_3.25rem_3.25rem] gap-1.5">
-          <InspectorField
-            name="shadow"
-            label="Shadow"
-            value={node.look.shadow ?? ''}
-            onChange={handleField}
-            onDone={onDone}
-          />
-          <InspectorField
-            name="opacity"
-            label="Opacity"
-            kind="number"
-            value={node.look.opacity ?? ''}
-            onChange={handleField}
-            onDone={onDone}
-          />
-          <InspectorField
-            name="radius"
-            label="Corners"
-            kind="number"
-            value={node.look.radius ?? ''}
-            onChange={handleField}
-            onDone={onDone}
-          />
-          <InspectorField
-            name="rotation"
-            label="Turn °"
-            kind="number"
-            value={node.box.rotation}
-            onChange={handleField}
-            onDone={onDone}
-          />
-        </div>
+          <div className="grid grid-cols-[4.5rem_minmax(0,1fr)] gap-1.5">
+            <InspectorField
+              name="radius"
+              label="Corners · px"
+              kind="number"
+              placeholder="0"
+              value={node.look.radius ?? ''}
+              onChange={handleField}
+              onDone={onDone}
+            />
+            <ChoiceField
+              name="shadow"
+              label="Shadow"
+              value={node.look.shadow ?? ''}
+              options={shadowChoicesOf(space.shadows, node.look.shadow)}
+              onChange={handlePicked}
+            />
+          </div>
+        </section>
+      )}
+      <OpacityField value={node.look.opacity} onChange={handleOpacity} onDone={onDone} />
+      <section aria-label="Position and size" className="flex flex-col gap-1.5">
+        <h4 className="text-ui-fg-subtle text-[11px] font-semibold tracking-wide uppercase">Position and size</h4>
         <div className="grid grid-cols-4 gap-1.5">
           <InspectorField name="x" label="X" kind="number" value={node.box.x} onChange={handleField} onDone={onDone} />
           <InspectorField name="y" label="Y" kind="number" value={node.box.y} onChange={handleField} onDone={onDone} />
@@ -251,17 +275,16 @@ const NodeInspector = ({ page, node, pages, space, change, onDone, onDelete }: N
             onChange={handleField}
             onDone={onDone}
           />
+          <InspectorField
+            name="rotation"
+            label="Turn · °"
+            kind="number"
+            value={node.box.rotation}
+            onChange={handleField}
+            onDone={onDone}
+          />
         </div>
-      </div>
-      <KeepBlock
-        page={page}
-        ids={[node.id]}
-        suggested={node.name ?? (node.type === 'layer' ? 'A block' : `A ${node.kind}`)}
-        change={change}
-      />
-      <Button size="xs" intent="danger" onClick={onDelete}>
-        Delete
-      </Button>
+      </section>
     </>
   );
 };
