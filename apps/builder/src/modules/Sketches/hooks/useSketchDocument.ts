@@ -6,6 +6,7 @@ import useBuilderNetwork from '@pmodules/Network/hooks/useBuilderNetwork';
 import useSketchFetch from './useSketchFetch';
 import useSketchSpace from './useSketchSpace';
 import { readSketchAnswer, writeSketchAnswer } from '../helpers/api';
+import { pagesLinted } from '../helpers/problems';
 import { operationsBack } from '../helpers/undo';
 
 import type { SketchPageChange } from '../helpers/agentReplay';
@@ -73,6 +74,9 @@ const useSketchDocument = (
   const [state, setState] = useState<State>();
   const [problems, setProblems] = useState<Record<string, SketchIssue[]>>({});
   const [pictures, setPictures] = useState<Set<string>>(new Set());
+  // What a page is linted against, read as another's write arrives: the space and the pictures as they are then.
+  const lintWith = useRef({ space, pictures });
+  lintWith.current = { space, pictures };
   const [refusal, setRefusal] = useState<string>();
   const [said, setSaid] = useState('');
   const [unreadable, setUnreadable] = useState<string[]>([]);
@@ -152,6 +156,16 @@ const useSketchDocument = (
 
       current.current = next;
       setState(next);
+      setProblems(previous =>
+        pagesLinted(
+          previous,
+          next,
+          [...written.keys()],
+          deletedPages,
+          lintWith.current.space,
+          lintWith.current.pictures
+        )
+      );
     });
     const offRemoved = subscriptionManager.subscribe('SPACE_SKETCH_REMOVED', ({ sketchId: removed }) => {
       if (removed === sketchId) {
@@ -194,14 +208,7 @@ const useSketchDocument = (
       setState(after);
       setRefusal(undefined);
       setSaid(result.answers.join('. '));
-      setProblems(previous => {
-        const next = { ...previous };
-        for (const pageId of result.written) {
-          next[pageId] = result.problems.filter(problem => problem.pageId === pageId);
-        }
-
-        return next;
-      });
+      setProblems(previous => pagesLinted(previous, after, result.written, result.deleted, space, pictures));
       pending.current += 1;
       queue.current = queue.current.then(async () => {
         const answer = await writeSketchAnswer(fetcher, sketchId, operations).catch(() => undefined);
