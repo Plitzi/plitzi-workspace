@@ -83,7 +83,7 @@ export const closedNotice = (href: string): { text: string; href: string } | und
  * only meanwhile), changes asked there, rejected, approved as it is now — what its card's steps mark and its one main
  * action follows.
  */
-export type BranchStep = 'empty' | 'changes' | 'asked' | 'review' | 'rejected' | 'approved';
+export type BranchStep = 'empty' | 'changes' | 'asked' | 'review' | 'rejected' | 'approved' | 'merged';
 
 export const BRANCH_STEPS: readonly { id: 'changes' | 'review' | 'approved' | 'merged'; label: string }[] = [
   { id: 'changes', label: 'Changes' },
@@ -105,9 +105,18 @@ export const reviewOfBranch = (
       review.status !== 'withdrawn'
   );
 
-export const branchStepOf = (seq: number, review: VersionReview | undefined): BranchStep => {
+/** The merge of a branch kept open at its latest change: in the draft as it is, until it changes again. */
+export const mergedAsItIs = (branch: Pick<BranchSummary, 'seq' | 'merges' | 'merged'>) =>
+  !branch.merged && branch.seq > 0 && branch.merges?.at(-1)?.seq === branch.seq ? branch.merges.at(-1) : undefined;
+
+export const branchStepOf = (seq: number, review: VersionReview | undefined, mergedAtSeq?: number): BranchStep => {
   if (seq === 0) {
     return 'empty';
+  }
+
+  // Merged as it is now and kept open: every step done, until it changes again.
+  if (mergedAtSeq === seq) {
+    return 'merged';
   }
 
   switch (review?.status) {
@@ -135,7 +144,7 @@ export const stepStateOf = (id: (typeof BRANCH_STEPS)[number]['id'], step: Branc
     case 'changes':
       return step === 'empty' ? 'current' : 'done';
     case 'review':
-      return step === 'approved' || step === 'rejected'
+      return step === 'approved' || step === 'rejected' || step === 'merged'
         ? 'done'
         : step === 'review'
           ? 'current'
@@ -143,9 +152,9 @@ export const stepStateOf = (id: (typeof BRANCH_STEPS)[number]['id'], step: Branc
             ? 'asked'
             : 'todo';
     case 'approved':
-      return step === 'approved' ? 'done' : step === 'rejected' ? 'rejected' : 'todo';
+      return step === 'approved' || step === 'merged' ? 'done' : step === 'rejected' ? 'rejected' : 'todo';
     case 'merged':
-      return step === 'approved' ? 'current' : 'todo';
+      return step === 'merged' ? 'done' : step === 'approved' ? 'current' : 'todo';
   }
 };
 
@@ -204,6 +213,8 @@ export type GraphRow =
       branch: string;
       lane: number;
       by: string;
+      /** The merge that closed it, its line ending there; one kept open goes on past it, as in git. */
+      closes: boolean;
       /** Compact: how many changes it brought, its own rows left out. */
       count?: number;
     }
@@ -437,6 +448,20 @@ export const branchGraph = (
         });
       }
 
+      // Each merge it went on past, kept open: its line curves into the draft there, and on.
+      const goneOnPast = branch.merged ? (branch.merges ?? []).slice(0, -1) : (branch.merges ?? []);
+      for (const merge of goneOnPast) {
+        own.push({
+          kind: 'merge',
+          key: `merge:${branch.name}:${String(merge.seq)}`,
+          at: merge.at,
+          branch: branch.name,
+          lane,
+          by: merge.by,
+          closes: false
+        });
+      }
+
       if (branch.merged) {
         own.push({
           kind: 'merge',
@@ -445,6 +470,7 @@ export const branchGraph = (
           branch: branch.name,
           lane,
           by: branch.merged.by,
+          closes: true,
           ...(compact ? { count: branch.changes.length } : {})
         });
       } else if (branch.changes.length === 0) {
@@ -496,8 +522,11 @@ const bend = (fromX: number, fromY: number, toX: number, toY: number, move = tru
   return `${move ? `M ${String(fromX)} ${String(fromY)} ` : ''}C ${String(fromX)} ${middle}, ${String(toX)} ${middle}, ${String(toX)} ${String(toY)}`;
 };
 
-/** A branch's line: the SVG path it runs along, and whether it is still open (drawn up to its latest change). */
-export type LanePath = { branch: string; lane: number; d: string; open: boolean };
+/**
+ * A branch's line: the SVG path it runs along, and whether it is still open (drawn up to its latest change) — or the
+ * curve into the draft of a merge it went on past.
+ */
+export type LanePath = { key: string; branch: string; lane: number; d: string; open: boolean };
 
 /**
  * Where each branch's line runs, in the graph's coordinates: up from where it left the draft — a curve out of the
@@ -507,49 +536,92 @@ export type LanePath = { branch: string; lane: number; d: string; open: boolean 
 export const lanePaths = (graph: BranchGraph): LanePath[] => {
   const names = Object.keys(graph.laneOf);
 
-  return names.flatMap((branch): LanePath[] => {
-    const lane = graph.laneOf[branch];
-    const start = graph.rows.findIndex(row => row.kind === 'start' && row.branch === branch);
-    if (start === -1) {
+  return names.flatMap((branch): LanePath[] => [...lineOf(graph, branch), ...mergesGoneOnPast(graph, branch)]);
+};
+
+/**
+ * The curves of the merges a branch went on past, kept open: from its newest row below each — the change it was merged
+ * at — into the draft's line at the merge, its own line running on.
+ */
+const mergesGoneOnPast = (graph: BranchGraph, branch: string): LanePath[] => {
+  const lane = graph.laneOf[branch];
+  const x = laneX(lane);
+
+  return graph.rows.flatMap((row, index): LanePath[] => {
+    if (row.kind !== 'merge' || row.branch !== branch || row.closes) {
       return [];
     }
 
-    const merge = graph.rows.findIndex(row => row.kind === 'merge' && row.branch === branch);
-    const x0 = laneX(0);
-    const x = laneX(lane);
-    const yStart = rowY(start);
-    // The curve out of the draft ends a little short of the row above, and the curve back starts a little past the
-    // row below the merge: a point on the branch's lane always sits on a straight stretch, never on a bend.
-    const yOut = yStart - GRAPH.row + GRAPH.lead;
-    if (merge === -1) {
-      // The newest row of the branch is the first of its rows, the latest first: its change — or the row an open
-      // branch with none yet stands on.
-      const head = graph.rows.findIndex(
-        row => (row.kind === 'change' || row.kind === 'empty') && row.branch === branch
-      );
-      const yHead = head === -1 ? yStart - GRAPH.row : rowY(head);
-
-      return [{ branch, lane, open: true, d: `${bend(x0, yStart, x, yOut)} L ${String(x)} ${String(yHead)}` }];
+    const below = graph.rows.findIndex(
+      (other, at) => at > index && 'branch' in other && other.branch === branch && other.kind !== 'merge'
+    );
+    if (below === -1) {
+      return [];
     }
 
-    const yMerge = rowY(merge);
+    const yMerge = rowY(index);
     const yBack = yMerge + GRAPH.row - GRAPH.lead;
-    // Merged with nothing on it between: no straight stretch to keep, the two bends meet halfway.
-    if (yBack >= yOut) {
-      const yMid = (yStart + yMerge) / 2;
-
-      return [{ branch, lane, open: false, d: `${bend(x0, yStart, x, yMid)} ${bend(x, yMid, x0, yMerge, false)}` }];
-    }
+    const yFrom = graph.rows[below].kind === 'start' ? rowY(below) - GRAPH.row + GRAPH.lead : rowY(below);
+    const run = yFrom > yBack ? `M ${String(x)} ${String(yFrom)} L ${String(x)} ${String(yBack)} ` : '';
 
     return [
       {
+        key: `${branch}:${row.key}`,
         branch,
         lane,
-        open: false,
-        d: `${bend(x0, yStart, x, yOut)} L ${String(x)} ${String(yBack)} ${bend(x, yBack, x0, yMerge, false)}`
+        open: true,
+        d: `${run}${bend(x, yBack, laneX(0), yMerge, run === '')}`
       }
     ];
   });
+};
+
+/** A branch's own line: out of the draft where it was made, up to its latest change or back where a merge closed it. */
+const lineOf = (graph: BranchGraph, branch: string): LanePath[] => {
+  const lane = graph.laneOf[branch];
+  const start = graph.rows.findIndex(row => row.kind === 'start' && row.branch === branch);
+  if (start === -1) {
+    return [];
+  }
+
+  const merge = graph.rows.findIndex(row => row.kind === 'merge' && row.branch === branch && row.closes);
+  const x0 = laneX(0);
+  const x = laneX(lane);
+  const yStart = rowY(start);
+  // The curve out of the draft ends a little short of the row above, and the curve back starts a little past the
+  // row below the merge: a point on the branch's lane always sits on a straight stretch, never on a bend.
+  const yOut = yStart - GRAPH.row + GRAPH.lead;
+  if (merge === -1) {
+    // The newest row of the branch is the first of its rows, the latest first: its change — or the row an open
+    // branch with none yet stands on.
+    const head = graph.rows.findIndex(row => (row.kind === 'change' || row.kind === 'empty') && row.branch === branch);
+    const yHead = head === -1 ? yStart - GRAPH.row : rowY(head);
+
+    return [
+      { key: branch, branch, lane, open: true, d: `${bend(x0, yStart, x, yOut)} L ${String(x)} ${String(yHead)}` }
+    ];
+  }
+
+  const yMerge = rowY(merge);
+  const yBack = yMerge + GRAPH.row - GRAPH.lead;
+  // Merged with nothing on it between: no straight stretch to keep, the two bends meet halfway.
+  if (yBack >= yOut) {
+    const yMid = (yStart + yMerge) / 2;
+
+    return [
+      { key: branch, branch, lane, open: false, d: `${bend(x0, yStart, x, yMid)} ${bend(x, yMid, x0, yMerge, false)}` }
+    ];
+  }
+
+  return [
+    {
+      key: branch,
+      branch,
+      lane,
+      open: false,
+      d: `${bend(x0, yStart, x, yOut)} L ${String(x)} ${String(yBack)} ${bend(x, yBack, x0, yMerge, false)}`
+    }
+  ];
 };
 
 /** What the space holds, in a line: how many branches are open, and how many were merged. */

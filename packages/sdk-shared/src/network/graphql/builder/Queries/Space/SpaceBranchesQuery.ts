@@ -20,6 +20,11 @@ const SpaceBranchesQuery = /* GraphQL */ `
           at
           by
         }
+        merges {
+          at
+          by
+          seq
+        }
         previewUrl
         changes {
           seq

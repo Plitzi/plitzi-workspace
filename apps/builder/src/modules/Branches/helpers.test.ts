@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  BRANCH_STEPS,
   MERGED_SHOWN,
+  mergedAsItIs,
   MOST_LANES,
   allChosen,
   branchGraph,
@@ -159,6 +161,57 @@ describe('the branch graph', () => {
     );
     // Merged: straight from the bend out to the bend back, each a lead from the points.
     expect(paths.find(path => path.branch === 'merged')?.d).toMatch(/ L \d+ \d+ C /u);
+  });
+
+  // As in git: merged and kept open, a branch curves into the draft at the merge, and its line goes on.
+  it('draws a merge a branch went on past as a curve into the draft, its line running on', () => {
+    const goesOn: BranchSummary = {
+      ...branchAt('goes-on', 10, [20, 40]),
+      merges: [{ at: 30, by: 'bo', seq: 1 }]
+    };
+    const graph = branchGraph([goesOn], []);
+
+    expect(graph.rows.map(row => row.key)).toEqual([
+      'now',
+      'change:goes-on:2',
+      'merge:goes-on:1',
+      'change:goes-on:1',
+      'start:goes-on',
+      'root'
+    ]);
+    expect(graph.rows.find(row => row.kind === 'merge')).toMatchObject({ closes: false, by: 'bo' });
+    const paths = lanePaths(graph).filter(path => path.branch === 'goes-on');
+    // Its own line, open up to its latest change, and the curve of the merge from the change it was merged at.
+    expect(paths.map(path => path.key)).toEqual(['goes-on', 'goes-on:merge:goes-on:1']);
+    expect(paths[0].d).toMatch(new RegExp(` ${String(rowY(1))}$`, 'u'));
+    expect(paths[1].d).toMatch(new RegExp(` ${String(laneX(0))} ${String(rowY(2))}$`, 'u'));
+  });
+
+  it('ends a branch at the merge that closed it, the ones before it curves into the draft', () => {
+    const closed: BranchSummary = {
+      ...branchAt('twice', 10, [20, 40], 50),
+      merges: [
+        { at: 30, by: 'bo', seq: 1 },
+        { at: 50, by: 'bo', seq: 2 }
+      ]
+    };
+    const graph = branchGraph([closed], []);
+
+    expect(graph.rows.flatMap(row => (row.kind === 'merge' ? [[row.key, row.closes]] : []))).toEqual([
+      ['merge:twice', true],
+      ['merge:twice:1', false]
+    ]);
+    expect(lanePaths(graph).find(path => path.key === 'twice')).toMatchObject({ open: false });
+  });
+
+  it('says a branch merged as it is now, kept open, merged — every step done — until it changes again', () => {
+    const open = { seq: 4, merges: [{ at: 1, by: 'bo', seq: 4 }] };
+    expect(mergedAsItIs(open)).toMatchObject({ seq: 4 });
+    expect(mergedAsItIs({ ...open, seq: 5 })).toBeUndefined();
+    expect(mergedAsItIs({ ...open, merged: { at: 1, by: 'bo' } })).toBeUndefined();
+    expect(branchStepOf(4, undefined, 4)).toBe('merged');
+    expect(branchStepOf(5, undefined, 4)).toBe('changes');
+    expect(BRANCH_STEPS.map(step => stepStateOf(step.id, 'merged'))).toEqual(['done', 'done', 'done', 'done']);
   });
 
   it('shows the open branches and only the latest merged ones', () => {

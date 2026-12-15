@@ -159,7 +159,8 @@ When you do hold several refs to open (e.g. from a skeleton), read them together
   works on it: apply, search, read, look, the intents, activity, comments. Its URIs say where its documents are
   (\`plitzi://schema/main/branches/<name>/…\`); a call that names no branch works on the draft. One not open is refused
   (\`bad-value\`, the open ones in \`validValues\`), never read as the draft. Read and write its design as the
-  draft's — a large change kept apart there is reviewed and merged by the team, never published from the branch. Flags,
+  draft's — a large change kept apart there is reviewed and merged by the team, never published from the branch; one
+  merged and kept open goes on, and what it changes after is reviewed and merged on its own. Flags,
   connectors, actions, functions and data are the draft's: on a branch they are refused (\`not-on-a-branch\`). A branch
   put to review is read only until its reviewers decide (\`BRANCH_UNDER_REVIEW\`): wait for the verdict, or ask the
   person to withdraw the review.

@@ -18,6 +18,11 @@ const SpaceBranchCreateMutation = /* GraphQL */ `
         at
         by
       }
+      merges {
+        at
+        by
+        seq
+      }
       changes {
         seq
         at

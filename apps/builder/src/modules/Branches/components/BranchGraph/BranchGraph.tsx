@@ -43,7 +43,7 @@ const BranchGraph = ({ graph, selected, here, onSelect }: BranchGraphProps) => {
 
           return (
             <path
-              key={path.branch}
+              key={path.key}
               d={path.d}
               fill="none"
               strokeWidth={path.branch === selected ? 3 : 2}

@@ -55,7 +55,9 @@ records — and is refused for other documents, saying which to name. A review o
 A branch's changes reach the draft's activity when it merges, and only then: the merge is one `change` of the draft, by
 whoever merged, and it carries `inherits` — `{ branch, changes, more }`, the branch's latest 200 changes of that document
 (oldest first, each with its `author`, `origin`, `client`, `reason` and `summary`, as it was made there) and how many came
-before. A branch never merged adds nothing to the draft's activity, and the builder's history unfolds a merge into them.
+before. A branch merged and kept open goes on, as in git: its next merge brings only the changes it had since, and what
+an update from the draft carried into a branch is never one of them — that is the draft's work. A branch never merged adds
+nothing to the draft's activity, and the builder's history unfolds a merge into them.
 
 ## Waiting
 

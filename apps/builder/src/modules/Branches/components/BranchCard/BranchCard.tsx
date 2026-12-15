@@ -1,4 +1,5 @@
 import Button from '@plitzi/plitzi-ui/Button';
+import Checkbox from '@plitzi/plitzi-ui/Checkbox';
 import clsx from 'clsx';
 import { use, useCallback, useEffect, useState } from 'react';
 
@@ -17,6 +18,7 @@ import ConflictChoice from './components/ConflictChoice';
 import {
   allChosen,
   branchStepOf,
+  mergedAsItIs,
   branchUrl,
   overlapsNamed,
   overlapsSaid,
@@ -26,6 +28,7 @@ import {
 
 import type { LaneTone } from '../../helpers';
 import type { BranchComparison, MergeChoice, BranchSummary } from '@plitzi/sdk-shared/branches';
+import type { ChangeEvent } from 'react';
 
 export type BranchCardProps = {
   branch: BranchSummary;
@@ -49,6 +52,8 @@ const BranchCard = ({ branch, tone, current, moved = 0, onChanged }: BranchCardP
   const [comparison, setComparison] = useState<BranchComparison | undefined>();
   const [choices, setChoices] = useState<Record<string, MergeChoice>>({});
   const [refused, setRefused] = useState<string | undefined>();
+  // Closed by its merge unless kept open, to go on and merge again what it changes next — as in git.
+  const [close, setClose] = useState(true);
   const [details, setDetails] = useState(false);
   // Removing is asked once more, in place: it takes the branch's work and comments with it.
   const [removing, setRemoving] = useState(false);
@@ -60,7 +65,8 @@ const BranchCard = ({ branch, tone, current, moved = 0, onChanged }: BranchCardP
   // Changed and put back, or all of it in the draft already, it brings nothing, as one never changed: nothing to
   // review, nor to merge — the server refuses both all the same.
   const alreadyInDraft = changes !== 0 && comparison?.alreadyInDraft === true;
-  const step = changes === 0 || alreadyInDraft ? 'empty' : branchStepOf(branch.seq, review);
+  const lastMerge = mergedAsItIs(branch);
+  const step = lastMerge ? 'merged' : changes === 0 || alreadyInDraft ? 'empty' : branchStepOf(branch.seq, review);
   const sentBack = sentBackBy(review);
   const conflictKeys = comparison?.conflicts.map(conflict => conflict.key) ?? [];
   const chosen = allChosen(conflictKeys, choices);
@@ -104,12 +110,15 @@ const BranchCard = ({ branch, tone, current, moved = 0, onChanged }: BranchCardP
   }, [focusReview, openPanel, review]);
 
   const handleMerge = useCallback(async () => {
-    const answer = await mutate('SpaceBranchMerge', { name: branch.name, choices }, true);
+    const answer = await mutate('SpaceBranchMerge', { name: branch.name, choices, close }, true);
     setRefused(answer.error ? (refusalOf(answer.error) ?? 'The branch could not be merged.') : undefined);
     if (!answer.error) {
+      setChoices({});
       onChanged();
     }
-  }, [branch.name, choices, mutate, onChanged]);
+  }, [branch.name, choices, close, mutate, onChanged]);
+
+  const handleClose = useCallback((event: ChangeEvent<HTMLInputElement>) => setClose(event.target.checked), []);
 
   const handleUpdate = useCallback(async () => {
     const answer = await mutate('SpaceBranchUpdate', { name: branch.name, choices }, true);
@@ -178,6 +187,12 @@ const BranchCard = ({ branch, tone, current, moved = 0, onChanged }: BranchCardP
           ` · ${changes === 0 ? 'no changes yet' : changes === 1 ? '1 change' : `${String(changes)} changes`}`}
       </span>
       <BranchSteps step={step} />
+      {lastMerge && (
+        <p className="text-ui-fg-muted text-[11px]">
+          Merged into the draft by @{lastMerge.by}, {new Date(lastMerge.at).toLocaleDateString()}. It stays open: change
+          it further, and its new changes are reviewed and merged on their own.
+        </p>
+      )}
       {step === 'empty' && branch.seq > 0 && (
         <p className="text-ui-fg-muted text-[11px]">
           {alreadyInDraft
@@ -268,9 +283,18 @@ const BranchCard = ({ branch, tone, current, moved = 0, onChanged }: BranchCardP
           </Button>
         )}
         {step === 'approved' && (
-          <Button size="xs" disabled={!chosen || !comparison?.approved} onClick={handleMerge}>
-            Merge into the draft
-          </Button>
+          <>
+            <Checkbox
+              size="xs"
+              id={`close-branch-${branch.name}`}
+              label="Close the branch"
+              checked={close}
+              onChange={handleClose}
+            />
+            <Button size="xs" disabled={!chosen || !comparison?.approved} onClick={handleMerge}>
+              Merge into the draft
+            </Button>
+          </>
         )}
       </span>
       {details && (

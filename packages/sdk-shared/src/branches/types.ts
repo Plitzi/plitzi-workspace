@@ -186,6 +186,9 @@ export type BranchChange = {
   summary: string;
 };
 
+/** A merge of a branch into the draft: when, by whom, and the branch's change it was merged at. */
+export type BranchMerge = { at: number; by: string; seq: number };
+
 /** How many of a branch's latest changes it lists: what its line shows. */
 export const BRANCH_CHANGES_LISTED = 20;
 
@@ -198,7 +201,13 @@ export type BranchSummary = {
   createdAt: number;
   /** Its latest change: what a review of it approves. 0 before its first. */
   seq: number;
+  /** Merged and closed: its documents went, the record that it was stays. */
   merged?: { at: number; by: string };
+  /**
+   * Each time it was merged into the draft, the oldest first — the one that closed it too. A branch merged and kept open
+   * goes on from there, as in git: what it brings next is what it changed since, its base the branch as it was merged.
+   */
+  merges?: BranchMerge[];
   /** Its latest changes, the latest first — kept with it once it is merged: what its line in the graph is drawn from. */
   changes: BranchChange[];
   /**
