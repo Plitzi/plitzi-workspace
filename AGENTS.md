@@ -106,6 +106,9 @@ the four `AGENTS.md` in the same change. The person you work with is the maintai
 - Verify with the repo's own scripts: `yarn typecheck` / `yarn lint` of the package (its `typecheck` is
   `tsc -p tsconfig.app.json`, which includes the tests — `tsc -p .` does not), or at the root
   `yarn typecheck --continue` so the first failure does not hide the rest.
+- **`plitzi-sdk-server` reads this repo's packages from their `dist`** (portals): after changing one, `yarn build:dev`
+  here before its typecheck and tests, or they pass against the old packages — six errors of a contract change hid
+  behind green checks that way.
 - "Local green, CI red" on dev-only behaviour is almost always prod vs dev build: CI runs `yarn build:prod` +
   `build-vendor:dev` + `build-vendor:prod` and serves the SDK in production mode.
 - After `yarn bench`, summarize and point at `bench/results/report.md`; do not copy numbers into docs or seeds.

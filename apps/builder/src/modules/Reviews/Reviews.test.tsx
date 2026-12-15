@@ -143,4 +143,28 @@ describe('the Reviews panel', () => {
       expect.objectContaining({ from: { environment: 'production', revision: 4 }, to: { environment: 'main' } })
     );
   });
+
+  // A branch's review, its branch said apart, was titled and compared as a revision of the draft.
+  it('names a branch’s review as the branch, compares it with the draft as the branch, and offers no version before', () => {
+    const { compare } = draw({ reviews: [review({ environment: 'main', branch: 'menu', revision: 4 })] });
+
+    expect(screen.getByText('Branch menu at change 4')).toBeDefined();
+    expect(screen.queryByRole('button', { name: 'Compare with the one before' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Compare with the draft' }));
+    expect(compare).toHaveBeenCalledWith(
+      expect.objectContaining({ from: { environment: 'main', branch: 'menu' }, to: { environment: 'main' } })
+    );
+  });
+
+  it('compares a snapshot’s review with the one before, by its revision', () => {
+    const { compare } = draw();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Compare with the one before' }));
+    expect(compare).toHaveBeenCalledWith(
+      expect.objectContaining({
+        from: { environment: 'production', revision: 3 },
+        to: { environment: 'production', revision: 4 }
+      })
+    );
+  });
 });
