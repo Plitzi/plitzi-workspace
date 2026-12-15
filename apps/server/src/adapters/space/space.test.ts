@@ -185,6 +185,24 @@ describe('frame ancestors', () => {
     expect(preview.frameAncestors).toEqual(publicPage.frameAncestors);
   });
 
+  // The builder and the console are served on the deployment's own hosts: the floor let every one of them frame them.
+  it('frames a page served on one of the deployment’s own hosts by itself alone — an author’s preview there excepted', async () => {
+    const spaces = createSpaceAdapters({
+      resolvers: [req => Promise.resolve(req.headers['x-preview'] ? { spaceId: 1, authoring: true } : { spaceId: 1 })],
+      frameAncestors: {
+        find: () => Promise.resolve(['https://acme.com']),
+        floor: ['https://console.test', 'builder.test']
+      }
+    });
+
+    expect((await spaces.resolve(request('console.test'))).frameAncestors).toEqual(["'self'"]);
+    expect((await spaces.resolve(request('builder.test'))).frameAncestors).toEqual(["'self'"]);
+    expect((await spaces.resolve(request('a.test'))).frameAncestors).toContain('https://console.test');
+    expect((await spaces.resolve(request('console.test', { headers: { 'x-preview': '1' } }))).frameAncestors).toContain(
+      'https://acme.com'
+    );
+  });
+
   it('caches the domain list and drops it on invalidate', async () => {
     const find = vi.fn(() => Promise.resolve(['https://acme.com']));
     const spaces = createSpaceAdapters({

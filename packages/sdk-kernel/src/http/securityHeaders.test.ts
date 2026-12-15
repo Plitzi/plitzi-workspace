@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { applySecurityHeaders } from './securityHeaders';
+import { applySecurityHeaders, securityHeadersOf } from './securityHeaders';
 
 import type { SSRRequest, SSRResponseHelpers } from '../types';
 import type { SSRSecurityConfig } from '../types';
@@ -50,5 +50,25 @@ describe('the security headers', () => {
       'same-origin'
     );
     expect(headersFor(site, { crossOriginOpenerPolicy: false })['Cross-Origin-Opener-Policy']).toBeUndefined();
+  });
+});
+
+// One list for the pipeline and for a server not built on it (an Express API): the API's had drifted to two headers.
+describe('securityHeadersOf', () => {
+  it('says what every response carries, closed to framing by default, and no Permissions-Policy unless asked', () => {
+    expect(securityHeadersOf(undefined)).toEqual({
+      'X-Content-Type-Options': 'nosniff',
+      'Referrer-Policy': 'strict-origin-when-cross-origin',
+      'X-DNS-Prefetch-Control': 'off',
+      'Content-Security-Policy': "frame-ancestors 'none'",
+      'X-Frame-Options': 'DENY',
+      'Cross-Origin-Opener-Policy': 'same-origin-allow-popups'
+    });
+  });
+
+  it('sends the Permissions-Policy a server is given', () => {
+    expect(securityHeadersOf({ permissionsPolicy: 'camera=(), microphone=()' })['Permissions-Policy']).toBe(
+      'camera=(), microphone=()'
+    );
   });
 });

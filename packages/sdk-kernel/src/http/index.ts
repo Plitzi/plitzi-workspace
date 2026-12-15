@@ -33,7 +33,7 @@ export {
   readRawBody
 } from './requestParser';
 export { runMiddlewares } from './runMiddlewares';
-export { hstsFor, frameAncestorsOf, applySecurityHeaders } from './securityHeaders';
+export { hstsFor, frameAncestorsOf, applySecurityHeaders, securityHeadersOf } from './securityHeaders';
 export { verifySignature } from './signature';
 export { createHttpServer } from './server';
 export { socketResponse } from './socketResponse';

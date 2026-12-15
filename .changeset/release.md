@@ -70,6 +70,14 @@
 
 ## Server
 
+- **A page served on one of the deployment's own hosts is framed by itself alone**: the space adapter's
+  `frameAncestors.floor` let every platform host frame the builder and the console; a page on a floor host now answers
+  `frame-ancestors 'self'` — an author's preview there still the builder's to frame.
+- **`security.permissionsPolicy`** sends a `Permissions-Policy` (none by default: a space may need a camera or a
+  location), and **`securityHeadersOf`** (`@plitzi/sdk-kernel/http`) gives the headers every response carries —
+  `nosniff`, `Referrer-Policy`, framing, COOP, the permissions policy — to a server of the deployment's own that is not
+  built on the pipeline, so the two never drift.
+
 - **The key a branch's documents are kept by is called so**: `SpaceBranch` is `DocumentsKey`, `BranchEnvironment`
   `BranchDocumentsKey`, `branchEnvironment()`/`isBranchEnvironment()` `branchDocumentsKey()`/`isBranchDocumentsKey()`
   (`@plitzi/sdk-shared/branches`), and the builder's header `x-plitzi-environment` is `x-plitzi-documents`

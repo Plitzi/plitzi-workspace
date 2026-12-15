@@ -241,6 +241,13 @@ export type SSRSecurityConfig = {
    */
   crossOriginOpenerPolicy?: false | 'same-origin' | 'same-origin-allow-popups' | 'unsafe-none';
   /**
+   * `Permissions-Policy`: the browser features this server's pages may use, as the header writes them —
+   * `camera=(), microphone=(), geolocation=()` refuses those three to every page and every frame of it. None by
+   * default: a space's own page may need a camera or a location, and one list for every space would take it away. A
+   * server that serves no space (an API, an MCP) sends the strictest it can.
+   */
+  permissionsPolicy?: string;
+  /**
    * The writes a page of another origin may cause here. None, by default: a browser's POST, PUT, PATCH or DELETE that it
    * says a page of another origin caused (`Sec-Fetch-Site` `cross-site` or `same-site` — another port of this host, a
    * sibling sub-domain — or a foreign `Origin`) is refused 403 `reason: 'foreign'` —

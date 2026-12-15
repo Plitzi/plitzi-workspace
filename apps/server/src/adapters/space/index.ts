@@ -12,7 +12,11 @@ import type { Environment } from '@plitzi/sdk-shared';
 export interface FrameAncestorsConfig {
   /** The domains this space declared. Usually the origins on its public credential. */
   find: (spaceId: number) => Promise<string[]>;
-  /** Always allowed on top of them — this deployment's own hosts, because a builder previews in an iframe. */
+  /**
+   * Always allowed on top of them — this deployment's own hosts, because a builder previews in an iframe. A page served
+   * ON one of them is the deployment's own — its builder, its console — and is framed by itself alone: the floor lets
+   * the builder frame a space, never another site frame the builder.
+   */
   floor?: string[];
   /** Cache the domain list too. Dropped by `invalidate.domains(spaceId)` when the owner edits it. */
   cache?: boolean;
@@ -91,6 +95,16 @@ const DOMAINS_PREFIX = 'space:domains:';
  * createServer({ adapters: { space: { resolve: spaces.resolve, document } } });
  * ```
  */
+/** Whether a host is one of the deployment's own (`FrameAncestorsConfig.floor`, its origins or bare hosts). */
+const ownHost = (floor: readonly string[], hostname: string): boolean =>
+  floor.some(entry => {
+    try {
+      return new URL(entry.includes('://') ? entry : `https://${entry}`).hostname === hostname;
+    } catch {
+      return false;
+    }
+  });
+
 export const createSpaceAdapters = (config: SpaceAdaptersConfig) => {
   const {
     resolvers,
@@ -180,7 +194,13 @@ export const createSpaceAdapters = (config: SpaceAdaptersConfig) => {
       ...decorated,
       ...(tenancy.tenant ? { tenant: tenancy.tenant } : {}),
       ...(frameAncestors
-        ? { frameAncestors: mergeFrameAncestors(await domainsOf(decorated.spaceId), frameAncestors.floor ?? []) }
+        ? {
+            // An author's preview is the builder's to frame, wherever it is served from.
+            frameAncestors:
+              !decorated.authoring && ownHost(frameAncestors.floor ?? [], req.hostname)
+                ? ["'self'"]
+                : mergeFrameAncestors(await domainsOf(decorated.spaceId), frameAncestors.floor ?? [])
+          }
         : {})
     };
   };

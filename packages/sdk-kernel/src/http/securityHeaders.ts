@@ -76,36 +76,55 @@ export const frameAncestorsOf = (
     : `frame-ancestors '${frameOptions === 'DENY' ? 'none' : 'self'}'`;
 };
 
+/**
+ * The headers every response of a server carries whatever it asked — what a browser is told not to guess, not to leak,
+ * who may frame it, what it shares with what it opens and which of its features it may use — by name. One list, for this
+ * pipeline and for a server of the deployment's own that is not built on it (an Express API), so the two never drift.
+ * `Strict-Transport-Security` is not among them: it depends on the request (`hstsFor`).
+ */
+export const securityHeadersOf = (security: SSRSecurityConfig | undefined): Record<string, string> => {
+  const headers: Record<string, string> = {
+    'X-Content-Type-Options': 'nosniff',
+    'Referrer-Policy': 'strict-origin-when-cross-origin',
+    'X-DNS-Prefetch-Control': 'off'
+  };
+  const frameAncestors = frameAncestorsOf(security);
+  if (frameAncestors) {
+    headers['Content-Security-Policy'] = frameAncestors;
+  }
+
+  // DENY / SAMEORIGIN said the old way too, for a browser that reads no CSP; a list has no such form.
+  const frameOptions = security?.frameOptions === undefined ? 'DENY' : security.frameOptions;
+  if (typeof frameOptions === 'string') {
+    headers['X-Frame-Options'] = frameOptions;
+  }
+
+  const opener = security?.crossOriginOpenerPolicy ?? 'same-origin-allow-popups';
+  if (opener) {
+    headers['Cross-Origin-Opener-Policy'] = opener;
+  }
+
+  if (security?.permissionsPolicy) {
+    headers['Permissions-Policy'] = security.permissionsPolicy;
+  }
+
+  return headers;
+};
+
 export const applySecurityHeaders = (
   req: Pick<SSRRequest, 'protocol' | 'hostname'>,
   res: SSRResponseHelpers,
   config: HeadersConfig,
   port: number
 ): void => {
-  res.setHeader('X-Content-Type-Options', 'nosniff');
-  res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
-  res.setHeader('X-DNS-Prefetch-Control', 'off');
-
   const { security } = config;
-  const frameAncestors = frameAncestorsOf(security);
-  if (frameAncestors) {
-    res.setHeader('Content-Security-Policy', frameAncestors);
-  }
-
-  // DENY / SAMEORIGIN said the old way too, for a browser that reads no CSP; a list has no such form.
-  const frameOptions = security?.frameOptions === undefined ? 'DENY' : security.frameOptions;
-  if (typeof frameOptions === 'string') {
-    res.setHeader('X-Frame-Options', frameOptions);
+  for (const [name, value] of Object.entries(securityHeadersOf(security))) {
+    res.setHeader(name, value);
   }
 
   const hsts = hstsFor(req, security);
   if (hsts) {
     res.setHeader('Strict-Transport-Security', hsts);
-  }
-
-  const opener = security?.crossOriginOpenerPolicy ?? 'same-origin-allow-popups';
-  if (opener) {
-    res.setHeader('Cross-Origin-Opener-Policy', opener);
   }
 
   if ((config.httpVersion ?? 2) >= 3) {
