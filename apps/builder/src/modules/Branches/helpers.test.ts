@@ -7,6 +7,7 @@ import {
   branchGraph,
   branchStepOf,
   branchUrl,
+  placeUrl,
   branchesShown,
   closedNotice,
   draftUrlAfter,
@@ -359,5 +360,19 @@ describe('openByActivity', () => {
     ];
 
     expect(openByActivity(branches).map(branch => branch.name)).toEqual(['busy', 'older', 'quiet']);
+  });
+});
+
+describe('placeUrl', () => {
+  it('names a place by its environment and its branch, the draft by neither', () => {
+    const here = 'https://app.test/spaces/7/update?panel=reviews&environment=staging';
+
+    expect(placeUrl(here, { environment: 'main', branch: 'spring-menu' })).toBe(
+      'https://app.test/spaces/7/update?panel=reviews&branch=spring-menu'
+    );
+    expect(placeUrl(here, { environment: 'production' })).toBe(
+      'https://app.test/spaces/7/update?panel=reviews&environment=production'
+    );
+    expect(placeUrl(here, { environment: 'main' })).toBe('https://app.test/spaces/7/update?panel=reviews');
   });
 });

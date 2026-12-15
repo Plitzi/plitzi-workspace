@@ -147,7 +147,12 @@ const mount = (followAfterMove?: string) =>
   render(
     <AppContext value={{ zoom: 1, setZoom } as unknown as AppContextValue}>
       <WorkingPlaceContext
-        value={{ go, reload: vi.fn(), ...(followAfterMove === undefined ? {} : { follow: followAfterMove }) }}
+        value={{
+          go,
+          reload: vi.fn(),
+          onLeave: () => () => undefined,
+          ...(followAfterMove === undefined ? {} : { follow: followAfterMove })
+        }}
       >
         <NetworkContext value={network}>
           <SidebarPanelContext value={{ openPanel }}>
@@ -355,6 +360,15 @@ describe('CollaboratorPlacesProvider', () => {
     mount('ana');
 
     expect(places.following).toBe('ana');
+  });
+
+  it('goes with whom it follows to another environment of the space', () => {
+    mount();
+    act(() => places.follow('ana'));
+
+    act(() => listeners.get(RTEvent.COLLABORATOR_DISCONNECTED)?.({ ...ana, movedTo: { environment: 'staging' } }));
+
+    expect(go).toHaveBeenCalledWith(expect.stringContaining('environment=staging'), { follow: 'ana' });
   });
 
   it('stops following whom it follows when they leave for nowhere it can go', () => {

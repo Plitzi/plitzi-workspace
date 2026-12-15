@@ -8,7 +8,7 @@ import AppContext from '@pmodules/App/AppContext';
 import { SKETCH_OPEN_KEY, useInSketch } from '@pmodules/App/helpers/activeView';
 import SidebarPanelContext from '@pmodules/App/SidebarPanelContext';
 import WorkingPlaceContext from '@pmodules/App/WorkingPlaceContext';
-import { branchUrl } from '@pmodules/Branches/helpers';
+import { placeUrl } from '@pmodules/Branches/helpers';
 import { collaboratorTitle } from '@pmodules/Collaboration/CollaborationHelper';
 import FollowingBar from '@pmodules/Collaboration/components/FollowingBar';
 import CollaboratorPlacesContext from '@pmodules/Collaboration/contexts/CollaboratorPlacesContext';
@@ -213,11 +213,11 @@ const CollaboratorPlacesProvider = ({ children }: CollaboratorPlacesProviderProp
           return;
         }
 
-        // Gone to work elsewhere in the space — an agent to a branch, or back to the draft — and followed there: the
-        // builder moves with it, in place, and follows it on (`WorkingPlaceContext`).
+        // Gone to work elsewhere in the space — to a branch, back to the draft, to another environment — and followed
+        // there: the builder moves with it, in place, and follows it on (`WorkingPlaceContext`).
         const { movedTo } = payload;
-        if (movedTo && followed.current.acrossPages && movedTo.environment === 'main') {
-          go(branchUrl(window.location.href, movedTo.branch), { follow: payload.instanceId });
+        if (movedTo && followed.current.acrossPages) {
+          go(placeUrl(window.location.href, movedTo), { follow: payload.instanceId });
 
           return;
         }

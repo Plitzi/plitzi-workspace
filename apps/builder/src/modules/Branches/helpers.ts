@@ -1,16 +1,35 @@
-import type { BranchSummary, MergeChoice } from '@plitzi/sdk-shared/branches';
+import type { BranchSummary, MergeChoice, WorkingPlace } from '@plitzi/sdk-shared/branches';
 import type { VersionReview } from '@plitzi/sdk-shared/reviews';
 
 /** The Branches panel's id among the sidebar's panels. */
 export const BRANCHES_PANEL_ID = 'branches';
 
-/** The builder's address on a branch — or on the draft, for none: this address, its `branch` set or taken out. */
+/**
+ * The builder's address on a branch — or on the draft, for none: this address, its `branch` set or taken out, and any
+ * other environment it named left: a branch is of the draft.
+ */
 export const branchUrl = (href: string, name: string | undefined): string => {
   const url = new URL(href);
+  url.searchParams.delete('environment');
   if (name) {
     url.searchParams.set('branch', name);
   } else {
     url.searchParams.delete('branch');
+  }
+
+  return url.toString();
+};
+
+/**
+ * The builder's address on a place of the space — an environment (`?environment=`, left out for the draft) and a branch
+ * of it (`?branch=`): where whoever follows a collaborator goes with them.
+ */
+export const placeUrl = (href: string, { environment, branch }: WorkingPlace): string => {
+  const url = new URL(branchUrl(href, branch));
+  if (environment === 'main') {
+    url.searchParams.delete('environment');
+  } else {
+    url.searchParams.set('environment', environment);
   }
 
   return url.toString();

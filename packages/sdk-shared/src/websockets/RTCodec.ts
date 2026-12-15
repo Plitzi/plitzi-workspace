@@ -1,6 +1,7 @@
 /* eslint-disable @typescript-eslint/no-unnecessary-type-parameters -- an event's payload type is the caller's to name:
    the codec writes and reads bytes, and says what it carries as the type it is handed */
 
+import type { WorkingPlace } from '../branches';
 import type { SubscriptionCollaborator, SubscriptionCollaboratorGone } from '../types';
 
 export enum RTEventCloseCode {
@@ -28,7 +29,13 @@ export enum RTEvent {
   COLLABORATOR_CONNECTED = 12,
   COLLABORATOR_DISCONNECTED = 13,
   /** Who is in a sketch and what they do there: pointers, views, selections and what is being moved. */
-  SKETCH = 14
+  SKETCH = 14,
+  /**
+   * A builder leaving its room for another place of the space — the draft, or a branch of it — sent before it goes:
+   * the room it leaves is told where (`COLLABORATOR_DISCONNECTED`'s `movedTo`), and whoever follows it goes along.
+   * Never broadcast as it is: the server answers it for the room.
+   */
+  MOVE = 15
 }
 
 /** A box on a sketch page, as presence carries one being moved. */
@@ -102,7 +109,8 @@ export type RTMessageManagedClient =
     }
   | { type: RTEvent.COLLABORATOR_CONNECTED; payload: SubscriptionCollaborator }
   | { type: RTEvent.COLLABORATOR_DISCONNECTED; payload: SubscriptionCollaboratorGone }
-  | { type: RTEvent.SKETCH; payload: SketchPresence };
+  | { type: RTEvent.SKETCH; payload: SketchPresence }
+  | { type: RTEvent.MOVE; payload: { to: WorkingPlace } };
 
 export type RTMessageManagedServer =
   | { type: RTEvent.INIT; payload: { collaborators: SubscriptionCollaborator[] } & { instanceId: string } }
@@ -132,7 +140,8 @@ export type RTMessageManagedServer =
     }
   | { type: RTEvent.COLLABORATOR_CONNECTED; payload: SubscriptionCollaborator }
   | { type: RTEvent.COLLABORATOR_DISCONNECTED; payload: SubscriptionCollaboratorGone }
-  | { type: RTEvent.SKETCH; payload: SketchPresence & { instanceId: string } };
+  | { type: RTEvent.SKETCH; payload: SketchPresence & { instanceId: string } }
+  | { type: RTEvent.MOVE; payload: { to: WorkingPlace; instanceId: string } };
 
 /** What a message of one event carries, as the server sends it. */
 export type RTPayload<E extends RTEvent> = Extract<RTMessageManagedServer, { type: E }>['payload'];

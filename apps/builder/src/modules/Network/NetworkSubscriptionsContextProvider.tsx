@@ -1,8 +1,9 @@
-import { use, useCallback, useMemo, useRef } from 'react';
+import { use, useCallback, useEffect, useMemo, useRef } from 'react';
 
 import { authFailureFromResponse } from '@plitzi/sdk-shared/auth';
 import { workingPlaceOf } from '@plitzi/sdk-shared/branches';
 import { isRTEvent, RTEvent } from '@plitzi/sdk-shared/websockets';
+import WorkingPlaceContext from '@pmodules/App/WorkingPlaceContext';
 import useCollaborators from '@pmodules/Collaboration/hooks/useCollaborators';
 import BuilderCredentialContext from '@pmodules/Network/contexts/BuilderCredentialContext';
 import BuilderSubscriptionsContext from '@pmodules/Network/contexts/BuilderSubscriptionsContext';
@@ -115,6 +116,11 @@ const NetworkSubscriptionsContextProvider = ({
     connectMode: includeRealTime ? 'auto' : 'manual',
     onSessionRefused
   });
+
+  // Leaving for another place of the space — the draft, a branch, another environment — said to the room first: it is
+  // told where this builder went, and whoever follows it goes along (`MOVE`).
+  const { onLeave } = use(WorkingPlaceContext);
+  useEffect(() => onLeave(to => push({ type: RTEvent.MOVE, payload: { to } })), [onLeave, push]);
 
   const subscriptionsValue = useMemo(
     () => ({

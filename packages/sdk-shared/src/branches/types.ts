@@ -43,9 +43,22 @@ export const branchNameOf = (documents: BranchDocumentsKey): string => documents
  */
 export type WorkingPlace = { environment: Environment; branch?: string };
 
+/** Every environment a place may name: the draft, and the three a version is kept in. */
+export const ENVIRONMENTS_OF_A_SPACE = [
+  'main',
+  'development',
+  'staging',
+  'production'
+] as const satisfies readonly Environment[];
+
+export const isEnvironmentOfASpace = (value: unknown): value is Environment =>
+  typeof value === 'string' && (ENVIRONMENTS_OF_A_SPACE as readonly string[]).includes(value);
+
 /** The place a documents' key names: a branch's is the branch, of `main`. */
 export const workingPlaceOf = (documents: DocumentsKey): WorkingPlace =>
-  isBranchDocumentsKey(documents) ? { environment: 'main', branch: branchNameOf(documents) } : { environment: documents };
+  isBranchDocumentsKey(documents)
+    ? { environment: 'main', branch: branchNameOf(documents) }
+    : { environment: documents };
 
 /** Where a place's documents are kept: a branch's own, or the environment's. */
 export const documentsOf = ({ environment, branch }: WorkingPlace): DocumentsKey =>

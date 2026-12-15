@@ -36,6 +36,30 @@ describe('useWorkingPlace', () => {
     expect(result.current.documents).toBe('main');
   });
 
+  // A person following another stayed behind as they went to a branch: nothing told the room where they went.
+  it('tells who listens where it goes before it moves — to a branch, to another environment, back', () => {
+    window.history.replaceState(null, '', '/spaces/cafe/update/home');
+    const { result } = renderHook(() => useWorkingPlace('main', vi.fn()));
+    const heard: unknown[] = [];
+    const stop = result.current.working.onLeave(to => heard.push(to));
+
+    act(() => result.current.working.go('/spaces/cafe/update/home?branch=spring-menu'));
+    act(() => result.current.working.go('/spaces/cafe/update/home?environment=staging'));
+    expect(result.current.documents).toBe('staging');
+    window.history.replaceState(null, '', '/spaces/cafe/update/home');
+    act(() => {
+      window.dispatchEvent(new PopStateEvent('popstate'));
+    });
+    stop();
+    act(() => result.current.working.go('/spaces/cafe/update/home?branch=late'));
+
+    expect(heard).toEqual([
+      { environment: 'main', branch: 'spring-menu' },
+      { environment: 'staging' },
+      { environment: 'main' }
+    ]);
+  });
+
   it('draws the builder again where it is when read fresh, and loads another page as a page', () => {
     window.history.replaceState(null, '', '/spaces/cafe/update/home?branch=spring-menu');
     const assign = vi.fn();
