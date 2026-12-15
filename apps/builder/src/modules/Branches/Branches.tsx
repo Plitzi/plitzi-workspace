@@ -2,7 +2,7 @@ import Button from '@plitzi/plitzi-ui/Button';
 import useStorage from '@plitzi/plitzi-ui/hooks/useStorage';
 import Input from '@plitzi/plitzi-ui/Input';
 import clsx from 'clsx';
-import { use, useCallback, useMemo, useState } from 'react';
+import { use, useCallback, useEffect, useMemo, useState } from 'react';
 
 import Notice from '@pmodules/App/components/Notice';
 import PanelToolbar from '@pmodules/App/components/PanelToolbar';
@@ -13,6 +13,7 @@ import useBuilderNetwork from '@pmodules/Network/hooks/useBuilderNetwork';
 import useGraphQL from '@pmodules/Network/hooks/useGraphQL';
 import BranchHoldContext from '@pmodules/Reviews/BranchHoldContext';
 
+import { branchClosed, isBranchClosed } from './closedBranches';
 import BranchCard from './components/BranchCard';
 import BranchesIntro from './components/BranchesIntro';
 import BranchFilter from './components/BranchFilter';
@@ -45,7 +46,7 @@ const branchesOf = (response: { SpaceBranches: { branches: BranchSummary[]; gate
  * branch picked: its way to the draft with the one thing to do next. Which one this builder is on, and the way back.
  */
 const Branches = () => {
-  const { mutate, place } = useBuilderNetwork();
+  const { mutate, place, subscriptionManager } = useBuilderNetwork();
   const { data, mutate: refresh } = useGraphQL('SpaceBranches', branchesOf, undefined, { revalidateOnMount: true });
   const [name, setName] = useState('');
   const [making, setMaking] = useState(false);
@@ -76,11 +77,13 @@ const Branches = () => {
     () => branchGraph(shown, draft?.changes ?? [], { more: draft?.more ?? false, compact }),
     [compact, draft, shown]
   );
-  // The branch the card under the graph is about: the one picked, else the one this builder is on, else the latest open.
+  // The branch the card under the graph is about: the one picked, else the one this builder is on, else the latest open —
+  // never one this tab knows closed while the list still says it open.
+  const cardable = shown.filter(branch => branch.merged !== undefined || !isBranchClosed(branch.name));
   const selected =
-    shown.find(branch => branch.name === picked) ??
-    shown.find(branch => branch.name === here) ??
-    shown.find(branch => !branch.merged);
+    cardable.find(branch => branch.name === picked) ??
+    cardable.find(branch => branch.name === here) ??
+    cardable.find(branch => !branch.merged);
 
   // Read again whenever anyone changes the draft or a branch, or makes, merges or removes one — on whatever this builder
   // is open: the graph and the picked branch's comparison follow what everyone does, never a reload.
@@ -93,6 +96,16 @@ const Branches = () => {
   }, [refresh, refreshDraft]);
 
   useActivityAdded(LIVE_KINDS, handleMoved);
+
+  // A branch merged and closed, or removed, by anyone: known closed at once, and the list read again.
+  useEffect(
+    () =>
+      subscriptionManager.subscribe('SPACE_BRANCH_CLOSED', ({ name: closedName }) => {
+        branchClosed(closedName);
+        void refresh();
+      }),
+    [refresh, subscriptionManager]
+  );
 
   const handleName = useCallback((value: string) => setName(value), []);
 

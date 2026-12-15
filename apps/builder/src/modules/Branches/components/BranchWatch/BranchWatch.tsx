@@ -4,6 +4,7 @@ import { use, useEffect } from 'react';
 import WorkingPlaceContext from '@pmodules/App/WorkingPlaceContext';
 import useBuilderNetwork from '@pmodules/Network/hooks/useBuilderNetwork';
 
+import { branchClosed } from '../../closedBranches';
 import { closedNotice, draftUrlAfter } from '../../helpers';
 
 /**
@@ -23,6 +24,7 @@ const BranchWatch = () => {
         ? subscriptionManager.subscribe('SPACE_BRANCH_CLOSED', ({ name, how, by }) => {
             // The builder back on the draft, saying why: a branch is never worked on once it is merged or removed.
             if (name === branch) {
+              branchClosed(name);
               go(draftUrlAfter(window.location.href, { name, how, by }));
             }
           })

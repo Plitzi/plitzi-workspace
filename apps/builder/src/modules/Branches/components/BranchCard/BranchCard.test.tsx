@@ -5,6 +5,7 @@ import useBuilderNetwork from '@pmodules/Network/hooks/useBuilderNetwork';
 import { ReviewsContext } from '@pmodules/Reviews';
 
 import BranchCard from './BranchCard';
+import { branchClosed } from '../../closedBranches';
 
 import type { BranchComparison, BranchSummary } from '@plitzi/sdk-shared/branches';
 import type { VersionReview } from '@plitzi/sdk-shared/reviews';
@@ -86,5 +87,20 @@ describe('a branch’s card at its merge', () => {
     });
 
     expect(query.mock.calls.length).toBe(asked);
+  });
+
+  // Back on the draft as the branch it was on closed, the builder drew the card again from a list not read again yet.
+  it('asks nothing of a branch this tab knows closed, drawn again', async () => {
+    branchClosed('gone-before');
+    render(
+      <ReviewsContext value={{ reviews: [] } as unknown as ReviewsContextValue}>
+        <BranchCard branch={{ ...branch, name: 'gone-before' }} tone="sky" current={false} onChanged={vi.fn()} />
+      </ReviewsContext>
+    );
+    await act(async () => {
+      await Promise.resolve();
+    });
+
+    expect(query).not.toHaveBeenCalled();
   });
 });

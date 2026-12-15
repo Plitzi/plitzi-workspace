@@ -1,7 +1,7 @@
 import Button from '@plitzi/plitzi-ui/Button';
 import Checkbox from '@plitzi/plitzi-ui/Checkbox';
 import clsx from 'clsx';
-import { use, useCallback, useEffect, useRef, useState } from 'react';
+import { use, useCallback, useEffect, useState } from 'react';
 
 import AppContext from '@pmodules/App/AppContext';
 import Notice from '@pmodules/App/components/Notice';
@@ -11,6 +11,7 @@ import { refusalOf } from '@pmodules/Comments/helpers';
 import useBuilderNetwork from '@pmodules/Network/hooks/useBuilderNetwork';
 import { REVIEWS_PANEL_ID, ReviewsContext } from '@pmodules/Reviews';
 
+import { branchClosed, isBranchClosed } from '../../closedBranches';
 import BranchPill from '../BranchPill';
 import BranchPreview from './components/BranchPreview';
 import BranchSteps from './components/BranchSteps';
@@ -54,9 +55,6 @@ const BranchCard = ({ branch, tone, current, moved = 0, onChanged }: BranchCardP
   const [refused, setRefused] = useState<string | undefined>();
   // Closed by its merge unless kept open, to go on and merge again what it changes next — as in git.
   const [close, setClose] = useState(true);
-  // Merged and closed, or removed, from this card: no branch to compare any more — the space moving on as the list is
-  // read again asked for its comparison all the same, and was answered 404.
-  const gone = useRef(false);
   const [details, setDetails] = useState(false);
   // Removing is asked once more, in place: it takes the branch's work and comments with it.
   const [removing, setRemoving] = useState(false);
@@ -77,7 +75,8 @@ const BranchCard = ({ branch, tone, current, moved = 0, onChanged }: BranchCardP
 
   // Set beside the draft as it shows: whether the draft moved on, and what both changed, without being asked.
   useEffect(() => {
-    if (gone.current) {
+    // Closed — here, or by anyone, as this tab heard it: no branch to compare any more.
+    if (isBranchClosed(branch.name)) {
       return undefined;
     }
 
@@ -120,7 +119,10 @@ const BranchCard = ({ branch, tone, current, moved = 0, onChanged }: BranchCardP
     const answer = await mutate('SpaceBranchMerge', { name: branch.name, choices, close }, true);
     setRefused(answer.error ? (refusalOf(answer.error) ?? 'The branch could not be merged.') : undefined);
     if (!answer.error) {
-      gone.current = close;
+      if (close) {
+        branchClosed(branch.name);
+      }
+
       setChoices({});
       onChanged();
     }
@@ -151,7 +153,7 @@ const BranchCard = ({ branch, tone, current, moved = 0, onChanged }: BranchCardP
   const handleKeep = useCallback(() => setRemoving(false), []);
 
   const handleRemove = useCallback(async () => {
-    gone.current = true;
+    branchClosed(branch.name);
     await mutate('SpaceBranchRemove', { name: branch.name }, true);
     onChanged();
   }, [branch.name, mutate, onChanged]);
