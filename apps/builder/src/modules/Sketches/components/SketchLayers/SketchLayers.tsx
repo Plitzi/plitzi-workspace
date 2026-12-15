@@ -129,7 +129,7 @@ const SketchLayers = ({ page, selectedIds, onSelect, change, onClose }: SketchLa
   return (
     <nav
       aria-label="Layers"
-      className="border-ui-line bg-ui-panel absolute top-16 left-16 z-10 flex max-h-[calc(100%-88px)] w-72 flex-col rounded-lg border shadow-md"
+      className="border-ui-line bg-ui-panel relative z-10 flex min-h-0 w-72 flex-col rounded-lg border shadow-md"
     >
       <div className="flex items-center gap-2 px-3 pt-2.5 pb-1">
         <h3 className="text-ui-fg grow text-sm font-semibold">Layers</h3>

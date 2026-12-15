@@ -178,7 +178,7 @@ const SketchLibrary = ({
   return (
     <aside
       aria-label="Library"
-      className="border-ui-line bg-ui-panel absolute top-16 left-16 z-30 flex max-h-[calc(100%-88px)] w-80 flex-col gap-2 rounded-lg border shadow-md"
+      className="border-ui-line bg-ui-panel relative z-30 flex min-h-0 w-80 flex-col gap-2 rounded-lg border shadow-md"
     >
       <div className="flex items-center gap-2 px-3 pt-3">
         <h3 className="text-ui-fg grow text-sm font-semibold">Library</h3>

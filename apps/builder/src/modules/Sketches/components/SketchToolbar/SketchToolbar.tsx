@@ -55,7 +55,7 @@ const SketchToolbar = ({
   <div
     role="toolbar"
     aria-label="Sketch"
-    className="border-ui-line bg-ui-panel absolute top-3 left-16 z-10 flex max-w-[calc(100%-24rem)] flex-wrap items-center gap-2 rounded-lg border px-2 py-1.5 shadow-md"
+    className="border-ui-line bg-ui-panel relative z-10 flex max-w-full flex-wrap items-center gap-2 rounded-lg border px-2 py-1.5 shadow-md"
   >
     <SketchPicker {...picker} />
     <Button size="xs" intent="secondary" disabled={!canDuplicate} onClick={onDuplicatePage}>

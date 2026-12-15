@@ -521,45 +521,49 @@ const SketchEditor = ({ sketchId, customCss, usage, picker, clipboard }: SketchE
         onToggleLibrary={library.toggle}
         onToggleLayers={handleToggleLayers}
       />
-      <SketchToolbar
-        {...picker}
-        sketches={pickerSketches}
-        onRename={handleRename}
-        openId={sketchId}
-        canDuplicate={pageProper !== undefined}
-        onDuplicatePage={handleDuplicatePage}
-        onTidy={handleTidy}
-        query={query}
-        onQuery={handleQuery}
-        found={hits.length}
-        onNextFound={handleNextFound}
-        peers={presence.peers}
-        following={following}
-        onFollow={follow}
-        menu={menu}
-        agent={agent}
-      />
-      {library.open && (
-        <SketchLibrary
-          space={space}
-          kept={sketch?.blocks ?? NO_BLOCKS}
-          onPick={library.pick}
-          onPaste={library.paste}
-          onDeleteKept={library.deleteKept}
-          onClose={library.close}
-          newPagesAs={newPagesAs}
-          onNewPagesAs={setNewPagesAs}
+      {/* The toolbar, and under it whichever panel is open: one column, so a toolbar wrapped onto two rows on a
+          narrower window pushes the panel down rather than going under it. */}
+      <div className="pointer-events-none absolute top-3 bottom-6 left-16 flex max-w-[calc(100%-24rem)] flex-col items-start gap-2 *:pointer-events-auto">
+        <SketchToolbar
+          {...picker}
+          sketches={pickerSketches}
+          onRename={handleRename}
+          openId={sketchId}
+          canDuplicate={pageProper !== undefined}
+          onDuplicatePage={handleDuplicatePage}
+          onTidy={handleTidy}
+          query={query}
+          onQuery={handleQuery}
+          found={hits.length}
+          onNextFound={handleNextFound}
+          peers={presence.peers}
+          following={following}
+          onFollow={follow}
+          menu={menu}
+          agent={agent}
         />
-      )}
-      {layersOpen && !library.open && (
-        <SketchLayers
-          page={page}
-          selectedIds={selectedIds}
-          onSelect={handleSelectNodes}
-          change={change}
-          onClose={handleCloseLayers}
-        />
-      )}
+        {library.open && (
+          <SketchLibrary
+            space={space}
+            kept={sketch?.blocks ?? NO_BLOCKS}
+            onPick={library.pick}
+            onPaste={library.paste}
+            onDeleteKept={library.deleteKept}
+            onClose={library.close}
+            newPagesAs={newPagesAs}
+            onNewPagesAs={setNewPagesAs}
+          />
+        )}
+        {layersOpen && !library.open && (
+          <SketchLayers
+            page={page}
+            selectedIds={selectedIds}
+            onSelect={handleSelectNodes}
+            change={change}
+            onClose={handleCloseLayers}
+          />
+        )}
+      </div>
       {sketch && (
         <SketchInspector
           sketch={sketch}
