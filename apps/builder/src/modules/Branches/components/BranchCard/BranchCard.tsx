@@ -1,7 +1,7 @@
 import Button from '@plitzi/plitzi-ui/Button';
 import Checkbox from '@plitzi/plitzi-ui/Checkbox';
 import clsx from 'clsx';
-import { use, useCallback, useEffect, useState } from 'react';
+import { use, useCallback, useEffect, useRef, useState } from 'react';
 
 import AppContext from '@pmodules/App/AppContext';
 import Notice from '@pmodules/App/components/Notice';
@@ -54,6 +54,9 @@ const BranchCard = ({ branch, tone, current, moved = 0, onChanged }: BranchCardP
   const [refused, setRefused] = useState<string | undefined>();
   // Closed by its merge unless kept open, to go on and merge again what it changes next — as in git.
   const [close, setClose] = useState(true);
+  // Merged and closed, or removed, from this card: no branch to compare any more — the space moving on as the list is
+  // read again asked for its comparison all the same, and was answered 404.
+  const gone = useRef(false);
   const [details, setDetails] = useState(false);
   // Removing is asked once more, in place: it takes the branch's work and comments with it.
   const [removing, setRemoving] = useState(false);
@@ -74,6 +77,10 @@ const BranchCard = ({ branch, tone, current, moved = 0, onChanged }: BranchCardP
 
   // Set beside the draft as it shows: whether the draft moved on, and what both changed, without being asked.
   useEffect(() => {
+    if (gone.current) {
+      return undefined;
+    }
+
     let live = true;
     void query('SpaceBranchCompare', { name: branch.name }, 'network-only', true).then(answer => {
       if (live) {
@@ -113,6 +120,7 @@ const BranchCard = ({ branch, tone, current, moved = 0, onChanged }: BranchCardP
     const answer = await mutate('SpaceBranchMerge', { name: branch.name, choices, close }, true);
     setRefused(answer.error ? (refusalOf(answer.error) ?? 'The branch could not be merged.') : undefined);
     if (!answer.error) {
+      gone.current = close;
       setChoices({});
       onChanged();
     }
@@ -143,6 +151,7 @@ const BranchCard = ({ branch, tone, current, moved = 0, onChanged }: BranchCardP
   const handleKeep = useCallback(() => setRemoving(false), []);
 
   const handleRemove = useCallback(async () => {
+    gone.current = true;
     await mutate('SpaceBranchRemove', { name: branch.name }, true);
     onChanged();
   }, [branch.name, mutate, onChanged]);
