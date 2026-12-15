@@ -1,23 +1,23 @@
 ---
-'@plitzi/plitzi-builder': patch
-'@plitzi/sdk-mcp': patch
-'@plitzi/plitzi-sdk': patch
-'@plitzi/sdk-server': patch
-'@plitzi/sdk-actions': patch
-'@plitzi/sdk-auth': patch
-'@plitzi/sdk-authoring': patch
-'@plitzi/sdk-dev-tools': patch
-'@plitzi/sdk-elements': patch
-'@plitzi/sdk-event-bridge': patch
-'@plitzi/sdk-interactions': patch
-'@plitzi/sdk-kernel': patch
-'@plitzi/sdk-navigation': patch
-'@plitzi/sdk-plugins': patch
-'@plitzi/sdk-runtime': patch
-'@plitzi/sdk-schema': patch
-'@plitzi/sdk-shared': patch
-'@plitzi/sdk-style': patch
-'@plitzi/sdk-variables': patch
+'@plitzi/plitzi-builder': minor
+'@plitzi/sdk-mcp': minor
+'@plitzi/plitzi-sdk': minor
+'@plitzi/sdk-server': minor
+'@plitzi/sdk-actions': minor
+'@plitzi/sdk-auth': minor
+'@plitzi/sdk-authoring': minor
+'@plitzi/sdk-dev-tools': minor
+'@plitzi/sdk-elements': minor
+'@plitzi/sdk-event-bridge': minor
+'@plitzi/sdk-interactions': minor
+'@plitzi/sdk-kernel': minor
+'@plitzi/sdk-navigation': minor
+'@plitzi/sdk-plugins': minor
+'@plitzi/sdk-runtime': minor
+'@plitzi/sdk-schema': minor
+'@plitzi/sdk-shared': minor
+'@plitzi/sdk-style': minor
+'@plitzi/sdk-variables': minor
 ---
 
 Released with every `@plitzi` package at this version. What changed in each, and what to do when you upgrade, is in

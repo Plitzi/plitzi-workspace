@@ -1,5 +1,5 @@
 ---
-'@plitzi/cli': patch
+'@plitzi/cli': minor
 ---
 
 ## Node
