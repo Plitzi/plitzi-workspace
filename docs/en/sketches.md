@@ -36,7 +36,8 @@ A sketch is deleted after one confirmation, which says what goes with it and who
 page at once — ⌘Z brings it back whole — unless comment threads are on it, which no undo brings back, and it is asked
 the same way; a sketch also offers clearing its pages nobody has changed in three months, as a list to confirm. A page the
 sketch lists that does not read — kept in a shape this version does not know — is said (`sketch-unreadable`): nothing
-else is written to the sketch until it is deleted, which always works.
+else is written to the sketch until it is deleted, which always works. One write that deletes a page and makes one again under its id
+replaces it: the page it had is gone — its threads and a `gone` record with it — and the new one is kept.
 
 Nothing of a sketch reaches the space — not its pages, its pictures, its tries — until a person chooses a page:
 publishing, the sitemap and the plan's page count never see one. **A sketch's pictures never reach the space** (nor a

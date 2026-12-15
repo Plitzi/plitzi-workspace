@@ -143,11 +143,12 @@ const useSketchDocument = (
         });
       }
 
-      // The pages it wrote replace what this builder holds of them; those another editor deleted go.
+      // The pages it wrote replace what this builder holds of them; those another editor deleted go — unless made
+      // again under the same id, which is then among the written.
       const gone = new Set(deletedPages);
       const written = new Map(pages.map(page => [page.id, page]));
       const kept = Object.entries(before.pages).filter(([id]) => !gone.has(id) && !written.has(id));
-      const next = { sketch, pages: Object.fromEntries([...kept, ...written].filter(([id]) => !gone.has(id))) };
+      const next = { sketch, pages: Object.fromEntries([...kept, ...written]) };
 
       current.current = next;
       setState(next);

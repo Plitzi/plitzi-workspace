@@ -144,6 +144,33 @@ describe('a batch of operations', () => {
     expect(gone.ok && gone.answers[0]).toContain('links to it taken off cta on "Home"');
   });
 
+  it('writes a page deleted and made again under its id as the new one, and deletes the one it had', () => {
+    const result = apply(
+      [
+        { op: 'deletePage', pageId: 'home' },
+        { op: 'addPage', id: 'home', title: 'Home, again' }
+      ],
+      'person'
+    );
+
+    expect(result.ok && result.written).toEqual(['home']);
+    expect(result.ok && result.deleted).toEqual(['home']);
+    expect(result.ok && result.state.pages.home.title).toBe('Home, again');
+  });
+
+  it('neither writes nor deletes a page the batch both made and deleted', () => {
+    const result = apply(
+      [
+        { op: 'addPage', id: 'draft', title: 'Draft' },
+        { op: 'deletePage', pageId: 'draft' }
+      ],
+      'person'
+    );
+
+    expect(result.ok && result.written).toEqual([]);
+    expect(result.ok && result.deleted).toEqual([]);
+  });
+
   it('lays notes and flows on the sketch, and refuses a flow through a page it does not have', () => {
     const result = apply(
       [

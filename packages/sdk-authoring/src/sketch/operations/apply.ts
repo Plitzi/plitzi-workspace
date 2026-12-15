@@ -108,8 +108,9 @@ export const applySketchOperations = (
   return {
     ok: true,
     state: { sketch, pages },
-    written: [...session.touched.keys()].filter(id => !session.deleted.has(id)),
-    deleted: [...session.deleted],
+    // A page deleted and made again under its id is in both: the one it had is gone, the new one is written.
+    written: [...session.touched.keys()].filter(id => Object.hasOwn(pages, id)),
+    deleted: [...session.deleted].filter(id => Object.hasOwn(state.pages, id)),
     sketchChanged: session.sketchChanged,
     answers: session.answers,
     problems

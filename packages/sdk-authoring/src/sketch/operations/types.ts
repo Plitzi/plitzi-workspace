@@ -31,8 +31,12 @@ export type SketchWriteResult =
   | {
       ok: true;
       state: SketchState;
-      /** The pages to write, and the ones to delete. */
+      /** The pages to write, as they are after the batch. */
       written: string[];
+      /**
+       * The pages the sketch had that the batch deleted — one made again under its id is written as well, and one the
+       * batch both made and deleted is in neither.
+       */
       deleted: string[];
       sketchChanged: boolean;
       /** What each operation did that it did not say: where something landed, how large it came out. */
