@@ -85,7 +85,7 @@ describe('a page at a narrower width', () => {
     expect(boxes.title).toMatchObject({ x: 32, y: 100, width: 326 });
     expect(boxes.picture).toMatchObject({ x: 32, width: 326, height: Math.round((300 * 326) / 560) });
     expect(boxes.picture.y).toBeGreaterThan(boxes.title.y + boxes.title.height);
-    expect(sizes.title).toBe(39);
+    expect(sizes.title).toBe(36);
     // The cards one under another; the icon kept its size.
     expect(boxes.b.y).toBeGreaterThan(boxes.a.y + boxes.a.height);
     expect(boxes.icon).toMatchObject({ width: 24, height: 24 });
@@ -146,6 +146,35 @@ describe('a page at a narrower width', () => {
     expect(phone.go.y).toBeGreaterThan(phone.line.y);
     expect(phone.picture.y).toBeGreaterThan(phone.go.y + phone.go.height - 1);
     expect(phone.picture.width).toBe(390 - 64);
+  });
+
+  it('lays what rides on a picture with it — the words beside it never run over each other', () => {
+    const hero = page();
+    hero.nodes = Object.fromEntries(
+      [
+        node('hero', 'home', [0, 0, 1440, 740]),
+        object('title', 'hero', 'heading', [160, 132, 560, 206], {
+          text: 'Del mercado a tu mesa, recién hecho',
+          look: { fontSize: 64 }
+        }),
+        object('line', 'hero', 'text', [160, 362, 520, 118], {
+          text: 'Cocineros del barrio preparan cada mañana platos con producto fresco.',
+          look: { fontSize: 19 }
+        }),
+        object('picture', 'hero', 'image', [760, 72, 520, 536]),
+        node('dish', 'hero', [700, 500, 300, 92])
+      ].map(each => [each.id, each])
+    );
+
+    for (const width of [768, 390]) {
+      const { boxes } = reflowed(hero, width);
+
+      expect(boxes.title.y + boxes.title.height).toBeLessThanOrEqual(boxes.line.y);
+      // The dish of the day still over the photo.
+      expect(boxes.dish.y).toBeGreaterThanOrEqual(boxes.picture.y);
+      expect(boxes.dish.y).toBeLessThan(boxes.picture.y + boxes.picture.height);
+      expect(boxes.dish.x + boxes.dish.width).toBeLessThanOrEqual(width);
+    }
   });
 
   it('makes a tablet and a phone page beside the page, each a copy laid out for its width', () => {

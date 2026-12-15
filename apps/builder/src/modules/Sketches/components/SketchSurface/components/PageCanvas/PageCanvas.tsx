@@ -3,8 +3,10 @@ import { memo, use, useMemo } from 'react';
 import { StoreProvider } from '@plitzi/nexus/react';
 import { BuilderContext } from '@plitzi/sdk-shared/builder/contexts';
 import { ComponentContext } from '@plitzi/sdk-shared/elements';
-import { SPACE_THEME_AREA, ThemeScopeContext, createThemeStore, setAreaTheme } from '@plitzi/sdk-shared/theme/react';
+import { useBuilderStore } from '@plitzi/sdk-shared/store';
 import BuilderArea from '@pmodules/Builder/components/BuilderArea';
+
+import { pageSchemeCss } from '../../../../helpers/pageScheme';
 
 import type { PageSchema } from '../../../../helpers/pageSchema';
 import type { DisplayMode } from '@plitzi/sdk-shared';
@@ -41,35 +43,22 @@ const PageCanvas = ({ schema, width, height, customCss, displayMode, scheme }: P
     };
   }, [builderContext, getComponent, schema.flat, schema.rootId]);
 
-  // A page drawn light or dark whatever the canvas is: a theme of its own, only the space's area set — every token of
-  // the space as it is in that scheme, not two swapped.
-  const theme = useMemo(() => {
-    if (!scheme) {
-      return undefined;
-    }
-
-    const own = createThemeStore(`Sketch:${schema.rootId}:theme`);
-    setAreaTheme(SPACE_THEME_AREA, scheme, own);
-
-    return own;
-  }, [schema.rootId, scheme]);
-
-  const area = (
-    <BuilderArea
-      bare
-      previewMode
-      showHeader={false}
-      displayMode={displayMode}
-      customCss={`${customCss}\n${schema.css}`}
-      studio={false}
-    />
-  );
+  // A page drawn light or dark whatever the canvas is: every token of the space as it is in that scheme, on its frame.
+  const [variables] = useBuilderStore('style.variables');
+  const schemeCss = useMemo(() => (scheme ? pageSchemeCss(variables, scheme) : ''), [scheme, variables]);
 
   return (
     <div aria-hidden className="pointer-events-none flex" style={{ width, height }}>
       <StoreProvider inherit="live" name={`Sketch:${schema.rootId}`} value={scope}>
         <BuilderContext value={context}>
-          {theme ? <ThemeScopeContext value={theme}>{area}</ThemeScopeContext> : area}
+          <BuilderArea
+            bare
+            previewMode
+            showHeader={false}
+            displayMode={displayMode}
+            customCss={`${customCss}\n${schema.css}\n${schemeCss}`}
+            studio={false}
+          />
         </BuilderContext>
       </StoreProvider>
     </div>

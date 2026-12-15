@@ -46,11 +46,46 @@ const heightAt = (node: SketchNode, width: number, size: number | undefined): nu
   return node.box.height;
 };
 
-/** A heading made smaller on a phone: what reads big across a desktop fills a phone's width with a few words. */
+/**
+ * A heading made smaller as the room it is given narrows: what reads big across a desktop fills a tablet's column or a
+ * phone's width with a word a line — about nine letters' worth of its size a line at least, never under 24.
+ */
 const sizeOn = (node: SketchNode, width: number): number | undefined => {
   const size = node.type === 'object' && node.kind === 'heading' ? node.look.fontSize : undefined;
+  if (size === undefined || width >= node.box.width) {
+    return undefined;
+  }
 
-  return size !== undefined && width < 600 && size > 32 ? Math.round(Math.max(28, size * 0.7)) : undefined;
+  const fitting = Math.max(24, Math.round(width / 9));
+
+  return fitting < size ? fitting : undefined;
+};
+
+const areaOf = (box: Rect): number => Math.max(0, box.width) * Math.max(0, box.height);
+
+const overlapOf = (a: Rect, b: Rect): number =>
+  Math.max(0, Math.min(a.x + a.width, b.x + b.width) - Math.max(a.x, b.x)) *
+  Math.max(0, Math.min(a.y + a.height, b.y + b.height) - Math.max(a.y, b.y));
+
+/**
+ * What rides on another — the dish of the day laid over a hero's photo, a badge on a card: more than half of it over
+ * a bigger one of the same holder. Laid out with it, not beside it: as a member of its own it joined the photo and the
+ * words into one column, and kept where it was drawn, the words ran over each other.
+ */
+const hostsOf = (members: readonly Member[]): Map<Member, Member> => {
+  const hosts = new Map<Member, Member>();
+  for (const member of members) {
+    const host = members
+      .filter(other => other !== member && areaOf(other.box) > areaOf(member.box))
+      .filter(other => overlapOf(member.box, other.box) >= areaOf(member.box) / 2)
+      .sort((a, b) => areaOf(b.box) - areaOf(a.box))
+      .at(0);
+    if (host) {
+      hosts.set(member, host);
+    }
+  }
+
+  return hosts;
 };
 
 type Member = { node: SketchNode; box: Rect };
@@ -134,7 +169,7 @@ export const reflowed = (
 
   // A thing put at (x, y) of what holds it, `w` wide: how tall it comes out.
   const place = (node: SketchNode, x: number, y: number, w: number): number => {
-    const size = sizeOn(node, width);
+    const size = sizeOn(node, w);
     if (size !== undefined) {
       sizes[node.id] = size;
     }
@@ -172,9 +207,10 @@ export const reflowed = (
   ): number => {
     const ratio = to / Math.max(1, from.width);
     const room = to - side * 2;
+    const riders = hostsOf(members);
     let before = 0;
     let after = 0;
-    for (const row of rowsOf(members)) {
+    for (const row of rowsOf(members.filter(member => !riders.has(member)))) {
       const top = Math.min(...row.map(member => member.box.y));
       const at = after + (top - before);
       const items = columnsOf(row);
@@ -201,6 +237,17 @@ export const reflowed = (
 
       before = Math.max(...row.map(member => member.box.y + member.box.height));
       after = reach;
+    }
+
+    // Each rider where it sat on what it rides, grown or shrunk with it.
+    for (const [rider, host] of riders) {
+      const moved = Object.hasOwn(boxes, host.node.id) ? boxes[host.node.id] : undefined;
+      if (moved) {
+        const scale = moved.width / Math.max(1, host.box.width);
+        const w = Math.min(rider.box.width * scale, to);
+        const x = Math.max(origin.x, Math.min(moved.x + (rider.box.x - host.box.x) * scale, origin.x + to - w));
+        place(rider.node, x, moved.y + (rider.box.y - host.box.y) * scale, w);
+      }
     }
 
     // What it kept under what it holds, it keeps.
