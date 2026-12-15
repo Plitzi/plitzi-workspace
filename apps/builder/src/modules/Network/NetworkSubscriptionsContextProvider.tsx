@@ -1,6 +1,7 @@
 import { use, useCallback, useMemo, useRef } from 'react';
 
 import { authFailureFromResponse } from '@plitzi/sdk-shared/auth';
+import { workingPlaceOf } from '@plitzi/sdk-shared/branches';
 import { isRTEvent, RTEvent } from '@plitzi/sdk-shared/websockets';
 import useCollaborators from '@pmodules/Collaboration/hooks/useCollaborators';
 import BuilderCredentialContext from '@pmodules/Network/contexts/BuilderCredentialContext';
@@ -86,8 +87,15 @@ const NetworkSubscriptionsContextProvider = ({
   const url = useCallback(() => {
     opened.current = credential.current;
 
-    // What it works on joins the room: who edits a branch is no collaborator of the draft's, nor of another branch's.
-    return `${server.websocketServer}?instanceId=${instanceId}&token=${webKey}&userToken=${opened.current}&environment=${encodeURIComponent(environment)}`;
+    // Where it works joins the room — the environment and, apart, the branch: who edits a branch is no collaborator of
+    // the draft's, nor of another branch's.
+    const place = workingPlaceOf(environment);
+    const where = new URLSearchParams({
+      environment: place.environment,
+      ...(place.branch ? { branch: place.branch } : {})
+    });
+
+    return `${server.websocketServer}?instanceId=${instanceId}&token=${webKey}&userToken=${opened.current}&${where.toString()}`;
   }, [credential, environment, instanceId, server.websocketServer, webKey]);
 
   const onSessionRefused = useCallback(

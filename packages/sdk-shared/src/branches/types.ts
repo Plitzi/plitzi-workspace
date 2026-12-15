@@ -38,6 +38,20 @@ export const branchEnvironment = (name: string): BranchEnvironment => `branch:${
 export const branchNameOf = (environment: BranchEnvironment): string => environment.slice(BRANCH_PREFIX.length);
 
 /**
+ * Where something is worked on, as people and agents say it: an environment and, apart from it, a branch of it (made
+ * from `main`, today). `branch:<name>` is only where a branch's documents are kept — never said as an environment.
+ */
+export type WorkingPlace = { environment: Environment; branch?: string };
+
+/** The place a documents' address names: a branch's is the branch, of `main`. */
+export const workingPlaceOf = (documents: SpaceBranch): WorkingPlace =>
+  isBranchEnvironment(documents) ? { environment: 'main', branch: branchNameOf(documents) } : { environment: documents };
+
+/** Where a place's documents are kept: a branch's own, or the environment's. */
+export const documentsOf = ({ environment, branch }: WorkingPlace): SpaceBranch =>
+  branch === undefined ? environment : branchEnvironment(branch);
+
+/**
  * What a builder says it works on with each write (`main`, or `branch:<name>`): on a branch, the platform takes only
  * what writes the branch's design, whatever the write names — the draft is never changed from inside a branch.
  */

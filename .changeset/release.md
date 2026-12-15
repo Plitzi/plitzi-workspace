@@ -33,9 +33,11 @@
 
 ## Builder
 
-- **A builder says which environment it works on as it joins the space's realtime room** (`environment` on the
-  socket's address): the platform keeps who works on a branch apart from who works on the draft — the collaborators
-  shown, their cursors and selections — and a sketch, which is the space's, in every room.
+- **A builder says where it works as it joins the space's realtime room** — `environment` and, apart, `branch` on the
+  socket's address: the platform keeps who works on a branch apart from who works on the draft — the collaborators
+  shown, their cursors and selections — and a sketch, which is the space's, in every room. `WorkingPlace`
+  (`@plitzi/sdk-shared/branches`) says a place as an environment and a branch; `workingPlaceOf`/`documentsOf` turn it
+  to and from where its documents are kept (`branch:<name>`), which is never said as an environment.
 
 - **The header's "+N" says who**: pressed, it lists the collaborators the stack does not draw, each by name, followed
   from there.
