@@ -2,6 +2,7 @@ import useStorage from '@plitzi/plitzi-ui/hooks/useStorage';
 import { use, useCallback, useMemo, useRef, useState } from 'react';
 
 import { useBuilderStore } from '@plitzi/sdk-shared/store';
+import { SKETCH_OPEN_KEY } from '@pmodules/App/helpers/activeView';
 import CommentsContext from '@pmodules/Comments/CommentsContext';
 
 import SketchEditor from './components/SketchEditor';
@@ -21,7 +22,7 @@ const Sketches = () => {
   const { list, failed, create, remove } = useSketchList();
   const confirmDeletion = useConfirmDeletion();
   const { viewerId } = use(CommentsContext);
-  const [opened, setOpened] = useStorage<string>('builder-state.sketches.open', '');
+  const [opened, setOpened] = useStorage<string>(SKETCH_OPEN_KEY, '');
   const [refusal, setRefusal] = useState<string>();
   const clipboard: SketchClipboard = useRef(undefined);
   const sketches = useMemo(() => list?.sketches ?? [], [list]);

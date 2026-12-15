@@ -1,6 +1,7 @@
 import useStorage from '@plitzi/plitzi-ui/hooks/useStorage';
 import { use, useCallback } from 'react';
 
+import { SKETCH_OPEN_KEY } from '@pmodules/App/helpers/activeView';
 import SidebarPanelContext from '@pmodules/App/SidebarPanelContext';
 
 import type { ReactNode } from 'react';
@@ -10,7 +11,7 @@ export type SketchLinkProps = { sketchId: string; children: ReactNode; title?: s
 /** The way from the activity to a sketch: the Sketches view opened on it. A deleted one opens the sketches there are. */
 const SketchLink = ({ sketchId, children, title = 'Open the sketch' }: SketchLinkProps) => {
   const { openPanel } = use(SidebarPanelContext);
-  const [, setOpened] = useStorage<string>('builder-state.sketches.open', '');
+  const [, setOpened] = useStorage<string>(SKETCH_OPEN_KEY, '');
 
   const handleClick = useCallback(() => {
     setOpened(sketchId);

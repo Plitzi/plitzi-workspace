@@ -2,6 +2,7 @@ import { act, render } from '@testing-library/react';
 import { use } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { NetworkContext } from '@plitzi/sdk-shared/network/react';
 import { RTEvent } from '@plitzi/sdk-shared/websockets';
 import AppContext from '@pmodules/App/AppContext';
 import SidebarPanelContext from '@pmodules/App/SidebarPanelContext';
@@ -10,6 +11,7 @@ import BuilderSubscriptionsContext from '@pmodules/Network/contexts/BuilderSubsc
 
 import CollaboratorPlacesProvider from './CollaboratorPlacesProvider';
 
+import type { NetworkContextValue } from '@plitzi/sdk-shared/network/react';
 import type { AppContextValue } from '@pmodules/App/AppContext';
 import type { CollaboratorPlacesContextValue } from '@pmodules/Collaboration/contexts/CollaboratorPlacesContext';
 import type { BuilderSubscriptionsContextValue } from '@pmodules/Network/contexts/BuilderSubscriptionsContext';
@@ -37,21 +39,44 @@ vi.mock('@plitzi/sdk-shared/store', async () => {
   };
 });
 
-const kept = vi.hoisted((): { acrossPages: boolean; followAgents: boolean; activeLeft: string[] } => ({
-  acrossPages: true,
-  followAgents: true,
-  activeLeft: []
-}));
+const kept = vi.hoisted(
+  (): {
+    acrossPages: boolean;
+    followAgents: boolean;
+    activeLeft: string[];
+    openSketch: string;
+    sketchesOpened: string[];
+  } => ({
+    acrossPages: true,
+    followAgents: true,
+    activeLeft: [],
+    openSketch: '',
+    sketchesOpened: []
+  })
+);
 vi.mock('@plitzi/plitzi-ui/hooks/useStorage', async () => {
   const { useState } = await import('react');
-  const useStorage = (key: string) =>
-    useState<unknown>(
+  const useStorage = (key: string) => {
+    const [value, setValue] = useState<unknown>(
       key.endsWith('popupsActive.left')
         ? kept.activeLeft
         : key.endsWith('followAgents')
           ? kept.followAgents
-          : kept.acrossPages
+          : key.endsWith('sketches.open')
+            ? kept.openSketch
+            : kept.acrossPages
     );
+    // The sketch the Sketches view is told to show: what following into one writes.
+    const set = (next: unknown) => {
+      if (key.endsWith('sketches.open') && typeof next === 'string') {
+        kept.sketchesOpened.push(next);
+      }
+
+      setValue(next);
+    };
+
+    return [value, set];
+  };
 
   return { default: useStorage };
 });
@@ -105,16 +130,29 @@ const Probe = () => {
 
 const setZoom = vi.fn();
 const openPanel = vi.fn();
+/** The space's events the builder is told, by name: what an agent's write on a sketch arrives as. */
+const spaceEvents = new Map<string, (data: unknown) => void>();
+const network = {
+  subscriptionManager: {
+    subscribe: (event: string, handler: (data: unknown) => void) => {
+      spaceEvents.set(event, handler);
+
+      return () => spaceEvents.delete(event);
+    }
+  }
+} as unknown as NetworkContextValue; // The space's events alone: what following reads of the network.
 const mount = () =>
   render(
     <AppContext value={{ zoom: 1, setZoom } as unknown as AppContextValue}>
-      <SidebarPanelContext value={{ openPanel }}>
-        <BuilderSubscriptionsContext value={subscriptions}>
-          <CollaboratorPlacesProvider>
-            <Probe />
-          </CollaboratorPlacesProvider>
-        </BuilderSubscriptionsContext>
-      </SidebarPanelContext>
+      <NetworkContext value={network}>
+        <SidebarPanelContext value={{ openPanel }}>
+          <BuilderSubscriptionsContext value={subscriptions}>
+            <CollaboratorPlacesProvider>
+              <Probe />
+            </CollaboratorPlacesProvider>
+          </BuilderSubscriptionsContext>
+        </SidebarPanelContext>
+      </NetworkContext>
     </AppContext>
   );
 
@@ -128,6 +166,9 @@ beforeEach(() => {
   listeners.clear();
   navigate.mockClear();
   openPanel.mockClear();
+  spaceEvents.clear();
+  kept.openSketch = '';
+  kept.sketchesOpened = [];
   setZoom.mockClear();
   addToast.mockClear();
   kept.acrossPages = true;
@@ -251,6 +292,40 @@ describe('CollaboratorPlacesProvider', () => {
 
     expect(openPanel).toHaveBeenCalledWith('pages');
     expect(navigate).toHaveBeenCalledWith('pricing');
+  });
+
+  // The other way: the followed one went to work on a sketch — an agent writing on one, a person drawing in it.
+  it('opens the sketch an agent followed writes on, from the canvas', () => {
+    mount();
+    // Followed as it joins: what the person keeps by default.
+    join(claude);
+    expect(places.following).toBe('agent-4');
+
+    act(() => spaceEvents.get('SPACE_SKETCH_UPDATED')?.({ sketch: { id: 's1' }, by: { instanceId: 'agent-4' } }));
+
+    expect(kept.sketchesOpened).toEqual(['s1']);
+    expect(openPanel).toHaveBeenCalledWith('sketches');
+  });
+
+  it('goes into the sketch a person followed draws in, and to another one they go to from there', () => {
+    mount();
+    act(() => places.follow('ana'));
+
+    deliver(RTEvent.SKETCH, { action: 'pointer', sketchId: 's1', x: 1, y: 1 });
+
+    expect(kept.sketchesOpened).toEqual(['s1']);
+    expect(openPanel).toHaveBeenCalledWith('sketches');
+  });
+
+  it('never opens a sketch for someone it does not follow, nor for one leaving it', () => {
+    mount();
+    deliver(RTEvent.SKETCH, { action: 'pointer', sketchId: 's1', x: 1, y: 1 });
+    act(() => places.follow('ana'));
+    deliver(RTEvent.SKETCH, { action: 'leave', sketchId: 's1' });
+    act(() => spaceEvents.get('SPACE_SKETCH_UPDATED')?.({ sketch: { id: 's2' } }));
+
+    expect(kept.sketchesOpened).toEqual([]);
+    expect(openPanel).not.toHaveBeenCalled();
   });
 
   it('stays in a sketch while it follows nobody, or nobody on a page', () => {

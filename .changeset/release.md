@@ -59,8 +59,10 @@
   the branch's. A branch's review asks its client the same way. The links list says which branch each opens
   (`ReviewLink.branch`); a review of a branch says its `branch` apart from its `environment`.
 
-- **Following someone out of a sketch**: a builder in a sketch that follows a collaborator who goes to work on a page of
-  the space — an agent turning a sketch page into one — leaves the sketch and opens that page with them.
+- **Following someone between a sketch and the space**: a builder in a sketch that follows a collaborator who goes to
+  work on a page of the space — an agent turning a sketch page into one — leaves the sketch and opens that page with
+  them; one on the canvas whose collaborator goes to a sketch — a person drawing in it, an agent writing on it — opens
+  that sketch, or goes to it from another.
 
 ## Authoring
 

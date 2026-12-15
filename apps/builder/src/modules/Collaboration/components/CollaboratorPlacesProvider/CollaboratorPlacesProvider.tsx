@@ -5,7 +5,7 @@ import { use, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useBuilderStore, useBuilderStoreGetter, useBuilderStoreSetter } from '@plitzi/sdk-shared/store';
 import { RTEvent } from '@plitzi/sdk-shared/websockets';
 import AppContext from '@pmodules/App/AppContext';
-import { useInSketch } from '@pmodules/App/helpers/activeView';
+import { SKETCH_OPEN_KEY, useInSketch } from '@pmodules/App/helpers/activeView';
 import SidebarPanelContext from '@pmodules/App/SidebarPanelContext';
 import { collaboratorTitle } from '@pmodules/Collaboration/CollaborationHelper';
 import FollowingBar from '@pmodules/Collaboration/components/FollowingBar';
@@ -19,6 +19,7 @@ import {
   placeOfSnapshot
 } from '@pmodules/Collaboration/helpers/collaboratorPlaces';
 import BuilderSubscriptionsContext from '@pmodules/Network/contexts/BuilderSubscriptionsContext';
+import useBuilderNetwork from '@pmodules/Network/hooks/useBuilderNetwork';
 
 import type { Element } from '@plitzi/sdk-shared';
 import type { CollaboratorPlacesContextValue } from '@pmodules/Collaboration/contexts/CollaboratorPlacesContext';
@@ -37,7 +38,8 @@ const SUBSCRIBER = 'collaborator-places';
  * when nobody is followed yet and the person keeps it so (`FOLLOW_AGENTS_KEY`). Who is followed is looked at at their
  * zoom too, as they change it. Nobody followed, nothing moves alone.
  * In a sketch, the same following moves the sketch's view instead (`SketchEditor`); who goes to a page of the space
- * from there is followed out of the sketch, onto it.
+ * from there is followed out of the sketch, onto it, and who goes to a sketch — a person, or an agent writing on one —
+ * is followed into it.
  */
 const CollaboratorPlacesProvider = ({ children }: CollaboratorPlacesProviderProps) => {
   const { supportRealTime, subscriptionsRegisterCallback, subscriptionsUnregisterCallback } =
@@ -61,8 +63,12 @@ const CollaboratorPlacesProvider = ({ children }: CollaboratorPlacesProviderProp
   const inSketch = useInSketch();
   // The canvas's zoom: who is followed is looked at as they look, their zoom with their page.
   const { zoom, setZoom } = use(AppContext);
-  // Out of a sketch, to the canvas: the way a sketch page made the space's leaves it (`SketchConvert`).
+  // Out of a sketch, to the canvas: the way a sketch page made the space's leaves it (`SketchConvert`) — and into one.
   const { openPanel } = use(SidebarPanelContext);
+  const { subscriptionManager } = useBuilderNetwork();
+  const [opened, setOpenedSketch] = useStorage<string>(SKETCH_OPEN_KEY, '');
+  const openedSketch = useRef(opened);
+  openedSketch.current = opened;
   // Read by the listeners, which are registered once.
   const followed = useRef({ following, acrossPages, inSketch, zoom });
 
@@ -108,11 +114,50 @@ const CollaboratorPlacesProvider = ({ children }: CollaboratorPlacesProviderProp
     [getNavigate, getPageId, getSchema, openPanel]
   );
 
+  /**
+   * The followed collaborator works on a sketch: the Sketches view opens on it — or goes to it, from another sketch —
+   * as the canvas goes to the page they open. A person's sketch presence says it, and an agent's write on one
+   * (`SPACE_SKETCH_UPDATED`'s `by`): neither draws a canvas there.
+   */
+  const sketched = useCallback(
+    (instanceId: string, sketchId: string) => {
+      const { following: followedId, acrossPages: across, inSketch: sketching } = followed.current;
+      if (instanceId !== followedId || !across || (sketching && openedSketch.current === sketchId)) {
+        return;
+      }
+
+      setOpenedSketch(sketchId);
+      if (!sketching) {
+        openPanel('sketches');
+      }
+    },
+    [openPanel, setOpenedSketch]
+  );
+
+  useEffect(
+    () =>
+      subscriptionManager.subscribe('SPACE_SKETCH_UPDATED', ({ sketch, by }) => {
+        if (by) {
+          sketched(by.instanceId, sketch.id);
+        }
+      }),
+    [sketched, subscriptionManager]
+  );
+
   useEffect(() => {
     if (!supportRealTime) {
       return;
     }
 
+    subscriptionsRegisterCallback(
+      RTEvent.SKETCH,
+      payload => {
+        if (payload.action !== 'leave') {
+          sketched(payload.instanceId, payload.sketchId);
+        }
+      },
+      SUBSCRIBER
+    );
     subscriptionsRegisterCallback(
       RTEvent.MOUSE,
       payload => {
@@ -159,11 +204,20 @@ const CollaboratorPlacesProvider = ({ children }: CollaboratorPlacesProviderProp
     );
 
     return () => {
+      subscriptionsUnregisterCallback(RTEvent.SKETCH, SUBSCRIBER);
       subscriptionsUnregisterCallback(RTEvent.MOUSE, SUBSCRIBER);
       subscriptionsUnregisterCallback(RTEvent.ELEMENT, SUBSCRIBER);
       subscriptionsUnregisterCallback(RTEvent.COLLABORATOR_DISCONNECTED, SUBSCRIBER);
     };
-  }, [moved, setFollowing, setZoom, subscriptionsRegisterCallback, subscriptionsUnregisterCallback, supportRealTime]);
+  }, [
+    moved,
+    setFollowing,
+    setZoom,
+    sketched,
+    subscriptionsRegisterCallback,
+    subscriptionsUnregisterCallback,
+    supportRealTime
+  ]);
 
   // An ask the canvas cannot answer — the page never drew it, the builder is previewing — is dropped, never kept for
   // a later visit to that page.

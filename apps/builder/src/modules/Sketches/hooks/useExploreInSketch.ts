@@ -4,6 +4,7 @@ import { use, useCallback, useMemo } from 'react';
 import { sketchNodesFromSpace, sketchTakenOf } from '@plitzi/sdk-authoring';
 import { descendants } from '@plitzi/sdk-schema';
 import { useBuilderStoreGetter } from '@plitzi/sdk-shared/store';
+import { SKETCH_OPEN_KEY } from '@pmodules/App/helpers/activeView';
 import SidebarPanelContext from '@pmodules/App/SidebarPanelContext';
 
 import useSketchFetch from './useSketchFetch';
@@ -40,7 +41,7 @@ const useExploreInSketch = (): ExploreInSketch => {
   const getSchema = useBuilderStoreGetter('schema');
   const getDisplayMode = useBuilderStoreGetter('displayMode');
   const { openPanel } = use(SidebarPanelContext);
-  const [opened, setOpened] = useStorage<string>('builder-state.sketches.open', '');
+  const [opened, setOpened] = useStorage<string>(SKETCH_OPEN_KEY, '');
 
   /** What was drawn, written into the sketch open (or a new one) as a page of it, and the sketch opened. */
   const drawInto = useCallback(

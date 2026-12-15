@@ -12,3 +12,6 @@ export const useInSketch = (): boolean => {
 
   return left[0] === 'sketches';
 };
+
+/** Where the sketch the Sketches view shows is kept: what opens one from anywhere in the builder. */
+export const SKETCH_OPEN_KEY = 'builder-state.sketches.open';
