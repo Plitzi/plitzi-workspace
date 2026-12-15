@@ -174,6 +174,7 @@ describe('a page at a narrower width', () => {
       expect(boxes.dish.y).toBeGreaterThanOrEqual(boxes.picture.y);
       expect(boxes.dish.y).toBeLessThan(boxes.picture.y + boxes.picture.height);
       expect(boxes.dish.x + boxes.dish.width).toBeLessThanOrEqual(width);
+      expect(boxes.dish.y + boxes.dish.height).toBeLessThanOrEqual(boxes.picture.y + boxes.picture.height);
     }
   });
 

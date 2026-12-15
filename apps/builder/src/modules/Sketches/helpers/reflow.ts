@@ -252,7 +252,13 @@ export const reflowed = (
         const scale = moved.width / Math.max(1, host.box.width);
         const w = Math.min(rider.box.width * scale, to);
         const x = Math.max(moved.x, Math.min(moved.x + (rider.box.x - host.box.x) * scale, origin.x + to - w));
-        place(rider.node, x, moved.y + (rider.box.y - host.box.y) * scale, w);
+        const tall = place(rider.node, x, moved.y + (rider.box.y - host.box.y) * scale, w);
+        // Never past the foot of what it rides, where it would cover what comes under it.
+        const placed = boxes[rider.node.id];
+        boxes[rider.node.id] = {
+          ...placed,
+          y: Math.round(Math.max(moved.y, Math.min(placed.y, moved.y + moved.height - tall)))
+        };
       }
     }
 
