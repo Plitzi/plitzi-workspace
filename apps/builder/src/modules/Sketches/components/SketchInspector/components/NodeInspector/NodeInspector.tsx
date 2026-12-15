@@ -157,91 +157,106 @@ const NodeInspector = ({ page, node, pages, problems, space, change, onDone, onD
         />
       )}
       {layer && <AutoLayoutSection page={page} layer={layer} change={change} />}
-      <div className="grid grid-cols-2 gap-2">
-        <InspectorField
-          name="fill"
-          label="Fill"
-          placeholder="surface"
-          list={tokens}
-          value={node.look.fill ?? ''}
-          onChange={handleField}
-          onDone={onDone}
-        />
-        <InspectorField
-          name="color"
-          label="Text colour"
-          placeholder="ink"
-          list={tokens}
-          value={node.look.color ?? ''}
-          onChange={handleField}
-          onDone={onDone}
-        />
-        <InspectorField name="font" label="Font" value={node.look.font ?? ''} onChange={handleField} onDone={onDone} />
-        <InspectorField
-          name="fontSize"
-          label="Text size"
-          kind="number"
-          value={node.look.fontSize ?? ''}
-          onChange={handleField}
-          onDone={onDone}
-        />
-        <InspectorField
-          name="fontWeight"
-          label="Weight"
-          kind="number"
-          value={node.look.fontWeight ?? ''}
-          onChange={handleField}
-          onDone={onDone}
-        />
-        <InspectorField
-          name="radius"
-          label="Corners"
-          kind="number"
-          value={node.look.radius ?? ''}
-          onChange={handleField}
-          onDone={onDone}
-        />
-        <InspectorField
-          name="shadow"
-          label="Shadow"
-          value={node.look.shadow ?? ''}
-          onChange={handleField}
-          onDone={onDone}
-        />
-        <InspectorField
-          name="opacity"
-          label="Opacity"
-          kind="number"
-          value={node.look.opacity ?? ''}
-          onChange={handleField}
-          onDone={onDone}
-        />
-        <InspectorField name="x" label="X" kind="number" value={node.box.x} onChange={handleField} onDone={onDone} />
-        <InspectorField name="y" label="Y" kind="number" value={node.box.y} onChange={handleField} onDone={onDone} />
-        <InspectorField
-          name="width"
-          label="Width"
-          kind="number"
-          value={node.box.width}
-          onChange={handleField}
-          onDone={onDone}
-        />
-        <InspectorField
-          name="height"
-          label="Height"
-          kind="number"
-          value={node.box.height}
-          onChange={handleField}
-          onDone={onDone}
-        />
-        <InspectorField
-          name="rotation"
-          label="Turn (°)"
-          kind="number"
-          value={node.box.rotation}
-          onChange={handleField}
-          onDone={onDone}
-        />
+      {/* The look, then the place: several to a row, each named in a line over it. */}
+      <div className="flex flex-col gap-1.5">
+        <div className="grid grid-cols-2 gap-1.5">
+          <InspectorField
+            name="fill"
+            label="Fill"
+            placeholder="surface"
+            list={tokens}
+            value={node.look.fill ?? ''}
+            onChange={handleField}
+            onDone={onDone}
+          />
+          <InspectorField
+            name="color"
+            label="Text colour"
+            placeholder="ink"
+            list={tokens}
+            value={node.look.color ?? ''}
+            onChange={handleField}
+            onDone={onDone}
+          />
+        </div>
+        <div className="grid grid-cols-[minmax(0,1fr)_3.5rem_3.5rem] gap-1.5">
+          <InspectorField
+            name="font"
+            label="Font"
+            value={node.look.font ?? ''}
+            onChange={handleField}
+            onDone={onDone}
+          />
+          <InspectorField
+            name="fontSize"
+            label="Size"
+            kind="number"
+            value={node.look.fontSize ?? ''}
+            onChange={handleField}
+            onDone={onDone}
+          />
+          <InspectorField
+            name="fontWeight"
+            label="Weight"
+            kind="number"
+            value={node.look.fontWeight ?? ''}
+            onChange={handleField}
+            onDone={onDone}
+          />
+        </div>
+        <div className="grid grid-cols-[minmax(0,1fr)_3.25rem_3.25rem_3.25rem] gap-1.5">
+          <InspectorField
+            name="shadow"
+            label="Shadow"
+            value={node.look.shadow ?? ''}
+            onChange={handleField}
+            onDone={onDone}
+          />
+          <InspectorField
+            name="opacity"
+            label="Opacity"
+            kind="number"
+            value={node.look.opacity ?? ''}
+            onChange={handleField}
+            onDone={onDone}
+          />
+          <InspectorField
+            name="radius"
+            label="Corners"
+            kind="number"
+            value={node.look.radius ?? ''}
+            onChange={handleField}
+            onDone={onDone}
+          />
+          <InspectorField
+            name="rotation"
+            label="Turn °"
+            kind="number"
+            value={node.box.rotation}
+            onChange={handleField}
+            onDone={onDone}
+          />
+        </div>
+        <div className="grid grid-cols-4 gap-1.5">
+          <InspectorField name="x" label="X" kind="number" value={node.box.x} onChange={handleField} onDone={onDone} />
+          <InspectorField name="y" label="Y" kind="number" value={node.box.y} onChange={handleField} onDone={onDone} />
+          <InspectorField
+            name="width"
+            label="W"
+            kind="number"
+            value={node.box.width}
+            onChange={handleField}
+            onDone={onDone}
+          />
+          <InspectorField
+            name="height"
+            label="H"
+            kind="number"
+            value={node.box.height}
+            onChange={handleField}
+            onDone={onDone}
+          />
+        </div>
       </div>
       {problems.length > 0 && (
         <ul className="flex flex-col gap-2" aria-label="What reads wrong">

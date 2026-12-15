@@ -10,6 +10,7 @@ import { isMovable } from '../../../../helpers/drag';
 import { frameDocumentOf } from '../../../../helpers/frame';
 import { HANDLE_SPOTS } from '../../../../helpers/handles';
 import { drawOrderOf } from '../../../../helpers/pageSchema';
+import { titleBarOf } from '../../../../helpers/pageTitleBar';
 import { pageFidelityMark } from '../../../../helpers/pointer';
 import { TEXT_KINDS } from '../../../../helpers/quickStyle';
 import { dimmedCss } from '../../../../helpers/search';
@@ -328,6 +329,8 @@ const SketchPageView = ({
   );
 
   const handlePlay = useCallback(() => onPlay(page.id), [onPlay, page.id]);
+  // What of the title bar fits over the page as wide as it shows: Play always.
+  const titleBar = titleBarOf(width * zoom);
 
   // Each click the next thing that reads wrong, selected: the inspector says what and how to fix it.
   const shownProblem = useRef(-1);
@@ -348,28 +351,38 @@ const SketchPageView = ({
     >
       {!loose && (
         <div
-          className="border-ui-line bg-ui-panel/90 absolute bottom-full left-0 flex origin-bottom-left items-center gap-1.5 rounded-md border py-0.5 pr-0.5 pl-2 text-xs shadow-sm"
+          className={clsx(
+            'border-ui-line bg-ui-panel/90 absolute bottom-full left-0 flex origin-bottom-left items-center gap-1.5 rounded-md border py-0.5 pr-0.5 text-xs shadow-sm',
+            { 'pl-2': titleBar.title, 'pl-0.5': !titleBar.title }
+          )}
           // At the screen's size whatever the zoom, clear of the page's edge.
-          style={{ transform: `translateY(-${String(8 / zoom)}px) scale(${String(1 / zoom)})`, maxWidth: width * zoom }}
+          style={{
+            transform: `translateY(-${String(8 / zoom)}px) scale(${String(1 / zoom)})`,
+            maxWidth: titleBar.maxWidth
+          }}
         >
-          <button
-            type="button"
-            className={clsx('cursor-grab truncate text-left font-medium', {
-              'text-ui-fg': selectedIds !== undefined,
-              'text-ui-fg-muted': selectedIds === undefined
-            })}
-            onPointerDown={handleTitlePointerDown}
-          >
-            {page.title}
-          </button>
-          {open.length > 0 && (
+          {titleBar.title && (
             <button
               type="button"
-              className="shrink-0 cursor-pointer text-amber-500 hover:underline"
+              className={clsx('min-w-0 cursor-grab truncate text-left font-medium', {
+                'text-ui-fg': selectedIds !== undefined,
+                'text-ui-fg-muted': selectedIds === undefined
+              })}
+              onPointerDown={handleTitlePointerDown}
+            >
+              {page.title}
+            </button>
+          )}
+          {titleBar.problems && open.length > 0 && (
+            <button
+              type="button"
+              className="flex shrink-0 cursor-pointer items-center gap-1 text-amber-500 hover:underline"
               title="Select the next thing that reads wrong: the inspector says what and how to fix it"
+              aria-label={`${String(open.length)} to look at`}
               onClick={handleNextProblem}
             >
-              {`${String(open.length)} to look at`}
+              {!titleBar.problemsInWords && <i className="fa-solid fa-triangle-exclamation text-[10px]" aria-hidden />}
+              {titleBar.problemsInWords ? `${String(open.length)} to look at` : String(open.length)}
             </button>
           )}
           <button

@@ -138,6 +138,7 @@ const SketchEditor = ({ sketchId, customCss, usage, picker, clipboard }: SketchE
   // The pages proper: the loose page holds what is put down outside them, and is none.
   const proper = useMemo(() => ordered.filter(each => !isLoose(each)), [ordered]);
   const pageProper = page && !isLoose(page) ? page : undefined;
+  const properIds = useMemo(() => proper.map(each => each.id), [proper]);
   const hits = useMemo(() => searchSketch(ordered, query), [ordered, query]);
   const found = useMemo(() => {
     if (query.trim() === '') {
@@ -521,64 +522,74 @@ const SketchEditor = ({ sketchId, customCss, usage, picker, clipboard }: SketchE
         onToggleLibrary={library.toggle}
         onToggleLayers={handleToggleLayers}
       />
-      {/* The toolbar, and under it whichever panel is open: one column, so a toolbar wrapped onto two rows on a
-          narrower window pushes the panel down rather than going under it. */}
-      <div className="pointer-events-none absolute top-3 bottom-6 left-16 flex max-w-[calc(100%-24rem)] flex-col items-start gap-2 *:pointer-events-auto">
-        <SketchToolbar
-          {...picker}
-          sketches={pickerSketches}
-          onRename={handleRename}
-          openId={sketchId}
-          canDuplicate={pageProper !== undefined}
-          onDuplicatePage={handleDuplicatePage}
-          onTidy={handleTidy}
-          query={query}
-          onQuery={handleQuery}
-          found={hits.length}
-          onNextFound={handleNextFound}
-          peers={presence.peers}
-          following={following}
-          onFollow={follow}
-          menu={menu}
-          agent={agent}
-        />
-        {library.open && (
-          <SketchLibrary
-            space={space}
-            kept={sketch?.blocks ?? NO_BLOCKS}
-            onPick={library.pick}
-            onPaste={library.paste}
-            onDeleteKept={library.deleteKept}
-            onClose={library.close}
-            newPagesAs={newPagesAs}
-            onNewPagesAs={setNewPagesAs}
+      {/* Over the sketch: the toolbar along its top, its whole width, and under it whichever panel is open on the
+          left and the inspector on the right — each under the toolbar however tall it is. Only they take the
+          pointer: the sketch between them is the sketch's. */}
+      <div className="pointer-events-none absolute top-3 right-3 bottom-6 left-16 flex flex-col gap-2">
+        <div className="@container">
+          <SketchToolbar
+            {...picker}
+            sketches={pickerSketches}
+            onRename={handleRename}
+            openId={sketchId}
+            canDuplicate={pageProper !== undefined}
+            onDuplicatePage={handleDuplicatePage}
+            onTidy={handleTidy}
+            query={query}
+            onQuery={handleQuery}
+            found={hits.length}
+            onNextFound={handleNextFound}
+            peers={presence.peers}
+            following={following}
+            onFollow={follow}
+            menu={menu}
+            agent={agent}
           />
-        )}
-        {layersOpen && !library.open && (
-          <SketchLayers
-            page={page}
-            selectedIds={selectedIds}
-            onSelect={handleSelectNodes}
-            change={change}
-            onClose={handleCloseLayers}
-          />
-        )}
+        </div>
+        <div className="flex min-h-0 grow items-start gap-2">
+          <div className="pointer-events-auto flex max-h-full min-h-0 flex-col">
+            {library.open && (
+              <SketchLibrary
+                space={space}
+                kept={sketch?.blocks ?? NO_BLOCKS}
+                onPick={library.pick}
+                onPaste={library.paste}
+                onDeleteKept={library.deleteKept}
+                onClose={library.close}
+                newPagesAs={newPagesAs}
+                onNewPagesAs={setNewPagesAs}
+              />
+            )}
+            {layersOpen && !library.open && (
+              <SketchLayers
+                page={page}
+                selectedIds={selectedIds}
+                onSelect={handleSelectNodes}
+                change={change}
+                onClose={handleCloseLayers}
+              />
+            )}
+          </div>
+          {/* Clear of the minimap, below it on the right. */}
+          <div className="pointer-events-auto ml-auto flex max-h-[calc(100%-176px)] min-h-0 flex-col">
+            {sketch && (
+              <SketchInspector
+                sketch={sketch}
+                pages={pages}
+                selection={selection}
+                problems={problems}
+                space={space}
+                change={change}
+                onDone={seal}
+                onDelete={handleDelete}
+                onGroup={handleGroup}
+                onConvert={setConverting}
+                onVary={handleVary}
+              />
+            )}
+          </div>
+        </div>
       </div>
-      {sketch && (
-        <SketchInspector
-          sketch={sketch}
-          pages={pages}
-          selection={selection}
-          problems={problems}
-          space={space}
-          change={change}
-          onDone={seal}
-          onDelete={handleDelete}
-          onGroup={handleGroup}
-          onConvert={setConverting}
-          onVary={handleVary}
-        />
-      )}
       {sketch && (
         <SketchMinimap
           sketch={sketch}
@@ -646,6 +657,7 @@ const SketchEditor = ({ sketchId, customCss, usage, picker, clipboard }: SketchE
       {playing && (
         <SketchPlayer
           pages={pages}
+          order={properIds}
           startPageId={playing}
           pictureUrls={pictureUrls}
           customCss={customCss}

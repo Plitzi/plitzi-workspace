@@ -1,4 +1,5 @@
 import Tree from '@plitzi/plitzi-ui/Tree';
+import clsx from 'clsx';
 import { useCallback, useMemo, useState } from 'react';
 
 import { ancestorsOf } from '@plitzi/sdk-shared/sketch';
@@ -121,6 +122,11 @@ const SketchLayers = ({ page, selectedIds, onSelect, change, onClose }: SketchLa
     [change, onSelect, page]
   );
 
+  // Folded to its header, as the minimap is: out of the way, a click from open again.
+  const [folded, setFolded] = useState(false);
+
+  const handleFold = useCallback(() => setFolded(previous => !previous), []);
+
   const controls = useMemo(
     () => (page ? <LayerControls page={page} onToggle={handleToggle} onDelete={handleDelete} /> : undefined),
     [handleDelete, handleToggle, page]
@@ -131,8 +137,21 @@ const SketchLayers = ({ page, selectedIds, onSelect, change, onClose }: SketchLa
       aria-label="Layers"
       className="border-ui-line bg-ui-panel relative z-10 flex min-h-0 w-72 flex-col rounded-lg border shadow-md"
     >
-      <div className="flex items-center gap-2 px-3 pt-2.5 pb-1">
+      <div className={clsx('flex items-center gap-1 px-3 pt-2.5', { 'pb-1': !folded, 'pb-2.5': folded })}>
         <h3 className="text-ui-fg grow text-sm font-semibold">Layers</h3>
+        <button
+          type="button"
+          aria-label={folded ? 'Unfold the layers' : 'Fold the layers'}
+          title={folded ? 'Unfold the layers' : 'Fold the layers to their header'}
+          aria-expanded={!folded}
+          className="text-ui-fg-muted hover:bg-ui-hover flex size-6 cursor-pointer items-center justify-center rounded"
+          onClick={handleFold}
+        >
+          <i
+            className={clsx('fa-solid text-xs', { 'fa-chevron-up': !folded, 'fa-chevron-down': folded })}
+            aria-hidden
+          />
+        </button>
         <button
           type="button"
           aria-label="Close the layers"
@@ -143,8 +162,8 @@ const SketchLayers = ({ page, selectedIds, onSelect, change, onClose }: SketchLa
           <i className="fa-solid fa-xmark text-xs" aria-hidden />
         </button>
       </div>
-      {!page && <p className="text-ui-fg-subtle px-3 pb-3 text-xs">Pick a page to see its layers.</p>}
-      {page && (
+      {!folded && !page && <p className="text-ui-fg-subtle px-3 pb-3 text-xs">Pick a page to see its layers.</p>}
+      {!folded && page && (
         <div className="min-h-0 overflow-y-auto pb-2">
           <Tree
             className="w-full"

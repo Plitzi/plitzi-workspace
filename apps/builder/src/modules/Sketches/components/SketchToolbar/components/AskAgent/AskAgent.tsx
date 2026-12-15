@@ -65,13 +65,15 @@ const AskAgent = ({ sketch, page }: AskAgentProps) => {
       <Button
         size="xs"
         intent="secondary"
+        iconPlacement="before"
         title="Ask an agent to draw it here: it joins as a collaborator"
+        aria-label="Ask an agent"
         aria-haspopup="dialog"
         aria-expanded={open}
         onClick={handleToggle}
       >
         <Button.Icon icon="fa-solid fa-wand-magic-sparkles" />
-        Ask an agent
+        <span className="@max-4xl:hidden">Ask an agent</span>
       </Button>
       {open && (
         <div

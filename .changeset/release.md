@@ -42,6 +42,11 @@
   another page, or loose on the sketch, with no page around it. See `docs/en/sketches.md`.
 
 - An agent's big change — a whole page written at once — is played piece by piece, each about 90 ms and the whole at most 14 s (it was squeezed into 2.4 s), on the canvas and on a sketch alike; following someone on a sketch glides the view to them instead of jumping. Its "Build speed" slows it down: from Auto (as above) to a fixed 60–500 ms each element.
+- Sketches fit smaller windows: the toolbar is one row (its search folds into a button, its actions into icons) and
+  the layers, library and inspector sit under it; the layers fold to their header; the minimap is smaller on a
+  narrower sketch; the inspector is compact (several values to a row); a page zoomed far out keeps its Play button in
+  its title bar; and on a touch screen the handles stay small, reaching further than drawn. Playing a flow, any page is
+  a step away — ← → or the player's list — and ↑ ↓ scroll it; going to another page no longer breaks the builder.
 - The Agent panel is in two tabs, Set up and Prompts, under the agent (a select) and the way — as a collaborator, or on
   your computer — chosen above them; how an agent's changes show here (Watch it build, Build speed, Follow it when it
   joins) opens from its gear, for any agent and either way. It keeps the agent, the way and the tab for next time.

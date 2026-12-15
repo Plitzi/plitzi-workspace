@@ -129,15 +129,22 @@ inspector, with "Move it clear"; "Tidy up" (`sketchTidy`, the toolbar) lays the 
 anything, as one change ⌘Z undoes. The header's element outlines draw every layer dashed and every object dotted — dark,
 light or not at all — as on the canvas. Nothing selected, nothing stands open beside the sketch: its name is the
 toolbar's picker, and the rest of its own — a new space of its pages, its flows, the pages nobody touches, what the plan
-allows — is behind the toolbar's "…". The sketch's keys are heard while the focus is on it or on nothing (a press on the
+allows — is behind the toolbar's "…". The toolbar is one row: as wide as it holds on a wide window, the sketch's whole
+width below 1080 px, and narrower still its search folds into a button and its actions keep their icons alone; the
+open panel (layers or library) and the inspector sit under it. A page's title bar gives up, as the page shows
+narrower, the problems' words, its title and their count, never Play (`titleBarOf`); on a coarse pointer a handle is
+drawn a little larger and reaches further than drawn (`usePointerReach`). The sketch's keys are heard while the focus is on it or on nothing (a press on the
 sketch focuses nothing): Escape lets go of what is selected, then of the page. Each page is drawn by the space's
 renderer at its width (`PageCanvas`, the breakpoint's styles), so it looks as the space's page would. Every change is
 applied here first through `applySketchOperations` — the same function the server writes with — and then written: what
 the person sees is what is kept. Guides and snapping (a middle within reach of another's, or the page's, before a nearer
 edge or gap: `snapMove`), groups and arrangements, the layers tree (the builder's own `Tree`, open while a page is in
 hand: each layer with what it holds, picked, renamed, dragged above, below or into another, hidden, locked or deleted
-from its row — `treeMove`), a minimap, search that dims what does not match, notes and references, pictures pasted or
-dropped (encoded as WebP in the browser), flows played with their links as hotspots, comments pinned to objects, and
+from its row — `treeMove`, folded to its header as the minimap folds), a minimap (smaller on a narrower sketch:
+`minimapSizeOf`), search that dims what does not match, notes and references, pictures pasted or dropped (encoded as
+WebP in the browser), flows played with their links as hotspots — and any page a step away, the one before or after
+in the sketch's order (← →, `pageBeside`) or any from the player's list, ↑ ↓ scrolling the one shown; the player hears
+its keys before the sketch does, so an arrow never moves what is selected behind it —, comments pinned to objects, and
 **comparing** a page with another (`sketchPageDifferences`: what only one holds, what differs, what each tries).
 
 **Faster at it**, as a design tool is: one set of actions (`useSketchCommands`, named in `helpers/keys.ts`) run by the

@@ -1,10 +1,10 @@
 import Button from '@plitzi/plitzi-ui/Button';
-import Input from '@plitzi/plitzi-ui/Input';
 
 import AskAgent from './components/AskAgent';
 import PeerChip from './components/PeerChip';
 import SketchMenu from './components/SketchMenu';
 import SketchPicker from './components/SketchPicker';
+import SketchSearch from './components/SketchSearch';
 
 import type { AskAgentProps } from './components/AskAgent';
 import type { SketchMenuProps } from './components/SketchMenu';
@@ -34,8 +34,11 @@ export type SketchToolbarProps = SketchPickerProps & {
 };
 
 /**
- * Along the sketch's top, beside its tools: which sketch, who else is in it, finding on it, and the rest of the sketch's
- * own behind "…". What is put on it is the rail's; its zoom is the minimap's and the header's.
+ * Along the sketch's top, its whole width, beside its tools: which sketch, who else is in it, finding on it, and the
+ * rest of the sketch's own behind "…". What is put on it is the rail's; its zoom is the minimap's and the header's.
+ * One row however wide the window: as wide as what it holds on a wide one, the whole width below 1080 px, and
+ * narrower still finding folds into a button and the actions keep their icons alone — measured on the room it has
+ * (the `@container` around it), never on itself.
  */
 const SketchToolbar = ({
   canDuplicate,
@@ -55,20 +58,31 @@ const SketchToolbar = ({
   <div
     role="toolbar"
     aria-label="Sketch"
-    className="border-ui-line bg-ui-panel relative z-10 flex max-w-full flex-wrap items-center gap-2 rounded-lg border px-2 py-1.5 shadow-md"
+    className="border-ui-line bg-ui-panel pointer-events-auto relative z-10 flex w-full items-center gap-2 rounded-lg border px-2 py-1.5 shadow-md *:shrink-0 @min-[1080px]:w-fit"
   >
     <SketchPicker {...picker} />
-    <Button size="xs" intent="secondary" disabled={!canDuplicate} onClick={onDuplicatePage}>
-      Duplicate page
+    <Button
+      size="xs"
+      intent="secondary"
+      iconPlacement="before"
+      aria-label="Duplicate page"
+      title="Duplicate the page selected"
+      disabled={!canDuplicate}
+      onClick={onDuplicatePage}
+    >
+      <Button.Icon icon="fa-regular fa-clone" />
+      <span className="@max-4xl:hidden">Duplicate page</span>
     </Button>
     <Button
       size="xs"
       intent="secondary"
+      iconPlacement="before"
+      aria-label="Tidy up"
       title="Tidy up: the sketch laid out in rows, nothing on anything — ⌘Z undoes it"
       onClick={onTidy}
     >
       <Button.Icon icon="fa-solid fa-table-cells-large" />
-      Tidy up
+      <span className="@max-4xl:hidden">Tidy up</span>
     </Button>
     {agent && <AskAgent {...agent} />}
     {peers.length > 0 && (
@@ -78,19 +92,11 @@ const SketchToolbar = ({
         ))}
       </div>
     )}
-    <form role="search" className="flex items-center gap-1" onSubmit={onNextFound}>
-      <Input
-        size="xs"
-        aria-label="Find on the sketch"
-        placeholder="Find: words, kind, token"
-        value={query}
-        onChange={onQuery}
-      />
-      {query !== '' && (
-        <span className="text-ui-fg-subtle text-xs tabular-nums" aria-live="polite">{`${String(found)} found`}</span>
-      )}
-    </form>
-    {menu && <SketchMenu {...menu} />}
+    {/* What gives way when the room runs out: the search field narrows, the rest keeps its size. */}
+    <div className="ml-auto flex min-w-0 shrink! items-center gap-2">
+      <SketchSearch query={query} onQuery={onQuery} found={found} onNextFound={onNextFound} />
+      {menu && <SketchMenu {...menu} />}
+    </div>
   </div>
 );
 

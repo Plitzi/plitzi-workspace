@@ -1,6 +1,6 @@
 import Input from '@plitzi/plitzi-ui/Input';
 import TextArea from '@plitzi/plitzi-ui/TextArea';
-import { useCallback } from 'react';
+import { useCallback, useId } from 'react';
 
 export type InspectorFieldProps = {
   name: string;
@@ -15,7 +15,7 @@ export type InspectorFieldProps = {
   onDone: () => void;
 };
 
-/** One value of what is selected, as the inspector edits it. */
+/** One value of what is selected, as the inspector edits it: its name a small line over it, so several share a row. */
 const InspectorField = ({
   name,
   label,
@@ -27,32 +27,37 @@ const InspectorField = ({
   onDone
 }: InspectorFieldProps) => {
   const handleChange = useCallback((next: string) => onChange(name, next), [name, onChange]);
-
-  if (kind === 'textarea') {
-    return (
-      <TextArea
-        size="xs"
-        label={label}
-        rows={3}
-        value={String(value)}
-        placeholder={placeholder}
-        onChange={handleChange}
-        onBlur={onDone}
-      />
-    );
-  }
+  const id = useId();
 
   return (
-    <Input
-      size="xs"
-      type={kind}
-      label={label}
-      value={value}
-      placeholder={placeholder}
-      list={list}
-      onChange={handleChange}
-      onBlur={onDone}
-    />
+    <div className="flex min-w-0 flex-col gap-0.5">
+      <label htmlFor={id} className="text-ui-fg-subtle truncate text-[11px] leading-4">
+        {label}
+      </label>
+      {kind === 'textarea' && (
+        <TextArea
+          id={id}
+          size="xs"
+          rows={2}
+          value={String(value)}
+          placeholder={placeholder}
+          onChange={handleChange}
+          onBlur={onDone}
+        />
+      )}
+      {kind !== 'textarea' && (
+        <Input
+          id={id}
+          size="xs"
+          type={kind}
+          value={value}
+          placeholder={placeholder}
+          list={list}
+          onChange={handleChange}
+          onBlur={onDone}
+        />
+      )}
+    </div>
   );
 };
 

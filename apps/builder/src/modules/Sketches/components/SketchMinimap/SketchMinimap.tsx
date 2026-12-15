@@ -3,6 +3,7 @@ import { useCallback, useMemo, useRef, useState } from 'react';
 
 import { pageFootprint } from '@plitzi/sdk-shared/sketch';
 
+import { minimapSizeOf } from '../../helpers/minimapSize';
 import { followPointer } from '../../helpers/pointer';
 import { boundsOf } from '../../helpers/viewport';
 
@@ -25,8 +26,6 @@ export type SketchMinimapProps = {
   onFit: () => void;
 };
 
-const WIDTH = 220;
-const HEIGHT = 140;
 const MARGIN = 200;
 /** One step of the zoom buttons. */
 const STEP = 1.25;
@@ -87,7 +86,8 @@ const SketchMinimap = ({ sketch, pages, viewport, size, peers, onCenter, onZoomB
     height: all.height + MARGIN * 2
   };
   const frame = held ?? live;
-  const line = Math.max(frame.width / WIDTH, frame.height / HEIGHT);
+  const map = minimapSizeOf(size.width);
+  const line = Math.max(frame.width / map.width, frame.height / map.height);
 
   const pointAt = useCallback((clientX: number, clientY: number, on: Box) => {
     const rect = svg.current?.getBoundingClientRect();
@@ -143,8 +143,8 @@ const SketchMinimap = ({ sketch, pages, viewport, size, peers, onCenter, onZoomB
           role="img"
           aria-label="The whole sketch: click or drag to look there"
           className="border-ui-line cursor-grab touch-none border-b active:cursor-grabbing"
-          width={WIDTH}
-          height={HEIGHT}
+          width={map.width}
+          height={map.height}
           viewBox={`${String(frame.x)} ${String(frame.y)} ${String(frame.width)} ${String(frame.height)}`}
           preserveAspectRatio="xMidYMid meet"
           onPointerDown={handlePointerDown}

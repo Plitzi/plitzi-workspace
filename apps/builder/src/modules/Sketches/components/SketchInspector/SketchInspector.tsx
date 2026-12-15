@@ -84,7 +84,7 @@ const SketchInspector = ({
   return (
     <aside
       aria-label="Selected"
-      className="border-ui-line bg-ui-panel absolute top-3 right-3 z-10 flex max-h-[calc(100%-200px)] w-72 flex-col gap-3 overflow-y-auto rounded-lg border p-3 shadow-md"
+      className="border-ui-line bg-ui-panel relative z-10 flex max-h-full min-h-0 w-72 flex-col gap-2.5 overflow-y-auto rounded-lg border p-2.5 shadow-md"
     >
       {page && nodes.length === 0 && isLoose(page) && (
         <>
