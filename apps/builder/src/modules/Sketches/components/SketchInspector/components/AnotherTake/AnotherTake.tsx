@@ -1,9 +1,9 @@
 import Button from '@plitzi/plitzi-ui/Button';
 import { useCallback, useState } from 'react';
 
-import { VARIATIONS } from '../../../../../../helpers/variations';
+import { VARIATIONS } from '../../../../helpers/variations';
 
-import type { SketchVariation } from '../../../../../../helpers/variations';
+import type { SketchVariation } from '../../../../helpers/variations';
 
 export type AnotherTakeProps = {
   /** Another take made beside the page — or why it cannot be. */

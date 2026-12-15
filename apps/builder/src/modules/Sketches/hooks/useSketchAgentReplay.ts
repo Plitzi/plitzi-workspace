@@ -40,9 +40,9 @@ type Playing = { by: string; changes: readonly SketchPageChange[]; steps: Sketch
  * Plays an agent's write on the sketch as the builder's canvas plays one on a page (`useAgentReplay`): each layer and
  * object it added or changed arrives in order, at the person's pace (`AGENT_REPLAY_PACE_KEY`), the agent's cursor going
  * to each and selecting it — told to this builder's sketch presence as the agent's, so it is drawn, named and followed
- * as any collaborator is (followed, the view goes with it, to whichever page it works on). Applied at once when the person chose so (`AGENT_REPLAY_KEY`) or
- * asks the system for less motion. The play only shows: what is kept is the whole write from the start, so an edit
- * meanwhile — the person's or another's — ends it, everything shown at once.
+ * as any collaborator is (followed, the view goes with it, to whichever page it works on). Applied at once when the
+ * person chose so (`AGENT_REPLAY_KEY`) or asks the system for less motion. The play only shows: what is kept is the
+ * whole write from the start, so an edit meanwhile — the person's or another's — ends it, everything shown at once.
  */
 const useSketchAgentReplay = ({ sketchId, pages, pageOrder, zoom }: SketchAgentReplayOptions): SketchAgentReplay => {
   const [watch] = useStorage<boolean>(AGENT_REPLAY_KEY, true);

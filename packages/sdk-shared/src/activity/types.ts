@@ -163,12 +163,7 @@ export type ReviewActivity = {
  * the space, or deleted. A deleted one leaves this line alone, under its title.
  */
 export type SketchEvent =
-  | 'sketch-made'
-  | 'sketch-deleted'
-  | 'page-made'
-  | 'page-changed'
-  | 'page-converted'
-  | 'page-deleted';
+  'sketch-made' | 'sketch-deleted' | 'page-made' | 'page-changed' | 'page-converted' | 'page-deleted';
 
 export const SKETCH_EVENTS: readonly SketchEvent[] = [
   'sketch-made',

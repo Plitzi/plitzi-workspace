@@ -2,10 +2,10 @@ import { useCallback, useState } from 'react';
 
 import { SKETCH_BLOCKS } from '@plitzi/sdk-authoring';
 
-import GapButton from './components/GapButton';
 import { BAND_GAPS_APART, bandGaps, blockInserted } from '../../../../helpers/bands';
 import useSketchSpace from '../../../../hooks/useSketchSpace';
 import BlockPicker from '../../../BlockPicker';
+import GapButton from '../GapButton';
 
 import type { SketchOperation, SketchPage } from '@plitzi/sdk-shared/sketch';
 

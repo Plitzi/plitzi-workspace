@@ -1,7 +1,7 @@
 import clsx from 'clsx';
 import { useCallback } from 'react';
 
-import { SKETCH_UI, keepFromPage } from '../../../../../../helpers/pointer';
+import { SKETCH_UI, keepFromPage } from '../../../../helpers/pointer';
 
 export type GapButtonProps = {
   /** Where between the bands, on the page. */

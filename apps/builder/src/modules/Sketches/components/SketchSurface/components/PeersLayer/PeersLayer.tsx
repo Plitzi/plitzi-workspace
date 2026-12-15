@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 
 import { placeNodes } from '@plitzi/sdk-shared/sketch';
 
-import LabelRow from './components/LabelRow';
+import LabelRow from '../LabelRow';
 
 import type { SketchPeer } from '../../../../hooks/useSketchPresence';
 import type { SketchNote, SketchPage, SketchReference } from '@plitzi/sdk-shared/sketch';

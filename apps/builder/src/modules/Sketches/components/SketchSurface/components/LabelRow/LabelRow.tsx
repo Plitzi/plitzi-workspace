@@ -1,4 +1,4 @@
-import { peerLabelOf } from '../../../../../../helpers/peerLabel';
+import { peerLabelOf } from '../../../../helpers/peerLabel';
 
 export type LabelRowProps = {
   /** Where what is selected is, on the sketch, and who has it selected. */

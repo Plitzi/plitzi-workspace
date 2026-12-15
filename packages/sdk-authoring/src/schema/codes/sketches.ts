@@ -28,7 +28,8 @@ export const SKETCH_CODES = {
   },
   'sketch-unreadable': {
     kind: 'refused',
-    means: 'a page of the sketch kept in a shape this version cannot read: nothing else is written to the sketch while it is there',
+    means:
+      'a page of the sketch kept in a shape this version cannot read: nothing else is written to the sketch while it is there',
     fix: 'delete that page — `plitzi space sketch delete <sketch> --page <page> --yes`, or from the sketch in the builder'
   },
   'sketch-size': {

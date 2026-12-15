@@ -4,9 +4,9 @@ import { useCallback, useMemo } from 'react';
 import { SKETCH_PAGE_SIZES } from '@plitzi/sdk-authoring';
 import { SKETCH_FIDELITIES, SKETCH_PAGE_WIDTHS, SKETCH_SCHEMES } from '@plitzi/sdk-shared/sketch';
 
-import AnotherTake from './components/AnotherTake';
 import { newSketchNodeId } from '../../../../helpers/ids';
 import { pageFieldOperation } from '../../../../helpers/inspector';
+import AnotherTake from '../AnotherTake';
 import ChoiceField from '../ChoiceField';
 import ComparePages from '../ComparePages';
 import InspectorField from '../InspectorField';
