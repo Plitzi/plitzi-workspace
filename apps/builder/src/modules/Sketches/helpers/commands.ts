@@ -5,7 +5,14 @@ import { newSketchNodeId } from './ids';
 import { KIND_WORDS } from './kinds';
 import { clearSpot } from './placing';
 
-import type { SketchNode, SketchObjectKind, SketchOperation, SketchPage } from '@plitzi/sdk-shared/sketch';
+import type {
+  SketchLook,
+  SketchLookPatch,
+  SketchNode,
+  SketchObjectKind,
+  SketchOperation,
+  SketchPage
+} from '@plitzi/sdk-shared/sketch';
 
 /**
  * What the editor's commands write — each the operations of `sdk-authoring` it is, with the names of anything new
@@ -150,6 +157,26 @@ export const pasteOnto = (
     ? { operations: [], ids: [] }
     : { operations: [{ op: 'put', pageId: page.id, nodes: copies.nodes }], ids: copies.ids };
 };
+
+/**
+ * A look copied (⌥⌘C) put on what is selected (⌥⌘V): each takes it whole — what it had and the look has not, let go
+ * of — so it looks as what it was copied from does. Its box, words and layout stay its own.
+ */
+export const styledLike = (page: SketchPage, ids: readonly string[], look: SketchLook): SketchOperation[] =>
+  ids.flatMap((id): SketchOperation[] => {
+    const node = Object.hasOwn(page.nodes, id) ? page.nodes[id] : undefined;
+    if (!node || node.locked) {
+      return [];
+    }
+
+    const dropped: SketchLookPatch = Object.fromEntries(
+      Object.keys(node.look)
+        .filter(key => !Object.hasOwn(look, key))
+        .map(key => [key, null])
+    );
+
+    return [{ op: 'update', pageId: page.id, id, look: { ...dropped, ...look } }];
+  });
 
 /** What is selected, with what each layer of it holds: what a copy takes. */
 export const copyOf = (page: SketchPage, ids: readonly string[]): SketchNode[] => withInner(page, ids);

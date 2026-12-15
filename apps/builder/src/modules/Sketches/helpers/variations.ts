@@ -6,14 +6,19 @@ import type { SketchSpace } from '@plitzi/sdk-authoring';
 import type { SketchNode, SketchOperation, SketchPage } from '@plitzi/sdk-shared/sketch';
 
 /**
- * Another take on a page, made beside it to compare: in another colour, or mirrored. Light ↔ dark is no take: the page
- * itself drawn in the other scheme (`scheme`).
+ * Another take on a page, made beside it to compare: in another colour, mirrored, or at a tablet's and a phone's width
+ * (`narrowerVersions`). Light ↔ dark is no take: the page itself drawn in the other scheme (`scheme`).
  */
-export type SketchVariation = 'colour' | 'mirrored';
+export type SketchVariation = 'colour' | 'mirrored' | 'widths';
 
 export const VARIATIONS: readonly { id: SketchVariation; label: string; what: string }[] = [
   { id: 'colour', label: 'Another colour', what: 'A copy beside it, its main colour tried in another hue' },
-  { id: 'mirrored', label: 'Mirrored', what: 'A copy beside it, laid out the other way round, left to right' }
+  { id: 'mirrored', label: 'Mirrored', what: 'A copy beside it, laid out the other way round, left to right' },
+  {
+    id: 'widths',
+    label: 'Tablet and phone',
+    what: 'Copies beside it at a tablet’s and a phone’s width, laid out again for each: what has no room is stacked'
+  }
 ];
 
 /**
@@ -140,7 +145,7 @@ const mirrored = (page: SketchPage, nodes: readonly SketchNode[]): SketchNode[] 
  */
 export const variationOf = (
   page: SketchPage,
-  variation: SketchVariation,
+  variation: Exclude<SketchVariation, 'widths'>,
   space: Pick<SketchSpace, 'colors'>,
   /** The sketch's pages' titles: a copy's is never one of them. */
   titles: readonly string[] = []

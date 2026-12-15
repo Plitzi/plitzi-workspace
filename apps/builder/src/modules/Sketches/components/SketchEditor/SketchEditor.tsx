@@ -14,11 +14,13 @@ import { NEW_PAGES_KEY, fidelityOf } from '../../helpers/fidelity';
 import { isLoose } from '../../helpers/landing';
 import { searchSketch } from '../../helpers/search';
 import { nodeIdsOf, pageIdOf } from '../../helpers/selection';
-import { variationOf } from '../../helpers/variations';
 import { SKETCH_ZOOMS, boundsOf } from '../../helpers/viewport';
 import useDeleteSelected from '../../hooks/useDeleteSelected';
+import usePageVary from '../../hooks/usePageVary';
+import usePaletteEntry from '../../hooks/usePaletteEntry';
 import usePictureUrls from '../../hooks/usePictureUrls';
 import useSketchAgentReplay from '../../hooks/useSketchAgentReplay';
+import useSketchCommands from '../../hooks/useSketchCommands';
 import useSketchDocument from '../../hooks/useSketchDocument';
 import useSketchKeys from '../../hooks/useSketchKeys';
 import useSketchLibrary from '../../hooks/useSketchLibrary';
@@ -29,11 +31,13 @@ import useSketchPresence from '../../hooks/useSketchPresence';
 import useSketchSpace from '../../hooks/useSketchSpace';
 import useSketchTools from '../../hooks/useSketchTools';
 import useSurfaceViewport from '../../hooks/useSurfaceViewport';
+import SketchContextMenu from '../SketchContextMenu';
 import SketchConvert from '../SketchConvert';
 import SketchInspector from '../SketchInspector';
 import SketchLayers from '../SketchLayers';
 import SketchLibrary from '../SketchLibrary';
 import SketchMinimap from '../SketchMinimap';
+import SketchPalette from '../SketchPalette';
 import SketchPlayer from '../SketchPlayer';
 import SketchRail from '../SketchRail';
 import SketchSurface from '../SketchSurface';
@@ -43,9 +47,8 @@ import SketchTray from '../SketchTray';
 import type { LibraryDragKind } from '../../helpers/library';
 import type { SketchSelection } from '../../helpers/selection';
 import type { SketchTool } from '../../helpers/tools';
-import type { SketchVariation } from '../../helpers/variations';
+import type { SketchClipboard } from '../../hooks/useSketchCommands';
 import type { SketchRemoteChange } from '../../hooks/useSketchDocument';
-import type { SketchClipboard } from '../../hooks/useSketchKeys';
 import type { SketchPickerProps } from '../SketchToolbar/components/SketchPicker';
 import type { SketchBlock, SketchBox, SketchUsageRead } from '@plitzi/sdk-shared/sketch';
 import type { ClipboardEvent as ReactClipboardEvent, FormEvent } from 'react';
@@ -294,30 +297,7 @@ const SketchEditor = ({ sketchId, customCss, usage, picker, clipboard }: SketchE
 
   const handleCloseLayers = useCallback(() => setLayersSaid(false), []);
 
-  const handleVary = useCallback(
-    (variation: SketchVariation): string | undefined => {
-      if (!page) {
-        return undefined;
-      }
-
-      const made = variationOf(
-        page,
-        variation,
-        space,
-        ordered.map(each => each.title)
-      );
-      if (!made.ok) {
-        return made.reason;
-      }
-
-      if (change(made.operations).length === 0) {
-        setSelection({ kind: 'page', pageId: made.id, nodeIds: [] });
-      }
-
-      return undefined;
-    },
-    [change, ordered, page, space]
-  );
+  const handleVary = usePageVary({ page, sketch, pages, ordered, space, change, setSelection });
 
   const handleTidy = useCallback(() => {
     const moves = sketch ? sketchTidy({ sketch, pages }) : [];
@@ -406,7 +386,17 @@ const SketchEditor = ({ sketchId, customCss, usage, picker, clipboard }: SketchE
 
   const handleDeleteUnreadable = useCallback(() => void document.deleteUnreadable(), [document]);
 
-  useSketchKeys(document, selection, setSelection, handleDelete, clipboard, root);
+  const commands = useSketchCommands(document, selection, setSelection, handleDelete, clipboard);
+  useSketchKeys(commands, root);
+
+  const handlePaletteEntry = usePaletteEntry({
+    pages,
+    setTool,
+    setSelection,
+    centerOn,
+    pick: library.pick,
+    fit: handleFit
+  });
 
   const handleZoomBy = useCallback((factor: number) => zoomBy(factor), [zoomBy]);
 
@@ -474,6 +464,8 @@ const SketchEditor = ({ sketchId, customCss, usage, picker, clipboard }: SketchE
       className="relative flex min-h-0 grow basis-0 flex-col overflow-hidden outline-none"
       onPaste={handlePaste}
     >
+      <SketchContextMenu commands={commands} area={root} />
+      <SketchPalette commands={commands} pages={ordered} root={root} onEntry={handlePaletteEntry} />
       {sketch && (
         <SketchSurface
           ref={attach}

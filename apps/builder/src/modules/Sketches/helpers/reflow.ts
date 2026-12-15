@@ -1,0 +1,287 @@
+import { sketchTextHeight } from '@plitzi/sdk-authoring';
+import { childrenOf, placeNodes } from '@plitzi/sdk-shared/sketch';
+
+import type { SketchBox, SketchNode, SketchPage } from '@plitzi/sdk-shared/sketch';
+
+type Rect = { x: number; y: number; width: number; height: number };
+
+/** What is too small to grow or shrink with the page — an icon, a dot, a small shape: kept its size. */
+const SMALL = 64;
+
+/** How many pixels apart what is stacked is put, where it stood side by side. */
+const STACK_GAP = 16;
+
+/** How narrow each thing may get side by side before the row it is in is stacked instead. */
+const narrowest = (node: SketchNode): number => {
+  if (node.type === 'layer') {
+    return 200;
+  }
+
+  switch (node.kind) {
+    case 'heading':
+    case 'text':
+    case 'input':
+      return 160;
+    case 'button':
+    case 'link':
+      return Math.min(node.box.width, 120);
+    default:
+      return Math.min(node.box.width, 120);
+  }
+};
+
+/** What is said in words is as tall as its words come out at its new width; a picture keeps its shape. */
+const heightAt = (node: SketchNode, width: number, size: number | undefined): number => {
+  if (node.type === 'object' && (node.kind === 'image' || node.kind === 'shape') && node.box.width > 0) {
+    return Math.round((node.box.height * width) / node.box.width);
+  }
+
+  if (node.type === 'object' && node.text && ['heading', 'text', 'link'].includes(node.kind)) {
+    const look = size === undefined ? node.look : { ...node.look, fontSize: size };
+    const said = sketchTextHeight({ ...node, look, box: { ...node.box, width } });
+
+    return Math.max(node.box.height, Math.ceil(said) + 4);
+  }
+
+  return node.box.height;
+};
+
+/** A heading made smaller on a phone: what reads big across a desktop fills a phone's width with a few words. */
+const sizeOn = (node: SketchNode, width: number): number | undefined => {
+  const size = node.type === 'object' && node.kind === 'heading' ? node.look.fontSize : undefined;
+
+  return size !== undefined && width < 600 && size > 32 ? Math.round(Math.max(28, size * 0.7)) : undefined;
+};
+
+type Member = { node: SketchNode; box: Rect };
+
+/** What a row is made of: one thing, or a column of several one above another, as wide as they reach. */
+type Item = { box: Rect; node?: SketchNode; members: Member[] };
+
+/** What a region holds in rows: those beside each other, top to bottom — a row as tall as its tallest reaches. */
+const rowsOf = (members: readonly Member[]): Member[][] => {
+  const rows: Member[][] = [];
+  let bottom = -Infinity;
+  for (const member of [...members].sort((a, b) => a.box.y - b.box.y || a.box.x - b.box.x)) {
+    const last = rows.at(-1);
+    if (last && member.box.y < bottom) {
+      last.push(member);
+      bottom = Math.max(bottom, member.box.y + member.box.height);
+    } else {
+      rows.push([member]);
+      bottom = member.box.y + member.box.height;
+    }
+  }
+
+  return rows;
+};
+
+const around = (members: readonly Member[]): Rect => {
+  const x = Math.min(...members.map(member => member.box.x));
+  const y = Math.min(...members.map(member => member.box.y));
+
+  return {
+    x,
+    y,
+    width: Math.max(...members.map(member => member.box.x + member.box.width)) - x,
+    height: Math.max(...members.map(member => member.box.y + member.box.height)) - y
+  };
+};
+
+/** A row in its columns, left to right: what stands one above another in it — a hero's words beside its picture. */
+const columnsOf = (row: readonly Member[]): Item[] => {
+  const columns: Member[][] = [];
+  let right = -Infinity;
+  for (const member of [...row].sort((a, b) => a.box.x - b.box.x)) {
+    const last = columns.at(-1);
+    if (last && member.box.x < right) {
+      last.push(member);
+      right = Math.max(right, member.box.x + member.box.width);
+    } else {
+      columns.push([member]);
+      right = member.box.x + member.box.width;
+    }
+  }
+
+  return columns.map(members =>
+    members.length === 1 ? { box: members[0].box, node: members[0].node, members } : { box: around(members), members }
+  );
+};
+
+/** Whether a thing keeps its own width wherever it goes: a button, a link, an icon — never stretched across a row. */
+const keepsWidth = (item: Item): boolean =>
+  item.node?.type === 'object' && ['button', 'link', 'icon'].includes(item.node.kind);
+
+/** How narrow a thing of a row may get side by side: a column of several as a layer. */
+const narrowestOf = (item: Item): number => (item.node ? narrowest(item.node) : 200);
+
+/**
+ * A page's layers and objects laid out again at another width, as a page made for it would be: its rows, and in each
+ * its columns (what stands one above another, a hero's words beside its picture), kept side by side — grown or shrunk
+ * with the page — while each still has room, else wrapped as words wrap: each as narrow as it may be, the next on the
+ * line while it fits; cards of one width sharing a line, a lone one across it, a row that spanned what holds it still
+ * spanning it. Each column laid out so again in its width, words as tall as they come out, pictures their shape,
+ * headings smaller on a phone. Every layer left free, each in its place, so each is moved after as any other. Its
+ * boxes in what holds each, and how tall the page comes out.
+ */
+export const reflowed = (
+  page: SketchPage,
+  width: number
+): { boxes: Record<string, SketchBox>; sizes: Record<string, number>; height: number } => {
+  const placed = placeNodes(page);
+  const boxes: Record<string, SketchBox> = {};
+  const sizes: Record<string, number> = {};
+
+  // A thing put at (x, y) of what holds it, `w` wide: how tall it comes out.
+  const place = (node: SketchNode, x: number, y: number, w: number): number => {
+    const size = sizeOn(node, width);
+    if (size !== undefined) {
+      sizes[node.id] = size;
+    }
+
+    const height = node.type === 'layer' ? fold(node, w) : heightAt(node, w, size);
+    boxes[node.id] = { ...node.box, x: Math.round(x), y: Math.round(y), width: Math.round(w), height };
+
+    return height;
+  };
+
+  // A thing of a row, or a column of several, put at (x, y) of what holds it — a column's members each where the
+  // column lays them out.
+  const put = (item: Item, x: number, y: number, w: number, origin: { x: number; y: number }): number =>
+    item.node
+      ? place(item.node, origin.x + x, origin.y + y, w)
+      : arrange(
+          item.members.map(member => ({
+            ...member,
+            box: { ...member.box, x: member.box.x - item.box.x, y: member.box.y - item.box.y }
+          })),
+          { width: item.box.width, height: item.box.height },
+          w,
+          0,
+          { x: origin.x + x, y: origin.y + y }
+        );
+
+  // A region's members laid out at its new width, `side` kept at each side when what has no room is wrapped: how tall
+  // they come out. Their boxes are in the region's own coordinates, put at `origin` of what holds them.
+  const arrange = (
+    members: readonly Member[],
+    from: { width: number; height: number },
+    to: number,
+    side: number,
+    origin: { x: number; y: number }
+  ): number => {
+    const ratio = to / Math.max(1, from.width);
+    const room = to - side * 2;
+    let before = 0;
+    let after = 0;
+    for (const row of rowsOf(members)) {
+      const top = Math.min(...row.map(member => member.box.y));
+      const at = after + (top - before);
+      const items = columnsOf(row);
+      const fits =
+        // What overlaps in both ways — words over a picture — keeps its places, grown or shrunk with the page.
+        (items.length === 1 && row.length > 1) ||
+        items.every(item => item.box.width <= SMALL || item.box.width * ratio >= Math.min(narrowestOf(item), room));
+      let reach = at;
+      if (fits) {
+        const each: Item[] =
+          items.length === 1 && row.length > 1 ? row.map(member => ({ ...member, members: [member] })) : items;
+        for (const item of each) {
+          const small = item.box.width <= SMALL;
+          const w = small ? item.box.width : item.box.width * ratio;
+          const x = small ? (item.box.x + item.box.width / 2) * ratio - w / 2 : item.box.x * ratio;
+          const y = at + item.box.y - top;
+          reach = Math.max(reach, y + put(item, Math.max(0, Math.min(x, to - w)), y, w, origin));
+        }
+      } else {
+        reach = wrapped(items, at, { from: from.width, to, side, room, ratio }, (item, x, y, w) =>
+          put(item, x, y, w, origin)
+        );
+      }
+
+      before = Math.max(...row.map(member => member.box.y + member.box.height));
+      after = reach;
+    }
+
+    // What it kept under what it holds, it keeps.
+    return Math.max(1, Math.round(after + Math.max(0, from.height - before)));
+  };
+
+  // A layer's members laid out at its new width, as much room kept at its sides as it left — as far as a card's padding.
+  const fold = (layer: SketchNode, to: number): number => {
+    const from = Object.hasOwn(placed, layer.id) ? placed[layer.id] : layer.box;
+    const members = childrenOf(page, layer.id).flatMap(node =>
+      Object.hasOwn(placed, node.id)
+        ? [{ node, box: { ...placed[node.id], x: placed[node.id].x - from.x, y: placed[node.id].y - from.y } }]
+        : []
+    );
+    const nearest = members.length === 0 ? 0 : Math.min(...members.map(member => member.box.x));
+
+    return arrange(members, from, to, Math.min(32, Math.max(0, nearest)), { x: 0, y: 0 });
+  };
+
+  const members = childrenOf(page, page.id).flatMap(node =>
+    Object.hasOwn(placed, node.id) ? [{ node, box: placed[node.id] }] : []
+  );
+  const height = arrange(members, page, width, width >= 700 ? 40 : 20, { x: 0, y: 0 });
+
+  return { boxes, sizes, height };
+};
+
+/**
+ * A row with no room side by side laid out as words wrap: each as narrow as it may be, the next on the line while it
+ * fits, else on the next line — of one width sharing their line, a lone one across it (a button its own width), a line
+ * that spanned what holds it still spanning it. How far down the last line reaches.
+ */
+const wrapped = (
+  items: readonly Item[],
+  at: number,
+  { from, to, side, room, ratio }: { from: number; to: number; side: number; room: number; ratio: number },
+  put: (item: Item, x: number, y: number, width: number) => number
+): number => {
+  const widthOf = (item: Item) =>
+    item.box.width <= SMALL ? item.box.width : Math.min(room, Math.max(item.box.width * ratio, narrowestOf(item)));
+  const lines: Item[][] = [];
+  let used = Infinity;
+  for (const item of items) {
+    const w = widthOf(item);
+    const line = lines.at(-1);
+    if (line && used + STACK_GAP + w <= room) {
+      line.push(item);
+      used += STACK_GAP + w;
+    } else {
+      lines.push([item]);
+      used = w;
+    }
+  }
+
+  const left = Math.min(...items.map(item => item.box.x));
+  const right = Math.max(...items.map(item => item.box.x + item.box.width));
+  const spanned = right - left >= from * 0.7;
+  const centred = Math.abs((left + right) / 2 - from / 2) < from * 0.05;
+  let top = at;
+  let reach = at;
+  for (const line of lines) {
+    const widths = line.map(widthOf);
+    const alike =
+      line.length > 1 &&
+      line.every(item => item.box.width > SMALL && !keepsWidth(item)) &&
+      Math.max(...widths) <= Math.min(...widths) * 1.2;
+    const lone = line.length === 1 && line[0].box.width > SMALL && !keepsWidth(line[0]);
+    const shared = (room - STACK_GAP * (line.length - 1)) / line.length;
+    const sized = line.map((_, index) => (alike ? shared : lone ? room : widths[index]));
+    const total = sized.reduce((sum, w) => sum + w, 0) + STACK_GAP * (line.length - 1);
+    // What spanned its holder spreads across it, what sat in its middle stays there, the rest from its side.
+    const between = spanned && line.length > 1 && !alike ? (room - total) / (line.length - 1) + STACK_GAP : STACK_GAP;
+    let x = centred && !spanned ? (to - total) / 2 : side;
+    let lineReach = top;
+    line.forEach((item, index) => {
+      lineReach = Math.max(lineReach, top + put(item, x, top, sized[index]));
+      x += sized[index] + between;
+    });
+    reach = lineReach;
+    top = lineReach + STACK_GAP;
+  }
+
+  return reach;
+};

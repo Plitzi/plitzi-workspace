@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
-import { addObject, group, nudge, pasteOnto, ungroup } from './commands';
+import { addObject, group, nudge, pasteOnto, styledLike, ungroup } from './commands';
+import { commandOf } from './keys';
 
 import type { SketchNode, SketchObject, SketchPage } from '@plitzi/sdk-shared/sketch';
 
@@ -84,5 +85,32 @@ describe('the editor’s commands', () => {
 
     expect(ids[0]).not.toBe('a');
     expect(operations[0]).toMatchObject({ op: 'put', nodes: [{ box: { x: 34, y: 44 }, version: 1 }] });
+  });
+
+  it('puts a copied look on what is selected whole — what it had and the look has not let go of', () => {
+    const styled = { ...object('a'), look: { color: 'muted', fontSize: 14, opacity: 0.5 } };
+    const operations = styledLike(page([styled, object('b', 'home', true)]), ['a', 'b'], {
+      color: 'primary',
+      fontSize: 20,
+      fontWeight: 700
+    });
+
+    // The locked one is left as it is.
+    expect(operations).toEqual([
+      {
+        op: 'update',
+        pageId: 'home',
+        id: 'a',
+        look: { opacity: null, color: 'primary', fontSize: 20, fontWeight: 700 }
+      }
+    ]);
+  });
+
+  it('reads ⌥⌘C and ⌥⌘V off the key itself, whatever letter ⌥ makes of it', () => {
+    const keys = { metaKey: true, ctrlKey: false, shiftKey: false, altKey: true };
+
+    expect(commandOf({ ...keys, key: 'ç', code: 'KeyC' })).toEqual({ type: 'copy-style' });
+    expect(commandOf({ ...keys, key: '√', code: 'KeyV' })).toEqual({ type: 'paste-style' });
+    expect(commandOf({ ...keys, altKey: false, key: 'c', code: 'KeyC' })).toEqual({ type: 'copy' });
   });
 });

@@ -9,7 +9,7 @@ import SketchesStart from './components/SketchesStart';
 import useConfirmDeletion from './hooks/useConfirmDeletion';
 import useSketchList from './hooks/useSketchList';
 
-import type { SketchClipboard } from './hooks/useSketchKeys';
+import type { SketchClipboard } from './hooks/useSketchCommands';
 
 /**
  * Sketches: a space's open surfaces where ideas are tried apart from it, drawn where the page's canvas is

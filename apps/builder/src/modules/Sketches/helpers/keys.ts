@@ -1,8 +1,45 @@
+/** What the sketch does to what is selected, by a key, its menu or ⌘K. */
+export const SKETCH_ACTIONS = [
+  'undo',
+  'redo',
+  'copy',
+  'paste',
+  'duplicate',
+  'delete',
+  'copy-style',
+  'paste-style',
+  'group',
+  'ungroup',
+  'front',
+  'back',
+  'all',
+  'deselect'
+] as const;
+
+export type SketchAction = (typeof SKETCH_ACTIONS)[number];
+
+/** Each action as a person reads it, and its keys. */
+export const SKETCH_ACTION_SAID: Readonly<Record<SketchAction, { label: string; keys: string }>> = {
+  undo: { label: 'Undo', keys: '⌘Z' },
+  redo: { label: 'Redo', keys: '⇧⌘Z' },
+  copy: { label: 'Copy', keys: '⌘C' },
+  paste: { label: 'Paste', keys: '⌘V' },
+  duplicate: { label: 'Duplicate', keys: '⌘D' },
+  delete: { label: 'Delete', keys: '⌫' },
+  'copy-style': { label: 'Copy style', keys: '⌥⌘C' },
+  'paste-style': { label: 'Paste style', keys: '⌥⌘V' },
+  group: { label: 'Make a layer of it', keys: '⌘G' },
+  ungroup: { label: 'Undo the layer', keys: '⇧⌘G' },
+  front: { label: 'Bring to front', keys: '⌘]' },
+  back: { label: 'Send to back', keys: '⌘[' },
+  all: { label: 'Select all', keys: '⌘A' },
+  deselect: { label: 'Let go', keys: 'Esc' }
+};
+
 /** What a key pressed on the sketch asks for. */
 export type SketchCommand =
   | {
-      type:
-        'delete' | 'duplicate' | 'undo' | 'redo' | 'front' | 'back' | 'deselect' | 'all' | 'group' | 'ungroup' | 'copy';
+      type: SketchAction;
     }
   | { type: 'nudge'; dx: number; dy: number };
 
@@ -15,7 +52,7 @@ const ARROWS: Readonly<Record<string, [number, number]>> = {
 
 /** The command a key is, as a design tool has it (⌘ or Ctrl alike): none for a key the sketch leaves alone. */
 export const commandOf = (
-  e: Pick<KeyboardEvent, 'key' | 'metaKey' | 'ctrlKey' | 'shiftKey'>
+  e: Pick<KeyboardEvent, 'key' | 'code' | 'metaKey' | 'ctrlKey' | 'shiftKey' | 'altKey'>
 ): SketchCommand | undefined => {
   const mod = e.metaKey || e.ctrlKey;
   const key = e.key.toLowerCase();
@@ -36,6 +73,11 @@ export const commandOf = (
 
   if (!mod) {
     return undefined;
+  }
+
+  // ⌥ changes the letter a key types (⌥C is "ç" on a Mac): the style's keys are read off the key itself.
+  if (e.altKey && (e.code === 'KeyC' || e.code === 'KeyV')) {
+    return { type: e.code === 'KeyC' ? 'copy-style' : 'paste-style' };
   }
 
   switch (key) {

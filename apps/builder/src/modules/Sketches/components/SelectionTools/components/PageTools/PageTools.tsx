@@ -79,6 +79,9 @@ const PageTools = ({ page, zoom, onChange, onSelect, onPlay, onConvert, onDelete
         case 'vary-mirrored':
           onVary('mirrored');
           break;
+        case 'vary-widths':
+          onVary('widths');
+          break;
         case 'play':
           onPlay(page.id);
           break;
@@ -174,6 +177,14 @@ const PageTools = ({ page, zoom, onChange, onSelect, onPlay, onConvert, onDelete
         label="Another take beside it: mirrored"
         onUse={handleUse}
       />
+      {page.breakpoint !== 'phone' && (
+        <ToolButton<PageTool>
+          tool="vary-widths"
+          icon="fa-solid fa-mobile-screen"
+          label="Tablet and phone beside it: laid out again for each width"
+          onUse={handleUse}
+        />
+      )}
       <Divider />
       <ToolButton<PageTool> tool="play" icon="fa-solid fa-play" label="Play from this page" onUse={handleUse} />
       <ToolButton<PageTool>

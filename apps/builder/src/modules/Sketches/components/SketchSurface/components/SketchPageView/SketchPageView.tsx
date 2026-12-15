@@ -1,10 +1,11 @@
 import clsx from 'clsx';
 import { memo, use, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
-import { placeNodes } from '@plitzi/sdk-shared/sketch';
+import { childrenOf, placeNodes } from '@plitzi/sdk-shared/sketch';
 import AppContext from '@pmodules/App/AppContext';
 
 import { displayModeOf } from '../../../../helpers/convert';
+import { distancesOf } from '../../../../helpers/distances';
 import { isMovable } from '../../../../helpers/drag';
 import { frameDocumentOf } from '../../../../helpers/frame';
 import { HANDLE_SPOTS } from '../../../../helpers/handles';
@@ -13,12 +14,15 @@ import { pageFidelityMark } from '../../../../helpers/pointer';
 import { TEXT_KINDS } from '../../../../helpers/quickStyle';
 import { dimmedCss } from '../../../../helpers/search';
 import { ensurePencil } from '../../../../helpers/wireframe';
+import useAltHeld from '../../../../hooks/useAltHeld';
 import useMarquee from '../../../../hooks/useMarquee';
 import usePageDrag from '../../../../hooks/usePageDrag';
 import usePagePlace from '../../../../hooks/usePagePlace';
 import usePageSchema from '../../../../hooks/usePageSchema';
 import SelectionTools from '../../../SelectionTools';
 import PageTools from '../../../SelectionTools/components/PageTools';
+import BandGaps from '../BandGaps';
+import DistanceLines from '../DistanceLines';
 import EmptyPageStart from '../EmptyPageStart';
 import InlineText from '../InlineText';
 import NodeHandle from '../NodeHandle';
@@ -199,9 +203,32 @@ const SketchPageView = ({
     };
   }, [placed, selected]);
   const singleBox = single ? (draft?.[single] ?? placed[single]) : undefined;
+  // ⌥ held: how far what is selected is from what sits beside it in what holds it, or from that's edges.
+  const altHeld = useAltHeld();
+  const distances = useMemo(() => {
+    const node = single && altHeld && draft === undefined ? page.nodes[single] : undefined;
+    if (!node || !singleBox) {
+      return [];
+    }
+
+    const holder = Object.hasOwn(placed, node.parentId) ? placed[node.parentId] : { x: 0, y: 0, width, height };
+    const others = childrenOf(page, node.parentId).flatMap(each =>
+      each.id !== node.id && !each.hidden && Object.hasOwn(placed, each.id) ? [placed[each.id]] : []
+    );
+
+    return distancesOf(singleBox, others, holder);
+  }, [altHeld, draft, height, page, placed, single, singleBox, width]);
 
   const handleNodePointerDown = useCallback(
     (e: ReactPointerEvent, nodeId: string) => {
+      // A right click on what is not selected selects it: the menu it opens is for it.
+      if (e.button === 2 && !selected.includes(nodeId)) {
+        e.stopPropagation();
+        onSelect(page.id, [nodeId], false);
+
+        return;
+      }
+
       if (e.button !== 0) {
         return;
       }
@@ -271,6 +298,12 @@ const SketchPageView = ({
   // rectangle dragged there selects what it touches, and a click the page.
   const handlePagePointerDown = useCallback(
     (e: ReactPointerEvent) => {
+      if (e.button === 2 && e.target === e.currentTarget && !pageSelected) {
+        onSelect(page.id, [], false);
+
+        return;
+      }
+
       if (e.button !== 0 || e.target !== e.currentTarget) {
         return;
       }
@@ -283,7 +316,7 @@ const SketchPageView = ({
 
       marquee.begin(e);
     },
-    [beginPageMove, marquee, pageSelected]
+    [beginPageMove, marquee, onSelect, page.id, pageSelected]
   );
 
   const handleTitlePointerDown = useCallback(
@@ -437,6 +470,9 @@ const SketchPageView = ({
           />
         )}
         {pageSelected && !loose && place === undefined && (
+          <BandGaps page={page} zoom={zoom} onChange={onChange} onSelect={onSelect} />
+        )}
+        {pageSelected && !loose && place === undefined && (
           <PageTools
             page={page}
             zoom={zoom}
@@ -472,6 +508,7 @@ const SketchPageView = ({
             }}
           />
         )}
+        <DistanceLines distances={distances} zoom={zoom} />
         {guides.map(guide => (
           <div
             key={`${guide.axis}:${String(guide.at)}`}

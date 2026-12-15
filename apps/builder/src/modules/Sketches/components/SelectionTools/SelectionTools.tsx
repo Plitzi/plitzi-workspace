@@ -1,13 +1,15 @@
-import { useCallback } from 'react';
+import { useCallback, useState } from 'react';
 
 import FillTools from './components/FillTools';
 import TextTools from './components/TextTools';
 import ToolButton from './components/ToolButton';
 import { autoLayout } from '../../helpers/autoLayout';
+import { bandSwapped, isBand, swapsFor } from '../../helpers/bands';
 import { copyOf, group, pasteOnto, ungroup } from '../../helpers/commands';
 import { SKETCH_UI, keepFromPage } from '../../helpers/pointer';
 import { FILL_KINDS, TEXT_KINDS } from '../../helpers/quickStyle';
 import useSketchSpace from '../../hooks/useSketchSpace';
+import BlockPicker from '../BlockPicker';
 
 import type { SketchBox, SketchObject, SketchOperation, SketchPage } from '@plitzi/sdk-shared/sketch';
 
@@ -24,7 +26,18 @@ export type SelectionToolsProps = {
 };
 
 type Tool =
-  'duplicate' | 'group' | 'ungroup' | 'front' | 'back' | 'lock' | 'hide' | 'delete' | 'column' | 'row' | 'grid';
+  | 'duplicate'
+  | 'group'
+  | 'ungroup'
+  | 'front'
+  | 'back'
+  | 'lock'
+  | 'hide'
+  | 'delete'
+  | 'column'
+  | 'row'
+  | 'grid'
+  | 'swap';
 
 const Divider = () => <span aria-hidden className="bg-ui-line mx-0.5 h-4 w-px" />;
 
@@ -45,6 +58,9 @@ const SelectionTools = ({ page, ids, box, zoom, onChange, onSelect, onEdit }: Se
   const hidden = nodes.length > 0 && nodes.every(node => node.hidden === true);
   const single = nodes.length === 1 ? nodes[0] : undefined;
   const sameParent = new Set(nodes.map(node => node.parentId)).size === 1;
+  // A band of the page — a section across it — may be swapped for another block where it is.
+  const band = single && isBand(page, single) ? single : undefined;
+  const [swapping, setSwapping] = useState(false);
 
   const handleUse = useCallback(
     (tool: Tool) => {
@@ -106,9 +122,28 @@ const SelectionTools = ({ page, ids, box, zoom, onChange, onSelect, onEdit }: Se
           onChange([{ op: 'delete', pageId: page.id, ids: [...ids] }]);
           onSelect(page.id, [], false);
           break;
+        case 'swap':
+          setSwapping(open => !open);
+          break;
       }
     },
     [hidden, ids, locked, onChange, onSelect, page]
+  );
+
+  const handleCloseSwap = useCallback(() => setSwapping(false), []);
+
+  const handleSwap = useCallback(
+    (blockId: string) => {
+      const block = band ? swapsFor(band, page.width, space).find(each => each.id === blockId) : undefined;
+      const swapped = band && block ? bandSwapped(page, band.id, block, space) : undefined;
+      if (swapped) {
+        onChange(swapped.operations);
+        onSelect(page.id, [swapped.id], false);
+      }
+
+      setSwapping(false);
+    },
+    [band, onChange, onSelect, page, space]
   );
 
   if (nodes.length === 0) {
@@ -182,6 +217,15 @@ const SelectionTools = ({ page, ids, box, zoom, onChange, onSelect, onEdit }: Se
           <Divider />
         </>
       )}
+      {band && (
+        <ToolButton<Tool>
+          tool="swap"
+          icon="fa-solid fa-shuffle"
+          label="Swap for another block, in its place"
+          pressed={swapping}
+          onUse={handleUse}
+        />
+      )}
       {single?.type === 'layer' && (
         <ToolButton
           tool="ungroup"
@@ -216,6 +260,16 @@ const SelectionTools = ({ page, ids, box, zoom, onChange, onSelect, onEdit }: Se
         danger
         onUse={handleUse}
       />
+      {band && swapping && (
+        <div className="absolute top-full left-1/2 mt-1.5 -translate-x-1/2">
+          <BlockPicker
+            label="Swap it for"
+            blocks={swapsFor(band, page.width, space)}
+            onPick={handleSwap}
+            onClose={handleCloseSwap}
+          />
+        </div>
+      )}
     </div>
   );
 };
