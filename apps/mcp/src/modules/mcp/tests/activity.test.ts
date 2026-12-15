@@ -54,6 +54,8 @@ describe('plitzi_activity', () => {
       authoring: {
         schema: { get: getSchema },
         style: { get: () => Promise.resolve(emptySpace().style) },
+        branches: () =>
+          Promise.resolve([{ name: 'spring-menu', environment: 'branch:spring-menu', underReview: false }]),
         activity: (spaceId, query, reader, signal) => {
           asked.push({ spaceId, query, reader, signal });
 
@@ -124,5 +126,38 @@ describe('plitzi_activity', () => {
     const result = await client.callTool({ name: 'plitzi_activity', arguments: { after: 'c1', wait: 120 } });
 
     expect(result.isError).toBe(true);
+  });
+
+  // An agent on a branch followed the draft: a person's edit on the branch it worked on never reached it.
+  it('reads an open branch’s activity when the agent names it, the environment left out of what it asks', async () => {
+    const { asked, adapters } = following();
+    const client = await connect(AGENT, adapters);
+
+    await client.callTool({ name: 'plitzi_activity', arguments: { branch: 'spring-menu' } });
+
+    expect(asked[0].query).toEqual({ branch: 'spring-menu', wait: 0 });
+  });
+
+  it('refuses a branch not open, naming the open ones — never the draft’s activity read in its place', async () => {
+    const { asked, adapters } = following();
+    const client = await connect(AGENT, adapters);
+
+    const answer = textOf(await client.callTool({ name: 'plitzi_activity', arguments: { branch: 'gone' } }));
+
+    expect(answer).toMatchObject({ error: 'bad-value', validValues: ['spring-menu'] });
+    expect(asked).toHaveLength(0);
+  });
+
+  it('refuses a branch given as an environment, naming the form to write', async () => {
+    const { asked, adapters } = following();
+    const client = await connect(AGENT, adapters);
+
+    const answer = textOf(
+      await client.callTool({ name: 'plitzi_activity', arguments: { environment: 'branch:spring-menu' } })
+    );
+
+    expect(answer).toMatchObject({ error: 'bad-value' });
+    expect(JSON.stringify(answer)).toContain('branch: \\"spring-menu\\"');
+    expect(asked).toHaveLength(0);
   });
 });

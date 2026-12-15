@@ -59,4 +59,20 @@ describe('readActivityFilter', () => {
     expect(readActivityFilter({ userId: 1.5 }).ok).toBe(false);
     expect(readActivityFilter({ since: Number.NaN }).ok).toBe(false);
   });
+
+  // An agent on a branch followed the draft, and never heard of a person's edit on the branch it worked on.
+  it('reads a branch by its name', () => {
+    expect(readActivityFilter({ branch: 'spring-menu' })).toEqual({ ok: true, filter: { branch: 'spring-menu' } });
+  });
+
+  it('refuses the key a branch is kept by, naming the name to write', () => {
+    const read = readActivityFilter({ branch: 'branch:spring-menu' });
+
+    expect(!read.ok && read.error).toBe('branch is the branch\'s name alone: write "spring-menu", not "branch:spring-menu".');
+  });
+
+  it('refuses a branch that is not a name', () => {
+    expect(readActivityFilter({ branch: 'Spring Menu' }).ok).toBe(false);
+    expect(readActivityFilter({ branch: 3 }).ok).toBe(false);
+  });
 });

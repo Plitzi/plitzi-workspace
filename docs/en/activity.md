@@ -6,9 +6,9 @@ people, instead of reading the whole space again to find out whether anything mo
 
 | Reader | Asks with |
 | --- | --- |
-| An agent over MCP | `plitzi_activity { after, wait, limit, mine }` |
-| An agent or a person with the CLI | `plitzi space activity [--follow] [--after <cursor>] [--mine] [--json]` |
-| Any client, as the person | `GET /spaces/:spaceId/activity?after=&wait=&limit=&mine=` (Plitzi's API, `spaceView`) |
+| An agent over MCP | `plitzi_activity { after, wait, limit, mine, branch }` |
+| An agent or a person with the CLI | `plitzi space activity [--follow] [--after <cursor>] [--mine] [--branch <name>] [--json]` |
+| Any client, as the person | `GET /spaces/:spaceId/activity?after=&wait=&limit=&mine=&branch=` (Plitzi's API, `spaceView`) |
 
 Every command and option is in [`apps/cli/README.md`](../../apps/cli/README.md); the tool's JSON shape in the MCP
 guide. This page is why it is built the way it is.
@@ -27,7 +27,7 @@ Each kind is a record the platform already writes, for its own reasons:
 
 | Kind | Read off | Position |
 | --- | --- | --- |
-| `change` | the draft's [change history](./history.md) (`space_changes`) | its `seq` |
+| `change` | the draft's [change history](./history.md) (`space_changes`) — or a branch's, `branch` named | its `seq` |
 | `publish` | the space's log, the `space-change` lines a version, its flags or a deployment write | the row's `id` |
 | `action` | the action runs that need attention — a run that did not complete, a refusal | when it was recorded, and its id |
 | `sketch` | the [sketches](./sketches.md)' own records — a sketch made or deleted, a page made, changed (its latest change only), converted or deleted (the `gone` records keep that one was, by whom, under what title) | when, and the line's key |
@@ -40,6 +40,17 @@ never skips one before it. A record that holds more than a page is not read past
 
 The log counts in seconds and the others in milliseconds, so a change and a publish of the same second may come in
 either order. Nothing else depends on their order.
+
+## On a branch
+
+A branch keeps documents of its own (`branch:<name>`), and its own change history and comment threads: the draft's
+activity says nothing of a person editing the branch an agent works on. So one working on a branch names it —
+`branch`, apart from the environment, as every tool that works on a branch takes it — and reads that branch's changes
+(each `change` saying `branch`) and threads instead of the draft's. Versions out, branches' lives, reviews, actions,
+access and sketches are the space's whole, read either way. A branch not open is refused with the open ones, never read
+as the draft. The cursor holds the branch it was given out for — `change` and `comment` are places in that branch's
+records — and is refused for other documents, saying which to name. A review of a branch says it the same way:
+`environment` and, apart, `branch`.
 
 ## Waiting
 

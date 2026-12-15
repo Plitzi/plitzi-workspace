@@ -156,15 +156,16 @@ When you do hold several refs to open (e.g. from a skeleton), read them together
   maintenance page, and an unavailable one kept for a server away, are looked at as drawn then — nothing is begun.
 - A branch is made from an environment (\`main\`, today) in the builder's Branches panel; the primer lists the open
   ones (\`branches\`). Name it as \`branch\` — apart from \`environment\`, which stays \`main\` — on EVERY call that
-  works on it: apply, search, read, look, the intents. Its URIs say where its documents are
+  works on it: apply, search, read, look, the intents, activity, comments. Its URIs say where its documents are
   (\`plitzi://schema/main/branches/<name>/…\`); a call that names no branch works on the draft. One not open is refused
   (\`bad-value\`, the open ones in \`validValues\`), never read as the draft. Read and write its design as the
   draft's — a large change kept apart there is reviewed and merged by the team, never published from the branch. Flags,
   connectors, actions, functions and data are the draft's: on a branch they are refused (\`not-on-a-branch\`). A branch
   put to review is read only until its reviewers decide (\`BRANCH_UNDER_REVIEW\`): wait for the verdict, or ask the
   person to withdraw the review.
-- \`plitzi_activity { after, wait }\` — what happened on the space since you last looked: the draft changed (a person
-  in the builder, another agent, the autofix — \`seq\` is its place in \`plitzi://changes/{env}\`), a version went
+- \`plitzi_activity { after, wait, branch? }\` — what happened on the space since you last looked: the draft changed (a
+  person in the builder, another agent, the autofix — \`seq\` is its place in \`plitzi://changes/{env}\`) — or, naming
+  the \`branch\` you work on, that branch did (and its threads), never the draft's — a version went
   out, a branch was made, merged or removed, a review was asked for or decided, a server action failed or was
   refused. The first call, without \`after\`, answers the latest and a \`cursor\`;
   pass it back as \`after\` and the call waits up to \`wait\` seconds (45, at most 50) until something happens. Your own
@@ -239,9 +240,10 @@ When you do hold several refs to open (e.g. from a skeleton), read them together
   on anything, and use the space's tokens and components — a page converts into the space the way it is built. Write against the \`v\`ersions you read: a stale write is refused.
   When the person chooses a page for the space, \`plitzi_sketches { sketchId, pageId, convert: { parts?, layers?,
   layouts? } }\` gives it as an \`addSpec\` and the steps after it; a free layer it keeps \`positioned\` you lay out
-  in \`layouts\` as you see it should adapt. Ask the person each of \`ask\` first — its slug, the layout that frames
-  it and the layers that layout already draws (left out with \`layers\`), where its \`notLinked\` links go (\`maybe\`
-  names the space's page of that title) — and convert again with the answers: a sketch says none of them.
+  in \`layouts\` as you see it should adapt. Ask the person each of \`ask\` first — the draft or a branch, its slug,
+  the layout that frames it and the layers that layout already draws (left out with \`layers\`), where its
+  \`notLinked\` links go (\`maybe\` names the space's page of that title) — and convert again with the answers: a
+  sketch says none of them.
 - \`plitzi_releases { domain? }\`, \`plitzi_publish { domain, environment, revision?, deploy?, reason? }\`, \`plitzi_rollback { domain, to?, reason? }\`
   — the space's releases: what each domain serves, where its site is (\`where\`: Plitzi, or a copy on a
   provider) and what it asks (\`asks\`), and what a rollback would put back, one domain's history,

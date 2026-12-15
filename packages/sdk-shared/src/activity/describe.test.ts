@@ -18,6 +18,22 @@ describe('activityLine', () => {
     ).toBe('ana in the builder, schema #41: Changed the content of text “hero” (+1 more)');
   });
 
+  it('says a change made on a branch where it was made', () => {
+    expect(
+      activityLine({
+        kind: 'change',
+        at: 0,
+        seq: 2,
+        branch: 'spring-menu',
+        document: 'schema',
+        author: { userId: 3, name: 'ana' },
+        origin: 'builder',
+        summary: 'Added button “cta” to “hero”',
+        touched: ['cta']
+      })
+    ).toBe('ana in the builder on the branch spring-menu, schema #2: Added button “cta” to “hero”');
+  });
+
   it('names an agent by its application, for the member it writes for — never a builder tab by its id', () => {
     const change = {
       kind: 'change' as const,

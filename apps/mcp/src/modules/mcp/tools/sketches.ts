@@ -35,8 +35,17 @@ const APART =
 const askBeforeConverting = (
   layouts: readonly { id: string; label: string }[],
   topLayers: readonly string[],
-  notLinked: readonly { to: string }[]
+  notLinked: readonly { to: string }[],
+  branches: readonly string[]
 ): string[] => [
+  // A sketch is the space's, never a branch's: where its page is written is the person's to say, and every call after
+  // names it — left unsaid, a page meant for a branch was added to the draft.
+  ...(branches.length > 0
+    ? [
+        `Where it is written: the draft, or an open branch (${branches.join(', ')}) — then name it as \`branch\` on ` +
+          'plitzi_add_page and plitzi_apply.'
+      ]
+    : []),
   'Its address: the slug the page is reached at, and the folder it sits in.',
   ...(layouts.length > 0
     ? [
@@ -161,7 +170,12 @@ export const sketchesTool = defineTool({
         .map(node => (node.name ? `${node.id} ("${node.name}")` : node.id));
 
       return {
-        ask: askBeforeConverting(layouts, topLayers, notLinked),
+        ask: askBeforeConverting(
+          layouts,
+          topLayers,
+          notLinked,
+          (ctx.space.branches ?? []).map(each => each.name)
+        ),
         addSpec: {
           type: 'addSpec',
           pageRef: '<the new page>',

@@ -38,7 +38,9 @@ export const activityLine = (activity: SpaceActivity): string => {
 
       const asked = activity.reason ? ` — “${activity.reason}”` : '';
 
-      return `${who} ${ORIGIN_WORDS[activity.origin]}, ${activity.document} #${String(activity.seq)}: ${headline(activity.summary)}${asked}`;
+      const where = activity.branch === undefined ? '' : ` on the branch ${activity.branch}`;
+
+      return `${who} ${ORIGIN_WORDS[activity.origin]}${where}, ${activity.document} #${String(activity.seq)}: ${headline(activity.summary)}${asked}`;
     }
     case 'publish':
     case 'access':

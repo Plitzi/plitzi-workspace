@@ -737,6 +737,7 @@ plitzi space activity                  # what happened on the space lately, a li
 plitzi space activity --follow         # stay, and say each as it happens
 plitzi space activity --follow --json  # one page a line as it arrives: { activity, cursor, more, waitedMs, skippedMine }
 plitzi space activity --after <cursor> # from where a previous read left off
+plitzi space activity --branch spring-menu --follow  # a branch's changes and threads, not the draft's
 ```
 
 What happened on the space the CLI works in (`space use`): its draft changed — by a person in the builder, an agent
@@ -746,11 +747,15 @@ refused. Each is a line: who, through what, and what it did, as the builder's hi
 are left out and counted (`--mine` keeps them); a person's edits in the builder are never yours to leave out, even
 signed in as the same account.
 
+`--branch <name>` reads an open branch's changes and comment threads instead of the draft's — what one working on the
+branch follows; versions, branches, reviews and failures are the space's either way. Its cursor follows that branch:
+the next read names it too (the line that says what comes next does).
+
 With `--follow` it stays: each request waits up to 50 seconds for something to happen, asks again when it is answered,
 and asks again after a few seconds when the platform does not answer. A cursor the platform did not give out ends it,
 saying so. `--limit <n>` caps a page (100 at most).
 
-It is the platform's `GET /spaces/:spaceId/activity?after=&wait=&limit=&mine=`, under `spaceView` — what the MCP's
+It is the platform's `GET /spaces/:spaceId/activity?after=&wait=&limit=&mine=&branch=`, under `spaceView` — what the MCP's
 `plitzi_activity` reads too.
 
 ## `space comments` and `space comment`

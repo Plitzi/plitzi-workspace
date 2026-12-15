@@ -191,6 +191,7 @@ export const registerSpace = (space: Command): void => {
     .option('-f, --follow', 'Stay, and say each as it happens: what an agent runs in the background to hear of them')
     .option('--after <cursor>', 'From where a previous read left off — the cursor it gave — not from the latest')
     .option('--mine', 'Keep your own pushes too')
+    .option('--branch <name>', 'An open branch, by name: its changes and threads instead of the draft’s')
     .addOption(new Option('--limit <n>', 'At most this many a page').argParser(positiveInteger))
     .option('--json', 'One page as one object — with --follow, one a line as it arrives — for a tool or an agent')
     .option(...API_OPTION)

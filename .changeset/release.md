@@ -12,9 +12,20 @@
   "branch": "<name>" }`. One written by an earlier CLI (`"environment": "branch:<name>"`) is refused, saying what to
   write; edit it and commit.
 - `plitzi space pull` and `plitzi space push` are registered beside the other `space` commands.
+- `plitzi space activity --branch <name>` follows an open branch's changes and comment threads instead of the draft's
+  — an agent working on a branch heard only the draft's edits. The cursor follows that branch; what comes next is said
+  with `--branch`.
 
 ## MCP
 
+- **`plitzi_activity` takes `branch`**, as every tool that works on a branch does: that branch's changes (each saying
+  `branch`) and threads instead of the draft's; one not open, or given as an environment, is refused. The guide says
+  activity and comments among the calls that name the branch.
+- **Converting a sketch page asks where it goes** when the space has open branches: the draft, or one of them — then
+  `branch` on `plitzi_add_page` and `plitzi_apply`. A sketch is the space's, and its page was written on the draft
+  with nobody asked.
+- **The activity's shapes (`@plitzi/sdk-shared/activity`)**: `SpaceActivityFilter.branch`; a `change` read on a branch
+  carries `branch`; a review's version is `environment` and, apart, `branch` — never `environment: "branch:<name>"`.
 - **A call that names a branch works on that branch.** The server worked on the draft whatever the call said: a
   write meant for a branch was saved to the draft while every answer said it was saved. `plitzi_apply`,
   `plitzi_search`, `plitzi_read`, `plitzi_look` and the intents (`plitzi_set_attributes`, `plitzi_set_classes`,

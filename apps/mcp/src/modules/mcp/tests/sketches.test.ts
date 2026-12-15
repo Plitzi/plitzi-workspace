@@ -186,6 +186,29 @@ describe('the sketch tools', () => {
     expect(result.notLinked).toEqual([{ nodeId: 'join', to: 'Community', maybe: 'people' }]);
   });
 
+  // A sketch is the space's: converted while a branch was open, its page went to the draft with nobody asked.
+  it('asks whether the page goes on the draft or an open branch, naming them — and nothing of it when none is open', async () => {
+    const sketches = adapter();
+    const withBranches = {
+      ...context(sketches),
+      space: {
+        ...context(sketches).space,
+        branches: [{ name: 'spring-menu', environment: 'branch:spring-menu', underReview: false }]
+      }
+    } as unknown as ToolContext;
+
+    const asked = (await sketchesTool.execute({ sketchId: 's1', pageId: 'home', convert: {} }, withBranches)) as {
+      ask: string[];
+    };
+    const plain = (await sketchesTool.execute({ sketchId: 's1', pageId: 'home', convert: {} }, context(sketches))) as {
+      ask: string[];
+    };
+
+    expect(asked.ask[0]).toContain('the draft, or an open branch (spring-menu)');
+    expect(asked.ask[0]).toContain('`branch`');
+    expect(plain.ask.some(line => line.includes('branch'))).toBe(false);
+  });
+
   it('deletes a sketch only with the person’s words', async () => {
     const sketches = adapter();
 

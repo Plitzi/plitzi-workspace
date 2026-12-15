@@ -1,5 +1,6 @@
 import { isSpaceActivityKind } from './guard';
 import { SPACE_ACTIVITY_KINDS } from './types';
+import { branchNameOf, isBranchDocumentsKey, isBranchName } from '../branches/types';
 import { CHANGE_ORIGINS, isChangeOrigin } from '../history/types';
 
 import type { SpaceActivityFilter } from './types';
@@ -11,6 +12,7 @@ export type ActivityFilterInput = {
   origin?: unknown;
   entityId?: unknown;
   since?: unknown;
+  branch?: unknown;
 };
 
 export type ActivityFilterRead = { ok: true; filter: SpaceActivityFilter } | { ok: false; error: string };
@@ -24,7 +26,7 @@ const said = (value: unknown): string => (typeof value === 'string' ? `"${value}
 export const readActivityFilter = (input: ActivityFilterInput): ActivityFilterRead => {
   const errors: string[] = [];
   const filter: SpaceActivityFilter = {};
-  const { kinds, userId, origin, entityId, since } = input;
+  const { kinds, userId, origin, entityId, since, branch } = input;
 
   if (kinds !== undefined && kinds !== null) {
     const list: unknown[] = Array.isArray(kinds) ? kinds : [kinds];
@@ -68,6 +70,19 @@ export const readActivityFilter = (input: ActivityFilterInput): ActivityFilterRe
       filter.since = since;
     } else {
       errors.push(`since is a time in milliseconds since 1970: ${said(since)} is not one.`);
+    }
+  }
+
+  if (branch !== undefined && branch !== null) {
+    if (isBranchName(branch)) {
+      filter.branch = branch;
+    } else {
+      // The key a branch's documents are kept by, given as its name: said as the name to write.
+      errors.push(
+        isBranchDocumentsKey(branch)
+          ? `branch is the branch's name alone: write "${branchNameOf(branch)}", not ${said(branch)}.`
+          : `branch is an open branch's name, lowercase words joined by "-": ${said(branch)} is not one.`
+      );
     }
   }
 

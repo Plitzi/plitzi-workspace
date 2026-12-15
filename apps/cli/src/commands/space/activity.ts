@@ -18,8 +18,11 @@ import type { SpaceActivityPage } from '@plitzi/sdk-shared/activity';
  * happens: what an agent runs in the background to hear of a person's edit, or of a flow it broke, without reading the
  * space again and again. The person's own pushes are left out, and counted; `--mine` keeps them.
  *
+ * With `--branch`, the changes and threads of that branch instead of the draft's: what one working on it follows.
+ *
  *   plitzi space activity
  *   plitzi space activity --follow --json     # one page a line, as it arrives
+ *   plitzi space activity --branch spring-menu --follow
  */
 
 export interface ActivityOptions extends AccountOptions {
@@ -29,6 +32,8 @@ export interface ActivityOptions extends AccountOptions {
   mine?: boolean;
   limit?: number;
   json?: boolean;
+  /** An open branch, by name: its changes and threads instead of the draft's. */
+  branch?: string;
 }
 
 /** How long a follower waits before asking again after the platform did not answer. */
@@ -39,9 +44,10 @@ type Read = { page: SpaceActivityPage; connection: Connection } | { problem: str
 const readPage = async (
   connection: Connection,
   spaceId: number,
-  { after, wait, limit, mine }: { after?: string; wait: number; limit?: number; mine: boolean }
+  { after, wait, limit, mine, branch }: { after?: string; wait: number; limit?: number; mine: boolean; branch?: string }
 ): Promise<Read> => {
   const query = new URLSearchParams({
+    ...(branch === undefined ? {} : { branch }),
     ...(after === undefined ? {} : { after }),
     ...(wait > 0 ? { wait: String(wait) } : {}),
     ...(limit === undefined ? {} : { limit: String(limit) }),
@@ -108,7 +114,8 @@ export const followActivity = async (
       after,
       wait: ACTIVITY_WAIT_MAX_SECONDS,
       limit: options.limit,
-      mine: Boolean(options.mine)
+      mine: Boolean(options.mine),
+      ...(options.branch === undefined ? {} : { branch: options.branch })
     });
     if ('problem' in read) {
       if (!read.transient) {
@@ -143,7 +150,8 @@ export const activity = async (options: ActivityOptions): Promise<void> => {
     ...(options.after === undefined ? {} : { after: options.after }),
     wait: 0,
     limit: options.limit,
-    mine: Boolean(options.mine)
+    mine: Boolean(options.mine),
+    ...(options.branch === undefined ? {} : { branch: options.branch })
   });
   if ('problem' in first) {
     fail('refused-by-platform', first.problem);
@@ -152,17 +160,23 @@ export const activity = async (options: ActivityOptions): Promise<void> => {
   }
 
   const { page } = first;
+  // Where it reads, said as the builder says it: a branch's activity is never taken for the draft's.
+  const where = options.branch === undefined ? space.name : `the branch ${options.branch} of ${space.name}`;
+  // A cursor follows the documents it was given out for: the next read names the same branch.
+  const branchArg = options.branch === undefined ? '' : ` --branch ${options.branch}`;
   if (options.json) {
     console.log(JSON.stringify(page));
   } else {
     const lines = pageText(page);
-    console.log(lines.length > 0 ? lines.join('\n') : chalk.dim(`Nothing on ${space.name} yet.`));
+    console.log(lines.length > 0 ? lines.join('\n') : chalk.dim(`Nothing on ${where} yet.`));
   }
 
   if (!options.follow) {
     if (!options.json) {
       console.log(
-        chalk.dim(`${page.more ? 'More is there. ' : ''}What comes next: plitzi space activity --after ${page.cursor}`)
+        chalk.dim(
+          `${page.more ? 'More is there. ' : ''}What comes next: plitzi space activity${branchArg} --after ${page.cursor}`
+        )
       );
     }
 
@@ -170,7 +184,7 @@ export const activity = async (options: ActivityOptions): Promise<void> => {
   }
 
   if (!options.json) {
-    console.log(chalk.dim(`Following ${space.name} — ^C to stop.`));
+    console.log(chalk.dim(`Following ${where} — ^C to stop.`));
   }
 
   await followActivity(first.connection, space.id, { ...options, after: page.cursor });

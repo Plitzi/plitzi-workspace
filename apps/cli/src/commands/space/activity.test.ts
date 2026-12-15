@@ -92,6 +92,17 @@ describe('plitzi space activity', () => {
     expect(new URLSearchParams(platform.activity.asked[0]).toString()).toBe('after=c0&limit=5&mine=true');
   });
 
+  // An agent on a branch followed the draft: a person's edit on the branch it worked on never reached it.
+  it('reads a branch’s activity with --branch, and names it in what comes next — a cursor follows its documents', async () => {
+    platform.activity.pages.push(page('c1', { activity: [] }));
+
+    await activity({ branch: 'spring-menu' });
+
+    expect(new URLSearchParams(platform.activity.asked[0]).get('branch')).toBe('spring-menu');
+    expect(said.out).toContain('Nothing on the branch spring-menu of Shop yet.');
+    expect(said.out).toContain('plitzi space activity --branch spring-menu --after c1');
+  });
+
   it('says it when there is nothing yet', async () => {
     platform.activity.pages.push(page('c1', { activity: [] }));
 

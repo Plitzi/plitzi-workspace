@@ -10,13 +10,18 @@ import type { ChangeAuthor, ChangeDocument, ChangeOrigin, ChangeStep } from '../
  * so the activity is never a second copy that could disagree with them.
  */
 
-/** The draft changed: one save, by whoever made it, through whichever channel. */
+/** The draft — or the branch read (`branch`) — changed: one save, by whoever made it, through whichever channel. */
 export type ChangeActivity = {
   kind: 'change';
   /** Milliseconds, UTC. */
   at: number;
-  /** Its place in the draft's change history: what `plitzi://changes/main/{seq}` reads whole. */
+  /**
+   * Its place in the change history it was made in: the draft's, where `plitzi://changes/main/{seq}` reads it whole, or
+   * the branch's.
+   */
   seq: number;
+  /** Made on this branch (of `main`): a branch's activity was read. None, the draft's. */
+  branch?: string;
   document: ChangeDocument;
   author: ChangeAuthor;
   origin: ChangeOrigin;
@@ -150,8 +155,11 @@ export type ReviewActivity = {
   author: ChangeAuthor;
   event: ReviewEvent;
   reviewId: string;
-  /** The version: an environment and its revision, or a branch (`branch:<name>`) at its change. */
+  /** The version's environment: a snapshot of it, or — with `branch` — the environment the branch was made from. */
   environment: string;
+  /** A branch's review, by name: the branch as it was at its change `revision`. None, a snapshot. */
+  branch?: string;
+  /** The snapshot's revision, or the branch's change. */
   revision: number;
   /** The line a person reads: who did what to which version, and their note. */
   message: string;
@@ -230,6 +238,12 @@ export type SpaceActivityFilter = {
   entityId?: string;
   /** Only what happened at or after this time, in milliseconds. */
   since?: number;
+  /**
+   * An open branch (of `main`), by name: its changes and its comment threads are read instead of the draft's — what one
+   * working on the branch follows. What is the space's whole — versions out, branches' lives, reviews, actions, access,
+   * sketches — is read either way. A cursor holds the branch it was given out for.
+   */
+  branch?: string;
 };
 
 /** What to read: everything after a cursor, waiting for it when there is nothing yet. */

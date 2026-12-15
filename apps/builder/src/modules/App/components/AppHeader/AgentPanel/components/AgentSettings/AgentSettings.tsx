@@ -23,7 +23,7 @@ const AgentSettings = () => {
       <AgentSwitch
         id="agent-watch-build"
         label="Watch it build"
-        says="Its changes arrive one by one, its cursor on each. Off, they arrive all at once."
+        says="The changes of the one you follow arrive one by one, its cursor on each; anyone else's at once. Off, all at once."
         checked={watchBuild}
         onChange={setWatchBuild}
       />

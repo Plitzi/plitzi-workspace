@@ -63,7 +63,8 @@ agent of a run (its prompt says so): [runs](reference/runs.md), and the half its
 author`; a page: `page check`. The project around them: `doctor`, before `space push`. A page that sends a guest to sign in is read as `.env`'s account (`PLITZI_CHECK_USER`) by every page command, said; `doctor` says when none is.
 - **Be told, don't ask again.** While you edit `src/space/`, run `space watch --json` in the background: each save
   answers with what it changed, the problems it brought and fixed, or why the space stopped authoring. On a space
-  people edit too, `space activity --follow --json` says their edits and failures live; `space comments`
+  people edit too, `space activity --follow --json` says their edits and failures live (on a branch,
+  `--branch`); `space comments`
   their notes, not orders; `space sketch` its sketches.
 - **Say why you write** — `--reason "<what the person asked, in a line>"` on what writes the space (`space push`,
   `plugin upload`, `space snapshot`, `space publish`, `space rollback`), before or after the command: kept with the

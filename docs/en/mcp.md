@@ -156,15 +156,19 @@ sent. Its outline of a 1,400-element page is about 6,600 tokens, its HTML the ma
   history, its functions' source and its private data are not a site's to read: such a connection has no space, and
   offers `plitzi_render` and the public guides only.
 - **The people in the builder see the agent work.** An agent's tool call — a read as much as a write — joins it to the
-  builders open on the draft as a collaborator — its application by name (`Claude · for ana`, `SSRGrant.client`), a
+  builders open where the call works — the draft, or the branch it names — as a collaborator — its application by name (`Claude · for ana`, `SSRGrant.client`), a
   robot in the header, what it changed last outlined on the canvas — and it leaves once it has called nothing for a
   minute. The deployment shows it (Plitzi's `services/mcp/agentPresence`, from `authoring.admit`); the agent hears the
-  people back through `plitzi_activity`. A change it saves is played on the canvas as it arrives — each element on the
-  page open in turn, its cursor on each — when the deployment says who made it (`SPACE_UPDATED`'s `by`): the builder's
-  `useAgentReplay`, which the Agent panel's "Watch it build" turns off, and its "Build speed" paces: `auto` fits a change
-  in a few seconds by its size, or each element takes the milliseconds chosen (`ReplayPace`). Followed from the header, the canvas goes with
-  it: scrolled to what its cursor goes to, and to the page it changed (`CollaboratorPlacesProvider`) — as it joins,
-  unless the person follows someone already or turned "Follow it when it joins" off.
+  people back through `plitzi_activity` (naming the `branch` it works on, that branch's). A change of the agent the
+  person follows is played on the canvas as it arrives — each element on the page open in turn, its cursor on each —
+  when the deployment says who made it (`SPACE_UPDATED`'s `by`): the builder's `useAgentReplay`, which the Agent panel's
+  "Watch it build" turns off, and its "Build speed" paces: `auto` fits a change in a few seconds by its size, or each
+  element takes the milliseconds chosen (`ReplayPace`). Everyone else's change lands at once, so many at work never slow
+  the canvas; and any other change — another's write, a person's edit, one made in this builder — ends a play first,
+  what it had yet to show landing whole under it (`useReplayedDispatch`). Followed from the header, the canvas goes
+  with it: scrolled to what its cursor goes to, to the page it changed, into a sketch and out of it, and into or out of
+  a branch or environment, without reloading (`CollaboratorPlacesProvider`, `useWorkingPlace`) — as it joins, unless
+  the person follows someone already or turned "Follow it when it joins" off.
 - **Names are ids.** The agent names every element it creates, and that name is the element's id and its wiring key.
   Renaming one repoints every binding and interaction that referred to it.
 
