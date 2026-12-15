@@ -1,5 +1,19 @@
 # @plitzi/sdk-interactions
 
+## 0.40.0
+
+### Minor Changes
+
+- 6deebf7: Released with every `@plitzi` package at this version. What changed in each, and what to do when you upgrade, is in
+  `@plitzi/cli`'s `CHANGELOG.md`: one copy of the notes, not one per package.
+
+### Patch Changes
+
+- Updated dependencies [6deebf7]
+  - @plitzi/sdk-auth@0.40.0
+  - @plitzi/sdk-event-bridge@0.40.0
+  - @plitzi/sdk-shared@0.40.0
+
 ## 0.39.46
 
 ### Patch Changes
