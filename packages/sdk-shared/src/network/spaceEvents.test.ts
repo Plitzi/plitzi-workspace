@@ -98,4 +98,3 @@ describe('a setting changed, as the builders read it', () => {
     expect(validateSpaceEvent('SPACE_UPDATE_SETTINGS', { value: 'Shop' }).ok).toBe(false);
   });
 });
-
