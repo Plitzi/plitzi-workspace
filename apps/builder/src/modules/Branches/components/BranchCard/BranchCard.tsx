@@ -184,7 +184,7 @@ const BranchCard = ({ branch, tone, current, moved = 0, onChanged }: BranchCardP
       <span className="text-ui-fg-subtle -mt-2">
         @{branch.createdBy.name}
         {changes !== undefined &&
-          ` · ${changes === 0 ? 'no changes yet' : changes === 1 ? '1 change' : `${String(changes)} changes`}`}
+          ` · ${changes === 0 ? ((branch.merges?.length ?? 0) > 0 ? 'nothing new since its merge' : 'no changes yet') : changes === 1 ? '1 change' : `${String(changes)} changes`}`}
       </span>
       <BranchSteps step={step} />
       {lastMerge && (
