@@ -1,15 +1,15 @@
 import type { DocumentScroll, NotificationsSpec, CssProps } from '@plitzi/sdk-authoring';
 import type { ElementRuntime, WhileRunning } from '@plitzi/sdk-shared';
-import type { DocumentsKey } from '@plitzi/sdk-shared/branches';
+import type { WorkingPlace } from '@plitzi/sdk-shared/branches';
 import type { PageType, UnavailableScenario } from '@plitzi/sdk-shared/navigation';
 import type { RefusalCode } from '@plitzi/sdk-shared/refusals';
 import type { PageTenant } from '@plitzi/sdk-shared/tenants';
 
 /**
- * The documents a call works on, by the key they are kept by: the draft's (`main`), a published environment's it reads,
- * or a branch's own (`branch:<name>`). The agent names them as `environment` and, apart, `branch` — never this key.
+ * Where a call works: an environment — the draft, `main`, or a published one it reads — and, apart, a branch of it.
+ * Carried as both all the way to the deployment's adapters, which alone keep where its documents are.
  */
-export type Env = DocumentsKey;
+export type Env = WorkingPlace;
 
 /** CSS declarations for one selector state. Keys are kebab-case CSS properties (see plitzi://css-properties).
  *  Owned by the style engine, which is also what expands the shorthands an agent is allowed to write. */

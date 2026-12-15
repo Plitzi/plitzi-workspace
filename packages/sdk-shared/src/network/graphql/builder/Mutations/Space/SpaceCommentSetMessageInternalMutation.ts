@@ -8,12 +8,14 @@ export type TSpaceCommentSetMessageInternalMutation = CommentThread;
 const SpaceCommentSetMessageInternalMutation = /* GraphQL */ `
   mutation SpaceCommentSetMessageInternalMutation(
     $environment: String!
+    $branch: String
     $threadId: String!
     $messageId: String!
     $internal: Boolean!
   ) {
     SpaceCommentSetMessageInternal(
       environment: $environment
+      branch: $branch
       threadId: $threadId
       messageId: $messageId
       internal: $internal

@@ -1,5 +1,6 @@
 import type { ValidationError } from './aiSchema';
 import type { Operation } from '../tools/operations';
+import type { Environment } from '@plitzi/sdk-shared';
 import type { RefusalCode } from '@plitzi/sdk-shared/refusals';
 
 // Shared I/O for the draft-preview path. Lives on the MCP side (it references the MCP write vocabulary and
@@ -8,9 +9,12 @@ import type { RefusalCode } from '@plitzi/sdk-shared/refusals';
 
 export type PreviewRequestBody = {
   spaceId: number;
-  env?: string;
+  /** The environment rendered: `main`, the draft, when none is said. */
+  environment?: Environment;
+  /** A branch of it, by name: its documents, over the environment's code and data. */
+  branch?: string;
   /**
-   * A published revision of `env` to render instead of its latest. Ignored for `main`, which has no revisions — it is
+   * A published revision of `environment` to render instead of its latest. Ignored for `main`, which has no revisions — it is
    * the draft. Asked for when what is shown has to be one exact version: a reviewed one, rather than whatever was
    * published after the review.
    */

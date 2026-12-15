@@ -1,3 +1,4 @@
+import { placeServed } from '@plitzi/sdk-kernel/deployment';
 import { revisionResolverOf } from '@plitzi/sdk-kernel/deployment';
 import { requestOrigin, requestAuthority } from '@plitzi/sdk-kernel/http';
 import { onAbort } from '@plitzi/sdk-kernel/http';
@@ -331,7 +332,8 @@ export const handleActionCall = async (deps: ActionCallDeps): Promise<void> => {
     (fullTrace ||
       (await resolveDebugAuthorization(
         config,
-        async () => (await config.adapters.space.document(spaceId, environment, revision))?.schema.settings
+        async () =>
+        (await config.adapters.space.document(spaceId, placeServed(req.ctx.spaceDeployment), revision))?.schema.settings
       )));
 
   /**
@@ -342,7 +344,8 @@ export const handleActionCall = async (deps: ActionCallDeps): Promise<void> => {
   const forcedFlags = await forcedFlagsFor({ cookie: req.headers.cookie, authority: requestAuthority(req) }, () =>
     resolveDebugAuthorization(
       config,
-      async () => (await config.adapters.space.document(spaceId, environment, revision))?.schema.settings
+      async () =>
+        (await config.adapters.space.document(spaceId, placeServed(req.ctx.spaceDeployment), revision))?.schema.settings
     )
   );
 

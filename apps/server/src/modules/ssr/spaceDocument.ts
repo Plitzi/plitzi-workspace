@@ -1,9 +1,9 @@
+import { placeServed } from '@plitzi/sdk-kernel/deployment';
 import { SPACE_TOKEN_PARAM } from '@plitzi/sdk-kernel/identity';
 import { mayReceive, withholdPages } from '@plitzi/sdk-shared/schema';
 
 import { meterPage } from './meterPage';
 import { pageEndpointsOf } from './pageEndpoints';
-import { documentsAt } from '../../core/services/servedSpace';
 import { pageSchemaOf, partTextOf, sentInParts } from '../../helpers/documentParts';
 import { digest, offlineDataWith, spaceDocument } from '../../helpers/hydrationPayload';
 
@@ -109,10 +109,10 @@ const documentNow = async (
   const spaceId = req.ctx.spaceDeployment?.spaceId ?? 1;
   // Held at the version it is at (`space.held`): the cheaper visit, as a page served from the cache is.
   const held = await config.adapters.space
-    .held?.(spaceId, documentsAt(req.ctx.spaceDeployment), revision)
+    .held?.(spaceId, placeServed(req.ctx.spaceDeployment), revision)
     .catch(() => undefined);
   const offlineData =
-    held ?? (await config.adapters.space.document(spaceId, documentsAt(req.ctx.spaceDeployment), revision));
+    held ?? (await config.adapters.space.document(spaceId, placeServed(req.ctx.spaceDeployment), revision));
   if (!offlineData) {
     return undefined;
   }
@@ -204,10 +204,10 @@ const handleSpacePart = async (
   const spaceId = req.ctx.spaceDeployment?.spaceId ?? 1;
   // Held at the version it is at (`space.held`): the cheaper visit, as a page served from the cache is.
   const held = await config.adapters.space
-    .held?.(spaceId, documentsAt(req.ctx.spaceDeployment), revision)
+    .held?.(spaceId, placeServed(req.ctx.spaceDeployment), revision)
     .catch(() => undefined);
   const offlineData =
-    held ?? (await config.adapters.space.document(spaceId, documentsAt(req.ctx.spaceDeployment), revision));
+    held ?? (await config.adapters.space.document(spaceId, placeServed(req.ctx.spaceDeployment), revision));
   if (!offlineData) {
     sendNoData(res, spaceId, environment);
 

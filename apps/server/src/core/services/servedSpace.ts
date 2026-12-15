@@ -1,3 +1,4 @@
+import { placeServed } from '@plitzi/sdk-kernel/deployment';
 import { serverLog } from '@plitzi/sdk-kernel/log';
 
 import type { SSRContext } from '../http/pageContext';
@@ -15,20 +16,13 @@ export const servedSpace = async (ctx: SSRContext, file: string): Promise<Offlin
   }
 
   return ctx.config.adapters.space
-    .document(spaceId, documentsAt(ctx.req.ctx.spaceDeployment), revision)
+    .document(spaceId, placeServed(ctx.req.ctx.spaceDeployment), revision)
     .catch((error: unknown) => {
       serverLog.warn('SSR', `${file} answered without the space: space ${String(spaceId)} could not be read`, error);
 
       return undefined;
     });
 };
-
-/**
- * Where the pages' documents are read from: the deployment's `documents` — a branch previewed at its address — or else
- * its environment's own.
- */
-export const documentsAt = (deployment: { environment?: string; documents?: string } | undefined): string =>
-  deployment?.documents ?? deployment?.environment ?? 'main';
 
 /**
  * Whose site this address is, in a space that serves tenants: a tenant's (`underTenant`), with the path its pages

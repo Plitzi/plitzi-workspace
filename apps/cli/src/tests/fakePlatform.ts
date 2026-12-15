@@ -2,12 +2,11 @@ import { createHash } from 'node:crypto';
 import { createServer } from 'node:http';
 import { gunzipSync } from 'node:zlib';
 
-
 import type { Environment, SpaceRuntimeTooSmall } from '@plitzi/sdk-shared';
 import type { SpaceActivityPage } from '@plitzi/sdk-shared/activity';
 import type { CommentThread } from '@plitzi/sdk-shared/comments';
 import type { DecisionNote } from '@plitzi/sdk-shared/handover';
-import type { ReviewRead } from '@plitzi/sdk-shared/reviews';
+import type { VersionReview } from '@plitzi/sdk-shared/reviews';
 import type { Sketch, SketchPage } from '@plitzi/sdk-shared/sketch';
 import type { SpaceExport, SpaceImport } from '@plitzi/sdk-shared/source';
 import type { IncomingMessage, ServerResponse } from 'node:http';
@@ -105,7 +104,7 @@ export interface FakePlatform {
    * Space 3's reviews and a snapshot's delivery notes, and each request they took: its method, path, query and body.
    * Asking one names its reviewers among `ana`; notes are kept for `production` r4 alone.
    */
-  handover: { reviews: ReviewRead[]; notes: string | undefined; decisions: DecisionNote[]; asked: string[] };
+  handover: { reviews: VersionReview[]; notes: string | undefined; decisions: DecisionNote[]; asked: string[] };
   close: () => Promise<void>;
 }
 
@@ -385,7 +384,7 @@ export const fakePlatform = async (): Promise<FakePlatform> => {
             json(res, 409, { done: false, reason: 'nobody may not approve this space — who may: ana' });
           } else {
             // As the platform answers it: a branch's review says its branch apart (`reviewRead`).
-            const review: ReviewRead = {
+            const review: VersionReview = {
               id: `r${String(handover.reviews.length + 1)}`,
               environment: asked.environment ?? 'main',
               ...(asked.branch === undefined ? {} : { branch: asked.branch }),
@@ -519,7 +518,10 @@ export const fakePlatform = async (): Promise<FakePlatform> => {
     const branch = url.searchParams.get('branch') ?? undefined;
     const environment = ENVIRONMENTS.find(candidate => candidate === askedEnvironment);
     if (!environment || (branch !== undefined && environment !== 'main')) {
-      return { status: 400, body: { error: `"${askedEnvironment}" is not an environment, or one a branch is made from` } };
+      return {
+        status: 400,
+        body: { error: `"${askedEnvironment}" is not an environment, or one a branch is made from` }
+      };
     }
 
     const asked = url.searchParams.get('revision');

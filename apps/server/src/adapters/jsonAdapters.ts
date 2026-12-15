@@ -4,6 +4,7 @@ import { serverLog } from '@plitzi/sdk-kernel/log';
 
 import type { SSRPageAdapters, SSRRequest, SSRSpaceDeployment } from '@plitzi/sdk-kernel/types';
 import type { OfflineDataRaw, Schema, Style } from '@plitzi/sdk-shared';
+import type { WorkingPlace } from '@plitzi/sdk-shared/branches';
 
 /**
  * Where a space comes from, and nothing else. Who is looking at it is `adapters.users`, beside these — a deployment
@@ -56,7 +57,16 @@ export const createJsonAdapters = (config: JsonAdaptersConfig): SSRPageAdapters 
   const sourceFor = (spaceId: number, environment: string, revision?: number): string | OfflineDataRaw =>
     typeof config.offlineData === 'function' ? config.offlineData(spaceId, environment, revision) : config.offlineData;
 
-  const document = (spaceId: number, environment: string, revision?: number): Promise<OfflineDataRaw | undefined> => {
+  // Files keep an environment's documents, and no branch: one asked of a branch is none — never its environment's.
+  const document = (
+    spaceId: number,
+    { environment, branch }: WorkingPlace,
+    revision?: number
+  ): Promise<OfflineDataRaw | undefined> => {
+    if (branch !== undefined) {
+      return Promise.resolve(undefined);
+    }
+
     try {
       const source = sourceFor(spaceId, environment, revision);
 
@@ -70,13 +80,23 @@ export const createJsonAdapters = (config: JsonAdaptersConfig): SSRPageAdapters 
   };
 
   // The MCP reads and writes the schema and the style as separate documents; here both live in the one file.
-  const getSchema = async (spaceId: number, environment: string): Promise<Schema | undefined> =>
-    (await document(spaceId, environment))?.schema;
+  const getSchema = async (spaceId: number, place: WorkingPlace): Promise<Schema | undefined> =>
+    (await document(spaceId, place))?.schema;
 
-  const getStyle = async (spaceId: number, environment: string): Promise<Style | undefined> =>
-    (await document(spaceId, environment))?.style;
+  const getStyle = async (spaceId: number, place: WorkingPlace): Promise<Style | undefined> =>
+    (await document(spaceId, place))?.style;
 
-  const writeBack = (spaceId: number, environment: string, change: Partial<OfflineDataRaw>): Promise<void> => {
+  const writeBack = (
+    spaceId: number,
+    { environment, branch }: WorkingPlace,
+    change: Partial<OfflineDataRaw>
+  ): Promise<void> => {
+    if (branch !== undefined) {
+      return Promise.reject(
+        new Error(`Space ${String(spaceId)} is kept in files, which keep no branch: "${branch}" is none.`)
+      );
+    }
+
     const filePath = sourceFor(spaceId, environment);
     if (typeof filePath !== 'string') {
       return Promise.reject(
@@ -93,11 +113,11 @@ export const createJsonAdapters = (config: JsonAdaptersConfig): SSRPageAdapters 
     return Promise.resolve();
   };
 
-  const saveSchema = (spaceId: number, environment: string, schema: Schema): Promise<void> =>
-    writeBack(spaceId, environment, { schema });
+  const saveSchema = (spaceId: number, place: WorkingPlace, schema: Schema): Promise<void> =>
+    writeBack(spaceId, place, { schema });
 
-  const saveStyle = (spaceId: number, environment: string, style: Style): Promise<void> =>
-    writeBack(spaceId, environment, { style });
+  const saveStyle = (spaceId: number, place: WorkingPlace, style: Style): Promise<void> =>
+    writeBack(spaceId, place, { style });
 
   const resolve = (req: SSRRequest): Promise<SSRSpaceDeployment> => {
     const { deployment } = config;

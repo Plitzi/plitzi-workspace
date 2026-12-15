@@ -49,7 +49,7 @@ const AppProvider = ({
   debugMode = false
 }: AppProviderProps) => {
   // Where the builder works, read off its address: moved between the draft and a branch in place.
-  const { documents, drawnKey, working } = useWorkingPlace(environment);
+  const { place, drawnKey, working } = useWorkingPlace(environment);
 
   return (
     <WorkingPlaceContext value={working}>
@@ -59,7 +59,7 @@ const AppProvider = ({
         instanceId={instanceId}
         webKey={webKey}
         webId={webId}
-        environment={documents}
+        place={place}
         userKey={userKey}
         server={server}
       >

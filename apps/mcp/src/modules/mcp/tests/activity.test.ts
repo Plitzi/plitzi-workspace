@@ -54,8 +54,7 @@ describe('plitzi_activity', () => {
       authoring: {
         schema: { get: getSchema },
         style: { get: () => Promise.resolve(emptySpace().style) },
-        branches: () =>
-          Promise.resolve([{ name: 'spring-menu', environment: 'branch:spring-menu', underReview: false }]),
+        branches: () => Promise.resolve([{ name: 'spring-menu', environment: 'main', underReview: false }]),
         activity: (spaceId, query, reader, signal) => {
           asked.push({ spaceId, query, reader, signal });
 

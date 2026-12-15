@@ -15,8 +15,8 @@ export type TSpaceCommentRevertMutation = {
 
 /** What was done for a comment thread, undone in one save — refused when its elements were changed again since. */
 const SpaceCommentRevertMutation = /* GraphQL */ `
-  mutation SpaceCommentRevertMutation($environment: String!, $threadId: String!) {
-    SpaceCommentRevert(environment: $environment, threadId: $threadId) {
+  mutation SpaceCommentRevertMutation($environment: String!, $branch: String, $threadId: String!) {
+    SpaceCommentRevert(environment: $environment branch: $branch, threadId: $threadId) {
       thread {
         ${COMMENT_THREAD_FIELDS}
       }

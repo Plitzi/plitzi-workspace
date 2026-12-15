@@ -7,6 +7,7 @@ import { createMcpServer } from '../server';
 
 import type { SSRAdapters, SSRCommentQuery, SSRWriteContext } from '@plitzi/sdk-kernel/types';
 import type { Schema } from '@plitzi/sdk-shared';
+import type { WorkingPlace } from '@plitzi/sdk-shared/branches';
 import type { CommentStatus, CommentThread } from '@plitzi/sdk-shared/comments';
 
 const thread = (id: string, elementId: string, status: CommentStatus): CommentThread => ({
@@ -48,7 +49,7 @@ const connect = async (schema: Schema = emptySpace().schema) => {
     authoring: {
       schema: {
         get: () => Promise.resolve(schema),
-        save: (_spaceId: number, _env: string, saved: Schema, write: SSRWriteContext) => {
+        save: (_spaceId: number, _place: WorkingPlace, saved: Schema, write: SSRWriteContext) => {
           seen.saves.push(write);
           seen.schema = saved;
 
@@ -57,7 +58,7 @@ const connect = async (schema: Schema = emptySpace().schema) => {
       },
       style: { get: () => Promise.resolve(emptySpace().style) },
       comments: {
-        list: (_spaceId: number, _env: string, query: SSRCommentQuery) => {
+        list: (_spaceId: number, _place: WorkingPlace, query: SSRCommentQuery) => {
           seen.queries.push(query);
 
           return Promise.resolve(
@@ -74,17 +75,28 @@ const connect = async (schema: Schema = emptySpace().schema) => {
             { userId: 4, name: 'ana' },
             { userId: 5, name: 'Bruno' }
           ]),
-        open: (_spaceId: number, _env: string, asked: { elementId: string; body: string }, write: SSRWriteContext) => {
+        open: (
+          _spaceId: number,
+          _place: WorkingPlace,
+          asked: { elementId: string; body: string },
+          write: SSRWriteContext
+        ) => {
           seen.writes.push(write);
 
           return Promise.resolve({ thread: { ...thread('t9', asked.elementId, 'open'), messages: [] }, unmatched: [] });
         },
-        reply: (_spaceId: number, _env: string, threadId: string, body: string, write: SSRWriteContext) => {
+        reply: (_spaceId: number, _place: WorkingPlace, threadId: string, body: string, write: SSRWriteContext) => {
           seen.writes.push(write);
 
           return Promise.resolve({ thread: byId(threadId), unmatched: body.includes('@carla') ? ['@carla'] : [] });
         },
-        assign: (_spaceId: number, _env: string, threadId: string, userId: number | null, write: SSRWriteContext) => {
+        assign: (
+          _spaceId: number,
+          _place: WorkingPlace,
+          threadId: string,
+          userId: number | null,
+          write: SSRWriteContext
+        ) => {
           seen.writes.push(write);
           seen.assigned.push([threadId, userId]);
 
@@ -92,7 +104,7 @@ const connect = async (schema: Schema = emptySpace().schema) => {
         },
         setStatus: (
           _spaceId: number,
-          _env: string,
+          _place: WorkingPlace,
           threadId: string,
           status: CommentStatus,
           write: SSRWriteContext

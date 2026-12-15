@@ -5,7 +5,7 @@ import { readResource } from '../resources';
 
 /** What `plitzi://issues/{env}` reads of a space: the builder's Space check, whole. */
 const issuesOf = (space = buildSpace()) => {
-  const read = readResource(space, 'main', 'plitzi://issues/main');
+  const read = readResource(space, { environment: 'main' }, 'plitzi://issues/main');
   if (!read) {
     throw new Error('plitzi://issues/main answered nothing');
   }

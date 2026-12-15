@@ -1,6 +1,7 @@
 const SpaceAddElementMutation = /* GraphQL */ `
   mutation SpaceAddElementMutation(
     $environment: String!
+    $branch: String
     $element: Json!
     $to: String!
     $dropPosition: String!
@@ -9,6 +10,7 @@ const SpaceAddElementMutation = /* GraphQL */ `
   ) {
     SpaceAddElement(
       environment: $environment
+      branch: $branch
       element: $element
       to: $to
       dropPosition: $dropPosition

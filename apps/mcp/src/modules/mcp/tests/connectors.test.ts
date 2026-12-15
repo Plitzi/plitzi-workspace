@@ -134,7 +134,7 @@ describe('MCP connectors', () => {
   });
 
   it('lists connectors with the endpoints and operators an element may address', () => {
-    const listing = readResource(withConnector(), 'main', 'plitzi://connectors/main')?.data as {
+    const listing = readResource(withConnector(), { environment: 'main' }, 'plitzi://connectors/main')?.data as {
       connectors: { ref: string; read: string[]; operators: string[] }[];
     };
 
@@ -144,16 +144,17 @@ describe('MCP connectors', () => {
   });
 
   it('opens one connector manifest in full, and reports a ref that does not resolve', () => {
-    const one = readResource(withConnector(), 'main', 'plitzi://connectors/main/strapi-blog')?.data as {
+    const one = readResource(withConnector(), { environment: 'main' }, 'plitzi://connectors/main/strapi-blog')
+      ?.data as {
       manifest: { baseUrl: string };
     };
 
     expect(one.manifest.baseUrl).toBe('https://cms.example.com');
-    expect(readResource(withConnector(), 'main', 'plitzi://connectors/main/nope')).toBeNull();
+    expect(readResource(withConnector(), { environment: 'main' }, 'plitzi://connectors/main/nope')).toBeNull();
   });
 
   it('serves working presets and the token vocabulary, without the blank form', () => {
-    const presets = readResource(buildSpace(), 'main', 'plitzi://connector-presets')?.data as {
+    const presets = readResource(buildSpace(), { environment: 'main' }, 'plitzi://connector-presets')?.data as {
       presets: { id: string }[];
       tokens: { value: string }[];
     };
@@ -176,7 +177,8 @@ describe('MCP provider elements (the connector half that lives in the schema)', 
 
     expect(result.applied).toBe(true);
     // apply mutates a draft and hands the result to the persisters, so the saved state is what to read back.
-    const detail = readResource(saved(), 'main', 'plitzi://schema/main/elements/posts-api')?.data as AIElementDetail;
+    const detail = readResource(saved(), { environment: 'main' }, 'plitzi://schema/main/elements/posts-api')
+      ?.data as AIElementDetail;
     expect(detail.runtime).toBe('server');
   });
 

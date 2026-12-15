@@ -156,7 +156,7 @@ describe('the tenants’ contract a run reads', () => {
       latestRevision: () => Promise.resolve(latest),
       action: () => Promise.resolve(undefined),
       // What the space declares, read off its document — no store says it.
-      document: (_spaceId, environment, revision) => {
+      document: (_spaceId, { environment }, revision) => {
         asked.push({ environment, revision });
 
         return Promise.resolve({

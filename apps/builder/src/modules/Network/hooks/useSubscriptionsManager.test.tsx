@@ -7,6 +7,7 @@ import useSubscriptionsManager from './useSubscriptionsManager';
 
 import type { ApolloClient } from '@apollo/client/core';
 import type { Element } from '@plitzi/sdk-shared';
+import type { WorkingPlace } from '@plitzi/sdk-shared/branches';
 
 const element = { id: 'el1', attributes: {}, definition: { label: 'L', type: 'text', styleSelectors: {} } } as Element;
 
@@ -40,9 +41,9 @@ const createClient = () => {
 
 const emit = (stream: Stream, event: string, data: unknown) => stream.next({ data: { SpaceEvent: { event, data } } });
 
-const renderManager = (client: ApolloClient, environment = 'dev') =>
-  renderHook(({ environment: env }: { environment: string }) => useSubscriptionsManager({ client, environment: env }), {
-    initialProps: { environment }
+const renderManager = (client: ApolloClient, place: WorkingPlace = { environment: 'development' }) =>
+  renderHook(({ place: at }: { place: WorkingPlace }) => useSubscriptionsManager({ client, place: at }), {
+    initialProps: { place }
   });
 
 describe('the space stream', () => {
@@ -55,7 +56,7 @@ describe('the space stream', () => {
     result.current.subscribe('SPACE_REMOVE_ELEMENT', vi.fn());
 
     expect(streams).toHaveLength(1);
-    expect(streams[0].variables).toEqual({ environment: 'dev' });
+    expect(streams[0].variables).toEqual({ environment: 'development' });
   });
 
   it('opens nothing until something is listening', () => {
@@ -68,7 +69,9 @@ describe('the space stream', () => {
 
   it('opens nothing while disabled', () => {
     const { client, streams } = createClient();
-    const { result } = renderHook(() => useSubscriptionsManager({ client, environment: 'dev', disabled: true }));
+    const { result } = renderHook(() =>
+      useSubscriptionsManager({ client, place: { environment: 'development' }, disabled: true })
+    );
 
     // Still hands back a cleanup, so a caller never has to ask whether it got one.
     expect(() => result.current.subscribe('SPACE_ADD_PAGE', vi.fn())()).not.toThrow();
@@ -165,14 +168,26 @@ describe('the space stream', () => {
     const { result, rerender } = renderManager(client);
 
     result.current.subscribe('SPACE_ADD_PAGE', vi.fn());
-    rerender({ environment: 'dev' });
+    rerender({ place: { environment: 'development' } });
     expect(streams).toHaveLength(1);
 
-    rerender({ environment: 'production' });
+    rerender({ place: { environment: 'production' } });
 
     expect(streams).toHaveLength(2);
     expect(streams[0].closed).toBe(true);
     expect(streams[1].variables).toEqual({ environment: 'production' });
+  });
+
+  // A branch's edits share the draft's ids: the stream says the branch apart, and moving onto one reopens it.
+  it('carries the branch apart in the stream, and reopens on moving onto one', () => {
+    const { client, streams } = createClient();
+    const { result, rerender } = renderManager(client, { environment: 'main' });
+    result.current.subscribe('SPACE_ADD_PAGE', vi.fn());
+
+    rerender({ place: { environment: 'main', branch: 'menu' } });
+
+    expect(streams).toHaveLength(2);
+    expect(streams[1].variables).toEqual({ environment: 'main', branch: 'menu' });
   });
 });
 

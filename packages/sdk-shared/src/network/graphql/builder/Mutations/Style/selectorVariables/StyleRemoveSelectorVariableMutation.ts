@@ -1,6 +1,7 @@
 const StyleRemoveSelectorVariableMutation = /* GraphQL */ `
   mutation StyleRemoveSelectorVariableMutation(
     $environment: String!
+    $branch: String
     $displayMode: String!
     $selector: String!
     $category: String!
@@ -8,6 +9,7 @@ const StyleRemoveSelectorVariableMutation = /* GraphQL */ `
   ) {
     StyleRemoveSelectorVariable(
       environment: $environment
+      branch: $branch
       displayMode: $displayMode
       selector: $selector
       category: $category

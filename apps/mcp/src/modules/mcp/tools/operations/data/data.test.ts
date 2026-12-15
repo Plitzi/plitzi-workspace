@@ -118,16 +118,16 @@ describe('plitzi://data', () => {
   it('lists the files with the query a provider reads each by, and reads one parsed', () => {
     const space = withData();
 
-    expect(readResource(space, 'main', 'plitzi://data/main')?.data).toEqual({
+    expect(readResource(space, { environment: 'main' }, 'plitzi://data/main')?.data).toEqual({
       available: true,
       version: 'd1',
       files: [{ path: 'products.json', query: '/data/products.json', bytes: 10 }]
     });
-    expect(readResource(space, 'main', 'plitzi://data/main/products.json')?.data).toEqual({
+    expect(readResource(space, { environment: 'main' }, 'plitzi://data/main/products.json')?.data).toEqual({
       path: 'products.json',
       query: '/data/products.json',
       content: [{ id: 1 }]
     });
-    expect(readResource(space, 'main', 'plitzi://data/main/missing.json')).toBeNull();
+    expect(readResource(space, { environment: 'main' }, 'plitzi://data/main/missing.json')).toBeNull();
   });
 });

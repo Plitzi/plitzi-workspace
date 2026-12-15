@@ -63,13 +63,15 @@ describe('MCP components', () => {
 
   it('lists the components and reads one as a page is read', async () => {
     const space = await withCard();
-    const components = readResource(space, 'main', 'plitzi://schema/main/components')?.data as AIComponentSummary[];
+    const components = readResource(space, { environment: 'main' }, 'plitzi://schema/main/components')
+      ?.data as AIComponentSummary[];
 
     expect(components).toEqual([
       expect.objectContaining({ ref: 'card', label: 'Card', rootRef: 'card-root', instances: 1, elementCount: 2 })
     ]);
 
-    const tree = readResource(space, 'main', 'plitzi://schema/main/pages/card')?.data as AIPageSkeleton;
+    const tree = readResource(space, { environment: 'main' }, 'plitzi://schema/main/pages/card')
+      ?.data as AIPageSkeleton;
     expect(JSON.stringify(tree)).toContain('card-title');
   });
 

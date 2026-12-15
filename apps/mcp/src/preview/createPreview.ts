@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 
 import { closest } from '@plitzi/sdk-authoring';
 import { buildBody } from '@plitzi/sdk-server/ssr';
+import { placeKey, readWorkingPlace } from '@plitzi/sdk-shared/branches';
 import {
   getPageFullPath,
   getSlugParams,
@@ -18,7 +19,7 @@ import type { PreviewRequestBody, PreviewResult } from '../modules/mcp/types';
 import type { SSRContext, SSRRequest } from '@plitzi/sdk-kernel/types';
 import type { SSRPageServerConfig, SSRTemplateFn } from '@plitzi/sdk-server';
 import type { PluginManager } from '@plitzi/sdk-server/ssr';
-import type { Environment, Schema } from '@plitzi/sdk-shared';
+import type { Schema } from '@plitzi/sdk-shared';
 
 /** A route parameter, as a slug spells it: `:spaceId` or `{{spaceId}}`. */
 const ROUTE_PARAM = /:([A-Za-z0-9_-]+)|{{\s*([A-Za-z0-9_-]+)\s*}}/g;
@@ -131,18 +132,23 @@ export const createPreview = async (
   renderFn: SSRTemplateFn,
   pluginManager: PluginManager
 ): Promise<PreviewResult> => {
-  const env = (body.env ?? 'main') as Environment;
-  const revision = env === 'main' ? 0 : (body.revision ?? 0);
+  const read = readWorkingPlace({ environment: body.environment, branch: body.branch });
+  if (!read.ok) {
+    return { ok: false, error: 'bad-value', message: read.error };
+  }
+
+  const env = read.place;
+  const revision = env.environment === 'main' ? 0 : (body.revision ?? 0);
 
   // Operations are applied to the document whole, as an edit reads it; a render alone reads what a page needs.
   const edits = body.operations !== undefined && body.operations.length > 0;
-  const read = (edits ? config.adapters.space.editableDocument : undefined) ?? config.adapters.space.document;
-  const offlineData = await read(body.spaceId, env, revision);
+  const documentOf = (edits ? config.adapters.space.editableDocument : undefined) ?? config.adapters.space.document;
+  const offlineData = await documentOf(body.spaceId, env, revision);
   if (!offlineData) {
     return {
       ok: false,
       error: 'missing',
-      message: `No offline data for space ${body.spaceId} (${env}${revision ? ` revision ${revision}` : ''}).`
+      message: `No offline data for space ${body.spaceId} (${placeKey(env)}${revision ? ` revision ${revision}` : ''}).`
     };
   }
 
@@ -185,7 +191,8 @@ export const createPreview = async (
       syntheticRequest(pagePath, resolved.ctx),
       config,
       body.spaceId,
-      env,
+      // The render's environment — its code and data; the documents drawn are the place's, handed over whole.
+      env.environment,
       revision,
       renderFn,
       pluginManager,

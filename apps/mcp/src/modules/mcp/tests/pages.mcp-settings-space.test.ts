@@ -8,13 +8,16 @@ import { upsertPageOp } from '../tools/operations/schema/pages/upsertPage';
 import type { Space } from '../helpers';
 import type { AIFolder, AIPageSkeleton, AIPageSummary } from '../types';
 
+/** The draft: where these writes go. */
+const DRAFT = { environment: 'main' } as const;
+
 describe('MCP settings (space-level customCss + auth config)', () => {
   it('patchSettings merges customCss without dropping other settings', async () => {
     const cap = capturing(buildSpace());
     const css = '@keyframes spin { to { transform: rotate(360deg); } }';
     const res = await apply({ operations: [{ type: 'patchSettings', customCss: css }] }, buildSpace(), cap.persisters);
     expect(res.applied).toBe(true);
-    const settings = readResource(cap.saved(), 'main', 'plitzi://settings/main')?.data as { customCss?: string };
+    const settings = readResource(cap.saved(), DRAFT, 'plitzi://settings/main')?.data as { customCss?: string };
     expect(settings.customCss).toBe(css);
   });
 
@@ -22,7 +25,7 @@ describe('MCP settings (space-level customCss + auth config)', () => {
     const cap = capturing(buildSpace());
     await apply({ operations: [{ type: 'patchSettings', customCss: '.a{}' }] }, buildSpace(), cap.persisters);
     await apply({ operations: [{ type: 'patchSettings', keepState: true }] }, cap.saved(), cap.persisters);
-    const settings = readResource(cap.saved(), 'main', 'plitzi://settings/main')?.data as {
+    const settings = readResource(cap.saved(), DRAFT, 'plitzi://settings/main')?.data as {
       customCss?: string;
       keepState?: boolean;
     };
@@ -49,7 +52,7 @@ describe('MCP settings (space-level customCss + auth config)', () => {
       cap.persisters
     );
     await apply({ operations: [{ type: 'patchSettings', customCss: '.b{}' }] }, cap.saved(), cap.persisters);
-    const settings = readResource(cap.saved(), 'main', 'plitzi://settings/main')?.data as {
+    const settings = readResource(cap.saved(), DRAFT, 'plitzi://settings/main')?.data as {
       customCss?: string;
       notifications?: Record<string, string>;
     };
@@ -81,7 +84,7 @@ describe('MCP settings (space-level customCss + auth config)', () => {
       buildSpace(),
       cap.persisters
     );
-    const settings = readResource(cap.saved(), 'main', 'plitzi://settings/main')?.data as { transientState?: string[] };
+    const settings = readResource(cap.saved(), DRAFT, 'plitzi://settings/main')?.data as { transientState?: string[] };
     expect(settings.transientState).toEqual(['tourStep']);
   });
 
@@ -100,7 +103,7 @@ describe('MCP settings (space-level customCss + auth config)', () => {
       buildSpace(),
       cap.persisters
     );
-    const settings = readResource(cap.saved(), 'main', 'plitzi://settings/main')?.data as { paintedState?: string[] };
+    const settings = readResource(cap.saved(), DRAFT, 'plitzi://settings/main')?.data as { paintedState?: string[] };
     expect(settings.paintedState).toEqual(['toolPick']);
   });
 
@@ -128,7 +131,7 @@ describe('MCP settings (space-level customCss + auth config)', () => {
       buildSpace(),
       cap.persisters
     );
-    const settings = readResource(cap.saved(), 'main', 'plitzi://settings/main')?.data as {
+    const settings = readResource(cap.saved(), DRAFT, 'plitzi://settings/main')?.data as {
       visitorRoles?: object;
       tenants?: object;
     };
@@ -143,7 +146,7 @@ describe('MCP settings (space-level customCss + auth config)', () => {
     expect(JSON.stringify(refused)).toContain('tenants');
 
     await apply({ operations: [{ type: 'patchSettings', tenants: null }] }, cap.saved(), cap.persisters);
-    const removed = readResource(cap.saved(), 'main', 'plitzi://settings/main')?.data as { tenants?: object };
+    const removed = readResource(cap.saved(), DRAFT, 'plitzi://settings/main')?.data as { tenants?: object };
     expect(removed.tenants).toBeUndefined();
   });
 
@@ -169,7 +172,7 @@ describe('MCP settings (space-level customCss + auth config)', () => {
       cap.saved(),
       cap.persisters
     );
-    const settings = readResource(cap.saved(), 'main', 'plitzi://settings/main')?.data as { channels?: object };
+    const settings = readResource(cap.saved(), DRAFT, 'plitzi://settings/main')?.data as { channels?: object };
     expect(settings.channels).toEqual({ 'room:{id}': { access: { mode: 'public' }, presence: true } });
   });
 
@@ -197,7 +200,7 @@ describe('MCP settings (space-level customCss + auth config)', () => {
     };
     const res = await apply({ operations: [{ type: 'patchSettings', ...identity }] }, buildSpace(), cap.persisters);
     expect(res.applied).toBe(true);
-    expect(readResource(cap.saved(), 'main', 'plitzi://settings/main')?.data).toMatchObject(identity);
+    expect(readResource(cap.saved(), DRAFT, 'plitzi://settings/main')?.data).toMatchObject(identity);
   });
 
   it('refuses an identity a head cannot read, saying how to write it', async () => {
@@ -219,7 +222,7 @@ describe('MCP settings (space-level customCss + auth config)', () => {
       cap.persisters
     );
     expect(named.applied).toBe(true);
-    expect(readResource(cap.saved(), 'main', 'plitzi://settings/main')?.data).toMatchObject({ withheldPage: 'home' });
+    expect(readResource(cap.saved(), DRAFT, 'plitzi://settings/main')?.data).toMatchObject({ withheldPage: 'home' });
 
     const unknown = await apply(
       { operations: [{ type: 'patchSettings', withheldPage: 'nowhere' }] },
@@ -235,13 +238,13 @@ describe('MCP settings (space-level customCss + auth config)', () => {
       cap.persisters
     );
     expect(cleared.applied).toBe(true);
-    expect(readResource(cap.saved(), 'main', 'plitzi://settings/main')?.data).not.toHaveProperty('withheldPage');
+    expect(readResource(cap.saved(), DRAFT, 'plitzi://settings/main')?.data).not.toHaveProperty('withheldPage');
   });
 
   it('exposes settings in the cold-start primer', async () => {
     const cap = capturing(buildSpace());
     await apply({ operations: [{ type: 'patchSettings', customCss: '.z{}' }] }, buildSpace(), cap.persisters);
-    const primer = readResource(cap.saved(), 'main', 'plitzi://primer/main')?.data as {
+    const primer = readResource(cap.saved(), DRAFT, 'plitzi://primer/main')?.data as {
       settings: { customCss?: string };
     };
     expect(primer.settings.customCss).toBe('.z{}');
@@ -251,22 +254,22 @@ describe('MCP page enable/disable (attributes.enabled)', () => {
   it('a new page defaults to enabled', async () => {
     const cap = capturing(buildSpace());
     await apply({ operations: [{ type: 'upsertPage', ref: 'about', label: 'About' }] }, buildSpace(), cap.persisters);
-    const page = readResource(cap.saved(), 'main', 'plitzi://schema/main/pages/about')?.data as AIPageSkeleton;
+    const page = readResource(cap.saved(), DRAFT, 'plitzi://schema/main/pages/about')?.data as AIPageSkeleton;
     expect(page.enabled).toBe(true);
   });
 
   it('disables a page with enabled:false and re-enables it', async () => {
     const cap = capturing(buildSpace());
     await apply({ operations: [{ type: 'upsertPage', ref: 'home', enabled: false }] }, buildSpace(), cap.persisters);
-    let home = readResource(cap.saved(), 'main', 'plitzi://schema/main/pages/home')?.data as AIPageSkeleton;
+    let home = readResource(cap.saved(), DRAFT, 'plitzi://schema/main/pages/home')?.data as AIPageSkeleton;
     expect(home.enabled).toBe(false);
-    const summary = (readResource(cap.saved(), 'main', 'plitzi://schema/main/pages')?.data as AIPageSummary[]).find(
+    const summary = (readResource(cap.saved(), DRAFT, 'plitzi://schema/main/pages')?.data as AIPageSummary[]).find(
       p => p.ref === 'home'
     );
     expect(summary?.enabled).toBe(false);
 
     await apply({ operations: [{ type: 'upsertPage', ref: 'home', enabled: true }] }, cap.saved(), cap.persisters);
-    home = readResource(cap.saved(), 'main', 'plitzi://schema/main/pages/home')?.data as AIPageSkeleton;
+    home = readResource(cap.saved(), DRAFT, 'plitzi://schema/main/pages/home')?.data as AIPageSkeleton;
     expect(home.enabled).toBe(true);
   });
 
@@ -274,14 +277,14 @@ describe('MCP page enable/disable (attributes.enabled)', () => {
     const cap = capturing(buildSpace());
     await apply({ operations: [{ type: 'upsertPage', ref: 'home', enabled: false }] }, buildSpace(), cap.persisters);
     await apply({ operations: [{ type: 'upsertPage', ref: 'home', label: 'Renamed' }] }, cap.saved(), cap.persisters);
-    const home = readResource(cap.saved(), 'main', 'plitzi://schema/main/pages/home')?.data as AIPageSkeleton;
+    const home = readResource(cap.saved(), DRAFT, 'plitzi://schema/main/pages/home')?.data as AIPageSkeleton;
     expect(home.label).toBe('Renamed');
     expect(home.enabled).toBe(false);
   });
 });
 describe('MCP page documentScroll', () => {
   const skeleton = (space: Space, ref: string) =>
-    readResource(space, 'main', `plitzi://schema/main/pages/${ref}`)?.data as AIPageSkeleton;
+    readResource(space, DRAFT, `plitzi://schema/main/pages/${ref}`)?.data as AIPageSkeleton;
 
   it('holds a page still, reads it back, and lets it scroll again with null', async () => {
     const cap = capturing(buildSpace());
@@ -328,7 +331,7 @@ describe('MCP page documentScroll', () => {
 });
 describe('MCP page types', () => {
   const skeleton = (space: Space, ref: string) =>
-    readResource(space, 'main', `plitzi://schema/main/pages/${ref}`)?.data as AIPageSkeleton;
+    readResource(space, DRAFT, `plitzi://schema/main/pages/${ref}`)?.data as AIPageSkeleton;
 
   it('makes a page the maintenance page, reads it back, makes it a page again — and refuses a second', async () => {
     const cap = capturing(buildSpace());
@@ -370,7 +373,7 @@ describe('MCP page slug is relative (leading slash stripped)', () => {
       buildSpace(),
       cap.persisters
     );
-    const page = readResource(cap.saved(), 'main', 'plitzi://schema/main/pages/pricing')?.data as AIPageSkeleton;
+    const page = readResource(cap.saved(), DRAFT, 'plitzi://schema/main/pages/pricing')?.data as AIPageSkeleton;
     expect(page.slug).toBe('pricing');
   });
 
@@ -381,7 +384,7 @@ describe('MCP page slug is relative (leading slash stripped)', () => {
       buildSpace(),
       cap.persisters
     );
-    const page = readResource(cap.saved(), 'main', 'plitzi://schema/main/pages/post-detail')?.data as AIPageSkeleton;
+    const page = readResource(cap.saved(), DRAFT, 'plitzi://schema/main/pages/post-detail')?.data as AIPageSkeleton;
     expect(page.slug).toBe('posts/:postId');
     expect(page.routeParams).toEqual(['postId']);
   });
@@ -471,9 +474,9 @@ describe('MCP page folders (create, nest, delete, move)', () => {
       cap.persisters
     );
     expect(res.applied).toBe(true);
-    const folders = readResource(cap.saved(), 'main', 'plitzi://folders/main')?.data as AIFolder[];
+    const folders = readResource(cap.saved(), DRAFT, 'plitzi://folders/main')?.data as AIFolder[];
     expect(folders).toEqual([{ ref: 'blog', name: 'Blog', slug: 'blog', parentId: undefined }]);
-    const one = readResource(cap.saved(), 'main', 'plitzi://folders/main/blog')?.data as AIFolder;
+    const one = readResource(cap.saved(), DRAFT, 'plitzi://folders/main/blog')?.data as AIFolder;
     expect(one.name).toBe('Blog');
   });
 
@@ -489,7 +492,7 @@ describe('MCP page folders (create, nest, delete, move)', () => {
       buildSpace(),
       cap.persisters
     );
-    const pages = readResource(cap.saved(), 'main', 'plitzi://schema/main/pages')?.data as AIPageSummary[];
+    const pages = readResource(cap.saved(), DRAFT, 'plitzi://schema/main/pages')?.data as AIPageSummary[];
     expect(pages.find(p => p.ref === 'guide')?.folder).toBe('docs');
   });
 
@@ -506,7 +509,7 @@ describe('MCP page folders (create, nest, delete, move)', () => {
       cap.persisters
     );
     expect(res.applied).toBe(true);
-    const folders = readResource(cap.saved(), 'main', 'plitzi://folders/main')?.data as AIFolder[];
+    const folders = readResource(cap.saved(), DRAFT, 'plitzi://folders/main')?.data as AIFolder[];
     expect(folders.map(f => f.ref)).toEqual(['docs', 'guides']);
     expect(folders[1].parentId).toBe('docs');
   });
@@ -539,9 +542,9 @@ describe('MCP page folders (create, nest, delete, move)', () => {
     const afterCreate = cap.saved();
     const res = await apply({ operations: [{ type: 'deleteFolder', ref: 'guides' }] }, afterCreate, cap.persisters);
     expect(res.applied).toBe(true);
-    const folders = readResource(cap.saved(), 'main', 'plitzi://folders/main')?.data as AIFolder[];
+    const folders = readResource(cap.saved(), DRAFT, 'plitzi://folders/main')?.data as AIFolder[];
     expect(folders.map(f => f.ref)).toEqual(['docs']);
-    const pages = readResource(cap.saved(), 'main', 'plitzi://schema/main/pages')?.data as AIPageSummary[];
+    const pages = readResource(cap.saved(), DRAFT, 'plitzi://schema/main/pages')?.data as AIPageSummary[];
     expect(pages.find(p => p.ref === 'intro')?.folder).toBe('docs');
   });
 
@@ -550,14 +553,14 @@ describe('MCP page folders (create, nest, delete, move)', () => {
     await apply({ operations: [{ type: 'upsertFolder', ref: 'blog', name: 'Blog' }] }, buildSpace(), cap.persisters);
     await apply({ operations: [{ type: 'upsertPage', ref: 'post', folder: 'Blog' }] }, cap.saved(), cap.persisters);
     expect(
-      (readResource(cap.saved(), 'main', 'plitzi://schema/main/pages')?.data as AIPageSummary[]).find(
+      (readResource(cap.saved(), DRAFT, 'plitzi://schema/main/pages')?.data as AIPageSummary[]).find(
         p => p.ref === 'post'
       )?.folder
     ).toBe('blog');
 
     await apply({ operations: [{ type: 'upsertPage', ref: 'post', folder: null }] }, cap.saved(), cap.persisters);
     expect(
-      (readResource(cap.saved(), 'main', 'plitzi://schema/main/pages')?.data as AIPageSummary[]).find(
+      (readResource(cap.saved(), DRAFT, 'plitzi://schema/main/pages')?.data as AIPageSummary[]).find(
         p => p.ref === 'post'
       )?.folder
     ).toBeUndefined();
@@ -624,7 +627,7 @@ describe('MCP page.folder is always "" (root) or a valid id', () => {
     );
     await apply({ operations: [{ type: 'upsertPage', ref: 'post', folder: '' }] }, cap.saved(), cap.persisters);
     expect(folderOf(cap.saved(), 'post')).toBe('');
-    const summary = (readResource(cap.saved(), 'main', 'plitzi://schema/main/pages')?.data as AIPageSummary[]).find(
+    const summary = (readResource(cap.saved(), DRAFT, 'plitzi://schema/main/pages')?.data as AIPageSummary[]).find(
       p => p.ref === 'post'
     );
     expect(summary?.folder).toBeUndefined();
@@ -639,7 +642,7 @@ describe('MCP page tenant', () => {
     return space;
   };
   const skeleton = (space: Space, ref: string) =>
-    readResource(space, 'main', `plitzi://schema/main/pages/${ref}`)?.data as AIPageSkeleton;
+    readResource(space, DRAFT, `plitzi://schema/main/pages/${ref}`)?.data as AIPageSkeleton;
 
   it('says where a page is served, reads it back, and serves it at both again with null', async () => {
     const cap = capturing(serving());

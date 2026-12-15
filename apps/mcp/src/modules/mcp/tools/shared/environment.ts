@@ -9,7 +9,4 @@ import { z } from 'zod';
  */
 export const environment = z.string().optional().describe('"main" (default)');
 
-export const branch = z
-  .string()
-  .optional()
-  .describe('An open branch of it, by name (primer `branches`)');
+export const branch = z.string().optional().describe('An open branch of it, by name (primer `branches`)');

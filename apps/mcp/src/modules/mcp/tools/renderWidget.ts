@@ -80,7 +80,7 @@ export type RenderResponse =
 // applied to a throwaway seed space (one host page) through the same draftBatch as plitzi_apply, then the style cache is compiled and the result returned as OfflineDataRaw — the SDK's
 // offline render input. The agent authors the widget by targeting `pageRef: "render"`.
 export const render = (input: RenderWidgetInput, options: RenderOptions = {}): RenderResponse => {
-  const result = draftBatch(seedSpace(options.base), 'main', input.operations, 'widget');
+  const result = draftBatch(seedSpace(options.base), { environment: 'main' }, input.operations, 'widget');
   if (!result.ok) {
     return { rendered: false, errors: result.errors, warnings: noWarnings(result.warnings) };
   }

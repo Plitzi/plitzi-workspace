@@ -5,8 +5,8 @@ import type { CommentThread } from '../../../../../comments/types';
 export type TSpaceCommentSetStatusMutation = CommentThread;
 
 const SpaceCommentSetStatusMutation = /* GraphQL */ `
-  mutation SpaceCommentSetStatusMutation($environment: String!, $threadId: String!, $status: String!) {
-    SpaceCommentSetStatus(environment: $environment, threadId: $threadId, status: $status) {
+  mutation SpaceCommentSetStatusMutation($environment: String!, $branch: String, $threadId: String!, $status: String!) {
+    SpaceCommentSetStatus(environment: $environment branch: $branch, threadId: $threadId, status: $status) {
       ${COMMENT_THREAD_FIELDS}
     }
   }

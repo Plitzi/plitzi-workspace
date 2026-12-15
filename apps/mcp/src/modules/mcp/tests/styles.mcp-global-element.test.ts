@@ -21,7 +21,8 @@ describe('MCP global element styles (editable site-wide selectors like `button {
     const item = cap.saved().style.platform.desktop.button as unknown as { type: string; componentType: string };
     expect(item.type).toBe('element');
     expect(item.componentType).toBe('button');
-    const read = readResource(cap.saved(), 'main', 'plitzi://global-styles/main/button')?.data as AIDefinition & {
+    const read = readResource(cap.saved(), { environment: 'main' }, 'plitzi://global-styles/main/button')
+      ?.data as AIDefinition & {
       appliesToType: string;
     };
     expect(read.appliesToType).toBe('button');
@@ -31,7 +32,7 @@ describe('MCP global element styles (editable site-wide selectors like `button {
   it('lists the element types that have a global style', async () => {
     const cap = capturing(buildSpace());
     await apply({ operations: [globalOp] }, buildSpace(), cap.persisters);
-    expect(readResource(cap.saved(), 'main', 'plitzi://global-styles/main')?.data).toEqual(['button']);
+    expect(readResource(cap.saved(), { environment: 'main' }, 'plitzi://global-styles/main')?.data).toEqual(['button']);
   });
 
   it('reflects the created global in the detail of every element of that type', async () => {
@@ -47,7 +48,8 @@ describe('MCP global element styles (editable site-wide selectors like `button {
       buildSpace(),
       cap.persisters
     );
-    const el = readResource(cap.saved(), 'main', 'plitzi://schema/main/elements/cta')?.data as AIElementDetail;
+    const el = readResource(cap.saved(), { environment: 'main' }, 'plitzi://schema/main/elements/cta')
+      ?.data as AIElementDetail;
     expect(el.globalStyles?.[0].appliesToType).toBe('button');
     expect(el.globalStyles?.[0].desktop?.['border-top-left-radius']).toBe('9999px');
   });
@@ -61,7 +63,8 @@ describe('MCP global element styles (editable site-wide selectors like `button {
       cap.persisters
     );
     expect(res.applied).toBe(true);
-    const read = readResource(cap.saved(), 'main', 'plitzi://global-styles/main/button')?.data as AIDefinition;
+    const read = readResource(cap.saved(), { environment: 'main' }, 'plitzi://global-styles/main/button')
+      ?.data as AIDefinition;
     expect(read.desktop?.color).toBe('white');
     expect(read.desktop?.['border-top-left-radius']).toBe('9999px');
   });
@@ -70,7 +73,7 @@ describe('MCP global element styles (editable site-wide selectors like `button {
     const cap = capturing(buildSpace());
     await apply({ operations: [globalOp] }, buildSpace(), cap.persisters);
     await apply({ operations: [{ type: 'deleteGlobalStyle', componentType: 'button' }] }, cap.saved(), cap.persisters);
-    expect(readResource(cap.saved(), 'main', 'plitzi://global-styles/main/button')).toBeNull();
+    expect(readResource(cap.saved(), { environment: 'main' }, 'plitzi://global-styles/main/button')).toBeNull();
   });
 
   it('refuses a global op on a name held by a class definition (symmetric guard)', async () => {
@@ -101,7 +104,8 @@ describe('MCP id styles (editable single-element selectors like `#hero { … }`)
     const item = cap.saved().style.platform.desktop.hero as unknown as { type: string; cache: string };
     expect(item.type).toBe('id');
     expect(item.cache).toContain('#hero');
-    const read = readResource(cap.saved(), 'main', 'plitzi://id-styles/main/hero')?.data as AIDefinition & {
+    const read = readResource(cap.saved(), { environment: 'main' }, 'plitzi://id-styles/main/hero')
+      ?.data as AIDefinition & {
       targetId: string;
     };
     expect(read.targetId).toBe('hero');
@@ -111,7 +115,7 @@ describe('MCP id styles (editable single-element selectors like `#hero { … }`)
   it('lists the DOM ids that have an id rule', async () => {
     const cap = capturing(buildSpace());
     await apply({ operations: [idOp] }, buildSpace(), cap.persisters);
-    expect(readResource(cap.saved(), 'main', 'plitzi://id-styles/main')?.data).toEqual(['hero']);
+    expect(readResource(cap.saved(), { environment: 'main' }, 'plitzi://id-styles/main')?.data).toEqual(['hero']);
   });
 
   it('patchIdStyle merges into an existing id rule; deleteIdStyle removes it', async () => {
@@ -123,12 +127,13 @@ describe('MCP id styles (editable single-element selectors like `#hero { … }`)
       cap.persisters
     );
     expect(patched.applied).toBe(true);
-    const read = readResource(cap.saved(), 'main', 'plitzi://id-styles/main/hero')?.data as AIDefinition;
+    const read = readResource(cap.saved(), { environment: 'main' }, 'plitzi://id-styles/main/hero')
+      ?.data as AIDefinition;
     expect(read.desktop?.color).toBe('white');
     expect(read.desktop?.['min-height']).toBe('100vh');
 
     await apply({ operations: [{ type: 'deleteIdStyle', targetId: 'hero' }] }, cap.saved(), cap.persisters);
-    expect(readResource(cap.saved(), 'main', 'plitzi://id-styles/main/hero')).toBeNull();
+    expect(readResource(cap.saved(), { environment: 'main' }, 'plitzi://id-styles/main/hero')).toBeNull();
   });
 
   it('patchIdStyle fails when no id rule exists yet', async () => {
@@ -154,7 +159,8 @@ describe('MCP id styles (editable single-element selectors like `#hero { … }`)
     (space.schema.flat.c1.attributes as Record<string, unknown>).id = 'hero';
     const cap = capturing(space);
     await apply({ operations: [idOp] }, space, cap.persisters);
-    const el = readResource(cap.saved(), 'main', 'plitzi://schema/main/elements/c1')?.data as AIElementDetail;
+    const el = readResource(cap.saved(), { environment: 'main' }, 'plitzi://schema/main/elements/c1')
+      ?.data as AIElementDetail;
     expect(el.idStyle?.targetId).toBe('hero');
     expect(el.idStyle?.desktop?.['min-height']).toBe('100vh');
   });
@@ -162,13 +168,15 @@ describe('MCP id styles (editable single-element selectors like `#hero { … }`)
   it('omits idStyle when the element has no matching DOM id', async () => {
     const cap = capturing(buildSpace());
     await apply({ operations: [idOp] }, buildSpace(), cap.persisters);
-    const el = readResource(cap.saved(), 'main', 'plitzi://schema/main/elements/c1')?.data as AIElementDetail;
+    const el = readResource(cap.saved(), { environment: 'main' }, 'plitzi://schema/main/elements/c1')
+      ?.data as AIElementDetail;
     expect(el.idStyle).toBeUndefined();
   });
 });
 describe('MCP style variants + element state', () => {
   it('an element read exposes availableVariants of its attached classes', () => {
-    const el = readResource(buildSpace(), 'main', 'plitzi://schema/main/elements/c1')?.data as AIElementDetail;
+    const el = readResource(buildSpace(), { environment: 'main' }, 'plitzi://schema/main/elements/c1')
+      ?.data as AIElementDetail;
     expect(el.availableVariants).toEqual({ box: ['lg'] });
   });
 
@@ -188,7 +196,8 @@ describe('MCP style variants + element state', () => {
       cap.saved(),
       cap.persisters
     );
-    const el = readResource(cap.saved(), 'main', 'plitzi://schema/main/elements/c1')?.data as AIElementDetail;
+    const el = readResource(cap.saved(), { environment: 'main' }, 'plitzi://schema/main/elements/c1')
+      ?.data as AIElementDetail;
     expect(el.initialState).toEqual({ styleVariant: { box: { base: 'lg' } }, visibility: false });
   });
 
@@ -238,7 +247,8 @@ describe('MCP patchDefinition (partial CSS merge)', () => {
       cap.persisters
     );
     expect(res.applied).toBe(true);
-    const def = readResource(cap.saved(), 'main', 'plitzi://definitions/main/box')?.data as AIDefinition;
+    const def = readResource(cap.saved(), { environment: 'main' }, 'plitzi://definitions/main/box')
+      ?.data as AIDefinition;
     expect(def.desktop).toEqual({ display: 'flex', color: 'red' });
     expect(def.variants?.lg.desktop).toEqual({ 'font-size': '50px' });
   });
@@ -250,7 +260,8 @@ describe('MCP patchDefinition (partial CSS merge)', () => {
       buildSpace(),
       cap.persisters
     );
-    const def = readResource(cap.saved(), 'main', 'plitzi://definitions/main/box')?.data as AIDefinition;
+    const def = readResource(cap.saved(), { environment: 'main' }, 'plitzi://definitions/main/box')
+      ?.data as AIDefinition;
     expect(def.desktop).toEqual({ 'align-items': 'center' });
   });
 
@@ -270,7 +281,8 @@ describe('MCP patchDefinition (partial CSS merge)', () => {
       buildSpace(),
       cap.persisters
     );
-    const def = readResource(cap.saved(), 'main', 'plitzi://definitions/main/box')?.data as AIDefinition;
+    const def = readResource(cap.saved(), { environment: 'main' }, 'plitzi://definitions/main/box')
+      ?.data as AIDefinition;
     expect(def.desktop?.['padding-top']).toBe('4px');
     expect(def.desktop?.['padding-right']).toBe('8px');
     expect(def.desktop?.display).toBe('flex');
@@ -284,9 +296,8 @@ describe('MCP patchDefinition (partial CSS merge)', () => {
       cap.persisters
     );
     expect(
-      (readResource(cap.saved(), 'main', 'plitzi://definitions/main/box')?.data as AIDefinition).desktop?.[
-        'padding-left'
-      ]
+      (readResource(cap.saved(), { environment: 'main' }, 'plitzi://definitions/main/box')?.data as AIDefinition)
+        .desktop?.['padding-left']
     ).toBe('99px');
 
     // The stored CSS is longhand, so the shorthand has to be atomized BEFORE the merge or padding-left survives it.
@@ -295,7 +306,8 @@ describe('MCP patchDefinition (partial CSS merge)', () => {
       cap.saved(),
       cap.persisters
     );
-    const def = readResource(cap.saved(), 'main', 'plitzi://definitions/main/box')?.data as AIDefinition;
+    const def = readResource(cap.saved(), { environment: 'main' }, 'plitzi://definitions/main/box')
+      ?.data as AIDefinition;
     expect(def.desktop?.['padding-left']).toBe('4px');
     expect(def.desktop?.['padding-top']).toBe('4px');
   });
@@ -308,9 +320,8 @@ describe('MCP patchDefinition (partial CSS merge)', () => {
       cap.persisters
     );
     expect(
-      (readResource(cap.saved(), 'main', 'plitzi://definitions/main/box')?.data as AIDefinition).desktop?.[
-        'border-top-width'
-      ]
+      (readResource(cap.saved(), { environment: 'main' }, 'plitzi://definitions/main/box')?.data as AIDefinition)
+        .desktop?.['border-top-width']
     ).toBe('1px');
 
     await apply(
@@ -318,7 +329,8 @@ describe('MCP patchDefinition (partial CSS merge)', () => {
       cap.saved(),
       cap.persisters
     );
-    const def = readResource(cap.saved(), 'main', 'plitzi://definitions/main/box')?.data as AIDefinition;
+    const def = readResource(cap.saved(), { environment: 'main' }, 'plitzi://definitions/main/box')
+      ?.data as AIDefinition;
     expect(Object.keys(def.desktop ?? {}).filter(key => key.startsWith('border-'))).toEqual([]);
     expect(def.desktop?.display).toBe('flex');
   });
@@ -339,7 +351,8 @@ describe('MCP pseudo-elements, conditions and the parent on a class', () => {
     const res = await apply({ operations: [upsert] }, buildSpace(), cap.persisters);
     expect(res.applied).toBe(true);
 
-    const def = readResource(cap.saved(), 'main', 'plitzi://definitions/main/caret')?.data as AIDefinition;
+    const def = readResource(cap.saved(), { environment: 'main' }, 'plitzi://definitions/main/caret')
+      ?.data as AIDefinition;
     expect(def.pseudos?.after).toEqual({
       desktop: { content: '"|"' },
       states: { hover: { desktop: { color: 'red' } } }
@@ -370,7 +383,8 @@ describe('MCP pseudo-elements, conditions and the parent on a class', () => {
       cap.persisters
     );
 
-    const def = readResource(cap.saved(), 'main', 'plitzi://definitions/main/caret')?.data as AIDefinition;
+    const def = readResource(cap.saved(), { environment: 'main' }, 'plitzi://definitions/main/caret')
+      ?.data as AIDefinition;
     expect(def.desktop).toEqual({ 'animation-name': 'caret-blink', color: 'gray' });
     expect(def.pseudos?.after.desktop).toEqual({ content: '"|"' });
     expect(def.variants?.muted.states?.hover.desktop).toEqual({ opacity: '1' });
@@ -424,12 +438,14 @@ describe('MCP class ops never touch a global element style (false-positive guard
   };
 
   it('excludes element-type items from the definitions listing and does not resolve one', () => {
-    expect(readResource(spaceWithGlobal(), 'main', 'plitzi://definitions/main')?.data).toEqual(['box']);
-    expect(readResource(spaceWithGlobal(), 'main', 'plitzi://definitions/main/button')).toBeNull();
+    expect(readResource(spaceWithGlobal(), { environment: 'main' }, 'plitzi://definitions/main')?.data).toEqual([
+      'box'
+    ]);
+    expect(readResource(spaceWithGlobal(), { environment: 'main' }, 'plitzi://definitions/main/button')).toBeNull();
   });
 
   it('omits element-type items from search definitions', () => {
-    expect(search({ query: 'button' }, spaceWithGlobal(), 'main').definitions).toBeUndefined();
+    expect(search({ query: 'button' }, spaceWithGlobal(), { environment: 'main' }).definitions).toBeUndefined();
   });
 
   it('refuses upsertDefinition on a global element name and never converts it', async () => {
@@ -472,7 +488,8 @@ describe('MCP CSS shorthand expansion (I4)', () => {
       cap.persisters
     );
     expect(res.applied).toBe(true);
-    const def = readResource(cap.saved(), 'main', 'plitzi://definitions/main/pill')?.data as AIDefinition;
+    const def = readResource(cap.saved(), { environment: 'main' }, 'plitzi://definitions/main/pill')
+      ?.data as AIDefinition;
     expect(def.desktop?.['border-top-left-radius']).toBe('9999px');
     expect(def.desktop?.['padding-top']).toBe('4px');
     expect(def.desktop?.['padding-right']).toBe('8px');
@@ -486,7 +503,8 @@ describe('MCP CSS shorthand expansion (I4)', () => {
       buildSpace(),
       cap.persisters
     );
-    const def = readResource(cap.saved(), 'main', 'plitzi://definitions/main/bd')?.data as AIDefinition;
+    const def = readResource(cap.saved(), { environment: 'main' }, 'plitzi://definitions/main/bd')
+      ?.data as AIDefinition;
     expect(def.desktop?.['border-top-width']).toBe('1px');
     expect(def.desktop?.['border-top-style']).toBe('solid');
     expect(def.desktop?.['border-top-color']).toBe('red');

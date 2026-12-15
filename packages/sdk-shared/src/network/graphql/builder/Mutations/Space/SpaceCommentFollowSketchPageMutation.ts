@@ -8,6 +8,7 @@ export type TSpaceCommentFollowSketchPageMutation = CommentThread[];
 const SpaceCommentFollowSketchPageMutation = /* GraphQL */ `
   mutation SpaceCommentFollowSketchPageMutation(
     $environment: String!
+    $branch: String
     $sketchId: String!
     $pageId: String!
     $spacePageId: String!
@@ -15,6 +16,7 @@ const SpaceCommentFollowSketchPageMutation = /* GraphQL */ `
   ) {
     SpaceCommentFollowSketchPage(
       environment: $environment
+      branch: $branch
       sketchId: $sketchId
       pageId: $pageId
       spacePageId: $spacePageId

@@ -1,5 +1,3 @@
-import { isBranchDocumentsKey } from '@plitzi/sdk-shared/branches';
-
 import { componentView, fail, findComponentByRef, pageUri } from '../../helpers';
 import { isStyleOp } from '../operations';
 import * as actions from '../operations/actions';
@@ -58,12 +56,12 @@ const NOT_ON_A_BRANCH: ReadonlySet<Operation['type']> = new Set([
 ]);
 
 const executeOp = (space: Space, env: Env, op: Operation): OpResult => {
-  if (isBranchDocumentsKey(env) && NOT_ON_A_BRANCH.has(op.type)) {
+  if (env.branch !== undefined && NOT_ON_A_BRANCH.has(op.type)) {
     return fail(
       'not-on-a-branch',
       op.type,
-      `${op.type} is the draft's: ${env} carries the design alone — structure, styles, pages, components.`,
-      'Make it with env main, then merge the branch once it is approved; on the branch, keep to the design.'
+      `${op.type} is the draft's: the branch ${env.branch} carries the design alone — structure, styles, pages, components.`,
+      'Make it on the draft (leave branch out), then merge the branch once it is approved; on the branch, keep to the design.'
     );
   }
 

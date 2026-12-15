@@ -115,7 +115,11 @@ export const registerResources = (
         'large space. Open a page or element on demand afterwards.'
     ],
     ['Element types', 'plitzi://types', 'Observed element types with props, slots and subTypes'],
-    ['Pages', `plitzi://schema/${placeSegment(env)}/pages`, 'Page summaries (ref, label, elementCount) — no element trees'],
+    [
+      'Pages',
+      `plitzi://schema/${placeSegment(env)}/pages`,
+      'Page summaries (ref, label, elementCount) — no element trees'
+    ],
     [
       'Layouts',
       `plitzi://schema/${placeSegment(env)}/layouts`,
@@ -129,18 +133,38 @@ export const registerResources = (
     ],
     ['Folders', `plitzi://folders/${placeSegment(env)}`, 'Page folders (the sidebar tree): ref, name, slug, parentId'],
     ['Style definitions', `plitzi://definitions/${placeSegment(env)}`, 'Style definition refs (names)'],
-    ['Global styles', `plitzi://global-styles/${placeSegment(env)}`, 'Element types that have a site-wide global style'],
-    ['Id styles', `plitzi://id-styles/${placeSegment(env)}`, 'DOM ids that have an id rule (#id) targeting a single element'],
+    [
+      'Global styles',
+      `plitzi://global-styles/${placeSegment(env)}`,
+      'Element types that have a site-wide global style'
+    ],
+    [
+      'Id styles',
+      `plitzi://id-styles/${placeSegment(env)}`,
+      'DOM ids that have an id rule (#id) targeting a single element'
+    ],
     ['Style variables', `plitzi://style-variables/${placeSegment(env)}`, 'Design tokens by category'],
-    ['Fonts', `plitzi://fonts/${placeSegment(env)}`, 'The font families the space loads, with their source and fallback'],
-    ['Schema variables', `plitzi://schema-variables/${placeSegment(env)}`, 'Space-level values referenced via {{name}}'],
+    [
+      'Fonts',
+      `plitzi://fonts/${placeSegment(env)}`,
+      'The font families the space loads, with their source and fallback'
+    ],
+    [
+      'Schema variables',
+      `plitzi://schema-variables/${placeSegment(env)}`,
+      'Space-level values referenced via {{name}}'
+    ],
     [
       'Feature flags',
       `plitzi://flags/${placeSegment(env)}`,
       'The feature flags the space declares, each a default and its rules: read as {{ flags.<name> }}, named by the ' +
         '`flag` of an element or a page'
     ],
-    ['Settings', `plitzi://settings/${placeSegment(env)}`, 'Space-level settings: global customCss and state/auth configuration'],
+    [
+      'Settings',
+      `plitzi://settings/${placeSegment(env)}`,
+      'Space-level settings: global customCss and state/auth configuration'
+    ],
     [
       'Interactions catalog',
       `plitzi://interactions/${placeSegment(env)}`,
@@ -205,7 +229,11 @@ export const registerResources = (
       'The space’s own data: JSON files its server providers read as `/data/<file>`, never served — which files there are'
     ],
     // Aliases under the plitzi://schema/{env} root, so the analogous shape agents reach for also resolves (I3).
-    ['Style definitions (schema alias)', `plitzi://schema/${placeSegment(env)}/definitions`, 'Alias of plitzi://definitions/{env}'],
+    [
+      'Style definitions (schema alias)',
+      `plitzi://schema/${placeSegment(env)}/definitions`,
+      'Alias of plitzi://definitions/{env}'
+    ],
     [
       'Style variables (schema alias)',
       `plitzi://schema/${placeSegment(env)}/style-variables`,
@@ -269,7 +297,11 @@ export const registerResources = (
       `plitzi://schema/${placeSegment(env)}/pages/{ref}/styles`,
       'Every style a page uses in one read: class definitions its elements attach (with CSS) + global styles'
     ],
-    ['Element', `plitzi://schema/${placeSegment(env)}/elements/{ref}`, 'One element in full detail (props, style), by name'],
+    [
+      'Element',
+      `plitzi://schema/${placeSegment(env)}/elements/{ref}`,
+      'One element in full detail (props, style), by name'
+    ],
     ['Folder', `plitzi://folders/${placeSegment(env)}/{ref}`, 'One page folder (name, slug, parentId) by folder id'],
     [
       'Connector',
@@ -296,9 +328,21 @@ export const registerResources = (
       `plitzi://global-styles/${placeSegment(env)}/{componentType}`,
       'The site-wide CSS applied to every element of one type'
     ],
-    ['Id style', `plitzi://id-styles/${placeSegment(env)}/{targetId}`, 'The CSS of an id rule (#id) targeting a single element'],
-    ['Style variables by category', `plitzi://style-variables/${placeSegment(env)}/{category}`, 'Design tokens for one category'],
-    ['Font', `plitzi://fonts/${placeSegment(env)}/{family}`, 'One font family the space loads: its source, fallback and files'],
+    [
+      'Id style',
+      `plitzi://id-styles/${placeSegment(env)}/{targetId}`,
+      'The CSS of an id rule (#id) targeting a single element'
+    ],
+    [
+      'Style variables by category',
+      `plitzi://style-variables/${placeSegment(env)}/{category}`,
+      'Design tokens for one category'
+    ],
+    [
+      'Font',
+      `plitzi://fonts/${placeSegment(env)}/{family}`,
+      'One font family the space loads: its source, fallback and files'
+    ],
     // Aliases under plitzi://schema/{env} (I3).
     [
       'Style definition (schema alias)',

@@ -20,7 +20,11 @@ vi.mock('@plitzi/sdk-shared/theme/react', () => ({
 vi.mock('@pmodules/Builder/hooks/useRevealElement', () => ({ default: () => vi.fn() }));
 vi.mock('@pmodules/Builder/helpers/elementChain', () => ({ chainOf: () => ({ rootId: 'home', ancestors: [] }) }));
 vi.mock('@pmodules/Network/hooks/useBuilderNetwork', () => ({
-  default: () => ({ query: () => Promise.resolve({ result: { SpaceReviewLinks: [] } }), mutate: vi.fn() })
+  default: () => ({
+    query: () => Promise.resolve({ result: { SpaceReviewLinks: [] } }),
+    mutate: vi.fn(),
+    place: { environment: 'main' }
+  })
 }));
 
 const flat = {

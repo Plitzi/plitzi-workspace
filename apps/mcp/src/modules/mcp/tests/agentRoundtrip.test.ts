@@ -43,10 +43,11 @@ describe('what an agent actually does, end to end, with one key', () => {
     expect(Object.keys(cap.saved().schema.flat)).toContain('products-api');
 
     // ...and the read hands back the same string, so the next op can be written from it directly.
-    const page = readResource(cap.saved(), 'main', 'plitzi://schema/main/pages/home')?.data as AIPageSkeleton;
+    const page = readResource(cap.saved(), { environment: 'main' }, 'plitzi://schema/main/pages/home')
+      ?.data as AIPageSkeleton;
     expect(JSON.stringify(page.tree)).toContain('products-api');
 
-    const detail = readResource(cap.saved(), 'main', 'plitzi://schema/main/elements/row-title')
+    const detail = readResource(cap.saved(), { environment: 'main' }, 'plitzi://schema/main/elements/row-title')
       ?.data as AIElementDetail;
     expect(detail.ref).toBe('row-title');
     expect(detail.parentRef).toBe('products-api');

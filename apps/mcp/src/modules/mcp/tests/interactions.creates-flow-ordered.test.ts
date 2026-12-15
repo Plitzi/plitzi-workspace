@@ -23,7 +23,8 @@ describe('MCP interactions', () => {
     const cap = capturing(interactiveSpace());
     const res = await apply({ operations: [flowOp] }, cap.saved(), cap.persisters);
     expect(res.summary.created).toBe(1);
-    const el = readResource(cap.saved(), 'main', 'plitzi://schema/main/elements/c1')?.data as AIElementDetail;
+    const el = readResource(cap.saved(), { environment: 'main' }, 'plitzi://schema/main/elements/c1')
+      ?.data as AIElementDetail;
     const flow = el.interactions?.[0];
     expect(flow?.nodes.map(n => n.action)).toEqual(['onClick', 'login']);
     expect(flow?.flowId).toBe(flow?.nodes[0].id);
@@ -53,7 +54,8 @@ describe('MCP interactions', () => {
       cap.saved(),
       cap.persisters
     );
-    let el = readResource(cap.saved(), 'main', 'plitzi://schema/main/elements/c1')?.data as AIElementDetail;
+    let el = readResource(cap.saved(), { environment: 'main' }, 'plitzi://schema/main/elements/c1')
+      ?.data as AIElementDetail;
     expect(el.interactions?.[0].nodes[1].title).toBe('Renamed');
 
     await apply(
@@ -61,7 +63,8 @@ describe('MCP interactions', () => {
       cap.saved(),
       cap.persisters
     );
-    el = readResource(cap.saved(), 'main', 'plitzi://schema/main/elements/c1')?.data as AIElementDetail;
+    el = readResource(cap.saved(), { environment: 'main' }, 'plitzi://schema/main/elements/c1')
+      ?.data as AIElementDetail;
     expect(el.interactions?.[0].nodes.map(n => n.action)).toEqual(['onClick']);
   });
   // The runtime registers an element's callbacks under its name and looks them up by that same key — one key, so a
@@ -275,7 +278,7 @@ describe('MCP interactions', () => {
     expect(res.warnings.some(w => w.includes('addNotification') && w.includes('"space"'))).toBe(true);
   });
   it('exposes built-in globalCallbacks with their source and full param schema in the interactions catalog', () => {
-    const catalog = readResource(buildSpace(), 'main', 'plitzi://interactions/main')?.data as {
+    const catalog = readResource(buildSpace(), { environment: 'main' }, 'plitzi://interactions/main')?.data as {
       globalCallbacks: {
         action: string;
         source: string;

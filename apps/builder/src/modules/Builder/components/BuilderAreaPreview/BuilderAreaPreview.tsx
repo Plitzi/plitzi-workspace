@@ -34,7 +34,10 @@ const previewOverride = { previewMode: true };
 
 const BuilderAreaPreview = ({ id = '', className = '', previewMode = false }: BuilderAreaPreviewProps) => {
   const previewRender = useRenderOverride(previewOverride);
-  const { environment } = useBuilderNetwork();
+  // The canvas renders the environment's code and data: a branch carries its design alone.
+  const {
+    place: { environment }
+  } = useBuilderNetwork();
   const { rootRef } = use(ContainerRootContext);
   const { displayBorderComponents, sdkIconsStylePath } = use(AppContext);
   const assets = useMemo(() => canvasIconsAssets(sdkIconsStylePath), [sdkIconsStylePath]);

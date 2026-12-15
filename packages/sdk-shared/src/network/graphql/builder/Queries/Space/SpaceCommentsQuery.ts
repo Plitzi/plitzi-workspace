@@ -22,6 +22,7 @@ export type TSpaceCommentsQuery = { SpaceComments: TSpaceComments };
 const SpaceCommentsQuery = /* GraphQL */ `
   query SpaceCommentsQuery(
     $environment: String!
+    $branch: String
     $statuses: [String!]
     $elementId: String
     $pageId: String
@@ -29,6 +30,7 @@ const SpaceCommentsQuery = /* GraphQL */ `
   ) {
     SpaceComments(
       environment: $environment
+      branch: $branch
       statuses: $statuses
       elementId: $elementId
       pageId: $pageId

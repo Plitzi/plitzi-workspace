@@ -1,7 +1,6 @@
 import { useToast } from '@plitzi/plitzi-ui/Toast';
 import { use, useEffect } from 'react';
 
-import { branchNameOf, isBranchDocumentsKey } from '@plitzi/sdk-shared/branches';
 import WorkingPlaceContext from '@pmodules/App/WorkingPlaceContext';
 import useBuilderNetwork from '@pmodules/Network/hooks/useBuilderNetwork';
 
@@ -13,9 +12,9 @@ import { closedNotice, draftUrlAfter } from '../../helpers';
  * it says why it came back. Draws nothing.
  */
 const BranchWatch = () => {
-  const { environment, subscriptionManager } = useBuilderNetwork();
+  const { place, subscriptionManager } = useBuilderNetwork();
   const { addToast } = useToast();
-  const branch = isBranchDocumentsKey(environment) ? branchNameOf(environment) : undefined;
+  const { branch } = place;
   const { go } = use(WorkingPlaceContext);
 
   useEffect(

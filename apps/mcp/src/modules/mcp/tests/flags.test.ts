@@ -38,10 +38,11 @@ describe('feature flags over MCP', () => {
     );
 
     expect(res.applied).toBe(true);
-    expect(readResource(cap.saved(), 'main', 'plitzi://flags/main')?.data).toEqual({
+    expect(readResource(cap.saved(), { environment: 'main' }, 'plitzi://flags/main')?.data).toEqual({
       beta: { description: 'The new checkout', value: false, rules: beta.rules }
     });
-    const legacy = readResource(cap.saved(), 'main', 'plitzi://schema/main/elements/legacy')?.data as AIElementDetail;
+    const legacy = readResource(cap.saved(), { environment: 'main' }, 'plitzi://schema/main/elements/legacy')
+      ?.data as AIElementDetail;
     expect(legacy.flag).toBe('!beta');
   });
 
@@ -60,10 +61,10 @@ describe('feature flags over MCP', () => {
       cap.persisters
     );
 
-    const checkout = readResource(cap.saved(), 'main', 'plitzi://schema/main/elements/checkout')
+    const checkout = readResource(cap.saved(), { environment: 'main' }, 'plitzi://schema/main/elements/checkout')
       ?.data as AIElementDetail;
     expect(checkout.flag).toBeUndefined();
-    expect(readResource(cap.saved(), 'main', 'plitzi://flags/main')?.data).toEqual({});
+    expect(readResource(cap.saved(), { environment: 'main' }, 'plitzi://flags/main')?.data).toEqual({});
   });
 
   it('refuses a flag name a template cannot read, and removing a flag the space does not declare', async () => {

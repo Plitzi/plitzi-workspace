@@ -7,6 +7,7 @@ import { ownVersion } from '../helpers/ownVersion';
 
 import type { SSRPageAdapters, SSRSpaceDeployment } from '@plitzi/sdk-kernel/types';
 import type { Environment, OfflineDataRaw, PluginRaw, Schema, SchemaRaw, Style } from '@plitzi/sdk-shared';
+import type { WorkingPlace } from '@plitzi/sdk-shared/branches';
 
 /**
  * A space fetched from Plitzi, for a server that is not Plitzi's.
@@ -505,7 +506,16 @@ export const createCloudAdapters = (config: CloudAdaptersConfig): SSRPageAdapter
    *   good copy keeps serving, because a self-hosted site going blank over somebody else's bad minute is not a
    *   trade worth making.
    */
-  const document = async (_spaceId: number, env: string, rev?: number): Promise<OfflineDataRaw | undefined> => {
+  // The cloud serves an environment's releases, and no branch: one asked of a branch is none — never its environment's.
+  const document = async (
+    _spaceId: number,
+    { environment: env, branch }: WorkingPlace,
+    rev?: number
+  ): Promise<OfflineDataRaw | undefined> => {
+    if (branch !== undefined) {
+      return undefined;
+    }
+
     if (isLive(env)) {
       return once(`live:${env}`, () => fetchSpace(env));
     }

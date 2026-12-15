@@ -361,8 +361,11 @@ type ServerAdapters = {
   - **`resolve(req)`** — which space and environment a request is. Return `{ error: { code, message } }` to abort with
     an HTTP error. Optionally include `templateProps` to override template variables, or `pluginNames` to activate
     plugins for the space (see [Plugins](#plugins) and [Template props](#template-props)).
-  - **`document(spaceId, environment, revision?)`** — the space snapshot (schema, plugins, styles, collections) for SSR.
-  - **`version(spaceId, environment, revision?)`** *(optional)* — what the document is at, without reading it: anything
+  - **`document(spaceId, place, revision?)`** — the space snapshot (schema, plugins, styles, collections) for SSR.
+    `place` is where the pages are read from: `{ environment, branch? }` (`WorkingPlace`) — a branch of the
+    environment only on a deployment that keeps branches, at a branch's preview address. One that keeps none reads
+    `place.environment` and answers nothing for a branch, as the file and cloud adapters do.
+  - **`version(spaceId, place, revision?)`** *(optional)* — what the document is at, without reading it: anything
     that changes whenever it does (a row's `updatedAt`, a hash), or `undefined` for no such document. Given, every
     process keeps the documents it parsed (the last 32 read, one read in flight per space) and reads one again only when
     its version moves — the page server, the actions engine, its jobs and `createActionsModule` alike, which read
@@ -442,7 +445,7 @@ loses everything it asks for. Many spaces on one server are a sub-domain each (`
 |---|---|
 | `renderGrant` | A page that renders the space itself — a site published as files, an embed, a desktop app — asking with the space's public `render` key in `Authorization`, from an origin the key allows. The key names the space; `?environment=` and `?revision=` the version (the live one when none). A visit: metered. Only the header — a key in the address (`?access-token`) is a tool's page and goes on. Put it first. |
 | `authoringPreview` | A credential presented on a host you own: a builder's preview, a tool's page (a thumbnail, a journey). A secret one (`agent`, `host`) is an author's, and the render `authoring` — metering skips it; the space's public key is an author's only when `isAuthor(req, grant)` says so (a session with a role on the space), and otherwise a visit, metered as one — it is in every published page. After `renderGrant`. |
-| `snapshotPreview` | A version's own address on the spaces' domain, the address its access (`keyOf`, the deployment's HMAC): `<name>--r12-production-<key>` a snapshot, `<name>--b-<branch>-<key>` a branch as it is now — resolved as `main` with `documents: 'branch:<name>'`, its design drawn over the draft's code, data and flags. The space is its sub-domain `name` (`spaceIdOf(name)`), or its id after a `--` where the name is too long to carry whole (`<cut>--b-<branch>--<space>-<key>`); `find(spaceId, address)` says whether the space still holds it. The key is `PREVIEW_KEY_LENGTH` (8) characters of [a-z0-9]. Never for search. Before `wildcardSubdomain`. |
+| `snapshotPreview` | A version's own address on the spaces' domain, the address its access (`keyOf`, the deployment's HMAC): `<name>--r12-production-<key>` a snapshot, `<name>--b-<branch>-<key>` a branch as it is now — resolved as `main` with `branch: '<name>'` apart, its design drawn over the draft's code, data and flags. The space is its sub-domain `name` (`spaceIdOf(name)`), or its id after a `--` where the name is too long to carry whole (`<cut>--b-<branch>--<space>-<key>`); `find(spaceId, address)` says whether the space still holds it. The key is `PREVIEW_KEY_LENGTH` (8) characters of [a-z0-9]. Never for search. Before `wildcardSubdomain`. |
 | `wildcardSubdomain` | `<slug>.example.app`, with no per-space row to configure. Refuses to read a deeper sub-domain as a slug. |
 | `verifiedDomain` | A custom domain, through a row that says it was proven — and what its owner holds its pages to (`security`, below). |
 | `fixedSpace` | Always this one — a single-space deployment, or a catch-all last in the chain. |

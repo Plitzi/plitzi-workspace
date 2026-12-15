@@ -1,6 +1,7 @@
 const SpaceAddSnippetMutation = /* GraphQL */ `
   mutation SpaceAddSnippetMutation(
     $environment: String!
+    $branch: String
     $element: Json!
     $style: Json
     $dropPosition: String!
@@ -10,6 +11,7 @@ const SpaceAddSnippetMutation = /* GraphQL */ `
   ) {
     SpaceAddSnippet(
       environment: $environment
+      branch: $branch
       element: $element
       style: $style
       dropPosition: $dropPosition

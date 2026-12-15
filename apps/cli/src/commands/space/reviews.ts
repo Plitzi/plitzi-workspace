@@ -4,6 +4,7 @@ import chalk from 'chalk';
 
 import { notesWriterOf } from '@plitzi/sdk-shared/handover';
 import { isRecord } from '@plitzi/sdk-shared/helpers';
+import { reviewVersionLine } from '@plitzi/sdk-shared/reviews';
 
 import { authorizedRequest } from '../../account/session';
 import { connectToSpace } from '../account/account';
@@ -11,7 +12,7 @@ import { fail } from '../shared/terminal';
 
 import type { AccountOptions } from '../account/account';
 import type { DeliveryNotes, SpaceDelivery } from '@plitzi/sdk-shared/handover';
-import type { ReviewRead } from '@plitzi/sdk-shared/reviews';
+import type { VersionReview } from '@plitzi/sdk-shared/reviews';
 
 /**
  * `plitzi space reviews`, `plitzi space review` and `plitzi space delivery-notes`: the space's reviews read and asked
@@ -57,7 +58,7 @@ const saidIn = (data: unknown): string | undefined =>
       ? data.reason
       : undefined;
 
-const isReview = (value: unknown): value is ReviewRead =>
+const isReview = (value: unknown): value is VersionReview =>
   isRecord(value) &&
   typeof value.id === 'string' &&
   typeof value.status === 'string' &&
@@ -65,7 +66,7 @@ const isReview = (value: unknown): value is ReviewRead =>
   (value.branch === undefined || typeof value.branch === 'string') &&
   Array.isArray(value.verdicts);
 
-const isReviewList = (value: unknown): value is ReviewRead[] => Array.isArray(value) && value.every(isReview);
+const isReviewList = (value: unknown): value is VersionReview[] => Array.isArray(value) && value.every(isReview);
 
 const isDelivery = (value: unknown): value is SpaceDelivery =>
   isRecord(value) && typeof value.notes === 'string' && typeof value.revision === 'number';
@@ -73,8 +74,8 @@ const isDelivery = (value: unknown): value is SpaceDelivery =>
 const isDeliveryNotes = (value: unknown): value is DeliveryNotes => isRecord(value) && typeof value.notes === 'string';
 
 /** A review as lines a person scans: the version and where it stands, what it waits for, then who said what. */
-export const reviewText = (review: ReviewRead): string[] => [
-  `${chalk.bold(review.status)}  ${review.branch === undefined ? `${review.environment} r${String(review.revision)}` : `the branch ${review.branch} at change #${String(review.revision)}`}  ${chalk.dim(`#${review.id}`)}` +
+export const reviewText = (review: VersionReview): string[] => [
+  `${chalk.bold(review.status)}  ${reviewVersionLine(review)}  ${chalk.dim(`#${review.id}`)}` +
     (review.waitingFor.length > 0 ? `  ${chalk.yellow(`waiting for ${review.waitingFor.join(', ')}`)}` : ''),
   `  ${chalk.dim(`asked by ${review.requestedBy.name}${review.reviewers.length > 0 ? ` of ${review.reviewers.map(person => person.name).join(', ')}` : ''}:`)} ${review.note ?? ''}`,
   ...review.verdicts.map(

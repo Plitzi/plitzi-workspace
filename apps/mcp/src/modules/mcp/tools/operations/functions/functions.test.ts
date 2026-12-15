@@ -122,7 +122,7 @@ describe('plitzi_try_function', () => {
   };
   const ctx = (tryIt?: ToolContext['tryFunction']): ToolContext => ({
     space: buildSpace(),
-    env: 'main',
+    env: { environment: 'main' },
     persisters: {},
     ...(tryIt ? { tryFunction: tryIt } : {})
   });

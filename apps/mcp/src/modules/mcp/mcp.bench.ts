@@ -40,7 +40,7 @@ const pageRefOf = (pi: number): string => `home-${pi}`;
 const elementRefOf = (pi: number, n: number): string => `el-${pi}-${n}`;
 
 const LAST_PAGE = PAGES - 1;
-const pageUriStr = pageUri('main', pageRefOf(LAST_PAGE));
+const pageUriStr = pageUri({ environment: 'main' }, pageRefOf(LAST_PAGE));
 const elementUriStr = `plitzi://schema/main/elements/${elementRefOf(LAST_PAGE, PER_PAGE)}`;
 
 // --- Operation generators (valid against the primary fixture, so apply/dryRun exercises the success path). ---
@@ -137,8 +137,8 @@ const expectedVersionsFor = (ops: Operation[]): Record<string, string> => {
   const expected: Record<string, string> = {};
   for (const op of ops) {
     if ('pageRef' in op && typeof op.pageRef === 'string') {
-      const uri = pageUri('main', op.pageRef);
-      const version = resourceVersion(space, 'main', uri);
+      const uri = pageUri({ environment: 'main' }, op.pageRef);
+      const version = resourceVersion(space, { environment: 'main' }, uri);
       if (version) {
         expected[uri] = version;
       }
@@ -153,10 +153,10 @@ const expected1000 = expectedVersionsFor(patch1000);
 test('reads — warm (memo hot within a request)', async ({ bench }) => {
   await bench.compare(
     bench('page skeleton (100-node tree)', () => {
-      readResource(space, 'main', pageUriStr);
+      readResource(space, { environment: 'main' }, pageUriStr);
     }),
     bench('element detail (deep element)', () => {
-      readResource(space, 'main', elementUriStr);
+      readResource(space, { environment: 'main' }, elementUriStr);
     })
   );
 });
@@ -165,19 +165,19 @@ test('reads — cold (fresh request: index + memo rebuilt)', async ({ bench }) =
   await bench.compare(
     bench('page skeleton (100-node tree)', () => {
       invalidateIndex(space.schema);
-      readResource(space, 'main', pageUriStr);
+      readResource(space, { environment: 'main' }, pageUriStr);
     }),
     bench('element detail (deep element)', () => {
       invalidateIndex(space.schema);
-      readResource(space, 'main', elementUriStr);
+      readResource(space, { environment: 'main' }, elementUriStr);
     }),
     bench('primer (cold-start bundle)', () => {
       invalidateIndex(space.schema);
-      readResource(space, 'main', 'plitzi://primer/main');
+      readResource(space, { environment: 'main' }, 'plitzi://primer/main');
     }),
     bench('page styles (every class a page uses)', () => {
       invalidateIndex(space.schema);
-      readResource(space, 'main', `${pageUriStr}/styles`);
+      readResource(space, { environment: 'main' }, `${pageUriStr}/styles`);
     })
   );
 });
@@ -241,22 +241,22 @@ test('apply — structural & guarded', async ({ bench }) => {
 test('search', async ({ bench }) => {
   await bench.compare(
     bench('common term (matches every element)', () => {
-      search({ query: 'box' }, space, 'main');
+      search({ query: 'box' }, space, { environment: 'main' });
     }),
     bench('common term with include:detail', () => {
-      search({ query: 'box', include: 'detail' }, space, 'main');
+      search({ query: 'box', include: 'detail' }, space, { environment: 'main' });
     }),
     bench('deep pagination (offset 2000)', () => {
-      search({ query: 'box', offset: 2000 }, space, 'main');
+      search({ query: 'box', offset: 2000 }, space, { environment: 'main' });
     }),
     bench('filter by type', () => {
-      search({ query: 'box', filters: { type: 'container' } }, space, 'main');
+      search({ query: 'box', filters: { type: 'container' } }, space, { environment: 'main' });
     }),
     bench('filter by pageRef (one page)', () => {
-      search({ query: 'box', filters: { pageRef: pageRefOf(0) } }, space, 'main');
+      search({ query: 'box', filters: { pageRef: pageRefOf(0) } }, space, { environment: 'main' });
     }),
     bench('no matches (full scan, empty result)', () => {
-      search({ query: 'zzz-no-such-token' }, space, 'main');
+      search({ query: 'zzz-no-such-token' }, space, { environment: 'main' });
     })
   );
 });
@@ -281,16 +281,16 @@ test('style ops & reads', async ({ bench }) => {
       await apply({ dryRun: true, operations: def1000 }, space);
     }),
     bench('read: definitions list', () => {
-      readResource(space, 'main', defsUri('main'));
+      readResource(space, { environment: 'main' }, defsUri({ environment: 'main' }));
     }),
     bench('read: one definition', () => {
-      readResource(space, 'main', defUri('main', 'box-0'));
+      readResource(space, { environment: 'main' }, defUri({ environment: 'main' }, 'box-0'));
     }),
     bench('read: global-styles list', () => {
-      readResource(space, 'main', globalsUri('main'));
+      readResource(space, { environment: 'main' }, globalsUri({ environment: 'main' }));
     }),
     bench('read: style-variables', () => {
-      readResource(space, 'main', styleVarsUri('main'));
+      readResource(space, { environment: 'main' }, styleVarsUri({ environment: 'main' }));
     })
   );
 });
@@ -299,15 +299,15 @@ test('catalog reads (whole-space scans)', async ({ bench }) => {
   await bench.compare(
     bench('types registry', () => {
       invalidateIndex(space.schema);
-      readResource(space, 'main', typesUri);
+      readResource(space, { environment: 'main' }, typesUri);
     }),
     bench('interactions catalog', () => {
       invalidateIndex(space.schema);
-      readResource(space, 'main', interactionsUri('main'));
+      readResource(space, { environment: 'main' }, interactionsUri({ environment: 'main' }));
     }),
     bench('data-sources catalog', () => {
       invalidateIndex(space.schema);
-      readResource(space, 'main', dataSourcesUri('main'));
+      readResource(space, { environment: 'main' }, dataSourcesUri({ environment: 'main' }));
     })
   );
 });
@@ -345,22 +345,22 @@ test('scaling — 12k-element space', { timeout: 300_000 }, async ({ bench }) =>
       await apply({ dryRun: true, operations: bigPatch1000 }, bigSpace);
     }),
     bench('search: common term (matches all 12k)', () => {
-      search({ query: 'box' }, bigSpace, 'main');
+      search({ query: 'box' }, bigSpace, { environment: 'main' });
     }),
     bench('page skeleton read (cold)', () => {
       invalidateIndex(bigSpace.schema);
-      readResource(bigSpace, 'main', pageUri('main', 'home-59'));
+      readResource(bigSpace, { environment: 'main' }, pageUri({ environment: 'main' }, 'home-59'));
     }),
     bench('apply: 250 deletes (dryRun)', async () => {
       await apply({ dryRun: true, operations: bigDelete250 }, bigSpace);
     }),
     bench('types registry (cold)', () => {
       invalidateIndex(bigSpace.schema);
-      readResource(bigSpace, 'main', typesUri);
+      readResource(bigSpace, { environment: 'main' }, typesUri);
     }),
     bench('interactions catalog (cold)', () => {
       invalidateIndex(bigSpace.schema);
-      readResource(bigSpace, 'main', interactionsUri('main'));
+      readResource(bigSpace, { environment: 'main' }, interactionsUri({ environment: 'main' }));
     })
   );
 });
@@ -372,14 +372,14 @@ test('single mega-page (one page, 2000 elements)', async ({ bench }) => {
   await bench.compare(
     bench('page skeleton read (cold)', () => {
       invalidateIndex(megaSpace.schema);
-      readResource(megaSpace, 'main', pageUri('main', 'home-0'));
+      readResource(megaSpace, { environment: 'main' }, pageUri({ environment: 'main' }, 'home-0'));
     }),
     bench('page styles read (cold)', () => {
       invalidateIndex(megaSpace.schema);
-      readResource(megaSpace, 'main', `${pageUri('main', 'home-0')}/styles`);
+      readResource(megaSpace, { environment: 'main' }, `${pageUri({ environment: 'main' }, 'home-0')}/styles`);
     }),
     bench('search: common term (matches all 2000)', () => {
-      search({ query: 'box' }, megaSpace, 'main');
+      search({ query: 'box' }, megaSpace, { environment: 'main' });
     })
   );
 });

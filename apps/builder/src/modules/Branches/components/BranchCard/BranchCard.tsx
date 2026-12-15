@@ -91,7 +91,7 @@ const BranchCard = ({ branch, tone, current, moved = 0, onChanged }: BranchCardP
   );
 
   const handleReview = useCallback(() => {
-    askFor({ environment: branch.environment, revision: branch.seq });
+    askFor({ environment: branch.environment, branch: branch.name, revision: branch.seq });
     openPanel(REVIEWS_PANEL_ID);
   }, [askFor, branch.environment, branch.seq, openPanel]);
 

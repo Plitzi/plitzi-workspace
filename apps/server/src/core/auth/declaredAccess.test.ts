@@ -51,7 +51,7 @@ describe('what a tenant’s people hold, for tenants a deployment keeps itself',
     const held = await access?.(marta({ lola: ['owner'] }), on('lola'));
 
     expect(held).toMatchObject({ roles: ['owner'], permissions: ['tenantManage', 'tenantBrand'] });
-    expect(document).toHaveBeenCalledWith(7, 'production', 3);
+    expect(document).toHaveBeenCalledWith(7, { environment: 'production' }, 3);
   });
 
   it('gives nothing on another tenant’s pages, nor on the space’s own', async () => {

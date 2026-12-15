@@ -19,8 +19,8 @@ export type TSpaceReviews = {
 export type TSpaceReviewsQuery = { SpaceReviews: TSpaceReviews };
 
 const SpaceReviewsQuery = /* GraphQL */ `
-  query SpaceReviewsQuery($environment: String, $revision: Int) {
-    SpaceReviews(environment: $environment, revision: $revision) {
+  query SpaceReviewsQuery($environment: String, $branch: String, $revision: Int) {
+    SpaceReviews(environment: $environment branch: $branch, revision: $revision) {
       viewerId
       reviews {
         ${REVIEW_FIELDS}

@@ -35,7 +35,7 @@ describe('a page’s HTML, as an agent reads it', () => {
     };
     const answer = await lookTool.execute(
       { pageRef: 'home', view: 'html' },
-      { space: buildSpace(), env: 'main', persisters: {}, spaceId: 1, preview }
+      { space: buildSpace(), env: { environment: 'main' }, persisters: {}, spaceId: 1, preview }
     );
 
     expect(Math.ceil(JSON.stringify(answer).length / 4)).toBeLessThan(30_000);

@@ -19,7 +19,8 @@ export type ComparedVersions = {
 };
 
 /** A review the reader is about to ask for: a snapshot, picked in the publish sheet or the Activity. */
-export type ReviewDraft = { environment: string; revision: number };
+/** The version a review is asked of: an environment's snapshot, or — with `branch` — a branch of it at its change. */
+export type ReviewDraft = { environment: string; branch?: string; revision: number };
 
 export type ReviewsContextValue = {
   reviews: VersionReview[];

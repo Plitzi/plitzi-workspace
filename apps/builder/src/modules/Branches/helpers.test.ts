@@ -65,8 +65,8 @@ describe('branches in the builder', () => {
 
   it('says where a branch is on its way to the draft, by its review as it is now', () => {
     const review = (revision: number, status: VersionReview['status']) =>
-      ({ id: `r${String(revision)}`, environment: 'branch:menu', revision, status }) as VersionReview;
-    const branch = { environment: 'branch:menu' as const, seq: 3 };
+      ({ id: `r${String(revision)}`, environment: 'main', branch: 'menu', revision, status }) as VersionReview;
+    const branch = { name: 'menu', environment: 'main' as const, seq: 3 };
 
     expect(branchStepOf(0, undefined)).toBe('empty');
     expect(branchStepOf(3, undefined)).toBe('changes');
@@ -89,7 +89,7 @@ describe('branches in the builder', () => {
 
 const branchAt = (name: string, createdAt: number, changes: number[], merged?: number): BranchSummary => ({
   name,
-  environment: `branch:${name}`,
+  environment: 'main',
   createdBy: { userId: 1, name: 'ana' },
   createdAt,
   seq: changes.length,

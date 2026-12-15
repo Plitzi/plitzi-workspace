@@ -19,6 +19,7 @@ import type {
   SpaceReleases
 } from '@plitzi/sdk-shared';
 import type { SpaceActivityPage, SpaceActivityQuery } from '@plitzi/sdk-shared/activity';
+import type { WorkingPlace } from '@plitzi/sdk-shared/branches';
 import type {
   CommentContext,
   CommentPerson,
@@ -114,9 +115,9 @@ export interface ToolContext {
   /** The space's reviews, bound to it and to the member the agent acts for — asked for and read, never given. Only
    *  plitzi_reviews uses them. */
   reviews?: {
-    list: (query: { environment?: string; status?: ReviewStatus }) => Promise<VersionReview[]>;
+    list: (query: { place?: WorkingPlace; status?: ReviewStatus }) => Promise<VersionReview[]>;
     request: (asked: {
-      environment: string;
+      place: WorkingPlace;
       revision?: number;
       reviewers?: string[];
       note?: string;

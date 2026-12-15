@@ -32,7 +32,7 @@ export type ReviewsProviderProps = { children: ReactNode };
  * over the builder.
  */
 const ReviewsProvider = ({ children }: ReviewsProviderProps) => {
-  const { query, mutate, subscriptionManager, environment } = useBuilderNetwork();
+  const { query, mutate, subscriptionManager, place } = useBuilderNetwork();
   const { addToast } = useToast();
   const { may } = useSpaceAccess();
   const [reviews, setReviews] = useState<VersionReview[]>([]);
@@ -120,10 +120,11 @@ const ReviewsProvider = ({ children }: ReviewsProviderProps) => {
   }, []);
 
   const request = useCallback(
-    async ({ environment, revision }: ReviewDraft, reviewers: number[], note: string) => {
+    async ({ environment, branch, revision }: ReviewDraft, reviewers: number[], note: string) => {
       const answer = await mutate(
         'SpaceReviewRequest',
-        { environment, revision, reviewers, ...(note.trim() ? { note } : {}) },
+        // The version named whole — its environment and, apart, its branch — never the place this builder works on.
+        { environment, branch: branch ?? null, revision, reviewers, ...(note.trim() ? { note } : {}) },
         true
       );
       if (!answer.result) {
@@ -275,8 +276,13 @@ const ReviewsProvider = ({ children }: ReviewsProviderProps) => {
 
   // The branch this builder is on, held by a review its reviewers have not decided: read only until they do.
   const hold = useMemo(
-    () => ({ review: reviews.find(review => review.environment === environment && review.status === 'open') }),
-    [environment, reviews]
+    () => ({
+      review:
+        place.branch === undefined
+          ? undefined
+          : reviews.find(review => review.branch === place.branch && review.status === 'open')
+    }),
+    [place.branch, reviews]
   );
 
   return (

@@ -79,24 +79,30 @@ const WIDGET: Operation[] = [
 ];
 
 const rendered = (): unknown => {
-  const result = renderTool.execute({ operations: WIDGET }, { space, env: 'main', persisters: {} }) as CallToolResult;
+  const result = renderTool.execute(
+    { operations: WIDGET },
+    { space, env: { environment: 'main' }, persisters: {} }
+  ) as CallToolResult;
 
   return result.content;
 };
 
 const ANSWERS: Record<Exclude<keyof typeof budgets, (typeof HOST_ANSWERS)[number]>, () => unknown> = {
-  'plitzi://primer': () => readResource(space, 'main', primerUri('main')),
-  'plitzi://schema/…/pages/{ref}': () => readResource(space, 'main', pageUri('main', 'home-29')),
-  'plitzi://schema/…/elements/{ref}': () => readResource(space, 'main', 'plitzi://schema/main/elements/el-29-100'),
-  'plitzi://definitions': () => readResource(space, 'main', defsUri('main')),
-  'plitzi://types': () => readResource(space, 'main', typesUri),
-  'plitzi://global-styles': () => readResource(space, 'main', globalsUri('main')),
-  'plitzi://interactions': () => readResource(space, 'main', interactionsUri('main')),
-  'plitzi://style-variables': () => readResource(space, 'main', styleVarsUri('main')),
-  'plitzi://map': () => readResource(withActions, 'main', mapUri('main')),
-  'plitzi://map/{ref}': () => readResource(withActions, 'main', mapItemUri('main', 'page:home-5')),
-  plitzi_search: () => search({ query: 'box' }, space, 'main'),
-  'plitzi_search include detail': () => search({ query: 'box', include: 'detail' }, space, 'main'),
+  'plitzi://primer': () => readResource(space, { environment: 'main' }, primerUri({ environment: 'main' })),
+  'plitzi://schema/…/pages/{ref}': () =>
+    readResource(space, { environment: 'main' }, pageUri({ environment: 'main' }, 'home-29')),
+  'plitzi://schema/…/elements/{ref}': () =>
+    readResource(space, { environment: 'main' }, 'plitzi://schema/main/elements/el-29-100'),
+  'plitzi://definitions': () => readResource(space, { environment: 'main' }, defsUri({ environment: 'main' })),
+  'plitzi://types': () => readResource(space, { environment: 'main' }, typesUri),
+  'plitzi://global-styles': () => readResource(space, { environment: 'main' }, globalsUri({ environment: 'main' })),
+  'plitzi://interactions': () => readResource(space, { environment: 'main' }, interactionsUri({ environment: 'main' })),
+  'plitzi://style-variables': () => readResource(space, { environment: 'main' }, styleVarsUri({ environment: 'main' })),
+  'plitzi://map': () => readResource(withActions, { environment: 'main' }, mapUri({ environment: 'main' })),
+  'plitzi://map/{ref}': () =>
+    readResource(withActions, { environment: 'main' }, mapItemUri({ environment: 'main' }, 'page:home-5')),
+  plitzi_search: () => search({ query: 'box' }, space, { environment: 'main' }),
+  'plitzi_search include detail': () => search({ query: 'box', include: 'detail' }, space, { environment: 'main' }),
   plitzi_describe_operation: () => describeOperation(undefined),
   'plitzi_describe_operation upsertElement': () => describeOperation('upsertElement'),
   plitzi_render: rendered
@@ -121,7 +127,10 @@ describe('what each answer costs, on a large space', () => {
 
   // A budget on an empty map would watch nothing: the space it is measured on runs, reaches and leads somewhere.
   it('measures the map on a space whose pages run actions that reach things, and lead to each other', () => {
-    const map = readResource(withActions, 'main', mapUri('main'))?.data as Record<string, unknown[]>;
+    const map = readResource(withActions, { environment: 'main' }, mapUri({ environment: 'main' }))?.data as Record<
+      string,
+      unknown[]
+    >;
 
     expect(map.actions).toHaveLength(60);
     expect(map.calls.length).toBeGreaterThan(40);

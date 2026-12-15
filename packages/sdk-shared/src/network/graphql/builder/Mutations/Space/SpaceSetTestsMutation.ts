@@ -6,8 +6,8 @@ import type { TSpaceTests } from '../../Queries/Space/SpaceTestsQuery';
 export type TSpaceSetTestsMutation = TSpaceTests;
 
 const SpaceSetTestsMutation = /* GraphQL */ `
-  mutation SpaceSetTestsMutation($environment: String!, $tests: JsonObject!) {
-    SpaceSetTests(environment: $environment, tests: $tests) {
+  mutation SpaceSetTestsMutation($environment: String!, $branch: String, $tests: JsonObject!) {
+    SpaceSetTests(environment: $environment branch: $branch, tests: $tests) {
       ${SPACE_TESTS_FIELDS}
     }
   }

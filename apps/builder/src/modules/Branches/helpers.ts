@@ -94,12 +94,15 @@ export const BRANCH_STEPS: readonly { id: 'changes' | 'review' | 'approved' | 'm
 
 /** The review of a branch as it is now — at its latest change — none withdrawn. */
 export const reviewOfBranch = (
-  branch: Pick<BranchSummary, 'environment' | 'seq'>,
+  branch: Pick<BranchSummary, 'name' | 'environment' | 'seq'>,
   reviews: readonly VersionReview[]
 ): VersionReview | undefined =>
   reviews.find(
     review =>
-      review.environment === branch.environment && review.revision === branch.seq && review.status !== 'withdrawn'
+      review.branch === branch.name &&
+      review.environment === branch.environment &&
+      review.revision === branch.seq &&
+      review.status !== 'withdrawn'
   );
 
 export const branchStepOf = (seq: number, review: VersionReview | undefined): BranchStep => {

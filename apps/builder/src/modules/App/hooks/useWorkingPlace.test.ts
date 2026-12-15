@@ -15,11 +15,11 @@ describe('useWorkingPlace', () => {
     const { result } = renderHook(() => useWorkingPlace('main', assign));
     const firstKey = result.current.drawnKey;
 
-    expect(result.current.documents).toBe('main');
+    expect(result.current.place).toEqual({ environment: 'main' });
 
     act(() => result.current.working.go('/spaces/cafe/update/home?branch=spring-menu', { follow: 'agent-4' }));
 
-    expect(result.current.documents).toBe('branch:spring-menu');
+    expect(result.current.place).toEqual({ environment: 'main', branch: 'spring-menu' });
     expect(window.location.search).toBe('?branch=spring-menu');
     expect(result.current.working.follow).toBe('agent-4');
     expect(result.current.drawnKey).not.toBe(firstKey);
@@ -28,12 +28,12 @@ describe('useWorkingPlace', () => {
     act(() => {
       window.dispatchEvent(new PopStateEvent('popstate'));
     });
-    expect(result.current.documents).toBe('branch:spring-menu');
+    expect(result.current.place).toEqual({ environment: 'main', branch: 'spring-menu' });
     window.history.replaceState(null, '', '/spaces/cafe/update/home');
     act(() => {
       window.dispatchEvent(new PopStateEvent('popstate'));
     });
-    expect(result.current.documents).toBe('main');
+    expect(result.current.place).toEqual({ environment: 'main' });
   });
 
   // A person following another stayed behind as they went to a branch: nothing told the room where they went.
@@ -45,7 +45,7 @@ describe('useWorkingPlace', () => {
 
     act(() => result.current.working.go('/spaces/cafe/update/home?branch=spring-menu'));
     act(() => result.current.working.go('/spaces/cafe/update/home?environment=staging'));
-    expect(result.current.documents).toBe('staging');
+    expect(result.current.place).toEqual({ environment: 'staging' });
     window.history.replaceState(null, '', '/spaces/cafe/update/home');
     act(() => {
       window.dispatchEvent(new PopStateEvent('popstate'));
@@ -68,7 +68,7 @@ describe('useWorkingPlace', () => {
 
     act(() => result.current.working.reload());
     expect(result.current.drawnKey).not.toBe(before);
-    expect(result.current.documents).toBe('branch:spring-menu');
+    expect(result.current.place).toEqual({ environment: 'main', branch: 'spring-menu' });
 
     act(() => result.current.working.go('/console'));
     expect(assign).toHaveBeenCalledWith(`${window.location.origin}/console`);

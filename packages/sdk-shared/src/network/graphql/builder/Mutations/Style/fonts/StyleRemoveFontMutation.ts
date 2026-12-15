@@ -1,6 +1,6 @@
 const StyleRemoveFontMutation = /* GraphQL */ `
-  mutation StyleRemoveFontMutation($environment: String!, $family: String!) {
-    StyleRemoveFont(environment: $environment, family: $family) {
+  mutation StyleRemoveFontMutation($environment: String!, $branch: String, $family: String!) {
+    StyleRemoveFont(environment: $environment branch: $branch, family: $family) {
       family
     }
   }

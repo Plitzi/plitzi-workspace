@@ -1,6 +1,7 @@
 const StyleAddSelectorVariableMutation = /* GraphQL */ `
   mutation StyleAddSelectorVariableMutation(
     $environment: String!
+    $branch: String
     $displayMode: String!
     $selector: String!
     $category: String!
@@ -9,6 +10,7 @@ const StyleAddSelectorVariableMutation = /* GraphQL */ `
   ) {
     StyleAddSelectorVariable(
       environment: $environment
+      branch: $branch
       displayMode: $displayMode
       selector: $selector
       category: $category

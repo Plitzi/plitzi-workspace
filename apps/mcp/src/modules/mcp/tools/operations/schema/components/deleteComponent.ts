@@ -15,12 +15,7 @@ export type DeleteComponent = z.infer<typeof deleteComponentOp>;
 
 export const deleteComponent = (space: Space, env: Env, op: DeleteComponent): OpResult => {
   if (!componentNamed(space.schema, op.ref)) {
-    return fail(
-      'missing',
-      'ref',
-      `Component "${op.ref}" not found`,
-      `Read ${componentsUri(env)} for valid refs`
-    );
+    return fail('missing', 'ref', `Component "${op.ref}" not found`, `Read ${componentsUri(env)} for valid refs`);
   }
 
   const placed = instancesOf(space.schema, op.ref);

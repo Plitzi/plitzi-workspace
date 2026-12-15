@@ -65,8 +65,8 @@ createPlatform({
 | Member | What it answers |
 | --- | --- |
 | `resolve(req)` | Which space, environment and revision a request is — by its host or a credential, never its path |
-| `document(spaceId, environment, revision?)` | The space's documents: schema, style, plugins |
-| `version(spaceId, environment, revision?)` | What the document is at, without reading it (a row's `updatedAt`, a hash). Given, each process keeps what it parsed and reads it again only when this moves |
+| `document(spaceId, place, revision?)` | The space's documents: schema, style, plugins. `place` is `{ environment, branch? }` — a branch only where the deployment keeps them |
+| `version(spaceId, place, revision?)` | What the document is at, without reading it (a row's `updatedAt`, a hash). Given, each process keeps what it parsed and reads it again only when this moves |
 | `shareImage`, `rscData` | The picture a shared page shows; a server element's data, when the server's own is not enough |
 | `latestRevision(spaceId, environment)` | The latest revision published of an environment. Given, a domain that follows its environment (`revision: 0`) is read at it, and not at all where none is published: the server resolves the revision once per run, and every member below is asked at a concrete one |
 | `actions`, `action`, `scheduled` | All its action documents (what schedules are read from, and what turns the space's actions on); one by its id — optional, found in `actions` when left out, given to read one row rather than list them all; which spaces have something scheduled |

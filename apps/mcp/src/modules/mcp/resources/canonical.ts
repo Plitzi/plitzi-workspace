@@ -1,3 +1,5 @@
+import { isEnvironmentOfASpace, placeKey } from '@plitzi/sdk-shared/branches';
+
 import { afterPrefix, aliasedRoots, itemTemplates, placeSegment, primerUri } from '../helpers';
 
 import type { Env } from '../types';
@@ -28,18 +30,30 @@ export const canonicalUri = (env: Env, uri: string): string => {
  *  resource may be stale/deleted) from a URI whose shape matches no template at all (malformed — echo the valid
  *  templates so the agent stops hand-building URIs). */
 export const resourceErrorMessage = (env: Env, uri: string): string => {
-  // A URI is read where the call works: one of elsewhere (a branch's, read on the draft) says where it is of.
-  const named = /^plitzi:\/\/[a-z-]+\/(main(?:\/branches\/[a-z0-9-]+)?)(?:\/|$)/.exec(uri)?.[1];
-  if (named !== undefined && named !== placeSegment(env)) {
-    const branch = named.startsWith('main/branches/') ? named.slice('main/branches/'.length) : undefined;
+  // A URI is read where the call works: one of elsewhere (a branch's, read on the draft) says where it is of — its
+  // environment and, apart, its branch, as `placeSegment` writes them.
+  const named = /^plitzi:\/\/[a-z-]+\/([a-z]+)(?:\/branches\/([a-z0-9-]+))?(?:\/|$)/.exec(uri);
+  const environment = named?.at(1);
+  const branch = named?.at(2);
+  // Only a segment that is an environment of a space says a place: `plitzi://render/guide` says none.
+  const there = isEnvironmentOfASpace(environment)
+    ? { environment, ...(branch === undefined ? {} : { branch }) }
+    : undefined;
+  if (there !== undefined && placeKey(there) !== placeKey(env)) {
+    const said = (place: { environment: string; branch?: string }) =>
+      place.branch === undefined
+        ? place.environment === 'main'
+          ? 'the draft'
+          : place.environment
+        : `the branch ${place.branch}`;
 
     return JSON.stringify({
       error: 'bad-value',
-      message: `'${uri}' is of ${branch === undefined ? 'the draft' : `the branch ${branch}`}, and this call reads ${placeSegment(env) === 'main' ? 'the draft' : placeSegment(env)}.`,
+      message: `'${uri}' is of ${said(there)}, and this call reads ${said(env)}.`,
       hint:
-        branch === undefined
+        there.branch === undefined
           ? 'Read it with plitzi_read, `branch` left out: the draft’s.'
-          : `Read it with plitzi_read { branch: "${branch}", uris: [...] } — every call on a branch names it.`
+          : `Read it with plitzi_read { branch: "${there.branch}", uris: [...] } — every call on a branch names it.`
     });
   }
 

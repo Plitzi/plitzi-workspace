@@ -1,6 +1,6 @@
 const SpaceRemoveVariableMutation = /* GraphQL */ `
-  mutation SpaceRemoveVariableMutation($environment: String!, $name: String!) {
-    SpaceRemoveVariable(environment: $environment, name: $name) {
+  mutation SpaceRemoveVariableMutation($environment: String!, $branch: String, $name: String!) {
+    SpaceRemoveVariable(environment: $environment branch: $branch, name: $name) {
       name
     }
   }

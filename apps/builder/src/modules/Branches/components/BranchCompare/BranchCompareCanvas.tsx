@@ -1,7 +1,7 @@
 import Button from '@plitzi/plitzi-ui/Button';
 import { use, useCallback, useState } from 'react';
 
-import { branchDocumentsKey } from '@plitzi/sdk-shared/branches';
+import { placeKey } from '@plitzi/sdk-shared/branches';
 import { useBuilderStore } from '@plitzi/sdk-shared/store';
 import AppContext from '@pmodules/App/AppContext';
 import { GUTTER, PANEL_WIDTH, PreviewDockContext } from '@pmodules/Builder/components/BuilderArea/previewDockRoom';
@@ -31,10 +31,10 @@ const BranchCompareCanvas = ({ branch }: BranchCompareCanvasProps) => {
   // A change to the draft or to this branch — by anyone, an agent too — draws that side again as it is now.
   const [changed, setChanged] = useState({ draft: 0, branch: 0 });
   const handleChanges = useCallback(
-    (documents: string[]) =>
+    (places: string[]) =>
       setChanged(previous => ({
-        draft: previous.draft + (documents.includes('main') ? 1 : 0),
-        branch: previous.branch + (documents.includes(branchDocumentsKey(branch)) ? 1 : 0)
+        draft: previous.draft + (places.includes(placeKey({ environment: 'main' })) ? 1 : 0),
+        branch: previous.branch + (places.includes(placeKey({ environment: 'main', branch })) ? 1 : 0)
       })),
     [branch]
   );

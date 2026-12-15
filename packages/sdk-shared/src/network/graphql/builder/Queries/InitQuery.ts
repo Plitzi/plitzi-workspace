@@ -10,8 +10,8 @@ export type TInitQuery = {
 };
 
 const InitQuery = /* GraphQL */ `
-  query InitQuery($environment: String!, $revision: Int) {
-    Space(environment: $environment, revision: $revision) {
+  query InitQuery($environment: String!, $branch: String, $revision: Int) {
+    Space(environment: $environment branch: $branch, revision: $revision) {
       definition {
         name
         permanentUrl

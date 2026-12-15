@@ -138,7 +138,8 @@ describe('MCP upsertDefinitions edge cases', () => {
     );
 
     expect(res.applied).toBe(true);
-    const def = readResource(cap.saved(), 'main', 'plitzi://definitions/main/box')?.data as AIDefinition;
+    const def = readResource(cap.saved(), { environment: 'main' }, 'plitzi://definitions/main/box')
+      ?.data as AIDefinition;
     expect(def.desktop?.color).toBe('red');
     expect(def.desktop).not.toHaveProperty('display');
   });
@@ -167,7 +168,8 @@ describe('MCP upsertDefinitions edge cases', () => {
     );
 
     expect(res.applied).toBe(true);
-    const def = readResource(cap.saved(), 'main', 'plitzi://definitions/main/rich')?.data as AIDefinition & {
+    const def = readResource(cap.saved(), { environment: 'main' }, 'plitzi://definitions/main/rich')
+      ?.data as AIDefinition & {
       variants?: Record<string, unknown>;
       slots?: Record<string, unknown>;
     };
@@ -192,7 +194,8 @@ describe('MCP upsertDefinitions edge cases', () => {
     );
 
     expect(res.applied).toBe(true);
-    const def = readResource(cap.saved(), 'main', 'plitzi://definitions/main/chip')?.data as AIDefinition;
+    const def = readResource(cap.saved(), { environment: 'main' }, 'plitzi://definitions/main/chip')
+      ?.data as AIDefinition;
     expect(def.desktop?.color).toBe('green');
     expect(def.desktop?.['padding-top']).toBe('4px');
   });
@@ -214,7 +217,7 @@ describe('MCP ancestor conditions (`.card:hover .icon` as part of the class)', (
 
   it('writes an ancestor state into the class, compiled, and reads it back', async () => {
     const space = await withHover();
-    const def = readResource(space, 'main', 'plitzi://definitions/main/icon')?.data as AIDefinition;
+    const def = readResource(space, { environment: 'main' }, 'plitzi://definitions/main/icon')?.data as AIDefinition;
 
     expect(def.ancestors).toEqual(hover);
     expect(space.style.platform.desktop.icon.cache).toContain(':where(.card:hover) &{transform:translateX(3px);}');
@@ -237,7 +240,8 @@ describe('MCP ancestor conditions (`.card:hover .icon` as part of the class)', (
       space,
       cap.persisters
     );
-    const patched = readResource(cap.saved(), 'main', 'plitzi://definitions/main/icon')?.data as AIDefinition;
+    const patched = readResource(cap.saved(), { environment: 'main' }, 'plitzi://definitions/main/icon')
+      ?.data as AIDefinition;
     expect(patched.ancestors).toEqual({
       ...hover,
       sidebar: { variants: { collapsed: { desktop: { display: 'none' } } } }
@@ -249,7 +253,8 @@ describe('MCP ancestor conditions (`.card:hover .icon` as part of the class)', (
       cap.saved(),
       removal.persisters
     );
-    const removed = readResource(removal.saved(), 'main', 'plitzi://definitions/main/icon')?.data as AIDefinition;
+    const removed = readResource(removal.saved(), { environment: 'main' }, 'plitzi://definitions/main/icon')
+      ?.data as AIDefinition;
     expect(Object.keys(removed.ancestors ?? {})).toEqual(['sidebar']);
   });
 });

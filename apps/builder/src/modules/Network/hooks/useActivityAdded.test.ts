@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import useActivityAdded, { ACTIVITY_GATHER_MS } from './useActivityAdded';
 
-type Listener = (payload: { kind: string; documents: string }) => void;
+type Listener = (payload: { kind: string; environment: string; branch?: string }) => void;
 
 const listeners = new Set<Listener>();
 const off = vi.fn();
@@ -23,9 +23,9 @@ vi.mock('./useBuilderNetwork', () => ({
   })
 }));
 
-const tell = (kind: string, documents = 'main') => {
+const tell = (kind: string, branch?: string) => {
   for (const listener of listeners) {
-    listener({ kind, documents });
+    listener({ kind, environment: 'main', ...(branch === undefined ? {} : { branch }) });
   }
 };
 
@@ -45,14 +45,14 @@ describe('useActivityAdded', () => {
     renderHook(() => useActivityAdded(['change', 'branch'], onAdded));
 
     tell('change');
-    tell('change', 'branch:menu');
+    tell('change', 'menu');
     tell('comment');
-    tell('branch', 'branch:menu');
+    tell('branch', 'menu');
     expect(onAdded).not.toHaveBeenCalled();
 
     vi.advanceTimersByTime(ACTIVITY_GATHER_MS);
     expect(onAdded).toHaveBeenCalledTimes(1);
-    expect(onAdded).toHaveBeenCalledWith(['main', 'branch:menu']);
+    expect(onAdded).toHaveBeenCalledWith(['main', 'main/menu']);
   });
 
   it('answers nothing of a kind it does not watch, and stops listening as it goes', () => {

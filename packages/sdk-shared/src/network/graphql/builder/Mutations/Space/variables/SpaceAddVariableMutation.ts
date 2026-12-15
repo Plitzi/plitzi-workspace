@@ -1,6 +1,7 @@
 const SpaceAddVariableMutation = /* GraphQL */ `
   mutation SpaceAddVariableMutation(
     $environment: String!
+    $branch: String
     $name: String!
     $category: String
     $type: String!
@@ -9,6 +10,7 @@ const SpaceAddVariableMutation = /* GraphQL */ `
   ) {
     SpaceAddVariable(
       environment: $environment
+      branch: $branch
       name: $name
       category: $category
       type: $type

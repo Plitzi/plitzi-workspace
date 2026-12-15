@@ -8,7 +8,7 @@ import type { Space } from '../helpers';
 import type { AIPageSkeleton } from '../types';
 
 const skeleton = (space: Space, ref: string) =>
-  readResource(space, 'main', `plitzi://schema/main/pages/${ref}`)?.data as AIPageSkeleton;
+  readResource(space, { environment: 'main' }, `plitzi://schema/main/pages/${ref}`)?.data as AIPageSkeleton;
 
 describe('MCP — the unavailable page', () => {
   it('makes the page drawn when the space cannot be served, with when, and reads both back', async () => {

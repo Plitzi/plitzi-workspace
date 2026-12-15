@@ -51,7 +51,8 @@ const withLayout = async (): Promise<Space> => {
 describe('MCP shared layouts', () => {
   it('lists the shells and the pages rendered inside each', async () => {
     const space = await withLayout();
-    const layouts = readResource(space, 'main', 'plitzi://schema/main/layouts')?.data as AILayoutSummary[];
+    const layouts = readResource(space, { environment: 'main' }, 'plitzi://schema/main/layouts')
+      ?.data as AILayoutSummary[];
 
     expect(layouts).toHaveLength(1);
     expect(layouts[0]).toMatchObject({
@@ -66,7 +67,7 @@ describe('MCP shared layouts', () => {
 
   it('names the shell on the page that renders inside it', async () => {
     const space = await withLayout();
-    const pages = readResource(space, 'main', 'plitzi://schema/main/pages')?.data as AIPageSummary[];
+    const pages = readResource(space, { environment: 'main' }, 'plitzi://schema/main/pages')?.data as AIPageSummary[];
 
     expect(pages.find(page => page.ref === 'pricing')).toMatchObject({
       layout: 'main-layout',
@@ -76,7 +77,8 @@ describe('MCP shared layouts', () => {
 
   it('reads a shell as a page does — same URI, same skeleton', async () => {
     const space = await withLayout();
-    const shell = readResource(space, 'main', 'plitzi://schema/main/pages/main-layout')?.data as AIPageSkeleton;
+    const shell = readResource(space, { environment: 'main' }, 'plitzi://schema/main/pages/main-layout')
+      ?.data as AIPageSkeleton;
 
     expect(shell.ref).toBe('main-layout');
     expect(JSON.stringify(shell)).toContain('sidebar');
@@ -100,13 +102,14 @@ describe('MCP shared layouts', () => {
     );
 
     expect(res.applied, JSON.stringify(res.errors)).toBe(true);
-    const shell = readResource(cap.saved(), 'main', 'plitzi://schema/main/pages/main-layout')?.data as AIPageSkeleton;
+    const shell = readResource(cap.saved(), { environment: 'main' }, 'plitzi://schema/main/pages/main-layout')
+      ?.data as AIPageSkeleton;
     expect(JSON.stringify(shell)).toContain('upgrade-card');
   });
 
   it('reports a layout element under the layout, not as belonging to nothing', async () => {
     const space = await withLayout();
-    const hits = search({ query: 'sidebar' }, space, 'main');
+    const hits = search({ query: 'sidebar' }, space, { environment: 'main' });
 
     expect(hits.results.some(hit => hit.ref === 'sidebar' && hit.pageRef === 'main-layout')).toBe(true);
   });
@@ -132,7 +135,8 @@ describe('MCP shared layouts', () => {
       await withLayout(),
       cap.persisters
     );
-    const pages = readResource(cap.saved(), 'main', 'plitzi://schema/main/pages')?.data as AIPageSummary[];
+    const pages = readResource(cap.saved(), { environment: 'main' }, 'plitzi://schema/main/pages')
+      ?.data as AIPageSummary[];
 
     expect(pages.find(page => page.ref === 'home')?.layout).toBeUndefined();
     // Its slot went with it: a container of a shell the page no longer renders in.
@@ -167,10 +171,11 @@ describe('MCP shared layouts', () => {
     );
 
     expect(res.applied, JSON.stringify(res.errors)).toBe(true);
-    const layouts = readResource(cap.saved(), 'main', 'plitzi://schema/main/layouts')?.data as AILayoutSummary[];
+    const layouts = readResource(cap.saved(), { environment: 'main' }, 'plitzi://schema/main/layouts')
+      ?.data as AILayoutSummary[];
     expect(layouts).toEqual([]);
     // The chrome went with it, rather than being left behind with nothing to hang off.
-    expect(readResource(cap.saved(), 'main', 'plitzi://schema/main/pages/main-layout')).toBeNull();
+    expect(readResource(cap.saved(), { environment: 'main' }, 'plitzi://schema/main/pages/main-layout')).toBeNull();
   });
 
   it('refuses a page pointed at a shell that does not exist', async () => {

@@ -38,7 +38,7 @@ import type {
   Style
 } from '@plitzi/sdk-shared';
 import type { ActivityReader, SpaceActivityPage, SpaceActivityQuery } from '@plitzi/sdk-shared/activity';
-import type { OpenBranch, DocumentsKey } from '@plitzi/sdk-shared/branches';
+import type { OpenBranch, WorkingPlace } from '@plitzi/sdk-shared/branches';
 import type { CommentPerson, CommentStatus, CommentThread, CommentWrite } from '@plitzi/sdk-shared/comments';
 import type { FlagOverrides } from '@plitzi/sdk-shared/flags';
 import type {
@@ -125,11 +125,11 @@ export type SSRSpaceDeployment = {
   spaceId?: number | null;
   revision?: number;
   /**
-   * Where the pages' documents are read from, when not `environment`'s own: a branch (`branch:<name>`) previewed at its
-   * address — its design drawn over the environment's code, data and flags, which a branch never carries. Every read of
-   * the document (`adapters.space.document`, `version`, `held`) and the page cache are keyed by it.
+   * A branch of `environment`, by name, previewed at its address: its design drawn over the environment's code, data
+   * and flags, which a branch never carries. Every read of the document (`adapters.space.document`, `version`, `held`)
+   * is asked at this place, and the page cache is keyed by it.
    */
-  documents?: string;
+  branch?: string;
   /**
    * This environment of the space is under maintenance (`SpaceMaintenance`): nothing of it runs — no call, route,
    * server element, webhook, job or schedule, whoever asks — and every page is its maintenance page, sent with a 503,
@@ -257,27 +257,27 @@ export type SpaceAdapter = {
    *  Asked at the revision the request resolved to, as it is — unlike what a run reads (`latestRevision`): `0` in a
    *  published environment is that environment's latest, which this answers itself, since the page server keys what
    *  it keeps of a page by that address (a publish moves no key). So does `version`. */
-  document?: (spaceId: number, environment: string, revision?: number) => Promise<OfflineDataRaw | undefined>;
+  document?: (spaceId: number, place: WorkingPlace, revision?: number) => Promise<OfflineDataRaw | undefined>;
   /**
    * The space whole — its style's `platform` with it — as an edit reads it: what a preview applies operations to before
    * it renders. Given when `document` hands a render only its part of the style (a page never needs the editor's
    * `platform`); absent, `document` is read, and has to hold the whole style.
    */
-  editableDocument?: (spaceId: number, environment: string, revision?: number) => Promise<OfflineDataRaw | undefined>;
+  editableDocument?: (spaceId: number, place: WorkingPlace, revision?: number) => Promise<OfflineDataRaw | undefined>;
   /**
    * What the space's document is at, without reading it — anything that changes whenever the document does (a row's
    * `updatedAt`, a hash); undefined, there is no such document. Given, the server keeps the documents it parsed in this
    * process and reads one again (`document`) only when this answers otherwise, so a request asks a few bytes rather
    * than megabytes. Left out, `document` is asked every time.
    */
-  version?: (spaceId: number, environment: string, revision?: number) => Promise<string | undefined>;
+  version?: (spaceId: number, place: WorkingPlace, revision?: number) => Promise<string | undefined>;
   /**
    * The document this process holds, its version (`version`) asked within the last few seconds, asking nothing:
    * undefined when it holds none, or none asked lately. Set by the server on a space with both `document` and `version`
    * (`withHeldDocuments`) — a deployment gives none. What a request asks before it knows it renders: a page served
    * from the cache reads no document.
    */
-  held?: (spaceId: number, environment: string, revision?: number) => Promise<OfflineDataRaw | undefined>;
+  held?: (spaceId: number, place: WorkingPlace, revision?: number) => Promise<OfflineDataRaw | undefined>;
   /**
    * The picture this deployment makes of a space for a shared link — what a page shows when neither it nor the space
    * names one (`settings.shareImage`). Given, a page with none names `DEFAULT_SHARE_IMAGE` on its own host, and this
@@ -353,22 +353,22 @@ export type AuthoringAdapter = {
   admit?: (req: SSRRequest, calls: number) => Promise<{ error: string } | undefined>;
   /** The element schema and the style document, whole (with `platform`/`mode`), for the MCP tools to read and write. */
   schema?: {
-    get: (spaceId: number, documents: DocumentsKey) => Promise<Schema | undefined>;
+    get: (spaceId: number, place: WorkingPlace) => Promise<Schema | undefined>;
     /** Persist the schema mutated by `apply`. Omitted, `apply` reports `persisted: false`. */
-    save?: (spaceId: number, documents: DocumentsKey, schema: Schema, write: SSRWriteContext) => Promise<void>;
+    save?: (spaceId: number, place: WorkingPlace, schema: Schema, write: SSRWriteContext) => Promise<void>;
   };
   style?: {
-    get: (spaceId: number, documents: DocumentsKey) => Promise<Style | undefined>;
+    get: (spaceId: number, place: WorkingPlace) => Promise<Style | undefined>;
     /**
      * Persist the style mutated by `apply`, as given: `style.cache` arrives already compiled — the renderer serves that
      * string and nothing else, so recomputing it is not a detail to delegate. Omitted, `apply` reports `persisted: false`.
      */
-    save?: (spaceId: number, documents: DocumentsKey, style: Style, write: SSRWriteContext) => Promise<void>;
+    save?: (spaceId: number, place: WorkingPlace, style: Style, write: SSRWriteContext) => Promise<void>;
   };
   /** Read the semantic catalog of the space's PLUGIN (custom) element types — label/description/category from
    *  each installed plugin's manifest — so the MCP `plitzi://types` resource can explain what custom elements do.
    *  The MCP already knows the built-in types. When omitted, custom types surface with their observed label only. */
-  components?: (spaceId: number, documents: DocumentsKey) => Promise<ComponentCatalog | undefined>;
+  components?: (spaceId: number, place: WorkingPlace) => Promise<ComponentCatalog | undefined>;
   /**
    * The space's connectors, so the MCP can list them and author provider elements against them. Space-level server-side
    * state: the manifests name endpoints and an auth scheme, so this never feeds a browser. Without `save`/`delete`,
@@ -439,9 +439,9 @@ export type AuthoringAdapter = {
   renderCredential?: (spaceId: number) => Promise<string | undefined>;
   /** The space's change history, read-only: what every writer saved, and for whom. When omitted, the MCP offers no
    *  history resource. */
-  changes?: (spaceId: number, documents: DocumentsKey, query: SSRChangeQuery) => Promise<SSRChangePage>;
+  changes?: (spaceId: number, place: WorkingPlace, query: SSRChangeQuery) => Promise<SSRChangePage>;
   /**
-   * The space's open branches (`OpenBranch`): what an agent's `branch:<name>` is checked against — a name not among
+   * The space's open branches (`OpenBranch`): what an agent's `branch` is checked against — a name not among
    * them is refused, naming them, and never read as the draft — and what the primer lists. When omitted, the MCP works
    * on the draft alone and refuses a branch, saying the deployment keeps none.
    */
@@ -487,25 +487,25 @@ export type AuthoringAdapter = {
     ) => Promise<{ done: true; pages: number; pictures: number } | SketchRefusal>;
   };
   comments?: {
-    list: (spaceId: number, documents: DocumentsKey, query: SSRCommentQuery) => Promise<CommentThread[]>;
+    list: (spaceId: number, place: WorkingPlace, query: SSRCommentQuery) => Promise<CommentThread[]>;
     /** Who a message may mention and a thread be assigned to: everyone who reaches the space. */
     people: (spaceId: number) => Promise<CommentPerson[]>;
     /**
      * How many threads a guest wrote in wait for the team's approval. `list` never answers them, nor do the writes act
      * on one: a guest's words are no member's ask until someone of the team says so.
      */
-    awaitingApproval: (spaceId: number, documents: DocumentsKey) => Promise<number>;
+    awaitingApproval: (spaceId: number, place: WorkingPlace) => Promise<number>;
     /** A thread on an element of the space, or — `sketch` — on a layer or an object of a sketch's page. */
     open: (
       spaceId: number,
-      documents: DocumentsKey,
+      place: WorkingPlace,
       asked: { elementId: string; context: unknown; body: string; sketch?: { sketchId: string; pageId: string } },
       write: SSRWriteContext
     ) => Promise<CommentWrite>;
     /** A reply — on a thread shared with a client, an internal note of the team when `internal`: the client never reads it. */
     reply: (
       spaceId: number,
-      documents: DocumentsKey,
+      place: WorkingPlace,
       threadId: string,
       body: string,
       write: SSRWriteContext,
@@ -513,7 +513,7 @@ export type AuthoringAdapter = {
     ) => Promise<CommentWrite>;
     setStatus: (
       spaceId: number,
-      documents: DocumentsKey,
+      place: WorkingPlace,
       threadId: string,
       status: CommentStatus,
       write: SSRWriteContext
@@ -521,7 +521,7 @@ export type AuthoringAdapter = {
     /** The thread given to a person who reaches the space, or to nobody (`null`). */
     assign: (
       spaceId: number,
-      documents: DocumentsKey,
+      place: WorkingPlace,
       threadId: string,
       userId: number | null,
       write: SSRWriteContext
@@ -552,10 +552,10 @@ export type AuthoringAdapter = {
    * person's. When omitted, the MCP offers no `plitzi_reviews`.
    */
   reviews?: {
-    list: (spaceId: number, query: { environment?: string; status?: ReviewStatus }) => Promise<VersionReview[]>;
+    list: (spaceId: number, query: { place?: WorkingPlace; status?: ReviewStatus }) => Promise<VersionReview[]>;
     request: (
       spaceId: number,
-      asked: { environment: string; revision?: number; reviewers?: string[]; note?: string },
+      asked: { place: WorkingPlace; revision?: number; reviewers?: string[]; note?: string },
       write: SSRWriteContext
     ) => Promise<ReviewRequestOutcome>;
   };

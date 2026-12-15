@@ -67,7 +67,7 @@ describe('what has one reading is read that way, and said', () => {
 // A model is not trusted to notice it is going round in circles: the tool does.
 describe('the same batch refused again', () => {
   it('says so the second time, and is not run the third', async () => {
-    const ctx = { space: buildSpace(), env: 'main' as const, persisters: {}, spaceId: 9001 };
+    const ctx = { space: buildSpace(), env: { environment: 'main' } as const, persisters: {}, spaceId: 9001 };
     const broken = { operations: [{ type: 'deleteElement', pageRef: 'ghost', ref: 'c1' }] };
 
     const first = (await applyTool.execute(broken, ctx)) as { errors?: unknown[]; again?: string };

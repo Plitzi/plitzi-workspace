@@ -1,6 +1,6 @@
 import { sharedContext } from '../../react/sharedContext';
 
-import type { DocumentsKey } from '../../branches';
+import type { WorkingPlace } from '../../branches';
 import type { Server } from '../../types';
 import type { FetchPolicy } from '@apollo/client/core';
 
@@ -9,8 +9,8 @@ type NetworkContextValueBase = {
   server: Server;
   userKey: string;
   webId: number;
-  /** The draft, a published environment, or a branch the builder works on (`branch:<name>`). */
-  environment: DocumentsKey;
+  /** Where the builder works: an environment — the draft, `main`, or a published one — and, apart, a branch of it. */
+  place: WorkingPlace;
 };
 
 export type NetworkContextValueBuilder<
@@ -73,7 +73,7 @@ const networkContextDefaultValue: NetworkContextValue = {
   server: {} as Server,
   userKey: '',
   webId: '',
-  environment: 'development'
+  place: { environment: 'main' }
 } as unknown as NetworkContextValue;
 
 const NetworkContext = sharedContext<NetworkContextValue>('NetworkContext', networkContextDefaultValue);

@@ -6,8 +6,8 @@ import type { CommentThread } from '../../../../../comments/types';
 export type TSpaceCommentDeleteMessageMutation = { thread: CommentThread | null };
 
 const SpaceCommentDeleteMessageMutation = /* GraphQL */ `
-  mutation SpaceCommentDeleteMessageMutation($environment: String!, $threadId: String!, $messageId: String!) {
-    SpaceCommentDeleteMessage(environment: $environment, threadId: $threadId, messageId: $messageId) {
+  mutation SpaceCommentDeleteMessageMutation($environment: String!, $branch: String, $threadId: String!, $messageId: String!) {
+    SpaceCommentDeleteMessage(environment: $environment branch: $branch, threadId: $threadId, messageId: $messageId) {
       thread {
         ${COMMENT_THREAD_FIELDS}
       }

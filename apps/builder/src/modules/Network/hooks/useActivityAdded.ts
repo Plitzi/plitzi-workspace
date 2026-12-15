@@ -1,5 +1,7 @@
 import { useEffect, useRef } from 'react';
 
+import { placeKey } from '@plitzi/sdk-shared/branches';
+
 import useBuilderNetwork from './useBuilderNetwork';
 
 import type { SpaceActivityKind } from '@plitzi/sdk-shared/activity';
@@ -9,10 +11,10 @@ export const ACTIVITY_GATHER_MS = 400;
 
 /**
  * Calls `onAdded` once something of `kinds` joins the space's activity — anyone's, on the draft or any branch — with
- * whose documents it was of (`main`, or a branch's `branch:<name>`), so a panel reads again what it shows instead of
- * waiting for a reload. A burst is answered once, after it settles.
+ * where each happened (`placeKey`: `main`, `main/menu`), so a panel reads again what it shows instead of waiting for a
+ * reload. A burst is answered once, after it settles.
  */
-const useActivityAdded = (kinds: readonly SpaceActivityKind[], onAdded: (documents: string[]) => void): void => {
+const useActivityAdded = (kinds: readonly SpaceActivityKind[], onAdded: (places: string[]) => void): void => {
   const { subscriptionManager } = useBuilderNetwork();
   const latest = useRef(onAdded);
   const watched = kinds.join(',');
@@ -24,17 +26,17 @@ const useActivityAdded = (kinds: readonly SpaceActivityKind[], onAdded: (documen
   useEffect(() => {
     const wanted = new Set(watched.split(','));
     let timer: ReturnType<typeof setTimeout> | undefined;
-    let documents = new Set<string>();
-    const off = subscriptionManager.subscribe('SPACE_ACTIVITY_ADDED', ({ kind, documents: whose }) => {
+    let places = new Set<string>();
+    const off = subscriptionManager.subscribe('SPACE_ACTIVITY_ADDED', ({ kind, environment, branch }) => {
       if (!wanted.has(kind)) {
         return;
       }
 
-      documents.add(whose);
+      places.add(placeKey({ environment, ...(branch === undefined ? {} : { branch }) }));
       clearTimeout(timer);
       timer = setTimeout(() => {
-        const told = [...documents];
-        documents = new Set();
+        const told = [...places];
+        places = new Set();
         latest.current(told);
       }, ACTIVITY_GATHER_MS);
     });

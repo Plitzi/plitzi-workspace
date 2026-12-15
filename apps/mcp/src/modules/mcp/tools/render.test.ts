@@ -20,7 +20,7 @@ const widget: Operation[] = [
 ] as Operation[];
 
 // plitzi_render is spaceless — it authors a throwaway space of its own — so the context it is handed is inert.
-const context: ToolContext = { space: emptySpace(), env: 'main', persisters: {} };
+const context: ToolContext = { space: emptySpace(), env: { environment: 'main' }, persisters: {} };
 
 describe('plitzi_render', () => {
   it('renders a self-contained widget from operations', () => {

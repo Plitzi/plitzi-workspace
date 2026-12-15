@@ -4,7 +4,7 @@ import Input from '@plitzi/plitzi-ui/Input';
 import Select from '@plitzi/plitzi-ui/Select';
 import { useCallback, useRef, useState } from 'react';
 
-import { WORKING_DOCUMENTS_HEADER } from '@plitzi/sdk-shared/branches';
+import { workingPlaceHeaders } from '@plitzi/sdk-shared/branches';
 import { FontValidationError, parseSpaceFont } from '@plitzi/sdk-shared/style';
 import Notice from '@pmodules/App/components/Notice';
 import { platformFetch } from '@pmodules/Network/helpers/platformVersion';
@@ -32,7 +32,7 @@ const WEIGHTS = [100, 200, 300, 400, 500, 600, 700, 800, 900];
  * `font-family` could not tell two entries of one name apart anyway.
  */
 const AddHostedFont = ({ fonts, onAdd, onUpdate }: AddHostedFontProps) => {
-  const { server, userKey, webId, environment } = useBuilderNetwork();
+  const { server, userKey, webId, place } = useBuilderNetwork();
   const inputRef = useRef<HTMLInputElement>(null);
   const [family, setFamily] = useState('');
   const [fallback, setFallback] = useState('system-ui, sans-serif');
@@ -50,7 +50,7 @@ const AddHostedFont = ({ fonts, onAdd, onUpdate }: AddHostedFontProps) => {
         headers: {
           'plitzi-access-token': userKey,
           'Content-Type': 'application/octet-stream',
-          [WORKING_DOCUMENTS_HEADER]: environment
+          ...workingPlaceHeaders(place)
         },
         body: await file.arrayBuffer()
       });
@@ -64,7 +64,7 @@ const AddHostedFont = ({ fonts, onAdd, onUpdate }: AddHostedFontProps) => {
 
       return (await response.json()) as UploadedFace;
     },
-    [server.apiServer, webId, userKey, environment]
+    [server.apiServer, webId, userKey, place]
   );
 
   const handleUpload = useCallback(async () => {

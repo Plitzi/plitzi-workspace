@@ -1,18 +1,23 @@
 import { gql } from '@apollo/client/core';
 import { useCallback, useMemo, useRef, useEffect } from 'react';
 
+import { placeKey, variablesAt } from '@plitzi/sdk-shared/branches';
 import { pConsole } from '@plitzi/sdk-shared/devTools';
 import { validateSpaceEvent } from '@plitzi/sdk-shared/network';
 import { SpaceEventSubscription } from '@plitzi/sdk-shared/network/graphql/builder';
 
 import type { ApolloClient } from '@apollo/client/core';
+import type { WorkingPlace } from '@plitzi/sdk-shared/branches';
 import type { SpaceEventMap, SpaceEventName, TSpaceEventSubscription } from '@plitzi/sdk-shared/network';
 import type { ReactNode } from 'react';
+
+const DRAFT: WorkingPlace = { environment: 'main' };
 
 export type UseSubscriptionsManagerProps = {
   onMessage?: (message: ReactNode, type?: 'info' | 'success' | 'warning' | 'error' | 'default') => void;
   client: ApolloClient;
-  environment?: string;
+  /** Where the builder works: the stream carries the edits made there — an environment and, apart, a branch of it. */
+  place?: WorkingPlace;
   disabled?: boolean;
 };
 
@@ -30,7 +35,9 @@ type RegisteredHandler = SpaceEventHandler<SpaceEventName>;
  * stream, so registering interest in one is a map entry rather than another subscription: the socket is opened once,
  * on the first registration, and closed when the last one goes.
  */
-const useSubscriptionsManager = ({ onMessage, client, environment, disabled }: UseSubscriptionsManagerProps) => {
+const useSubscriptionsManager = ({ onMessage, client, place = DRAFT, disabled }: UseSubscriptionsManagerProps) => {
+  // Compared and sent by what it says, not by the object: a place said again the same keeps its stream.
+  const key = placeKey(place);
   const handlers = useRef(new Map<SpaceEventName, Set<RegisteredHandler>>());
   const stream = useRef<{ unsubscribe(): void } | undefined>(undefined);
 
@@ -72,12 +79,14 @@ const useSubscriptionsManager = ({ onMessage, client, environment, disabled }: U
     }
 
     stream.current = client
-      .subscribe<TSpaceEventSubscription>({ query: gql(SpaceEventSubscription), variables: { environment } })
+      .subscribe<TSpaceEventSubscription>({ query: gql(SpaceEventSubscription), variables: variablesAt(place) })
       .subscribe({
         next: dispatch,
         error: err => onMessage?.(`Subscription Error: ${err}`, 'error')
       });
-  }, [client, environment, dispatch, onMessage]);
+    // `key` says `place` whole: the stream is opened again only when where the builder works does change.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [client, key, dispatch, onMessage]);
 
   const closeStream = useCallback(() => {
     stream.current?.unsubscribe();
@@ -141,22 +150,22 @@ const useSubscriptionsManager = ({ onMessage, client, environment, disabled }: U
     closeStream();
   }, [closeStream]);
 
-  // The environment travels in the stream's variables, so switching it has to reopen the socket. The handlers
-  // registered against it are untouched: they are keyed by event, not by connection.
-  const environmentOpened = useRef(environment);
+  // The place travels in the stream's variables, so switching it has to reopen the socket. The handlers registered
+  // against it are untouched: they are keyed by event, not by connection.
+  const placeOpened = useRef(key);
   useEffect(() => {
-    if (environmentOpened.current === environment) {
+    if (placeOpened.current === key) {
       return;
     }
 
-    environmentOpened.current = environment;
+    placeOpened.current = key;
     if (!stream.current) {
       return;
     }
 
     closeStream();
     openStream();
-  }, [environment, closeStream, openStream]);
+  }, [key, closeStream, openStream]);
 
   useEffect(() => {
     return () => {

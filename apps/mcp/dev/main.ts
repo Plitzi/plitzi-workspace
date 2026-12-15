@@ -8,6 +8,7 @@ import { createServer } from '../src/server';
 
 import type { SSRAdapters } from '@plitzi/sdk-kernel/types';
 import type { Schema, Style } from '@plitzi/sdk-shared';
+import type { WorkingPlace } from '@plitzi/sdk-shared/branches';
 
 // The lib build replaces `VERSION` with the package version (see vite.config.ts `define`); running the sources
 // through tsx there is no such replacement, and the MCP server reports it in its handshake.
@@ -32,12 +33,12 @@ const readStyle = (): Style => JSON.parse(readFileSync(stylePath(), 'utf-8')) as
 const getGrant = () => Promise.resolve({ spaceId: 1, scope: 'agent' as const, canWrite: true });
 const getSchema = (): Promise<Schema> => Promise.resolve(readSchema());
 const getStyle = (): Promise<Style> => Promise.resolve(readStyle());
-const saveSchema = (_spaceId: number, _environment: string, schema: Schema): Promise<void> => {
+const saveSchema = (_spaceId: number, _place: WorkingPlace, schema: Schema): Promise<void> => {
   writeFileSync(spacePath(), JSON.stringify({ schema }, null, 2));
 
   return Promise.resolve();
 };
-const saveStyle = (_spaceId: number, _environment: string, style: Style): Promise<void> => {
+const saveStyle = (_spaceId: number, _place: WorkingPlace, style: Style): Promise<void> => {
   writeFileSync(stylePath(), JSON.stringify(style, null, 2));
 
   return Promise.resolve();

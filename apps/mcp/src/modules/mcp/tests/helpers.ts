@@ -239,7 +239,7 @@ const malformedSpace = (): Space => ({
  * anything is saved, so a refusal here is the one an agent meets.
  */
 const checkBatch = (input: { operations: Operation[] }, space: Space): ValidationResult => {
-  const result = draftBatch(space, 'main', input.operations);
+  const result = draftBatch(space, { environment: 'main' }, input.operations);
   if (!result.ok) {
     return { valid: false, errors: result.errors, warnings: result.warnings };
   }

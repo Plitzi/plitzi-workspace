@@ -1,6 +1,7 @@
 const SpaceMoveElementMutation = /* GraphQL */ `
   mutation SpaceMoveElementMutation(
     $environment: String!
+    $branch: String
     $elementId: String!
     $from: String!
     $to: String!
@@ -8,6 +9,7 @@ const SpaceMoveElementMutation = /* GraphQL */ `
   ) {
     SpaceMoveElement(
       environment: $environment
+      branch: $branch
       elementId: $elementId
       from: $from
       to: $to

@@ -1,3 +1,4 @@
+import { placeServed } from '@plitzi/sdk-kernel/deployment';
 import { visitorAccess } from '@plitzi/sdk-shared/auth';
 import { checkTenantsContract } from '@plitzi/sdk-shared/tenants';
 
@@ -16,8 +17,7 @@ const declaredSettings = async (
     return undefined;
   }
 
-  return (await document(deployment.spaceId, deployment.environment ?? 'main', deployment.revision ?? 0))?.schema
-    .settings;
+  return (await document(deployment.spaceId, placeServed(deployment), deployment.revision ?? 0))?.schema.settings;
 };
 
 /** `user`, holding besides what it held the roles and permissions of `held`. */

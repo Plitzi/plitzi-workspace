@@ -38,7 +38,12 @@ const store = (space: Space = buildSpace()) => {
     }
   };
   // Each call reads the space as the store holds it then, as a request on the server does.
-  const ctx = (): ToolContext => ({ space: structuredClone(cap.saved()), env: 'main', persisters, spaceId: 1 });
+  const ctx = (): ToolContext => ({
+    space: structuredClone(cap.saved()),
+    env: { environment: 'main' },
+    persisters,
+    spaceId: 1
+  });
 
   return { ctx, saved: cap.saved, writes };
 };

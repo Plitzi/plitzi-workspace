@@ -1,6 +1,6 @@
+import { placeServed } from '@plitzi/sdk-kernel/deployment';
 import { STYLE_SHEET_PATH } from '@plitzi/sdk-shared/style';
 
-import { documentsAt } from '../../core/services/servedSpace';
 import { styleSheetOf } from '../../helpers/hydrationPayload';
 
 import type { SSRPageServerConfig } from '../../types';
@@ -29,7 +29,7 @@ export const handleStyleSheet = async (
   const offlineData =
     hash === undefined
       ? undefined
-      : await config.adapters.space.document(spaceId, documentsAt(req.ctx.spaceDeployment), revision);
+      : await config.adapters.space.document(spaceId, placeServed(req.ctx.spaceDeployment), revision);
   const sheet = offlineData ? styleSheetOf(offlineData) : undefined;
   if (!sheet) {
     res.setStatus(404);

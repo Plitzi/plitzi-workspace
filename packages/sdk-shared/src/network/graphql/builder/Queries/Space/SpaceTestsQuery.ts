@@ -52,8 +52,8 @@ export const SPACE_TESTS_FIELDS = /* GraphQL */ `
 `;
 
 const SpaceTestsQuery = /* GraphQL */ `
-  query SpaceTestsQuery($environment: String!) {
-    SpaceTests(environment: $environment) {
+  query SpaceTestsQuery($environment: String!, $branch: String) {
+    SpaceTests(environment: $environment branch: $branch) {
       ${SPACE_TESTS_FIELDS}
     }
   }

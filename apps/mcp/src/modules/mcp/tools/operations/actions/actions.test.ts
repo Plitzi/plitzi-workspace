@@ -8,7 +8,7 @@ import { emptySpace } from '../../../helpers';
 import type { UpsertAction } from './upsertAction';
 import type { Space } from '../../../helpers';
 
-const env = 'main';
+const env = { environment: 'main' } as const;
 
 const base = (overrides: Partial<UpsertAction> = {}): UpsertAction => ({
   type: 'upsertAction',

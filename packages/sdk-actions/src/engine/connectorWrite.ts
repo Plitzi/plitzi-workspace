@@ -1,3 +1,4 @@
+import { placeServed } from '@plitzi/sdk-kernel/deployment';
 import { serverLog } from '@plitzi/sdk-kernel/log';
 import { privateOriginsOf } from '@plitzi/sdk-kernel/outbound';
 
@@ -67,7 +68,8 @@ export const handleAction = async (
     return;
   }
 
-  const offlineData = await config.adapters.space.document(spaceId, environment, revision);
+  // The page's design — a branch's at its preview — holds the element: read where the page was drawn from.
+  const offlineData = await config.adapters.space.document(spaceId, placeServed(req.ctx.spaceDeployment), revision);
   const element = offlineData?.schema.flat[body.elementId];
   if (!element || element.definition.runtime !== 'server') {
     fail(res, 404, 'Unknown provider element');

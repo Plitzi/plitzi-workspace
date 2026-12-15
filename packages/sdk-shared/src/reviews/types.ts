@@ -42,8 +42,14 @@ export type ReviewVerdictEntry = { by: ReviewerSaid; verdict: ReviewVerdict; at:
 
 export type VersionReview = {
   id: string;
-  /** The snapshot under review: an environment past the draft, and its revision there. */
+  /**
+   * The version under review: a snapshot of an environment past the draft, or — with `branch` — a branch of the
+   * environment it was made from, as it was at its change `revision`.
+   */
   environment: string;
+  /** A branch's review, by name. None, a snapshot's. */
+  branch?: string;
+  /** The snapshot's revision, or the branch's change. */
   revision: number;
   /** The snapshot's own description, as it was taken. */
   description?: string;

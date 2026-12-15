@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { registerAppTool } from '@modelcontextprotocol/ext-apps/server';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 
-import { branchNameOf, isBranchDocumentsKey } from '@plitzi/sdk-shared/branches';
+import { placeKey, readWorkingPlace } from '@plitzi/sdk-shared/branches';
 import { isRecord } from '@plitzi/sdk-shared/helpers';
 
 import { registerApps } from './apps';
@@ -63,7 +63,7 @@ export interface McpServerContext {
 }
 
 // What a call works on when it names nothing — and what every tool without an `environment` reads: the draft.
-const DRAFT: Env = 'main';
+const DRAFT: Env = { environment: 'main' };
 
 const asText = (data: unknown): CallToolResult => ({ content: [{ type: 'text', text: JSON.stringify(data) }] });
 
@@ -131,15 +131,18 @@ export const createMcpServer = async ({
    */
   const workingEnvironmentOf = async (tool: ToolDef, args: unknown): Promise<Env> => {
     const asked = tool.worksOnEnvironment && isRecord(args) ? args : {};
-    const environment = asked.environment ?? DRAFT;
-    const name = asked.branch;
-    if (environment !== DRAFT) {
+    // One reading of a place for every surface: a branch given as an environment, or a name that is none, is refused.
+    const read = readWorkingPlace({ environment: asked.environment, branch: asked.branch });
+    if (!read.ok) {
+      throw new WorkingEnvironmentError(read.error, [DRAFT.environment]);
+    }
+
+    const { environment, branch: name } = read.place;
+    if (environment !== DRAFT.environment) {
       throw new WorkingEnvironmentError(
-        isBranchDocumentsKey(environment)
-          ? `A branch is not an environment: name it apart — { environment: "main", branch: "${branchNameOf(environment)}" }.`
-          : `environment is "main", the draft — ${JSON.stringify(environment)} is not one an agent edits: change the ` +
-              `draft, then publish it (plitzi_releases)${name === undefined ? '' : '. A branch is made from main'}.`,
-        [DRAFT]
+        `environment is "main", the draft — ${JSON.stringify(environment)} is not one an agent edits: change the ` +
+          'draft, then publish it (plitzi_releases).',
+        [DRAFT.environment]
       );
     }
 
@@ -167,7 +170,7 @@ export const createMcpServer = async ({
       );
     }
 
-    return branch.environment;
+    return { environment: branch.environment, branch: branch.name };
   };
 
   const loadSpace = async (env: Env): Promise<Space> => {
@@ -263,15 +266,15 @@ export const createMcpServer = async ({
     (freeze ??= writeFreeze(spaceId !== undefined && maintenance ? () => maintenance.status(spaceId) : undefined));
 
   // Load each environment at most once per request, and only on first read/write — never for the handshake.
-  const loaded = new Map<Env, Promise<Space>>();
+  const loaded = new Map<string, Promise<Space>>();
   const getSpace = (env: Env): Promise<Space> => {
-    const known = loaded.get(env);
+    const known = loaded.get(placeKey(env));
     if (known) {
       return known;
     }
 
     const loading = loadSpace(env);
-    loaded.set(env, loading);
+    loaded.set(placeKey(env), loading);
 
     return loading;
   };

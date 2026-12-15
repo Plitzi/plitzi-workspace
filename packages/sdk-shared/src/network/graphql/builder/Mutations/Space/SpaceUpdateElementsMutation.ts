@@ -1,6 +1,6 @@
 const SpaceUpdateElementsMutation = /* GraphQL */ `
-  mutation SpaceUpdateElementsMutation($environment: String!, $elements: [Json!]!) {
-    SpaceUpdateElements(environment: $environment, elements: $elements) {
+  mutation SpaceUpdateElementsMutation($environment: String!, $branch: String, $elements: [Json!]!) {
+    SpaceUpdateElements(environment: $environment branch: $branch, elements: $elements) {
       id
       definition {
         label

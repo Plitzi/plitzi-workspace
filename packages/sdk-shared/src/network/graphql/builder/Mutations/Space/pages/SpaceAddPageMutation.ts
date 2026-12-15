@@ -5,6 +5,7 @@ export type TSpaceAddPageMutation = Element;
 const SpaceAddPageMutation = /* GraphQL */ `
   mutation SpaceAddPageMutation(
     $environment: String!
+    $branch: String
     $name: String!
     $slug: String!
     $id: String!
@@ -13,6 +14,7 @@ const SpaceAddPageMutation = /* GraphQL */ `
   ) {
     SpaceAddPage(
       environment: $environment
+      branch: $branch
       name: $name
       slug: $slug
       id: $id

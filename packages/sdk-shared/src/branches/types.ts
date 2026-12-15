@@ -54,22 +54,127 @@ export const ENVIRONMENTS_OF_A_SPACE = [
 export const isEnvironmentOfASpace = (value: unknown): value is Environment =>
   typeof value === 'string' && (ENVIRONMENTS_OF_A_SPACE as readonly string[]).includes(value);
 
-/** The place a documents' key names: a branch's is the branch, of `main`. */
+/**
+ * The environments a branch is made from: `main`, today. Every place is said and checked as its environment and, apart,
+ * its branch, so a branch made from another environment is this list grown — never a second way of saying it.
+ */
+export const BRANCHES_FROM = ['main'] as const satisfies readonly Environment[];
+
+/**
+ * The place a documents' key is kept for — at the storage boundary only, reading back what it stored. A branch's key
+ * holds its name: its environment is the one branches are made from.
+ */
 export const workingPlaceOf = (documents: DocumentsKey): WorkingPlace =>
   isBranchDocumentsKey(documents)
-    ? { environment: 'main', branch: branchNameOf(documents) }
+    ? { environment: BRANCHES_FROM[0], branch: branchNameOf(documents) }
     : { environment: documents };
 
-/** Where a place's documents are kept: a branch's own, or the environment's. */
+/**
+ * The place a stored key names, read back defensively — a row keeps it as text: none for text that is no documents' key,
+ * never a guess.
+ */
+export const placeOfDocuments = (stored: unknown): WorkingPlace | undefined =>
+  isBranchDocumentsKey(stored) || isEnvironmentOfASpace(stored) ? workingPlaceOf(stored) : undefined;
+
+/** Where a place's documents are kept — at the storage boundary only: a branch's own, or the environment's. */
 export const documentsOf = ({ environment, branch }: WorkingPlace): DocumentsKey =>
   branch === undefined ? environment : branchDocumentsKey(branch);
 
 /**
- * The documents a builder works on, said with each write (`main`, or a branch's `branch:<name>`): on a branch, the
- * platform takes only what writes the branch's design, whatever the write names — the draft is never changed from
- * inside a branch.
+ * A place as one string, for what keys a cache — never stored, never said: `main`, `main/menu`. An environment alone
+ * keys as it always has, so a cache made before branches is read the same.
  */
-export const WORKING_DOCUMENTS_HEADER = 'x-plitzi-documents';
+export const placeKey = ({ environment, branch }: { environment: string; branch?: string }): string =>
+  branch === undefined ? environment : `${environment}/${branch}`;
+
+/** Whether two places are the same: the same environment, and the same branch of it or none. */
+export const samePlace = (a: WorkingPlace, b: WorkingPlace): boolean =>
+  a.environment === b.environment && a.branch === b.branch;
+
+export type WorkingPlaceRead = { ok: true; place: WorkingPlace } | { ok: false; error: string };
+
+/**
+ * A place as a caller wrote it — GraphQL arguments, a tool's input, a query string, headers — checked: an environment
+ * of the space (`main` when none is said) and, apart, a branch of it by name. Each way of getting it wrong is said with
+ * what to write: a branch given as an environment, a name that is no branch's, a branch of an environment none is made
+ * from. One reading for every surface.
+ */
+export const readWorkingPlace = (input: { environment?: unknown; branch?: unknown }): WorkingPlaceRead => {
+  const environment = input.environment ?? 'main';
+  const branch = input.branch ?? undefined;
+  if (isBranchDocumentsKey(environment)) {
+    return {
+      ok: false,
+      error: `A branch is not an environment: name it apart — { environment: "main", branch: "${branchNameOf(environment)}" }.`
+    };
+  }
+
+  if (!isEnvironmentOfASpace(environment)) {
+    return {
+      ok: false,
+      error: `environment is one of ${ENVIRONMENTS_OF_A_SPACE.join(', ')}: ${JSON.stringify(environment)} is not one.`
+    };
+  }
+
+  if (branch === undefined) {
+    return { ok: true, place: { environment } };
+  }
+
+  if (!isBranchName(branch)) {
+    return {
+      ok: false,
+      error: `branch is a branch's name — lowercase words joined by "-": ${JSON.stringify(branch)} is not one.`
+    };
+  }
+
+  if (!(BRANCHES_FROM as readonly string[]).includes(environment)) {
+    return {
+      ok: false,
+      error: `A branch is made from ${BRANCHES_FROM.join(' or ')}: ${environment} has none — leave branch out, or name ${BRANCHES_FROM[0]}.`
+    };
+  }
+
+  return { ok: true, place: { environment, branch } };
+};
+
+/**
+ * What a builder works on, said with each request — every write, those that name no place too: on a branch, the
+ * platform takes only what writes the branch's design, whatever the write names — the draft is never changed from
+ * inside a branch. Two headers, as the place is two things.
+ */
+export const WORKING_ENVIRONMENT_HEADER = 'x-plitzi-environment';
+export const WORKING_BRANCH_HEADER = 'x-plitzi-branch';
+
+/**
+ * A request's variables at a place: the place's own — `environment` and, apart, `branch` — unless the request names one
+ * itself (either key, `null` included), whose word stands: one that names `main` reads the draft, wherever it is asked.
+ */
+export const variablesAt = (
+  { environment, branch }: WorkingPlace,
+  variables: Record<string, unknown> = {}
+): Record<string, unknown> =>
+  Object.hasOwn(variables, 'environment') || Object.hasOwn(variables, 'branch')
+    ? variables
+    : { environment, ...(branch === undefined ? {} : { branch }), ...variables };
+
+/** The headers that say a place. */
+export const workingPlaceHeaders = ({ environment, branch }: WorkingPlace): Record<string, string> => ({
+  [WORKING_ENVIRONMENT_HEADER]: environment,
+  ...(branch === undefined ? {} : { [WORKING_BRANCH_HEADER]: branch })
+});
+
+/** The place a request's headers say, checked — none said, none read (`undefined`): no builder sent it. */
+export const workingPlaceFromHeaders = (
+  headers: Record<string, string | string[] | undefined>
+): WorkingPlaceRead | undefined => {
+  const environment = headers[WORKING_ENVIRONMENT_HEADER];
+  const branch = headers[WORKING_BRANCH_HEADER];
+  if (environment === undefined && branch === undefined) {
+    return undefined;
+  }
+
+  return readWorkingPlace({ environment, branch });
+};
 
 /** A branch as the builder lists it: its name, who made it and when, how many changes it holds, whether it was merged. */
 /** One change made on a branch: when, by whom, and what it did, said as the Activity says it. */
@@ -86,7 +191,8 @@ export const BRANCH_CHANGES_LISTED = 20;
 
 export type BranchSummary = {
   name: string;
-  environment: BranchDocumentsKey;
+  /** The environment it was made from. */
+  environment: Environment;
   createdBy: { userId: number | null; name: string };
   /** Milliseconds. */
   createdAt: number;
@@ -140,11 +246,12 @@ export type BranchComparison = {
 
 /**
  * A branch an agent may work on: open — made, neither merged nor removed — and whether a review holds it read only
- * until its reviewers decide. What the MCP checks a `branch:<name>` against, and lists in its primer.
+ * until its reviewers decide. What the MCP checks a `branch` against, and lists in its primer.
  */
 export type OpenBranch = {
   name: string;
-  environment: BranchDocumentsKey;
+  /** The environment it was made from. */
+  environment: Environment;
   underReview: boolean;
 };
 

@@ -2,8 +2,8 @@
 export type TSpaceRemoveComponentMutation = boolean;
 
 const SpaceRemoveComponentMutation = /* GraphQL */ `
-  mutation SpaceRemoveComponentMutation($environment: String!, $componentId: String!) {
-    SpaceRemoveComponent(environment: $environment, componentId: $componentId)
+  mutation SpaceRemoveComponentMutation($environment: String!, $branch: String, $componentId: String!) {
+    SpaceRemoveComponent(environment: $environment branch: $branch, componentId: $componentId)
   }
 `;
 

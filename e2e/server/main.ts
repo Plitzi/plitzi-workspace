@@ -7,6 +7,7 @@ import { PORTS } from '../launchConfig';
 
 import type { SSRPageAdapters } from '@plitzi/sdk-kernel/types';
 import type { OfflineDataRaw, Schema, Style } from '@plitzi/sdk-shared';
+import type { WorkingPlace } from '@plitzi/sdk-shared/branches';
 
 /** The suite's own server.
  *
@@ -36,7 +37,7 @@ const adapters: SSRPageAdapters = {
     grant: () => Promise.resolve({ spaceId: 1, scope: 'agent', canWrite: true }),
     schema: {
       get: () => Promise.resolve(space.schema),
-      save: (_spaceId: number, _environment: string, schema: Schema) => {
+      save: (_spaceId: number, _place: WorkingPlace, schema: Schema) => {
         space = { ...space, schema };
 
         return Promise.resolve();
@@ -44,7 +45,7 @@ const adapters: SSRPageAdapters = {
     },
     style: {
       get: () => Promise.resolve(space.style),
-      save: (_spaceId: number, _environment: string, style: Style) => {
+      save: (_spaceId: number, _place: WorkingPlace, style: Style) => {
         space = { ...space, style };
 
         return Promise.resolve();

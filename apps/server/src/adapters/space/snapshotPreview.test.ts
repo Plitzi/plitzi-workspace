@@ -110,7 +110,7 @@ describe('snapshotPreview', () => {
       spaceId: 4242,
       environment: 'main',
       revision: 0,
-      documents: 'branch:spring-menu',
+      branch: 'spring-menu',
       noindex: true
     });
   });

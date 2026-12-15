@@ -95,7 +95,7 @@ const run = async (
   page: string,
   notes: string[] = []
 ): Promise<IntentAnswer> => {
-  const result = await apply({ operations, environment: ctx.env }, ctx.space, ctx.persisters);
+  const result = await apply({ operations }, ctx.space, ctx.persisters, ctx.env);
   const warnings = [...notes, ...(result.warnings ?? [])];
   if (!result.applied) {
     return {

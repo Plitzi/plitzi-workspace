@@ -7,7 +7,7 @@ import { createMcpServer } from '../server';
 
 import type { SSRAdapters } from '@plitzi/sdk-kernel/types';
 import type { Schema } from '@plitzi/sdk-shared';
-import type { OpenBranch, DocumentsKey } from '@plitzi/sdk-shared/branches';
+import type { OpenBranch, WorkingPlace } from '@plitzi/sdk-shared/branches';
 
 /**
  * A branch named by a call is where that call works: read, written and checked there. Every answer said a branch's
@@ -15,23 +15,23 @@ import type { OpenBranch, DocumentsKey } from '@plitzi/sdk-shared/branches';
  */
 
 const OPEN: OpenBranch[] = [
-  { name: 'spring-campaign', environment: 'branch:spring-campaign', underReview: false },
-  { name: 'held', environment: 'branch:held', underReview: true }
+  { name: 'spring-campaign', environment: 'main', underReview: false },
+  { name: 'held', environment: 'main', underReview: true }
 ];
 
 const connect = async (branches: OpenBranch[] | null = OPEN) => {
-  const saved = vi.fn<(environment: DocumentsKey, schema: Schema) => void>();
-  const read = vi.fn<(environment: DocumentsKey) => void>();
+  const saved = vi.fn<(place: WorkingPlace, schema: Schema) => void>();
+  const read = vi.fn<(place: WorkingPlace) => void>();
   const adapters: Partial<SSRAdapters> = {
     authoring: {
       schema: {
-        get: (_spaceId, environment) => {
-          read(environment);
+        get: (_spaceId, place) => {
+          read(place);
 
           return Promise.resolve(buildSpace().schema);
         },
-        save: (_spaceId, environment, schema) => {
-          saved(environment, schema);
+        save: (_spaceId, place, schema) => {
+          saved(place, schema);
 
           return Promise.resolve();
         }
@@ -72,9 +72,11 @@ describe('an agent naming a branch', () => {
     const answer = answerOf(await client.callTool(relabel({ branch: 'spring-campaign' })));
 
     expect(answer).toMatchObject({ applied: true, persisted: true });
-    expect(read).toHaveBeenCalledWith('branch:spring-campaign');
-    expect(read).not.toHaveBeenCalledWith('main');
-    expect(saved.mock.calls.map(([environment]) => environment)).toEqual(['branch:spring-campaign']);
+    expect(read).toHaveBeenCalledWith({ environment: 'main', branch: 'spring-campaign' });
+    expect(read).not.toHaveBeenCalledWith({ environment: 'main' });
+    expect(saved.mock.calls.map(([environment]) => environment)).toEqual([
+      { environment: 'main', branch: 'spring-campaign' }
+    ]);
   });
 
   it('works on the draft when it names none', async () => {
@@ -82,7 +84,7 @@ describe('an agent naming a branch', () => {
 
     await client.callTool(relabel());
 
-    expect(saved.mock.calls.map(([environment]) => environment)).toEqual(['main']);
+    expect(saved.mock.calls.map(([environment]) => environment)).toEqual([{ environment: 'main' }]);
   });
 
   it('is refused a branch that is not open, naming the open ones, and nothing is read or saved', async () => {

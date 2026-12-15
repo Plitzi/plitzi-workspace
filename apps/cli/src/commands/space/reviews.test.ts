@@ -60,7 +60,7 @@ describe('plitzi space review and reviews', () => {
     expect(process.exitCode).toBeUndefined();
     expect(platform.handover.asked[0]).toContain('"branch":"spring-menu"');
     expect(platform.handover.asked[0]).not.toContain('branch:');
-    expect(said.out).toContain('the branch spring-menu at change #4');
+    expect(said.out).toContain('the branch spring-menu at change 4');
 
     said.out = '';
     await reviews({ status: 'open' });

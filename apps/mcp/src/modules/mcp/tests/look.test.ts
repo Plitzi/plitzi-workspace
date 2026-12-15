@@ -25,7 +25,7 @@ const looking = () => {
   const cap = capturing(space);
   const ctx: ToolContext = {
     space,
-    env: 'main',
+    env: { environment: 'main' },
     persisters: cap.persisters,
     spaceId: 1,
     preview: {
@@ -99,7 +99,7 @@ describe('plitzi_look at a page a look cannot see as its visitors do', () => {
     const sent: PreviewRequestBody[] = [];
     const ctx: ToolContext = {
       space: buildSpace(),
-      env: 'main',
+      env: { environment: 'main' },
       persisters: {},
       spaceId: 1,
       preview: {

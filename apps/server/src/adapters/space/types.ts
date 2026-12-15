@@ -14,8 +14,8 @@ export interface SpaceResolution {
   environment?: Environment;
   /** Defaults to `0` — the live snapshot. */
   revision?: number;
-  /** Where the pages' documents are read from, when not the environment's own — see `SSRSpaceDeployment.documents`. */
-  documents?: string;
+  /** A branch of `environment`, by name, previewed at its address — see `SSRSpaceDeployment.branch`. */
+  branch?: string;
   /** The Site passwords that open it, any one of them (`SSRSpaceDeployment.credentials`); none, and it is open. */
   credentials?: SSRCredential[];
   /**

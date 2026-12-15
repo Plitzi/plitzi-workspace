@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { flagGateOf } from '@plitzi/sdk-authoring';
 import { isMotion } from '@plitzi/sdk-shared/schema';
 
-import { empty, fail, findRootByRef, resolveRef } from '../../../../helpers';
+import { empty, fail, findRootByRef, pagesUri, resolveRef } from '../../../../helpers';
 import { elementInput, position } from '../shared';
 import { DROP_POSITION, collectInputRefs, createElement, guardNewRef, pageUri, writeInitialState } from '../write';
 
@@ -34,7 +34,7 @@ export const upsertElement = (space: Space, env: Env, op: UpsertElement): OpResu
       'missing',
       'pageRef',
       `Page or layout "${op.pageRef}" not found`,
-      'Read plitzi://schema/' + env + '/pages for valid refs'
+      `Read ${pagesUri(env)} for valid refs`
     );
   }
 

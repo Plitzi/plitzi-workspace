@@ -225,7 +225,8 @@ const NetworkContextProvider = ({
       webKey,
       webId,
       server: served ? { ...server, ssr: { ...server.ssr, ...served } } : server,
-      environment,
+      // A published page is an environment's: a branch is only ever previewed, by its own address.
+      place: { environment },
       instanceId,
       userKey
     }),

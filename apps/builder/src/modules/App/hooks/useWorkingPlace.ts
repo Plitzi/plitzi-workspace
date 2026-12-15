@@ -1,29 +1,30 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
-import { branchDocumentsKey, isBranchName, isEnvironmentOfASpace, workingPlaceOf } from '@plitzi/sdk-shared/branches';
+import { isEnvironmentOfASpace, placeKey, readWorkingPlace } from '@plitzi/sdk-shared/branches';
 
 import type { WorkingPlaceContextValue } from '../WorkingPlaceContext';
 import type { Environment } from '@plitzi/sdk-shared';
-import type { DocumentsKey, WorkingPlace as Place } from '@plitzi/sdk-shared/branches';
+import type { WorkingPlace as Place } from '@plitzi/sdk-shared/branches';
 
 /**
- * What the builder works on: the environment its address names (`?environment=`), else the one it was opened for — and
- * on the draft, the branch its address names (`?branch=<name>`), a draft of its own.
+ * Where the builder works: the environment its address names (`?environment=`), else the one it was opened for — and,
+ * apart, a branch of it its address names (`?branch=<name>`), where branches are made from that environment.
  */
-export const workingOn = (opened: Environment, search: string): DocumentsKey => {
+export const workingOn = (opened: Environment, search: string): Place => {
   const params = new URLSearchParams(search);
   const named = params.get('environment');
   const environment = isEnvironmentOfASpace(named) ? named : opened;
-  const branch = params.get('branch');
+  const read = readWorkingPlace({ environment, branch: params.get('branch') });
 
-  return environment === 'main' && isBranchName(branch) ? branchDocumentsKey(branch) : environment;
+  // An address whose branch is no branch's name, or of an environment none is made from, is the environment's.
+  return read.ok ? read.place : { environment };
 };
 
 const loadPage = (href: string): void => window.location.assign(href);
 
 export type WorkingPlace = {
-  /** The documents the builder works on now. */
-  documents: DocumentsKey;
+  /** Where the builder works now: an environment and, apart, a branch of it. */
+  place: Place;
   /** What the builder is drawn again under, each time it moves or is read fresh. */
   drawnKey: string;
   working: WorkingPlaceContextValue;
@@ -44,7 +45,7 @@ const useWorkingPlace = (
     search: window.location.search,
     drawn: 0
   }));
-  const documents = workingOn(environment, place.search);
+  const where = workingOn(environment, place.search);
   const leaving = useRef(new Set<(to: Place) => void>());
 
   const onLeave = useCallback((listener: (to: Place) => void) => {
@@ -57,7 +58,7 @@ const useWorkingPlace = (
 
   const leave = useCallback(
     (search: string) => {
-      const to = workingPlaceOf(workingOn(environment, search));
+      const to = workingOn(environment, search);
       for (const listener of leaving.current) {
         listener(to);
       }
@@ -102,7 +103,7 @@ const useWorkingPlace = (
     [go, onLeave, place.follow, reload]
   );
 
-  return { documents, drawnKey: `${documents}#${String(place.drawn)}`, working };
+  return { place: where, drawnKey: `${placeKey(where)}#${String(place.drawn)}`, working };
 };
 
 export default useWorkingPlace;

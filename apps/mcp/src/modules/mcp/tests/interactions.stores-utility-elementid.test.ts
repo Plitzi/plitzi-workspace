@@ -199,7 +199,7 @@ describe('MCP interactions', () => {
     expect(res.warnings.some(w => w.includes('delayTime') && w.includes('utility'))).toBe(true);
   });
   it('exposes element callbacks and utilities with their param schema in the interactions catalog', () => {
-    const catalog = readResource(buildSpace(), 'main', 'plitzi://interactions/main')?.data as {
+    const catalog = readResource(buildSpace(), { environment: 'main' }, 'plitzi://interactions/main')?.data as {
       elementCallbacks: { action: string; params: { name: string }[] }[];
       utilities: { action: string; params: { name: string }[] }[];
     };
@@ -300,7 +300,7 @@ describe('MCP interactions', () => {
         }
       } as ComponentCatalog
     };
-    const reg = readResource(space, 'main', 'plitzi://types')?.data as {
+    const reg = readResource(space, { environment: 'main' }, 'plitzi://types')?.data as {
       types: Record<string, { source: string; props: Record<string, unknown>; slots: string[] }>;
     };
     expect(reg.types.gauge.source).toBe('plugin');

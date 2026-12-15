@@ -1,5 +1,6 @@
 import { z } from 'zod';
 
+import { placeKey } from '@plitzi/sdk-shared/branches';
 import { deepEqual } from '@plitzi/sdk-shared/helpers';
 import { generateCache } from '@plitzi/sdk-style';
 
@@ -113,9 +114,13 @@ const dataErrors = (saved: Exclude<DataSaveResult, { ok: true }>, env: Env): Val
         }
       ];
 
-export const apply = async (input: ApplyInput, space: Space, persisters?: Persisters): Promise<WriteResponse> => {
-  const env = (input.environment ?? 'main') as Env;
-
+export const apply = async (
+  input: ApplyInput,
+  space: Space,
+  persisters?: Persisters,
+  /** Where it is written: the draft unless the call named a branch of it. */
+  env: Env = { environment: 'main' }
+): Promise<WriteResponse> => {
   // First, before anything is read into a draft: a batch written against versions that have moved on is answered
   // with the conflict whatever else is wrong with it, since the agent has to read again before it can fix anything.
   const conflicts = detectConflicts(space, env, input.expectedResourceVersions);
@@ -321,13 +326,13 @@ export const applyTool = defineTool({
   access: 'write',
   run: async (input, ctx) => {
     // The same batch refused twice is not run a third time: the answer cannot change, and each attempt is paid for.
-    const key = batchKey(`${String(ctx.spaceId ?? '')}:${ctx.env}`, input.operations);
+    const key = batchKey(`${String(ctx.spaceId ?? '')}:${placeKey(ctx.env)}`, input.operations);
     const before = timesRefused(key);
     if (before >= 2) {
       return REPEATED;
     }
 
-    const result = await apply({ ...input, environment: ctx.env }, ctx.space, ctx.persisters);
+    const result = await apply(input, ctx.space, ctx.persisters, ctx.env);
     if (result.errors?.length) {
       noteRefused(key);
 

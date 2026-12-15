@@ -118,7 +118,7 @@ describe('draftBatch — suggestions', () => {
 // `compact` is sugar: what is stored, validated and read back is the same rules under tablet and under mobile.
 describe('draftBatch — compact', () => {
   it('writes a class’s compact rules for tablet and mobile, each own rule winning', () => {
-    const result = draftBatch(buildSpace(), 'main', [
+    const result = draftBatch(buildSpace(), { environment: 'main' }, [
       {
         type: 'upsertDefinition',
         ref: 'cards',
@@ -139,14 +139,14 @@ describe('draftBatch — compact', () => {
 
   it('patches both with one compact, keeping what it does not name', () => {
     const space = buildSpace();
-    const first = draftBatch(space, 'main', [
+    const first = draftBatch(space, { environment: 'main' }, [
       { type: 'upsertDefinition', ref: 'cards', desktop: { display: 'grid' }, compact: { gap: '12px', padding: '8px' } }
     ]);
     if (!first.ok) {
       throw new Error(JSON.stringify(first.errors));
     }
 
-    const patched = draftBatch(first.draft, 'main', [
+    const patched = draftBatch(first.draft, { environment: 'main' }, [
       { type: 'patchDefinition', ref: 'cards', compact: { gap: '4px', padding: null } }
     ]);
     if (!patched.ok) {

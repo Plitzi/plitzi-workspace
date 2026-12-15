@@ -16,7 +16,7 @@ const { schema } = authorSpace({
 const contextOf = (document: Schema, saved: Schema[] = [], runE2eTests?: ToolContext['runE2eTests']): ToolContext =>
   ({
     space: { schema: document },
-    env: 'main',
+    env: { environment: 'main' },
     persisters: { tests: (next: Schema) => Promise.resolve(void saved.push(next)) },
     ...(runE2eTests ? { runE2eTests } : {})
   }) as unknown as ToolContext;

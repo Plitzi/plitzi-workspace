@@ -9,7 +9,7 @@ import { tools } from '../tools';
 import type { Persisters, SearchResponse } from '../tools';
 
 describe('MCP tool registry (defineTool descriptors)', () => {
-  const ctx = () => ({ space: buildSpace(), env: 'main' as const, persisters: {} as Persisters });
+  const ctx = () => ({ space: buildSpace(), env: { environment: 'main' } as const, persisters: {} as Persisters });
 
   it('registers every tool with name, modes metadata and an execute', () => {
     expect(tools.map(t => t.name).sort()).toEqual([
@@ -284,7 +284,10 @@ describe('MCP plitzi_look tool', () => {
   });
 
   it('refuses with not-allowed when no preview client is wired', async () => {
-    const res = (await previewToolDef()?.execute({}, { space: buildSpace(), env: 'main', persisters: {} })) as {
+    const res = (await previewToolDef()?.execute(
+      {},
+      { space: buildSpace(), env: { environment: 'main' }, persisters: {} }
+    )) as {
       error?: string;
     };
     expect(res.error).toBe('not-allowed');
@@ -297,7 +300,7 @@ describe('MCP plitzi_look tool', () => {
     };
     const res = (await previewToolDef()?.execute(
       { pageRef: 'home', view: 'html' },
-      { space: buildSpace(), env: 'main', persisters: {}, spaceId: 1, preview }
+      { space: buildSpace(), env: { environment: 'main' }, persisters: {}, spaceId: 1, preview }
     )) as { html?: string; pagePath?: string; stateVersion?: string };
     expect(res.html).toContain('<!doctype html>');
     expect(res.pagePath).toBe('/');
@@ -322,7 +325,7 @@ describe('MCP plitzi_look tool', () => {
     };
     const res = (await screenshotToolDef()?.execute(
       { viewport: 'desktop', view: 'image' },
-      { space: buildSpace(), env: 'main', persisters: {}, spaceId: 1, preview: okPreview, screenshot }
+      { space: buildSpace(), env: { environment: 'main' }, persisters: {}, spaceId: 1, preview: okPreview, screenshot }
     )) as { content?: Array<{ type: string; data?: string; mimeType?: string }> };
     const image = res.content?.find(c => c.type === 'image');
     expect(image).toMatchObject({ type: 'image', data: 'AAAA', mimeType: 'image/png' });
@@ -346,7 +349,7 @@ describe('MCP plitzi_look tool', () => {
       { view: 'image' },
       {
         space: buildSpace(),
-        env: 'main',
+        env: { environment: 'main' },
         persisters: {},
         spaceId: 1,
         preview: okPreview,
@@ -364,7 +367,7 @@ describe('MCP plitzi_look tool', () => {
     };
     const res = (await screenshotToolDef()?.execute(
       {},
-      { space: buildSpace(), env: 'main', persisters: {}, spaceId: 1, preview: okPreview, screenshot }
+      { space: buildSpace(), env: { environment: 'main' }, persisters: {}, spaceId: 1, preview: okPreview, screenshot }
     )) as { warning?: string; html?: string };
     expect(res.warning).toBe('SCREENSHOT_UNAVAILABLE');
     expect(res.html).toContain('<!doctype html>');
@@ -387,7 +390,7 @@ describe('MCP plitzi_look tool', () => {
 
     await screenshotToolDef()?.execute(
       {},
-      { space: buildSpace(), env: 'main', persisters: {}, spaceId: 1, preview, screenshot }
+      { space: buildSpace(), env: { environment: 'main' }, persisters: {}, spaceId: 1, preview, screenshot }
     );
 
     expect(asked).toEqual([false]);
@@ -414,7 +417,7 @@ describe('MCP plitzi_look tool', () => {
 
     const res = (await screenshotToolDef()?.execute(
       {},
-      { space: buildSpace(), env: 'main', persisters: {}, spaceId: 1, preview, screenshot }
+      { space: buildSpace(), env: { environment: 'main' }, persisters: {}, spaceId: 1, preview, screenshot }
     )) as { warning?: string; html?: string };
 
     expect(asked).toEqual([false, undefined]);
@@ -437,7 +440,7 @@ describe('MCP plitzi_look tool', () => {
 
     const res = (await screenshotToolDef()?.execute(
       {},
-      { space: buildSpace(), env: 'main', persisters: {}, spaceId: 1, preview: okPreview, screenshot }
+      { space: buildSpace(), env: { environment: 'main' }, persisters: {}, spaceId: 1, preview: okPreview, screenshot }
     )) as { content?: unknown; accessibility?: unknown; hint?: string };
 
     expect(asked).toEqual([['accessibility']]);
@@ -463,7 +466,7 @@ describe('MCP plitzi_look tool', () => {
 
     const res = (await screenshotToolDef()?.execute(
       { view: 'both' },
-      { space: buildSpace(), env: 'main', persisters: {}, spaceId: 1, preview: okPreview, screenshot }
+      { space: buildSpace(), env: { environment: 'main' }, persisters: {}, spaceId: 1, preview: okPreview, screenshot }
     )) as { content?: Array<{ type: string; text?: string }> };
 
     const meta = res.content?.find(c => c.type === 'text')?.text ?? '';
@@ -474,7 +477,7 @@ describe('MCP plitzi_look tool', () => {
   it('falls back to HTML when no browser service is wired', async () => {
     const res = (await screenshotToolDef()?.execute(
       {},
-      { space: buildSpace(), env: 'main', persisters: {}, spaceId: 1, preview: okPreview }
+      { space: buildSpace(), env: { environment: 'main' }, persisters: {}, spaceId: 1, preview: okPreview }
     )) as { warning?: string; html?: string };
     expect(res.warning).toBe('SCREENSHOT_DISABLED');
     expect(res.html).toContain('<!doctype html>');

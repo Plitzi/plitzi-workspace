@@ -11,11 +11,12 @@ export type TSpaceRestoreElementMutation = {
 const SpaceRestoreElementMutation = /* GraphQL */ `
   mutation SpaceRestoreElementMutation(
     $environment: String!
+    $branch: String
     $seq: Int!
     $elementId: String!
     $withAncestors: Boolean
   ) {
-    SpaceRestoreElement(environment: $environment, seq: $seq, elementId: $elementId, withAncestors: $withAncestors) {
+    SpaceRestoreElement(environment: $environment branch: $branch, seq: $seq, elementId: $elementId, withAncestors: $withAncestors) {
       updated
       restored
       skipped {

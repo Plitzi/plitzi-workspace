@@ -1,6 +1,5 @@
 import { use, useCallback } from 'react';
 
-import { branchNameOf, isBranchDocumentsKey } from '@plitzi/sdk-shared/branches';
 import SidebarPanelContext from '@pmodules/App/SidebarPanelContext';
 import useBuilderNetwork from '@pmodules/Network/hooks/useBuilderNetwork';
 import BranchHoldContext from '@pmodules/Reviews/BranchHoldContext';
@@ -9,13 +8,13 @@ import { BRANCHES_PANEL_ID } from '../../helpers';
 
 /** Said in the header while the builder works on a branch, never the draft: its name, and the way to the panel. */
 const BranchChip = () => {
-  const { environment } = useBuilderNetwork();
+  const { place } = useBuilderNetwork();
   const { openPanel } = use(SidebarPanelContext);
   const { review: holding } = use(BranchHoldContext);
 
   const handleOpen = useCallback(() => openPanel(BRANCHES_PANEL_ID), [openPanel]);
 
-  if (!isBranchDocumentsKey(environment)) {
+  if (place.branch === undefined) {
     return null;
   }
 
@@ -31,7 +30,7 @@ const BranchChip = () => {
       onClick={handleOpen}
     >
       <i className="fa-solid fa-code-branch" aria-hidden />
-      {branchNameOf(environment)}
+      {place.branch}
       {holding && (
         <span className="flex items-center gap-1 border-l border-amber-300 pl-1.5 dark:border-amber-500/40">
           <i className="fa-solid fa-lock text-[10px]" aria-hidden />

@@ -1,13 +1,11 @@
-import { branchNameOf, isBranchDocumentsKey } from '@plitzi/sdk-shared/branches';
-
 import type { Env } from '../types';
 
 /**
- * Where a URI says its documents are: the environment — `main` — and a branch of it under it, `main/branches/<name>`.
- * A branch is never written where an environment goes: `branch:<name>` is only the key its documents are kept by.
+ * Where a URI says its documents are: the environment — `main` — and a branch of it under it, `main/branches/<name>`:
+ * the two said apart, as the call names them.
  */
-export const placeSegment = (env: Env): string =>
-  isBranchDocumentsKey(env) ? `main/branches/${branchNameOf(env)}` : env;
+export const placeSegment = ({ environment, branch }: Env): string =>
+  branch === undefined ? environment : `${environment}/branches/${branch}`;
 
 // Single source of truth for every plitzi:// resource URI: the builders below, the family list the canonical/alias
 // logic reads, and the small `afterPrefix` parser the resolvers use. Nothing else in the module hand-writes a
@@ -73,13 +71,15 @@ export const folderUri = (env: Env, ref: string): string => `plitzi://folders/${
 export const defsUri = (env: Env): string => `plitzi://definitions/${placeSegment(env)}`;
 export const defUri = (env: Env, ref: string): string => `plitzi://definitions/${placeSegment(env)}/${ref}`;
 export const globalsUri = (env: Env): string => `plitzi://global-styles/${placeSegment(env)}`;
-export const globalUri = (env: Env, componentType: string): string => `plitzi://global-styles/${placeSegment(env)}/${componentType}`;
+export const globalUri = (env: Env, componentType: string): string =>
+  `plitzi://global-styles/${placeSegment(env)}/${componentType}`;
 export const idsUri = (env: Env): string => `plitzi://id-styles/${placeSegment(env)}`;
 export const idUri = (env: Env, targetId: string): string => `plitzi://id-styles/${placeSegment(env)}/${targetId}`;
 export const fontsUri = (env: Env): string => `plitzi://fonts/${placeSegment(env)}`;
 export const fontUri = (env: Env, family: string): string => `plitzi://fonts/${placeSegment(env)}/${family}`;
 export const styleVarsUri = (env: Env): string => `plitzi://style-variables/${placeSegment(env)}`;
-export const styleVarUri = (env: Env, category: string): string => `plitzi://style-variables/${placeSegment(env)}/${category}`;
+export const styleVarUri = (env: Env, category: string): string =>
+  `plitzi://style-variables/${placeSegment(env)}/${category}`;
 
 // The style / schema-variable / folder families also answer under a plitzi://schema/{env}/… alias;
 // the canonical resolver folds those back to these roots.

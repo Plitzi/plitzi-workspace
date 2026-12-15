@@ -4,7 +4,6 @@ import { useToast } from '@plitzi/plitzi-ui/Toast';
 import { use, useCallback, useMemo, useState } from 'react';
 
 import { isStyleVariableCategory } from '@plitzi/sdk-shared';
-import { isBranchDocumentsKey } from '@plitzi/sdk-shared/branches';
 import { BuilderContext } from '@plitzi/sdk-shared/builder/contexts';
 import { useBuilderStore } from '@plitzi/sdk-shared/store';
 import { checkTenantsContract } from '@plitzi/sdk-shared/tenants';
@@ -44,7 +43,9 @@ const Variables = () => {
   const [storedTab, setTab] = useStorage<string>('builder-state.variables.tab', 'space');
   const [adding, setAdding] = useState(false);
   const { addToast } = useToast();
-  const { environment } = useBuilderNetwork();
+  const {
+    place: { environment }
+  } = useBuilderNetwork();
   const { builderHandler } = use(BuilderContext);
   const [filter, setFilter] = useState('');
   const [[schemaVariables, styleVariables, routeParams = {}, queryParams = {}, hostname = '', tenants]] =
@@ -67,7 +68,7 @@ const Variables = () => {
       routeParams,
       queryParams,
       hostname,
-      environment: isBranchDocumentsKey(environment) ? 'main' : environment
+      environment
     }),
     [routeParams, queryParams, hostname, environment]
   );

@@ -1,7 +1,6 @@
 import { use, useCallback, useEffect, useMemo, useRef } from 'react';
 
 import { authFailureFromResponse } from '@plitzi/sdk-shared/auth';
-import { workingPlaceOf } from '@plitzi/sdk-shared/branches';
 import { isRTEvent, RTEvent } from '@plitzi/sdk-shared/websockets';
 import WorkingPlaceContext from '@pmodules/App/WorkingPlaceContext';
 import useCollaborators from '@pmodules/Collaboration/hooks/useCollaborators';
@@ -32,7 +31,7 @@ const NetworkSubscriptionsContextProvider = ({
   // A plain map, not state: registering a listener is not a render input, and several listeners per event
   // (one collaborator area each) have to coexist without re-rendering the tree that holds them.
   const callbacksRef = useRef(new Map<RTEvent, Map<string, RTCallback>>());
-  const { webKey, instanceId, server, environment } = useBuilderNetwork();
+  const { webKey, instanceId, server, place } = useBuilderNetwork();
   const credential = use(BuilderCredentialContext);
   // The credential the socket was last opened with: the one a refusal of its session names.
   const opened = useRef('');
@@ -90,14 +89,13 @@ const NetworkSubscriptionsContextProvider = ({
 
     // Where it works joins the room — the environment and, apart, the branch: who edits a branch is no collaborator of
     // the draft's, nor of another branch's.
-    const place = workingPlaceOf(environment);
     const where = new URLSearchParams({
       environment: place.environment,
       ...(place.branch ? { branch: place.branch } : {})
     });
 
     return `${server.websocketServer}?instanceId=${instanceId}&token=${webKey}&userToken=${opened.current}&${where.toString()}`;
-  }, [credential, environment, instanceId, server.websocketServer, webKey]);
+  }, [credential, place, instanceId, server.websocketServer, webKey]);
 
   const onSessionRefused = useCallback(
     async (reason: string) =>

@@ -7,7 +7,7 @@ import { fontsToAI } from '../translator';
 
 import type { UpsertFont } from './upsertFont';
 
-const env = 'main';
+const env = { environment: 'main' } as const;
 
 const lato: UpsertFont = {
   type: 'upsertFont',

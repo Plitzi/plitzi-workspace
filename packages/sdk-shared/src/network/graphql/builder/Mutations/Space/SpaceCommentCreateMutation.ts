@@ -7,6 +7,7 @@ export type TSpaceCommentCreateMutation = CommentThread;
 const SpaceCommentCreateMutation = /* GraphQL */ `
   mutation SpaceCommentCreateMutation(
     $environment: String!
+    $branch: String
     $elementId: String!
     $context: Json!
     $body: String!
@@ -15,6 +16,7 @@ const SpaceCommentCreateMutation = /* GraphQL */ `
   ) {
     SpaceCommentCreate(
       environment: $environment
+      branch: $branch
       elementId: $elementId
       context: $context
       body: $body

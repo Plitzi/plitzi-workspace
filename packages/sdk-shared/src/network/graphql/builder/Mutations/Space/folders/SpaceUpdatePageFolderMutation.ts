@@ -3,8 +3,8 @@ import type { PageFolder } from '../../../../../../types';
 export type TSpaceUpdatePageFolderMutation = PageFolder;
 
 const SpaceUpdatePageFolderMutation = /* GraphQL */ `
-  mutation SpaceUpdatePageFolderMutation($environment: String!, $pageFolder: Json!) {
-    SpaceUpdatePageFolder(environment: $environment, pageFolder: $pageFolder) {
+  mutation SpaceUpdatePageFolderMutation($environment: String!, $branch: String, $pageFolder: Json!) {
+    SpaceUpdatePageFolder(environment: $environment branch: $branch, pageFolder: $pageFolder) {
       id
       name
       slug

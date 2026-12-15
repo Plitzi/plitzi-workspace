@@ -1,9 +1,10 @@
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 
+import { placeServed } from '@plitzi/sdk-kernel/deployment';
+
 import { iconGlyphsAt } from './glyphs';
 import { ICONS_PATH, spaceIconsOf } from './spaceIcons';
-import { documentsAt } from '../../core/services/servedSpace';
 
 import type { SpaceIconFace } from './spaceIcons';
 import type { SSRPageServerConfig } from '../../types';
@@ -69,7 +70,7 @@ export const handleIconFace = async (
   const [, hash, key] = asked;
   const { environment = 'main', revision = 0 } = req.ctx.spaceDeployment ?? {};
   const spaceId = req.ctx.spaceDeployment?.spaceId ?? 1;
-  const offlineData = await config.adapters.space.document(spaceId, documentsAt(req.ctx.spaceDeployment), revision);
+  const offlineData = await config.adapters.space.document(spaceId, placeServed(req.ctx.spaceDeployment), revision);
   const icons = offlineData ? spaceIconsOf(offlineData, iconGlyphsAt(sdkDir)) : undefined;
   const face = icons?.faces.find(candidate => candidate.key === key);
   if (!icons || !face) {

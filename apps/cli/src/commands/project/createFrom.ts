@@ -3,7 +3,7 @@ import path from 'node:path';
 
 import chalk from 'chalk';
 
-import { isBranchName } from '@plitzi/sdk-shared/branches';
+import { BRANCHES_FROM, branchNameOf, isBranchDocumentsKey, isBranchName } from '@plitzi/sdk-shared/branches';
 import { isRecord } from '@plitzi/sdk-shared/helpers';
 
 import { projectFormatter } from './projectFormatter';
@@ -51,8 +51,8 @@ export type SpaceVersionAsked = { environment: string; branch?: string; revision
  * as an environment, and is made from `main`.
  */
 export const branchOptionRefusal = (environment: string, branch: string | undefined): string | undefined => {
-  if (environment.startsWith('branch:')) {
-    return `A branch is not an environment: name it apart — --branch ${environment.slice('branch:'.length)}.`;
+  if (isBranchDocumentsKey(environment)) {
+    return `A branch is not an environment: name it apart — --branch ${branchNameOf(environment)}.`;
   }
 
   if (branch === undefined) {
@@ -64,7 +64,9 @@ export const branchOptionRefusal = (environment: string, branch: string | undefi
     return `--branch takes a branch's name — lowercase words with dashes, as the builder's Branches panel shows it — not "${branch}".`;
   }
 
-  return environment === 'main' ? undefined : `A branch is made from main: leave --environment out with --branch.`;
+  return (BRANCHES_FROM as readonly string[]).includes(environment)
+    ? undefined
+    : `A branch is made from ${BRANCHES_FROM.join(' or ')}: leave --environment out with --branch.`;
 };
 
 /** How a version is said: `the draft`, `the branch spring-menu`, `production (latest)`, `production r3`. */

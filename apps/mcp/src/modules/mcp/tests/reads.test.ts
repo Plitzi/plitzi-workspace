@@ -107,7 +107,7 @@ describe('MCP reads (filesystem model)', () => {
   });
 
   it('lists pages as cheap summaries without element trees', () => {
-    const res = readResource(buildSpace(), 'main', 'plitzi://schema/main/pages');
+    const res = readResource(buildSpace(), { environment: 'main' }, 'plitzi://schema/main/pages');
     const pages = res?.data as AIPageSummary[];
     expect(res?.stateVersion).toMatch(/^[a-f0-9]{12}$/);
     expect(pages[0]).toMatchObject({ ref: 'home', label: 'Home', default: true, elementCount: 1 });
@@ -115,7 +115,7 @@ describe('MCP reads (filesystem model)', () => {
   });
 
   it('reads one page as a skeleton tree (class refs, no props/CSS)', () => {
-    const res = readResource(buildSpace(), 'main', 'plitzi://schema/main/pages/home');
+    const res = readResource(buildSpace(), { environment: 'main' }, 'plitzi://schema/main/pages/home');
     const page = res?.data as AIPageSkeleton;
     expect(page.tree[0]).toMatchObject({
       ref: 'c1',
@@ -130,28 +130,34 @@ describe('MCP reads (filesystem model)', () => {
 
   it('skeleton node stateVersion equals a direct element read (so cached versions can be diffed)', () => {
     const space = buildSpace();
-    const node = (readResource(space, 'main', 'plitzi://schema/main/pages/home')?.data as AIPageSkeleton).tree[0];
-    const el = readResource(space, 'main', 'plitzi://schema/main/elements/c1');
+    const node = (
+      readResource(space, { environment: 'main' }, 'plitzi://schema/main/pages/home')?.data as AIPageSkeleton
+    ).tree[0];
+    const el = readResource(space, { environment: 'main' }, 'plitzi://schema/main/elements/c1');
     expect(node.stateVersion).toBe(el?.stateVersion);
   });
 
   it('page stateVersion aggregates the tree: it changes when a descendant changes', async () => {
-    const original = readResource(buildSpace(), 'main', 'plitzi://schema/main/pages/home')?.stateVersion;
+    const original = readResource(
+      buildSpace(),
+      { environment: 'main' },
+      'plitzi://schema/main/pages/home'
+    )?.stateVersion;
     const cap = capturing(buildSpace());
     await apply(
       { operations: [{ type: 'patchElement', pageRef: 'home', ref: 'c1', props: { subType: 'article' } }] },
       buildSpace(),
       cap.persisters
     );
-    const after = readResource(cap.saved(), 'main', 'plitzi://schema/main/pages/home');
+    const after = readResource(cap.saved(), { environment: 'main' }, 'plitzi://schema/main/pages/home');
     const node = (after?.data as AIPageSkeleton).tree[0];
-    const el = readResource(cap.saved(), 'main', 'plitzi://schema/main/elements/c1');
+    const el = readResource(cap.saved(), { environment: 'main' }, 'plitzi://schema/main/elements/c1');
     expect(after?.stateVersion).not.toBe(original);
     expect(node.stateVersion).toBe(el?.stateVersion);
   });
 
   it('reads one element in full detail on demand', () => {
-    const res = readResource(buildSpace(), 'main', 'plitzi://schema/main/elements/c1');
+    const res = readResource(buildSpace(), { environment: 'main' }, 'plitzi://schema/main/elements/c1');
     const el = res?.data as AIElementDetail;
     expect(el).toMatchObject({ ref: 'c1', type: 'container', pageRef: 'home', parentRef: 'home' });
     expect(el.subType).toBe('section');
@@ -159,16 +165,17 @@ describe('MCP reads (filesystem model)', () => {
   });
 
   it('lists definition refs, and reads one definition on demand', () => {
-    const list = readResource(buildSpace(), 'main', 'plitzi://definitions/main')?.data as string[];
+    const list = readResource(buildSpace(), { environment: 'main' }, 'plitzi://definitions/main')?.data as string[];
     expect(list).toEqual(['box']);
 
-    const box = readResource(buildSpace(), 'main', 'plitzi://definitions/main/box')?.data as AIDefinition;
+    const box = readResource(buildSpace(), { environment: 'main' }, 'plitzi://definitions/main/box')
+      ?.data as AIDefinition;
     expect(box.desktop).toEqual({ display: 'flex' });
     expect(box.variants?.lg.desktop).toEqual({ 'font-size': '50px' });
   });
 
   it('reads style variables with theme values and var(--name) reference', () => {
-    const res = readResource(buildSpace(), 'main', 'plitzi://style-variables/main');
+    const res = readResource(buildSpace(), { environment: 'main' }, 'plitzi://style-variables/main');
     const colors = (res?.data as Record<string, AIStyleVariable[]>).color;
     expect(colors[0]).toEqual({
       name: 'foreground',
@@ -187,21 +194,22 @@ describe('MCP page skeleton route params', () => {
 
         return s;
       })(),
-      'main',
+      { environment: 'main' },
       'plitzi://schema/main/pages/home'
     )?.data as AIPageSkeleton;
     expect(sk.routeParams).toEqual(['spaceId']);
   });
 
   it('is an empty list for a static page', () => {
-    const sk = readResource(buildSpace(), 'main', 'plitzi://schema/main/pages/home')?.data as AIPageSkeleton;
+    const sk = readResource(buildSpace(), { environment: 'main' }, 'plitzi://schema/main/pages/home')
+      ?.data as AIPageSkeleton;
     expect(sk.routeParams).toEqual([]);
   });
 });
 
 describe('MCP page styles resource (all styles a page uses in one read)', () => {
   it('collects the class definitions the page elements attach, deduplicated and with CSS', () => {
-    const res = readResource(buildSpace(), 'main', 'plitzi://schema/main/pages/home/styles');
+    const res = readResource(buildSpace(), { environment: 'main' }, 'plitzi://schema/main/pages/home/styles');
     const styles = res?.data as AIPageStyles;
     expect(styles.ref).toBe('home');
     expect(styles.definitions.find(d => d.ref === 'box')?.desktop).toEqual({ display: 'flex' });
@@ -217,7 +225,8 @@ describe('MCP page styles resource (all styles a page uses in one read)', () => 
       attributes: { base: { default: { 'box-sizing': 'border-box' } } },
       cache: ''
     } as unknown as (typeof space.style.platform)['desktop'][string];
-    const styles = readResource(space, 'main', 'plitzi://schema/main/pages/home/styles')?.data as AIPageStyles;
+    const styles = readResource(space, { environment: 'main' }, 'plitzi://schema/main/pages/home/styles')
+      ?.data as AIPageStyles;
     expect(styles.globalStyles.find(g => g.ref === 'containerGlobal')?.appliesToType).toBe('container');
   });
 });
@@ -227,7 +236,7 @@ describe('MCP batch read (many uris in one call)', () => {
     const res = read(
       { uris: ['plitzi://schema/main/elements/c1', 'plitzi://schema/main/elements/does-not-exist'] },
       buildSpace(),
-      'main'
+      { environment: 'main' }
     );
     expect(res.results[0].stateVersion).toMatch(/^[a-f0-9]{12}$/);
     expect((res.results[0].data as AIElementDetail).ref).toBe('c1');
@@ -236,7 +245,9 @@ describe('MCP batch read (many uris in one call)', () => {
   });
 
   it('flags a malformed uri without failing the whole batch', () => {
-    const res = read({ uris: ['not-a-real-uri', 'plitzi://schema/main/elements/c1'] }, buildSpace(), 'main');
+    const res = read({ uris: ['not-a-real-uri', 'plitzi://schema/main/elements/c1'] }, buildSpace(), {
+      environment: 'main'
+    });
     expect(res.results[0].error).toBe('bad-value');
     expect((res.results[1].data as AIElementDetail).ref).toBe('c1');
   });
@@ -244,15 +255,13 @@ describe('MCP batch read (many uris in one call)', () => {
 
 describe('MCP slim primer (cold-start payload)', () => {
   it('drops schema-variable subValues (kept only on the dedicated resource)', () => {
-    const primer = readResource(buildSpace(), 'main', 'plitzi://primer/main')?.data as {
+    const primer = readResource(buildSpace(), { environment: 'main' }, 'plitzi://primer/main')?.data as {
       schemaVariables: Record<string, AISchemaVariable>;
     };
     expect(primer.schemaVariables.apiUrl.value).toBe('https://api');
     expect(primer.schemaVariables.apiUrl.subValues).toBeUndefined();
-    const dedicated = readResource(buildSpace(), 'main', 'plitzi://schema-variables/main')?.data as Record<
-      string,
-      AISchemaVariable
-    >;
+    const dedicated = readResource(buildSpace(), { environment: 'main' }, 'plitzi://schema-variables/main')
+      ?.data as Record<string, AISchemaVariable>;
     expect(dedicated.apiUrl.subValues).toEqual([]);
   });
 
@@ -267,7 +276,7 @@ describe('MCP slim primer (cold-start payload)', () => {
 
 describe('MCP resolved style inlined in element detail', () => {
   it('inlines the CSS of each attached definition under resolvedStyle', () => {
-    const res = readResource(buildSpace(), 'main', 'plitzi://schema/main/elements/c1');
+    const res = readResource(buildSpace(), { environment: 'main' }, 'plitzi://schema/main/elements/c1');
     const el = res?.data as AIElementDetail;
     expect(el.resolvedStyle?.box.desktop).toEqual({ display: 'flex' });
     expect(el.resolvedStyle?.box.variants?.lg.desktop).toEqual({ 'font-size': '50px' });
@@ -276,7 +285,8 @@ describe('MCP resolved style inlined in element detail', () => {
   it('omits resolvedStyle when the attached class resolves to no definition', () => {
     const space = buildSpace();
     space.schema.flat.c1.definition.styleSelectors.base = 'not-a-definition';
-    const el = readResource(space, 'main', 'plitzi://schema/main/elements/c1')?.data as AIElementDetail;
+    const el = readResource(space, { environment: 'main' }, 'plitzi://schema/main/elements/c1')
+      ?.data as AIElementDetail;
     expect(el.resolvedStyle).toBeUndefined();
   });
 
@@ -289,7 +299,8 @@ describe('MCP resolved style inlined in element detail', () => {
       attributes: { base: { default: { 'box-sizing': 'border-box' } } },
       cache: ''
     } as unknown as (typeof space.style.platform)['desktop'][string];
-    const el = readResource(space, 'main', 'plitzi://schema/main/elements/c1')?.data as AIElementDetail;
+    const el = readResource(space, { environment: 'main' }, 'plitzi://schema/main/elements/c1')
+      ?.data as AIElementDetail;
     expect(el.globalStyles?.[0]).toMatchObject({
       ref: 'containerGlobal',
       appliesToType: 'container',
@@ -298,33 +309,37 @@ describe('MCP resolved style inlined in element detail', () => {
   });
 
   it('omits globalStyles when no global selector targets the element type', () => {
-    const el = readResource(buildSpace(), 'main', 'plitzi://schema/main/elements/c1')?.data as AIElementDetail;
+    const el = readResource(buildSpace(), { environment: 'main' }, 'plitzi://schema/main/elements/c1')
+      ?.data as AIElementDetail;
     expect(el.globalStyles).toBeUndefined();
   });
 
   it('search include:"detail" carries resolvedStyle and its version matches a direct element read', () => {
-    const withDetail = search({ query: 'section', include: 'detail' }, buildSpace(), 'main');
+    const withDetail = search({ query: 'section', include: 'detail' }, buildSpace(), { environment: 'main' });
     const hit = withDetail.results.find(r => r.ref === 'c1');
     expect(hit?.detail?.resolvedStyle?.box.desktop).toEqual({ display: 'flex' });
-    const read = readResource(buildSpace(), 'main', 'plitzi://schema/main/elements/c1');
+    const read = readResource(buildSpace(), { environment: 'main' }, 'plitzi://schema/main/elements/c1');
     expect(hit?.stateVersion).toBe(read?.stateVersion);
   });
 });
 
 describe('MCP URI aliases under schema root', () => {
   it('resolves a definition through the plitzi://schema/{env}/definitions/{ref} alias', () => {
-    const canonical = readResource(buildSpace(), 'main', 'plitzi://definitions/main/box');
-    const alias = readResource(buildSpace(), 'main', 'plitzi://schema/main/definitions/box');
+    const canonical = readResource(buildSpace(), { environment: 'main' }, 'plitzi://definitions/main/box');
+    const alias = readResource(buildSpace(), { environment: 'main' }, 'plitzi://schema/main/definitions/box');
     expect(alias?.data).toEqual(canonical?.data);
   });
 
   it('resolves the definitions listing through the alias root', () => {
-    const alias = readResource(buildSpace(), 'main', 'plitzi://schema/main/definitions')?.data as string[];
+    const alias = readResource(buildSpace(), { environment: 'main' }, 'plitzi://schema/main/definitions')
+      ?.data as string[];
     expect(alias).toEqual(['box']);
   });
 
   it('reports a not-found (not malformed) alias whose ref does not resolve', () => {
-    const parsed = JSON.parse(resourceErrorMessage('main', 'plitzi://schema/main/definitions/ghost')) as {
+    const parsed = JSON.parse(
+      resourceErrorMessage({ environment: 'main' }, 'plitzi://schema/main/definitions/ghost')
+    ) as {
       error: string;
     };
     expect(parsed.error).toBe('missing');
@@ -347,7 +362,8 @@ describe('MCP primer: the space’s plan', () => {
         runtime: { included: false, label: 'A runtime', requires: 'App+', upgradeUrl: 'u' }
       }
     };
-    const primer = readResource({ ...buildSpace(), entitlements }, 'main', 'plitzi://primer/main')?.data as {
+    const primer = readResource({ ...buildSpace(), entitlements }, { environment: 'main' }, 'plitzi://primer/main')
+      ?.data as {
       plan?: unknown;
     };
 
@@ -358,7 +374,7 @@ describe('MCP primer: the space’s plan', () => {
       journeysPlayedOnTheServerAMonth: 10
     });
     expect(
-      (readResource(buildSpace(), 'main', 'plitzi://primer/main')?.data as { plan?: unknown }).plan
+      (readResource(buildSpace(), { environment: 'main' }, 'plitzi://primer/main')?.data as { plan?: unknown }).plan
     ).toBeUndefined();
   });
 });
@@ -377,18 +393,22 @@ describe('the space’s own tests in the primer', () => {
       }
     };
 
-    expect((readResource(tested, 'main', 'plitzi://primer/main')?.data as { tests?: unknown }).tests).toEqual({
+    expect(
+      (readResource(tested, { environment: 'main' }, 'plitzi://primer/main')?.data as { tests?: unknown }).tests
+    ).toEqual({
       elementChecks: [{ id: 'badge', title: 'The badge waits', element: 'b' }],
       journeys: [{ id: 'orders', title: 'A visitor orders', page: '/' }],
       read: "plitzi_test { action: 'list' }"
     });
-    expect((readResource(space, 'main', 'plitzi://primer/main')?.data as { tests?: unknown }).tests).toBeUndefined();
+    expect(
+      (readResource(space, { environment: 'main' }, 'plitzi://primer/main')?.data as { tests?: unknown }).tests
+    ).toBeUndefined();
   });
 });
 
 describe('MCP primer bootstrap (R4)', () => {
   it('bundles guide, types, css and summaries in one read', () => {
-    const res = readResource(buildSpace(), 'main', 'plitzi://primer/main');
+    const res = readResource(buildSpace(), { environment: 'main' }, 'plitzi://primer/main');
     const primer = res?.data as {
       guide: string;
       types: { types: Record<string, unknown> };
@@ -425,7 +445,10 @@ describe('MCP primer stays readable on a large space', () => {
   };
 
   it('keeps the sections an agent cannot start without, and elides the tail', () => {
-    const primer = readResource(bigSpace(), 'main', 'plitzi://primer/main')?.data as Record<string, unknown> & {
+    const primer = readResource(bigSpace(), { environment: 'main' }, 'plitzi://primer/main')?.data as Record<
+      string,
+      unknown
+    > & {
       elided: { sections: string[] };
     };
 
@@ -436,8 +459,8 @@ describe('MCP primer stays readable on a large space', () => {
   });
 
   it('bounds what one cold-start read costs', () => {
-    const inflated = JSON.stringify(readResource(bigSpace(), 'main', 'plitzi://primer/main')).length;
-    const modest = JSON.stringify(readResource(buildSpace(), 'main', 'plitzi://primer/main')).length;
+    const inflated = JSON.stringify(readResource(bigSpace(), { environment: 'main' }, 'plitzi://primer/main')).length;
+    const modest = JSON.stringify(readResource(buildSpace(), { environment: 'main' }, 'plitzi://primer/main')).length;
 
     // 3 000 extra style classes must not show up as 3 000 classes' worth of primer.
     expect(inflated).toBeLessThan(modest + 2_000);
@@ -445,7 +468,7 @@ describe('MCP primer stays readable on a large space', () => {
 
   it('points every elided section at a resource that serves the same projection', () => {
     const space = bigSpace();
-    const primer = readResource(space, 'main', 'plitzi://primer/main')?.data as Record<
+    const primer = readResource(space, { environment: 'main' }, 'plitzi://primer/main')?.data as Record<
       string,
       { elided?: true; bytes: number; read: string }
     > & { elided: { sections: string[] } };
@@ -453,7 +476,7 @@ describe('MCP primer stays readable on a large space', () => {
     expect(primer.elided.sections.length).toBeGreaterThan(0);
     for (const key of primer.elided.sections) {
       const stub = primer[key];
-      const resolved = readResource(space, 'main', stub.read);
+      const resolved = readResource(space, { environment: 'main' }, stub.read);
       expect(resolved, `${stub.read} does not resolve`).not.toBeNull();
       // Same bytes, so the pointer stands in for the section rather than for something adjacent to it.
       expect(JSON.stringify(resolved?.data).length).toBe(stub.bytes);
@@ -461,7 +484,10 @@ describe('MCP primer stays readable on a large space', () => {
   });
 
   it('leaves a modest space unelided', () => {
-    const primer = readResource(buildSpace(), 'main', 'plitzi://primer/main')?.data as Record<string, unknown>;
+    const primer = readResource(buildSpace(), { environment: 'main' }, 'plitzi://primer/main')?.data as Record<
+      string,
+      unknown
+    >;
 
     expect(primer).not.toHaveProperty('elided');
     expect(primer.definitions).toContain('box');
@@ -470,14 +496,14 @@ describe('MCP primer stays readable on a large space', () => {
 
 describe('MCP resource error messages (I2)', () => {
   it('teaches valid templates for a malformed URI shape', () => {
-    const msg = resourceErrorMessage('main', 'plitzi://schema/main/element/home/c1');
+    const msg = resourceErrorMessage({ environment: 'main' }, 'plitzi://schema/main/element/home/c1');
     const parsed = JSON.parse(msg) as { error: string; validTemplates: string[] };
     expect(parsed.error).toBe('bad-value');
     expect(parsed.validTemplates).toContain('plitzi://schema/main/elements/{ref}');
   });
 
   it('flags a well-formed URI whose ref does not resolve as not-found', () => {
-    const parsed = JSON.parse(resourceErrorMessage('main', 'plitzi://schema/main/elements/ghost')) as {
+    const parsed = JSON.parse(resourceErrorMessage({ environment: 'main' }, 'plitzi://schema/main/elements/ghost')) as {
       error: string;
     };
     expect(parsed.error).toBe('missing');
@@ -488,8 +514,11 @@ describe('MCP resource error messages (I2)', () => {
 // is meant to reach for has to be listed on purpose, or an agent reading the catalog concludes it cannot draw.
 describe('render element types (the widget catalog)', () => {
   const catalog = (): { types: Record<string, { description?: string }> } =>
-    (readPublicResource('main', RENDER_TYPES_URI) as { data: { types: Record<string, { description?: string }> } })
-      .data;
+    (
+      readPublicResource({ environment: 'main' }, RENDER_TYPES_URI) as {
+        data: { types: Record<string, { description?: string }> };
+      }
+    ).data;
 
   it('offers blockHtml, the only route a widget has to an inline svg', () => {
     expect(catalog().types.blockHtml.description).toContain('<svg>');

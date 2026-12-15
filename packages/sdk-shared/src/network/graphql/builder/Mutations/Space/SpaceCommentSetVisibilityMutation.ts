@@ -11,6 +11,7 @@ export type TSpaceCommentSetVisibilityMutation = CommentThread;
 const SpaceCommentSetVisibilityMutation = /* GraphQL */ `
   mutation SpaceCommentSetVisibilityMutation(
     $environment: String!
+    $branch: String
     $threadId: String!
     $visibility: String!
     $linkId: String
@@ -18,6 +19,7 @@ const SpaceCommentSetVisibilityMutation = /* GraphQL */ `
   ) {
     SpaceCommentSetVisibility(
       environment: $environment
+      branch: $branch
       threadId: $threadId
       visibility: $visibility
       linkId: $linkId

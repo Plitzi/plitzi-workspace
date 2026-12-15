@@ -27,7 +27,8 @@ describe('MCP apply (writes + dryRun + diff + full elements + OCC)', () => {
     expect(res.summary.created + res.summary.updated).toBe(2);
     expect(res.changed.map(c => c.uri)).toContain('plitzi://schema/main/pages/home');
     // dryRun must not call the persisters — the store is untouched.
-    const page = readResource(cap.saved(), 'main', 'plitzi://schema/main/pages/home')?.data as AIPageSkeleton;
+    const page = readResource(cap.saved(), { environment: 'main' }, 'plitzi://schema/main/pages/home')
+      ?.data as AIPageSkeleton;
     expect(page.tree.map(n => n.ref)).not.toContain('hero-cta');
   });
 
@@ -37,9 +38,10 @@ describe('MCP apply (writes + dryRun + diff + full elements + OCC)', () => {
     expect(res.applied).toBe(true);
     expect(res.persisted).toBe(true);
     expect(res.changed.some(c => c.uri.includes('definitions'))).toBe(true);
-    const page = readResource(cap.saved(), 'main', 'plitzi://schema/main/pages/home')?.data as AIPageSkeleton;
+    const page = readResource(cap.saved(), { environment: 'main' }, 'plitzi://schema/main/pages/home')
+      ?.data as AIPageSkeleton;
     expect(page.tree.map(n => n.ref)).toContain('hero-cta');
-    const defs = readResource(cap.saved(), 'main', 'plitzi://definitions/main')?.data as string[];
+    const defs = readResource(cap.saved(), { environment: 'main' }, 'plitzi://definitions/main')?.data as string[];
     expect(defs).toContain('btn-hero');
   });
 
@@ -61,7 +63,8 @@ describe('MCP apply (writes + dryRun + diff + full elements + OCC)', () => {
   it('deletes an element and its ref stops resolving', async () => {
     const cap = capturing(buildSpace());
     await apply({ operations: [{ type: 'deleteElement', pageRef: 'home', ref: 'c1' }] }, buildSpace(), cap.persisters);
-    const page = readResource(cap.saved(), 'main', 'plitzi://schema/main/pages/home')?.data as AIPageSkeleton;
+    const page = readResource(cap.saved(), { environment: 'main' }, 'plitzi://schema/main/pages/home')
+      ?.data as AIPageSkeleton;
     expect(page.tree).toHaveLength(0);
   });
 
@@ -122,7 +125,8 @@ describe('MCP apply (writes + dryRun + diff + full elements + OCC)', () => {
       cap.persisters
     );
     expect(res.applied).toBe(true);
-    const page = readResource(cap.saved(), 'main', 'plitzi://schema/main/pages/cats')?.data as AIPageSkeleton;
+    const page = readResource(cap.saved(), { environment: 'main' }, 'plitzi://schema/main/pages/cats')
+      ?.data as AIPageSkeleton;
     expect(page.tree.map(n => n.ref)).toContain('cats-hero');
     expect(page.tree[0].children?.[0].ref).toBe('cats-title');
   });
@@ -139,7 +143,8 @@ describe('MCP schema integrity gate (validateSchema)', () => {
     expect(res.applied).toBe(false);
     expect((res.errors ?? []).length).toBeGreaterThan(0);
     // Rollback: nothing persisted, c1 still sits under the page untouched.
-    const page = readResource(cap.saved(), 'main', 'plitzi://schema/main/pages/home')?.data as AIPageSkeleton;
+    const page = readResource(cap.saved(), { environment: 'main' }, 'plitzi://schema/main/pages/home')
+      ?.data as AIPageSkeleton;
     expect(page.tree.map(n => n.ref)).toEqual(['c1']);
   });
 
@@ -184,7 +189,7 @@ describe('MCP AI-facing contract', () => {
   });
 
   it('serves a human guide resource', () => {
-    const res = readResource(buildSpace(), 'main', 'plitzi://guide');
+    const res = readResource(buildSpace(), { environment: 'main' }, 'plitzi://guide');
     expect(typeof res?.data).toBe('string');
     expect(res?.data as string).toContain('plitzi://types');
   });

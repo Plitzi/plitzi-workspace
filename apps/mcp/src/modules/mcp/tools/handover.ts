@@ -1,11 +1,12 @@
 import { z } from 'zod';
 
-import { branchDocumentsKey, branchNameOf, isBranchDocumentsKey } from '@plitzi/sdk-shared/branches';
-import { REVIEW_STATUSES, reviewRead } from '@plitzi/sdk-shared/reviews';
+import { readWorkingPlace } from '@plitzi/sdk-shared/branches';
+import { REVIEW_STATUSES } from '@plitzi/sdk-shared/reviews';
 
 import { defineTool } from './shared/tool';
 
 import type { ToolContext } from './shared/tool';
+import type { WorkingPlace } from '@plitzi/sdk-shared/branches';
 
 /**
  * A space's reviews, deliveries and decisions, for an agent: where each review stands and who said what, a review
@@ -23,23 +24,21 @@ const environment = z.string().describe('The snapshot’s environment; a branch�
 const branch = z.string().describe('A branch as it is now, by name — apart from its environment');
 
 /**
- * The version a review is of, as the platform keeps it: a snapshot's environment, or a branch's documents. Named
- * apart, as the builder says them — a branch is made from `main`, never an environment of its own.
+ * The version a review is of: an environment's snapshot, or a branch of it as it is now — named apart, as the builder
+ * says them, and read as every surface reads a place (`readWorkingPlace`). None named, every review.
  */
-const versionOf = (asked: { environment?: string; branch?: string }): string | { refused: string } | undefined => {
-  if (asked.branch === undefined) {
-    return isBranchDocumentsKey(asked.environment)
-      ? { refused: `A branch is named apart: { branch: "${branchNameOf(asked.environment)}" }` }
-      : asked.environment;
+const versionOf = (asked: {
+  environment?: string;
+  branch?: string;
+}): WorkingPlace | { refused: string } | undefined => {
+  if (asked.environment === undefined && asked.branch === undefined) {
+    return undefined;
   }
 
-  if (asked.environment !== undefined && asked.environment !== 'main') {
-    return { refused: `A branch is made from main: "${asked.branch}" is not one of ${asked.environment}` };
-  }
+  const read = readWorkingPlace(asked);
 
-  return branchDocumentsKey(asked.branch);
+  return read.ok ? read.place : { refused: read.error };
 };
-
 
 export const reviewsTool = defineTool({
   name: 'plitzi_reviews',
@@ -64,17 +63,17 @@ export const reviewsTool = defineTool({
     }
 
     const asked = versionOf({ environment: env, branch: name });
-    if (typeof asked === 'object') {
+    if (asked !== undefined && 'refused' in asked) {
       return { done: false, reason: asked.refused };
     }
 
     if (action === undefined) {
       const reviews = await ctx.reviews.list({
-        ...(asked === undefined ? {} : { environment: asked }),
+        ...(asked === undefined ? {} : { place: asked }),
         ...(status === undefined ? {} : { status })
       });
 
-      return { reviews: reviews.map(reviewRead) };
+      return { reviews };
     }
 
     if (asked === undefined) {
@@ -82,13 +81,13 @@ export const reviewsTool = defineTool({
     }
 
     const outcome = await ctx.reviews.request({
-      environment: asked,
+      place: asked,
       ...(revision === undefined ? {} : { revision }),
       ...(reviewers === undefined ? {} : { reviewers }),
       ...(note === undefined ? {} : { note })
     });
 
-    return outcome.done ? { ...outcome, review: reviewRead(outcome.review) } : outcome;
+    return outcome;
   }
 });
 

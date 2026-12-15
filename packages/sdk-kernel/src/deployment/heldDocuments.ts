@@ -6,6 +6,7 @@ import { redisPrefixOf } from '../redis';
 import type { RedisConnection } from '../redis';
 import type { SpaceAdapter } from '../types';
 import type { OfflineDataRaw } from '@plitzi/sdk-shared';
+import type { WorkingPlace } from '@plitzi/sdk-shared/branches';
 
 const compress = promisify(brotliCompress);
 const decompress = promisify(brotliDecompress);
@@ -75,8 +76,11 @@ const holders = new WeakMap<SpaceAdapter, SpaceAdapter>();
 /** The documents already held: a space copied from a holder (`{ ...held, data }`) keeps holding through them. */
 const heldReads = new WeakSet<NonNullable<SpaceAdapter['document']>>();
 
-const keyOf = (spaceId: number, environment: string, revision?: number): string =>
-  `${String(spaceId)}:${environment}:${String(revision ?? 0)}`;
+// A place is an environment and, apart, a branch of it: both in the key, so a branch never reads its environment's.
+// A place keyed as `placeKey` (`@plitzi/sdk-shared/branches`) keys it — the kernel imports only types (D3): an
+// environment alone keys as it always has, a branch of it as `main/<name>`.
+const keyOf = (spaceId: number, { environment, branch }: WorkingPlace, revision?: number): string =>
+  `${String(spaceId)}:${branch === undefined ? environment : `${environment}/${branch}`}:${String(revision ?? 0)}`;
 
 const heldDocuments = (
   readStore: NonNullable<SpaceAdapter['document']>,
@@ -93,15 +97,15 @@ const heldDocuments = (
 
   const read = async (
     spaceId: number,
-    environment: string,
+    place: WorkingPlace,
     revision: number | undefined,
     version: string
   ): Promise<OfflineDataRaw | undefined> => {
     if (!redis) {
-      return readStore(spaceId, environment, revision);
+      return readStore(spaceId, place, revision);
     }
 
-    const key = keyOf(spaceId, environment, revision);
+    const key = keyOf(spaceId, place, revision);
     const client = redis.client();
     void client?.set(lastVersionKeyOf(key), version, 'EX', SHARED_DOCUMENT_TTL_S).catch(() => undefined);
     const shared = await sharedRead(redis, sharedKeyOf(key, version)).catch(() => undefined);
@@ -109,7 +113,7 @@ const heldDocuments = (
       return shared;
     }
 
-    const data = await readStore(spaceId, environment, revision);
+    const data = await readStore(spaceId, place, revision);
     if (data) {
       void sharedWrite(redis, sharedKeyOf(key, version), data).catch(() => undefined);
     }
@@ -155,11 +159,11 @@ const heldDocuments = (
     }
   };
 
-  const document: NonNullable<SpaceAdapter['document']> = async (spaceId, environment, revision) => {
-    const key = keyOf(spaceId, environment, revision);
+  const document: NonNullable<SpaceAdapter['document']> = async (spaceId, place, revision) => {
+    const key = keyOf(spaceId, place, revision);
     let version: string | undefined;
     try {
-      version = await versionOf(spaceId, environment, revision);
+      version = await versionOf(spaceId, place, revision);
     } catch (error) {
       // The store that says what the document is at cannot answer: the one held is served as it was, and asked about
       // again on the next request. Failing, a space whose database was gone failed every page it had already drawn.
@@ -203,7 +207,7 @@ const heldDocuments = (
     }
 
     drop(key);
-    const data = read(spaceId, environment, revision, version);
+    const data = read(spaceId, place, revision, version);
     const entry: Held = { version, data, bytes: 0, checkedAt: Date.now() };
     held.set(key, entry);
     data.then(
@@ -227,8 +231,8 @@ const heldDocuments = (
   heldReads.add(document);
 
   // Asks nothing: a document whose version was asked lately, or none.
-  const heldNow: NonNullable<SpaceAdapter['held']> = (spaceId, environment, revision) => {
-    const current = held.get(keyOf(spaceId, environment, revision));
+  const heldNow: NonNullable<SpaceAdapter['held']> = (spaceId, place, revision) => {
+    const current = held.get(keyOf(spaceId, place, revision));
 
     return current && Date.now() - current.checkedAt < HELD_CHECKED_MS ? current.data : Promise.resolve(undefined);
   };

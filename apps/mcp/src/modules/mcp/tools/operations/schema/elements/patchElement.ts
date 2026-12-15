@@ -4,7 +4,7 @@ import { flagGateOf } from '@plitzi/sdk-authoring';
 import { repointIds } from '@plitzi/sdk-schema';
 import { isMotion } from '@plitzi/sdk-shared/schema';
 
-import { empty, fail, findRootByRef, invalidateIndex, resolveRef } from '../../../../helpers';
+import { empty, fail, findRootByRef, invalidateIndex, pagesUri, resolveRef } from '../../../../helpers';
 import {
   elementAnchor,
   elementFlag,
@@ -66,7 +66,7 @@ export const patchElement = (space: Space, env: Env, op: PatchElement): OpResult
       'missing',
       'pageRef',
       `Page or layout "${op.pageRef}" not found`,
-      'Read plitzi://schema/' + env + '/pages for valid refs'
+      `Read ${pagesUri(env)} for valid refs`
     );
   }
 

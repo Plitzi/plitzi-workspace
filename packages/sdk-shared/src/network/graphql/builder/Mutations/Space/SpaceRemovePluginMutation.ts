@@ -1,6 +1,6 @@
 const SpaceRemovePluginMutation = /* GraphQL */ `
-  mutation SpaceRemovePluginMutation($environment: String!, $pluginType: String!) {
-    SpaceRemovePlugin(environment: $environment, pluginType: $pluginType) {
+  mutation SpaceRemovePluginMutation($environment: String!, $branch: String, $pluginType: String!) {
+    SpaceRemovePlugin(environment: $environment branch: $branch, pluginType: $pluginType) {
       plugins {
         type
         resource

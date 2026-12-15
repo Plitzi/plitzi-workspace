@@ -4,7 +4,6 @@ import Input from '@plitzi/plitzi-ui/Input';
 import clsx from 'clsx';
 import { use, useCallback, useMemo, useState } from 'react';
 
-import { branchNameOf, isBranchDocumentsKey } from '@plitzi/sdk-shared/branches';
 import Notice from '@pmodules/App/components/Notice';
 import PanelToolbar from '@pmodules/App/components/PanelToolbar';
 import WorkingPlaceContext from '@pmodules/App/WorkingPlaceContext';
@@ -46,12 +45,12 @@ const branchesOf = (response: { SpaceBranches: { branches: BranchSummary[]; gate
  * branch picked: its way to the draft with the one thing to do next. Which one this builder is on, and the way back.
  */
 const Branches = () => {
-  const { mutate, environment } = useBuilderNetwork();
+  const { mutate, place } = useBuilderNetwork();
   const { data, mutate: refresh } = useGraphQL('SpaceBranches', branchesOf, undefined, { revalidateOnMount: true });
   const [name, setName] = useState('');
   const [making, setMaking] = useState(false);
   const [refused, setRefused] = useState<string | undefined>();
-  const here = isBranchDocumentsKey(environment) ? branchNameOf(environment) : undefined;
+  const here = place.branch;
   const { review: holding } = use(BranchHoldContext);
   const [picked, setPicked] = useState<string | undefined>();
   // The branch shown alone, its whole line: for a long history, or one the graph left out.

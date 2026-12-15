@@ -13,7 +13,7 @@ import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 /** The guide is the agent's manual, and nothing but this file ties it to the server it describes. It drifted every way
  *  there is: operations nobody explained, resources nobody could find, globals that no longer exist. */
 
-const ENV = 'main';
+const ENV = { environment: 'main' } as const;
 
 /** Every URI the server registers, written the way the guide writes them (`{env}` for the environment). */
 const registeredUris = (): string[] => {
@@ -31,7 +31,7 @@ const registeredUris = (): string[] => {
   registerResources(server, vi.fn(), ENV, log, true, vi.fn());
   registerRenderResources(server, log);
 
-  return uris.map(uri => uri.replaceAll(`/${ENV}`, '/{env}'));
+  return uris.map(uri => uri.replaceAll(`/${ENV.environment}`, '/{env}'));
 };
 
 describe('plitzi://guide', () => {

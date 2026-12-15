@@ -170,7 +170,8 @@ describe('MCP data bindings', () => {
       cap.persisters
     );
     expect(res.summary.created).toBe(1);
-    let el = readResource(cap.saved(), 'main', 'plitzi://schema/main/elements/inner-text')?.data as AIElementDetail;
+    let el = readResource(cap.saved(), { environment: 'main' }, 'plitzi://schema/main/elements/inner-text')
+      ?.data as AIElementDetail;
     expect(el.bindings?.attributes?.[0]).toMatchObject({ to: 'content', source: 'apiContainer_products.data' });
 
     res = await apply(
@@ -190,7 +191,8 @@ describe('MCP data bindings', () => {
       cap.persisters
     );
     expect(res.summary.updated).toBe(1);
-    el = readResource(cap.saved(), 'main', 'plitzi://schema/main/elements/inner-text')?.data as AIElementDetail;
+    el = readResource(cap.saved(), { environment: 'main' }, 'plitzi://schema/main/elements/inner-text')
+      ?.data as AIElementDetail;
     expect(el.bindings?.attributes?.[0].source).toBe('apiContainer_products.data.title');
 
     await apply(
@@ -202,7 +204,8 @@ describe('MCP data bindings', () => {
       cap.saved(),
       cap.persisters
     );
-    el = readResource(cap.saved(), 'main', 'plitzi://schema/main/elements/inner-text')?.data as AIElementDetail;
+    el = readResource(cap.saved(), { environment: 'main' }, 'plitzi://schema/main/elements/inner-text')
+      ?.data as AIElementDetail;
     expect(el.bindings).toBeUndefined();
   });
 
@@ -223,7 +226,7 @@ describe('MCP data bindings', () => {
       cap.saved(),
       cap.persisters
     );
-    const catalog = readResource(cap.saved(), 'main', 'plitzi://data-sources/main')?.data as {
+    const catalog = readResource(cap.saved(), { environment: 'main' }, 'plitzi://data-sources/main')?.data as {
       sources: string[];
       targets: Record<string, string[]>;
     };

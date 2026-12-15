@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 
-import { isBranchName } from '@plitzi/sdk-shared/branches';
+import { branchNameOf, isBranchDocumentsKey, isBranchName } from '@plitzi/sdk-shared/branches';
 import { isRecord } from '@plitzi/sdk-shared/helpers';
 
 import { isTextFile } from '../../scaffold/fromSpace';
@@ -92,11 +92,11 @@ export const digestsOf = async (
  */
 export const oldBranchOrigin = (value: unknown): string | undefined => {
   const environment = isRecord(value) && isRecord(value.version) ? value.version.environment : undefined;
-  if (typeof environment !== 'string' || !environment.startsWith('branch:')) {
+  if (!isBranchDocumentsKey(environment)) {
     return undefined;
   }
 
-  const branch = environment.slice('branch:'.length);
+  const branch = branchNameOf(environment);
 
   return `${ORIGIN_FILE} says its branch as an environment ("environment": "${environment}"): a branch is named apart. Write "version": { "environment": "main", "branch": "${branch}" } there, and commit it.`;
 };

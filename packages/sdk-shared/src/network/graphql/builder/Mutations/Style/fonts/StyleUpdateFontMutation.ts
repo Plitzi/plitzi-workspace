@@ -1,6 +1,6 @@
 const StyleUpdateFontMutation = /* GraphQL */ `
-  mutation StyleUpdateFontMutation($environment: String!, $family: String!, $font: Json!) {
-    StyleUpdateFont(environment: $environment, family: $family, font: $font) {
+  mutation StyleUpdateFontMutation($environment: String!, $branch: String, $family: String!, $font: Json!) {
+    StyleUpdateFont(environment: $environment branch: $branch, family: $family, font: $font) {
       family
     }
   }

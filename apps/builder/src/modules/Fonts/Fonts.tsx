@@ -4,7 +4,7 @@ import Modal, { useModal } from '@plitzi/plitzi-ui/Modal';
 import { useToast } from '@plitzi/plitzi-ui/Toast';
 import { use, useCallback, useMemo, useState } from 'react';
 
-import { WORKING_DOCUMENTS_HEADER } from '@plitzi/sdk-shared/branches';
+import { workingPlaceHeaders } from '@plitzi/sdk-shared/branches';
 import { BuilderContext } from '@plitzi/sdk-shared/builder/contexts';
 import { useBuilderStore } from '@plitzi/sdk-shared/store';
 import { familiesInCss, primaryFamily } from '@plitzi/sdk-shared/style';
@@ -38,7 +38,7 @@ const Fonts = () => {
   const { addToast } = useToast();
   const branch = useWorkingBranch();
   const { builderHandler } = use(BuilderContext);
-  const { server, userKey, webId, environment } = useBuilderNetwork();
+  const { server, userKey, webId, place } = useBuilderNetwork();
   const { locked } = useSpaceEntitlements();
   const [mirroring, setMirroring] = useState<string>();
   const [[fonts = NO_FONTS, cache = '']] = useBuilderStore(['style.fonts', 'style.cache']);
@@ -127,9 +127,9 @@ const Fonts = () => {
           headers: {
             'plitzi-access-token': userKey,
             'Content-Type': 'application/json',
-            [WORKING_DOCUMENTS_HEADER]: environment
+            ...workingPlaceHeaders(place)
           },
-          body: JSON.stringify({ family, environment })
+          body: JSON.stringify({ family, environment: place.environment })
         });
 
         const body = (await response.json()) as SpaceFont & { error?: string; hint?: string };
@@ -154,7 +154,7 @@ const Fonts = () => {
         setMirroring(undefined);
       }
     },
-    [branch, addToast, builderHandler, environment, locked, server.apiServer, userKey, webId]
+    [branch, addToast, builderHandler, place, locked, server.apiServer, userKey, webId]
   );
 
   const handleRemove = useCallback(

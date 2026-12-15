@@ -26,8 +26,8 @@ export type TSpaceIssues = { errors: TSpaceIssue[]; warnings: TSpaceIssue[]; sug
 export type TSpaceIssuesQuery = { SpaceIssues: TSpaceIssues | null };
 
 const SpaceIssuesQuery = /* GraphQL */ `
-  query SpaceIssuesQuery($environment: String!) {
-    SpaceIssues(environment: $environment) {
+  query SpaceIssuesQuery($environment: String!, $branch: String) {
+    SpaceIssues(environment: $environment branch: $branch) {
       errors {
         code
         message

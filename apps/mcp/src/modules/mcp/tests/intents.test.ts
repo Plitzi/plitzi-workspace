@@ -9,7 +9,7 @@ import type { ToolContext } from '../tools/shared/tool';
 const context = () => {
   const space = buildSpace();
   const cap = capturing(space);
-  const ctx: ToolContext = { space, env: 'main', persisters: cap.persisters, spaceId: 1 };
+  const ctx: ToolContext = { space, env: { environment: 'main' }, persisters: cap.persisters, spaceId: 1 };
 
   return { ctx, saved: cap.saved };
 };

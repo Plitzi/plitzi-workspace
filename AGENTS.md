@@ -445,6 +445,13 @@ After finishing any set of code changes, always run:
   the seams that exist (connectors, `auth`/`access`, `TenantDirectory`, native tasks), never with a platform change:
   reach for those before proposing a new mechanism.
 
+- **A place is an environment and, apart, a branch of it** (`WorkingPlace`, `@plitzi/sdk-shared/branches`) on every
+  surface: GraphQL fields (`placeArgs`, checked once in `guard`), the builder's headers (`x-plitzi-environment`,
+  `x-plitzi-branch`) and its requests (`variablesAt`), the space's live events (`place`), the kernel's adapters, the
+  MCP (`Env`), the CLI and the REST API — read with `readWorkingPlace`, one reading and one set of refusals.
+  `branch:<name>` (`DocumentsKey`) is only the key a store keeps a branch's documents by: made with `documentsOf`
+  where a store reads or saves, read back with `placeOfDocuments`, never sent nor said. A branch made from another
+  environment is `BRANCHES_FROM` grown, never a second way of saying a place.
 - **Under maintenance nothing of a space runs** — the deployment's (every space) or a space's environment (its owner's):
   looking at pages passes for whoever may, running never does. A new way to start a space's code goes through
   `runAction` (which refuses it, `reason: 'maintenance'`) or asks `maintenanceRefusal` (`sdk-actions`

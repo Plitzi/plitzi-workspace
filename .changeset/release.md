@@ -66,6 +66,12 @@
 
 ## Builder
 
+- **Where the builder works is a place, carried whole** — an environment and, apart, a branch of it
+  (`NetworkContext.place`, `useWorkingPlace`): every request names both (`variablesAt`, unless it names its own), every
+  write says them in two headers (`x-plitzi-environment`, `x-plitzi-branch` — `x-plitzi-documents` is gone), the live
+  stream subscribes with both, and the inbox, the branch chip, the review hold and the canvas's render read them. The
+  canvas rendered a branch with `branch:<name>` as its environment.
+
 - **A builder says where it works as it joins the space's realtime room** — `environment` and, apart, `branch` on the
   socket's address: the platform keeps who works on a branch apart from who works on the draft — the collaborators
   shown, their cursors and selections — and a sketch, which is the space's, in every room. `WorkingPlace`
@@ -113,6 +119,19 @@
   `branch:<name>` where an environment goes.
 
 ## Server
+
+- **A place travels as an environment and a branch, never as one key**, through every layer a self-hoster or the
+  platform implements: the kernel's adapters (`authoring.schema/style/components/changes/comments` take
+  `place: WorkingPlace`; `space.document/editableDocument/version/held` take the place; `reviews.list/request` take
+  `place`), a branch's preview resolution (`SSRSpaceDeployment.branch`, no longer `documents`), and the page server's
+  reads (`placeServed`, `@plitzi/sdk-kernel/deployment`) — a server element's write and a call's settings on a branch's
+  preview read the branch's design, where they read its environment's. Files and the cloud adapters keep no branch and
+  answer none. **To redo** for a deployment's own adapters: rename the second parameter and read `place.environment`
+  (and `place.branch`, when it keeps branches). `@plitzi/sdk-shared/branches` gains `readWorkingPlace` (one reading
+  and its refusals), `samePlace`, `placeKey` (a cache's key; an environment alone keys as before), `variablesAt`,
+  `workingPlaceHeaders`/`workingPlaceFromHeaders`, `placeOfDocuments` and `BRANCHES_FROM`; `OpenBranch` and
+  `BranchSummary` say the environment the branch was made from; `VersionReview` carries `branch` apart (`ReviewRead`
+  and `reviewRead` are gone: the review is said so already).
 
 - **A page served on one of the deployment's own hosts is framed by itself alone**: the space adapter's
   `frameAncestors.floor` let every platform host frame the builder and the console; a page on a floor host now answers

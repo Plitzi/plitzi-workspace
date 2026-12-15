@@ -1,4 +1,5 @@
 import { serverLog } from '@plitzi/sdk-kernel/log';
+import { placeKey } from '@plitzi/sdk-shared/branches';
 
 import { notOfferedBecause } from './api/values';
 import { authFlowOf } from './routes';
@@ -59,9 +60,9 @@ export const sayingUnofferedFlows = (
 ): DocumentRead => {
   const said = new Set<string>();
 
-  return async (spaceId, environment, revision) => {
-    const read = await document(spaceId, environment, revision);
-    const key = `${String(spaceId)}:${environment}:${String(revision)}`;
+  return async (spaceId, place, revision) => {
+    const read = await document(spaceId, place, revision);
+    const key = `${String(spaceId)}:${placeKey(place)}:${String(revision)}`;
     if (read && !said.has(key)) {
       said.add(key);
       for (const { path, why } of unofferedFlowsOf(read.schema, capabilities, basePath)) {

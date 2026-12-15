@@ -9,15 +9,16 @@ import { createMcpServer } from '../server';
 
 import type { SSRAdapters, SSRWriteContext } from '@plitzi/sdk-kernel/types';
 import type { Schema } from '@plitzi/sdk-shared';
+import type { WorkingPlace } from '@plitzi/sdk-shared/branches';
 
 /**
  * A space an agent may write for the member it acts for — the schema it starts from given — each save of its schema
  * seen with what it was saved under. One connection reads the space once, as one request does.
  */
 const connect = async (schema: Schema = emptySpace().schema) => {
-  const saveSchema = vi.fn<(spaceId: number, env: string, schema: Schema, write: SSRWriteContext) => Promise<void>>(
-    () => Promise.resolve()
-  );
+  const saveSchema = vi.fn<
+    (spaceId: number, place: WorkingPlace, schema: Schema, write: SSRWriteContext) => Promise<void>
+  >(() => Promise.resolve());
   const adapters: Partial<SSRAdapters> = {
     authoring: {
       schema: { get: () => Promise.resolve(schema), save: saveSchema },

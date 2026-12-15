@@ -3,6 +3,7 @@ export type { HeldDocumentsOptions } from './heldDocuments';
 export { DRAFT_REVISION, revisionResolverOf, withSpaceReads } from './spaceReads';
 export type { RevisionResolver } from './spaceReads';
 export { knowHostDeployment } from './hostDeployment';
+export { placeServed } from './placeServed';
 export { MOVED_BASE_OPTIONS, refuseLooseAdapters, refuseLooseEngineConfig, refuseMovedOptions } from './movedConfig';
 export { spaceDeploymentMiddleware } from './spaceDeployment';
 export { tenantPathStage } from './tenantPath';

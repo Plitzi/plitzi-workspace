@@ -54,7 +54,8 @@ const spaceWithMap = (): Space => {
   return { ...emptySpace(), schema, style, actions: [catalog, nightly] };
 };
 
-const read = (uri: string) => readResource(spaceWithMap(), 'main', uri)?.data as Record<string, unknown> | undefined;
+const read = (uri: string) =>
+  readResource(spaceWithMap(), { environment: 'main' }, uri)?.data as Record<string, unknown> | undefined;
 
 describe('plitzi://map', () => {
   it('reads the whole map: the pages by ref, name and path, and what runs, starts and is reached', () => {
@@ -98,6 +99,6 @@ describe('plitzi://map', () => {
       read: ['plitzi://map/main/page:catalog', 'plitzi://map/main/action:catalog']
     });
     expect(read('plitzi://map/main/action:catalog')).toMatchObject({ pages: ['catalog'], resources: ['kv'] });
-    expect(readResource(spaceWithMap(), 'main', 'plitzi://map/main/nobody')).toBeNull();
+    expect(readResource(spaceWithMap(), { environment: 'main' }, 'plitzi://map/main/nobody')).toBeNull();
   });
 });

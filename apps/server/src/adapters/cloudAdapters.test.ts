@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { createCloudAdapters } from './cloudAdapters';
 
 import type { SSRRequest } from '@plitzi/sdk-kernel/types';
+import type { Environment } from '@plitzi/sdk-shared';
 
 /**
  * What this file is really about is how often Plitzi is asked, and what happens when it does not answer.
@@ -81,8 +82,8 @@ const cloud = (latest: () => number | undefined = () => 7, flags: () => FlagsAns
 const adapters = (fetchImpl: typeof fetch, overrides: Record<string, unknown> = {}) =>
   createCloudAdapters({ webKey: 'key', fetchImpl, ...overrides });
 
-const read = (built: ReturnType<typeof createCloudAdapters>, environment: string, revision?: number) =>
-  built.space.document(1, environment, revision);
+const read = (built: ReturnType<typeof createCloudAdapters>, environment: Environment, revision?: number) =>
+  built.space.document(1, { environment }, revision);
 
 // The resolver never reads the request — the key already names the space — so the tests hand it nothing to read.
 const noRequest = {} as unknown as SSRRequest;
@@ -369,7 +370,7 @@ describe('the shape it hands to the renderer', () => {
 
   it('keys the element list by id, so a page can be looked up at all', async () => {
     const built = createCloudAdapters({ webKey: 'key', fetchImpl: serving(onWire) });
-    const data = await built.space.document(1, 'main');
+    const data = await built.space.document(1, { environment: 'main' });
 
     expect(data?.schema.flat).toMatchObject({ home: { id: 'home' }, 'text-1': { id: 'text-1' } });
     expect(Array.isArray(data?.schema.flat)).toBe(false);
@@ -379,7 +380,7 @@ describe('the shape it hands to the renderer', () => {
   // gate as `undefined`, so what it is handed is the element as its document has it.
   it('leaves out what GraphQL answered `null` for', async () => {
     const built = createCloudAdapters({ webKey: 'key', fetchImpl: serving(onWire) });
-    const data = await built.space.document(1, 'main');
+    const data = await built.space.document(1, { environment: 'main' });
 
     expect(data?.schema.flat['text-1'].definition).toStrictEqual({ type: 'text', parentId: 'home', rootId: 'home' });
   });
@@ -387,7 +388,7 @@ describe('the shape it hands to the renderer', () => {
   it('answers nothing for a payload carrying no schema, so the last good copy keeps serving', async () => {
     const built = createCloudAdapters({ webKey: 'key', fetchImpl: serving({ style: {}, plugins: [] }) });
 
-    await expect(built.space.document(1, 'main')).resolves.toBeUndefined();
+    await expect(built.space.document(1, { environment: 'main' })).resolves.toBeUndefined();
   });
 });
 

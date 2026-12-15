@@ -243,7 +243,7 @@ export const readPrimerResource = (space: Space, env: Env, uri: string): Resourc
     // Which build answers — what a run's report names when it says what it worked against.
     server: { name: 'plitzi-mcp', version: mcpVersion() },
     // Where this primer was read, and where else the agent may work: every call names its environment again.
-    environment: env,
+    ...env,
     ...(space.branches ? { branches: branchesOf(space.branches) } : {}),
     ...(space.entitlements ? { plan: planOf(space.entitlements) } : {}),
     ...(tests ? { tests } : {}),

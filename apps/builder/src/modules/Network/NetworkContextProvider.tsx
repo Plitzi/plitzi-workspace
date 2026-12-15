@@ -4,7 +4,7 @@ import { useToast } from '@plitzi/plitzi-ui/Toast';
 import { useCallback, use, useEffect, useMemo, useState } from 'react';
 
 import { pluginParseDefinition } from '@plitzi/sdk-plugins';
-import { branchNameOf, isBranchDocumentsKey, WORKING_DOCUMENTS_HEADER } from '@plitzi/sdk-shared/branches';
+import { variablesAt, workingPlaceHeaders } from '@plitzi/sdk-shared/branches';
 import { behindText } from '@plitzi/sdk-shared/clients';
 import { ComponentContext } from '@plitzi/sdk-shared/elements';
 import { BuilderQueries, BuilderMutations } from '@plitzi/sdk-shared/network/graphql/builder';
@@ -20,8 +20,7 @@ import packageSettings from '../../../package.json';
 import type { BuilderRefusal as BuilderRefusalReason } from './components/BuilderRefusal';
 import type { ApolloClient, FetchPolicy } from '@apollo/client/core';
 import type { Server, ComponentDefinition } from '@plitzi/sdk-shared';
-import type { DocumentsKey } from '@plitzi/sdk-shared/branches';
-import type { BranchDocumentsKey } from '@plitzi/sdk-shared/branches';
+import type { WorkingPlace } from '@plitzi/sdk-shared/branches';
 import type { BuilderQueriesMap, BuilderMutationsMap, SpaceEventMap } from '@plitzi/sdk-shared/network';
 import type { BuilderNetworkContextValue, NetworkInternalContextValue } from '@plitzi/sdk-shared/network/react';
 import type { ReactNode } from 'react';
@@ -33,8 +32,12 @@ export type NetworkContextProviderProps = {
   userKey?: string;
   instanceId: string;
   server: Server;
-  environment?: DocumentsKey;
+  /** Where the builder works: an environment and, apart, a branch of it. The draft when none is given. */
+  place?: WorkingPlace;
 };
+
+/** The draft: where a builder opened with no place works. */
+const DRAFT_PLACE: WorkingPlace = { environment: 'main' };
 
 const NetworkContextProvider = ({
   children,
@@ -43,7 +46,7 @@ const NetworkContextProvider = ({
   userKey = '',
   instanceId,
   server,
-  environment = 'main'
+  place = DRAFT_PLACE
 }: NetworkContextProviderProps) => {
   const client = useApolloClient();
   const { addToast } = useToast();
@@ -71,7 +74,7 @@ const NetworkContextProvider = ({
       try {
         result = await client.query<BuilderQueriesMap[T]>({
           query: gql(document),
-          variables: { environment, ...variables },
+          variables: variablesAt(place, variables),
           fetchPolicy
         });
       } catch (e) {
@@ -103,7 +106,7 @@ const NetworkContextProvider = ({
 
       return { success: true, result: result.data };
     },
-    [addToast, client, environment]
+    [addToast, client, place]
   );
 
   const mutate = useCallback(
@@ -126,11 +129,11 @@ const NetworkContextProvider = ({
       try {
         result = await client.mutate<BuilderMutationsMap[T]>({
           mutation: gql(document),
-          variables: includeEnvironment ? { environment, ...variables } : variables,
+          variables: includeEnvironment ? variablesAt(place, variables) : variables,
           context: {
-            // What this builder works on, said with every write — those that name no environment too: on a branch the
-            // platform refuses whatever is not the branch's design, so nothing reaches the draft from inside one.
-            headers: { [WORKING_DOCUMENTS_HEADER]: environment },
+            // Where this builder works, said with every write — those that name no place too: on a branch the platform
+            // refuses whatever is not the branch's design, so nothing reaches the draft from inside one.
+            headers: workingPlaceHeaders(place),
             fetchOptions: {
               customFetch: false,
               ...uploadOptions
@@ -164,14 +167,13 @@ const NetworkContextProvider = ({
 
       return { success: true, result: result.data };
     },
-    [addToast, client, environment]
+    [addToast, client, place]
   );
 
   // A branch merged or removed since the address was made has no documents: the builder goes back to the draft, which
   // says why — never the refusal of a space that is not there, when only the branch is gone.
   const leaveBranch = useCallback(
-    async (branch: BranchDocumentsKey) => {
-      const name = branchNameOf(branch);
+    async (name: string) => {
       const answer = await query('SpaceBranches', {}, 'network-only', true).catch(() => undefined);
       const merged = answer?.result?.SpaceBranches.branches.find(each => each.name === name)?.merged;
       window.location.assign(
@@ -185,12 +187,12 @@ const NetworkContextProvider = ({
     // Going back to the draft keeps the builder loading until the page leaves: drawn meanwhile, it had no space to draw.
     let leaving = false;
     try {
-      const response = await query('Init', { environment }, 'network-only', true);
+      const response = await query('Init', {}, 'network-only', true);
       if (response.success && response.result) {
         const { Space } = response.result;
-        if (!Space && isBranchDocumentsKey(environment)) {
+        if (!Space && place.branch !== undefined) {
           leaving = true;
-          await leaveBranch(environment);
+          await leaveBranch(place.branch);
 
           return;
         }
@@ -221,7 +223,7 @@ const NetworkContextProvider = ({
         setLoading(false);
       }
     }
-  }, [environment, leaveBranch, query, registerDefinition]);
+  }, [leaveBranch, place.branch, query, registerDefinition]);
 
   // Asked again from the refusal (`Try again`): the load as it ran the first time.
   const handleRetry = useCallback(() => {
@@ -233,7 +235,7 @@ const NetworkContextProvider = ({
   useEffect(() => {
     void initQuery();
     // Once, as the builder opens: the space's definitions are loaded once, and asked again by a person (`handleRetry`).
-    // `initQuery` is made again whenever the query client or the environment is, and each would load them twice.
+    // `initQuery` is made again whenever the query client or the place is, and each would load them twice.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -264,7 +266,7 @@ const NetworkContextProvider = ({
     [addToast]
   );
 
-  const subscriptionManager = useSubscriptionsManager({ client, environment, onMessage: handleMessage });
+  const subscriptionManager = useSubscriptionsManager({ client, place, onMessage: handleMessage });
 
   const networkValue = useMemo<BuilderNetworkContextValue<BuilderQueriesMap, BuilderMutationsMap, SpaceEventMap>>(
     () => ({
@@ -276,9 +278,9 @@ const NetworkContextProvider = ({
       server,
       userKey,
       webId,
-      environment
+      place
     }),
-    [mutate, query, subscriptionManager, webKey, instanceId, server, userKey, webId, environment]
+    [mutate, query, subscriptionManager, webKey, instanceId, server, userKey, webId, place]
   );
 
   if (error) {

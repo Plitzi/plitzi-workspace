@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 import { SPACE_TOKEN_PARAM } from '@plitzi/sdk-kernel/identity';
+import { placeKey } from '@plitzi/sdk-shared/branches';
 
 import { agentHtml } from './agentHtml';
 import { unnamedControls } from '../../accessibilityOutline';
@@ -107,7 +108,7 @@ export const lookAt = async (ctx: ToolContext, request: LookRequest): Promise<Lo
 
   const draft = {
     spaceId: ctx.spaceId,
-    env: ctx.env,
+    ...ctx.env,
     pageRef: request.pageRef,
     ...(request.routeParams ? { routeParams: request.routeParams } : {}),
     operations: request.operations
@@ -160,7 +161,7 @@ export const lookAt = async (ctx: ToolContext, request: LookRequest): Promise<Lo
     viewports,
     fullPage: request.fullPage,
     views: CAPTURES[request.view],
-    subject: `space ${String(ctx.spaceId)} (${ctx.env}), agent look`
+    subject: `space ${String(ctx.spaceId)} (${placeKey(ctx.env)}), agent look`
   });
   if (!shot.ok) {
     // The HTML was skipped above, so the fallback renders it now — the cost lands on the failing call rather than on
