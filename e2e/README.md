@@ -252,6 +252,12 @@ where `server.plitzi.local` resolves and something answers, and red on every CI 
 are answered in [`mock/index.ts`](./mock/index.ts) through `page.routeWebSocket`: the handshake is acknowledged
 and nothing else is pretended to work, because there is no server to publish anything.
 
+**Sketches are played by the function the server writes with.** [`mock/sketches.ts`](./mock/sketches.ts)'s
+`mockSketches(page, space, { title, seed })` answers `/spaces/:id/sketches` for one sketch, every write applied with
+`sdk-authoring`'s `applySketchOperations` against the mock space — so a refusal, an answer and a page are the
+server's own — and hands the spec what the builder sent (`sent`), what is kept (`kept`) and an agent's write
+(`writeAsAgent`), to tell over the subscriptions as `SPACE_SKETCH_UPDATED` (`tests/builder/sketches.spec.ts`).
+
 Nothing else is a flag. **A gate asks whether the thing is there** rather than reading a variable, so a target
 runs when it can and says what is missing when it cannot — the vendor bundle on disk, a MySQL that answers, a
 builder token exported.

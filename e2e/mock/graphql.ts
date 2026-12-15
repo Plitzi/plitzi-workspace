@@ -76,6 +76,13 @@ const asElement = (id: string, node: Record<string, unknown>) => {
   };
 };
 
+/** The element a write sent, as the server answers it once kept. */
+const sentElement = (variables: Record<string, unknown>) => {
+  const element = isRecord(variables.element) ? variables.element : {};
+
+  return asElement(idOf(element), element);
+};
+
 const initQuery = (space: OfflineDataRaw) => {
   const { schema } = space;
   /** Read as partial on purpose: the type says a space always carries a whole stylesheet, and a space built by
@@ -247,6 +254,42 @@ const handlers: Record<string, ((space: OfflineDataRaw, variables: Record<string
     const elements = Array.isArray(variables.elements) ? variables.elements.filter(isRecord) : [];
 
     return { data: { SpaceUpdateElements: elements.map(element => asElement(idOf(element), element)) } };
+  },
+  // An element added — by hand, as a snippet (a sketch's page made a page of the space), or cloned — is answered as it
+  // was sent, as the server answers it once kept.
+  SpaceAddElementMutation: (_space, variables) => ({ data: { SpaceAddElement: sentElement(variables) } }),
+  SpaceAddSnippetMutation: (_space, variables) => ({ data: { SpaceAddSnippet: sentElement(variables) } }),
+  SpaceCloneElementMutation: (_space, variables) => ({ data: { SpaceCloneElement: sentElement(variables) } }),
+  // The threads pinned on a sketch's page carried to the page made of it: none here, as the mock keeps no comments.
+  SpaceCommentFollowSketchPageMutation: () => ({ data: { SpaceCommentFollowSketchPage: [] } }),
+  // A page added — a sketch's page made a page of the space — as the server makes it from its name, address and id
+  // (plitzi-sdk-server's SpaceAddPageMutation): its definition and attributes are JSON, answered whole.
+  SpaceAddPageMutation: (_space, variables) => {
+    const id = typeof variables.id === 'string' ? variables.id : '';
+
+    return {
+      data: {
+        SpaceAddPage: {
+          id,
+          attributes: {
+            slug: typeof variables.slug === 'string' ? variables.slug : '',
+            default: false,
+            name: typeof variables.name === 'string' ? variables.name : '',
+            folder: typeof variables.pageFolder === 'string' ? variables.pageFolder : ''
+          },
+          definition: {
+            label: 'Page',
+            type: 'page',
+            description: '',
+            parentId: null,
+            rootId: id,
+            items: [],
+            styleSelectors: { base: '' }
+          },
+          __typename: 'SpacePage'
+        }
+      }
+    };
   },
   SpaceSetTestsMutation: (space, variables) => {
     // What the builder sent, kept as the server would keep it — read back by the next SpaceTestsQuery.

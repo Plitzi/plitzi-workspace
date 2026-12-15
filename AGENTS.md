@@ -599,7 +599,8 @@ Academy lessons are seeds, and fail there first (`docs/en/releases.md` § Publis
   number nor `listen(0)`'s — another worker's outgoing connection takes ports from that range, and the listen then
   fails `EADDRINUSE` (a server without `onListenError` ends the process).
 - A sleep is safe only where lateness helps (TTL past expiry); where an upper bound must hold, wait on the event.
-- `e2e/mock/graphql.ts` answers `true` to unknown operations: a new query the builder reads on boot needs a handler.
+- `e2e/mock/graphql.ts` answers `true` to unknown operations: a new query the builder reads on boot needs a handler,
+  and so does a mutation that answers an element or a list (`true` written in its place took the builder down).
 - The builder's GraphQL answers a field left out as `null`, never `undefined`: a list a type declares optional
   (`mentions?: CommentPerson[]`) arrives `null`, and a default parameter (`= []`) does not catch it — read optional
   fields from the API with `??`/`?.`/a check that takes `null`, and test with what the API answers (one message

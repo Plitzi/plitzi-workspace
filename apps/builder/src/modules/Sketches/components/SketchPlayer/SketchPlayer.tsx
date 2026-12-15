@@ -175,7 +175,7 @@ const SketchPlayer = ({ pages, order, startPageId, pictureUrls, customCss, onClo
           Close
         </Button>
       </div>
-      <div ref={stage} className="min-h-0 grow overflow-auto p-6">
+      <div ref={stage} role="region" aria-label="The page played" className="min-h-0 grow overflow-auto p-6">
         <div className="relative mx-auto origin-top" style={{ width: page.width * scale, height: page.height * scale }}>
           {/* A page of its own each: the canvas holds one page's document, and another put in it looks for the first. */}
           <div
