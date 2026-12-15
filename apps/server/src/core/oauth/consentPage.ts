@@ -18,6 +18,7 @@ const STYLES = `
     font: 15px/1.5 ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
   main { width: 100%; max-width: 420px; background: var(--panel); border: 1px solid var(--line);
     border-radius: 14px; padding: 32px; }
+  @media (max-width: 480px) { body { padding: 12px; } main { padding: 24px 20px; } }
   img.logo { display: block; height: 32px; margin-bottom: 20px; }
   h1 { margin: 0 0 6px; font-size: 20px; font-weight: 600; }
   p.lede { margin: 0 0 24px; color: var(--muted); font-size: 14px; }
@@ -35,7 +36,8 @@ const STYLES = `
       radial-gradient(farthest-side at 50% 100%, rgb(0 0 0 / 0.18), transparent) bottom / 100% 10px no-repeat scroll; }
   ul.targets label { display: flex; gap: 10px; align-items: flex-start; margin: 0; padding: 12px;
     border: 1px solid var(--line); border-radius: 8px; font-weight: 400; cursor: pointer; }
-  ul.targets strong { display: block; font-weight: 500; }
+  /* The space's name in the page's ink: inside the muted span it took its grey, and read as its description. */
+  ul.targets strong { display: block; font-weight: 500; color: var(--ink); }
   ul.targets span { color: var(--muted); font-size: 13px; }
   button { width: 100%; padding: 11px 16px; border: 0; border-radius: 8px; background: var(--accent);
     color: #fff; font: inherit; font-weight: 500; cursor: pointer; }
