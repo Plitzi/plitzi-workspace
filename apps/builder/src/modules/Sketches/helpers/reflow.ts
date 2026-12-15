@@ -38,9 +38,15 @@ const heightAt = (node: SketchNode, width: number, size: number | undefined): nu
 
   if (node.type === 'object' && node.text && ['heading', 'text', 'link'].includes(node.kind)) {
     const look = size === undefined ? node.look : { ...node.look, fontSize: size };
-    const said = sketchTextHeight({ ...node, look, box: { ...node.box, width } });
+    const said = Math.ceil(sketchTextHeight({ ...node, look, box: { ...node.box, width } })) + 4;
 
-    return Math.max(node.box.height, Math.ceil(said) + 4);
+    // Words whose size is said are as tall as they come out — shorter too, a heading made smaller; words the space's
+    // classes size keep at least the room they were drawn in.
+    return node.kind === 'link'
+      ? Math.max(44, said)
+      : look.fontSize === undefined
+        ? Math.max(node.box.height, said)
+        : said;
   }
 
   return node.box.height;
@@ -245,7 +251,7 @@ export const reflowed = (
       if (moved) {
         const scale = moved.width / Math.max(1, host.box.width);
         const w = Math.min(rider.box.width * scale, to);
-        const x = Math.max(origin.x, Math.min(moved.x + (rider.box.x - host.box.x) * scale, origin.x + to - w));
+        const x = Math.max(moved.x, Math.min(moved.x + (rider.box.x - host.box.x) * scale, origin.x + to - w));
         place(rider.node, x, moved.y + (rider.box.y - host.box.y) * scale, w);
       }
     }
@@ -289,19 +295,35 @@ const wrapped = (
   const widthOf = (item: Item) =>
     item.box.width <= SMALL ? item.box.width : Math.min(room, Math.max(item.box.width * ratio, narrowestOf(item)));
   const lines: Item[][] = [];
-  let used = Infinity;
-  for (const item of items) {
-    const w = widthOf(item);
-    const line = lines.at(-1);
-    if (line && used + STACK_GAP + w <= room) {
-      line.push(item);
-      used += STACK_GAP + w;
-    } else {
-      lines.push([item]);
-      used = w;
+  const widths = items.map(widthOf);
+  // Cards of one kind — of one width, none a button — share their lines evenly, as a grid does: four that no longer
+  // fit three to a line are two and two, never three and one across the page.
+  const alikeRow =
+    items.length > 1 &&
+    items.every(item => item.box.width > SMALL && !keepsWidth(item)) &&
+    Math.max(...widths) <= Math.min(...widths) * 1.2;
+  if (alikeRow) {
+    const most = Math.max(1, Math.floor((room + STACK_GAP) / (Math.max(...widths) + STACK_GAP)));
+    const per = Math.ceil(items.length / Math.ceil(items.length / most));
+    for (let start = 0; start < items.length; start += per) {
+      lines.push(items.slice(start, start + per));
+    }
+  } else {
+    let used = Infinity;
+    for (const item of items) {
+      const w = widthOf(item);
+      const line = lines.at(-1);
+      if (line && used + STACK_GAP + w <= room) {
+        line.push(item);
+        used += STACK_GAP + w;
+      } else {
+        lines.push([item]);
+        used = w;
+      }
     }
   }
 
+  const perLine = lines[0].length;
   const left = Math.min(...items.map(item => item.box.x));
   const right = Math.max(...items.map(item => item.box.x + item.box.width));
   const spanned = right - left >= from * 0.7;
@@ -309,14 +331,14 @@ const wrapped = (
   let top = at;
   let reach = at;
   for (const line of lines) {
-    const widths = line.map(widthOf);
-    const alike =
-      line.length > 1 &&
-      line.every(item => item.box.width > SMALL && !keepsWidth(item)) &&
-      Math.max(...widths) <= Math.min(...widths) * 1.2;
-    const lone = line.length === 1 && line[0].box.width > SMALL && !keepsWidth(line[0]);
-    const shared = (room - STACK_GAP * (line.length - 1)) / line.length;
-    const sized = line.map((_, index) => (alike ? shared : lone ? room : widths[index]));
+    const own = line.map(widthOf);
+    const alike = alikeRow;
+    // Alone on its line, what was wide (half what holds it, or 240) spans it; what was small — an avatar, a price —
+    // keeps its size.
+    const lone = !alikeRow && line.length === 1 && line[0].box.width >= Math.min(from / 2, 240) && !keepsWidth(line[0]);
+    // Every line of a row of cards as wide as its first: the last, shorter, keeps the grid's columns.
+    const shared = (room - STACK_GAP * (perLine - 1)) / perLine;
+    const sized = line.map((_, index) => (alike ? shared : lone ? room : own[index]));
     const total = sized.reduce((sum, w) => sum + w, 0) + STACK_GAP * (line.length - 1);
     // What spanned its holder spreads across it, what sat in its middle stays there, the rest from its side.
     const between = spanned && line.length > 1 && !alike ? (room - total) / (line.length - 1) + STACK_GAP : STACK_GAP;

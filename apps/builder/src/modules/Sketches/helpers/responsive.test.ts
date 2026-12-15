@@ -177,6 +177,30 @@ describe('a page at a narrower width', () => {
     }
   });
 
+  it('shares cards of one kind evenly between lines, and keeps a small picture its size', () => {
+    const grid = page();
+    grid.nodes = Object.fromEntries(
+      [
+        node('dishes', 'home', [0, 0, 1440, 500]),
+        node('d1', 'dishes', [160, 40, 262, 440]),
+        node('d2', 'dishes', [446, 40, 262, 440]),
+        node('d3', 'dishes', [732, 40, 262, 440]),
+        node('d4', 'dishes', [1018, 40, 262, 440]),
+        node('person', 'home', [0, 500, 1440, 300]),
+        object('face', 'person', 'image', [160, 28, 88, 88]),
+        node('who', 'person', [264, 28, 193, 90])
+      ].map(each => [each.id, each])
+    );
+    const { boxes } = reflowed(grid, 768);
+
+    // Two and two, all as wide — never three and one across the page.
+    expect(boxes.d1.y).toBe(boxes.d2.y);
+    expect(boxes.d3.y).toBe(boxes.d4.y);
+    expect(boxes.d3.y).toBeGreaterThan(boxes.d1.y);
+    expect(new Set([boxes.d1.width, boxes.d2.width, boxes.d3.width, boxes.d4.width]).size).toBe(1);
+    expect(reflowed(grid, 390).boxes.face).toMatchObject({ width: 88, height: 88 });
+  });
+
   it('makes a tablet and a phone page beside the page, each a copy laid out for its width', () => {
     const made = narrowerVersions(page(), {
       sketch: { pageIds: ['home'], notes: [], references: [] },
