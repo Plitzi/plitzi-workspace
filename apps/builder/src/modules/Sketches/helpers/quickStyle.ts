@@ -38,3 +38,20 @@ export const lookOperations = (
     textAlign?: SketchTextAlign;
   }
 ): SketchOperation[] => nodes.map(node => ({ op: 'update', pageId: page.id, id: node.id, look }));
+
+/**
+ * The fonts a person picks for words: the space's own, first "Space font" (none of its own: the page's) — and the one
+ * the words have when it is not among them, so a font written elsewhere is shown, never swapped for another.
+ */
+export const fontChoicesOf = (
+  fonts: Iterable<string>,
+  current: string | undefined
+): { value: string; label: string }[] => {
+  const own = [...fonts];
+
+  return [
+    { value: '', label: 'Space font' },
+    ...own.map(font => ({ value: font, label: font })),
+    ...(current && !own.includes(current) ? [{ value: current, label: current }] : [])
+  ];
+};

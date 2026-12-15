@@ -3,7 +3,7 @@ import { useCallback } from 'react';
 
 import { sketchTypeOf } from '@plitzi/sdk-authoring';
 
-import { lookOperations, nextSize, TEXT_ALIGN_NEXT } from '../../../../helpers/quickStyle';
+import { fontChoicesOf, lookOperations, nextSize, TEXT_ALIGN_NEXT } from '../../../../helpers/quickStyle';
 import Swatches from '../Swatches';
 import ToolButton from '../ToolButton';
 
@@ -37,7 +37,7 @@ const TextTools = ({ page, objects, colors, fonts, onChange, onEdit }: TextTools
   const { size } = sketchTypeOf(first);
   const bold = (first.look.fontWeight ?? (first.kind === 'heading' ? 700 : 400)) >= 600;
   const align = first.look.textAlign ?? 'start';
-  const fontOptions = [{ value: '', label: 'Space font' }, ...fonts.map(font => ({ value: font, label: font }))];
+  const fontOptions = fontChoicesOf(fonts, first.look.font);
 
   const handleUse = useCallback(
     (tool: TextTool) => {

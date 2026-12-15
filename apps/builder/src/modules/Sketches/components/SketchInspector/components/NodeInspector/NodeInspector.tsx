@@ -4,6 +4,7 @@ import { useCallback, useId, useMemo } from 'react';
 import { isSketchMadeOfCode } from '@plitzi/sdk-authoring';
 
 import { nodeFieldOperation } from '../../../../helpers/inspector';
+import { fontChoicesOf } from '../../../../helpers/quickStyle';
 import AutoLayoutSection from '../AutoLayoutSection';
 import ChoiceField from '../ChoiceField';
 import InspectorField from '../InspectorField';
@@ -41,6 +42,15 @@ const NodeInspector = ({ page, node, pages, problems, space, change, onDone, onD
       }
     },
     [change, node, page]
+  );
+
+  // A font picked is one step of undo, as a field left is.
+  const handleFont = useCallback(
+    (name: string, value: string) => {
+      handleField(name, value);
+      onDone();
+    },
+    [handleField, onDone]
   );
 
   const handleChoice = useCallback(
@@ -180,12 +190,12 @@ const NodeInspector = ({ page, node, pages, problems, space, change, onDone, onD
           />
         </div>
         <div className="grid grid-cols-[minmax(0,1fr)_3.5rem_3.5rem] gap-1.5">
-          <InspectorField
+          <ChoiceField
             name="font"
             label="Font"
             value={node.look.font ?? ''}
-            onChange={handleField}
-            onDone={onDone}
+            options={fontChoicesOf(space.fonts, node.look.font)}
+            onChange={handleFont}
           />
           <InspectorField
             name="fontSize"

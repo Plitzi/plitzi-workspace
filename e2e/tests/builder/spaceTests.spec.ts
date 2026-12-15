@@ -134,6 +134,9 @@ describeTarget('builder', subject => {
     });
 
     test('opens the flow last chosen again after a reload, and plays at the pause asked for', async ({ page }) => {
+      // The builder is loaded twice — opened, then reloaded — and the dev server serves it unbundled: alongside the
+      // other worker, the two did not fit in the default 30 s, and the page was blank when the time ran out.
+      test.slow();
       await openTests(page, subject.origin);
       const flows = page.getByRole('region', { name: 'Journeys' });
       const panel = page.getByRole('region', { name: 'The journey chosen' });
