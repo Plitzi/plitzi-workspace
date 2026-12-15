@@ -34,7 +34,9 @@ export const resourceErrorMessage = (env: Env, uri: string): string => {
     return JSON.stringify({
       error: 'bad-value',
       message: `'${uri}' is of ${named}, and this call reads ${env}.`,
-      hint: `Read it with plitzi_read { environment: "${named}", uris: [...] } — every call on a branch names it.`
+      hint: named.startsWith('branch:')
+        ? `Read it with plitzi_read { branch: "${named.slice('branch:'.length)}", uris: [...] } — every call on a branch names it.`
+        : 'Read it with plitzi_read, `branch` left out: the draft’s.'
     });
   }
 

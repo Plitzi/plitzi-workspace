@@ -154,10 +154,11 @@ When you do hold several refs to open (e.g. from a skeleton), read them together
   saved yet is seen with \`plitzi_apply\`'s \`dryRun\` and \`look\`, the same views. It needs the SSR render service
   (refused \`not-allowed\` without it); without a browser, an image or an outline falls back to the HTML, said. The
   maintenance page, and an unavailable one kept for a server away, are looked at as drawn then — nothing is begun.
-- A branch is the env \`branch:<name>\`, made in the builder's Branches panel; the primer lists the open ones
-  (\`branches\`). Name it as \`environment\` on EVERY call that works on it — apply, search, read, look, the intents —
-  and its URIs say so (\`plitzi://schema/branch:<name>/…\`); a call that names none works on the draft. One not open is
-  refused (\`bad-value\`, the open ones in \`validValues\`), never read as the draft. Read and write its design as the
+- A branch is made from an environment (\`main\`, today) in the builder's Branches panel; the primer lists the open
+  ones (\`branches\`). Name it as \`branch\` — apart from \`environment\`, which stays \`main\` — on EVERY call that
+  works on it: apply, search, read, look, the intents. Its URIs say where its documents are
+  (\`plitzi://schema/branch:<name>/…\`); a call that names no branch works on the draft. One not open is refused
+  (\`bad-value\`, the open ones in \`validValues\`), never read as the draft. Read and write its design as the
   draft's — a large change kept apart there is reviewed and merged by the team, never published from the branch. Flags,
   connectors, actions, functions and data are the draft's: on a branch they are refused (\`not-on-a-branch\`). A branch
   put to review is read only until its reviewers decide (\`BRANCH_UNDER_REVIEW\`): wait for the verdict, or ask the

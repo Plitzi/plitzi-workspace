@@ -149,11 +149,11 @@ const planOf = ({ tierLabel, capabilities, journeysPerSpace, serverRunsPerMonth 
 };
 
 /**
- * The space's open branches, each an `environment` a call may name: those a review holds are read only until it is
- * decided. A branch not listed is refused — never read as the draft.
+ * The space's open branches, of `main`, each a `branch` a call may name: those a review holds are read only until it
+ * is decided. A branch not listed is refused — never read as the draft.
  */
 const branchesOf = (branches: OpenBranch[]) =>
-  branches.map(({ environment, underReview }) => (underReview ? { environment, underReview } : { environment }));
+  branches.map(({ name, underReview }) => (underReview ? { name, underReview } : { name }));
 
 /** How many of each kind the primer names; past it, how many more — `plitzi_test` lists them whole. */
 const TESTS_NAMED = 40;

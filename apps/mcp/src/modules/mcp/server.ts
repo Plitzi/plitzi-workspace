@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { registerAppTool } from '@modelcontextprotocol/ext-apps/server';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 
-import { isBranchEnvironment } from '@plitzi/sdk-shared/branches';
+import { branchNameOf, isBranchEnvironment } from '@plitzi/sdk-shared/branches';
 import { isRecord } from '@plitzi/sdk-shared/helpers';
 
 import { registerApps } from './apps';
@@ -124,46 +124,50 @@ export const createMcpServer = async ({
     (openBranches ??= authoring?.branches ? authoring.branches(requireSpaceId()) : Promise.resolve(undefined));
 
   /**
-   * The environment a call works on: the draft unless it names an open branch. Anything else is refused with what it
-   * may write — a name not open, a published environment, a branch's write while its review holds it — never worked
-   * on as the draft.
+   * What a call works on: its `environment` — the draft, `main`, the only one an agent edits — and, apart from it, a
+   * `branch` of that environment, by name. Anything else is refused with what it may write — a published environment,
+   * a branch's address given as an environment, a branch not open, a branch's write while its review holds it — never
+   * worked on as the draft.
    */
   const workingEnvironmentOf = async (tool: ToolDef, args: unknown): Promise<Env> => {
-    const asked = tool.worksOnEnvironment && isRecord(args) ? args.environment : undefined;
-    if (asked === undefined || asked === DRAFT) {
-      return DRAFT;
-    }
-
-    const branches = await branchesOf();
-    const open = (branches ?? []).map(branch => branch.environment);
-    const valid = [DRAFT, ...open];
-    if (!isBranchEnvironment(asked)) {
+    const asked = tool.worksOnEnvironment && isRecord(args) ? args : {};
+    const environment = asked.environment ?? DRAFT;
+    const name = asked.branch;
+    if (environment !== DRAFT) {
       throw new WorkingEnvironmentError(
-        `environment is "main" (the draft) or "branch:<name>" of an open branch — ${JSON.stringify(asked)} is neither. A ` +
-          'published environment is not edited: change the draft, then publish it (plitzi_releases).',
-        valid
-      );
-    }
-
-    const branch = branches?.find(each => each.environment === asked);
-    if (!branch) {
-      throw new WorkingEnvironmentError(
-        branches === undefined
-          ? `This deployment keeps no branches: work on "main".`
-          : `This space has no open branch "${asked}"${open.length > 0 ? ` — its open ones are ${open.join(', ')}` : ', and none is open'}. A branch is made in the builder's Branches panel; one merged or removed is gone.`,
-        valid
-      );
-    }
-
-    if (branch.underReview && tool.access === 'write' && !(isRecord(args) && args.dryRun === true)) {
-      throw new WorkingEnvironmentError(
-        `${asked} is under review (BRANCH_UNDER_REVIEW): read only until its reviewers decide. Wait for the verdict ` +
-          '(plitzi_reviews), or ask the person to withdraw the review.',
+        isBranchEnvironment(environment)
+          ? `A branch is not an environment: name it apart — { environment: "main", branch: "${branchNameOf(environment)}" }.`
+          : `environment is "main", the draft — ${JSON.stringify(environment)} is not one an agent edits: change the ` +
+              `draft, then publish it (plitzi_releases)${name === undefined ? '' : '. A branch is made from main'}.`,
         [DRAFT]
       );
     }
 
-    return asked;
+    if (name === undefined) {
+      return DRAFT;
+    }
+
+    const branches = await branchesOf();
+    const open = (branches ?? []).map(each => each.name);
+    const branch = typeof name === 'string' ? branches?.find(each => each.name === name) : undefined;
+    if (!branch) {
+      throw new WorkingEnvironmentError(
+        branches === undefined
+          ? 'This deployment keeps no branches: leave `branch` out and work on the draft.'
+          : `This space has no open branch ${JSON.stringify(name)}${open.length > 0 ? ` — its open ones are ${open.join(', ')}` : ', and none is open'}. A branch is made in the builder's Branches panel; one merged or removed is gone.`,
+        open
+      );
+    }
+
+    if (branch.underReview && tool.access === 'write' && asked.dryRun !== true) {
+      throw new WorkingEnvironmentError(
+        `The branch "${branch.name}" is under review (BRANCH_UNDER_REVIEW): read only until its reviewers decide. ` +
+          'Wait for the verdict (plitzi_reviews), or ask the person to withdraw the review.',
+        open
+      );
+    }
+
+    return branch.environment;
   };
 
   const loadSpace = async (env: Env): Promise<Space> => {

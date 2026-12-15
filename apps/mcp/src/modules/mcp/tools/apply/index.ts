@@ -9,7 +9,7 @@ import { waitingOn } from '../comments';
 import { operations } from '../operations';
 import { draftBatch } from '../shared/draftBatch';
 import { effectsOf } from '../shared/effects';
-import { environment } from '../shared/environment';
+import { branch, environment } from '../shared/environment';
 import { fullPage, lookAt, pageRef, routeParams, viewport } from '../shared/look';
 import { reason, threadId } from '../shared/reason';
 import { AGAIN, REPEATED, batchKey, forgetRefused, noteRefused, timesRefused } from '../shared/repeats';
@@ -21,6 +21,7 @@ import type { DataSaveResult, FunctionsRefusal, FunctionsSaveResult } from '@pli
 
 export const applyShape = {
   environment,
+  branch,
   dryRun: z
     .boolean()
     .optional()

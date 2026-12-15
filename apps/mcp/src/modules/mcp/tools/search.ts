@@ -10,7 +10,7 @@ import {
   pageUri
 } from '../helpers';
 import { definitionRefs, definitionToAI, elementView, pageSkeletonToAI } from '../resources';
-import { environment } from './shared/environment';
+import { branch, environment } from './shared/environment';
 import { defineTool } from './shared/tool';
 
 import type { Space } from '../helpers';
@@ -19,6 +19,7 @@ import type { Element, Schema } from '@plitzi/sdk-shared';
 
 export const searchShape = {
   environment,
+  branch,
   query: z.string().describe('Case-insensitive match on label, type and attribute values'),
   filters: z
     .object({ type: z.string().optional(), pageRef: z.string().optional() })

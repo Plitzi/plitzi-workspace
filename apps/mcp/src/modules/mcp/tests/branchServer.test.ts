@@ -51,10 +51,10 @@ const connect = async (branches: OpenBranch[] | null = OPEN) => {
   return { client, saved, read };
 };
 
-const relabel = (environment?: string) => ({
+const relabel = (where: { environment?: string; branch?: string } = {}) => ({
   name: 'plitzi_apply',
   arguments: {
-    ...(environment === undefined ? {} : { environment }),
+    ...where,
     operations: [{ type: 'upsertVariable', name: 'accent', variableType: 'text', value: 'teal' }]
   }
 });
@@ -69,7 +69,7 @@ describe('an agent naming a branch', () => {
   it('reads and saves that branch, and never the draft', async () => {
     const { client, saved, read } = await connect();
 
-    const answer = answerOf(await client.callTool(relabel('branch:spring-campaign')));
+    const answer = answerOf(await client.callTool(relabel({ branch: 'spring-campaign' })));
 
     expect(answer).toMatchObject({ applied: true, persisted: true });
     expect(read).toHaveBeenCalledWith('branch:spring-campaign');
@@ -88,35 +88,45 @@ describe('an agent naming a branch', () => {
   it('is refused a branch that is not open, naming the open ones, and nothing is read or saved', async () => {
     const { client, saved, read } = await connect();
 
-    const answer = answerOf(await client.callTool(relabel('branch:no-such-branch')));
+    const answer = answerOf(await client.callTool(relabel({ branch: 'no-such-branch' })));
 
     expect(answer).toMatchObject({
       error: 'bad-value',
-      validValues: ['main', 'branch:spring-campaign', 'branch:held']
+      validValues: ['spring-campaign', 'held']
     });
-    expect(answer.message).toContain('no open branch "branch:no-such-branch"');
+    expect(answer.message).toContain('no open branch "no-such-branch"');
     expect(read).not.toHaveBeenCalled();
+    expect(saved).not.toHaveBeenCalled();
+  });
+
+  it('is told a branch is named apart from the environment, when one is given as an environment', async () => {
+    const { client, saved } = await connect();
+
+    const answer = answerOf(await client.callTool(relabel({ environment: 'branch:spring-campaign' })));
+
+    expect(answer).toMatchObject({ error: 'bad-value', validValues: ['main'] });
+    expect(answer.message).toContain('{ environment: "main", branch: "spring-campaign" }');
     expect(saved).not.toHaveBeenCalled();
   });
 
   it('is refused a published environment: it is published from the draft, never edited', async () => {
     const { client, saved } = await connect();
 
-    const answer = answerOf(await client.callTool(relabel('production')));
+    const answer = answerOf(await client.callTool(relabel({ environment: 'production' })));
 
     expect(answer).toMatchObject({ error: 'bad-value' });
-    expect(answer.message).toContain('"production" is neither');
+    expect(answer.message).toContain('"production" is not one an agent edits');
     expect(saved).not.toHaveBeenCalled();
   });
 
   it('is refused a write on a branch its review holds, and may still try it as a dry run', async () => {
     const { client, saved } = await connect();
 
-    const refused = answerOf(await client.callTool(relabel('branch:held')));
+    const refused = answerOf(await client.callTool(relabel({ branch: 'held' })));
     const tried = answerOf(
       await client.callTool({
-        ...relabel('branch:held'),
-        arguments: { ...relabel('branch:held').arguments, dryRun: true }
+        ...relabel({ branch: 'held' }),
+        arguments: { ...relabel({ branch: 'held' }).arguments, dryRun: true }
       })
     );
 
@@ -128,7 +138,7 @@ describe('an agent naming a branch', () => {
   it('is told the deployment keeps no branches when it has none to check against', async () => {
     const { client, saved } = await connect(null);
 
-    const answer = answerOf(await client.callTool(relabel('branch:spring-campaign')));
+    const answer = answerOf(await client.callTool(relabel({ branch: 'spring-campaign' })));
 
     expect(answer.message).toContain('keeps no branches');
     expect(saved).not.toHaveBeenCalled();
@@ -140,7 +150,7 @@ describe('an agent naming a branch', () => {
     const onBranch = answerOf(
       await client.callTool({
         name: 'plitzi_read',
-        arguments: { environment: 'branch:spring-campaign', uris: ['plitzi://schema/branch:spring-campaign/pages'] }
+        arguments: { branch: 'spring-campaign', uris: ['plitzi://schema/branch:spring-campaign/pages'] }
       })
     );
     const onDraft = answerOf(
@@ -153,7 +163,7 @@ describe('an agent naming a branch', () => {
     expect(onBranch).toMatchObject({ results: [{ uri: 'plitzi://schema/branch:spring-campaign/pages' }] });
     expect(JSON.stringify(onBranch)).not.toContain('"error"');
     expect(onDraft).toMatchObject({ results: [{ error: 'bad-value' }] });
-    expect(JSON.stringify(onDraft)).toContain('environment: \\"branch:spring-campaign\\"');
+    expect(JSON.stringify(onDraft)).toContain('branch: \\"spring-campaign\\"');
   });
 
   it('finds the open branches in the primer, where it was read and which server answered', async () => {
@@ -165,9 +175,6 @@ describe('an agent naming a branch', () => {
 
     expect(data.server).toEqual({ name: 'plitzi-mcp', version: expect.stringMatching(/^\d+\.\d+\.\d+/) as unknown });
     expect(data.environment).toBe('main');
-    expect(data.branches).toEqual([
-      { environment: 'branch:spring-campaign' },
-      { environment: 'branch:held', underReview: true }
-    ]);
+    expect(data.branches).toEqual([{ name: 'spring-campaign' }, { name: 'held', underReview: true }]);
   });
 });
