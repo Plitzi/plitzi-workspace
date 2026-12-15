@@ -37,6 +37,9 @@
   socket's address): the platform keeps who works on a branch apart from who works on the draft — the collaborators
   shown, their cursors and selections — and a sketch, which is the space's, in every room.
 
+- **The header's "+N" says who**: pressed, it lists the collaborators the stack does not draw, each by name, followed
+  from there.
+
 ## Authoring
 
 - **A converted field has its label**: the words drawn just above a sketch's input become its `formControl` `label`,

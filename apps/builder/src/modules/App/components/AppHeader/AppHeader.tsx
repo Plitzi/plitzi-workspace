@@ -28,6 +28,7 @@ import HeaderPopover from './HeaderPopover';
 import HistoryButtons from './HistoryButtons';
 import IssuesButton from './IssuesButton';
 import MaintenanceBadge from './MaintenanceBadge';
+import MoreCollaborators from './MoreCollaborators';
 import PageHeader from './PageHeader';
 import PlanBadge from './PlanBadge';
 import PreviewModeButtons from './PreviewModeButtons';
@@ -53,19 +54,6 @@ import type { CSSProperties } from 'react';
 /** How many of the others on the space the header draws, before a count of the rest: wide, and below 1280 px. */
 const COLLABORATORS_WIDE = 4;
 const COLLABORATORS_NARROW = 2;
-
-/** How many more are on the space than the header draws: the last of the stack. */
-const MoreCollaborators = ({ more, className }: { more: number; className: string }) => (
-  <span
-    className={clsx(
-      'bg-ui-raised text-ui-fg-muted ring-ui-panel relative z-0 -ml-1 flex h-7 min-w-7 items-center justify-center rounded-full px-1.5 text-[11px] font-semibold ring-2',
-      className
-    )}
-    title={`${String(more)} more on this space now`}
-  >
-    +{more}
-  </span>
-);
 
 const AppHeader = () => {
   const { theme, setTheme } = useTheme();
@@ -333,12 +321,12 @@ const AppHeader = () => {
             </span>
           ))}
           {collaborators.length > COLLABORATORS_WIDE && (
-            <MoreCollaborators more={collaborators.length - COLLABORATORS_WIDE} className="max-[1279px]:hidden" />
+            <MoreCollaborators hidden={collaborators.slice(COLLABORATORS_WIDE)} className="max-[1279px]:hidden" />
           )}
           {collaborators.length > COLLABORATORS_NARROW && (
             <MoreCollaborators
-              more={collaborators.length - COLLABORATORS_NARROW}
-              className="hidden max-[1279px]:flex"
+              hidden={collaborators.slice(COLLABORATORS_NARROW)}
+              className="hidden max-[1279px]:block"
             />
           )}
         </div>
