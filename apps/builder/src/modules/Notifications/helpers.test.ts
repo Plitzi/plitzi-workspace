@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { agoShort, countOf, durationWords, withNewestPage, otherSpaceUrl, unreadAbout } from './helpers';
+import { agoShort, countOf, durationWords, elsewhereUrl, withNewestPage, otherSpaceUrl, unreadAbout } from './helpers';
 
 import type { InboxItem } from '@plitzi/sdk-shared/notifications';
 
@@ -23,6 +23,21 @@ describe('the inbox in the builder', () => {
       '/spaces/12/update?panel=reviews&review=r9'
     );
     expect(otherSpaceUrl('/builder', item())).toBeUndefined();
+  });
+
+  // A mention on a branch's thread opened the draft's comments, where the thread is not.
+  it('opens an item of another space on its branch, and one of this space elsewhere than here on its place', () => {
+    const onBranch = item({ link: { panel: 'comments', threadId: 't1', branch: 'menu' } });
+
+    expect(otherSpaceUrl('/spaces/7/update', onBranch)).toBe('/spaces/12/update?panel=comments&thread=t1&branch=menu');
+    expect(elsewhereUrl('https://x.test/spaces/12/update?panel=history', onBranch, undefined)).toBe(
+      'https://x.test/spaces/12/update?panel=comments&thread=t1&branch=menu'
+    );
+    expect(elsewhereUrl('https://x.test/spaces/12/update?branch=menu', item(), 'menu')).toBe(
+      'https://x.test/spaces/12/update?panel=comments&thread=t1'
+    );
+    expect(elsewhereUrl('https://x.test/spaces/12/update', onBranch, 'menu')).toBeUndefined();
+    expect(elsewhereUrl('https://x.test/spaces/12/update', item(), undefined)).toBeUndefined();
   });
 
   it('says how long ago, short', () => {

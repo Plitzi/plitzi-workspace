@@ -24,6 +24,16 @@
 - **Converting a sketch page asks where it goes** when the space has open branches: the draft, or one of them — then
   `branch` on `plitzi_add_page` and `plitzi_apply`. A sketch is the space's, and its page was written on the draft
   with nobody asked.
+- **A notice of a branch's thread says the branch, and opens there**: an inbox item's link (`NotificationLink.branch`),
+  the mail, the webhook's and Slack's payload and text (`… on the branch menu`, `&branch=menu`) — one query for all,
+  `notificationSearch` (`@plitzi/sdk-shared/notifications`). The builder's inbox moves to the branch in place before
+  opening the thread; it was looked for on the draft, where it is not.
+- **A review's version is said in one line everywhere** — `reviewVersionLine(reviewedVersionOf(review))`
+  (`@plitzi/sdk-shared/reviews`): a branch's notice, mail, webhook and handover summary said `branch:menu r3`, and a
+  webhook's payload carried `environment: "branch:menu"`; now `the branch menu at change 3`, and `environment` with
+  `branch` apart.
+- **`SPACE_ACTIVITY_ADDED` carries `documents`** (whose: `main` or `branch:<name>`), no longer named `environment`; the
+  kernel's adapter types name every `DocumentsKey` parameter `documents`.
 - **The activity's shapes (`@plitzi/sdk-shared/activity`)**: `SpaceActivityFilter.branch`; a `change` read on a branch
   carries `branch`; a review's version is `environment` and, apart, `branch` — never `environment: "branch:<name>"`.
 - **A call that names a branch works on that branch.** The server worked on the draft whatever the call said: a

@@ -353,22 +353,22 @@ export type AuthoringAdapter = {
   admit?: (req: SSRRequest, calls: number) => Promise<{ error: string } | undefined>;
   /** The element schema and the style document, whole (with `platform`/`mode`), for the MCP tools to read and write. */
   schema?: {
-    get: (spaceId: number, environment: DocumentsKey) => Promise<Schema | undefined>;
+    get: (spaceId: number, documents: DocumentsKey) => Promise<Schema | undefined>;
     /** Persist the schema mutated by `apply`. Omitted, `apply` reports `persisted: false`. */
-    save?: (spaceId: number, environment: DocumentsKey, schema: Schema, write: SSRWriteContext) => Promise<void>;
+    save?: (spaceId: number, documents: DocumentsKey, schema: Schema, write: SSRWriteContext) => Promise<void>;
   };
   style?: {
-    get: (spaceId: number, environment: DocumentsKey) => Promise<Style | undefined>;
+    get: (spaceId: number, documents: DocumentsKey) => Promise<Style | undefined>;
     /**
      * Persist the style mutated by `apply`, as given: `style.cache` arrives already compiled — the renderer serves that
      * string and nothing else, so recomputing it is not a detail to delegate. Omitted, `apply` reports `persisted: false`.
      */
-    save?: (spaceId: number, environment: DocumentsKey, style: Style, write: SSRWriteContext) => Promise<void>;
+    save?: (spaceId: number, documents: DocumentsKey, style: Style, write: SSRWriteContext) => Promise<void>;
   };
   /** Read the semantic catalog of the space's PLUGIN (custom) element types — label/description/category from
    *  each installed plugin's manifest — so the MCP `plitzi://types` resource can explain what custom elements do.
    *  The MCP already knows the built-in types. When omitted, custom types surface with their observed label only. */
-  components?: (spaceId: number, environment: DocumentsKey) => Promise<ComponentCatalog | undefined>;
+  components?: (spaceId: number, documents: DocumentsKey) => Promise<ComponentCatalog | undefined>;
   /**
    * The space's connectors, so the MCP can list them and author provider elements against them. Space-level server-side
    * state: the manifests name endpoints and an auth scheme, so this never feeds a browser. Without `save`/`delete`,
@@ -439,7 +439,7 @@ export type AuthoringAdapter = {
   renderCredential?: (spaceId: number) => Promise<string | undefined>;
   /** The space's change history, read-only: what every writer saved, and for whom. When omitted, the MCP offers no
    *  history resource. */
-  changes?: (spaceId: number, environment: DocumentsKey, query: SSRChangeQuery) => Promise<SSRChangePage>;
+  changes?: (spaceId: number, documents: DocumentsKey, query: SSRChangeQuery) => Promise<SSRChangePage>;
   /**
    * The space's open branches (`OpenBranch`): what an agent's `branch:<name>` is checked against — a name not among
    * them is refused, naming them, and never read as the draft — and what the primer lists. When omitted, the MCP works
@@ -487,25 +487,25 @@ export type AuthoringAdapter = {
     ) => Promise<{ done: true; pages: number; pictures: number } | SketchRefusal>;
   };
   comments?: {
-    list: (spaceId: number, environment: DocumentsKey, query: SSRCommentQuery) => Promise<CommentThread[]>;
+    list: (spaceId: number, documents: DocumentsKey, query: SSRCommentQuery) => Promise<CommentThread[]>;
     /** Who a message may mention and a thread be assigned to: everyone who reaches the space. */
     people: (spaceId: number) => Promise<CommentPerson[]>;
     /**
      * How many threads a guest wrote in wait for the team's approval. `list` never answers them, nor do the writes act
      * on one: a guest's words are no member's ask until someone of the team says so.
      */
-    awaitingApproval: (spaceId: number, environment: DocumentsKey) => Promise<number>;
+    awaitingApproval: (spaceId: number, documents: DocumentsKey) => Promise<number>;
     /** A thread on an element of the space, or — `sketch` — on a layer or an object of a sketch's page. */
     open: (
       spaceId: number,
-      environment: DocumentsKey,
+      documents: DocumentsKey,
       asked: { elementId: string; context: unknown; body: string; sketch?: { sketchId: string; pageId: string } },
       write: SSRWriteContext
     ) => Promise<CommentWrite>;
     /** A reply — on a thread shared with a client, an internal note of the team when `internal`: the client never reads it. */
     reply: (
       spaceId: number,
-      environment: DocumentsKey,
+      documents: DocumentsKey,
       threadId: string,
       body: string,
       write: SSRWriteContext,
@@ -513,7 +513,7 @@ export type AuthoringAdapter = {
     ) => Promise<CommentWrite>;
     setStatus: (
       spaceId: number,
-      environment: DocumentsKey,
+      documents: DocumentsKey,
       threadId: string,
       status: CommentStatus,
       write: SSRWriteContext
@@ -521,7 +521,7 @@ export type AuthoringAdapter = {
     /** The thread given to a person who reaches the space, or to nobody (`null`). */
     assign: (
       spaceId: number,
-      environment: DocumentsKey,
+      documents: DocumentsKey,
       threadId: string,
       userId: number | null,
       write: SSRWriteContext

@@ -5,7 +5,8 @@ import { use, useCallback, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 
 import SidebarPanelContext from '@pmodules/App/SidebarPanelContext';
-import { BRANCHES_PANEL_ID } from '@pmodules/Branches';
+import WorkingPlaceContext from '@pmodules/App/WorkingPlaceContext';
+import { BRANCHES_PANEL_ID, useWorkingBranch } from '@pmodules/Branches';
 import { COMMENTS_PANEL_ID, CommentsContext } from '@pmodules/Comments';
 import { ACTIVITY_PANEL_ID } from '@pmodules/History';
 import useBuilderNetwork from '@pmodules/Network/hooks/useBuilderNetwork';
@@ -14,7 +15,7 @@ import { REVIEWS_PANEL_ID, ReviewsContext } from '@pmodules/Reviews';
 import ForYou from './components/ForYou';
 import InboxRow from './components/InboxRow';
 import NotificationSettings from './components/NotificationSettings';
-import { inboxPlace, otherSpaceUrl } from '../../helpers';
+import { elsewhereUrl, inboxPlace, otherSpaceUrl } from '../../helpers';
 import InboxContext from '../../InboxContext';
 import useTimeZoneSync from '../../useTimeZoneSync';
 
@@ -29,6 +30,8 @@ const InboxButton = () => {
   useTimeZoneSync();
   const { webId } = useBuilderNetwork();
   const { openPanel } = use(SidebarPanelContext);
+  const { go } = use(WorkingPlaceContext);
+  const workingBranch = useWorkingBranch();
   const { focusOn, waitingForYou: commentsWaiting } = use(CommentsContext);
   const { focusReview, waitingForYou: reviewsWaiting } = use(ReviewsContext);
   // What waits on the reader here — comments for them, reviews asked of them — is "For you", counted there. The bell
@@ -91,6 +94,14 @@ const InboxButton = () => {
       }
 
       setPlace(undefined);
+      // A thread of a branch is on that branch: the builder goes there, in place, and opens it — never looked for here.
+      const elsewhere = elsewhereUrl(window.location.href, item, workingBranch);
+      if (elsewhere) {
+        go(elsewhere);
+
+        return;
+      }
+
       if (item.link.panel === 'comments') {
         openPanel(COMMENTS_PANEL_ID);
         if (item.link.threadId) {
@@ -111,7 +122,7 @@ const InboxButton = () => {
 
       openPanel(item.link.panel === 'branches' ? BRANCHES_PANEL_ID : ACTIVITY_PANEL_ID);
     },
-    [focusOn, focusReview, markRead, openPanel, webId]
+    [focusOn, focusReview, go, markRead, openPanel, webId, workingBranch]
   );
 
   return (

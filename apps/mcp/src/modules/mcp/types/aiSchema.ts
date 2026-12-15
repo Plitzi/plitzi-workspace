@@ -5,7 +5,10 @@ import type { PageType, UnavailableScenario } from '@plitzi/sdk-shared/navigatio
 import type { RefusalCode } from '@plitzi/sdk-shared/refusals';
 import type { PageTenant } from '@plitzi/sdk-shared/tenants';
 
-/** Where an agent works: the draft, a published environment it reads, or a branch (`branch:<name>`), a draft of its own. */
+/**
+ * The documents a call works on, by the key they are kept by: the draft's (`main`), a published environment's it reads,
+ * or a branch's own (`branch:<name>`). The agent names them as `environment` and, apart, `branch` — never this key.
+ */
 export type Env = DocumentsKey;
 
 /** CSS declarations for one selector state. Keys are kebab-case CSS properties (see plitzi://css-properties).

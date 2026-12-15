@@ -36,6 +36,11 @@ export type NotificationLink = {
   threadId?: string;
   reviewId?: string;
   elementId?: string;
+  /**
+   * The branch (of `main`) what it is about is on, by name: a thread of a branch is opened there, never looked for on
+   * the draft. None, the draft's.
+   */
+  branch?: string;
 };
 
 export type InboxItem = {

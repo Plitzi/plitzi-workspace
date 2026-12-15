@@ -31,10 +31,10 @@ const BranchCompareCanvas = ({ branch }: BranchCompareCanvasProps) => {
   // A change to the draft or to this branch — by anyone, an agent too — draws that side again as it is now.
   const [changed, setChanged] = useState({ draft: 0, branch: 0 });
   const handleChanges = useCallback(
-    (environments: string[]) =>
+    (documents: string[]) =>
       setChanged(previous => ({
-        draft: previous.draft + (environments.includes('main') ? 1 : 0),
-        branch: previous.branch + (environments.includes(branchDocumentsKey(branch)) ? 1 : 0)
+        draft: previous.draft + (documents.includes('main') ? 1 : 0),
+        branch: previous.branch + (documents.includes(branchDocumentsKey(branch)) ? 1 : 0)
       })),
     [branch]
   );

@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import useActivityAdded, { ACTIVITY_GATHER_MS } from './useActivityAdded';
 
-type Listener = (payload: { kind: string; environment: string }) => void;
+type Listener = (payload: { kind: string; documents: string }) => void;
 
 const listeners = new Set<Listener>();
 const off = vi.fn();
@@ -23,9 +23,9 @@ vi.mock('./useBuilderNetwork', () => ({
   })
 }));
 
-const tell = (kind: string, environment = 'main') => {
+const tell = (kind: string, documents = 'main') => {
   for (const listener of listeners) {
-    listener({ kind, environment });
+    listener({ kind, documents });
   }
 };
 

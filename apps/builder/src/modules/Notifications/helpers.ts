@@ -1,3 +1,5 @@
+import { notificationSearch } from '@plitzi/sdk-shared/notifications';
+
 import type { InboxItem, NotificationKind, SpaceEventKind } from '@plitzi/sdk-shared/notifications';
 
 /** What each kind of notice is, as the settings list it: what it is about. */
@@ -38,16 +40,23 @@ export const otherSpaceUrl = (pathname: string, item: InboxItem): string | undef
     return undefined;
   }
 
-  const params = new URLSearchParams({ panel: item.link.panel });
-  if (item.link.threadId) {
-    params.set('thread', item.link.threadId);
+  return `${pathname.replace(/\/spaces\/\d+\//, `/spaces/${String(item.spaceId)}/`)}?${notificationSearch(item.link).toString()}`;
+};
+
+/**
+ * This builder's address on what an item of this space is about, when that is on another branch — or the draft — than
+ * the one open: moved to in place (`WorkingPlaceContext.go`), the panel and what it brings forward asked by the address
+ * as a mail's link asks them. None when it is where the builder works now.
+ */
+export const elsewhereUrl = (href: string, item: InboxItem, workingBranch: string | undefined): string | undefined => {
+  if (item.link.branch === workingBranch) {
+    return undefined;
   }
 
-  if (item.link.reviewId) {
-    params.set('review', item.link.reviewId);
-  }
+  const url = new URL(href);
+  url.search = notificationSearch(item.link).toString();
 
-  return `${pathname.replace(/\/spaces\/\d+\//, `/spaces/${String(item.spaceId)}/`)}?${params.toString()}`;
+  return url.toString();
 };
 
 /** `3 min`, `2 h`, `5 d`: how long ago, short. */

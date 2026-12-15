@@ -296,9 +296,10 @@ export const spaceEventSchemas = {
   }),
   /** A sketch deleted, with its pages and pictures. */
   SPACE_SKETCH_REMOVED: z.object({ sketchId: z.string() }),
+  /** `documents`: whose — the draft's (`main`), or a branch's own key (`branch:<name>`): never an environment. */
   SPACE_ACTIVITY_ADDED: z.object({
     kind: z.custom<SpaceActivityKind>(isSpaceActivityKind, { message: 'expected a kind of activity' }),
-    environment: z.string()
+    documents: z.string()
   })
 } as const;
 
