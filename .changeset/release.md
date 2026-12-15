@@ -40,6 +40,11 @@
 - **The header's "+N" says who**: pressed, it lists the collaborators the stack does not draw, each by name, followed
   from there.
 
+- **A branch has review links, as the draft does**: on a branch, Comments → Review links makes links to it, and its
+  card's client link is one — for whom it is, the client sees the branch as it is now and comments on it, the threads
+  the branch's. A branch's review asks its client the same way. The links list says which branch each opens
+  (`ReviewLink.branch`); a review of a branch says its `branch` apart from its `environment`.
+
 ## Authoring
 
 - **A converted field has its label**: the words drawn just above a sketch's input become its `formControl` `label`,

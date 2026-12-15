@@ -235,7 +235,7 @@ const BranchCard = ({ branch, tone, current, moved = 0, onChanged }: BranchCardP
           <span className="min-w-0 truncate">{overlapsSaid(comparison.overlaps.map(overlap => overlap.name))}</span>
         </p>
       )}
-      {branch.previewUrl && <BranchPreview url={branch.previewUrl} onCompare={handleCompare} />}
+      {branch.previewUrl && <BranchPreview branch={branch.name} url={branch.previewUrl} onCompare={handleCompare} />}
       {refused && <Notice tone="caution">{refused}</Notice>}
       <span className="flex flex-wrap items-center justify-end gap-1">
         <button

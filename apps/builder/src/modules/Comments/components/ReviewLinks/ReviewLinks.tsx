@@ -3,6 +3,8 @@ import Input from '@plitzi/plitzi-ui/Input';
 import clsx from 'clsx';
 import { use, useCallback, useEffect, useState } from 'react';
 
+import useWorkingBranch from '@pmodules/Branches/useWorkingBranch';
+
 import CommentsContext from '../../CommentsContext';
 import PlanNotice from '../PlanNotice';
 import ReviewLinkRow from './components/ReviewLinkRow';
@@ -13,12 +15,15 @@ export type ReviewLinksProps = {
 };
 
 /**
- * Review links: the draft handed to a client to comment on, without an account — each client reads only the threads
+ * Review links: the draft — or, on a branch, that branch — handed to a client to comment on, without an account, the
+ * same way: its threads are the branch's when it is one. Each client reads only the threads
  * on their own link: the ones they opened, and the team's shared with it. Every link's address is copied again
  * whenever it is needed; revoked, it opens nothing more, and its threads are kept for the team or deleted with it.
  */
 const ReviewLinks = ({ onShowThreads }: ReviewLinksProps) => {
   const { plan, links, refreshLinks, makeLink } = use(CommentsContext);
+  // On a branch, a link is to the branch: its client sees it as it is now, and comments on it.
+  const branch = useWorkingBranch();
   const [label, setLabel] = useState('');
   const [busy, setBusy] = useState(false);
   const [madeId, setMadeId] = useState<string | undefined>();
@@ -31,19 +36,21 @@ const ReviewLinks = ({ onShowThreads }: ReviewLinksProps) => {
 
   const handleCreate = useCallback(async () => {
     setBusy(true);
-    const made = await makeLink(label.trim());
+    const made = await makeLink(label.trim(), branch);
     setBusy(false);
     if (made) {
       setMadeId(made.id);
       setLabel('');
     }
-  }, [label, makeLink]);
+  }, [branch, label, makeLink]);
 
   return (
     <section className="flex flex-col gap-3 p-3 text-xs" aria-label="Review links">
       <p className="text-ui-fg-muted">
-        A link opens the draft for one client to comment on, without an account. They see only the threads on their
-        link: the ones they open, and the ones you share with it.
+        {branch === undefined
+          ? 'A link opens the draft for one client to comment on, without an account.'
+          : `A link opens the branch ${branch} as it is now, for one client to comment on, without an account.`}{' '}
+        They see only the threads on their link: the ones they open, and the ones you share with it.
       </p>
       {!included && plan && <PlanNotice what="Review links" tool={plan.reviewLinks} workspacePlan="Business" />}
       <span className={clsx('flex gap-1', { hidden: !included })}>

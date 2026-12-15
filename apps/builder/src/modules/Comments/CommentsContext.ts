@@ -82,7 +82,8 @@ export type CommentsContextValue = {
   links: ReviewLink[];
   refreshLinks: () => void;
   /** A review link made for a client: the link, or none when refused (said to the person). */
-  makeLink: (label: string) => Promise<ReviewLink | undefined>;
+  /** A review link for a client: to the draft, or to a branch (`branch`, by name) — its threads that branch's. */
+  makeLink: (label: string, branch?: string) => Promise<ReviewLink | undefined>;
   /** A review link revoked, its threads kept for the team or deleted with it: whether it was. */
   revokeLink: (id: string, deleteThreads: boolean) => Promise<boolean>;
   /** What a guest wrote, approved for an agent to act on. */

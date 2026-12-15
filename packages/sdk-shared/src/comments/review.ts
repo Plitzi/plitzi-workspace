@@ -66,7 +66,10 @@ export type ReviewState = {
 /** A version put to the client's approval on a review link. */
 export type ReviewVersionAsked = {
   reviewId: string;
+  /** The snapshot's environment — `main` for a branch's, which is made from it. */
   environment: string;
+  /** The branch put to review, by name: none for a snapshot's. */
+  branch?: string;
   revision: number;
   description?: string;
   status: 'open' | 'approved' | 'changes-requested' | 'rejected' | 'withdrawn';
@@ -108,8 +111,13 @@ export type ReviewLink = {
   createdBy: ChangeAuthor;
   createdAt: number;
   lastUsedAt?: number;
-  /** The version put to review it asks the client to approve; none for a link to the draft. */
+  /** The version put to review it asks the client to approve; none for a link to the draft or to a branch as it is. */
   reviewId?: string;
+  /**
+   * The branch it opens, by name — as it is now, or the branch put to review: its client comments on the branch, and
+   * the threads are the branch's. None for a link to the draft or to a snapshot.
+   */
+  branch?: string;
   url: string;
   /** The threads on this link: the ones its client opened, and the team's shared with it. */
   threads: number;

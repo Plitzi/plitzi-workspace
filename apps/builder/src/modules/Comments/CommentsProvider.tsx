@@ -284,8 +284,8 @@ const CommentsProvider = ({ children }: CommentsProviderProps) => {
   const refreshLinks = useCallback(() => setLinksAsked(count => count + 1), []);
 
   const makeLink = useCallback(
-    async (label: string) => {
-      const answer = await mutate('SpaceReviewLinkCreate', { label }, true);
+    async (label: string, branch?: string) => {
+      const answer = await mutate('SpaceReviewLinkCreate', branch === undefined ? { label } : { label, branch }, true);
       if (!answer.result) {
         refused(answer.error, 'The review link could not be made.');
 

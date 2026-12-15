@@ -54,6 +54,15 @@ const ReviewLinkRow = ({ link, fresh, onShowThreads }: ReviewLinkRowProps) => {
         <span className="text-ui-fg min-w-0 grow truncate text-xs font-medium" title={link.label}>
           {link.label}
         </span>
+        {link.branch !== undefined && (
+          <span
+            className="border-ui-line text-ui-fg-muted shrink-0 truncate rounded-full border px-1.5 text-[10px]"
+            title={`Opens the branch ${link.branch}: its threads are the branch’s`}
+          >
+            <i className="fa-solid fa-code-branch mr-1 text-[9px]" />
+            {link.branch}
+          </span>
+        )}
         {!revoking && (
           <>
             <CopyButton value={link.url} title={`Copy the link for ${link.label}`} />
@@ -89,7 +98,8 @@ const ReviewLinkRow = ({ link, fresh, onShowThreads }: ReviewLinkRowProps) => {
       {revoking && (
         <div className="flex flex-col gap-2 rounded bg-red-50 p-2 text-[11px] text-red-900 dark:bg-red-500/10 dark:text-red-200">
           <span>
-            Its address stops opening the draft for {link.label}.
+            Its address stops opening {link.branch === undefined ? 'the draft' : `the branch ${link.branch}`} for{' '}
+            {link.label}.
             {link.threads > 0
               ? ` Its ${String(link.threads)} ${link.threads === 1 ? 'thread' : 'threads'} can stay, for the team only, or go with it.`
               : ' Nothing is on it yet.'}

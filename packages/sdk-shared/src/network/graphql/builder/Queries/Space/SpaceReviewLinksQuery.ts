@@ -15,6 +15,7 @@ const SpaceReviewLinksQuery = /* GraphQL */ `
       createdAt
       lastUsedAt
       reviewId
+      branch
       url
       threads
       messages
