@@ -11,8 +11,18 @@ import type {
 } from '@plitzi/sdk-shared/reviews';
 
 /** A review put in its place in the list, the latest asked first: what a write's answer or another editor's sends. */
+/**
+ * A review as GraphQL answers it, read as the builder holds one: a snapshot's has no branch — GraphQL says `null`, which
+ * every `branch !== undefined` would read as a branch.
+ */
+export const reviewRead = (review: VersionReview): VersionReview => {
+  const { branch, ...rest } = review as Omit<VersionReview, 'branch'> & { branch?: string | null };
+
+  return typeof branch === 'string' ? { ...rest, branch } : rest;
+};
+
 export const withReview = (reviews: readonly VersionReview[], review: VersionReview): VersionReview[] =>
-  [...reviews.filter(each => each.id !== review.id), review].sort((a, b) => b.requestedAt - a.requestedAt);
+  [...reviews.filter(each => each.id !== review.id), reviewRead(review)].sort((a, b) => b.requestedAt - a.requestedAt);
 
 /** How a review's standing reads on its card: its words and its colour. */
 export const STATUS_SAID: Readonly<Record<ReviewStatus, { label: string; tone: string }>> = {

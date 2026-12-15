@@ -71,6 +71,9 @@
   write says them in two headers (`x-plitzi-environment`, `x-plitzi-branch` — `x-plitzi-documents` is gone), the live
   stream subscribes with both, and the inbox, the branch chip, the review hold and the canvas's render read them. The
   canvas rendered a branch with `branch:<name>` as its environment.
+- **A branch's review is the branch's again in the builder**: the builder's review fields left out `branch`, so a
+  branch's review was titled and compared as the draft's, and the branch's card never found it approved — no merge
+  was offered. A test now holds each review and branch field the builder reads to what its queries ask for.
 - **A branch can be merged and kept open, as in git**: the merge offers "Close the branch" (checked by default); left
   open, the branch goes on from what was merged — its comparison, its next review and its next merge read only what it
   changes after, and the graph curves it into the draft at each merge while its line runs on. `SpaceBranchMerge` takes

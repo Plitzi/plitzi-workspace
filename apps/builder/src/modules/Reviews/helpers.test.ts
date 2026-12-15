@@ -11,6 +11,7 @@ import {
   snapshotOfKey,
   versionTitle,
   waitsOn,
+  reviewRead,
   withReview
 } from './helpers';
 
@@ -34,6 +35,15 @@ describe('reviews in the builder', () => {
     const list = withReview([review('r1'), review('r2', { status: 'approved' })], review('r1', { note: 'again' }));
     expect(list.map(each => each.id)).toEqual(['r2', 'r1']);
     expect(reviewsInOrder(list).map(each => each.id)).toEqual(['r1', 'r2']);
+  });
+
+  // GraphQL answers a snapshot's review with `branch: null`, which read as a branch titled "Branch null".
+  it('reads a snapshot’s review as no branch’s, and a branch’s as its own', () => {
+    const snapshot = { ...review('r1'), branch: null } as unknown as VersionReview;
+
+    expect('branch' in reviewRead(snapshot)).toBe(false);
+    expect(reviewRead(review('r2', { environment: 'main', branch: 'faq' })).branch).toBe('faq');
+    expect(withReview([], snapshot)[0]).not.toHaveProperty('branch');
   });
 
   it('waits on a reviewer named, until they decide — never on who asked', () => {

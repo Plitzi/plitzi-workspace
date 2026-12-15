@@ -8,7 +8,7 @@ import { useSpaceAccess } from '@pmodules/Space/hooks/useSpaceEntitlements';
 import BranchHoldContext from './BranchHoldContext';
 import CompareView from './components/CompareView';
 import PageStatusSync from './components/PageStatusSync';
-import { reviewAsked, waitsOn, withReview } from './helpers';
+import { reviewAsked, reviewRead, waitsOn, withReview } from './helpers';
 import ReviewsContext from './ReviewsContext';
 
 import type { ComparedVersions, ReviewDraft, ReviewsContextValue } from './ReviewsContext';
@@ -92,7 +92,7 @@ const ReviewsProvider = ({ children }: ReviewsProviderProps) => {
       }
 
       const said = answer.result.SpaceReviews;
-      setReviews(said.reviews);
+      setReviews(said.reviews.map(reviewRead));
       setPolicies(said.policies);
       setApprovers(said.approvers);
       setGate(said.gate);

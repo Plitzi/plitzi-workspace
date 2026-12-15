@@ -2,6 +2,7 @@
 export const REVIEW_FIELDS = /* GraphQL */ `
   id
   environment
+  branch
   revision
   description
   note
