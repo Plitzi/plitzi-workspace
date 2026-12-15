@@ -44,6 +44,11 @@
 - The canvas and the element previews are drawn in the canvas's theme (its header's switch) whatever the machine's:
   their frame's root wears the theme's class, as a published page wears its visitor's. A space left to the system
   followed the machine inside the frame, and a dark canvas on a light machine was drawn half light.
+- A sketch's inspector is three tabs — Properties, Issues, Comments — each with what asks for a look counted: issues
+  are cards that say what they mean and how to fix them, a page's listing everything on it a click from its layer;
+  comments are read, answered and written in place. A layer's dot opens its issues, its count its comments, and
+  "Comment on it" among the selection's tools puts the pointer in a new comment. A sketch's thread in the Comments
+  panel no longer reads as on a removed element.
 - Sketches fit smaller windows: the toolbar is one row (its search folds into a button, its actions into icons) and
   the layers, library and inspector sit under it; the layers fold to their header; the minimap is smaller on a
   narrower sketch; the inspector is compact (several values to a row); a page zoomed far out keeps its Play button in

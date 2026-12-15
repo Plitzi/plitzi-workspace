@@ -126,13 +126,18 @@ the page's edge cuts what leaves it, and draws what it holds in its own order, s
 is let go and shown again where the page has it — never apart from its handles. The minimap drags the view, and shows
 where each of the others looks and points. A page added without a place goes clear of everything (`sketchClearSpot`:
 every page with what is drawn around a part, every note and reference); a page that sits on another is said in its
-inspector, with "Move it clear"; "Tidy up" (`sketchTidy`, the toolbar) lays the whole sketch out in rows, nothing on
+inspector's Issues, with "Move it clear"; "Tidy up" (`sketchTidy`, the toolbar) lays the whole sketch out in rows, nothing on
 anything, as one change ⌘Z undoes. The header's element outlines draw every layer dashed and every object dotted — dark,
 light or not at all — as on the canvas. Nothing selected, nothing stands open beside the sketch: its name is the
 toolbar's picker, and the rest of its own — a new space of its pages, its flows, the pages nobody touches, what the plan
 allows — is behind the toolbar's "…". The toolbar is one row: as wide as it holds on a wide window, the sketch's whole
 width below 1080 px, and narrower still its search folds into a button and its actions keep their icons alone; the
-open panel (layers or library) and the inspector sit under it. A page's title bar gives up, as the page shows
+open panel (layers or library) and the inspector sit under it. The inspector of a page, or of one layer or object, is
+three tabs (`InspectorTab`): **Properties**; **Issues**, what reads wrong there — a page's own and all on it, each a
+card with what it means and how to fix it in its code's words and a click from its layer, an overlap among them; and
+**Comments**, its threads read and answered in place and a new one written. Each tab's count is what asks for a look
+(issues not on purpose, threads waiting). The sketch's marks open them (`SketchInspectContext`): a page's "to look at"
+its issues, a layer's dot its issues, its count its comments, and the selection's "Comment on it" the field of a new one. A page's title bar gives up, as the page shows
 narrower, the problems' words, its title and their count, never Play (`titleBarOf`); on a coarse pointer a handle is
 drawn a little larger and reaches further than drawn (`usePointerReach`). The sketch's keys are heard while the focus is on it or on nothing (a press on the
 sketch focuses nothing): Escape lets go of what is selected, then of the page. Each page is drawn by the space's

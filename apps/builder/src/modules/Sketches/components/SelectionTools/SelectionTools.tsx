@@ -1,4 +1,6 @@
-import { useCallback, useState } from 'react';
+import { use, useCallback, useState } from 'react';
+
+import CommentsContext from '@pmodules/Comments/CommentsContext';
 
 import FillTools from './components/FillTools';
 import TextTools from './components/TextTools';
@@ -9,6 +11,7 @@ import { copyOf, group, pasteOnto, ungroup } from '../../helpers/commands';
 import { SKETCH_UI, keepFromPage } from '../../helpers/pointer';
 import { FILL_KINDS, TEXT_KINDS } from '../../helpers/quickStyle';
 import useSketchSpace from '../../hooks/useSketchSpace';
+import SketchInspectContext from '../../SketchInspectContext';
 import BlockPicker from '../BlockPicker';
 
 import type { SketchBox, SketchObject, SketchOperation, SketchPage } from '@plitzi/sdk-shared/sketch';
@@ -37,7 +40,8 @@ type Tool =
   | 'column'
   | 'row'
   | 'grid'
-  | 'swap';
+  | 'swap'
+  | 'comment';
 
 const Divider = () => <span aria-hidden className="bg-ui-line mx-0.5 h-4 w-px" />;
 
@@ -61,6 +65,8 @@ const SelectionTools = ({ page, ids, box, zoom, onChange, onSelect, onEdit }: Se
   // A band of the page — a section across it — may be swapped for another block where it is.
   const band = single && isBand(page, single) ? single : undefined;
   const [swapping, setSwapping] = useState(false);
+  const { writable } = use(CommentsContext);
+  const { inspect } = use(SketchInspectContext);
 
   const handleUse = useCallback(
     (tool: Tool) => {
@@ -118,6 +124,12 @@ const SelectionTools = ({ page, ids, box, zoom, onChange, onSelect, onEdit }: Se
           }
 
           break;
+        case 'comment':
+          if (single) {
+            inspect(page.id, [single.id], 'comments', { compose: true });
+          }
+
+          break;
         case 'delete':
           onChange([{ op: 'delete', pageId: page.id, ids: [...ids] }]);
           onSelect(page.id, [], false);
@@ -127,7 +139,7 @@ const SelectionTools = ({ page, ids, box, zoom, onChange, onSelect, onEdit }: Se
           break;
       }
     },
-    [hidden, ids, locked, onChange, onSelect, page]
+    [hidden, ids, inspect, locked, onChange, onSelect, page, single]
   );
 
   const handleCloseSwap = useCallback(() => setSwapping(false), []);
@@ -253,6 +265,9 @@ const SelectionTools = ({ page, ids, box, zoom, onChange, onSelect, onEdit }: Se
         onUse={handleUse}
       />
       <Divider />
+      {single && writable && (
+        <ToolButton<Tool> tool="comment" icon="fa-regular fa-comment" label="Comment on it" onUse={handleUse} />
+      )}
       <ToolButton
         tool="delete"
         icon="fa-regular fa-trash-can"

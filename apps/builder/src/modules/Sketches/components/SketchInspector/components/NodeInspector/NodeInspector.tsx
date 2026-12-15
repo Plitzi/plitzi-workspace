@@ -1,16 +1,12 @@
 import Button from '@plitzi/plitzi-ui/Button';
 import { useCallback, useId, useMemo } from 'react';
 
-import { isSketchMadeOfCode } from '@plitzi/sdk-authoring';
-
 import { nodeFieldOperation } from '../../../../helpers/inspector';
 import { fontChoicesOf } from '../../../../helpers/quickStyle';
 import AutoLayoutSection from '../AutoLayoutSection';
 import ChoiceField from '../ChoiceField';
 import InspectorField from '../InspectorField';
 import KeepBlock from '../KeepBlock';
-import NodeComments from '../NodeComments';
-import ProblemRow from '../ProblemRow';
 
 import type { SketchSpace } from '@plitzi/sdk-authoring';
 import type { SketchIssue, SketchNode, SketchOperation, SketchPage } from '@plitzi/sdk-shared/sketch';
@@ -20,17 +16,14 @@ export type NodeInspectorProps = {
   node: SketchNode;
   /** The sketch's other pages: where a link may go. */
   pages: readonly { id: string; title: string }[];
-  problems: readonly SketchIssue[];
   space: SketchSpace;
   change: (operations: SketchOperation[], options?: { mergeKey?: string }) => readonly SketchIssue[];
   onDone: () => void;
   onDelete: () => void;
 };
 
-const isCode = (code: string): code is Parameters<typeof isSketchMadeOfCode>[0] => code.startsWith('sketch-');
-
 /** A layer or an object, to change by its values: what it says, the space's classes, its look, its box, its link. */
-const NodeInspector = ({ page, node, pages, problems, space, change, onDone, onDelete }: NodeInspectorProps) => {
+const NodeInspector = ({ page, node, pages, space, change, onDone, onDelete }: NodeInspectorProps) => {
   const tokens = useId();
   const tokenNames = useMemo(() => Object.keys(space.colors), [space.colors]);
 
@@ -66,14 +59,6 @@ const NodeInspector = ({ page, node, pages, problems, space, change, onDone, onD
       }
     },
     [change, node, page.id]
-  );
-
-  const handleIntend = useCallback(
-    (problem: SketchIssue) =>
-      change([
-        { op: 'update', pageId: page.id, id: node.id, intents: { [problem.code]: 'on purpose, said by a person' } }
-      ]),
-    [change, node.id, page.id]
   );
 
   const what = node.type === 'layer' ? 'Layer' : node.kind;
@@ -268,19 +253,6 @@ const NodeInspector = ({ page, node, pages, problems, space, change, onDone, onD
           />
         </div>
       </div>
-      {problems.length > 0 && (
-        <ul className="flex flex-col gap-2" aria-label="What reads wrong">
-          {problems.map(problem => (
-            <ProblemRow
-              key={`${problem.code}:${problem.message}`}
-              problem={problem}
-              canIntend={isCode(problem.code) && !isSketchMadeOfCode(problem.code)}
-              onIntend={handleIntend}
-            />
-          ))}
-        </ul>
-      )}
-      <NodeComments sketchId={page.sketchId} pageId={page.id} nodeId={node.id} />
       <KeepBlock
         page={page}
         ids={[node.id]}

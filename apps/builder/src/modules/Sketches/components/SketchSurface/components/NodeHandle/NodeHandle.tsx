@@ -22,6 +22,8 @@ export type NodeHandleProps = {
   reachable?: boolean;
   /** A double click on words: they are written in place. */
   onEdit?: (nodeId: string) => void;
+  /** Its marks pressed: the dot of what reads wrong opens its issues, the count of threads its comments. */
+  onInspect?: (nodeId: string, tab: 'issues' | 'comments') => void;
   onPointerDown: (e: ReactPointerEvent, nodeId: string) => void;
 };
 
@@ -40,11 +42,29 @@ const NodeHandle = ({
   outlines,
   reachable = false,
   onEdit,
+  onInspect,
   onPointerDown
 }: NodeHandleProps) => {
   const handlePointerDown = useCallback((e: ReactPointerEvent) => onPointerDown(e, node.id), [node.id, onPointerDown]);
 
   const handleDoubleClick = useCallback(() => onEdit?.(node.id), [node.id, onEdit]);
+
+  // A mark pressed opens what it marks, the press kept from the handle — it neither drags nor selects the handle anew.
+  const handleIssuesDown = useCallback(
+    (e: ReactPointerEvent) => {
+      e.stopPropagation();
+      onInspect?.(node.id, 'issues');
+    },
+    [node.id, onInspect]
+  );
+
+  const handleCommentsDown = useCallback(
+    (e: ReactPointerEvent) => {
+      e.stopPropagation();
+      onInspect?.(node.id, 'comments');
+    },
+    [node.id, onInspect]
+  );
   const words = node.type === 'object' ? (node.kind === 'image' ? node.alt : node.text)?.trim() : node.name;
   const what = node.type === 'layer' ? 'layer' : node.kind;
   const said = problems.map(problem => problem.message).join('; ');
@@ -93,14 +113,18 @@ const NodeHandle = ({
       {problems.length > 0 && (
         <span
           aria-hidden
-          className="absolute -top-1 -right-1 rounded-full bg-amber-500"
+          title="What reads wrong on it — press to see it"
+          className="absolute -top-1 -right-1 cursor-pointer rounded-full bg-amber-500 ring-amber-500/30 hover:ring-4"
           style={{ width: 8 / zoom, height: 8 / zoom }}
+          onPointerDown={handleIssuesDown}
         />
       )}
       {comments > 0 && (
         <span
           aria-hidden
-          className="bg-primary-600 absolute -top-2 -left-2 flex items-center justify-center rounded-full font-semibold text-white"
+          title="Its comments — press to read them"
+          onPointerDown={handleCommentsDown}
+          className="bg-primary-600 absolute -top-2 -left-2 flex cursor-pointer items-center justify-center rounded-full font-semibold text-white"
           style={{ minWidth: 16 / zoom, height: 16 / zoom, fontSize: 10 / zoom, padding: `0 ${String(4 / zoom)}px` }}
         >
           {comments}

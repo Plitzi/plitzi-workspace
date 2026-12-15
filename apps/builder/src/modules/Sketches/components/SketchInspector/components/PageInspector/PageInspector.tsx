@@ -10,22 +10,18 @@ import AnotherTake from '../AnotherTake';
 import ChoiceField from '../ChoiceField';
 import ComparePages from '../ComparePages';
 import InspectorField from '../InspectorField';
-import OverlapNotice from '../OverlapNotice';
-import ProblemRow from '../ProblemRow';
 import TryRow from '../TryRow';
 
 import type { SketchVariation } from '../../../../helpers/variations';
 import type { SketchSpace } from '@plitzi/sdk-authoring';
-import type { Sketch, SketchIssue, SketchOperation, SketchPage } from '@plitzi/sdk-shared/sketch';
+import type { SketchOperation, SketchPage } from '@plitzi/sdk-shared/sketch';
 
 export type PageInspectorProps = {
   /** Another take on the page made beside it — or why it cannot be. */
   onVary: (variation: SketchVariation) => string | undefined;
   page: SketchPage;
-  sketch: Sketch;
   /** The sketch's pages, to compare this one with. */
   pages: Record<string, SketchPage>;
-  problems: readonly SketchIssue[];
   space: SketchSpace;
   change: (operations: SketchOperation[], options?: { mergeKey?: string }) => void;
   onDone: () => void;
@@ -33,21 +29,8 @@ export type PageInspectorProps = {
   onConvert: (pageId: string) => void;
 };
 
-const NO_INTENT = (): void => undefined;
-
 /** A page of the sketch: its title, size and note, the tokens it tries, a flow started from it, deleting it. */
-const PageInspector = ({
-  page,
-  sketch,
-  pages,
-  problems,
-  space,
-  change,
-  onDone,
-  onDelete,
-  onConvert,
-  onVary
-}: PageInspectorProps) => {
+const PageInspector = ({ page, pages, space, change, onDone, onDelete, onConvert, onVary }: PageInspectorProps) => {
   const untried = useMemo(
     () => Object.keys(space.colors).filter(name => !Object.hasOwn(page.tries, name)),
     [page.tries, space.colors]
@@ -118,7 +101,6 @@ const PageInspector = ({
             : `Made the space’s page ${page.converted.spacePageId ?? ''}.`}
         </p>
       )}
-      <OverlapNotice page={page} sketch={sketch} pages={pages} change={change} />
       <Button size="xs" intent="primary" onClick={handleConvert}>
         {page.converted ? 'Into the space again…' : 'Into the space: a page or a component…'}
       </Button>
@@ -195,18 +177,6 @@ const PageInspector = ({
       <p className="text-ui-fg-subtle text-xs">
         Nothing tried here changes the space: only this page is drawn with it.
       </p>
-      {problems.length > 0 && (
-        <ul className="flex flex-col gap-2" aria-label="What reads wrong">
-          {problems.map(problem => (
-            <ProblemRow
-              key={`${problem.code}:${problem.message}`}
-              problem={problem}
-              canIntend={false}
-              onIntend={NO_INTENT}
-            />
-          ))}
-        </ul>
-      )}
       <ComparePages page={page} pages={pages} />
       <AnotherTake onVary={onVary} />
       <Button size="xs" intent="secondary" onClick={handleFlow}>

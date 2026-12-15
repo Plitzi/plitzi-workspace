@@ -20,6 +20,7 @@ import useMarquee from '../../../../hooks/useMarquee';
 import usePageDrag from '../../../../hooks/usePageDrag';
 import usePagePlace from '../../../../hooks/usePagePlace';
 import usePageSchema from '../../../../hooks/usePageSchema';
+import SketchInspectContext from '../../../../SketchInspectContext';
 import SelectionTools from '../../../SelectionTools';
 import PageTools from '../../../SelectionTools/components/PageTools';
 import BandGaps from '../BandGaps';
@@ -332,17 +333,14 @@ const SketchPageView = ({
   // What of the title bar fits over the page as wide as it shows: Play always.
   const titleBar = titleBarOf(width * zoom);
 
-  // Each click the next thing that reads wrong, selected: the inspector says what and how to fix it.
-  const shownProblem = useRef(-1);
-  const handleNextProblem = useCallback(() => {
-    if (open.length === 0) {
-      return;
-    }
+  // What reads wrong on the page, all of it, in the inspector: what, where and how to fix each.
+  const { inspect } = use(SketchInspectContext);
+  const handleIssues = useCallback(() => inspect(page.id, [], 'issues'), [inspect, page.id]);
 
-    shownProblem.current = (shownProblem.current + 1) % open.length;
-    const { nodeId } = open[shownProblem.current];
-    onSelect(page.id, nodeId && Object.hasOwn(page.nodes, nodeId) ? [nodeId] : [], false);
-  }, [onSelect, open, page.id, page.nodes]);
+  const handleInspectNode = useCallback(
+    (nodeId: string, tab: 'issues' | 'comments') => inspect(page.id, [nodeId], tab),
+    [inspect, page.id]
+  );
 
   return (
     <div
@@ -377,9 +375,9 @@ const SketchPageView = ({
             <button
               type="button"
               className="flex shrink-0 cursor-pointer items-center gap-1 text-amber-500 hover:underline"
-              title="Select the next thing that reads wrong: the inspector says what and how to fix it"
+              title="What reads wrong on this page: what, where and how to fix each"
               aria-label={`${String(open.length)} to look at`}
-              onClick={handleNextProblem}
+              onClick={handleIssues}
             >
               {!titleBar.problemsInWords && <i className="fa-solid fa-triangle-exclamation text-[10px]" aria-hidden />}
               {titleBar.problemsInWords ? `${String(open.length)} to look at` : String(open.length)}
@@ -439,6 +437,7 @@ const SketchPageView = ({
               outlines={displayBorderComponents}
               reachable={loose}
               onEdit={handleEdit}
+              onInspect={handleInspectNode}
               onPointerDown={handleNodePointerDown}
             />
           ))}

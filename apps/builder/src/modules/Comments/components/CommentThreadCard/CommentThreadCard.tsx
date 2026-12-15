@@ -83,10 +83,14 @@ const CommentThreadCard = ({ thread, focused, showElement = true }: CommentThrea
               <span className="truncate">{element.definition.label || element.id}</span>
             </button>
           )}
-          {!element && (
+          {/* A sketch's thread is on a layer or object of the sketch, never in the space's document: not removed. */}
+          {!element && !thread.sketchId && (
             <span className="text-ui-fg-subtle truncate text-sm" title="The element was removed; the thread is kept">
               “{thread.elementId}” · removed
             </span>
+          )}
+          {!element && thread.sketchId && showElement && (
+            <span className="text-ui-fg truncate text-sm font-semibold">On a sketch’s page</span>
           )}
           <span className="text-ui-fg-subtle flex items-center gap-1 text-[11px]">
             <i className="fa-solid fa-display text-[9px]" aria-hidden />

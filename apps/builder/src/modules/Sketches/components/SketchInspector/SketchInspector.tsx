@@ -1,19 +1,31 @@
 import Button from '@plitzi/plitzi-ui/Button';
-import { useCallback, useMemo } from 'react';
+import { use, useCallback, useMemo } from 'react';
+
+import { sketchPageOverlaps } from '@plitzi/sdk-authoring';
+import { isCommentPending } from '@plitzi/sdk-shared/comments';
+import AttentionMark from '@pmodules/App/components/AttentionMark';
+import ViewTabs from '@pmodules/App/components/ViewTabs';
+import CommentsContext from '@pmodules/Comments/CommentsContext';
 
 import ArrangeButton from './components/ArrangeButton';
+import InspectorComments from './components/InspectorComments';
+import { threadsOn } from './components/InspectorComments/helpers';
+import InspectorIssues from './components/InspectorIssues';
 import KeepBlock from './components/KeepBlock';
 import NodeInspector from './components/NodeInspector';
 import PageInspector from './components/PageInspector';
 import PartInspector from './components/PartInspector';
 import { ARRANGEMENTS, arrangeOperations } from '../../helpers/arrange';
+import { INSPECTOR_TABS } from '../../helpers/inspectorTabs';
 import { isLoose } from '../../helpers/landing';
 
 import type { Arrangement } from '../../helpers/arrange';
+import type { InspectorTab } from '../../helpers/inspectorTabs';
 import type { SketchSelection } from '../../helpers/selection';
 import type { SketchVariation } from '../../helpers/variations';
 import type { SketchSpace } from '@plitzi/sdk-authoring';
 import type { Sketch, SketchIssue, SketchOperation, SketchPage } from '@plitzi/sdk-shared/sketch';
+import type { ReactNode } from 'react';
 
 export type SketchInspectorProps = {
   sketch: Sketch;
@@ -29,6 +41,11 @@ export type SketchInspectorProps = {
   onConvert: (pageId: string) => void;
   /** Another take on the page in hand, made beside it — or why it cannot be. */
   onVary: (variation: SketchVariation) => string | undefined;
+  /** What it shows of a page or a layer or object: kept as the selection changes, and asked for by the sketch's marks. */
+  tab: InspectorTab;
+  onTab: (tab: InspectorTab) => void;
+  /** Asks for a new comment's field, counted: each ask puts the pointer there. */
+  composing: number;
 };
 
 const NONE: SketchIssue[] = [];
@@ -49,7 +66,10 @@ const SketchInspector = ({
   onDelete,
   onGroup,
   onConvert,
-  onVary
+  onVary,
+  tab,
+  onTab,
+  composing
 }: SketchInspectorProps) => {
   const page =
     selection?.kind === 'page' && Object.hasOwn(pages, selection.pageId) ? pages[selection.pageId] : undefined;
@@ -58,6 +78,38 @@ const SketchInspector = ({
     [page, selection]
   );
   const pageProblems = page ? (problems[page.id] ?? NONE) : NONE;
+  const { threads } = use(CommentsContext);
+  // A page, or one layer or object on it: what it is, what reads wrong on it and its comments, each a tab of its own.
+  const inspected = page && !isLoose(page) && nodes.length <= 1 ? page : undefined;
+  const nodeId = nodes.length === 1 ? nodes[0] : undefined;
+  const issues = useMemo(
+    () => (nodeId === undefined ? pageProblems : pageProblems.filter(problem => problem.nodeId === nodeId)),
+    [nodeId, pageProblems]
+  );
+  const overlaps = useMemo(
+    () => (inspected && nodeId === undefined ? sketchPageOverlaps({ sketch, pages }, inspected.id).length : 0),
+    [inspected, nodeId, pages, sketch]
+  );
+  const waiting = useMemo(
+    () =>
+      inspected
+        ? threadsOn(threads, inspected, nodeId).reduce(
+            (sum, group) => sum + group.threads.filter(thread => isCommentPending(thread.status)).length,
+            0
+          )
+        : 0,
+    [inspected, nodeId, threads]
+  );
+  const open = issues.filter(problem => !problem.intended).length + overlaps;
+  const tabs = useMemo(() => {
+    const marks: Partial<Record<InspectorTab, ReactNode>> = {
+      issues: open > 0 && <AttentionMark count={open} label={`${String(open)} to look at`} />,
+      comments: waiting > 0 && <AttentionMark count={waiting} label={`${String(waiting)} waiting`} />
+    };
+
+    return INSPECTOR_TABS.map(each => ({ ...each, mark: marks[each.id] }));
+  }, [open, waiting]);
+  const showProperties = !inspected || tab === 'properties';
   const note = selection?.kind === 'note' ? sketch.notes.find(each => each.id === selection.noteId) : undefined;
   const reference =
     selection?.kind === 'reference' ? sketch.references.find(each => each.id === selection.referenceId) : undefined;
@@ -86,6 +138,18 @@ const SketchInspector = ({
       aria-label="Selected"
       className="border-ui-line bg-ui-panel relative z-10 flex max-h-full min-h-0 w-72 flex-col gap-2.5 overflow-y-auto rounded-lg border p-2.5 shadow-md"
     >
+      {inspected && <ViewTabs tabs={tabs} selected={tab} onSelect={onTab} label="What of it is shown" />}
+      {inspected && tab === 'issues' && (
+        <InspectorIssues
+          page={inspected}
+          sketch={sketch}
+          pages={pages}
+          nodeId={nodeId}
+          problems={issues}
+          change={change}
+        />
+      )}
+      {inspected && tab === 'comments' && <InspectorComments page={inspected} nodeId={nodeId} composing={composing} />}
       {page && nodes.length === 0 && isLoose(page) && (
         <>
           <h3 className="text-ui-fg text-sm font-semibold">Loose on the sketch</h3>
@@ -95,12 +159,10 @@ const SketchInspector = ({
           </p>
         </>
       )}
-      {page && nodes.length === 0 && !isLoose(page) && (
+      {showProperties && page && nodes.length === 0 && !isLoose(page) && (
         <PageInspector
           page={page}
-          sketch={sketch}
           pages={pages}
-          problems={pageProblems.filter(problem => problem.nodeId === undefined)}
           space={space}
           change={change}
           onDone={onDone}
@@ -109,13 +171,12 @@ const SketchInspector = ({
           onVary={onVary}
         />
       )}
-      {page && nodes.length === 1 && (
+      {showProperties && page && nodes.length === 1 && (
         <NodeInspector
           key={nodes[0]}
           page={page}
           node={page.nodes[nodes[0]]}
           pages={others}
-          problems={pageProblems.filter(problem => problem.nodeId === nodes[0])}
           space={space}
           change={change}
           onDone={onDone}

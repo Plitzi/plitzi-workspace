@@ -22,6 +22,7 @@ import usePictureUrls from '../../hooks/usePictureUrls';
 import useSketchAgentReplay from '../../hooks/useSketchAgentReplay';
 import useSketchCommands from '../../hooks/useSketchCommands';
 import useSketchDocument from '../../hooks/useSketchDocument';
+import useSketchInspect from '../../hooks/useSketchInspect';
 import useSketchKeys from '../../hooks/useSketchKeys';
 import useSketchLibrary from '../../hooks/useSketchLibrary';
 import useSketchMoments from '../../hooks/useSketchMoments';
@@ -31,6 +32,7 @@ import useSketchPresence from '../../hooks/useSketchPresence';
 import useSketchSpace from '../../hooks/useSketchSpace';
 import useSketchTools from '../../hooks/useSketchTools';
 import useSurfaceViewport from '../../hooks/useSurfaceViewport';
+import SketchInspectContext from '../../SketchInspectContext';
 import SketchContextMenu from '../SketchContextMenu';
 import SketchConvert from '../SketchConvert';
 import SketchInspector from '../SketchInspector';
@@ -116,6 +118,7 @@ const SketchEditor = ({ sketchId, customCss, usage, picker, clipboard }: SketchE
     panned
   } = useSurfaceViewport(tool === 'hand', handleLook);
   const [selection, setSelection] = useState<SketchSelection>();
+  const inspector = useSketchInspect(setSelection);
   /** Whether the layers show: open while a page is in hand, unless the person said otherwise (`true`, `false`). */
   const [layersSaid, setLayersSaid] = useState<boolean>();
   const [showLinks, setShowLinks] = useState(false);
@@ -458,213 +461,218 @@ const SketchEditor = ({ sketchId, customCss, usage, picker, clipboard }: SketchE
   const handleTrayPick = useCallback((what: SketchTool) => setTool(what), []);
 
   return (
-    <div
-      ref={root}
-      tabIndex={-1}
-      aria-label="Sketch"
-      className="relative flex min-h-0 grow basis-0 flex-col overflow-hidden outline-none"
-      onPaste={handlePaste}
-    >
-      <SketchContextMenu commands={commands} area={root} />
-      <SketchPalette commands={commands} pages={ordered} root={root} onEntry={handlePaletteEntry} />
-      {sketch && (
-        <SketchSurface
-          ref={attach}
-          gliding={following !== undefined}
-          sketch={sketch}
-          pages={drawnPages}
-          viewport={viewport}
-          selection={selection}
-          problems={problems}
-          pictureUrls={pictureUrls}
-          customCss={customCss}
+    <SketchInspectContext value={inspector.value}>
+      <div
+        ref={root}
+        tabIndex={-1}
+        aria-label="Sketch"
+        className="relative flex min-h-0 grow basis-0 flex-col overflow-hidden outline-none"
+        onPaste={handlePaste}
+      >
+        <SketchContextMenu commands={commands} area={root} />
+        <SketchPalette commands={commands} pages={ordered} root={root} onEntry={handlePaletteEntry} />
+        {sketch && (
+          <SketchSurface
+            ref={attach}
+            gliding={following !== undefined}
+            sketch={sketch}
+            pages={drawnPages}
+            viewport={viewport}
+            selection={selection}
+            problems={problems}
+            pictureUrls={pictureUrls}
+            customCss={customCss}
+            showLinks={showLinks}
+            size={size}
+            found={found}
+            comments={comments}
+            onPointerDownCapture={handlePointerDownCapture}
+            cursor={moments.laser ? 'crosshair' : cursor}
+            panned={panned}
+            onSelect={setSelection}
+            onSelectNodes={handleSelectNodes}
+            onPlace={handlePlace}
+            onPlacePage={handlePlacePage}
+            onFillPage={library.fill}
+            onConvert={setConverting}
+            onDelete={handleDelete}
+            onVary={handleVary}
+            onCarryOut={handleCarryOut}
+            onDropLibrary={handleDropLibrary}
+            onPlay={handlePlay}
+            onMoveNote={handleMoveNote}
+            onNoteText={handleNoteText}
+            onMoveReference={handleMoveReference}
+            onDone={seal}
+            onDropPicture={handleDropPicture}
+            peers={presence.peers}
+            onPointerAt={moments.pointerAt}
+            moments={presence.moments}
+            onNewPageAt={handleNewPageAt}
+            onPointerAway={presence.leave}
+            onMoving={handleMoving}
+            onChange={change}
+          />
+        )}
+        <SketchRail
+          tool={tool}
+          onTool={setTool}
+          canGroup={selectedIds.length > 0}
+          onGroup={handleGroup}
           showLinks={showLinks}
-          size={size}
-          found={found}
-          comments={comments}
-          onPointerDownCapture={handlePointerDownCapture}
-          cursor={moments.laser ? 'crosshair' : cursor}
-          panned={panned}
-          onSelect={setSelection}
-          onSelectNodes={handleSelectNodes}
-          onPlace={handlePlace}
-          onPlacePage={handlePlacePage}
-          onFillPage={library.fill}
-          onConvert={setConverting}
-          onDelete={handleDelete}
-          onVary={handleVary}
-          onCarryOut={handleCarryOut}
-          onDropLibrary={handleDropLibrary}
-          onPlay={handlePlay}
-          onMoveNote={handleMoveNote}
-          onNoteText={handleNoteText}
-          onMoveReference={handleMoveReference}
-          onDone={seal}
-          onDropPicture={handleDropPicture}
-          peers={presence.peers}
-          onPointerAt={moments.pointerAt}
-          moments={presence.moments}
-          onNewPageAt={handleNewPageAt}
-          onPointerAway={presence.leave}
-          onMoving={handleMoving}
-          onChange={change}
+          onToggleLinks={handleToggleLinks}
+          layersOpen={layersOpen}
+          libraryOpen={library.open}
+          onToggleLibrary={library.toggle}
+          onToggleLayers={handleToggleLayers}
         />
-      )}
-      <SketchRail
-        tool={tool}
-        onTool={setTool}
-        canGroup={selectedIds.length > 0}
-        onGroup={handleGroup}
-        showLinks={showLinks}
-        onToggleLinks={handleToggleLinks}
-        layersOpen={layersOpen}
-        libraryOpen={library.open}
-        onToggleLibrary={library.toggle}
-        onToggleLayers={handleToggleLayers}
-      />
-      {/* Over the sketch: the toolbar along its top, its whole width, and under it whichever panel is open on the
+        {/* Over the sketch: the toolbar along its top, its whole width, and under it whichever panel is open on the
           left and the inspector on the right — each under the toolbar however tall it is. Only they take the
           pointer: the sketch between them is the sketch's. */}
-      <div className="pointer-events-none absolute top-3 right-3 bottom-6 left-16 flex flex-col gap-2">
-        <div className="@container">
-          <SketchToolbar
-            {...picker}
-            sketches={pickerSketches}
-            onRename={handleRename}
-            openId={sketchId}
-            canDuplicate={pageProper !== undefined}
-            onDuplicatePage={handleDuplicatePage}
-            onTidy={handleTidy}
-            query={query}
-            onQuery={handleQuery}
-            found={hits.length}
-            onNextFound={handleNextFound}
+        <div className="pointer-events-none absolute top-3 right-3 bottom-6 left-16 flex flex-col gap-2">
+          <div className="@container">
+            <SketchToolbar
+              {...picker}
+              sketches={pickerSketches}
+              onRename={handleRename}
+              openId={sketchId}
+              canDuplicate={pageProper !== undefined}
+              onDuplicatePage={handleDuplicatePage}
+              onTidy={handleTidy}
+              query={query}
+              onQuery={handleQuery}
+              found={hits.length}
+              onNextFound={handleNextFound}
+              peers={presence.peers}
+              following={following}
+              onFollow={follow}
+              menu={menu}
+              agent={agent}
+            />
+          </div>
+          <div className="flex min-h-0 grow items-start gap-2">
+            <div className="pointer-events-auto flex max-h-full min-h-0 flex-col">
+              {library.open && (
+                <SketchLibrary
+                  space={space}
+                  kept={sketch?.blocks ?? NO_BLOCKS}
+                  onPick={library.pick}
+                  onPaste={library.paste}
+                  onDeleteKept={library.deleteKept}
+                  onClose={library.close}
+                  newPagesAs={newPagesAs}
+                  onNewPagesAs={setNewPagesAs}
+                />
+              )}
+              {layersOpen && !library.open && (
+                <SketchLayers
+                  page={page}
+                  selectedIds={selectedIds}
+                  onSelect={handleSelectNodes}
+                  change={change}
+                  onClose={handleCloseLayers}
+                />
+              )}
+            </div>
+            {/* Clear of the minimap, below it on the right. */}
+            <div className="pointer-events-auto ml-auto flex max-h-[calc(100%-176px)] min-h-0 flex-col">
+              {sketch && (
+                <SketchInspector
+                  sketch={sketch}
+                  pages={pages}
+                  selection={selection}
+                  problems={problems}
+                  space={space}
+                  change={change}
+                  onDone={seal}
+                  onDelete={handleDelete}
+                  onGroup={handleGroup}
+                  onConvert={setConverting}
+                  onVary={handleVary}
+                  tab={inspector.tab}
+                  onTab={inspector.setTab}
+                  composing={inspector.composing}
+                />
+              )}
+            </div>
+          </div>
+        </div>
+        {sketch && (
+          <SketchMinimap
+            sketch={sketch}
+            pages={pages}
+            viewport={viewport}
+            size={size}
             peers={presence.peers}
-            following={following}
-            onFollow={follow}
-            menu={menu}
-            agent={agent}
+            onCenter={centerOn}
+            onZoomBy={handleZoomBy}
+            onFit={handleFit}
           />
-        </div>
-        <div className="flex min-h-0 grow items-start gap-2">
-          <div className="pointer-events-auto flex max-h-full min-h-0 flex-col">
-            {library.open && (
-              <SketchLibrary
-                space={space}
-                kept={sketch?.blocks ?? NO_BLOCKS}
-                onPick={library.pick}
-                onPaste={library.paste}
-                onDeleteKept={library.deleteKept}
-                onClose={library.close}
-                newPagesAs={newPagesAs}
-                onNewPagesAs={setNewPagesAs}
-              />
-            )}
-            {layersOpen && !library.open && (
-              <SketchLayers
-                page={page}
-                selectedIds={selectedIds}
-                onSelect={handleSelectNodes}
-                change={change}
-                onClose={handleCloseLayers}
-              />
-            )}
-          </div>
-          {/* Clear of the minimap, below it on the right. */}
-          <div className="pointer-events-auto ml-auto flex max-h-[calc(100%-176px)] min-h-0 flex-col">
-            {sketch && (
-              <SketchInspector
-                sketch={sketch}
-                pages={pages}
-                selection={selection}
-                problems={problems}
-                space={space}
-                change={change}
-                onDone={seal}
-                onDelete={handleDelete}
-                onGroup={handleGroup}
-                onConvert={setConverting}
-                onVary={handleVary}
-              />
-            )}
-          </div>
-        </div>
+        )}
+        <SketchTray
+          onPick={handleTrayPick}
+          laser={moments.laser}
+          onLaser={moments.toggleLaser}
+          saying={moments.saying}
+          onSaying={moments.setSaying}
+          onSay={moments.say}
+          onReact={moments.react}
+        />
+        {hint && (
+          <Notice tone="info" className="absolute top-1/2 left-16 z-20 -translate-y-1/2">
+            {hint}
+          </Notice>
+        )}
+        {(refusal ?? pictures.refusal) && (
+          <Notice tone="caution" className="absolute bottom-3 left-3 z-10 max-w-md">
+            {refusal ?? pictures.refusal}
+          </Notice>
+        )}
+        {document.unreadable.length > 0 && (
+          <Notice tone="caution" className="absolute top-14 left-3 z-10 max-w-md">
+            <span>
+              {`${document.unreadable.length === 1 ? 'A page' : `${String(document.unreadable.length)} pages`} of this sketch could not be read — kept in a shape this version does not know. Nothing else is saved to the sketch until ${document.unreadable.length === 1 ? 'it is' : 'they are'} deleted. `}
+              <button type="button" className="cursor-pointer underline" onClick={handleDeleteUnreadable}>
+                Delete {document.unreadable.length === 1 ? 'it' : 'them'}
+              </button>
+            </span>
+          </Notice>
+        )}
+        {document.status === 'missing' && (
+          <Notice tone="caution" className="absolute bottom-3 left-3 z-10">
+            This sketch is no longer there: someone deleted it.
+          </Notice>
+        )}
+        {document.status === 'failed' && (
+          <Notice tone="danger" className="absolute bottom-3 left-3 z-10">
+            The sketch could not be read.
+          </Notice>
+        )}
+        <p className="sr-only" aria-live="polite">
+          {document.said}
+        </p>
+        {sketch && converting && Object.hasOwn(pages, converting) && (
+          <SketchConvert
+            sketchId={sketchId}
+            page={pages[converting]}
+            pages={pages}
+            flows={sketch.flows}
+            document={document}
+            onClose={handleStopConverting}
+          />
+        )}
+        {playing && (
+          <SketchPlayer
+            pages={pages}
+            order={properIds}
+            startPageId={playing}
+            pictureUrls={pictureUrls}
+            customCss={customCss}
+            onClose={handleStopPlaying}
+          />
+        )}
       </div>
-      {sketch && (
-        <SketchMinimap
-          sketch={sketch}
-          pages={pages}
-          viewport={viewport}
-          size={size}
-          peers={presence.peers}
-          onCenter={centerOn}
-          onZoomBy={handleZoomBy}
-          onFit={handleFit}
-        />
-      )}
-      <SketchTray
-        onPick={handleTrayPick}
-        laser={moments.laser}
-        onLaser={moments.toggleLaser}
-        saying={moments.saying}
-        onSaying={moments.setSaying}
-        onSay={moments.say}
-        onReact={moments.react}
-      />
-      {hint && (
-        <Notice tone="info" className="absolute top-1/2 left-16 z-20 -translate-y-1/2">
-          {hint}
-        </Notice>
-      )}
-      {(refusal ?? pictures.refusal) && (
-        <Notice tone="caution" className="absolute bottom-3 left-3 z-10 max-w-md">
-          {refusal ?? pictures.refusal}
-        </Notice>
-      )}
-      {document.unreadable.length > 0 && (
-        <Notice tone="caution" className="absolute top-14 left-3 z-10 max-w-md">
-          <span>
-            {`${document.unreadable.length === 1 ? 'A page' : `${String(document.unreadable.length)} pages`} of this sketch could not be read — kept in a shape this version does not know. Nothing else is saved to the sketch until ${document.unreadable.length === 1 ? 'it is' : 'they are'} deleted. `}
-            <button type="button" className="cursor-pointer underline" onClick={handleDeleteUnreadable}>
-              Delete {document.unreadable.length === 1 ? 'it' : 'them'}
-            </button>
-          </span>
-        </Notice>
-      )}
-      {document.status === 'missing' && (
-        <Notice tone="caution" className="absolute bottom-3 left-3 z-10">
-          This sketch is no longer there: someone deleted it.
-        </Notice>
-      )}
-      {document.status === 'failed' && (
-        <Notice tone="danger" className="absolute bottom-3 left-3 z-10">
-          The sketch could not be read.
-        </Notice>
-      )}
-      <p className="sr-only" aria-live="polite">
-        {document.said}
-      </p>
-      {sketch && converting && Object.hasOwn(pages, converting) && (
-        <SketchConvert
-          sketchId={sketchId}
-          page={pages[converting]}
-          pages={pages}
-          flows={sketch.flows}
-          document={document}
-          onClose={handleStopConverting}
-        />
-      )}
-      {playing && (
-        <SketchPlayer
-          pages={pages}
-          order={properIds}
-          startPageId={playing}
-          pictureUrls={pictureUrls}
-          customCss={customCss}
-          onClose={handleStopPlaying}
-        />
-      )}
-    </div>
+    </SketchInspectContext>
   );
 };
 
