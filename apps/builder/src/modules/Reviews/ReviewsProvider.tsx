@@ -31,6 +31,9 @@ export type ReviewsProviderProps = { children: ReactNode };
  * place here since the channel does not tell the editor that asked. The comparison of two versions is drawn from here,
  * over the builder.
  */
+/** Every review the space has: the panel's question names no place. */
+const ALL_REVIEWS = { environment: null, branch: null };
+
 const ReviewsProvider = ({ children }: ReviewsProviderProps) => {
   const { query, mutate, subscriptionManager, place } = useBuilderNetwork();
   const { addToast } = useToast();
@@ -74,7 +77,9 @@ const ReviewsProvider = ({ children }: ReviewsProviderProps) => {
 
   useEffect(() => {
     let live = true;
-    void query('SpaceReviews', {}, 'network-only', true).then(answer => {
+    // Every review — of each environment's snapshots and each branch — whatever place this builder works on: named as
+    // none, or the builder's own place filtered them to its own (the draft's: no snapshot, no review).
+    void query('SpaceReviews', ALL_REVIEWS, 'network-only', true).then(answer => {
       if (!live) {
         return;
       }

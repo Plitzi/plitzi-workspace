@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 
-import { branchNameOf, isBranchDocumentsKey, isBranchName } from '@plitzi/sdk-shared/branches';
+import { branchNameOf, isBranchDocumentsKey, isBranchName, readWorkingPlace } from '@plitzi/sdk-shared/branches';
 import { isRecord } from '@plitzi/sdk-shared/helpers';
 
 import { isTextFile } from '../../scaffold/fromSpace';
@@ -132,8 +132,9 @@ export const readOrigin = async (root: string): Promise<SpaceOrigin | undefined>
       (value.source !== 'local' && value.source !== 'cloud') ||
       !isRecord(value.version) ||
       typeof value.version.environment !== 'string' ||
+      // A place as every surface reads one: a branch of an environment branches are made from, by its name.
       (value.version.branch !== undefined &&
-        (value.version.environment !== 'main' || !isBranchName(value.version.branch))) ||
+        !readWorkingPlace({ environment: value.version.environment, branch: value.version.branch }).ok) ||
       (value.version.revision !== undefined && typeof value.version.revision !== 'number') ||
       (value.draft !== undefined && typeof value.draft !== 'string') ||
       !isStrings(value.files) ||

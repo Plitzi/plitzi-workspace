@@ -94,10 +94,10 @@ const Deliveries = () => {
             <option value="">Pick a snapshot…</option>
             {snapshots.map(snapshot => (
               <option
-                key={snapshotKey(snapshot.environment, snapshot.revision)}
-                value={snapshotKey(snapshot.environment, snapshot.revision)}
+                key={snapshotKey(snapshot)}
+                value={snapshotKey(snapshot)}
               >
-                {versionTitle(snapshot.environment, snapshot.revision)}
+                {versionTitle(snapshot)}
                 {snapshot.description ? ` — ${snapshot.description}` : ''}
               </option>
             ))}
@@ -119,7 +119,7 @@ const Deliveries = () => {
       {deliveries.map(delivery => (
         <ViewSection
           key={delivery.id}
-          title={versionTitle(delivery.environment, delivery.revision)}
+          title={versionTitle(delivery)}
           description={`Delivered by @${delivery.by.name}, ${new Date(delivery.at).toLocaleDateString()}`}
         >
           <MarkdownDoc markdown={delivery.notes} />

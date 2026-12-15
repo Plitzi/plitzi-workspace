@@ -4,7 +4,6 @@ import Select from '@plitzi/plitzi-ui/Select';
 import TextArea from '@plitzi/plitzi-ui/TextArea';
 import { use, useCallback, useMemo, useState } from 'react';
 
-import { isBranchDocumentsKey } from '@plitzi/sdk-shared/branches';
 import { revisionTitle } from '@pmodules/App/helpers/environments';
 import useGraphQL from '@pmodules/Network/hooks/useGraphQL';
 
@@ -34,7 +33,7 @@ const RequestReview = ({ onClose }: RequestReviewProps) => {
   const [note, setNote] = useState('');
   const [sending, setSending] = useState(false);
   const others = useMemo(() => approvers.filter(person => person.userId !== viewerId), [approvers, viewerId]);
-  const chosen = draft ? snapshotKey(draft.environment, draft.revision) : '';
+  const chosen = draft ? snapshotKey(draft) : '';
 
   const handleVersion = useCallback((value: string) => askFor(snapshotOfKey(value)), [askFor]);
 
@@ -76,15 +75,11 @@ const RequestReview = ({ onClose }: RequestReviewProps) => {
       <h4 className="text-xs font-semibold">Ask for a review</h4>
       <Select size="xs" label="Version" value={chosen} onChange={handleVersion}>
         <option value="">Pick a snapshot…</option>
-        {draft && isBranchDocumentsKey(draft.environment) && (
-          <option value={snapshotKey(draft.environment, draft.revision)}>
-            {versionTitle(draft.environment, draft.revision)}
-          </option>
-        )}
+        {draft?.branch !== undefined && <option value={snapshotKey(draft)}>{versionTitle(draft)}</option>}
         {snapshots.map(snapshot => (
           <option
-            key={snapshotKey(snapshot.environment, snapshot.revision)}
-            value={snapshotKey(snapshot.environment, snapshot.revision)}
+            key={snapshotKey(snapshot)}
+            value={snapshotKey(snapshot)}
           >
             {revisionTitle(snapshot.environment, snapshot.revision)}
             {snapshot.description ? ` — ${snapshot.description}` : ''}

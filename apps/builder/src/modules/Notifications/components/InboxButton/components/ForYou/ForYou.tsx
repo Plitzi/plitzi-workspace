@@ -44,7 +44,7 @@ const ForYou = ({ onOpenThread, onOpenReview }: ForYouProps) => {
                 key={review.id}
                 id={review.id}
                 icon="fa-solid fa-clipboard-check"
-                title={versionTitle(review.environment, review.revision)}
+                title={versionTitle(review)}
                 said={`@${review.requestedBy.name} asked you${review.note ? `: ${review.note}` : ''}`}
                 at={review.requestedAt}
                 onOpen={onOpenReview}

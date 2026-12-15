@@ -50,6 +50,9 @@ const CompareView = () => {
       {
         fromEnvironment: compared.from.environment,
         toEnvironment: compared.to.environment,
+        // Each side its environment and, apart, its branch — a branch as it is now.
+        ...(compared.from.branch === undefined ? {} : { fromBranch: compared.from.branch }),
+        ...(compared.to.branch === undefined ? {} : { toBranch: compared.to.branch }),
         ...(compared.from.revision === undefined ? {} : { fromRevision: compared.from.revision }),
         ...(compared.to.revision === undefined ? {} : { toRevision: compared.to.revision })
       },

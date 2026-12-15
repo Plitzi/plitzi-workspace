@@ -21,7 +21,7 @@ export type ReviewCardProps = { review: VersionReview; focused: boolean };
 const ReviewCard = ({ review, focused }: ReviewCardProps) => {
   const { viewerId, canDecide, withdraw, compare } = use(ReviewsContext);
   const card = useRef<HTMLLIElement>(null);
-  const title = versionTitle(review.environment, review.revision);
+  const title = versionTitle(review);
   const asked = review.requestedBy.userId === viewerId;
   const live = review.status !== 'withdrawn';
 
@@ -39,11 +39,14 @@ const ReviewCard = ({ review, focused }: ReviewCardProps) => {
   const handleWithDraft = useCallback(
     () =>
       compare({
-        from: { environment: review.environment, revision: review.revision },
+        from: {
+          environment: review.environment,
+          ...(review.branch === undefined ? { revision: review.revision } : { branch: review.branch })
+        },
         to: { environment: 'main' },
         title: `${title} and the draft`
       }),
-    [compare, review.environment, review.revision, title]
+    [compare, review.branch, review.environment, review.revision, title]
   );
 
   const handleWithPrevious = useCallback(
@@ -51,9 +54,9 @@ const ReviewCard = ({ review, focused }: ReviewCardProps) => {
       compare({
         from: { environment: review.environment, revision: review.revision - 1 },
         to: { environment: review.environment, revision: review.revision },
-        title: `${versionTitle(review.environment, review.revision - 1)} and ${title}`
+        title: `${versionTitle({ ...review, revision: review.revision - 1 })} and ${title}`
       }),
-    [compare, review.environment, review.revision, title]
+    [compare, review, title]
   );
 
   const handleWithdraw = useCallback(() => void withdraw(review.id), [review.id, withdraw]);
@@ -82,7 +85,8 @@ const ReviewCard = ({ review, focused }: ReviewCardProps) => {
       )}
       {review.verdicts.length > 0 && <ReviewVerdicts verdicts={review.verdicts} />}
       <span className="flex flex-wrap items-center gap-1">
-        {review.revision > 1 && (
+        {/* A branch keeps no earlier version to set beside: only a snapshot is compared with the one before. */}
+        {review.branch === undefined && review.revision > 1 && (
           <Button size="xs" intent="secondary" onClick={handleWithPrevious}>
             Compare with the one before
           </Button>

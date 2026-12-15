@@ -6,14 +6,18 @@ export type TSpaceVersionCompareQuery = { SpaceVersionCompare: VersionComparison
 const SpaceVersionCompareQuery = /* GraphQL */ `
   query SpaceVersionCompareQuery(
     $fromEnvironment: String!
+    $fromBranch: String
     $fromRevision: Int
     $toEnvironment: String!
+    $toBranch: String
     $toRevision: Int
   ) {
     SpaceVersionCompare(
       fromEnvironment: $fromEnvironment
+      fromBranch: $fromBranch
       fromRevision: $fromRevision
       toEnvironment: $toEnvironment
+      toBranch: $toBranch
       toRevision: $toRevision
     ) {
       elements {

@@ -25,7 +25,7 @@ const Reviews = () => {
   const ordered = useMemo(() => reviewsInOrder(reviews), [reviews]);
   const [view, setView] = useState<ReviewsView>('reviews');
   const [asking, setAsking] = useState(false);
-  const brought = focusId ?? (draft ? snapshotKey(draft.environment, draft.revision) : undefined);
+  const brought = focusId ?? (draft ? snapshotKey(draft) : undefined);
   const [broughtSeen, setBroughtSeen] = useState(brought);
   if (brought !== broughtSeen) {
     setBroughtSeen(brought);

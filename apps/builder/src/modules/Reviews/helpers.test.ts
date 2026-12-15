@@ -7,7 +7,9 @@ import {
   policyOf,
   policyWords,
   reviewsInOrder,
+  snapshotKey,
   snapshotOfKey,
+  versionTitle,
   waitsOn,
   withReview
 } from './helpers';
@@ -48,6 +50,20 @@ describe('reviews in the builder', () => {
     );
     expect(snapshotOfKey('staging:4')).toEqual({ environment: 'staging', revision: 4 });
     expect(snapshotOfKey('staging:x')).toBeUndefined();
+  });
+
+  // A branch's review was said as a revision of the draft, its option gone from the picker, once the review carried
+  // its branch apart.
+  it('names a branch’s version as the branch, and picks it back with its branch apart', () => {
+    const version = { environment: 'main', branch: 'menu', revision: 4 };
+
+    expect(versionTitle(version)).toBe('Branch menu at change 4');
+    expect(snapshotKey(version)).toBe('main/menu:4');
+    expect(snapshotOfKey(snapshotKey(version))).toEqual(version);
+    expect(snapshotOfKey(snapshotKey({ environment: 'production', revision: 12 }))).toEqual({
+      environment: 'production',
+      revision: 12
+    });
   });
 
   it('outlines on each side what it has of the change', () => {

@@ -1,4 +1,4 @@
-import { branchNameOf, isBranchDocumentsKey } from '@plitzi/sdk-shared/branches';
+import { placeKey } from '@plitzi/sdk-shared/branches';
 import { ENVIRONMENT_META, revisionTitle } from '@pmodules/App/helpers/environments';
 
 import type { Element, Environment } from '@plitzi/sdk-shared';
@@ -54,20 +54,29 @@ export const comparedUrl = (base: string, path: string): string => {
   return url.toString();
 };
 
-/** A snapshot as a picker offers it: `production:12`, read back into its environment and revision. */
-export const snapshotKey = (environment: string, revision: number): string => `${environment}:${String(revision)}`;
+/** A version as the builder names one: an environment's revision, or — with `branch` — a branch of it at its change. */
+export type NamedVersion = { environment: string; branch?: string; revision: number };
 
-export const snapshotOfKey = (key: string): { environment: string; revision: number } | undefined => {
-  const [environment, revision] = key.split(':');
+/**
+ * A version as a picker offers it — `production:12`, `main/menu:4` — read back into its environment, its branch apart,
+ * and its revision.
+ */
+export const snapshotKey = (version: NamedVersion): string => `${placeKey(version)}:${String(version.revision)}`;
+
+export const snapshotOfKey = (key: string): NamedVersion | undefined => {
+  const [place = '', revision] = key.split(':');
+  const [environment, branch] = place.split('/');
   const number = Number(revision);
 
-  return environment && Number.isInteger(number) && number > 0 ? { environment, revision: number } : undefined;
+  return environment && Number.isInteger(number) && number > 0
+    ? { environment, ...(branch ? { branch } : {}), revision: number }
+    : undefined;
 };
 
-/** `Version 12`, `Staging version 3`: a review's version said as the builder says revisions everywhere. */
-export const versionTitle = (environment: string, revision: number): string =>
-  isBranchDocumentsKey(environment)
-    ? `Branch ${branchNameOf(environment)} at change ${String(revision)}`
+/** `Version 12`, `Staging version 3`, `Branch menu at change 4`: a version said as the builder says them everywhere. */
+export const versionTitle = ({ environment, branch, revision }: NamedVersion): string =>
+  branch !== undefined
+    ? `Branch ${branch} at change ${String(revision)}`
     : isEnvironment(environment)
       ? revisionTitle(environment, revision)
       : `${environment} r${String(revision)}`;

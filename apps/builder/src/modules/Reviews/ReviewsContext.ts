@@ -12,8 +12,9 @@ import type {
 
 /** Two versions set side by side: an environment and its revision each, the draft as `main` at 0. */
 export type ComparedVersions = {
-  from: { environment: string; revision?: number };
-  to: { environment: string; revision?: number };
+  /** Each an environment's revision (its latest when none), or — with `branch` — a branch of it as it is now. */
+  from: { environment: string; branch?: string; revision?: number };
+  to: { environment: string; branch?: string; revision?: number };
   /** Said over the comparison: what is compared with what. */
   title: string;
 };

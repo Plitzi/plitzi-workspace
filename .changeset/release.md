@@ -71,6 +71,10 @@
   write says them in two headers (`x-plitzi-environment`, `x-plitzi-branch` — `x-plitzi-documents` is gone), the live
   stream subscribes with both, and the inbox, the branch chip, the review hold and the canvas's render read them. The
   canvas rendered a branch with `branch:<name>` as its environment.
+- **The Reviews panel lists every review again** — it asked with no place, and the builder's own (the draft's, which
+  has no snapshot) narrowed it to none. A branch's review is titled, picked and compared as the branch
+  (`versionTitle`, `snapshotKey` take the version whole; `SpaceVersionCompare` takes `fromBranch`/`toBranch`), and is
+  never compared with a "previous" it does not keep.
 
 - **A builder says where it works as it joins the space's realtime room** — `environment` and, apart, `branch` on the
   socket's address: the platform keeps who works on a branch apart from who works on the draft — the collaborators
