@@ -1,12 +1,11 @@
 import { z } from 'zod';
 
 import { branchEnvironment, branchNameOf, isBranchEnvironment } from '@plitzi/sdk-shared/branches';
-import { REVIEW_STATUSES } from '@plitzi/sdk-shared/reviews';
+import { REVIEW_STATUSES, reviewRead } from '@plitzi/sdk-shared/reviews';
 
 import { defineTool } from './shared/tool';
 
 import type { ToolContext } from './shared/tool';
-import type { VersionReview } from '@plitzi/sdk-shared/reviews';
 
 /**
  * A space's reviews, deliveries and decisions, for an agent: where each review stands and who said what, a review
@@ -41,11 +40,6 @@ const versionOf = (asked: { environment?: string; branch?: string }): string | {
   return branchEnvironment(asked.branch);
 };
 
-/** A review as the agent reads it: a branch's said by its name, its environment main. */
-const asRead = (review: VersionReview) =>
-  isBranchEnvironment(review.environment)
-    ? { ...review, environment: 'main', branch: branchNameOf(review.environment) }
-    : review;
 
 export const reviewsTool = defineTool({
   name: 'plitzi_reviews',
@@ -80,7 +74,7 @@ export const reviewsTool = defineTool({
         ...(status === undefined ? {} : { status })
       });
 
-      return { reviews: reviews.map(asRead) };
+      return { reviews: reviews.map(reviewRead) };
     }
 
     if (asked === undefined) {
@@ -94,7 +88,7 @@ export const reviewsTool = defineTool({
       ...(note === undefined ? {} : { note })
     });
 
-    return outcome.done ? { ...outcome, review: asRead(outcome.review) } : outcome;
+    return outcome.done ? { ...outcome, review: reviewRead(outcome.review) } : outcome;
   }
 });
 

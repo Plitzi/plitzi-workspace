@@ -55,17 +55,29 @@ afterEach(async () => {
 
 describe('plitzi space review and reviews', () => {
   it('asks a review of the people named, and lists where each stands', async () => {
-    await review('branch:spring-menu', { reviewer: ['ana'], note: 'The menu is in' });
+    await review(undefined, { branch: 'spring-menu', reviewer: ['ana'], note: 'The menu is in' });
 
     expect(process.exitCode).toBeUndefined();
-    expect(platform.handover.asked[0]).toContain('"environment":"branch:spring-menu"');
-    expect(said.out).toContain('branch:spring-menu at change #4');
+    expect(platform.handover.asked[0]).toContain('"branch":"spring-menu"');
+    expect(platform.handover.asked[0]).not.toContain('branch:');
+    expect(said.out).toContain('the branch spring-menu at change #4');
 
     said.out = '';
     await reviews({ status: 'open' });
     expect(said.out).toContain('waiting for 1 approval of the team');
     expect(said.out).toContain('asked by ada of ana: The menu is in');
     expect(platform.handover.asked.at(-1)).toContain('status=open');
+  });
+
+  it('asks what to review when it names neither a snapshot nor a branch, or both', async () => {
+    await review(undefined, {});
+    expect(process.exitCode).toBe(1);
+    process.exitCode = undefined;
+    await review('production', { branch: 'spring-menu' });
+
+    expect(process.exitCode).toBe(1);
+    expect(said.err).toContain('--branch');
+    expect(platform.handover.asked).toEqual([]);
   });
 
   it('says why a review was not asked, in the platform’s words', async () => {

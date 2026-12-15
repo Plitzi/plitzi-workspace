@@ -7,7 +7,7 @@ import { registerRenderResources } from './renderGuide';
 import { readResource } from './router';
 import { cssProperties, cssShorthands } from '../catalogs';
 import { guideText } from '../helpers/guide';
-import { changesUri } from '../helpers/uris';
+import { changesUri, placeSegment } from '../helpers/uris';
 
 import type { McpLog } from '../helpers';
 import type { Space } from '../helpers';
@@ -109,48 +109,48 @@ export const registerResources = (
   const fixed: Array<[string, string, string]> = [
     [
       'Primer',
-      `plitzi://primer/${env}`,
+      `plitzi://primer/${placeSegment(env)}`,
       'Read this FIRST. Cold-start bundle in one call: the guide’s quickstart, types, css-properties and SUMMARIES of pages, ' +
         'definitions and variables — summaries only, never full page/element trees, so it stays small even on a ' +
         'large space. Open a page or element on demand afterwards.'
     ],
     ['Element types', 'plitzi://types', 'Observed element types with props, slots and subTypes'],
-    ['Pages', `plitzi://schema/${env}/pages`, 'Page summaries (ref, label, elementCount) — no element trees'],
+    ['Pages', `plitzi://schema/${placeSegment(env)}/pages`, 'Page summaries (ref, label, elementCount) — no element trees'],
     [
       'Layouts',
-      `plitzi://schema/${env}/layouts`,
+      `plitzi://schema/${placeSegment(env)}/layouts`,
       'Shared layout shells (header/sidebar/footer) and the pages rendered inside each — read one as a page'
     ],
     [
       'Components',
-      `plitzi://schema/${env}/components`,
+      `plitzi://schema/${placeSegment(env)}/components`,
       'The space’s components — a subtree written once, placed as instances: ref, label, props, slots, rootRef and ' +
         'instances — read one as a page'
     ],
-    ['Folders', `plitzi://folders/${env}`, 'Page folders (the sidebar tree): ref, name, slug, parentId'],
-    ['Style definitions', `plitzi://definitions/${env}`, 'Style definition refs (names)'],
-    ['Global styles', `plitzi://global-styles/${env}`, 'Element types that have a site-wide global style'],
-    ['Id styles', `plitzi://id-styles/${env}`, 'DOM ids that have an id rule (#id) targeting a single element'],
-    ['Style variables', `plitzi://style-variables/${env}`, 'Design tokens by category'],
-    ['Fonts', `plitzi://fonts/${env}`, 'The font families the space loads, with their source and fallback'],
-    ['Schema variables', `plitzi://schema-variables/${env}`, 'Space-level values referenced via {{name}}'],
+    ['Folders', `plitzi://folders/${placeSegment(env)}`, 'Page folders (the sidebar tree): ref, name, slug, parentId'],
+    ['Style definitions', `plitzi://definitions/${placeSegment(env)}`, 'Style definition refs (names)'],
+    ['Global styles', `plitzi://global-styles/${placeSegment(env)}`, 'Element types that have a site-wide global style'],
+    ['Id styles', `plitzi://id-styles/${placeSegment(env)}`, 'DOM ids that have an id rule (#id) targeting a single element'],
+    ['Style variables', `plitzi://style-variables/${placeSegment(env)}`, 'Design tokens by category'],
+    ['Fonts', `plitzi://fonts/${placeSegment(env)}`, 'The font families the space loads, with their source and fallback'],
+    ['Schema variables', `plitzi://schema-variables/${placeSegment(env)}`, 'Space-level values referenced via {{name}}'],
     [
       'Feature flags',
-      `plitzi://flags/${env}`,
+      `plitzi://flags/${placeSegment(env)}`,
       'The feature flags the space declares, each a default and its rules: read as {{ flags.<name> }}, named by the ' +
         '`flag` of an element or a page'
     ],
-    ['Settings', `plitzi://settings/${env}`, 'Space-level settings: global customCss and state/auth configuration'],
+    ['Settings', `plitzi://settings/${placeSegment(env)}`, 'Space-level settings: global customCss and state/auth configuration'],
     [
       'Interactions catalog',
-      `plitzi://interactions/${env}`,
+      `plitzi://interactions/${placeSegment(env)}`,
       'Interaction actions (observed, grouped by node type) plus the built-in vocabularies — globalCallbacks (with ' +
         'their source module), element callbacks and utilities — each with its full param schema, the vocabulary ' +
         'for upsertInteractionFlow'
     ],
     [
       'Data sources catalog',
-      `plitzi://data-sources/${env}`,
+      `plitzi://data-sources/${placeSegment(env)}`,
       'Data-source paths and binding targets observed in this space — the vocabulary for upsertBinding'
     ],
     [
@@ -161,32 +161,32 @@ export const registerResources = (
     ],
     [
       'Connectors',
-      `plitzi://connectors/${env}`,
+      `plitzi://connectors/${placeSegment(env)}`,
       'Server-side CMS/API connectors configured for this space: each with the read/write endpoints it can ' +
         'address, the filter operators it accepts and the fields it publishes — what a server-rendered ' +
         'apiContainer points at'
     ],
     [
       'Server tasks',
-      `plitzi://actions/${env}/tasks`,
+      `plitzi://actions/${placeSegment(env)}/tasks`,
       'The steps a server action can be built from on THIS deployment: each with its parameters — read before ' +
         'authoring a flow, since a task this server does not have cannot run'
     ],
     [
       'Server actions',
-      `plitzi://actions/${env}`,
+      `plitzi://actions/${placeSegment(env)}`,
       'Server actions this space runs: what starts each one, who may run it, and the input/output contract a ' +
         'caller is held to — what a runServerAction step points at'
     ],
     [
       'Functions',
-      `plitzi://functions/${env}`,
+      `plitzi://functions/${placeSegment(env)}`,
       'The space’s own server code: which files it is, and the tasks, routes and hosts it declares — its tasks are ' +
         'steps like any server task'
     ],
     [
       'Space map',
-      `plitzi://map/${env}`,
+      `plitzi://map/${placeSegment(env)}`,
       'The space as a map: its pages, the server actions each runs (from a flow or for its data, and through which ' +
         'layout or component), how every action starts (pages, a clock, a webhook, a tenant’s hook — or nothing), ' +
         'the ways between pages, what each action reaches (kept data, settings, email, outside hosts, the space’s ' +
@@ -194,26 +194,26 @@ export const registerResources = (
     ],
     [
       'Space check',
-      `plitzi://issues/${env}`,
+      `plitzi://issues/${placeSegment(env)}`,
       'What the space would render wrong — errors (publishing is refused while there is one) and warnings — and its ' +
         'shorter ways to the same page, each with what to write instead: the builder’s Space check, whole. A batch ' +
         'answers only what it brought; read this to know what the space already has'
     ],
     [
       'Data',
-      `plitzi://data/${env}`,
+      `plitzi://data/${placeSegment(env)}`,
       'The space’s own data: JSON files its server providers read as `/data/<file>`, never served — which files there are'
     ],
     // Aliases under the plitzi://schema/{env} root, so the analogous shape agents reach for also resolves (I3).
-    ['Style definitions (schema alias)', `plitzi://schema/${env}/definitions`, 'Alias of plitzi://definitions/{env}'],
+    ['Style definitions (schema alias)', `plitzi://schema/${placeSegment(env)}/definitions`, 'Alias of plitzi://definitions/{env}'],
     [
       'Style variables (schema alias)',
-      `plitzi://schema/${env}/style-variables`,
+      `plitzi://schema/${placeSegment(env)}/style-variables`,
       'Alias of plitzi://style-variables/{env}'
     ],
     [
       'Schema variables (schema alias)',
-      `plitzi://schema/${env}/schema-variables`,
+      `plitzi://schema/${placeSegment(env)}/schema-variables`,
       'Alias of plitzi://schema-variables/{env}'
     ]
   ];
@@ -261,53 +261,53 @@ export const registerResources = (
   const templates: Array<[string, string, string]> = [
     [
       'Page',
-      `plitzi://schema/${env}/pages/{ref}`,
+      `plitzi://schema/${placeSegment(env)}/pages/{ref}`,
       'One page (or LAYOUT shell) as a skeleton tree (ref/type/label/children), no props'
     ],
     [
       'Page styles',
-      `plitzi://schema/${env}/pages/{ref}/styles`,
+      `plitzi://schema/${placeSegment(env)}/pages/{ref}/styles`,
       'Every style a page uses in one read: class definitions its elements attach (with CSS) + global styles'
     ],
-    ['Element', `plitzi://schema/${env}/elements/{ref}`, 'One element in full detail (props, style), by name'],
-    ['Folder', `plitzi://folders/${env}/{ref}`, 'One page folder (name, slug, parentId) by folder id'],
+    ['Element', `plitzi://schema/${placeSegment(env)}/elements/{ref}`, 'One element in full detail (props, style), by name'],
+    ['Folder', `plitzi://folders/${placeSegment(env)}/{ref}`, 'One page folder (name, slug, parentId) by folder id'],
     [
       'Connector',
-      `plitzi://connectors/${env}/{ref}`,
+      `plitzi://connectors/${placeSegment(env)}/{ref}`,
       'One connector manifest in full: baseUrl, auth template, every read/write endpoint and its response mapping'
     ],
     [
       'Server action',
-      `plitzi://actions/${env}/{ref}`,
+      `plitzi://actions/${placeSegment(env)}/{ref}`,
       'One action document in full: its access rule, triggers, declared credentials and connectors, and every step'
     ],
     [
       'Space map: one chain',
-      `plitzi://map/${env}/{ref}`,
+      `plitzi://map/${placeSegment(env)}/{ref}`,
       'One card’s chain: a page (`page:<id>`), what it runs and what that reaches; an action (`action:<id>`), the ' +
         'pages that run it and what it reaches; a resource (`resource:<id>`), the actions that reach it and the pages ' +
         'that run them'
     ],
-    ['Function file', `plitzi://functions/${env}/{+path}`, 'One file of the space’s functions, whole'],
-    ['Data file', `plitzi://data/${env}/{+path}`, 'One file of the space’s data, parsed'],
-    ['Style definition', `plitzi://definitions/${env}/{ref}`, 'One style definition (CSS) by class ref'],
+    ['Function file', `plitzi://functions/${placeSegment(env)}/{+path}`, 'One file of the space’s functions, whole'],
+    ['Data file', `plitzi://data/${placeSegment(env)}/{+path}`, 'One file of the space’s data, parsed'],
+    ['Style definition', `plitzi://definitions/${placeSegment(env)}/{ref}`, 'One style definition (CSS) by class ref'],
     [
       'Global style',
-      `plitzi://global-styles/${env}/{componentType}`,
+      `plitzi://global-styles/${placeSegment(env)}/{componentType}`,
       'The site-wide CSS applied to every element of one type'
     ],
-    ['Id style', `plitzi://id-styles/${env}/{targetId}`, 'The CSS of an id rule (#id) targeting a single element'],
-    ['Style variables by category', `plitzi://style-variables/${env}/{category}`, 'Design tokens for one category'],
-    ['Font', `plitzi://fonts/${env}/{family}`, 'One font family the space loads: its source, fallback and files'],
+    ['Id style', `plitzi://id-styles/${placeSegment(env)}/{targetId}`, 'The CSS of an id rule (#id) targeting a single element'],
+    ['Style variables by category', `plitzi://style-variables/${placeSegment(env)}/{category}`, 'Design tokens for one category'],
+    ['Font', `plitzi://fonts/${placeSegment(env)}/{family}`, 'One font family the space loads: its source, fallback and files'],
     // Aliases under plitzi://schema/{env} (I3).
     [
       'Style definition (schema alias)',
-      `plitzi://schema/${env}/definitions/{ref}`,
+      `plitzi://schema/${placeSegment(env)}/definitions/{ref}`,
       'Alias of plitzi://definitions/{env}/{ref}'
     ],
     [
       'Style variables by category (schema alias)',
-      `plitzi://schema/${env}/style-variables/{category}`,
+      `plitzi://schema/${placeSegment(env)}/style-variables/{category}`,
       'Alias of plitzi://style-variables/{env}/{category}'
     ]
   ];

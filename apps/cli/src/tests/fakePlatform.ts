@@ -2,13 +2,12 @@ import { createHash } from 'node:crypto';
 import { createServer } from 'node:http';
 import { gunzipSync } from 'node:zlib';
 
-import { isBranchEnvironment } from '@plitzi/sdk-shared/branches';
 
 import type { Environment, SpaceRuntimeTooSmall } from '@plitzi/sdk-shared';
 import type { SpaceActivityPage } from '@plitzi/sdk-shared/activity';
 import type { CommentThread } from '@plitzi/sdk-shared/comments';
 import type { DecisionNote } from '@plitzi/sdk-shared/handover';
-import type { VersionReview } from '@plitzi/sdk-shared/reviews';
+import type { ReviewRead } from '@plitzi/sdk-shared/reviews';
 import type { Sketch, SketchPage } from '@plitzi/sdk-shared/sketch';
 import type { SpaceExport, SpaceImport } from '@plitzi/sdk-shared/source';
 import type { IncomingMessage, ServerResponse } from 'node:http';
@@ -106,7 +105,7 @@ export interface FakePlatform {
    * Space 3's reviews and a snapshot's delivery notes, and each request they took: its method, path, query and body.
    * Asking one names its reviewers among `ana`; notes are kept for `production` r4 alone.
    */
-  handover: { reviews: VersionReview[]; notes: string | undefined; decisions: DecisionNote[]; asked: string[] };
+  handover: { reviews: ReviewRead[]; notes: string | undefined; decisions: DecisionNote[]; asked: string[] };
   close: () => Promise<void>;
 }
 
@@ -376,13 +375,20 @@ export const fakePlatform = async (): Promise<FakePlatform> => {
         } else if (url.pathname === '/spaces/3/reviews' && req.method === 'GET') {
           json(res, 200, { reviews: handover.reviews });
         } else if (url.pathname === '/spaces/3/reviews') {
-          const asked = JSON.parse(body.toString()) as { environment: string; reviewers?: string[]; note?: string };
+          const asked = JSON.parse(body.toString()) as {
+            environment?: string;
+            branch?: string;
+            reviewers?: string[];
+            note?: string;
+          };
           if (asked.reviewers?.some(name => name !== 'ana')) {
             json(res, 409, { done: false, reason: 'nobody may not approve this space — who may: ana' });
           } else {
-            const review: VersionReview = {
+            // As the platform answers it: a branch's review says its branch apart (`reviewRead`).
+            const review: ReviewRead = {
               id: `r${String(handover.reviews.length + 1)}`,
-              environment: asked.environment,
+              environment: asked.environment ?? 'main',
+              ...(asked.branch === undefined ? {} : { branch: asked.branch }),
               revision: 4,
               ...(asked.note ? { note: asked.note } : {}),
               requestedBy: { userId: 1, name: 'ada' },
@@ -509,11 +515,11 @@ export const fakePlatform = async (): Promise<FakePlatform> => {
   /** What `GET /spaces/:id/export` answers for Shop: the draft, a branch of it, or a published environment's snapshot. */
   const shopExport = (url: URL): { status: number; body: SpaceExport | { error: string } } => {
     const askedEnvironment = url.searchParams.get('environment') ?? 'main';
-    // A branch is a draft of its own: Shop's are the draft as it is.
-    const branch = isBranchEnvironment(askedEnvironment) ? askedEnvironment : undefined;
-    const environment = branch ? 'main' : ENVIRONMENTS.find(candidate => candidate === askedEnvironment);
-    if (!environment) {
-      return { status: 400, body: { error: `"${askedEnvironment}" is not an environment` } };
+    // A branch of the draft, named apart, is a draft of its own: Shop's are the draft as it is.
+    const branch = url.searchParams.get('branch') ?? undefined;
+    const environment = ENVIRONMENTS.find(candidate => candidate === askedEnvironment);
+    if (!environment || (branch !== undefined && environment !== 'main')) {
+      return { status: 400, body: { error: `"${askedEnvironment}" is not an environment, or one a branch is made from` } };
     }
 
     const asked = url.searchParams.get('revision');
@@ -531,7 +537,7 @@ export const fakePlatform = async (): Promise<FakePlatform> => {
           revision,
           snapshot: { description: snapshot.description, publishedAt: '2026-10-01T00:00:00.000Z' }
         }
-      : { environment: branch ?? 'main', revision: 0, snapshot: null };
+      : { environment: 'main', ...(branch === undefined ? {} : { branch }), revision: 0, snapshot: null };
 
     return {
       status: 200,

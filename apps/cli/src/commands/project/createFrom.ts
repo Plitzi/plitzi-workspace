@@ -3,7 +3,7 @@ import path from 'node:path';
 
 import chalk from 'chalk';
 
-import { branchNameOf, isBranchEnvironment } from '@plitzi/sdk-shared/branches';
+import { isBranchName } from '@plitzi/sdk-shared/branches';
 import { isRecord } from '@plitzi/sdk-shared/helpers';
 
 import { projectFormatter } from './projectFormatter';
@@ -40,17 +40,41 @@ const isExport = (value: unknown): value is SpaceExport =>
   Array.isArray(value.visitorRoles) &&
   Array.isArray(value.tenants);
 
-/** Which version of a space: the draft (`main`), or a published environment's snapshot — its latest unless pinned. */
-export type SpaceVersionAsked = { environment: string; revision?: number };
+/**
+ * Which version of a space: the draft (`main`), a published environment's snapshot — its latest unless pinned — or a
+ * branch of the draft, named apart (`branch`): a branch is never an environment.
+ */
+export type SpaceVersionAsked = { environment: string; branch?: string; revision?: number };
 
-/** How a version is said: `the draft`, `the branch spring-menu`, `production (latest)`, `production r3`. */
-export const versionLabel = ({ environment, revision }: SpaceVersionAsked): string => {
-  if (environment === 'main') {
-    return 'the draft';
+/**
+ * Why `--environment` and `--branch` cannot be taken as given, or nothing: a branch is named apart (`--branch`), never
+ * as an environment, and is made from `main`.
+ */
+export const branchOptionRefusal = (environment: string, branch: string | undefined): string | undefined => {
+  if (environment.startsWith('branch:')) {
+    return `A branch is not an environment: name it apart — --branch ${environment.slice('branch:'.length)}.`;
   }
 
-  if (isBranchEnvironment(environment)) {
-    return `the branch ${branchNameOf(environment)}`;
+  if (branch === undefined) {
+    return undefined;
+  }
+
+  const asked: string = branch;
+  if (!isBranchName(asked)) {
+    return `--branch takes a branch's name — lowercase words with dashes, as the builder's Branches panel shows it — not "${branch}".`;
+  }
+
+  return environment === 'main' ? undefined : `A branch is made from main: leave --environment out with --branch.`;
+};
+
+/** How a version is said: `the draft`, `the branch spring-menu`, `production (latest)`, `production r3`. */
+export const versionLabel = ({ environment, branch, revision }: SpaceVersionAsked): string => {
+  if (branch !== undefined) {
+    return `the branch ${branch}`;
+  }
+
+  if (environment === 'main') {
+    return 'the draft';
   }
 
   return revision ? `${environment} r${String(revision)}` : `${environment} (latest)`;
@@ -68,6 +92,7 @@ export const requestExport = async (
   const query = new URLSearchParams({
     source,
     environment: version.environment,
+    ...(version.branch === undefined ? {} : { branch: version.branch }),
     ...(version.revision ? { revision: String(version.revision) } : {})
   });
   const answered = await authorizedRequest<unknown>(
@@ -211,6 +236,7 @@ export const recordOrigin = async (
     source,
     version: {
       environment: exported.version.environment,
+      ...(exported.version.branch === undefined ? {} : { branch: exported.version.branch }),
       ...(pinned ? { revision: exported.version.revision } : {})
     },
     ...(exported.draft ? { draft: exported.draft } : {}),

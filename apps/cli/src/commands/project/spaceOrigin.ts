@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 
+import { isBranchName } from '@plitzi/sdk-shared/branches';
 import { isRecord } from '@plitzi/sdk-shared/helpers';
 
 import { isTextFile } from '../../scaffold/fromSpace';
@@ -29,10 +30,10 @@ export type SpaceOrigin = {
   /** Whether the pages are in the project (`local`) or read from Plitzi (`cloud`). */
   source: 'local' | 'cloud';
   /**
-   * Which version of the space it follows: the draft (`main`), or a published environment — its latest, or the
-   * revision named when one was (`create --revision`, `pull --revision`).
+   * Which version of the space it follows: the draft (`main`), a published environment — its latest, or the revision
+   * named when one was (`create --revision`, `pull --revision`) — or a branch of the draft, named apart (`branch`).
    */
-  version: { environment: string; revision?: number };
+  version: { environment: string; branch?: string; revision?: number };
   /**
    * The draft the project was last given or last pushed (`SpaceExport.draft`): what `plitzi space push` names as its base,
    * so a draft edited in the builder since is never replaced unseen. None while it follows a published environment.
@@ -85,10 +86,41 @@ export const digestsOf = async (
   return { formatted: isTextFile(file) ? digest(await format(file, bytes.toString('utf-8'))) : raw, raw };
 };
 
-/** The project's origin, or `undefined` when it has none — it was not made from a space, or the file is not one. */
+/**
+ * A project's origin written when a branch was said as an environment (`"environment": "branch:<name>"`): what to
+ * write in its place. Refused, never read as an environment nor rewritten unseen — the file is the team's, committed.
+ */
+export const oldBranchOrigin = (value: unknown): string | undefined => {
+  const environment = isRecord(value) && isRecord(value.version) ? value.version.environment : undefined;
+  if (typeof environment !== 'string' || !environment.startsWith('branch:')) {
+    return undefined;
+  }
+
+  const branch = environment.slice('branch:'.length);
+
+  return `${ORIGIN_FILE} says its branch as an environment ("environment": "${environment}"): a branch is named apart. Write "version": { "environment": "main", "branch": "${branch}" } there, and commit it.`;
+};
+
+/**
+ * The project's origin, or `undefined` when it has none — it was not made from a space, or the file is not one.
+ *
+ * @throws Error for an origin that says its branch as an environment (`oldBranchOrigin`), with what to write.
+ */
 export const readOrigin = async (root: string): Promise<SpaceOrigin | undefined> => {
+  let parsed: unknown;
   try {
-    const value: unknown = JSON.parse(await fs.readFile(path.join(root, ORIGIN_FILE), 'utf-8'));
+    parsed = JSON.parse(await fs.readFile(path.join(root, ORIGIN_FILE), 'utf-8'));
+  } catch {
+    return undefined;
+  }
+
+  const old = oldBranchOrigin(parsed);
+  if (old) {
+    throw new Error(old);
+  }
+
+  try {
+    const value = parsed;
     if (
       !isRecord(value) ||
       value.format !== 1 ||
@@ -100,6 +132,8 @@ export const readOrigin = async (root: string): Promise<SpaceOrigin | undefined>
       (value.source !== 'local' && value.source !== 'cloud') ||
       !isRecord(value.version) ||
       typeof value.version.environment !== 'string' ||
+      (value.version.branch !== undefined &&
+        (value.version.environment !== 'main' || !isBranchName(value.version.branch))) ||
       (value.version.revision !== undefined && typeof value.version.revision !== 'number') ||
       (value.draft !== undefined && typeof value.draft !== 'string') ||
       !isStrings(value.files) ||
@@ -117,6 +151,7 @@ export const readOrigin = async (root: string): Promise<SpaceOrigin | undefined>
       source: value.source,
       version: {
         environment: value.version.environment,
+        ...(isBranchName(value.version.branch) ? { branch: value.version.branch } : {}),
         ...(typeof value.version.revision === 'number' ? { revision: value.version.revision } : {})
       },
       ...(typeof value.draft === 'string' ? { draft: value.draft } : {}),

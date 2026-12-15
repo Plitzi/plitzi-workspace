@@ -3,7 +3,6 @@ import path from 'node:path';
 
 import chalk from 'chalk';
 
-import { isBranchEnvironment } from '@plitzi/sdk-shared/branches';
 import { elementEntry, pluginTypeOf } from '@plitzi/sdk-shared/project';
 
 import { pushDataOf, pushFilesOf } from './pushProjectFiles';
@@ -42,7 +41,7 @@ import type { Target } from '../plugin/uploadPlugin';
 import type { Formatter } from '../project/projectFormatter';
 import type { SpaceOrigin } from '../project/spaceOrigin';
 import type { DryRunOptions } from '../shared/dryRun';
-import type { SourceSnapshotKind, SpaceExport, SpaceImport } from '@plitzi/sdk-shared/source';
+import type { SourceSnapshotKind, SpaceExport } from '@plitzi/sdk-shared/source';
 
 /**
  * `plitzi space push`: the project put back on the space it works with — the way back of `plitzi space pull`
@@ -396,7 +395,7 @@ const recordPush = async (
     draft,
     uploaded,
     dataVersion,
-    environment
+    branch
   }: {
     origin: SpaceOrigin | undefined;
     source: 'local' | 'cloud';
@@ -409,13 +408,13 @@ const recordPush = async (
     uploaded: Readonly<Record<string, string>>;
     /** The data's version, when this push sent it. */
     dataVersion: string | undefined;
-    /** What was pushed to: the draft, or the branch the project follows. */
-    environment: NonNullable<SpaceImport['environment']>;
+    /** What was pushed to: the draft, or the branch of it the project follows. */
+    branch: string | undefined;
   }
 ): Promise<void> => {
   const exported = await requestExport(connection, String(space.id), {
     source,
-    version: { environment },
+    version: { environment: 'main', ...(branch === undefined ? {} : { branch }) },
     name: space.name
   });
   if (!exported.ok) {
@@ -495,7 +494,7 @@ const recordPush = async (
     api: connection.api,
     space: exported.value.space,
     source,
-    version: { environment },
+    version: { environment: 'main', ...(branch === undefined ? {} : { branch }) },
     ...(recorded ? { draft: recorded } : {}),
     files,
     downloads: { ...(origin?.downloads ?? {}), ...uploaded },
@@ -520,9 +519,9 @@ export const push = async (asked: string[], options: PushOptions): Promise<void>
 
   const { root } = project;
   const origin = await readOrigin(root);
-  // Where a push writes: the draft, or the branch the project follows — a draft of its own.
-  const environment = origin && isBranchEnvironment(origin.version.environment) ? origin.version.environment : 'main';
-  if (origin && origin.version.environment !== environment) {
+  // Where a push writes: the draft, or the branch of it the project follows — a draft of its own.
+  const branch = origin?.version.branch;
+  if (origin && origin.version.environment !== 'main') {
     fail(
       'not-allowed',
       `This project follows ${versionLabel(origin.version)} of ${origin.space.name}, and a push writes the draft or a branch.\n` +
@@ -543,7 +542,7 @@ export const push = async (asked: string[], options: PushOptions): Promise<void>
   if (origin) {
     const exported = await requestExport(connection, String(space.id), {
       source: 'cloud',
-      version: { environment },
+      version: { environment: 'main', ...(branch === undefined ? {} : { branch }) },
       name: space.name
     });
     if (!exported.ok) {
@@ -569,11 +568,11 @@ export const push = async (asked: string[], options: PushOptions): Promise<void>
   }
 
   // A branch carries the design alone: the code, the data, the plugins and the files go to the draft.
-  const offBranch = environment === 'main' ? [] : chosen.filter(item => item.part !== 'space');
+  const offBranch = branch === undefined ? [] : chosen.filter(item => item.part !== 'space');
   if (offBranch.length > 0) {
     fail(
       'not-on-a-branch',
-      `This project follows ${versionLabel({ environment })}, which carries the design alone — not ${offBranch.map(item => item.label).join('; ')}.\n` +
+      `This project follows ${versionLabel({ environment: 'main', branch })}, which carries the design alone — not ${offBranch.map(item => item.label).join('; ')}.\n` +
         'Push its space alone (plitzi space push space), and the rest from a project that follows the draft.'
     );
 
@@ -581,7 +580,7 @@ export const push = async (asked: string[], options: PushOptions): Promise<void>
   }
 
   const pushedTo =
-    environment === 'main' ? `${space.name}’s draft` : `${versionLabel({ environment })} of ${space.name}`;
+    branch === undefined ? `${space.name}’s draft` : `${versionLabel({ environment: 'main', branch })} of ${space.name}`;
 
   const force = options.force ?? false;
   if (options.dryRun) {
@@ -659,7 +658,7 @@ export const push = async (asked: string[], options: PushOptions): Promise<void>
         base: origin?.draft ?? null,
         force,
         downloads,
-        environment
+        branch
       });
       outcome = pushed.outcome;
       draft = pushed.draft;
@@ -676,7 +675,7 @@ export const push = async (asked: string[], options: PushOptions): Promise<void>
           draft,
           uploaded,
           dataVersion,
-          environment
+          branch
         });
       }
 
@@ -705,7 +704,7 @@ export const push = async (asked: string[], options: PushOptions): Promise<void>
       draft,
       uploaded,
       dataVersion,
-      environment
+      branch
     });
   }
 
@@ -717,7 +716,7 @@ export const push = async (asked: string[], options: PushOptions): Promise<void>
     console.log(
       chalk.green(`\nPushed to ${pushedTo}.`) +
         chalk.dim(
-          environment === 'main'
+          branch === undefined
             ? ' Publish it in the builder to take it live.'
             : ' Ask for its review in the builder’s Branches panel, and merge it into the draft once approved.'
         )

@@ -168,12 +168,12 @@ export const pushSpaceOf = async (
     base,
     force,
     downloads,
-    environment = 'main'
+    branch
   }: {
     base: string | null;
     force: boolean;
-    /** The draft, or the branch the project follows: a draft of its own, which takes the design alone. */
-    environment?: NonNullable<SpaceImport['environment']>;
+    /** The branch of the draft the project follows, by name — a draft of its own, which takes the design alone. */
+    branch?: string;
     /** What the project took from the space's CDN, by where it put it: what its paths are put back as. */
     downloads: Readonly<Record<string, string>>;
   }
@@ -214,7 +214,7 @@ export const pushSpaceOf = async (
     ...(Array.isArray(connectors) ? { connectors } : {}),
     base,
     force,
-    ...(environment === 'main' ? {} : { environment })
+    ...(branch === undefined ? {} : { branch })
   };
   const body = onItsCdn(JSON.stringify(sent), downloads);
   for (const warning of await notCarried(root, body, documents, downloads)) {
@@ -240,7 +240,8 @@ export const pushSpaceOf = async (
   }
 
   const { status, data } = answered.value.reply;
-  const where = environment === 'main' ? `${space.name}’s draft` : `${versionLabel({ environment })} of ${space.name}`;
+  const where =
+    branch === undefined ? `${space.name}’s draft` : `${versionLabel({ environment: 'main', branch })} of ${space.name}`;
   if (status === 409 && data.refusal?.code === 'NOT_ON_A_BRANCH') {
     fail(
       'not-on-a-branch',
@@ -285,7 +286,7 @@ export const pushSpaceOf = async (
 
   console.log(
     chalk.green(
-      environment === 'main'
+      branch === undefined
         ? `The space is ${where} now — its pages and styles, ${count(sent.actions, 'action')}, ` +
             `${count(sent.connectors, 'connector')}.`
         : `The space’s pages and styles are ${where} now.`

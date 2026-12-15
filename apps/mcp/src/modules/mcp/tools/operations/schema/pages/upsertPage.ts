@@ -184,7 +184,7 @@ export const upsertPage = (space: Space, env: Env, op: UpsertPage): OpResult => 
         'missing',
         'layout',
         `Layout "${op.layout}" not found`,
-        'Create it with upsertLayout, or read plitzi://schema/' + env + '/layouts'
+        `Create it with upsertLayout, or read ${layoutsUri(env)}`
       );
     } else {
       layoutValue = op.layout;
@@ -212,7 +212,7 @@ export const upsertPage = (space: Space, env: Env, op: UpsertPage): OpResult => 
           'bad-value',
           'layoutContainer',
           `"${op.layoutContainer}" is not an element of layout "${shell.id}"`,
-          `Read plitzi://schema/${env}/pages/${shell.id} and name a container from that tree`
+          `Read ${pageUri(env, shell.id)} and name a container from that tree`
         );
       }
 

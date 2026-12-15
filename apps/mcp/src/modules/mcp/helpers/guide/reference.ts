@@ -157,7 +157,7 @@ When you do hold several refs to open (e.g. from a skeleton), read them together
 - A branch is made from an environment (\`main\`, today) in the builder's Branches panel; the primer lists the open
   ones (\`branches\`). Name it as \`branch\` — apart from \`environment\`, which stays \`main\` — on EVERY call that
   works on it: apply, search, read, look, the intents. Its URIs say where its documents are
-  (\`plitzi://schema/branch:<name>/…\`); a call that names no branch works on the draft. One not open is refused
+  (\`plitzi://schema/main/branches/<name>/…\`); a call that names no branch works on the draft. One not open is refused
   (\`bad-value\`, the open ones in \`validValues\`), never read as the draft. Read and write its design as the
   draft's — a large change kept apart there is reviewed and merged by the team, never published from the branch. Flags,
   connectors, actions, functions and data are the draft's: on a branch they are refused (\`not-on-a-branch\`). A branch

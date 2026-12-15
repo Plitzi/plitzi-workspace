@@ -2,7 +2,7 @@ import { flagGateOf } from '@plitzi/sdk-authoring';
 import { documentIds, elementIdConflict, isValidElementId, FlatMap } from '@plitzi/sdk-schema';
 import { isMotion } from '@plitzi/sdk-shared/schema';
 
-import { fail, findRootByRef, indexAddElement, resolveRef } from '../../../helpers';
+import { fail, findRootByRef, indexAddElement, pagesUri, resolveRef } from '../../../helpers';
 
 import type { ElementInput, InitialStateInput, Position } from './shared';
 import type { OpResult, Space } from '../../../helpers';
@@ -160,7 +160,7 @@ export const resolveElement = (
         'missing',
         'pageRef',
         `Page or layout "${pageRef}" not found`,
-        `Read plitzi://schema/${env}/pages for valid refs — a layout shell is named there too`
+        `Read ${pagesUri(env)} for valid refs — a layout shell is named there too`
       )
     };
   }

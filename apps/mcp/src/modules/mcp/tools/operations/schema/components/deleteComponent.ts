@@ -19,7 +19,7 @@ export const deleteComponent = (space: Space, env: Env, op: DeleteComponent): Op
       'missing',
       'ref',
       `Component "${op.ref}" not found`,
-      `Read plitzi://schema/${env}/components for valid refs`
+      `Read ${componentsUri(env)} for valid refs`
     );
   }
 

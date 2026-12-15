@@ -4,9 +4,7 @@ import readline from 'node:readline/promises';
 
 import chalk from 'chalk';
 
-import { isBranchEnvironment } from '@plitzi/sdk-shared/branches';
-
-import { fetchExport, recordOrigin, versionLabel, writeFromSpace } from './createFrom';
+import { branchOptionRefusal, fetchExport, recordOrigin, versionLabel, writeFromSpace } from './createFrom';
 import { digestOf, SCAFFOLD_RECORD_FILE, scriptsOf, writeScaffoldRecord } from './scaffoldRecord';
 import { ORIGIN_FILE } from './spaceOrigin';
 import {
@@ -57,6 +55,8 @@ export interface CreateOptions extends DryRunOptions {
   source?: string;
   key?: string;
   environment?: string;
+  /** A branch of the draft, by name, taken out with `--from` as code to work on — never an environment. */
+  branch?: string;
   /** A published environment's revision: pinned, rather than its latest. With `--from` or `--source cloud`. */
   revision?: string;
   packageManager?: string;
@@ -180,13 +180,21 @@ const create = async (directory: string | undefined, options: CreateOptions): Pr
   }
 
   const environment = options.environment ?? 'main';
+  const { branch } = options;
+  const branchRefused = branchOptionRefusal(environment, branch);
+  if (branchRefused) {
+    fail('wrong-options', branchRefused);
+
+    return;
+  }
+
   const revision = options.revision === undefined ? undefined : Number(options.revision);
-  const aDraft = environment === 'main' || isBranchEnvironment(environment);
+  const aDraft = environment === 'main';
   if (revision !== undefined && (!Number.isInteger(revision) || revision < 1 || aDraft)) {
     fail(
       'bad-value',
       aDraft
-        ? `${versionLabel({ environment })} has no revisions: name a published environment with --environment, then --revision.`
+        ? `${versionLabel({ environment, branch })} has no revisions: name a published environment with --environment, then --revision.`
         : `--revision takes a revision number from 1, not "${options.revision ?? ''}".`
     );
 
@@ -194,11 +202,8 @@ const create = async (directory: string | undefined, options: CreateOptions): Pr
   }
 
   // A cloud project serves what Plitzi publishes; a branch is worked on, and taken out as code to be.
-  if (isBranchEnvironment(environment) && !options.from) {
-    fail(
-      'wrong-options',
-      `A project follows a branch only as code: plitzi create --from <space> --environment ${environment}.`
-    );
+  if (branch !== undefined && !options.from) {
+    fail('wrong-options', `A project follows a branch only as code: plitzi create --from <space> --branch ${branch}.`);
 
     return;
   }
@@ -261,7 +266,10 @@ const create = async (directory: string | undefined, options: CreateOptions): Pr
   const api = options.from ? await apiFor(options) : undefined;
   const exported =
     options.from && api
-      ? await fetchExport(api, options.from, { source, version: { environment, ...(revision ? { revision } : {}) } })
+      ? await fetchExport(api, options.from, {
+          source,
+          version: { environment, ...(branch === undefined ? {} : { branch }), ...(revision ? { revision } : {}) }
+        })
       : undefined;
   if (options.from && !exported) {
     return;

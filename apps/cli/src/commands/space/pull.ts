@@ -3,7 +3,6 @@ import path from 'node:path';
 
 import chalk from 'chalk';
 
-import { isBranchEnvironment } from '@plitzi/sdk-shared/branches';
 import { isRecord } from '@plitzi/sdk-shared/helpers';
 
 import { installCommand } from '../../scaffold';
@@ -11,7 +10,7 @@ import { projectFromSpace } from '../../scaffold/fromSpace';
 import { DATA_DIR, FUNCTIONS_DIR } from '../../scaffold/paths';
 import { apiFor } from '../account/account';
 import { pullFunctions, writeFunctionsState } from '../functions/functions';
-import { download, fetchExport, functionsOnDisk, notFetched, versionLabel } from '../project/createFrom';
+import { branchOptionRefusal, download, fetchExport, functionsOnDisk, notFetched, versionLabel } from '../project/createFrom';
 import { findProject } from '../project/existingProject';
 import { projectFormatter } from '../project/projectFormatter';
 import { digest, digestsOf, givenFiles, isSpaceFile, readOrigin, writeOrigin } from '../project/spaceOrigin';
@@ -35,31 +34,44 @@ import type { DryRunOptions } from '../shared/dryRun';
 
 export interface PullOptions extends AccountOptions, DryRunOptions {
   force?: boolean;
-  /** Follow another version from now on: the draft (`main`), a branch (`branch:<name>`) or a published environment. */
+  /** Follow another version from now on: the draft (`main`) or a published environment. */
   environment?: string;
+  /** Follow a branch of the draft from now on, by name: `plitzi space push` then sends it its design. */
+  branch?: string;
   /** Pin a published revision; `latest` follows the environment's newest again. */
   revision?: string;
 }
 
-/** The version a pull asks for: the one the project follows, or the one it is told to follow from now on. */
+/**
+ * The version a pull asks for: the one the project follows, or the one it is told to follow from now on — an
+ * environment, or a branch of the draft named apart (`--branch`), never one said as the other.
+ */
 const versionToPull = (
   options: PullOptions,
   followed: SpaceOrigin['version']
 ): { ok: true; version: SpaceOrigin['version'] } | { ok: false; error: string } => {
-  const environment = options.environment ?? followed.environment;
+  const told = options.environment !== undefined || options.branch !== undefined;
+  const environment = options.environment ?? (told ? 'main' : followed.environment);
+  const branch = told ? options.branch : followed.branch;
+  const refused = branchOptionRefusal(environment, branch);
+  if (refused) {
+    return { ok: false, error: refused };
+  }
+
+  const place = { environment, ...(branch === undefined ? {} : { branch }) };
   // A pin holds while the environment does: a different one starts from its latest unless a revision comes with it.
-  const kept = environment === followed.environment ? followed.revision : undefined;
+  const kept = environment === followed.environment && branch === followed.branch ? followed.revision : undefined;
   if (options.revision === undefined || options.revision === 'latest') {
     const revision = options.revision === 'latest' ? undefined : kept;
 
-    return { ok: true, version: { environment, ...(revision ? { revision } : {}) } };
+    return { ok: true, version: { ...place, ...(revision ? { revision } : {}) } };
   }
 
   const revision = Number(options.revision);
-  if (environment === 'main' || isBranchEnvironment(environment)) {
+  if (environment === 'main') {
     return {
       ok: false,
-      error: `${versionLabel({ environment })} has no revisions: name a published environment with --environment.`
+      error: `${versionLabel(place)} has no revisions: name a published environment with --environment.`
     };
   }
 

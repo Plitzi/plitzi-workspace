@@ -144,23 +144,23 @@ describe('an agent naming a branch', () => {
     expect(saved).not.toHaveBeenCalled();
   });
 
-  it('reads a branch’s resource on that branch, and is told which environment one of another is of', async () => {
+  it('reads a branch’s resource on that branch, and is told where one of elsewhere is of', async () => {
     const { client } = await connect();
 
     const onBranch = answerOf(
       await client.callTool({
         name: 'plitzi_read',
-        arguments: { branch: 'spring-campaign', uris: ['plitzi://schema/branch:spring-campaign/pages'] }
+        arguments: { branch: 'spring-campaign', uris: ['plitzi://schema/main/branches/spring-campaign/pages'] }
       })
     );
     const onDraft = answerOf(
       await client.callTool({
         name: 'plitzi_read',
-        arguments: { uris: ['plitzi://schema/branch:spring-campaign/pages'] }
+        arguments: { uris: ['plitzi://schema/main/branches/spring-campaign/pages'] }
       })
     );
 
-    expect(onBranch).toMatchObject({ results: [{ uri: 'plitzi://schema/branch:spring-campaign/pages' }] });
+    expect(onBranch).toMatchObject({ results: [{ uri: 'plitzi://schema/main/branches/spring-campaign/pages' }] });
     expect(JSON.stringify(onBranch)).not.toContain('"error"');
     expect(onDraft).toMatchObject({ results: [{ error: 'bad-value' }] });
     expect(JSON.stringify(onDraft)).toContain('branch: \\"spring-campaign\\"');

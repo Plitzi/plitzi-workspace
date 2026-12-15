@@ -11,7 +11,7 @@ import { fail } from '../shared/terminal';
 
 import type { AccountOptions } from '../account/account';
 import type { DeliveryNotes, SpaceDelivery } from '@plitzi/sdk-shared/handover';
-import type { VersionReview } from '@plitzi/sdk-shared/reviews';
+import type { ReviewRead } from '@plitzi/sdk-shared/reviews';
 
 /**
  * `plitzi space reviews`, `plitzi space review` and `plitzi space delivery-notes`: the space's reviews read and asked
@@ -21,7 +21,7 @@ import type { VersionReview } from '@plitzi/sdk-shared/reviews';
  *
  *   plitzi space reviews --status changes-requested
  *   plitzi space review production --reviewer ana --note "The spring menu is in"
- *   plitzi space review branch:spring-menu --reviewer ana
+ *   plitzi space review --branch spring-menu --reviewer ana
  *   plitzi space delivery-notes production 4                  # the notes its delivery starts from
  *   plitzi space delivery-notes production 4 --write notes.md # written for whoever delivers it
  */
@@ -29,10 +29,14 @@ import type { VersionReview } from '@plitzi/sdk-shared/reviews';
 export interface ReviewsOptions extends AccountOptions {
   status?: string;
   environment?: string;
+  /** A branch of the draft, by name: its reviews alone. */
+  branch?: string;
   json?: boolean;
 }
 
 export interface ReviewOptions extends AccountOptions {
+  /** A branch of the draft, by name, as it is now: what to review instead of a snapshot. */
+  branch?: string;
   revision?: number;
   reviewer?: string[];
   note?: string;
@@ -53,10 +57,15 @@ const saidIn = (data: unknown): string | undefined =>
       ? data.reason
       : undefined;
 
-const isReview = (value: unknown): value is VersionReview =>
-  isRecord(value) && typeof value.id === 'string' && typeof value.status === 'string' && Array.isArray(value.verdicts);
+const isReview = (value: unknown): value is ReviewRead =>
+  isRecord(value) &&
+  typeof value.id === 'string' &&
+  typeof value.status === 'string' &&
+  typeof value.environment === 'string' &&
+  (value.branch === undefined || typeof value.branch === 'string') &&
+  Array.isArray(value.verdicts);
 
-const isReviewList = (value: unknown): value is VersionReview[] => Array.isArray(value) && value.every(isReview);
+const isReviewList = (value: unknown): value is ReviewRead[] => Array.isArray(value) && value.every(isReview);
 
 const isDelivery = (value: unknown): value is SpaceDelivery =>
   isRecord(value) && typeof value.notes === 'string' && typeof value.revision === 'number';
@@ -64,8 +73,8 @@ const isDelivery = (value: unknown): value is SpaceDelivery =>
 const isDeliveryNotes = (value: unknown): value is DeliveryNotes => isRecord(value) && typeof value.notes === 'string';
 
 /** A review as lines a person scans: the version and where it stands, what it waits for, then who said what. */
-export const reviewText = (review: VersionReview): string[] => [
-  `${chalk.bold(review.status)}  ${review.environment} ${review.environment.startsWith('branch:') ? `at change #${String(review.revision)}` : `r${String(review.revision)}`}  ${chalk.dim(`#${review.id}`)}` +
+export const reviewText = (review: ReviewRead): string[] => [
+  `${chalk.bold(review.status)}  ${review.branch === undefined ? `${review.environment} r${String(review.revision)}` : `the branch ${review.branch} at change #${String(review.revision)}`}  ${chalk.dim(`#${review.id}`)}` +
     (review.waitingFor.length > 0 ? `  ${chalk.yellow(`waiting for ${review.waitingFor.join(', ')}`)}` : ''),
   `  ${chalk.dim(`asked by ${review.requestedBy.name}${review.reviewers.length > 0 ? ` of ${review.reviewers.map(person => person.name).join(', ')}` : ''}:`)} ${review.note ?? ''}`,
   ...review.verdicts.map(
@@ -83,7 +92,8 @@ export const reviews = async (options: ReviewsOptions): Promise<void> => {
 
   const query = new URLSearchParams({
     ...(options.status ? { status: options.status } : {}),
-    ...(options.environment ? { environment: options.environment } : {})
+    ...(options.environment ? { environment: options.environment } : {}),
+    ...(options.branch ? { branch: options.branch } : {})
   });
   const answered = await authorizedRequest<unknown>(
     connection,
@@ -125,7 +135,16 @@ export const reviews = async (options: ReviewsOptions): Promise<void> => {
   console.log(chalk.dim('Ask one: plitzi space review <environment> --reviewer <name> --note "…"'));
 };
 
-export const review = async (environment: string, options: ReviewOptions): Promise<void> => {
+export const review = async (environment: string | undefined, options: ReviewOptions): Promise<void> => {
+  if ((environment === undefined) === (options.branch === undefined)) {
+    fail(
+      'wrong-options',
+      'Name what to review: a snapshot by its environment (plitzi space review production), or a branch of the draft with --branch.'
+    );
+
+    return;
+  }
+
   const connection = await connectToSpace(options, 'to ask a review of');
   const space = connection?.space;
   if (!connection || !space) {
@@ -136,7 +155,8 @@ export const review = async (environment: string, options: ReviewOptions): Promi
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
-      environment,
+      ...(environment === undefined ? {} : { environment }),
+      ...(options.branch === undefined ? {} : { branch: options.branch }),
       ...(options.revision === undefined ? {} : { revision: options.revision }),
       ...(options.reviewer ? { reviewers: options.reviewer } : {}),
       ...(options.note === undefined ? {} : { note: options.note })

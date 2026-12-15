@@ -33,8 +33,6 @@ import { serverList, serverReset, serverStop } from './commands/server/server';
 import packSourceCommand from './commands/source/packSource';
 import { explainCommand } from './commands/space/explain';
 import { fix } from './commands/space/fix';
-import { pull, PULL_PARTS, pullParts } from './commands/space/pull';
-import { push, PUSH_PARTS } from './commands/space/push';
 import { watchPass, watchSpace } from './commands/space/watch';
 import { acceptTokenEverywhere } from './core/usage';
 import { doctor } from './doctor';
@@ -63,8 +61,6 @@ import type { ServerResetOptions, ServerStopOptions } from './commands/server/se
 import type { PackSourceOptions } from './commands/source/packSource';
 import type { ExplainOptions } from './commands/space/explain';
 import type { FixOptions } from './commands/space/fix';
-import type { PullOptions } from './commands/space/pull';
-import type { PushOptions } from './commands/space/push';
 import type { WatchOptions } from './commands/space/watch';
 import type { DoctorOptions } from './doctor';
 import type { FeedbackOptions } from './feedback';
@@ -140,9 +136,10 @@ export const buildProgram = (): Command => {
     .option('-k, --key <key>', 'Cloud only: the space key (asked for when omitted)')
     .option(
       '-e, --environment <environment>',
-      'Which version: main (the draft), a published environment — what --from takes out, and what a cloud project serves — or a branch, branch:<name>, taken out with --from',
+      'Which version: main (the draft), or a published environment — what --from takes out, and what a cloud project serves',
       'main'
     )
+    .option('--branch <name>', 'A branch of the draft, by name, taken out with --from as code to work on')
     .option(
       '--revision <n>',
       'A published environment’s revision, pinned rather than its latest (with --from or --source cloud)'
@@ -245,46 +242,6 @@ export const buildProgram = (): Command => {
     .option(...DRY_RUN_OPTION)
     .option('--json', 'One object, for a tool or an agent')
     .action((options: ServerResetOptions) => serverReset(options));
-
-  spaceGroup
-    .command('pull')
-    .argument(
-      '[parts...]',
-      `Only these: ${PULL_PARTS.join(', ')} — into any project connected to the space. None named: the whole space`
-    )
-    .description(
-      'Bring a project made with create --from up to date with its space: what changed there is written, what changed here is kept'
-    )
-    .option(
-      '-f, --force',
-      'Where a file changed both here and on the space, take the space’s copy — with functions, overwrite what is not pushed'
-    )
-    .option(
-      '-e, --environment <environment>',
-      'Follow another version from now on: main (the draft), a branch (branch:<name>: plitzi space push then sends it its design), or a published environment'
-    )
-    .option('--revision <n>', 'Pin a published revision of it, or latest to follow its newest again')
-    .option(...API_OPTION)
-    .option(...DRY_RUN_OPTION)
-    .action((parts: string[], options: PullOptions) =>
-      parts.length === 0 ? pull(options) : pullParts(parts, options)
-    );
-
-  spaceGroup
-    .command('push')
-    .argument(
-      '[parts...]',
-      `Only these: ${PUSH_PARTS.join(', ')}. None named: what changed — ticked at a terminal, to choose from`
-    )
-    .description(
-      'Put the project back on the space it works with, as its draft: the way back of pull. Refused when the draft changed since'
-    )
-    .option('-f, --force', 'Replace the space’s draft even when it changed since, or holds work this project never had')
-    .option('--cdn <identifier>', 'Which of the space’s CDNs a plugin goes to, when it has several')
-    .option('--bucket <identifier>', 'Which public bucket a plugin goes in, when there are several')
-    .option(...API_OPTION)
-    .option(...DRY_RUN_OPTION)
-    .action((parts: string[], options: PushOptions) => push(parts, options));
 
   pluginGroup
     .command('add')

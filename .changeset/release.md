@@ -2,6 +2,17 @@
 '@plitzi/cli': patch
 ---
 
+## CLI
+
+- **A branch is named apart from the environment, everywhere**: `plitzi create --from <space> --branch <name>`,
+  `plitzi space pull --branch <name>`, `plitzi space reviews --branch <name>` and `plitzi space review --branch <name>`
+  (its environment now optional) — `--environment` takes environments alone, and one written `branch:<name>` is refused
+  with the option to write. A review of a branch is listed as `the branch <name> at change #n`.
+- **To redo**: a project that follows a branch keeps it in `.plitzi/space.json` as `"version": { "environment": "main",
+  "branch": "<name>" }`. One written by an earlier CLI (`"environment": "branch:<name>"`) is refused, saying what to
+  write; edit it and commit.
+- `plitzi space pull` and `plitzi space push` are registered beside the other `space` commands.
+
 ## MCP
 
 - **A call that names a branch works on that branch.** The server worked on the draft whatever the call said: a
@@ -54,7 +65,15 @@
 - **A sketch's font token converts as the space's variable**: `font: 'font-display'` was written
   `font-family: font-display`, which names no font; a token is `var(--font-display)`, a family its name.
 
+- **Resource URIs say a branch under its environment**: `plitzi://schema/main/branches/<name>/…`, never
+  `branch:<name>` where an environment goes.
+
 ## Server
+
+- **Export and import name a branch apart**: `GET /spaces/:id/export?branch=<name>` (and `SpaceExport.version`
+  answers `{ environment: "main", branch }`), `SpaceImport.branch` for a push to one; the reviews' REST takes and answers
+  `branch` apart too (`ReviewRead`, `reviewRead` in `@plitzi/sdk-shared/reviews`). A branch said as an environment is
+  refused with the form to write.
 
 - **`AuthoringAdapter` works on branches**: `schema`, `style`, `components` and `changes` take a `SpaceBranch`
   (`main`, a published environment or `branch:<name>`), and `branches(spaceId)` answers the open ones (`OpenBranch`).

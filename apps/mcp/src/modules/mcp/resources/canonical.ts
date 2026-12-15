@@ -1,4 +1,4 @@
-import { afterPrefix, aliasedRoots, itemTemplates, primerUri } from '../helpers';
+import { afterPrefix, aliasedRoots, itemTemplates, placeSegment, primerUri } from '../helpers';
 
 import type { Env } from '../types';
 
@@ -6,18 +6,18 @@ import type { Env } from '../types';
 // plitzi://schema-variables) but agents reach for them by analogy under plitzi://schema/{env}/… . Accept that
 // alias shape and fold it back to the canonical root, so both forms resolve.
 export const canonicalUri = (env: Env, uri: string): string => {
-  const rest = afterPrefix(uri, `plitzi://schema/${env}/`);
+  const rest = afterPrefix(uri, `plitzi://schema/${placeSegment(env)}/`);
   if (rest === undefined) {
     return uri;
   }
 
   for (const root of aliasedRoots) {
     if (rest === root) {
-      return `plitzi://${root}/${env}`;
+      return `plitzi://${root}/${placeSegment(env)}`;
     }
 
     if (rest.startsWith(`${root}/`)) {
-      return `plitzi://${root}/${env}/${rest.slice(root.length + 1)}`;
+      return `plitzi://${root}/${placeSegment(env)}/${rest.slice(root.length + 1)}`;
     }
   }
 
@@ -28,15 +28,18 @@ export const canonicalUri = (env: Env, uri: string): string => {
  *  resource may be stale/deleted) from a URI whose shape matches no template at all (malformed — echo the valid
  *  templates so the agent stops hand-building URIs). */
 export const resourceErrorMessage = (env: Env, uri: string): string => {
-  // A URI is read in the environment the call works on: one of another (a branch's, read on the draft) says which.
-  const named = /^plitzi:\/\/[a-z-]+\/(main|branch:[a-z0-9-]+)(?:\/|$)/.exec(uri)?.[1];
-  if (named !== undefined && named !== env) {
+  // A URI is read where the call works: one of elsewhere (a branch's, read on the draft) says where it is of.
+  const named = /^plitzi:\/\/[a-z-]+\/(main(?:\/branches\/[a-z0-9-]+)?)(?:\/|$)/.exec(uri)?.[1];
+  if (named !== undefined && named !== placeSegment(env)) {
+    const branch = named.startsWith('main/branches/') ? named.slice('main/branches/'.length) : undefined;
+
     return JSON.stringify({
       error: 'bad-value',
-      message: `'${uri}' is of ${named}, and this call reads ${env}.`,
-      hint: named.startsWith('branch:')
-        ? `Read it with plitzi_read { branch: "${named.slice('branch:'.length)}", uris: [...] } — every call on a branch names it.`
-        : 'Read it with plitzi_read, `branch` left out: the draft’s.'
+      message: `'${uri}' is of ${branch === undefined ? 'the draft' : `the branch ${branch}`}, and this call reads ${placeSegment(env) === 'main' ? 'the draft' : placeSegment(env)}.`,
+      hint:
+        branch === undefined
+          ? 'Read it with plitzi_read, `branch` left out: the draft’s.'
+          : `Read it with plitzi_read { branch: "${branch}", uris: [...] } — every call on a branch names it.`
     });
   }
 

@@ -2,13 +2,15 @@ import { Option } from 'commander';
 
 import { REVIEW_STATUSES } from '@plitzi/sdk-shared/reviews';
 
-import { API_OPTION } from './options';
+import { API_OPTION, DRY_RUN_OPTION } from './options';
 import { positiveInteger } from '../../options';
 import { activity } from '../space/activity';
 import { comment, comments } from '../space/comments';
 import { decision, decisions } from '../space/decisions';
 import { deploy, deploys, download, targets } from '../space/deploys';
 import { MAINTENANCE_ENVIRONMENTS, maintenance } from '../space/maintenance';
+import { pull, PULL_PARTS, pullParts } from '../space/pull';
+import { push, PUSH_PARTS } from '../space/push';
 import { PUBLISHED_ENVIRONMENTS, publish, releases, rollback, snapshot } from '../space/releases';
 import { deliveryNotes, review, reviews } from '../space/reviews';
 import { sketch, sketchDelete, sketches } from '../space/sketches';
@@ -18,16 +20,59 @@ import type { CommentOptions, CommentsOptions } from '../space/comments';
 import type { DecisionOptions, DecisionsOptions } from '../space/decisions';
 import type { DeployOptions, DownloadOptions } from '../space/deploys';
 import type { MaintenanceOptions } from '../space/maintenance';
+import type { PullOptions } from '../space/pull';
+import type { PushOptions } from '../space/push';
 import type { PublishOptions, ReleaseOptions, RollbackOptions, SnapshotOptions } from '../space/releases';
 import type { DeliveryNotesOptions, ReviewOptions, ReviewsOptions } from '../space/reviews';
 import type { SketchDeleteOptions, SketchOptions, SketchesOptions } from '../space/sketches';
 import type { Command } from 'commander';
 
 /**
- * `plitzi space snapshot | publish | rollback | releases` and `plitzi space activity`: what goes live on the
- * space's domains, and what happened on it.
+ * `plitzi space pull | push` — the project and its space kept in step — `plitzi space snapshot | publish | rollback |
+ * releases` and `plitzi space activity`: what goes live on the space's domains, and what happened on it.
  */
 export const registerSpace = (space: Command): void => {
+  space
+    .command('pull')
+    .argument(
+      '[parts...]',
+      `Only these: ${PULL_PARTS.join(', ')} — into any project connected to the space. None named: the whole space`
+    )
+    .description(
+      'Bring a project made with create --from up to date with its space: what changed there is written, what changed here is kept'
+    )
+    .option(
+      '-f, --force',
+      'Where a file changed both here and on the space, take the space’s copy — with functions, overwrite what is not pushed'
+    )
+    .option(
+      '-e, --environment <environment>',
+      'Follow another version from now on: main (the draft), or a published environment'
+    )
+    .option('--branch <name>', 'Follow a branch of the draft from now on, by name: space push then sends it its design')
+    .option('--revision <n>', 'Pin a published revision of it, or latest to follow its newest again')
+    .option(...API_OPTION)
+    .option(...DRY_RUN_OPTION)
+    .action((parts: string[], options: PullOptions) =>
+      parts.length === 0 ? pull(options) : pullParts(parts, options)
+    );
+
+  space
+    .command('push')
+    .argument(
+      '[parts...]',
+      `Only these: ${PUSH_PARTS.join(', ')}. None named: what changed — ticked at a terminal, to choose from`
+    )
+    .description(
+      'Put the project back on the space it works with, as its draft: the way back of pull. Refused when the draft changed since'
+    )
+    .option('-f, --force', 'Replace the space’s draft even when it changed since, or holds work this project never had')
+    .option('--cdn <identifier>', 'Which of the space’s CDNs a plugin goes to, when it has several')
+    .option('--bucket <identifier>', 'Which public bucket a plugin goes in, when there are several')
+    .option(...API_OPTION)
+    .option(...DRY_RUN_OPTION)
+    .action((parts: string[], options: PushOptions) => push(parts, options));
+
   space
     .command('snapshot')
     .description(
@@ -205,22 +250,24 @@ export const registerSpace = (space: Command): void => {
     .command('reviews')
     .description('The reviews of the space’s versions: where each stands, who said what, what it waits for')
     .addOption(new Option('--status <status>', 'Only these').choices([...REVIEW_STATUSES]))
-    .option('--environment <environment>', 'Only this environment’s, or a branch’s: branch:<name>')
+    .option('--environment <environment>', 'Only this environment’s snapshots')
+    .option('--branch <name>', 'Only this branch’s, by name')
     .option('--json', 'The reviews as one object, for a tool or an agent')
     .option(...API_OPTION)
     .action((options: ReviewsOptions) => reviews(options));
 
   space
-    .command('review <environment>')
+    .command('review [environment]')
     .description(
-      'Ask a review, as you: of a snapshot (its latest unless --revision) or a branch as it is now (branch:<name>) — never a verdict: approving is a person’s, in the builder'
+      'Ask a review, as you: of a snapshot (its environment, its latest unless --revision) or a branch as it is now (--branch) — never a verdict: approving is a person’s, in the builder'
     )
+    .option('--branch <name>', 'A branch of the draft, by name, as it is now')
     .addOption(new Option('--revision <n>', 'The snapshot to review').argParser(positiveInteger))
     .option('--reviewer <name...>', 'Who to ask: people who may approve the space')
     .option('--note <text>', 'What to look at — or, after changes were asked for, what changed')
     .option('--json', 'The review as one object')
     .option(...API_OPTION)
-    .action((environment: string, options: ReviewOptions) => review(environment, options));
+    .action((environment: string | undefined, options: ReviewOptions) => review(environment, options));
 
   space
     .command('delivery-notes [environment] [revision]')
