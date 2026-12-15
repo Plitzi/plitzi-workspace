@@ -3,6 +3,7 @@ import { useMemo } from 'react';
 import { loggerMiddleware as loggerMw } from '@plitzi/nexus';
 import { StoreProvider } from '@plitzi/nexus/react';
 import { createStoreDevToolsLogger } from '@plitzi/sdk-shared/devTools';
+import { useBuilderStore } from '@plitzi/sdk-shared/store';
 import BuilderAreaPreview from '@pmodules/Builder/components/BuilderAreaPreview';
 
 import type { BuilderState, Schema, Style } from '@plitzi/sdk-shared';
@@ -13,7 +14,13 @@ export type TransformPreviewProps = {
 };
 
 const TransformPreview = ({ preview, previewMode = true }: TransformPreviewProps) => {
-  const storeValue = useMemo(() => ({ schema: preview.schema, style: preview.style }), [preview.schema, preview.style]);
+  // The space's pages, as the store it is drawn from holds them: a link reads its page's path off them, and without
+  // them every link of the preview broke ("Something broke!").
+  const [[pageDefinitions]] = useBuilderStore(['pageDefinitions']);
+  const storeValue = useMemo(
+    () => ({ schema: preview.schema, style: preview.style, pageDefinitions }),
+    [pageDefinitions, preview.schema, preview.style]
+  );
 
   return (
     <div className="flex w-full grow overflow-y-auto">

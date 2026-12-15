@@ -11,7 +11,7 @@ const SpaceCommentFollowSketchPageMutation = /* GraphQL */ `
     $sketchId: String!
     $pageId: String!
     $spacePageId: String!
-    $elements: JSON!
+    $elements: Json!
   ) {
     SpaceCommentFollowSketchPage(
       environment: $environment
