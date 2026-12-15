@@ -319,7 +319,7 @@ const NodeInspector = ({ page, node, pages, space, change, onDone, onDelete }: N
       <OpacityField value={node.look.opacity} onChange={handleOpacity} onDone={onDone} />
       <section aria-label="Position and size" className="flex flex-col gap-1.5">
         <h4 className="text-ui-fg-subtle text-[11px] font-semibold tracking-wide uppercase">Position and size</h4>
-        <div className="grid grid-cols-4 gap-1.5">
+        <div className="grid grid-cols-[repeat(4,minmax(0,1fr))_2.75rem] gap-1">
           <InspectorField name="x" label="X" kind="number" value={node.box.x} onChange={handleField} onDone={onDone} />
           <InspectorField name="y" label="Y" kind="number" value={node.box.y} onChange={handleField} onDone={onDone} />
           <InspectorField
@@ -340,7 +340,7 @@ const NodeInspector = ({ page, node, pages, space, change, onDone, onDelete }: N
           />
           <InspectorField
             name="rotation"
-            label="Turn · °"
+            label="Turn °"
             kind="number"
             value={node.box.rotation}
             onChange={handleField}
