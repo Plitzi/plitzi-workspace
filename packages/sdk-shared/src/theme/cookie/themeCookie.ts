@@ -22,7 +22,7 @@ export const isTheme = (value: unknown): value is Theme => THEMES.includes(value
  * Removing a class cannot express "I want light on a machine set to dark", which is why `light` is written as
  * explicitly as `dark` is, and why only `system` leaves the element bare.
  */
-export const applyThemeClass = (mode: Theme, root: HTMLElement): void => {
+export const applyThemeClass = (mode: Theme, root: Element): void => {
   for (const theme of THEME_CLASSES) {
     root.classList.toggle(theme, mode === theme);
   }

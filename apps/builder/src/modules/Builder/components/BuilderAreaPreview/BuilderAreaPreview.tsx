@@ -2,7 +2,7 @@ import ContainerFrame from '@plitzi/plitzi-ui/ContainerFrame';
 import { ContainerRootContext } from '@plitzi/plitzi-ui/ContainerRoot';
 import { get } from '@plitzi/plitzi-ui/helpers';
 import clsx from 'clsx';
-import { useCallback, use, useMemo } from 'react';
+import { useCallback, use, useMemo, useRef } from 'react';
 
 import { StoreProvider } from '@plitzi/nexus/react';
 import { GlobalSources } from '@plitzi/sdk-elements/dataSource';
@@ -22,6 +22,7 @@ import { canvasIconsAssets } from '@pmodules/Builder/helpers/canvasIcons';
 import useBuilderNetwork from '@pmodules/Network/hooks/useBuilderNetwork';
 
 import styleFrame from '../../../Builder/Assets/index-iframe.scss?inline';
+import useFrameTheme from '../../hooks/useFrameTheme';
 
 export type BuilderAreaPreviewProps = {
   id?: string;
@@ -39,6 +40,8 @@ const BuilderAreaPreview = ({ id = '', className = '', previewMode = false }: Bu
   const assets = useMemo(() => canvasIconsAssets(sdkIconsStylePath), [sdkIconsStylePath]);
   // The same area the canvas uses: a preview of the space is the space, so it is painted the way the space is.
   const { resolvedTheme } = useTheme(SPACE_THEME_AREA);
+  const frame = useRef<HTMLIFrameElement>(null);
+  useFrameTheme(frame, resolvedTheme);
   const [
     [
       settings = undefined,
@@ -128,6 +131,7 @@ const BuilderAreaPreview = ({ id = '', className = '', previewMode = false }: Bu
 
   return (
     <ContainerFrame
+      ref={frame}
       trustedHtml={ownHtml}
       className={clsx('builder-area flex', className)}
       css={css}

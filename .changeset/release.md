@@ -41,6 +41,9 @@
   another page, or loose on the sketch, with no page around it. See `docs/en/sketches.md`.
 
 - An agent's big change — a whole page written at once — is played piece by piece, each about 90 ms and the whole at most 14 s (it was squeezed into 2.4 s), on the canvas and on a sketch alike; following someone on a sketch glides the view to them instead of jumping. Its "Build speed" slows it down: from Auto (as above) to a fixed 60–500 ms each element.
+- The canvas and the element previews are drawn in the canvas's theme (its header's switch) whatever the machine's:
+  their frame's root wears the theme's class, as a published page wears its visitor's. A space left to the system
+  followed the machine inside the frame, and a dark canvas on a light machine was drawn half light.
 - Sketches fit smaller windows: the toolbar is one row (its search folds into a button, its actions into icons) and
   the layers, library and inspector sit under it; the layers fold to their header; the minimap is smaller on a
   narrower sketch; the inspector is compact (several values to a row); a page zoomed far out keeps its Play button in

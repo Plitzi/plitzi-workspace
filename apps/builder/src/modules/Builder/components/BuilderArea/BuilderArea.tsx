@@ -36,6 +36,7 @@ import { canvasEditCss } from './canvasEditCss';
 import { canvasMotionCss } from './canvasMotionCss';
 import { liveCanvas } from './liveCanvas';
 import styleFrame from '../../Assets/index-iframe.scss?inline';
+import useFrameTheme from '../../hooks/useFrameTheme';
 
 import type { ComponentPluginWithHOC, DisplayMode, SpaceFont } from '@plitzi/sdk-shared';
 import type { ComponentGround } from '@pmodules/Components/preview';
@@ -126,6 +127,7 @@ const BuilderArea = ({
   );
   const [iframeActive, setIframeActive] = useState(!multiPagesMode);
   const ref = useRef<HTMLIFrameElement>(null);
+  useFrameTheme(ref, resolvedTheme);
   // The canvas an e2e test open in the studio is played and recorded in.
   useCanvasStudio(studio ? ref : NO_FRAME);
   const refContainer = useRef<HTMLDivElement>(null);
