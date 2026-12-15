@@ -197,7 +197,9 @@ const BranchCard = ({ branch, tone, current, moved = 0, onChanged }: BranchCardP
         <p className="text-ui-fg-muted text-[11px]">
           {alreadyInDraft
             ? 'The draft has everything it changes already: there is nothing to review or merge — remove it, or change it further.'
-            : 'What it changed was put back: it changes nothing now, so there is nothing to review or merge.'}
+            : (branch.merges?.length ?? 0) > 0
+              ? 'Nothing new since its last merge: change it further to review and merge it again.'
+              : 'What it changed was put back: it changes nothing now, so there is nothing to review or merge.'}
         </p>
       )}
       {sentBack && (

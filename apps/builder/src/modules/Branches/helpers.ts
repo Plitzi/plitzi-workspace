@@ -431,9 +431,11 @@ export const branchGraph = (
           head: index === 0 && !branch.merged
         }))
       ];
-      const latest = branch.changes.at(0);
-      // Compact, as a version-control tool folds a branch: its changes one row — the latest's place, how many — and a
-      // merged one's none at all, its merge saying how many it brought.
+      // Compact, as a version-control tool folds a branch: what it has not merged yet one row — the latest's place, how
+      // many — and what it merged none at all, each merge saying how many it brought.
+      const lastMerged = branch.merges?.at(-1)?.seq ?? 0;
+      const pending = branch.changes.filter(change => change.seq > lastMerged);
+      const latest = pending.at(0);
       if (compact && latest && !branch.merged) {
         own.push({
           kind: 'change',
@@ -442,15 +444,23 @@ export const branchGraph = (
           branch: branch.name,
           lane,
           by: latest.by.name,
-          summary: branch.changes.length === 1 ? '1 change' : `${String(branch.changes.length)} changes`,
+          summary: pending.length === 1 ? '1 change' : `${String(pending.length)} changes`,
           head: true,
-          count: branch.changes.length
+          count: pending.length
         });
       }
 
       // Each merge it went on past, kept open: its line curves into the draft there, and on.
-      const goneOnPast = branch.merged ? (branch.merges ?? []).slice(0, -1) : (branch.merges ?? []);
-      for (const merge of goneOnPast) {
+      const mergesOf = branch.merges ?? [];
+      const goneOnPast = branch.merged ? mergesOf.slice(0, -1) : mergesOf;
+      // Compact, a merge says how many changes it brought: the branch's since the merge before it.
+      const brought = (index: number) => {
+        const after = mergesOf.at(index - 1)?.seq ?? 0;
+        const upTo = mergesOf.at(index)?.seq ?? Number.POSITIVE_INFINITY;
+
+        return branch.changes.filter(change => change.seq > (index === 0 ? 0 : after) && change.seq <= upTo).length;
+      };
+      goneOnPast.forEach((merge, index) => {
         own.push({
           kind: 'merge',
           key: `merge:${branch.name}:${String(merge.seq)}`,
@@ -458,9 +468,10 @@ export const branchGraph = (
           branch: branch.name,
           lane,
           by: merge.by,
-          closes: false
+          closes: false,
+          ...(compact ? { count: brought(index) } : {})
         });
-      }
+      });
 
       if (branch.merged) {
         own.push({
@@ -471,7 +482,7 @@ export const branchGraph = (
           lane,
           by: branch.merged.by,
           closes: true,
-          ...(compact ? { count: branch.changes.length } : {})
+          ...(compact ? { count: mergesOf.length > 0 ? brought(mergesOf.length - 1) : branch.changes.length } : {})
         });
       } else if (branch.changes.length === 0) {
         own.push({ kind: 'empty', key: `empty:${branch.name}`, at: branch.createdAt + 1, branch: branch.name, lane });

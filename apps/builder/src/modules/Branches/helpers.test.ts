@@ -204,6 +204,25 @@ describe('the branch graph', () => {
     expect(lanePaths(graph).find(path => path.key === 'twice')).toMatchObject({ open: false });
   });
 
+  // Folded, a merge said every change the branch ever had, and an open one's row counted what it had merged already.
+  it('folds a branch merged and kept open into what each merge brought, and what it has not merged yet', () => {
+    const goesOn: BranchSummary = {
+      ...branchAt('goes-on', 10, [20, 25, 40]),
+      merges: [{ at: 30, by: 'bo', seq: 2 }]
+    };
+    const graph = branchGraph([goesOn], [], { compact: true });
+
+    expect(graph.rows.find(row => row.kind === 'merge')).toMatchObject({ count: 2 });
+    expect(graph.rows.find(row => row.kind === 'change')).toMatchObject({ count: 1, summary: '1 change' });
+
+    const closed = branchGraph(
+      [{ ...goesOn, merged: { at: 50, by: 'bo' }, merges: [...(goesOn.merges ?? []), { at: 50, by: 'bo', seq: 3 }] }],
+      [],
+      { compact: true }
+    );
+    expect(closed.rows.flatMap(row => (row.kind === 'merge' ? [row.count] : []))).toEqual([1, 2]);
+  });
+
   it('says a branch merged as it is now, kept open, merged — every step done — until it changes again', () => {
     const open = { seq: 4, merges: [{ at: 1, by: 'bo', seq: 4 }] };
     expect(mergedAsItIs(open)).toMatchObject({ seq: 4 });
