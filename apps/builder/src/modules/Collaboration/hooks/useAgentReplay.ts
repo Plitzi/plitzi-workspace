@@ -42,7 +42,9 @@ type Playing = {
 /**
  * Plays the change of the agent the person follows on the canvas as it arrives: each element it added or changed on
  * the page open comes in order, its cursor going to each — the person sees the page being built rather than finding it
- * done. Anyone else's change lands at once: many at work never slow the canvas, and no play is drawn over another. Followed (a
+ * done. Anyone else's change lands at once: many at work never slow the canvas, and no play is drawn over another.
+ * Every other change of the document — a person's, arriving or made here — is put on it once the play is ended
+ * (`settle`): what it had yet to show lands whole, and the change on top. Followed (a
  * header avatar pressed), the canvas goes with its cursor (`CollaboratorArea`'s `follows`) and, when the person lets
  * it (`FOLLOW_ACROSS_PAGES_KEY`), to the page it changed when that is not the one open. Applied at once
  * when the person chose so (`AGENT_REPLAY_KEY`), asks the system for less motion, or nothing on the page open changed.
@@ -223,7 +225,7 @@ const useAgentReplay = (apply: (schema: Schema) => void) => {
     []
   );
 
-  return play;
+  return { play, settle: finish };
 };
 
 export default useAgentReplay;

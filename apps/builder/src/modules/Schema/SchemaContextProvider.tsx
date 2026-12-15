@@ -12,11 +12,12 @@ import { NetworkInternalContext } from '@plitzi/sdk-shared/network/react';
 import { EMPTY_SCHEMA } from '@plitzi/sdk-shared/schema';
 import { SchemaContext } from '@plitzi/sdk-shared/schema/react';
 import { useBuilderStore, useBuilderStoreGetter, useBuilderStoreSync } from '@plitzi/sdk-shared/store';
-import useAgentReplay from '@pmodules/Collaboration/hooks/useAgentReplay';
 import useBuilderNetwork from '@pmodules/Network/hooks/useBuilderNetwork';
 import QueueContext from '@pmodules/Queue/QueueContext';
 import { useSpaceAccess } from '@pmodules/Space/hooks/useSpaceEntitlements';
 import UndoableContext from '@pmodules/Undoable/UndoableContext';
+
+import useReplayedDispatch from './hooks/useReplayedDispatch';
 
 import type {
   DropPosition,
@@ -54,13 +55,15 @@ const SchemaContextProvider = ({
   const { undoableSchema } = use(UndoableContext);
   // The history middleware is deliberately unfiltered: it has to SEE another session's edit to know its snapshots
   // are stale (it drops them). The queue must not, or it would send the server back the change it just received.
-  const [schema, dispatchSchema] = useReducerWithMiddleware(SchemaReducer, schemaPropMemo, [
+  const [schema, dispatchToReducer] = useReducerWithMiddleware(SchemaReducer, schemaPropMemo, [
     { middleware: undoableSchema },
     {
       middleware: enqueueSchema,
       filterCallback: isUserEdit
     }
   ]);
+  // An agent's change played on the canvas, and every other change put on once that play is ended.
+  const { dispatchSchema, playAgentChange } = useReplayedDispatch(dispatchToReducer);
   const { mutate, subscriptionManager } = useBuilderNetwork();
   useBuilderStoreSync('schema', schema);
   const getSchema = useBuilderStoreGetter('schema');
@@ -82,14 +85,6 @@ const SchemaContextProvider = ({
       }),
     [dispatchSchema]
   );
-
-  // An agent's change, played on the canvas as it arrives — or whole, as the person chose. Only how it is shown: the
-  // document it ends in is the one the agent saved.
-  const applyRemoteSchema = useCallback(
-    (next: Schema) => dispatchSchema({ type: SchemaActions.SCHEMA_UPDATE, schema: next, fromSubscriptions: true }),
-    [dispatchSchema]
-  );
-  const playAgentChange = useAgentReplay(applyRemoteSchema);
 
   // Elements
 

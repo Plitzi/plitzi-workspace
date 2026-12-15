@@ -77,7 +77,9 @@
   writes thing by thing), at the person's pace; anyone else's lands at once — many at work never slow the canvas, and no
   play is drawn over another's. A newer write arriving mid-play lands whole from what the canvas shows, never through
   the older document first; and finishing a play over someone's edit never writes the agent's element over theirs
-  (`finishOnto` keeps what they changed, their list given the agent's new member where it put it).
+  (`finishOnto` keeps what they changed, their list given the agent's new member where it put it). Every other change
+  of the document — another person's arriving, one made here — ends a play at once: what it had yet to show lands
+  whole, and the change on top (`useReplayedDispatch`).
 
 ## Authoring
 
