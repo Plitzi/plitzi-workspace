@@ -1,3 +1,5 @@
+import type { WorkingPlace } from '../branches';
+
 export type SubscriptionCollaboratorElement = { elementId: string; rootId: string };
 
 // Where a collaborator's cursor currently is, in canvas coordinates, mirrored into the store for the devtools
@@ -23,4 +25,12 @@ export type SubscriptionCollaborator = {
    * it arrives; what it changed last is what it has selected, and it leaves once it has called nothing for a while.
    */
   agent?: { for: string };
+};
+
+/**
+ * A collaborator gone from where the builder works: left — or moved elsewhere in the space (`movedTo`: another
+ * environment, or a branch of it), as an agent does when it goes to work on a branch. Who follows it goes there too.
+ */
+export type SubscriptionCollaboratorGone = SubscriptionCollaborator & {
+  movedTo?: WorkingPlace;
 };

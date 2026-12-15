@@ -40,7 +40,9 @@ const BranchPreview = ({ branch, url, onCompare }: BranchPreviewProps) => {
   return (
     <span className="flex flex-col gap-1">
       <span className="flex flex-wrap items-center gap-1">
-        <span className="text-ui-fg-subtle grow">The branch as it is now, its design over the draft’s code and data.</span>
+        <span className="text-ui-fg-subtle grow">
+          The branch as it is now, its design over the draft’s code and data.
+        </span>
         <a
           href={url}
           target="_blank"

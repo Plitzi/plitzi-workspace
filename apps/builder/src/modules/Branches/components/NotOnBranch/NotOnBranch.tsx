@@ -1,6 +1,7 @@
-import { useCallback } from 'react';
+import { use, useCallback } from 'react';
 
 import Notice from '@pmodules/App/components/Notice';
+import WorkingPlaceContext from '@pmodules/App/WorkingPlaceContext';
 
 import { branchUrl } from '../../helpers';
 import useWorkingBranch from '../../useWorkingBranch';
@@ -21,7 +22,9 @@ export type NotOnBranchProps = {
 const NotOnBranch = ({ what, children }: NotOnBranchProps) => {
   const branch = useWorkingBranch();
 
-  const handleDraft = useCallback(() => window.location.assign(branchUrl(window.location.href, undefined)), []);
+  const { go } = use(WorkingPlaceContext);
+
+  const handleDraft = useCallback(() => go(branchUrl(window.location.href, undefined)), [go]);
 
   if (!branch) {
     return children;

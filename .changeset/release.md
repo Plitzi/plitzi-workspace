@@ -64,6 +64,13 @@
   them; one on the canvas whose collaborator goes to a sketch — a person drawing in it, an agent writing on it — opens
   that sketch, or goes to it from another.
 
+- **Moving to a branch, and back to the draft, loads no page**: the builder is drawn again in place for the branch —
+  its documents, subscriptions and realtime room — the address pushed (`?branch=<name>`), back and forward moving
+  between them; a branch merged or removed under it, and an update from the draft, the same (`WorkingPlaceContext`).
+- **Following someone between the draft and a branch**: a collaborator that goes to work on a branch — an agent's
+  presence says where it went (`movedTo` on `COLLABORATOR_DISCONNECTED`, `SubscriptionCollaboratorGone`) — is followed
+  there, in place, and followed on; one that leaves for nowhere the builder can go is unfollowed, as before.
+
 ## Authoring
 
 - **A converted field has its label**: the words drawn just above a sketch's input become its `formControl` `label`,

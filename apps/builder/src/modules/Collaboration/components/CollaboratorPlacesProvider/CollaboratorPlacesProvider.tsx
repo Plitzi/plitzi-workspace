@@ -7,6 +7,8 @@ import { RTEvent } from '@plitzi/sdk-shared/websockets';
 import AppContext from '@pmodules/App/AppContext';
 import { SKETCH_OPEN_KEY, useInSketch } from '@pmodules/App/helpers/activeView';
 import SidebarPanelContext from '@pmodules/App/SidebarPanelContext';
+import WorkingPlaceContext from '@pmodules/App/WorkingPlaceContext';
+import { branchUrl } from '@pmodules/Branches/helpers';
 import { collaboratorTitle } from '@pmodules/Collaboration/CollaborationHelper';
 import FollowingBar from '@pmodules/Collaboration/components/FollowingBar';
 import CollaboratorPlacesContext from '@pmodules/Collaboration/contexts/CollaboratorPlacesContext';
@@ -65,6 +67,8 @@ const CollaboratorPlacesProvider = ({ children }: CollaboratorPlacesProviderProp
   const { zoom, setZoom } = use(AppContext);
   // Out of a sketch, to the canvas: the way a sketch page made the space's leaves it (`SketchConvert`) — and into one.
   const { openPanel } = use(SidebarPanelContext);
+  // Into a branch or out of it after whom it follows, in place — and following them on once there.
+  const { go, follow: followAfterMove } = use(WorkingPlaceContext);
   const { subscriptionManager } = useBuilderNetwork();
   const [opened, setOpenedSketch] = useStorage<string>(SKETCH_OPEN_KEY, '');
   const openedSketch = useRef(opened);
@@ -85,6 +89,15 @@ const CollaboratorPlacesProvider = ({ children }: CollaboratorPlacesProviderProp
     (instanceId: string | undefined) => setState('collaboration.following', instanceId),
     [setState]
   );
+
+  // Drawn again where whom it followed went: followed on from here, as before the move — once, as it is drawn.
+  const resumed = useRef(false);
+  useEffect(() => {
+    if (followAfterMove !== undefined && !resumed.current) {
+      resumed.current = true;
+      setFollowing(followAfterMove);
+    }
+  }, [followAfterMove, setFollowing]);
 
   /**
    * The followed collaborator opened another page: the canvas goes there with them, when the person lets it. Followed
@@ -196,9 +209,20 @@ const CollaboratorPlacesProvider = ({ children }: CollaboratorPlacesProviderProp
       RTEvent.COLLABORATOR_DISCONNECTED,
       payload => {
         places.current.delete(payload.instanceId);
-        if (followed.current.following === payload.instanceId) {
-          setFollowing(undefined);
+        if (followed.current.following !== payload.instanceId) {
+          return;
         }
+
+        // Gone to work elsewhere in the space — an agent to a branch, or back to the draft — and followed there: the
+        // builder moves with it, in place, and follows it on (`WorkingPlaceContext`).
+        const { movedTo } = payload;
+        if (movedTo && followed.current.acrossPages && movedTo.environment === 'main') {
+          go(branchUrl(window.location.href, movedTo.branch), { follow: payload.instanceId });
+
+          return;
+        }
+
+        setFollowing(undefined);
       },
       SUBSCRIBER
     );
@@ -210,6 +234,7 @@ const CollaboratorPlacesProvider = ({ children }: CollaboratorPlacesProviderProp
       subscriptionsUnregisterCallback(RTEvent.COLLABORATOR_DISCONNECTED, SUBSCRIBER);
     };
   }, [
+    go,
     moved,
     setFollowing,
     setZoom,

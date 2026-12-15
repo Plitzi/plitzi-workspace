@@ -5,6 +5,7 @@ import { use, useCallback, useEffect, useState } from 'react';
 import AppContext from '@pmodules/App/AppContext';
 import Notice from '@pmodules/App/components/Notice';
 import SidebarPanelContext from '@pmodules/App/SidebarPanelContext';
+import WorkingPlaceContext from '@pmodules/App/WorkingPlaceContext';
 import { refusalOf } from '@pmodules/Comments/helpers';
 import useBuilderNetwork from '@pmodules/Network/hooks/useBuilderNetwork';
 import { REVIEWS_PANEL_ID, ReviewsContext } from '@pmodules/Reviews';
@@ -44,6 +45,7 @@ const BranchCard = ({ branch, tone, current, moved = 0, onChanged }: BranchCardP
   const { query, mutate } = useBuilderNetwork();
   const { askFor, reviews, focusReview } = use(ReviewsContext);
   const { openPanel } = use(SidebarPanelContext);
+  const { go, reload } = use(WorkingPlaceContext);
   const [comparison, setComparison] = useState<BranchComparison | undefined>();
   const [choices, setChoices] = useState<Record<string, MergeChoice>>({});
   const [refused, setRefused] = useState<string | undefined>();
@@ -79,10 +81,7 @@ const BranchCard = ({ branch, tone, current, moved = 0, onChanged }: BranchCardP
     // `moved`: the draft moving on changes what is behind and what both changed — read again with it.
   }, [branch.name, branch.seq, moved, query]);
 
-  const handleOpen = useCallback(
-    () => window.location.assign(branchUrl(window.location.href, branch.name)),
-    [branch.name]
-  );
+  const handleOpen = useCallback(() => go(branchUrl(window.location.href, branch.name)), [branch.name, go]);
 
   const handleDetails = useCallback(() => setDetails(open => !open), []);
 
@@ -121,7 +120,7 @@ const BranchCard = ({ branch, tone, current, moved = 0, onChanged }: BranchCardP
 
     // A builder open on the branch reads it again, as the draft's changes made it.
     if (current) {
-      window.location.reload();
+      reload();
 
       return;
     }

@@ -6,6 +6,7 @@ import { NetworkContext } from '@plitzi/sdk-shared/network/react';
 import { RTEvent } from '@plitzi/sdk-shared/websockets';
 import AppContext from '@pmodules/App/AppContext';
 import SidebarPanelContext from '@pmodules/App/SidebarPanelContext';
+import WorkingPlaceContext from '@pmodules/App/WorkingPlaceContext';
 import CollaboratorPlacesContext from '@pmodules/Collaboration/contexts/CollaboratorPlacesContext';
 import BuilderSubscriptionsContext from '@pmodules/Network/contexts/BuilderSubscriptionsContext';
 
@@ -141,18 +142,23 @@ const network = {
     }
   }
 } as unknown as NetworkContextValue; // The space's events alone: what following reads of the network.
-const mount = () =>
+const go = vi.fn();
+const mount = (followAfterMove?: string) =>
   render(
     <AppContext value={{ zoom: 1, setZoom } as unknown as AppContextValue}>
-      <NetworkContext value={network}>
-        <SidebarPanelContext value={{ openPanel }}>
-          <BuilderSubscriptionsContext value={subscriptions}>
-            <CollaboratorPlacesProvider>
-              <Probe />
-            </CollaboratorPlacesProvider>
-          </BuilderSubscriptionsContext>
-        </SidebarPanelContext>
-      </NetworkContext>
+      <WorkingPlaceContext
+        value={{ go, reload: vi.fn(), ...(followAfterMove === undefined ? {} : { follow: followAfterMove }) }}
+      >
+        <NetworkContext value={network}>
+          <SidebarPanelContext value={{ openPanel }}>
+            <BuilderSubscriptionsContext value={subscriptions}>
+              <CollaboratorPlacesProvider>
+                <Probe />
+              </CollaboratorPlacesProvider>
+            </BuilderSubscriptionsContext>
+          </SidebarPanelContext>
+        </NetworkContext>
+      </WorkingPlaceContext>
     </AppContext>
   );
 
@@ -166,6 +172,7 @@ beforeEach(() => {
   listeners.clear();
   navigate.mockClear();
   openPanel.mockClear();
+  go.mockClear();
   spaceEvents.clear();
   kept.openSketch = '';
   kept.sketchesOpened = [];
@@ -326,6 +333,38 @@ describe('CollaboratorPlacesProvider', () => {
 
     expect(kept.sketchesOpened).toEqual([]);
     expect(openPanel).not.toHaveBeenCalled();
+  });
+
+  // Followed in the draft, an agent gone to work on a branch was gone, and the builder stopped following it.
+  it('goes with whom it follows into the branch they moved to, in place, following them on there', () => {
+    mount();
+    act(() => places.follow('ana'));
+
+    act(() =>
+      listeners.get(RTEvent.COLLABORATOR_DISCONNECTED)?.({
+        ...ana,
+        movedTo: { environment: 'main', branch: 'spring-menu' }
+      })
+    );
+
+    expect(go).toHaveBeenCalledWith(expect.stringContaining('branch=spring-menu'), { follow: 'ana' });
+    expect(places.following).toBe('ana');
+  });
+
+  it('follows on, drawn again where whom it followed went', () => {
+    mount('ana');
+
+    expect(places.following).toBe('ana');
+  });
+
+  it('stops following whom it follows when they leave for nowhere it can go', () => {
+    mount();
+    act(() => places.follow('ana'));
+
+    act(() => listeners.get(RTEvent.COLLABORATOR_DISCONNECTED)?.(ana));
+
+    expect(go).not.toHaveBeenCalled();
+    expect(places.following).toBeUndefined();
   });
 
   it('stays in a sketch while it follows nobody, or nobody on a page', () => {

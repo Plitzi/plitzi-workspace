@@ -1,15 +1,11 @@
 import { useToast } from '@plitzi/plitzi-ui/Toast';
-import { useEffect } from 'react';
+import { use, useEffect } from 'react';
 
 import { branchNameOf, isBranchDocumentsKey } from '@plitzi/sdk-shared/branches';
+import WorkingPlaceContext from '@pmodules/App/WorkingPlaceContext';
 import useBuilderNetwork from '@pmodules/Network/hooks/useBuilderNetwork';
 
 import { closedNotice, draftUrlAfter } from '../../helpers';
-
-import type { BranchClosed } from '../../helpers';
-
-/** The builder back on the draft, saying why: a branch is never worked on once it is merged or removed. */
-const leave = (closed: BranchClosed) => window.location.assign(draftUrlAfter(window.location.href, closed));
 
 /**
  * Keeps the builder off a branch that is gone: working on one, it hears when someone merges or removes it
@@ -20,17 +16,19 @@ const BranchWatch = () => {
   const { environment, subscriptionManager } = useBuilderNetwork();
   const { addToast } = useToast();
   const branch = isBranchDocumentsKey(environment) ? branchNameOf(environment) : undefined;
+  const { go } = use(WorkingPlaceContext);
 
   useEffect(
     () =>
       branch
         ? subscriptionManager.subscribe('SPACE_BRANCH_CLOSED', ({ name, how, by }) => {
+            // The builder back on the draft, saying why: a branch is never worked on once it is merged or removed.
             if (name === branch) {
-              leave({ name, how, by });
+              go(draftUrlAfter(window.location.href, { name, how, by }));
             }
           })
         : undefined,
-    [branch, subscriptionManager]
+    [branch, go, subscriptionManager]
   );
 
   useEffect(() => {

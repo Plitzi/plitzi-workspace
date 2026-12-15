@@ -7,6 +7,7 @@ import { use, useCallback, useMemo, useState } from 'react';
 import { branchNameOf, isBranchDocumentsKey } from '@plitzi/sdk-shared/branches';
 import Notice from '@pmodules/App/components/Notice';
 import PanelToolbar from '@pmodules/App/components/PanelToolbar';
+import WorkingPlaceContext from '@pmodules/App/WorkingPlaceContext';
 import { refusalOf } from '@pmodules/Comments/helpers';
 import useActivityAdded from '@pmodules/Network/hooks/useActivityAdded';
 import useBuilderNetwork from '@pmodules/Network/hooks/useBuilderNetwork';
@@ -129,7 +130,9 @@ const Branches = () => {
     setPicked(branch);
   }, []);
 
-  const handleDraft = useCallback(() => window.location.assign(branchUrl(window.location.href, undefined)), []);
+  const { go } = use(WorkingPlaceContext);
+
+  const handleDraft = useCallback(() => go(branchUrl(window.location.href, undefined)), [go]);
 
   return (
     <div className="flex h-full min-h-0 flex-col text-xs">

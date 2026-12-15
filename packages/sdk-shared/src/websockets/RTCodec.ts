@@ -1,7 +1,7 @@
 /* eslint-disable @typescript-eslint/no-unnecessary-type-parameters -- an event's payload type is the caller's to name:
    the codec writes and reads bytes, and says what it carries as the type it is handed */
 
-import type { SubscriptionCollaborator } from '../types';
+import type { SubscriptionCollaborator, SubscriptionCollaboratorGone } from '../types';
 
 export enum RTEventCloseCode {
   NORMAL = 1000,
@@ -101,7 +101,7 @@ export type RTMessageManagedClient =
       payload: { action: 'hovered'; rootId: string; id?: string } | { action: 'selected'; rootId: string; id?: string };
     }
   | { type: RTEvent.COLLABORATOR_CONNECTED; payload: SubscriptionCollaborator }
-  | { type: RTEvent.COLLABORATOR_DISCONNECTED; payload: SubscriptionCollaborator }
+  | { type: RTEvent.COLLABORATOR_DISCONNECTED; payload: SubscriptionCollaboratorGone }
   | { type: RTEvent.SKETCH; payload: SketchPresence };
 
 export type RTMessageManagedServer =
@@ -131,7 +131,7 @@ export type RTMessageManagedServer =
         | { action: 'selected'; rootId: string; id?: string; instanceId: string };
     }
   | { type: RTEvent.COLLABORATOR_CONNECTED; payload: SubscriptionCollaborator }
-  | { type: RTEvent.COLLABORATOR_DISCONNECTED; payload: SubscriptionCollaborator }
+  | { type: RTEvent.COLLABORATOR_DISCONNECTED; payload: SubscriptionCollaboratorGone }
   | { type: RTEvent.SKETCH; payload: SketchPresence & { instanceId: string } };
 
 /** What a message of one event carries, as the server sends it. */
