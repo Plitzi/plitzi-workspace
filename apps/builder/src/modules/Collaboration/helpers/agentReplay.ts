@@ -7,10 +7,15 @@ import type { Element, Schema } from '@plitzi/sdk-shared';
 export type ReplayStep = { schema: Schema; focus: { id: string; rootId: string } };
 
 /** At most this many moments in one change: past it, the elements arrive a few at a time, never one by one for long. */
-export const MAX_REPLAY_STEPS = 40;
+export const MAX_REPLAY_STEPS = 160;
 
-/** How long a whole change takes to play, and how long one moment may last at either end. */
-export const REPLAY_TOTAL_MS = 2400;
+/**
+ * How long a moment lasts, and a whole change at least and at most: a big change — a whole page written at once — is
+ * watched being built piece by piece, not shown in the blink two seconds and a half made of it, and never takes more
+ * than a few seconds more than that; a small one still takes as long as it always did.
+ */
+export const REPLAY_MOMENT_MS = 90;
+export const REPLAY_TOTAL_MS = { min: 2400, max: 14_000 } as const;
 export const REPLAY_STEP_MS = { min: 60, max: 260 } as const;
 
 /** How long the agent's cursor stays on the last thing it changed before it goes. */
@@ -26,8 +31,11 @@ export const prefersReducedMotion = (): boolean => {
 };
 
 /** How long each moment of a change of `steps` moments lasts. */
-export const replayStepMs = (steps: number): number =>
-  Math.min(REPLAY_STEP_MS.max, Math.max(REPLAY_STEP_MS.min, Math.round(REPLAY_TOTAL_MS / Math.max(steps, 1))));
+export const replayStepMs = (steps: number): number => {
+  const total = Math.min(REPLAY_TOTAL_MS.max, Math.max(REPLAY_TOTAL_MS.min, steps * REPLAY_MOMENT_MS));
+
+  return Math.min(REPLAY_STEP_MS.max, Math.max(REPLAY_STEP_MS.min, Math.round(total / Math.max(steps, 1))));
+};
 
 const text = (value: unknown): string => (typeof value === 'string' ? value : '');
 

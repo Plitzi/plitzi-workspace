@@ -4,7 +4,9 @@ import {
   finishOnto,
   MAX_REPLAY_STEPS,
   pageChangedBy,
+  REPLAY_MOMENT_MS,
   REPLAY_STEP_MS,
+  REPLAY_TOTAL_MS,
   replayStepMs,
   replayStepsOf
 } from './agentReplay';
@@ -120,7 +122,9 @@ describe('replayStepsOf', () => {
 describe('replayStepMs', () => {
   it('plays a change in about the same time, however many moments, within its bounds', () => {
     expect(replayStepMs(1)).toBe(REPLAY_STEP_MS.max);
-    expect(replayStepMs(MAX_REPLAY_STEPS)).toBe(REPLAY_STEP_MS.min);
+    // A whole page written at once: each piece watched arrive, the whole no longer than the most a change takes.
+    expect(replayStepMs(MAX_REPLAY_STEPS)).toBe(Math.round(REPLAY_TOTAL_MS.max / MAX_REPLAY_STEPS));
+    expect(replayStepMs(100)).toBe(REPLAY_MOMENT_MS);
     expect(replayStepMs(16)).toBe(150);
   });
 });

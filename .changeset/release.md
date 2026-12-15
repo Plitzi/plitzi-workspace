@@ -41,6 +41,7 @@
   where it put it, and whatever is dragged stays in sight and lands exactly where it is let go — onto another layer,
   another page, or loose on the sketch, with no page around it. See `docs/en/sketches.md`.
 
+- An agent's big change — a whole page written at once — is played piece by piece, each about 90 ms and the whole at most 14 s (it was squeezed into 2.4 s), on the canvas and on a sketch alike; following someone on a sketch glides the view to them instead of jumping.
 - Following a collaborator on the canvas looks at the page at their zoom too, as they change it; an agent's replay
   keeps the person's own zoom. A sketch page made a page of the space keeps its links in the preview, takes its comments
   with it, and is no longer refused when its top layer is named as the page (a snippet named as the page it goes into

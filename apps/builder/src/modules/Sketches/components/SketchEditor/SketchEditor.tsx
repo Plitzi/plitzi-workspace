@@ -469,6 +469,7 @@ const SketchEditor = ({ sketchId, customCss, usage, picker, clipboard }: SketchE
       {sketch && (
         <SketchSurface
           ref={attach}
+          gliding={following !== undefined}
           sketch={sketch}
           pages={drawnPages}
           viewport={viewport}

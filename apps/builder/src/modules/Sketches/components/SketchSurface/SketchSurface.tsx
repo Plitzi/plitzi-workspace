@@ -41,6 +41,8 @@ import type {
 } from 'react';
 
 export type SketchSurfaceProps = {
+  /** Following someone: the view glides to where they look. */
+  gliding?: boolean;
   ref: Ref<HTMLDivElement>;
   sketch: Sketch;
   pages: Record<string, SketchPage>;
@@ -51,7 +53,10 @@ export type SketchSurfaceProps = {
   customCss: string;
   showLinks: boolean;
   /** The surface's size on screen: what pages are in view. */
-  size: { width: number; height: number };
+  size: {
+    width: number;
+    height: number;
+  };
   /** What a search found, by page: the rest dimmed. None when nothing is searched for. */
   found?: Record<string, ReadonlySet<string>>;
   /** How many comment threads wait on each layer and object, by page. */
@@ -104,6 +109,7 @@ const EMPTY: ReadonlySet<string> = new Set();
 /** The open sketch: an endless surface on the builder's ground, its pages, notes and references laid where they sit. */
 const SketchSurface = ({
   ref,
+  gliding = false,
   sketch,
   pages,
   viewport,
@@ -269,7 +275,9 @@ const SketchSurface = ({
       <div
         className="pointer-events-none absolute top-0 left-0 origin-top-left *:pointer-events-auto"
         style={{
-          transform: `translate(${String(viewport.x)}px, ${String(viewport.y)}px) scale(${String(viewport.zoom)})`
+          transform: `translate(${String(viewport.x)}px, ${String(viewport.y)}px) scale(${String(viewport.zoom)})`,
+          // Following someone, the view glides to where they are, never jumps: an agent's cursor moves on every piece.
+          ...(gliding ? { transition: 'transform 480ms cubic-bezier(0.22, 1, 0.36, 1)' } : {})
         }}
       >
         {ordered.map(
