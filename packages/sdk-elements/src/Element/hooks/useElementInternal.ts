@@ -17,6 +17,7 @@ import parseStyleSelectors from '../helpers/parseStyleSelectors';
 import type { PathOf, StoreApi } from '@plitzi/nexus';
 import type { RuleValue } from '@plitzi/plitzi-ui/QueryBuilder';
 import type { CommonState, Element, InternalPropsSTG1 } from '@plitzi/sdk-shared';
+import type { ShapedGlobalSource } from '@plitzi/sdk-shared/dataSource';
 import type { KeepEmptyTokens } from '@plitzi/sdk-shared/helpers/twigWrapper';
 import type { ReactNode } from 'react';
 
@@ -36,11 +37,14 @@ type TwigValues = Record<string, unknown>;
  * characters, not evaluate them.
  */
 /**
- * An empty token is kept for a later pass — `{{ redirect }}` before the query is read — except one reading a
- * component's props, which are all there when the tree renders: a prop the instance left out prints nothing, not its
- * own template.
+ * An empty token is kept for a later pass — `{{ redirect }}` before the query is read — except one reading a source
+ * that is whole when the tree renders, which prints nothing for what it left out, never its own template: a component's
+ * props (one the instance left out), and the maintenance and the outage the server drew the page for (a message, an
+ * end, providers it did not say). `{{ maintenance.message }}` was otherwise shown as written to every visitor a
+ * maintenance with no message held, and in the copy a CDN keeps for when the server is gone.
  */
-const KEEP_EMPTY_TOKENS: KeepEmptyTokens = { settled: new Set([COMPONENT_PROPS_SOURCE]) };
+const SETTLED_GLOBAL_SOURCES: readonly ShapedGlobalSource[] = ['maintenance', 'unavailable'];
+const KEEP_EMPTY_TOKENS: KeepEmptyTokens = { settled: new Set([COMPONENT_PROPS_SOURCE, ...SETTLED_GLOBAL_SOURCES]) };
 
 const interpolateAttributes = (
   attributes: Element['attributes'],

@@ -194,6 +194,40 @@ describe('Element pipeline (golden)', () => {
     expect(container.querySelector('[data-plitzi-el="el1"]')?.textContent).toBe('|{{ redirect }}');
   });
 
+  // A maintenance with no message drew `{{ maintenance.message }}` as written to every visitor it held — and to the copy
+  // a CDN keeps for when the server is gone: the page's own sources are all there when it is drawn.
+  it('prints nothing for what the maintenance or the outage did not say', () => {
+    const templated: Element = {
+      ...element,
+      attributes: { content: '{{ maintenance.message }}|{{ unavailable.providers }}|{{ maintenance.until }}' }
+    };
+    const { container } = render(
+      <StoreProvider
+        value={{
+          schema: { flat: { el1: templated } },
+          runtime: {
+            sources: {
+              maintenance: { on: true, since: '2026-12-16T00:00:00.000Z' },
+              unavailable: { on: false }
+            }
+          }
+        }}
+      >
+        <PlitziContext value={serviceValue}>
+          <ComponentContext
+            value={
+              { components: { current: {} }, componentDefinitions: { current: {} } } as unknown as ComponentContextValue
+            }
+          >
+            <Text internalProps={{ id: 'el1', rootId: 'root' }} />
+          </ComponentContext>
+        </PlitziContext>
+      </StoreProvider>
+    );
+
+    expect(container.querySelector('[data-plitzi-el="el1"]')?.textContent).toBe('||');
+  });
+
   it('applies the element base style selector class to the root node', () => {
     const { container } = renderTree(<Text internalProps={{ id: 'el1', rootId: 'root' }} />);
 

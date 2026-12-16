@@ -55,8 +55,9 @@ ones not working. Say why in its words: `{{ maintenance.message }}` and `{{ unav
   brings its navigation, sign-in and providers, which a visitor could only click and fail), no server element
   (`maintenance-page-server`: drawn without its data), and nothing to press — no form, no flow that asks the server,
   no link to the space's own pages, which show this page again (`maintenance-page-action`). The space's mark, its
-  words, a picture, a link to another site. Its words can be the owner's of the day: `{{ maintenance.message }}`,
-  `{{ maintenance.until }}`.
+  words, a picture, a link to another site. Its words can be the owner's of the day, with its own for a maintenance
+  told nothing — `{{ maintenance.message|default('Back in a few minutes.') }}` — and `{{ maintenance.until }}`; what
+  the owner did not say prints nothing.
 
 ## The unavailable page: the space cannot be served
 

@@ -63,8 +63,8 @@ export const SOURCE_DOCS: Record<GlobalSource, SourceDoc> = {
   },
   maintenance: {
     summary:
-      'The space’s maintenance while it lasts — what its maintenance page (a page of type maintenance) says: on, since, until (ISO), and the message its owner told visitors; on is false while it is open',
-    example: "{{ maintenance.message }} · Back by {{ maintenance.until|date('H:i') }}"
+      'The space’s maintenance while it lasts — what its maintenance page (a page of type maintenance) says: on, since, until (ISO), and the message its owner told visitors, each empty when not said; on is false while it is open',
+    example: "{{ maintenance.message|default('Back in a few minutes.') }}"
   },
   unavailable: {
     summary:

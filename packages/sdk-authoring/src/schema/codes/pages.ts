@@ -85,7 +85,7 @@ export const PAGE_CODES = {
     kind: 'warned',
     means:
       "a server element (`runtime: 'server'`) on the maintenance page: nothing of the space runs while it is shown, so it is drawn without its data",
-    fix: 'its words on the page itself; `{{ maintenance.message }}` and `{{ maintenance.until }}` say what the owner told visitors'
+    fix: "its words on the page itself; `{{ maintenance.message|default('Back in a few minutes.') }}` says what the owner told visitors, its own words when they said nothing"
   },
   'maintenance-page-action': {
     kind: 'warned',

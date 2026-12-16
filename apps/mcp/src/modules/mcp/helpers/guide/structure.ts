@@ -92,7 +92,8 @@ the component does not have is reported by \`plitzi_apply\`'s \`dryRun\` — fix
     home; one per folder for a section of its own.
   - \`"maintenance"\`: drawn at every address with a 503 while the space is under maintenance (\`plitzi_maintenance\`,
     refused until a version holds one). Worth it for a space whose pages ask its server — a provider, a form, a flow's
-    server step. Stands alone: no layout, no server element, nothing to press; \`{{ maintenance.message }}\`.
+    server step. Stands alone: no layout, no server element, nothing to press;
+    \`{{ maintenance.message|default('Back in a few minutes.') }}\` (empty when the owner said nothing).
   - \`"unavailable"\`: drawn with a 503 at the address asked when the space cannot be served — its server unreachable
     (\`serverDown\`), its data out of reach (\`platformDown\`), a provider marked \`essential\` failing
     (\`providerFailed\`, \`providerSlow\`); \`unavailableWhen\` chooses, every case left out. Worth it for a space whose
