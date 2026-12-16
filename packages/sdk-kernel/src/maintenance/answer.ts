@@ -116,7 +116,10 @@ export const maintenanceVerdict = (
 
   const headers = {
     'Retry-After': String(maintenanceRetryAfter(state)),
-    'Cache-Control': 'no-store'
+    'Cache-Control': 'no-store',
+    // Said as the server's own maintenance, under the name the operator's token is asked by: a page's offline worker
+    // leaves it as it is, rather than drawing the copy it keeps for a server gone over this live page.
+    [MAINTENANCE_HEADER]: 'platform'
   };
   const message = maintenanceMessage(state);
   const wantsJson =

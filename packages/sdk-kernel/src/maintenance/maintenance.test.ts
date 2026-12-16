@@ -106,7 +106,11 @@ describe('what a request is answered under maintenance', () => {
     const call = maintenanceVerdict(ask({ path: '/acme/_action' }), UNDER);
     const asksJson = maintenanceVerdict(ask({ path: '/api/rooms', headers: { accept: 'application/json' } }), UNDER);
 
-    expect(page).toMatchObject({ pass: false, status: 503, headers: { 'Content-Type': 'text/html; charset=utf-8' } });
+    expect(page).toMatchObject({
+      pass: false,
+      status: 503,
+      headers: { 'Content-Type': 'text/html; charset=utf-8', 'x-plitzi-maintenance': 'platform' }
+    });
     expect(!page.pass && page.body).toContain('Moving to a bigger database');
     expect(!page.pass && Number(page.headers['Retry-After'])).toBeGreaterThan(590);
     expect(call).toMatchObject({ pass: false, status: 503, headers: { 'Retry-After': '300' } });

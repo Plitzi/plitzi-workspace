@@ -60,8 +60,21 @@ const workerWith = (server: (url: string) => Promise<Response>) => {
 
     return answered;
   };
+  const style = async (url: string): Promise<Response> => {
+    let answered: Promise<Response> | undefined;
+    listeners.get('fetch')?.({
+      request: { method: 'GET', mode: 'no-cors', destination: 'style', url },
+      respondWith: (response: Promise<Response>) => (answered = response),
+      waitUntil: () => undefined
+    });
+    if (!answered) {
+      throw new Error('the worker answered nothing');
+    }
 
-  return { install, navigate, kept };
+    return answered;
+  };
+
+  return { install, navigate, style, kept };
 };
 
 const COPY = new Response(
@@ -102,6 +115,33 @@ describe('the offline worker', () => {
     expect(await (await worker.navigate('https://bakery.example/menu')).text()).toBe('today');
     answer = () => Promise.resolve(new Response('Today we bake rye', { status: 200 }));
     expect(await (await worker.navigate('https://bakery.example/menu')).text()).toBe('Today we bake rye');
+  });
+
+  // The platform's own maintenance says its message and when it ends: a copy kept from before would say neither.
+  it('leaves the platform’s maintenance as the server answers it', async () => {
+    let answer: () => Promise<Response> = () => Promise.resolve(new Response('the page'));
+    const worker = workerWith(url => (url.endsWith('/_plitzi/maintenance') ? Promise.resolve(COPY.clone()) : answer()));
+    await worker.install();
+
+    answer = () =>
+      Promise.resolve(
+        new Response('Updating Plitzi', { status: 503, headers: { 'x-plitzi-maintenance': 'platform' } })
+      );
+    expect(await (await worker.navigate('https://bakery.example/menu')).text()).toBe('Updating Plitzi');
+  });
+
+  // Drawn for a server gone, the copy keeps its look: its stylesheet is the kept one while a proxy answers in its place.
+  it('answers a kept stylesheet when the server answers nothing, or a proxy’s error in its place', async () => {
+    let answer: () => Promise<Response> = () => Promise.resolve(new Response('p{}', { status: 200 }));
+    const worker = workerWith(url => (url.endsWith('/_plitzi/maintenance') ? Promise.resolve(COPY.clone()) : answer()));
+    await worker.install();
+
+    answer = () => Promise.resolve(new Response('Bad gateway', { status: 502 }));
+    expect(await (await worker.style('https://bakery.example/_plitzi/style/abc.css')).text()).toBe('p{}');
+    answer = () => Promise.reject(new TypeError('Failed to fetch'));
+    expect(await (await worker.style('https://bakery.example/_plitzi/style/abc.css')).text()).toBe('p{}');
+    answer = () => Promise.resolve(new Response('body{margin:0}', { status: 200 }));
+    expect(await (await worker.style('https://bakery.example/_plitzi/style/abc.css')).text()).toBe('body{margin:0}');
   });
 
   // While the space is open the copy is answered 200, for a CDN to keep too: drawn for a page, it is still a 503.

@@ -16,7 +16,7 @@ import type { Stage } from '@plitzi/sdk-kernel/http';
  * page drawn when its server cannot be reached (`serverDown`): it keeps the copy of each (`UNAVAILABLE_COPY_PATH`,
  * `MAINTENANCE_COPY_PATH`) and their stylesheets, refreshes them now and then while the server answers, and draws one
  * for a page asked while the server answers nothing — or a proxy answers 502, 504, or a 503 that is not the server's
- * own maintenance or stand-in: the unavailable page where the space has one, the maintenance page otherwise. Nothing
+ * own maintenance (the space's or the platform's, `X-Plitzi-Maintenance`) or stand-in — with the stylesheets it kept: the unavailable page where the space has one, the maintenance page otherwise. Nothing
  * else is cached nor answered: the space's pages are always the server's.
  */
 export const OFFLINE_WORKER = `'use strict';
@@ -128,8 +128,11 @@ self.addEventListener('fetch', event => {
     return;
   }
 
+  // A kept copy's stylesheet, where the server cannot give it: none answered, or a proxy's error in its place — the
+  // copy drawn without it would lose its look, the body's margin first.
   if (request.destination === 'style') {
-    event.respondWith(fetch(request).catch(async () => (await caches.match(request.url)) || Response.error()));
+    const kept = async response => (await caches.match(request.url)) || response || Response.error();
+    event.respondWith(fetch(request).then(response => (down(response) ? kept(response) : response), () => kept(undefined)));
   }
 });
 `;
