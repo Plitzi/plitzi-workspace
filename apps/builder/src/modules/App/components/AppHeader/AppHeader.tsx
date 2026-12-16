@@ -8,7 +8,6 @@ import { useCallback, useMemo, memo } from 'react';
 import { PLITZI_MARK_DATA_URL } from '@plitzi/sdk-shared/schema';
 import { useBuilderStore } from '@plitzi/sdk-shared/store';
 import { useTheme } from '@plitzi/sdk-shared/theme/react';
-import BranchChip from '@pmodules/Branches/components/BranchChip';
 import useWorkingBranch from '@pmodules/Branches/useWorkingBranch';
 import BuilderSearchButton from '@pmodules/Builder/components/BuilderSearch/components/BuilderSearchButton';
 import CollaboratorButton from '@pmodules/Collaboration/components/CollaboratorButton';
@@ -284,7 +283,6 @@ const AppHeader = () => {
           ]}
         />
         <PageHeader />
-        <BranchChip />
         <BuilderSearchButton />
         <HistoryButtons />
         <InboxButton />

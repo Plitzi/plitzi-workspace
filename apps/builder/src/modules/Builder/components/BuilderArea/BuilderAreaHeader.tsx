@@ -1,4 +1,3 @@
-import Button from '@plitzi/plitzi-ui/Button';
 import Flex from '@plitzi/plitzi-ui/Flex';
 import { get } from '@plitzi/plitzi-ui/helpers';
 import Icon from '@plitzi/plitzi-ui/Icon';
@@ -14,10 +13,12 @@ import { BuilderContext } from '@plitzi/sdk-shared/builder/contexts';
 import { useBuilderStore } from '@plitzi/sdk-shared/store';
 import { useTheme, SPACE_THEME_AREA } from '@plitzi/sdk-shared/theme/react';
 import AppContext from '@pmodules/App/AppContext';
+import useOpenBranches from '@pmodules/Branches/hooks/useOpenBranches';
 import { siteAddressOf } from '@pmodules/Network/helpers/siteAddress';
 import useBuilderNetwork from '@pmodules/Network/hooks/useBuilderNetwork';
 import Transform from '@pmodules/Transformers/Transform';
 
+import CanvasPlace from './CanvasPlace';
 import PreviewVisitor from './PreviewVisitor';
 import { ELEMENT_TOOLS_PANEL_ID } from '../../panel';
 
@@ -50,10 +51,15 @@ const BuilderAreaHeader = ({
   const { multiPagesMode, setMultiPagesMode, hasMultiPages, builderSetBaseContext, baseElementIdOriginal, mode } =
     use(BuilderContext);
   const {
+    place,
     server: { basePath, spacesDomain }
   } = useBuilderNetwork();
 
   const handleClickBackToInstance = useCallback(() => builderSetBaseContext(), [builderSetBaseContext]);
+  const { branches } = useOpenBranches();
+  // On a branch, the address is the branch's preview: what the canvas draws, where a visitor given it would see it.
+  const branchPreview =
+    place.branch === undefined ? undefined : branches?.find(each => each.name === place.branch)?.previewUrl;
 
   /**
    * This control owns how the SPACE is painted, everywhere it is painted — the canvas under this header and every
@@ -101,11 +107,35 @@ const BuilderAreaHeader = ({
   const title = get(element, 'attributes.name', 'Page') as string;
   const defaultPage = get(element, 'attributes.default', false) as boolean;
 
-  // Where this deployment serves the space — plitzi.local on a machine — never the cloud's when it is not.
-  const domain = useMemo(
-    () => siteAddressOf(definition.permanentUrl, spacesDomain, defaultPage ? '' : fullpath.replaceAll('//', '/')),
-    [definition, defaultPage, fullpath, spacesDomain]
-  );
+  // Where this deployment serves the space — plitzi.local on a machine — never the cloud's when it is not; a branch at
+  // its preview's address.
+  const domain = useMemo(() => {
+    const path = defaultPage ? '' : fullpath.replaceAll('//', '/');
+    if (branchPreview) {
+      return `${branchPreview.replace(/\/$/u, '')}${path}`;
+    }
+
+    return siteAddressOf(definition.permanentUrl, spacesDomain, path);
+  }, [branchPreview, definition, defaultPage, fullpath, spacesDomain]);
+
+  // Opened inside a layout or a component from a page: a level the breadcrumb says, and goes back up from.
+  const inside = useMemo(() => {
+    if (multiPagesMode || baseElementIdOriginal === baseElementId || !element) {
+      return undefined;
+    }
+
+    const label = get(element, 'definition.label', '');
+    const named = typeof element.attributes.name === 'string' ? element.attributes.name : '';
+    const opened: unknown = get(pageDefinitions, `${baseElementIdOriginal}.attributes.name`);
+    const pageName = typeof opened === 'string' ? opened : '';
+
+    return {
+      page: pageName || 'the page',
+      name: label || named || element.id,
+      kind: element.definition.type === 'layoutContainer' ? ('layout' as const) : ('component' as const),
+      onBack: handleClickBackToInstance
+    };
+  }, [baseElementId, baseElementIdOriginal, element, handleClickBackToInstance, multiPagesMode, pageDefinitions]);
 
   const pageTitle = useMemo(() => {
     if (headerTitle) {
@@ -126,7 +156,11 @@ const BuilderAreaHeader = ({
       <Flex
         items="center"
         gap={4}
-        className="border-ui-line bg-ui-raised h-10 min-h-10 rounded-tl-lg rounded-tr-lg border-b px-4 @max-[640px]/canvasbar:gap-2 @max-[640px]/canvasbar:px-2"
+        className={clsx(
+          'border-ui-line bg-ui-raised h-10 min-h-10 rounded-tl-lg rounded-tr-lg border-b px-4 @max-[640px]/canvasbar:gap-2 @max-[640px]/canvasbar:px-2',
+          // A branch is worked on apart: its bar says so before anything is read.
+          { 'border-t-2 border-t-amber-400': place.branch !== undefined }
+        )}
       >
         <Flex items="center" gap={2}>
           <div
@@ -147,13 +181,8 @@ const BuilderAreaHeader = ({
               'bg-ui-line-strong': !isActive
             })}
           />
-          {!multiPagesMode && baseElementIdOriginal !== baseElementId && (
-            <Button size="xs" iconPlacement="before" className="gap-1" onClick={handleClickBackToInstance}>
-              <Button.Icon icon="fas fa-arrow-left" />
-              Back
-            </Button>
-          )}
         </Flex>
+        <CanvasPlace {...(inside ? { inside } : {})} />
         <div
           title="Default Page"
           className={clsx({ 'text-primary-ui': defaultPage, 'text-ui-fg-subtle': !defaultPage })}
