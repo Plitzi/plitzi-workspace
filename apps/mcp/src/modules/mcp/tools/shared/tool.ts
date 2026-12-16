@@ -19,7 +19,14 @@ import type {
   SpaceReleases
 } from '@plitzi/sdk-shared';
 import type { SpaceActivityPage, SpaceActivityQuery } from '@plitzi/sdk-shared/activity';
-import type { WorkingPlace } from '@plitzi/sdk-shared/branches';
+import type {
+  BranchComparison,
+  BranchOutcome,
+  BranchRefusal,
+  BranchSummary,
+  MergeChoice,
+  WorkingPlace
+} from '@plitzi/sdk-shared/branches';
 import type {
   CommentContext,
   CommentPerson,
@@ -104,6 +111,19 @@ export interface ToolContext {
     create: (title: string, pages: string[]) => Promise<SketchWriteOutcome>;
     write: (sketchId: string, operations: SketchOperation[]) => Promise<SketchWriteOutcome>;
     remove: (sketchId: string) => Promise<{ done: true; pages: number; pictures: number } | SketchRefusal>;
+  };
+  /** The space's branches, bound to it and to the member the agent acts for — when the host wired them. Only
+   *  plitzi_branches uses them. */
+  branches?: {
+    list: () => Promise<BranchSummary[]>;
+    compare: (name: string) => Promise<BranchComparison | BranchRefusal>;
+    create: (name: string) => Promise<BranchOutcome>;
+    update: (name: string, choices: Readonly<Record<string, MergeChoice>>) => Promise<BranchOutcome>;
+    merge: (
+      name: string,
+      asked: { choices: Readonly<Record<string, MergeChoice>>; close: boolean }
+    ) => Promise<BranchOutcome>;
+    remove: (name: string) => Promise<BranchOutcome>;
   };
   /** The space's maintenance, bound to it and to the member the agent acts for — when the host wired it. Only
    *  plitzi_maintenance uses it. */

@@ -3,6 +3,7 @@ import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
 import { describe, expect, it, vi } from 'vitest';
 
 import { emptySpace } from '../helpers';
+import { openBranchesOnly } from './helpers';
 import { createMcpServer } from '../server';
 
 import type { SSRAdapters, SSRGrant } from '@plitzi/sdk-kernel/types';
@@ -54,7 +55,7 @@ describe('plitzi_activity', () => {
       authoring: {
         schema: { get: getSchema },
         style: { get: () => Promise.resolve(emptySpace().style) },
-        branches: () => Promise.resolve([{ name: 'spring-menu', environment: 'main', underReview: false }]),
+        branches: openBranchesOnly([{ name: 'spring-menu', environment: 'main', underReview: false }]),
         activity: (spaceId, query, reader, signal) => {
           asked.push({ spaceId, query, reader, signal });
 

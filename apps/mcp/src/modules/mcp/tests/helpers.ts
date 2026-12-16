@@ -3,6 +3,8 @@ import { draftBatch } from '../tools/shared/draftBatch';
 import type { Space } from '../helpers';
 import type { Operation } from '../tools';
 import type { Persisters, ValidationResult } from '../types';
+import type { AuthoringAdapter } from '@plitzi/sdk-kernel/types';
+import type { OpenBranch } from '@plitzi/sdk-shared/branches';
 
 const buildSpace = (): Space => {
   const schema = {
@@ -253,3 +255,21 @@ const checkBatch = (input: { operations: Operation[] }, space: Space): Validatio
 };
 
 export { buildSpace, capturing, checkBatch, spaceWithRoute, varOp, scopeSpace, malformedSpace };
+
+/**
+ * A host's branches as a test needs them: these open, to check an agent's `branch` against — and every other branch
+ * action a test does not play refused, as a deployment that never answers them.
+ */
+export const openBranchesOnly = (open: OpenBranch[]): NonNullable<AuthoringAdapter['branches']> => {
+  const refused = () => Promise.resolve({ done: false as const, reason: 'Not played in this test' });
+
+  return {
+    open: () => Promise.resolve(open),
+    list: () => Promise.resolve([]),
+    compare: refused,
+    create: refused,
+    update: refused,
+    merge: refused,
+    remove: refused
+  };
+};

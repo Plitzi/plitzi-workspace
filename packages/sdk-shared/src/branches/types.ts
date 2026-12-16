@@ -266,3 +266,13 @@ export type OpenBranch = {
 
 /** How a conflict is settled, at a merge or an update from the draft: the branch's version stays, or the draft's. */
 export type MergeChoice = 'branch' | 'main';
+
+/**
+ * A branch refused, in the platform's words — `code` says why: `bad-input` (its name), `not-found`, `plan-required`,
+ * `conflicts` (each to choose, `branch` or `main`), `not-approved` (a merge waits for a review approving it as it is),
+ * `changes-nothing`.
+ */
+export type BranchRefusal = { done: false; reason: string; code?: string };
+
+/** A branch made, brought up to the draft, merged or removed — what it carried in, for an update or a merge. */
+export type BranchOutcome = { done: true; branch?: BranchSummary; carried?: number } | BranchRefusal;

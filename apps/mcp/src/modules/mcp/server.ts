@@ -121,7 +121,7 @@ export const createMcpServer = async ({
   // The space's open branches, asked at most once per request: what a `branch:<name>` is checked against.
   let openBranches: Promise<OpenBranch[] | undefined> | undefined;
   const branchesOf = (): Promise<OpenBranch[] | undefined> =>
-    (openBranches ??= authoring?.branches ? authoring.branches(requireSpaceId()) : Promise.resolve(undefined));
+    (openBranches ??= authoring?.branches ? authoring.branches.open(requireSpaceId()) : Promise.resolve(undefined));
 
   /**
    * What a call works on: its `environment` — the draft, `main`, the only one an agent edits — and, apart from it, a
@@ -231,6 +231,7 @@ export const createMcpServer = async ({
   const deliveries = authoring?.deliveries;
   const decisions = authoring?.decisions;
   const maintenance = authoring?.maintenance;
+  const branches = authoring?.branches;
   // A stateless server builds itself per request, and a request is one tool call: everything it writes is one batch.
   const requestWrite: SSRWriteContext = {
     userId: grant?.userId,
@@ -366,6 +367,20 @@ export const createMcpServer = async ({
               status: () => maintenance.status(requireSpaceId()),
               begin: asked => maintenance.begin(requireWritableSpaceId(), asked, write),
               end: environment => maintenance.end(requireWritableSpaceId(), environment, write)
+            }
+          }
+        : {}),
+      // Listing and comparing branches are reads; making, updating, merging and removing one are writes, held on the
+      // platform to who may design the space — and a merge to a review approving the branch as it is.
+      ...(branches
+        ? {
+            branches: {
+              list: () => branches.list(requireSpaceId()),
+              compare: (name: string) => branches.compare(requireSpaceId(), name),
+              create: (name: string) => branches.create(requireWritableSpaceId(), name, write),
+              update: (name: string, choices) => branches.update(requireWritableSpaceId(), name, choices, write),
+              merge: (name: string, asked) => branches.merge(requireWritableSpaceId(), name, asked, write),
+              remove: (name: string) => branches.remove(requireWritableSpaceId(), name, write)
             }
           }
         : {}),

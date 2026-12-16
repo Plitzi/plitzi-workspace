@@ -2,7 +2,7 @@ import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
 import { describe, expect, it, vi } from 'vitest';
 
-import { buildSpace } from './helpers';
+import { buildSpace, openBranchesOnly } from './helpers';
 import { createMcpServer } from '../server';
 
 import type { SSRAdapters } from '@plitzi/sdk-kernel/types';
@@ -37,7 +37,7 @@ const connect = async (branches: OpenBranch[] | null = OPEN) => {
         }
       },
       style: { get: () => Promise.resolve(buildSpace().style), save: () => Promise.resolve() },
-      ...(branches ? { branches: () => Promise.resolve(branches) } : {})
+      ...(branches ? { branches: openBranchesOnly(branches) } : {})
     }
   };
   const server = await createMcpServer({

@@ -1,5 +1,6 @@
 import { activityTool } from './activity';
 import { applyTool } from './apply';
+import { branchesTool } from './branches';
 import { commentsTool, commentTool } from './comments';
 import { describeOperationTool } from './describeOperation';
 import { decisionsTool, deliveriesTool, reviewsTool } from './handover';
@@ -47,6 +48,7 @@ export const tools: ToolDef[] = [
   publishTool,
   rollbackTool,
   maintenanceTool,
+  branchesTool,
   reviewsTool,
   deliveriesTool,
   decisionsTool

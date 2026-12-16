@@ -38,7 +38,15 @@ import type {
   Style
 } from '@plitzi/sdk-shared';
 import type { ActivityReader, SpaceActivityPage, SpaceActivityQuery } from '@plitzi/sdk-shared/activity';
-import type { OpenBranch, WorkingPlace } from '@plitzi/sdk-shared/branches';
+import type {
+  BranchComparison,
+  BranchOutcome,
+  BranchRefusal,
+  BranchSummary,
+  MergeChoice,
+  OpenBranch,
+  WorkingPlace
+} from '@plitzi/sdk-shared/branches';
 import type { CommentPerson, CommentStatus, CommentThread, CommentWrite } from '@plitzi/sdk-shared/comments';
 import type { FlagOverrides } from '@plitzi/sdk-shared/flags';
 import type {
@@ -450,12 +458,6 @@ export type AuthoringAdapter = {
   /** The space's change history, read-only: what every writer saved, and for whom. When omitted, the MCP offers no
    *  history resource. */
   changes?: (spaceId: number, place: WorkingPlace, query: SSRChangeQuery) => Promise<SSRChangePage>;
-  /**
-   * The space's open branches (`OpenBranch`): what an agent's `branch` is checked against — a name not among
-   * them is refused, naming them, and never read as the draft — and what the primer lists. When omitted, the MCP works
-   * on the draft alone and refuses a branch, saying the deployment keeps none.
-   */
-  branches?: (spaceId: number) => Promise<OpenBranch[]>;
   /** What happened on the space after a cursor — the draft changed, a version went out, an action failed — waiting up
    *  to `query.wait` seconds when nothing has yet. `reader` is who asks, so their own writes can be left out; `signal`
    *  ends the wait when the client goes. When omitted, the MCP offers no `plitzi_activity`. */
@@ -542,6 +544,33 @@ export type AuthoringAdapter = {
    * each held to the deployment's own rules (who may publish, the plan, the revision's tests), a refusal answered as
    * data in its words. When omitted, the MCP offers no `plitzi_releases`, `plitzi_publish` nor `plitzi_rollback`.
    */
+  /**
+   * A space's branches. `open` (`OpenBranch`): what an agent's `branch` is checked against — a name not among them is
+   * refused, naming them, and never read as the draft — and what the primer lists. The rest, for an agent as for a
+   * person: listed, one compared with the draft, made from it, brought up to it, merged into it — once a review
+   * approves it as it is — and removed, each held to the deployment's rules (the plan, who may design the space), a
+   * refusal answered as data in its words. When omitted, the MCP works on the draft alone, refuses a branch saying the
+   * deployment keeps none, and offers no `plitzi_branches`.
+   */
+  branches?: {
+    open: (spaceId: number) => Promise<OpenBranch[]>;
+    list: (spaceId: number) => Promise<BranchSummary[]>;
+    compare: (spaceId: number, name: string) => Promise<BranchComparison | BranchRefusal>;
+    create: (spaceId: number, name: string, write: SSRWriteContext) => Promise<BranchOutcome>;
+    update: (
+      spaceId: number,
+      name: string,
+      choices: Readonly<Record<string, MergeChoice>>,
+      write: SSRWriteContext
+    ) => Promise<BranchOutcome>;
+    merge: (
+      spaceId: number,
+      name: string,
+      asked: { choices: Readonly<Record<string, MergeChoice>>; close: boolean },
+      write: SSRWriteContext
+    ) => Promise<BranchOutcome>;
+    remove: (spaceId: number, name: string, write: SSRWriteContext) => Promise<BranchOutcome>;
+  };
   /**
    * A space's maintenance, one environment at a time: where each stands, begun — refused unless the version the
    * environment serves has its maintenance page (`spaceMaintenanceRefusal`) — and ended, each held to the deployment's

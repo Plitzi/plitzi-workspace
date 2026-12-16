@@ -154,8 +154,9 @@ When you do hold several refs to open (e.g. from a skeleton), read them together
   saved yet is seen with \`plitzi_apply\`'s \`dryRun\` and \`look\`, the same views. It needs the SSR render service
   (refused \`not-allowed\` without it); without a browser, an image or an outline falls back to the HTML, said. The
   maintenance page, and an unavailable one kept for a server away, are looked at as drawn then — nothing is begun.
-- A branch is made from an environment (\`main\`, today) in the builder's Branches panel; the primer lists the open
-  ones (\`branches\`). Name it as \`branch\` — apart from \`environment\`, which stays \`main\` — on EVERY call that
+- A branch is made from an environment (\`main\`, today) — in the builder's Branches panel, or with
+  \`plitzi_branches { action: "create", name }\` (lowercase words joined by dashes); the primer lists the open ones
+  (\`branches\`). Name it as \`branch\` — apart from \`environment\`, which stays \`main\` — on EVERY call that
   works on it: apply, search, read, look, the intents, activity, comments. Its URIs say where its documents are
   (\`plitzi://schema/main/branches/<name>/…\`); a call that names no branch works on the draft. One not open is refused
   (\`bad-value\`, the open ones in \`validValues\`), never read as the draft. Read and write its design as the
@@ -254,6 +255,13 @@ When you do hold several refs to open (e.g. from a skeleton), read them together
   \`{ done: false, reason }\`; a rollback is never refused by plan. Feature flags and the space's data stay as they are.
   On a domain whose site a provider holds, a publish that needs a deploy is refused with why unless \`deploy: true\`;
   the answer's \`deployId\` is the deploy it queued.
+- \`plitzi_branches { action?, name?, choices?, close?, reason? }\` — left out, the space's branches with their latest
+  changes; \`compare\` says what one changes against the draft, its \`conflicts\` with it (each a \`key\`) and whether a
+  review approved it; \`create\` makes one from the draft; \`update\` carries in what the draft changed since;
+  \`merge\` brings it into the draft once a review approved it as it is (\`not-approved\` otherwise: ask for one with
+  \`plitzi_reviews\`), closing it unless \`close: false\`; \`remove\` drops it. \`choices\` settles each conflict by its
+  key: \`"branch"\` or \`"main"\` stays (\`conflicts\` otherwise). Refused as data with a \`code\`: \`plan-required\`,
+  \`not-found\`, \`changes-nothing\`, \`bad-input\`. Merge and remove only when asked.
 - \`plitzi_maintenance { action?, environment?, message?, until? }\` — where each environment stands; \`on\` puts one under
   maintenance: its visitors see its maintenance page (a page of type \`maintenance\`) at every address with a 503,
   and nothing of it runs — no action, function, job or schedule. Refused unless the version shown there has that

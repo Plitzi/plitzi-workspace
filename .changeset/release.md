@@ -8,3 +8,18 @@
   `X-Plitzi-Maintenance: platform`, and a page's offline worker no longer draws over it the copy it kept of the space's
   own page — which came without its stylesheets, the body's margin first. Drawn for a server gone, that copy keeps its
   look: its stylesheets are the worker's kept ones while a proxy answers 502, 503 or 504 in the server's place.
+
+## MCP
+
+- **`plitzi_branches`**: an agent lists the space's branches with their latest changes, compares one with the draft,
+  makes one, brings it up to what the draft changed since, merges it once a review approves it as it is, and removes
+  it — through the platform's own rules, refusals answered as data with a `code`. It could only work on a branch a
+  person had made before.
+- `authoring.branches` is a group now: `open` (what it was — the open branches an agent's `branch` is checked
+  against) beside `list`, `compare`, `create`, `update`, `merge` and `remove`. A host that gave it as a function gives
+  `{ open }` and the rest.
+
+## Shared
+
+- `BranchOutcome` and `BranchRefusal` (`@plitzi/sdk-shared/branches`): a branch made, updated, merged or removed — or
+  refused, with why.
