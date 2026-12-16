@@ -16,7 +16,15 @@ describe('asVariableValue', () => {
 });
 
 describe('SchemaVariableForm', () => {
-  // A switch's state is shown by plitzi-ui's Form.Switch (its own test, @plitzi/plitzi-ui after 1.6.51).
+  it('opens a switch on its state, its track at its own size', () => {
+    const on = render(<SchemaVariableForm name="beta" type="switch" value />);
+    const input = on.container.querySelector<HTMLInputElement>('input[type="checkbox"][name="value"]');
+
+    expect(input?.checked).toBe(true);
+    // The row's width given to the track drew it 0 px wide, under its label.
+    expect(input?.parentElement?.className).not.toContain('w-full');
+  });
+
   it('opens a number as its text', () => {
     const number = render(<SchemaVariableForm name="age" type="number" value={5} />);
 

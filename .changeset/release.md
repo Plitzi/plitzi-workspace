@@ -54,6 +54,9 @@
 
 ## Builder
 
+- **Switches and checkboxes in forms show and keep their field's state** (`@plitzi/plitzi-ui` 1.6.52): a style
+  variable's "Per theme", and a schema variable of type switch or checkbox, opened with what they hold and saved it.
+  A schema variable's switch or checkbox is drawn at its own size: given the row's width, its track was 0 px wide.
 - **A runtime waiting for its code says why**: Runtime → Environments reads "Waiting to start" and says whether Plitzi
   is under maintenance, the environment is, or the platform is out of reach — since when, and how many times it asked —
   where it read "Starting" for as long as it waited.
@@ -79,6 +82,10 @@
   its sub-values with it.
 
 ## Shared
+
+- **`SpaceAddVariable` sends a variable's value as JSON** (`$value: Json`), as `SpaceUpdateVariable` did: a number or a
+  switch's state is sent as it is, which a `String` refused. A server answering the builder's documents takes `Json`
+  for `SpaceAddVariable`'s `value` and for `SpaceVariable`'s and its sub-values' `value`.
 
 - `SpaceRuntimeEnvironment.waitingFor` (`SpaceRuntimeWaiting`): why a runtime starting waits for its code, as it said
   when it last asked; asked for by `SpaceRuntimeQuery`.

@@ -5,7 +5,7 @@ const SpaceAddVariableMutation = /* GraphQL */ `
     $name: String!
     $category: String
     $type: String!
-    $value: String
+    $value: Json
     $subValues: [SpaceVariableSubValueInput]
   ) {
     SpaceAddVariable(
