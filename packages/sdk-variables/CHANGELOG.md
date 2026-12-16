@@ -1,5 +1,11 @@
 # @plitzi/sdk-variables
 
+## 0.40.5
+
+### Patch Changes
+
+- @plitzi/sdk-shared@0.40.5
+
 ## 0.40.4
 
 ### Patch Changes
