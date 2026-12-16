@@ -15,13 +15,12 @@ import type { ChangeEvent } from 'react';
 
 /**
  * What few need and nobody needs first: how styles take a screen's width, how pages are sent, the page's state between
- * visits, the look of notifications, and the dev tools on the published site. Each saves to the draft as it changes.
+ * visits and the look of notifications. Each saves to the draft as it changes; the dev tools for visitors are Security's.
  */
 const AdvancedSettings = () => {
   const [[settings, styleMode, pageIds]] = useBuilderStore(['schema.settings', 'style.mode', 'schema.pages']);
   const { eventBridge } = use(EventBridgeContext);
   const [wholeDocument, setWholeDocument] = useState(Boolean(settings.wholeDocument));
-  const [debugMode, setDebugMode] = useState(Boolean(settings.debugMode));
 
   const handleMode = useCallback(
     (value: string) => void eventBridge.emit('main', 'styleUpdateSettings', 'mode', value),
@@ -33,14 +32,6 @@ const AdvancedSettings = () => {
       setWholeDocument(event.target.checked);
       // Left out rather than false: the setting's absence is the default, and the document says only what differs.
       void eventBridge.emit('main', 'schemaUpdateSettings', event.target.checked ? true : undefined, 'wholeDocument');
-    },
-    [eventBridge]
-  );
-
-  const handleDebugMode = useCallback(
-    (event: ChangeEvent<HTMLInputElement>) => {
-      setDebugMode(event.target.checked);
-      void eventBridge.emit('main', 'schemaUpdateSettings', event.target.checked, 'debugMode');
     },
     [eventBridge]
   );
@@ -84,17 +75,6 @@ const AdvancedSettings = () => {
       </ViewSection>
       <StateSettings />
       <NotificationsSettings />
-      <ViewSection id="debugging" title="Debugging" rows>
-        <SettingRow
-          label="Dev tools on the published site"
-          description="Anyone who opens your site — its plitzi.app address, or a domain of yours — can then open them with Shift+F12 and read its elements, state and interactions. Switch it off when you are done."
-          htmlFor="debugMode"
-        >
-          <div className="flex justify-end">
-            <Switch id="debugMode" name="debugMode" size="sm" checked={debugMode} onChange={handleDebugMode} />
-          </div>
-        </SettingRow>
-      </ViewSection>
     </ViewPage>
   );
 };

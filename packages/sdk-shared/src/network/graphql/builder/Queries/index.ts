@@ -37,6 +37,7 @@ import SpaceReviewLinksQuery from './Space/SpaceReviewLinksQuery';
 import SpaceReviewsQuery from './Space/SpaceReviewsQuery';
 import SpaceRuntimeQuery from './Space/SpaceRuntimeQuery';
 import SpaceScheduledPublishesQuery from './Space/SpaceScheduledPublishesQuery';
+import SpaceSecurityQuery from './Space/SpaceSecurityQuery';
 import SpaceShareImageQuery from './Space/SpaceShareImageQuery';
 import SpaceSinceLastLookedQuery from './Space/SpaceSinceLastLookedQuery';
 import SpaceSnapshotsQuery from './Space/SpaceSnapshotsQuery';
@@ -90,6 +91,7 @@ import type { TSpaceReviewLinksQuery } from './Space/SpaceReviewLinksQuery';
 import type { TSpaceReviewsQuery } from './Space/SpaceReviewsQuery';
 import type { TSpaceRuntimeQuery } from './Space/SpaceRuntimeQuery';
 import type { TSpaceScheduledPublishesQuery } from './Space/SpaceScheduledPublishesQuery';
+import type { TSpaceSecurityQuery } from './Space/SpaceSecurityQuery';
 import type { TSpaceShareImageQuery } from './Space/SpaceShareImageQuery';
 import type { TSpaceSinceLastLookedQuery } from './Space/SpaceSinceLastLookedQuery';
 import type { TSpaceSnapshotsQuery } from './Space/SpaceSnapshotsQuery';
@@ -162,6 +164,7 @@ export type BuilderQueriesMap = {
   SpaceReleases: TSpaceReleasesQuery;
   SpaceMaintenance: TSpaceMaintenanceQuery;
   SpaceTargets: TSpaceTargetsQuery;
+  SpaceSecurity: TSpaceSecurityQuery;
   SpaceScheduledPublishes: TSpaceScheduledPublishesQuery;
   SpacePublishCheck: TSpacePublishCheckQuery;
   SpaceDeployDetail: TSpaceDeployDetailQuery;
@@ -217,6 +220,7 @@ const BuilderQueries: Record<keyof BuilderQueriesMap, string> = {
   SpaceReleases: SpaceReleasesQuery,
   SpaceMaintenance: SpaceMaintenanceQuery,
   SpaceTargets: SpaceTargetsQuery,
+  SpaceSecurity: SpaceSecurityQuery,
   SpaceScheduledPublishes: SpaceScheduledPublishesQuery,
   SpacePublishCheck: SpacePublishCheckQuery,
   SpaceDeployDetail: SpaceDeployDetailQuery,

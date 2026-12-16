@@ -42,6 +42,7 @@ import ViewButtons from './ViewButtons';
 import ZoomButtons from './ZoomButtons';
 import { PUBLISHED_ENVIRONMENTS, revisionName } from '../../helpers/environments';
 import { FORM_MODAL, SHEET_MODAL, WIDE_MODAL } from '../../helpers/modalSizes';
+import useOpenSettings from '../../hooks/useOpenSettings';
 import useSpaceTargets from '../../hooks/useSpaceTargets';
 import PublishSheet from '../../models/PublishSheet';
 import SnapshotForm from '../../models/SnapshotForm';
@@ -67,6 +68,7 @@ const AppHeader = () => {
   const { locked } = useSpaceEntitlements();
   // Snapshot and Publish are a publisher's: a role without them is not offered either.
   const { may } = useSpaceAccess();
+  const openSettings = useOpenSettings();
   // A branch is never published: its header says which branch it is, and the release cluster is the draft's.
   const workingBranch = useWorkingBranch();
   const publishes = may('spacePublish') && workingBranch === undefined;
@@ -505,10 +507,10 @@ const AppHeader = () => {
                       },
                       {
                         id: 'header-targets',
-                        label: 'Domains and targets',
-                        detail: 'Add a domain, verify it, say where it is deployed',
-                        icon: 'fa-solid fa-globe',
-                        onSelect: () => window.open(`${consoleUrl}#domains`, '_blank', 'noopener,noreferrer')
+                        label: 'Domains',
+                        detail: 'Add a domain, check its DNS, where it is served and its security',
+                        icon: 'fa-solid fa-link',
+                        onSelect: () => openSettings('domains', '')
                       }
                     ]
                   }

@@ -29,6 +29,7 @@ describe('useSettingsAttention', () => {
 
   it('marks its own accounts that send no email, and dev tools left on for visitors', () => {
     expect(attentionOf({}, { enabled: true, mailCredential: null })['sign-in']?.count).toBe(1);
-    expect(attentionOf({ debugMode: true }).advanced?.count).toBe(1);
+    expect(attentionOf({ debugMode: true }).security?.count).toBe(1);
+    expect(attentionOf({ debugMode: true }).advanced?.count).toBe(0);
   });
 });

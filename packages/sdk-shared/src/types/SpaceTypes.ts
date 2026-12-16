@@ -341,6 +341,86 @@ export type SpaceTarget = {
   locked: { error: string; requires: string; upgradeUrl: string } | null;
   /** A server of the owner's own past the oldest version Plitzi answers: rebuilt before it is served again. */
   required: string | null;
+  /** The records its DNS must hold, and whether the last sweep saw them. */
+  dns: SpaceDomainDns;
+  /** What its pages are held to; none on a host of Plitzi's, held to what the platform sets. */
+  security: SpaceDomainSecurity | null;
+};
+
+/** A page's script policy: `report-only` reports what it would refuse, `enforce` refuses it, `off` sends none. */
+export type SpaceScriptPolicy = 'off' | 'report-only' | 'enforce';
+
+/** How far browsers keep to https on a domain: not at all, that host, or every sub-domain of it too. */
+export type SpaceDomainHsts = 'off' | 'host' | 'subdomains';
+
+/** What one domain of the space's own holds its pages to — Plitzi's hosts are held to what the platform sets. */
+export type SpaceDomainSecurity = {
+  hsts: SpaceDomainHsts;
+  /** Its own; none is the space's. */
+  scriptPolicy: SpaceScriptPolicy | null;
+  /** The https origins that may frame its pages, beside its own. */
+  frameAncestors: string[];
+};
+
+/** What the browser refused, or would refuse, under the space's script policy — kept a week. */
+export type SpaceScriptPolicyReport = {
+  environment: string;
+  page: string;
+  blocked: string;
+  directive: string;
+  source: string;
+  sample: string;
+  disposition: 'report' | 'enforce';
+  firstSeenAt: number;
+  lastSeenAt: number;
+  times: number;
+};
+
+/** The space's security, as Settings → Security draws it. */
+export type SpaceSecurity = {
+  /** The space's, on every host but a domain that says its own; none is the server's. */
+  scriptPolicy: SpaceScriptPolicy | null;
+  serverScriptPolicy: SpaceScriptPolicy;
+  reports: SpaceScriptPolicyReport[];
+};
+
+/** A record a domain's DNS must hold: its TXT proves the domain is the owner's, its CNAME or A sends it to Plitzi. */
+export type SpaceDnsRecord = {
+  type: 'TXT' | 'CNAME' | 'A';
+  name: string;
+  value: string;
+  purpose: 'ownership' | 'routing';
+};
+
+/** A domain's DNS, as the last sweep left it — no lookup made to say it. */
+export type SpaceDomainDns = {
+  /** Plitzi's own wildcard: nothing to prove, nothing to publish. */
+  platformOwned: boolean;
+  /** Exactly what to create in the domain's zone, empty when there is nothing to do. */
+  required: SpaceDnsRecord[];
+  /** The last sweep did not see the records — or its resolver could not answer. */
+  lastCheckFailed: boolean;
+  /** While a verified domain's records are missing: when it stops being served (UTC epoch seconds). */
+  graceExpiresAt: number | null;
+};
+
+/** One lookup of a check: what was expected, what answered. */
+export type SpaceDnsCheck = {
+  ok: boolean;
+  outcome: 'found' | 'absent' | 'unknown';
+  expected: string;
+  found: string[];
+  error?: string;
+};
+
+/** A domain's records checked right now. */
+export type SpaceDomainVerification = {
+  domain: string;
+  platformOwned: boolean;
+  required: SpaceDnsRecord[];
+  ownership: SpaceDnsCheck;
+  routing: SpaceDnsCheck;
+  checkedAt: number;
 };
 
 export type SpaceTargets = {

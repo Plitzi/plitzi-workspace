@@ -9,17 +9,18 @@ import Checklist from '@pmodules/App/components/Checklist';
 import Notice from '@pmodules/App/components/Notice';
 import { ViewNavContext } from '@pmodules/App/components/ViewNav';
 import ViewPage from '@pmodules/App/components/ViewPage';
+import useSpaceTargets from '@pmodules/App/hooks/useSpaceTargets';
 import useBuilderNetwork from '@pmodules/Network/hooks/useBuilderNetwork';
 import useGraphQL from '@pmodules/Network/hooks/useGraphQL';
 
-import { plural, state } from './helpers';
+import { domainsState, plural, securityState, state } from './helpers';
 import { modeOf, SIGN_IN_MODES } from '../SignInSettings/helpers';
 
 import type { ChecklistStep } from '@pmodules/App/components/Checklist';
 
 /**
  * Where Settings opens: each part of the space's settings as it stands — the identity it shows, what crawlers may read,
- * how people sign in and who holds a role, its tenants, channels and the rarely changed — with the way into each, the
+ * what its pages are held to, how people sign in and who holds a role, its tenants, channels and the rarely changed — with the way into each, the
  * few things to set before publishing while any is missing, and what is on that should not stay on.
  */
 const SettingsOverview = () => {
@@ -28,6 +29,9 @@ const SettingsOverview = () => {
   const { webId } = useBuilderNetwork();
   const { data: tenancy } = useGraphQL('SpaceTenancy', result => result?.SpaceTenancy);
   const { data: visitors = [] } = useGraphQL('SpaceVisitors', result => result?.SpaceVisitors);
+  const { data: security } = useGraphQL('SpaceSecurity', result => result?.SpaceSecurity);
+  const { targets } = useSpaceTargets();
+  const ownDomains = (targets?.targets ?? []).filter(target => !target.plitziOwned);
   const [hidden, setHidden] = useStorage<boolean>(`builder-state.settingsBeforePublish.${String(webId)}`, false);
 
   const identity = [settings.siteName, settings.favicon, settings.shareImage, settings.language].filter(
@@ -43,7 +47,7 @@ const SettingsOverview = () => {
 
   const handleOpen = useCallback((id: string) => open(id), [open]);
   const handleOpenSite = useCallback(() => open('site'), [open]);
-  const handleOpenAdvanced = useCallback(() => open('advanced'), [open]);
+  const handleOpenSecurity = useCallback(() => open('security'), [open]);
   const handleHide = useCallback(() => setHidden(true), [setHidden]);
 
   const openSite = (
@@ -96,8 +100,8 @@ const SettingsOverview = () => {
               <b className="font-semibold">Dev tools are on for visitors.</b> Anyone who opens your site can read its
               elements, state and interactions. Switch them off when you are done.
             </span>
-            <Button size="xs" intent="secondary" onClick={handleOpenAdvanced}>
-              Open Advanced
+            <Button size="xs" intent="secondary" onClick={handleOpenSecurity}>
+              Open Security
             </Button>
           </span>
         </Notice>
@@ -133,12 +137,32 @@ const SettingsOverview = () => {
             icon="fa-solid fa-magnifying-glass"
             iconClassName="bg-sky-50 text-sky-700 dark:bg-sky-400/10 dark:text-sky-300"
             count={blocked}
-            description="Which AI crawlers may read it, and robots.txt, llms.txt and security.txt."
+            description="Which AI crawlers may read it, and robots.txt and llms.txt."
             state={
               blocked === 0
                 ? state('Every crawler may read it', 'neutral')
                 : state(`${plural(blocked, 'kind', 'kinds')} of AI crawler kept out`, 'success')
             }
+            onOpen={handleOpen}
+          />
+          <BlockCard
+            id="domains"
+            title="Domains"
+            icon="fa-solid fa-link"
+            iconClassName="bg-violet-50 text-violet-700 dark:bg-violet-400/10 dark:text-violet-300"
+            count={ownDomains.length}
+            description="Your Plitzi address and your own domains: their DNS, where each is served, automation and security."
+            state={domainsState(ownDomains)}
+            onOpen={handleOpen}
+          />
+          <BlockCard
+            id="security"
+            title="Security"
+            icon="fa-solid fa-shield-halved"
+            iconClassName="bg-rose-50 text-rose-700 dark:bg-rose-400/10 dark:text-rose-300"
+            count={null}
+            description="The script policy every page keeps to, security.txt and the dev tools for visitors."
+            state={securityState(settings.debugMode === true, security)}
             onOpen={handleOpen}
           />
           <BlockCard
@@ -200,12 +224,8 @@ const SettingsOverview = () => {
             icon="fa-solid fa-sliders"
             iconClassName="bg-ui-hover text-ui-fg-muted"
             count={null}
-            description="Breakpoints, pages sent with the first one, the state kept between visits, debugging."
-            state={
-              settings.debugMode === true
-                ? state('Dev tools on for visitors', 'caution')
-                : state('As Plitzi sets them, unless you changed one', 'neutral')
-            }
+            description="Breakpoints, pages sent with the first one, the state kept between visits, notifications."
+            state={state('As Plitzi sets them, unless you changed one', 'neutral')}
             onOpen={handleOpen}
           />
         </div>

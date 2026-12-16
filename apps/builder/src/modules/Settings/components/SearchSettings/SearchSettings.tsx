@@ -4,7 +4,6 @@ import { useCallback, use, useState } from 'react';
 import { EventBridgeContext } from '@plitzi/sdk-event-bridge';
 import { AI_CRAWLER_KINDS, isAiCrawlerKind } from '@plitzi/sdk-shared/schema';
 import { useBuilderStore } from '@plitzi/sdk-shared/store';
-import Disclosure from '@pmodules/App/components/Disclosure';
 import SettingRow from '@pmodules/App/components/SettingRow';
 import ViewPage from '@pmodules/App/components/ViewPage';
 import ViewSection from '@pmodules/App/components/ViewSection';
@@ -15,14 +14,13 @@ import type { AiCrawlerKind } from '@plitzi/sdk-shared/schema';
 
 /**
  * What search engines and assistants may read of the site, and the files they read it from: `robots.txt`, the AI
- * crawlers it turns away, `llms.txt` and `security.txt`. Each left empty is the site's own default, and says so. Saved
+ * crawlers it turns away and `llms.txt` (`security.txt` is Security's). Each left empty is the site's own default, and says so. Saved
  * to the draft as it changes.
  */
 const SearchSettings = () => {
   const [[settings]] = useBuilderStore(['schema.settings']);
   const { eventBridge } = use(EventBridgeContext);
   const [robotsTxt, setRobotsTxt] = useState(settings.robotsTxt ?? '');
-  const [securityTxt, setSecurityTxt] = useState(settings.securityTxt ?? '');
   const [llmsTxt, setLlmsTxt] = useState(settings.llmsTxt ?? '');
   const [blocked, setBlocked] = useState<AiCrawlerKind[]>(() =>
     Array.isArray(settings.blockAiCrawlers) ? settings.blockAiCrawlers.filter(isAiCrawlerKind) : []
@@ -37,14 +35,6 @@ const SearchSettings = () => {
     (value: string) => {
       setRobotsTxt(value);
       save('robotsTxt', value === '' ? undefined : value);
-    },
-    [save]
-  );
-
-  const handleSecurity = useCallback(
-    (value: string) => {
-      setSecurityTxt(value);
-      save('securityTxt', value === '' ? undefined : value);
     },
     [save]
   );
@@ -121,28 +111,6 @@ const SearchSettings = () => {
             onChange={handleLlms}
           />
         </SettingRow>
-        <Disclosure
-          label="security.txt"
-          summary={securityTxt === '' ? 'None published' : 'Published at /.well-known/security.txt'}
-          defaultOpen={securityTxt !== ''}
-        >
-          <SettingRow
-            layout="stack"
-            label="Where to report a flaw"
-            description="Whoever finds a security flaw in the site writes to you here, at /.well-known/security.txt. Empty, that address answers that the site publishes none."
-            htmlFor="securityTxt"
-          >
-            <TextArea
-              size="sm"
-              id="securityTxt"
-              name="securityTxt"
-              placeholder={'Contact: mailto:security@example.com\nExpires: 2027-12-31T23:00:00.000Z'}
-              rows={3}
-              value={securityTxt}
-              onChange={handleSecurity}
-            />
-          </SettingRow>
-        </Disclosure>
       </ViewSection>
       <p className="text-ui-fg-subtle text-xs">Saved to the draft as you change it; your next publish takes it live.</p>
     </ViewPage>

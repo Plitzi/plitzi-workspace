@@ -52,6 +52,7 @@ import SpaceStartRuntimeMutation from './Space/runtime/SpaceStartRuntimeMutation
 import SpaceStopRuntimeMutation from './Space/runtime/SpaceStopRuntimeMutation';
 import SetNotificationPrefsMutation from './Space/SetNotificationPrefsMutation';
 import SpaceMakeShareImageMutation from './Space/shareImage/SpaceMakeShareImageMutation';
+import SpaceAddDomainMutation from './Space/SpaceAddDomainMutation';
 import SpaceAddElementMutation from './Space/SpaceAddElementMutation';
 import SpaceAddPluginMutation from './Space/SpaceAddPluginMutation';
 import SpaceAddSnippetMutation from './Space/SpaceAddSnippetMutation';
@@ -85,6 +86,7 @@ import SpaceMarkLookedMutation from './Space/SpaceMarkLookedMutation';
 import SpaceMoveElementMutation from './Space/SpaceMoveElementMutation';
 import SpacePublishMutation from './Space/SpacePublishMutation';
 import SpaceRedeployMutation from './Space/SpaceRedeployMutation';
+import SpaceRemoveDomainMutation from './Space/SpaceRemoveDomainMutation';
 import SpaceRemoveElementMutation from './Space/SpaceRemoveElementMutation';
 import SpaceRemovePluginMutation from './Space/SpaceRemovePluginMutation';
 import SpaceRenameElementMutation from './Space/SpaceRenameElementMutation';
@@ -100,6 +102,8 @@ import SpaceRollbackMutation from './Space/SpaceRollbackMutation';
 import SpaceRunE2eTestsMutation from './Space/SpaceRunE2eTestsMutation';
 import SpaceSchedulePublishMutation from './Space/SpaceSchedulePublishMutation';
 import SpaceSetDesignSystemLockMutation from './Space/SpaceSetDesignSystemLockMutation';
+import SpaceSetDomainSecurityMutation from './Space/SpaceSetDomainSecurityMutation';
+import SpaceSetScriptPolicyMutation from './Space/SpaceSetScriptPolicyMutation';
 import SpaceSetSlackMutation from './Space/SpaceSetSlackMutation';
 import SpaceSetTargetMutation from './Space/SpaceSetTargetMutation';
 import SpaceSetTestsMutation from './Space/SpaceSetTestsMutation';
@@ -109,6 +113,7 @@ import SpaceUpdateElementsMutation from './Space/SpaceUpdateElementsMutation';
 import SpaceUpdatePluginMutation from './Space/SpaceUpdatePluginMutation';
 import SpaceUpdateSchemaMutation from './Space/SpaceUpdateSchemaMutation';
 import SpaceUpdateSettingsMutation from './Space/SpaceUpdateSettingsMutation';
+import SpaceVerifyDomainMutation from './Space/SpaceVerifyDomainMutation';
 import SpaceWebhookCreateMutation from './Space/SpaceWebhookCreateMutation';
 import SpaceWebhookPingMutation from './Space/SpaceWebhookPingMutation';
 import SpaceWebhookRemoveMutation from './Space/SpaceWebhookRemoveMutation';
@@ -188,6 +193,7 @@ import type { TSpaceRemoveResourceMutation } from './Space/resources/SpaceRemove
 import type { TSpaceRemoveUnusedServerCodeMutation } from './Space/resources/SpaceRemoveUnusedServerCodeMutation';
 import type { TSetNotificationPrefsMutation } from './Space/SetNotificationPrefsMutation';
 import type { TSpaceMakeShareImageMutation } from './Space/shareImage/SpaceMakeShareImageMutation';
+import type { TSpaceAddDomainMutation } from './Space/SpaceAddDomainMutation';
 import type { TSpaceAddPluginMutation } from './Space/SpaceAddPluginMutation';
 import type { TSpaceBranchCreateMutation } from './Space/SpaceBranchCreateMutation';
 import type { TSpaceBranchMergeMutation } from './Space/SpaceBranchMergeMutation';
@@ -217,6 +223,7 @@ import type { TSpaceMarkDeliveredMutation } from './Space/SpaceMarkDeliveredMuta
 import type { TSpaceMarkLookedMutation } from './Space/SpaceMarkLookedMutation';
 import type { TSpacePublishMutation } from './Space/SpacePublishMutation';
 import type { TSpaceRedeployMutation } from './Space/SpaceRedeployMutation';
+import type { TSpaceRemoveDomainMutation } from './Space/SpaceRemoveDomainMutation';
 import type { TSpaceRenameElementMutation } from './Space/SpaceRenameElementMutation';
 import type { TSpaceRestoreElementMutation } from './Space/SpaceRestoreElementMutation';
 import type { TSpaceReviewLinkCreateMutation } from './Space/SpaceReviewLinkCreateMutation';
@@ -230,11 +237,14 @@ import type { TSpaceRollbackMutation } from './Space/SpaceRollbackMutation';
 import type { TSpaceRunE2eTestsMutation } from './Space/SpaceRunE2eTestsMutation';
 import type { TSpaceSchedulePublishMutation } from './Space/SpaceSchedulePublishMutation';
 import type { TSpaceSetDesignSystemLockMutation } from './Space/SpaceSetDesignSystemLockMutation';
+import type { TSpaceSetDomainSecurityMutation } from './Space/SpaceSetDomainSecurityMutation';
+import type { TSpaceSetScriptPolicyMutation } from './Space/SpaceSetScriptPolicyMutation';
 import type { TSpaceSetSlackMutation } from './Space/SpaceSetSlackMutation';
 import type { TSpaceSetTargetMutation } from './Space/SpaceSetTargetMutation';
 import type { TSpaceSetTestsMutation } from './Space/SpaceSetTestsMutation';
 import type { TSpaceTargetAutomationMutation } from './Space/SpaceTargetAutomationMutation';
 import type { TSpaceUpdatePluginMutation } from './Space/SpaceUpdatePluginMutation';
+import type { TSpaceVerifyDomainMutation } from './Space/SpaceVerifyDomainMutation';
 import type { TSpaceWebhookCreateMutation } from './Space/SpaceWebhookCreateMutation';
 import type { TSpaceWebhookPingMutation } from './Space/SpaceWebhookPingMutation';
 import type { TSpaceWebhookRemoveMutation } from './Space/SpaceWebhookRemoveMutation';
@@ -375,6 +385,11 @@ export type BuilderMutationsMap = {
   SpaceRedeploy: TSpaceRedeployMutation;
   SpaceCancelDeploy: TSpaceCancelDeployMutation;
   SpaceSetTarget: TSpaceSetTargetMutation;
+  SpaceRemoveDomain: TSpaceRemoveDomainMutation;
+  SpaceVerifyDomain: TSpaceVerifyDomainMutation;
+  SpaceAddDomain: TSpaceAddDomainMutation;
+  SpaceSetDomainSecurity: TSpaceSetDomainSecurityMutation;
+  SpaceSetScriptPolicy: TSpaceSetScriptPolicyMutation;
   SpaceCancelScheduledPublish: TSpaceCancelScheduledPublishMutation;
   SpaceSchedulePublish: TSpaceSchedulePublishMutation;
   SpaceTargetAutomation: TSpaceTargetAutomationMutation;
@@ -523,6 +538,11 @@ const BuilderMutations: Record<keyof BuilderMutationsMap, string> = {
   SpaceRedeploy: SpaceRedeployMutation,
   SpaceCancelDeploy: SpaceCancelDeployMutation,
   SpaceSetTarget: SpaceSetTargetMutation,
+  SpaceRemoveDomain: SpaceRemoveDomainMutation,
+  SpaceVerifyDomain: SpaceVerifyDomainMutation,
+  SpaceAddDomain: SpaceAddDomainMutation,
+  SpaceSetDomainSecurity: SpaceSetDomainSecurityMutation,
+  SpaceSetScriptPolicy: SpaceSetScriptPolicyMutation,
   SpaceCancelScheduledPublish: SpaceCancelScheduledPublishMutation,
   SpaceSchedulePublish: SpaceSchedulePublishMutation,
   SpaceTargetAutomation: SpaceTargetAutomationMutation,

@@ -33,7 +33,6 @@ import SheetFrame from './SheetFrame';
 import SheetTabs from './SheetTabs';
 import ShowWhat from './ShowWhat';
 import TargetNotices from './TargetNotices';
-import TargetSettings from './TargetSettings';
 import useDomainAccess from './useDomainAccess';
 import useKeepLatest from './useKeepLatest';
 import usePublishCheck from './usePublishCheck';
@@ -42,6 +41,7 @@ import { useVersionChanges } from '../../components/ChangesSummary';
 import Notice from '../../components/Notice';
 import { ENVIRONMENT_META, revisionName } from '../../helpers/environments';
 import useLatestSnapshots from '../../hooks/useLatestSnapshots';
+import useOpenSettings from '../../hooks/useOpenSettings';
 import useSpaceTargets from '../../hooks/useSpaceTargets';
 
 import type { PublishedEnvironment } from '../../helpers/environments';
@@ -62,7 +62,6 @@ type View =
   | { name: 'publish' }
   | { name: 'history' }
   | { name: 'maintenance' }
-  | { name: 'settings' }
   | { name: 'deploy'; deployId: number; said: string }
   | { name: 'done'; said: string };
 
@@ -73,12 +72,6 @@ const firstDomain = (domains: readonly SpaceTarget[], environment: Environment |
   domains.find(t => t.verified && t.environment !== 'main') ??
   domains.find(t => t.verified) ??
   domains.at(0);
-
-/** A target's settings as the settings form reads them: its kept values, as text. */
-const configOf = (target: SpaceTarget): Record<string, string> =>
-  Object.fromEntries(
-    Object.entries(target.config ?? {}).flatMap(([key, value]) => (typeof value === 'string' ? [[key, value]] : []))
-  );
 
 /**
  * Publish, for somebody who has never done it: where the site is, in one list — the space's own
@@ -94,7 +87,8 @@ const PublishSheet = ({
   view: askedView,
   onClose
 }: PublishSheetProps) => {
-  const { mutate, webId } = useBuilderNetwork();
+  const { mutate } = useBuilderNetwork();
+  const openSettings = useOpenSettings();
   const { locked } = useSpaceEntitlements();
   const { byEnvironment, refresh: refreshLatest } = useLatestSnapshots();
   const { refresh: refreshIssues } = useSpaceIssues();
@@ -233,7 +227,6 @@ const PublishSheet = ({
   });
   const scheduleLocked = locked('deployAutomation');
   const canSchedule = environment !== 'main' && !refusal;
-  const addUrl = `${typeof window === 'undefined' ? 'https://plitzi.com' : window.location.origin}/spaces/${String(webId)}#domains`;
 
   const afterWrite = useCallback(async () => {
     await Promise.all([refreshHistory(), refreshTargets(), refreshDeployments()]);
@@ -404,11 +397,21 @@ const PublishSheet = ({
     setRollingBackTo(undefined);
     setFailure(undefined);
   }, []);
-  const handleSettings = useCallback((domain: string) => {
-    setPickedDomain(domain);
-    setView({ name: 'settings' });
-  }, []);
+  const handleAddDomain = useCallback(() => {
+    openSettings('domains', '');
+    onClose();
+  }, [onClose, openSettings]);
+
+  // Everything of a domain is set in Settings → Domains: the sheet steps aside for it.
+  const handleSettings = useCallback(
+    (domain: string) => {
+      openSettings('domains', domain);
+      onClose();
+    },
+    [onClose, openSettings]
+  );
   const handleShowPublish = useCallback(() => setView({ name: 'publish' }), []);
+
   const handleShowHistory = useCallback(() => setView({ name: 'history' }), []);
   const handleShowMaintenance = useCallback(() => setView({ name: 'maintenance' }), []);
   const handleEnvironment = useCallback((value: Environment) => {
@@ -454,7 +457,6 @@ const PublishSheet = ({
       window.open(`https://${target.domain}`, '_blank', 'noopener,noreferrer');
     }
   }, [target]);
-  const handleRefreshTargets = useCallback(() => void refreshTargets(), [refreshTargets]);
   const handleOwnAccessChanged = useCallback(async () => {
     await Promise.all([refreshTargets(), refreshDeployments()]);
   }, [refreshDeployments, refreshTargets]);
@@ -479,19 +481,6 @@ const PublishSheet = ({
         onRollBack={handleAskRollBack}
         onOpenSite={handleOpenSite}
         onDone={onClose}
-      />
-    );
-  }
-
-  if (view.name === 'settings' && target && catalog) {
-    return (
-      <TargetSettings
-        target={target}
-        lockedBy={locked('deployAutomation')?.requires}
-        catalog={catalog}
-        config={configOf(target)}
-        onSaved={handleRefreshTargets}
-        onBack={handleShowPublish}
       />
     );
   }
@@ -553,7 +542,7 @@ const PublishSheet = ({
         domains={domains}
         chosen={target?.domain}
         loading={loadingTargets}
-        addUrl={addUrl}
+        onAdd={handleAddDomain}
         lockedBy={locked('customDomain')?.requires}
         onChoose={handleChooseDomain}
         onSettings={handleSettings}

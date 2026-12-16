@@ -2,12 +2,14 @@ import AttentionMark from '@pmodules/App/components/AttentionMark';
 import ViewNav from '@pmodules/App/components/ViewNav';
 import Channels from '@pmodules/Channels';
 import { DesignSystemSettings } from '@pmodules/DesignSystem';
+import Domains from '@pmodules/Domains';
 import { Integrations } from '@pmodules/Notifications';
 import Tenants from '@pmodules/Tenants';
 import Visitors from '@pmodules/Visitors';
 
 import AdvancedSettings from './components/AdvancedSettings';
 import SearchSettings from './components/SearchSettings';
+import SecuritySettings from './components/SecuritySettings';
 import SettingsOverview from './components/SettingsOverview';
 import SignInSettings from './components/SignInSettings';
 import SiteSettings from './components/SiteSettings';
@@ -21,7 +23,9 @@ const GROUPS: ViewNavGroup[] = [
     label: 'Your site',
     sections: [
       { id: 'site', label: 'Site', icon: 'fa-solid fa-globe', content: <SiteSettings /> },
-      { id: 'search', label: 'Search & AI', icon: 'fa-solid fa-magnifying-glass', content: <SearchSettings /> }
+      { id: 'search', label: 'Search & AI', icon: 'fa-solid fa-magnifying-glass', content: <SearchSettings /> },
+      { id: 'domains', label: 'Domains', icon: 'fa-solid fa-link', content: <Domains /> },
+      { id: 'security', label: 'Security', icon: 'fa-solid fa-shield-halved', content: <SecuritySettings /> }
     ]
   },
   {
@@ -50,8 +54,9 @@ const FOOTER: ViewNavSection[] = [
 ];
 
 /**
- * The space's settings, by what a person came to do: how the site introduces itself and what crawlers may read; who
- * signs in, the roles they hold and the tenants it serves; its realtime channels — and, at the foot, what few need.
+ * The space's settings, by what a person came to do: how the site introduces itself, what crawlers may read, its
+ * domains and what its pages are held to; who signs in, the roles they hold and the tenants it serves; its realtime channels — and, at
+ * the foot, what few need.
  */
 const Settings = () => {
   const attention = useSettingsAttention();

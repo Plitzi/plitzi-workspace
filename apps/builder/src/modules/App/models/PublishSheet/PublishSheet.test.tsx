@@ -12,6 +12,8 @@ const target = (domain: string, extra: Partial<SpaceTarget> = {}): SpaceTarget =
   verified: true,
   plitziOwned: false,
   ownAddress: false,
+  dns: { platformOwned: false, required: [], lastCheckFailed: false, graceExpiresAt: null },
+  security: { hsts: 'host', scriptPolicy: null, frameAncestors: [] },
   mode: 'ssr',
   provider: 'ssr',
   providerLabel: 'Plitzi',

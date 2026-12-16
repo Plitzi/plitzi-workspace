@@ -9,8 +9,8 @@ export type DomainListProps = {
   domains: readonly SpaceTarget[];
   chosen: string | undefined;
   loading: boolean;
-  /** Where the space's domains are added: the console's Domains tab. */
-  addUrl: string;
+  /** Where the space's domains are added: Settings → Domains. */
+  onAdd: () => void;
   /** The plan that includes domains of the space's own, when its own does not. */
   lockedBy?: string;
   /** Choosing one is what publishing is about: absent in the history, which only reads them. */
@@ -28,11 +28,11 @@ const DomainList = ({
   domains,
   chosen,
   loading,
-  addUrl,
   lockedBy,
   publishing,
   onChoose,
-  onSettings
+  onSettings,
+  onAdd
 }: DomainListProps) => (
   <section className="flex flex-col gap-2" aria-label="Where your site is">
     <div className="flex flex-col gap-0.5">
@@ -60,11 +60,10 @@ const DomainList = ({
         </li>
       )}
       <li>
-        <a
-          href={addUrl}
-          target="_blank"
-          rel="noreferrer noopener"
-          className="text-primary-600 dark:text-primary-300 hover:bg-ui-hover flex items-start gap-2.5 px-3 py-2.5 text-sm font-medium"
+        <button
+          type="button"
+          className="text-primary-600 dark:text-primary-300 hover:bg-ui-hover flex w-full items-start gap-2.5 px-3 py-2.5 text-left text-sm font-medium"
+          onClick={onAdd}
         >
           <span className="border-primary-500/50 flex size-6 shrink-0 items-center justify-center rounded-md border border-dashed text-xs">
             <i className="fa-solid fa-plus" aria-hidden />
@@ -79,7 +78,7 @@ const DomainList = ({
               </span>
             )}
           </span>
-        </a>
+        </button>
       </li>
     </ul>
   </section>

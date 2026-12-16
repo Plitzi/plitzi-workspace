@@ -205,7 +205,7 @@ const refusalOf = ({
   }
 
   if (!target.verified) {
-    return `${target.domain} is not connected yet: its DNS record is missing. Add it where the domain was bought — the console's Domains tab says what to add — and publish here once it is checked.`;
+    return `${target.domain} is not connected yet: its DNS record is missing. Add it where the domain was bought — Settings → Domains says what to add — and publish here once it is checked.`;
   }
 
   if (target.locked) {

@@ -78,7 +78,7 @@ const DomainCard = ({ target, chosen, onChoose, onSettings }: DomainCardProps) =
       {onSettings && (
         <button
           type="button"
-          title={`Settings of ${target.domain}: where it is hosted, and its automation`}
+          title={`Settings of ${target.domain}: its DNS, where it is served, automation and security`}
           aria-label={`Settings of ${target.domain}`}
           className="text-ui-fg-subtle hover:text-ui-fg hover:bg-ui-hover my-1.5 mr-1.5 flex w-8 shrink-0 items-center justify-center rounded-md"
           onClick={handleSettings}

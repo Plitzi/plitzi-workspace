@@ -1,7 +1,8 @@
 import useStorage from '@plitzi/plitzi-ui/hooks/useStorage';
-import { useMemo } from 'react';
+import { useEffect, useMemo } from 'react';
 
 import NavItem from './components/NavItem';
+import { takeAskedSection } from './helpers';
 import ViewNavContext from './ViewNavContext';
 
 import type { ReactNode } from 'react';
@@ -38,13 +39,23 @@ export type ViewNavProps = {
  * A view that takes the canvas' place — Settings, Server — as a menu of its subjects beside the one open, the way a
  * settings page is read: grouped by what a person came to do, each with its icon and what it holds, the rarely needed
  * kept at the foot. The open one is remembered, and one that no longer exists falls back to the first; a section opens
- * another through `ViewNavContext`. On a narrow screen the menu is a row above the section.
+ * another through `ViewNavContext`, and a link one by its address (`?panel=<name>&section=<id>`). On a narrow screen the menu is a row above the section.
  */
 const ViewNav = ({ name, title, groups, footer = [], notice }: ViewNavProps) => {
   const sections = useMemo(() => [...groups.flatMap(group => group.sections), ...footer], [groups, footer]);
   const [openId, setOpenId] = useStorage<string>(`builder-state.panelSections.${name}`, sections.at(0)?.id ?? '');
   const open = sections.find(section => section.id === openId) ?? sections.at(0);
   const context = useMemo(() => ({ openId: open?.id ?? '', open: setOpenId }), [open, setOpenId]);
+
+  useEffect(() => {
+    const asked = takeAskedSection(
+      name,
+      sections.map(section => section.id)
+    );
+    if (asked) {
+      setOpenId(asked);
+    }
+  }, [name, sections, setOpenId]);
 
   return (
     <ViewNavContext value={context}>

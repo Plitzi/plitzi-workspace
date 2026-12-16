@@ -28,7 +28,9 @@ const renderWith = (settings: Partial<Schema['settings']>) => {
     data:
       query === 'SpaceTenancy'
         ? { enabled: false, accounts: { enabled: false } }
-        : [{ id: '1', email: 'ada@example.com', role: 'staff' }]
+        : query === 'SpaceSecurity'
+          ? { scriptPolicy: 'enforce', serverScriptPolicy: 'report-only', reports: [], domains: [] }
+          : [{ id: '1', email: 'ada@example.com', role: 'staff' }]
   })) as unknown as typeof useGraphQL);
 
   return render(
@@ -66,6 +68,16 @@ describe('SettingsOverview', () => {
     expect(queryByText('Before you publish')).toBeNull();
     expect(getByText('All set')).toBeTruthy();
     expect(getByText('Dev tools are on for visitors.')).toBeTruthy();
+    // Dev tools are Security's: the warning opens it, and its card says it before the script policy.
+    expect(getByText('Dev tools on for visitors')).toBeTruthy();
+    fireEvent.click(getByText('Open Security'));
+    expect(open).toHaveBeenCalledWith('security');
+  });
+
+  it('says the script policy the site keeps to on the Security card', () => {
+    const { getByText } = renderWith({});
+
+    expect(getByText('Script policy: enforce')).toBeTruthy();
   });
 
   it('opens a part from its card', () => {

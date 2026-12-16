@@ -31,7 +31,6 @@ const useSettingsAttention = (): SettingsAttention => {
           browserState: keyTextOf(settings.browserState)
         }).length
       : 0;
-  const advanced = stateProblems + (settings.debugMode === true ? 1 : 0);
 
   return {
     site: { count: identity, tone: 'caution', label: `${String(identity)} of its name and language not set` },
@@ -41,10 +40,15 @@ const useSettingsAttention = (): SettingsAttention => {
       label: 'Its own accounts send no email: nobody can confirm their address'
     },
     tenants: { count: contract && !contract.ok ? 1 : 0, tone: 'danger', label: 'The tenants contract does not read' },
-    advanced: {
-      count: advanced,
+    security: {
+      count: settings.debugMode === true ? 1 : 0,
       tone: 'caution',
-      label: `${String(advanced)} to look at: dev tools on for visitors, or state lists that contradict each other`
+      label: 'Dev tools are on for visitors: anyone can read the site’s elements, state and interactions'
+    },
+    advanced: {
+      count: stateProblems,
+      tone: 'caution',
+      label: `${String(stateProblems)} state ${stateProblems === 1 ? 'list contradicts' : 'lists contradict'} another`
     }
   };
 };
