@@ -3,7 +3,7 @@ export type TSpaceAddComponentMutation = boolean;
 
 const SpaceAddComponentMutation = /* GraphQL */ `
   mutation SpaceAddComponentMutation($environment: String!, $branch: String, $component: Json!, $from: Json) {
-    SpaceAddComponent(environment: $environment branch: $branch, component: $component, from: $from)
+    SpaceAddComponent(environment: $environment, branch: $branch, component: $component, from: $from)
   }
 `;
 

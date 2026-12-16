@@ -14,6 +14,6 @@ describe('an agent on a branch', () => {
     expect(outcome.changedSchema).toBe(true);
     expect(outcome.changedData).toBe(false);
     expect(outcome.errors.map(error => error.code)).toEqual(['not-on-a-branch', 'not-on-a-branch']);
-    expect(outcome.errors[0].hint).toContain("Make it on the draft (leave branch out)");
+    expect(outcome.errors[0].hint).toContain('Make it on the draft (leave branch out)');
   });
 });

@@ -241,7 +241,9 @@ export const pushSpaceOf = async (
 
   const { status, data } = answered.value.reply;
   const where =
-    branch === undefined ? `${space.name}’s draft` : `${versionLabel({ environment: 'main', branch })} of ${space.name}`;
+    branch === undefined
+      ? `${space.name}’s draft`
+      : `${versionLabel({ environment: 'main', branch })} of ${space.name}`;
   if (status === 409 && data.refusal?.code === 'NOT_ON_A_BRANCH') {
     fail(
       'not-on-a-branch',

@@ -11,7 +11,7 @@ import type { SpaceEventName } from '../../../spaceEvents';
  */
 const SpaceEventSubscription = /* GraphQL */ `
   subscription SpaceEventSubscription($environment: String!, $branch: String) {
-    SpaceEvent(environment: $environment branch: $branch) {
+    SpaceEvent(environment: $environment, branch: $branch) {
       event
       data
     }

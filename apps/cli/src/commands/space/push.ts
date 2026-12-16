@@ -580,7 +580,9 @@ export const push = async (asked: string[], options: PushOptions): Promise<void>
   }
 
   const pushedTo =
-    branch === undefined ? `${space.name}’s draft` : `${versionLabel({ environment: 'main', branch })} of ${space.name}`;
+    branch === undefined
+      ? `${space.name}’s draft`
+      : `${versionLabel({ environment: 'main', branch })} of ${space.name}`;
 
   const force = options.force ?? false;
   if (options.dryRun) {

@@ -228,7 +228,9 @@ const checkedLookups = (
     ...(document
       ? {
           getTenantsContract: async (spaceId: number, at: SpaceRevision) =>
-            tenantsContractOf((await document(spaceId, { environment: at.environment }, at.revision))?.schema.settings.tenants),
+            tenantsContractOf(
+              (await document(spaceId, { environment: at.environment }, at.revision))?.schema.settings.tenants
+            ),
           getRouteSegments: async (spaceId: number, at: SpaceRevision) => {
             const schema = (await document(spaceId, { environment: at.environment }, at.revision))?.schema;
 

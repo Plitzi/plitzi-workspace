@@ -11,7 +11,14 @@ const SpaceAddPageFolderMutation = /* GraphQL */ `
     $parentId: String
     $tenant: String
   ) {
-    SpaceAddPageFolder(environment: $environment branch: $branch, name: $name, slug: $slug, parentId: $parentId, tenant: $tenant) {
+    SpaceAddPageFolder(
+      environment: $environment
+      branch: $branch
+      name: $name
+      slug: $slug
+      parentId: $parentId
+      tenant: $tenant
+    ) {
       id
       name
       slug

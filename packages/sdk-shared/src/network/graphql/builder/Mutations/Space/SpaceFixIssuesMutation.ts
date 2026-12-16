@@ -8,7 +8,7 @@ export type TSpaceFixIssuesMutation = { applied: TSpaceFix[]; schema: SchemaRaw 
 
 const SpaceFixIssuesMutation = /* GraphQL */ `
   mutation SpaceFixIssuesMutation($environment: String!, $branch: String) {
-    SpaceFixIssues(environment: $environment branch: $branch) {
+    SpaceFixIssues(environment: $environment, branch: $branch) {
       applied {
         code
         elementId

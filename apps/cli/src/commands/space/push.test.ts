@@ -366,9 +366,7 @@ describe('plitzi space push', () => {
 
     await writeOrigin(project, { ...origin, version: { environment: 'branch:spring-menu' } });
 
-    await expect(readOrigin(project)).rejects.toThrow(
-      '"version": { "environment": "main", "branch": "spring-menu" }'
-    );
+    await expect(readOrigin(project)).rejects.toThrow('"version": { "environment": "main", "branch": "spring-menu" }');
   });
 
   // A dry run of a project made with create --from opened the browser to choose a space: the project says its own.

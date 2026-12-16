@@ -7,8 +7,20 @@ export type TSpaceUpdatePluginMutation = { plugins: PluginRaw[] };
  * move the plugin, and a new version does not forget how the space configured it.
  */
 const SpaceUpdatePluginMutation = /* GraphQL */ `
-  mutation SpaceUpdatePluginMutation($environment: String!, $branch: String, $pluginType: String!, $resource: String, $settings: Json) {
-    SpaceUpdatePlugin(environment: $environment branch: $branch, pluginType: $pluginType, resource: $resource, settings: $settings) {
+  mutation SpaceUpdatePluginMutation(
+    $environment: String!
+    $branch: String
+    $pluginType: String!
+    $resource: String
+    $settings: Json
+  ) {
+    SpaceUpdatePlugin(
+      environment: $environment
+      branch: $branch
+      pluginType: $pluginType
+      resource: $resource
+      settings: $settings
+    ) {
       plugins {
         type
         resource

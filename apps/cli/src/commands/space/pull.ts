@@ -10,7 +10,14 @@ import { projectFromSpace } from '../../scaffold/fromSpace';
 import { DATA_DIR, FUNCTIONS_DIR } from '../../scaffold/paths';
 import { apiFor } from '../account/account';
 import { pullFunctions, writeFunctionsState } from '../functions/functions';
-import { branchOptionRefusal, download, fetchExport, functionsOnDisk, notFetched, versionLabel } from '../project/createFrom';
+import {
+  branchOptionRefusal,
+  download,
+  fetchExport,
+  functionsOnDisk,
+  notFetched,
+  versionLabel
+} from '../project/createFrom';
 import { findProject } from '../project/existingProject';
 import { projectFormatter } from '../project/projectFormatter';
 import { digest, digestsOf, givenFiles, isSpaceFile, readOrigin, writeOrigin } from '../project/spaceOrigin';

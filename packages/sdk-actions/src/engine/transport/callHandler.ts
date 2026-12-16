@@ -333,7 +333,8 @@ export const handleActionCall = async (deps: ActionCallDeps): Promise<void> => {
       (await resolveDebugAuthorization(
         config,
         async () =>
-        (await config.adapters.space.document(spaceId, placeServed(req.ctx.spaceDeployment), revision))?.schema.settings
+          (await config.adapters.space.document(spaceId, placeServed(req.ctx.spaceDeployment), revision))?.schema
+            .settings
       )));
 
   /**

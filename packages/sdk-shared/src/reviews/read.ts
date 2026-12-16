@@ -7,7 +7,13 @@ export type ReviewedVersion = { environment: string; branch?: string; revision: 
  * The version a review keeps, read back at the storage boundary: a branch's review is kept under its documents' key
  * (`branch:<name>`), said as the environment the branch was made from and the branch apart.
  */
-export const reviewedVersionOf = ({ environment, revision }: { environment: string; revision: number }): ReviewedVersion =>
+export const reviewedVersionOf = ({
+  environment,
+  revision
+}: {
+  environment: string;
+  revision: number;
+}): ReviewedVersion =>
   isBranchDocumentsKey(environment)
     ? { ...workingPlaceOf(environment), branch: branchNameOf(environment), revision }
     : { environment, revision };

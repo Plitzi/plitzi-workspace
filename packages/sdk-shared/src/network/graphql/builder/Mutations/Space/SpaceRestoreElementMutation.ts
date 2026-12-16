@@ -16,7 +16,13 @@ const SpaceRestoreElementMutation = /* GraphQL */ `
     $elementId: String!
     $withAncestors: Boolean
   ) {
-    SpaceRestoreElement(environment: $environment branch: $branch, seq: $seq, elementId: $elementId, withAncestors: $withAncestors) {
+    SpaceRestoreElement(
+      environment: $environment
+      branch: $branch
+      seq: $seq
+      elementId: $elementId
+      withAncestors: $withAncestors
+    ) {
       updated
       restored
       skipped {
