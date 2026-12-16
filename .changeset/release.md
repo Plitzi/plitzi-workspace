@@ -16,6 +16,8 @@
   (`color-variable-not-object`) and fixed as its `default` by `fixSpace` — `plitzi space fix`, the builder's Fix
   issues — with the same CSS. `colorVariable` and `asColorVariable` (`@plitzi/sdk-shared/style`) write one; a tenant's
   brand and a sketch's tries are written so. `ELEMENT_FIXABLE_CODES`: the fixes an editor makes in passing.
+  `colorVariablesAsObjects` (`@plitzi/sdk-shared/style`): a space's variables with every colour as an object, and the
+  names of those that were bare — what a store holds itself to as it writes.
 
 ## MCP
 

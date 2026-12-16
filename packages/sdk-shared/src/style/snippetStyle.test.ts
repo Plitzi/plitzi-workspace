@@ -27,7 +27,10 @@ describe('mergeSnippetStyle', () => {
   it('adds the tokens the space lacks, and never recolours one it reads', () => {
     const merged = mergeSnippetStyle(
       { platform: desktop({}), variables: { color: { accent: { default: 'blue' } } } },
-      { platform: desktop({}), variables: { color: { accent: { default: 'red' }, muted: { default: '#999' } }, spacing: { gap: '8px' } } }
+      {
+        platform: desktop({}),
+        variables: { color: { accent: { default: 'red' }, muted: { default: '#999' } }, spacing: { gap: '8px' } }
+      }
     );
 
     expect(merged.variables).toEqual({
