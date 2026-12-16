@@ -273,6 +273,40 @@ describe('MCP createPreview (draft build, pre-render error paths)', () => {
       expect(draftStore.take(res.token as string)).toBeTruthy();
     }
   });
+
+  // A dry run's look drew the batch's new element without the class the same batch made: the page draws `style.cache`,
+  // and the preview kept the stored one.
+  it('draws the batch’s own classes: the stylesheet is compiled from the batch’s style', async () => {
+    const offline = { schema: buildSpace().schema, style: buildSpace().style };
+    const draftStore = createMemoryDraftStore();
+    const config = {
+      adapters: { space: { document: () => Promise.resolve(offline) } },
+      draftStore
+    } as unknown as Parameters<typeof createPreview>[1];
+
+    const res = await createPreview(
+      {
+        spaceId: 1,
+        includeHtml: false,
+        operations: [
+          { type: 'upsertDefinition', ref: 'zz-test-banner', desktop: { 'background-color': '#ff3b7f' } },
+          {
+            type: 'upsertElement',
+            pageRef: 'home',
+            element: { ref: 'banner', type: 'paragraph', props: { content: 'Hi' }, style: { base: ['zz-test-banner'] } }
+          }
+        ]
+      },
+      config,
+      unusedRender,
+      unusedPlugins
+    );
+
+    expect(res.ok).toBe(true);
+    const drawn = res.ok ? await draftStore.take(res.token as string) : undefined;
+    expect(drawn?.data.style.cache).toContain('zz-test-banner');
+    expect(drawn?.data.style.cache).toContain('#ff3b7f');
+  });
 });
 
 // The one way to see a saved page — its outline by default, its HTML or a picture when asked.

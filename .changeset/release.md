@@ -15,6 +15,9 @@
   makes one, brings it up to what the draft changed since, merges it once a review approves it as it is, and removes
   it — through the platform's own rules, refusals answered as data with a `code`. It could only work on a branch a
   person had made before.
+- **A dry run's look draws the batch's own classes**: `plitzi_apply` with `dryRun` and `look` drew a new element
+  without the class the same batch made — the page draws the compiled stylesheet (`style.cache`), and the preview kept
+  the stored one. It is compiled from the batch's style now, as a save compiles it.
 - `authoring.branches` is a group now: `open` (what it was — the open branches an agent's `branch` is checked
   against) beside `list`, `compare`, `create`, `update`, `merge` and `remove`. A host that gave it as a function gives
   `{ open }` and the rest.

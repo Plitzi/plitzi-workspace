@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 
 import { closest } from '@plitzi/sdk-authoring';
 import { buildBody } from '@plitzi/sdk-server/ssr';
+import { generateCache } from '@plitzi/sdk-style';
 import { placeKey, readWorkingPlace } from '@plitzi/sdk-shared/branches';
 import {
   getPageFullPath,
@@ -170,7 +171,13 @@ export const createPreview = async (
       };
     }
 
-    draftOffline = { ...offlineData, schema: batch.draft.schema, style: batch.draft.style };
+    // The renderer draws `style.cache` and nothing else: compiled from the batch's style, as plitzi_apply compiles it
+    // when it saves — a class the batch made was missing from the page otherwise, the stylesheet the one stored.
+    draftOffline = {
+      ...offlineData,
+      schema: batch.draft.schema,
+      style: { ...batch.draft.style, cache: generateCache(batch.draft.style) }
+    };
   }
 
   if (body.routeParams !== undefined && !isStringRecord(body.routeParams)) {
