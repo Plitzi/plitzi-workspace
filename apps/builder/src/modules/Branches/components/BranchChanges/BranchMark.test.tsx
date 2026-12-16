@@ -26,12 +26,13 @@ describe('BranchMark', () => {
     expect(marked('assets', new Set())).toBeNull();
   });
 
-  // The sidebar's icon clones what it holds with its click and its role: the mark keeps them, or its panel never opens.
-  it('keeps what the sidebar gives its icon — its click, its role, its size', () => {
+  // The sidebar's icon clones what it holds with its click, its role and its size: the mark keeps them, or its panel
+  // never opens — the button's size, not the `1em` it gives a glyph, which made every marked icon a 16 px button.
+  it('keeps what the sidebar gives its icon — its click, its role, the button’s size', () => {
     let clicked = 0;
     const { container } = render(
       <BranchChangesContext value={{ panels: new Set() }}>
-        <BranchMark panel="pages" role="button" className="h-[1em] w-[1em]" onClick={() => (clicked += 1)}>
+        <BranchMark panel="pages" role="button" className="h-8 h-[1em] w-8 w-[1em] p-1" onClick={() => (clicked += 1)}>
           <i className="fa-solid fa-file" />
         </BranchMark>
       </BranchChangesContext>
@@ -40,7 +41,8 @@ describe('BranchMark', () => {
     root.click();
 
     expect(clicked).toBe(1);
-    expect(root.className).toContain('h-[1em]');
+    expect(root.className.split(' ')).toEqual(expect.arrayContaining(['h-8', 'w-8', 'p-1']));
+    expect(root.className).not.toContain('[1em]');
   });
 
   it('reads each kind as the panel that holds it', () => {

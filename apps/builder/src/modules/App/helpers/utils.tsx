@@ -210,7 +210,7 @@ export const getPopups = ({
     fullView('sketches', 3, activeIds, 'fa-solid fa-pen-ruler', 'Sketches'),
     panel('variables', 4, activeIds, {
       icon: (
-        <Sidebar.Icon className="p-1" title="Variables and Feature Flags">
+        <Sidebar.Icon className="p-1.5" title="Variables and Feature Flags">
           <BranchMark panel="variables">
             <Variable />
           </BranchMark>

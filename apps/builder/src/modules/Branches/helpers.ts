@@ -738,3 +738,13 @@ export const PANELS_OF_KIND: Readonly<Record<ChangeKind, readonly string[]>> = {
 /** The panels a branch's changes mark, from the kinds it changes. */
 export const panelsChanged = (kinds: readonly ChangeKind[]): ReadonlySet<string> =>
   new Set(kinds.flatMap(kind => PANELS_OF_KIND[kind]));
+
+const GLYPH_SIZE = /(^|\s)[hw]-\[1em\](?=\s|$)/g;
+
+/**
+ * The classes a sidebar icon hands what it clones, without the `1em` it sizes a glyph with: on an element that holds
+ * the glyph — the branch's mark — it won over the button's own size (`h-8 w-8`), and every marked icon was a 16 px
+ * button, the variables' glyph 8 px.
+ */
+export const withoutGlyphSize = (className: string | undefined): string | undefined =>
+  className?.replace(GLYPH_SIZE, ' ').replace(/\s+/g, ' ').trim();
