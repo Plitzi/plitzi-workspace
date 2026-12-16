@@ -11,6 +11,11 @@
 
 ## Authoring
 
+- **A space variable of a type that is none, or holding a value its type does not, breaks the document**:
+  `INVALID_VARIABLE_TYPE` and `VARIABLE_VALUE_TYPE` (`validateSchema`), held at every save. `SCHEMA_VARIABLE_TYPES`,
+  `isSchemaVariableType` and `schemaVariableValueKind` (`@plitzi/sdk-shared`) are the one list of types and what each
+  holds.
+
 - **A colour is an object of its schemes**: `StyleVariables['color']` is `Record<string, StyleThemeValue>` —
   `{ default, light?, dark? }` — so a bare `"#3e6a39"` no longer type-checks. A document that holds one is reported
   (`color-variable-not-object`) and fixed as its `default` by `fixSpace` — `plitzi space fix`, the builder's Fix
@@ -20,6 +25,9 @@
   names of those that were bare — what a store holds itself to as it writes.
 
 ## MCP
+
+- **`upsertVariable` refuses a type that is none, and a value or sub-value its type does not hold** (`5`, not
+  `"5"`; `true`, not `"true"`), naming the shape to write.
 
 - **`upsertStyleVariable` refuses a bare colour**, saying the object to write — the guide taught that a value "may be
   one string", and agents wrote colours the builder could not show. The guide says the shape now.
@@ -53,6 +61,13 @@
   opens the list of what it changes in place, and **Compare** sets it beside the draft (See changes did that before).
 - **A comparison lists what the branch changes**: "What it changes", beside the elements it outlines — in the
   preview's Compare and in a comparison of its own tab — so the styles and variables that outline nothing are said too.
+
+- **Every style variable shows and keeps what it holds**: a shadow, spacing or custom value per scheme (a deeper
+  shadow in the dark) drew nothing in Variables → Style and opened empty, so saving it lost it — it is drawn per theme
+  and edited so ("Per theme"); a colour kept as its default alone saves without inventing light and dark.
+- **A space variable is saved as its type holds it**: the form edited every value as text and saved `"5"` for a
+  number and a switch's state as text — refused under 3 characters too. Each is saved as a number, a boolean or text,
+  its sub-values with it.
 
 ## Shared
 

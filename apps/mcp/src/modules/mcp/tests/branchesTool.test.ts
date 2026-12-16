@@ -30,7 +30,8 @@ const wired = () => ({
       behind: [],
       alreadyInDraft: false,
       inDraft: [],
-      elements: ['hero']
+      elements: ['hero'],
+      kinds: ['element' as const]
     })
   ),
   create: vi.fn(() => Promise.resolve({ done: true as const, branch: SPRING })),

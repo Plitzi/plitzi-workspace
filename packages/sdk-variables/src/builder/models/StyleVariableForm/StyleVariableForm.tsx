@@ -1,12 +1,13 @@
 import Button from '@plitzi/plitzi-ui/Button';
 import Form, { useForm, useFormWatch } from '@plitzi/plitzi-ui/Form';
+import Switch from '@plitzi/plitzi-ui/Switch';
 import { useCallback, useState } from 'react';
 import { z } from 'zod';
 
 import { isStyleVariableCategory, StyleVariableCategory } from '@plitzi/sdk-shared';
 
 import type { StyleThemeValue, StyleVariableValue } from '@plitzi/sdk-shared';
-import type { MouseEvent } from 'react';
+import type { ChangeEvent, MouseEvent } from 'react';
 
 const nameSchema = z
   .string()
@@ -14,70 +15,81 @@ const nameSchema = z
   .max(20, 'Too Long')
   .regex(/^(?:\w+\s+|)([a-zA-Z_][a-zA-Z0-9_-]+)$/i, 'Invalid Name');
 
-export const styleVariableFormSchema = z.discriminatedUnion('category', [
+/** A spacing value a rule can use: 0, auto, a length, or a CSS function of them. */
+const isSpacing = (value: string): boolean =>
+  value === '0' ||
+  value === 'auto' ||
+  /^-?\d*\.?\d+(px|rem|em|%|vh|vw|vmin|vmax|dvh|svh|lvh|ch|ex|cm|mm|in|pt|pc)$/i.test(value) ||
+  /^(calc|min|max|clamp)\(.+\)$/i.test(value);
+
+/**
+ * A value per scheme: `default` what a browser with no preference gets, `light` and `dark` only where they differ — a
+ * side left empty is not written (`styleVariablesToCss` writes only the sides given).
+ */
+const themed = (side: z.ZodType<string>) =>
   z.object({
-    name: nameSchema,
-    category: z.literal(StyleVariableCategory.COLOR),
-    value: z.object({
-      light: z.string().min(1),
-      dark: z.string().min(1),
-      default: z.string().min(1)
-    })
-  }),
+    default: side,
+    light: z.union([z.literal(''), side]).optional(),
+    dark: z.union([z.literal(''), side]).optional()
+  });
+
+const spacing = z.string().trim().refine(isSpacing, 'Invalid CSS value');
+const anyText = z.string().min(1);
+
+/**
+ * A colour is always an object of its schemes. Spacing, shadow and custom are one value, or one per scheme — a shadow
+ * deeper in the dark, a block shown in one scheme only — as the space keeps them: the form opens each as it is stored.
+ */
+export const styleVariableFormSchema = z.discriminatedUnion('category', [
+  z.object({ name: nameSchema, category: z.literal(StyleVariableCategory.COLOR), value: themed(anyText) }),
   z.object({
     name: nameSchema,
     category: z.literal(StyleVariableCategory.SHADOW),
-    value: z.string().min(1)
+    value: z.union([anyText, themed(anyText)])
   }),
   z.object({
     name: nameSchema,
     category: z.literal(StyleVariableCategory.SPACING),
-    value: z
-      .string()
-      .trim()
-      .refine(value => {
-        if (value === '0' || value === 'auto') {
-          return true;
-        }
-
-        // CSS Units
-        if (/^-?\d*\.?\d+(px|rem|em|%|vh|vw|vmin|vmax|dvh|svh|lvh|ch|ex|cm|mm|in|pt|pc)$/i.test(value)) {
-          return true;
-        }
-
-        // CSS Functions
-        if (/^(calc|min|max|clamp)\(.+\)$/i.test(value)) {
-          return true;
-        }
-
-        return false;
-      }, 'Invalid CSS value')
+    value: z.union([spacing, themed(spacing)])
   }),
   z.object({
     name: nameSchema,
     category: z.literal(StyleVariableCategory.CUSTOM),
-    value: z.string().min(1)
+    value: z.union([anyText, themed(anyText)])
   })
 ]);
 
+type FormValues = z.infer<typeof styleVariableFormSchema>;
+type ThemedField = { default: string; light: string; dark: string };
+
+/** A stored value as the form edits it: a scheme each as text, or the one value — whatever the store holds. */
+const themesOf = (value: StyleVariableValue | undefined): ThemedField => {
+  const themes: StyleThemeValue =
+    typeof value === 'object' ? value : value === undefined ? {} : { default: String(value) };
+
+  return { default: themes.default ?? '', light: themes.light ?? '', dark: themes.dark ?? '' };
+};
+
 const normalizeValue = (category: StyleVariableCategory, name: string, value?: StyleVariableValue) => {
-  switch (category) {
-    case StyleVariableCategory.COLOR: {
-      // A colour said once for every theme (`"#ff3b7f"`, as an agent or an import writes it) is its default: read as
-      // an object, it opened empty and saving lost it.
-      const themes: StyleThemeValue =
-        typeof value === 'object' ? value : typeof value === 'string' ? { default: value } : {};
-      const { default: defaultValue = '', light = '', dark = '' } = themes;
-
-      return { name, category, value: { light, dark, default: defaultValue } };
-    }
-
-    case StyleVariableCategory.SPACING:
-    case StyleVariableCategory.SHADOW:
-    case StyleVariableCategory.CUSTOM:
-    default:
-      return { name, category, value: typeof value === 'string' ? value : '' };
+  // A colour said once for every theme is its default; read as an object it opened empty, and saving lost it.
+  if (category === StyleVariableCategory.COLOR || typeof value === 'object') {
+    return { name, category, value: themesOf(value) };
   }
+
+  return { name, category, value: value === undefined ? '' : String(value) };
+};
+
+/** What is saved: the sides given alone — an empty light or dark is no side of its own. */
+const cleanValue = (value: FormValues['value']): StyleVariableValue => {
+  if (typeof value === 'string') {
+    return value;
+  }
+
+  return {
+    default: value.default,
+    ...(value.light ? { light: value.light } : {}),
+    ...(value.dark ? { dark: value.dark } : {})
+  };
 };
 
 export type StyleVariableFormProps = {
@@ -86,7 +98,7 @@ export type StyleVariableFormProps = {
   value?: StyleVariableValue;
   isNewRecord?: boolean;
   onClose?: (e: MouseEvent) => void;
-  onSubmit?: (values: z.infer<typeof styleVariableFormSchema>) => void;
+  onSubmit?: (values: { name: string; category: StyleVariableCategory; value: StyleVariableValue }) => void;
 };
 
 const StyleVariableForm = ({
@@ -100,6 +112,21 @@ const StyleVariableForm = ({
   const [defaultValues, setDefaultValues] = useState(normalizeValue(category, name, value));
   const form = useForm({ defaultValues, config: { schema: styleVariableFormSchema } });
   const watchCategory = useFormWatch(form.formMethods, 'category');
+  const watchValue = useFormWatch(form.formMethods, 'value') as FormValues['value'] | undefined;
+  // A colour is always per scheme; the rest, as stored or as the person chooses.
+  const perTheme = watchCategory === StyleVariableCategory.COLOR || typeof watchValue === 'object';
+
+  const handlePerTheme = useCallback(
+    (event: ChangeEvent<HTMLInputElement>) => {
+      const current = form.formMethods.getValues('value') as FormValues['value'];
+      // Turned on, the one value becomes the default; turned off, the default is the one value.
+      form.formMethods.setValue(
+        'value',
+        event.target.checked ? themesOf(current) : typeof current === 'string' ? current : current.default
+      );
+    },
+    [form.formMethods]
+  );
 
   // The category changed: the value starts empty, in the new category's shape.
   const handleChangeValue = useCallback(
@@ -118,7 +145,8 @@ const StyleVariableForm = ({
   );
 
   const handleSubmitInternal = useCallback(
-    (values: z.infer<typeof styleVariableFormSchema>) => onSubmit?.(values),
+    (values: FormValues) =>
+      onSubmit?.({ name: values.name, category: values.category, value: cleanValue(values.value) }),
     [onSubmit]
   );
 
@@ -136,34 +164,45 @@ const StyleVariableForm = ({
           <option value={StyleVariableCategory.SHADOW}>Shadow</option>
           <option value={StyleVariableCategory.CUSTOM}>Custom</option>
         </Form.Select>
-        {watchCategory === StyleVariableCategory.COLOR && (
+        {watchCategory !== StyleVariableCategory.COLOR && (
+          <label className="text-ui-fg-muted flex items-center justify-between gap-2 text-xs">
+            Per theme
+            <Switch size="sm" checked={perTheme} onChange={handlePerTheme} aria-label="A value per theme" />
+          </label>
+        )}
+        {perTheme && watchCategory === StyleVariableCategory.COLOR && (
           <div className="flex w-full gap-2">
             <Form.Color
               name="value.default"
-              placeholder="Default Value"
+              placeholder="Default"
               size="xs"
               allowVariables
               className="min-w-0 grow basis-0"
             />
             <Form.Color
               name="value.light"
-              placeholder="Light Value"
+              placeholder="Light (optional)"
               size="xs"
               allowVariables
               className="min-w-0 grow basis-0"
             />
             <Form.Color
               name="value.dark"
-              placeholder="Dark Value"
+              placeholder="Dark (optional)"
               size="xs"
               allowVariables
               className="min-w-0 grow basis-0"
             />
           </div>
         )}
-        {watchCategory !== StyleVariableCategory.COLOR && (
-          <Form.Input name="value" placeholder="Value" size="xs" className="grow basis-0" />
+        {perTheme && watchCategory !== StyleVariableCategory.COLOR && (
+          <div className="flex w-full flex-col gap-2">
+            <Form.Input name="value.default" label="Default" placeholder="Every scheme" size="xs" />
+            <Form.Input name="value.light" label="Light" placeholder="Light (optional)" size="xs" />
+            <Form.Input name="value.dark" label="Dark" placeholder="Dark (optional)" size="xs" />
+          </div>
         )}
+        {!perTheme && <Form.Input name="value" placeholder="Value" size="xs" className="grow basis-0" />}
       </Form.Body>
       <Form.Footer>
         <Button onClick={onClose} size="xs" className="grow basis-0">

@@ -187,6 +187,27 @@ export type SchemaVariable =
 /** What a variable holds once resolved: a number, a switch's state or text. */
 export type SchemaVariableValue = SchemaVariable['value'];
 
+/** Every type a space's variable may be, as the builder offers them. */
+export const SCHEMA_VARIABLE_TYPES = [
+  'text',
+  'number',
+  'email',
+  'password',
+  'select',
+  'select2',
+  'checkbox',
+  'textarea',
+  'color',
+  'switch'
+] as const satisfies readonly SchemaVariable['type'][];
+
+export const isSchemaVariableType = (value: unknown): value is SchemaVariable['type'] =>
+  typeof value === 'string' && (SCHEMA_VARIABLE_TYPES as readonly string[]).includes(value);
+
+/** What a variable of a type holds, and each of its sub-values: a number, a switch's state, or text. */
+export const schemaVariableValueKind = (type: SchemaVariable['type']): 'number' | 'boolean' | 'string' =>
+  type === 'number' ? 'number' : type === 'checkbox' || type === 'switch' ? 'boolean' : 'string';
+
 /** A value a flag takes where its `when` matches. The first rule that matches decides. */
 export type SchemaFlagRule = { when: RuleGroup; value: boolean };
 

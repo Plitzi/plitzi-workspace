@@ -9,6 +9,38 @@ import type { Operation } from '../tools';
 import type { AIPageSkeleton } from '../types';
 import type { SSRAdapters } from '@plitzi/sdk-kernel/types';
 
+// A value its type does not hold — "5" for a number, "true" for a switch — opened empty in the builder: refused, with its shape.
+describe('MCP apply of a schema variable', () => {
+  it('refuses a type that is none, and a value or sub-value its type does not hold, and keeps one that fits', async () => {
+    const refused = async (operation: Operation) =>
+      (await apply({ operations: [operation] }, buildSpace())).errors?.[0];
+
+    expect(await refused({ type: 'upsertVariable', name: 'age', variableType: 'integer', value: 5 })).toMatchObject({
+      code: 'bad-value',
+      hint: expect.stringContaining('number') as string
+    });
+    expect(await refused({ type: 'upsertVariable', name: 'age', variableType: 'number', value: '5' })).toMatchObject({
+      code: 'bad-value',
+      hint: 'Write its value as a number (5, not "5").'
+    });
+    expect(
+      await refused({
+        type: 'upsertVariable',
+        name: 'on',
+        variableType: 'switch',
+        value: true,
+        subValues: [{ when: {}, value: 'false' }]
+      })
+    ).toMatchObject({ hint: 'Write its value and each sub-value as a boolean (true, not "true").' });
+
+    const kept = await apply(
+      { operations: [{ type: 'upsertVariable', name: 'age', variableType: 'number', value: 5 }] },
+      buildSpace()
+    );
+    expect(kept.errors ?? []).toEqual([]);
+  });
+});
+
 // A colour written bare showed no swatch in the builder's Variables and its form opened empty: refused, with its shape.
 describe('MCP apply of a colour token', () => {
   it('refuses a bare colour, naming the object to write, and keeps one written per scheme', async () => {
@@ -26,7 +58,12 @@ describe('MCP apply of a colour token', () => {
     const kept = await apply(
       {
         operations: [
-          { type: 'upsertStyleVariable', category: 'color', name: 'leaf', value: { default: '#3e6a39', dark: '#9bd18f' } }
+          {
+            type: 'upsertStyleVariable',
+            category: 'color',
+            name: 'leaf',
+            value: { default: '#3e6a39', dark: '#9bd18f' }
+          }
         ]
       },
       space

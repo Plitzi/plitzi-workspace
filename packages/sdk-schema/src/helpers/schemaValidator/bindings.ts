@@ -1,6 +1,8 @@
 /* eslint-disable @typescript-eslint/no-unnecessary-condition -- a document is checked as it arrived, not as its type says
    it is: a field the type declares can be missing from an export, a hand-edited JSON or an older client's write */
 
+import { isSchemaVariableType, SCHEMA_VARIABLE_TYPES, schemaVariableValueKind } from '@plitzi/sdk-shared';
+
 import { isValidElementId } from '../elementId';
 
 import type { ValidationContext } from './context';
@@ -32,6 +34,34 @@ export const validateVariables = ({ errors, warnings, variables }: ValidationCon
         code: 'MISSING_VARIABLE_TYPE',
         message: `Variable "${variable.name}" has no type`,
         details: { variableName: variable.name }
+      });
+
+      return;
+    }
+
+    // A type nothing reads, or a value its type does not hold: the builder's form opens it empty, and a page reads
+    // "5" where it adds a number. Held as the document being broken, so every writer is refused it.
+    if (!isSchemaVariableType(variable.type)) {
+      errors.push({
+        code: 'INVALID_VARIABLE_TYPE',
+        message: `Variable "${variable.name}" has the type "${String(variable.type)}", which is none: use one of ${SCHEMA_VARIABLE_TYPES.join(', ')}`,
+        details: { variableName: variable.name, type: variable.type }
+      });
+
+      return;
+    }
+
+    const kind = schemaVariableValueKind(variable.type);
+    const values: unknown[] = [
+      variable.value,
+      ...((variable.subValues as { value: unknown }[] | undefined) ?? []).map(each => each.value)
+    ];
+    const wrong = values.find(value => typeof value !== kind);
+    if (values.some(value => typeof value !== kind)) {
+      errors.push({
+        code: 'VARIABLE_VALUE_TYPE',
+        message: `Variable "${variable.name}" is of type ${variable.type}, which holds a ${kind}, but holds ${JSON.stringify(wrong)}: write it as a ${kind}`,
+        details: { variableName: variable.name, type: variable.type, expected: kind }
       });
     }
   });

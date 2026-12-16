@@ -4,24 +4,64 @@ import Form, { useForm, useFormWatch, useFieldArray } from '@plitzi/plitzi-ui/Fo
 import { useCallback } from 'react';
 import { z } from 'zod';
 
+import { isSchemaVariableType, SCHEMA_VARIABLE_TYPES, schemaVariableValueKind } from '@plitzi/sdk-shared';
+
 import VariableSubValue from './VariableSubValue';
 import VariableValue from './VariableValue';
 
 import type { Environment, QueryParams, RouteParams, SchemaVariable } from '@plitzi/sdk-shared';
 import type { MouseEvent } from 'react';
 
-export const schemaVariableFormSchema = z.object({
-  name: z
-    .string()
-    .min(4)
-    .regex(/^(?:\w+\s+|)([a-zA-Z_][a-zA-Z0-9_]+)$/i, {
-      message: 'Name only can be letters, numbers and _ -'
-    }),
-  category: z.string(), // .min(4),
-  type: z.enum(['text', 'number', 'email', 'password', 'select', 'select2', 'checkbox', 'textarea', 'color', 'switch']),
-  value: z.string().min(3),
-  subValues: z.array(z.record(z.string(), z.any())).optional()
-});
+export const schemaVariableFormSchema = z
+  .object({
+    name: z
+      .string()
+      .min(4)
+      .regex(/^(?:\w+\s+|)([a-zA-Z_][a-zA-Z0-9_]+)$/i, {
+        message: 'Name only can be letters, numbers and _ -'
+      }),
+    category: z.string(), // .min(4),
+    type: z.enum(SCHEMA_VARIABLE_TYPES),
+    // As the field holds it: a number's as its text, a switch's as its state — made the type's own at submit.
+    value: z.union([z.string(), z.number(), z.boolean()]),
+    subValues: z.array(z.record(z.string(), z.any())).optional()
+  })
+  .superRefine(({ type, value }, ctx) => {
+    if (schemaVariableValueKind(type) === 'number' && !isNumberText(value)) {
+      ctx.addIssue({ code: 'custom', path: ['value'], message: 'A number' });
+    }
+  });
+
+/** What a number's field holds that is a number: `5`, `-2.5` — never empty, never `5px`. */
+const isNumberText = (value: unknown): boolean =>
+  typeof value === 'number'
+    ? Number.isFinite(value)
+    : typeof value === 'string' && value.trim() !== '' && Number.isFinite(Number(value));
+
+/**
+ * A value as its variable's type holds it — a number, a switch's state, or text — whatever the field or the store gave:
+ * the form edited a number as its text and saved "5", a switch's state as text too, and the space read them as text.
+ */
+export const asVariableValue = (type: SchemaVariable['type'], value: unknown): SchemaVariable['value'] => {
+  const kind = schemaVariableValueKind(type);
+  if (kind === 'number') {
+    return Number(value);
+  }
+
+  if (kind === 'boolean') {
+    return value === true || value === 'true';
+  }
+
+  return textOf(value);
+};
+
+/** A stored scalar as text; anything else — which no variable holds — as nothing. */
+const textOf = (value: unknown): string =>
+  typeof value === 'string' ? value : typeof value === 'number' || typeof value === 'boolean' ? String(value) : '';
+
+/** A value as its field edits it: a switch's state as a boolean, anything else as its text. */
+const asFieldValue = (type: SchemaVariable['type'], value: unknown): string | boolean =>
+  schemaVariableValueKind(type) === 'boolean' ? value === true || value === 'true' : textOf(value);
 
 export type SchemaVariableFormProps = {
   name?: SchemaVariable['name'];
@@ -52,7 +92,13 @@ const SchemaVariableForm = ({
   onClose
 }: SchemaVariableFormProps) => {
   const form = useForm({
-    defaultValues: { name, value: String(value), category, type, subValues },
+    defaultValues: {
+      name,
+      value: asFieldValue(type, value),
+      category,
+      type,
+      subValues: subValues?.map(each => ({ ...each, value: asFieldValue(type, each.value) }))
+    },
     config: { schema: schemaVariableFormSchema }
   });
 
@@ -64,14 +110,35 @@ const SchemaVariableForm = ({
   const watchType = useFormWatch(form.formMethods, 'type');
   const watchSubValues = useFormWatch(form.formMethods, 'subValues');
 
+  // Saved as its type holds it: 5, not "5"; true, not "true" — its sub-values too.
   const handleSubmitInternal = useCallback(
-    (values: z.infer<typeof schemaVariableFormSchema>) => onSubmit?.(values as SchemaVariable),
+    (values: z.infer<typeof schemaVariableFormSchema>) => {
+      const subValuesSaved = (values.subValues ?? []).map(each => ({
+        when: each.when as SchemaVariable['subValues'][number]['when'],
+        value: asVariableValue(values.type, each.value)
+      }));
+      // The union is narrowed by `type`, which a literal built from the form's parts cannot tell the compiler.
+      onSubmit?.({
+        name: values.name,
+        category: values.category,
+        type: values.type,
+        value: asVariableValue(values.type, values.value),
+        subValues: subValuesSaved
+      } as SchemaVariable);
+    },
     [onSubmit]
   );
 
   const hasSubValues = watchSubValues && watchSubValues.length > 0;
 
-  const handleClickFieldAppend = useCallback(() => append({ value: '', when: undefined }), [append]);
+  const handleClickFieldAppend = useCallback(
+    () =>
+      append({
+        value: schemaVariableValueKind(form.formMethods.getValues('type')) === 'boolean' ? false : '',
+        when: undefined
+      }),
+    [append, form.formMethods]
+  );
 
   const handleClickFieldUp = useCallback(
     (index: number) => () => {
@@ -93,9 +160,16 @@ const SchemaVariableForm = ({
 
   const handleClickFieldRemove = useCallback((index: number) => () => remove(index), [remove]);
 
-  const handleChangeType = useCallback(() => {
-    form.formMethods.setValue('value', '');
-  }, [form]);
+  // Another type, another kind of value: it starts empty, a switch's off.
+  const handleChangeType = useCallback(
+    (next: string) => {
+      form.formMethods.setValue(
+        'value',
+        isSchemaVariableType(next) && schemaVariableValueKind(next) === 'boolean' ? false : ''
+      );
+    },
+    [form]
+  );
 
   return (
     <Form

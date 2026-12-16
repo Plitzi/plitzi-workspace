@@ -6,10 +6,8 @@ import { StyleVariableCategory } from '@plitzi/sdk-shared';
 import VariableList from './VariableList';
 import StyleVariableForm from '../../models/StyleVariableForm';
 
-import type { styleVariableFormSchema } from '../../models/StyleVariableForm';
 import type { StyleVariables as TStyleVariables, StyleVariableValue } from '@plitzi/sdk-shared';
 import type { ReactNode } from 'react';
-import type { z } from 'zod';
 
 export type TStyleVariable = { name: string; category: StyleVariableCategory; value: StyleVariableValue };
 
@@ -45,7 +43,7 @@ const StyleVariables = ({
   onRemove
 }: StyleVariablesProps) => {
   const handleClickAddVariable = useCallback(
-    (values: z.infer<typeof styleVariableFormSchema>) => {
+    (values: TStyleVariable) => {
       onAdd?.(values);
       onAddingEnd?.();
     },

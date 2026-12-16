@@ -462,6 +462,34 @@ describe('schemaValidator', () => {
     expect(result.valid).toBe(false);
     expect(result.errors.some(e => e.code === 'DUPLICATE_VARIABLE')).toBe(true);
   });
+  // A value its type does not hold — "5" for a number, "true" for a switch — opened empty in the builder and read as text
+  // where a page added it: the document is held broken, so every writer is refused it.
+  it('refuses a variable of a type that is none, or a value or sub-value its type does not hold', () => {
+    const withVariables = (variables: unknown[]): Schema => ({
+      ...EMPTY_SCHEMA.schema,
+      flat: {},
+      pages: [],
+      variables: variables as Schema['variables'] // written as a store may hold it, not as the type says
+    });
+    const codes = (variables: unknown[]) => validateSchema(withVariables(variables)).errors.map(error => error.code);
+
+    expect(codes([{ name: 'age', category: 'c', type: 'integer', value: 5, subValues: [] }])).toEqual([
+      'INVALID_VARIABLE_TYPE'
+    ]);
+    expect(codes([{ name: 'age', category: 'c', type: 'number', value: '5', subValues: [] }])).toEqual([
+      'VARIABLE_VALUE_TYPE'
+    ]);
+    expect(
+      codes([{ name: 'on', category: 'c', type: 'switch', value: true, subValues: [{ when: {}, value: 'false' }] }])
+    ).toEqual(['VARIABLE_VALUE_TYPE']);
+    expect(
+      codes([
+        { name: 'age', category: 'c', type: 'number', value: 5, subValues: [{ when: {}, value: 6 }] },
+        { name: 'on', category: 'c', type: 'checkbox', value: false, subValues: [] },
+        { name: 'brand', category: 'c', type: 'color', value: '#3e6a39', subValues: [] }
+      ])
+    ).toEqual([]);
+  });
   it('should warn when no default page exists', () => {
     const schema: Schema = {
       ...EMPTY_SCHEMA.schema,

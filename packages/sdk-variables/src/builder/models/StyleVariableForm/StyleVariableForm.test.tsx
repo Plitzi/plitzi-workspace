@@ -30,4 +30,36 @@ describe('StyleVariableForm', () => {
 
     expect(valuesOf(container)).toEqual(expect.arrayContaining(['#3e6a39', '#1f3a1c']));
   });
+
+  // A shadow per scheme opened empty as one value, and saving it lost both: it opens per theme, as it is kept.
+  it('opens a shadow kept per scheme per theme, and one kept once as its value', () => {
+    const themed = render(
+      <StyleVariableForm
+        name="lift"
+        category={StyleVariableCategory.SHADOW}
+        value={{ default: '0 1px 2px #ccc', dark: '0 1px 2px #000' }}
+      />
+    );
+    expect(valuesOf(themed.container)).toEqual(expect.arrayContaining(['0 1px 2px #ccc', '0 1px 2px #000']));
+    expect((themed.getByRole('checkbox', { name: 'A value per theme' }) as HTMLInputElement).checked).toBe(true);
+    themed.unmount();
+
+    const once = render(
+      <StyleVariableForm name="lift" category={StyleVariableCategory.SHADOW} value="0 1px 2px #ccc" />
+    );
+    expect(valuesOf(once.container)).toContain('0 1px 2px #ccc');
+    expect((once.getByRole('checkbox', { name: 'A value per theme' }) as HTMLInputElement).checked).toBe(false);
+  });
+
+  // Kept as its default alone, a colour asked for its light and dark before it could be saved: they are its own choice.
+  it('opens a colour kept as its default alone, its light and dark left to choose', () => {
+    const { container } = render(
+      <StyleVariableForm name="leaf" category={StyleVariableCategory.COLOR} value={{ default: '#3e6a39' }} />
+    );
+
+    expect(valuesOf(container)).toContain('#3e6a39');
+    expect([...container.querySelectorAll('input')].map(input => input.placeholder)).toEqual(
+      expect.arrayContaining(['Light (optional)', 'Dark (optional)'])
+    );
+  });
 });

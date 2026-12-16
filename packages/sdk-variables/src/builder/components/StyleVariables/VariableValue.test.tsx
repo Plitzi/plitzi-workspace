@@ -21,4 +21,13 @@ describe('VariableValue', () => {
     expect(swatches(container)).toEqual(['rgb(255, 59, 127)']);
     expect(getByText('#ff3b7f')).toBeTruthy();
   });
+
+  // A shadow or a custom value per scheme drew nothing: the list read a text variable as a string alone.
+  it('draws a text variable per theme, the default first', () => {
+    const { container } = render(
+      <VariableValue type="text" value={{ dark: '0 1px 2px #000', default: '0 1px 2px #ccc' }} />
+    );
+
+    expect(container.textContent).toBe('d:0 1px 2px #cccd:0 1px 2px #000');
+  });
 });
