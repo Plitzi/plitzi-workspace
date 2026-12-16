@@ -24,7 +24,8 @@ const comparison: BranchComparison = {
   behind: [],
   alreadyInDraft: false,
   inDraft: [],
-  elements: ['hero-ritual']
+  elements: ['hero-ritual'],
+  kinds: ['element']
 };
 
 const branch: BranchSummary = {
@@ -157,7 +158,22 @@ describe('a branch’s card at its merge', () => {
       expect(screen.queryByRole('button', { name: 'Merge & close' })).toBeNull();
       expect(screen.getByRole('button', { name: 'Open' })).toBeTruthy();
       expect(screen.getByRole('button', { name: 'See changes' })).toBeTruthy();
+      expect(screen.getByRole('button', { name: 'Compare' })).toBeTruthy();
       expect(screen.queryByRole('button', { name: 'Remove' })).toBeNull();
+    });
+
+    // See changes opened the comparison, so the list of what it changes was never in reach: it opens in place now,
+    // and Compare sets it beside the draft.
+    it('opens the list of what it changes in place, apart from comparing it', async () => {
+      asked();
+      const see = await screen.findByRole('button', { name: 'See changes' });
+
+      expect(screen.queryByText('Changed content of link “hero-ritual”')).toBeNull();
+      fireEvent.click(see);
+      expect(see.getAttribute('aria-expanded')).toBe('true');
+      expect(screen.getByText('Changed content of link “hero-ritual”')).toBeTruthy();
+      fireEvent.click(see);
+      expect(screen.queryByText('Changed content of link “hero-ritual”')).toBeNull();
     });
 
     it('keeps its preview, a client link and removing it in its menu', async () => {

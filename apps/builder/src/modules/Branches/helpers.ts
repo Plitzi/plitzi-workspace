@@ -1,4 +1,5 @@
 import type { BranchSummary, MergeChoice, WorkingPlace } from '@plitzi/sdk-shared/branches';
+import type { ChangeKind } from '@plitzi/sdk-shared/history';
 import type { VersionReview } from '@plitzi/sdk-shared/reviews';
 
 /** The Branches panel's id among the sidebar's panels. */
@@ -204,6 +205,8 @@ export type GraphRow =
       head: boolean;
       /** Compact: the branch's changes told as one row, how many they are. */
       count?: number;
+      /** What it opens to: what this change changed, a line each — or, compact, each change it stands for. */
+      details?: string[];
     }
   | { kind: 'empty'; key: string; at: number; branch: string; lane: number }
   | {
@@ -217,6 +220,8 @@ export type GraphRow =
       closes: boolean;
       /** Compact: how many changes it brought, its own rows left out. */
       count?: number;
+      /** What it opens to, compact: each change it brought. */
+      details?: string[];
     }
   | { kind: 'root'; key: string; at: number };
 
@@ -428,7 +433,8 @@ export const branchGraph = (
           lane,
           by: change.by.name,
           summary: firstLine(change.summary),
-          head: index === 0 && !branch.merged
+          head: index === 0 && !branch.merged,
+          ...(change.lines && change.lines.length > 0 ? { details: change.lines } : {})
         }))
       ];
       // Compact, as a version-control tool folds a branch: what it has not merged yet one row — the latest's place, how
@@ -446,7 +452,8 @@ export const branchGraph = (
           by: latest.by.name,
           summary: pending.length === 1 ? '1 change' : `${String(pending.length)} changes`,
           head: true,
-          count: pending.length
+          count: pending.length,
+          details: pending.map(change => firstLine(change.summary))
         });
       }
 
@@ -454,11 +461,16 @@ export const branchGraph = (
       const mergesOf = branch.merges ?? [];
       const goneOnPast = branch.merged ? mergesOf.slice(0, -1) : mergesOf;
       // Compact, a merge says how many changes it brought: the branch's since the merge before it.
+      // Compact, the merge that closed it says how many it brought, and opens to each.
+      const closingOf = (changes: readonly BranchSummary['changes'][number][]) => ({
+        count: changes.length,
+        details: changes.map(change => firstLine(change.summary))
+      });
       const brought = (index: number) => {
         const after = mergesOf.at(index - 1)?.seq ?? 0;
         const upTo = mergesOf.at(index)?.seq ?? Number.POSITIVE_INFINITY;
 
-        return branch.changes.filter(change => change.seq > (index === 0 ? 0 : after) && change.seq <= upTo).length;
+        return branch.changes.filter(change => change.seq > (index === 0 ? 0 : after) && change.seq <= upTo);
       };
       goneOnPast.forEach((merge, index) => {
         own.push({
@@ -469,7 +481,9 @@ export const branchGraph = (
           lane,
           by: merge.by,
           closes: false,
-          ...(compact ? { count: brought(index) } : {})
+          ...(compact
+            ? { count: brought(index).length, details: brought(index).map(change => firstLine(change.summary)) }
+            : {})
         });
       });
 
@@ -482,7 +496,7 @@ export const branchGraph = (
           lane,
           by: branch.merged.by,
           closes: true,
-          ...(compact ? { count: mergesOf.length > 0 ? brought(mergesOf.length - 1) : branch.changes.length } : {})
+          ...(compact ? closingOf(mergesOf.length > 0 ? brought(mergesOf.length - 1) : branch.changes) : {})
         });
       } else if (branch.changes.length === 0) {
         own.push({ kind: 'empty', key: `empty:${branch.name}`, at: branch.createdAt + 1, branch: branch.name, lane });
@@ -520,11 +534,35 @@ export const branchGraph = (
  * The graph's measures: a row's height, the first lane's x and each lane after it, and how much of a row the line runs
  * straight into a point after a bend — the widest point's ring (7) and a little air.
  */
-export const GRAPH = { row: 30, first: 12, step: 12, lead: 9 } as const;
+export const GRAPH = { row: 30, first: 12, step: 12, lead: 9, detail: 18, detailPad: 8 } as const;
 
 export const laneX = (lane: number): number => GRAPH.first + lane * GRAPH.step;
 
-export const rowY = (index: number): number => index * GRAPH.row + GRAPH.row / 2;
+/**
+ * Where a row's node sits: the middle of its own line. `tops` is where each row starts once a row is opened to what it
+ * changed (`rowTops`); none, every row is one line.
+ */
+export const rowY = (index: number, tops?: readonly number[]): number =>
+  (tops?.[index] ?? index * GRAPH.row) + GRAPH.row / 2;
+
+/** How much a row opened to what it changed adds under its line: a line each, and a little room. */
+export const detailsHeight = (lines: number): number => (lines > 0 ? lines * GRAPH.detail + GRAPH.detailPad : 0);
+
+/** Where each row starts, and the graph's whole height, with the row `open` (by its key) opened to its details. */
+export const rowTops = (rows: readonly GraphRow[], open?: string): { tops: number[]; height: number } => {
+  const tops: number[] = [];
+  let y = 0;
+  for (const row of rows) {
+    tops.push(y);
+    y += GRAPH.row + (row.key === open ? detailsHeight(detailsOf(row).length) : 0);
+  }
+
+  return { tops, height: y };
+};
+
+/** What a row opens to: what its change changed, or the changes it stands for — none for a row that is no change. */
+export const detailsOf = (row: GraphRow): string[] =>
+  (row.kind === 'change' || row.kind === 'merge') && row.details ? row.details : [];
 
 /** A bend from one lane to another between two heights, leaving and arriving straight up: a path's move and its curve. */
 const bend = (fromX: number, fromY: number, toX: number, toY: number, move = true): string => {
@@ -544,17 +582,20 @@ export type LanePath = { key: string; branch: string; lane: number; d: string; o
  * draft's line — to where it came back (a curve into it) or, still open, to its latest change, and no further: the
  * draft's line runs on to now, a branch's ends where it was last changed.
  */
-export const lanePaths = (graph: BranchGraph): LanePath[] => {
+export const lanePaths = (graph: BranchGraph, tops?: readonly number[]): LanePath[] => {
   const names = Object.keys(graph.laneOf);
 
-  return names.flatMap((branch): LanePath[] => [...lineOf(graph, branch), ...mergesGoneOnPast(graph, branch)]);
+  return names.flatMap((branch): LanePath[] => [
+    ...lineOf(graph, branch, tops),
+    ...mergesGoneOnPast(graph, branch, tops)
+  ]);
 };
 
 /**
  * The curves of the merges a branch went on past, kept open: from its newest row below each — the change it was merged
  * at — into the draft's line at the merge, its own line running on.
  */
-const mergesGoneOnPast = (graph: BranchGraph, branch: string): LanePath[] => {
+const mergesGoneOnPast = (graph: BranchGraph, branch: string, tops?: readonly number[]): LanePath[] => {
   const lane = graph.laneOf[branch];
   const x = laneX(lane);
 
@@ -570,9 +611,9 @@ const mergesGoneOnPast = (graph: BranchGraph, branch: string): LanePath[] => {
       return [];
     }
 
-    const yMerge = rowY(index);
+    const yMerge = rowY(index, tops);
     const yBack = yMerge + GRAPH.row - GRAPH.lead;
-    const yFrom = graph.rows[below].kind === 'start' ? rowY(below) - GRAPH.row + GRAPH.lead : rowY(below);
+    const yFrom = graph.rows[below].kind === 'start' ? rowY(below, tops) - GRAPH.row + GRAPH.lead : rowY(below, tops);
     const run = yFrom > yBack ? `M ${String(x)} ${String(yFrom)} L ${String(x)} ${String(yBack)} ` : '';
 
     return [
@@ -588,7 +629,7 @@ const mergesGoneOnPast = (graph: BranchGraph, branch: string): LanePath[] => {
 };
 
 /** A branch's own line: out of the draft where it was made, up to its latest change or back where a merge closed it. */
-const lineOf = (graph: BranchGraph, branch: string): LanePath[] => {
+const lineOf = (graph: BranchGraph, branch: string, tops?: readonly number[]): LanePath[] => {
   const lane = graph.laneOf[branch];
   const start = graph.rows.findIndex(row => row.kind === 'start' && row.branch === branch);
   if (start === -1) {
@@ -598,7 +639,7 @@ const lineOf = (graph: BranchGraph, branch: string): LanePath[] => {
   const merge = graph.rows.findIndex(row => row.kind === 'merge' && row.branch === branch && row.closes);
   const x0 = laneX(0);
   const x = laneX(lane);
-  const yStart = rowY(start);
+  const yStart = rowY(start, tops);
   // The curve out of the draft ends a little short of the row above, and the curve back starts a little past the
   // row below the merge: a point on the branch's lane always sits on a straight stretch, never on a bend.
   const yOut = yStart - GRAPH.row + GRAPH.lead;
@@ -606,14 +647,14 @@ const lineOf = (graph: BranchGraph, branch: string): LanePath[] => {
     // The newest row of the branch is the first of its rows, the latest first: its change — or the row an open
     // branch with none yet stands on.
     const head = graph.rows.findIndex(row => (row.kind === 'change' || row.kind === 'empty') && row.branch === branch);
-    const yHead = head === -1 ? yStart - GRAPH.row : rowY(head);
+    const yHead = head === -1 ? yStart - GRAPH.row : rowY(head, tops);
 
     return [
       { key: branch, branch, lane, open: true, d: `${bend(x0, yStart, x, yOut)} L ${String(x)} ${String(yHead)}` }
     ];
   }
 
-  const yMerge = rowY(merge);
+  const yMerge = rowY(merge, tops);
   const yBack = yMerge + GRAPH.row - GRAPH.lead;
   // Merged with nothing on it between: no straight stretch to keep, the two bends meet halfway.
   if (yBack >= yOut) {
@@ -672,3 +713,28 @@ export const branchTonesOf = (branches: readonly BranchSummary[]): Record<string
 
   return tonesFor(sorted, lanesFor(sorted).laneOf);
 };
+
+/**
+ * Which panels of the sidebar hold each kind of what a branch changes: what they are marked by while the builder works
+ * on it. Elements and folders are the pages' and the layers'; tokens, schema variables and flags the Variables'; classes
+ * and the global and id styles the Advanced style's; fonts the Assets'; a function's files the Server's; settings the
+ * Settings'.
+ */
+export const PANELS_OF_KIND: Readonly<Record<ChangeKind, readonly string[]>> = {
+  element: ['pages', 'layerManager'],
+  component: ['elements'],
+  folder: ['pages'],
+  variable: ['variables'],
+  flag: ['variables'],
+  setting: ['settings'],
+  selector: ['advanceStyle'],
+  globalStyle: ['advanceStyle'],
+  idStyle: ['advanceStyle'],
+  token: ['variables'],
+  font: ['assets'],
+  file: ['server']
+};
+
+/** The panels a branch's changes mark, from the kinds it changes. */
+export const panelsChanged = (kinds: readonly ChangeKind[]): ReadonlySet<string> =>
+  new Set(kinds.flatMap(kind => PANELS_OF_KIND[kind]));

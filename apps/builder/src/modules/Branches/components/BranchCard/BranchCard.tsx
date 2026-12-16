@@ -54,7 +54,7 @@ export type BranchCardProps = {
 
 /**
  * A branch, as a person follows it, laid out as a merge box: its name with Open and its menu; who made it, how much it
- * changes and See changes (beside the draft); where it is on its way — changes, review, approval, merge — and, a line
+ * changes, See changes (the list of what, opened in place) and Compare (beside the draft); where it is on its way — changes, review, approval, merge — and, a line
  * each, what stands in the way or is worth knowing (the draft moved on, with Update; a conflict, to choose); then the
  * one thing to do next, alone and whole-width — merging a split button, closing the branch or keeping it open. Its
  * preview in a tab, a link for a client and removing it are in its menu.
@@ -290,36 +290,35 @@ const BranchCard = ({ branch, tone, current, moved = 0, onChanged }: BranchCardP
       <span className="text-ui-fg-subtle -mt-2 flex flex-wrap items-center gap-x-1">
         <span>@{branch.createdBy.name}</span>
         {changesSaid !== undefined && <span aria-hidden>·</span>}
-        {changesSaid !== undefined &&
-          (changes && !branch.previewUrl ? (
+        {changesSaid !== undefined && <span>{changesSaid}</span>}
+        {/* What it changes, a line each — and, apart, the branch set beside the draft, each change outlined there. */}
+        {changes !== undefined && changes > 0 && (
+          <>
+            <span aria-hidden>·</span>
             <button
               type="button"
               aria-expanded={details}
-              className="hover:text-ui-fg flex cursor-pointer items-center gap-1 underline-offset-2 hover:underline"
+              className="text-primary-700 dark:text-primary-300 flex cursor-pointer items-center gap-1 font-medium underline-offset-2 hover:underline"
               onClick={handleDetails}
             >
-              {changesSaid}
+              See changes
               <i
                 className={clsx('fa-solid text-[8px]', details ? 'fa-chevron-down' : 'fa-chevron-right')}
                 aria-hidden
               />
             </button>
-          ) : (
-            <span>{changesSaid}</span>
-          ))}
-        {/* What it changes, seen beside the draft — the comparison names each change too. */}
-        {branch.previewUrl && changes !== undefined && changes > 0 && (
-          <>
-            <span aria-hidden>·</span>
-            <button
-              type="button"
-              className="text-primary-700 dark:text-primary-300 flex cursor-pointer items-center gap-1 font-medium underline-offset-2 hover:underline"
-              onClick={handleCompare}
-            >
-              <i className="fa-solid fa-code-compare text-[10px]" aria-hidden />
-              See changes
-            </button>
           </>
+        )}
+        {branch.previewUrl && changes !== undefined && changes > 0 && (
+          <Button
+            size="xs"
+            intent="secondary"
+            className="ml-auto"
+            title="Set it beside the draft"
+            onClick={handleCompare}
+          >
+            <i className="fa-solid fa-code-compare text-[10px]" aria-hidden /> Compare
+          </Button>
         )}
       </span>
       {details && comparison && comparison.lines.length > 0 && (

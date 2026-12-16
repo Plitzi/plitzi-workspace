@@ -34,7 +34,8 @@ export const COMPARE_HINTS: Readonly<Record<CompareMode, string>> = {
 };
 
 /** What the branch changes, by name, and which of them the pages shown have: what is listed beside a comparison. */
-export type CompareChanges = { elements: string[]; here: string[] };
+/** What the compared branch changes: the elements it outlines, those on the page shown, and every change a line each. */
+export type CompareChanges = { elements: string[]; here: string[]; lines: string[] };
 
 /** A request to bring an element into view in the comparison, numbered: each is answered, the same one again too. */
 export type RevealRequest = { id: string; count: number };

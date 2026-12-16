@@ -1,3 +1,4 @@
+import type { ChangeKind } from '../history/types';
 import type { Environment } from '../types/CommonTypes';
 
 /**
@@ -184,7 +185,15 @@ export type BranchChange = {
   at: number;
   by: { userId: number | null; name: string };
   summary: string;
+  /**
+   * What it changed, a line each as the Activity says it (`describeChange`) — the first {@link BRANCH_CHANGE_LINES_MOST};
+   * what its point in the graph opens to. None for a change kept before they were.
+   */
+  lines?: string[];
 };
+
+/** How many lines of one change a branch's point says: the rest is in the Activity. */
+export const BRANCH_CHANGE_LINES_MOST = 12;
 
 /** A merge of a branch into the draft: when, by whom, and the branch's change it was merged at. */
 export type BranchMerge = { at: number; by: string; seq: number };
@@ -251,6 +260,11 @@ export type BranchComparison = {
   inDraft: string[];
   /** The elements the branch changes — themselves, or the style kept on their name — by their names. */
   elements: string[];
+  /**
+   * What kinds of the space the branch changes (`ChangeKind`): elements, tokens, classes, fonts… — what the builder marks
+   * on its sidebar, each panel that holds some of it.
+   */
+  kinds: ChangeKind[];
 };
 
 /**

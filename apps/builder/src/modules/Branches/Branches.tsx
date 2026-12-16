@@ -54,6 +54,8 @@ const Branches = () => {
   const here = place.branch;
   const { review: holding } = use(BranchHoldContext);
   const [picked, setPicked] = useState<string | undefined>();
+  // The row of the graph opened to what it changed: one at a time, closed by asking again.
+  const [opened, setOpened] = useState<string | undefined>();
   // The branch shown alone, its whole line: for a long history, or one the graph left out.
   const [only, setOnly] = useState<string | undefined>();
   const all = useMemo(() => data?.branches ?? [], [data?.branches]);
@@ -134,6 +136,8 @@ const Branches = () => {
   }, [refresh, refreshDraft]);
 
   const handlePick = useCallback((branch: string) => setPicked(branch), []);
+
+  const handleToggleRow = useCallback((key: string) => setOpened(open => (open === key ? undefined : key)), []);
 
   const handleCompact = useCallback(() => setCompact(!compact), [compact, setCompact]);
 
@@ -242,7 +246,9 @@ const Branches = () => {
             graph={graph}
             {...(selected ? { selected: selected.name } : {})}
             {...(here ? { here } : {})}
+            {...(opened ? { open: opened } : {})}
             onSelect={handlePick}
+            onToggle={handleToggleRow}
           />
         </div>
       )}

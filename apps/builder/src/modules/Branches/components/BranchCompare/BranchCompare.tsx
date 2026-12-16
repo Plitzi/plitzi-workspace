@@ -7,6 +7,7 @@ import { siteAddressOf } from '@pmodules/Network/helpers/siteAddress';
 import useBuilderNetwork from '@pmodules/Network/hooks/useBuilderNetwork';
 
 import ChangedElements from './ChangedElements';
+import ChangeList from './ChangeList';
 import {
   branchPageUrl,
   COMPARE_DEVICES,
@@ -127,6 +128,8 @@ const BranchCompare = ({
   });
   // What the branch changes, by name — outlined on the pages — and which of them each page has.
   const [elements, setElements] = useState<string[]>([]);
+  // Every change it makes, a line each: none for a version, whose comparison names its elements alone.
+  const [lines, setLines] = useState<string[]>([]);
   const [hereOn, setHereOn] = useState<Partial<Record<CompareSide, string[]>>>({});
   // The load each frame was last asked to hide its scrollbar and outline at: asked once per load.
   const prepared = useRef<Partial<Record<CompareSide, number>>>({});
@@ -204,6 +207,7 @@ const BranchCompare = ({
     // A version's are known already, from its comparison: nothing to read off a branch.
     if (elementIds) {
       setElements(elementIds);
+      setLines([]);
 
       return undefined;
     }
@@ -212,6 +216,7 @@ const BranchCompare = ({
     void query('SpaceBranchCompare', { name: branch }, 'network-only', true).then(answer => {
       if (current) {
         setElements(answer.result?.SpaceBranchCompare.elements ?? []);
+        setLines(answer.result?.SpaceBranchCompare.lines ?? []);
       }
     });
 
@@ -399,14 +404,14 @@ const BranchCompare = ({
 
   // What the pages shown have of what the branch changes: either page's, as a page may have only one of them.
   const here = [...new Set([...(hereOn.branch ?? []), ...(hereOn.draft ?? [])])];
-  const changesKey = `${elements.join(',')}|${here.join(',')}`;
+  const changesKey = `${elements.join(',')}|${here.join(',')}|${lines.join('\n')}`;
   // Read as they are when told: the effects below run on what holds them changing, not on each render's new arrays.
-  const latest = useRef({ elements, here, revealRequest, handleReveal });
-  latest.current = { elements, here, revealRequest, handleReveal };
+  const latest = useRef({ elements, here, lines, revealRequest, handleReveal });
+  latest.current = { elements, here, lines, revealRequest, handleReveal };
 
   // Told as it changes — by what it holds.
   useEffect(() => {
-    onChanges?.({ elements: latest.current.elements, here: latest.current.here });
+    onChanges?.({ elements: latest.current.elements, here: latest.current.here, lines: latest.current.lines });
   }, [changesKey, onChanges]);
 
   // Asked from beside the comparison: each request answered once, by its count.
@@ -501,6 +506,14 @@ const BranchCompare = ({
           style={placement === 'canvas' && reserveRight > 0 ? { paddingRight: reserveRight + 16 } : undefined}
         >
           <ChangedElements elements={elements} here={here} onReveal={handleReveal} />
+        </div>
+      )}
+      {!onChanges && lines.length > 0 && (
+        <div
+          className={clsx(placement === 'tab' ? 'px-4 pt-2' : 'px-4 pt-3')}
+          style={placement === 'canvas' && reserveRight > 0 ? { paddingRight: reserveRight + 16 } : undefined}
+        >
+          <ChangeList lines={lines} />
         </div>
       )}
       {/* Off the edges of what holds it, as the canvas is: the builder's ground shows around the pages. */}

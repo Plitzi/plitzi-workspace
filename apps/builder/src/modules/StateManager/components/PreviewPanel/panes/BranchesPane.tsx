@@ -4,6 +4,7 @@ import { use, useCallback } from 'react';
 
 import AppContext from '@pmodules/App/AppContext';
 import ChangedElements from '@pmodules/Branches/components/BranchCompare/ChangedElements';
+import ChangeList from '@pmodules/Branches/components/BranchCompare/ChangeList';
 import { compareAddressOf } from '@pmodules/Branches/components/BranchCompare/compare';
 import CompareControls from '@pmodules/Branches/components/BranchCompare/CompareControls';
 import useComparedPath from '@pmodules/Branches/components/BranchCompare/useComparedPath';
@@ -109,6 +110,9 @@ const BranchesPane = () => {
                 onReveal={revealInComparison}
               />
             </div>
+          )}
+          {compareChanges && compareChanges.lines.length > 0 && (
+            <ChangeList lines={compareChanges.lines} className="border-ui-line border-t pt-2" />
           )}
         </section>
       )}

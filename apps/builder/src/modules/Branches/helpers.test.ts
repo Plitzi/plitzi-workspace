@@ -16,7 +16,10 @@ import {
   GRAPH,
   lanePaths,
   laneX,
+  rowTops,
   rowY,
+  detailsHeight,
+  detailsOf,
   tonesFor,
   lanesFor,
   openByActivity,
@@ -419,6 +422,40 @@ describe('a compact graph', () => {
       'start',
       'root'
     ]);
+  });
+});
+
+// A point of the graph opens to what happened there: what that change changed, or each change a folded row stands for.
+describe('a row opened to what it changed', () => {
+  it('says what a change changed, and each change a folded row or merge stands for', () => {
+    const withLines = branchAt('menu', 180, [250]);
+    withLines.changes[0].lines = ['Changed content of text “hero”', 'Added class “card”'];
+    const single = branchGraph([withLines], []).rows.find(row => row.kind === 'change');
+    expect(single && detailsOf(single)).toEqual(['Changed content of text “hero”', 'Added class “card”']);
+
+    const folded = branchGraph([branchAt('spring', 100, [150, 160], 200), branchAt('menu', 180, [250, 260])], [], {
+      compact: true
+    });
+    expect(detailsOf(folded.rows[1])).toEqual(['change 2', 'change 1']);
+    expect(detailsOf(folded.rows.find(row => row.kind === 'merge') ?? folded.rows[0])).toEqual([
+      'change 2',
+      'change 1'
+    ]);
+    // The draft's own rows, and a start, open to nothing.
+    expect(detailsOf(folded.rows[0])).toEqual([]);
+  });
+
+  it('pushes the rows under it down, and the lanes with them', () => {
+    const graph = branchGraph([branchAt('spring', 100, [150, 160], 200), branchAt('menu', 180, [250, 260])], [], {
+      compact: true
+    });
+    const closed = rowTops(graph.rows);
+    const opened = rowTops(graph.rows, graph.rows[1].key);
+
+    expect(closed.tops).toEqual(graph.rows.map((_, index) => index * GRAPH.row));
+    expect(opened.tops[2] - closed.tops[2]).toBe(detailsHeight(2));
+    expect(opened.height).toBe(closed.height + detailsHeight(2));
+    expect(rowY(2, opened.tops)).toBe(rowY(2) + detailsHeight(2));
   });
 });
 

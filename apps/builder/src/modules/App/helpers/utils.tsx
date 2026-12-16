@@ -2,7 +2,7 @@ import Variable from '@plitzi/plitzi-ui/icons/Variable';
 import Sidebar from '@plitzi/plitzi-ui/Sidebar';
 
 import { StyleAdvanceEditor } from '@plitzi/sdk-style/builder';
-import Branches, { BRANCHES_PANEL_ID, NotOnBranch } from '@pmodules/Branches';
+import Branches, { BRANCHES_PANEL_ID, BranchMark, NotOnBranch } from '@pmodules/Branches';
 import BuilderElementTools from '@pmodules/Builder/components/BuilderElementTools';
 import BuilderTree from '@pmodules/Builder/components/BuilderTree';
 import { ELEMENT_TOOLS_PANEL_ID } from '@pmodules/Builder/panel';
@@ -104,7 +104,12 @@ const fullView = (
   active: activeIds.includes(id),
   placementSettings: { left: { position, multi: false } },
   settings: {
-    icon,
+    // Marked, as every panel's, while the branch worked on changes what it holds (the server's code, the settings).
+    icon: (
+      <BranchMark panel={id}>
+        <i className={icon} aria-hidden />
+      </BranchMark>
+    ),
     title,
     width: 350,
     allowLeftSide: true,
@@ -179,9 +184,21 @@ export const getPopups = ({
   floating: PopupInstance[];
 } => {
   const left: PopupInstance[] = [
-    panel('elements', 0, activeIds, { icon: 'fa-solid fa-plus', title: 'Elements', component: <Elements /> }),
+    panel('elements', 0, activeIds, {
+      icon: (
+        <BranchMark panel="elements">
+          <i className="fa-solid fa-plus" aria-hidden />
+        </BranchMark>
+      ),
+      title: 'Elements',
+      component: <Elements />
+    }),
     panel('pages', 1, activeIds, {
-      icon: 'fas fa-file',
+      icon: (
+        <BranchMark panel="pages">
+          <i className="fas fa-file" aria-hidden />
+        </BranchMark>
+      ),
       title: 'Pages',
       component: <AppDirectory />,
       allowFloatingSide: false
@@ -194,7 +211,9 @@ export const getPopups = ({
     panel('variables', 4, activeIds, {
       icon: (
         <Sidebar.Icon className="p-1" title="Variables and Feature Flags">
-          <Variable />
+          <BranchMark panel="variables">
+            <Variable />
+          </BranchMark>
         </Sidebar.Icon>
       ),
       title: 'Variables',
@@ -203,7 +222,11 @@ export const getPopups = ({
       )
     }),
     panel('assets', 5, activeIds, {
-      icon: 'fa-solid fa-image',
+      icon: (
+        <BranchMark panel="assets">
+          <i className="fa-solid fa-image" aria-hidden />
+        </BranchMark>
+      ),
       title: 'Assets',
       // The files are the content's; the fonts, the design's.
       component: (
@@ -215,7 +238,11 @@ export const getPopups = ({
       )
     }),
     panel('layerManager', 6, activeIds, {
-      icon: 'fa-solid fa-layer-group',
+      icon: (
+        <BranchMark panel="layerManager">
+          <i className="fa-solid fa-layer-group" aria-hidden />
+        </BranchMark>
+      ),
       title: 'Layers',
       component: <BuilderTree />
     }),
@@ -225,7 +252,11 @@ export const getPopups = ({
       component: <Usages />
     }),
     panel('advanceStyle', 8, activeIds, {
-      icon: 'fa-solid fa-code',
+      icon: (
+        <BranchMark panel="advanceStyle">
+          <i className="fa-solid fa-code" aria-hidden />
+        </BranchMark>
+      ),
       title: 'Advanced style',
       component: <StyleAdvanceEditor />,
       size: 'custom'

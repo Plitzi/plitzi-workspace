@@ -1,7 +1,7 @@
 import clsx from 'clsx';
 
 import GraphRowItem from './components/GraphRowItem';
-import { GRAPH, lanePaths, laneOfRow, laneX, onTheDraft, rowDelay, rowY } from '../../helpers';
+import { GRAPH, lanePaths, laneOfRow, laneX, onTheDraft, rowDelay, rowTops, rowY } from '../../helpers';
 
 import type { BranchGraph as TBranchGraph } from '../../helpers';
 
@@ -9,7 +9,11 @@ export type BranchGraphProps = {
   graph: TBranchGraph;
   selected?: string;
   here?: string;
+  /** The row opened to what it changed, by its key. */
+  open?: string;
   onSelect: (branch: string) => void;
+  /** A row with something to open asked to open, or to close. */
+  onToggle: (key: string) => void;
 };
 
 /**
@@ -17,10 +21,11 @@ export type BranchGraphProps = {
  * coloured lane leaving it where it was made and coming back where it was merged, an open one running up to its latest change —
  * with a row beside each node saying what happened. A branch's row selects it.
  */
-const BranchGraph = ({ graph, selected, here, onSelect }: BranchGraphProps) => {
+const BranchGraph = ({ graph, selected, here, open, onSelect, onToggle }: BranchGraphProps) => {
   const width = laneX(graph.lanes) + GRAPH.first;
-  const height = graph.rows.length * GRAPH.row;
-  const paths = lanePaths(graph);
+  // A row opened to what it changed pushes the rows under it down, and the lanes with them.
+  const { tops, height } = rowTops(graph.rows, open);
+  const paths = lanePaths(graph, tops);
 
   return (
     <div className="relative">
@@ -32,7 +37,7 @@ const BranchGraph = ({ graph, selected, here, onSelect }: BranchGraphProps) => {
         viewBox={`0 0 ${String(width)} ${String(height)}`}
       >
         <path
-          d={`M ${String(laneX(0))} ${String(rowY(0))} L ${String(laneX(0))} ${String(rowY(graph.rows.length - 1))}`}
+          d={`M ${String(laneX(0))} ${String(rowY(0, tops))} L ${String(laneX(0))} ${String(rowY(graph.rows.length - 1, tops))}`}
           pathLength={1}
           strokeDasharray={1}
           className="stroke-primary-500 motion-safe:animate-branch-lane-draw"
@@ -65,7 +70,7 @@ const BranchGraph = ({ graph, selected, here, onSelect }: BranchGraphProps) => {
         })}
         {graph.rows.map((row, index) => {
           const x = laneX(laneOfRow(row));
-          const y = rowY(index);
+          const y = rowY(index, tops);
           const tone = 'branch' in row ? graph.toneOf[row.branch] : undefined;
           const filled = {
             'fill-amber-500': tone === 'amber',
@@ -143,9 +148,11 @@ const BranchGraph = ({ graph, selected, here, onSelect }: BranchGraphProps) => {
             delay={rowDelay(index)}
             indent={width}
             selected={'branch' in row && row.branch === selected}
+            open={row.key === open}
             {...('branch' in row ? { tone: graph.toneOf[row.branch] } : {})}
             {...(here ? { here } : {})}
             onSelect={onSelect}
+            onToggle={onToggle}
           />
         ))}
       </ol>

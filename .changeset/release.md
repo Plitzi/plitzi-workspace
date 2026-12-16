@@ -43,6 +43,15 @@
   a value per theme, so one an agent wrote as `"#3e6a39"` showed nothing until its form saved it again — and the form
   opened it empty, so saving it lost the colour. Both read it as its default now, and Fix issues keeps it as one.
 
+- **Working on a branch, the sidebar marks where its work is**: a dot on each panel that holds something the branch
+  changes — Pages and Layers for its elements, Variables for its tokens and variables, Advanced style for its classes,
+  Assets for its fonts, Server for its code, Settings — read again as the space changes.
+- **Branches: each point of the graph opens to what happened there** — what that change changed, a line each, or
+  every change a folded row or a merge stands for — the lanes pushed down with it. On a branch's card, **See changes**
+  opens the list of what it changes in place, and **Compare** sets it beside the draft (See changes did that before).
+- **A comparison lists what the branch changes**: "What it changes", beside the elements it outlines — in the
+  preview's Compare and in a comparison of its own tab — so the styles and variables that outline nothing are said too.
+
 ## Shared
 
 - `SpaceRuntimeEnvironment.waitingFor` (`SpaceRuntimeWaiting`): why a runtime starting waits for its code, as it said
@@ -50,3 +59,6 @@
 
 - `BranchOutcome` and `BranchRefusal` (`@plitzi/sdk-shared/branches`): a branch made, updated, merged or removed — or
   refused, with why.
+- `BranchChange.lines` (each change of a branch, what it changed — `BRANCH_CHANGE_LINES_MOST`) and
+  `BranchComparison.kinds` (what kinds of the space a branch changes), asked for by `SpaceBranchesQuery` and
+  `SpaceBranchCompareQuery`.

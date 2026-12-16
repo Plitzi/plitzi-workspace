@@ -20,6 +20,7 @@ const SpaceBranchCompareQuery = /* GraphQL */ `
       alreadyInDraft
       inDraft
       elements
+      kinds
     }
   }
 `;

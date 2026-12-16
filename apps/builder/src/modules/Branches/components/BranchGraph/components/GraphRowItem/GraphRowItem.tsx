@@ -3,7 +3,7 @@ import { useCallback } from 'react';
 
 import { agoShort } from '@pmodules/Notifications/helpers';
 
-import { GRAPH } from '../../../../helpers';
+import { detailsHeight, detailsOf, GRAPH } from '../../../../helpers';
 import BranchPill from '../../../BranchPill';
 
 import type { GraphRow, LaneTone } from '../../../../helpers';
@@ -19,27 +19,43 @@ export type GraphRowItemProps = {
   tone?: LaneTone;
   /** The branch this builder is on. */
   here?: string;
+  /** Opened to what it changed. */
+  open: boolean;
   onSelect: (branch: string) => void;
+  onToggle: (key: string) => void;
 };
 
-/** One row of the graph, beside its node: what happened, by whom, how long ago — a branch's row selects the branch. */
-const GraphRowItem = ({ row, indent, delay, selected, tone, here, onSelect }: GraphRowItemProps) => {
+/**
+ * One row of the graph, beside its node: what happened, by whom, how long ago — a branch's row selects the branch, and
+ * one with something to say opens under its line to it: what that change changed, or each change it stands for.
+ */
+const GraphRowItem = ({ row, indent, delay, selected, tone, here, open, onSelect, onToggle }: GraphRowItemProps) => {
   const branch = 'branch' in row ? row.branch : undefined;
+  const details = detailsOf(row);
+  const opens = details.length > 0;
 
   const handleClick = useCallback(() => {
     if (branch) {
       onSelect(branch);
     }
-  }, [branch, onSelect]);
+
+    if (opens) {
+      onToggle(row.key);
+    }
+  }, [branch, onSelect, onToggle, opens, row.key]);
 
   return (
-    <li style={{ height: GRAPH.row, animationDelay: delay }} className="motion-safe:animate-branch-row-in">
+    <li
+      style={{ height: GRAPH.row + (open ? detailsHeight(details.length) : 0), animationDelay: delay }}
+      className="motion-safe:animate-branch-row-in"
+    >
       <button
         type="button"
         disabled={!branch}
         aria-pressed={branch ? selected : undefined}
-        style={{ paddingLeft: indent }}
-        className={clsx('flex h-full w-full min-w-0 items-center gap-2 pr-3 text-left transition-colors duration-200', {
+        aria-expanded={opens ? open : undefined}
+        style={{ paddingLeft: indent, height: GRAPH.row }}
+        className={clsx('flex w-full min-w-0 items-center gap-2 pr-3 text-left transition-colors duration-200', {
           'hover:bg-ui-hover cursor-pointer': branch,
           'bg-ui-active': selected,
           'cursor-default': !branch
@@ -105,7 +121,35 @@ const GraphRowItem = ({ row, indent, delay, selected, tone, here, onSelect }: Gr
             {agoShort(row.at)}
           </span>
         )}
+        {opens && (
+          <i
+            className={clsx(
+              'fa-solid text-ui-fg-subtle shrink-0 text-[8px]',
+              open ? 'fa-chevron-down' : 'fa-chevron-right'
+            )}
+            aria-hidden
+          />
+        )}
       </button>
+      {open && (
+        <ul
+          aria-label={`What ${row.kind === 'merge' ? 'it brought' : 'it changed'}`}
+          style={{ paddingLeft: indent, paddingBottom: GRAPH.detailPad }}
+          className="text-ui-fg-muted flex flex-col pr-3 text-[11px]"
+        >
+          {details.map((line, index) => (
+            <li
+              key={`${String(index)}:${line}`}
+              style={{ height: GRAPH.detail }}
+              className="flex min-w-0 items-center gap-1.5"
+              title={line}
+            >
+              <span className="bg-ui-fg-subtle h-1 w-1 shrink-0 rounded-full" aria-hidden />
+              <span className="truncate">{line}</span>
+            </li>
+          ))}
+        </ul>
+      )}
     </li>
   );
 };
