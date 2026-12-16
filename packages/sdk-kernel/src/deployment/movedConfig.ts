@@ -9,7 +9,6 @@ const MOVED: Readonly<Record<string, string>> = {
   getShareImage: 'adapters.space.shareImage',
   getRscData: 'adapters.space.rscData',
   meter: 'adapters.metering.meter',
-  recordScriptPolicyReport: 'adapters.metering.scriptPolicyReport',
   getGrant: 'adapters.authoring.grant',
   admitToolCalls: 'adapters.authoring.admit',
   getSchema: 'adapters.authoring.schema.get',

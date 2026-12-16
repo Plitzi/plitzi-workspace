@@ -6,7 +6,7 @@ import type { RedisConnection } from '@plitzi/sdk-kernel/redis';
 /** How long a copy of a host's unavailable page is kept where the deployment shares it, in seconds: an outage, and more. */
 export const UNAVAILABLE_COPY_TTL_S = 30 * 24 * 3600;
 
-/** A copy as drawn: the page, and the nonce its scripts were drawn with — what its script policy names when it is sent. */
+/** A copy as drawn: the page, and the nonce its scripts were drawn with — what its Content-Security-Policy names when it is sent. */
 export type UnavailableCopy = { html: string; nonce: string };
 
 /** What a copy was drawn of: what `server.cache.invalidate` drops it by, as it drops the pages of the same space. */

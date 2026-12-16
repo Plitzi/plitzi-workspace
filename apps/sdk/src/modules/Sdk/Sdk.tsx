@@ -57,8 +57,8 @@ const Sdk = ({ externalStyle = '', sdkStylePath = './plitzi-sdk.css', server }: 
   // policy. A page's `render` started them already; this is for an SDK mounted another way (`<PlitziSdk />`).
   // Idempotent, so a render again starts nothing new.
   useMemo(() => {
-    startMarkupPolicies(server?.scriptPolicy);
-  }, [server?.scriptPolicy]);
+    startMarkupPolicies(server?.cspMode);
+  }, [server?.cspMode]);
   // As the network knows its server now: a page that renders the space itself is told its endpoints — and the key that
   // names its space there — beside the space (`askSpace`), after it was mounted with none.
   const { ssr } = use(NetworkContext).server;

@@ -24,7 +24,7 @@ export const trustedTypesFactory = (): TrustedTypesFactory | undefined =>
 
 let mode: 'report-only' | 'enforce' | undefined;
 
-export const scriptPolicyEnforced = (): boolean => mode === 'enforce';
+export const cspEnforced = (): boolean => mode === 'enforce';
 
 /** What may be a script without a policy of its own: data (JSON-LD), and the empty one React builds a script from. */
 const isJson = (input: string): boolean => {
@@ -128,24 +128,24 @@ export const ownHtml = (html: string): string | TrustedHTML => {
 };
 
 /**
- * The page's script policy as its server said it on `<html data-plitzi-script-policy>`: what a copy of this module the
+ * The page's Content-Security-Policy as its server said it on `<html data-plitzi-csp-mode>`: what a copy of this module the
  * SDK does not start — the builder's own, a plugin's that bundles its own — holds itself to. Nothing on the server, nor
  * on a page with no policy.
  */
-export const pageScriptPolicy = (): 'report-only' | 'enforce' | undefined => {
+export const pageCspMode = (): 'report-only' | 'enforce' | undefined => {
   if (typeof document === 'undefined') {
     return undefined;
   }
 
-  const said = document.documentElement.dataset.plitziScriptPolicy;
+  const said = document.documentElement.dataset.plitziCspMode;
 
   return said === 'report-only' || said === 'enforce' ? said : undefined;
 };
 
 /**
  * The page's policies, made as the SDK starts — before anything writes markup: the head's JSON-LD and React's first
- * script go through `default` from the first commit — with the page's script policy as its server sent it
- * (`Server.scriptPolicy`). What the policies clean depends on it: enforced, what an author wrote is cleaned; reported,
+ * script go through `default` from the first commit — with the page's Content-Security-Policy as its server sent it
+ * (`Server.cspMode`). What the policies clean depends on it: enforced, what an author wrote is cleaned; reported,
  * it passes as it was, since cleaning it then would take away what still runs (an inline handler the policy does not
  * refuse yet).
  *
@@ -154,12 +154,12 @@ export const pageScriptPolicy = (): 'report-only' | 'enforce' | undefined => {
  * opens, which would bury the reports worth reading; enforced, they are refused anyway. It costs about 5 µs a store
  * write, and loading the dashboard writes about a hundred times.
  *
- * Called with nothing, it reads the policy off the document (`pageScriptPolicy`): how a copy of this module the SDK did
+ * Called with nothing, it reads the policy off the document (`pageCspMode`): how a copy of this module the SDK did
  * not start — the builder's — learns it.
  *
  * Nothing on the server: what is decided here is one page's, and a server renders many at once.
  */
-export const startMarkupPolicies = (next: 'report-only' | 'enforce' | undefined = pageScriptPolicy()): void => {
+export const startMarkupPolicies = (next: 'report-only' | 'enforce' | undefined = pageCspMode()): void => {
   if (typeof window === 'undefined') {
     return;
   }

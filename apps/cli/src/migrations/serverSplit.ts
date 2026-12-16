@@ -527,7 +527,7 @@ export const SPLIT: readonly (readonly [from: string, to: string, names: readonl
       'SSRRequest',
       'SSRResponseHelpers',
       'SSRRscContext',
-      'SSRScriptPolicyReport',
+      'SSRCspReport',
       'SSRSession',
       'SSRSpaceDeployment',
       'SSRTemplateProps',

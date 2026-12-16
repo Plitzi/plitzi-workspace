@@ -127,7 +127,7 @@ describe('the head a link preview reads', () => {
   });
 
   // Lighthouse's "Ensure CSP is effective against XSS", reported for now: the template's scripts carry the render's nonce.
-  it('says its script policy, naming the nonce its own scripts carry, new on every render', async () => {
+  it('says its Content-Security-Policy, naming the nonce its own scripts carry, new on every render', async () => {
     const nonceOf = async () => {
       const response = await fetch(`${BASE}/r/jazz?u=${String(Math.random())}`);
       const policy = response.headers.get('content-security-policy-report-only') ?? '';
@@ -137,7 +137,7 @@ describe('the head a link preview reads', () => {
       expect(policy).toContain("'strict-dynamic'");
       expect(html).toContain(`<script type="module" nonce="${nonce}">`);
       // Said on the document too, for the copies of the SDK's code it does not start itself (the builder's).
-      expect(html).toMatch(/<html[^>]* data-plitzi-script-policy="report-only"/);
+      expect(html).toMatch(/<html[^>]* data-plitzi-csp-mode="report-only"/);
 
       return nonce;
     };

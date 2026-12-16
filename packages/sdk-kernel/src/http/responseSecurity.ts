@@ -1,8 +1,8 @@
 import type { ContentSecurity, ContentSecurityDirective, ResponseHeaders } from '@plitzi/sdk-shared/responseSecurity';
 
 /**
- * What a page's responses say beyond what the server always says, read once for every surface: the sources each kind of
- * content may come from (Content-Security-Policy, beside the script policy) and headers of the owner's own — for the
+ * What a page's responses say beyond what the server always says, read once for every surface: its
+ * Content-Security-Policy kind by kind and headers of the owner's own — for the
  * server that sends them (`createServer`'s `security`, a host's `space.resolve`) and a platform that keeps them per
  * domain. The words are `@plitzi/sdk-shared/responseSecurity`'s.
  */
@@ -61,8 +61,8 @@ const HEADER_NAME = /^[A-Za-z0-9!#$%&'*+.^_`|~-]+$/;
  * the rest is the server's to say about the response it sends.
  */
 const OWNED_HEADERS: Partial<Record<string, string>> = {
-  'content-security-policy': 'set by the script policy and the content sources (contentSecurity)',
-  'content-security-policy-report-only': 'set by the script policy and the content sources (contentSecurity)',
+  'content-security-policy': 'set by the Content-Security-Policy (cspMode, contentSecurity)',
+  'content-security-policy-report-only': 'set by the Content-Security-Policy (cspMode, contentSecurity)',
   'strict-transport-security': 'set by the domain’s https setting (hsts)',
   'x-frame-options': 'set by the sites that may frame the pages (frameAncestors)',
   'set-cookie': 'set by the server for the sessions it keeps',

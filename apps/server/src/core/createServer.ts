@@ -154,11 +154,10 @@ const refuseEngineConfig = (config: object): void => {
 /**
  * A page server's options once given on their own, and where each is said now: the options every server shares
  * (`MOVED_BASE_OPTIONS`), what its pages read of their people's sessions — made from `auth` and `adapters.users` — and
- * the page's script policy and the plugins it builds, each in its group.
+ * the page's Content-Security-Policy and the plugins it builds, each in its group.
  */
 const MOVED_PAGE_OPTIONS: Readonly<Record<string, string>> = {
   ...MOVED_BASE_OPTIONS,
-  scriptPolicy: 'security.cspMode',
   trustedTypes: 'security.trustedTypes',
   pluginsCacheDir: 'plugins.cacheDir',
   pluginsTtlMs: 'plugins.ttlMs',
@@ -196,12 +195,6 @@ const refuseMovedPageOptions = (config: object): void => {
  * named, with what to write instead (`checkResponseHeaders`, `checkContentSecurity`).
  */
 const refuseResponseSecurity = (security: ServerConfig['security']): void => {
-  // Its old name, refused rather than ignored: the page's policy would keep to the default while the deployment
-  // believed its mode was in force.
-  if (security && 'scriptPolicy' in security) {
-    throw new Error('security.scriptPolicy is security.cspMode: the mode of the whole Content-Security-Policy');
-  }
-
   const problems = [checkResponseHeaders(security?.headers), checkContentSecurity(security?.contentSecurity)].flatMap(
     checked => (checked.ok ? [] : checked.problems)
   );

@@ -1,6 +1,6 @@
 /**
- * The words of what a page's responses say beyond what the server always says: the sources each kind of content may
- * come from (Content-Security-Policy, beside the script policy) and headers of the owner's own. What reads, checks and
+ * The words of what a page's responses say beyond what the server always says: its Content-Security-Policy kind by kind
+ * and headers of the owner's own. What reads, checks and
  * sends them is the kernel's (`@plitzi/sdk-kernel/http`, `checkContentSecurity`, `checkResponseHeaders`).
  */
 

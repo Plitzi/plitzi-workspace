@@ -624,12 +624,12 @@ export type MeteringAdapter = {
    */
   meter?: (event: SSRMeterEvent) => Promise<SSRMeterDecision | undefined>;
   /**
-   * What a page's script policy refused, or would have refused while it only reports — for the space the report's host
+   * What a page's Content-Security-Policy refused, or would have refused while it only reports — for the space the report's host
    * serves, never one the report names (anyone may post one). Said once per space and violation in a while, not on
    * every page a visitor opens (`cspReportStage`). Where a deployment keeps them to show the space's owner what turning
    * the policy on would stop; it says nothing back, and a failure here loses that report alone.
    */
-  scriptPolicyReport?: (report: SSRScriptPolicyReport) => Promise<void>;
+  cspReport?: (report: SSRCspReport) => Promise<void>;
 };
 
 /**
@@ -684,8 +684,8 @@ export type SSRAdapters = {
   identity?: IdentityAdapter;
 };
 
-/** One thing a page's script policy refused, or would refuse, as the browser reported it. */
-export type SSRScriptPolicyReport = {
+/** One thing a page's Content-Security-Policy refused, or would refuse, as the browser reported it. */
+export type SSRCspReport = {
   spaceId: number;
   environment: Environment;
   /** The page it was on, without its query. */

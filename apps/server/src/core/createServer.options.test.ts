@@ -77,12 +77,6 @@ describe('an option said the old way', () => {
     );
   });
 
-  it('is refused at start when the page policy’s mode is given by its old name', () => {
-    expect(start({ security: { scriptPolicy: 'enforce' } })).toThrow(
-      'security.scriptPolicy is security.cspMode: the mode of the whole Content-Security-Policy'
-    );
-  });
-
   it('is refused at start when the plugins are given as the group itself', () => {
     expect(start({ plugins: { counter: { path: 'plugins/counter' } } })).toThrow(
       'plugins is { sources, cacheDir, ttlMs, autoLoad }: counter is not one of them — the plugins it builds are plugins.sources'

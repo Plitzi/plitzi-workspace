@@ -3,16 +3,16 @@ import { readRawBody } from '@plitzi/sdk-kernel/http';
 import { serverLog } from '@plitzi/sdk-kernel/log';
 import { isRecord } from '@plitzi/sdk-shared/helpers';
 
-import { CSP_REPORT_PATH } from '../../../modules/ssr/scriptPolicy';
+import { CSP_REPORT_PATH } from '../../../modules/ssr/contentSecurityPolicy';
 
 import type { BaseContext, Stage } from '@plitzi/sdk-kernel/http';
-import type { SSRScriptPolicyReport } from '@plitzi/sdk-kernel/types';
+import type { SSRCspReport } from '@plitzi/sdk-kernel/types';
 
 /**
  * What one report says: the page, what it would have refused, by which directive, where that was written, the first
  * characters of it, and whether it was refused or only reported.
  */
-type Violation = Pick<SSRScriptPolicyReport, 'page' | 'blocked' | 'directive' | 'source' | 'sample' | 'disposition'>;
+type Violation = Pick<SSRCspReport, 'page' | 'blocked' | 'directive' | 'source' | 'sample' | 'disposition'>;
 
 const dispositionOf = (value: unknown): Violation['disposition'] => (value === 'enforce' ? 'enforce' : 'report');
 
@@ -99,7 +99,7 @@ const say = (violation: Violation): void => {
 
   serverLog.warn(
     'CSP',
-    `A page's script policy ${violation.disposition === 'enforce' ? 'refused' : 'would refuse'} ${violation.blocked || '(an inline script)'} under ${violation.directive || 'its script policy'} (first seen on ${pathOf(violation.page)})` +
+    `A page's Content-Security-Policy ${violation.disposition === 'enforce' ? 'refused' : 'would refuse'} ${violation.blocked || '(an inline script)'} under ${violation.directive || 'its Content-Security-Policy'} (first seen on ${pathOf(violation.page)})` +
       (violation.source ? `, from ${violation.source}` : '') +
       (violation.disposition === 'enforce'
         ? ' — the policy is enforced, and it did not run'
@@ -108,7 +108,7 @@ const say = (violation: Violation): void => {
 };
 
 /**
- * Each space's violations, handed to the deployment (`metering.scriptPolicyReport`) once in a while rather than on every
+ * Each space's violations, handed to the deployment (`metering.cspReport`) once in a while rather than on every
  * page a visitor opens: by space and by what would be refused, again after `KEEP_AGAIN_MS`. Bounded as the log's is.
  */
 const KEEP_AGAIN_MS = 10 * 60 * 1000;
@@ -126,7 +126,7 @@ const pageOf = (page: string): string => {
 
 /** The space is the one the report's host serves, never one the report names: anyone may post one. */
 const keep = async (ctx: BaseContext, violations: Violation[]): Promise<void> => {
-  const record = ctx.config.adapters.metering?.scriptPolicyReport;
+  const record = ctx.config.adapters.metering?.cspReport;
   if (!record || violations.length === 0) {
     return;
   }
@@ -159,8 +159,8 @@ const keep = async (ctx: BaseContext, violations: Violation[]): Promise<void> =>
 };
 
 /**
- * Where a page's script policy reports (`SSRPageSecurityConfig.cspMode`): said in the log, kept for its space when the
- * deployment keeps them (`metering.scriptPolicyReport`), answered with nothing.
+ * Where a page's Content-Security-Policy reports (`SSRPageSecurityConfig.cspMode`): said in the log, kept for its space when the
+ * deployment keeps them (`metering.cspReport`), answered with nothing.
  */
 export const cspReportStage: Stage = async ctx => {
   const { raw, req, res } = ctx;

@@ -94,10 +94,10 @@ export type SSRTemplateProps = {
    */
   prePaint?: Record<string, string>;
   /**
-   * The page's script policy, said on `<html data-plitzi-script-policy>`: what every copy of the SDK's shared code a page
+   * The page's Content-Security-Policy, said on `<html data-plitzi-csp-mode>`: what every copy of the SDK's shared code a page
    * loads — the builder's, a plugin's own — reads to hold itself to it (`startMarkupPolicies`).
    */
-  scriptPolicy?: 'report-only' | 'enforce';
+  cspMode?: 'report-only' | 'enforce';
   title?: string;
   /** Meta description for the document, and the share-preview text derived from it. */
   description?: string;

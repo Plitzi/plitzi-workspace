@@ -35,10 +35,10 @@ export type Server<T extends Record<string, unknown> = Record<string, unknown>> 
    */
   googleFontsUrl?: string;
   /**
-   * The page's script policy as its server sent it (`SSRPageSecurityConfig.cspMode`): `'enforce'`, and the SDK's Trusted
+   * The page's Content-Security-Policy as its server sent it (`SSRPageSecurityConfig.cspMode`): `'enforce'`, and the SDK's Trusted
    * Types policies clean what an author or the data wrote before it is put in the page; anything else, they pass it on.
    */
-  scriptPolicy?: 'report-only' | 'enforce';
+  cspMode?: 'report-only' | 'enforce';
   /**
    * Set by the server that rendered this page for an iframe (`Sec-Fetch-Dest: iframe`) it lets frame it: the sites that
    * may (`frame-ancestors`, `'self'` as this page's origin). The page is `navigation.embedded`, tells the one framing it

@@ -20,7 +20,7 @@ const declaration = elementDeclaration<BlockHtmlAttributes>()({
         'Renders a raw HTML string as a block — a third party’s snippet or widget, for when no element of the space ' +
         'draws it. Its `<script>`s run once, when the block is on the page (never in the builder), in the order ' +
         'written; with `consent` (`analytics`, `marketing`, `preferences`) they wait for the visitor to allow that kind ' +
-        'of cookie in the site’s `cookieConsent`. A domain whose script policy is enforced runs none of them, and the ' +
+        'of cookie in the site’s `cookieConsent`. A domain whose Content-Security-Policy is enforced runs none of them, and the ' +
         'block says so (`data-plitzi-scripts`).'
     },
     market: {

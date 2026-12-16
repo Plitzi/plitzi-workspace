@@ -39,7 +39,7 @@ describe('a kept page', () => {
 
     expect(shared).toMatchObject({ encoding: 'br', renderedAt: 1_000 });
     expect(pageHtml(fromSharedPage(shared))).toBe(large);
-    // The page's script nonce goes with it: a replica that never rendered it sends the same script policy.
+    // The page's script nonce goes with it: a replica that never rendered it sends the same Content-Security-Policy.
     expect(fromSharedPage(shared).nonce).toBe('n0nce+/=');
     expect(pageHtml(fromSharedPage(toSharedPage({ html: '<p>x</p>', compressed: {}, nonce: '' }, 1)))).toBe('<p>x</p>');
   });

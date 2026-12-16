@@ -51,7 +51,7 @@ export const hstsFor = (
 /**
  * Who may put the page in a frame, as CSP `frame-ancestors`: the space's own list when its deployment names one — only
  * it knows the sites its owner allowed — and the sites its domain adds (`security.frameAncestors`) and its tenant's
- * (`tenant.frameAncestors`), else the server's `security.frameOptions`. One place, because the page's script policy is
+ * (`tenant.frameAncestors`), else the server's `security.frameOptions`. One place, because the page's Content-Security-Policy is
  * sent in the same header (`pagePolicies`) and a second header would replace this one.
  */
 export const frameAncestorsOf = (

@@ -86,8 +86,7 @@ export interface SnapshotPreviewOptions {
     spaceId: number,
     address: PreviewAddress
   ) => Promise<
-    | { spaceId: number; security?: Pick<SSRDeploymentSecurity, 'cspMode'>; credentials?: SSRCredential[] }
-    | undefined
+    { spaceId: number; security?: Pick<SSRDeploymentSecurity, 'cspMode'>; credentials?: SSRCredential[] } | undefined
   >;
 }
 

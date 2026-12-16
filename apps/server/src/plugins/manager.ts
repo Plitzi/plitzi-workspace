@@ -631,7 +631,7 @@ export class PluginManager {
 
   /**
    * Where the scripts of the plugins it serves come from besides this server: the origin of each one published
-   * elsewhere (`toRemoteEntry`). What a page's script policy keeps when its owner lists the scripts it may run.
+   * elsewhere (`toRemoteEntry`). What a page's Content-Security-Policy keeps when its owner lists the scripts it may run.
    */
   remoteOrigins(): string[] {
     const origins = new Set<string>();

@@ -27,13 +27,13 @@ import { fontsToHead, fontUrlResolver } from '@plitzi/sdk-shared/style';
 import { brandOf, tenantCss, tenantFeaturesOf, tenantIdentity, tenantPlanOf } from '@plitzi/sdk-shared/tenants';
 import { themeFromCookies } from '@plitzi/sdk-shared/theme/cookie';
 
+import { cspTemplateParams } from './contentSecurityPolicy';
 import { csrfHintFor } from './csrfHint';
 import { loadPluginComponents } from './loadPluginComponents';
 import { pageEndpointsOf } from './pageEndpoints';
 import { registerExternalPlugins } from './registerExternalPlugins';
 import { reportMissingPlugins } from './reportMissingPlugins';
 import { resolvePageSeo } from './resolvePageSeo';
-import { scriptTemplateParams } from './scriptPolicy';
 import { publishSpaceDocument } from './spaceDocument';
 import { providersUnavailable } from './unavailable';
 import { googleFontsUrlOf } from '../../core/http/stages/googleFonts';
@@ -783,7 +783,7 @@ export const prepareRender = async (
     entries,
     templateParams: {
       // One per render, written on the template's own scripts and named by the page's Content-Security-Policy (`cspMode`).
-      ...scriptTemplateParams(config.security, req.ctx.spaceDeployment),
+      ...cspTemplateParams(config.security, req.ctx.spaceDeployment),
       title: DEFAULT_TITLE,
       jsPath: assets.jsPath,
       cssPath: assets.cssPath,

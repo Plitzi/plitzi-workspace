@@ -32,7 +32,7 @@ export const spaceDeploymentMiddleware = (
     // applySecurityHeaders: one static list cannot know which sites THIS space's owner allowed. Overwrites the
     // default because it is strictly better informed. (CSP frame-ancestors supersedes X-Frame-Options wherever
     // both are understood, and a browser too old for it simply falls back to the stricter default — closed.) A page's
-    // response writes it again, beside its script policy (`sendScriptPolicy`).
+    // response writes it again, beside its Content-Security-Policy (`sendContentSecurityPolicy`).
     if (
       (frameAncestors?.length ?? 0) > 0 ||
       (security?.frameAncestors?.length ?? 0) > 0 ||

@@ -5,7 +5,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { cspReportStage } from './cspReport';
 
 import type { BaseContext } from '@plitzi/sdk-kernel/http';
-import type { SSRScriptPolicyReport, SSRSpaceDeployment } from '@plitzi/sdk-kernel/types';
+import type { SSRCspReport, SSRSpaceDeployment } from '@plitzi/sdk-kernel/types';
 
 /** A report posted to a host, through the stage alone: what the deployment is handed, and what the browser is told. */
 const post = async (
@@ -13,7 +13,7 @@ const post = async (
   {
     deployment = { spaceId: 42, environment: 'production' },
     record = vi.fn()
-  }: { deployment?: SSRSpaceDeployment; record?: (report: SSRScriptPolicyReport) => void } = {}
+  }: { deployment?: SSRSpaceDeployment; record?: (report: SSRCspReport) => void } = {}
 ) => {
   const status = { code: 0 };
   const ctx = {
@@ -24,7 +24,7 @@ const post = async (
       adapters: {
         space: { resolve: () => Promise.resolve(deployment) },
         metering: {
-          scriptPolicyReport: (report: SSRScriptPolicyReport) => {
+          cspReport: (report: SSRCspReport) => {
             record(report);
 
             return Promise.resolve();
@@ -52,7 +52,7 @@ const report = (blocked: string, extra: Record<string, string> = {}) => ({
   }
 });
 
-describe('a page’s script policy reports', () => {
+describe('a page’s Content-Security-Policy reports', () => {
   // The space is the one the host serves: a report names no space, and anyone may post one.
   it('hands the deployment each violation for the space its host serves, its page without the query', async () => {
     const { status, record } = await post(report('inline'));

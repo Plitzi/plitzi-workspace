@@ -13,7 +13,7 @@ export type {
   SSRMeterEvent,
   SSRPageAdapters,
   SSRRscContext,
-  SSRScriptPolicyReport,
+  SSRCspReport,
   SSRSpaceDeployment,
   SSRTenant
 } from './adapters';

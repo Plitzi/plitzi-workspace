@@ -28,7 +28,7 @@ export const disableReactDevTools = () => {
  *
  * - `plitzi-html`: markup the page itself made — the server's own HTML kept through hydration, the dev tools'.
  * - `plitzi-author-html`: markup an author or the data wrote — a raw HTML block, rich text, an SVG — cleaned when the
- *   page's script policy is enforced (sdk-elements, beside the cleaner).
+ *   page's Content-Security-Policy is enforced (sdk-elements, beside the cleaner).
  * - `default`: what a library writes without asking for a policy, and only what cannot run: text (the head's JSON-LD,
  *   which Helmet writes as `innerHTML`), the empty script React makes one from, JSON as a script, and a worker from the
  *   page's own origin (a map's, from a `blob:` it made; the builder's, from its assets).

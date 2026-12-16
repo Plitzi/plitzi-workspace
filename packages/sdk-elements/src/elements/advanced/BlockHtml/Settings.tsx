@@ -30,7 +30,8 @@ const Settings = ({ content = '', consent = '', onUpdate }: SettingsProps) => {
         ))}
       </Select>
       <span className="text-ui-fg-subtle text-xs">
-        Its scripts run once on the published page, never here. A domain whose script policy is enforced runs none.
+        Its scripts run once on the published page, never here. A domain whose Content-Security-Policy is enforced runs
+        none.
       </span>
       <ElementAdvancedEditor className="grow" value={content} mode="html" onChange={handleChangeContent} />
     </div>

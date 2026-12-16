@@ -2,7 +2,7 @@ import clsx from 'clsx';
 import { useEffect, useMemo, useRef } from 'react';
 
 import { usePlitzi } from '@plitzi/sdk-shared/hooks';
-import { scriptPolicyEnforced } from '@plitzi/sdk-shared/security';
+import { cspEnforced } from '@plitzi/sdk-shared/security';
 
 import { runScripts, splitScripts } from './scripts';
 import withElement from '../../../Element/hocs/withElement';
@@ -55,12 +55,12 @@ const BlockHtml = ({ ref, content = '', className = '', consent = '' }: BlockHtm
       return;
     }
 
-    // The page's script policy runs only the page's own scripts: a block's are never among them. Said, since the block
+    // The page's Content-Security-Policy runs only the page's own scripts: a block's are never among them. Said, since the block
     // still draws and nothing else would tell why the third party never loaded.
-    if (scriptPolicyEnforced()) {
+    if (cspEnforced()) {
       container.dataset.plitziScripts = 'blocked-by-policy';
       console.warn(
-        `[Plitzi] An HTML block's ${String(scripts.length)} script(s) did not run: this domain's script policy is enforced, and runs only the page's own scripts.`
+        `[Plitzi] An HTML block's ${String(scripts.length)} script(s) did not run: this domain's Content-Security-Policy is enforced, and runs only the page's own scripts.`
       );
 
       return;

@@ -342,7 +342,7 @@ export type SSRPageSecurityConfig = SSRSecurityConfig & {
    */
   cspMode?: false | 'report-only' | 'enforce';
   /**
-   * Trusted Types beside the script policy: every write of markup into the page (an `innerHTML`, a script's text) goes
+   * Trusted Types beside the Content-Security-Policy: every write of markup into the page (an `innerHTML`, a script's text) goes
    * through one of the SDK's named policies, which clean what an author or the data wrote (DOMPurify) when the page's
    * policy is enforced. `'report-only'` (the default, while there is a policy) reports a write that went through
    * none; `false` asks nothing.

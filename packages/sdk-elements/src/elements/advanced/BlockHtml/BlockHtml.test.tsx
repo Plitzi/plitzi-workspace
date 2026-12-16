@@ -22,7 +22,7 @@ const state = vi.hoisted(() => ({ enforced: false, allowed: true }));
 
 vi.mock('@plitzi/sdk-shared/security', async importOriginal => ({
   ...(await importOriginal<typeof import('@plitzi/sdk-shared/security')>()),
-  scriptPolicyEnforced: () => state.enforced
+  cspEnforced: () => state.enforced
 }));
 
 vi.mock('../../media/ConsentPlaceholder', async importOriginal => ({
@@ -105,7 +105,7 @@ describe('BlockHtml', () => {
     expect(ran()).toBe('first;');
   });
 
-  it('runs none where the script policy is enforced, and says so', () => {
+  it('runs none where the Content-Security-Policy is enforced, and says so', () => {
     state.enforced = true;
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
     const { container } = render(block({ content: SNIPPET }));
@@ -115,7 +115,7 @@ describe('BlockHtml', () => {
     expect(container.querySelector('[data-plitzi-scripts]')?.getAttribute('data-plitzi-scripts')).toBe(
       'blocked-by-policy'
     );
-    expect(warn).toHaveBeenCalledWith(expect.stringContaining('script policy is enforced'));
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('Content-Security-Policy is enforced'));
     warn.mockRestore();
   });
 });

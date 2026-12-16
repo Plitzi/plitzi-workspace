@@ -44,11 +44,10 @@
   `@plitzi/sdk-kernel/http`): never `script-src 'none'`, which would stop the page itself, and no header something
   else sets — the policies, HSTS, framing, cookies, what the server says of what it sends — each refusal naming what
   sets it. Their words are `@plitzi/sdk-shared/responseSecurity`'s.
-- **`security.scriptPolicy` is `security.cspMode`**, and a host's `SSRDeploymentSecurity.scriptPolicy` its `cspMode`:
-  the mode of the whole Content-Security-Policy, scripts and every directive listed, not of the scripts alone. A rename
-  with no alias — the old name is refused as the server starts, naming the new one; `plitzi upgrade --write` renames it
-  where a file imports `@plitzi/sdk-server` or `@plitzi/sdk-kernel` (`cspModeOption`). `metering.scriptPolicyReport`
-  keeps its name.
+- **`security.cspMode`** says the mode of the whole Content-Security-Policy — scripts and every directive listed —
+  and a host's `SSRDeploymentSecurity.cspMode` its own; what the policy reports reaches `adapters.metering.cspReport`
+  (`SSRCspReport`). The page says it on `<html data-plitzi-csp-mode>`, read by every copy of the SDK's shared code
+  (`pageCspMode`, `cspEnforced`).
 
 ## Functions
 
@@ -61,5 +60,5 @@
 
 - The builder's GraphQL documents for a space's domains and security: `SpaceSecurity`, `SpaceSetDomainSecurity`
   (`cspMode`, `contentSecurity`, `headers`), `SpaceAddDomain`, `SpaceVerifyDomain`, `SpaceRemoveDomain`; `SpaceTarget`
-  says each domain's `dns` and `security`. `SpaceSecurity` says `plitziCspMode` and `serverCspMode`;
-  `SpaceScriptPolicy` and `SpaceScriptPolicyReport` are `SpaceCspMode` and `SpaceCspReport`.
+  says each domain's `dns` and `security`. `SpaceSecurity` says `plitziCspMode` and `serverCspMode`
+  (`SpaceCspMode`) and its reports (`SpaceCspReport`).

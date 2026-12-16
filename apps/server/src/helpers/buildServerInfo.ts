@@ -3,7 +3,7 @@ import { sessionCookieParams, sessionHintCookieName } from '@plitzi/sdk-kernel/i
 
 import { embeddingOf } from './embedding';
 import { googleFontsUrlOf } from '../core/http/stages/googleFonts';
-import { scriptPolicyMode } from '../modules/ssr/scriptPolicy';
+import { cspModeOf } from '../modules/ssr/contentSecurityPolicy';
 
 import type { SSRServerConfig } from '../types';
 import type { SSRRequest } from '@plitzi/sdk-kernel/types';
@@ -84,7 +84,7 @@ export const buildServerInfo = (
   const { pageAuth } = config;
   const googleFontsUrl = googleFontsUrlOf(config);
   // Whether the SDK's Trusted Types policies clean what they are handed: only where the page's policy is enforced.
-  const scriptPolicy = scriptPolicyMode(config.security, req.ctx.spaceDeployment);
+  const cspMode = cspModeOf(config.security, req.ctx.spaceDeployment);
   const embed = embeddingOf(req, config.security, req.ctx.spaceDeployment, origin);
 
   return getEnvironment(config.environment, {
@@ -136,7 +136,7 @@ export const buildServerInfo = (
     // URL that differs by a prefix is the same face fetched twice.
     ...(config.fonts?.baseUrl ? { fontsBaseUrl: config.fonts.baseUrl } : {}),
     ...(googleFontsUrl === undefined ? {} : { googleFontsUrl }),
-    ...(scriptPolicy === undefined ? {} : { scriptPolicy }),
+    ...(cspMode === undefined ? {} : { cspMode }),
     ...(tenant ? { tenant } : {}),
     ...(embed ? { embed } : {}),
     ssr

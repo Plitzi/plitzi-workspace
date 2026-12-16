@@ -80,7 +80,7 @@ describe('checkResponseHeaders', () => {
     });
 
     expect(checked.ok ? [] : checked.problems).toEqual([
-      'Content-Security-Policy is not set here: it is set by the script policy and the content sources (contentSecurity)',
+      'Content-Security-Policy is not set here: it is set by the Content-Security-Policy (cspMode, contentSecurity)',
       'strict-transport-security is not set here: it is set by the domain’s https setting (hsts)',
       'Set-Cookie is not set here: it is set by the server for the sessions it keeps',
       "X-Bad's value is one line of 1024 characters at most",

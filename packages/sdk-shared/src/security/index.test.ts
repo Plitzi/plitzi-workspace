@@ -91,19 +91,19 @@ describe('the SDK’s markup policies', () => {
   it('read the page’s policy off the document when none is handed, and hold zod to it', async () => {
     const setCodegenEnabled = vi.fn();
     vi.doMock('@plitzi/nexus', () => ({ setCodegenEnabled }));
-    document.documentElement.dataset.plitziScriptPolicy = 'enforce';
-    const { pageScriptPolicy, scriptPolicyEnforced, startMarkupPolicies } = await import('.');
+    document.documentElement.dataset.plitziCspMode = 'enforce';
+    const { pageCspMode, cspEnforced, startMarkupPolicies } = await import('.');
     const { z } = await import('zod');
 
-    expect(pageScriptPolicy()).toBe('enforce');
+    expect(pageCspMode()).toBe('enforce');
     startMarkupPolicies();
-    expect(scriptPolicyEnforced()).toBe(true);
+    expect(cspEnforced()).toBe(true);
     expect(setCodegenEnabled).toHaveBeenCalledWith(false);
     expect(z.config().jitless).toBe(true);
 
-    delete document.documentElement.dataset.plitziScriptPolicy;
+    delete document.documentElement.dataset.plitziCspMode;
     z.config({ jitless: false });
-    expect(pageScriptPolicy()).toBeUndefined();
+    expect(pageCspMode()).toBeUndefined();
   });
 
   // Making `default` a second time is itself a violation a page reports: a second copy (the builder's) leaves it.

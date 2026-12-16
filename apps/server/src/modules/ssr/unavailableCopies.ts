@@ -1,7 +1,7 @@
 import { serverLog } from '@plitzi/sdk-kernel/log';
 import { UNAVAILABLE_RESPONSE_HEADER } from '@plitzi/sdk-shared/navigation';
 
-import { sendScriptPolicy } from './scriptPolicy';
+import { sendContentSecurityPolicy } from './contentSecurityPolicy';
 import { UNAVAILABLE_RETRY_AFTER_S } from './unavailable';
 import { copyNamedBy, sharedUnavailableCopiesOf } from '../../helpers/cache/sharedUnavailableCopies';
 
@@ -101,7 +101,7 @@ export const standInFor = async (
   res.setHeader(UNAVAILABLE_RESPONSE_HEADER, 'platform');
   // Its own address alone for its scripts: a stand-in is sent where the space was not resolved, so no domain's list
   // applies, and a server-wide script-src keeps the SDK — served here — whatever plugins it loses.
-  sendScriptPolicy(res, security, copy.nonce, req.ctx.spaceDeployment);
+  sendContentSecurityPolicy(res, security, copy.nonce, req.ctx.spaceDeployment);
   res.send(copy.html);
 
   return true;

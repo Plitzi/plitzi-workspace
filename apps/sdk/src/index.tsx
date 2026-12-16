@@ -290,7 +290,7 @@ export function render(
   }
 
   // Before the stores are first written and before anything writes markup: both depend on the page's policy.
-  startMarkupPolicies(renderParams.server?.scriptPolicy);
+  startMarkupPolicies(renderParams.server?.cspMode);
   const root = ssrMode ? hydrateAsTransition(rootDOM, <Widget isHydrating />) : createRoot(rootDOM);
   if (!ssrMode) {
     root.render(<Widget />);

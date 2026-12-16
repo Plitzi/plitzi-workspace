@@ -6,9 +6,9 @@ import { maintenancePageHtml, spaceMaintenanceState } from '@plitzi/sdk-kernel/m
 
 import { applySSRResult, isReusable, renderParamsOf, withKeptCopy, withNotFound, withRefusal } from './applySSRResult';
 import Component from './Component';
+import { sendContentSecurityPolicy } from './contentSecurityPolicy';
 import { renderedLinks, sayPageLinks } from './earlyHints';
 import { prepareRender } from './prepareRender';
-import { sendScriptPolicy } from './scriptPolicy';
 import { withUnavailable } from './unavailable';
 
 import type { RenderedPage } from './pageCache';
@@ -144,7 +144,7 @@ export const streamBody = async (
           return;
         }
 
-        sendScriptPolicy(res, config.security, nonce, req.ctx.spaceDeployment, pluginManager.remoteOrigins());
+        sendContentSecurityPolicy(res, config.security, nonce, req.ctx.spaceDeployment, pluginManager.remoteOrigins());
         res.write(Buffer.from(head, 'utf-8'));
         pipe(writable);
       },

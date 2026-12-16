@@ -1,9 +1,15 @@
 import { describe, expect, it } from 'vitest';
 
-import { newScriptNonce, pagePolicies, scriptPolicyMode, scriptTemplateParams, sendScriptPolicy } from './scriptPolicy';
+import {
+  newScriptNonce,
+  pagePolicies,
+  cspModeOf,
+  cspTemplateParams,
+  sendContentSecurityPolicy
+} from './contentSecurityPolicy';
 
 describe('a page’s policies', () => {
-  it('report the script policy and Trusted Types, and enforce who may frame the page', () => {
+  it('report the Content-Security-Policy and Trusted Types, and enforce who may frame the page', () => {
     expect(
       pagePolicies({ nonce: 'abc', mode: 'report-only', trustedTypes: true, frameAncestors: "frame-ancestors 'none'" })
     ).toEqual({
@@ -16,7 +22,7 @@ describe('a page’s policies', () => {
   });
 
   // One header for both: a second `Content-Security-Policy` would only narrow the first, never stand beside it.
-  it('enforce the script policy in the same header as the frame, and still only report Trusted Types', () => {
+  it('enforce the Content-Security-Policy in the same header as the frame, and still only report Trusted Types', () => {
     const { enforced, reportOnly } = pagePolicies({
       nonce: 'abc',
       mode: 'enforce',
@@ -33,17 +39,15 @@ describe('a page’s policies', () => {
   });
 
   it('follow the domain’s own choice over the server’s, and say nothing when it is off', () => {
-    expect(scriptPolicyMode({}, undefined)).toBe('report-only');
-    expect(scriptPolicyMode({ cspMode: 'enforce' }, { security: { cspMode: 'report-only' } })).toBe(
-      'report-only'
-    );
-    expect(scriptPolicyMode({}, { security: { cspMode: 'off' } })).toBeUndefined();
-    expect(scriptPolicyMode({ cspMode: false }, undefined)).toBeUndefined();
+    expect(cspModeOf({}, undefined)).toBe('report-only');
+    expect(cspModeOf({ cspMode: 'enforce' }, { security: { cspMode: 'report-only' } })).toBe('report-only');
+    expect(cspModeOf({}, { security: { cspMode: 'off' } })).toBeUndefined();
+    expect(cspModeOf({ cspMode: false }, undefined)).toBeUndefined();
     expect(pagePolicies({ nonce: 'abc', mode: undefined, trustedTypes: true, frameAncestors: undefined })).toEqual({});
   });
 
-  // A page's sources follow its script policy: seen in the reports first, refused once it is enforced, none when off.
-  it('list each kind’s sources with the page’s own address, reported or enforced as the script policy is', () => {
+  // A page's sources follow its Content-Security-Policy: seen in the reports first, refused once it is enforced, none when off.
+  it('list each kind’s sources with the page’s own address, reported or enforced as the Content-Security-Policy is', () => {
     const contentSecurity = { 'img-src': ['https://cdn.example.com'], upgradeInsecureRequests: true };
     const reported = pagePolicies({
       nonce: 'abc',
@@ -95,7 +99,7 @@ describe('a page’s policies', () => {
 
   it('are sent on the response, the enforced one replacing the frame-only header', () => {
     const headers: Record<string, string> = {};
-    sendScriptPolicy(
+    sendContentSecurityPolicy(
       { setHeader: (name, value) => void (headers[name] = String(value)) },
       { cspMode: 'enforce' },
       'abc',
@@ -107,13 +111,13 @@ describe('a page’s policies', () => {
   });
 
   it('give the template its nonce and the policy to say on the document, and nothing with no policy', () => {
-    expect(scriptTemplateParams({}, undefined)).toMatchObject({
-      scriptPolicy: 'report-only',
+    expect(cspTemplateParams({}, undefined)).toMatchObject({
+      cspMode: 'report-only',
       nonce: expect.any(String) as string
     });
-    expect(scriptTemplateParams({}, { security: { cspMode: 'enforce' } })).toMatchObject({
-      scriptPolicy: 'enforce'
+    expect(cspTemplateParams({}, { security: { cspMode: 'enforce' } })).toMatchObject({
+      cspMode: 'enforce'
     });
-    expect(scriptTemplateParams({ cspMode: false }, undefined)).toEqual({});
+    expect(cspTemplateParams({ cspMode: false }, undefined)).toEqual({});
   });
 });

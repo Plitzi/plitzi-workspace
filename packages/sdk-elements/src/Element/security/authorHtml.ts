@@ -1,6 +1,6 @@
 import DOMPurify from 'dompurify';
 
-import { scriptPolicyEnforced, trustedTypesFactory } from '@plitzi/sdk-shared/security';
+import { cspEnforced, trustedTypesFactory } from '@plitzi/sdk-shared/security';
 
 import { keptByText } from '../helpers/keptByText';
 
@@ -14,7 +14,7 @@ import type { TrustedTypesPolicy } from '@plitzi/sdk-shared/security';
  * page still runs.
  *
  * On the server, and in a browser without Trusted Types, the markup as it is: the server's HTML is held to the page's
- * script policy, which refuses what runs in it whatever wrote it.
+ * Content-Security-Policy, which refuses what runs in it whatever wrote it.
  */
 let policy: TrustedTypesPolicy | null | undefined;
 
@@ -26,7 +26,7 @@ const authorPolicy = (): TrustedTypesPolicy | null => {
   const factory = trustedTypesFactory();
   policy = factory
     ? factory.createPolicy('plitzi-author-html', {
-        createHTML: input => (scriptPolicyEnforced() ? DOMPurify.sanitize(input) : input)
+        createHTML: input => (cspEnforced() ? DOMPurify.sanitize(input) : input)
       })
     : null;
 

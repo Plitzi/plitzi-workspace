@@ -6,14 +6,14 @@ const importsServer = (text: string): boolean =>
 
 /**
  * Names no server takes any more, each said with where it is given now. Only those that mean nothing else: an option
- * whose name lives on elsewhere (`rsc.cacheTtlMs`, a domain's `scriptPolicy`) is said by the server as it starts.
+ * whose name lives on elsewhere (`rsc.cacheTtlMs`, a domain's `cspMode`) is said by the server as it starts.
  */
 const MOVED: Readonly<Record<string, string>> = {
   getSpaceDeployment: 'adapters.space.resolve',
   getOfflineData: 'adapters.space.document',
   getRscData: 'adapters.space.rscData',
   getShareImage: 'adapters.space.shareImage',
-  recordScriptPolicyReport: 'adapters.metering.scriptPolicyReport',
+  recordScriptPolicyReport: 'adapters.metering.cspReport',
   getGrant: 'adapters.authoring.grant',
   admitToolCalls: 'adapters.authoring.admit',
   lookups:

@@ -23,7 +23,7 @@ export type BuildBodyResult = {
   body?: string;
   result: SSRRenderResult;
   cacheable: boolean;
-  /** The nonce the page's own scripts were rendered with — what its script policy names; empty without one. */
+  /** The nonce the page's own scripts were rendered with — what its Content-Security-Policy names; empty without one. */
   nonce: string;
   /** What the page is sent with for this visitor alone (`RenderPrep.setCookies`). */
   setCookies?: string[];

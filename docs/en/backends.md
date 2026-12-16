@@ -32,10 +32,10 @@ createPlatform({
     users,     // who signs in: accounts, sessions, providers, what they may do (UsersAdapter)
     tenants,   // the businesses a space serves: directory, store, who holds what (TenantsAdapter)
     authoring, // what an agent reads and writes of a draft through the MCP (AuthoringAdapter)
-    metering   // what is recorded of the traffic: meter, scriptPolicyReport (MeteringAdapter)
+    metering   // what is recorded of the traffic: meter, cspReport (MeteringAdapter)
   },
   auth,      // how credentials are made: keys, issuer, secret, cookie, policy, platform, pages, renewal, flows
-  security,  // what keeps a page safe: framing, HSTS, COOP, cross-site writes, script policy, Trusted Types
+  security,  // what keeps a page safe: framing, HSTS, COOP, cross-site writes, Content-Security-Policy, Trusted Types
   cache,     // what is kept of rendered pages, and for how long (cache.ttlMs)
   redis,     // the Redis the deployment's processes share: kv, realtime, pages, drafts, sign-in count, revocations
   plugins,   // the plugins it builds: sources, cacheDir, ttlMs, autoLoad

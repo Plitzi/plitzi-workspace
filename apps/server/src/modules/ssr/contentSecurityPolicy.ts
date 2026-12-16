@@ -12,12 +12,12 @@ import type { SSRPageSecurityConfig } from '../../types';
 import type { SSRResponseHelpers, SSRSpaceDeployment } from '@plitzi/sdk-kernel/types';
 import type { ContentSecurity } from '@plitzi/sdk-shared/responseSecurity';
 
-/** Where a browser reports what the page's script policy would have refused (`cspReportStage`). */
+/** Where a browser reports what the page's Content-Security-Policy would have refused (`cspReportStage`). */
 export const CSP_REPORT_PATH = '/_plitzi/csp-report';
 
 /**
  * The nonce of one render of a page: what its template writes on each of its own scripts (`nonce="…"`), and what its
- * script policy names. A nonce and not the scripts' hashes, because the page is made of modules: what a script imports
+ * Content-Security-Policy names. A nonce and not the scripts' hashes, because the page is made of modules: what a script imports
  * (`import()`, the SDK and every plugin) is trusted by `'strict-dynamic'` through the importing script's nonce, and a
  * hash passes nothing on to the modules it loads.
  *
@@ -27,18 +27,18 @@ export const CSP_REPORT_PATH = '/_plitzi/csp-report';
  */
 export const newScriptNonce = (): string => randomBytes(16).toString('base64');
 
-/** What a page's template is given of its script policy: the render's nonce, and the policy said on `<html>`. */
-export const scriptTemplateParams = (
+/** What a page's template is given of its Content-Security-Policy: the render's nonce, and the policy said on `<html>`. */
+export const cspTemplateParams = (
   security: SSRPageSecurityConfig | undefined,
   deployment?: Pick<SSRSpaceDeployment, 'security'>
-): { nonce?: string; scriptPolicy?: 'report-only' | 'enforce' } => {
-  const mode = scriptPolicyMode(security, deployment);
+): { nonce?: string; cspMode?: 'report-only' | 'enforce' } => {
+  const mode = cspModeOf(security, deployment);
 
-  return mode ? { nonce: newScriptNonce(), scriptPolicy: mode } : {};
+  return mode ? { nonce: newScriptNonce(), cspMode: mode } : {};
 };
 
-/** The page's script policy on a host: the deployment's for its domain, else the server's — none for `off`. */
-export const scriptPolicyMode = (
+/** The page's Content-Security-Policy on a host: the deployment's for its domain, else the server's — none for `off`. */
+export const cspModeOf = (
   security: SSRPageSecurityConfig | undefined,
   deployment: Pick<SSRSpaceDeployment, 'security'> | undefined
 ): 'report-only' | 'enforce' | undefined => {
@@ -56,10 +56,10 @@ const trustedTypesDirectives = (): string[] => [
 const REPORT_TO = `report-uri ${CSP_REPORT_PATH}`;
 
 /**
- * A page's policies, as the two headers carry them: what is enforced — the script policy and the content sources
- * (`contentSecurity`) when it is, beside who may frame the page (`frameAncestors`, the one header carrying both, since a
+ * A page's policies, as the two headers carry them: what is enforced — the Content-Security-Policy (`cspMode`,
+ * `contentSecurity`) when it is, beside who may frame the page (`frameAncestors`, the one header carrying both, since a
  * second would only narrow the first) and the upgrade of `http:` requests, which refuses nothing — and what is only
- * reported: the script policy and the content sources while it is reported, and Trusted Types (`trustedTypes`) until it
+ * reported: the Content-Security-Policy while it is reported, and Trusted Types (`trustedTypes`) until it
  * is enforced too.
  */
 export const pagePolicies = ({
@@ -101,7 +101,7 @@ export const pagePolicies = ({
  * `ownScriptOrigins` are where the server's own scripts come from besides the page's address (`PluginManager
  * .remoteOrigins`): a script-src list keeps them, or the page's own plugins would be refused.
  */
-export const sendScriptPolicy = (
+export const sendContentSecurityPolicy = (
   res: Pick<SSRResponseHelpers, 'setHeader'>,
   security: SSRPageSecurityConfig | undefined,
   nonce: string,
@@ -110,7 +110,7 @@ export const sendScriptPolicy = (
 ): void => {
   const { enforced, reportOnly } = pagePolicies({
     nonce,
-    mode: scriptPolicyMode(security, deployment),
+    mode: cspModeOf(security, deployment),
     trustedTypes: security?.trustedTypes !== false,
     frameAncestors: frameAncestorsOf(security, deployment),
     contentSecurity: mergeContentSecurity(security?.contentSecurity, deployment?.security?.contentSecurity),

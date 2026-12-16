@@ -74,7 +74,7 @@ parent, or give it `attributes: { subType: 'div' }`.
 
 **A third party's snippet is a `blockHtml`** — a tag, a widget, what no element draws: `blockHtml({ content, consent:
 'analytics' })`. Its `<script>`s run once on the page, never in the builder; with `consent` they wait for the visitor
-to allow that kind of cookie. A domain whose script policy is enforced runs none (`data-plitzi-scripts` says so).
+to allow that kind of cookie. A domain whose Content-Security-Policy is enforced runs none (`data-plitzi-scripts` says so).
 
 A plugin's type is authored the same way: `defineElement(declaration)` — see [plugins](plugins.md).
 
