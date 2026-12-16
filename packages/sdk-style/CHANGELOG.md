@@ -1,5 +1,13 @@
 # @plitzi/sdk-style
 
+## 0.40.4
+
+### Patch Changes
+
+- @plitzi/sdk-event-bridge@0.40.4
+  - @plitzi/sdk-shared@0.40.4
+  - @plitzi/sdk-variables@0.40.4
+
 ## 0.40.3
 
 ### Patch Changes

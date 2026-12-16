@@ -1,5 +1,17 @@
 # @plitzi/sdk-mcp
 
+## 0.40.4
+
+### Patch Changes
+
+- @plitzi/plitzi-sdk@0.40.4
+  - @plitzi/sdk-server@0.40.4
+  - @plitzi/sdk-authoring@0.40.4
+  - @plitzi/sdk-kernel@0.40.4
+  - @plitzi/sdk-schema@0.40.4
+  - @plitzi/sdk-shared@0.40.4
+  - @plitzi/sdk-style@0.40.4
+
 ## 0.40.3
 
 ### Patch Changes

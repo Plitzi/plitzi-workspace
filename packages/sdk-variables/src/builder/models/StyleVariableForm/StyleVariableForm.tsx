@@ -64,8 +64,7 @@ type ThemedField = { default: string; light: string; dark: string };
 
 /** A stored value as the form edits it: a scheme each as text, or the one value — whatever the store holds. */
 const themesOf = (value: StyleVariableValue | undefined): ThemedField => {
-  const themes: StyleThemeValue =
-    typeof value === 'object' ? value : value === undefined ? {} : { default: value };
+  const themes: StyleThemeValue = typeof value === 'object' ? value : value === undefined ? {} : { default: value };
 
   return { default: themes.default ?? '', light: themes.light ?? '', dark: themes.dark ?? '' };
 };
