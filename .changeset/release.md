@@ -22,7 +22,16 @@
   against) beside `list`, `compare`, `create`, `update`, `merge` and `remove`. A host that gave it as a function gives
   `{ open }` and the rest.
 
+## Builder
+
+- **A runtime waiting for its code says why**: Runtime → Environments reads "Waiting to start" and says whether Plitzi
+  is under maintenance, the environment is, or the platform is out of reach — since when, and how many times it asked —
+  where it read "Starting" for as long as it waited.
+
 ## Shared
+
+- `SpaceRuntimeEnvironment.waitingFor` (`SpaceRuntimeWaiting`): why a runtime starting waits for its code, as it said
+  when it last asked; asked for by `SpaceRuntimeQuery`.
 
 - `BranchOutcome` and `BranchRefusal` (`@plitzi/sdk-shared/branches`): a branch made, updated, merged or removed — or
   refused, with why.

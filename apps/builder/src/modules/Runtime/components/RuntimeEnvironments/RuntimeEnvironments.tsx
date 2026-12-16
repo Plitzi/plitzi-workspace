@@ -11,7 +11,7 @@ import RuntimePower from '../RuntimePower';
 import RuntimeSize from '../RuntimeSize';
 import RuntimeTooSmall from '../RuntimeTooSmall';
 
-import type { SpaceRuntimeEnvironment, SpaceRuntimeSizeOption } from '@plitzi/sdk-shared';
+import type { SpaceRuntimeEnvironment, SpaceRuntimeSizeOption, SpaceRuntimeWaiting } from '@plitzi/sdk-shared';
 
 export type RuntimeEnvironmentsProps = {
   environments: SpaceRuntimeEnvironment[];
@@ -35,11 +35,28 @@ const STATUS: Record<
   stopped: { label: 'Stopped', intent: 'default' }
 };
 
+/** Why a runtime waits for its code, in words for whoever manages the space. */
+const WAITING_WORDS: Record<SpaceRuntimeWaiting['reason'], string> = {
+  'platform-maintenance': 'Plitzi is under maintenance',
+  'space-maintenance': 'this environment is under maintenance',
+  'platform-down': 'the platform cannot be reached'
+};
+
 /**
  * When it last started, as the clock on this wall reads it: to the second, because a restart on a laptop takes less than
  * one — a new time is how a restart is seen at all.
  */
 const clockOf = (seconds: number): string => new Date(seconds * 1000).toLocaleTimeString();
+
+/** A runtime starting that waits for its code: why, since when and how many times it asked. */
+const waitingLine = ({ reason, since, attempts }: SpaceRuntimeWaiting): string =>
+  `Waiting for its code: ${WAITING_WORDS[reason]} — since ${clockOf(since)}, ${String(attempts)} ${
+    attempts === 1 ? 'try' : 'tries'
+  }. It starts on its own once it is given it.`;
+
+/** A runtime starting that waits for its code reads as waiting: it is not starting yet, and says why below. */
+const statusOf = (runtime: SpaceRuntimeEnvironment): SpaceRuntimeEnvironment['status'] =>
+  runtime.status === 'starting' && runtime.waitingFor ? 'waiting' : runtime.status;
 
 /** Every environment's runtime: which code, how it is, and what it serves — and taking the runtime away. */
 const RuntimeEnvironments = ({ environments, sizes, idleMinutes, onChange }: RuntimeEnvironmentsProps) => {
@@ -80,8 +97,8 @@ const RuntimeEnvironments = ({ environments, sizes, idleMinutes, onChange }: Run
                 {runtime.revision > 0 && `Revision ${String(runtime.revision)}`} · code {runtime.digest.slice(0, 12)}
               </span>
             </div>
-            <Badge intent={STATUS[runtime.status].intent} size="xs" solid={false}>
-              {STATUS[runtime.status].label}
+            <Badge intent={STATUS[statusOf(runtime)].intent} size="xs" solid={false}>
+              {STATUS[statusOf(runtime)].label}
             </Badge>
           </div>
           <RuntimePower runtime={runtime} idleMinutes={idleMinutes} onChange={onChange} />
@@ -92,6 +109,7 @@ const RuntimeEnvironments = ({ environments, sizes, idleMinutes, onChange }: Run
             sizes={sizes}
             onChange={onChange}
           />
+          {runtime.waitingFor && <Notice tone="caution">{waitingLine(runtime.waitingFor)}</Notice>}
           {runtime.error && <Notice tone="danger">{runtime.error}</Notice>}
           {runtime.tooSmall && <RuntimeTooSmall tooSmall={runtime.tooSmall} sizes={sizes} />}
           {runtime.status === 'ready' && (

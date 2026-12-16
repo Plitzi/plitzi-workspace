@@ -25,6 +25,11 @@ const SpaceRuntimeQuery = /* GraphQL */ `
           roomMb
           size
         }
+        waitingFor {
+          reason
+          since
+          attempts
+        }
       }
       variables
       idleMinutes

@@ -176,6 +176,21 @@ export type SpaceRuntimeEnvironment = {
    * `null` when every one fits, or before it said.
    */
   tooSmall: SpaceRuntimeTooSmall | null;
+  /**
+   * Why a runtime started is waiting for its code, as it said when it last asked the platform for it — Plitzi under
+   * maintenance, the environment under maintenance, the platform out of reach — since when and how many times it asked.
+   * `null` while it waits for nothing.
+   */
+  waitingFor: SpaceRuntimeWaiting | null;
+};
+
+/** Why a runtime waits for its code (`SpaceRuntimeEnvironment['waitingFor']`). */
+export type SpaceRuntimeWaiting = {
+  reason: 'platform-maintenance' | 'space-maintenance' | 'platform-down';
+  /** Since when it waits — unix seconds. */
+  since: number;
+  /** How many times it asked for its code. */
+  attempts: number;
 };
 
 /** A runtime too small for its own functions (`SpaceRuntimeEnvironment['tooSmall']`). */
