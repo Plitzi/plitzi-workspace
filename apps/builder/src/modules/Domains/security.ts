@@ -1,10 +1,8 @@
-import type { SpaceDomainHsts, SpaceScriptPolicy } from '@plitzi/sdk-shared';
+import type { SpaceDomainHsts, SpaceDomainSecurity, SpaceScriptPolicy } from '@plitzi/sdk-shared';
 
-/** The space's own choice, or none: Plitzi's, whatever the server holds pages to where nothing else is said. */
-export type ScriptPolicyChoice = SpaceScriptPolicy | 'default';
-
-/** A domain's own choice, or none: the site's. */
-export type DomainScriptPolicyChoice = SpaceScriptPolicy | 'site';
+/** An address's own script policy, or none: what it inherits — Plitzi's for the Plitzi address, the Plitzi address's for a
+ *  domain of the owner's. */
+export type ScriptPolicyChoice = SpaceScriptPolicy | 'inherit';
 
 export const SCRIPT_POLICY_WORDS: Record<SpaceScriptPolicy, { label: string; description: string }> = {
   'report-only': {
@@ -34,7 +32,7 @@ export const isScriptPolicy = (value: string): value is SpaceScriptPolicy =>
 
 export const isHsts = (value: string): value is SpaceDomainHsts => HSTS_VALUES.some(hsts => hsts === value);
 
-/** The policy a page of the site is held to where no domain says its own. */
+/** The policy the Plitzi address keeps to — and every domain of the owner's that says none of its own. */
 export const sitePolicyOf = (space: SpaceScriptPolicy | null, server: SpaceScriptPolicy): SpaceScriptPolicy =>
   space ?? server;
 
@@ -47,3 +45,31 @@ export const framingSitesOf = (text: string): string[] =>
     .split(/[\s,]+/)
     .map(site => site.trim())
     .filter(Boolean);
+
+const HSTS_SUMMARY: Record<SpaceDomainHsts, string> = {
+  host: 'Kept on https',
+  subdomains: 'Kept on https, with its sub-domains',
+  off: 'Not kept on https'
+};
+
+/** What one domain holds its pages to, in a line: its https, its script policy and who may frame it. */
+export const domainSecurityWords = (security: SpaceDomainSecurity, sitePolicy: SpaceScriptPolicy): string =>
+  [
+    HSTS_SUMMARY[security.hsts],
+    security.scriptPolicy
+      ? `scripts: ${SCRIPT_POLICY_WORDS[security.scriptPolicy].label.toLowerCase()} (its own)`
+      : `scripts: same as your Plitzi address (${SCRIPT_POLICY_WORDS[sitePolicy].label.toLowerCase()})`,
+    security.frameAncestors.length === 0
+      ? 'framed only by your domains'
+      : `framed by ${String(security.frameAncestors.length)} other ${security.frameAncestors.length === 1 ? 'site' : 'sites'} too`
+  ].join(' · ');
+
+/** What was reported on one address: its own host's pages, never another domain's. */
+export const reportsOn = <T extends { page: string }>(reports: readonly T[], domain: string): T[] =>
+  reports.filter(report => {
+    try {
+      return new URL(report.page).hostname === domain;
+    } catch {
+      return false;
+    }
+  });

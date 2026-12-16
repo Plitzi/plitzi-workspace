@@ -1,4 +1,3 @@
-import useStorage from '@plitzi/plitzi-ui/hooks/useStorage';
 import { use, useCallback } from 'react';
 
 import SidebarPanelContext from '../SidebarPanelContext';
@@ -15,19 +14,11 @@ export const OPEN_DOMAIN_KEY = 'builder-state.domains.open';
  */
 const useOpenSettings = (): ((section: string, domain?: string) => void) => {
   const { openPanel } = use(SidebarPanelContext);
-  const [, setSection] = useStorage<string>(SETTINGS_SECTION_KEY, '');
-  const [, setDomain] = useStorage<string>(OPEN_DOMAIN_KEY, '');
 
   return useCallback(
-    (section: string, domain?: string) => {
-      setSection(section);
-      if (domain !== undefined) {
-        setDomain(domain);
-      }
-
-      openPanel('settings');
-    },
-    [openPanel, setDomain, setSection]
+    (section: string, domain?: string) =>
+      openPanel('settings', { section, ...(domain !== undefined ? { domain } : {}) }),
+    [openPanel]
   );
 };
 

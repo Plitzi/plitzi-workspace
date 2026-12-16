@@ -15,7 +15,7 @@ const ScriptPolicyReports = ({ reports }: ScriptPolicyReportsProps) => (
     <span className="text-ui-fg text-sm font-medium">Reported in the last week</span>
     {reports.length === 0 && (
       <span className="text-ui-fg-subtle text-xs">
-        Nothing: no page of the site ran a script the policy would refuse.
+        Nothing: no page of this address ran a script the policy would refuse.
       </span>
     )}
     {reports.length > 0 && (

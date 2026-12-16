@@ -1,42 +1,65 @@
-import { act, fireEvent, render, within } from '@testing-library/react';
+import { fireEvent, render } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { EventBridge, EventBridgeContext } from '@plitzi/sdk-event-bridge';
 import { useBuilderStore } from '@plitzi/sdk-shared/store';
 import { ViewNavContext } from '@pmodules/App/components/ViewNav';
-import useBuilderNetwork from '@pmodules/Network/hooks/useBuilderNetwork';
+import useSpaceTargets from '@pmodules/App/hooks/useSpaceTargets';
+import SidebarPanelContext from '@pmodules/App/SidebarPanelContext';
 import useGraphQL from '@pmodules/Network/hooks/useGraphQL';
 
 import SecuritySettings from './SecuritySettings';
 
-import type { Schema, SpaceSecurity } from '@plitzi/sdk-shared';
+import type { Schema, SpaceDomainSecurity, SpaceSecurity, SpaceTarget, SpaceTargets } from '@plitzi/sdk-shared';
 
 vi.mock('@plitzi/sdk-shared/store', () => ({ useBuilderStore: vi.fn() }));
 vi.mock('@pmodules/Network/hooks/useGraphQL', () => ({ default: vi.fn() }));
-vi.mock('@pmodules/Network/hooks/useBuilderNetwork', () => ({ default: vi.fn() }));
+vi.mock('@pmodules/App/hooks/useSpaceTargets', () => ({ default: vi.fn() }));
 
 const eventBridge = new EventBridge();
 const emit = vi.spyOn(eventBridge, 'emit').mockResolvedValue([]);
-const mutate = vi.fn();
-const refetch = vi.fn();
 const open = vi.fn();
+const openPanel = vi.fn();
 
-const renderWith = (security: Partial<SpaceSecurity>, settings: Partial<Schema['settings']> = {}) => {
+const address = (domain: string, extra: Partial<SpaceTarget>): SpaceTarget =>
+  ({ id: domain.length, domain, ownAddress: false, plitziOwned: false, security: null, ...extra }) as SpaceTarget;
+
+const secured = (domain: string, security: SpaceDomainSecurity): SpaceTarget => address(domain, { security });
+
+const OWN = address('shop.plitzi.app', { ownAddress: true, plitziOwned: true });
+const SHOP = secured('shop.example', {
+  hsts: 'subdomains',
+  scriptPolicy: 'enforce',
+  frameAncestors: ['https://partner.example']
+});
+const CAFE = secured('cafe.example', { hsts: 'host', scriptPolicy: null, frameAncestors: [] });
+
+const renderWith = (
+  targets: SpaceTarget[],
+  security: Partial<SpaceSecurity> = {},
+  settings: Partial<Schema['settings']> = {}
+) => {
   vi.mocked(useBuilderStore).mockReturnValue([[{ customCss: '', ...settings }]] as unknown as ReturnType<
     typeof useBuilderStore
   >);
   vi.mocked(useGraphQL).mockReturnValue({
     data: { scriptPolicy: null, serverScriptPolicy: 'report-only', reports: [], ...security },
-    mutate: refetch
+    mutate: vi.fn()
   } as unknown as ReturnType<typeof useGraphQL>);
-  vi.mocked(useBuilderNetwork).mockReturnValue({ mutate } as unknown as ReturnType<typeof useBuilderNetwork>);
+  vi.mocked(useSpaceTargets).mockReturnValue({
+    targets: { targets } as SpaceTargets,
+    loading: false,
+    refresh: () => Promise.resolve()
+  });
 
   return render(
-    <ViewNavContext value={{ openId: 'security', open }}>
-      <EventBridgeContext value={{ eventBridge }}>
-        <SecuritySettings />
-      </EventBridgeContext>
-    </ViewNavContext>
+    <SidebarPanelContext value={{ openPanel }}>
+      <ViewNavContext value={{ openId: 'security', open }}>
+        <EventBridgeContext value={{ eventBridge }}>
+          <SecuritySettings />
+        </EventBridgeContext>
+      </ViewNavContext>
+    </SidebarPanelContext>
   );
 };
 
@@ -45,67 +68,39 @@ beforeEach(() => {
 });
 
 describe('SecuritySettings', () => {
-  it('saves the site’s script policy apart from the draft', async () => {
-    mutate.mockResolvedValue({ success: true, result: { scriptPolicy: 'enforce' } });
-    const { container, getByRole } = renderWith({});
-    const section = within(getByRole('region', { name: 'Script policy' }));
+  // A script policy depends on what an address's pages load: each is said apart, and set on its own page.
+  it('says what each address keeps to, its own or the Plitzi address’s', () => {
+    const { getByText } = renderWith([OWN, SHOP, CAFE], { scriptPolicy: 'report-only' });
 
-    expect(section.getByRole('button', { name: 'Save' })).toHaveProperty('disabled', true);
-    const enforce = container.querySelector<HTMLInputElement>('input[name="scriptPolicy"][value="enforce"]');
-    if (!enforce) {
-      throw new Error('No enforce choice');
-    }
-
-    fireEvent.click(enforce);
-    await act(async () => {
-      fireEvent.click(section.getByRole('button', { name: 'Save' }));
-      await Promise.resolve();
-    });
-
-    // The site's security is no environment's: it is sent without the builder's place.
-    expect(mutate).toHaveBeenCalledWith('SpaceSetScriptPolicy', { scriptPolicy: 'enforce' }, true, false);
-    expect(refetch).toHaveBeenCalled();
-    expect(section.getByText('Saved. Every published page is held to it now.')).toBeTruthy();
+    expect(getByText('Your Plitzi address · scripts: report only · https and framing: Plitzi’s')).toBeTruthy();
+    expect(
+      getByText('Kept on https, with its sub-domains · scripts: enforce (its own) · framed by 1 other site too')
+    ).toBeTruthy();
+    expect(
+      getByText('Kept on https · scripts: same as your Plitzi address (report only) · framed only by your domains')
+    ).toBeTruthy();
   });
 
-  it('warns before enforcing a policy that reported scripts this week, and lists them', () => {
-    const { container, getByText } = renderWith({
-      reports: [
-        {
-          environment: 'production',
-          page: 'https://shop.example/',
-          blocked: 'inline',
-          directive: 'script-src-elem',
-          source: '',
-          sample: '',
-          disposition: 'report',
-          firstSeenAt: 1,
-          lastSeenAt: 2,
-          times: 4
-        }
-      ]
-    });
+  it('opens an address on its page in Domains', () => {
+    const { getByRole } = renderWith([OWN, SHOP]);
 
-    expect(getByText('Would be refused')).toBeTruthy();
-    const enforce = container.querySelector<HTMLInputElement>('input[name="scriptPolicy"][value="enforce"]');
-    if (!enforce) {
-      throw new Error('No enforce choice');
-    }
+    fireEvent.click(getByRole('button', { name: 'Set shop.example’s security' }));
+    expect(openPanel).toHaveBeenCalledWith('settings', { section: 'domains', domain: 'shop.example' });
 
-    fireEvent.click(enforce);
-    expect(getByText(/1 script reported this week would be refused/)).toBeTruthy();
+    fireEvent.click(getByRole('button', { name: 'Set shop.plitzi.app’s security' }));
+    expect(openPanel).toHaveBeenCalledWith('settings', { section: 'domains', domain: 'shop.plitzi.app' });
   });
 
-  // What one domain holds its pages to is set with that domain: Security sends there, and holds none of it.
-  it('sends each domain’s own security to Domains', () => {
-    const { getByRole } = renderWith({});
+  it('says a domain of your own sets its own, and where one is added', () => {
+    const { getByRole, getByText } = renderWith([OWN]);
 
-    fireEvent.click(getByRole('button', { name: 'Open Domains' }));
-    expect(open).toHaveBeenCalledWith('domains');
+    expect(getByText('No domain of your own yet')).toBeTruthy();
+    fireEvent.click(getByRole('button', { name: 'Add a domain' }));
+    expect(openPanel).toHaveBeenCalledWith('settings', { section: 'domains', domain: '' });
   });
 
   it('keeps security.txt and the dev tools in the draft, as the rest of Settings', () => {
-    const { getByLabelText } = renderWith({}, { securityTxt: 'Contact: mailto:a@example.com' });
+    const { getByLabelText } = renderWith([OWN], {}, { securityTxt: 'Contact: mailto:a@example.com' });
 
     fireEvent.change(getByLabelText('Where to report a flaw (security.txt)'), { target: { value: '' } });
     expect(emit).toHaveBeenCalledWith('main', 'schemaUpdateSettings', undefined, 'securityTxt');

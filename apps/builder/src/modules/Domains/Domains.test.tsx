@@ -1,15 +1,16 @@
+import useStorage from '@plitzi/plitzi-ui/hooks/useStorage';
 import { act, fireEvent, render, within } from '@testing-library/react';
 import { useCallback } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import useOpenSettings from '@pmodules/App/hooks/useOpenSettings';
+import { OPEN_DOMAIN_KEY } from '@pmodules/App/hooks/useOpenSettings';
 import useSpaceTargets from '@pmodules/App/hooks/useSpaceTargets';
 import useBuilderNetwork from '@pmodules/Network/hooks/useBuilderNetwork';
 import useGraphQL from '@pmodules/Network/hooks/useGraphQL';
 
 import Domains from './Domains';
 
-import type { SpaceTarget, SpaceTargets } from '@plitzi/sdk-shared';
+import type { SpaceScriptPolicyReport, SpaceSecurity, SpaceTarget, SpaceTargets } from '@plitzi/sdk-shared';
 
 vi.mock('@pmodules/App/hooks/useSpaceTargets', () => ({ default: vi.fn() }));
 vi.mock('@pmodules/Network/hooks/useGraphQL', () => ({ default: vi.fn() }));
@@ -64,7 +65,20 @@ const OWN = target('shop.plitzi.app', {
   dns: { platformOwned: true, required: [], lastCheckFailed: false, graceExpiresAt: null }
 });
 
-const renderWith = (targets: SpaceTarget[]) => {
+const REPORT = (page: string): SpaceScriptPolicyReport => ({
+  environment: 'production',
+  page,
+  blocked: 'inline',
+  directive: 'script-src-elem',
+  source: '',
+  sample: '',
+  disposition: 'report',
+  firstSeenAt: 1,
+  lastSeenAt: 2,
+  times: 3
+});
+
+const renderWith = (targets: SpaceTarget[], security: Partial<SpaceSecurity> = {}) => {
   vi.mocked(useSpaceTargets).mockReturnValue({
     targets: { targets, providers: [], targetFields: [] } as unknown as SpaceTargets,
     loading: false,
@@ -73,7 +87,9 @@ const renderWith = (targets: SpaceTarget[]) => {
   // Only Security's words are read here: a list the form asks for (credentials, CDNs) is none, as with no key.
   vi.mocked(useGraphQL).mockImplementation(((query: string | null) => ({
     data:
-      query === 'SpaceSecurity' ? { scriptPolicy: null, serverScriptPolicy: 'report-only', reports: [] } : undefined,
+      query === 'SpaceSecurity'
+        ? { scriptPolicy: null, serverScriptPolicy: 'report-only', reports: [], ...security }
+        : undefined,
     mutate: vi.fn()
   })) as unknown as typeof useGraphQL);
   vi.mocked(useBuilderNetwork).mockReturnValue({ mutate } as unknown as ReturnType<typeof useBuilderNetwork>);
@@ -81,11 +97,11 @@ const renderWith = (targets: SpaceTarget[]) => {
   return render(<Domains />);
 };
 
-/** What Publish's settings of a domain does: Settings opens at Domains, on that domain. */
+/** What the sidebar's opener keeps when Publish's settings of a domain ask for it: Domains opens on that domain. */
 const OpenShop = () => {
-  const openSettings = useOpenSettings();
+  const [, setAsked] = useStorage<string>(OPEN_DOMAIN_KEY, '');
 
-  const handleClick = useCallback(() => openSettings('domains', 'shop.example'), [openSettings]);
+  const handleClick = useCallback(() => setAsked('shop.example'), [setAsked]);
 
   return (
     <button type="button" onClick={handleClick}>
@@ -124,7 +140,8 @@ describe('Domains', () => {
     expect(getByRole('region', { name: 'DNS records' })).toBeTruthy();
     expect(getByRole('region', { name: 'Where it is served' })).toBeTruthy();
     expect(getByRole('region', { name: 'Automation' })).toBeTruthy();
-    expect(getByRole('region', { name: 'Security' })).toBeTruthy();
+    expect(getByRole('region', { name: 'Script policy' })).toBeTruthy();
+    expect(getByRole('region', { name: 'Https and framing' })).toBeTruthy();
     expect(getByRole('region', { name: 'Remove this domain' })).toBeTruthy();
     // A record's name as a DNS provider's form wants it, beside the whole name.
     expect(getByText('_plitzi-verify')).toBeTruthy();
@@ -134,14 +151,26 @@ describe('Domains', () => {
     expect(queryByRole('region', { name: 'DNS records' })).toBeNull();
   });
 
-  it('shows the space’s own address for what it is: nothing to set, nothing to remove', async () => {
-    const { getByRole, queryByRole } = renderWith([OWN]);
+  // The Plitzi address keeps to the space's policy: set on its page, with the reports of its own pages alone.
+  it('sets the Plitzi address’s script policy on its page, and says what Plitzi holds for it', async () => {
+    mutate.mockResolvedValue({ success: true, result: { scriptPolicy: 'enforce' } });
+    const { getByRole, queryByRole, getByText } = renderWith([OWN], {
+      reports: [REPORT('https://shop.plitzi.app/'), REPORT('https://shop.example/menu')]
+    });
 
     await click(getByRole('button', { name: /^shop\.plitzi\.app/ }));
-
     expect(queryByRole('region', { name: 'DNS records' })).toBeNull();
-    expect(queryByRole('region', { name: 'Security' })).toBeNull();
+    expect(queryByRole('region', { name: 'Https and framing' })).toBeNull();
     expect(queryByRole('region', { name: 'Remove this domain' })).toBeNull();
+    expect(getByText('Set by Plitzi')).toBeTruthy();
+
+    const policy = within(getByRole('region', { name: 'Script policy' }));
+    expect(policy.getAllByText('Would be refused')).toHaveLength(1);
+    fireEvent.click(policy.getByRole('radio', { name: /Enforce/ }));
+    expect(policy.getByText(/1 script reported on shop\.plitzi\.app this week would be refused/)).toBeTruthy();
+    await click(policy.getByRole('button', { name: 'Save' }));
+
+    expect(mutate).toHaveBeenCalledWith('SpaceSetScriptPolicy', { scriptPolicy: 'enforce' }, true, false);
   });
 
   it('adds a domain and opens it on its DNS records', async () => {
@@ -199,22 +228,39 @@ describe('Domains', () => {
     expect(getByText(/The TXT record is not there yet/)).toBeTruthy();
   });
 
-  it('saves the domain’s https, policy and framing sites together, as the server kept them', async () => {
+  it('sets a domain’s own script policy, or the Plitzi address’s, apart from its https', async () => {
+    mutate.mockResolvedValue({ success: true, result: { domain: 'shop.example', changed: ['scriptPolicy'] } });
+    const { getByRole } = renderWith([target('shop.example')], { scriptPolicy: 'enforce' });
+
+    await click(getByRole('button', { name: /^shop\.example/ }));
+    const policy = within(getByRole('region', { name: 'Script policy' }));
+    expect(policy.getByText(/Enforce now/)).toBeTruthy();
+    fireEvent.click(policy.getByRole('radio', { name: /Report only/ }));
+    await click(policy.getByRole('button', { name: 'Save' }));
+
+    expect(mutate).toHaveBeenCalledWith(
+      'SpaceSetDomainSecurity',
+      { domain: 'shop.example', scriptPolicy: 'report-only' },
+      true,
+      false
+    );
+    expect(policy.getByText('Saved. shop.example is held to it now.')).toBeTruthy();
+  });
+
+  it('saves the domain’s https and framing sites together, as the server kept them', async () => {
     mutate.mockResolvedValue({
       success: true,
       result: {
         domain: 'shop.example',
-        security: { hsts: 'subdomains', scriptPolicy: 'report-only', frameAncestors: ['https://partner.example'] },
-        changed: ['hsts', 'scriptPolicy', 'frameAncestors']
+        security: { hsts: 'subdomains', scriptPolicy: null, frameAncestors: ['https://partner.example'] },
+        changed: ['hsts', 'frameAncestors']
       }
     });
     const { getByRole } = renderWith([target('shop.example')]);
 
     await click(getByRole('button', { name: /^shop\.example/ }));
-    const card = within(getByRole('region', { name: 'Security' }));
-    expect(card.getByText('The site’s (Report only)')).toBeTruthy();
+    const card = within(getByRole('region', { name: 'Https and framing' }));
     fireEvent.change(card.getByLabelText('Keep browsers on https'), { target: { value: 'subdomains' } });
-    fireEvent.change(card.getByLabelText('Script policy'), { target: { value: 'report-only' } });
     fireEvent.change(card.getByLabelText('Sites that may show it in a frame'), {
       target: { value: 'https://Partner.example/\n' }
     });
@@ -222,12 +268,7 @@ describe('Domains', () => {
 
     expect(mutate).toHaveBeenCalledWith(
       'SpaceSetDomainSecurity',
-      {
-        domain: 'shop.example',
-        hsts: 'subdomains',
-        scriptPolicy: 'report-only',
-        frameAncestors: ['https://Partner.example/']
-      },
+      { domain: 'shop.example', hsts: 'subdomains', frameAncestors: ['https://Partner.example/'] },
       true,
       false
     );

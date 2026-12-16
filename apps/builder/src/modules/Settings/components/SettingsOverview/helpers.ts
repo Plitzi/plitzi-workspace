@@ -1,4 +1,4 @@
-import { SCRIPT_POLICY_WORDS, sitePolicyOf } from '../SecuritySettings/helpers';
+import { sitePolicyOf } from '@pmodules/Domains/security';
 
 import type { SpaceSecurity, SpaceTarget } from '@plitzi/sdk-shared';
 import type { StatusTone } from '@pmodules/App/components/StatusBadge';
@@ -9,24 +9,36 @@ export const plural = (count: number, one: string, many: string): string =>
 /** A part's state line: its words, in its tone. */
 export const state = (label: string, tone: StatusTone): { label: string; tone: StatusTone } => ({ label, tone });
 
-/** The Security card's state: dev tools left on for visitors first, then the script policy the site keeps to. */
+/**
+ * The Security card's state: dev tools left on for visitors first, then how many addresses enforce their script policy —
+ * the Plitzi address keeps to the space's, a domain of the owner's to its own or to that one.
+ */
 export const securityState = (
   debugMode: boolean,
-  security: SpaceSecurity | undefined
+  security: SpaceSecurity | undefined,
+  targets: readonly SpaceTarget[] | undefined
 ): { label: string; tone: StatusTone } => {
   if (debugMode) {
     return state('Dev tools on for visitors', 'caution');
   }
 
-  if (!security) {
+  if (!security || !targets) {
     return state('Reading it…', 'neutral');
   }
 
-  const policy = sitePolicyOf(security.scriptPolicy, security.serverScriptPolicy);
+  const sitePolicy = sitePolicyOf(security.scriptPolicy, security.serverScriptPolicy);
+  const policies = targets.flatMap(target => {
+    if (target.ownAddress) {
+      return [sitePolicy];
+    }
+
+    return target.security ? [target.security.scriptPolicy ?? sitePolicy] : [];
+  });
+  const enforced = policies.filter(policy => policy === 'enforce').length;
 
   return state(
-    `Script policy: ${SCRIPT_POLICY_WORDS[policy].label.toLowerCase()}`,
-    policy === 'enforce' ? 'success' : 'neutral'
+    `Script policy enforced on ${String(enforced)} of ${plural(policies.length, 'address', 'addresses')}`,
+    enforced === policies.length && enforced > 0 ? 'success' : 'neutral'
   );
 };
 

@@ -12,15 +12,15 @@
 
 ## Builder
 
-- **Settings → Domains: everything of a domain in one place.** Add a domain, see the DNS records to create and check
-  them now, choose where it is served (Plitzi, or a copy on a provider), its automation (protected, deploy hook), what
-  its pages are held to and remove it — each domain on a page of its own. Publish keeps publishing, its history and
-  maintenance: a domain's settings button, "Connect a domain you own" and the header's Domains open Settings there.
-  Who may see a domain stays in Publish, written with what it serves.
-- **Settings → Security**: the script policy every page of the site keeps to (Plitzi's default, report only, enforce or
-  off) with what it reported this week, `security.txt` (moved from Search & AI) and the dev tools for visitors (moved
-  from Advanced). A domain's own https (HSTS), script policy and the sites that may frame it are on its page in
-  Domains.
+- **Settings → Domains: everything of an address in one place.** Add a domain, see the DNS records to create and
+  check them now, choose where it is served (Plitzi, or a copy on a provider), its automation (protected, deploy hook),
+  its script policy with what its own pages reported this week, its https (HSTS) and the sites that may frame it, and
+  remove it — each address on a page of its own. A script policy depends on what an address's pages load, so each has
+  its own: the Plitzi address keeps the space's, and a domain of yours its own or "Same as your Plitzi address".
+  Publish keeps publishing, its history and maintenance: a domain's settings, "Connect a domain you own" and the
+  header's Domains open Settings there. Who may see a domain stays in Publish, written with what it serves.
+- **Settings → Security**: each address's script policy, https and framing at a glance, each opening its page in
+  Domains; `security.txt` (moved from Search & AI) and the dev tools for visitors (moved from Advanced).
 - A link opens a view of the builder at one of its sections: `?panel=settings&section=domains`.
 - **The builder's modals are drawn inside its providers**: Publish read none of them — its "Connect a domain you own"
   and a domain's settings opened nothing over the canvas, and a version waiting for approval never offered "Ask for its

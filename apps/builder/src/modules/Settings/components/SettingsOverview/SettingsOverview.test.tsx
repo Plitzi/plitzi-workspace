@@ -29,8 +29,29 @@ const renderWith = (settings: Partial<Schema['settings']>) => {
       query === 'SpaceTenancy'
         ? { enabled: false, accounts: { enabled: false } }
         : query === 'SpaceSecurity'
-          ? { scriptPolicy: 'enforce', serverScriptPolicy: 'report-only', reports: [], domains: [] }
-          : [{ id: '1', email: 'ada@example.com', role: 'staff' }]
+          ? { scriptPolicy: 'enforce', serverScriptPolicy: 'report-only', reports: [] }
+          : query === 'SpaceTargets'
+            ? {
+                targets: [
+                  {
+                    id: 1,
+                    domain: 'cafe.plitzi.app',
+                    ownAddress: true,
+                    plitziOwned: true,
+                    verified: true,
+                    security: null
+                  },
+                  {
+                    id: 2,
+                    domain: 'cafe.example',
+                    ownAddress: false,
+                    plitziOwned: false,
+                    verified: true,
+                    security: { hsts: 'host', scriptPolicy: 'report-only', frameAncestors: [] }
+                  }
+                ]
+              }
+            : [{ id: '1', email: 'ada@example.com', role: 'staff' }]
   })) as unknown as typeof useGraphQL);
 
   return render(
@@ -74,10 +95,12 @@ describe('SettingsOverview', () => {
     expect(open).toHaveBeenCalledWith('security');
   });
 
-  it('says the script policy the site keeps to on the Security card', () => {
+  // Each address keeps to its own: the Plitzi address the space's, a domain its own or that one.
+  it('counts the addresses that enforce their script policy on the Security card', () => {
     const { getByText } = renderWith({});
 
-    expect(getByText('Script policy: enforce')).toBeTruthy();
+    expect(getByText('Script policy enforced on 1 of 2 addresses')).toBeTruthy();
+    expect(getByText('1 domain connected')).toBeTruthy();
   });
 
   it('opens a part from its card', () => {

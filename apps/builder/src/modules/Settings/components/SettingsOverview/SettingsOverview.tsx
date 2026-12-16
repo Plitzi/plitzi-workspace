@@ -161,8 +161,8 @@ const SettingsOverview = () => {
             icon="fa-solid fa-shield-halved"
             iconClassName="bg-rose-50 text-rose-700 dark:bg-rose-400/10 dark:text-rose-300"
             count={null}
-            description="The script policy every page keeps to, security.txt and the dev tools for visitors."
-            state={securityState(settings.debugMode === true, security)}
+            description="Each address’s script policy, https and framing, security.txt and the dev tools for visitors."
+            state={securityState(settings.debugMode === true, security, targets?.targets)}
             onOpen={handleOpen}
           />
           <BlockCard
