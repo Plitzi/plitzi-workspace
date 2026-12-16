@@ -5,21 +5,20 @@
 ### Patch Changes
 
 - 829b8c3: ## CLI
-  
+
   - **A branch is named apart from the environment, everywhere**: `plitzi create --from <space> --branch <name>`,
     `plitzi space pull --branch <name>`, `plitzi space reviews --branch <name>` and `plitzi space review --branch <name>`
     (its environment now optional) — `--environment` takes environments alone, and one written `branch:<name>` is refused
     with the option to write. A review of a branch is listed as `the branch <name> at change #n`.
   - **To redo**: a project that follows a branch keeps it in `.plitzi/space.json` as `"version": { "environment": "main",
-    "branch": "<name>" }`. One written by an earlier CLI (`"environment": "branch:<name>"`) is refused, saying what to
+"branch": "<name>" }`. One written by an earlier CLI (`"environment": "branch:<name>"`) is refused, saying what to
     write; edit it and commit.
   - `plitzi space pull` and `plitzi space push` are registered beside the other `space` commands.
   - `plitzi space activity --branch <name>` follows an open branch's changes and comment threads instead of the draft's
     — an agent working on a branch heard only the draft's edits. The cursor follows that branch; what comes next is said
     with `--branch`.
-  
+
   ## MCP
-  
   - **`plitzi_activity` takes `branch`**, as every tool that works on a branch does: that branch's changes (each saying
     `branch`) and threads instead of the draft's; one not open, or given as an environment, is refused. The guide says
     activity and comments among the calls that name the branch.
@@ -52,7 +51,7 @@
   - **The primer says which server answers**: `server: { name, version }`, the same version the handshake carries.
   - **A functions runner the platform could not reach is the platform's failure**: saving functions answers
     `unanswered` with "send the same batch again", never a problem of the code with an internal address in it.
-  
+
   - **`plitzi_look` opens the maintenance page**, and an unavailable page kept for a server away, where the page
     server keeps their copies (`/_plitzi/maintenance`, `/_plitzi/unavailable`): it drew the home, since neither has an
     address of its own. An unavailable page drawn only for a failed provider is refused, saying how to see it.
@@ -61,13 +60,12 @@
     slot) clears `layoutContainer`, which named a container of a shell the page no longer renders in. A page detached
     before this keeps its stale `layoutSlot`: `upsertPage { ref, layoutContainer: null }` clears it.
   - **The guide says the sketch `look`'s shapes**: `border` is `{ width, color }`, `radius` px, `shadow` as CSS writes it.
-  
+
   - **Converting a sketch page asks first**: `plitzi_sketches { convert }` answers `ask` — the page's slug, the layout
     that frames it and the sketch's top layers it may already draw (a header twice), where its unlinked links go — and
     `notLinked` names each link's page and the space's page of that title (`maybe`).
-  
+
   ## Builder
-  
   - **Where the builder works is a place, carried whole** — an environment and, apart, a branch of it
     (`NetworkContext.place`, `useWorkingPlace`): every request names both (`variablesAt`, unless it names its own), every
     write says them in two headers (`x-plitzi-environment`, `x-plitzi-branch` — `x-plitzi-documents` is gone), the live
@@ -131,26 +129,26 @@
     has no snapshot) narrowed it to none. A branch's review is titled, picked and compared as the branch
     (`versionTitle`, `snapshotKey` take the version whole; `SpaceVersionCompare` takes `fromBranch`/`toBranch`), and is
     never compared with a "previous" it does not keep.
-  
+
   - **A builder says where it works as it joins the space's realtime room** — `environment` and, apart, `branch` on the
     socket's address: the platform keeps who works on a branch apart from who works on the draft — the collaborators
     shown, their cursors and selections — and a sketch, which is the space's, in every room. `WorkingPlace`
     (`@plitzi/sdk-shared/branches`) says a place as an environment and a branch; `workingPlaceOf`/`documentsOf` turn it
     to and from where its documents are kept (`branch:<name>`), which is never said as an environment.
-  
+
   - **The header's "+N" says who**: pressed, it lists the collaborators the stack does not draw, each by name, followed
     from there.
-  
+
   - **A branch has review links, as the draft does**: on a branch, Comments → Review links makes links to it, and its
     card's client link is one — for whom it is, the client sees the branch as it is now and comments on it, the threads
     the branch's. A branch's review asks its client the same way. The links list says which branch each opens
     (`ReviewLink.branch`); a review of a branch says its `branch` apart from its `environment`.
-  
+
   - **Following someone between a sketch and the space**: a builder in a sketch that follows a collaborator who goes to
     work on a page of the space — an agent turning a sketch page into one — leaves the sketch and opens that page with
     them; one on the canvas whose collaborator goes to a sketch — a person drawing in it, an agent writing on it — opens
     that sketch, or goes to it from another.
-  
+
   - **Moving to a branch, and back to the draft, loads no page**: the builder is drawn again in place for the branch —
     its documents, subscriptions and realtime room — the address pushed (`?branch=<name>`), back and forward moving
     between them; a branch merged or removed under it, and an update from the draft, the same (`WorkingPlaceContext`).
@@ -159,7 +157,7 @@
     presence as it writes there, a person's builder with `RTEvent.MOVE` as it leaves — and is followed there, in place,
     and followed on. The builder's address names a place whole: `?environment=` beside `?branch=` (`placeUrl`).
     `ENVIRONMENTS_OF_A_SPACE`/`isEnvironmentOfASpace` (`@plitzi/sdk-shared/branches`) say what a place's environment is.
-  
+
   - **Watching an agent build is for whom the person follows**: its change is played element by element (and its sketch
     writes thing by thing), at the person's pace; anyone else's lands at once — many at work never slow the canvas, and no
     play is drawn over another's. A newer write arriving mid-play lands whole from what the canvas shows, never through
@@ -167,19 +165,17 @@
     (`finishOnto` keeps what they changed, their list given the agent's new member where it put it). Every other change
     of the document — another person's arriving, one made here — ends a play at once: what it had yet to show lands
     whole, and the change on top (`useReplayedDispatch`).
-  
+
   ## Authoring
-  
   - **A converted field has its label**: the words drawn just above a sketch's input become its `formControl` `label`,
     not a text beside it no screen reader tied to it; written back the same way.
   - **A sketch's font token converts as the space's variable**: `font: 'font-display'` was written
     `font-family: font-display`, which names no font; a token is `var(--font-display)`, a family its name.
-  
+
   - **Resource URIs say a branch under its environment**: `plitzi://schema/main/branches/<name>/…`, never
     `branch:<name>` where an environment goes.
-  
+
   ## Server
-  
   - **A place travels as an environment and a branch, never as one key**, through every layer a self-hoster or the
     platform implements: the kernel's adapters (`authoring.schema/style/components/changes/comments` take
     `place: WorkingPlace`; `space.document/editableDocument/version/held` take the place; `reviews.list/request` take
@@ -192,7 +188,7 @@
     `workingPlaceHeaders`/`workingPlaceFromHeaders`, `placeOfDocuments` and `BRANCHES_FROM`; `OpenBranch` and
     `BranchSummary` say the environment the branch was made from; `VersionReview` carries `branch` apart (`ReviewRead`
     and `reviewRead` are gone: the review is said so already).
-  
+
   - **A page served on one of the deployment's own hosts is framed by itself alone**: the space adapter's
     `frameAncestors.floor` let every platform host frame the builder and the console; a page on a floor host now answers
     `frame-ancestors 'self'` — an author's preview there still the builder's to frame.
@@ -200,24 +196,25 @@
     location), and **`securityHeadersOf`** (`@plitzi/sdk-kernel/http`) gives the headers every response carries —
     `nosniff`, `Referrer-Policy`, framing, COOP, the permissions policy — to a server of the deployment's own that is not
     built on the pipeline, so the two never drift.
-  
+
   - **The key a branch's documents are kept by is called so**: `SpaceBranch` is `DocumentsKey`, `BranchEnvironment`
     `BranchDocumentsKey`, `branchEnvironment()`/`isBranchEnvironment()` `branchDocumentsKey()`/`isBranchDocumentsKey()`
     (`@plitzi/sdk-shared/branches`), and the builder's header `x-plitzi-environment` is `x-plitzi-documents`
     (`WORKING_DOCUMENTS_HEADER`) — `branch:<name>` is where a branch's documents are kept, never an environment.
     Code that imported the old names imports the new ones.
-  
+
   - **Export and import name a branch apart**: `GET /spaces/:id/export?branch=<name>` (and `SpaceExport.version`
     answers `{ environment: "main", branch }`), `SpaceImport.branch` for a push to one; the reviews' REST takes and answers
     `branch` apart too (`ReviewRead`, `reviewRead` in `@plitzi/sdk-shared/reviews`). A branch said as an environment is
     refused with the form to write.
-  
+
   - **`AuthoringAdapter` works on branches**: `schema`, `style`, `components` and `changes` take a `SpaceBranch`
     (`main`, a published environment or `branch:<name>`), and `branches(spaceId)` answers the open ones (`OpenBranch`).
     A deployment's own adapters typed with `Environment` widen their parameter; one without `branches` keeps agents on
     the draft and says so.
   - **`prepareFunctions` says a runner that never read the code apart** (`{ ok: false, unavailable }`), and
     `FunctionsRefusal` has `{ status: 503, limit: 'runner' }` for it; `whyNotPrepared` says either in one text.
+
 - Updated dependencies [829b8c3]
   - @plitzi/sdk-authoring@0.40.2
 
