@@ -32,9 +32,16 @@ import type { LaneTone } from '../../helpers';
 import type { BranchComparison, MergeChoice, BranchSummary } from '@plitzi/sdk-shared/branches';
 import type { HeaderMenuSection } from '@pmodules/App/components/AppHeader/HeaderMenu';
 
-/** A button on the caution notice, as plain against its amber as the notice's words. */
+/** The button on a caution line of the status, as plain against the card as the line's amber mark. */
 const ON_CAUTION =
-  'rounded-md border border-amber-600 bg-amber-500 px-2.5 py-1 font-semibold text-amber-950 hover:bg-amber-400 disabled:opacity-50 dark:border-amber-300 dark:bg-amber-400 dark:hover:bg-amber-300';
+  'shrink-0 rounded-md border border-amber-600 bg-amber-500 px-2 py-0.5 font-semibold text-amber-950 hover:bg-amber-400 disabled:opacity-50 dark:border-amber-300 dark:bg-amber-400 dark:hover:bg-amber-300';
+
+/** One line of the card's status: its mark, what it says, and what to do about it. */
+const STATUS_ROW = 'flex items-start gap-2 px-2.5 py-2';
+
+/** The split button's arrow: the merge's colour, set apart from its label by a line. */
+const MERGE_ARROW =
+  'bg-primary-500 hover:bg-primary-600 dark:bg-primary-400 dark:hover:bg-primary-500 flex h-full min-h-8 w-8 cursor-pointer items-center justify-center rounded-r-md border-l border-white/30 text-white';
 
 export type BranchCardProps = {
   branch: BranchSummary;
@@ -46,10 +53,11 @@ export type BranchCardProps = {
 };
 
 /**
- * A branch, as a person follows it: where it is on its way to the draft — its changes, their review, the approval,
- * the merge — with the one thing to do next, alone and whole-width; what the draft changed meanwhile, with the way to
- * bring it in, and what both changed (a choice); then the two ways to look at it — open it, or see it beside the draft.
- * The rest — its preview in a tab, a link for a client, removing it — is in its menu; what it changes, under its count.
+ * A branch, as a person follows it, laid out as a merge box: its name with Open and its menu; who made it, how much it
+ * changes and See changes (beside the draft); where it is on its way — changes, review, approval, merge — and, a line
+ * each, what stands in the way or is worth knowing (the draft moved on, with Update; a conflict, to choose); then the
+ * one thing to do next, alone and whole-width — merging a split button, closing the branch or keeping it open. Its
+ * preview in a tab, a link for a client and removing it are in its menu.
  */
 const BranchCard = ({ branch, tone, current, moved = 0, onChanged }: BranchCardProps) => {
   const { query, mutate } = useBuilderNetwork();
@@ -228,6 +236,32 @@ const BranchCard = ({ branch, tone, current, moved = 0, onChanged }: BranchCardP
     }
   ].filter(section => section.items.length > 0);
 
+  // Merging it and keeping it open, the merge's other way: behind the split button's arrow, as a merge box offers its
+  // methods — closely related to the main action, and never destructive.
+  const mergeWays: HeaderMenuSection[] = [
+    {
+      items: [
+        {
+          id: `branch-${branch.name}-merge-open`,
+          label: 'Merge, keep the branch open',
+          detail: 'Go on with it, and merge what it changes next',
+          icon: 'fa-solid fa-code-merge',
+          onSelect: handleMergeOpen
+        }
+      ]
+    }
+  ];
+  const mergeable = chosen && comparison?.approved === true;
+  // What stands in the way of the next step, or is worth knowing first — each a line of the card's status.
+  const statusRows = [
+    lastMerge !== undefined,
+    step === 'empty' && branch.seq > 0,
+    behind > 0,
+    (comparison?.conflicts.length ?? 0) > 0,
+    comparison !== undefined && !alreadyInDraft && comparison.inDraft.length > 0,
+    (comparison?.overlaps.length ?? 0) > 0
+  ].some(Boolean);
+
   return (
     <section aria-label={`The branch ${branch.name}`} className="flex flex-col gap-3 text-xs">
       <span className="flex min-w-0 items-center gap-2">
@@ -237,7 +271,12 @@ const BranchCard = ({ branch, tone, current, moved = 0, onChanged }: BranchCardP
             YOU ARE HERE
           </span>
         )}
-        <span className="ml-auto shrink-0">
+        <span className="ml-auto flex shrink-0 items-center gap-1">
+          {!current && !opensNext && (
+            <Button size="xs" intent="secondary" title={`Work on ${branch.name}`} onClick={handleOpen}>
+              <i className="fa-solid fa-pen-to-square text-[10px]" aria-hidden /> Open
+            </Button>
+          )}
           <HeaderMenu
             id={`branch-${branch.name}-menu`}
             label={`More for ${branch.name}`}
@@ -248,15 +287,14 @@ const BranchCard = ({ branch, tone, current, moved = 0, onChanged }: BranchCardP
           />
         </span>
       </span>
-      <span className="text-ui-fg-subtle -mt-2 flex items-center gap-1">
-        @{branch.createdBy.name}
-        {changesSaid !== undefined && ' · '}
+      <span className="text-ui-fg-subtle -mt-2 flex flex-wrap items-center gap-x-1">
+        <span>@{branch.createdBy.name}</span>
+        {changesSaid !== undefined && <span aria-hidden>·</span>}
         {changesSaid !== undefined &&
-          (changes ? (
+          (changes && !branch.previewUrl ? (
             <button
               type="button"
               aria-expanded={details}
-              title={details ? 'Hide what it changes' : 'Show what it changes'}
               className="hover:text-ui-fg flex cursor-pointer items-center gap-1 underline-offset-2 hover:underline"
               onClick={handleDetails}
             >
@@ -267,8 +305,22 @@ const BranchCard = ({ branch, tone, current, moved = 0, onChanged }: BranchCardP
               />
             </button>
           ) : (
-            changesSaid
+            <span>{changesSaid}</span>
           ))}
+        {/* What it changes, seen beside the draft — the comparison names each change too. */}
+        {branch.previewUrl && changes !== undefined && changes > 0 && (
+          <>
+            <span aria-hidden>·</span>
+            <button
+              type="button"
+              className="text-primary-700 dark:text-primary-300 flex cursor-pointer items-center gap-1 font-medium underline-offset-2 hover:underline"
+              onClick={handleCompare}
+            >
+              <i className="fa-solid fa-code-compare text-[10px]" aria-hidden />
+              See changes
+            </button>
+          </>
+        )}
       </span>
       {details && comparison && comparison.lines.length > 0 && (
         <ul className="border-ui-line -mt-1 flex list-disc flex-col gap-0.5 border-l pl-5">
@@ -306,21 +358,6 @@ const BranchCard = ({ branch, tone, current, moved = 0, onChanged }: BranchCardP
         </div>
       )}
       <BranchSteps step={step} />
-      {lastMerge && (
-        <p className="text-ui-fg-muted text-[11px]">
-          Merged into the draft by @{lastMerge.by}, {new Date(lastMerge.at).toLocaleDateString()}. It stays open: change
-          it further, and its new changes are reviewed and merged on their own.
-        </p>
-      )}
-      {step === 'empty' && branch.seq > 0 && (
-        <p className="text-ui-fg-muted text-[11px]">
-          {alreadyInDraft
-            ? 'The draft has everything it changes already: there is nothing to review or merge — remove it, or change it further.'
-            : (branch.merges?.length ?? 0) > 0
-              ? 'Nothing new since its last merge: change it further to review and merge it again.'
-              : 'What it changed was put back: it changes nothing now, so there is nothing to review or merge.'}
-        </p>
-      )}
       {sentBack && (
         <Notice tone={step === 'rejected' ? 'danger' : 'caution'}>
           {step === 'rejected' ? `Rejected by @${sentBack.by}` : `@${sentBack.by} asked for changes`}
@@ -328,122 +365,122 @@ const BranchCard = ({ branch, tone, current, moved = 0, onChanged }: BranchCardP
           {step === 'rejected' ? ' — or remove the branch.' : '.'}
         </Notice>
       )}
-      {behind > 0 && (
-        <Notice tone="caution">
-          <span className="flex flex-col items-start gap-1.5">
-            <span>
-              The draft moved on since — {behind === 1 ? '1 change' : `${String(behind)} changes`}. Bring them in to
-              work on it as the draft is now.
-            </span>
-            {step !== 'review' && (
-              <Button
-                size="xs"
-                intent="custom"
-                className={ON_CAUTION}
-                disabled={!chosen}
-                title={chosen ? undefined : 'Choose which stays below first'}
-                onClick={handleUpdate}
-              >
-                Update from the draft
-              </Button>
-            )}
-          </span>
-        </Notice>
-      )}
-      {comparison && comparison.conflicts.length > 0 && (
-        <div className="flex flex-col gap-1.5">
-          <p className="font-medium">Both changed the same — choose which stays:</p>
-          <ul className="flex flex-col gap-2">
-            {comparison.conflicts.map(conflict => (
-              <ConflictChoice
-                key={conflict.key}
-                conflictKey={conflict.key}
-                said={conflict.said}
-                {...(Object.hasOwn(choices, conflict.key) ? { value: choices[conflict.key] } : {})}
-                onChoose={handleChoose}
+      {/* Its status, one line each, as a merge box lists its checks: what to do about each sits on its own line. */}
+      {statusRows && (
+        <ul className="border-ui-line divide-ui-line flex flex-col divide-y rounded-lg border">
+          {lastMerge && (
+            <li className={STATUS_ROW}>
+              <i
+                className="fa-solid fa-code-merge mt-0.5 shrink-0 text-emerald-600 dark:text-emerald-400"
+                aria-hidden
               />
-            ))}
-          </ul>
-        </div>
-      )}
-      {/* Some of it, not all: the rest is what it brings. All of it reads as a branch that changes nothing. */}
-      {comparison && !alreadyInDraft && comparison.inDraft.length > 0 && (
-        <p className="text-ui-fg-muted flex min-w-0 items-center gap-1.5 text-[11px]">
-          <i className="fa-solid fa-equals shrink-0 text-[10px]" aria-hidden />
-          <span className="min-w-0">
-            {comparison.inDraft.length === 1
-              ? '1 of its changes the draft has already, made the same: merging it changes nothing there.'
-              : `${String(comparison.inDraft.length)} of its changes the draft has already, made the same: merging them changes nothing there.`}
-          </span>
-        </p>
-      )}
-      {comparison && comparison.overlaps.length > 0 && (
-        <p
-          className="text-ui-fg-muted flex min-w-0 items-center gap-1.5 text-[11px]"
-          title={overlapsNamed(comparison.overlaps.map(overlap => overlap.name))}
-        >
-          <i className="fa-solid fa-code-compare shrink-0 text-[10px] text-sky-600 dark:text-sky-400" aria-hidden />
-          <span className="min-w-0 truncate">{overlapsSaid(comparison.overlaps.map(overlap => overlap.name))}</span>
-        </p>
+              <span className="min-w-0 grow">
+                Merged by @{lastMerge.by}, {new Date(lastMerge.at).toLocaleDateString()} — still open: what it changes
+                next is reviewed and merged on its own.
+              </span>
+            </li>
+          )}
+          {step === 'empty' && branch.seq > 0 && (
+            <li className={STATUS_ROW}>
+              <i className="fa-solid fa-circle-info text-ui-fg-subtle mt-0.5 shrink-0" aria-hidden />
+              <span className="min-w-0 grow">
+                {alreadyInDraft
+                  ? 'The draft has everything it changes already: nothing to review or merge.'
+                  : (branch.merges?.length ?? 0) > 0
+                    ? 'Nothing new since its last merge: change it to review and merge it again.'
+                    : 'What it changed was put back: nothing to review or merge.'}
+              </span>
+            </li>
+          )}
+          {behind > 0 && (
+            <li className={STATUS_ROW}>
+              <i className="fa-solid fa-triangle-exclamation mt-0.5 shrink-0 text-amber-500" aria-hidden />
+              <span className="min-w-0 grow">
+                The draft moved on — {behind === 1 ? '1 change' : `${String(behind)} changes`} to bring in.
+              </span>
+              {step !== 'review' && (
+                <Button
+                  size="xs"
+                  intent="custom"
+                  className={ON_CAUTION}
+                  disabled={!chosen}
+                  title={chosen ? 'Update the branch from the draft' : 'Choose which stays below first'}
+                  onClick={handleUpdate}
+                >
+                  Update
+                </Button>
+              )}
+            </li>
+          )}
+          {comparison?.conflicts.map(conflict => (
+            <li key={conflict.key} className={STATUS_ROW}>
+              <i className="fa-solid fa-code-compare mt-0.5 shrink-0 text-red-500" aria-hidden />
+              <span className="min-w-0 grow">
+                <ConflictChoice
+                  conflictKey={conflict.key}
+                  said={conflict.said}
+                  {...(Object.hasOwn(choices, conflict.key) ? { value: choices[conflict.key] } : {})}
+                  onChoose={handleChoose}
+                />
+              </span>
+            </li>
+          ))}
+          {comparison && !alreadyInDraft && comparison.inDraft.length > 0 && (
+            <li className={STATUS_ROW}>
+              <i className="fa-solid fa-equals text-ui-fg-subtle mt-0.5 shrink-0" aria-hidden />
+              <span className="min-w-0 grow">
+                {comparison.inDraft.length === 1
+                  ? '1 of its changes the draft has already: merging it changes nothing there.'
+                  : `${String(comparison.inDraft.length)} of its changes the draft has already: merging them changes nothing there.`}
+              </span>
+            </li>
+          )}
+          {comparison && comparison.overlaps.length > 0 && (
+            <li className={STATUS_ROW} title={overlapsNamed(comparison.overlaps.map(overlap => overlap.name))}>
+              <i className="fa-solid fa-code-branch mt-0.5 shrink-0 text-sky-600 dark:text-sky-400" aria-hidden />
+              <span className="min-w-0 grow truncate">
+                {overlapsSaid(comparison.overlaps.map(overlap => overlap.name))}
+              </span>
+            </li>
+          )}
+        </ul>
       )}
       {refused && <Notice tone="caution">{refused}</Notice>}
       {/* The next step, alone and whole-width: what to do now. */}
       {opensNext && (
-        <Button size="sm" className="w-full" onClick={handleOpen}>
+        <Button size="sm" className="w-full justify-center" onClick={handleOpen}>
           Open and change it
         </Button>
       )}
       {!opensNext && step === 'changes' && (
-        <Button size="sm" className="w-full" onClick={handleReview}>
+        <Button size="sm" className="w-full justify-center" onClick={handleReview}>
           Ask for review
         </Button>
       )}
       {step === 'review' && (
-        <Button size="sm" intent="secondary" className="w-full" onClick={handleSeeReview}>
+        <Button size="sm" intent="secondary" className="w-full justify-center" onClick={handleSeeReview}>
           Waiting for review — see it
         </Button>
       )}
       {step === 'approved' && (
-        <span className="flex flex-col gap-1">
-          <span className="grid grid-cols-2 gap-1.5">
-            <Button
-              size="sm"
-              className="w-full"
-              title="Merge it into the draft, and close the branch"
-              disabled={!chosen || !comparison?.approved}
-              onClick={handleMergeClose}
-            >
-              Merge & close
-            </Button>
-            <Button
-              size="sm"
-              intent="secondary"
-              className="w-full"
-              title="Merge it into the draft, and keep the branch to go on"
-              disabled={!chosen || !comparison?.approved}
-              onClick={handleMergeOpen}
-            >
-              Merge
-            </Button>
-          </span>
-          <span className="text-ui-fg-subtle text-[11px]">
-            Merge keeps the branch open, to go on and merge what it changes next.
-          </span>
-        </span>
-      )}
-      {/* Then the two ways to look at it: work on it, or see it beside the draft. */}
-      {((!current && !opensNext) || (branch.previewUrl && changes !== 0)) && (
-        <span className="grid auto-cols-fr grid-flow-col gap-1.5">
-          {!current && !opensNext && (
-            <Button size="sm" intent="secondary" className="w-full" onClick={handleOpen}>
-              <i className="fa-solid fa-pen-to-square text-[11px]" aria-hidden /> Open
-            </Button>
-          )}
-          {branch.previewUrl && changes !== 0 && (
-            <Button size="sm" intent="secondary" className="w-full" onClick={handleCompare}>
-              <i className="fa-solid fa-code-compare text-[11px]" aria-hidden /> See changes
-            </Button>
-          )}
+        <span className="flex">
+          <Button
+            size="sm"
+            className="grow justify-center rounded-r-none"
+            title="Merge it into the draft, and close the branch"
+            disabled={!mergeable}
+            onClick={handleMergeClose}
+          >
+            Merge & close
+          </Button>
+          <HeaderMenu
+            id={`branch-${branch.name}-merge-ways`}
+            label="Other ways to merge"
+            trigger={<i className="fa-solid fa-chevron-down text-[10px]" aria-hidden />}
+            triggerClassName={clsx(MERGE_ARROW, !mergeable && 'pointer-events-none opacity-50')}
+            align="end"
+            sections={mergeWays}
+          />
         </span>
       )}
     </section>

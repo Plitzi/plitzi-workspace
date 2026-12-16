@@ -1,9 +1,9 @@
 import Button from '@plitzi/plitzi-ui/Button';
 import Input from '@plitzi/plitzi-ui/Input';
 import Select from '@plitzi/plitzi-ui/Select';
-import clsx from 'clsx';
 import { use, useCallback, useEffect, useState } from 'react';
 
+import CopyButton from '@pmodules/App/components/CopyButton';
 import useOpenBranches from '@pmodules/Branches/hooks/useOpenBranches';
 import useWorkingBranch from '@pmodules/Branches/useWorkingBranch';
 
@@ -59,43 +59,64 @@ const ReviewLinks = ({ onShowThreads }: ReviewLinksProps) => {
     }
   }, [branch, label, makeLink]);
 
+  const made = links.find(link => link.id === madeId);
+
   return (
-    <section className="flex flex-col gap-3 p-3 text-xs" aria-label="Review links">
-      <p className="text-ui-fg-muted">
-        {branch === undefined
-          ? 'A link opens the draft for one client to comment on, without an account.'
-          : `A link opens the branch ${branch} as it is now, for one client to comment on, without an account.`}{' '}
-        They see only the threads on their link: the ones they open, and the ones you share with it.
-      </p>
+    <section className="flex flex-col gap-4 p-3 text-xs" aria-label="Review links">
       {!included && plan && <PlanNotice what="Review links" tool={plan.reviewLinks} workspacePlan="Business" />}
-      {included && working === undefined && (open?.length ?? 0) > 0 && (
-        <Select size="xs" label="Link to" value={branch ?? ''} onChange={handleTarget}>
-          <option value="">The draft</option>
-          {open?.map(each => (
-            <option key={each.name} value={each.name}>
-              Branch {each.name}
-            </option>
-          ))}
-        </Select>
+      {/* Making one apart from the ones made, as a share dialog keeps them: what it opens, for whom, then the link. */}
+      {included && (
+        <div className="border-ui-line bg-ui-panel flex flex-col gap-2.5 rounded-lg border p-3">
+          <span className="text-ui-fg text-[13px] font-semibold">New link for a client</span>
+          {working === undefined && (open?.length ?? 0) > 0 && (
+            <Select size="xs" label="Link to" value={branch ?? ''} onChange={handleTarget}>
+              <option value="">The draft</option>
+              {open?.map(each => (
+                <option key={each.name} value={each.name}>
+                  Branch {each.name}
+                </option>
+              ))}
+            </Select>
+          )}
+          <span className="flex items-end gap-1.5">
+            <Input
+              size="xs"
+              className="min-w-0 grow"
+              label="For"
+              aria-label="Who the link is for"
+              placeholder="The client's name"
+              value={label}
+              onChange={handleLabel}
+            />
+            <Button
+              size="xs"
+              className="shrink-0 whitespace-nowrap"
+              disabled={busy || !label.trim()}
+              onClick={handleCreate}
+            >
+              Create link
+            </Button>
+          </span>
+          <span className="text-ui-fg-subtle flex items-start gap-1.5 text-[11px]">
+            <i className="fa-solid fa-earth-americas mt-0.5 text-[10px]" aria-hidden />
+            <span>
+              Anyone with the link sees {branch === undefined ? 'the draft' : `the branch ${branch}`} as it is now and
+              comments on it — no account. They see only their own threads, and the ones you share with them.
+            </span>
+          </span>
+        </div>
       )}
-      <span className={clsx('flex gap-1', { hidden: !included })}>
-        <Input
-          size="xs"
-          className="min-w-0 grow"
-          aria-label="Who the link is for"
-          placeholder="Who it is for"
-          value={label}
-          onChange={handleLabel}
-        />
-        <Button
-          size="xs"
-          className="shrink-0 whitespace-nowrap"
-          disabled={busy || !label.trim()}
-          onClick={handleCreate}
+      {/* Just made: the one thing to do with it next, copying it, said where it cannot be missed. */}
+      {made && (
+        <div
+          role="status"
+          className="flex items-center gap-2 rounded-lg border border-emerald-300 bg-emerald-50 px-3 py-2 text-emerald-900 dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-200"
         >
-          Make link
-        </Button>
-      </span>
+          <i className="fa-solid fa-circle-check shrink-0" aria-hidden />
+          <span className="min-w-0 grow truncate">Link for {made.label} ready</span>
+          <CopyButton value={made.url} title={`Copy the link for ${made.label}`} />
+        </div>
+      )}
       {links.length > 0 && (
         <div className="flex flex-col gap-1.5">
           <span className="text-ui-fg-subtle text-[10px] font-semibold tracking-wide uppercase">
@@ -109,7 +130,7 @@ const ReviewLinks = ({ onShowThreads }: ReviewLinksProps) => {
         </div>
       )}
       {links.length === 0 && included && (
-        <p className="text-ui-fg-subtle text-[11px]">No link is open: name whom one is for, and make it.</p>
+        <p className="text-ui-fg-subtle text-[11px]">No link is open yet: the first one you create shows here.</p>
       )}
     </section>
   );

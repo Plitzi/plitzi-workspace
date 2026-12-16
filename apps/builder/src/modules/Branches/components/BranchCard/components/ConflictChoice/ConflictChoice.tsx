@@ -22,14 +22,16 @@ const ConflictChoice = ({ conflictKey, said, value, onChoose }: ConflictChoicePr
   );
 
   return (
-    <li className="flex flex-col gap-1">
-      <span>{said}</span>
+    <span className="flex flex-col gap-1">
+      <span>
+        <b className="font-medium">Both changed:</b> {said}
+      </span>
       <Select size="xs" aria-label={`Which stays: ${said}`} value={value ?? ''} onChange={handleChange}>
         <option value="">Choose which stays…</option>
         <option value="branch">This branch’s</option>
         <option value="main">The draft’s</option>
       </Select>
-    </li>
+    </span>
   );
 };
 

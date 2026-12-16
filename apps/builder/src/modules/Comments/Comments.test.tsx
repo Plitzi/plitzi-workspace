@@ -357,7 +357,9 @@ describe('Comments', () => {
 
     expect(screen.getByRole('button', { name: /2 threads · 5 comments/ })).toBeTruthy();
     expect(screen.getByRole('button', { name: /^Copy the link for / })).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: 'Revoke' }));
+    // Revoking is in the link's menu: copying is what a row is for, removing it rare and asked first.
+    fireEvent.click(screen.getByRole('button', { name: 'More for the link for Acme' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: /Revoke/ }));
     fireEvent.click(screen.getByRole('button', { name: 'Revoke and delete its 2 threads' }));
     await waitFor(() => expect(actions.revokeLink).toHaveBeenCalledWith('l1', true));
   });
@@ -495,12 +497,12 @@ describe('Comments', () => {
     const target = screen.getByLabelText('Link to');
     expect((target as HTMLSelectElement).value).toBe('autumn');
     fireEvent.change(screen.getByRole('textbox', { name: 'Who the link is for' }), { target: { value: 'Acme' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Make link' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Create link' }));
     await waitFor(() => expect(actions.makeLink).toHaveBeenCalledWith('Acme', 'autumn'));
 
     fireEvent.change(target, { target: { value: '' } });
     fireEvent.change(screen.getByRole('textbox', { name: 'Who the link is for' }), { target: { value: 'Bo' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Make link' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Create link' }));
     await waitFor(() => expect(actions.makeLink).toHaveBeenCalledWith('Bo', undefined));
   });
 });

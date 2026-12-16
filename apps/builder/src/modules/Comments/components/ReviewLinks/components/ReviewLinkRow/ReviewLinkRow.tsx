@@ -2,6 +2,7 @@ import Button from '@plitzi/plitzi-ui/Button';
 import clsx from 'clsx';
 import { use, useCallback, useState } from 'react';
 
+import HeaderMenu from '@pmodules/App/components/AppHeader/HeaderMenu';
 import CopyButton from '@pmodules/App/components/CopyButton';
 import { agoShort } from '@pmodules/Notifications/helpers';
 
@@ -54,25 +55,62 @@ const ReviewLinkRow = ({ link, fresh, onShowThreads }: ReviewLinkRowProps) => {
         <span className="text-ui-fg min-w-0 grow truncate text-xs font-medium" title={link.label}>
           {link.label}
         </span>
-        {link.branch !== undefined && (
-          <span
-            className="border-ui-line text-ui-fg-muted shrink-0 truncate rounded-full border px-1.5 text-[10px]"
-            title={`Opens the branch ${link.branch}: its threads are the branch’s`}
-          >
-            <i className="fa-solid fa-code-branch mr-1 text-[9px]" />
-            {link.branch}
-          </span>
-        )}
+        {/* What it opens, said on every link: the draft, or a branch. */}
+        <span
+          className="border-ui-line text-ui-fg-muted shrink-0 truncate rounded-full border px-1.5 text-[10px]"
+          title={
+            link.branch === undefined
+              ? 'Opens the draft'
+              : `Opens the branch ${link.branch}: its threads are the branch’s`
+          }
+        >
+          {link.branch === undefined ? (
+            'Draft'
+          ) : (
+            <>
+              <i className="fa-solid fa-code-branch mr-1 text-[9px]" aria-hidden />
+              {link.branch}
+            </>
+          )}
+        </span>
         {!revoking && (
           <>
             <CopyButton value={link.url} title={`Copy the link for ${link.label}`} />
-            <button
-              type="button"
-              className="text-ui-fg-subtle shrink-0 cursor-pointer text-[11px] hover:text-red-600 dark:hover:text-red-400"
-              onClick={handleAskRevoke}
-            >
-              Revoke
-            </button>
+            <HeaderMenu
+              id={`review-link-${link.id}-menu`}
+              label={`More for the link for ${link.label}`}
+              trigger={<i className="fa-solid fa-ellipsis" aria-hidden />}
+              triggerClassName="text-ui-fg-muted hover:text-ui-fg hover:bg-ui-hover flex h-6 w-6 cursor-pointer items-center justify-center rounded"
+              align="end"
+              sections={[
+                ...(link.threads > 0
+                  ? [
+                      {
+                        items: [
+                          {
+                            id: `review-link-${link.id}-threads`,
+                            label: 'Show its threads',
+                            detail: 'In Threads, this link’s alone',
+                            icon: 'fa-regular fa-comments',
+                            onSelect: handleShowThreads
+                          }
+                        ]
+                      }
+                    ]
+                  : []),
+                {
+                  items: [
+                    {
+                      id: `review-link-${link.id}-revoke`,
+                      label: 'Revoke…',
+                      detail: 'Its address stops opening anything',
+                      icon: 'fa-solid fa-ban',
+                      onSelect: handleAskRevoke
+                    }
+                  ]
+                }
+              ]}
+            />
           </>
         )}
       </span>

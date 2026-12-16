@@ -71,15 +71,17 @@
   write says them in two headers (`x-plitzi-environment`, `x-plitzi-branch` — `x-plitzi-documents` is gone), the live
   stream subscribes with both, and the inbox, the branch chip, the review hold and the canvas's render read them. The
   canvas rendered a branch with `branch:<name>` as its environment.
-- **A branch's card says what to do next, and little else**: it showed nine controls at once — three of them to look
-  at the same branch (Preview, Compare, What it changes). Now one whole-width button is the next step (open and change
-  it, ask for review, wait on it, or merge), the draft moving on carries its own Update from the draft, and under it
-  two ways to look: Open and See changes, as buttons of their own. An approved branch offers Merge & close, and Merge to
-  keep it open. Its preview in a new tab, Share with a client… and removing it are in its ⋯ menu — which opens above
-  its button when there is no room below, and closes on a press in the canvas too — and its changes count unfolds what
-  it changes. Update from the draft stands out on the notice it belongs to.
-- **Every client link is made in one place**: Comments → Review links, where a link is to the draft or to any open
-  branch (Link to). A branch's Share with a client… opens it there, the branch chosen.
+- **A branch's card reads like a merge box**: it showed nine controls at once, three of them to look at the same
+  branch. Now its name carries Open and a ⋯ menu (preview in a new tab, Share with a client…, remove); the line under it
+  says how much it changes, with See changes beside the draft; its status is a short list, a line each — the draft moved
+  on (with Update on that line, solid against it), a conflict to choose, branches changing the same — and under it one
+  whole-width next step: open and change it, ask for review, wait on it, or Merge & close, a split button whose arrow
+  offers Merge, keep the branch open. The ⋯ menus open above their button when there is no room below, and close on a
+  press in the canvas too.
+- **Every client link is made in one place, as a share dialog**: Comments → Review links, a New link for a client
+  apart from the links made — what it opens (Link to: the draft or any open branch), for whom, and what anyone with it
+  may do (see and comment, no account); once made, it says so with Copy link at hand. Each link shows what it opens and
+  Copy link, its threads and Revoke… in its ⋯. A branch's Share with a client… opens it there, the branch chosen.
 - **Only your own agent is followed as it joins**: "Follow it when it joins" followed any agent that joined, whoever it
   worked for — with several people and their agents on a space, each builder's canvas went after every agent in turn.
   Now it follows an agent working for you alone ("Follow yours when it joins"); another member's is followed only when

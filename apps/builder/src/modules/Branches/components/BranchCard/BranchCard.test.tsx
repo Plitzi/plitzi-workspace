@@ -81,7 +81,10 @@ describe('a branch’s card at its merge', () => {
   // Merging and closing, or merging to go on, as in git: two buttons, said apart — a box to tick was missed.
   it('merges and closes the branch, or merges it and keeps it open', async () => {
     render(draw('stays-open'));
-    fireEvent.click(await enabled('Merge'));
+    await enabled('Merge & close');
+    // The merge's other way, behind the split button's arrow.
+    fireEvent.click(screen.getByRole('button', { name: 'Other ways to merge' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: /Merge, keep the branch open/ }));
     await waitFor(() =>
       expect(mutate).toHaveBeenCalledWith('SpaceBranchMerge', { name: 'stays-open', choices: {}, close: false }, true)
     );
@@ -172,12 +175,12 @@ describe('a branch’s card at its merge', () => {
       expect(openPanel).toHaveBeenCalledWith('comments');
     });
 
-    it('says what it changes under its count, and brings the draft in where it says the draft moved on', async () => {
+    it('sees its changes beside the draft, and brings the draft in on the line that says it moved on', async () => {
       asked({ behind: ['Changed the footer'] });
-      fireEvent.click(await screen.findByRole('button', { name: /1 change/ }));
 
-      expect(screen.getByText('Changed content of link “hero-ritual”')).toBeTruthy();
-      expect(screen.getByRole('button', { name: 'Update from the draft' })).toBeTruthy();
+      expect(await screen.findByText(/The draft moved on — 1 change to bring in/)).toBeTruthy();
+      expect(screen.getByRole('button', { name: 'Update' })).toBeTruthy();
+      expect(screen.getByRole('button', { name: 'See changes' })).toBeTruthy();
     });
   });
 });
