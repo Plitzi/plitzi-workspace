@@ -2,7 +2,6 @@ import { randomUUID } from 'node:crypto';
 
 import { closest } from '@plitzi/sdk-authoring';
 import { buildBody } from '@plitzi/sdk-server/ssr';
-import { generateCache } from '@plitzi/sdk-style';
 import { placeKey, readWorkingPlace } from '@plitzi/sdk-shared/branches';
 import {
   getPageFullPath,
@@ -12,6 +11,7 @@ import {
   UNAVAILABLE_COPY_PATH,
   unavailableWhenOf
 } from '@plitzi/sdk-shared/navigation';
+import { generateCache } from '@plitzi/sdk-style';
 
 import { computeVersion, findPageByRef, getPageElements } from '../modules/mcp/helpers';
 import { draftBatch } from '../modules/mcp/tools/shared/draftBatch';
