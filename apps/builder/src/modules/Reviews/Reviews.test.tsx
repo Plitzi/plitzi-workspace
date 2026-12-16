@@ -1,11 +1,14 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
+import AppContext from '@pmodules/App/AppContext';
+
 import Reviews from './Reviews';
 import ReviewsContext from './ReviewsContext';
 
 import type { ReviewsContextValue } from './ReviewsContext';
 import type { VersionReview } from '@plitzi/sdk-shared/reviews';
+import type { AppContextValue } from '@pmodules/App/AppContext';
 
 vi.mock('@pmodules/Notifications/components/TeamMetrics', () => ({ default: () => null }));
 vi.mock('@pmodules/Network/hooks/useGraphQL', () => ({
@@ -66,31 +69,82 @@ const draw = (overrides: Partial<ReviewsContextValue> = {}) => {
     ...overrides
   };
   render(
-    <ReviewsContext value={value}>
-      <Reviews />
-    </ReviewsContext>
+    <AppContext value={{ compareBranch } as unknown as AppContextValue}>
+      <ReviewsContext value={value}>
+        <Reviews />
+      </ReviewsContext>
+    </AppContext>
   );
 
   return value;
+};
+
+const compareBranch = vi.fn();
+
+/** A review's row opened: its people, its decision and its actions shown. */
+const opened = (title: string) => fireEvent.click(screen.getByRole('button', { name: new RegExp(title) }));
+
+/** An item of a review's menu, chosen. */
+const fromMenu = (title: string, item: RegExp) => {
+  fireEvent.click(screen.getByRole('button', { name: `More for ${title}` }));
+  fireEvent.click(screen.getByRole('menuitem', { name: item }));
 };
 
 describe('the Reviews panel', () => {
   it('lets a reviewer approve a version, and asks for a note before changes', async () => {
     const { decide } = draw();
 
-    expect(screen.getByText('Version 4')).toBeTruthy();
-    expect(screen.getByText('Waiting for 1 approval of the team.')).toBeTruthy();
+    expect(screen.getByText('Needs your review · 1')).toBeTruthy();
+    opened('Version 4');
+    expect(screen.getByText('Waits for 1 approval of the team.')).toBeTruthy();
     expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Ask for changes' }).disabled).toBe(true);
 
     fireEvent.click(screen.getByRole('button', { name: 'Approve' }));
     await waitFor(() => expect(decide).toHaveBeenCalledWith('r1', 'approved', ''));
   });
 
-  it('never offers who asked to decide on their own review', () => {
-    draw({ viewerId: 1 });
+  it('never offers who asked to decide on their own review, and withdraws it from its menu', () => {
+    const { withdraw } = draw({ viewerId: 1 });
+    opened('Version 4');
 
     expect(screen.queryByRole('button', { name: 'Approve' })).toBeNull();
-    expect(screen.getByRole('button', { name: 'Withdraw' })).toBeTruthy();
+    fromMenu('Version 4', /Withdraw the review/);
+    expect(withdraw).toHaveBeenCalledWith('r1');
+  });
+
+  // Approved, its card still offered a verdict, as though it waited on the reader to approve it again.
+  it('offers no verdict on a review decided — said as who approved it', () => {
+    draw({
+      reviews: [
+        review({
+          status: 'approved',
+          waitingFor: [],
+          verdicts: [{ by: { userId: 2, name: 'bruno' }, verdict: 'approved', at: 1 }]
+        })
+      ]
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: /Done · 1/ }));
+    opened('Version 4');
+    expect(screen.queryByRole('button', { name: 'Approve' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Change your verdict' })).toBeNull();
+    expect(screen.getByText('approved')).toBeTruthy();
+  });
+
+  it('says a reviewer’s own verdict on a review still deciding, and lets them change it on purpose', () => {
+    draw({
+      reviews: [
+        review({
+          waitingFor: ['1 more approval'],
+          verdicts: [{ by: { userId: 2, name: 'bruno' }, verdict: 'approved', at: 1 }]
+        })
+      ]
+    });
+
+    opened('Version 4');
+    expect(screen.queryByRole('button', { name: 'Approve' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Change your verdict' }));
+    expect(screen.getByRole('button', { name: 'Approve' })).toBeTruthy();
   });
 
   it('asks for a review of a snapshot, of the people picked', async () => {
@@ -137,6 +191,7 @@ describe('the Reviews panel', () => {
 
   it('sets the version beside the draft to compare', () => {
     const { compare } = draw();
+    opened('Version 4');
 
     fireEvent.click(screen.getByRole('button', { name: 'Compare with the draft' }));
     expect(compare).toHaveBeenCalledWith(
@@ -144,22 +199,22 @@ describe('the Reviews panel', () => {
     );
   });
 
-  // A branch's review, its branch said apart, was titled and compared as a revision of the draft.
-  it('names a branch’s review as the branch, compares it with the draft as the branch, and offers no version before', () => {
+  // A branch's review compared outside the builder, apart from how the branch's own card compares it.
+  it('names a branch’s review as the branch, and compares it as its card does, in the builder', () => {
     const { compare } = draw({ reviews: [review({ environment: 'main', branch: 'menu', revision: 4 })] });
 
     expect(screen.getByText('Branch menu at change 4')).toBeDefined();
-    expect(screen.queryByRole('button', { name: 'Compare with the one before' })).toBeNull();
+    opened('Branch menu at change 4');
     fireEvent.click(screen.getByRole('button', { name: 'Compare with the draft' }));
-    expect(compare).toHaveBeenCalledWith(
-      expect.objectContaining({ from: { environment: 'main', branch: 'menu' }, to: { environment: 'main' } })
-    );
+    expect(compareBranch).toHaveBeenCalledWith('menu');
+    expect(compare).not.toHaveBeenCalled();
   });
 
-  it('compares a snapshot’s review with the one before, by its revision', () => {
+  it('compares a snapshot’s review with the one before, by its revision, from its menu', () => {
     const { compare } = draw();
+    opened('Version 4');
 
-    fireEvent.click(screen.getByRole('button', { name: 'Compare with the one before' }));
+    fromMenu('Version 4', /Compare with the one before/);
     expect(compare).toHaveBeenCalledWith(
       expect.objectContaining({
         from: { environment: 'production', revision: 3 },

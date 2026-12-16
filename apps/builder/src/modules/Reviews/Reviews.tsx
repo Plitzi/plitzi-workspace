@@ -10,10 +10,13 @@ import TeamMetrics from '@pmodules/Notifications/components/TeamMetrics';
 import RequestReview from './components/RequestReview';
 import ReviewCard from './components/ReviewCard';
 import ReviewPolicies from './components/ReviewPolicies';
-import { REVIEWS_VIEWS, reviewsInOrder, snapshotKey } from './helpers';
+import { REVIEWS_VIEWS, reviewGroups, reviewsInOrder, snapshotKey } from './helpers';
 import ReviewsContext from './ReviewsContext';
 
 import type { ReviewsView } from './helpers';
+
+const GROUP_HEADER =
+  'text-ui-fg-subtle flex items-center gap-1.5 px-3 pt-3 pb-1.5 text-left text-[10px] font-semibold tracking-wide uppercase';
 
 /**
  * The space's version reviews, in the right-hand sidebar, in three tabs: the reviews — asking for one, those still
@@ -21,8 +24,21 @@ import type { ReviewsView } from './helpers';
  * brings forward opens on the reviews.
  */
 const Reviews = () => {
-  const { reviews, focusId, draft, loading, failed, canRequest, waitingForYou } = use(ReviewsContext);
+  const { reviews, focusId, draft, loading, failed, canRequest, waitingForYou, viewerId } = use(ReviewsContext);
   const ordered = useMemo(() => reviewsInOrder(reviews), [reviews]);
+  const groups = useMemo(() => reviewGroups(ordered, viewerId), [ordered, viewerId]);
+  // What is decided is folded, unless it is what a link or the Pages panel brought forward.
+  const [showDone, setShowDone] = useState(false);
+  const broughtDone =
+    focusId !== undefined &&
+    groups.some(group => group.id === 'done' && group.reviews.some(review => review.id === focusId));
+  const [doneSeen, setDoneSeen] = useState(broughtDone);
+  if (broughtDone !== doneSeen) {
+    setDoneSeen(broughtDone);
+    if (broughtDone) {
+      setShowDone(true);
+    }
+  }
   const [view, setView] = useState<ReviewsView>('reviews');
   const [asking, setAsking] = useState(false);
   const brought = focusId ?? (draft ? snapshotKey(draft) : undefined);
@@ -63,6 +79,8 @@ const Reviews = () => {
 
   const handleAsk = useCallback(() => setAsking(true), []);
 
+  const handleShowDone = useCallback(() => setShowDone(value => !value), []);
+
   const handleCloseForm = useCallback(() => setAsking(false), []);
 
   return (
@@ -89,12 +107,32 @@ const Reviews = () => {
                 description="Ask who may approve the space to look at a snapshot before it goes live, or at a branch before it is merged."
               />
             )}
-            {ordered.length > 0 && (
-              <ul className="border-ui-line flex flex-col border-t">
-                {ordered.map(review => (
-                  <ReviewCard key={review.id} review={review} focused={review.id === focusId} />
-                ))}
-              </ul>
+            {/* Grouped as a reviewer reads them: what waits on them, what still waits, and what is decided — folded. */}
+            {groups.map(group =>
+              group.reviews.length === 0 ? null : (
+                <section key={group.id} aria-label={group.label} className="flex flex-col">
+                  {group.id === 'done' ? (
+                    <button type="button" aria-expanded={showDone} className={GROUP_HEADER} onClick={handleShowDone}>
+                      <i
+                        className={clsx('fa-solid text-[8px]', showDone ? 'fa-chevron-down' : 'fa-chevron-right')}
+                        aria-hidden
+                      />
+                      {group.label} · {group.reviews.length}
+                    </button>
+                  ) : (
+                    <span className={GROUP_HEADER}>
+                      {group.label} · {group.reviews.length}
+                    </span>
+                  )}
+                  {(group.id !== 'done' || showDone) && (
+                    <ul className="border-ui-line flex flex-col border-t">
+                      {group.reviews.map(review => (
+                        <ReviewCard key={review.id} review={review} focused={review.id === focusId} />
+                      ))}
+                    </ul>
+                  )}
+                </section>
+              )
             )}
           </>
         )}

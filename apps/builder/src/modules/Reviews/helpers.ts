@@ -43,6 +43,24 @@ export const reviewsInOrder = (reviews: readonly VersionReview[]): VersionReview
   return [...reviews.filter(deciding), ...reviews.filter(review => !deciding(review))];
 };
 
+/** The reviews as a reviewer reads them: what waits on them, what still decides, and what is decided. */
+export const reviewGroups = (
+  reviews: readonly VersionReview[],
+  viewerId: number | null
+): { id: 'yours' | 'waiting' | 'done'; label: string; reviews: VersionReview[] }[] => {
+  const decides = (review: VersionReview) => review.status === 'open' || review.status === 'changes-requested';
+
+  return [
+    { id: 'yours', label: 'Needs your review', reviews: reviews.filter(review => waitsOn(review, viewerId)) },
+    {
+      id: 'waiting',
+      label: 'Waiting',
+      reviews: reviews.filter(review => decides(review) && !waitsOn(review, viewerId))
+    },
+    { id: 'done', label: 'Done', reviews: reviews.filter(review => !decides(review)) }
+  ];
+};
+
 /** Whether the reader is asked to decide on a review: named in it, it still open, and not theirs. */
 export const waitsOn = (review: VersionReview, viewerId: number | null): boolean =>
   viewerId !== null &&

@@ -4,13 +4,17 @@ import { use, useCallback, useState } from 'react';
 
 import ReviewsContext from '../../../../ReviewsContext';
 
-export type ReviewDecisionProps = { reviewId: string };
+export type ReviewDecisionProps = {
+  reviewId: string;
+  /** Told once a verdict is given: the form goes, the verdict said in its place. */
+  onDecided?: () => void;
+};
 
 /**
  * A reviewer's verdict: approve the version; ask for what should change — said in a note, and on the elements it is
  * about as comments; or reject it, a note optional — reworked and asked again, or dropped.
  */
-const ReviewDecision = ({ reviewId }: ReviewDecisionProps) => {
+const ReviewDecision = ({ reviewId, onDecided }: ReviewDecisionProps) => {
   const { decide } = use(ReviewsContext);
   const [note, setNote] = useState('');
   const [sending, setSending] = useState(false);
@@ -21,28 +25,31 @@ const ReviewDecision = ({ reviewId }: ReviewDecisionProps) => {
     setSending(true);
     if (await decide(reviewId, 'approved', note)) {
       setNote('');
+      onDecided?.();
     }
 
     setSending(false);
-  }, [decide, note, reviewId]);
+  }, [decide, note, onDecided, reviewId]);
 
   const handleReject = useCallback(async () => {
     setSending(true);
     if (await decide(reviewId, 'rejected', note)) {
       setNote('');
+      onDecided?.();
     }
 
     setSending(false);
-  }, [decide, note, reviewId]);
+  }, [decide, note, onDecided, reviewId]);
 
   const handleChanges = useCallback(async () => {
     setSending(true);
     if (await decide(reviewId, 'changes-requested', note)) {
       setNote('');
+      onDecided?.();
     }
 
     setSending(false);
-  }, [decide, note, reviewId]);
+  }, [decide, note, onDecided, reviewId]);
 
   return (
     <div className="flex flex-col gap-1.5">

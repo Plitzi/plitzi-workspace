@@ -9,13 +9,14 @@ import { Link } from 'react-router-dom';
 import { EventBridgeContext } from '@plitzi/sdk-event-bridge';
 import { isMaintenancePage, isNotFoundPage, isUnavailablePage } from '@plitzi/sdk-shared/navigation';
 import AttentionMark from '@pmodules/App/components/AttentionMark';
+import SidebarPanelContext from '@pmodules/App/SidebarPanelContext';
 import BuilderAreaPreview from '@pmodules/Builder/components/BuilderAreaPreview/BuilderAreaPreview';
-import { ReviewsContext } from '@pmodules/Reviews';
+import { REVIEWS_PANEL_ID, ReviewsContext } from '@pmodules/Reviews';
 
 import { startDrag } from './dragPages';
 import ItemActions from './ItemActions';
 import { PageIssuesContext } from './pageIssues';
-import { pageMarkOf, REVIEW_MARK } from './pageMark';
+import { pageMarkOf, REVIEW_MARK, reviewMarkSaid } from './pageMark';
 import { pageProtection } from './protection';
 import SiteMark from './SiteMark';
 
@@ -36,7 +37,9 @@ export type DirectoryItemProps = {
 const DirectoryItem = ({ element, active = false, nestedLevel = 0, siteMark, path }: DirectoryItemProps) => {
   const [zoom, setZoom] = useState(false);
   const issues = use(PageIssuesContext).get(element.id);
-  const reviewStatus = use(ReviewsContext).pageStatus.get(element.id);
+  const { pageStatus, pagesReview, focusReview } = use(ReviewsContext);
+  const reviewStatus = pageStatus.get(element.id);
+  const { openPanel } = use(SidebarPanelContext);
   const { eventBridge } = use(EventBridgeContext);
   const styleMemo = useMemo(() => ({ paddingLeft: nestedLevel * 16 }), [nestedLevel]);
 
@@ -74,6 +77,26 @@ const DirectoryItem = ({ element, active = false, nestedLevel = 0, siteMark, pat
     [eventBridge, id, type]
   );
 
+  // The review a mark is about, opened from it: the one the page stands as — approved, or waiting — and for a page
+  // changed since, the one waiting, else the approved.
+  const handleReviewMark = useCallback(
+    (e: MouseEvent) => {
+      e.stopPropagation();
+      e.preventDefault();
+      const reviewId =
+        reviewStatus === 'approved' ? pagesReview?.approvedId : (pagesReview?.pendingId ?? pagesReview?.approvedId);
+      if (reviewId) {
+        focusReview(reviewId);
+      }
+
+      openPanel(REVIEWS_PANEL_ID);
+    },
+    [focusReview, openPanel, pagesReview, reviewStatus]
+  );
+  const reviewSaid = reviewStatus
+    ? reviewMarkSaid(reviewStatus, pagesReview?.environment, pagesReview?.pendingId !== undefined)
+    : '';
+
   return (
     // The page open is marked by its row, not only its colour: found at a glance in a long list.
     <Flex className={clsx('group rounded-md px-1', active ? 'bg-primary-500/10' : 'hover:bg-ui-hover')}>
@@ -105,15 +128,20 @@ const DirectoryItem = ({ element, active = false, nestedLevel = 0, siteMark, pat
             </Text>
             {siteMark && <SiteMark section={siteMark} />}
             {reviewStatus && (
-              <Icon
-                size="xs"
-                intent="custom"
-                icon={REVIEW_MARK[reviewStatus].icon}
-                title={REVIEW_MARK[reviewStatus].title}
-                role="img"
-                aria-label={REVIEW_MARK[reviewStatus].title}
-                className={`shrink-0 ${REVIEW_MARK[reviewStatus].className}`}
-              />
+              <button
+                type="button"
+                title={reviewSaid}
+                aria-label={reviewSaid}
+                className="hover:bg-ui-active flex shrink-0 cursor-pointer items-center rounded p-0.5"
+                onClick={handleReviewMark}
+              >
+                <Icon
+                  size="xs"
+                  intent="custom"
+                  icon={REVIEW_MARK[reviewStatus].icon}
+                  className={REVIEW_MARK[reviewStatus].className}
+                />
+              </button>
             )}
             {issues && (
               <AttentionMark

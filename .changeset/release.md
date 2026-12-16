@@ -78,6 +78,15 @@
   whole-width next step: open and change it, ask for review, wait on it, or Merge & close, a split button whose arrow
   offers Merge, keep the branch open. The ⋯ menus open above their button when there is no room below, and close on a
   press in the canvas too.
+- **The Reviews panel reads like a pull request list**: grouped as a reviewer reads it — Needs your review, Waiting,
+  and Done (folded) — each review a row saying what it is (a branch, or a snapshot of an environment), where it stands,
+  and who asked whom. Opened, its reviewers each say where they stand, as a pull request's do; a verdict is offered only
+  while the review still decides and it is yours to give — once given, it is said, and changed only on purpose — so an
+  approved review no longer looks as if it waited on you. An approved branch says it can be merged, with the way to it.
+  A branch's review compares with the draft in the builder, as the branch's card does; the one before, a client link
+  and withdrawing are in its menu.
+- **The Pages panel's review marks say which review, and open it**: in review, approved, or changed since — for the
+  environment whose publishing asks approval — and pressed, the Reviews panel opens on that review.
 - **Where the canvas is, said as a breadcrumb on its bar**: a branch was a chip in the header, and a layout or a
   component opened from a page a lone Back. Now the canvas bar says both the same way — `← Draft / ⑂ branch` (in
   review, said there) and `← ◫ Main layout` (never as the page's it was opened from: a layout is many pages' shell) —

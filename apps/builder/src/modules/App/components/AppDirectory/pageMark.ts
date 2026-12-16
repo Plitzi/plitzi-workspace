@@ -59,6 +59,22 @@ export const pageMarkOf = (type: string, attributes: Record<string, unknown>): P
   return { icon: 'fa-solid fa-file', title: 'Page', special: false };
 };
 
+/**
+ * What a page's review mark says, and that it opens the review: as approved, in review, or changed since — for the
+ * environment whose publishing asks the approval, a snapshot's review (a branch's never marks the draft's pages).
+ */
+export const reviewMarkSaid = (status: PageReviewStatus, environment: string | undefined, waiting: boolean): string => {
+  const forWhere = environment ? ` for ${environment}` : '';
+  switch (status) {
+    case 'approved':
+      return `As the version approved${forWhere} has it — open its review`;
+    case 'in-review':
+      return `As the version in review${forWhere} has it — open its review`;
+    case 'draft':
+      return `Changed since the version ${waiting ? 'in review' : 'approved'}${forWhere} — open its review`;
+  }
+};
+
 /** Where a page stands toward its review, as a mark beside its name: approved, in review, or changed since. */
 export const REVIEW_MARK: Readonly<Record<PageReviewStatus, { icon: string; title: string; className: string }>> = {
   approved: {

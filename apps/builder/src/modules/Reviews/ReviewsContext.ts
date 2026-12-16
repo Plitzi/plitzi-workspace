@@ -23,6 +23,9 @@ export type ComparedVersions = {
 /** The version a review is asked of: an environment's snapshot, or — with `branch` — a branch of it at its change. */
 export type ReviewDraft = { environment: string; branch?: string; revision: number };
 
+/** The reviews the Pages panel's marks are about: a snapshot's of one environment, never a branch's. */
+export type PagesReview = { environment: string; approvedId?: string; pendingId?: string };
+
 export type ReviewsContextValue = {
   reviews: VersionReview[];
   policies: ReviewPolicy[];
@@ -57,6 +60,8 @@ export type ReviewsContextValue = {
    * asked for, when every page would only read as a draft.
    */
   pageStatus: ReadonlyMap<string, PageReviewStatus>;
+  /** What the pages' marks stand toward: the environment, and its latest approved review and the one waiting after it. */
+  pagesReview?: PagesReview;
   /** Reads the pages' standing again: after the draft changed. */
   refreshPages: () => void;
 };

@@ -11,7 +11,7 @@ import PageStatusSync from './components/PageStatusSync';
 import { reviewAsked, reviewRead, waitsOn, withReview } from './helpers';
 import ReviewsContext from './ReviewsContext';
 
-import type { ComparedVersions, ReviewDraft, ReviewsContextValue } from './ReviewsContext';
+import type { ComparedVersions, PagesReview, ReviewDraft, ReviewsContextValue } from './ReviewsContext';
 import type { CommentPerson } from '@plitzi/sdk-shared/comments';
 import type { TCollaborationTool } from '@plitzi/sdk-shared/network';
 import type {
@@ -49,6 +49,7 @@ const ReviewsProvider = ({ children }: ReviewsProviderProps) => {
   const [draft, setDraft] = useState<ReviewDraft | undefined>();
   const [compared, setCompared] = useState<ComparedVersions | undefined>();
   const [pageStatus, setPageStatus] = useState<ReadonlyMap<string, PageReviewStatus>>(new Map());
+  const [pagesReview, setPagesReview] = useState<PagesReview | undefined>();
   const [pagesAsked, setPagesAsked] = useState(0);
 
   const refreshPages = useCallback(() => setPagesAsked(count => count + 1), []);
@@ -58,6 +59,7 @@ const ReviewsProvider = ({ children }: ReviewsProviderProps) => {
   useEffect(() => {
     if (!reviewed) {
       setPageStatus(new Map());
+      setPagesReview(undefined);
 
       return undefined;
     }
@@ -66,7 +68,13 @@ const ReviewsProvider = ({ children }: ReviewsProviderProps) => {
     // The draft's pages toward a published environment: never the branch a builder may be on.
     void query('SpacePageStatus', { environment: null }, 'network-only', true).then(answer => {
       if (live && answer.result) {
-        setPageStatus(new Map(answer.result.SpacePageStatus.pages.map(page => [page.pageId, page.status])));
+        const said = answer.result.SpacePageStatus;
+        setPageStatus(new Map(said.pages.map(page => [page.pageId, page.status])));
+        setPagesReview({
+          environment: said.environment,
+          ...(said.approvedReviewId ? { approvedId: said.approvedReviewId } : {}),
+          ...(said.pendingReviewId ? { pendingId: said.pendingReviewId } : {})
+        });
       }
     });
 
@@ -251,10 +259,12 @@ const ReviewsProvider = ({ children }: ReviewsProviderProps) => {
       ...(compared ? { compared } : {}),
       compare,
       pageStatus,
+      ...(pagesReview ? { pagesReview } : {}),
       refreshPages
     }),
     [
       pageStatus,
+      pagesReview,
       refreshPages,
       approvers,
       askFor,
