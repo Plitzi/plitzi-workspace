@@ -28,6 +28,10 @@
   is under maintenance, the environment is, or the platform is out of reach — since when, and how many times it asked —
   where it read "Starting" for as long as it waited.
 
+- **A colour variable written once for every theme shows its swatch**: Variables → Style drew a colour only when it had
+  a value per theme, so one an agent or an import wrote as `"#3e6a39"` showed nothing until its form saved it again —
+  and the form opened it empty, so saving it lost the colour. Both read it as its default now.
+
 ## Shared
 
 - `SpaceRuntimeEnvironment.waitingFor` (`SpaceRuntimeWaiting`): why a runtime starting waits for its code, as it said

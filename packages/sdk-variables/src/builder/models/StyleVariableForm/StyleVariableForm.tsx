@@ -63,7 +63,12 @@ export const styleVariableFormSchema = z.discriminatedUnion('category', [
 const normalizeValue = (category: StyleVariableCategory, name: string, value?: StyleVariableValue) => {
   switch (category) {
     case StyleVariableCategory.COLOR: {
-      const { default: defaultValue = '', light = '', dark = '' } = value as StyleThemeValue;
+      // A colour said once for every theme (`"#ff3b7f"`, as an agent or an import writes it) is its default: read as
+      // an object, it opened empty and saving lost it.
+      const themes: StyleThemeValue =
+        typeof value === 'object' ? value : typeof value === 'string' ? { default: value } : {};
+      const { default: defaultValue = '', light = '', dark = '' } = themes;
+
       return { name, category, value: { light, dark, default: defaultValue } };
     }
 
@@ -96,17 +101,18 @@ const StyleVariableForm = ({
   const form = useForm({ defaultValues, config: { schema: styleVariableFormSchema } });
   const watchCategory = useFormWatch(form.formMethods, 'category');
 
+  // The category changed: the value starts empty, in the new category's shape.
   const handleChangeValue = useCallback(
-    (value: string) => {
-      if (!isStyleVariableCategory(value)) {
+    (next: string) => {
+      if (!isStyleVariableCategory(next)) {
         return;
       }
 
       form.formMethods.setValue(
         'value',
-        value === StyleVariableCategory.COLOR ? { default: '', light: '', dark: '' } : ''
+        next === StyleVariableCategory.COLOR ? { default: '', light: '', dark: '' } : ''
       );
-      setDefaultValues(normalizeValue(value, name, value));
+      setDefaultValues(normalizeValue(next, name, undefined));
     },
     [form.formMethods, name]
   );
