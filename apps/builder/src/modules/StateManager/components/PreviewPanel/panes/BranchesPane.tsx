@@ -54,7 +54,15 @@ const BranchRow = ({ branch, tone, active, onCompare }: BranchRowProps) => {
  * and opened in a tab of its own for the whole screen.
  */
 const BranchesPane = () => {
-  const { comparing, compareBranch, compareView, setCompareView, compareChanges, revealInComparison } = use(AppContext);
+  const {
+    comparing,
+    comparingVersion,
+    compareBranch,
+    compareView,
+    setCompareView,
+    compareChanges,
+    revealInComparison
+  } = use(AppContext);
   const { server } = useBuilderNetwork();
   const path = useComparedPath();
 
@@ -71,16 +79,24 @@ const BranchesPane = () => {
 
   return (
     <div className="flex flex-col gap-2 text-[11px]">
-      {comparing && (
+      {(comparing !== undefined || comparingVersion !== undefined) && (
         <section
           aria-label="How the comparison is looked at"
           className="border-ui-line flex flex-col gap-2 rounded-lg border p-2"
         >
+          {comparingVersion && (
+            <span className="text-ui-fg flex items-center gap-1.5 font-medium">
+              <i className="fa-solid fa-box-archive text-sky-600 dark:text-sky-400" aria-hidden />
+              {`${comparingVersion.against?.title ?? 'The draft'} vs ${comparingVersion.version.title}`}
+            </span>
+          )}
           <CompareControls view={compareView} onView={setCompareView} stacked />
           <span className="flex justify-end gap-1">
-            <Button size="xs" intent="secondary" onClick={handleTab}>
-              Open in a tab
-            </Button>
+            {comparing && (
+              <Button size="xs" intent="secondary" onClick={handleTab}>
+                Open in a tab
+              </Button>
+            )}
             <Button size="xs" onClick={handleStop}>
               Stop comparing
             </Button>

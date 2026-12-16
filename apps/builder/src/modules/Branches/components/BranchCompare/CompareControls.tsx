@@ -32,7 +32,7 @@ const CompareControls = ({ view, onView, stacked = false }: CompareControlsProps
       </label>
       <label className="text-ui-fg-muted flex cursor-pointer items-center gap-1.5 text-[11px]">
         <input type="checkbox" checked={view.marked} onChange={handleMarked} />
-        Outline what the branch changes
+        Outline what changes
       </label>
       {hint && <span className="text-ui-fg-subtle text-[11px]">{hint}</span>}
     </div>

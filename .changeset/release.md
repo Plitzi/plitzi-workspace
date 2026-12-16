@@ -83,8 +83,12 @@
   and who asked whom. Opened, its reviewers each say where they stand, as a pull request's do; a verdict is offered only
   while the review still decides and it is yours to give — once given, it is said, and changed only on purpose — so an
   approved review no longer looks as if it waited on you. An approved branch says it can be merged, with the way to it.
-  A branch's review compares with the draft in the builder, as the branch's card does; the one before, a client link
-  and withdrawing are in its menu.
+  The one before, a client link and withdrawing are in its menu.
+- **Every comparison is drawn where the canvas is, in the preview**: a snapshot against the draft, against the one
+  before, or what a domain serves against the version about to be published is set side by side, by a slider or
+  subtracted, exactly as a branch is — the preview's Compare tab (it was Branches) looks at it and lists what changed —
+  never in a view of its own over the builder. A review's `Compare with the draft`, its menu's one before and the
+  publish sheet's `Compare with what is live` each open it there.
 - **The Pages panel's review marks say which review, and open it**: in review, approved, or changed since — for the
   environment whose publishing asks approval — and pressed, the Reviews panel opens on that review.
 - **Where the canvas is, said as a breadcrumb on its bar**: a branch was a chip in the header, and a layout or a

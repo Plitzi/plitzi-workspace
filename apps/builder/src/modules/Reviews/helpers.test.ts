@@ -1,9 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import {
-  comparedUrl,
   lastLookedWords,
-  outlined,
   policyOf,
   policyWords,
   reviewsInOrder,
@@ -54,10 +52,7 @@ describe('reviews in the builder', () => {
     ).toBe(false);
   });
 
-  it('frames a page of a version for comparing, and reads a picked snapshot back', () => {
-    expect(comparedUrl('https://shop--r3-production-1-k.plitzi.app/', '/menu')).toBe(
-      'https://shop--r3-production-1-k.plitzi.app/menu?plitzi-compare=1'
-    );
+  it('reads a picked snapshot back', () => {
     expect(snapshotOfKey('staging:4')).toEqual({ environment: 'staging', revision: 4 });
     expect(snapshotOfKey('staging:x')).toBeUndefined();
   });
@@ -74,22 +69,6 @@ describe('reviews in the builder', () => {
       environment: 'production',
       revision: 12
     });
-  });
-
-  it('outlines on each side what it has of the change', () => {
-    const comparison = {
-      elements: [
-        { id: 'a', op: 'add' as const, label: 'a', rootId: 'p', rootName: 'Home' },
-        { id: 'b', op: 'remove' as const, label: 'b', rootId: 'p', rootName: 'Home' },
-        { id: 'c', op: 'update' as const, label: 'c', rootId: 'p', rootName: 'Home' }
-      ],
-      lines: [],
-      styles: false,
-      fromUrl: '',
-      toUrl: ''
-    };
-    expect(outlined(comparison, 'from')).toEqual(['b', 'c']);
-    expect(outlined(comparison, 'to')).toEqual(['a', 'c']);
   });
 
   it('says what others changed since the reader last looked', () => {

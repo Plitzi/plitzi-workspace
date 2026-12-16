@@ -2,8 +2,9 @@ import Button from '@plitzi/plitzi-ui/Button';
 import { use, useCallback } from 'react';
 
 import { REVIEWS_PANEL_ID, ReviewsContext } from '@pmodules/Reviews';
+import { versionTitle } from '@pmodules/Reviews/helpers';
 
-import { versionName } from './helpers';
+import AppContext from '../../AppContext';
 import SidebarPanelContext from '../../SidebarPanelContext';
 
 import type { PublishedEnvironment } from '../../helpers/environments';
@@ -33,7 +34,8 @@ export type ApprovalActionsProps = {
  * review — the Reviews panel opens on it, the sheet closes.
  */
 const ApprovalActions = ({ environment, revision, domain, served, onClose }: ApprovalActionsProps) => {
-  const { canRequest, askFor, compare } = use(ReviewsContext);
+  const { canRequest, askFor } = use(ReviewsContext);
+  const { compareVersion } = use(AppContext);
   const { openPanel } = use(SidebarPanelContext);
 
   const handleAsk = useCallback(() => {
@@ -44,13 +46,14 @@ const ApprovalActions = ({ environment, revision, domain, served, onClose }: App
 
   const handleCompare = useCallback(() => {
     if (served) {
-      compare({
-        from: served,
-        to: { environment, revision },
-        title: `what ${domain} shows and ${versionName({ environment, revision })}`
+      // Set side by side where the canvas is, in the preview: the sheet steps aside for it.
+      compareVersion({
+        version: { environment, revision, title: versionTitle({ environment, revision }) },
+        against: { ...served, title: `What ${domain} shows` }
       });
+      onClose();
     }
-  }, [compare, domain, environment, revision, served]);
+  }, [compareVersion, domain, environment, onClose, revision, served]);
 
   return (
     <span className="flex justify-end gap-1">

@@ -4,6 +4,12 @@ import type { DisplayMode } from '@plitzi/sdk-shared';
 import type { CompareChanges, CompareView, RevealRequest } from '@pmodules/Branches/components/BranchCompare/compare';
 import type { Dispatch, SetStateAction } from 'react';
 
+/** A snapshot: of an environment, at its revision, said by its title ("Version 4 of production"). */
+export type ComparedVersion = { environment: string; revision: number; title: string };
+
+/** A snapshot set against another — the one before, what a domain serves — or, with none, against the draft. */
+export type VersionComparing = { version: ComparedVersion; against?: ComparedVersion };
+
 export type AppContextValue = {
   previewMode: boolean;
   debugMode: boolean;
@@ -12,6 +18,10 @@ export type AppContextValue = {
   comparing?: string;
   /** Compares `branch` with the draft in the preview — opening the preview — or, with none, shows the page again. */
   compareBranch: (branch?: string) => void;
+  /** The snapshot the preview sets against the draft or another snapshot instead of a branch: one comparison at a time. */
+  comparingVersion?: VersionComparing;
+  /** Compares a snapshot in the preview, as a branch is — opening the preview — or, with none, shows the page again. */
+  compareVersion: (comparing?: VersionComparing) => void;
   /** How the comparison is looked at — set in the preview's panel, drawn in the canvas's place. */
   compareView: CompareView;
   setCompareView: (view: CompareView) => void;

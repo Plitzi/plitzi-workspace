@@ -28,8 +28,8 @@ export type ReviewCardProps = { review: VersionReview; focused: boolean };
  * is theirs to and the review still open; merge a branch it approved — and the rest in its menu.
  */
 const ReviewCard = ({ review, focused }: ReviewCardProps) => {
-  const { viewerId, canDecide, withdraw, compare } = use(ReviewsContext);
-  const { compareBranch } = use(AppContext);
+  const { viewerId, canDecide, withdraw } = use(ReviewsContext);
+  const { compareBranch, compareVersion } = use(AppContext);
   const { shareLink } = use(CommentsContext);
   const { openPanel } = use(SidebarPanelContext);
   const card = useRef<HTMLLIElement>(null);
@@ -67,7 +67,7 @@ const ReviewCard = ({ review, focused }: ReviewCardProps) => {
 
   const handleToggle = useCallback(() => setOpen(value => !value), []);
 
-  // A branch is set against the draft where the canvas is, as its card does; a snapshot, in the comparison of versions.
+  // Set against the draft where the canvas is, in the preview — a branch as its card does, a snapshot the same way.
   const handleWithDraft = useCallback(() => {
     if (branch !== undefined) {
       compareBranch(branch);
@@ -75,21 +75,20 @@ const ReviewCard = ({ review, focused }: ReviewCardProps) => {
       return;
     }
 
-    compare({
-      from: { environment: review.environment, revision: review.revision },
-      to: { environment: 'main' },
-      title: `${title} and the draft`
-    });
-  }, [branch, compare, compareBranch, review.environment, review.revision, title]);
+    compareVersion({ version: { environment: review.environment, revision: review.revision, title } });
+  }, [branch, compareBranch, compareVersion, review.environment, review.revision, title]);
 
   const handleWithPrevious = useCallback(
     () =>
-      compare({
-        from: { environment: review.environment, revision: review.revision - 1 },
-        to: { environment: review.environment, revision: review.revision },
-        title: `${versionTitle({ ...review, revision: review.revision - 1 })} and ${title}`
+      compareVersion({
+        version: { environment: review.environment, revision: review.revision, title },
+        against: {
+          environment: review.environment,
+          revision: review.revision - 1,
+          title: versionTitle({ ...review, revision: review.revision - 1 })
+        }
       }),
-    [compare, review, title]
+    [compareVersion, review, title]
   );
 
   const handleWithdraw = useCallback(() => void withdraw(review.id), [review.id, withdraw]);

@@ -37,7 +37,7 @@ const ChangedElements = ({ elements, here, onReveal }: ChangedElementsProps) => 
     <div className="text-ui-fg-muted flex min-w-0 flex-wrap items-center gap-1.5 text-[11px]">
       <span className="flex items-center gap-1.5">
         <span className="border-primary-500 inline-block h-2.5 w-2.5 rounded-sm border-2" aria-hidden />
-        {shown.length > 0 ? 'The branch changes here:' : 'The branch changes nothing on this page.'}
+        {shown.length > 0 ? 'Changed here:' : 'Nothing changes on this page.'}
       </span>
       {shown.map(id => (
         <Chip key={id} id={id} onReveal={onReveal} />

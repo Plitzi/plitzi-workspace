@@ -28,9 +28,11 @@ const countMark = (count: number): ReactNode =>
  * branch the page is compared with, and a reload, as a browser's F5. Docked beside the canvas where there is room, under the address bar's button else.
  */
 const PreviewPanel = () => {
-  const { reloadPage, newVisitor, comparing, reloadComparison } = use(AppContext);
+  const { reloadPage, newVisitor, comparing: comparedBranch, comparingVersion, reloadComparison } = use(AppContext);
+  // What the canvas sets against the draft: a branch, or a snapshot under review.
+  const comparing = comparedBranch ?? comparingVersion?.version.title;
   const [pane, setPane] = useState<Pane>(comparing ? 'branches' : 'visitor');
-  // A branch compared from elsewhere (its card) shows where it is picked: the Branches tab, the branch marked.
+  // What is compared from elsewhere (a branch's card, a review) shows where it is looked at: the Compare tab.
   const [seen, setSeen] = useState(comparing);
   if (comparing !== seen) {
     setSeen(comparing);
@@ -56,7 +58,7 @@ const PreviewPanel = () => {
           type="button"
           title={
             comparing
-              ? 'Reload both — the draft and the branch drawn again together, where they are: what plays as a page arrives plays on both'
+              ? 'Reload both — the draft and what it is compared with drawn again together, where they are: what plays as a page arrives plays on both'
               : "Reload — as a browser's F5: what the page set for this visit is emptied; what it keeps and the variants drawn stay"
           }
           className="text-ui-fg-subtle hover:text-ui-fg hover:bg-ui-hover flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[11px]"
@@ -105,7 +107,7 @@ const PreviewPanel = () => {
               mark: countMark(simulatedAt === undefined ? 0 : 1)
             },
             { id: 'address', label: 'URL', icon: 'fa-solid fa-link', mark: countMark(Object.keys(queryParams).length) },
-            { id: 'branches', label: 'Branches', icon: 'fa-solid fa-code-branch', mark: countMark(comparing ? 1 : 0) }
+            { id: 'branches', label: 'Compare', icon: 'fa-solid fa-code-compare', mark: countMark(comparing ? 1 : 0) }
           ]}
           selected={pane}
           onSelect={setPane}

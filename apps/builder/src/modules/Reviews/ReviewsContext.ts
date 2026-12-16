@@ -10,15 +10,6 @@ import type {
   VersionReview
 } from '@plitzi/sdk-shared/reviews';
 
-/** Two versions set side by side: an environment and its revision each, the draft as `main` at 0. */
-export type ComparedVersions = {
-  /** Each an environment's revision (its latest when none), or — with `branch` — a branch of it as it is now. */
-  from: { environment: string; branch?: string; revision?: number };
-  to: { environment: string; branch?: string; revision?: number };
-  /** Said over the comparison: what is compared with what. */
-  title: string;
-};
-
 /** A review the reader is about to ask for: a snapshot, picked in the publish sheet or the Activity. */
 /** The version a review is asked of: an environment's snapshot, or — with `branch` — a branch of it at its change. */
 export type ReviewDraft = { environment: string; branch?: string; revision: number };
@@ -53,8 +44,6 @@ export type ReviewsContextValue = {
   setPolicy: (environment: string, approvals: ReviewApprovals, client: boolean) => Promise<boolean>;
   /** A review link for the client to approve a version: its address, shown once — none when refused. */
   clientLink: (reviewId: string, label: string) => Promise<string | undefined>;
-  compared?: ComparedVersions;
-  compare: (versions: ComparedVersions | undefined) => void;
   /**
    * Where each page of the draft stands toward the reviewed environment — empty while no version was ever approved or
    * asked for, when every page would only read as a draft.
@@ -86,7 +75,6 @@ const ReviewsContext = createContext<ReviewsContextValue>({
   withdraw: nothing,
   setPolicy: nothing,
   clientLink: () => Promise.resolve(undefined),
-  compare: () => undefined,
   pageStatus: new Map(),
   refreshPages: () => undefined
 });

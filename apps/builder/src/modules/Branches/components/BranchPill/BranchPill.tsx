@@ -2,10 +2,15 @@ import clsx from 'clsx';
 
 import type { LaneTone } from '../../helpers';
 
-export type BranchPillProps = { name: string; tone: LaneTone };
+export type BranchPillProps = {
+  name: string;
+  tone: LaneTone;
+  /** What it is, in its icon: a branch, unless said — a snapshot set against the draft is no branch. */
+  icon?: string;
+};
 
 /** A branch's name in the colour of its line, as a version-control tool labels a branch's head. */
-const BranchPill = ({ name, tone }: BranchPillProps) => (
+const BranchPill = ({ name, tone, icon = 'fa-solid fa-code-branch' }: BranchPillProps) => (
   <span
     title={name}
     className={clsx(
@@ -23,7 +28,7 @@ const BranchPill = ({ name, tone }: BranchPillProps) => (
       }
     )}
   >
-    <i className="fa-solid fa-code-branch text-[9px]" aria-hidden />
+    <i className={`${icon} text-[9px]`} aria-hidden />
     <span className="truncate">{name}</span>
   </span>
 );

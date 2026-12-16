@@ -6,12 +6,11 @@ import useBuilderNetwork from '@pmodules/Network/hooks/useBuilderNetwork';
 import { useSpaceAccess } from '@pmodules/Space/hooks/useSpaceEntitlements';
 
 import BranchHoldContext from './BranchHoldContext';
-import CompareView from './components/CompareView';
 import PageStatusSync from './components/PageStatusSync';
 import { reviewAsked, reviewRead, waitsOn, withReview } from './helpers';
 import ReviewsContext from './ReviewsContext';
 
-import type { ComparedVersions, PagesReview, ReviewDraft, ReviewsContextValue } from './ReviewsContext';
+import type { PagesReview, ReviewDraft, ReviewsContextValue } from './ReviewsContext';
 import type { CommentPerson } from '@plitzi/sdk-shared/comments';
 import type { TCollaborationTool } from '@plitzi/sdk-shared/network';
 import type {
@@ -47,7 +46,6 @@ const ReviewsProvider = ({ children }: ReviewsProviderProps) => {
   const [failed, setFailed] = useState(false);
   const [focusId, setFocusId] = useState<string | undefined>();
   const [draft, setDraft] = useState<ReviewDraft | undefined>();
-  const [compared, setCompared] = useState<ComparedVersions | undefined>();
   const [pageStatus, setPageStatus] = useState<ReadonlyMap<string, PageReviewStatus>>(new Map());
   const [pagesReview, setPagesReview] = useState<PagesReview | undefined>();
   const [pagesAsked, setPagesAsked] = useState(0);
@@ -231,8 +229,6 @@ const ReviewsProvider = ({ children }: ReviewsProviderProps) => {
 
   const focusReview = useCallback((reviewId: string) => setFocusId(reviewId), []);
 
-  const compare = useCallback((versions: ComparedVersions | undefined) => setCompared(versions), []);
-
   const canDecide = may('spaceApprove');
   const value = useMemo<ReviewsContextValue>(
     () => ({
@@ -256,8 +252,6 @@ const ReviewsProvider = ({ children }: ReviewsProviderProps) => {
       withdraw,
       setPolicy,
       clientLink,
-      ...(compared ? { compared } : {}),
-      compare,
       pageStatus,
       ...(pagesReview ? { pagesReview } : {}),
       refreshPages
@@ -271,8 +265,6 @@ const ReviewsProvider = ({ children }: ReviewsProviderProps) => {
       canDecide,
       focusReview,
       clientLink,
-      compare,
-      compared,
       decide,
       draft,
       failed,
@@ -305,7 +297,6 @@ const ReviewsProvider = ({ children }: ReviewsProviderProps) => {
       <BranchHoldContext value={hold}>
         {children}
         {reviewed && <PageStatusSync />}
-        {compared && <CompareView />}
       </BranchHoldContext>
     </ReviewsContext>
   );

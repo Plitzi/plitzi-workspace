@@ -34,22 +34,28 @@ const CompareBar = ({ style, className, children }: CompareBarProps) => (
 
 /** What a page of the comparison is, in its bar: the draft, or the branch by its pill — and the page's address. */
 export const PageName = ({
+  name = 'The draft',
   branch,
   tone,
+  icon,
   address,
   updated = false
 }: {
+  /** The base side's name: the draft, or the version it is set against. */
+  name?: string;
   branch?: string;
   tone?: LaneTone;
+  /** The other side's icon: a branch's, unless a version — a snapshot. */
+  icon?: string;
   address: string;
   /** Drawn again just now with what changed on it. */
   updated?: boolean;
 }) => (
   <>
     {branch && tone ? (
-      <BranchPill name={branch} tone={tone} />
+      <BranchPill name={branch} tone={tone} {...(icon ? { icon } : {})} />
     ) : (
-      <span className="text-ui-fg shrink-0 font-medium">The draft</span>
+      <span className="text-ui-fg shrink-0 font-medium">{name}</span>
     )}
     <span className="text-ui-fg-subtle min-w-0 truncate font-mono text-[10px]">{address}</span>
     {updated && (

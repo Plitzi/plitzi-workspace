@@ -63,13 +63,14 @@ const draw = (overrides: Partial<ReviewsContextValue> = {}) => {
     withdraw: vi.fn(() => Promise.resolve(true)),
     setPolicy: vi.fn(() => Promise.resolve(true)),
     clientLink: vi.fn(() => Promise.resolve('https://shop.test/?plitzi-review=t')),
-    compare: vi.fn(),
     pageStatus: new Map(),
     refreshPages: vi.fn(),
     ...overrides
   };
+  compareBranch.mockClear();
+  compareVersion.mockClear();
   render(
-    <AppContext value={{ compareBranch } as unknown as AppContextValue}>
+    <AppContext value={{ compareBranch, compareVersion } as unknown as AppContextValue}>
       <ReviewsContext value={value}>
         <Reviews />
       </ReviewsContext>
@@ -80,6 +81,7 @@ const draw = (overrides: Partial<ReviewsContextValue> = {}) => {
 };
 
 const compareBranch = vi.fn();
+const compareVersion = vi.fn();
 
 /** A review's row opened: its people, its decision and its actions shown. */
 const opened = (title: string) => fireEvent.click(screen.getByRole('button', { name: new RegExp(title) }));
@@ -189,37 +191,35 @@ describe('the Reviews panel', () => {
     expect(screen.queryByRole('button', { name: 'Change' })).toBeNull();
   });
 
-  it('sets the version beside the draft to compare', () => {
-    const { compare } = draw();
+  it('sets a snapshot’s review beside the draft where the canvas is, in the preview', () => {
+    draw();
     opened('Version 4');
 
     fireEvent.click(screen.getByRole('button', { name: 'Compare with the draft' }));
-    expect(compare).toHaveBeenCalledWith(
-      expect.objectContaining({ from: { environment: 'production', revision: 4 }, to: { environment: 'main' } })
-    );
+    expect(compareVersion).toHaveBeenCalledWith({
+      version: { environment: 'production', revision: 4, title: 'Version 4' }
+    });
   });
 
   // A branch's review compared outside the builder, apart from how the branch's own card compares it.
   it('names a branch’s review as the branch, and compares it as its card does, in the builder', () => {
-    const { compare } = draw({ reviews: [review({ environment: 'main', branch: 'menu', revision: 4 })] });
+    draw({ reviews: [review({ environment: 'main', branch: 'menu', revision: 4 })] });
 
     expect(screen.getByText('Branch menu at change 4')).toBeDefined();
     opened('Branch menu at change 4');
     fireEvent.click(screen.getByRole('button', { name: 'Compare with the draft' }));
     expect(compareBranch).toHaveBeenCalledWith('menu');
-    expect(compare).not.toHaveBeenCalled();
   });
 
-  it('compares a snapshot’s review with the one before, by its revision, from its menu', () => {
-    const { compare } = draw();
+  // Compared in a view of its own, over the builder, as though it were somewhere else.
+  it('compares a snapshot’s review with the one before in the preview too, from its menu', () => {
+    draw();
     opened('Version 4');
 
     fromMenu('Version 4', /Compare with the one before/);
-    expect(compare).toHaveBeenCalledWith(
-      expect.objectContaining({
-        from: { environment: 'production', revision: 3 },
-        to: { environment: 'production', revision: 4 }
-      })
-    );
+    expect(compareVersion).toHaveBeenCalledWith({
+      version: { environment: 'production', revision: 4, title: 'Version 4' },
+      against: { environment: 'production', revision: 3, title: 'Version 3' }
+    });
   });
 });

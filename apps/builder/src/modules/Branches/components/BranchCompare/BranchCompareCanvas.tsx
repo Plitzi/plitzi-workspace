@@ -18,7 +18,7 @@ const CHANGE_KINDS = ['change'] as const;
 
 /**
  * A branch set against the draft in the preview, where the canvas is and on its ground: the page open in it first,
- * looked at as the preview's panel beside it says (its Branches tab) — where another branch is picked, or none.
+ * looked at as the preview's panel beside it says (its Compare tab) — where another branch is picked, or none.
  */
 const BranchCompareCanvas = ({ branch }: BranchCompareCanvasProps) => {
   const { compareBranch, compareView, setCompareView, compareReloads, setCompareChanges, revealRequest } =

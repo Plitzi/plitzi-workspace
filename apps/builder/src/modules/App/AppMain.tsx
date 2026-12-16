@@ -18,7 +18,7 @@ import AppContainer from './AppContainer';
 import AppContext from './AppContext';
 import AppProvider from './AppProvider';
 
-import type { AppContextValue } from './AppContext';
+import type { AppContextValue, VersionComparing } from './AppContext';
 import type { DisplayMode, Environment, Server } from '@plitzi/sdk-shared';
 import type { CompareChanges, CompareView, RevealRequest } from '@pmodules/Branches/components/BranchCompare/compare';
 import type { ReactNode } from 'react';
@@ -56,6 +56,7 @@ const AppMain = ({
 }: AppMainProps) => {
   const [previewMode, setPreviewMode] = useState(false);
   const [comparing, setComparing] = useState<string | undefined>();
+  const [comparingVersion, setComparingVersion] = useState<VersionComparing | undefined>();
   const [compareView, setCompareView] = useState<CompareView>(DEFAULT_COMPARE_VIEW);
   const [compareReloads, setCompareReloads] = useState(0);
   const reloadComparison = useCallback(() => setCompareReloads(count => count + 1), []);
@@ -66,17 +67,28 @@ const AppMain = ({
     []
   );
   // Nothing compared, nothing listed.
-  if (comparing === undefined && compareChanges !== undefined) {
+  if (comparing === undefined && comparingVersion === undefined && compareChanges !== undefined) {
     setCompareChanges(undefined);
   }
   // Back to editing, the comparison is put away with the preview: opened again, the preview shows the page.
-  if (!previewMode && comparing !== undefined) {
+  if (!previewMode && (comparing !== undefined || comparingVersion !== undefined)) {
     setComparing(undefined);
+    setComparingVersion(undefined);
   }
 
   const compareBranch = useCallback((branch?: string) => {
     setComparing(branch);
+    setComparingVersion(undefined);
     if (branch !== undefined) {
+      setPreviewMode(true);
+    }
+  }, []);
+
+  // A snapshot set against the draft or another, in the same place and the same way as a branch: one comparison at a time.
+  const compareVersion = useCallback((comparingNow?: VersionComparing) => {
+    setComparingVersion(comparingNow);
+    setComparing(undefined);
+    if (comparingNow !== undefined) {
       setPreviewMode(true);
     }
   }, []);
@@ -133,6 +145,8 @@ const AppMain = ({
       setPreviewMode,
       comparing,
       compareBranch,
+      comparingVersion,
+      compareVersion,
       compareView,
       setCompareView,
       compareReloads,
@@ -167,6 +181,8 @@ const AppMain = ({
       setPreviewMode,
       comparing,
       compareBranch,
+      comparingVersion,
+      compareVersion,
       compareView,
       compareReloads,
       reloadComparison,

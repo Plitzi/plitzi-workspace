@@ -2,13 +2,7 @@ import { placeKey } from '@plitzi/sdk-shared/branches';
 import { ENVIRONMENT_META, revisionTitle } from '@pmodules/App/helpers/environments';
 
 import type { Element, Environment } from '@plitzi/sdk-shared';
-import type {
-  ReviewPolicy,
-  ReviewStatus,
-  SinceLastLooked,
-  VersionComparison,
-  VersionReview
-} from '@plitzi/sdk-shared/reviews';
+import type { ReviewPolicy, ReviewStatus, SinceLastLooked, VersionReview } from '@plitzi/sdk-shared/reviews';
 
 /** A review put in its place in the list, the latest asked first: what a write's answer or another editor's sends. */
 /**
@@ -73,15 +67,6 @@ export const waitsOn = (review: VersionReview, viewerId: number | null): boolean
 export const reviewAsked = (search: string): string | undefined =>
   new URLSearchParams(search).get('review') ?? undefined;
 
-/** A page's address on a version's site, to frame it for comparing: the version's address and the page's path. */
-export const comparedUrl = (base: string, path: string): string => {
-  const url = new URL(base);
-  url.pathname = path.startsWith('/') ? path : `/${path}`;
-  url.searchParams.set('plitzi-compare', '1');
-
-  return url.toString();
-};
-
 /** A version as the builder names one: an environment's revision, or — with `branch` — a branch of it at its change. */
 export type NamedVersion = { environment: string; branch?: string; revision: number };
 
@@ -110,12 +95,6 @@ export const versionTitle = ({ environment, branch, revision }: NamedVersion): s
       : `${environment} r${String(revision)}`;
 
 const isEnvironment = (value: string): value is Environment => Object.hasOwn(ENVIRONMENT_META, value);
-
-/** Which elements each side of a comparison outlines: the older what went or changed, the newer what came or changed. */
-export const outlined = (comparison: VersionComparison, side: 'from' | 'to'): string[] =>
-  comparison.elements
-    .filter(element => element.op === 'update' || element.op === (side === 'from' ? 'remove' : 'add'))
-    .map(element => element.id);
 
 /** `12 changes since you last looked, on 3 Dec — by @ana and Claude`. */
 export const lastLookedWords = ({ since, changes, by }: SinceLastLooked): string => {

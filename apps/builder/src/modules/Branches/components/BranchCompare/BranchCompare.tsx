@@ -60,6 +60,18 @@ export type BranchCompareProps = {
   onChanges?: (changes: CompareChanges) => void;
   /** An element to bring into view, asked from beside the comparison. */
   revealRequest?: RevealRequest;
+  /**
+   * What is set against the draft: a branch, or a version — a snapshot under review — drawn at its own address, named
+   * by `branch` (its title) and never as a branch.
+   */
+  kind?: 'branch' | 'version';
+  /** What it changes, when known already (a version's comparison): read off the branch otherwise. */
+  elementIds?: string[];
+  /**
+   * What it is set against, when not the draft: another version — the one before, what a domain serves — its name and
+   * where it is drawn. The draft otherwise, at the space's own address.
+   */
+  base?: { name: string; url: string };
 };
 
 /**
@@ -82,8 +94,16 @@ const BranchCompare = ({
   changed,
   reloads = 0,
   onChanges,
-  revealRequest
+  revealRequest,
+  kind = 'branch',
+  elementIds,
+  base
 }: BranchCompareProps) => {
+  // How each side is said: the draft or the version it is set against; a branch, or a version — and its icon.
+  const baseName = base?.name ?? 'The draft';
+  const baseSaid = base ? base.name : 'the draft';
+  const other = kind === 'version' ? 'version' : 'branch';
+  const icon = kind === 'version' ? 'fa-solid fa-box-archive' : undefined;
   const { server, query } = useBuilderNetwork();
   const { mode, device, together } = view;
   const [split, setSplit] = useState(50);
@@ -122,7 +142,9 @@ const BranchCompare = ({
   // Both as a first visit: whatever each address kept — a cart, a choice — the two are the same visitor.
   const urls: Record<CompareSide, string> = {
     draft: asFreshVisit(
-      siteAddressOf(permanentUrl, server.spacesDomain, opened.draft.path === '/' ? '' : opened.draft.path)
+      base
+        ? branchPageUrl(base.url, opened.draft.path)
+        : siteAddressOf(permanentUrl, server.spacesDomain, opened.draft.path === '/' ? '' : opened.draft.path)
     ),
     branch: asFreshVisit(branchPageUrl(previewUrl, opened.branch.path))
   };
@@ -179,6 +201,13 @@ const BranchCompare = ({
   // The elements the branch changes, read again as it changes.
   const branchChanges = changed?.branch ?? 0;
   useEffect(() => {
+    // A version's are known already, from its comparison: nothing to read off a branch.
+    if (elementIds) {
+      setElements(elementIds);
+
+      return undefined;
+    }
+
     let current = true;
     void query('SpaceBranchCompare', { name: branch }, 'network-only', true).then(answer => {
       if (current) {
@@ -189,7 +218,7 @@ const BranchCompare = ({
     return () => {
       current = false;
     };
-  }, [branch, branchChanges, query]);
+  }, [branch, branchChanges, elementIds, query]);
 
   // What each frame says — only the frame itself, from the address it was opened at — and the other brought level.
   useEffect(() => {
@@ -417,9 +446,9 @@ const BranchCompare = ({
 
   const parted = !together && shown.draft !== undefined && shown.branch !== undefined && shown.draft !== shown.branch;
   const notice = missing
-    ? `${missing.path} is only on the ${missing.side === 'draft' ? 'branch' : 'draft'}: the ${missing.side} stays on ${shown[missing.side] ?? 'its page'}.`
+    ? `${missing.path} is only on ${missing.side === 'draft' ? `the ${other}` : baseSaid}: ${missing.side === 'draft' ? baseSaid : `the ${other}`} stays on ${shown[missing.side] ?? 'its page'}.`
     : parted
-      ? `They show different pages: the draft ${shown.draft ?? ''}, the branch ${shown.branch ?? ''}.`
+      ? `They show different pages: ${baseSaid} ${shown.draft ?? ''}, the ${other} ${shown.branch ?? ''}.`
       : undefined;
 
   const frameBox = (which: CompareSide) => ({
@@ -432,7 +461,7 @@ const BranchCompare = ({
 
   return (
     <main
-      aria-label={`${branch} compared with the draft`}
+      aria-label={`${branch} compared with ${baseSaid}`}
       className={clsx(
         'text-ui-fg flex flex-col text-xs',
         placement === 'tab' ? 'bg-ui-panel fixed inset-0 z-[1000]' : 'absolute inset-0'
@@ -442,9 +471,9 @@ const BranchCompare = ({
         <header className="border-ui-line bg-ui-raised flex flex-wrap items-center gap-x-4 gap-y-2 border-b px-4 py-2">
           <span className="flex min-w-0 items-center gap-2 font-medium">
             <i className="fa-solid fa-code-compare text-ui-fg-subtle" aria-hidden />
-            The draft
+            {baseName}
             <span className="text-ui-fg-subtle">vs</span>
-            <BranchPill name={branch} tone={tone} />
+            <BranchPill name={branch} tone={tone} {...(icon ? { icon } : {})} />
           </span>
           <CompareControls view={view} onView={onView} />
         </header>
@@ -461,7 +490,7 @@ const BranchCompare = ({
           <span className="grow">{notice}</span>
           {parted && !missing && (
             <button type="button" className="cursor-pointer font-medium underline" onClick={handleAlign}>
-              {`Open ${shown.draft ?? ''} on the branch too`}
+              {`Open ${shown.draft ?? ''} on the ${other} too`}
             </button>
           )}
         </p>
@@ -484,20 +513,26 @@ const BranchCompare = ({
           {side ? (
             <>
               <CompareBar className="rounded-tl-lg" style={{ left: lefts.draft, top: 0, width: shownWidth }}>
-                <PageName address={addressOf('draft')} updated={updated.draft === true} />
+                <PageName name={baseName} address={addressOf('draft')} updated={updated.draft === true} />
               </CompareBar>
               <CompareBar
                 className="rounded-tr-lg border-l-0"
                 style={{ left: lefts.branch, top: 0, width: shownWidth }}
               >
-                <PageName branch={branch} tone={tone} address={addressOf('branch')} updated={updated.branch === true} />
+                <PageName
+                  branch={branch}
+                  tone={tone}
+                  {...(icon ? { icon } : {})}
+                  address={addressOf('branch')}
+                  updated={updated.branch === true}
+                />
               </CompareBar>
             </>
           ) : (
             <CompareBar className="rounded-t-lg" style={{ left: lefts.draft, top: 0, width: shownWidth }}>
               {/* One over the other, each said on its side of where they part: the slider's line, or the middle. */}
               <span className="flex min-w-0 items-center gap-2" style={{ maxWidth: `calc(${String(cut)}% - 44px)` }}>
-                <PageName address={addressOf('draft')} updated={updated.draft === true} />
+                <PageName name={baseName} address={addressOf('draft')} updated={updated.draft === true} />
               </span>
               <span
                 className={clsx(
@@ -511,7 +546,13 @@ const BranchCompare = ({
                 className="ml-auto flex min-w-0 items-center justify-end gap-2"
                 style={{ maxWidth: `calc(${String(100 - cut)}% - 16px)` }}
               >
-                <PageName branch={branch} tone={tone} address={addressOf('branch')} updated={updated.branch === true} />
+                <PageName
+                  branch={branch}
+                  tone={tone}
+                  {...(icon ? { icon } : {})}
+                  address={addressOf('branch')}
+                  updated={updated.branch === true}
+                />
               </span>
             </CompareBar>
           )}
@@ -528,7 +569,7 @@ const BranchCompare = ({
             <iframe
               key={opened.draft.load}
               ref={handleDraftFrame}
-              title="The draft"
+              title={baseName}
               src={urls.draft}
               style={frameStyle}
               className="border-0"
@@ -558,7 +599,7 @@ const BranchCompare = ({
             <iframe
               key={opened.branch.load}
               ref={handleBranchFrame}
-              title={`The branch ${branch}`}
+              title={kind === 'version' ? branch : `The branch ${branch}`}
               src={urls.branch}
               style={frameStyle}
               className="border-0"
@@ -582,7 +623,7 @@ const BranchCompare = ({
             >
               <button
                 type="button"
-                aria-label="Drag to move the line between the draft and the branch"
+                aria-label={`Drag to move the line between ${baseSaid} and the ${other}`}
                 className="bg-primary-500 absolute top-1/2 left-1/2 flex h-8 w-8 -translate-x-1/2 -translate-y-1/2 cursor-ew-resize items-center justify-center rounded-full text-white shadow-lg"
                 onPointerDown={handleDragStart}
               >
