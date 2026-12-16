@@ -1,6 +1,6 @@
 {
   "name": "@plitzi/sdk-variables",
-  "version": "0.40.2",
+  "version": "0.40.3",
   "license": "AGPL-3.0",
   "files": [
     "dist"

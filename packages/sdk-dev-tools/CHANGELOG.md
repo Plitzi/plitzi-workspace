@@ -1,5 +1,15 @@
 # @plitzi/sdk-dev-tools
 
+## 0.40.3
+
+### Patch Changes
+
+- 2f44f17: Released with every `@plitzi` package at this version. What changed in each, and what to do when you upgrade, is in
+  `@plitzi/cli`'s `CHANGELOG.md`: one copy of the notes, not one per package.
+- Updated dependencies [2f44f17]
+  - @plitzi/sdk-schema@0.40.3
+  - @plitzi/sdk-shared@0.40.3
+
 ## 0.40.2
 
 ### Patch Changes
