@@ -20,7 +20,7 @@ export type DomainSecurityProps = {
 };
 
 /**
- * What one domain of the space's own holds its pages to beside its script policy: how far browsers keep to https on it
+ * What one domain of the space's own holds its pages to beside its Content-Security-Policy: how far browsers keep to https on it
  * (HSTS) and the sites that may show it in a frame. Saved together, apart from the draft.
  */
 const DomainSecurity = ({ domain, security, onSaved }: DomainSecurityProps) => {

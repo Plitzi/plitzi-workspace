@@ -370,7 +370,7 @@ export type SpaceDomainSecurity = {
   headers: ResponseHeaders;
 };
 
-/** What the browser refused, or would refuse, under the space's script policy — kept a week. */
+/** What the browser refused, or would refuse, under a domain's Content-Security-Policy — kept a week. */
 export type SpaceCspReport = {
   environment: string;
   page: string;

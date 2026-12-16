@@ -65,7 +65,7 @@ const ResponseHeadersSection = ({ domain, kept, onSaved }: ResponseHeadersSectio
     <ViewSection
       id="response-headers"
       title="Response headers"
-      description="Headers of yours on every response of this domain, over Plitzi’s of the same name — Referrer-Policy, Permissions-Policy, X-Robots-Tag. The script policy, https and framing have settings of their own above."
+      description="Headers of yours on every response of this domain, over Plitzi’s of the same name — Referrer-Policy, Permissions-Policy, X-Robots-Tag. The Content-Security-Policy, https and framing have settings of their own."
       actions={
         <Button size="sm" intent="secondary" onClick={handleAdd}>
           Add header

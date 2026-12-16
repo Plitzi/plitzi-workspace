@@ -89,14 +89,14 @@ describe('SettingsOverview', () => {
     expect(queryByText('Before you publish')).toBeNull();
     expect(getByText('All set')).toBeTruthy();
     expect(getByText('Dev tools are on for visitors.')).toBeTruthy();
-    // Dev tools are Security's: the warning opens it, and its card says it before the script policy.
+    // Dev tools are Security's: the warning opens it, and its card says it before the CSP.
     expect(getByText('Dev tools on for visitors')).toBeTruthy();
     fireEvent.click(getByText('Open Security'));
     expect(open).toHaveBeenCalledWith('security');
   });
 
   // Each address keeps to its own: the Plitzi address the space's, a domain its own or that one.
-  it('counts the addresses that enforce their script policy on the Security card', () => {
+  it('counts the addresses that enforce their CSP on the Security card', () => {
     const { getByText } = renderWith({});
 
     expect(getByText('CSP enforced on 1 of 2 addresses')).toBeTruthy();

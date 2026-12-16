@@ -8,7 +8,7 @@ export const plural = (count: number, one: string, many: string): string =>
 export const state = (label: string, tone: StatusTone): { label: string; tone: StatusTone } => ({ label, tone });
 
 /**
- * The Security card's state: dev tools left on for visitors first, then how many addresses enforce their script policy —
+ * The Security card's state: dev tools left on for visitors first, then how many addresses enforce their Content-Security-Policy —
  * the Plitzi address keeps to Plitzi's, a domain of the owner's to its own or to Plitzi's default.
  */
 export const securityState = (

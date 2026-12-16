@@ -11,7 +11,7 @@ export type OwnAddressProps = {
 };
 
 /**
- * The Plitzi address, said for what it is: Plitzi's to secure, as every Plitzi address — its script policy, https and
+ * The Plitzi address, said for what it is: Plitzi's to secure, as every Plitzi address — its Content-Security-Policy, https and
  * framing are the platform's, never a space's — and who may see it is chosen in Publish.
  */
 const OwnAddress = ({ policy }: OwnAddressProps) => (
