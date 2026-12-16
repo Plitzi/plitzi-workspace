@@ -1,5 +1,6 @@
 import clsx from 'clsx';
 import { useCallback, useId } from 'react';
+import { createPortal } from 'react-dom';
 
 import useAnchoredOverlay from './useAnchoredOverlay';
 
@@ -31,9 +32,10 @@ export type HeaderMenuProps = {
 };
 
 /**
- * A menu under a header button — the logo's: the way back to the spaces, the export, the theme. Opened, focus moves
- * into it; arrows move between its items, Escape and a press outside close it, and choosing an item closes it. It is
- * placed on the window, not inside the header: the header's left side scrolls when it is short of room, and would clip it.
+ * A menu under a button — the logo's: the way back to the spaces, the export, the theme; a branch card's. Opened, focus
+ * moves into it; arrows move between its items, Escape and a press outside close it, and choosing an item closes it. It
+ * is drawn on the window (a portal on the body), never inside what holds the button: the header's left side scrolls
+ * when it is short of room, and a side panel clips and covers what overflows it.
  */
 const HeaderMenu = ({ id, label, trigger, triggerClassName, align = 'start', sections }: HeaderMenuProps) => {
   const {
@@ -78,53 +80,57 @@ const HeaderMenu = ({ id, label, trigger, triggerClassName, align = 'start', sec
       >
         {trigger}
       </button>
-      {open && (
-        <div
-          ref={menuRef}
-          id={menuId}
-          role="menu"
-          aria-label={label}
-          style={place}
-          className="border-ui-line bg-ui-panel fixed z-[700] flex min-w-56 flex-col gap-1 rounded-lg border p-1 shadow-lg"
-          onKeyDown={handleKeyDown}
-        >
-          {sections.map((section, index) => (
-            <div
-              key={section.label ?? index}
-              role="group"
-              aria-label={section.label}
-              className={clsx(index > 0 && 'border-ui-line border-t pt-1')}
-            >
-              {section.label && (
-                <span className="text-ui-fg-subtle block px-2 py-1 text-[10px] font-bold tracking-wider uppercase">
-                  {section.label}
-                </span>
-              )}
-              {section.items.map(item => (
-                <button
-                  key={item.id}
-                  id={item.id}
-                  type="button"
-                  role={item.checked === undefined ? 'menuitem' : 'menuitemradio'}
-                  aria-checked={item.checked}
-                  className="text-ui-fg hover:bg-ui-hover focus-visible:bg-ui-hover flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm outline-none"
-                  onClick={() => {
-                    close();
-                    item.onSelect();
-                  }}
-                >
-                  <i className={clsx(item.icon ?? 'fa-solid', 'text-ui-fg-subtle w-4 shrink-0 text-center text-xs')} />
-                  <span className="flex min-w-0 grow flex-col">
-                    <span className="truncate">{item.label}</span>
-                    {item.detail && <span className="text-ui-fg-subtle truncate text-xs">{item.detail}</span>}
+      {open &&
+        createPortal(
+          <div
+            ref={menuRef}
+            id={menuId}
+            role="menu"
+            aria-label={label}
+            style={place}
+            className="border-ui-line bg-ui-panel fixed z-[700] flex min-w-56 flex-col gap-1 rounded-lg border p-1 shadow-lg"
+            onKeyDown={handleKeyDown}
+          >
+            {sections.map((section, index) => (
+              <div
+                key={section.label ?? index}
+                role="group"
+                aria-label={section.label}
+                className={clsx(index > 0 && 'border-ui-line border-t pt-1')}
+              >
+                {section.label && (
+                  <span className="text-ui-fg-subtle block px-2 py-1 text-[10px] font-bold tracking-wider uppercase">
+                    {section.label}
                   </span>
-                  {item.checked && <i className="fa-solid fa-check text-primary-500 text-xs" />}
-                </button>
-              ))}
-            </div>
-          ))}
-        </div>
-      )}
+                )}
+                {section.items.map(item => (
+                  <button
+                    key={item.id}
+                    id={item.id}
+                    type="button"
+                    role={item.checked === undefined ? 'menuitem' : 'menuitemradio'}
+                    aria-checked={item.checked}
+                    className="text-ui-fg hover:bg-ui-hover focus-visible:bg-ui-hover flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm outline-none"
+                    onClick={() => {
+                      close();
+                      item.onSelect();
+                    }}
+                  >
+                    <i
+                      className={clsx(item.icon ?? 'fa-solid', 'text-ui-fg-subtle w-4 shrink-0 text-center text-xs')}
+                    />
+                    <span className="flex min-w-0 grow flex-col">
+                      <span className="truncate">{item.label}</span>
+                      {item.detail && <span className="text-ui-fg-subtle truncate text-xs">{item.detail}</span>}
+                    </span>
+                    {item.checked && <i className="fa-solid fa-check text-primary-500 text-xs" />}
+                  </button>
+                ))}
+              </div>
+            ))}
+          </div>,
+          document.body
+        )}
     </div>
   );
 };

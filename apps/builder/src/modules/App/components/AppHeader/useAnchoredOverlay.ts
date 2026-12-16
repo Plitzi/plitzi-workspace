@@ -1,12 +1,16 @@
 import useOverlayEscape from '@plitzi/plitzi-ui/hooks/useOverlayEscape';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 
 import type { CSSProperties } from 'react';
+
+/** Between the button and its panel, and the least kept between the panel and the window's edge. */
+const GAP = 6;
+const MARGIN = 8;
 
 /**
  * A panel opened under a header button — a menu, a popover: placed on the window under the button (the header's left
  * side scrolls when short of room, and would clip it), its first control focused when it opens, closed by Escape, by a
- * press outside it and by `close`.
+ * press outside it — in the canvas's frame too — and by `close`.
  */
 const useAnchoredOverlay = (align: 'start' | 'end', focusSelector: string) => {
   const [open, setOpen] = useState(false);
@@ -15,6 +19,8 @@ const useAnchoredOverlay = (align: 'start' | 'end', focusSelector: string) => {
   const rootRef = useRef<HTMLDivElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
   const close = useCallback(() => setOpen(false), []);
+  // Where the button was as it opened: what the panel is placed against, below it or — short of room — above it.
+  const anchor = useRef<DOMRect | undefined>(undefined);
 
   useOverlayEscape(open, close);
 
@@ -25,22 +31,56 @@ const useAnchoredOverlay = (align: 'start' | 'end', focusSelector: string) => {
 
     panelRef.current?.querySelector<HTMLElement>(focusSelector)?.focus();
     const handlePointerDown = (event: PointerEvent) => {
-      if (event.target instanceof Node && !rootRef.current?.contains(event.target)) {
+      // Its panel may be drawn on the window (a portal), outside the button's root: a press in it is not outside.
+      if (
+        event.target instanceof Node &&
+        !rootRef.current?.contains(event.target) &&
+        !panelRef.current?.contains(event.target)
+      ) {
         setOpen(false);
       }
     };
+    // A press in the canvas lands in its frame, never on this document: it is seen as the window losing focus.
+    const handleBlur = () => setOpen(false);
     document.addEventListener('pointerdown', handlePointerDown);
+    window.addEventListener('blur', handleBlur);
 
-    return () => document.removeEventListener('pointerdown', handlePointerDown);
+    return () => {
+      document.removeEventListener('pointerdown', handlePointerDown);
+      window.removeEventListener('blur', handleBlur);
+    };
   }, [focusSelector, open]);
+
+  // Drawn, it is measured: one that would run off the bottom of the window opens above its button when there is more
+  // room there, and either way never runs past the window — what does not fit scrolls.
+  useLayoutEffect(() => {
+    const rect = anchor.current;
+    const height = panelRef.current?.offsetHeight ?? 0;
+    if (!open || !rect || height === 0) {
+      return;
+    }
+
+    const below = window.innerHeight - rect.bottom - GAP - MARGIN;
+    const above = rect.top - GAP - MARGIN;
+    if (height <= below) {
+      return;
+    }
+
+    setPlace(({ top: _top, bottom: _bottom, ...across }) =>
+      above > below
+        ? { ...across, bottom: window.innerHeight - rect.top + GAP, maxHeight: above, overflowY: 'auto' }
+        : { ...across, top: rect.bottom + GAP, maxHeight: below, overflowY: 'auto' }
+    );
+  }, [open, panelRef]);
 
   const toggle = useCallback(() => {
     const rect = buttonRef.current?.getBoundingClientRect();
+    anchor.current = rect;
     if (rect) {
       setPlace(
         align === 'start'
-          ? { top: rect.bottom + 6, left: rect.left }
-          : { top: rect.bottom + 6, right: window.innerWidth - rect.right }
+          ? { top: rect.bottom + GAP, left: rect.left }
+          : { top: rect.bottom + GAP, right: window.innerWidth - rect.right }
       );
     }
 

@@ -23,7 +23,7 @@ import {
   withThread
 } from './helpers';
 
-import type { CommentsContextValue, CommentsFocus } from './CommentsContext';
+import type { CommentsContextValue, CommentsFocus, CommentsShare } from './CommentsContext';
 import type { PinsMode, PinsQuiet } from './helpers';
 import type {
   CommentContext,
@@ -59,6 +59,7 @@ const CommentsProvider = ({ children }: CommentsProviderProps) => {
   const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState(false);
   const [focus, setFocus] = useState<CommentsFocus | undefined>();
+  const [share, setShare] = useState<CommentsShare | undefined>();
   const [popover, setPopover] = useState<string | undefined>();
   const [links, setLinks] = useState<ReviewLink[]>([]);
   const [linksAsked, setLinksAsked] = useState(0);
@@ -428,6 +429,12 @@ const CommentsProvider = ({ children }: CommentsProviderProps) => {
 
   const waitingForYou = useMemo(() => waitingForViewer(threads, viewer), [threads, viewer]);
 
+  const shareLink = useCallback(
+    (branch?: string) =>
+      setShare(previous => ({ ...(branch === undefined ? {} : { branch }), count: (previous?.count ?? 0) + 1 })),
+    []
+  );
+
   const pins = useMemo(
     () => pinsByElement(threads, pinsMode, viewer, quietMs(pinsQuiet), openedAt),
     [openedAt, pinsMode, pinsQuiet, threads, viewer]
@@ -450,6 +457,8 @@ const CommentsProvider = ({ children }: CommentsProviderProps) => {
       setPinsQuiet,
       ...(focus ? { focus } : {}),
       focusOn,
+      ...(share ? { share } : {}),
+      shareLink,
       open,
       reply,
       setStatus,
@@ -511,6 +520,8 @@ const CommentsProvider = ({ children }: CommentsProviderProps) => {
       setMessageInternal,
       setStatus,
       setVisibility,
+      share,
+      shareLink,
       threads,
       viewer,
       viewerId,

@@ -1,6 +1,8 @@
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import SidebarPanelContext from '@pmodules/App/SidebarPanelContext';
+import CommentsContext from '@pmodules/Comments/CommentsContext';
 import useBuilderNetwork from '@pmodules/Network/hooks/useBuilderNetwork';
 import { ReviewsContext } from '@pmodules/Reviews';
 
@@ -9,6 +11,7 @@ import { branchClosed } from '../../closedBranches';
 
 import type { BranchComparison, BranchSummary } from '@plitzi/sdk-shared/branches';
 import type { VersionReview } from '@plitzi/sdk-shared/reviews';
+import type { CommentsContextValue } from '@pmodules/Comments/CommentsContext';
 import type { ReviewsContextValue } from '@pmodules/Reviews/ReviewsContext';
 
 vi.mock('@pmodules/Network/hooks/useBuilderNetwork', () => ({ default: vi.fn() }));
@@ -46,12 +49,26 @@ const approved: VersionReview = {
   waitingFor: []
 };
 
+const shareLink = vi.fn();
+const openPanel = vi.fn();
 const query = vi.fn(() => Promise.resolve({ result: { SpaceBranchCompare: comparison } }));
 const mutate = vi.fn(() => Promise.resolve({ result: { SpaceBranchMerge: 1 } }));
 
-const draw = (moved = 0, onChanged = vi.fn()) => (
-  <ReviewsContext value={{ reviews: [approved] } as unknown as ReviewsContextValue}>
-    <BranchCard branch={branch} tone="sky" current={false} moved={moved} onChanged={onChanged} />
+/** A button once it may be pressed: a merge waits for the comparison that says the branch is approved as it is. */
+const enabled = async (name: string) => {
+  const button = await screen.findByRole('button', { name });
+  await waitFor(() => expect((button as HTMLButtonElement).disabled).toBe(false));
+
+  return button;
+};
+
+/**
+ * The card of an approved branch. Each test names its own: a branch merged and closed is known closed to the whole tab
+ * (`closedBranches`), and asks nothing more after — as it should.
+ */
+const draw = (name: string, moved = 0) => (
+  <ReviewsContext value={{ reviews: [{ ...approved, branch: name }] } as unknown as ReviewsContextValue}>
+    <BranchCard branch={{ ...branch, name }} tone="sky" current={false} moved={moved} onChanged={vi.fn()} />
   </ReviewsContext>
 );
 
@@ -61,28 +78,31 @@ beforeEach(() => {
 });
 
 describe('a branch’s card at its merge', () => {
-  it('closes the branch with its merge unless kept open, as in git', async () => {
-    render(draw());
-    const close = await screen.findByLabelText('Close the branch');
-
-    expect((close as HTMLInputElement).checked).toBe(true);
-    fireEvent.click(close);
-    fireEvent.click(screen.getByRole('button', { name: 'Merge into the draft' }));
-
+  // Merging and closing, or merging to go on, as in git: two buttons, said apart — a box to tick was missed.
+  it('merges and closes the branch, or merges it and keeps it open', async () => {
+    render(draw('stays-open'));
+    fireEvent.click(await enabled('Merge'));
     await waitFor(() =>
-      expect(mutate).toHaveBeenCalledWith('SpaceBranchMerge', { name: 'spring', choices: {}, close: false }, true)
+      expect(mutate).toHaveBeenCalledWith('SpaceBranchMerge', { name: 'stays-open', choices: {}, close: false }, true)
+    );
+
+    cleanup();
+    render(draw('closes'));
+    fireEvent.click(await enabled('Merge & close'));
+    await waitFor(() =>
+      expect(mutate).toHaveBeenCalledWith('SpaceBranchMerge', { name: 'closes', choices: {}, close: true }, true)
     );
   });
 
   // Merged and closed from its card, the space moving on asked the comparison of a branch gone, and was answered 404.
   it('asks nothing more of a branch its merge closed', async () => {
-    const view = render(draw());
-    fireEvent.click(await screen.findByRole('button', { name: 'Merge into the draft' }));
+    const view = render(draw('closed-here'));
+    fireEvent.click(await enabled('Merge & close'));
     await waitFor(() => expect(mutate).toHaveBeenCalledTimes(1));
     const asked = query.mock.calls.length;
 
     await act(async () => {
-      view.rerender(draw(1));
+      view.rerender(draw('closed-here', 1));
       await Promise.resolve();
     });
 
@@ -102,5 +122,62 @@ describe('a branch’s card at its merge', () => {
     });
 
     expect(query).not.toHaveBeenCalled();
+  });
+
+  // Nine controls at once, three of them to look at the same branch: one next step stands out, two ways to look at
+  // it follow, and the rest is in its menu.
+  describe('laid out as what to do next', () => {
+    const asked = (overrides: Partial<BranchComparison> = {}, reviewed: VersionReview[] = []) => {
+      query.mockImplementation(() =>
+        Promise.resolve({ result: { SpaceBranchCompare: { ...comparison, approved: false, ...overrides } } })
+      );
+      render(
+        <SidebarPanelContext value={{ openPanel }}>
+          <CommentsContext value={{ shareLink } as unknown as CommentsContextValue}>
+            <ReviewsContext value={{ reviews: reviewed } as unknown as ReviewsContextValue}>
+              <BranchCard
+                branch={{ ...branch, name: 'autumn', previewUrl: 'https://cafe--b-autumn.plitzi.app/' }}
+                tone="sky"
+                current={false}
+                onChanged={vi.fn()}
+              />
+            </ReviewsContext>
+          </CommentsContext>
+        </SidebarPanelContext>
+      );
+    };
+
+    it('offers its one next step, and the two ways to look at it', async () => {
+      asked();
+
+      expect(await screen.findByRole('button', { name: 'Ask for review' })).toBeTruthy();
+      expect(screen.queryByRole('button', { name: 'Merge & close' })).toBeNull();
+      expect(screen.getByRole('button', { name: 'Open' })).toBeTruthy();
+      expect(screen.getByRole('button', { name: 'See changes' })).toBeTruthy();
+      expect(screen.queryByRole('button', { name: 'Remove' })).toBeNull();
+    });
+
+    it('keeps its preview, a client link and removing it in its menu', async () => {
+      asked();
+      fireEvent.click(await screen.findByRole('button', { name: 'More for autumn' }));
+
+      expect(screen.getAllByRole('menuitem').map(item => item.textContent)).toEqual([
+        expect.stringContaining('Preview in a new tab'),
+        expect.stringContaining('Share with a client…'),
+        expect.stringContaining('Remove the branch')
+      ]);
+      // Made where every review link is: Comments, on its Review links, the branch chosen there.
+      fireEvent.click(screen.getByRole('menuitem', { name: /Share with a client/ }));
+      expect(shareLink).toHaveBeenCalledWith('autumn');
+      expect(openPanel).toHaveBeenCalledWith('comments');
+    });
+
+    it('says what it changes under its count, and brings the draft in where it says the draft moved on', async () => {
+      asked({ behind: ['Changed the footer'] });
+      fireEvent.click(await screen.findByRole('button', { name: /1 change/ }));
+
+      expect(screen.getByText('Changed content of link “hero-ritual”')).toBeTruthy();
+      expect(screen.getByRole('button', { name: 'Update from the draft' })).toBeTruthy();
+    });
   });
 });

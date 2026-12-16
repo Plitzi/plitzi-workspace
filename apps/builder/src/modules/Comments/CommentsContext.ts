@@ -19,6 +19,9 @@ import type { TSpaceComments } from '@plitzi/sdk-shared/network';
  */
 export type CommentsFocus = { threadId?: string; elementId?: string; elementIds?: string[]; count: number };
 
+/** A client link asked for: to what — a branch, or the draft — counted, so the same one asked again is heard again. */
+export type CommentsShare = { branch?: string; count: number };
+
 export type CommentsContextValue = {
   /** The space's threads, the latest touched first. */
   threads: CommentThread[];
@@ -44,6 +47,10 @@ export type CommentsContextValue = {
   focus?: CommentsFocus;
   /** Brings a thread forward in the panel, or the threads of an element. */
   focusOn: (target: { threadId?: string; elementId?: string; elementIds?: string[] }) => void;
+  /** A client link asked for, from outside the panel — a branch's card: what it opens (a branch, or the draft). */
+  share?: CommentsShare;
+  /** Opens the panel's review links on a link to make for `branch` — the draft when none — said in one place. */
+  shareLink: (branch?: string) => void;
   /** Each write answers whether it was made; a refusal is said to the person in the server's words. */
   /** A thread on an element of the space — or, `sketch`, on a layer or an object of a sketch's page. */
   open: (
@@ -126,6 +133,7 @@ const CommentsContext = createContext<CommentsContextValue>({
   pinsQuiet: 'twoWeeks',
   setPinsQuiet: () => undefined,
   focusOn: () => undefined,
+  shareLink: () => undefined,
   open: nothing,
   reply: nothing,
   setStatus: nothing,

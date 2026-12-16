@@ -43,7 +43,7 @@ const Comments = () => {
     'schema.flat',
     'schema.components'
   ]);
-  const { threads, viewer, links, waitingForYou, loading, failed, focus, writable, plan } = use(CommentsContext);
+  const { threads, viewer, links, waitingForYou, loading, failed, focus, share, writable, plan } = use(CommentsContext);
   const [view, setView] = useState<CommentsView>('threads');
   const [composing, setComposing] = useState(false);
   const [shown, setShown] = useState<CommentsShown>('pending');
@@ -66,6 +66,15 @@ const Comments = () => {
       setOnlySelected(focus.elementId !== undefined);
       setOnlyIds(focus.elementIds);
       setOpenId(focus.elementIds && focus.elementIds.length > 1 ? undefined : focus.threadId);
+    }
+  }
+
+  // A client link asked for from outside — a branch's card — opens Review links, on a link to what it asked.
+  const [shared, setShared] = useState<typeof share>();
+  if (share !== shared) {
+    setShared(share);
+    if (share) {
+      setView('links');
     }
   }
 

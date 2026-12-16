@@ -8,7 +8,7 @@ import ActivityFocusContext from '@pmodules/History/ActivityFocusContext';
 import Comments from './Comments';
 import CommentsContext from './CommentsContext';
 
-import type { CommentsContextValue } from './CommentsContext';
+import type { CommentsContextValue, CommentsShare } from './CommentsContext';
 import type { CommentStatus, CommentThread, ReviewLink } from '@plitzi/sdk-shared/comments';
 import type { AppContextValue } from '@pmodules/App/AppContext';
 
@@ -18,6 +18,9 @@ vi.mock('@plitzi/sdk-shared/theme/react', () => ({
   useTheme: () => ({ resolvedTheme: 'dark', setTheme: vi.fn() })
 }));
 vi.mock('@pmodules/Builder/hooks/useRevealElement', () => ({ default: () => vi.fn() }));
+vi.mock('@pmodules/Branches/hooks/useOpenBranches', () => ({
+  default: () => ({ branches: [{ name: 'autumn' }, { name: 'spring' }], tones: {}, failed: false })
+}));
 vi.mock('@pmodules/Builder/helpers/elementChain', () => ({ chainOf: () => ({ rootId: 'home', ancestors: [] }) }));
 vi.mock('@pmodules/Network/hooks/useBuilderNetwork', () => ({
   default: () => ({
@@ -85,7 +88,8 @@ const draw = (
   threads: CommentThread[],
   focusOn = vi.fn(),
   writable = true,
-  canModerate = false
+  canModerate = false,
+  share?: CommentsShare
 ) => {
   // Each key the panel reads, answered by name: the selection, and the trees an element is looked for in.
   const store: Record<string, unknown> = { elementSelected: selected, 'schema.flat': flat, 'schema.components': {} };
@@ -121,6 +125,8 @@ const draw = (
           }
         }),
     focusOn: vi.fn(),
+    shareLink: vi.fn(),
+    ...(share ? { share } : {}),
     ...actions
   };
 
@@ -479,5 +485,22 @@ describe('Comments', () => {
     fireEvent.change(screen.getByLabelText('Reply'), { target: { value: 'Check the font' } });
     fireEvent.click(screen.getByRole('button', { name: 'Note' }));
     await waitFor(() => expect(actions.reply).toHaveBeenCalledWith('s', 'Check the font', true));
+  });
+
+  // A branch's card made its own client link, a second form of the same thing: it opens Review links instead, on a
+  // link to the branch — and there a link is to the draft or to any open branch, chosen.
+  it('opens Review links on a link to the branch a card asked for, the draft or another branch chosen there', async () => {
+    draw(undefined, [], vi.fn(), true, false, { branch: 'autumn', count: 1 });
+
+    const target = screen.getByLabelText('Link to');
+    expect((target as HTMLSelectElement).value).toBe('autumn');
+    fireEvent.change(screen.getByRole('textbox', { name: 'Who the link is for' }), { target: { value: 'Acme' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Make link' }));
+    await waitFor(() => expect(actions.makeLink).toHaveBeenCalledWith('Acme', 'autumn'));
+
+    fireEvent.change(target, { target: { value: '' } });
+    fireEvent.change(screen.getByRole('textbox', { name: 'Who the link is for' }), { target: { value: 'Bo' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Make link' }));
+    await waitFor(() => expect(actions.makeLink).toHaveBeenCalledWith('Bo', undefined));
   });
 });

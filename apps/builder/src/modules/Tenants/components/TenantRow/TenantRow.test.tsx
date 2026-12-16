@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { billingOf, standingOf } from './helpers';
@@ -72,7 +72,8 @@ describe('TenantRow — where a tenant stands, and what may be done with it', ()
     );
 
     for (const status of ['rejected', 'suspended'] as const) {
-      document.body.innerHTML = '';
+      // Unmounted as React mounted it: emptying the body under it left a menu drawn on the window behind.
+      cleanup();
       drawn(status);
       expect(screen.queryByText('Take it')).toBeNull();
       fireEvent.click(screen.getByRole('button', { name: 'More for Bloom Studio' }));

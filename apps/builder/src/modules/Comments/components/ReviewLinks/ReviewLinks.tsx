@@ -1,8 +1,10 @@
 import Button from '@plitzi/plitzi-ui/Button';
 import Input from '@plitzi/plitzi-ui/Input';
+import Select from '@plitzi/plitzi-ui/Select';
 import clsx from 'clsx';
 import { use, useCallback, useEffect, useState } from 'react';
 
+import useOpenBranches from '@pmodules/Branches/hooks/useOpenBranches';
 import useWorkingBranch from '@pmodules/Branches/useWorkingBranch';
 
 import CommentsContext from '../../CommentsContext';
@@ -21,9 +23,20 @@ export type ReviewLinksProps = {
  * whenever it is needed; revoked, it opens nothing more, and its threads are kept for the team or deleted with it.
  */
 const ReviewLinks = ({ onShowThreads }: ReviewLinksProps) => {
-  const { plan, links, refreshLinks, makeLink } = use(CommentsContext);
-  // On a branch, a link is to the branch: its client sees it as it is now, and comments on it.
-  const branch = useWorkingBranch();
+  const { plan, links, refreshLinks, makeLink, share } = use(CommentsContext);
+  // On a branch, a link is to the branch: its client sees it as it is now, and comments on it — nothing else is made
+  // from inside a branch. On the draft, a link is to the draft or to any open branch, chosen here: what a branch's
+  // card asks for (`share`) comes chosen.
+  const working = useWorkingBranch();
+  const { branches: open } = useOpenBranches();
+  const [chosen, setChosen] = useState<string | undefined>(share?.branch);
+  const [asked, setAsked] = useState(share);
+  if (share !== asked) {
+    setAsked(share);
+    setChosen(share?.branch);
+  }
+
+  const branch = working ?? (chosen !== undefined && open?.some(each => each.name === chosen) ? chosen : undefined);
   const [label, setLabel] = useState('');
   const [busy, setBusy] = useState(false);
   const [madeId, setMadeId] = useState<string | undefined>();
@@ -33,6 +46,8 @@ const ReviewLinks = ({ onShowThreads }: ReviewLinksProps) => {
   useEffect(() => refreshLinks(), [refreshLinks]);
 
   const handleLabel = useCallback((value: string) => setLabel(value), []);
+
+  const handleTarget = useCallback((value: string) => setChosen(value === '' ? undefined : value), []);
 
   const handleCreate = useCallback(async () => {
     setBusy(true);
@@ -53,6 +68,16 @@ const ReviewLinks = ({ onShowThreads }: ReviewLinksProps) => {
         They see only the threads on their link: the ones they open, and the ones you share with it.
       </p>
       {!included && plan && <PlanNotice what="Review links" tool={plan.reviewLinks} workspacePlan="Business" />}
+      {included && working === undefined && (open?.length ?? 0) > 0 && (
+        <Select size="xs" label="Link to" value={branch ?? ''} onChange={handleTarget}>
+          <option value="">The draft</option>
+          {open?.map(each => (
+            <option key={each.name} value={each.name}>
+              Branch {each.name}
+            </option>
+          ))}
+        </Select>
+      )}
       <span className={clsx('flex gap-1', { hidden: !included })}>
         <Input
           size="xs"

@@ -71,6 +71,15 @@
   write says them in two headers (`x-plitzi-environment`, `x-plitzi-branch` — `x-plitzi-documents` is gone), the live
   stream subscribes with both, and the inbox, the branch chip, the review hold and the canvas's render read them. The
   canvas rendered a branch with `branch:<name>` as its environment.
+- **A branch's card says what to do next, and little else**: it showed nine controls at once — three of them to look
+  at the same branch (Preview, Compare, What it changes). Now one whole-width button is the next step (open and change
+  it, ask for review, wait on it, or merge), the draft moving on carries its own Update from the draft, and under it
+  two ways to look: Open and See changes, as buttons of their own. An approved branch offers Merge & close, and Merge to
+  keep it open. Its preview in a new tab, Share with a client… and removing it are in its ⋯ menu — which opens above
+  its button when there is no room below, and closes on a press in the canvas too — and its changes count unfolds what
+  it changes. Update from the draft stands out on the notice it belongs to.
+- **Every client link is made in one place**: Comments → Review links, where a link is to the draft or to any open
+  branch (Link to). A branch's Share with a client… opens it there, the branch chosen.
 - **Only your own agent is followed as it joins**: "Follow it when it joins" followed any agent that joined, whoever it
   worked for — with several people and their agents on a space, each builder's canvas went after every agent in turn.
   Now it follows an agent working for you alone ("Follow yours when it joins"); another member's is followed only when
