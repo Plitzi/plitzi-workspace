@@ -13,7 +13,7 @@ const palette = {
   color: {
     ink: { light: '#111111', dark: '#eeeeee', default: '#111111' },
     text: { light: '#111', dark: '#EEEEEE', default: '#111' },
-    accent: 'var(--ink)',
+    accent: { default: 'var(--ink)' },
     spare: { light: '#00ff00', dark: '#00aa00', default: '#00ff00' }
   },
   spacing: { gap: '8px', 'font-gap': '2px', orphanGap: '4px' }

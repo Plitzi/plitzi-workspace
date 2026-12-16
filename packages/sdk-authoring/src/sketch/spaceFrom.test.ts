@@ -43,7 +43,7 @@ describe('a new space from pages of a sketch', () => {
     expect(new Set(titles.map(element => element.id)).size).toBe(2);
     expect(titles.map(element => element.definition.rootId).sort()).toEqual(['home', 'pricing']);
     expect(made.imagesToSet).toBe(1);
-    expect(made.style.variables.color?.primary).toBe('#0f766e');
+    expect(made.style.variables.color?.primary).toEqual({ default: '#0f766e' });
     expect(made.style.cache).not.toBe('');
   });
 

@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-import { empty } from '../../../../helpers';
+import { empty, fail } from '../../../../helpers';
 import { styleCategory, themeValue } from '../shared';
 import { styleVarsUri, styleVarUri } from '../write';
 
@@ -13,13 +13,24 @@ export const upsertStyleVariableOp = z
     type: z.literal('upsertStyleVariable'),
     category: styleCategory,
     name: z.string().describe('Token name without the -- prefix; referenced in CSS as var(--name)'),
-    value: themeValue
+    value: themeValue.describe('color: always { default, light?, dark? }; others: a string')
   })
-  .describe('Create or update a design token (referenced in CSS as var(--name); value may differ per light/dark).');
+  .describe('Create or update a design token, read in CSS as var(--name).');
 
 export type UpsertStyleVariable = z.infer<typeof upsertStyleVariableOp>;
 
 export const upsertStyleVariable = (space: Space, env: Env, op: UpsertStyleVariable): OpResult => {
+  // A colour is kept as its schemes, as the builder writes it and reads it: a bare one showed no swatch in Variables,
+  // and its form opened empty.
+  if (op.category === 'color' && typeof op.value !== 'object') {
+    return fail(
+      'bad-value',
+      `value`,
+      `The colour "${op.name}" is written as a bare value: a colour is an object of its schemes.`,
+      `Write value: { default: "${String(op.value)}" } — with light and dark for each scheme: { default, light, dark }.`
+    );
+  }
+
   const group = (space.style.variables[op.category] ??= {});
   group[op.name] = op.value;
 

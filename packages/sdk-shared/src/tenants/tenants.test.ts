@@ -123,9 +123,9 @@ describe("a tenant's brand", () => {
     const tokens = tenantTokens(contract, brandOf(contract, { primary: '#0f766e' }));
 
     expect(tokens.color).toMatchObject({
-      primary: '#0f766e',
-      'primary-500': '#0f766e',
-      'primary-foreground': '#ffffff'
+      primary: { default: '#0f766e' },
+      'primary-500': { default: '#0f766e' },
+      'primary-foreground': { default: '#ffffff' }
     });
     expect(Object.keys(tokens.color ?? {})).toHaveLength(13);
     expect(tokens.custom).toEqual({ 'font-sans': '"Inter", sans-serif' });
@@ -516,7 +516,7 @@ describe('plans, choices and secrets', () => {
 
     expect(tokens).toMatchObject({
       custom: { radius: '999px', 'page-image': 'url("https://cdn.example/a\\22 b.png")' },
-      color: { page: '#fafaf9' }
+      color: { page: { default: '#fafaf9' } }
     });
     expect(tenantCss(sold, brandOf(sold, { corners: 'square' }))).toContain('--radius: 0px');
   });

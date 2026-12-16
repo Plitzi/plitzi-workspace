@@ -96,7 +96,7 @@ describe('diffStyle', () => {
   it('holds a selector as one entity across display modes, and tells classes, globals and ids apart', () => {
     const before: Partial<HistoryStyle> = {
       platform: { desktop: { card: selector('card', 'red') }, tablet: {}, mobile: {} },
-      variables: { color: { primary: '#000' } },
+      variables: { color: { primary: { default: '#000' } } },
       fonts: []
     };
     const after: Partial<HistoryStyle> = {
@@ -105,7 +105,7 @@ describe('diffStyle', () => {
         tablet: { card: selector('card', 'green') },
         mobile: {}
       },
-      variables: { color: { primary: '#111' } },
+      variables: { color: { primary: { default: '#111' } } },
       fonts: []
     };
 
@@ -118,7 +118,7 @@ describe('diffStyle', () => {
         after: { desktop: selector('card', 'red'), tablet: selector('card', 'green') }
       },
       { kind: 'globalStyle', id: 'button', op: 'add', after: { desktop: selector('button', 'blue', 'element') } },
-      { kind: 'token', id: 'color/primary', op: 'update', before: '#000', after: '#111' }
+      { kind: 'token', id: 'color/primary', op: 'update', before: { default: '#000' }, after: { default: '#111' } }
     ]);
   });
 });

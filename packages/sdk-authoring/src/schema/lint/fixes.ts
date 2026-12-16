@@ -1,5 +1,6 @@
 import { isRecord } from '@plitzi/sdk-shared/helpers';
 import { hasTemplateSyntax } from '@plitzi/sdk-shared/helpers/twigWrapper';
+import { asColorVariable } from '@plitzi/sdk-shared/style';
 
 import { boundAttribute } from '../bindings';
 import { closest } from '../suggest';
@@ -8,7 +9,14 @@ import { STATE_PATH_PARAMS } from './flows';
 import { isPlainContainer } from './lists';
 
 import type { LintCatalogs } from './context';
-import type { Element, ElementBinding, ElementInteraction, Schema, Style } from '@plitzi/sdk-shared';
+import type {
+  Element,
+  ElementBinding,
+  ElementInteraction,
+  Schema,
+  Style,
+  StyleVariableValue
+} from '@plitzi/sdk-shared';
 import type { ParamSpec } from '@plitzi/sdk-shared/authoring';
 
 /**
@@ -377,7 +385,43 @@ const FIXERS: Record<string, Fixer> = {
 };
 
 /** The lint codes `fixSpace` knows how to settle: what the builder offers to fix, and what the server will fix. */
-export const FIXABLE_CODES: ReadonlySet<string> = new Set(Object.keys(FIXERS));
+/**
+ * A fix of the space's style, not of one element: what it changed, said as the issue it settles. Its own copy — the style
+ * handed in is never changed — or none when it had nothing to fix.
+ */
+type StyleFixer = (style: Style, report: (message: string) => void) => Style | undefined;
+
+const STYLE_FIXERS: Record<string, StyleFixer> = {
+  // The same CSS either way (`styleVariablesToCss` writes a bare colour as its `default`), so nothing a page shows changes.
+  'color-variable-not-object': (style, report) => {
+    // A style may name no colours at all: a document stored before `variables` held every category.
+    const held: Readonly<Record<string, unknown>> | undefined = style.variables.color;
+    const colours = held ?? {};
+    const bare = Object.entries(colours).filter(([, value]) => !isRecord(value));
+    if (bare.length === 0) {
+      return undefined;
+    }
+
+    // Read from a stored document: an object there is a colour's schemes, anything else a bare value.
+    const color = Object.fromEntries(
+      Object.entries(colours).map(([name, value]) => [name, asColorVariable(value as StyleVariableValue)])
+    );
+    for (const [name, value] of bare) {
+      report(`The colour "${name}" is kept as an object of its schemes now: { default: "${String(value)}" }.`);
+    }
+
+    return { ...style, variables: { ...style.variables, color } };
+  }
+};
+
+/** Every code `fixSpace` settles: an element's (`FIXERS`) and the style's (`STYLE_FIXERS`). */
+export const FIXABLE_CODES: ReadonlySet<string> = new Set([...Object.keys(FIXERS), ...Object.keys(STYLE_FIXERS)]);
+
+/**
+ * The fixes of elements alone — what an editor makes in passing on the elements it is about to change, saving only
+ * their document. The style's (`color-variable-not-object`) are made where the whole space is fixed and saved.
+ */
+export const ELEMENT_FIXABLE_CODES: ReadonlySet<string> = new Set(Object.keys(FIXERS));
 
 /**
  * The space with every issue that has one reading fixed, and a line for each change.
@@ -434,5 +478,14 @@ export const fixSpace = (
   );
   const next = applied.length > 0 ? { ...schema, flat, components } : schema;
 
-  return { schema: next, style, applied };
+  // The style's own, the whole space's: an editor fixing some elements in passing fixes these too — they change nothing
+  // a page shows, and a space keeps them only one way.
+  let fixedStyle = style;
+  for (const [code, fix] of Object.entries(STYLE_FIXERS)) {
+    if (wanted.has(code)) {
+      fixedStyle = fix(fixedStyle, message => applied.push({ code, elementId: null, message })) ?? fixedStyle;
+    }
+  }
+
+  return { schema: next, style: fixedStyle, applied };
 };

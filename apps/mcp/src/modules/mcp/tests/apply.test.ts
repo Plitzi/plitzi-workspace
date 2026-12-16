@@ -9,6 +9,32 @@ import type { Operation } from '../tools';
 import type { AIPageSkeleton } from '../types';
 import type { SSRAdapters } from '@plitzi/sdk-kernel/types';
 
+// A colour written bare showed no swatch in the builder's Variables and its form opened empty: refused, with its shape.
+describe('MCP apply of a colour token', () => {
+  it('refuses a bare colour, naming the object to write, and keeps one written per scheme', async () => {
+    const bare = await apply(
+      { operations: [{ type: 'upsertStyleVariable', category: 'color', name: 'leaf', value: '#3e6a39' }] },
+      buildSpace()
+    );
+    expect(bare.applied).toBe(false);
+    expect(bare.errors?.[0]).toMatchObject({
+      code: 'bad-value',
+      hint: 'Write value: { default: "#3e6a39" } — with light and dark for each scheme: { default, light, dark }.'
+    });
+
+    const space = buildSpace();
+    const kept = await apply(
+      {
+        operations: [
+          { type: 'upsertStyleVariable', category: 'color', name: 'leaf', value: { default: '#3e6a39', dark: '#9bd18f' } }
+        ]
+      },
+      space
+    );
+    expect(kept.errors ?? []).toEqual([]);
+  });
+});
+
 describe('MCP apply (writes + dryRun + diff + full elements + OCC)', () => {
   const ops: Operation[] = [
     { type: 'upsertDefinition', ref: 'btn-hero', desktop: { 'background-color': '#3b82f6' } },

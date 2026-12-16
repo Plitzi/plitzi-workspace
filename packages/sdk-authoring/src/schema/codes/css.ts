@@ -164,6 +164,11 @@ export const CSS_CODES = {
     means: 'a colour token with no dark value',
     fix: '`{ light, dark, default }`'
   },
+  'color-variable-not-object': {
+    kind: 'warned',
+    means: 'a colour token written as a bare value — the builder shows no swatch for it and opens it empty',
+    fix: '`{ default, light, dark }` — `plitzi space fix` and the builder’s Fix keep it as its `default`'
+  },
   STYLE_WITHOUT_TAG: {
     kind: 'warned',
     means: 'style on a provider that renders no element of its own',

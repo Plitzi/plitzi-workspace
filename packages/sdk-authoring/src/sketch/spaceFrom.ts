@@ -1,5 +1,6 @@
 import { addComponent, documentIds, replaceWithInstance, slugifyElementId, uniqueElementId } from '@plitzi/sdk-schema';
 import { slugOfName } from '@plitzi/sdk-shared/navigation';
+import { colorVariable } from '@plitzi/sdk-shared/style';
 import { generateCache } from '@plitzi/sdk-style';
 
 import { authorSnippet } from '../schema';
@@ -155,7 +156,7 @@ export const sketchSpaceFrom = ({
     for (const page of [...pages].reverse()) {
       for (const [name, value] of Object.entries(page.tries)) {
         if (value !== undefined) {
-          color[name] = value;
+          color[name] = colorVariable(value);
         }
       }
     }

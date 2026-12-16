@@ -1,6 +1,7 @@
 import styleConstants from './styleConstants';
 
 export * from './breakpoints';
+export * from './colorVariables';
 export * from './cssLayers';
 export * from './displayModes';
 export * from './fontAssets';

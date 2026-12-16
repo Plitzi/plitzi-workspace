@@ -1,10 +1,11 @@
 import { featureIncluded, textLengthOf } from './contract';
 import { AA_TEXT, colorScale, parseColor, readableOn, SCALE_STEPS, toHex } from '../color';
+import { colorVariable } from '../style/colorVariables';
 import { styleVariablesToCss } from '../style/variablesCss';
 import { StyleVariableCategory } from '../types/StyleTypes';
 
 import type { TenantBrandField, TenantsContract } from './contract';
-import type { StyleVariables } from '../types/StyleTypes';
+import type { StyleThemeValue, StyleVariables } from '../types/StyleTypes';
 
 /** A tenant's brand as a page reads it: every field the contract declares, its value or the default. */
 export type TenantBrand = Record<string, string>;
@@ -178,7 +179,7 @@ const cssUrl = (address: string): string =>
  * `css`. One value for light and dark.
  */
 export const tenantTokens = (contract: TenantsContract, brand: TenantBrand): Partial<StyleVariables> => {
-  const colors: Record<string, string> = {};
+  const colors: Record<string, StyleThemeValue> = {};
   const custom: Record<string, string> = {};
   for (const [key, field] of Object.entries(contract.brand)) {
     if (!Object.hasOwn(brand, key) || !('token' in field) || field.token === undefined) {
@@ -193,14 +194,14 @@ export const tenantTokens = (contract: TenantsContract, brand: TenantBrand): Par
         continue;
       }
 
-      colors[field.token] = toHex(color);
+      colors[field.token] = colorVariable(toHex(color));
       if (field.scale) {
         const scale = colorScale(color);
         for (const step of SCALE_STEPS) {
-          colors[`${field.token}-${String(step)}`] = toHex(scale[step]);
+          colors[`${field.token}-${String(step)}`] = colorVariable(toHex(scale[step]));
         }
 
-        colors[`${field.token}-foreground`] = toHex(readableOn(color).color);
+        colors[`${field.token}-foreground`] = colorVariable(toHex(readableOn(color).color));
       }
     } else if (field.type === 'font') {
       custom[field.token] = `${quoteFamily(value)}, ${field.fallback ?? 'sans-serif'}`;

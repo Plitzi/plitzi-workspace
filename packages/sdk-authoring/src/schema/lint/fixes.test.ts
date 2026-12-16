@@ -22,6 +22,11 @@ const codesOf = (documents: Documents): string[] => {
 
 /** A space broken the one way each fixable rule is about — the same breakages the linter's own cases use. */
 const broken: Record<string, () => Documents> = {
+  'color-variable-not-object': () =>
+    withChange(({ style }) => {
+      // Written bare, as an agent wrote it before colours were objects: what a document may still hold.
+      Reflect.set(style.variables, 'color', { ...style.variables.color, leaf: '#3e6a39' });
+    }),
   'page-target-url': () =>
     withChange(({ schema }) => {
       schema.flat['to-about'].attributes.href = 'mailto:hello@example.com';

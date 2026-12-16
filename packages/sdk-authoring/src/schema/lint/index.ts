@@ -31,7 +31,7 @@ import type { LintCatalogs, LintIssue } from './context';
 import type { Schema, Style } from '@plitzi/sdk-shared';
 
 export type { LintCatalogs, LintIssue } from './context';
-export { FIXABLE_CODES, fixSpace } from './fixes';
+export { ELEMENT_FIXABLE_CODES, FIXABLE_CODES, fixSpace } from './fixes';
 export { STATE_PATH_PARAMS } from './flows';
 export type { FixChange } from './fixes';
 export type { AppliedFix, FixResult } from './fixes';

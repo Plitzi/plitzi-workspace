@@ -31,7 +31,16 @@ export const isStyleVariableCategory = (value: unknown): value is StyleVariableC
 export type StyleThemeValue = Partial<Record<ColorScheme | 'default', string>>;
 export type StyleVariableValue = string | number | StyleThemeValue;
 export type StyleVariableGroup = Record<string, StyleVariableValue>;
-export type StyleVariables = Record<StyleVariableCategory, StyleVariableGroup>;
+/**
+ * A space's variables by category. A colour is always an object of its schemes — `default` what a browser with no
+ * preference gets — never a bare string: the builder's list, its form and every writer read it that way.
+ */
+export type StyleVariables = {
+  [StyleVariableCategory.COLOR]: Record<string, StyleThemeValue>;
+  [StyleVariableCategory.SPACING]: StyleVariableGroup;
+  [StyleVariableCategory.SHADOW]: StyleVariableGroup;
+  [StyleVariableCategory.CUSTOM]: StyleVariableGroup;
+};
 
 //  ======== End Themes/Variables ========
 

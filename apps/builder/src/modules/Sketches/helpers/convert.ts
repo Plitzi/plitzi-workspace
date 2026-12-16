@@ -1,6 +1,7 @@
 import { documentIds, slugifyElementId, uniqueElementId } from '@plitzi/sdk-schema';
 import { pageFolderOf, slugOfName } from '@plitzi/sdk-shared/navigation';
 import { childrenOf } from '@plitzi/sdk-shared/sketch';
+import { colorVariable } from '@plitzi/sdk-shared/style';
 import { generateCache } from '@plitzi/sdk-style';
 
 import type { AuthorSpaceOptions, SketchConvertPart, SketchLayout } from '@plitzi/sdk-authoring';
@@ -110,7 +111,11 @@ export const previewStyleOf = (
   const variables: Partial<StyleVariables> = {
     ...space.variables,
     ...snippet.variables,
-    color: { ...space.variables.color, ...snippet.variables.color, ...tries }
+    color: {
+      ...space.variables.color,
+      ...snippet.variables.color,
+      ...Object.fromEntries(Object.entries(tries).map(([name, value]) => [name, colorVariable(value)]))
+    }
   };
   const style = { ...space, platform, variables };
 

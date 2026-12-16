@@ -1,4 +1,4 @@
-import { authoringCodeEntry, elementSourceTypes, fixSpace, lintSpace } from '@plitzi/sdk-authoring';
+import { authoringCodeEntry, ELEMENT_FIXABLE_CODES, elementSourceTypes, fixSpace, lintSpace } from '@plitzi/sdk-authoring';
 import { validateSchema, styleWithoutTag } from '@plitzi/sdk-schema';
 
 import { findElementByRef, findPageByRef, pluginTypesOf } from '../../helpers';
@@ -63,7 +63,13 @@ export const fixTouched = (space: Space, ops: Operation[]): { space: Space; fixe
     return { space, fixed: [] };
   }
 
-  const { schema, applied } = fixSpace({ schema: space.schema, style: space.style }, catalogsOf(space), undefined, ids);
+  // The elements' own fixes: a batch saves the style only when it changes it, so the style's are left to a whole-space fix.
+  const { schema, applied } = fixSpace(
+    { schema: space.schema, style: space.style },
+    catalogsOf(space),
+    ELEMENT_FIXABLE_CODES,
+    ids
+  );
   if (applied.length === 0) {
     return { space, fixed: [] };
   }

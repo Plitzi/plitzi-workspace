@@ -36,6 +36,15 @@ describe('lintSpace', () => {
       expect(warningsOf(documents)).toContain('colour-without-dark');
     });
 
+    // Written bare — an agent's, an import's: the builder drew no swatch for it and opened it empty.
+    it('color-variable-not-object', () => {
+      const documents = withChange(({ style }) => {
+        Reflect.set(style.variables, 'color', { ...style.variables.color, leaf: '#3e6a39' });
+      });
+
+      expect(warningsOf(documents)).toContain('color-variable-not-object');
+    });
+
     it('unknown-variable', () => {
       const documents = withChange(({ style }) => {
         style.platform.desktop.card = {

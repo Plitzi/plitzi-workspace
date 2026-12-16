@@ -20,7 +20,7 @@ describe('processSelectorVariables', () => {
 
   // A selector's colour given as one value was written `--tint:undefined;`, and overrode the good value.
   it('writes a colour given as one value as that value, never undefined', () => {
-    const written = processSelectorVariables(withVariables({ color: { tint: '#222' } }));
+    const written = processSelectorVariables(withVariables({ color: { tint: { default: '#222' } } }));
 
     expect(written).toEqual({ default: ['--tint:#222;'], light: [], dark: [] });
   });

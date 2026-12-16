@@ -12,7 +12,19 @@ import type { StyleItem, StyleObject, StyleStates, StyleValue, StyleVariables } 
 const lintColours = (ctx: LintContext): void => {
   const colours: Record<string, unknown> = { ...ctx.style.variables.color };
   for (const [name, value] of Object.entries(colours)) {
-    if (typeof value === 'object' && value !== null && 'light' in value && !('dark' in value)) {
+    // A colour is an object of its schemes: written bare — an agent's, an import's, before the type said so — the
+    // builder's Variables drew no swatch for it and its form opened empty. Fixed as its `default`.
+    if (typeof value !== 'object' || value === null) {
+      ctx.warn(
+        'color-variable-not-object',
+        `The colour "${name}" is written as a bare value, so the builder shows no swatch for it and opens it empty. A colour is an object of its schemes: \`${name}: { default: '${String(value)}', light: '…', dark: '…' }\`.`,
+        undefined,
+        { name }
+      );
+      continue;
+    }
+
+    if ('light' in value && !('dark' in value)) {
       ctx.warn(
         'colour-without-dark',
         `The colour "${name}" has a light value and no dark one, so a dark theme shows the light value. Give it both: \`${name}: { light: '…', dark: '…', default: '…' }\`.`,

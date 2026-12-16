@@ -311,7 +311,7 @@ describe('a sketch page made a snippet', () => {
       ...everything,
       linkTargets: { p2: '/plans' },
       spaceVariables: {
-        color: { ink: '#111111', surface: '#ffffff', unread: '#000000' },
+        color: { ink: { default: '#111111' }, surface: { default: '#ffffff' }, unread: { default: '#000000' } },
         shadow: { soft: '0 1px 2px #0002' }
       }
     });
@@ -319,7 +319,7 @@ describe('a sketch page made a snippet', () => {
     expect(positioned).toEqual(['hero']);
     expect(imagesToSet).toEqual(['cover']);
     expect(snippet.variables).toEqual({
-      color: { ink: '#111111', surface: '#ffffff' },
+      color: { ink: { default: '#111111' }, surface: { default: '#ffffff' } },
       shadow: { soft: '0 1px 2px #0002' }
     });
     // Written, the image to set said — held from publishing until it is — and the link to a page the snippet alone does

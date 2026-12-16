@@ -3,7 +3,6 @@ import Modal, { useModal } from '@plitzi/plitzi-ui/Modal';
 import { useToast } from '@plitzi/plitzi-ui/Toast';
 import { use, useCallback, useMemo, useState } from 'react';
 
-import { isStyleVariableCategory } from '@plitzi/sdk-shared';
 import { BuilderContext } from '@plitzi/sdk-shared/builder/contexts';
 import { useBuilderStore } from '@plitzi/sdk-shared/store';
 import { checkTenantsContract } from '@plitzi/sdk-shared/tenants';
@@ -18,7 +17,12 @@ import BrandFields from '@pmodules/Tenants/components/BrandFields';
 
 import UrlParams from './components/UrlParams';
 
-import type { SchemaVariable, StyleVariableCategory, StyleVariableGroup, StyleVariableValue } from '@plitzi/sdk-shared';
+import type {
+  SchemaVariable,
+  StyleVariableCategory,
+  StyleVariables as StyleVariablesOfSpace,
+  StyleVariableValue
+} from '@plitzi/sdk-shared';
 
 /**
  * The kinds of variables, each a tab: the space's own, the style's tokens, what each tenant it serves sets for its
@@ -81,23 +85,24 @@ const Variables = () => {
     [schemaVariables, filter]
   );
 
-  const styleVariablesFiltered = useMemo(() => {
-    const result = Object.entries(styleVariables).reduce(
-      (acc, [category, variables]) => {
-        const filtered = Object.entries(variables).filter(([name]) =>
-          name.toLowerCase().includes(filter.toLowerCase())
-        );
+  // Each category's variables whose name the search finds; a category with none is left out.
+  const styleVariablesFiltered = useMemo((): Partial<StyleVariablesOfSpace> => {
+    const found = <T,>(group: Readonly<Record<string, T>> | undefined): Record<string, T> | undefined => {
+      const kept = Object.entries(group ?? {}).filter(([name]) => name.toLowerCase().includes(filter.toLowerCase()));
 
-        if (isStyleVariableCategory(category) && filtered.length > 0) {
-          acc[category] = Object.fromEntries(filtered);
-        }
+      return kept.length > 0 ? Object.fromEntries(kept) : undefined;
+    };
+    const color = found(styleVariables.color);
+    const spacing = found(styleVariables.spacing);
+    const shadow = found(styleVariables.shadow);
+    const custom = found(styleVariables.custom);
 
-        return acc;
-      },
-      {} as Record<StyleVariableCategory, StyleVariableGroup>
-    );
-
-    return result;
+    return {
+      ...(color ? { color } : {}),
+      ...(spacing ? { spacing } : {}),
+      ...(shadow ? { shadow } : {}),
+      ...(custom ? { custom } : {})
+    };
   }, [styleVariables, filter]);
 
   // Schema Variables

@@ -184,7 +184,7 @@ describe('buildUsageIndex — classes', () => {
 
 describe('buildUsageIndex — variables', () => {
   const styleVariables = {
-    color: { brand: { light: '#000', dark: '#fff' }, accent: 'var(--brand)', unused: '#f00' },
+    color: { brand: { light: '#000', dark: '#fff' }, accent: { default: 'var(--brand)' }, unused: { default: '#f00' } },
     spacing: { gap: '8px', pad: '4px' }
   };
   const variables: Schema['variables'] = [
@@ -381,7 +381,7 @@ describe('usageIndexOf', () => {
     const big = source({
       flat: flatOf(...elements),
       stylePlatform: { desktop, tablet: {}, mobile: {} },
-      styleVariables: { color: { brand: '#000' } }
+      styleVariables: { color: { brand: { default: '#000' } } }
     });
     const started = performance.now();
     const index = buildUsageIndex(big);
