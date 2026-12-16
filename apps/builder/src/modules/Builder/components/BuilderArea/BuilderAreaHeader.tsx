@@ -156,11 +156,7 @@ const BuilderAreaHeader = ({
       <Flex
         items="center"
         gap={4}
-        className={clsx(
-          'border-ui-line bg-ui-raised h-10 min-h-10 rounded-tl-lg rounded-tr-lg border-b px-4 @max-[640px]/canvasbar:gap-2 @max-[640px]/canvasbar:px-2',
-          // A branch is worked on apart: its bar says so before anything is read.
-          { 'border-t-2 border-t-amber-400': place.branch !== undefined }
-        )}
+        className="border-ui-line bg-ui-raised h-10 min-h-10 rounded-tl-lg rounded-tr-lg border-b px-4 @max-[640px]/canvasbar:gap-2 @max-[640px]/canvasbar:px-2"
       >
         <Flex items="center" gap={2}>
           <div

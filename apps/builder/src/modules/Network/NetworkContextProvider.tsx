@@ -1,7 +1,7 @@
 import { CombinedGraphQLErrors, gql } from '@apollo/client/core';
 import { useApolloClient } from '@apollo/client/react';
 import { useToast } from '@plitzi/plitzi-ui/Toast';
-import { useCallback, use, useEffect, useMemo, useState } from 'react';
+import { useCallback, use, useEffect, useId, useMemo, useState } from 'react';
 
 import { pluginParseDefinition } from '@plitzi/sdk-plugins';
 import { variablesAt, workingPlaceHeaders } from '@plitzi/sdk-shared/branches';
@@ -34,6 +34,39 @@ export type NetworkContextProviderProps = {
   server: Server;
   /** Where the builder works: an environment and, apart, a branch of it. The draft when none is given. */
   place?: WorkingPlace;
+  /**
+   * What this drawing of the builder is read under — the place and how many times it was drawn: its documents are
+   * read once for it, and the read suspends, so a move between places keeps what is shown until the next is read.
+   */
+  loadKey?: string;
+};
+
+/** What reading a place gives: its documents, a branch gone since the address was made, or a refusal to say. */
+type InitOutcome =
+  | { kind: 'ready'; data: NetworkInternalContextValue }
+  | { kind: 'gone'; branch: string }
+  | { kind: 'refused'; error: BuilderRefusalReason };
+
+/**
+ * Each drawing's read, kept by its key: `use` reads it again on every render while it is pending — the same one, never
+ * a second request. Only the latest few are kept: a key is never read again once its drawing is gone.
+ */
+const loads = new Map<string, Promise<InitOutcome>>();
+const KEPT_LOADS = 4;
+
+const loadOnce = (key: string, read: () => Promise<InitOutcome>): Promise<InitOutcome> => {
+  const known = loads.get(key);
+  if (known) {
+    return known;
+  }
+
+  const load = read();
+  loads.set(key, load);
+  for (const old of [...loads.keys()].slice(0, Math.max(0, loads.size - KEPT_LOADS))) {
+    loads.delete(old);
+  }
+
+  return load;
 };
 
 /** The draft: where a builder opened with no place works. */
@@ -46,14 +79,17 @@ const NetworkContextProvider = ({
   userKey = '',
   instanceId,
   server,
-  place = DRAFT_PLACE
+  place = DRAFT_PLACE,
+  loadKey
 }: NetworkContextProviderProps) => {
   const client = useApolloClient();
   const { addToast } = useToast();
-  const [loading, setLoading] = useState(true);
+  // Refused by the platform's version after the load: said as a refusal of its own, over what was read.
   const [error, setError] = useState<BuilderRefusalReason | undefined>(undefined);
+  // Asked again from a refusal: read once more, under a key of its own.
+  const [retries, setRetries] = useState(0);
+  const own = useId();
   const { registerDefinition } = use(ComponentContext);
-  const [internalData, setInternalData] = useState({} as NetworkInternalContextValue);
 
   const query = useCallback(
     async <T extends keyof BuilderQueriesMap>(
@@ -183,60 +219,49 @@ const NetworkContextProvider = ({
     [query]
   );
 
-  const initQuery = useCallback(async () => {
-    // Going back to the draft keeps the builder loading until the page leaves: drawn meanwhile, it had no space to draw.
-    let leaving = false;
-    try {
-      const response = await query('Init', {}, 'network-only', true);
-      if (response.success && response.result) {
-        const { Space } = response.result;
-        if (!Space && place.branch !== undefined) {
-          leaving = true;
-          await leaveBranch(place.branch);
-
-          return;
-        }
-
-        if (!Space) {
-          setError(refusalOf('Space Not Found'));
-          setLoading(false);
-
-          return;
+  // The place's documents, read once for this drawing: a branch gone since the address was made goes back to the draft,
+  // which says why — never the refusal of a space that is not there, when only the branch is gone.
+  const outcome = use(
+    loadOnce(`${loadKey ?? own}#${String(retries)}`, async (): Promise<InitOutcome> => {
+      try {
+        const response = await query('Init', {}, 'network-only', true);
+        const space = response.success ? response.result?.Space : undefined;
+        if (!space) {
+          return place.branch !== undefined
+            ? { kind: 'gone', branch: place.branch }
+            : { kind: 'refused', error: refusalOf('Space Not Found') };
         }
 
         let plugins: Record<string, ComponentDefinition> = {};
-        if (Space.plugins.length > 0) {
-          plugins = await pluginParseDefinition(Space.plugins);
+        if (space.plugins.length > 0) {
+          plugins = await pluginParseDefinition(space.plugins);
           registerDefinition(plugins);
         }
 
-        setInternalData({
-          schema: { ...EMPTY_SCHEMA.schema, ...schemaFromWire(Space.schema), definition: Space.definition },
-          plugins,
-          style: Space.style
-        });
+        return {
+          kind: 'ready',
+          data: {
+            schema: { ...EMPTY_SCHEMA.schema, ...schemaFromWire(space.schema), definition: space.definition },
+            plugins,
+            style: space.style
+          }
+        };
+      } catch (e: unknown) {
+        return { kind: 'refused', error: refusalOf(e) };
       }
-    } catch (e: unknown) {
-      setError(refusalOf(e));
-    } finally {
-      if (!leaving) {
-        setLoading(false);
-      }
-    }
-  }, [leaveBranch, place.branch, query, registerDefinition]);
-
-  // Asked again from the refusal (`Try again`): the load as it ran the first time.
-  const handleRetry = useCallback(() => {
-    setError(undefined);
-    setLoading(true);
-    void initQuery();
-  }, [initQuery]);
+    })
+  );
 
   useEffect(() => {
-    void initQuery();
-    // Once, as the builder opens: the space's definitions are loaded once, and asked again by a person (`handleRetry`).
-    // `initQuery` is made again whenever the query client or the place is, and each would load them twice.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    if (outcome.kind === 'gone') {
+      void leaveBranch(outcome.branch);
+    }
+  }, [leaveBranch, outcome]);
+
+  // Asked again from the refusal (`Try again`): read once more.
+  const handleRetry = useCallback(() => {
+    setError(undefined);
+    setRetries(count => count + 1);
   }, []);
 
   const handleMessage = useCallback(
@@ -283,17 +308,19 @@ const NetworkContextProvider = ({
     [mutate, query, subscriptionManager, webKey, instanceId, server, userKey, webId, place]
   );
 
-  if (error) {
-    return <BuilderRefusal refusal={error} onRetry={handleRetry} />;
+  const refusal = error ?? (outcome.kind === 'refused' ? outcome.error : undefined);
+  if (refusal) {
+    return <BuilderRefusal refusal={refusal} onRetry={handleRetry} />;
   }
 
-  if (loading) {
+  // Going back to the draft from a branch gone: nothing drawn meanwhile, it has no space to draw.
+  if (outcome.kind !== 'ready') {
     return null;
   }
 
   return (
     <NetworkContext value={networkValue}>
-      <NetworkInternalContext value={internalData}>{children}</NetworkInternalContext>
+      <NetworkInternalContext value={outcome.data}>{children}</NetworkInternalContext>
     </NetworkContext>
   );
 };

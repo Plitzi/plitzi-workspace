@@ -80,8 +80,11 @@
   press in the canvas too.
 - **Where the canvas is, said as a breadcrumb on its bar**: a branch was a chip in the header, and a layout or a
   component opened from a page a lone Back. Now the canvas bar says both the same way — `← Draft / ⑂ branch` (in
-  review, said there), `← Home / ◫ Main layout`, or all of it on a branch — each level a way back and the arrow one
-  level up; a branch's bar has an amber edge, and its address is the branch's preview.
+  review, said there) and `← ◫ Main layout` (never as the page's it was opened from: a layout is many pages' shell) —
+  each level a way back and the arrow one level up; on a branch the address is its preview's.
+- **Moving between the draft and a branch no longer blanks the builder**: the whole screen went dark while the next
+  place was read, and read as the tab reloading. The move is a transition now, the read suspends, and what is shown
+  stays until the next place is ready.
 - **Every client link is made in one place, as a share dialog**: Comments → Review links, a New link for a client
   apart from the links made — what it opens (Link to: the draft or any open branch), for whom, and what anyone with it
   may do (see and comment, no account); once made, it says so with Copy link at hand. Each link shows what it opens and

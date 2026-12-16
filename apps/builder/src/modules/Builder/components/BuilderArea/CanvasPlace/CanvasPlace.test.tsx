@@ -72,6 +72,8 @@ describe('CanvasPlace', () => {
     draw({ branch: 'autumn', inside: { page: 'Home', name: 'Main layout', kind: 'layout', onBack } });
 
     expect(screen.getByText('Main layout')).toBeTruthy();
+    // A layout is many pages' shell: it is never said as the page's it was opened from.
+    expect(screen.queryByText('Home')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Back to Home' }));
     expect(onBack).toHaveBeenCalled();
     expect(go).not.toHaveBeenCalled();

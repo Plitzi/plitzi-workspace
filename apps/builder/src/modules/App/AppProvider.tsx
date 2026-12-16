@@ -1,4 +1,5 @@
 import { ModalProvider } from '@plitzi/plitzi-ui/Modal';
+import { Suspense } from 'react';
 
 import { AuthContextProvider } from '@plitzi/sdk-auth';
 import { EventBridgeContextProvider } from '@plitzi/sdk-event-bridge';
@@ -53,52 +54,56 @@ const AppProvider = ({
 
   return (
     <WorkingPlaceContext value={working}>
-      <NetworkContextProvider
-        // Drawn again for each place: everything below works on one place's documents, subscriptions and room.
-        key={drawnKey}
-        instanceId={instanceId}
-        webKey={webKey}
-        webId={webId}
-        place={place}
-        userKey={userKey}
-        server={server}
-      >
-        <NetworkSubscriptionsContextProvider
-          includeSubscriptions={includeSubscriptions}
-          includeRealTime={includeRealTime}
+      {/* The first load shows nothing, as before; a move to another place keeps what is shown until it is read. */}
+      <Suspense fallback={null}>
+        <NetworkContextProvider
+          // Drawn again for each place: everything below works on one place's documents, subscriptions and room.
+          key={drawnKey}
+          loadKey={drawnKey}
+          instanceId={instanceId}
+          webKey={webKey}
+          webId={webId}
+          place={place}
+          userKey={userKey}
+          server={server}
         >
-          <QueueContextProvider includeSubscriptions={includeSubscriptions}>
-            <UndoableContextProducer>
-              <EventBridgeContextProvider debugMode={debugMode}>
-                <ConnectorsContextProvider>
-                  <ActionsContextProvider>
-                    <PluginsContextProvider>
-                      <ModalProvider>
-                        <SchemaContextProvider includeSubscriptions={includeSubscriptions}>
-                          <StyleContextProvider includeSubscriptions={includeSubscriptions}>
-                            <AuthContextProvider server={server}>
-                              {/* Off a branch that is merged or removed: back on the draft, saying why. */}
-                              <BranchWatch />
-                              {/* The canvas drawn for the site of the page open: a tenant's as one of the draft's. */}
-                              <TenantFollowsPage />
-                              {/* The tenant the canvas is tried as: everything below reads it as the server's. */}
-                              <TenantPreview>
-                                <JourneyVisitor>
-                                  <NavigationProvider>{children}</NavigationProvider>
-                                </JourneyVisitor>
-                              </TenantPreview>
-                            </AuthContextProvider>
-                          </StyleContextProvider>
-                        </SchemaContextProvider>
-                      </ModalProvider>
-                    </PluginsContextProvider>
-                  </ActionsContextProvider>
-                </ConnectorsContextProvider>
-              </EventBridgeContextProvider>
-            </UndoableContextProducer>
-          </QueueContextProvider>
-        </NetworkSubscriptionsContextProvider>
-      </NetworkContextProvider>
+          <NetworkSubscriptionsContextProvider
+            includeSubscriptions={includeSubscriptions}
+            includeRealTime={includeRealTime}
+          >
+            <QueueContextProvider includeSubscriptions={includeSubscriptions}>
+              <UndoableContextProducer>
+                <EventBridgeContextProvider debugMode={debugMode}>
+                  <ConnectorsContextProvider>
+                    <ActionsContextProvider>
+                      <PluginsContextProvider>
+                        <ModalProvider>
+                          <SchemaContextProvider includeSubscriptions={includeSubscriptions}>
+                            <StyleContextProvider includeSubscriptions={includeSubscriptions}>
+                              <AuthContextProvider server={server}>
+                                {/* Off a branch that is merged or removed: back on the draft, saying why. */}
+                                <BranchWatch />
+                                {/* The canvas drawn for the site of the page open: a tenant's as one of the draft's. */}
+                                <TenantFollowsPage />
+                                {/* The tenant the canvas is tried as: everything below reads it as the server's. */}
+                                <TenantPreview>
+                                  <JourneyVisitor>
+                                    <NavigationProvider>{children}</NavigationProvider>
+                                  </JourneyVisitor>
+                                </TenantPreview>
+                              </AuthContextProvider>
+                            </StyleContextProvider>
+                          </SchemaContextProvider>
+                        </ModalProvider>
+                      </PluginsContextProvider>
+                    </ActionsContextProvider>
+                  </ConnectorsContextProvider>
+                </EventBridgeContextProvider>
+              </UndoableContextProducer>
+            </QueueContextProvider>
+          </NetworkSubscriptionsContextProvider>
+        </NetworkContextProvider>
+      </Suspense>
     </WorkingPlaceContext>
   );
 };

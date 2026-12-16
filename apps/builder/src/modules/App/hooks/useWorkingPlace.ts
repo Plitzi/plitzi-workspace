@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { startTransition, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { isEnvironmentOfASpace, placeKey, readWorkingPlace } from '@plitzi/sdk-shared/branches';
 
@@ -77,21 +77,27 @@ const useWorkingPlace = (
 
       leave(url.search);
       window.history.pushState(null, '', url.toString());
-      setPlace(previous => ({
-        search: url.search,
-        drawn: previous.drawn + 1,
-        ...(options?.follow === undefined ? {} : { follow: options.follow })
-      }));
+      // A transition: what the builder shows stays until the place it goes to is read, never a blank screen between.
+      startTransition(() =>
+        setPlace(previous => ({
+          search: url.search,
+          drawn: previous.drawn + 1,
+          ...(options?.follow === undefined ? {} : { follow: options.follow })
+        }))
+      );
     },
     [leave, load]
   );
 
-  const reload = useCallback(() => setPlace(previous => ({ ...previous, drawn: previous.drawn + 1 })), []);
+  const reload = useCallback(
+    () => startTransition(() => setPlace(previous => ({ ...previous, drawn: previous.drawn + 1 }))),
+    []
+  );
 
   useEffect(() => {
     const moved = () => {
       leave(window.location.search);
-      setPlace(previous => ({ search: window.location.search, drawn: previous.drawn + 1 }));
+      startTransition(() => setPlace(previous => ({ search: window.location.search, drawn: previous.drawn + 1 })));
     };
     window.addEventListener('popstate', moved);
 

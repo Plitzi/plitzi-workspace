@@ -9,7 +9,10 @@ import useOpenBranches from '@pmodules/Branches/hooks/useOpenBranches';
 import useBuilderNetwork from '@pmodules/Network/hooks/useBuilderNetwork';
 import BranchHoldContext from '@pmodules/Reviews/BranchHoldContext';
 
-/** What the canvas is opened inside: a layout or a component, from a page — a level the person goes back up from. */
+/**
+ * What the canvas is opened inside: a layout or a component — a level the person goes back up from, to the page it was
+ * opened from. Not said as that page's: a layout is many pages' shell, and a component is placed anywhere.
+ */
 export type CanvasInside = {
   /** The page it was opened from. */
   page: string;
@@ -25,8 +28,8 @@ const CRUMB =
   'text-ui-fg-muted hover:text-ui-fg hover:bg-ui-hover flex shrink-0 cursor-pointer items-center gap-1 rounded px-1.5 py-0.5 text-xs';
 
 /**
- * Where the canvas is, said as a breadcrumb at the start of its bar — the draft and the branch it works on, the page and
- * the layout or component opened in it — each level a way back to it, and the arrow one level up. The same for a branch
+ * Where the canvas is, said as a breadcrumb at the start of its bar — the draft and the branch it works on, and the
+ * layout or component opened in it — each level a way back to it, and the arrow one level up. The same for a branch
  * as for a layout: a place apart from what it came from, said and left the same way. Nothing when the canvas is on the
  * draft's page itself.
  */
@@ -102,17 +105,6 @@ const CanvasPlace = ({ inside }: CanvasPlaceProps) => {
               /
             </span>
           )}
-          <button
-            type="button"
-            className={`${CRUMB} min-w-8 shrink`}
-            title={`Back to ${inside.page}`}
-            onClick={inside.onBack}
-          >
-            <span className="truncate">{inside.page}</span>
-          </button>
-          <span className="text-ui-fg-subtle shrink-0" aria-hidden>
-            /
-          </span>
           <span
             className="text-ui-fg flex min-w-10 shrink items-center gap-1 px-1 text-xs font-medium"
             title={`Editing the ${inside.kind} ${inside.name}`}
