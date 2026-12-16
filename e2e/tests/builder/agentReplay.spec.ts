@@ -2,6 +2,7 @@ import { authorSpace, container, heading, paragraph } from '@plitzi/sdk-authorin
 import { schemaToWire } from '@plitzi/sdk-shared/network';
 
 import { describeTarget, expect, isMockBackend, test } from '../../fixtures';
+import { VIEWER_ID } from '../../mock';
 
 import type { Page, WebSocketRoute } from '@playwright/test';
 
@@ -69,7 +70,8 @@ const serveAgent = async (page: Page) => {
         const agent = {
           instanceId: AGENT,
           color: '#7c3aed',
-          user: { firstName: 'Claude', surName: '' },
+          // The agent of whom the builder is open for: the one it follows as it joins, and plays the change of.
+          user: { id: VIEWER_ID, firstName: 'Claude', surName: '' },
           agent: { for: 'ana' }
         };
         // INIT: who is on the space as the builder joins — the agent.

@@ -1,7 +1,7 @@
 import { authorSpace, heading } from '@plitzi/sdk-authoring';
 
 import { describeTarget, expect, isMockBackend, test } from '../../fixtures';
-import { mockSketches } from '../../mock';
+import { mockSketches, VIEWER_ID } from '../../mock';
 
 import type { SketchServer, SketchTold } from '../../mock';
 import type { Page, WebSocketRoute } from '@playwright/test';
@@ -97,7 +97,8 @@ const serveAgent = async (page: Page) => {
         const agent = {
           instanceId: AGENT,
           color: '#7c3aed',
-          user: { firstName: 'Claude', surName: '' },
+          // The agent of whom the builder is open for: the one it follows as it joins, and plays the change of.
+          user: { id: VIEWER_ID, firstName: 'Claude', surName: '' },
           agent: { for: 'ana' }
         };
         socket.send(frame(0, { collaborators: [agent], instanceId: 'server' }));

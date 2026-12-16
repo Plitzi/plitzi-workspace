@@ -24,6 +24,12 @@ type GraphQLBody = { operationName?: string; variables?: Record<string, unknown>
  *  them. A spec that needs a different one says so: `test.use({ mockSpace: minimalSpace() })`. */
 export const defaultMockSpace = (): OfflineDataRaw => plainSpace();
 
+/**
+ * Who the builder is open for, as the space's comments and reviews say: an agent at work for them is theirs — the one
+ * agent a builder follows as it joins.
+ */
+export const VIEWER_ID = 1;
+
 /** Everything the builder needs to draw a space: what it is called, its elements, its stylesheet. */
 /** Apollo normalises what it stores, and it reports every field the query asked for but the response did not
  *  carry — as a console error, which the suite's guard then fails on. So the mock has to answer with the SHAPE
@@ -329,7 +335,7 @@ const handlers: Record<string, ((space: OfflineDataRaw, variables: Record<string
   SpaceCommentsQuery: () => ({
     data: {
       SpaceComments: {
-        viewerId: null,
+        viewerId: VIEWER_ID,
         threads: [],
         people: [],
         settings: { deleteAfterDays: 30, __typename: 'SpaceCommentSettings' },
@@ -346,12 +352,22 @@ const handlers: Record<string, ((space: OfflineDataRaw, variables: Record<string
   SpaceReviewsQuery: () => ({
     data: {
       SpaceReviews: {
-        viewerId: null,
+        viewerId: VIEWER_ID,
         reviews: [],
         policies: [],
         approvers: [],
         gate: { included: true, requires: null, upgradeUrl: null, __typename: 'SpaceCollaborationTool' },
         __typename: 'SpaceReviews'
+      }
+    }
+  }),
+  // The space's branches: none open. The canvas bar and the preview's Compare tab read them on boot.
+  SpaceBranchesQuery: () => ({
+    data: {
+      SpaceBranches: {
+        branches: [],
+        gate: { included: true, requires: null, upgradeUrl: null, __typename: 'SpaceCollaborationTool' },
+        __typename: 'SpaceBranches'
       }
     }
   }),
