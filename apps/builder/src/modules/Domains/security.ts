@@ -52,13 +52,14 @@ const HSTS_SUMMARY: Record<SpaceDomainHsts, string> = {
   off: 'Not kept on https'
 };
 
-/** What one domain holds its pages to, in a line: its https, its script policy and who may frame it. */
-export const domainSecurityWords = (security: SpaceDomainSecurity, sitePolicy: SpaceScriptPolicy): string =>
+/**
+ * What one domain holds its pages to, in a line beside its policy's badge: whose script policy it keeps, its https and
+ * who may frame it.
+ */
+export const domainSecurityWords = (security: SpaceDomainSecurity): string =>
   [
-    HSTS_SUMMARY[security.hsts],
-    security.scriptPolicy
-      ? `scripts: ${SCRIPT_POLICY_WORDS[security.scriptPolicy].label.toLowerCase()} (its own)`
-      : `scripts: same as your Plitzi address (${SCRIPT_POLICY_WORDS[sitePolicy].label.toLowerCase()})`,
+    security.scriptPolicy ? 'Its own script policy' : 'Script policy of your Plitzi address',
+    HSTS_SUMMARY[security.hsts].toLowerCase(),
     security.frameAncestors.length === 0
       ? 'framed only by your domains'
       : `framed by ${String(security.frameAncestors.length)} other ${security.frameAncestors.length === 1 ? 'site' : 'sites'} too`
@@ -73,3 +74,13 @@ export const reportsOn = <T extends { page: string }>(reports: readonly T[], dom
       return false;
     }
   });
+
+/** An address's script policy as a list says it at a glance, in a word and a tone. */
+export const SCRIPT_POLICY_BADGE: Record<
+  SpaceScriptPolicy,
+  { label: string; tone: 'success' | 'neutral' | 'caution' }
+> = {
+  enforce: { label: 'Enforced', tone: 'success' },
+  'report-only': { label: 'Reports only', tone: 'neutral' },
+  off: { label: 'No script policy', tone: 'caution' }
+};

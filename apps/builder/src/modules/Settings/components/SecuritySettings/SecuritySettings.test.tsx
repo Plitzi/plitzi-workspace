@@ -1,4 +1,4 @@
-import { fireEvent, render } from '@testing-library/react';
+import { fireEvent, render, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { EventBridge, EventBridgeContext } from '@plitzi/sdk-event-bridge';
@@ -21,8 +21,9 @@ const emit = vi.spyOn(eventBridge, 'emit').mockResolvedValue([]);
 const open = vi.fn();
 const openPanel = vi.fn();
 
+let ids = 0;
 const address = (domain: string, extra: Partial<SpaceTarget>): SpaceTarget =>
-  ({ id: domain.length, domain, ownAddress: false, plitziOwned: false, security: null, ...extra }) as SpaceTarget;
+  ({ id: (ids += 1), domain, ownAddress: false, plitziOwned: false, security: null, ...extra }) as SpaceTarget;
 
 const secured = (domain: string, security: SpaceDomainSecurity): SpaceTarget => address(domain, { security });
 
@@ -70,15 +71,14 @@ beforeEach(() => {
 describe('SecuritySettings', () => {
   // A script policy depends on what an address's pages load: each is said apart, and set on its own page.
   it('says what each address keeps to, its own or the Plitzi address’s', () => {
-    const { getByText } = renderWith([OWN, SHOP, CAFE], { scriptPolicy: 'report-only' });
+    const { getByRole } = renderWith([OWN, SHOP, CAFE], { scriptPolicy: 'report-only' });
 
-    expect(getByText('Your Plitzi address · scripts: report only · https and framing: Plitzi’s')).toBeTruthy();
-    expect(
-      getByText('Kept on https, with its sub-domains · scripts: enforce (its own) · framed by 1 other site too')
-    ).toBeTruthy();
-    expect(
-      getByText('Kept on https · scripts: same as your Plitzi address (report only) · framed only by your domains')
-    ).toBeTruthy();
+    const list = within(getByRole('list', { name: 'Each address' }));
+    expect(list.getAllByRole('listitem').map(item => item.textContent)).toEqual([
+      'shop.plitzi.appYour Plitzi address · https and framing: Plitzi’sReports only',
+      'shop.exampleIts own script policy · kept on https, with its sub-domains · framed by 1 other site tooEnforced',
+      'cafe.exampleScript policy of your Plitzi address · kept on https · framed only by your domainsReports only'
+    ]);
   });
 
   it('opens an address on its page in Domains', () => {
@@ -94,7 +94,7 @@ describe('SecuritySettings', () => {
   it('says a domain of your own sets its own, and where one is added', () => {
     const { getByRole, getByText } = renderWith([OWN]);
 
-    expect(getByText('No domain of your own yet')).toBeTruthy();
+    expect(getByText(/No domain of your own yet/)).toBeTruthy();
     fireEvent.click(getByRole('button', { name: 'Add a domain' }));
     expect(openPanel).toHaveBeenCalledWith('settings', { section: 'domains', domain: '' });
   });

@@ -1,11 +1,10 @@
 import Button from '@plitzi/plitzi-ui/Button';
 import { useCallback } from 'react';
 
-import SettingRow from '@pmodules/App/components/SettingRow';
 import ViewSection from '@pmodules/App/components/ViewSection';
 import useOpenSettings from '@pmodules/App/hooks/useOpenSettings';
 import useSpaceTargets from '@pmodules/App/hooks/useSpaceTargets';
-import { domainSecurityWords, SCRIPT_POLICY_WORDS } from '@pmodules/Domains/security';
+import { domainSecurityWords } from '@pmodules/Domains/security';
 
 import AddressRow from '../AddressRow';
 
@@ -38,33 +37,35 @@ const DomainsSecurity = ({ sitePolicy }: DomainsSecurityProps) => {
       description="Its script policy, its https and the sites that may frame it are set on its page in Domains: each address loads its own scripts, so each keeps to its own."
       rows
     >
-      {address && (
-        <AddressRow
-          domain={address.domain}
-          summary={`Your Plitzi address · scripts: ${SCRIPT_POLICY_WORDS[sitePolicy].label.toLowerCase()} · https and framing: Plitzi’s`}
-          onOpen={handleOpenDomain}
-        />
-      )}
+      <ul aria-label="Each address" className="divide-ui-line flex flex-col divide-y">
+        {address && (
+          <AddressRow
+            domain={address.domain}
+            summary="Your Plitzi address · https and framing: Plitzi’s"
+            policy={sitePolicy}
+            onOpen={handleOpenDomain}
+          />
+        )}
+        {own.map(target => (
+          <AddressRow
+            key={target.id}
+            domain={target.domain}
+            summary={target.security ? domainSecurityWords(target.security) : ''}
+            policy={target.security?.scriptPolicy ?? sitePolicy}
+            onOpen={handleOpenDomain}
+          />
+        ))}
+      </ul>
       {catalog && own.length === 0 && (
-        <SettingRow
-          label="No domain of your own yet"
-          description="Add one to choose how far browsers keep to https on it, a script policy of its own and the sites that may frame it."
-        >
-          <div className="flex justify-end">
-            <Button size="sm" intent="secondary" onClick={handleAddDomain}>
-              Add a domain
-            </Button>
-          </div>
-        </SettingRow>
+        <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-3.5">
+          <span className="text-ui-fg-subtle text-xs">
+            No domain of your own yet: one sets its own https, script policy and the sites that may frame it.
+          </span>
+          <Button size="xs" intent="secondary" onClick={handleAddDomain}>
+            Add a domain
+          </Button>
+        </div>
       )}
-      {own.map(target => (
-        <AddressRow
-          key={target.id}
-          domain={target.domain}
-          summary={target.security ? domainSecurityWords(target.security, sitePolicy) : ''}
-          onOpen={handleOpenDomain}
-        />
-      ))}
     </ViewSection>
   );
 };
