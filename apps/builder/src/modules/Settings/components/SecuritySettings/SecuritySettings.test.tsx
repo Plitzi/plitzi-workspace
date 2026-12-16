@@ -84,7 +84,7 @@ describe('SecuritySettings', () => {
     const list = within(getByRole('list', { name: 'Each address' }));
     expect(list.getAllByRole('listitem').map(item => item.textContent)).toEqual([
       'shop.plitzi.appYour Plitzi address · script policy, https and framing: Plitzi’sReports only',
-      'shop.exampleIts own script policy · kept on https, with its sub-domains · framed by 1 other site too · content sources listed · 1 header of its ownEnforced',
+      'shop.exampleIts own script policy · kept on https, with its sub-domains · framed by 1 other site too · a Content-Security-Policy of its own · 1 header of its ownEnforced',
       'cafe.examplePlitzi’s default script policy · kept on https · framed only by your domainsReports only'
     ]);
   });

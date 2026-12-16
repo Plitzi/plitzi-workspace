@@ -32,13 +32,16 @@
 
 ## Server
 
-- **Content sources and headers of your own, for every deployment**: `createServer`'s `security.contentSecurity` lists
-  the sources each kind of content a page loads may come from (`connect-src`, `img-src`, `font-src`, `style-src`,
-  `media-src`, `frame-src`, `worker-src`, `manifest-src`, `form-action`, `upgradeInsecureRequests`) — sent with the
-  script policy and as it is, reported or enforced — and `security.headers` adds headers to every response, over the
-  defaults of the same name. A host adds its own through `space.resolve` (`SSRDeploymentSecurity.contentSecurity`,
+- **A Content-Security-Policy of your own, kind by kind, and headers of your own, for every deployment**:
+  `createServer`'s `security.contentSecurity` sets each directive — `script-src`, `default-src`, `connect-src`,
+  `img-src`, `font-src`, `style-src`, `media-src`, `frame-src`, `worker-src`, `manifest-src`, `form-action`,
+  `object-src`, `base-uri`, `upgradeInsecureRequests` — sent with the script policy and as it is, reported or
+  enforced. `script-src` listed turns the page's scripts from `'strict-dynamic'` into a list: the render's nonce, the
+  address, the origins of the server's own plugins (`PluginManager.remoteOrigins`) and what is listed, `'unsafe-eval'`
+  and `'wasm-unsafe-eval'` among them; `object-src` and `base-uri` stay `'none'` until listed. `security.headers` adds
+  headers to every response, over the defaults of the same name. A host adds its own through `space.resolve` (`SSRDeploymentSecurity.contentSecurity`,
   `.headers`). Both are checked as the server starts (`checkContentSecurity`, `checkResponseHeaders`,
-  `@plitzi/sdk-kernel/http`): no `script-src` (the page's scripts are trusted by its nonce), and no header something
+  `@plitzi/sdk-kernel/http`): never `script-src 'none'`, which would stop the page itself, and no header something
   else sets — the policies, HSTS, framing, cookies, what the server says of what it sends — each refusal naming what
   sets it. Their words are `@plitzi/sdk-shared/responseSecurity`'s.
 

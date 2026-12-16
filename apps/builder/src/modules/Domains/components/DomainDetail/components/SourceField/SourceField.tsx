@@ -4,6 +4,8 @@ import { useCallback } from 'react';
 import { CONTENT_SECURITY_WORDS } from '@plitzi/sdk-shared/responseSecurity';
 import SettingRow from '@pmodules/App/components/SettingRow';
 
+import { DIRECTIVE_EMPTY_WORDS } from '../../../../security';
+
 import type { ContentSecurityDirective } from '@plitzi/sdk-shared/responseSecurity';
 
 export type SourceFieldProps = {
@@ -22,7 +24,7 @@ const SourceField = ({ directive, value, onChange }: SourceFieldProps) => {
         size="sm"
         id={`source-${directive}`}
         name={directive}
-        placeholder="Any source"
+        placeholder={DIRECTIVE_EMPTY_WORDS[directive]}
         value={value}
         onChange={handleChange}
       />

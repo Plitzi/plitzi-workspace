@@ -25,8 +25,8 @@ const fieldsOf = (security: ContentSecurity): Partial<Record<ContentSecurityDire
   Object.fromEntries(CONTENT_SECURITY_DIRECTIVES.map(directive => [directive, sourcesText(security[directive])]));
 
 /**
- * Where each kind of content this domain's pages load may come from, beside the domain itself — sent with its script
- * policy and as it is: reported while it reports (what a list misses shows in its reports), refused once enforced.
+ * The domain's Content-Security-Policy, kind by kind — scripts first — beside the domain itself: sent with its script
+ * policy and as it is, reported while it reports (what a list misses shows in its reports), refused once enforced.
  */
 const ContentSources = ({ domain, kept, onSaved }: ContentSourcesProps) => {
   const { mutate } = useBuilderNetwork();
@@ -71,8 +71,8 @@ const ContentSources = ({ domain, kept, onSaved }: ContentSourcesProps) => {
   return (
     <ViewSection
       id="content-sources"
-      title="Content sources"
-      description="Where each kind of content its pages load may come from, beside this domain itself — addresses (https://cdn.example.com, *.example.com) or data: and blob:. A kind left empty may come from anywhere. They follow the script policy: reported while it reports, refused once it is enforced."
+      title="Content-Security-Policy"
+      description="Where each kind of content its pages load may come from, beside this domain itself — addresses (https://cdn.example.com, *.example.com), data:, blob: or 'none'. Listing scripts replaces Plitzi’s trust in what the site’s own scripts load: add every script source the pages use; Plitzi keeps its own. Empty, each says what Plitzi sends. They follow the script policy: reported while it reports, refused once it is enforced."
       rows
       footer={
         <div className="flex w-full flex-wrap items-center justify-between gap-3">

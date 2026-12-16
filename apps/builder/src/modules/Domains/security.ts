@@ -62,7 +62,7 @@ export const domainSecurityWords = (security: SpaceDomainSecurity): string =>
       ? 'framed only by your domains'
       : `framed by ${String(security.frameAncestors.length)} other ${security.frameAncestors.length === 1 ? 'site' : 'sites'} too`,
     ...(Object.keys(security.contentSecurity).some(key => key !== 'upgradeInsecureRequests')
-      ? ['content sources listed']
+      ? ['a Content-Security-Policy of its own']
       : []),
     ...(Object.keys(security.headers).length > 0
       ? [
@@ -126,3 +126,20 @@ export const headerRowsOf = (headers: ResponseHeaders): HeaderRow[] =>
 /** The form's headers, as the server takes them: a row with no name is left out. */
 export const headersOfRows = (rows: readonly HeaderRow[]): ResponseHeaders =>
   Object.fromEntries(rows.filter(row => row.name.trim() !== '').map(row => [row.name.trim(), row.value]));
+
+/** What each kind keeps to while its field is empty: what Plitzi sends, said in the field. */
+export const DIRECTIVE_EMPTY_WORDS: Record<ContentSecurityDirective, string> = {
+  'script-src': 'Plitzi’s: the site’s own and what they load',
+  'default-src': 'No list',
+  'connect-src': 'Any source',
+  'img-src': 'Any source',
+  'font-src': 'Any source',
+  'style-src': 'Any source',
+  'media-src': 'Any source',
+  'frame-src': 'Any source',
+  'worker-src': 'Any source',
+  'manifest-src': 'Any source',
+  'form-action': 'Any source',
+  'object-src': 'None (Plitzi’s)',
+  'base-uri': 'None (Plitzi’s)'
+};

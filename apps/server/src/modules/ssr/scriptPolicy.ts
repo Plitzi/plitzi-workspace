@@ -1,6 +1,11 @@
 import { randomBytes } from 'node:crypto';
 
-import { contentSecurityDirectives, frameAncestorsOf, mergeContentSecurity } from '@plitzi/sdk-kernel/http';
+import {
+  contentSecurityDirectives,
+  frameAncestorsOf,
+  mergeContentSecurity,
+  pageScriptDirectives
+} from '@plitzi/sdk-kernel/http';
 import { TRUSTED_TYPES_POLICIES } from '@plitzi/sdk-shared/helpers';
 
 import type { SSRPageSecurityConfig } from '../../types';
@@ -42,17 +47,6 @@ export const scriptPolicyMode = (
   return chosen === 'off' || chosen === false ? undefined : chosen;
 };
 
-/**
- * What a page rendered with `nonce` is held to: its own scripts, what they load (`'strict-dynamic'`), and no plugin
- * object nor `<base>` that would move where the page's scripts come from. `'unsafe-inline'` and `https:` are there for
- * a browser that knows neither nonces nor `'strict-dynamic'`, and one that does ignores both.
- */
-const scriptDirectives = (nonce: string): string[] => [
-  `script-src 'nonce-${nonce}' 'strict-dynamic' 'unsafe-inline' https:`,
-  "object-src 'none'",
-  "base-uri 'none'"
-];
-
 /** Markup written into the page only through the SDK's named policies (`TRUSTED_TYPES_POLICIES`). */
 const trustedTypesDirectives = (): string[] => [
   "require-trusted-types-for 'script'",
@@ -73,22 +67,26 @@ export const pagePolicies = ({
   mode,
   trustedTypes,
   frameAncestors,
-  contentSecurity = {}
+  contentSecurity = {},
+  ownScriptOrigins = []
 }: {
   nonce: string;
   mode: 'report-only' | 'enforce' | undefined;
   trustedTypes: boolean;
   frameAncestors: string | undefined;
   contentSecurity?: ContentSecurity;
+  /** Where the server's own scripts come from besides the page's address: plugins published elsewhere. */
+  ownScriptOrigins?: readonly string[];
 }): { enforced?: string; reportOnly?: string } => {
   const content = mode && nonce ? contentSecurityDirectives(contentSecurity) : { listed: [], upgrade: false };
+  const scripts = mode && nonce ? pageScriptDirectives(nonce, contentSecurity, ownScriptOrigins) : [];
   const enforced = [
     ...(frameAncestors ? [frameAncestors] : []),
     ...(content.upgrade ? ['upgrade-insecure-requests'] : []),
-    ...(mode === 'enforce' && nonce ? [...scriptDirectives(nonce), ...content.listed, REPORT_TO] : [])
+    ...(mode === 'enforce' ? [...scripts, ...content.listed, REPORT_TO] : [])
   ];
   const reported = [
-    ...(mode === 'report-only' && nonce ? [...scriptDirectives(nonce), ...content.listed] : []),
+    ...(mode === 'report-only' ? [...scripts, ...content.listed] : []),
     ...(mode && trustedTypes ? trustedTypesDirectives() : [])
   ];
 
@@ -98,19 +96,25 @@ export const pagePolicies = ({
   };
 };
 
-/** The page's policies on its response (`pagePolicies`), for the host it was asked on; none without a nonce. */
+/**
+ * The page's policies on its response (`pagePolicies`), for the host it was asked on; none without a nonce.
+ * `ownScriptOrigins` are where the server's own scripts come from besides the page's address (`PluginManager
+ * .remoteOrigins`): a script-src list keeps them, or the page's own plugins would be refused.
+ */
 export const sendScriptPolicy = (
   res: Pick<SSRResponseHelpers, 'setHeader'>,
   security: SSRPageSecurityConfig | undefined,
   nonce: string,
-  deployment: SSRSpaceDeployment | undefined
+  deployment: SSRSpaceDeployment | undefined,
+  ownScriptOrigins: readonly string[] = []
 ): void => {
   const { enforced, reportOnly } = pagePolicies({
     nonce,
     mode: scriptPolicyMode(security, deployment),
     trustedTypes: security?.trustedTypes !== false,
     frameAncestors: frameAncestorsOf(security, deployment),
-    contentSecurity: mergeContentSecurity(security?.contentSecurity, deployment?.security?.contentSecurity)
+    contentSecurity: mergeContentSecurity(security?.contentSecurity, deployment?.security?.contentSecurity),
+    ownScriptOrigins
   });
   if (enforced) {
     res.setHeader('Content-Security-Policy', enforced);

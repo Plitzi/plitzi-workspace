@@ -72,8 +72,8 @@ describe('an option said the old way', () => {
     expect(start({ security: { headers: { 'Strict-Transport-Security': 'max-age=0' } } })).toThrow(
       'security is refused: Strict-Transport-Security is not set here: it is set by the domain’s https setting (hsts)'
     );
-    expect(start({ security: { contentSecurity: { 'script-src': ['https://cdn.example.com'] } } })).toThrow(
-      "script-src is not listed: a page's scripts are trusted by its nonce"
+    expect(start({ security: { contentSecurity: { 'script-src': ["'none'"] } } })).toThrow(
+      "script-src: 'none' would stop the page's own scripts"
     );
   });
 

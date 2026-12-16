@@ -69,6 +69,22 @@ describe('a page’s policies', () => {
     ).toEqual({});
   });
 
+  // Listed scripts replace 'strict-dynamic': the server's own plugins stay on the list, or the page would stop.
+  it('list the scripts a page may run, with its own plugins’ origins, once its owner lists any', () => {
+    const { reportOnly } = pagePolicies({
+      nonce: 'abc',
+      mode: 'report-only',
+      trustedTypes: false,
+      frameAncestors: undefined,
+      contentSecurity: { 'script-src': ['https://www.googletagmanager.com'] },
+      ownScriptOrigins: ['https://plugins.example']
+    });
+
+    expect(reportOnly).toBe(
+      "script-src 'nonce-abc' 'self' https://plugins.example https://www.googletagmanager.com; object-src 'none'; base-uri 'none'; report-uri /_plitzi/csp-report"
+    );
+  });
+
   // Unguessable, and new on every render: a script written into a page cannot carry one it never saw.
   it('name a different nonce each render, of 128 bits', () => {
     const nonces = new Set(Array.from({ length: 50 }, newScriptNonce));

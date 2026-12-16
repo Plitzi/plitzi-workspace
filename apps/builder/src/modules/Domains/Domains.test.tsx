@@ -157,7 +157,7 @@ describe('Domains', () => {
     expect(queryByRole('region', { name: 'DNS records' })).toBeNull();
     expect(queryByRole('region', { name: 'Script policy' })).toBeNull();
     expect(queryByRole('region', { name: 'Https and framing' })).toBeNull();
-    expect(queryByRole('region', { name: 'Content sources' })).toBeNull();
+    expect(queryByRole('region', { name: 'Content-Security-Policy' })).toBeNull();
     expect(queryByRole('region', { name: 'Remove this domain' })).toBeNull();
     expect(getByText('Plitzi’s: report only')).toBeTruthy();
     expect(queryByRole('button', { name: 'Save' })).toBeNull();
@@ -279,7 +279,7 @@ describe('Domains', () => {
     expect(card.getByText('Saved. shop.example is held to it now.')).toBeTruthy();
   });
 
-  it('saves the kinds of content its pages may load, each with its sources, as the server kept them', async () => {
+  it('saves its Content-Security-Policy kind by kind, scripts too, as the server kept them', async () => {
     mutate.mockResolvedValue({
       success: true,
       result: {
@@ -297,8 +297,15 @@ describe('Domains', () => {
     const { getByRole } = renderWith([target('shop.example')]);
 
     await click(getByRole('button', { name: /^shop\.example/ }));
-    const sources = within(getByRole('region', { name: 'Content sources' }));
+    const sources = within(getByRole('region', { name: 'Content-Security-Policy' }));
     expect(sources.getByRole('button', { name: 'Save' })).toHaveProperty('disabled', true);
+    expect(sources.getByLabelText('Scripts, beside the site’s own')).toHaveProperty(
+      'placeholder',
+      'Plitzi’s: the site’s own and what they load'
+    );
+    fireEvent.change(sources.getByLabelText('Scripts, beside the site’s own'), {
+      target: { value: 'https://www.googletagmanager.com' }
+    });
     fireEvent.change(sources.getByLabelText('Images'), { target: { value: 'https://cdn.example.com,  data:' } });
     fireEvent.click(sources.getByLabelText('Upgrade http requests to https'));
     await click(sources.getByRole('button', { name: 'Save' }));
@@ -307,7 +314,11 @@ describe('Domains', () => {
       'SpaceSetDomainSecurity',
       {
         domain: 'shop.example',
-        contentSecurity: { 'img-src': ['https://cdn.example.com', 'data:'], upgradeInsecureRequests: true }
+        contentSecurity: {
+          'script-src': ['https://www.googletagmanager.com'],
+          'img-src': ['https://cdn.example.com', 'data:'],
+          upgradeInsecureRequests: true
+        }
       },
       true,
       false

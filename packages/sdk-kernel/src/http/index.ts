@@ -39,7 +39,8 @@ export {
   checkResponseHeaders,
   contentSecurityDirectives,
   mergeContentSecurity,
-  mergeResponseHeaders
+  mergeResponseHeaders,
+  pageScriptDirectives
 } from './responseSecurity';
 export type { Checked } from './responseSecurity';
 export { verifySignature } from './signature';

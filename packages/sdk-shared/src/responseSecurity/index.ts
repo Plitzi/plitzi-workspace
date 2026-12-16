@@ -5,10 +5,14 @@
  */
 
 /**
- * The kinds of content a page's policy may list sources for. No `script-src`: a page's scripts are trusted by the
- * render's nonce and what they load by `'strict-dynamic'`, under which a browser ignores a list of hosts.
+ * The kinds of content a page's policy may list sources for, each granular. `script-src` listed turns the page's scripts
+ * from `'strict-dynamic'` — everything the page's own scripts load — into a list: the render's nonce, the address
+ * itself, the origins the server's own scripts come from, and the sources listed. `object-src` and `base-uri` are
+ * `'none'` until listed.
  */
 export const CONTENT_SECURITY_DIRECTIVES = [
+  'script-src',
+  'default-src',
   'connect-src',
   'img-src',
   'font-src',
@@ -17,7 +21,9 @@ export const CONTENT_SECURITY_DIRECTIVES = [
   'frame-src',
   'worker-src',
   'manifest-src',
-  'form-action'
+  'form-action',
+  'object-src',
+  'base-uri'
 ] as const;
 
 export type ContentSecurityDirective = (typeof CONTENT_SECURITY_DIRECTIVES)[number];
@@ -35,6 +41,8 @@ export type ResponseHeaders = Record<string, string>;
 
 /** What each kind of content is, in words a person reads before choosing its sources. */
 export const CONTENT_SECURITY_WORDS: Record<ContentSecurityDirective, string> = {
+  'script-src': 'Scripts, beside the site’s own',
+  'default-src': 'Anything not listed here',
   'connect-src': 'Connections — fetch, XHR and websockets',
   'img-src': 'Images',
   'font-src': 'Fonts',
@@ -43,5 +51,7 @@ export const CONTENT_SECURITY_WORDS: Record<ContentSecurityDirective, string> = 
   'frame-src': 'Pages it shows in a frame',
   'worker-src': 'Workers',
   'manifest-src': 'Web app manifests',
-  'form-action': 'Where its forms are sent'
+  'form-action': 'Where its forms are sent',
+  'object-src': 'Plugins and embeds (<object>, <embed>)',
+  'base-uri': 'The page’s base address (<base>)'
 };

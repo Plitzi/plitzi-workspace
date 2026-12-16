@@ -289,7 +289,7 @@ const drawRequest = async (
       res.setHeader('X-Robots-Tag', 'noindex, nofollow');
     }
 
-    sendScriptPolicy(res, config.security, page.nonce, req.ctx.spaceDeployment);
+    sendScriptPolicy(res, config.security, page.nonce, req.ctx.spaceDeployment, pluginManager.remoteOrigins());
     // A copy of the compressed forms: one made for a client that takes another encoding is not added to the kept page
     // behind the cache's back, where its bytes would go uncounted.
     if (resumed !== undefined) {
@@ -412,7 +412,7 @@ const drawRequest = async (
       return;
     }
 
-    sendScriptPolicy(res, config.security, rendered.nonce, req.ctx.spaceDeployment);
+    sendScriptPolicy(res, config.security, rendered.nonce, req.ctx.spaceDeployment, pluginManager.remoteOrigins());
     // The kept page's compressed forms are this response only when the page is kept whole: a shell kept without its
     // server elements is not the page sent, which has their branches drawn for this visit.
     const sentAsKept = page !== undefined && page.postponed === undefined;

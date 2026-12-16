@@ -99,6 +99,8 @@ export const standInFor = async (
   res.setHeader('Cache-Control', 'no-store');
   res.setHeader('X-Robots-Tag', 'noindex, nofollow');
   res.setHeader(UNAVAILABLE_RESPONSE_HEADER, 'platform');
+  // Its own address alone for its scripts: a stand-in is sent where the space was not resolved, so no domain's list
+  // applies, and a server-wide script-src keeps the SDK — served here — whatever plugins it loses.
   sendScriptPolicy(res, security, copy.nonce, req.ctx.spaceDeployment);
   res.send(copy.html);
 

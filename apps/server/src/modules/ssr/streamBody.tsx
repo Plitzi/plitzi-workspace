@@ -144,7 +144,7 @@ export const streamBody = async (
           return;
         }
 
-        sendScriptPolicy(res, config.security, nonce, req.ctx.spaceDeployment);
+        sendScriptPolicy(res, config.security, nonce, req.ctx.spaceDeployment, pluginManager.remoteOrigins());
         res.write(Buffer.from(head, 'utf-8'));
         pipe(writable);
       },

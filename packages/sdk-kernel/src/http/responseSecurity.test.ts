@@ -5,7 +5,8 @@ import {
   checkResponseHeaders,
   contentSecurityDirectives,
   mergeContentSecurity,
-  mergeResponseHeaders
+  mergeResponseHeaders,
+  pageScriptDirectives
 } from './responseSecurity';
 
 describe('checkContentSecurity', () => {
@@ -29,22 +30,33 @@ describe('checkContentSecurity', () => {
     });
   });
 
-  it('refuses scripts, a kind it does not know and a source that is none, saying what to write', () => {
+  it('refuses a kind it does not know, a keyword the kind does not take and a source that is none', () => {
     const checked = checkContentSecurity({
-      'script-src': ['https://cdn.example.com'],
-      'object-src': ["'none'"],
+      'child-src': ["'none'"],
       'img-src': ['https://cdn.example.com; script-src *', "'unsafe-inline'"],
+      'style-src': ["'unsafe-eval'"],
       upgradeInsecureRequests: 'yes'
     });
 
-    expect(checked.ok).toBe(false);
     expect(checked.ok ? [] : checked.problems).toEqual([
-      "script-src is not listed: a page's scripts are trusted by its nonce, and what they load by 'strict-dynamic'",
-      'object-src is not a kind of content: one of connect-src, img-src, font-src, style-src, media-src, frame-src, worker-src, manifest-src, form-action',
+      expect.stringContaining('child-src is not a kind of content: one of script-src, default-src'),
       expect.stringContaining('img-src: https://cdn.example.com; script-src * is not a source: write an address'),
       "img-src: 'unsafe-inline' is not one img-src takes",
+      "style-src: 'unsafe-eval' is not one style-src takes",
       'upgradeInsecureRequests is true or false'
     ]);
+  });
+
+  // Scripts are granular too: their sources and eval, never 'none', which would stop the page's own.
+  it('takes the scripts a page may load and eval for them, and refuses none at all', () => {
+    expect(checkContentSecurity({ 'script-src': ['https://www.googletagmanager.com', "'wasm-unsafe-eval'"] })).toEqual({
+      ok: true,
+      value: { 'script-src': ['https://www.googletagmanager.com', "'wasm-unsafe-eval'"] }
+    });
+    expect(checkContentSecurity({ 'script-src': ["'none'"] })).toEqual({
+      ok: false,
+      problems: ["script-src: 'none' would stop the page's own scripts — list the sources it may load besides them"]
+    });
   });
 });
 
@@ -96,14 +108,48 @@ describe('merging the server’s and a host’s', () => {
   });
 });
 
+describe('pageScriptDirectives', () => {
+  it('trusts what the page’s own scripts load until scripts are listed', () => {
+    expect(pageScriptDirectives('abc', {}, ['https://plugins.example'])).toEqual([
+      "script-src 'nonce-abc' 'strict-dynamic' 'unsafe-inline' https:",
+      "object-src 'none'",
+      "base-uri 'none'"
+    ]);
+  });
+
+  // A list instead of 'strict-dynamic': what the server's own scripts load from must be on it, or its plugins stop.
+  it('lists the nonce, the address, the server’s own origins and the sources once scripts are listed', () => {
+    expect(
+      pageScriptDirectives(
+        'abc',
+        {
+          'script-src': ['https://www.googletagmanager.com'],
+          'object-src': ['https://player.example'],
+          'base-uri': ["'self'"]
+        },
+        ['https://plugins.example']
+      )
+    ).toEqual([
+      "script-src 'nonce-abc' 'self' https://plugins.example https://www.googletagmanager.com",
+      "object-src 'self' https://player.example",
+      "base-uri 'self'"
+    ]);
+  });
+});
+
 describe('contentSecurityDirectives', () => {
   it('lists the address itself with each kind’s sources, unless it lists none', () => {
     expect(
       contentSecurityDirectives({
+        'script-src': ['https://www.googletagmanager.com'],
+        'default-src': ["'none'"],
         'img-src': ['https://cdn.example.com'],
         'frame-src': ["'none'"],
         upgradeInsecureRequests: true
       })
-    ).toEqual({ listed: ["img-src 'self' https://cdn.example.com", "frame-src 'none'"], upgrade: true });
+    ).toEqual({
+      listed: ["default-src 'none'", "img-src 'self' https://cdn.example.com", "frame-src 'none'"],
+      upgrade: true
+    });
   });
 });

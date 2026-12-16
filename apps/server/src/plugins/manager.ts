@@ -629,6 +629,21 @@ export class PluginManager {
     return results.filter((e): e is PluginEntry => e !== null && e.js !== undefined);
   }
 
+  /**
+   * Where the scripts of the plugins it serves come from besides this server: the origin of each one published
+   * elsewhere (`toRemoteEntry`). What a page's script policy keeps when its owner lists the scripts it may run.
+   */
+  remoteOrigins(): string[] {
+    const origins = new Set<string>();
+    for (const source of Object.values(this.plugins)) {
+      if (typeof source.js === 'string' && /^https?:\/\//.test(source.js)) {
+        origins.add(new URL(source.js).origin);
+      }
+    }
+
+    return [...origins];
+  }
+
   getComponents(): Record<string, unknown> {
     const out: Record<string, unknown> = {};
     for (const [name, source] of Object.entries(this.plugins)) {

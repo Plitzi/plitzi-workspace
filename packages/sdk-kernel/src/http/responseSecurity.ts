@@ -9,6 +9,8 @@ import type { ContentSecurity, ContentSecurityDirective, ResponseHeaders } from 
 
 /** Every kind of content a policy may list, held to the vocabulary's by the compiler: one more there fails here. */
 const DIRECTIVES: Record<ContentSecurityDirective, true> = {
+  'script-src': true,
+  'default-src': true,
   'connect-src': true,
   'img-src': true,
   'font-src': true,
@@ -17,8 +19,13 @@ const DIRECTIVES: Record<ContentSecurityDirective, true> = {
   'frame-src': true,
   'worker-src': true,
   'manifest-src': true,
-  'form-action': true
+  'form-action': true,
+  'object-src': true,
+  'base-uri': true
 };
+
+/** What the page's own policy writes itself from what is listed (`pageScriptDirectives`), never as a plain list. */
+const PAGE_OWN: readonly ContentSecurityDirective[] = ['script-src', 'object-src', 'base-uri'];
 
 // Object.keys says string of any object; these are exactly DIRECTIVES' keys, which the Record holds to the union.
 const DIRECTIVE_LIST = Object.keys(DIRECTIVES) as ContentSecurityDirective[];
@@ -30,11 +37,16 @@ const MAX_HEADER_VALUE = 1024;
 /** A scheme a source may be: what a page loads besides addresses. */
 const SCHEME_SOURCES = ['https:', 'wss:', 'data:', 'blob:', 'mediastream:'];
 
-/** A keyword a source may be: `'unsafe-inline'` only where styles are listed, scripts never being. */
+/**
+ * A keyword a source may be: `'unsafe-inline'` only for styles — beside a nonce a browser ignores it for scripts —
+ * `'unsafe-eval'` and `'wasm-unsafe-eval'` only for scripts.
+ */
 const KEYWORDS: Partial<Record<string, readonly ContentSecurityDirective[] | 'all'>> = {
   "'self'": 'all',
   "'none'": 'all',
-  "'unsafe-inline'": ['style-src']
+  "'unsafe-inline'": ['style-src'],
+  "'unsafe-eval'": ['script-src'],
+  "'wasm-unsafe-eval'": ['script-src']
 };
 
 /** An address: a scheme (https or wss) or none, a host — its first label may be `*` — an optional port and path. */
@@ -122,11 +134,7 @@ export const checkContentSecurity = (value: unknown): Checked<ContentSecurity> =
     }
 
     if (!isDirective(key)) {
-      problems.push(
-        key === 'script-src' || key === 'default-src'
-          ? `${key} is not listed: a page's scripts are trusted by its nonce, and what they load by 'strict-dynamic'`
-          : `${key} is not a kind of content: one of ${DIRECTIVE_LIST.join(', ')}`
-      );
+      problems.push(`${key} is not a kind of content: one of ${DIRECTIVE_LIST.join(', ')}`);
       continue;
     }
 
@@ -144,6 +152,11 @@ export const checkContentSecurity = (value: unknown): Checked<ContentSecurity> =
     const wrong = sources.map(source => sourceProblem(key, source)).filter(problem => problem !== undefined);
     if (wrong.length > 0) {
       problems.push(...wrong.map(problem => `${key}: ${problem}`));
+      continue;
+    }
+
+    if (key === 'script-src' && sources.includes("'none'")) {
+      problems.push("script-src: 'none' would stop the page's own scripts — list the sources it may load besides them");
       continue;
     }
 
@@ -245,21 +258,48 @@ export const mergeResponseHeaders = (
   return Object.fromEntries(merged.values());
 };
 
+/** One kind's directive for the sources listed: the address itself always among them, unless `'none'` is all. */
+const directiveOf = (directive: ContentSecurityDirective, sources: readonly string[]): string => {
+  const none = sources.length === 1 && sources[0] === "'none'";
+
+  return `${directive} ${none ? "'none'" : [...new Set(["'self'", ...sources])].join(' ')}`;
+};
+
 /**
- * The policy's directives for the sources listed: each kind its own, the address itself always among them (`'self'`)
- * unless `'none'` is all it lists. The upgrade of `http:` requests is apart: it refuses nothing, and a report-only
- * policy ignores it.
+ * The policy's directives for the sources listed, but those the page's own policy writes (`pageScriptDirectives`):
+ * each kind its own, the address itself always among them (`'self'`) unless `'none'` is all it lists. The upgrade of
+ * `http:` requests is apart: it refuses nothing, and a report-only policy ignores it.
  */
 export const contentSecurityDirectives = (security: ContentSecurity): { listed: string[]; upgrade: boolean } => ({
   listed: DIRECTIVE_LIST.flatMap(directive => {
     const sources = security[directive];
-    if (!sources || sources.length === 0) {
-      return [];
-    }
 
-    const none = sources.length === 1 && sources[0] === "'none'";
-
-    return [`${directive} ${none ? "'none'" : [...new Set(["'self'", ...sources])].join(' ')}`];
+    return PAGE_OWN.includes(directive) || !sources || sources.length === 0 ? [] : [directiveOf(directive, sources)];
   }),
   upgrade: security.upgradeInsecureRequests === true
 });
+
+/**
+ * What a page's scripts are held to, with the render's `nonce`: its own scripts and what they load (`'strict-dynamic'`)
+ * while `script-src` lists nothing; once it lists sources, those alone beside the nonce, the address itself and
+ * `ownOrigins` — where the server's own scripts come from (a plugin published elsewhere) — so the page keeps working.
+ * `object-src` and `base-uri` are `'none'` until listed. `'unsafe-inline'` and `https:` follow `'strict-dynamic'` for a
+ * browser that knows neither, and one that does ignores both.
+ */
+export const pageScriptDirectives = (
+  nonce: string,
+  security: ContentSecurity,
+  ownOrigins: readonly string[]
+): string[] => {
+  const scripts = security['script-src'] ?? [];
+  const objects = security['object-src'] ?? [];
+  const base = security['base-uri'] ?? [];
+
+  return [
+    scripts.length > 0
+      ? `script-src ${[...new Set([`'nonce-${nonce}'`, "'self'", ...ownOrigins, ...scripts])].join(' ')}`
+      : `script-src 'nonce-${nonce}' 'strict-dynamic' 'unsafe-inline' https:`,
+    objects.length > 0 ? directiveOf('object-src', objects) : "object-src 'none'",
+    base.length > 0 ? directiveOf('base-uri', base) : "base-uri 'none'"
+  ];
+};
