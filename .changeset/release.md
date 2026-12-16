@@ -89,6 +89,9 @@
   subtracted, exactly as a branch is — the preview's Compare tab (it was Branches) looks at it and lists what changed —
   never in a view of its own over the builder. A review's `Compare with the draft`, its menu's one before and the
   publish sheet's `Compare with what is live` each open it there.
+  The page mode that drew a version for the old view is gone with it: `@plitzi/sdk-shared/reviews` no longer exports
+  `COMPARE_PARAM`, `isCompareMode`, `isCompareCommand`, `isCompareReport`, `CompareCommand` or `CompareReport`, and a
+  page opened with `?plitzi-compare=1` is drawn as any other.
 - **The Pages panel's review marks say which review, and open it**: in review, approved, or changed since — for the
   environment whose publishing asks approval — and pressed, the Reviews panel opens on that review.
 - **Where the canvas is, said as a breadcrumb on its bar**: a branch was a chip in the header, and a layout or a
