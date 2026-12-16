@@ -78,10 +78,10 @@ const spaceFont = z.custom<SpaceFont>(
   { message: 'expected a font with a family and a source' }
 );
 
-const styleVariableValue = z.custom<StyleVariableValue>(
-  value => typeof value === 'string' || typeof value === 'number' || isRecord(value),
-  { message: 'expected a style variable value' }
-);
+// Text, or text per scheme (`StyleVariableValue`): a number is no CSS value — `"8px"`, never 8.
+const styleVariableValue = z.custom<StyleVariableValue>(value => typeof value === 'string' || isRecord(value), {
+  message: 'expected a style variable value: text, or text per scheme'
+});
 
 const displayMode = z.enum(DISPLAY_MODES);
 const dropPosition = z.custom<DropPosition>(value => typeof value === 'string', {

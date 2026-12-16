@@ -97,4 +97,17 @@ describe('a setting changed, as the builders read it', () => {
   it('names the setting it changes', () => {
     expect(validateSpaceEvent('SPACE_UPDATE_SETTINGS', { value: 'Shop' }).ok).toBe(false);
   });
+
+  // A style variable is text, or text per scheme: a number is no CSS value, and its event is refused as the type is.
+  it('carries a style variable as the space keeps it', () => {
+    expect(validateSpaceEvent('STYLE_ADD_VARIABLE', { category: 'spacing', name: 'gap', value: '8px' }).ok).toBe(true);
+    expect(
+      validateSpaceEvent('STYLE_UPDATE_VARIABLE', {
+        category: 'shadow',
+        name: 'lift',
+        value: { default: '0 1px #000' }
+      }).ok
+    ).toBe(true);
+    expect(validateSpaceEvent('STYLE_ADD_VARIABLE', { category: 'spacing', name: 'gap', value: 8 }).ok).toBe(false);
+  });
 });
