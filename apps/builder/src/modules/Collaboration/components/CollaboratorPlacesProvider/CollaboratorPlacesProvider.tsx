@@ -20,6 +20,7 @@ import {
   placeAfterMouse,
   placeOfSnapshot
 } from '@pmodules/Collaboration/helpers/collaboratorPlaces';
+import CommentsContext from '@pmodules/Comments/CommentsContext';
 import BuilderSubscriptionsContext from '@pmodules/Network/contexts/BuilderSubscriptionsContext';
 import useBuilderNetwork from '@pmodules/Network/hooks/useBuilderNetwork';
 
@@ -70,6 +71,8 @@ const CollaboratorPlacesProvider = ({ children }: CollaboratorPlacesProviderProp
   // Into a branch or out of it after whom it follows, in place — and following them on once there.
   const { go, follow: followAfterMove } = use(WorkingPlaceContext);
   const { subscriptionManager } = useBuilderNetwork();
+  // Who the builder is open for: whose agents it follows as they join.
+  const { viewerId } = use(CommentsContext);
   const [opened, setOpenedSketch] = useStorage<string>(SKETCH_OPEN_KEY, '');
   const openedSketch = useRef(opened);
   openedSketch.current = opened;
@@ -310,17 +313,23 @@ const CollaboratorPlacesProvider = ({ children }: CollaboratorPlacesProviderProp
     [goTo, placeOf, setFollowing]
   );
 
-  // An agent joining is followed at once — never in place of whom the person already follows, and never again once
-  // they stopped following it: only as it joins.
+  // An agent of the person's own joining is followed at once — never in place of whom they already follow, and never
+  // again once they stopped following it: only as it joins. Another member's agent never is: with several people and
+  // their agents on a space, the canvas would go after each in turn. Until the builder knows who it is open for, no
+  // one joining is taken as met — an agent of theirs that came first is followed once it knows.
   useEffect(() => {
+    if (viewerId === null) {
+      return;
+    }
+
     const joined = collaborators.filter(collaborator => !met.current.has(collaborator.instanceId));
     met.current = new Set(collaborators.map(collaborator => collaborator.instanceId));
 
-    const agent = joined.find(collaborator => collaborator.agent !== undefined);
+    const agent = joined.find(collaborator => collaborator.agent !== undefined && collaborator.user.id === viewerId);
     if (agent && followAgents && following === undefined) {
       follow(agent.instanceId);
     }
-  }, [collaborators, follow, followAgents, following]);
+  }, [collaborators, follow, followAgents, following, viewerId]);
 
   // Escape stops following, as the bar's Stop does.
   useEffect(() => {

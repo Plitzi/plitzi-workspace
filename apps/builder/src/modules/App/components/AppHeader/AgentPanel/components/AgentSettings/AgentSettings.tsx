@@ -30,8 +30,8 @@ const AgentSettings = () => {
       {watchBuild && <AgentPace id="agent-replay-pace" pace={replayPaceOf(keptPace)} onChange={setPace} />}
       <AgentSwitch
         id="agent-follow-joins"
-        label="Follow it when it joins"
-        says="The canvas goes where it works, unless you follow someone already. Stop with its avatar, or Esc."
+        label="Follow yours when it joins"
+        says="An agent working for you: the canvas goes where it works, unless you follow someone already. Another member's is never followed on its own. Stop with its avatar, or Esc."
         checked={followAgents}
         onChange={setFollowAgents}
       />

@@ -8,6 +8,7 @@ import AppContext from '@pmodules/App/AppContext';
 import SidebarPanelContext from '@pmodules/App/SidebarPanelContext';
 import WorkingPlaceContext from '@pmodules/App/WorkingPlaceContext';
 import CollaboratorPlacesContext from '@pmodules/Collaboration/contexts/CollaboratorPlacesContext';
+import CommentsContext from '@pmodules/Comments/CommentsContext';
 import BuilderSubscriptionsContext from '@pmodules/Network/contexts/BuilderSubscriptionsContext';
 
 import CollaboratorPlacesProvider from './CollaboratorPlacesProvider';
@@ -15,6 +16,7 @@ import CollaboratorPlacesProvider from './CollaboratorPlacesProvider';
 import type { NetworkContextValue } from '@plitzi/sdk-shared/network/react';
 import type { AppContextValue } from '@pmodules/App/AppContext';
 import type { CollaboratorPlacesContextValue } from '@pmodules/Collaboration/contexts/CollaboratorPlacesContext';
+import type { CommentsContextValue } from '@pmodules/Comments/CommentsContext';
 import type { BuilderSubscriptionsContextValue } from '@pmodules/Network/contexts/BuilderSubscriptionsContext';
 
 const store = vi.hoisted((): { state: Record<string, unknown>; render: () => void } => ({
@@ -99,8 +101,9 @@ const ana = { instanceId: 'ana', color: '#f00', user: { firstName: 'Ana', surNam
 const claude = {
   instanceId: 'agent-4',
   color: '#0a0',
-  agent: { name: 'Claude' },
-  user: { firstName: 'Claude', surName: '' }
+  agent: { for: 'me' },
+  // An agent's user is the member it acts for: this builder's own.
+  user: { id: 7, firstName: 'Claude', surName: '' }
 };
 
 /** Someone leaves: the collaborators the store holds, without them. */
@@ -143,8 +146,9 @@ const network = {
   }
 } as unknown as NetworkContextValue; // The space's events alone: what following reads of the network.
 const go = vi.fn();
-const mount = (followAfterMove?: string) =>
-  render(
+const viewing = { viewerId: 7 as number | null };
+const tree = (followAfterMove?: string) => (
+  <CommentsContext value={{ viewerId: viewing.viewerId } as unknown as CommentsContextValue}>
     <AppContext value={{ zoom: 1, setZoom } as unknown as AppContextValue}>
       <WorkingPlaceContext
         value={{
@@ -165,7 +169,9 @@ const mount = (followAfterMove?: string) =>
         </NetworkContext>
       </WorkingPlaceContext>
     </AppContext>
-  );
+  </CommentsContext>
+);
+const mount = (followAfterMove?: string) => render(tree(followAfterMove));
 
 const deliver = (type: RTEvent, payload: Record<string, unknown>) =>
   act(() => listeners.get(type)?.({ instanceId: 'ana', ...payload }));
@@ -174,6 +180,7 @@ const moveOn = (rootId: string) =>
   deliver(RTEvent.MOUSE, { action: 'mouseMove', rootId, anchorId: 'team', x: 0.5, y: 0.5, dx: 0, dy: 0 });
 
 beforeEach(() => {
+  viewing.viewerId = 7;
   listeners.clear();
   navigate.mockClear();
   openPanel.mockClear();
@@ -470,6 +477,34 @@ describe('CollaboratorPlacesProvider', () => {
       leave('agent-4');
 
       join(claude);
+
+      expect(places.following).toBe('agent-4');
+    });
+
+    // With several people and their agents on a space, the canvas went after each agent that joined, whoever's.
+    it('is followed only when it is the person’s own — another member’s never is', () => {
+      mount();
+
+      join({
+        ...claude,
+        instanceId: 'agent-9',
+        agent: { for: 'bo' },
+        user: { id: 9, firstName: 'Claude', surName: '' }
+      });
+
+      expect(places.following).toBeUndefined();
+    });
+
+    it('is followed once the builder knows who it is open for, having joined before', () => {
+      viewing.viewerId = null;
+      const view = mount();
+      join(claude);
+      expect(places.following).toBeUndefined();
+
+      viewing.viewerId = 7;
+      act(() => {
+        view.rerender(tree());
+      });
 
       expect(places.following).toBe('agent-4');
     });

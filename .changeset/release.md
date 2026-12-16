@@ -71,6 +71,10 @@
   write says them in two headers (`x-plitzi-environment`, `x-plitzi-branch` — `x-plitzi-documents` is gone), the live
   stream subscribes with both, and the inbox, the branch chip, the review hold and the canvas's render read them. The
   canvas rendered a branch with `branch:<name>` as its environment.
+- **Only your own agent is followed as it joins**: "Follow it when it joins" followed any agent that joined, whoever it
+  worked for — with several people and their agents on a space, each builder's canvas went after every agent in turn.
+  Now it follows an agent working for you alone ("Follow yours when it joins"); another member's is followed only when
+  you choose to.
 - **A branch's review is the branch's again in the builder**: the builder's review fields left out `branch`, so a
   branch's review was titled and compared as the draft's, and the branch's card never found it approved — no merge
   was offered. A test now holds each review and branch field the builder reads to what its queries ask for.

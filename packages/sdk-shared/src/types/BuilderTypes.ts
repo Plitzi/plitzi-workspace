@@ -14,7 +14,8 @@ export type SubscriptionCollaboratorElementState = {
 
 export type SubscriptionCollaborator = {
   color: string;
-  user: { firstName: string; surName: string };
+  /** Who it is: an agent's, the member it acts for — the same `id` as theirs. */
+  user: { id?: number; firstName: string; surName: string };
   instanceId: string;
   // What this collaborator has hovered/selected right now, kept with the connection so someone joining (or
   // reloading) later still sees it — the live event only ever reaches whoever was already connected.
