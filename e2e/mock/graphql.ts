@@ -461,7 +461,7 @@ const handlers: Record<string, ((space: OfflineDataRaw, variables: Record<string
   }),
   /** Settings reads the site's script policy (its Overview and Security): Plitzi's, nothing reported. */
   SpaceSecurityQuery: () => ({
-    data: { SpaceSecurity: { serverScriptPolicy: 'report-only', reports: [] } }
+    data: { SpaceSecurity: { plitziCspMode: 'enforce', serverCspMode: 'report-only', reports: [] } }
   }),
   SpaceDeploymentsQuery: () => ({
     data: {

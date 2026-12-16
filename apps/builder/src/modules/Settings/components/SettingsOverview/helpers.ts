@@ -24,18 +24,17 @@ export const securityState = (
     return state('Reading it…', 'neutral');
   }
 
-  const sitePolicy = security.serverScriptPolicy;
   const policies = targets.flatMap(target => {
     if (target.ownAddress) {
-      return [sitePolicy];
+      return [security.plitziCspMode];
     }
 
-    return target.security ? [target.security.scriptPolicy ?? sitePolicy] : [];
+    return target.security ? [target.security.cspMode ?? security.serverCspMode] : [];
   });
   const enforced = policies.filter(policy => policy === 'enforce').length;
 
   return state(
-    `Script policy enforced on ${String(enforced)} of ${plural(policies.length, 'address', 'addresses')}`,
+    `CSP enforced on ${String(enforced)} of ${plural(policies.length, 'address', 'addresses')}`,
     enforced === policies.length && enforced > 0 ? 'success' : 'neutral'
   );
 };

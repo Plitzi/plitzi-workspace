@@ -11,7 +11,7 @@ const target = (domain: string, extra: Partial<SpaceTarget> = {}): SpaceTarget =
   plitziOwned: false,
   ownAddress: false,
   dns: { platformOwned: false, required: [], lastCheckFailed: false, graceExpiresAt: null },
-  security: { hsts: 'host', scriptPolicy: null, frameAncestors: [], contentSecurity: {}, headers: {} },
+  security: { hsts: 'host', cspMode: null, frameAncestors: [], contentSecurity: {}, headers: {} },
   mode: 'spa',
   provider: 'github',
   providerLabel: 'GitHub Pages',

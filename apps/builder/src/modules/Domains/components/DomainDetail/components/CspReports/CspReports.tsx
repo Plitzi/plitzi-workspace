@@ -1,21 +1,21 @@
 import StatusBadge from '@pmodules/App/components/StatusBadge';
 
-import type { SpaceScriptPolicyReport } from '@plitzi/sdk-shared';
+import type { SpaceCspReport } from '@plitzi/sdk-shared';
 
-export type ScriptPolicyReportsProps = {
-  reports: SpaceScriptPolicyReport[];
+export type CspReportsProps = {
+  reports: SpaceCspReport[];
 };
 
 /**
- * What the browsers refused, or would refuse, under the space's script policy in the last week — what its owner
- * decides from whether to enforce it. Each is said once with how often it was handed in, never one line a visit.
+ * What the browsers refused, or would refuse, under this address's Content-Security-Policy in the last week — what its
+ * owner decides from whether to enforce it. Each is said once with how often it was handed in, never one line a visit.
  */
-const ScriptPolicyReports = ({ reports }: ScriptPolicyReportsProps) => (
+const CspReports = ({ reports }: CspReportsProps) => (
   <div className="flex flex-col gap-2">
     <span className="text-ui-fg text-sm font-medium">Reported in the last week</span>
     {reports.length === 0 && (
       <span className="text-ui-fg-subtle text-xs">
-        Nothing: no page of this address ran a script the policy would refuse.
+        Nothing: no page of this address loaded anything the policy would refuse.
       </span>
     )}
     {reports.length > 0 && (
@@ -38,4 +38,4 @@ const ScriptPolicyReports = ({ reports }: ScriptPolicyReportsProps) => (
   </div>
 );
 
-export default ScriptPolicyReports;
+export default CspReports;

@@ -103,7 +103,7 @@ const say = (violation: Violation): void => {
       (violation.source ? `, from ${violation.source}` : '') +
       (violation.disposition === 'enforce'
         ? ' — the policy is enforced, and it did not run'
-        : ' — the policy only reports (`scriptPolicy`); enforced, this would not run')
+        : ' — the policy only reports (`cspMode`); enforced, this would not run')
   );
 };
 
@@ -159,7 +159,7 @@ const keep = async (ctx: BaseContext, violations: Violation[]): Promise<void> =>
 };
 
 /**
- * Where a page's script policy reports (`SSRServerConfig.scriptPolicy`): said in the log, kept for its space when the
+ * Where a page's script policy reports (`SSRPageSecurityConfig.cspMode`): said in the log, kept for its space when the
  * deployment keeps them (`metering.scriptPolicyReport`), answered with nothing.
  */
 export const cspReportStage: Stage = async ctx => {

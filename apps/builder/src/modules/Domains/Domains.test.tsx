@@ -10,7 +10,7 @@ import useGraphQL from '@pmodules/Network/hooks/useGraphQL';
 
 import Domains from './Domains';
 
-import type { SpaceScriptPolicyReport, SpaceSecurity, SpaceTarget, SpaceTargets } from '@plitzi/sdk-shared';
+import type { SpaceCspReport, SpaceSecurity, SpaceTarget, SpaceTargets } from '@plitzi/sdk-shared';
 
 vi.mock('@pmodules/App/hooks/useSpaceTargets', () => ({ default: vi.fn() }));
 vi.mock('@pmodules/Network/hooks/useGraphQL', () => ({ default: vi.fn() }));
@@ -35,7 +35,7 @@ const target = (domain: string, extra: Partial<SpaceTarget> = {}): SpaceTarget =
     lastCheckFailed: false,
     graceExpiresAt: null
   },
-  security: { hsts: 'host', scriptPolicy: null, frameAncestors: [], contentSecurity: {}, headers: {} },
+  security: { hsts: 'host', cspMode: null, frameAncestors: [], contentSecurity: {}, headers: {} },
   mode: 'ssr',
   provider: 'ssr',
   providerLabel: 'Plitzi',
@@ -65,7 +65,7 @@ const OWN = target('shop.plitzi.app', {
   dns: { platformOwned: true, required: [], lastCheckFailed: false, graceExpiresAt: null }
 });
 
-const REPORT = (page: string): SpaceScriptPolicyReport => ({
+const REPORT = (page: string): SpaceCspReport => ({
   environment: 'production',
   page,
   blocked: 'inline',
@@ -86,7 +86,10 @@ const renderWith = (targets: SpaceTarget[], security: Partial<SpaceSecurity> = {
   });
   // Only Security's words are read here: a list the form asks for (credentials, CDNs) is none, as with no key.
   vi.mocked(useGraphQL).mockImplementation(((query: string | null) => ({
-    data: query === 'SpaceSecurity' ? { serverScriptPolicy: 'report-only', reports: [], ...security } : undefined,
+    data:
+      query === 'SpaceSecurity'
+        ? { plitziCspMode: 'enforce', serverCspMode: 'report-only', reports: [], ...security }
+        : undefined,
     mutate: vi.fn()
   })) as unknown as typeof useGraphQL);
   vi.mocked(useBuilderNetwork).mockReturnValue({ mutate } as unknown as ReturnType<typeof useBuilderNetwork>);
@@ -137,7 +140,7 @@ describe('Domains', () => {
     expect(getByRole('region', { name: 'DNS records' })).toBeTruthy();
     expect(getByRole('region', { name: 'Where it is served' })).toBeTruthy();
     expect(getByRole('region', { name: 'Automation' })).toBeTruthy();
-    expect(getByRole('region', { name: 'Script policy' })).toBeTruthy();
+    expect(getByRole('region', { name: 'Content-Security-Policy' })).toBeTruthy();
     expect(getByRole('region', { name: 'Https and framing' })).toBeTruthy();
     expect(getByRole('region', { name: 'Remove this domain' })).toBeTruthy();
     // A record's name as a DNS provider's form wants it, beside the whole name.
@@ -151,15 +154,14 @@ describe('Domains', () => {
   // The Plitzi address keeps to the space's policy: set on its page, with the reports of its own pages alone.
   // Plitzi's addresses are Plitzi's to secure: their page says what Plitzi holds them to, and sets none of it.
   it('shows the Plitzi address’s security as Plitzi’s, with nothing to set or remove', async () => {
-    const { getByRole, queryByRole, getByText } = renderWith([OWN], { serverScriptPolicy: 'report-only' });
+    const { getByRole, queryByRole, getByText } = renderWith([OWN], { plitziCspMode: 'enforce' });
 
     await click(getByRole('button', { name: /^shop\.plitzi\.app/ }));
     expect(queryByRole('region', { name: 'DNS records' })).toBeNull();
-    expect(queryByRole('region', { name: 'Script policy' })).toBeNull();
     expect(queryByRole('region', { name: 'Https and framing' })).toBeNull();
     expect(queryByRole('region', { name: 'Content-Security-Policy' })).toBeNull();
     expect(queryByRole('region', { name: 'Remove this domain' })).toBeNull();
-    expect(getByText('Plitzi’s: report only')).toBeTruthy();
+    expect(getByText('Plitzi’s: enforce')).toBeTruthy();
     expect(queryByRole('button', { name: 'Save' })).toBeNull();
   });
 
@@ -170,10 +172,10 @@ describe('Domains', () => {
     });
 
     await click(getByRole('button', { name: /^shop\.example/ }));
-    const policy = within(getByRole('region', { name: 'Script policy' }));
+    const policy = within(getByRole('region', { name: 'Content-Security-Policy' }));
     expect(policy.getAllByText('Would be refused')).toHaveLength(1);
     fireEvent.click(policy.getByRole('radio', { name: /Enforce/ }));
-    expect(policy.getByText(/1 script reported on shop\.example this week would be refused/)).toBeTruthy();
+    expect(policy.getByText(/1 thing reported on shop\.example this week would be refused/)).toBeTruthy();
   });
 
   it('adds a domain and opens it on its DNS records', async () => {
@@ -231,19 +233,26 @@ describe('Domains', () => {
     expect(getByText(/The TXT record is not there yet/)).toBeTruthy();
   });
 
-  it('sets a domain’s own script policy, or Plitzi’s default, apart from its https', async () => {
-    mutate.mockResolvedValue({ success: true, result: { domain: 'shop.example', changed: ['scriptPolicy'] } });
-    const { getByRole } = renderWith([target('shop.example')], { serverScriptPolicy: 'enforce' });
+  it('sets a domain’s own CSP mode, or Plitzi’s default, with its directives and apart from its https', async () => {
+    mutate.mockResolvedValue({
+      success: true,
+      result: {
+        domain: 'shop.example',
+        security: { hsts: 'host', cspMode: 'report-only', frameAncestors: [], contentSecurity: {}, headers: {} },
+        changed: ['cspMode']
+      }
+    });
+    const { getByRole } = renderWith([target('shop.example')], { serverCspMode: 'enforce' });
 
     await click(getByRole('button', { name: /^shop\.example/ }));
-    const policy = within(getByRole('region', { name: 'Script policy' }));
+    const policy = within(getByRole('region', { name: 'Content-Security-Policy' }));
     expect(policy.getByText(/Enforce now/)).toBeTruthy();
     fireEvent.click(policy.getByRole('radio', { name: /Report only/ }));
     await click(policy.getByRole('button', { name: 'Save' }));
 
     expect(mutate).toHaveBeenCalledWith(
       'SpaceSetDomainSecurity',
-      { domain: 'shop.example', scriptPolicy: 'report-only' },
+      { domain: 'shop.example', cspMode: 'report-only', contentSecurity: {} },
       true,
       false
     );
@@ -255,7 +264,7 @@ describe('Domains', () => {
       success: true,
       result: {
         domain: 'shop.example',
-        security: { hsts: 'subdomains', scriptPolicy: null, frameAncestors: ['https://partner.example'] },
+        security: { hsts: 'subdomains', cspMode: null, frameAncestors: ['https://partner.example'] },
         changed: ['hsts', 'frameAncestors']
       }
     });
@@ -286,7 +295,7 @@ describe('Domains', () => {
         domain: 'shop.example',
         security: {
           hsts: 'host',
-          scriptPolicy: null,
+          cspMode: null,
           frameAncestors: [],
           contentSecurity: { 'img-src': ['https://cdn.example.com', 'data:'], upgradeInsecureRequests: true },
           headers: {}
@@ -314,6 +323,7 @@ describe('Domains', () => {
       'SpaceSetDomainSecurity',
       {
         domain: 'shop.example',
+        cspMode: null,
         contentSecurity: {
           'script-src': ['https://www.googletagmanager.com'],
           'img-src': ['https://cdn.example.com', 'data:'],

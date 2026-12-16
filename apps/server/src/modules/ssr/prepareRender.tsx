@@ -782,7 +782,7 @@ export const prepareRender = async (
     componentProps,
     entries,
     templateParams: {
-      // One per render, written on the template's own scripts and named by the page's script policy (`scriptPolicy`).
+      // One per render, written on the template's own scripts and named by the page's Content-Security-Policy (`cspMode`).
       ...scriptTemplateParams(config.security, req.ctx.spaceDeployment),
       title: DEFAULT_TITLE,
       jsPath: assets.jsPath,

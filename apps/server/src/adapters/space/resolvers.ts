@@ -113,8 +113,8 @@ export interface WildcardSubdomainOptions {
   /** The domain the sub-domains hang off, with or without a leading dot — `plitzi.app` or `.plitzi.app`. */
   suffix: string;
   /**
-   * The slug IS the sub-domain. Return nothing for a slug that names no space. A space's own script policy goes in
-   * `security`; the rest of it is the domain's, and this one is the deployment's own. Its `credential` is who may see
+   * The slug IS the sub-domain. Return nothing for a slug that names no space. A space's own Content-Security-Policy mode goes in
+   * `security` (`cspMode`); the rest of it is the domain's, and this one is the deployment's own. Its `credential` is who may see
    * the address — a password its owner put on it, asked by the basic-auth stage as on any domain of its own — when the
    * deployment keeps one for it.
    */
@@ -122,7 +122,7 @@ export interface WildcardSubdomainOptions {
     | {
         spaceId: number;
         environment?: Environment;
-        security?: Pick<SSRDeploymentSecurity, 'scriptPolicy'>;
+        security?: Pick<SSRDeploymentSecurity, 'cspMode'>;
         credential?: SSRCredential;
       }
     | undefined

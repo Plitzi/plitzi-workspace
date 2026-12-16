@@ -1,3 +1,4 @@
+import { cspModeOption } from './changes/cspModeOption';
 import { dataTtlOption } from './changes/dataTtlOption';
 import { fetchCredential } from './changes/fetchCredential';
 import { folderImports } from './changes/folderImports';
@@ -36,5 +37,6 @@ export const MIGRATIONS: readonly Migration[] = [
   workerRealtime,
   notFoundPageType,
   picturesNotResized,
-  dataTtlOption
+  dataTtlOption,
+  cspModeOption
 ];

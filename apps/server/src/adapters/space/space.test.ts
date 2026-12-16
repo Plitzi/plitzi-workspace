@@ -257,7 +257,7 @@ describe('verifiedDomain', () => {
   it('carries what the domain’s owner chose its pages are held to', async () => {
     const security: SSRDeploymentSecurity = {
       hsts: 'subdomains',
-      scriptPolicy: 'enforce',
+      cspMode: 'enforce',
       frameAncestors: ['https://shop.example']
     };
     const resolver = verifiedDomain(() => Promise.resolve({ spaceId: 1, security }));

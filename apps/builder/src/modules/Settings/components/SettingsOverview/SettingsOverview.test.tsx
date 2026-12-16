@@ -29,7 +29,7 @@ const renderWith = (settings: Partial<Schema['settings']>) => {
       query === 'SpaceTenancy'
         ? { enabled: false, accounts: { enabled: false } }
         : query === 'SpaceSecurity'
-          ? { serverScriptPolicy: 'enforce', reports: [] }
+          ? { plitziCspMode: 'enforce', serverCspMode: 'report-only', reports: [] }
           : query === 'SpaceTargets'
             ? {
                 targets: [
@@ -47,7 +47,7 @@ const renderWith = (settings: Partial<Schema['settings']>) => {
                     ownAddress: false,
                     plitziOwned: false,
                     verified: true,
-                    security: { hsts: 'host', scriptPolicy: 'report-only', frameAncestors: [] }
+                    security: { hsts: 'host', cspMode: 'report-only', frameAncestors: [] }
                   }
                 ]
               }
@@ -99,7 +99,7 @@ describe('SettingsOverview', () => {
   it('counts the addresses that enforce their script policy on the Security card', () => {
     const { getByText } = renderWith({});
 
-    expect(getByText('Script policy enforced on 1 of 2 addresses')).toBeTruthy();
+    expect(getByText('CSP enforced on 1 of 2 addresses')).toBeTruthy();
     expect(getByText('1 domain connected')).toBeTruthy();
   });
 

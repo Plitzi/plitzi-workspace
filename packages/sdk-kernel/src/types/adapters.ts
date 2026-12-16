@@ -69,13 +69,13 @@ import type { TenantAddressing } from '@plitzi/sdk-shared/tenants';
  * - `hsts`: `'host'` — browsers keep to https on this host alone; `'subdomains'` — on every sub-domain of it too, which
  *   on a domain of the owner's own reaches hosts this server does not serve, so it is theirs to ask for; `'off'` —
  *   nothing.
- * - `scriptPolicy`: the page's script policy here (`SSRServerConfig.scriptPolicy`), `'off'` for none.
+ * - `cspMode`: the mode of the page's Content-Security-Policy here — its scripts and every kind of content listed
+ *   (`contentSecurity`) — over the server's (`SSRPageSecurityConfig.cspMode`), `'off'` for none.
  * - `frameAncestors`: the sites that may put this domain's pages in an iframe (`https://shop.example`), beside those the
  *   space allows everywhere (`SSRSpaceDeployment.frameAncestors`). A domain with any writes its cookies
  *   `SameSite=None`, so a visitor signed in on it is signed in inside those sites' pages too.
  * - `contentSecurity`: the sources each kind of content its pages load may come from (`img-src`, `connect-src`…),
- *   beside the server's (`SSRPageSecurityConfig.contentSecurity`) — sent with its script policy, reported or enforced as
- *   it is.
+ *   beside the server's (`SSRPageSecurityConfig.contentSecurity`) — reported or enforced as its `cspMode` says.
  * - `headers`: headers of its own on every response, over the server's (`SSRSecurityConfig.headers`).
  *
  * Both are read as `checkContentSecurity` and `checkResponseHeaders` (`@plitzi/sdk-shared/responseSecurity`) leave them:
@@ -83,7 +83,7 @@ import type { TenantAddressing } from '@plitzi/sdk-shared/tenants';
  */
 export type SSRDeploymentSecurity = {
   hsts?: 'off' | 'host' | 'subdomains';
-  scriptPolicy?: 'off' | 'report-only' | 'enforce';
+  cspMode?: 'off' | 'report-only' | 'enforce';
   frameAncestors?: string[];
   contentSecurity?: ContentSecurity;
   headers?: ResponseHeaders;

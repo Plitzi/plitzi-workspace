@@ -86,7 +86,7 @@ export type SSRCredential = {
 };
 
 export type SSRTemplateProps = {
-  /** The render's script nonce, written on each of the template's own scripts (`SSRServerConfig.scriptPolicy`). */
+  /** The render's script nonce, written on each of the template's own scripts (`SSRPageSecurityConfig.cspMode`). */
   nonce?: string;
   /**
    * What the page's elements asked to run as it is parsed, before it paints, by name (`SSRRenderResult.prePaint`): each

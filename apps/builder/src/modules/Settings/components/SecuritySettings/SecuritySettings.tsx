@@ -6,7 +6,7 @@ import DomainsSecurity from './components/DomainsSecurity';
 import SiteSecurityFiles from './components/SiteSecurityFiles';
 
 /**
- * What keeps the site's visitors safe, at a glance: each address's script policy, https and framing — each set on its
+ * What keeps the site's visitors safe, at a glance: each address's Content-Security-Policy, https and framing — each set on its
  * page in Domains — and what the site's document publishes (`security.txt`, dev tools for visitors).
  */
 const SecuritySettings = () => {
@@ -21,7 +21,7 @@ const SecuritySettings = () => {
       {error !== undefined && !security && (
         <Notice tone="danger">The site’s security could not be read. Reload the builder to try again.</Notice>
       )}
-      {security && <DomainsSecurity serverPolicy={security.serverScriptPolicy} />}
+      {security && <DomainsSecurity plitziMode={security.plitziCspMode} defaultMode={security.serverCspMode} />}
       <SiteSecurityFiles />
     </ViewPage>
   );

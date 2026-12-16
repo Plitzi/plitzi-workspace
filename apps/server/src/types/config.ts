@@ -19,7 +19,7 @@ export type SharedPage = {
   encoding: 'br' | 'gzip' | 'identity';
   body: Buffer;
   renderedAt: number;
-  /** The nonce the page was rendered with, which its script policy names (`scriptPolicy`); empty without one. */
+  /** The nonce the page was rendered with, which its Content-Security-Policy names (`cspMode`); empty without one. */
   nonce: string;
   /** Kept for less than `cache.ttlMs`: a page with its server providers' data (`cache.dataTtlMs`). */
   ttlMs?: number;
@@ -332,27 +332,28 @@ export type SSRPageServerConfig = SSRServerConfig & { adapters: SSRPageAdapters 
 /** What a page server keeps a page safe with beyond the server's own (`SSRSecurityConfig`): the page's scripts. */
 export type SSRPageSecurityConfig = SSRSecurityConfig & {
   /**
-   * A page's script policy, against cross-site scripting: only the scripts its template writes run — by the render's
-   * nonce — and what they load (`'strict-dynamic'`); no plugin objects, no `<base>`. `'enforce'` refuses the rest — an
-   * inline handler, a script a raw HTML block brought, an injected one. `'report-only'`, the default, refuses nothing:
-   * the browser reports to `/_plitzi/csp-report` what it would have refused, and the server says it in its log, so a
-   * space's own scripts are seen before anything is refused. A space's deployment may say otherwise for its host
-   * (`SSRSpaceDeployment.security`). A cached page keeps its render's nonce while it is kept. `false` sends none.
+   * The mode of a page's Content-Security-Policy, against cross-site scripting: its scripts — only those its template
+   * writes run, by the render's nonce, and what they load (`'strict-dynamic'`), or the list `contentSecurity['script-src']`
+   * names — and every kind of content `contentSecurity` lists. `'enforce'` refuses the rest — an inline handler, a script
+   * a raw HTML block brought, an injected one. `'report-only'`, the default, refuses nothing: the browser reports to
+   * `/_plitzi/csp-report` what it would have refused, and the server says it in its log, so a space's own scripts are
+   * seen before anything is refused. A space's deployment may say otherwise for its host (`SSRSpaceDeployment.security`).
+   * A cached page keeps its render's nonce while it is kept. `false` sends none.
    */
-  scriptPolicy?: false | 'report-only' | 'enforce';
+  cspMode?: false | 'report-only' | 'enforce';
   /**
    * Trusted Types beside the script policy: every write of markup into the page (an `innerHTML`, a script's text) goes
    * through one of the SDK's named policies, which clean what an author or the data wrote (DOMPurify) when the page's
-   * policy is enforced. `'report-only'` (the default, while there is a script policy) reports a write that went through
+   * policy is enforced. `'report-only'` (the default, while there is a policy) reports a write that went through
    * none; `false` asks nothing.
    */
   trustedTypes?: false | 'report-only';
   /**
-   * The sources each kind of content a page loads may come from, beside the page's own address (always) —
+   * The page's Content-Security-Policy kind by kind, beside the page's own address (always) —
    * `{ 'img-src': ['https://cdn.example.com', 'data:'], 'connect-src': ['https://api.example.com'], upgradeInsecureRequests:
-   * true }`. Sent with the script policy and as it is: reported while it reports, refused once it is enforced, none
-   * with it off. A kind left out keeps to no list. No `script-src`: a page's scripts are trusted by the render's nonce
-   * and what they load by `'strict-dynamic'`. A host's own (`SSRDeploymentSecurity.contentSecurity`) are added to these.
+   * true }`. Reported or refused as `cspMode` says, none with it off. A kind left out keeps to no list; `script-src` listed
+   * turns the page's scripts into that list (see `cspMode`). A host's own (`SSRDeploymentSecurity.contentSecurity`) are
+   * added to these.
    * Checked as the server starts (`checkContentSecurity`).
    */
   contentSecurity?: ContentSecurity;

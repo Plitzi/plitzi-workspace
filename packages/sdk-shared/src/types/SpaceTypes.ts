@@ -348,8 +348,11 @@ export type SpaceTarget = {
   security: SpaceDomainSecurity | null;
 };
 
-/** A page's script policy: `report-only` reports what it would refuse, `enforce` refuses it, `off` sends none. */
-export type SpaceScriptPolicy = 'off' | 'report-only' | 'enforce';
+/**
+ * The mode of a page's Content-Security-Policy: `report-only` reports what it would refuse, `enforce` refuses it, `off`
+ * sends none.
+ */
+export type SpaceCspMode = 'off' | 'report-only' | 'enforce';
 
 /** How far browsers keep to https on a domain: not at all, that host, or every sub-domain of it too. */
 export type SpaceDomainHsts = 'off' | 'host' | 'subdomains';
@@ -357,8 +360,8 @@ export type SpaceDomainHsts = 'off' | 'host' | 'subdomains';
 /** What one domain of the space's own holds its pages to — Plitzi's hosts are held to what the platform sets. */
 export type SpaceDomainSecurity = {
   hsts: SpaceDomainHsts;
-  /** Its own; none is the space's. */
-  scriptPolicy: SpaceScriptPolicy | null;
+  /** Its Content-Security-Policy's mode; none is Plitzi's default (`SpaceSecurity.serverCspMode`). */
+  cspMode: SpaceCspMode | null;
   /** The https origins that may frame its pages, beside its own. */
   frameAncestors: string[];
   /** The sources each kind of content its pages load may come from, beside its own address; none, no list. */
@@ -368,7 +371,7 @@ export type SpaceDomainSecurity = {
 };
 
 /** What the browser refused, or would refuse, under the space's script policy — kept a week. */
-export type SpaceScriptPolicyReport = {
+export type SpaceCspReport = {
   environment: string;
   page: string;
   blocked: string;
@@ -383,9 +386,11 @@ export type SpaceScriptPolicyReport = {
 
 /** The space's security, as Settings → Security draws it. */
 export type SpaceSecurity = {
-  /** What Plitzi's hosts are held to — and each domain of the owner's that says none of its own. */
-  serverScriptPolicy: SpaceScriptPolicy;
-  reports: SpaceScriptPolicyReport[];
+  /** What Plitzi's own addresses are held to: the space's, its previews, the platform's sites. */
+  plitziCspMode: SpaceCspMode;
+  /** What a domain of the owner's that says none of its own is held to. */
+  serverCspMode: SpaceCspMode;
+  reports: SpaceCspReport[];
 };
 
 /** A record a domain's DNS must hold: its TXT proves the domain is the owner's, its CNAME or A sends it to Plitzi. */

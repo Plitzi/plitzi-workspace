@@ -34,11 +34,11 @@ describe('a page’s policies', () => {
 
   it('follow the domain’s own choice over the server’s, and say nothing when it is off', () => {
     expect(scriptPolicyMode({}, undefined)).toBe('report-only');
-    expect(scriptPolicyMode({ scriptPolicy: 'enforce' }, { security: { scriptPolicy: 'report-only' } })).toBe(
+    expect(scriptPolicyMode({ cspMode: 'enforce' }, { security: { cspMode: 'report-only' } })).toBe(
       'report-only'
     );
-    expect(scriptPolicyMode({}, { security: { scriptPolicy: 'off' } })).toBeUndefined();
-    expect(scriptPolicyMode({ scriptPolicy: false }, undefined)).toBeUndefined();
+    expect(scriptPolicyMode({}, { security: { cspMode: 'off' } })).toBeUndefined();
+    expect(scriptPolicyMode({ cspMode: false }, undefined)).toBeUndefined();
     expect(pagePolicies({ nonce: 'abc', mode: undefined, trustedTypes: true, frameAncestors: undefined })).toEqual({});
   });
 
@@ -97,7 +97,7 @@ describe('a page’s policies', () => {
     const headers: Record<string, string> = {};
     sendScriptPolicy(
       { setHeader: (name, value) => void (headers[name] = String(value)) },
-      { scriptPolicy: 'enforce' },
+      { cspMode: 'enforce' },
       'abc',
       undefined
     );
@@ -111,9 +111,9 @@ describe('a page’s policies', () => {
       scriptPolicy: 'report-only',
       nonce: expect.any(String) as string
     });
-    expect(scriptTemplateParams({}, { security: { scriptPolicy: 'enforce' } })).toMatchObject({
+    expect(scriptTemplateParams({}, { security: { cspMode: 'enforce' } })).toMatchObject({
       scriptPolicy: 'enforce'
     });
-    expect(scriptTemplateParams({ scriptPolicy: false }, undefined)).toEqual({});
+    expect(scriptTemplateParams({ cspMode: false }, undefined)).toEqual({});
   });
 });

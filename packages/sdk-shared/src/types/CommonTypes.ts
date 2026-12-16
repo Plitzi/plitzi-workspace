@@ -35,7 +35,7 @@ export type Server<T extends Record<string, unknown> = Record<string, unknown>> 
    */
   googleFontsUrl?: string;
   /**
-   * The page's script policy as its server sent it (`SSRServerConfig.scriptPolicy`): `'enforce'`, and the SDK's Trusted
+   * The page's script policy as its server sent it (`SSRPageSecurityConfig.cspMode`): `'enforce'`, and the SDK's Trusted
    * Types policies clean what an author or the data wrote before it is put in the page; anything else, they pass it on.
    */
   scriptPolicy?: 'report-only' | 'enforce';

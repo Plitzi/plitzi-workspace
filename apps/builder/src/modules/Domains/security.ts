@@ -1,12 +1,12 @@
 import { CONTENT_SECURITY_DIRECTIVES } from '@plitzi/sdk-shared/responseSecurity';
 
-import type { SpaceDomainHsts, SpaceDomainSecurity, SpaceScriptPolicy } from '@plitzi/sdk-shared';
+import type { SpaceDomainHsts, SpaceDomainSecurity, SpaceCspMode } from '@plitzi/sdk-shared';
 import type { ContentSecurity, ContentSecurityDirective, ResponseHeaders } from '@plitzi/sdk-shared/responseSecurity';
 
-/** A domain's own script policy, or none: Plitzi's default — what Plitzi's own hosts are held to. */
-export type ScriptPolicyChoice = SpaceScriptPolicy | 'inherit';
+/** A domain's own Content-Security-Policy mode, or none: Plitzi's default. */
+export type CspModeChoice = SpaceCspMode | 'inherit';
 
-export const SCRIPT_POLICY_WORDS: Record<SpaceScriptPolicy, { label: string; description: string }> = {
+export const CSP_MODE_WORDS: Record<SpaceCspMode, { label: string; description: string }> = {
   'report-only': {
     label: 'Report only',
     description: 'Nothing is refused: each browser reports what the policy would refuse, listed below.'
@@ -14,12 +14,12 @@ export const SCRIPT_POLICY_WORDS: Record<SpaceScriptPolicy, { label: string; des
   enforce: {
     label: 'Enforce',
     description:
-      'Only the site’s own scripts run. An inline handler, or a script pasted in raw HTML or injected, is refused.'
+      'What the policy does not allow is refused: a script pasted in raw HTML or injected, a source not listed.'
   },
-  off: { label: 'Off', description: 'No policy is sent: any script that reaches a page runs.' }
+  off: { label: 'Off', description: 'No policy is sent: anything that reaches a page runs and loads.' }
 };
 
-export const SCRIPT_POLICIES: readonly SpaceScriptPolicy[] = ['report-only', 'enforce', 'off'];
+export const CSP_MODES: readonly SpaceCspMode[] = ['report-only', 'enforce', 'off'];
 
 export const HSTS_WORDS: Record<SpaceDomainHsts, string> = {
   host: 'This domain',
@@ -28,9 +28,6 @@ export const HSTS_WORDS: Record<SpaceDomainHsts, string> = {
 };
 
 export const HSTS_VALUES: readonly SpaceDomainHsts[] = ['host', 'subdomains', 'off'];
-
-export const isScriptPolicy = (value: string): value is SpaceScriptPolicy =>
-  SCRIPT_POLICIES.some(policy => policy === value);
 
 export const isHsts = (value: string): value is SpaceDomainHsts => HSTS_VALUES.some(hsts => hsts === value);
 
@@ -51,12 +48,12 @@ const HSTS_SUMMARY: Record<SpaceDomainHsts, string> = {
 };
 
 /**
- * What one domain holds its pages to, in a line beside its policy's badge: whose script policy it keeps, its https and
+ * What one domain holds its pages to, in a line beside its policy's badge: whose CSP mode it keeps, its https and
  * who may frame it.
  */
 export const domainSecurityWords = (security: SpaceDomainSecurity): string =>
   [
-    security.scriptPolicy ? 'Its own script policy' : 'Plitzi’s default script policy',
+    security.cspMode ? 'A CSP mode of its own' : 'Plitzi’s default CSP mode',
     HSTS_SUMMARY[security.hsts].toLowerCase(),
     security.frameAncestors.length === 0
       ? 'framed only by your domains'
@@ -81,14 +78,11 @@ export const reportsOn = <T extends { page: string }>(reports: readonly T[], dom
     }
   });
 
-/** An address's script policy as a list says it at a glance, in a word and a tone. */
-export const SCRIPT_POLICY_BADGE: Record<
-  SpaceScriptPolicy,
-  { label: string; tone: 'success' | 'neutral' | 'caution' }
-> = {
+/** An address's Content-Security-Policy mode as a list says it at a glance, in a word and a tone. */
+export const CSP_MODE_BADGE: Record<SpaceCspMode, { label: string; tone: 'success' | 'neutral' | 'caution' }> = {
   enforce: { label: 'Enforced', tone: 'success' },
   'report-only': { label: 'Reports only', tone: 'neutral' },
-  off: { label: 'No script policy', tone: 'caution' }
+  off: { label: 'No CSP', tone: 'caution' }
 };
 
 /** A kind's sources as its field holds them: one line, a space between each. */

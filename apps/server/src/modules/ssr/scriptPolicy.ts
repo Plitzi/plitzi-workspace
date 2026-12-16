@@ -42,7 +42,7 @@ export const scriptPolicyMode = (
   security: SSRPageSecurityConfig | undefined,
   deployment: Pick<SSRSpaceDeployment, 'security'> | undefined
 ): 'report-only' | 'enforce' | undefined => {
-  const chosen = deployment?.security?.scriptPolicy ?? security?.scriptPolicy ?? 'report-only';
+  const chosen = deployment?.security?.cspMode ?? security?.cspMode ?? 'report-only';
 
   return chosen === 'off' || chosen === false ? undefined : chosen;
 };

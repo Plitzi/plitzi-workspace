@@ -1,13 +1,13 @@
 import SettingRow from '@pmodules/App/components/SettingRow';
 import ViewSection from '@pmodules/App/components/ViewSection';
 
-import { SCRIPT_POLICY_WORDS } from '../../../../security';
+import { CSP_MODE_WORDS } from '../../../../security';
 
-import type { SpaceScriptPolicy } from '@plitzi/sdk-shared';
+import type { SpaceCspMode } from '@plitzi/sdk-shared';
 
 export type OwnAddressProps = {
-  /** The script policy Plitzi holds its addresses to; none while it is read. */
-  policy: SpaceScriptPolicy | undefined;
+  /** The Content-Security-Policy mode Plitzi holds its addresses to; none while it is read. */
+  policy: SpaceCspMode | undefined;
 };
 
 /**
@@ -22,11 +22,11 @@ const OwnAddress = ({ policy }: OwnAddressProps) => (
     rows
   >
     <SettingRow
-      label="Script policy"
-      description="Which scripts its pages may run (Content-Security-Policy), the same on every Plitzi address."
+      label="Content-Security-Policy"
+      description="What its pages may run and load, the same on every Plitzi address: what it does not allow is refused."
     >
       <span className="text-ui-fg-subtle text-right text-xs">
-        {policy ? `Plitzi’s: ${SCRIPT_POLICY_WORDS[policy].label.toLowerCase()}` : 'Set by Plitzi'}
+        {policy ? `Plitzi’s: ${CSP_MODE_WORDS[policy].label.toLowerCase()}` : 'Set by Plitzi'}
       </span>
     </SettingRow>
     <SettingRow label="Https and framing" description="Always https, and shown in a frame only by your own domains.">

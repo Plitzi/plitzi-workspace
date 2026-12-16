@@ -1,22 +1,22 @@
 import { useCallback } from 'react';
 
 import StatusBadge from '@pmodules/App/components/StatusBadge';
-import { SCRIPT_POLICY_BADGE } from '@pmodules/Domains/security';
+import { CSP_MODE_BADGE } from '@pmodules/Domains/security';
 
-import type { SpaceScriptPolicy } from '@plitzi/sdk-shared';
+import type { SpaceCspMode } from '@plitzi/sdk-shared';
 
 export type AddressRowProps = {
   domain: string;
   /** What it keeps to, in a line. */
   summary: string;
-  /** The script policy it keeps to now — its own or the one it inherits. */
-  policy: SpaceScriptPolicy;
+  /** The Content-Security-Policy mode it keeps to now — its own or the one it inherits. */
+  policy: SpaceCspMode;
   onOpen: (domain: string) => void;
 };
 
 /** One address of the site in the list: what it keeps to, at a glance — it opens its page in Domains, where it is set. */
 const AddressRow = ({ domain, summary, policy, onOpen }: AddressRowProps) => {
-  const badge = SCRIPT_POLICY_BADGE[policy];
+  const badge = CSP_MODE_BADGE[policy];
 
   const handleOpen = useCallback(() => onOpen(domain), [domain, onOpen]);
 
