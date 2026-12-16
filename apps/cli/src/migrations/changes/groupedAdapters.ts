@@ -13,7 +13,6 @@ const MOVED: Readonly<Record<string, string>> = {
   getOfflineData: 'adapters.space.document',
   getRscData: 'adapters.space.rscData',
   getShareImage: 'adapters.space.shareImage',
-  recordScriptPolicyReport: 'adapters.metering.cspReport',
   getGrant: 'adapters.authoring.grant',
   admitToolCalls: 'adapters.authoring.admit',
   lookups:
