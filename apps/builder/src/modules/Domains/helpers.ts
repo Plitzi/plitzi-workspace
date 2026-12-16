@@ -37,3 +37,37 @@ export const recordHost = (name: string, domain: string): string => {
 
   return name.endsWith(`.${zone}`) ? name.slice(0, -(zone.length + 1)) : name;
 };
+
+/** What the hosting form says now, as the domain would be saved with it. */
+export type HostingForm = {
+  mode: SpaceTarget['mode'];
+  /** The provider chosen, none when Plitzi serves it. */
+  provider: string;
+  values: Record<string, string>;
+  /** The settings the chosen mode and provider show: only these are saved. */
+  fieldKeys: readonly string[];
+  /** The credential or bucket it signs in with, none when the provider asks for neither. */
+  credential?: string;
+  bucket?: string;
+};
+
+/** The bucket a domain keeps, as the form names one: `<cdn>/<bucket>`. */
+export const keptBucketOf = (target: SpaceTarget): string =>
+  target.bucket ? `${target.bucket.cdn.identifier}/${target.bucket.identifier}` : '';
+
+/** Whether saving the form would change the domain: Save is offered only then. */
+export const hostingChanged = (target: SpaceTarget, form: HostingForm): boolean => {
+  if (form.mode !== target.mode) {
+    return true;
+  }
+
+  const kept = configOf(target);
+  const keptProvider = target.provider === 'ssr' ? '' : target.provider;
+
+  return (
+    (form.mode !== 'ssr' && form.provider !== keptProvider) ||
+    form.fieldKeys.some(key => (form.values[key] ?? '') !== (kept[key] ?? '')) ||
+    (form.credential !== undefined && form.credential !== (target.credential?.identifier ?? '')) ||
+    (form.bucket !== undefined && form.bucket !== keptBucketOf(target))
+  );
+};

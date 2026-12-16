@@ -70,10 +70,12 @@ const renderWith = (targets: SpaceTarget[]) => {
     loading: false,
     refresh
   });
-  vi.mocked(useGraphQL).mockReturnValue({
-    data: { scriptPolicy: null, serverScriptPolicy: 'report-only', reports: [] },
+  // Only Security's words are read here: a list the form asks for (credentials, CDNs) is none, as with no key.
+  vi.mocked(useGraphQL).mockImplementation(((query: string | null) => ({
+    data:
+      query === 'SpaceSecurity' ? { scriptPolicy: null, serverScriptPolicy: 'report-only', reports: [] } : undefined,
     mutate: vi.fn()
-  } as unknown as ReturnType<typeof useGraphQL>);
+  })) as unknown as typeof useGraphQL);
   vi.mocked(useBuilderNetwork).mockReturnValue({ mutate } as unknown as ReturnType<typeof useBuilderNetwork>);
 
   return render(<Domains />);
@@ -164,6 +166,16 @@ describe('Domains', () => {
     });
     rerender(<Domains />);
     expect(getByRole('region', { name: 'DNS records' })).toBeTruthy();
+  });
+
+  it('offers Save of where it is served only once something differs', async () => {
+    const { getByRole } = renderWith([target('shop.example')]);
+
+    await click(getByRole('button', { name: /^shop\.example/ }));
+    const hosting = within(getByRole('region', { name: 'Where it is served' }));
+    expect(hosting.getByRole('button', { name: 'Save' })).toHaveProperty('disabled', true);
+    fireEvent.click(hosting.getByRole('radio', { name: /Your server/ }));
+    expect(hosting.getByRole('button', { name: 'Save' })).toHaveProperty('disabled', false);
   });
 
   it('checks the DNS now and says what is missing', async () => {

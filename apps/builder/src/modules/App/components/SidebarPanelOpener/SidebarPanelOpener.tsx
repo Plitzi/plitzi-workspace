@@ -1,6 +1,7 @@
 import { usePopup } from '@plitzi/plitzi-ui/Popup';
 import { use, useEffect } from 'react';
 
+import { activatePanel } from './helpers';
 import SidebarPanelContext, { panelAsked } from '../../SidebarPanelContext';
 
 export type SidebarPanelOpenerProps = {
@@ -19,14 +20,14 @@ const SidebarPanelOpener = ({ linkable }: SidebarPanelOpenerProps) => {
   useEffect(() => {
     const asked = panelAsked(window.location.search, linkable);
     if (asked) {
-      popupManager.setActive(asked, true);
+      activatePanel(popupManager, asked);
     }
     // Asked once, as the builder opens (`linkable` is a constant): a panel the person closes afterwards stays closed.
   }, [linkable, popupManager]);
 
   useEffect(() => {
     if (request) {
-      popupManager.setActive(request.id, true);
+      activatePanel(popupManager, request.id);
     }
   }, [request, popupManager]);
 

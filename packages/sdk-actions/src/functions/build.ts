@@ -61,6 +61,34 @@ export const mergeFunctions = (files: [string, unknown][]): FunctionsDefinition 
     }
 
     found += 1;
+    // What a file wrote, checked before it is read: tasks keyed by name, as routes and jobs are, failed as "object is
+    // not iterable" — nothing that says what to write instead.
+    const listed: unknown = value.tasks;
+    if (listed !== undefined && !Array.isArray(listed)) {
+      const [first = 'namespace.action'] = typeof listed === 'object' && listed !== null ? Object.keys(listed) : [];
+      const dot = first.indexOf('.');
+      const namespace = dot > 0 ? first.slice(0, dot) : first;
+      const action = dot > 0 ? first.slice(dot + 1) : 'action';
+      throw new Error(
+        `${file}: tasks is a list — defineFunctions({ tasks: [{ namespace: '${namespace}', action: '${action}', title, params: {}, run }] }), never an object keyed by name`
+      );
+    }
+
+    (listed ?? []).forEach((task: unknown, index: number) => {
+      const named =
+        typeof task === 'object' &&
+        task !== null &&
+        'namespace' in task &&
+        'action' in task &&
+        typeof task.namespace === 'string' &&
+        typeof task.action === 'string' &&
+        task.namespace !== '' &&
+        task.action !== '';
+      if (!named) {
+        throw new Error(`${file}: task ${String(index + 1)} needs its namespace and action, each a word`);
+      }
+    });
+
     for (const task of value.tasks ?? []) {
       once('task', `${task.namespace}.${task.action}`, file);
       tasks.push(task);

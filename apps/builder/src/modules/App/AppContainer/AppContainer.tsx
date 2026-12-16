@@ -1,4 +1,5 @@
 import useStorage from '@plitzi/plitzi-ui/hooks/useStorage';
+import { ModalProvider } from '@plitzi/plitzi-ui/Modal';
 import { PopupProvider, PopupSidePanel } from '@plitzi/plitzi-ui/Popup';
 import { use, useCallback, useState } from 'react';
 
@@ -154,47 +155,51 @@ const AppContainer = ({ externalStyle = '' }: AppContainerProps) => {
                     {/* Where each collaborator is, for the header's avatars to go there and the canvas to show them. */}
                     <CollaboratorPlacesProvider>
                       <BuilderSearch>
-                        <AppHeader />
-                        <StoreProvider key={component?.id ?? ''} inherit="live" name="OpenComponent" value={scope}>
-                          <BuilderProvider baseElementId={baseElementId} onHandler={builderHandler}>
-                            <PopupProvider
-                              popups={popups}
-                              multi
-                              multiExpanded
-                              onChange={handleChangePopups}
-                              renderLeftPopup={false}
-                              renderRightPopup={false}
-                              renderFloatingPopup={!previewMode}
-                            >
-                              <SidebarPanelOpener linkable={LINKABLE_PANELS} />
-                              <ShortcutsProvider>
-                                <div className="bg-ui-backdrop relative flex max-w-screen grow basis-0 overflow-hidden">
-                                  {/* A whole view is not the page previewed: its sidebar stays, the Tests view's canvas in preview. */}
-                                  {(!previewMode || fullView) && (
-                                    <PopupSidePanel
-                                      size="md"
-                                      className="max-h-[calc(100vh-48px)] overflow-y-auto"
-                                      placementTabs="left"
-                                      placement="left"
-                                      separatorsBefore={separatorsBefore}
-                                      minWidth={leftRoom.minWidth}
-                                      maxWidth={leftRoom.maxWidth}
-                                      width={leftWidth}
-                                      canHide
-                                      onResize={setLeftWidth}
-                                    />
-                                  )}
-                                  <div className="flex grow basis-0 flex-col overflow-hidden">
-                                    {fullView}
-                                    {!fullView && (
-                                      <ContainerDefault externalStyle={externalStyle} previewMode={previewMode} />
+                        {/* The builder's own modals — Publish first — drawn inside its providers: opened from the outer
+                        one, they read none of them (the sidebar's panels, the reviews' policies, the canvas). */}
+                        <ModalProvider>
+                          <AppHeader />
+                          <StoreProvider key={component?.id ?? ''} inherit="live" name="OpenComponent" value={scope}>
+                            <BuilderProvider baseElementId={baseElementId} onHandler={builderHandler}>
+                              <PopupProvider
+                                popups={popups}
+                                multi
+                                multiExpanded
+                                onChange={handleChangePopups}
+                                renderLeftPopup={false}
+                                renderRightPopup={false}
+                                renderFloatingPopup={!previewMode}
+                              >
+                                <SidebarPanelOpener linkable={LINKABLE_PANELS} />
+                                <ShortcutsProvider>
+                                  <div className="bg-ui-backdrop relative flex max-w-screen grow basis-0 overflow-hidden">
+                                    {/* A whole view is not the page previewed: its sidebar stays, the Tests view's canvas in preview. */}
+                                    {(!previewMode || fullView) && (
+                                      <PopupSidePanel
+                                        size="md"
+                                        className="max-h-[calc(100vh-48px)] overflow-y-auto"
+                                        placementTabs="left"
+                                        placement="left"
+                                        separatorsBefore={separatorsBefore}
+                                        minWidth={leftRoom.minWidth}
+                                        maxWidth={leftRoom.maxWidth}
+                                        width={leftWidth}
+                                        canHide
+                                        onResize={setLeftWidth}
+                                      />
                                     )}
+                                    <div className="flex grow basis-0 flex-col overflow-hidden">
+                                      {fullView}
+                                      {!fullView && (
+                                        <ContainerDefault externalStyle={externalStyle} previewMode={previewMode} />
+                                      )}
+                                    </div>
                                   </div>
-                                </div>
-                              </ShortcutsProvider>
-                            </PopupProvider>
-                          </BuilderProvider>
-                        </StoreProvider>
+                                </ShortcutsProvider>
+                              </PopupProvider>
+                            </BuilderProvider>
+                          </StoreProvider>
+                        </ModalProvider>
                       </BuilderSearch>
                     </CollaboratorPlacesProvider>
                   </TestStudioProvider>

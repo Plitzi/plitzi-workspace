@@ -22,6 +22,17 @@
   from Advanced). A domain's own https (HSTS), script policy and the sites that may frame it are on its page in
   Domains.
 - A link opens a view of the builder at one of its sections: `?panel=settings&section=domains`.
+- **The builder's modals are drawn inside its providers**: Publish read none of them — its "Connect a domain you own"
+  and a domain's settings opened nothing over the canvas, and a version waiting for approval never offered "Ask for its
+  review" (the reviews were out of its reach).
+- A domain's "Where it is served" offers Save only once something differs from what it keeps.
+
+## Functions
+
+- **tasks written as an object is refused by name**: `defineFunctions({ tasks: { 'garden.tip': … } })` failed as
+  "object is not iterable". The build says the file, that tasks is a list, and the shape to write —
+  `tasks: [{ namespace: 'garden', action: 'tip', title, params: {}, run }]` — and a task without its namespace and
+  action is named by its place.
 
 ## Shared
 

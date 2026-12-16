@@ -10,7 +10,7 @@ import { messageOf } from '@pmodules/Network/helpers/messageOf';
 import useBuilderNetwork from '@pmodules/Network/hooks/useBuilderNetwork';
 import useGraphQL from '@pmodules/Network/hooks/useGraphQL';
 
-import { configOf } from '../../../../helpers';
+import { configOf, hostingChanged, keptBucketOf } from '../../../../helpers';
 import ProviderField from '../ProviderField';
 
 import type { DeployMode, DeployProviderInfo, SpaceTarget, SpaceTargets } from '@plitzi/sdk-shared';
@@ -45,8 +45,8 @@ const DomainHosting = ({ target, catalog, onSaved }: DomainHostingProps) => {
   const [providerId, setProviderId] = useState<string>(target.provider === 'ssr' ? '' : target.provider);
   const provider: DeployProviderInfo | undefined = offered.find(each => each.id === providerId) ?? offered.at(0);
   const [values, setValues] = useState<Record<string, string>>(() => configOf(target));
-  const [credential, setCredential] = useState('');
-  const [bucket, setBucket] = useState('');
+  const [credential, setCredential] = useState(target.credential?.identifier ?? '');
+  const [bucket, setBucket] = useState(() => keptBucketOf(target));
   const [saving, setSaving] = useState(false);
   const [said, setSaid] = useState<{ tone: 'success' | 'danger'; words: string }>();
   const signIn = mode === 'ssr' ? undefined : provider?.signIn;
@@ -78,6 +78,17 @@ const DomainHosting = ({ target, catalog, onSaved }: DomainHostingProps) => {
     [catalog.targetFields, mode, provider]
   );
 
+  const chosenCredential = credential || credentials.at(0)?.identifier || '';
+  const chosenBucket = bucket || buckets.at(0)?.value || '';
+  const changed = hostingChanged(target, {
+    mode,
+    provider: provider?.id ?? '',
+    values,
+    fieldKeys: fields.map(field => field.key),
+    ...(credentialKind ? { credential: chosenCredential } : {}),
+    ...(signIn?.kind === 'bucket' ? { bucket: chosenBucket } : {})
+  });
+
   const handleMode = useCallback((value: DeployMode) => {
     setMode(value);
     setSaid(undefined);
@@ -97,7 +108,7 @@ const DomainHosting = ({ target, catalog, onSaved }: DomainHostingProps) => {
   const handleSave = useCallback(async () => {
     setSaving(true);
     setSaid(undefined);
-    const [cdn, bucketId] = (bucket || buckets.at(0)?.value || '').split('/');
+    const [cdn, bucketId] = chosenBucket.split('/');
     const response = await mutate(
       'SpaceSetTarget',
       {
@@ -108,7 +119,7 @@ const DomainHosting = ({ target, catalog, onSaved }: DomainHostingProps) => {
           : {
               provider: provider.id,
               config: Object.fromEntries(fields.map(field => [field.key, values[field.key] ?? ''])),
-              ...(credentialKind ? { credential: credential || credentials.at(0)?.identifier } : {}),
+              ...(credentialKind && chosenCredential ? { credential: chosenCredential } : {}),
               ...(signIn?.kind === 'bucket' && cdn && bucketId ? { bucket: { cdn, bucket: bucketId } } : {})
             })
       },
@@ -122,11 +133,9 @@ const DomainHosting = ({ target, catalog, onSaved }: DomainHostingProps) => {
       setSaid({ tone: 'danger', words: messageOf(response.error, 'It was not saved.') });
     }
   }, [
-    bucket,
-    buckets,
-    credential,
+    chosenBucket,
+    chosenCredential,
     credentialKind,
-    credentials,
     fields,
     mode,
     mutate,
@@ -146,7 +155,7 @@ const DomainHosting = ({ target, catalog, onSaved }: DomainHostingProps) => {
       description="Plitzi’s servers, or a copy of the site on a provider of yours, deployed with each publish."
       footer={
         <div className="flex w-full justify-end">
-          <Button size="sm" disabled={saving} onClick={handleSaveClick}>
+          <Button size="sm" disabled={saving || !changed} onClick={handleSaveClick}>
             {saving ? 'Saving…' : 'Save'}
           </Button>
         </div>

@@ -185,6 +185,24 @@ export default defineFunctions({
       );
     });
 
+    // tasks keyed by name, as routes and jobs are, read as "object is not iterable": nothing an agent could fix by.
+    it('refuses tasks that are not a list, and a task without its namespace and action, saying the shape', async () => {
+      await expect(
+        load({
+          'garden.ts': `import { defineFunctions } from '@plitzi/sdk-runtime';
+export default defineFunctions({ tasks: { 'garden.tip': { run: async () => 'Water early' } } });`
+        })
+      ).rejects.toThrow(
+        "garden.ts: tasks is a list — defineFunctions({ tasks: [{ namespace: 'garden', action: 'tip', title, params: {}, run }] }), never an object keyed by name"
+      );
+      await expect(
+        load({
+          'garden.ts': `import { defineFunctions } from '@plitzi/sdk-runtime';
+export default defineFunctions({ tasks: [{ title: 'Tip', params: {}, run: async () => 'x' }] });`
+        })
+      ).rejects.toThrow('garden.ts: task 1 needs its namespace and action, each a word');
+    });
+
     it('says none when no top-level file exports a definition', async () => {
       await expect(load({ 'types.ts': 'export type Room = { slug: string };' })).rejects.toThrow(
         'Functions are the files at the top of functions/, each exporting its definition by default'

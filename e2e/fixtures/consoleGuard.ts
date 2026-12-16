@@ -40,6 +40,25 @@ export const watchForPageErrors = (page: Page, allowed: RegExp[]): string[] => {
   return problems;
 };
 
+/** React's "Maximum update depth exceeded" names no component: an effect that sets state on every render is told only
+ *  by the JavaScript stack it is warned from, whose frames include the function that called `setState`. A spec failed
+ *  on it about once in 150 runs and nothing said where — so the warning carries its stack into the console the guard
+ *  reports. */
+export const traceNestedUpdates = async (page: Page): Promise<void> => {
+  await page.addInitScript(() => {
+    const original = console.error.bind(console);
+    console.error = (...args: unknown[]) => {
+      if (typeof args[0] === 'string' && args[0].startsWith('Maximum update depth exceeded')) {
+        original(`${args[0]}\n${String(new Error().stack)}`, ...args.slice(1));
+
+        return;
+      }
+
+      original(...args);
+    };
+  });
+};
+
 /** Reported only when the test would otherwise have passed. A spec that already failed has its own reason, and
  *  burying it under the console noise that failure caused helps nobody. */
 export const assertNoPageErrors = (problems: string[], testInfo: TestInfo): void => {
