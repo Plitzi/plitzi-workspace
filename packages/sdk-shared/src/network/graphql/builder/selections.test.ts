@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
 
 import { REVIEW_FIELDS } from './Queries/Space/reviewFields';
+import SpaceActivityQuery from './Queries/Space/SpaceActivityQuery';
 import SpaceBranchesQuery from './Queries/Space/SpaceBranchesQuery';
 
+import type { TActivityChange } from './Queries/Space/SpaceActivityQuery';
 import type { BranchSummary } from '../../../branches/types';
 import type { VersionReview } from '../../../reviews/types';
 
@@ -47,5 +49,29 @@ describe('what the builder asks for', () => {
     } satisfies Record<keyof BranchSummary, true>;
 
     expect(Object.keys(fields).filter(field => !selects(SpaceBranchesQuery, field))).toEqual([]);
+  });
+
+  it('asks for every field of a change in the activity, what a merge brought included', () => {
+    const fields = {
+      kind: true,
+      at: true,
+      seq: true,
+      document: true,
+      author: true,
+      origin: true,
+      client: true,
+      reason: true,
+      threadId: true,
+      step: true,
+      batch: true,
+      summary: true,
+      entries: true,
+      truncated: true,
+      inherits: true
+    } satisfies Record<keyof TActivityChange, true>;
+    const change = /\.\.\. on SpaceActivityChange \{([\s\S]*?)\n {8}\}/u.exec(SpaceActivityQuery)?.[1] ?? '';
+
+    expect(change).not.toBe('');
+    expect(Object.keys(fields).filter(field => !selects(change, field))).toEqual([]);
   });
 });
