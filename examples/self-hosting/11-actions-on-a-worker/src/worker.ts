@@ -40,7 +40,12 @@ const prepared = await createActionsModule({ adapters: { space: reads }, functio
   await readFunctionsDir(new URL('./functions', import.meta.url))
 );
 if (!prepared.ok) {
-  throw new Error(`The space's functions do not check out: ${prepared.problems.map(each => each.message).join('; ')}`);
+  // Their own problems, said one by one — or the runner that checks them not there to ask.
+  throw new Error(
+    'problems' in prepared
+      ? `The space's functions do not check out: ${prepared.problems.map(each => each.message).join('; ')}`
+      : `The space's functions could not be checked — ${prepared.unavailable.reason}: ${prepared.unavailable.detail}`
+  );
 }
 
 const functions = functionsInHand(prepared.functions);

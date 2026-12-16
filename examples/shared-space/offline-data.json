@@ -2314,6 +2314,22 @@
         "home"
       ],
       "saves": 0
+    },
+    {
+      "code": "maintenance-page",
+      "elementIds": [
+        "home"
+      ],
+      "saves": 0,
+      "message": "The space's pages ask its server for something — a provider, a form, a flow's server step — and it has no maintenance page: it cannot go under maintenance on Plitzi (to change its data or its backends) until a version holds one, and a server of your own answers its plain words at every address. Add a page of `type: 'maintenance'` in its own words: no layout, nothing to press, `{{ maintenance.message }}` for what the owner said. Not wanted: `quiet: ['maintenance-page']` on the home page."
+    },
+    {
+      "code": "unavailable-page",
+      "elementIds": [
+        "home"
+      ],
+      "saves": 0,
+      "message": "The space's pages are drawn with what a server provider answers, and it has no unavailable page: its server out of reach, a visitor gets the browser's error page; its stores gone, the server's error. Add a page of `type: 'unavailable'` in its own words — the browser and the server keep a copy of it for then, and `{{ unavailable.reason }}` says why it is drawn — and mark a provider a page cannot go without `essential: true`. Not wanted: `quiet: ['unavailable-page']` on the home page."
     }
   ]
 }
