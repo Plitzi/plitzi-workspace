@@ -49,7 +49,10 @@ export const serverInstructions =
   'one (a sketch, a mockup, an idea to try out); a page they ask for on their site is the space’s. Making a ' +
   'sketch’s page the space’s is the person’s choice (plitzi://guide § Sketches). ' +
   'Separately, to SHOW the user a small self-contained widget (offline, no space or backend) instead of editing ' +
-  'the space — a card, hero, pricing table, a visual answer — use plitzi_render; read plitzi://render/guide for it.';
+  'the space — a card, hero, pricing table, a visual answer — use plitzi_render; read plitzi://render/guide for it. ' +
+  'Plitzi updates this server, between sessions and during one: when a tool, operation or resource the guide names ' +
+  'is not in your lists, or a call says the server changed, list tools and resources again — plitzi://guide ' +
+  '§ When Plitzi is updated.';
 
 // The same first thing an agent sees, on a connection that carries NO space (a guest connection, or a
 // widgets-only grant). The editing instructions above would describe a server this connection cannot reach, so it

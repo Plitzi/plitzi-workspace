@@ -19,6 +19,22 @@ it via the element's \`style.base\` (element schema). Example — "rename button
 Reads are cheap by design — treat them like a filesystem: **list** to navigate, **read one item** for detail.
 Never download a whole tree you do not need.
 
+## When Plitzi is updated
+Plitzi releases this server often, and a release can land between your sessions or in the middle of one: new tools,
+new operations of \`plitzi_apply\`, new resources, a tool that answers more. Its version is \`serverInfo.version\` in the
+handshake and \`server.version\` in \`plitzi://primer/{env}\` — note it as you start. Look again for what is new:
+- **as you start a session**: list the tools (\`tools/list\`) and resources (\`resources/list\`, with their templates)
+  rather than working from what an earlier session had;
+- **when something this guide names is not there** — a tool, an operation, a resource — or a call is refused as
+  unknown: list them again before working around it; what is missing is usually only not listed yet;
+- **when the version differs** from the one you started with (read the primer again), or the person says Plitzi
+  was updated.
+
+If the server's list has it and you still cannot call it, your client keeps the list it fetched when it connected:
+this server cannot tell it the list changed. Say so to the person — a reconnect brings the new list (Claude Code:
+\`/mcp\` → reconnect the server; claude.ai: the connector's settings, where each tool can also be turned on or off) —
+and go on with the tools you have meanwhile.
+
 ## Resources (read)
 - \`plitzi://primer/{env}\` — **cold-start bundle**: guide + types + css-properties + page/definition/variable
   **summaries** in one read. Fetch this first instead of the individual resources below. Summaries only — open a
