@@ -558,6 +558,12 @@ After finishing any set of code changes, always run:
   {count}`) drew only the last part — its accessible name too. Write the label as one string
   (`` {`Revoke and delete ${String(count)}`} ``).
 - An editor that shows several documents takes `key={document}` (own undo history).
+- **plitzi-ui's `useStorage` keeps a value in an effect after the render**: one set by a component that leaves in the
+  same render — a section switched for another, a modal closing — is never stored. Where one part of the builder tells
+  another where to open, the always-mounted part keeps it (`SidebarPanelOpener`, `openPanel('settings', { section,
+  domain })`); a Settings link from Security opened Domains on its list for that.
+- **The builder's modals are drawn inside its providers** (a `ModalProvider` in `AppContainer`): one opened from the
+  outer `AppProvider`'s read none of them — Publish's links opened nothing and its review actions never showed.
 - **The builder sets its own type size and leading** (`assets/index.scss`, `1rem`/`1.5`), as it sets its colour: mounted
   in a host page it took the host's — Plitzi's builder page set 24px lines, and every `text-[11px]` stood twice its
   height. A label that needs other leading says it (`leading-*`); never fix one panel against an inherited value.

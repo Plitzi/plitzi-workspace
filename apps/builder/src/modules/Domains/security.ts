@@ -1,7 +1,9 @@
-import type { SpaceDomainHsts, SpaceDomainSecurity, SpaceScriptPolicy } from '@plitzi/sdk-shared';
+import { CONTENT_SECURITY_DIRECTIVES } from '@plitzi/sdk-shared/responseSecurity';
 
-/** An address's own script policy, or none: what it inherits — Plitzi's for the Plitzi address, the Plitzi address's for a
- *  domain of the owner's. */
+import type { SpaceDomainHsts, SpaceDomainSecurity, SpaceScriptPolicy } from '@plitzi/sdk-shared';
+import type { ContentSecurity, ContentSecurityDirective, ResponseHeaders } from '@plitzi/sdk-shared/responseSecurity';
+
+/** A domain's own script policy, or none: Plitzi's default — what Plitzi's own hosts are held to. */
 export type ScriptPolicyChoice = SpaceScriptPolicy | 'inherit';
 
 export const SCRIPT_POLICY_WORDS: Record<SpaceScriptPolicy, { label: string; description: string }> = {
@@ -32,10 +34,6 @@ export const isScriptPolicy = (value: string): value is SpaceScriptPolicy =>
 
 export const isHsts = (value: string): value is SpaceDomainHsts => HSTS_VALUES.some(hsts => hsts === value);
 
-/** The policy the Plitzi address keeps to — and every domain of the owner's that says none of its own. */
-export const sitePolicyOf = (space: SpaceScriptPolicy | null, server: SpaceScriptPolicy): SpaceScriptPolicy =>
-  space ?? server;
-
 /** The sites that may frame a domain, as its field holds them: one a line. */
 export const framingSitesText = (sites: readonly string[]): string => sites.join('\n');
 
@@ -58,11 +56,19 @@ const HSTS_SUMMARY: Record<SpaceDomainHsts, string> = {
  */
 export const domainSecurityWords = (security: SpaceDomainSecurity): string =>
   [
-    security.scriptPolicy ? 'Its own script policy' : 'Script policy of your Plitzi address',
+    security.scriptPolicy ? 'Its own script policy' : 'Plitzi’s default script policy',
     HSTS_SUMMARY[security.hsts].toLowerCase(),
     security.frameAncestors.length === 0
       ? 'framed only by your domains'
-      : `framed by ${String(security.frameAncestors.length)} other ${security.frameAncestors.length === 1 ? 'site' : 'sites'} too`
+      : `framed by ${String(security.frameAncestors.length)} other ${security.frameAncestors.length === 1 ? 'site' : 'sites'} too`,
+    ...(Object.keys(security.contentSecurity).some(key => key !== 'upgradeInsecureRequests')
+      ? ['content sources listed']
+      : []),
+    ...(Object.keys(security.headers).length > 0
+      ? [
+          `${String(Object.keys(security.headers).length)} ${Object.keys(security.headers).length === 1 ? 'header' : 'headers'} of its own`
+        ]
+      : [])
   ].join(' · ');
 
 /** What was reported on one address: its own host's pages, never another domain's. */
@@ -84,3 +90,39 @@ export const SCRIPT_POLICY_BADGE: Record<
   'report-only': { label: 'Reports only', tone: 'neutral' },
   off: { label: 'No script policy', tone: 'caution' }
 };
+
+/** A kind's sources as its field holds them: one line, a space between each. */
+export const sourcesText = (sources: readonly string[] | undefined): string => (sources ?? []).join(' ');
+
+/** …and as the server takes them: what a person wrote, split on spaces or commas — the server checks each. */
+export const sourcesOf = (text: string): string[] =>
+  text
+    .split(/[\s,]+/)
+    .map(source => source.trim())
+    .filter(Boolean);
+
+/** The form's content sources, as the server takes them: a kind with none is left out. */
+export const contentSecurityOfForm = (
+  fields: Partial<Record<ContentSecurityDirective, string>>,
+  upgradeInsecureRequests: boolean
+): ContentSecurity => {
+  const security: ContentSecurity = {};
+  for (const directive of CONTENT_SECURITY_DIRECTIVES) {
+    const sources = sourcesOf(fields[directive] ?? '');
+    if (sources.length > 0) {
+      security[directive] = sources;
+    }
+  }
+
+  return upgradeInsecureRequests ? { ...security, upgradeInsecureRequests: true } : security;
+};
+
+/** One header of the form: a key of its own, so a row keeps its place and focus while its name is typed. */
+export type HeaderRow = { id: number; name: string; value: string };
+
+export const headerRowsOf = (headers: ResponseHeaders): HeaderRow[] =>
+  Object.entries(headers).map(([name, value], index) => ({ id: index + 1, name, value }));
+
+/** The form's headers, as the server takes them: a row with no name is left out. */
+export const headersOfRows = (rows: readonly HeaderRow[]): ResponseHeaders =>
+  Object.fromEntries(rows.filter(row => row.name.trim() !== '').map(row => [row.name.trim(), row.value]));

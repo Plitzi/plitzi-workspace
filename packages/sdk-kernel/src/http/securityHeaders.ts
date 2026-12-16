@@ -1,8 +1,10 @@
+import { mergeResponseHeaders } from './responseSecurity';
 import { isLocalHost, isPrivateNetworkHost } from '../identity/session';
 
 import type { SSRRequest, SSRResponseHelpers } from '../types';
 import type { SSRSecurityConfig, ServerBaseConfig } from '../types';
 import type { SSRSpaceDeployment } from '../types';
+import type { ResponseHeaders } from '@plitzi/sdk-shared/responseSecurity';
 
 /** What of the server's configuration these headers read. */
 type HeadersConfig = Pick<ServerBaseConfig, 'security' | 'httpVersion'>;
@@ -108,7 +110,25 @@ export const securityHeadersOf = (security: SSRSecurityConfig | undefined): Reco
     headers['Permissions-Policy'] = security.permissionsPolicy;
   }
 
-  return headers;
+  // The deployment's own last: one of them names a default above (Referrer-Policy) to say otherwise.
+  return mergeResponseHeaders(headers, security?.headers);
+};
+
+/**
+ * A host's own headers on its response (`SSRDeploymentSecurity.headers`), each replacing one already set under any
+ * case of its name: the response keeps headers by the name they were set with, and two cases would send both.
+ */
+export const setOwnHeaders = (res: SSRResponseHelpers, headers: ResponseHeaders | undefined): void => {
+  for (const [name, value] of Object.entries(headers ?? {})) {
+    const lower = name.toLowerCase();
+    for (const set of Object.keys(res.headers)) {
+      if (set.toLowerCase() === lower) {
+        Reflect.deleteProperty(res.headers, set);
+      }
+    }
+
+    res.setHeader(name, value);
+  }
 };
 
 export const applySecurityHeaders = (

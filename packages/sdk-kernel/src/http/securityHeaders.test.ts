@@ -72,3 +72,14 @@ describe('securityHeadersOf', () => {
     );
   });
 });
+
+describe('securityHeadersOf — the deployment’s own headers', () => {
+  it('adds them, and says a default of the same name otherwise', () => {
+    const headers = securityHeadersOf({ headers: { 'referrer-policy': 'no-referrer', 'X-Robots-Tag': 'noindex' } });
+
+    expect(headers['X-Robots-Tag']).toBe('noindex');
+    expect(Object.entries(headers).filter(([name]) => name.toLowerCase() === 'referrer-policy')).toEqual([
+      ['referrer-policy', 'no-referrer']
+    ]);
+  });
+});

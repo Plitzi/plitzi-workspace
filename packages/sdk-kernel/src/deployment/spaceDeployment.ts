@@ -1,4 +1,4 @@
-import { frameAncestorsOf, hstsFor } from '../http/securityHeaders';
+import { frameAncestorsOf, hstsFor, setOwnHeaders } from '../http/securityHeaders';
 
 import type { BaseContext } from '../http/types';
 import type { SpaceAdapter, SSRAdapters } from '../types';
@@ -52,6 +52,9 @@ export const spaceDeploymentMiddleware = (
         Reflect.deleteProperty(res.headers, 'Strict-Transport-Security');
       }
     }
+
+    // A host's own headers last: over the server's, and over a default of the same name.
+    setOwnHeaders(res, security?.headers);
 
     await next();
   };

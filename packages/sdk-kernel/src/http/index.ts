@@ -33,7 +33,15 @@ export {
   readRawBody
 } from './requestParser';
 export { runMiddlewares } from './runMiddlewares';
-export { hstsFor, frameAncestorsOf, applySecurityHeaders, securityHeadersOf } from './securityHeaders';
+export { hstsFor, frameAncestorsOf, applySecurityHeaders, securityHeadersOf, setOwnHeaders } from './securityHeaders';
+export {
+  checkContentSecurity,
+  checkResponseHeaders,
+  contentSecurityDirectives,
+  mergeContentSecurity,
+  mergeResponseHeaders
+} from './responseSecurity';
+export type { Checked } from './responseSecurity';
 export { verifySignature } from './signature';
 export { createHttpServer } from './server';
 export { socketResponse } from './socketResponse';

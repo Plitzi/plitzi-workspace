@@ -14,18 +14,33 @@
 
 - **Settings → Domains: everything of an address in one place.** Add a domain, see the DNS records to create and
   check them now, choose where it is served (Plitzi, or a copy on a provider), its automation (protected, deploy hook),
-  its script policy with what its own pages reported this week, its https (HSTS) and the sites that may frame it, and
-  remove it — each address on a page of its own. A script policy depends on what an address's pages load, so each has
-  its own: the Plitzi address keeps the space's, and a domain of yours its own or "Same as your Plitzi address".
-  Publish keeps publishing, its history and maintenance: a domain's settings, "Connect a domain you own" and the
-  header's Domains open Settings there. Who may see a domain stays in Publish, written with what it serves.
-- **Settings → Security**: each address's script policy, https and framing at a glance, each opening its page in
-  Domains; `security.txt` (moved from Search & AI) and the dev tools for visitors (moved from Advanced).
+  its script policy with what its own pages reported this week, its https (HSTS) and the sites that may frame it, the
+  sources each kind of content may come from (Content sources) and headers of its own (Response headers), and remove
+  it — each address on a page of its own. A script policy depends on what an address's pages load, so each domain of
+  yours has its own, or Plitzi's default. Plitzi's own addresses (`*.plitzi.app`) are Plitzi's to secure: their page
+  says what Plitzi holds them to, and none of it is set there. Publish keeps publishing, its history and maintenance:
+  a domain's settings, "Connect a domain you own" and the header's Domains open Settings there. Who may see a domain
+  stays in Publish, written with what it serves.
+- **Settings → Security**: each address as a row — its script policy, https, framing, content sources and headers at
+  a glance — opening its page in Domains; `security.txt` (moved from Search & AI) and the dev tools for visitors (moved
+  from Advanced).
 - A link opens a view of the builder at one of its sections: `?panel=settings&section=domains`.
 - **The builder's modals are drawn inside its providers**: Publish read none of them — its "Connect a domain you own"
   and a domain's settings opened nothing over the canvas, and a version waiting for approval never offered "Ask for its
   review" (the reviews were out of its reach).
 - A domain's "Where it is served" offers Save only once something differs from what it keeps.
+
+## Server
+
+- **Content sources and headers of your own, for every deployment**: `createServer`'s `security.contentSecurity` lists
+  the sources each kind of content a page loads may come from (`connect-src`, `img-src`, `font-src`, `style-src`,
+  `media-src`, `frame-src`, `worker-src`, `manifest-src`, `form-action`, `upgradeInsecureRequests`) — sent with the
+  script policy and as it is, reported or enforced — and `security.headers` adds headers to every response, over the
+  defaults of the same name. A host adds its own through `space.resolve` (`SSRDeploymentSecurity.contentSecurity`,
+  `.headers`). Both are checked as the server starts (`checkContentSecurity`, `checkResponseHeaders`,
+  `@plitzi/sdk-kernel/http`): no `script-src` (the page's scripts are trusted by its nonce), and no header something
+  else sets — the policies, HSTS, framing, cookies, what the server says of what it sends — each refusal naming what
+  sets it. Their words are `@plitzi/sdk-shared/responseSecurity`'s.
 
 ## Functions
 

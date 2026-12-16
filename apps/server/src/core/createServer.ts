@@ -6,6 +6,7 @@ import {
   refuseMovedOptions,
   withSpaceReads
 } from '@plitzi/sdk-kernel/deployment';
+import { checkContentSecurity, checkResponseHeaders } from '@plitzi/sdk-kernel/http';
 import { privateOriginsOf } from '@plitzi/sdk-kernel/outbound';
 
 import { createAuth } from './auth/createAuth';
@@ -190,6 +191,19 @@ const refuseMovedPageOptions = (config: object): void => {
   }
 };
 
+/**
+ * Refused as the server starts rather than sent: a header something else sets, a source no policy takes — each problem
+ * named, with what to write instead (`checkResponseHeaders`, `checkContentSecurity`).
+ */
+const refuseResponseSecurity = (security: ServerConfig['security']): void => {
+  const problems = [checkResponseHeaders(security?.headers), checkContentSecurity(security?.contentSecurity)].flatMap(
+    checked => (checked.ok ? [] : checked.problems)
+  );
+  if (problems.length > 0) {
+    throw new Error(`security is refused: ${problems.join('; ')}`);
+  }
+};
+
 /** The renewal stage in front of whatever else gates itself, when there is anywhere to renew. */
 const withRenewal = (extensions: PipelineExtensions | undefined, url: string | undefined): PipelineExtensions => ({
   ...extensions,
@@ -263,6 +277,7 @@ export const createServer = (
   refuseEngineConfig(config);
   refuseMovedPageOptions(config);
   refuseIdentityAdapters(config.adapters);
+  refuseResponseSecurity(config.security);
   const { users, tenants, space: declared, ...rest } = config.adapters;
   // The space as every server reads it (`withSpaceReads`), shared with the engine reading the same.
   const read = withSpaceReads(declared, { redis: config.redis });

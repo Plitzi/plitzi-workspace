@@ -68,6 +68,15 @@ describe('an option said the old way', () => {
     );
   });
 
+  it('is refused at start when security names a header something else sets, or a source no policy takes', () => {
+    expect(start({ security: { headers: { 'Strict-Transport-Security': 'max-age=0' } } })).toThrow(
+      'security is refused: Strict-Transport-Security is not set here: it is set by the domain’s https setting (hsts)'
+    );
+    expect(start({ security: { contentSecurity: { 'script-src': ['https://cdn.example.com'] } } })).toThrow(
+      "script-src is not listed: a page's scripts are trusted by its nonce"
+    );
+  });
+
   it('is refused at start when the plugins are given as the group itself', () => {
     expect(start({ plugins: { counter: { path: 'plugins/counter' } } })).toThrow(
       'plugins is { sources, cacheDir, ttlMs, autoLoad }: counter is not one of them — the plugins it builds are plugins.sources'

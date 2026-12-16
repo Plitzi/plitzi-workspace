@@ -4,6 +4,7 @@ import type { SSRMiddleware, ServerEnvironment } from './pipeline';
 import type { RedisConnection } from '../redis/connection';
 import type { StatsConfig } from '../stats/types';
 import type { ServerFlags } from '@plitzi/sdk-shared/flags';
+import type { ResponseHeaders } from '@plitzi/sdk-shared/responseSecurity';
 
 /**
  * What every Plitzi server process is configured with (docs/en/server-packages.md, D12): its transport, its log, its health, the headers
@@ -247,6 +248,14 @@ export type SSRSecurityConfig = {
    * server that serves no space (an API, an MCP) sends the strictest it can.
    */
   permissionsPolicy?: string;
+  /**
+   * Headers of the deployment's own, on every response — `{ 'Referrer-Policy': 'no-referrer', 'X-Robots-Tag':
+   * 'noindex' }` — over the defaults above of the same name. A host's own (`SSRDeploymentSecurity.headers`) replace
+   * these. Checked as the server starts (`checkResponseHeaders`, `@plitzi/sdk-shared/responseSecurity`): a header
+   * something else sets — the policies, HSTS, cookies, what the server says of what it sends — is refused, naming what
+   * does.
+   */
+  headers?: ResponseHeaders;
   /**
    * The writes a page of another origin may cause here. None, by default: a browser's POST, PUT, PATCH or DELETE that it
    * says a page of another origin caused (`Sec-Fetch-Site` `cross-site` or `same-site` — another port of this host, a

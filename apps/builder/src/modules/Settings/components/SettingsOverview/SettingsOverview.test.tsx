@@ -29,7 +29,7 @@ const renderWith = (settings: Partial<Schema['settings']>) => {
       query === 'SpaceTenancy'
         ? { enabled: false, accounts: { enabled: false } }
         : query === 'SpaceSecurity'
-          ? { scriptPolicy: 'enforce', serverScriptPolicy: 'report-only', reports: [] }
+          ? { serverScriptPolicy: 'enforce', reports: [] }
           : query === 'SpaceTargets'
             ? {
                 targets: [

@@ -11,8 +11,8 @@ import type { SSRRequest, SSRResponseHelpers } from '../types';
  * iframe is how one customer's content ends up presented as somebody else's.
  */
 
-const run = async (deployment: SSRSpaceDeployment) => {
-  const headers: Record<string, string> = { 'Content-Security-Policy': "frame-ancestors 'none'" };
+const run = async (deployment: SSRSpaceDeployment, sent: Record<string, string> = {}) => {
+  const headers: Record<string, string> = { 'Content-Security-Policy': "frame-ancestors 'none'", ...sent };
   const res = {
     status: 200,
     headers,
@@ -110,5 +110,20 @@ describe('spaceDeploymentMiddleware — framing', () => {
 
     expect(next).not.toHaveBeenCalled();
     expect(res.setStatus).toHaveBeenCalledWith(404);
+  });
+});
+
+describe('spaceDeploymentMiddleware — a host’s own headers', () => {
+  // The server's default is kept by the name it was set with: a host saying the same header in another case replaces it.
+  it('sets them over the server’s, whatever the case of their name', async () => {
+    const { headers } = await run(
+      { spaceId: 42, security: { headers: { 'referrer-policy': 'no-referrer', 'X-Robots-Tag': 'noindex' } } },
+      { 'Referrer-Policy': 'strict-origin-when-cross-origin' }
+    );
+
+    expect(headers['X-Robots-Tag']).toBe('noindex');
+    expect(Object.entries(headers).filter(([name]) => name.toLowerCase() === 'referrer-policy')).toEqual([
+      ['referrer-policy', 'no-referrer']
+    ]);
   });
 });

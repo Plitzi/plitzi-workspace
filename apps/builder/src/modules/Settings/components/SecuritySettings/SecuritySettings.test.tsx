@@ -31,9 +31,17 @@ const OWN = address('shop.plitzi.app', { ownAddress: true, plitziOwned: true });
 const SHOP = secured('shop.example', {
   hsts: 'subdomains',
   scriptPolicy: 'enforce',
-  frameAncestors: ['https://partner.example']
+  frameAncestors: ['https://partner.example'],
+  contentSecurity: { 'img-src': ['https://cdn.example.com'] },
+  headers: { 'X-Robots-Tag': 'noindex' }
 });
-const CAFE = secured('cafe.example', { hsts: 'host', scriptPolicy: null, frameAncestors: [] });
+const CAFE = secured('cafe.example', {
+  hsts: 'host',
+  scriptPolicy: null,
+  frameAncestors: [],
+  contentSecurity: {},
+  headers: {}
+});
 
 const renderWith = (
   targets: SpaceTarget[],
@@ -44,7 +52,7 @@ const renderWith = (
     typeof useBuilderStore
   >);
   vi.mocked(useGraphQL).mockReturnValue({
-    data: { scriptPolicy: null, serverScriptPolicy: 'report-only', reports: [], ...security },
+    data: { serverScriptPolicy: 'report-only', reports: [], ...security },
     mutate: vi.fn()
   } as unknown as ReturnType<typeof useGraphQL>);
   vi.mocked(useSpaceTargets).mockReturnValue({
@@ -70,14 +78,14 @@ beforeEach(() => {
 
 describe('SecuritySettings', () => {
   // A script policy depends on what an address's pages load: each is said apart, and set on its own page.
-  it('says what each address keeps to, its own or the Plitzi address’s', () => {
-    const { getByRole } = renderWith([OWN, SHOP, CAFE], { scriptPolicy: 'report-only' });
+  it('says what each address keeps to: Plitzi’s, its own or Plitzi’s default', () => {
+    const { getByRole } = renderWith([OWN, SHOP, CAFE], { serverScriptPolicy: 'report-only' });
 
     const list = within(getByRole('list', { name: 'Each address' }));
     expect(list.getAllByRole('listitem').map(item => item.textContent)).toEqual([
-      'shop.plitzi.appYour Plitzi address · https and framing: Plitzi’sReports only',
-      'shop.exampleIts own script policy · kept on https, with its sub-domains · framed by 1 other site tooEnforced',
-      'cafe.exampleScript policy of your Plitzi address · kept on https · framed only by your domainsReports only'
+      'shop.plitzi.appYour Plitzi address · script policy, https and framing: Plitzi’sReports only',
+      'shop.exampleIts own script policy · kept on https, with its sub-domains · framed by 1 other site too · content sources listed · 1 header of its ownEnforced',
+      'cafe.examplePlitzi’s default script policy · kept on https · framed only by your domainsReports only'
     ]);
   });
 

@@ -9,6 +9,7 @@ import type {
   SSRPreviewConfig,
   ServerAuth
 } from '@plitzi/sdk-shared';
+import type { ContentSecurity } from '@plitzi/sdk-shared/responseSecurity';
 
 /**
  * A rendered page as a store shared by every replica keeps it: one encoding of its body, and when it was rendered — so
@@ -346,6 +347,15 @@ export type SSRPageSecurityConfig = SSRSecurityConfig & {
    * none; `false` asks nothing.
    */
   trustedTypes?: false | 'report-only';
+  /**
+   * The sources each kind of content a page loads may come from, beside the page's own address (always) —
+   * `{ 'img-src': ['https://cdn.example.com', 'data:'], 'connect-src': ['https://api.example.com'], upgradeInsecureRequests:
+   * true }`. Sent with the script policy and as it is: reported while it reports, refused once it is enforced, none
+   * with it off. A kind left out keeps to no list. No `script-src`: a page's scripts are trusted by the render's nonce
+   * and what they load by `'strict-dynamic'`. A host's own (`SSRDeploymentSecurity.contentSecurity`) are added to these.
+   * Checked as the server starts (`checkContentSecurity`).
+   */
+  contentSecurity?: ContentSecurity;
 };
 
 /** The plugins a page server builds and serves: their sources, and how what it builds is kept. */

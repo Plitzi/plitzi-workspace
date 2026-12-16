@@ -35,7 +35,7 @@ const target = (domain: string, extra: Partial<SpaceTarget> = {}): SpaceTarget =
     lastCheckFailed: false,
     graceExpiresAt: null
   },
-  security: { hsts: 'host', scriptPolicy: null, frameAncestors: [] },
+  security: { hsts: 'host', scriptPolicy: null, frameAncestors: [], contentSecurity: {}, headers: {} },
   mode: 'ssr',
   provider: 'ssr',
   providerLabel: 'Plitzi',
@@ -86,10 +86,7 @@ const renderWith = (targets: SpaceTarget[], security: Partial<SpaceSecurity> = {
   });
   // Only Security's words are read here: a list the form asks for (credentials, CDNs) is none, as with no key.
   vi.mocked(useGraphQL).mockImplementation(((query: string | null) => ({
-    data:
-      query === 'SpaceSecurity'
-        ? { scriptPolicy: null, serverScriptPolicy: 'report-only', reports: [], ...security }
-        : undefined,
+    data: query === 'SpaceSecurity' ? { serverScriptPolicy: 'report-only', reports: [], ...security } : undefined,
     mutate: vi.fn()
   })) as unknown as typeof useGraphQL);
   vi.mocked(useBuilderNetwork).mockReturnValue({ mutate } as unknown as ReturnType<typeof useBuilderNetwork>);
@@ -152,25 +149,31 @@ describe('Domains', () => {
   });
 
   // The Plitzi address keeps to the space's policy: set on its page, with the reports of its own pages alone.
-  it('sets the Plitzi address’s script policy on its page, and says what Plitzi holds for it', async () => {
-    mutate.mockResolvedValue({ success: true, result: { scriptPolicy: 'enforce' } });
-    const { getByRole, queryByRole, getByText } = renderWith([OWN], {
-      reports: [REPORT('https://shop.plitzi.app/'), REPORT('https://shop.example/menu')]
-    });
+  // Plitzi's addresses are Plitzi's to secure: their page says what Plitzi holds them to, and sets none of it.
+  it('shows the Plitzi address’s security as Plitzi’s, with nothing to set or remove', async () => {
+    const { getByRole, queryByRole, getByText } = renderWith([OWN], { serverScriptPolicy: 'report-only' });
 
     await click(getByRole('button', { name: /^shop\.plitzi\.app/ }));
     expect(queryByRole('region', { name: 'DNS records' })).toBeNull();
+    expect(queryByRole('region', { name: 'Script policy' })).toBeNull();
     expect(queryByRole('region', { name: 'Https and framing' })).toBeNull();
+    expect(queryByRole('region', { name: 'Content sources' })).toBeNull();
     expect(queryByRole('region', { name: 'Remove this domain' })).toBeNull();
-    expect(getByText('Set by Plitzi')).toBeTruthy();
+    expect(getByText('Plitzi’s: report only')).toBeTruthy();
+    expect(queryByRole('button', { name: 'Save' })).toBeNull();
+  });
 
+  // Each domain's reports are its own pages': another address's never decide whether to enforce it.
+  it('warns before enforcing a domain’s policy with what its own pages reported', async () => {
+    const { getByRole } = renderWith([target('shop.example')], {
+      reports: [REPORT('https://shop.example/menu'), REPORT('https://shop.plitzi.app/')]
+    });
+
+    await click(getByRole('button', { name: /^shop\.example/ }));
     const policy = within(getByRole('region', { name: 'Script policy' }));
     expect(policy.getAllByText('Would be refused')).toHaveLength(1);
     fireEvent.click(policy.getByRole('radio', { name: /Enforce/ }));
-    expect(policy.getByText(/1 script reported on shop\.plitzi\.app this week would be refused/)).toBeTruthy();
-    await click(policy.getByRole('button', { name: 'Save' }));
-
-    expect(mutate).toHaveBeenCalledWith('SpaceSetScriptPolicy', { scriptPolicy: 'enforce' }, true, false);
+    expect(policy.getByText(/1 script reported on shop\.example this week would be refused/)).toBeTruthy();
   });
 
   it('adds a domain and opens it on its DNS records', async () => {
@@ -228,9 +231,9 @@ describe('Domains', () => {
     expect(getByText(/The TXT record is not there yet/)).toBeTruthy();
   });
 
-  it('sets a domain’s own script policy, or the Plitzi address’s, apart from its https', async () => {
+  it('sets a domain’s own script policy, or Plitzi’s default, apart from its https', async () => {
     mutate.mockResolvedValue({ success: true, result: { domain: 'shop.example', changed: ['scriptPolicy'] } });
-    const { getByRole } = renderWith([target('shop.example')], { scriptPolicy: 'enforce' });
+    const { getByRole } = renderWith([target('shop.example')], { serverScriptPolicy: 'enforce' });
 
     await click(getByRole('button', { name: /^shop\.example/ }));
     const policy = within(getByRole('region', { name: 'Script policy' }));
@@ -274,6 +277,68 @@ describe('Domains', () => {
     );
     expect(card.getByLabelText('Sites that may show it in a frame')).toHaveProperty('value', 'https://partner.example');
     expect(card.getByText('Saved. shop.example is held to it now.')).toBeTruthy();
+  });
+
+  it('saves the kinds of content its pages may load, each with its sources, as the server kept them', async () => {
+    mutate.mockResolvedValue({
+      success: true,
+      result: {
+        domain: 'shop.example',
+        security: {
+          hsts: 'host',
+          scriptPolicy: null,
+          frameAncestors: [],
+          contentSecurity: { 'img-src': ['https://cdn.example.com', 'data:'], upgradeInsecureRequests: true },
+          headers: {}
+        },
+        changed: ['contentSecurity']
+      }
+    });
+    const { getByRole } = renderWith([target('shop.example')]);
+
+    await click(getByRole('button', { name: /^shop\.example/ }));
+    const sources = within(getByRole('region', { name: 'Content sources' }));
+    expect(sources.getByRole('button', { name: 'Save' })).toHaveProperty('disabled', true);
+    fireEvent.change(sources.getByLabelText('Images'), { target: { value: 'https://cdn.example.com,  data:' } });
+    fireEvent.click(sources.getByLabelText('Upgrade http requests to https'));
+    await click(sources.getByRole('button', { name: 'Save' }));
+
+    expect(mutate).toHaveBeenCalledWith(
+      'SpaceSetDomainSecurity',
+      {
+        domain: 'shop.example',
+        contentSecurity: { 'img-src': ['https://cdn.example.com', 'data:'], upgradeInsecureRequests: true }
+      },
+      true,
+      false
+    );
+    expect(sources.getByLabelText('Images')).toHaveProperty('value', 'https://cdn.example.com data:');
+  });
+
+  it('adds headers of its own, and says the server’s refusal as it was given', async () => {
+    mutate.mockResolvedValue({
+      success: false,
+      error: new Error('Set-Cookie is not set here: it is set by the server for the sessions it keeps')
+    });
+    const { getByRole } = renderWith([target('shop.example')]);
+
+    await click(getByRole('button', { name: /^shop\.example/ }));
+    const headers = within(getByRole('region', { name: 'Response headers' }));
+    expect(headers.getByText('None of its own: it sends Plitzi’s.')).toBeTruthy();
+    fireEvent.click(headers.getByRole('button', { name: 'Add header' }));
+    fireEvent.change(headers.getByLabelText('Header name'), { target: { value: 'Set-Cookie' } });
+    fireEvent.change(headers.getByLabelText('Value of Set-Cookie'), { target: { value: 'a=b' } });
+    await click(headers.getByRole('button', { name: 'Save' }));
+
+    expect(mutate).toHaveBeenCalledWith(
+      'SpaceSetDomainSecurity',
+      { domain: 'shop.example', headers: { 'Set-Cookie': 'a=b' } },
+      true,
+      false
+    );
+    expect(headers.getByText(/Set-Cookie is not set here/)).toBeTruthy();
+    fireEvent.click(headers.getByRole('button', { name: 'Remove Set-Cookie' }));
+    expect(headers.getByText('None of its own: it sends Plitzi’s.')).toBeTruthy();
   });
 
   it('removes a domain only once asked again by its name, then goes back to the list', async () => {

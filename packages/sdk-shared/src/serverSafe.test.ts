@@ -23,6 +23,7 @@ const SERVER_SAFE = [
   'network',
   'project',
   'realtime',
+  'responseSecurity',
   'runs',
   'schema',
   'source',

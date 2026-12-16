@@ -1,5 +1,3 @@
-import { sitePolicyOf } from '@pmodules/Domains/security';
-
 import type { SpaceSecurity, SpaceTarget } from '@plitzi/sdk-shared';
 import type { StatusTone } from '@pmodules/App/components/StatusBadge';
 
@@ -11,7 +9,7 @@ export const state = (label: string, tone: StatusTone): { label: string; tone: S
 
 /**
  * The Security card's state: dev tools left on for visitors first, then how many addresses enforce their script policy —
- * the Plitzi address keeps to the space's, a domain of the owner's to its own or to that one.
+ * the Plitzi address keeps to Plitzi's, a domain of the owner's to its own or to Plitzi's default.
  */
 export const securityState = (
   debugMode: boolean,
@@ -26,7 +24,7 @@ export const securityState = (
     return state('Reading it…', 'neutral');
   }
 
-  const sitePolicy = sitePolicyOf(security.scriptPolicy, security.serverScriptPolicy);
+  const sitePolicy = security.serverScriptPolicy;
   const policies = targets.flatMap(target => {
     if (target.ownAddress) {
       return [sitePolicy];

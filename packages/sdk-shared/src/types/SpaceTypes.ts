@@ -1,3 +1,4 @@
+import type { ContentSecurity, ResponseHeaders } from '../responseSecurity';
 import type { ActionDocument } from './ActionTypes';
 import type { ReviewerSaid } from '../reviews';
 import type { Environment } from './CommonTypes';
@@ -360,6 +361,10 @@ export type SpaceDomainSecurity = {
   scriptPolicy: SpaceScriptPolicy | null;
   /** The https origins that may frame its pages, beside its own. */
   frameAncestors: string[];
+  /** The sources each kind of content its pages load may come from, beside its own address; none, no list. */
+  contentSecurity: ContentSecurity;
+  /** Headers of its own on every response, by name. */
+  headers: ResponseHeaders;
 };
 
 /** What the browser refused, or would refuse, under the space's script policy — kept a week. */
@@ -378,8 +383,7 @@ export type SpaceScriptPolicyReport = {
 
 /** The space's security, as Settings → Security draws it. */
 export type SpaceSecurity = {
-  /** The space's, on every host but a domain that says its own; none is the server's. */
-  scriptPolicy: SpaceScriptPolicy | null;
+  /** What Plitzi's hosts are held to — and each domain of the owner's that says none of its own. */
   serverScriptPolicy: SpaceScriptPolicy;
   reports: SpaceScriptPolicyReport[];
 };

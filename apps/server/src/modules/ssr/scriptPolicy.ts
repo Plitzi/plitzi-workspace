@@ -1,10 +1,11 @@
 import { randomBytes } from 'node:crypto';
 
-import { frameAncestorsOf } from '@plitzi/sdk-kernel/http';
+import { contentSecurityDirectives, frameAncestorsOf, mergeContentSecurity } from '@plitzi/sdk-kernel/http';
 import { TRUSTED_TYPES_POLICIES } from '@plitzi/sdk-shared/helpers';
 
 import type { SSRPageSecurityConfig } from '../../types';
 import type { SSRResponseHelpers, SSRSpaceDeployment } from '@plitzi/sdk-kernel/types';
+import type { ContentSecurity } from '@plitzi/sdk-shared/responseSecurity';
 
 /** Where a browser reports what the page's script policy would have refused (`cspReportStage`). */
 export const CSP_REPORT_PATH = '/_plitzi/csp-report';
@@ -61,28 +62,33 @@ const trustedTypesDirectives = (): string[] => [
 const REPORT_TO = `report-uri ${CSP_REPORT_PATH}`;
 
 /**
- * A page's policies, as the two headers carry them: what is enforced — the script policy when it is, beside who may
- * frame the page (`frameAncestors`, the one header carrying both, since a second would only narrow the first) — and
- * what is only reported: the script policy while it is reported, and Trusted Types (`trustedTypes`) until it is
- * enforced too.
+ * A page's policies, as the two headers carry them: what is enforced — the script policy and the content sources
+ * (`contentSecurity`) when it is, beside who may frame the page (`frameAncestors`, the one header carrying both, since a
+ * second would only narrow the first) and the upgrade of `http:` requests, which refuses nothing — and what is only
+ * reported: the script policy and the content sources while it is reported, and Trusted Types (`trustedTypes`) until it
+ * is enforced too.
  */
 export const pagePolicies = ({
   nonce,
   mode,
   trustedTypes,
-  frameAncestors
+  frameAncestors,
+  contentSecurity = {}
 }: {
   nonce: string;
   mode: 'report-only' | 'enforce' | undefined;
   trustedTypes: boolean;
   frameAncestors: string | undefined;
+  contentSecurity?: ContentSecurity;
 }): { enforced?: string; reportOnly?: string } => {
+  const content = mode && nonce ? contentSecurityDirectives(contentSecurity) : { listed: [], upgrade: false };
   const enforced = [
     ...(frameAncestors ? [frameAncestors] : []),
-    ...(mode === 'enforce' && nonce ? [...scriptDirectives(nonce), REPORT_TO] : [])
+    ...(content.upgrade ? ['upgrade-insecure-requests'] : []),
+    ...(mode === 'enforce' && nonce ? [...scriptDirectives(nonce), ...content.listed, REPORT_TO] : [])
   ];
   const reported = [
-    ...(mode === 'report-only' && nonce ? scriptDirectives(nonce) : []),
+    ...(mode === 'report-only' && nonce ? [...scriptDirectives(nonce), ...content.listed] : []),
     ...(mode && trustedTypes ? trustedTypesDirectives() : [])
   ];
 
@@ -103,7 +109,8 @@ export const sendScriptPolicy = (
     nonce,
     mode: scriptPolicyMode(security, deployment),
     trustedTypes: security?.trustedTypes !== false,
-    frameAncestors: frameAncestorsOf(security, deployment)
+    frameAncestors: frameAncestorsOf(security, deployment),
+    contentSecurity: mergeContentSecurity(security?.contentSecurity, deployment?.security?.contentSecurity)
   });
   if (enforced) {
     res.setHeader('Content-Security-Policy', enforced);

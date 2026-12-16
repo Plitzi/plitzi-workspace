@@ -103,7 +103,6 @@ import SpaceRunE2eTestsMutation from './Space/SpaceRunE2eTestsMutation';
 import SpaceSchedulePublishMutation from './Space/SpaceSchedulePublishMutation';
 import SpaceSetDesignSystemLockMutation from './Space/SpaceSetDesignSystemLockMutation';
 import SpaceSetDomainSecurityMutation from './Space/SpaceSetDomainSecurityMutation';
-import SpaceSetScriptPolicyMutation from './Space/SpaceSetScriptPolicyMutation';
 import SpaceSetSlackMutation from './Space/SpaceSetSlackMutation';
 import SpaceSetTargetMutation from './Space/SpaceSetTargetMutation';
 import SpaceSetTestsMutation from './Space/SpaceSetTestsMutation';
@@ -238,7 +237,6 @@ import type { TSpaceRunE2eTestsMutation } from './Space/SpaceRunE2eTestsMutation
 import type { TSpaceSchedulePublishMutation } from './Space/SpaceSchedulePublishMutation';
 import type { TSpaceSetDesignSystemLockMutation } from './Space/SpaceSetDesignSystemLockMutation';
 import type { TSpaceSetDomainSecurityMutation } from './Space/SpaceSetDomainSecurityMutation';
-import type { TSpaceSetScriptPolicyMutation } from './Space/SpaceSetScriptPolicyMutation';
 import type { TSpaceSetSlackMutation } from './Space/SpaceSetSlackMutation';
 import type { TSpaceSetTargetMutation } from './Space/SpaceSetTargetMutation';
 import type { TSpaceSetTestsMutation } from './Space/SpaceSetTestsMutation';
@@ -389,7 +387,6 @@ export type BuilderMutationsMap = {
   SpaceVerifyDomain: TSpaceVerifyDomainMutation;
   SpaceAddDomain: TSpaceAddDomainMutation;
   SpaceSetDomainSecurity: TSpaceSetDomainSecurityMutation;
-  SpaceSetScriptPolicy: TSpaceSetScriptPolicyMutation;
   SpaceCancelScheduledPublish: TSpaceCancelScheduledPublishMutation;
   SpaceSchedulePublish: TSpaceSchedulePublishMutation;
   SpaceTargetAutomation: TSpaceTargetAutomationMutation;
@@ -542,7 +539,6 @@ const BuilderMutations: Record<keyof BuilderMutationsMap, string> = {
   SpaceVerifyDomain: SpaceVerifyDomainMutation,
   SpaceAddDomain: SpaceAddDomainMutation,
   SpaceSetDomainSecurity: SpaceSetDomainSecurityMutation,
-  SpaceSetScriptPolicy: SpaceSetScriptPolicyMutation,
   SpaceCancelScheduledPublish: SpaceCancelScheduledPublishMutation,
   SpaceSchedulePublish: SpaceSchedulePublishMutation,
   SpaceTargetAutomation: SpaceTargetAutomationMutation,

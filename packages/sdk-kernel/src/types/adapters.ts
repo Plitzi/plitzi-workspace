@@ -49,6 +49,7 @@ import type {
   SpaceDelivery
 } from '@plitzi/sdk-shared/handover';
 import type { TSpaceEntitlements } from '@plitzi/sdk-shared/network';
+import type { ContentSecurity, ResponseHeaders } from '@plitzi/sdk-shared/responseSecurity';
 import type { ReviewRequestOutcome, ReviewStatus, VersionReview } from '@plitzi/sdk-shared/reviews';
 import type {
   Sketch,
@@ -72,11 +73,20 @@ import type { TenantAddressing } from '@plitzi/sdk-shared/tenants';
  * - `frameAncestors`: the sites that may put this domain's pages in an iframe (`https://shop.example`), beside those the
  *   space allows everywhere (`SSRSpaceDeployment.frameAncestors`). A domain with any writes its cookies
  *   `SameSite=None`, so a visitor signed in on it is signed in inside those sites' pages too.
+ * - `contentSecurity`: the sources each kind of content its pages load may come from (`img-src`, `connect-src`…),
+ *   beside the server's (`SSRPageSecurityConfig.contentSecurity`) — sent with its script policy, reported or enforced as
+ *   it is.
+ * - `headers`: headers of its own on every response, over the server's (`SSRSecurityConfig.headers`).
+ *
+ * Both are read as `checkContentSecurity` and `checkResponseHeaders` (`@plitzi/sdk-shared/responseSecurity`) leave them:
+ * what resolves a host checks what it hands over.
  */
 export type SSRDeploymentSecurity = {
   hsts?: 'off' | 'host' | 'subdomains';
   scriptPolicy?: 'off' | 'report-only' | 'enforce';
   frameAncestors?: string[];
+  contentSecurity?: ContentSecurity;
+  headers?: ResponseHeaders;
 };
 
 /**

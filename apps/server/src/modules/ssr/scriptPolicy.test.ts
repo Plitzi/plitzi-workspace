@@ -42,6 +42,33 @@ describe('a page’s policies', () => {
     expect(pagePolicies({ nonce: 'abc', mode: undefined, trustedTypes: true, frameAncestors: undefined })).toEqual({});
   });
 
+  // A page's sources follow its script policy: seen in the reports first, refused once it is enforced, none when off.
+  it('list each kind’s sources with the page’s own address, reported or enforced as the script policy is', () => {
+    const contentSecurity = { 'img-src': ['https://cdn.example.com'], upgradeInsecureRequests: true };
+    const reported = pagePolicies({
+      nonce: 'abc',
+      mode: 'report-only',
+      trustedTypes: false,
+      frameAncestors: undefined,
+      contentSecurity
+    });
+    const enforced = pagePolicies({
+      nonce: 'abc',
+      mode: 'enforce',
+      trustedTypes: false,
+      frameAncestors: undefined,
+      contentSecurity
+    });
+
+    expect(reported.enforced).toBe('upgrade-insecure-requests');
+    expect(reported.reportOnly).toContain("base-uri 'none'; img-src 'self' https://cdn.example.com; report-uri");
+    expect(enforced.enforced).toContain("upgrade-insecure-requests; script-src 'nonce-abc'");
+    expect(enforced.enforced).toContain("img-src 'self' https://cdn.example.com; report-uri");
+    expect(
+      pagePolicies({ nonce: 'abc', mode: undefined, trustedTypes: false, frameAncestors: undefined, contentSecurity })
+    ).toEqual({});
+  });
+
   // Unguessable, and new on every render: a script written into a page cannot carry one it never saw.
   it('name a different nonce each render, of 128 bits', () => {
     const nonces = new Set(Array.from({ length: 50 }, newScriptNonce));

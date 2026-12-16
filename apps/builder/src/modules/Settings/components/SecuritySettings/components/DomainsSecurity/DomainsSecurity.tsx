@@ -11,15 +11,15 @@ import AddressRow from '../AddressRow';
 import type { SpaceScriptPolicy } from '@plitzi/sdk-shared';
 
 export type DomainsSecurityProps = {
-  /** What the Plitzi address keeps to — and each domain of the owner's that says none of its own. */
-  sitePolicy: SpaceScriptPolicy;
+  /** What Plitzi holds its own addresses to — and each domain of the owner's that says none of its own. */
+  serverPolicy: SpaceScriptPolicy;
 };
 
 /**
  * What each address holds its pages to, in a line each — its script policy, its https and framing — and the way to its
  * page in Domains, where each is set: a policy depends on what that address's pages load, so none is the whole site's.
  */
-const DomainsSecurity = ({ sitePolicy }: DomainsSecurityProps) => {
+const DomainsSecurity = ({ serverPolicy }: DomainsSecurityProps) => {
   const openSettings = useOpenSettings();
   const { targets: catalog } = useSpaceTargets();
   const targets = catalog?.targets ?? [];
@@ -41,8 +41,8 @@ const DomainsSecurity = ({ sitePolicy }: DomainsSecurityProps) => {
         {address && (
           <AddressRow
             domain={address.domain}
-            summary="Your Plitzi address · https and framing: Plitzi’s"
-            policy={sitePolicy}
+            summary="Your Plitzi address · script policy, https and framing: Plitzi’s"
+            policy={serverPolicy}
             onOpen={handleOpenDomain}
           />
         )}
@@ -51,7 +51,7 @@ const DomainsSecurity = ({ sitePolicy }: DomainsSecurityProps) => {
             key={target.id}
             domain={target.domain}
             summary={target.security ? domainSecurityWords(target.security) : ''}
-            policy={target.security?.scriptPolicy ?? sitePolicy}
+            policy={target.security?.scriptPolicy ?? serverPolicy}
             onOpen={handleOpenDomain}
           />
         ))}

@@ -7,13 +7,15 @@ import useBuilderNetwork from '@pmodules/Network/hooks/useBuilderNetwork';
 import useGraphQL from '@pmodules/Network/hooks/useGraphQL';
 import useSpaceEntitlements from '@pmodules/Space/hooks/useSpaceEntitlements';
 
-import { reportsOn, sitePolicyOf } from '../../security';
+import { reportsOn } from '../../security';
+import ContentSources from './components/ContentSources';
 import DomainAutomation from './components/DomainAutomation';
 import DomainDns from './components/DomainDns';
 import DomainHosting from './components/DomainHosting';
 import DomainSecurity from './components/DomainSecurity';
 import OwnAddress from './components/OwnAddress';
 import RemoveDomain from './components/RemoveDomain';
+import ResponseHeadersSection from './components/ResponseHeadersSection';
 import ScriptPolicy from './components/ScriptPolicy';
 
 import type { SpaceScriptPolicy, SpaceTarget, SpaceTargets } from '@plitzi/sdk-shared';
@@ -28,30 +30,14 @@ export type DomainDetailProps = {
 
 /**
  * Everything of one address, in one page: its DNS records, where it is served, what runs it unattended, its script
- * policy and the reports of its own pages, its https and framing, and taking it off. The Plitzi address has its script
- * policy and says what Plitzi holds for it.
+ * policy and the reports of its own pages, its https and framing, and taking it off. The Plitzi address is Plitzi's
+ * to secure: it says what Plitzi holds it to, none of it to set.
  */
 const DomainDetail = ({ target, catalog, onBack, onChanged, onRemoved }: DomainDetailProps) => {
   const { locked } = useSpaceEntitlements();
   const { mutate } = useBuilderNetwork();
-  const { data: security, mutate: refreshSecurity } = useGraphQL('SpaceSecurity', result => result?.SpaceSecurity);
+  const { data: security } = useGraphQL('SpaceSecurity', result => result?.SpaceSecurity);
   const own = !target.plitziOwned;
-  const sitePolicy = security ? sitePolicyOf(security.scriptPolicy, security.serverScriptPolicy) : undefined;
-
-  // The Plitzi address keeps to the space's policy — and so does each domain of the owner's that says none of its own.
-  const handleSaveSitePolicy = useCallback(
-    async (scriptPolicy: SpaceScriptPolicy | null) => {
-      const response = await mutate('SpaceSetScriptPolicy', { scriptPolicy }, true, false);
-      if (!response.result) {
-        return messageOf(response.error, 'It was not saved.');
-      }
-
-      await refreshSecurity();
-
-      return undefined;
-    },
-    [mutate, refreshSecurity]
-  );
 
   const handleSaveDomainPolicy = useCallback(
     async (scriptPolicy: SpaceScriptPolicy | null) => {
@@ -79,40 +65,32 @@ const DomainDetail = ({ target, catalog, onBack, onChanged, onRemoved }: DomainD
           : `Serves ${ENVIRONMENT_META[target.environment].label.toLowerCase()}. Publish a version to it from Publish, in the header.`
       }
     >
-      {target.ownAddress && security && (
-        <ScriptPolicy
-          domain={target.domain}
-          kept={security.scriptPolicy}
-          inherited={{
-            label: 'Plitzi’s default',
-            description:
-              'Whatever Plitzi holds pages to; each domain of yours that says “Same as your Plitzi address” keeps to this one too.',
-            policy: security.serverScriptPolicy
-          }}
-          reports={reportsOn(security.reports, target.domain)}
-          onSave={handleSaveSitePolicy}
-        />
-      )}
-      {target.ownAddress && <OwnAddress />}
+      {target.ownAddress && <OwnAddress policy={security?.serverScriptPolicy} />}
       {own && <DomainDns target={target} onChecked={onChanged} />}
       {own && <DomainHosting key={target.mode} target={target} catalog={catalog} onSaved={onChanged} />}
       {own && (
         <DomainAutomation target={target} lockedBy={locked('deployAutomation')?.requires} onChanged={onChanged} />
       )}
-      {target.security && security && sitePolicy && (
+      {target.security && security && (
         <ScriptPolicy
           domain={target.domain}
           kept={target.security.scriptPolicy}
           inherited={{
-            label: 'Same as your Plitzi address',
-            description: 'It follows whatever your Plitzi address keeps to.',
-            policy: sitePolicy
+            label: 'Plitzi’s default',
+            description: 'Whatever Plitzi holds its own addresses to.',
+            policy: security.serverScriptPolicy
           }}
           reports={reportsOn(security.reports, target.domain)}
           onSave={handleSaveDomainPolicy}
         />
       )}
       {target.security && <DomainSecurity domain={target.domain} security={target.security} onSaved={onChanged} />}
+      {target.security && (
+        <ContentSources domain={target.domain} kept={target.security.contentSecurity} onSaved={onChanged} />
+      )}
+      {target.security && (
+        <ResponseHeadersSection domain={target.domain} kept={target.security.headers} onSaved={onChanged} />
+      )}
       {!target.ownAddress && <RemoveDomain domain={target.domain} onRemoved={onRemoved} />}
     </ViewPage>
   );

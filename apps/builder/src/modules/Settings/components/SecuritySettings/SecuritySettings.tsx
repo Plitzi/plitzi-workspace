@@ -1,6 +1,5 @@
 import Notice from '@pmodules/App/components/Notice';
 import ViewPage from '@pmodules/App/components/ViewPage';
-import { sitePolicyOf } from '@pmodules/Domains/security';
 import useGraphQL from '@pmodules/Network/hooks/useGraphQL';
 
 import DomainsSecurity from './components/DomainsSecurity';
@@ -22,7 +21,7 @@ const SecuritySettings = () => {
       {error !== undefined && !security && (
         <Notice tone="danger">The site’s security could not be read. Reload the builder to try again.</Notice>
       )}
-      {security && <DomainsSecurity sitePolicy={sitePolicyOf(security.scriptPolicy, security.serverScriptPolicy)} />}
+      {security && <DomainsSecurity serverPolicy={security.serverScriptPolicy} />}
       <SiteSecurityFiles />
     </ViewPage>
   );
