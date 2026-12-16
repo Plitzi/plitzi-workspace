@@ -23,13 +23,18 @@ export enum StyleVariableCategory {
   // Z_INDEX = 'z-index',
 }
 
-const STYLE_VARIABLE_CATEGORIES: readonly string[] = Object.values(StyleVariableCategory);
+/** The categories a space's style variables are kept under: a key outside them is never written to the page. */
+export const STYLE_VARIABLE_CATEGORIES: readonly string[] = Object.values(StyleVariableCategory);
 
 export const isStyleVariableCategory = (value: unknown): value is StyleVariableCategory =>
   typeof value === 'string' && STYLE_VARIABLE_CATEGORIES.includes(value);
 
 export type StyleThemeValue = Partial<Record<ColorScheme | 'default', string>>;
-export type StyleVariableValue = string | number | StyleThemeValue;
+/**
+ * A style variable's value: one CSS value for every scheme, or one per scheme (`StyleThemeValue`). Text always — a
+ * custom property holds tokens, and `8` is no length: write `"8px"`.
+ */
+export type StyleVariableValue = string | StyleThemeValue;
 export type StyleVariableGroup = Record<string, StyleVariableValue>;
 /**
  * A space's variables by category. A colour is always an object of its schemes — `default` what a browser with no

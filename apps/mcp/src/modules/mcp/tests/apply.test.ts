@@ -41,6 +41,28 @@ describe('MCP apply of a schema variable', () => {
   });
 });
 
+// A style variable the page would never read — named as its custom property, a number for a length — is refused.
+describe('MCP apply of a style variable in a shape the page never reads', () => {
+  it('refuses a name with its --, and a number for a length', async () => {
+    const named = await apply(
+      { operations: [{ type: 'upsertStyleVariable', category: 'spacing', name: '--gap', value: '8px' }] },
+      buildSpace()
+    );
+    expect(named.applied).toBe(false);
+    expect(named.errors?.[0]).toMatchObject({ code: 'bad-value', hint: expect.stringContaining('"gap"') as string });
+
+    const counted = await apply(
+      {
+        operations: [
+          { type: 'upsertStyleVariable', category: 'spacing', name: 'gap', value: 8 } as unknown as Operation
+        ]
+      },
+      buildSpace()
+    );
+    expect(counted.applied).toBe(false);
+  });
+});
+
 // A colour written bare showed no swatch in the builder's Variables and its form opened empty: refused, with its shape.
 describe('MCP apply of a colour token', () => {
   it('refuses a bare colour, naming the object to write, and keeps one written per scheme', async () => {

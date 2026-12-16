@@ -1,4 +1,10 @@
-import { authoringCodeEntry, ELEMENT_FIXABLE_CODES, elementSourceTypes, fixSpace, lintSpace } from '@plitzi/sdk-authoring';
+import {
+  authoringCodeEntry,
+  ELEMENT_FIXABLE_CODES,
+  elementSourceTypes,
+  fixSpace,
+  lintSpace
+} from '@plitzi/sdk-authoring';
 import { validateSchema, styleWithoutTag } from '@plitzi/sdk-schema';
 
 import { findElementByRef, findPageByRef, pluginTypesOf } from '../../helpers';

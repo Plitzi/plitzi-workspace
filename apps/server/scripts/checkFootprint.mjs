@@ -101,7 +101,10 @@ const BUDGET = {
   // 180: where that page is kept for when the server cannot be reached (`navigation/offline`): its copy and the worker.
   // 181: a branch's name and environment (`branches`), which a branch's preview address is read by (`snapshotPreview`).
   // 182: a first visit asked for (`state/freshVisit`): the painted cookie and the page cache leave it out then.
-  '@plitzi/sdk-shared': 182,
+  // 184: a colour token kept as an object of its schemes (`style/colorVariables`), which a tenant's brand writes its
+  // tokens as, and the shapes a style variable is held to (`style/variableShapes`), read where a style is saved — both
+  // pure, through the `style` barrel.
+  '@plitzi/sdk-shared': 184,
   '@plitzi/nexus': 0,
   '@plitzi/plitzi-ui': 0,
   '@plitzi/plitzi-sdk': 1,

@@ -11,6 +11,13 @@
 
 ## Authoring
 
+- **Style variables are held to the shapes the page reads**: a category that is none (`colors`), a name no `var(--…)`
+  reads (`--gap`, `card gap`), or a value that is no CSS value (a number, empty, a scheme other than default, light
+  and dark) is refused — `style-variable-category`, `style-variable-name`, `style-variable-value` — on the space's
+  variables and on each selector's own. One rule (`styleVariableProblems`, `@plitzi/sdk-shared/style`) for authoring,
+  the MCP and the platform's store. `StyleVariableValue` is text or text per scheme: a number no longer type-checks,
+  and `STYLE_VARIABLE_CATEGORIES` is exported.
+
 - **A space variable of a type that is none, or holding a value its type does not, breaks the document**:
   `INVALID_VARIABLE_TYPE` and `VARIABLE_VALUE_TYPE` (`validateSchema`), held at every save. `SCHEMA_VARIABLE_TYPES`,
   `isSchemaVariableType` and `schemaVariableValueKind` (`@plitzi/sdk-shared`) are the one list of types and what each
@@ -26,6 +33,8 @@
 
 ## MCP
 
+- **`upsertStyleVariable` refuses a name with its `--` and a value that is no CSS value** (a number, empty, a scheme
+  other than default, light and dark), naming the shape to write; the guide says it.
 - **`upsertVariable` refuses a type that is none, and a value or sub-value its type does not hold** (`5`, not
   `"5"`; `true`, not `"true"`), naming the shape to write.
 

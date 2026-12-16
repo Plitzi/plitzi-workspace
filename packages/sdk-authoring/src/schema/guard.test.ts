@@ -187,7 +187,35 @@ describe('a declaration TypeScript never saw', () => {
       'a controlled list with nothing to render',
       () => author([authoring.list({ id: 'l', source: 'controlled', children: [authoring.text('x')] })]),
       /no items/
-    ]
+    ],
+    // Variables in a shape the page never reads, or holding what their type does not: declared, then not there.
+    [
+      'a space variable holding a value its type does not',
+      () =>
+        author(
+          [],
+          {},
+          { schemaVariables: [{ name: 'age', category: 'c', type: 'number', value: '5', subValues: [] }] }
+        ),
+      /is of type number, which holds a number/
+    ],
+    [
+      'a space variable of a type that is none',
+      () =>
+        author([], {}, { schemaVariables: [{ name: 'age', category: 'c', type: 'integer', value: 5, subValues: [] }] }),
+      /which is none/
+    ],
+    [
+      'style variables under a category that is none',
+      () => author([], {}, { variables: { colors: { ink: { default: '#000' } } } }),
+      /under no category/
+    ],
+    [
+      'a style variable named as its custom property',
+      () => author([], {}, { variables: { spacing: { '--gap': '8px' } } }),
+      /no custom property's name/
+    ],
+    ['a style variable that is no CSS value', () => author([], {}, { variables: { spacing: { gap: 8 } } }), /not text/]
   ])('refuses %s', (_, run, reason) => {
     expect(run).toThrow(reason);
   });

@@ -109,7 +109,9 @@ Any ancestor counts, not only the parent; the class's own states and variants wi
   value }\` with \`category\` one of \`color\`, \`spacing\`, \`shadow\`, \`custom\` and \`name\` without the \`--\`. A
   colour's \`value\` is ALWAYS an object of its schemes — \`{ default: "#3e6a39", light: "#3e6a39", dark: "#9bd18f" }\`,
   \`default\` what a browser with no preference gets — so it follows the theme; a bare \`"#3e6a39"\` is refused
-  (\`bad-value\`). Spacing, shadow and custom take a string. \`deleteStyleVariable\` removes one.
+  (\`bad-value\`). Spacing, shadow and custom take one value as text (\`"8px"\`, never \`8\`) or one per scheme
+  (\`{ default, dark }\`: a shadow deeper in the dark); a scheme is \`default\`, \`light\` or \`dark\`, and a name has no
+  \`--\` (\`brand-ink\`). Anything else is refused. \`deleteStyleVariable\` removes one.
   Reach for a token whenever a value repeats across classes — a hardcoded colour is a colour the theme cannot change.
 - **Fonts**: a \`font-family\` only renders in its face when the space loads that family. \`upsertFont { family,
   source, fallback, weights? }\` declares one — \`source\` \`google\` needs nothing else, \`remote\` a \`stylesheet\` or

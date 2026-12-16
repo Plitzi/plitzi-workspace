@@ -13,7 +13,7 @@ export const colorVariable = (value: string): StyleThemeValue => ({ default: val
  * linter's fix (`color-variable-not-object`) writes back.
  */
 export const asColorVariable = (value: StyleVariableValue): StyleThemeValue =>
-  typeof value === 'object' ? value : colorVariable(String(value));
+  typeof value === 'object' ? value : colorVariable(value);
 
 /**
  * A space's variables with every colour kept as an object of its schemes (`asColorVariable`), and the names of those

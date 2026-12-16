@@ -22,7 +22,10 @@ export const branchesTool = defineTool({
   inputShape: {
     action: z.enum(['compare', 'create', 'update', 'merge', 'remove']).optional().describe('Left out: the list'),
     name: z.string().optional().describe('e.g. "new-pricing"'),
-    choices: z.record(z.string(), z.enum(['branch', 'main'])).optional().describe('Conflict key → side kept'),
+    choices: z
+      .record(z.string(), z.enum(['branch', 'main']))
+      .optional()
+      .describe('Conflict key → side kept'),
     close: z.boolean().optional().describe('`merge`: false keeps it open'),
     reason
   },

@@ -28,6 +28,56 @@ import type { Schema } from '@plitzi/sdk-shared';
 
 describe('lintSpace', () => {
   describe('style', () => {
+    // Style variables kept in a shape the page never reads: declared, then silently not there.
+    it('style-variable-category', () => {
+      const documents = withChange(({ style }) => {
+        Reflect.set(style.variables, 'colors', { brand: { default: '#3e6a39' } });
+      });
+
+      expect(errorsOf(documents)).toContain('style-variable-category');
+    });
+
+    it('style-variable-name', () => {
+      const documents = withChange(({ style }) => {
+        style.variables.spacing = { ...style.variables.spacing, '--gap': '8px', 'card gap': '12px' };
+      });
+
+      expect(errorsOf(documents).filter(code => code === 'style-variable-name')).toHaveLength(2);
+    });
+
+    it('style-variable-value', () => {
+      const documents = withChange(({ style }) => {
+        Reflect.set(style.variables, 'spacing', { ...style.variables.spacing, gap: 8, pad: '' });
+        Reflect.set(style.variables, 'shadow', {
+          lift: { default: '0 1px 2px #000', darkMode: '0 1px 2px #fff' },
+          none: {}
+        });
+      });
+
+      expect(errorsOf(documents).filter(code => code === 'style-variable-value')).toHaveLength(4);
+    });
+
+    // A selector carries variables of its own: held to the same shapes.
+    it('reads a selector’s own variables as the space’s', () => {
+      const documents = withChange(({ style }) => {
+        const [first] = Object.values(style.platform.desktop);
+        Reflect.set(first, 'variables', { spacing: { gap: 8 } });
+      });
+
+      expect(errorsOf(documents)).toContain('style-variable-value');
+    });
+
+    it('takes a value per scheme, and text, as the space keeps them', () => {
+      const documents = withChange(({ style }) => {
+        style.variables.shadow = { lift: { default: '0 1px 2px #ccc', dark: '0 1px 2px #000' } };
+        style.variables.custom = { display: 'block' };
+      });
+      const codes = errorsOf(documents);
+
+      expect(codes).not.toContain('style-variable-value');
+      expect(codes).not.toContain('style-variable-name');
+    });
+
     it('colour-without-dark', () => {
       const documents = withChange(({ style }) => {
         style.variables.color = { ...style.variables.color, ink: { light: '#111111', default: '#111111' } };

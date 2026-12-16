@@ -118,10 +118,10 @@ export type PseudoPartPatch = z.infer<typeof pseudoPartPatch>;
 export type VariantPartPatch = z.infer<typeof variantPartPatch>;
 
 export const styleCategory = z.enum(['color', 'spacing', 'shadow', 'custom']);
+// A CSS value, or one per scheme: text always (`"8px"`, never 8), and no key but default, light and dark.
 export const themeValue = z.union([
   z.string(),
-  z.number(),
-  z.object({ light: z.string().optional(), dark: z.string().optional(), default: z.string().optional() })
+  z.object({ light: z.string().optional(), dark: z.string().optional(), default: z.string().optional() }).strict()
 ]);
 
 // The CSS-carrying fields every definition / global-style op shares, in upsert (full) and patch (nullable) forms.

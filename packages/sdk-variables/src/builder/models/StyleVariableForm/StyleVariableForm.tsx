@@ -65,7 +65,7 @@ type ThemedField = { default: string; light: string; dark: string };
 /** A stored value as the form edits it: a scheme each as text, or the one value — whatever the store holds. */
 const themesOf = (value: StyleVariableValue | undefined): ThemedField => {
   const themes: StyleThemeValue =
-    typeof value === 'object' ? value : value === undefined ? {} : { default: String(value) };
+    typeof value === 'object' ? value : value === undefined ? {} : { default: value };
 
   return { default: themes.default ?? '', light: themes.light ?? '', dark: themes.dark ?? '' };
 };
@@ -76,7 +76,7 @@ const normalizeValue = (category: StyleVariableCategory, name: string, value?: S
     return { name, category, value: themesOf(value) };
   }
 
-  return { name, category, value: value === undefined ? '' : String(value) };
+  return { name, category, value: value ?? '' };
 };
 
 /** What is saved: the sides given alone — an empty light or dark is no side of its own. */

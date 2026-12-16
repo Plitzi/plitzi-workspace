@@ -1,4 +1,9 @@
-import { animationNamesIn, keyframesNamesIn, SDK_KEYFRAMES_PREFIX } from '@plitzi/sdk-shared/style';
+import {
+  animationNamesIn,
+  keyframesNamesIn,
+  SDK_KEYFRAMES_PREFIX,
+  styleVariableProblems
+} from '@plitzi/sdk-shared/style';
 
 import { didYouMean } from '../suggest';
 
@@ -32,6 +37,23 @@ const lintColours = (ctx: LintContext): void => {
         { name }
       );
     }
+  }
+};
+
+/**
+ * Style variables kept in a shape the page never reads (`styleVariableProblems`): under a category that is none, by a
+ * name no `var(--…)` can name, or with a value that is no CSS value. Refused — what is declared is then silently not
+ * there. Read on the space's variables and on each selector's own.
+ */
+const lintStyleVariables = (ctx: LintContext): void => {
+  const problems = [
+    ...styleVariableProblems(ctx.style.variables),
+    ...Object.values(ctx.style.platform)
+      .flatMap(items => Object.values(items))
+      .flatMap(item => (item.variables ? styleVariableProblems(item.variables, `the ${item.type} "${item.name}"`) : []))
+  ];
+  for (const { code, message } of problems) {
+    ctx.error(code, message);
   }
 };
 
@@ -241,6 +263,7 @@ const lintTabletOnly = (ctx: LintContext): void => {
 };
 
 export const lintStyle = (ctx: LintContext): void => {
+  lintStyleVariables(ctx);
   lintTabletOnly(ctx);
   lintColours(ctx);
   lintVariables(ctx);

@@ -15,6 +15,7 @@ export * from './styleConditions';
 export * from './styleConstants';
 export * from './stylePseudos';
 export * from './variablesCss';
+export * from './variableShapes';
 export * from './styleStates';
 export * from './styleTarget';
 

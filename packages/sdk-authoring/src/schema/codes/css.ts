@@ -2,6 +2,23 @@ import type { AuthoringCodeEntry } from './entry';
 
 /** CSS. */
 export const CSS_CODES = {
+  'style-variable-category': {
+    kind: 'refused',
+    means: 'style variables under a category that is none — `colors` for `color` — which never reach the page',
+    fix: 'one of `color`, `spacing`, `shadow`, `custom`'
+  },
+  'style-variable-name': {
+    kind: 'refused',
+    means:
+      'a style variable whose name is no custom property’s — `--brand` or `brand color` — so `var(--…)` never reads it',
+    fix: 'letters, digits, `-` and `_`, starting with a letter or `_`, without the `--`: `brand-ink`'
+  },
+  'style-variable-value': {
+    kind: 'refused',
+    means:
+      'a style variable whose value is no CSS value: empty, a number or a list — or one per scheme with a key other than `default`, `light` and `dark`, or none of them',
+    fix: 'a CSS value as text — `"8px"`, never 8 — or `{ default, light?, dark? }`, each side text'
+  },
   'css-value': {
     kind: 'refused',
     means: 'an empty CSS value, or one with `;` or `{}`',

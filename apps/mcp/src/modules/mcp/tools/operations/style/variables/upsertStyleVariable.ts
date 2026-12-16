@@ -1,5 +1,7 @@
 import { z } from 'zod';
 
+import { STYLE_VARIABLE_NAME, styleVariableValueProblem } from '@plitzi/sdk-shared/style';
+
 import { empty, fail } from '../../../../helpers';
 import { styleCategory, themeValue } from '../shared';
 import { styleVarsUri, styleVarUri } from '../write';
@@ -20,6 +22,26 @@ export const upsertStyleVariableOp = z
 export type UpsertStyleVariable = z.infer<typeof upsertStyleVariableOp>;
 
 export const upsertStyleVariable = (space: Space, env: Env, op: UpsertStyleVariable): OpResult => {
+  if (!STYLE_VARIABLE_NAME.test(op.name)) {
+    return fail(
+      'bad-value',
+      'name',
+      `"${op.name}" is no custom property's name, so var(--…) would never read it.`,
+      `Write it as "${op.name.replace(/^-+/, '').replace(/[^A-Za-z0-9_-]+/g, '-')}": letters, digits, - and _, without the --.`
+    );
+  }
+
+  // Checked where it is written, not only by the tool's input schema: a batch can reach here by other paths.
+  const why = styleVariableValueProblem(op.value);
+  if (why) {
+    return fail(
+      'bad-value',
+      'value',
+      `The ${op.category} variable "${op.name}" ${why}: it is no CSS value.`,
+      'Write a CSS value as text — "8px", never 8 — or { default, light?, dark? }, each side text.'
+    );
+  }
+
   // A colour is kept as its schemes, as the builder writes it and reads it: a bare one showed no swatch in Variables,
   // and its form opened empty.
   if (op.category === 'color' && typeof op.value !== 'object') {
@@ -27,7 +49,7 @@ export const upsertStyleVariable = (space: Space, env: Env, op: UpsertStyleVaria
       'bad-value',
       `value`,
       `The colour "${op.name}" is written as a bare value: a colour is an object of its schemes.`,
-      `Write value: { default: "${String(op.value)}" } — with light and dark for each scheme: { default, light, dark }.`
+      `Write value: { default: "${op.value}" } — with light and dark for each scheme: { default, light, dark }.`
     );
   }
 
