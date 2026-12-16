@@ -26,7 +26,7 @@ const processSelectorVariables = (selector: Omit<StyleItem, 'cache'>) => {
           // A colour is one value or one per scheme. Only what was given is written: a side left out was written as
           // the text `undefined`, which a custom property accepts — and it overrode the good value wherever it applied.
           if (!isThemeValue(value)) {
-            selectorVariables.default.push(`--${variable}:${String(value)};`);
+            selectorVariables.default.push(`--${variable}:${value};`);
 
             return;
           }

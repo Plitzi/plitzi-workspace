@@ -240,7 +240,7 @@ const selectorReadsOf = (item: StyleItem): SelectorReads => {
 };
 
 const themeValueTexts = (value: StyleVariableValue): string[] =>
-  typeof value === 'object' ? Object.values(value) : [String(value)];
+  typeof value === 'object' ? Object.values(value) : [value];
 
 /** A selector as an author writes it: `.btn` for a class, the bare name for an element or type selector. */
 const selectorLabel = (item: StyleItem): string => (item.type === 'class' ? `.${item.name}` : item.name);

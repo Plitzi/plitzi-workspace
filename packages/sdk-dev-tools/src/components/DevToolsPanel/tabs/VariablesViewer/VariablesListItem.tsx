@@ -20,7 +20,7 @@ const VariablesListItem = ({ name, type, value = '' }: VariablesListItemProps) =
 
       <div className="flex min-w-0 flex-col gap-0.5">
         {(typeof value === 'string' || typeof value === 'number') && (
-          <VariableValue type={type} value={value as string} />
+          <VariableValue type={type} value={value} />
         )}
         {typeof value === 'object' &&
           Object.keys(value).map((valueKey, i) => (

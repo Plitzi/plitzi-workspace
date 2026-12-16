@@ -57,6 +57,9 @@
 - **Switches and checkboxes in forms show and keep their field's state** (`@plitzi/plitzi-ui` 1.6.52): a style
   variable's "Per theme", and a schema variable of type switch or checkbox, opened with what they hold and saved it.
   A schema variable's switch or checkbox is drawn at its own size: given the row's width, its track was 0 px wide.
+- **An edit comes back to the builder that made it no more**: the builder's id among a space's sessions is there from
+  its first render. Made after it, the live stream was opened under an older id and every edit was handed back to its
+  own builder — a space variable added was listed twice until the page was loaded again.
 - **A runtime waiting for its code says why**: Runtime → Environments reads "Waiting to start" and says whether Plitzi
   is under maintenance, the environment is, or the platform is out of reach — since when, and how many times it asked —
   where it read "Starting" for as long as it waited.

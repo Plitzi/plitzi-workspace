@@ -58,7 +58,6 @@ import { Kind, OperationTypeNode } from 'graphql';
 import { createClient } from 'graphql-ws';
 import { Children, isValidElement, useCallback, useEffect, useMemo, useState } from 'react';
 import { BrowserRouter, useLocation } from 'react-router-dom';
-import { v4 as uuidv4 } from 'uuid';
 
 import { historyMiddleware as historyMw, loggerMiddleware as loggerMw } from '@plitzi/nexus';
 import { StoreProvider } from '@plitzi/nexus/react';
@@ -80,6 +79,7 @@ import { versionedFetch } from '@pmodules/Network/helpers/platformVersion';
 import { CREDENTIAL_HEADER, renewingFetch } from '@pmodules/Network/helpers/renewingFetch';
 import { createStripTypenameLink } from '@pmodules/Network/helpers/stripTypename';
 import { subscriptionRenewal } from '@pmodules/Network/helpers/subscriptionRenewal';
+import useInstanceId from '@pmodules/Network/hooks/useInstanceId';
 
 import { getEnvironmentServer } from './config';
 import packageSettings from '../package.json';
@@ -165,7 +165,7 @@ const App = (props: AppProps) => {
     debugMode: debugModeProp = false
   } = props;
   const webId = useMemo(() => getKeyDecoded(webKey, true), [webKey]);
-  const [instanceId, setInstanceId] = useStorage(`web_${webId}_state.instanceId`, '', 'sessionStorage');
+  const instanceId = useInstanceId(webId);
   const [debugMode, setDebugMode] = useStorage('builder-state.debugMode', false, 'localStorage', debugModeProp);
   const server = useMemo(() => getEnvironmentServer(serverProp), [serverProp]);
   // One for the builder's life: its client reads the credential as each request leaves, so a renewal reaches every
@@ -208,11 +208,6 @@ const App = (props: AppProps) => {
   } catch {
     hasBrowserRouter = false;
   }
-
-  useEffect(() => {
-    const instanceId = uuidv4();
-    setInstanceId(instanceId);
-  }, [webId, setInstanceId]);
 
   const generateClient = useCallback(
     (

@@ -51,7 +51,7 @@ const VariableValue = ({ type, value }: VariableValueProps) => {
           </div>
         ))}
       {type === 'text' && (typeof value === 'string' || typeof value === 'number') && (
-        <div className="truncate" title={String(value)}>
+        <div className="truncate" title={value}>
           {value}
         </div>
       )}
