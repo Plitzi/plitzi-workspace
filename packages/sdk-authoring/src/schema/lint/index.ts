@@ -9,6 +9,7 @@ import { lintCountdowns } from './countdowns';
 import { lintDataPaths } from './dataPaths';
 import { lintDisclosures } from './disclosures';
 import { lintElements } from './elements';
+import { lintEmbeds } from './embeds';
 import { lintFlags } from './flags';
 import { lintFlows } from './flows';
 import { lintSpaceIdentity } from './identity';
@@ -71,6 +72,7 @@ export const lintSpace = (
   lintCountdowns(ctx);
   lintUsers(ctx);
   lintElements(ctx);
+  lintEmbeds(ctx);
   lintTypeSlots(ctx);
   lintDataPaths(ctx);
   lintActionOutputBindings(ctx);
@@ -92,6 +94,7 @@ export const lintSpace = (
   for (const component of Object.values(schema.components)) {
     const own = new LintContext(schema, style, catalogs, component);
     lintElements(own);
+    lintEmbeds(own);
     lintDataPaths(own);
     lintAnchors(own);
     lintLinks(own);

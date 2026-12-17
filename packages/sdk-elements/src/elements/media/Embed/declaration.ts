@@ -15,12 +15,15 @@ const declaration = elementDeclaration<EmbedAttributes>()({
       src: '',
       title: '',
       loading: 'lazy',
+      allow: '',
       consent: ''
     },
     definition: {
       label: 'Embed',
       description:
-        'Another page inside this one — a map, a video player, a form — in a frame. One that sets cookies (a YouTube ' +
+        'Another page inside this one — a map, a video player, a form — in a frame. What it may use is its `allow`: ' +
+        '`autoplay; encrypted-media; fullscreen` for a player that starts by itself, among autoplay, encrypted-media, ' +
+        'fullscreen, picture-in-picture, clipboard-write and web-share alone. One that sets cookies (a YouTube ' +
         'player, a map) names their kind in `consent` — usually `marketing` — and waits for the visitor to allow it in ' +
         'the site’s `cookieConsent`, showing what it waits for and a button that allows it (`consentMessage`, ' +
         '`consentAction`, its `consent` slot).',

@@ -17,6 +17,7 @@ const SERVER_SAFE = [
   'credentials',
   'dates',
   'flags',
+  'frames',
   'functions',
   'helpers',
   'history',

@@ -48,6 +48,15 @@ describe('Embed', () => {
     expect(frame?.hasAttribute('sandbox')).toBe(false);
   });
 
+  // What reaches the visitor — the camera, the location — is never given to another site's page, whatever was written.
+  it('allows the page inside what a frame may use, and nothing else', () => {
+    const { container } = render(
+      onPage(<Embed src={YOUTUBE} title="The performance" allow="autoplay; camera; encrypted-media" />)
+    );
+
+    expect(container.querySelector('iframe')?.getAttribute('allow')).toBe('autoplay; encrypted-media');
+  });
+
   it('loads nothing while it is hidden, and its page once it is shown — kept when it is hidden again', () => {
     const store = storeWith();
     const at = (visible: boolean) => (

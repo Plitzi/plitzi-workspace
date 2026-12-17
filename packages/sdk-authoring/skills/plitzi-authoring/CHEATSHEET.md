@@ -38,7 +38,7 @@ link({ href: 'home', hash: 'plans' })  // → /#plans, onto the element with anc
 container({ motion: { enter: 'fade-up', on: 'view' }, children })  // arrives once as it comes into view; stagger, loop too
 button({ content: 'Save', flows })  // holds children too: then content: ''
 image({ src, alt })  // or decorative: true
-embed({ src, title })  // a map, a player: another page in a frame
+embed({ src, title })  // a map, a player: another page in a frame; allow: 'autoplay; encrypted-media; fullscreen'
 svg('<svg …>…</svg>', { label })  // checked, sanitised; currentColor follows the class
 svg(svgFile(new URL('./logo.svg', import.meta.url)))  // a file, compacted: svgFile/svgFiles from '@plitzi/sdk-authoring/node'
 fontAwesome({ icon: 'fa-solid fa-xmark' })

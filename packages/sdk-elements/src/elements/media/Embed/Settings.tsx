@@ -1,10 +1,15 @@
 import Input from '@plitzi/plitzi-ui/Input';
 import Select from '@plitzi/plitzi-ui/Select';
+import { useCallback } from 'react';
+
+import { FRAME_FEATURE_LABELS, FRAME_FEATURES, frameFeaturesOf } from '@plitzi/sdk-shared/frames';
 
 import useSettingsUpdate from '../../useSettingsUpdate';
 import ConsentSettings from '../ConsentSettings';
+import FeatureCheckbox from './components/FeatureCheckbox';
 
 import type { OptionalConsentCategory } from '@plitzi/sdk-shared/consent';
+import type { FrameFeature } from '@plitzi/sdk-shared/frames';
 
 type SettingsProps = {
   src?: string;
@@ -30,6 +35,14 @@ const Settings = ({
   onUpdate
 }: SettingsProps) => {
   const update = useSettingsUpdate(onUpdate);
+  // Only what a frame may be given is offered: what else the field held is not, and is dropped once one is ticked.
+  const { kept } = frameFeaturesOf(allow);
+
+  const handleToggle = useCallback(
+    (feature: FrameFeature, on: boolean) =>
+      onUpdate?.('allow', FRAME_FEATURES.filter(each => (each === feature ? on : kept.includes(each))).join('; ')),
+    [kept, onUpdate]
+  );
 
   return (
     <div className="flex h-full flex-col gap-4 py-2">
@@ -39,7 +52,18 @@ const Settings = ({
         <option value="lazy">When it is about to be seen</option>
         <option value="eager">With the page</option>
       </Select>
-      <Input value={allow} label="Allow" placeholder="fullscreen; clipboard-write" onChange={update.text('allow')} />
+      <fieldset className="flex flex-col gap-1">
+        <legend className="text-ui-fg-muted mb-1 text-xs">What the page inside may use</legend>
+        {FRAME_FEATURES.map(feature => (
+          <FeatureCheckbox
+            key={feature}
+            feature={feature}
+            label={FRAME_FEATURE_LABELS[feature]}
+            checked={kept.includes(feature)}
+            onToggle={handleToggle}
+          />
+        ))}
+      </fieldset>
       <Input
         value={sandbox}
         label="Sandbox"

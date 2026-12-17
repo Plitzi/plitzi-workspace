@@ -3,7 +3,8 @@
  *
  * An embed says what it shows in `title`, which is what a screen reader announces, and loads lazily — and hidden (its
  * `visible`, a player behind its poster) it loads nothing until it is first shown: no `src` binding to the play state
- * is needed. An `svg` takes
+ * is needed. What the page inside may use is its `allow` — `'autoplay; encrypted-media; fullscreen'` for a player that
+ * starts by itself — among a few features; the visitor's camera or location never. An `svg` takes
  * the markup alone, checked to be an SVG and with anything that runs taken out; drawn with `currentColor`, it follows
  * the colour of its class in both themes. Without a `label` it is decoration, hidden from readers; with one it is an
  * image that says it.

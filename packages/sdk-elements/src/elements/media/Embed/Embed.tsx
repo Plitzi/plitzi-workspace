@@ -1,6 +1,7 @@
 import clsx from 'clsx';
 import { useState } from 'react';
 
+import { frameFeaturesOf } from '@plitzi/sdk-shared/frames';
 import { usePlitzi } from '@plitzi/sdk-shared/hooks';
 
 import { embeddableSrc } from './embeddableSrc';
@@ -19,7 +20,10 @@ export type EmbedProps = {
   /** What the frame shows, in words — what a screen reader announces for it. */
   title?: string;
   loading?: 'lazy' | 'eager';
-  /** The features the page inside may use: `fullscreen; clipboard-write`. */
+  /**
+   * The features the page inside may use — `autoplay; encrypted-media; fullscreen` for a video player — among
+   * `FRAME_FEATURES` alone: one that reaches the visitor (the camera, the location) is never given.
+   */
   allow?: string;
   /** Restrictions on the page inside — `allow-scripts allow-same-origin` — or nothing, for none. */
   sandbox?: string;
@@ -67,12 +71,13 @@ const Embed = ({
   }
 
   const address = embeddableSrc(src);
+  const allowed = frameFeaturesOf(allow).kept.join('; ');
   const frame = {
     src: shown || !previewMode ? address : undefined,
     title,
     loading,
     referrerPolicy,
-    ...(allow ? { allow } : {}),
+    ...(allowed ? { allow: allowed } : {}),
     ...(sandbox === undefined ? {} : { sandbox })
   };
 

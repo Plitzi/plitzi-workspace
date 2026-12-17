@@ -81,6 +81,7 @@ The space is not written until these are fixed.
 | `element-runtime` | a `runtime` the element does not run in | one of the values the message lists |
 | `element-shape` | an element that is not an object with a `type`, `attributes` and a list of `children` | build elements with their factories — `text(…)`, `container(…)` |
 | `element-slot-unknown` | a `slots` key the element type does not have — its class would dress nothing | one of the slots `plitzi explain <type>` lists; the element itself takes `class` |
+| `embed-allow-unknown` | an `embed` whose `allow` names a feature a frame is never given — the camera, the microphone, the location: another site would ask for them in this site’s name | only `autoplay`, `encrypted-media`, `fullscreen`, `picture-in-picture`, `clipboard-write`, `web-share` — a video player: `autoplay; encrypted-media; fullscreen` |
 | `experiment-name` | by chance, a `variants`' `experiment` that a template cannot read as `experiments.x` | letters, digits and `_`, starting with a letter or `_` — or empty, for the element's own name |
 | `experiment-unknown` | a template, a binding or a `when` reading an experiment no `variants` chosen by chance runs | the name it suggests, or a `variants` with that `experiment` |
 | `experiment-weight` | by chance, a `variantItem`'s `weight` that is not a whole number from 0 to 100, or variants that all weigh 0 | `weight: 50`; 0 shows a variant to nobody, and at least one has to show |

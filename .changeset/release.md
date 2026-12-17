@@ -46,6 +46,13 @@
 
 ## Elements
 
+- **An embed's `allow` is a few features, said and ticked**: what the page inside a frame may use was free text no
+  catalogue named, so an agent found no way to let a player start by itself. It is declared, ticked in its settings
+  ("What the page inside may use"), and held to `autoplay`, `encrypted-media`, `fullscreen`, `picture-in-picture`,
+  `clipboard-write` and `web-share` (`FRAME_FEATURES`, `@plitzi/sdk-shared/frames`): another is refused when written
+  (`embed-allow-unknown`) and never given to the frame — the visitor's camera, microphone or location are not another
+  site's to ask for in this site's name. A space whose embed allows another feature is refused until it is taken out.
+
 - **An SVG's shapes drawn again with `<use>` show in the builder's canvas**: where the page's script policy is enforced
   — the canvas — the markup is cleaned by DOMPurify, which leaves `<use>` out, and a flower repeating its petal came
   out empty there while the published page drew it whole. `<use>` is kept, naming a shape of its own markup alone
