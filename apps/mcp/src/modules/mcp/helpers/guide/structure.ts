@@ -164,7 +164,8 @@ Pages can be grouped into **folders** (the sidebar tree). A folder is \`{ ref, n
 Space-level configuration lives in \`plitzi://settings/{env}\` and is edited with a single **\`patchSettings\`** op
 (merge — only the fields you pass change):
 - \`customCss\` — **raw global CSS** injected for the whole space. Use it only for genuinely site-wide rules
-  (\`@keyframes\`, \`@font-face\`, resets). To style an element, write a **definition** and attach it — never customCss.
+  (\`@font-face\`, resets). To style an element, write a **definition** and attach it — never customCss. Keyframes are
+  not written here: \`upsertKeyframes\` declares them, and they read back as \`keyframes\`, apart from \`customCss\`.
 - \`notifications\` — how the toasts an \`addNotification\` step shows look: colours (\`background\`, \`text\`,
   \`success\`, \`danger\`, \`warning\`, \`info\`), shape (\`radius\`, \`font\`, \`fontSize\`, \`fontWeight\`, \`lineHeight\`,
   \`minHeight\`, \`border\`, \`shadow\`, \`padding\`) and the parts inside (\`iconSize\`, \`iconGap\`, \`closeColor\`,
@@ -198,7 +199,6 @@ Space-level configuration lives in \`plitzi://settings/{env}\` and is edited wit
   Replaced whole; \`null\` removes it.
 - \`channels\` — the realtime channels, by topic pattern (see **Realtime channels**). Merged pattern by pattern;
   \`null\` removes one.
-  Example — inject a keyframe globally:
-  \`{ "type": "patchSettings", "customCss": "@keyframes spin { to { transform: rotate(360deg); } }" }\`.
+  Example — a site-wide reset: \`{ "type": "patchSettings", "customCss": "html { scroll-padding-top: 64px }" }\`.
 
 `;

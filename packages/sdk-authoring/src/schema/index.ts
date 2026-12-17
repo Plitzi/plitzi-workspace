@@ -14,6 +14,8 @@ export { flagGateOf, flagSpecOf } from './flags';
 export * from './flows';
 export * from './handles';
 export * from './ids';
+export { authorKeyframes } from './keyframes';
+export type { KeyframesSpec } from './keyframes';
 export * from './lint';
 export { MAIN_ATTRIBUTES } from './mainAttributes';
 export { navOf } from './nav';

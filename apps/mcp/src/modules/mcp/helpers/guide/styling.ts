@@ -119,5 +119,10 @@ it on the class that sets the property (a \`playing\` speed on \`petal\` loses t
   source, fallback, weights? }\` declares one — \`source\` \`google\` needs nothing else, \`remote\` a \`stylesheet\` or
   \`files\` URL, \`system\` loads nothing. \`deleteFont { family }\` stops loading it; rules that still name it render
   in their fallback.
+- **Keyframes** are the space's, global: any class plays one by name (\`animation: spin 1s linear infinite\`).
+  \`upsertKeyframes { name, frames }\` declares one or replaces it whole — \`frames\` by offset (\`from\`, \`to\`,
+  \`"50%"\`, \`"0%, 100%"\`), each written as a class's CSS, held to the same vocabulary; \`deleteKeyframes { name }\`
+  removes it (a class still naming it plays nothing). They read back as \`keyframes\` in \`plitzi://settings/{env}\`.
+  The draft's alone, as the settings are: refused on a branch.
 
 `;

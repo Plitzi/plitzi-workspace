@@ -79,7 +79,9 @@ const documentOps = [
   closed(styleOps.upsertStyleVariable),
   closed(styleOps.deleteStyleVariable),
   closed(styleOps.upsertFont),
-  closed(styleOps.deleteFont)
+  closed(styleOps.deleteFont),
+  closed(styleOps.upsertKeyframes),
+  closed(styleOps.deleteKeyframes)
 ] as const;
 
 export const documentOperation = union(documentOps);

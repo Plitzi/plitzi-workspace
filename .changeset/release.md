@@ -67,6 +67,13 @@
 
 ## MCP
 
+- **Keyframes are written by their own operations**: they were raw CSS in `customCss`, unchecked — a typo in a frame
+  animated nothing, and a renamed one stopped every class that played it, with nothing said. `upsertKeyframes { name,
+  frames }` declares one or replaces it whole, checked as authoring checks one (its name, its offsets, every property
+  in the style vocabulary), and `deleteKeyframes { name }` removes it; both are the draft's, refused on a branch. They
+  read back as `keyframes` in `plitzi://settings/{env}`, apart from `customCss`, and `patchSettings` keeps them when it
+  writes the space's CSS again. The tool listing's budget is raised to 100.9k for them.
+
 - **A binding's `styleSelector` puts the class it names**: not appended — what it is by default, to replace the class —
   it answered nothing, and the element was left with no class. It answers the class it names, or, naming none, the one
   the bound value says.

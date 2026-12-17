@@ -41,6 +41,9 @@ const executeRooted = (space: Space, env: Env, op: Operation): OpResult => {
 
 /** What a branch does not carry — each environment's flags, the code, the data — refused there, never written to the draft. */
 const NOT_ON_A_BRANCH: ReadonlySet<Operation['type']> = new Set([
+  // The space's keyframes are in its settings' CSS, the draft's.
+  'upsertKeyframes',
+  'deleteKeyframes',
   'upsertFlag',
   'deleteFlag',
   'upsertConnector',
@@ -142,6 +145,10 @@ const executeOp = (space: Space, env: Env, op: Operation): OpResult => {
       return style.upsertFont(space, env, op);
     case 'deleteFont':
       return style.deleteFont(space, env, op);
+    case 'upsertKeyframes':
+      return style.upsertKeyframes(space, env, op);
+    case 'deleteKeyframes':
+      return style.deleteKeyframes(space, env, op);
     case 'upsertConnector':
       return connectors.upsertConnector(space, env, op);
     case 'patchConnector':

@@ -5,6 +5,7 @@ import { checkVisitorRoles } from '@plitzi/sdk-shared/auth';
 import { channelProblems } from '@plitzi/sdk-shared/realtime';
 import { AI_CRAWLER_KINDS } from '@plitzi/sdk-shared/schema';
 import { spaceIdentity, spaceIdentityProblems, withheldPageOf } from '@plitzi/sdk-shared/schema';
+import { splitKeyframesCss, withKeyframesCss } from '@plitzi/sdk-shared/style';
 import { checkTenantsContract } from '@plitzi/sdk-shared/tenants';
 
 import { empty, fail } from '../../../../helpers';
@@ -43,7 +44,10 @@ const notifications = z.record(z.string(), z.string().nullable());
 export const patchSettingsOp = z
   .object({
     type: z.literal('patchSettings'),
-    customCss: z.string().optional().describe('Raw global CSS for the whole space (keyframes, @font-face, resets)'),
+    customCss: z
+      .string()
+      .optional()
+      .describe('Raw global CSS for the whole space (@font-face, resets); keyframes are upsertKeyframes’, kept apart'),
     notifications: notifications
       .optional()
       .describe(`The toasts' look: ${NOTIFICATIONS_FIELDS.join(', ')} — CSS values; null removes one`),
@@ -158,16 +162,23 @@ const patchCustomCss = (
   customCss: string | undefined,
   patch: PatchSettings['notifications']
 ): string => {
-  const was = splitNotificationsCss(current);
+  // The keyframes are kept at its top and written by their own operations: a new `customCss` keeps them, and one that
+  // still carries their block (read before they were apart) changes them as it says.
+  const currentKeyframes = splitKeyframesCss(current);
+  const sentKeyframes = customCss === undefined ? undefined : splitKeyframesCss(customCss);
+  const was = splitNotificationsCss(currentKeyframes.customCss);
   // A `customCss` read before this field existed may carry the rule itself: what it says is read out of it as well.
-  const sent = customCss === undefined ? undefined : splitNotificationsCss(customCss);
+  const sent = sentKeyframes === undefined ? undefined : splitNotificationsCss(sentKeyframes.customCss);
   const merged = { ...was.notifications, ...sent?.notifications, ...patch };
 
-  return withNotificationsCss(
-    sent?.customCss ?? was.customCss,
-    Object.fromEntries(
-      Object.entries(merged).filter((entry): entry is [string, string] => typeof entry[1] === 'string')
-    )
+  return withKeyframesCss(
+    withNotificationsCss(
+      sent?.customCss ?? was.customCss,
+      Object.fromEntries(
+        Object.entries(merged).filter((entry): entry is [string, string] => typeof entry[1] === 'string')
+      )
+    ),
+    { ...currentKeyframes.keyframes, ...sentKeyframes?.keyframes }
   );
 };
 

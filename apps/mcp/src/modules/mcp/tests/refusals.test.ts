@@ -76,6 +76,8 @@ const REFUSED: { [Type in Operation['type']]: Extract<Operation, { type: Type }>
   deleteStyleVariable: { type: 'deleteStyleVariable', category: 'color', name: 'nope' },
   upsertFont: { type: 'upsertFont', family: '', source: 'remote', fallback: 'sans-serif' },
   deleteFont: { type: 'deleteFont', family: 'nope' },
+  upsertKeyframes: { type: 'upsertKeyframes', name: 'plitzi-spin', frames: { to: { rotate: '1turn' } } },
+  deleteKeyframes: { type: 'deleteKeyframes', name: 'nope' },
   upsertConnector: {
     type: 'upsertConnector',
     ref: 'cms',

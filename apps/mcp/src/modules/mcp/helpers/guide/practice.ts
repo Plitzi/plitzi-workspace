@@ -7,8 +7,8 @@ A preset first: an element's \`motion\` field (\`upsertElement\`/\`patchElement\
 played by the SDK, cheap and stilled for reduced motion. \`on\`: \`load\` (default), \`view\` (once, the first time it
 comes into view, then it stays) or \`scroll\` (follows the scroll both ways — it fades back out as the reader scrolls
 up past it; only for an effect that is about the scroll itself). Enters: ${MOTION_ENTERS.join(', ')}; loops:
-${MOTION_LOOPS.join(', ')}. Beyond them, keyframes go in \`customCss\` (\`patchSettings\`), a
-definition names them (\`animation\`). Only \`opacity\` and
+${MOTION_LOOPS.join(', ')}. Beyond them, \`upsertKeyframes\` declares keyframes, global — any
+class plays them by name (\`animation\`). Only \`opacity\` and
 \`transform\` (\`translate\`, \`scale\`, \`rotate\`) animate off the main thread: they stay smooth while the page
 hydrates and on a slow phone. Anything else repaints or lays the page out again on every frame, and freezes while the
 page's scripts run.

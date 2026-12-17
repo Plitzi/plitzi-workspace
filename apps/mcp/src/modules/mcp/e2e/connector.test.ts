@@ -215,7 +215,11 @@ const widgetOperations = [
 // Raised to 99.8k for `plitzi_branches`: the space's branches listed, compared, made, updated, merged and removed —
 // an agent could only work on one a person had made. Its description two lines, its fields a few words; the guide
 // says the rest. Measured at 99.69k.
-const TOOLS_BUDGET_BYTES = 99_800;
+//
+// Raised to 100.9k for `upsertKeyframes` and `deleteKeyframes`: keyframes were raw CSS in customCss, unchecked — a
+// typo in a frame animated nothing and a renamed one stopped every class that played it, with nothing said. Their
+// descriptions a line each; the guide says the rest. Measured at 100.81k.
+const TOOLS_BUDGET_BYTES = 100_900;
 
 // Close to the real size (~1.67 MB) on purpose: the page travels inline on every read, so growth must be
 // deliberate. What is left is mostly the SDK runtime and its stylesheet.
