@@ -1,3 +1,5 @@
+import { ELEMENT_TOOLS_PANEL_ID } from '@pmodules/Builder/panel';
+
 import type { BranchChange, BranchSummary, MergeChoice, WorkingPlace } from '@plitzi/sdk-shared/branches';
 import type { ChangeKind } from '@plitzi/sdk-shared/history';
 import type { VersionReview } from '@plitzi/sdk-shared/reviews';
@@ -717,7 +719,8 @@ export const branchTonesOf = (branches: readonly BranchSummary[]): Record<string
 /**
  * Which panels of the sidebar hold each kind of what a branch changes: what they are marked by while the builder works
  * on it. Elements and folders are the pages' and the layers'; tokens, schema variables and flags the Variables'; classes
- * and the global and id styles the Advanced style's; fonts the Assets'; a function's files the Server's; settings the
+ * and the global and id styles the Tools' (the style inspector; the Advanced style's custom CSS is a setting, the
+ * draft's); fonts the Assets'; a function's files the Server's; settings the
  * Settings'.
  */
 export const PANELS_OF_KIND: Readonly<Record<ChangeKind, readonly string[]>> = {
@@ -727,9 +730,9 @@ export const PANELS_OF_KIND: Readonly<Record<ChangeKind, readonly string[]>> = {
   variable: ['variables'],
   flag: ['variables'],
   setting: ['settings'],
-  selector: ['advanceStyle'],
-  globalStyle: ['advanceStyle'],
-  idStyle: ['advanceStyle'],
+  selector: [ELEMENT_TOOLS_PANEL_ID],
+  globalStyle: [ELEMENT_TOOLS_PANEL_ID],
+  idStyle: [ELEMENT_TOOLS_PANEL_ID],
   token: ['variables'],
   font: ['assets'],
   file: ['server']

@@ -251,14 +251,16 @@ export const getPopups = ({
       title: 'Usages',
       component: <Usages />
     }),
+    // The space's custom CSS is one of its settings: the draft's, which a branch never carries — locked on one, as the
+    // settings are, rather than edited where the person would think it stays in the branch.
     panel('advanceStyle', 8, activeIds, {
-      icon: (
-        <BranchMark panel="advanceStyle">
-          <i className="fa-solid fa-code" aria-hidden />
-        </BranchMark>
-      ),
+      icon: 'fa-solid fa-code',
       title: 'Advanced style',
-      component: <StyleAdvanceEditor />,
+      component: (
+        <NotOnBranch what="The custom CSS">
+          <StyleAdvanceEditor />
+        </NotOnBranch>
+      ),
       size: 'custom'
     }),
     panel('stateManager', 9, activeIds, {
@@ -305,7 +307,12 @@ export const getPopups = ({
     }),
     // The selected element's tools: open as the person left it, as every other panel; an element's settings open it.
     rightPanel(ELEMENT_TOOLS_PANEL_ID, 5, activeIdsRight, {
-      icon: 'fa-solid fa-sliders',
+      // Marked, as the left panels are, while the branch changes a class or a global or id style: they are edited here.
+      icon: (
+        <BranchMark panel={ELEMENT_TOOLS_PANEL_ID}>
+          <i className="fa-solid fa-sliders" aria-hidden />
+        </BranchMark>
+      ),
       title: 'Tools',
       component: <BuilderElementTools />
     })

@@ -4,6 +4,10 @@
 
 ## Builder
 
+- **Advanced style is locked on a branch**, as the settings are: the space's custom CSS is one of its settings, the
+  draft's, which a branch never carries — the platform refused it there. A branch's classes and global and id styles mark
+  the Tools panel, where the style inspector edits them, and no longer the Advanced style.
+
 - **A layout's shade no longer dims the page it frames**: loaded with a cold cache, or hovered as it finished loading,
   the canvas stayed dimmed below the height the shell was first drawn at — the shade was a `clip-path` with a hole,
   whose mask kept that first size. It is four bands of shade around the page now (`--plitzi-mask-*`), drawn only once
