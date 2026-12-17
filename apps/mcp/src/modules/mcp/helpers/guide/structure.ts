@@ -135,7 +135,8 @@ the component does not have is reported by \`plitzi_apply\`'s \`dryRun\` — fix
   toggle's option slot) and a selected tab.
 - **A section of a page** is an element with an \`anchor\` (its \`id\` in the DOM: lowercase, digits, \`-\`; one per
   page, layouts included; not inside a list row or a component). A link lands on it with \`hash\`:
-  \`{ "mode": "page", "href": "home", "hash": "plans" }\` goes to \`/#plans\` and scrolls there, from any page —
+  \`{ "mode": "page", "href": "home", "hash": "plans" }\` goes to \`/#plans\` and scrolls there, from any page; with no
+  \`href\`, to that section of the page it is on (\`#plans\`) —
   \`scrollBehavior: "smooth"\` (at once when not said), \`scrollBlock\`: start|center|end|nearest, where it lands.
 
 Pages can be grouped into **folders** (the sidebar tree). A folder is \`{ ref, name, slug, parentId? }\`; its \`ref\`

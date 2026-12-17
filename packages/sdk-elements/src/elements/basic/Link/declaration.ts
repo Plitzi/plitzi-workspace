@@ -43,7 +43,8 @@ const declaration = elementDeclaration<LinkAttributes>()({
         'them its `icon` (Font Awesome classes) — no text or fontAwesome element inside it for them. It marks itself ' +
         'current on the page it leads to (`aria-current`, the `current` style state); its `current` set to `section` ' +
         'keeps it current on every page under its path too — a menu entry for a section and its pages. Its `hash` lands ' +
-        'on the section with that `anchor`, scrolled as `scrollBehavior` (`smooth`, or `auto` at once) and ' +
+        'on the section with that `anchor` — of the page it is on when it has no `href` — scrolled as `scrollBehavior` ' +
+        '(`smooth`, or `auto` at once) and ' +
         '`scrollBlock` (where the section lands: start, center, end, nearest) say.',
       items: [],
       styleSelectors: {

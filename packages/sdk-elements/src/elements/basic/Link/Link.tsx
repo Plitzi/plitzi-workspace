@@ -109,12 +109,17 @@ const Link = ({
   // says: it is followed as written, never resolved into `/https:/…`. Authoring refuses one written out in page mode
   // (`page-target-url`); a bound one it cannot see — a page's path from the data is as likely — so it is decided here.
   const external = mode === 'external' || SCHEME.test(href);
+  // The anchor it lands on, as the builder's field may have it typed: `#plans` is the section `plans`.
+  const section = hash.replace(/^#+/, '');
+  // A section and no page of its own — no `href`, or the `#` a link is declared with: that section of the page it is on.
+  // Read as a page, its address was `/#` and the section's `/##plans`, which names no element.
+  const sectionHere = (href === '' || href === '#') && section !== '';
   // A section of the page it is on — `#main-content`, a skip link's — is that section, followed by the browser: read as
   // a page of that name, it led to the home (`/#main-content`).
-  const sameDocument = !external && href.length > 1 && href.startsWith('#');
+  const sameDocument = !external && ((href.length > 1 && href.startsWith('#')) || sectionHere);
   const path = useMemo(() => {
     if (external || sameDocument) {
-      return href;
+      return sectionHere ? `#${section}` : href;
     }
 
     if (mode === 'internal') {
@@ -134,8 +139,19 @@ const Link = ({
     }
 
     return getPageFullPath(pageDefinitions, pageFolders, href, true);
-  }, [external, sameDocument, mode, href, pageDefinitions, pageFolders, queryParams, routeParams]);
-  const url = !external && !sameDocument && hash ? `${path}#${hash}` : path;
+  }, [
+    external,
+    sameDocument,
+    sectionHere,
+    section,
+    mode,
+    href,
+    pageDefinitions,
+    pageFolders,
+    queryParams,
+    routeParams
+  ]);
+  const url = !external && !sameDocument && section ? `${path}#${section}` : path;
   // The page being shown, said by the link that leads to it — or by its section's: what a screen reader announces, and
   // what the `current` style state selects. From the address the server rendered, so the first paint already marks it.
   const currentAs = external || sameDocument ? undefined : ariaCurrent(path, location, current);

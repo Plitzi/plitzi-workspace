@@ -215,6 +215,19 @@ describe('Link Tests', () => {
       expect(anchorHref({ mode: 'internal', href: '#main-content' })).toBe('#main-content');
     });
 
+    // An agent's menu — `mode: 'internal'`, `hash: 'hitos'`, no href — went to `/##hitos`, which names no element.
+    it('lands a section with no page of its own on that section of the page it is on', () => {
+      expect(anchorHref({ mode: 'internal', hash: 'hitos' })).toBe('#hitos');
+      expect(anchorHref({ mode: 'page', hash: 'hitos' })).toBe('#hitos');
+      expect(anchorHref({ mode: 'internal', href: '', hash: 'hitos' })).toBe('#hitos');
+      expect(anchorHref({ mode: 'internal' })).toBe('/#');
+    });
+
+    it('takes a section typed with its "#" as the section', () => {
+      expect(anchorHref({ mode: 'page', href: '/arcade', hash: '#plans' })).toBe('/arcade#plans');
+      expect(anchorHref({ mode: 'internal', hash: '#hitos' })).toBe('#hitos');
+    });
+
     it('follows a URL with a scheme as written, whatever the mode — never as /https:/…', () => {
       expect(anchorHref({ mode: 'page', href: 'https://www.idealo.es/' })).toBe('https://www.idealo.es/');
       expect(anchorHref({ mode: 'internal', href: 'mailto:hola@plitzi.com' })).toBe('mailto:hola@plitzi.com');
@@ -265,6 +278,14 @@ describe('Link Tests', () => {
       expect(own.navigate).toHaveBeenCalledWith('#plans', { scroll });
       expect(own.defaultPrevented).toBe(true);
       expect(other.navigate).toHaveBeenCalledWith('/agents#plans', { scroll });
+    });
+
+    // The menu that went to `/##hitos`: through the router, as said, resolved against the page it is on.
+    it('lands a section with no page of its own through the router when it says how to scroll', () => {
+      const { navigate, defaultPrevented } = clickWith({ href: undefined, hash: 'hitos', scrollBehavior: 'smooth' });
+
+      expect(navigate).toHaveBeenCalledWith('#hitos', { scroll: { behavior: 'smooth', block: 'start' } });
+      expect(defaultPrevented).toBe(true);
     });
 
     // The builder's canvas is a frame of the builder's page: the browser took `#plans` for the builder's own address.
