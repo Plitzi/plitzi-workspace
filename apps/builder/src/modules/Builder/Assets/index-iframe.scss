@@ -73,15 +73,28 @@
         position: relative;
 
         // Above the page's own stacking (sticky headers, dropdowns) and below the builder's overlays, which have to
-        // stay readable over the shell they point at.
-        &::before {
+        // stay readable over the shell they point at. Drawn once measured (`data-plitzi-mask`, sdk-elements'
+        // LayoutContainer), as four bands of shade around the page's hole (`--plitzi-mask-*`, `maskHoleOf`): a
+        // `clip-path` with a hole kept the size the shell was first drawn at, and what the page added below it stayed
+        // dimmed. Without a hole the top band covers the whole shell: everything it shows is chrome.
+        &[data-plitzi-mask]::before {
+          $shade: linear-gradient(rgba(0, 0, 0, 0.5), rgba(0, 0, 0, 0.5));
+          $top: var(--plitzi-mask-top, 100%);
+          $bottom: var(--plitzi-mask-bottom, 100%);
+          $left: var(--plitzi-mask-left, 0px);
+          $right: var(--plitzi-mask-right, 100%);
+          $between: calc(#{$bottom} - #{$top});
+
           position: absolute;
           z-index: $overlayZIndex + 89000;
-          background: rgba(0, 0, 0, 0.5);
+          background:
+            $shade 0 0 / 100% $top no-repeat,
+            $shade 0 $bottom / 100% calc(100% - #{$bottom}) no-repeat,
+            $shade 0 $top / $left $between no-repeat,
+            $shade $right $top / calc(100% - #{$right}) $between no-repeat;
           content: '';
           inset: 0;
           pointer-events: none;
-          clip-path: var(--child-clip, polygon(0 0, 100% 0, 100% 100%, 0 100%));
         }
 
         // One mask per page: the outermost shell draws it, with its hole on the body the page is in. A shell nested

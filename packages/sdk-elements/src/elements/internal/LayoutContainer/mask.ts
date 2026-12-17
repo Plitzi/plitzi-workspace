@@ -1,3 +1,41 @@
+/** Set on a shell once its mask is measured: the builder's stylesheet draws the mask from then on, never before. */
+export const MASK_ATTRIBUTE = 'data-plitzi-mask';
+
+/**
+ * Where the page's hole is in the mask's frame, as the builder's stylesheet reads it: the mask is four bands of shade
+ * around it — above, below, left and right. Not a `clip-path` with a hole: its mask kept the size the shell was first
+ * drawn at, and what the page added below it stayed dimmed, whatever the clip said.
+ */
+export type MaskHole = { top: string; bottom: string; left: string; right: string };
+
+export const MASK_SIDES: readonly (keyof MaskHole)[] = ['top', 'bottom', 'left', 'right'];
+
+export const MASK_PROPERTIES: Readonly<Record<keyof MaskHole, string>> = {
+  top: '--plitzi-mask-top',
+  bottom: '--plitzi-mask-bottom',
+  left: '--plitzi-mask-left',
+  right: '--plitzi-mask-right'
+};
+
+/**
+ * The page's hole in the mask's frame. Both rects are the viewport's: a layout nested inside another sits away from the
+ * origin, and the canvas zoom scales both — measured against the frame and unscaled, the hole lands on the body wherever
+ * the layout is. It runs to the frame's edge on every side the shell draws nothing on: that room is the page's.
+ */
+export const maskHoleOf = (frame: HTMLElement, page: DOMRect, drawn: ChromeSides): MaskHole => {
+  const frameRect = frame.getBoundingClientRect();
+  const scale = frame.offsetWidth > 0 ? frameRect.width / frame.offsetWidth : 1;
+  const y = (page.top - frameRect.top) / scale - frame.clientTop;
+  const x = (page.left - frameRect.left) / scale - frame.clientLeft;
+
+  return {
+    top: drawn.above ? `${String(y)}px` : '0px',
+    bottom: drawn.below ? `${String(y + page.height / scale)}px` : '100%',
+    left: drawn.left ? `${String(x)}px` : '0px',
+    right: drawn.right ? `${String(x + page.width / scale)}px` : '100%'
+  };
+};
+
 const drawsNoBox = (element: Element): boolean => getComputedStyle(element).display === 'contents';
 
 /**
