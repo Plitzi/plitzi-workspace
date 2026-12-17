@@ -8,7 +8,7 @@ import type { PreviewClient, ScreenshotClient, ScreenshotImage } from '../../typ
 import type { Env, Persisters } from '../../types';
 import type { McpUiToolMeta } from '@modelcontextprotocol/ext-apps';
 import type { CallToolResult } from '@modelcontextprotocol/sdk/types.js';
-import type { SSRCommentQuery } from '@plitzi/sdk-kernel/types';
+import type { AgentSpace, SSRCommentQuery } from '@plitzi/sdk-kernel/types';
 import type {
   ActionRunReport,
   Environment,
@@ -63,6 +63,10 @@ export interface ToolContext {
   env: Env;
   persisters: Persisters;
   spaceId?: number;
+  /** The spaces the member behind this connection may reach, its own marked `current` (`authoring.spaces`). */
+  spaces?: () => Promise<AgentSpace[]>;
+  /** The application the member connected (`Claude`), as the grant names it. */
+  client?: string;
   preview?: PreviewClient;
   screenshot?: ScreenshotClient;
   /** Where a rendered widget loads its external resources from, when the host wired one (see `McpOptions.proxy`). Only

@@ -12,6 +12,7 @@ import { publishTool, releasesTool, rollbackTool } from './releases';
 import { renderTool } from './render';
 import { searchTool } from './search';
 import { sketchesTool, sketchTool } from './sketches';
+import { spacesTool } from './spaces';
 import { testTool } from './test';
 import { tryFunctionTool } from './tryFunction';
 
@@ -35,6 +36,7 @@ export const tools: ToolDef[] = [
   searchTool,
   describeOperationTool,
   readTool,
+  spacesTool,
   renderTool,
   lookTool,
   tryFunctionTool,

@@ -44,6 +44,10 @@ deployment enables guests) is a widgets-only connection too.
 What the agent may change follows the account: a member who can only view a space gets a connection that reads it
 and is refused at every write.
 
+**A connection is one space.** To work on another, the person disconnects Plitzi in their app and connects it again,
+choosing that space on the consent screen — the agent cannot, and no call will. Asked for another space, an agent
+calls `plitzi_spaces`: which space it is on, the person's others (`authoring.spaces`), and those steps to tell them.
+
 ### Claude Code, OpenCode and other terminal agents
 
 Add the server once, for every folder:
@@ -106,6 +110,7 @@ calls as a small one:
 | `plitzi_render` | Show the user an offline widget; never touches the space |
 | `plitzi_try_function` | Run one task of the space's [functions](./functions.md) against the draft, in the sandbox: its value, logs and error |
 | `plitzi_activity` | What happened on the space since a cursor — edits by people and other agents, versions out, actions failing — waited for; see [activity](./activity.md) |
+| `plitzi_spaces` | Which space the connection is on, the person's others, and the steps to tell them to move it — on a connection with no space too |
 
 **What an answer costs.** The defaults keep a read cheap, and each says how to ask for more: `plitzi_search` answers
 50 element hits a page (`limit`, `offset`, and `nextOffset` when there are more) without their props and styles —

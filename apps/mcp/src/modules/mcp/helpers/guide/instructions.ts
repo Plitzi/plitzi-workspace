@@ -39,6 +39,8 @@ export const serverInstructions =
   'Accessibility in plitzi://guide, and plitzi_look (its accessibility outline, the default view) to check. ' +
   'On a space people edit too, plitzi_activity says — and waits for — what they changed since you last looked. ' +
   'What the person asks to change on this space is changed HERE, on the space as Plitzi keeps it — no project. ' +
+  'This connection is ONE space, chosen when the person connected it: asked about another of theirs, call ' +
+  'plitzi_spaces — which this one is, which others they have, and the steps to tell them (only they can move it). ' +
   'A project is the Plitzi CLI’s (a self-hosted space in code, or one taken out with plitzi create --from and sent ' +
   'back with plitzi space push): an edit here while one is out makes that push refuse until it pulls — tell the ' +
   'person. A job for a team of agents is never several agents on one space here: it is done on a project (plitzi ' +
@@ -68,7 +70,7 @@ export const widgetsOnlyInstructions =
   'you already rendered, call plitzi_render again with patch:true and its renderId. ' +
   'If the user wants to edit their real Plitzi space from here, that is a reconnection they make: the ' +
   'integration must be re-authorized and granted a space (the consent screen lists theirs) — you cannot do it ' +
-  'from this connection, and no retry will change it.';
+  'from this connection, and no retry will change it. plitzi_spaces gives the steps to tell them.';
 
 // The condensed guide the PRIMER carries — the essentials and the highest-frequency gotchas, kept short so the
 // cold-start bundle stays cheap. The full reference (every resource, op shape, and worked example) is guideText,

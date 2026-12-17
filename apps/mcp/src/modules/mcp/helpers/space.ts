@@ -525,6 +525,17 @@ export const noSpaceErrorCode = 'NO_SPACE_ATTACHED';
 
 export const readOnlyGrantErrorCode = 'READ_ONLY_GRANT';
 
+/**
+ * How a person moves this connection to a space — what the agent tells them, since it cannot do it itself: a
+ * connection is one space, chosen on Plitzi's consent screen when it is made, and only the person's client makes it
+ * again. `client` is the application they connected (`Claude`), `space` the one they asked for.
+ */
+export const connectSpaceSteps = ({ client, space }: { client?: string; space?: string } = {}): string =>
+  `Only the person can do this, not you, and no call will: 1) in ${client ?? 'their AI app'}'s connector settings, ` +
+  'disconnect Plitzi; 2) connect it again — Plitzi’s consent screen opens in the browser, signed in as them; ' +
+  `3) choose ${space ? `“${space}”` : 'the space'} there and allow. The connection then works on that space wherever ` +
+  'it is used, this conversation included; once it is back, start again from plitzi://primer.';
+
 // What an agent hears when it asks for something living in a space on a connection that carries none. A connection
 // without a space is not advertised the space tools at all (see createMcpServer), so this is the answer to the
 // residual cases: a host replaying a tool list it cached, a token that expired mid-session, and the URIs
@@ -534,7 +545,8 @@ export const unauthorizedSpaceMessage =
   'token or host key, which reads its pages and nothing of the space behind them — or a token that carries no space), so ' +
   'NOTHING in a space can be read or edited — every other space tool will fail the same way, do not retry them. ' +
   'Use plitzi_render instead: it builds a self-contained widget offline, with no space, backend or account (read ' +
-  'plitzi://render/guide). To edit a real space, the user must reconnect the integration and grant access to one.';
+  'plitzi://render/guide). To edit a real space, the user reconnects the integration and grants it one. ' +
+  connectSpaceSteps();
 
 /** Raised when a space-dependent operation runs on a connection that resolves no spaceId. A type of its own so the
  *  host answers it as a STATE of the connection — a plain result the agent reads — instead of letting it surface as

@@ -221,6 +221,7 @@ export const createMcpServer = async ({
   const saveFunctions = authoring?.functions?.save;
   const tryFunction = authoring?.functions?.try;
   const runE2eTests = authoring?.e2e;
+  const listSpaces = authoring?.spaces;
   const saveData = authoring?.data?.save;
   const getActivity = authoring?.activity;
   const comments = authoring?.comments;
@@ -311,6 +312,8 @@ export const createMcpServer = async ({
       env,
       persisters: persistersFor(write, env),
       spaceId: requireSpaceId(),
+      ...(listSpaces && grant ? { spaces: () => listSpaces(grant) } : {}),
+      ...(grant?.client ? { client: grant.client } : {}),
       preview,
       screenshot,
       proxy: proxyForTool(proxy, tool.name),

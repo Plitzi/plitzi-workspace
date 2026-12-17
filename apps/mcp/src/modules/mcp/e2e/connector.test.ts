@@ -219,7 +219,11 @@ const widgetOperations = [
 // Raised to 100.9k for `upsertKeyframes` and `deleteKeyframes`: keyframes were raw CSS in customCss, unchecked — a
 // typo in a frame animated nothing and a renamed one stopped every class that played it, with nothing said. Their
 // descriptions a line each; the guide says the rest. Measured at 100.81k.
-const TOOLS_BUDGET_BYTES = 100_900;
+//
+// Raised to 101.2k for `plitzi_spaces`: asked to work on another space, an agent did not know which space it was on,
+// that a connection is one, nor what to tell the person to do. No input; its description two lines, its answer the
+// steps. Measured at 101.10k.
+const TOOLS_BUDGET_BYTES = 101_200;
 
 // Close to the real size (~1.67 MB) on purpose: the page travels inline on every read, so growth must be
 // deliberate. What is left is mostly the SDK runtime and its stylesheet.
@@ -558,7 +562,12 @@ describe('guest connection (a grant that carries no space)', () => {
   it('offers only the tools that work without a space, so none of them is a dead end', async () => {
     const { tools } = await endpoint.client.listTools();
 
-    expect(tools.map(tool => tool.name).sort()).toEqual(['plitzi_describe_operation', 'plitzi_read', 'plitzi_render']);
+    expect(tools.map(tool => tool.name).sort()).toEqual([
+      'plitzi_describe_operation',
+      'plitzi_read',
+      'plitzi_render',
+      'plitzi_spaces'
+    ]);
   });
 
   it('lists only the resources it can actually open', async () => {

@@ -356,6 +356,15 @@ export type SpaceAdapter = {
  * code and data, its history and releases, and who may ask. Each part is optional — without it the MCP offers nothing of
  * it — and a part's `save` is optional too, for a deployment that only lets agents read.
  */
+/** A space the member behind an agent's connection may reach, as Plitzi's consent screen lists it. */
+export type AgentSpace = {
+  name: string;
+  /** Where the person sees it — its own address — so they can tell two of the same name apart. */
+  address?: string;
+  /** The one this connection works on. */
+  current: boolean;
+};
+
 export type AuthoringAdapter = {
   /** Resolve the grant the MCP request operates under, from the verified `Authorization` bearer. The consumer
    *  owns the JWT secret and the authorization model, so it decides here; the MCP service stays stateless.
@@ -369,6 +378,12 @@ export type AuthoringAdapter = {
    * daily ceiling, say). Omitted, every call runs.
    */
   admit?: (req: SSRRequest, calls: number) => Promise<{ error: string } | undefined>;
+  /**
+   * The spaces the member behind an `agent` grant may reach, the grant's own marked `current`: what an agent answers a
+   * person who asks it to work on another — a connection is one space, and moving it is the person's reconnection.
+   * Omitted, the agent says only that, without naming them.
+   */
+  spaces?: (grant: SSRGrant) => Promise<AgentSpace[]>;
   /** The element schema and the style document, whole (with `platform`/`mode`), for the MCP tools to read and write. */
   schema?: {
     get: (spaceId: number, place: WorkingPlace) => Promise<Schema | undefined>;
