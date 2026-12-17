@@ -11,6 +11,9 @@
     CSS property (`binding-style-target-unknown`). Both were saved, styled nothing and wrote `style="base:…"` into the
     page. The class is switched in `initialState` at `to: 'styleSelectors.base'`; `styleSelector`'s description and the
     MCP guide say what `to` each category takes.
+  - **`styleVariant` is refused where its variants never land** (`style-variant-target`), as `styleSelector` is: only
+    `initialState` at `styleVariant` holds them — what `variantFrom` writes. The builder no longer offers it on any
+    other target either.
 
   ## Builder
   - **A binding written by an agent opens and saves in the builder**: one with no condition (as the MCP, authoring and
