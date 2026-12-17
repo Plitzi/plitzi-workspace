@@ -1,5 +1,11 @@
 # @plitzi/sdk-kernel
 
+## 0.40.6
+
+### Patch Changes
+
+- @plitzi/sdk-shared@0.40.6
+
 ## 0.40.5
 
 ### Patch Changes

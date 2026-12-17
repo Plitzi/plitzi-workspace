@@ -1,5 +1,12 @@
 # @plitzi/sdk-schema
 
+## 0.40.6
+
+### Patch Changes
+
+- @plitzi/sdk-shared@0.40.6
+  - @plitzi/sdk-style@0.40.6
+
 ## 0.40.5
 
 ### Patch Changes

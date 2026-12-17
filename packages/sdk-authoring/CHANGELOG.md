@@ -1,5 +1,9 @@
 # @plitzi/sdk-authoring
 
+## 0.40.6
+
+No changes in this release.
+
 ## 0.40.5
 
 No changes in this release.
