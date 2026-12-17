@@ -530,7 +530,7 @@ describe('MCP connector (Streamable HTTP, no auth)', () => {
     });
 
     expect(result.isError).toBeFalsy();
-    expect(JSON.stringify(result.content)).toContain('is not in Plitzi\'s style vocabulary');
+    expect(JSON.stringify(result.content)).toContain("is not in Plitzi's style vocabulary");
   });
 });
 
