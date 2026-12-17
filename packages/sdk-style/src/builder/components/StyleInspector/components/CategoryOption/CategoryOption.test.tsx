@@ -9,7 +9,13 @@ import CategorySection from '../CategorySection';
 import type { StyleInspectorContextValue } from '../../StyleInspectorContext';
 
 const inspecting = (own: Record<string, string>): StyleInspectorContextValue =>
-  ({ getValues: () => own, bindingData: {}, inheritData: {} }) as unknown as StyleInspectorContextValue;
+  ({
+    getValues: () => own,
+    bindingData: {},
+    inheritData: {},
+    tokens: { cta: '#f3e7e1' },
+    variables: {}
+  }) as unknown as StyleInspectorContextValue;
 
 const shown = (tokenValues: boolean, own: Record<string, string>) =>
   render(
@@ -52,6 +58,21 @@ describe('a control showing a token’s value', () => {
       </StyleInspectorContext>
     );
 
+    expect(screen.getByRole<HTMLInputElement>('textbox').disabled).toBe(true);
+  });
+
+  // A token is no colour the picker reads: its swatch was empty, and its input could still be typed in.
+  it('shows a colour token’s colour in its swatch, and takes no typing', () => {
+    const { container } = render(
+      <StyleInspectorContext value={inspecting({ color: 'var(--cta)' })}>
+        <TokenValuesContext value>
+          <CategoryOption type="color" keys={['color']} label="Color" value="var(--cta)" />
+        </TokenValuesContext>
+      </StyleInspectorContext>
+    );
+    const painted = [...container.querySelectorAll<HTMLElement>('[style]')].map(node => node.style.backgroundColor);
+
+    expect(painted).toContain('rgb(243, 231, 225)');
     expect(screen.getByRole<HTMLInputElement>('textbox').disabled).toBe(true);
   });
 });

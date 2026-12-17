@@ -43,7 +43,9 @@
   schema's variables only, and a colour — kept per scheme — never read as one; the inspector's values, swatches and
   gradient bars now read each token in the canvas's scheme (its `default` where it has none for it), a selector's own
   over the space's, a token named by another read through it. A control whose value a token gives is read-only while
-  "Token values" is on, and says which token: the value is the token's, not the element's.
+  "Token values" is on, and says which token: the value is the token's, not the element's — a colour's picker opens
+  no more and takes no typing. With them off, a colour written as a token (`var(--cta)`) paints its swatch with the
+  token's colour, where it was empty (plitzi-ui 1.6.53).
 
 - **A sketch's flow plays without a render loop**: the player fits the page to its stage's width, and the stage's
   scrollbar came and went with the scale — a page about as tall as the stage lost its bar, grew, brought it back, until

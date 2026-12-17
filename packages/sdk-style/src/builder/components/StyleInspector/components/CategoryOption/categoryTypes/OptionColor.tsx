@@ -1,4 +1,8 @@
 import ColorPicker from '@plitzi/plitzi-ui/ColorPicker';
+import { use, useMemo } from 'react';
+
+import { resolveTokens, tokenIn } from '../../../cssValues';
+import StyleInspectorContext from '../../../StyleInspectorContext';
 
 import type { StyleCategory, StyleValue } from '@plitzi/sdk-shared';
 
@@ -14,6 +18,13 @@ export type OptionColorProps = {
 const allowedWords = ['inherit'];
 
 const OptionColor = ({ className, value, disabled, title, onChange }: OptionColorProps) => {
+  const { tokens, variables } = use(StyleInspectorContext);
+  // A token — `var(--cta)`, `{{accent}}` — is no colour the picker reads: its swatch shows what the token holds.
+  const displayColor = useMemo(
+    () => (typeof value === 'string' && tokenIn(value) ? resolveTokens(value, { tokens, variables }) : undefined),
+    [value, tokens, variables]
+  );
+
   return (
     <ColorPicker
       size="xs"
@@ -23,6 +34,7 @@ const OptionColor = ({ className, value, disabled, title, onChange }: OptionColo
       allowVariables
       allowedWords={allowedWords}
       disabled={disabled}
+      displayColor={displayColor}
       title={title}
     />
   );
