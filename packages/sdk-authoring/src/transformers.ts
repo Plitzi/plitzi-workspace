@@ -152,7 +152,11 @@ export const BUILTIN_TRANSFORMERS: Record<string, BuiltinTransformer> = {
         'When appending, keep the element’s original base selector (requires append).',
         'false'
       ),
-      selector: { type: 'text', description: 'The class-selector name to apply (a class from the style schema).' }
+      selector: {
+        type: 'text',
+        description:
+          'The class-selector name to apply (a class from the style schema); left out, the bound value names it.'
+      }
     }
   },
   styleVariant: {

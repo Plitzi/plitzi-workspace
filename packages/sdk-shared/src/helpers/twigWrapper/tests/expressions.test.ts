@@ -198,3 +198,18 @@ describe('AST processTwig — ordering', () => {
     expect(processTwig("{{ x < '2026-10-20' }}", {})).toBe('false');
   });
 });
+
+// The first `}}` ended the expression: a nested object ended at its inner brace, and the rest came out as text.
+describe('AST processTwig — braces and quotes inside an expression', () => {
+  it('reads a nested object to its own end', () => {
+    expect(processTwig("{{ {stage: {base: 'playing'}}|json_encode }}", {}, true)).toBe(
+      JSON.stringify({ stage: { base: 'playing' } })
+    );
+    expect(processTwig('{% set x = {a: {b: 1}} %}{{ x.a.b }}', {}, true)).toBe('1');
+  });
+
+  it('reads a closing brace in a string as the string’s', () => {
+    expect(processTwig("{{ '}}' ~ 'x' }}", {})).toBe('}}x');
+    expect(processTwig("{{ 'a%}' }}", {})).toBe('a%}');
+  });
+});

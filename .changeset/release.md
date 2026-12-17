@@ -55,6 +55,17 @@
 
 ## MCP
 
+- **A binding's `styleSelector` puts the class it names**: not appended — what it is by default, to replace the class —
+  it answered nothing, and the element was left with no class. It answers the class it names, or, naming none, the one
+  the bound value says.
+
+- **Twig reads a nested object to its own end**: `{{ {stage: {base: 'playing'}}|json_encode }}` ended at the inner
+  object's `}}` and printed the rest as text, as did a string holding `}}`; an expression ends at the close outside its
+  braces and quotes.
+
+- **An ancestor rule's weight is said**: it weighs what its class does — beats that class's base, never another class
+  the element wears — in the guide and the authoring skill: put it on the class that sets the property.
+
 - **A CSS property outside the vocabulary says where it goes**: `contain`, `line-break` were refused as "Unknown CSS
   property", with nothing to write instead. The refusal says the vocabulary is what the style inspector edits and that
   standard CSS outside it goes in the space's `customCss`, under the class; a prefixed property whose standard one is

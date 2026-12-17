@@ -3,25 +3,28 @@ import { get } from '../../helpers/lodash';
 import type { DataSourceUtility, DataSourceUtilityParamsValue, DisplayMode, Element, Style } from '../../types';
 
 const callback = (
-  _source: unknown,
+  source: unknown,
   params: DataSourceUtilityParamsValue,
   _element: Partial<Element>,
   dataSources = {} as Record<string, unknown>
 ) => {
-  const { originalSelector, append, selector } = params;
+  const { originalSelector, append } = params;
+  // The class it names, or — none named — the one the data says: a binding that picks a class from the state.
+  const named = typeof params.selector === 'string' ? params.selector : '';
+  const selector = named || (typeof source === 'string' ? source.trim() : '');
 
   const finalSelector: string[] = [];
-  // Appended to the selector the field held — or alone when it held none: `sourceTo` is the field's, never the source.
-  if (append && !originalSelector) {
+  // Not appended, it replaces what the field held: the class alone. It answered nothing, and a binding that switched a
+  // class left the element with none.
+  if (!append) {
+    finalSelector.push(...(selector ? [selector] : []));
+  } else if (!originalSelector) {
+    // Appended to the selector the field held — or alone when it held none: `sourceTo` is the field's, never the source.
     const held = typeof dataSources.sourceTo === 'string' ? dataSources.sourceTo : '';
-    finalSelector.push(...(held ? [held] : []), selector as string);
-  } else if (originalSelector && append) {
+    finalSelector.push(...(held ? [held] : []), ...(selector ? [selector] : []));
+  } else {
     const originalSelector = get(_element as Element, 'definition.styleSelectors.base', '');
-    if (originalSelector) {
-      finalSelector.push(...[originalSelector, selector as string]);
-    } else {
-      finalSelector.push(selector as string);
-    }
+    finalSelector.push(...(originalSelector ? [originalSelector] : []), ...(selector ? [selector] : []));
   }
 
   if (!finalSelector.length) {

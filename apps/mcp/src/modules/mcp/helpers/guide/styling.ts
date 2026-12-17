@@ -91,6 +91,8 @@ hovered or in a variant (\`.card:hover .icon\`, a collapsed sidebar hiding its l
 keyed by a class the ancestor wears: \`ancestors: { "toolbar": { "desktop": { … } }, "card": { "states": { "hover":
 { "desktop": { … } } } }, "sidebar": { "variants": { "collapsed": … } } }\`.
 Any ancestor counts, not only the parent; the class's own states and variants win over these. Never customCss for it.
+An ancestor rule weighs what its class does: it beats that class's base, never another class the element wears — put
+it on the class that sets the property (a \`playing\` speed on \`petal\` loses to \`petal-1\`'s own duration).
 \`">"\` keys the parent, whatever it wears — a component's part reacting to what it sits in.
 
 **Pseudo-elements and conditions** sit beside \`states\` in a definition and in each of its variants:

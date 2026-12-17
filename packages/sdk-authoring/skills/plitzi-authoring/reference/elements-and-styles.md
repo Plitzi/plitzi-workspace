@@ -126,7 +126,8 @@ container({ class: card, children: [ … ] });
   import it.
 - `ancestors: { [sidebar.name]: { variants: { collapsed: { display: 'none' } } } }` styles an element by the state or
   variant of an ancestor class (a descendant selector): a parent's hover or collapse, with no flow; `'>'` is the parent,
-  whatever it wears (a component's part: `{ '>': { states: { expanded: … } } }`).
+  whatever it wears (a component's part: `{ '>': { states: { expanded: … } } }`). It weighs what its class does: it beats
+  that class's base, never another class the element wears — put it on the class that sets the property.
 - `pseudos: { after: { content: '"→"' } }` (`before`/`after` need a quoted `content`; also `selection`, `marker`,
   `placeholder`, `first-letter`, `first-line`); its element's state goes inside it:
   `pseudos: { before: { states: { hover: … } } }`. `conditions: { 'motion-reduce': …, 'container (max-width: 30rem)': … }`.
