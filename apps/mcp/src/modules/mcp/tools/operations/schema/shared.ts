@@ -210,7 +210,9 @@ export const position = z
   .describe('Placement relative to the anchor: "inside" nests it as a child (default), "before"/"after" as a sibling');
 
 export type Position = z.infer<typeof position>;
-export const scalar = z.union([z.string(), z.number(), z.boolean()]);
+export const scalar = z.union([z.string(), z.number(), z.boolean()], {
+  error: 'A value is text, a number or a boolean — what the variable’s type holds'
+});
 
 // --- Data bindings ---
 

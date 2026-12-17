@@ -2,8 +2,14 @@ import { z } from 'zod';
 
 // Shared zod fragments for the style-schema operations (definitions, global element selectors, design tokens).
 
+// What a refused value is told, in the words of the fix: the input's own check answers before any operation runs, and
+// its plain "Invalid input" left an agent guessing what to write instead.
+const cssValue = z.union([z.string(), z.number()], {
+  error: 'A CSS value is text ("8px", "var(--gap)") or a number'
+});
+
 export const cssMap = z
-  .record(z.string(), z.union([z.string(), z.number()]))
+  .record(z.string(), cssValue)
   .describe(
     'Plain kebab-case CSS. Shorthands are welcome — `border: 1px solid red`, `padding: 8px 16px`, ' +
       '`font: bold 16px/1.5 Arial`, `transition: opacity 200ms ease` — and are stored as their longhands so a ' +
@@ -68,7 +74,10 @@ export type VariantPartInput = z.infer<typeof variantPart>;
 // Patch variants of the same shapes: a CSS value of `null` removes that property, so a partial patch can both set
 // and unset individual keys while leaving every other declaration untouched (mirrors patchElement).
 export const cssPatchMap = z
-  .record(z.string(), z.union([z.string(), z.number(), z.null()]))
+  .record(
+    z.string(),
+    z.union([z.string(), z.number(), z.null()], { error: 'A CSS value is text, a number, or null to remove it' })
+  )
   .describe(
     'Plain kebab-case CSS merged onto the existing declarations; shorthands are accepted and expanded, so ' +
       '`padding: 8px` replaces all four sides. A value of null removes the property — null on a shorthand ' +
@@ -119,10 +128,21 @@ export type VariantPartPatch = z.infer<typeof variantPartPatch>;
 
 export const styleCategory = z.enum(['color', 'spacing', 'shadow', 'custom']);
 // A CSS value, or one per scheme: text always (`"8px"`, never 8), and no key but default, light and dark.
-export const themeValue = z.union([
-  z.string(),
-  z.object({ light: z.string().optional(), dark: z.string().optional(), default: z.string().optional() }).strict()
-]);
+export const themeValue = z.union(
+  [
+    z.string(),
+    z.strictObject(
+      { light: z.string().optional(), dark: z.string().optional(), default: z.string().optional() },
+      {
+        error: issue =>
+          issue.code === 'unrecognized_keys'
+            ? `A scheme is default, light or dark — not ${issue.keys.map(key => `"${key}"`).join(', ')}`
+            : undefined
+      }
+    )
+  ],
+  { error: 'A style variable is a CSS value as text ("8px", never 8), or { default, light?, dark? }, each side text' }
+);
 
 // The CSS-carrying fields every definition / global-style op shares, in upsert (full) and patch (nullable) forms.
 export const upsertCssShape = {

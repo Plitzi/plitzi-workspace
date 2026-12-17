@@ -19,6 +19,10 @@
 
 ## MCP
 
+- **A value of the wrong kind says what to write**: a style variable given a number, a scheme other than default, light
+  and dark, a CSS value that is neither text nor a number, a schema variable given an object were answered "Invalid
+  input" by the input's own check; each now says the shape it takes, before any operation runs.
+
 - **A branch's change says when its lines are cut short**: `plitzi_branches` lists each change's first 12 lines
   (`lines`), and now `linesLeftOut` says how many more there are — in the Activity. The builder's branch graph ends the
   list with "…and N more, in Activity".

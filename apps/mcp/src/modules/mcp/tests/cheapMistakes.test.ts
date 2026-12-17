@@ -37,6 +37,30 @@ describe('a mistake costs one line', () => {
   });
 });
 
+// A value of the wrong kind was answered "Invalid input": the agent had to guess what to write instead.
+describe('a value of the wrong kind says what to write', () => {
+  it('answers a number for a style variable with the shapes it takes', () => {
+    expect(refusal([{ type: 'upsertStyleVariable', category: 'spacing', name: 'gap', value: 8 }])).toBe(
+      'A style variable is a CSS value as text ("8px", never 8), or { default, light?, dark? }, each side text at operations.0.value'
+    );
+    expect(
+      refusal([{ type: 'upsertStyleVariable', category: 'shadow', name: 'lift', value: { darkMode: '0 1px #000' } }])
+    ).toBe('A scheme is default, light or dark — not "darkMode" at operations.0.value');
+  });
+
+  it('answers a CSS value that is neither text nor a number', () => {
+    expect(refusal([{ type: 'upsertDefinition', ref: 'card', desktop: { padding: { top: 8 } } }])).toBe(
+      'A CSS value is text ("8px", "var(--gap)") or a number at operations.0.desktop.padding'
+    );
+  });
+
+  it('answers a schema variable value that is an object', () => {
+    expect(
+      refusal([{ type: 'upsertVariable', name: 'stock', variableType: 'number', value: { amount: 5 } }])
+    ).toContain('A value is text, a number or a boolean');
+  });
+});
+
 describe('what has one reading is read that way, and said', () => {
   const heading: Operation[] = [
     { type: 'upsertElement', pageRef: 'home', element: { ref: 'title', type: 'Heading', props: { content: 'Hi' } } }
