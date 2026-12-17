@@ -3,7 +3,9 @@ import Heading from '@plitzi/plitzi-ui/Heading';
 import QueryBuilder from '@plitzi/plitzi-ui/QueryBuilder';
 import { useMemo } from 'react';
 
-import type { Field, RuleGroup } from '@plitzi/plitzi-ui/QueryBuilder';
+import { ruleGroupOf } from '../helpers';
+
+import type { Field } from '@plitzi/plitzi-ui/QueryBuilder';
 import type { SourceField } from '@plitzi/sdk-shared';
 
 export type StepWhenProps = {
@@ -50,7 +52,7 @@ const StepWhen = ({ dataSourceFields }: StepWhenProps) => {
             <QueryBuilder
               direction="vertical"
               className="w-full"
-              query={value as RuleGroup}
+              query={ruleGroupOf(value)}
               fields={fieldsDataSource}
               onChange={onChange}
               showBranches

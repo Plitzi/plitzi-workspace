@@ -4,20 +4,20 @@ import { get } from '@plitzi/plitzi-ui/helpers';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { z } from 'zod';
 
+import { keptCondition } from './helpers';
 import StepPreview from './steps/StepPreview';
 import StepSettings from './steps/StepSettings';
 import StepSource from './steps/StepSource';
 import StepTransformers from './steps/StepTransformers';
 import StepWhen from './steps/StepWhen';
 
-import type { RuleGroup } from '@plitzi/plitzi-ui/QueryBuilder';
 import type { Element, ElementBinding, SourceField, SourceMeta } from '@plitzi/sdk-shared';
 export const bindingForm = z.object({
   id: z.string(),
   source: z.string(),
   path: z.string(),
   to: z.string(),
-  when: z.any().optional(),
+  when: z.unknown().optional(),
   transformers: z.array(
     z.object({
       action: z.string(),
@@ -57,7 +57,7 @@ const BindingForm = ({ element, category = '', attributes, sources, value, onClo
       source: '',
       path: '',
       to: '',
-      when: {},
+      when: undefined,
       transformers: [],
       ...value,
       ...(parsedSource && { source: parsedSource.source, path: parsedSource.path })
@@ -68,7 +68,7 @@ const BindingForm = ({ element, category = '', attributes, sources, value, onClo
   const [loading, setLoading] = useState(false);
   const [dataSourceFields, setDataSourceFields] = useState<Record<string, SourceField[]>>({});
   const watchSource = useFormWatch(form.formMethods, 'source');
-  const watchWhen = useFormWatch(form.formMethods, 'when') as RuleGroup | undefined | Record<string, unknown>;
+  const watchWhen = useFormWatch(form.formMethods, 'when');
 
   const handleCancel = useCallback(() => onClose?.(false), [onClose]);
 
@@ -79,9 +79,10 @@ const BindingForm = ({ element, category = '', attributes, sources, value, onClo
       if (step < totalSteps) {
         setStep(state => state + 1);
       } else {
-        const { path, ...rest } = values;
+        const { path, when, ...rest } = values;
         const source = path ? `${values.source}.${path}` : values.source;
-        onClose?.(true, { ...rest, source });
+        const condition = keptCondition(when);
+        onClose?.(true, { ...rest, source, ...(condition ? { when: condition } : {}) });
       }
     },
     [onClose, step]
@@ -108,7 +109,7 @@ const BindingForm = ({ element, category = '', attributes, sources, value, onClo
   const fields = useMemo(() => get(dataSourceFields, watchSource, []), [dataSourceFields, watchSource]);
 
   const isSkipped = useMemo(() => {
-    if (step === 2 && (!watchWhen || !watchWhen.rules || (watchWhen as RuleGroup).rules.length === 0)) {
+    if (step === 2 && !keptCondition(watchWhen)) {
       return true;
     }
 
@@ -123,7 +124,9 @@ const BindingForm = ({ element, category = '', attributes, sources, value, onClo
           <>
             {step === 1 && <StepSettings source={watchSource} fields={fields} attributes={attributes} />}
             {step === 2 && <StepWhen dataSourceFields={dataSourceFields} />}
-            {step === 3 && <StepTransformers dataSourceFields={dataSourceFields} element={element} />}
+            {step === 3 && (
+              <StepTransformers dataSourceFields={dataSourceFields} element={element} category={category} />
+            )}
             {step === 4 && <StepPreview sources={sources} fields={fields} category={category} />}
           </>
         )}

@@ -7,9 +7,10 @@ import Switch from '@plitzi/plitzi-ui/Switch';
 import { produce } from 'immer';
 import { useCallback, useRef } from 'react';
 
-import utility, { utilityOptions } from '@plitzi/sdk-shared/dataSource/utility';
+import utility from '@plitzi/sdk-shared/dataSource/utility';
 import { useBuilderStore } from '@plitzi/sdk-shared/store';
 
+import { transformerOptionsFor } from './helpers';
 import TransformerParam from './TransformerParam';
 
 import type { BindingSchema } from '../../BindingForm';
@@ -18,13 +19,16 @@ import type { DataSourceUtilityParams, Element, SourceField } from '@plitzi/sdk-
 
 export type StepTransformersProps = {
   element: Element;
+  /** The binding's category: with its `to`, what decides which transformers can land there. */
+  category: string;
   dataSourceFields?: Record<string, SourceField[]>;
 };
 
-const StepTransformers = ({ element, dataSourceFields }: StepTransformersProps) => {
+const StepTransformers = ({ element, category, dataSourceFields }: StepTransformersProps) => {
   const form = useFormContext<BindingSchema>();
   const { control, setValue } = form;
   const watchTransformers = useFormWatch(form, 'transformers');
+  const watchTo = useFormWatch(form, 'to');
   const watchTransformersRef = useRef(watchTransformers);
   watchTransformersRef.current = watchTransformers;
   const [stylePlatform] = useBuilderStore('style.platform');
@@ -119,7 +123,7 @@ const StepTransformers = ({ element, dataSourceFields }: StepTransformersProps) 
                       placeholder="Select a Transformer"
                       value={action}
                       onChange={handleChangeTransformerAction(i)}
-                      options={utilityOptions}
+                      options={transformerOptionsFor(category, watchTo, action)}
                     />
                     <Button intent="danger" size="xs" onClick={handleClickRemove(i)} title="Remove">
                       <Button.Icon icon="fas fa-trash-alt" />

@@ -1,6 +1,6 @@
 {
   "apps/builder": {
-    "disable": 12,
+    "disable": 11,
     "any": 2,
     "unknownAs": 5
   },

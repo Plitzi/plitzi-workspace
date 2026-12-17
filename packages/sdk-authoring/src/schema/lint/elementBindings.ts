@@ -1,4 +1,5 @@
 import { serverTemplatesByType } from '@plitzi/sdk-elements/elements/declarations';
+import { transformerFits } from '@plitzi/sdk-shared/dataSource';
 import { hasTemplateSyntax, hasValidToken } from '@plitzi/sdk-shared/helpers/twigWrapper';
 
 import { cssPropertyName, isCssProperty, isCustomProperty, suggestCssProperty } from '../../style';
@@ -91,9 +92,8 @@ export const checkBindings = (ctx: LintContext, element: Element, where: string)
 
     // A class is the element's state, at the slot it dresses: anywhere else what the transformer names is no class — in
     // `style` it became `style="base:qa-b"` and the element kept its own (a run's report).
-    const selectsClass = binding.transformers?.some(transformer => transformer.action === 'styleSelector') ?? false;
-    const onSlot = category === 'initialState' && binding.to.startsWith('styleSelectors.');
-    if (selectsClass && !onSlot) {
+    const misplaced = binding.transformers?.some(({ action }) => !transformerFits(action, category, binding.to)) ?? false;
+    if (misplaced) {
       ctx.error(
         'style-selector-target',
         `${at} runs \`styleSelector\`, which names a class, in the \`${category}\` category — the class never reaches the element. A class is its state at the slot it dresses: \`category: 'initialState'\`, \`to: 'styleSelectors.base'\` (or the slot's key). A variant of the class it wears is \`variantFrom\`.`,
