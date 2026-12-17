@@ -146,9 +146,9 @@ const executeOp = (space: Space, env: Env, op: Operation): OpResult => {
     case 'deleteFont':
       return style.deleteFont(space, env, op);
     case 'upsertKeyframes':
-      return style.upsertKeyframes(space, env, op);
+      return schema.upsertKeyframes(space, env, op);
     case 'deleteKeyframes':
-      return style.deleteKeyframes(space, env, op);
+      return schema.deleteKeyframes(space, env, op);
     case 'upsertConnector':
       return connectors.upsertConnector(space, env, op);
     case 'patchConnector':

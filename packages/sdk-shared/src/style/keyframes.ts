@@ -100,3 +100,127 @@ export const animationNamesIn = (value: string): string[] =>
     .split(',')
     .map(name => name.trim().replace(/^(["'])(.*)\1$/, '$2'))
     .filter(name => name && name !== 'none' && !name.includes('(') && isKeyframesName(name));
+
+/** Where the block that opens at `open` (its `{`) closes, past braces inside it and quotes; -1 when it never does. */
+const blockEnd = (css: string, open: number): number => {
+  let depth = 0;
+  for (let at = open; at < css.length; at++) {
+    const char = css[at];
+    if (char === '"' || char === "'") {
+      const close = css.indexOf(char, at + 1);
+      at = close === -1 ? css.length : close;
+    } else if (char === '{') {
+      depth += 1;
+    } else if (char === '}') {
+      depth -= 1;
+      if (depth === 0) {
+        return at;
+      }
+    }
+  }
+
+  return -1;
+};
+
+/** A frame's declarations read: `opacity: 0; transform: scale(.9)`, by `;` outside parentheses and quotes. */
+const declarationsOf = (body: string): KeyframeRules | undefined => {
+  const rules: KeyframeRules = {};
+  let depth = 0;
+  let start = 0;
+  const parts: string[] = [];
+  for (let at = 0; at <= body.length; at++) {
+    const char = body[at];
+    if (char === '(') {
+      depth += 1;
+    } else if (char === ')') {
+      depth -= 1;
+    } else if ((char === ';' && depth === 0) || at === body.length) {
+      parts.push(body.slice(start, at));
+      start = at + 1;
+    }
+  }
+
+  for (const part of parts.map(each => each.trim()).filter(Boolean)) {
+    const colon = part.indexOf(':');
+    const property = part.slice(0, colon).trim().toLowerCase();
+    const value = part.slice(colon + 1).trim();
+    if (colon <= 0 || !/^-?[a-z][a-z0-9-]*$/.test(property) || !value) {
+      return undefined;
+    }
+
+    rules[property] = value.replace(/\s*!important$/i, '');
+  }
+
+  return rules;
+};
+
+/** A keyframes rule's body read as its frames — none when something in it is not a frame of declarations. */
+const framesOf = (body: string): KeyframesFrames | undefined => {
+  const frames: KeyframesFrames = {};
+  let at = 0;
+  while (at < body.length) {
+    const open = body.indexOf('{', at);
+    if (open === -1) {
+      return body.slice(at).trim() === '' ? frames : undefined;
+    }
+
+    const close = blockEnd(body, open);
+    const selector = body
+      .slice(at, open)
+      .trim()
+      .replace(/\s*,\s*/g, ', ');
+    const rules = close === -1 ? undefined : declarationsOf(body.slice(open + 1, close));
+    if (!rules || !isFrameSelector(selector) || Object.hasOwn(frames, selector)) {
+      return undefined;
+    }
+
+    frames[selector] = rules;
+    at = close + 1;
+  }
+
+  return Object.keys(frames).length > 0 ? frames : undefined;
+};
+
+/** A keyframes written by hand in a space's CSS, apart from the block its editor keeps. */
+export type HandWrittenKeyframes = {
+  name: string;
+  /** Its frames, when they read as frames of declarations the editor can keep; none, and it stays as written. */
+  frames: KeyframesFrames | undefined;
+  /** Where the rule is in the CSS: from its `@keyframes` to its closing brace, included. */
+  start: number;
+  end: number;
+};
+
+/**
+ * The keyframes a space's CSS declares by hand — `@keyframes spin { to { transform: rotate(360deg) } }`, outside the
+ * block `withKeyframesCss` writes —, each read as its frames where it can be. A space whose keyframes were written as
+ * CSS before they had an editor has every one of them here.
+ */
+export const handWrittenKeyframes = (customCss: string): HandWrittenKeyframes[] => {
+  const found: HandWrittenKeyframes[] = [];
+  for (const match of customCss.matchAll(KEYFRAMES_AT_RULE)) {
+    const open = match.index + match[0].length - 1;
+    const close = blockEnd(customCss, open);
+    if (close === -1) {
+      continue;
+    }
+
+    found.push({
+      name: match[2],
+      frames: framesOf(customCss.slice(open + 1, close)),
+      start: match.index,
+      end: close + 1
+    });
+  }
+
+  return found;
+};
+
+/** The CSS without the hand-written keyframes of that name — and the blank lines it leaves. */
+export const withoutHandWrittenKeyframes = (customCss: string, name: string): string =>
+  handWrittenKeyframes(customCss)
+    .filter(rule => rule.name === name)
+    .reverse()
+    .reduce((css, rule) => `${css.slice(0, rule.start)}${css.slice(rule.end)}`, customCss)
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();

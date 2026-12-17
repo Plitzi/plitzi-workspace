@@ -292,6 +292,11 @@ export const inheritableAttributesBase: StyleCategory[] = [
 
 export const StyleBindingsAllowed = Object.values(styleConstants).map(attr => ({ path: attr, label: attr }));
 
+const STYLE_CATEGORIES: ReadonlySet<string> = new Set(Object.values(styleConstants));
+
+/** Whether a key is a property of the style vocabulary — what a class, or a keyframe's frame, may hold. */
+export const isStyleCategory = (key: string): key is StyleCategory => STYLE_CATEGORIES.has(key);
+
 export const baseDefaultValue: Record<StyleCategory, StyleValue> = {
   // display
   [styleConstants.DISPLAY]: 'block',

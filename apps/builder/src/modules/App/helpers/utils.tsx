@@ -12,6 +12,7 @@ import Elements from '@pmodules/Elements';
 import Flags from '@pmodules/Flags';
 import Fonts from '@pmodules/Fonts';
 import History, { ACTIVITY_PANEL_ID } from '@pmodules/History';
+import Keyframes from '@pmodules/Keyframes';
 import Resources from '@pmodules/Resources';
 import Reviews, { REVIEWS_PANEL_ID } from '@pmodules/Reviews';
 import StateManager from '@pmodules/StateManager/StateManager';
@@ -144,7 +145,17 @@ const ASSET_SECTIONS: [PanelSection, ...PanelSection[]] = [
       </NotOnBranch>
     )
   },
-  { id: 'fonts', label: 'Fonts', content: <Fonts /> }
+  { id: 'fonts', label: 'Fonts', content: <Fonts /> },
+  // An animation's steps, global to the space: kept in its settings' CSS, the draft's — locked on a branch.
+  {
+    id: 'keyframes',
+    label: 'Animations',
+    content: (
+      <NotOnBranch what="The keyframes">
+        <Keyframes />
+      </NotOnBranch>
+    )
+  }
 ];
 
 /**

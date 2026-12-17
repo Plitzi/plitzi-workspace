@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest';
 
 import { deleteKeyframes } from './deleteKeyframes';
+import { patchSettings } from './patchSettings';
 import { upsertKeyframes } from './upsertKeyframes';
 import { emptySpace } from '../../../../helpers';
-import { patchSettings } from '../../schema/settings/patchSettings';
-import { settingsToAI } from '../../schema/translator';
+import { applyOperations } from '../../../apply/dispatch';
+import { settingsToAI } from '../translator';
 
 import type { UpsertKeyframes } from './upsertKeyframes';
 
@@ -63,5 +64,27 @@ describe('a space’s keyframes', () => {
       customCss: '.x { color: red }',
       keyframes: { 'rl-spin': spin.frames }
     });
+  });
+
+  // Kept among the style's operations, a batch of them saved the style document and never the settings they write: the
+  // answer said persisted, and the keyframes were gone on the next read.
+  it('are saved with the settings they are written in, and refused on a branch', () => {
+    const draft = applyOperations(emptySpace(), env, [spin]);
+    const branch = applyOperations(emptySpace(), { environment: 'main', branch: 'spring' }, [spin]);
+
+    expect([draft.changedSchema, draft.changedStyle]).toEqual([true, false]);
+    expect(branch.errors.map(error => error.code)).toEqual(['not-on-a-branch']);
+  });
+
+  // Written by hand under the same name, after the block, it was the one the page played.
+  it('take the place of one written by hand under their name, and remove one by its name', () => {
+    const space = emptySpace();
+    space.schema.settings.customCss =
+      '@keyframes rl-spin { to { opacity: 0 } }\n\n@keyframes rl-fall { to { top: 0 } }';
+    upsertKeyframes(space, env, spin);
+    deleteKeyframes(space, env, { type: 'deleteKeyframes', name: 'rl-fall' });
+
+    expect(settingsToAI(space.schema)).toMatchObject({ keyframes: { 'rl-spin': spin.frames } });
+    expect(settingsToAI(space.schema).customCss).toBeUndefined();
   });
 });

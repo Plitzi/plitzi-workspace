@@ -1,10 +1,10 @@
 import { z } from 'zod';
 
 import { AuthoringError, authorKeyframes } from '@plitzi/sdk-authoring';
-import { splitKeyframesCss, withKeyframesCss } from '@plitzi/sdk-shared/style';
+import { splitKeyframesCss, withKeyframesCss, withoutHandWrittenKeyframes } from '@plitzi/sdk-shared/style';
 
 import { empty, fail } from '../../../../helpers';
-import { settingsUri } from '../../../../helpers/uris';
+import { settingsUri } from '../write';
 
 import type { OpResult, Space } from '../../../../helpers';
 import type { Env } from '../../../../types';
@@ -55,8 +55,10 @@ export const upsertKeyframes = (space: Space, env: Env, op: UpsertKeyframes): Op
   }
 
   const { keyframes, customCss } = keyframesOf(space);
-  const existed = Object.hasOwn(keyframes, op.name);
-  space.schema.settings.customCss = withKeyframesCss(customCss, { ...keyframes, ...authored });
+  // One written by hand under the name is this one now: left in the CSS, after the block, it would be the one played.
+  const own = withoutHandWrittenKeyframes(customCss, op.name);
+  const existed = Object.hasOwn(keyframes, op.name) || own !== customCss.trim();
+  space.schema.settings.customCss = withKeyframesCss(own, { ...keyframes, ...authored });
 
   return { ...empty(), ...(existed ? { updated: 1 } : { created: 1 }), staleResources: [settingsUri(env)] };
 };

@@ -19,8 +19,8 @@ export type AnimationProps = {
  */
 const Animation = ({ values }: AnimationProps) => {
   const { setValue } = use(StyleInspectorContext);
-  const { keyframes } = useSpaceKeyframes();
-  const names = Object.keys(keyframes);
+  // Every keyframes a class may play: the editor's and those written by hand in the space's CSS.
+  const { names } = useSpaceKeyframes();
   const animations = parseAnimations(values);
 
   const emit = useCallback((next: AnimationValue[]) => setValue(undefined, serializeAnimations(next)), [setValue]);
