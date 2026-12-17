@@ -18,6 +18,32 @@ import type { TrustedTypesPolicy } from '@plitzi/sdk-shared/security';
  */
 let policy: TrustedTypesPolicy | null | undefined;
 
+/**
+ * DOMPurify leaves out SVG's `<use>`, which can draw another document's shape: a drawing that repeats one of its own
+ * shapes with it — the petals of a flower — came out empty wherever the policy is enforced (the builder's canvas), and
+ * whole on the published page. Kept, naming a shape of the same markup alone (`#petal`).
+ */
+const SAME_DOCUMENT_ONLY = ['href', 'xlink:href'];
+
+const cleaned = (input: string): string => {
+  DOMPurify.addHook('afterSanitizeAttributes', node => {
+    if (node.nodeName.toLowerCase() !== 'use') {
+      return;
+    }
+
+    for (const name of SAME_DOCUMENT_ONLY) {
+      if (!(node.getAttribute(name) ?? '#').startsWith('#')) {
+        node.removeAttribute(name);
+      }
+    }
+  });
+  try {
+    return DOMPurify.sanitize(input, { ADD_TAGS: ['use'] });
+  } finally {
+    DOMPurify.removeHook('afterSanitizeAttributes');
+  }
+};
+
 const authorPolicy = (): TrustedTypesPolicy | null => {
   if (policy !== undefined) {
     return policy;
@@ -26,7 +52,7 @@ const authorPolicy = (): TrustedTypesPolicy | null => {
   const factory = trustedTypesFactory();
   policy = factory
     ? factory.createPolicy('plitzi-author-html', {
-        createHTML: input => (cspEnforced() ? DOMPurify.sanitize(input) : input)
+        createHTML: input => (cspEnforced() ? cleaned(input) : input)
       })
     : null;
 

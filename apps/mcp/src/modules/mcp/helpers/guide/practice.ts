@@ -22,6 +22,8 @@ page's scripts run.
   once the page is hydrated: \`.glow { animation: glow 8s linear infinite paused; } [data-hydrated] .glow {
   animation-play-state: running; }\` in \`customCss\`. That is for loops: an entrance of its own that plays once
   (\`transform\`/\`opacity\` only) plays from the first paint with \`backwards\`, never gated on \`[data-hydrated]\`.
+  The builder's canvas is hydrated in preview and while Play runs; while it is edited it is not, and such loops stand
+  still there on purpose — the person sees them in preview.
 - Entrances: \`opacity\` + a small \`translateY\`, under ~600ms, staggered by tens of ms.
 - One slow ambient loop per screen at most — not one per card: \`infinite\` runs on every visitor's battery.
 - Name what transitions (\`transition: transform 200ms, opacity 200ms\`), never \`all\`; \`will-change\` only on the

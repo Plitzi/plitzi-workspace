@@ -41,6 +41,11 @@
 
 ## Elements
 
+- **An SVG's shapes drawn again with `<use>` show in the builder's canvas**: where the page's script policy is enforced
+  — the canvas — the markup is cleaned by DOMPurify, which leaves `<use>` out, and a flower repeating its petal came
+  out empty there while the published page drew it whole. `<use>` is kept, naming a shape of its own markup alone
+  (`href="#petal"`); one that names another document loses that address.
+
 - **A link says how it scrolls to its section**: `scrollBehavior` (`smooth`, or `auto` — at once, as the page's CSS
   says) and `scrollBlock` (where the section lands: `start`, `center`, `end`, `nearest`), the "Scroll to" step's words,
   in its settings as "Scroll" and "Lands at" once it names a section. A navigation carries them (`NavigateHow.scroll`,
@@ -49,6 +54,12 @@
   the home's. A link that says nothing is left to the browser, as before.
 
 ## MCP
+
+- **A CSS property outside the vocabulary says where it goes**: `contain`, `line-break` were refused as "Unknown CSS
+  property", with nothing to write instead. The refusal says the vocabulary is what the style inspector edits and that
+  standard CSS outside it goes in the space's `customCss`, under the class; a prefixed property whose standard one is
+  in it (`-webkit-backface-visibility`) names that one. The guide and the authoring skill say the builder's canvas is
+  hydrated in preview and Play only, so loops keyed on `[data-hydrated]` stand still while it is edited.
 
 - **A sketch's layers and objects take an `anchor`** (`add`, `update`; `null` reads it off where it is again), and
   `updatePage { width }` answers how many followed the page, or that it was laid out again for its width.

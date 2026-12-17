@@ -4,6 +4,8 @@ import { ambiguousShorthands, expandShorthand, isCssProperty, suggestCssProperty
 import type { ValidationCtx } from './context';
 import type { DefinitionSlotPatch } from '../../operations';
 
+const VENDOR_PREFIX = /^-(?:webkit|moz|ms|o)-/;
+
 // Accepts a patch map too: a null value marks a property for removal (patchDefinition), which needs no key/value
 // validation, so it is dropped before checking.
 export const checkCss = (
@@ -36,14 +38,16 @@ export const checkCss = (
   // matching what persistence stores.
   for (const [key, value] of Object.entries(expandShorthand(declared))) {
     if (!isCssProperty(key)) {
-      const suggestion = suggestCssProperty(key);
+      // A prefixed property whose standard one is in the vocabulary is that one: browsers read it unprefixed.
+      const unprefixed = key.replace(VENDOR_PREFIX, '');
+      const suggestion = unprefixed !== key && isCssProperty(unprefixed) ? unprefixed : suggestCssProperty(key);
       ctx.errors.push({
         code: 'bad-value',
         path: `${path}.${key}`,
-        message: `Unknown CSS property "${key}"`,
+        message: `"${key}" is not in Plitzi's style vocabulary — the properties the style inspector edits`,
         hint: suggestion
           ? `Use the kebab-case key "${suggestion}"`
-          : 'Read plitzi://css-properties for the valid property keys'
+          : `Standard CSS outside the vocabulary goes in the space's customCss (patchSettings), under the class: \`.my-class { ${key}: … }\`. plitzi://css-properties lists the vocabulary`
       });
     }
 

@@ -39,7 +39,8 @@ the page hydrates and on a slow phone. Everything else repaints, or lays the pag
   it paused, run it once the SDK's root says `data-hydrated`:
   `'.glow { animation: glow 8s linear infinite paused; } [data-hydrated] .glow { animation-play-state: running; }'`.
   That is for loops. An entrance of your own that plays once — `transform`/`opacity` only — plays from the first paint
-  with `backwards`, as the presets do: gated on `[data-hydrated]` it jumps when the page goes live.
+  with `backwards`, as the presets do: gated on `[data-hydrated]` it jumps when the page goes live. The builder's canvas
+  is hydrated in preview and Play only: while it is edited, such loops stand still there on purpose.
 - **Entrances:** `opacity` + a small `translateY`, under ~600ms, staggered by tens of ms.
 - **One ambient loop per screen**, slow — not one per card. `infinite` runs on every visitor's battery for as long
   as the page is open.

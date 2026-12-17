@@ -60,4 +60,17 @@ describe('markup an author or the data wrote', () => {
     const bare = await imported('enforce');
     expect(bare.authorHtml('<b>x</b>')).toBe('<b>x</b>');
   });
+
+  // DOMPurify leaves `<use>` out: a flower repeating its petal came out empty in the builder's canvas.
+  it('keeps an SVG’s shapes drawn again with `<use>` from its own markup, and nothing it would fetch', async () => {
+    withTrustedTypes();
+    const { authorHtml } = await imported('enforce');
+    const svg =
+      '<svg><defs><g id="petal"><path d="M0 0"></path></g></defs><use href="#petal" transform="rotate(45)"></use>' +
+      '<use href="https://example.com/x.svg#a"></use></svg>';
+    const { html } = authorHtml(svg) as unknown as { html: string };
+
+    expect(html).toContain('<use href="#petal" transform="rotate(45)"></use>');
+    expect(html).not.toContain('example.com');
+  });
 });

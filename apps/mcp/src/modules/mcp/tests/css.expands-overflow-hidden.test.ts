@@ -165,7 +165,18 @@ describe('MCP CSS shorthand auto-expansion', () => {
       buildSpace()
     );
     expect(r.valid).toBe(false);
-    expect(r.errors[0].message).toContain('Unknown CSS property "nonexistent-prop"');
+    expect(r.errors[0].message).toContain('"nonexistent-prop" is not in Plitzi\'s style vocabulary');
+    expect(r.errors[0].hint).toContain('customCss');
+  });
+  // `-webkit-backface-visibility` was refused with nothing to write instead: browsers read the standard one.
+  it('names the standard property for a prefixed one it holds', () => {
+    const r = checkBatch(
+      {
+        operations: [{ type: 'upsertDefinition', ref: 'btn', desktop: { '-webkit-backface-visibility': 'hidden' } }]
+      },
+      buildSpace()
+    );
+    expect(r.errors[0].hint).toBe('Use the kebab-case key "backface-visibility"');
   });
   it('explicit longhand wins over shorthand expansion', () => {
     const r = checkBatch(
