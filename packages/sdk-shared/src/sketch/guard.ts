@@ -1,4 +1,5 @@
 import {
+  SKETCH_ANCHORS,
   SKETCH_ALIGNS,
   SKETCH_FIDELITIES,
   SKETCH_PAGE_WIDTHS,
@@ -90,6 +91,13 @@ const isArrangement = (value: unknown): value is SketchArrangement => {
 const isIntents = (value: unknown): boolean => isRecord(value) && Object.values(value).every(isString);
 
 /** Whether a value is a layer or an object of a page, whole. */
+/** An anchor as a node keeps it: an axis or both, each one of `SKETCH_ANCHORS`, and nothing else. */
+const isAnchor = (value: unknown): boolean =>
+  isRecord(value) &&
+  Object.keys(value).every(axis => axis === 'x' || axis === 'y') &&
+  optional(value.x, oneOf(SKETCH_ANCHORS)) &&
+  optional(value.y, oneOf(SKETCH_ANCHORS));
+
 export const isSketchNode = (value: unknown): value is SketchNode => {
   if (
     !isRecord(value) ||
@@ -102,6 +110,7 @@ export const isSketchNode = (value: unknown): value is SketchNode => {
     !optional(value.hidden, (flag): flag is boolean => typeof flag === 'boolean') ||
     !optional(value.locked, (flag): flag is boolean => typeof flag === 'boolean') ||
     !(value.intents === undefined || isIntents(value.intents)) ||
+    !optional(value.anchor, isAnchor) ||
     !isLook(value.look)
   ) {
     return false;

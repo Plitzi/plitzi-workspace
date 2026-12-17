@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { anchorOf, resizeFree } from './anchors';
+import { isSketchNode } from './guard';
 import { arrangedHeight, placeNodes } from './layout';
 
 import type { SketchArrangement, SketchBox, SketchNode, SketchPage } from './types';
@@ -155,5 +156,17 @@ describe('an arranged layer at another width', () => {
 
     expect([row(1440).b.x, row(1440).b.y]).toEqual([210, 0]);
     expect([row(300).b.x, row(300).b.y]).toEqual([0, 50]);
+  });
+});
+
+// A node put back whole — undo, redo — is read as what it is: an anchor of another shape was taken as it came.
+describe('a node’s anchor, read back', () => {
+  const node = object('menu', 'p', box(1280, 20, 120, 40));
+
+  it('is an axis or both, each one of the anchors there are', () => {
+    expect(isSketchNode({ ...node, anchor: { x: 'end' } })).toBe(true);
+    expect(isSketchNode({ ...node, anchor: { x: 'right' } })).toBe(false);
+    expect(isSketchNode({ ...node, anchor: { z: 'start' } })).toBe(false);
+    expect(isSketchNode({ ...node, anchor: 'end' })).toBe(false);
   });
 });
